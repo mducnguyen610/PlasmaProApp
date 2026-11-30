@@ -12,7 +12,7 @@ import { sessionResultLabel, syncText } from '@/lib/patientSessions';
 import { C, T } from '@/theme';
 import { birthLabel } from '@/lib/patientIdentity';
 
-// P2-08 (A27): tiêu đề "Lịch sử và hồ sơ" khớp tên tab "Lịch sử" (câu chữ chờ duyệt). Hồ sơ và lịch sử của bệnh nhân: thông tin cá nhân, bác sĩ phụ trách, vết thương, ảnh và nhận xét.
+// 30/11/2026: tiêu đề và tên mục trên thanh dưới cùng là "Hồ sơ và lịch sử"; mở một vết thì xem ảnh, đánh giá, kết quả phiên của vết đó. Hồ sơ và lịch sử của bệnh nhân: thông tin cá nhân, bác sĩ phụ trách, vết thương, ảnh và nhận xét.
 export default function PatientHistory() {
   const { data, me } = useStore();
   const { patient, account, woundsOf, imagesOf, sessionsOfPatient } = useLookups();
@@ -27,17 +27,17 @@ export default function PatientHistory() {
   const recent = [...sessionsOfPatient(p.id)].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 5);
   const unnoted = recent.filter((s) => !data.sessionNotes.some((x) => x.sessionId === s.sessionId)).length;
   return (
-    <Screen header={<Header title="Lịch sử và hồ sơ" subtitle={`${p.name} · ${p.code}`} />}>
+    <Screen header={<Header home="/patient" title="Hồ sơ và lịch sử" subtitle={`${p.name} · ${p.code}`} />}>
       {/* P2-07a (R2-07): vết thương lên đầu (việc hay làm hơn), rồi buổi điều trị, thông tin cá nhân cuối. */}
       {/* Stage 9A (bố cục riêng N04): số vết và số buổi chưa ghi cảm giác ở cuối dòng tiêu đề mục; buổi chưa ghi chỉ hiện một nút
           "Ghi cảm giác" ở cuối dòng thay cho câu lặp lại ở mỗi dòng. Nhãn đọc màn hình, thứ tự mục và điều hướng giữ nguyên. */}
       <SectionTitle icon="bandage-outline" right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${myWounds.length} vết`}</Text>}>Vết thương đang theo dõi</SectionTitle>
-      <ListCard>
+      {myWounds.length === 0 ? <Card><Muted>Chưa có vết thương nào trong hồ sơ. Bác sĩ phụ trách sẽ thêm ở lần khám.</Muted></Card> : <ListCard>
       {myWounds.map((w) => {
         const imgs = imagesOf(w.id);
         const last = imgs[imgs.length - 1];
         return (
-          <Pressable key={w.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} style={({ pressed }) => ({ paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
+          <Pressable key={w.id} testID={`ho-so-${w.code}`} accessibilityRole="button" accessibilityLabel={`${w.code}: ${w.location}. Mở hồ sơ vết thương`} onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} style={({ pressed }) => ({ paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               {last ? <WoundPhoto image={last} style={{ width: 64, height: 64, borderRadius: 12 }} /> : <IconBadge icon="image-outline" size={64} tone="gray" />}
               <View style={{ flex: 1, gap: 4 }}>
@@ -50,8 +50,8 @@ export default function PatientHistory() {
           </Pressable>
         );
       })}
-      </ListCard>
-      <SectionTitle icon="flash-outline" action="Lịch trình" onAction={() => router.push('/schedule')}
+      </ListCard>}
+      <SectionTitle icon="flash-outline" action="Lịch điều trị" onAction={() => router.navigate('/patient/schedule')}
         caption={unnoted > 0 ? `${unnoted} trên ${recent.length} buổi chưa ghi cảm giác` : undefined}>Các buổi điều trị gần đây</SectionTitle>
       {recent.length === 0 ? (
         <Card><Muted>{p.deviceId ? 'Chưa có buổi điều trị nào được ghi.' : 'Chưa có buổi điều trị nào được ghi. Hiện chưa được giao máy.'}</Muted></Card>
@@ -63,7 +63,7 @@ export default function PatientHistory() {
             const result = sessionResultLabel(s);
             return (
               <Pressable key={s.sessionId} accessibilityRole="button" accessibilityLabel={`Buổi ${fmtDateTime(s.start)}, ${result}, ${s.durationMin} phút, ${syncText(s, 'patient')}${woundTag(s.woundId) ? `, ${woundTag(s.woundId)}` : ''}. ${n ? noteText(n) : 'Chưa ghi cảm giác'}. Chạm để ${n ? 'sửa' : 'ghi'} cảm giác`}
-                onPress={() => router.push({ pathname: '/schedule', params: { sessionId: s.sessionId } })} style={({ pressed }) => ({ paddingVertical: 12, minHeight: 48, opacity: pressed ? 0.7 : 1 })}>
+                onPress={() => router.push({ pathname: '/patient/schedule', params: { sessionId: s.sessionId } })} style={({ pressed }) => ({ paddingVertical: 12, minHeight: 48, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                   <Ionicons name={done ? 'checkmark-circle' : s.status === 'unknown' ? 'help-circle-outline' : 'stop-circle-outline'} size={26} color={done ? C.green : s.status === 'unknown' ? C.textSoft : C.amber} />
                   <View style={{ flex: 1, gap: 2 }}>

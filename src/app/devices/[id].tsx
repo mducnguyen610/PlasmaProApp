@@ -25,13 +25,14 @@ export default function DeviceScreen() {
   return (
     <Screen header={<Header back title="Thiết bị và nhật ký" subtitle={d.code} />}>
       {/* 27/11/2026 (FR15): báo cáo sự cố thiết bị của người đang giữ máy; quản trị và bác sĩ phụ trách thấy, bác sĩ khác không thấy. */}
-      {me!.role !== 'patient' && owner && (() => {
-        const list = reportsVisibleTo(me, data).filter((r) => r.kind === 'device' && r.patientId === owner.id);
+      {me!.role !== 'patient' && (() => {
+        // 30/11/2026: theo mã máy lưu lúc báo, không theo người đang giữ máy (máy giao lại không kéo theo báo cáo của người trước).
+        const list = reportsVisibleTo(me, data).filter((r) => r.kind === 'device' && r.deviceId === d.id);
         return <>
           <SectionTitle icon="warning-outline">Báo cáo sự cố thiết bị</SectionTitle>
           <Card>
             {list.length === 0 ? <Muted>Không có báo cáo sự cố thiết bị nào mà tài khoản này được xem.</Muted>
-              : list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · đã xử lý' : ''}`} value={r.content} />)}
+              : list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · đã xử lý' : ''}`} value={`${r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
           </Card>
         </>;
       })()}

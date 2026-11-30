@@ -20,7 +20,7 @@ type OwnerCtx = {
  * Bệnh nhân sở hữu phiên. undefined khi không xác định duy nhất được (bản ghi cũ, máy không có lịch sử giao): phiên đó cần đối soát,
  * không hiện cho bệnh nhân nào.
  */
-export function sessionOwner(s: Pick<DeviceSession, 'patientId' | 'deviceId' | 'start'>, ctx: OwnerCtx): string | undefined {
+export function sessionOwner(s: Pick<DeviceSession, 'deviceId' | 'start'> & { patientId?: string }, ctx: OwnerCtx): string | undefined {
   if (s.patientId) return s.patientId;
   const evs = (ctx.deviceEvents ?? [])
     .filter((e) => e.deviceId === s.deviceId && (e.kind === 'assign' || e.kind === 'return'))
@@ -77,6 +77,7 @@ export const LINK_ISSUE_TEXT: Record<LinkIssue, string> = {
   no_load: 'Không có lần nạp liệu trình nào được ghi cho máy này trước phiên',
   uncertain_load: 'Sau lần máy nhận liệu trình còn lần gửi chưa có xác nhận, chưa biết máy đang giữ liệu trình nào',
   wound_mismatch: 'Liệu trình máy đang giữ thuộc vết khác với vết đang mở trên màn theo dõi',
+  patient_mismatch: 'Lần nạp gần nhất máy đã nhận là của hồ sơ khác (máy chưa được nạp cho hồ sơ này)',
 };
 
 export interface ResolvedLink {
@@ -85,12 +86,14 @@ export interface ResolvedLink {
 }
 
 /**
- * Liệu trình máy thực sự chạy trong phiên: lần nạp gần nhất mà CHÍNH máy này đã nhận (ACK) cho CHÍNH bệnh nhân này trước lúc bắt đầu
- * phiên. Không chọn theo phiên bản mới nhất của phác đồ (bác sĩ ban hành B2 lúc phiên B1 đang chạy thì phiên vẫn thuộc B1).
- * - linkId: lần nạp màn Nạp liệu trình vừa thực hiện; chỉ dùng khi đó vẫn là lần máy nhận gần nhất.
- * - Sau lần nhận còn lần gửi chưa có ACK (hết thời gian, khung lỗi, NAK): chưa biết máy giữ cấu hình nào, không gắn (đặc tả chưa xác minh
- *   máy giữ hay bỏ cấu hình cũ khi NAK).
- * - Vết của liệu trình khác vết màn theo dõi đang mở: không gắn vết nào, giữ để đối soát.
+ * Liệu trình máy thực sự chạy trong phiên (30/11/2026, FR8). Xét toàn bộ lịch sử nạp của CHÍNH máy này trước lúc bắt đầu, không lọc theo
+ * bệnh nhân trước: máy chỉ giữ một cấu hình, nên lần ACK gần nhất trên máy là cấu hình đang chạy, dù lần đó của ai.
+ * - Lần ACK gần nhất của bệnh nhân khác (máy P nhận rồi giao cho Q mà Q chưa nạp): không gắn, "patient_mismatch".
+ * - Sau lần ACK còn lần gửi mới hơn chưa có xác nhận (hết thời gian, khung lỗi, NAK): chưa biết máy giữ cấu hình nào, "uncertain_load".
+ * - Vết của liệu trình khác vết màn theo dõi đang mở: "wound_mismatch".
+ * - Phiên bản ghi trong nhật ký khác phiên bản của bản ghi phác đồ: không gắn.
+ * Không chọn theo phiên bản mới nhất của phác đồ: bác sĩ ban hành B2 lúc phiên B1 đang chạy thì phiên vẫn thuộc B1.
+ * Phiên không gắn được giữ để đối soát (woundId trống) và không vào tổng hợp theo vết.
  */
 export function resolveSessionLink(input: {
   links: DeviceLinkLog[];
@@ -101,17 +104,23 @@ export function resolveSessionLink(input: {
   woundId?: string;
   linkId?: string;
 }): ResolvedLink {
-  const mine = input.links
-    .filter((l) => l.patientId === input.patientId && l.deviceId === input.deviceId && l.at <= input.startedAt)
-    .sort((a, b) => a.at.localeCompare(b.at));
-  const acked = mine.filter((l) => l.result === 'acked');
+  const onDevice = input.links
+    .filter((l) => l.deviceId === input.deviceId && l.at <= input.startedAt)
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  const acked = onDevice.filter((l) => l.result === 'acked');
   const last = acked[acked.length - 1];
-  if (!last) return { link: null, issue: 'no_load' };
-  if (mine.some((l) => l.at > last.at && l.result !== 'acked')) return { link: null, issue: 'uncertain_load' };
+  if (!last) return { link: null, issue: onDevice.length ? 'uncertain_load' : 'no_load' };
+  if (onDevice.some((l) => l.at > last.at && l.result !== 'acked')) return { link: null, issue: 'uncertain_load' };
+  if (last.patientId !== input.patientId) return { link: null, issue: 'patient_mismatch' };
   const plan = input.plans.find((p) => p.id === last.planId && p.patientId === input.patientId);
-  if (!plan || !plan.woundId) return { link: null, issue: 'no_load' };
+  if (!plan || !plan.woundId || plan.version !== last.planVersion) return { link: null, issue: 'no_load' };
   if (input.woundId && input.woundId !== plan.woundId) return { link: null, issue: 'wound_mismatch' };
   return { link: { planId: plan.id, planVersion: plan.version, protocolId: plan.protocolId, woundId: plan.woundId, linkId: last.id }, issue: null };
+}
+
+/** Bệnh nhân giữ máy tại một thời điểm (theo nhật ký giao, thu hồi; không có nhật ký thì người đang giữ nếu biết ngày giao). */
+export function deviceHolderAt(deviceId: string, at: string, ctx: OwnerCtx): string | undefined {
+  return sessionOwner({ deviceId, start: at }, ctx);
 }
 
 /** Câu trạng thái đồng bộ của một phiên theo bằng chứng có trên máy này (FR11, FR12). */

@@ -196,6 +196,8 @@ export interface ScheduleItem {
   version?: number;
   originDate?: string;
   extra?: boolean;
+  /** Khung giờ bác sĩ đặt trong phiên bản áp dụng (nếu có); ứng dụng không tự đặt giờ. */
+  timeWindow?: { from: string; to: string };
 }
 
 export const scheduleItemKey = (protocolId: string, date: string) => `${protocolId}:${date}`;
@@ -234,7 +236,7 @@ export function scheduleItems(input: {
         const ver = versions.find((x) => x.id === s.versionId);
         out.push({
           key: scheduleItemKey(v.protocolId, s.date), protocolId: v.protocolId, woundId: w.id, woundCode: w.code, date: s.date, status: s.status,
-          versionId: s.versionId, version: ver?.version, originDate: s.originDate, extra: s.extra,
+          versionId: s.versionId, version: ver?.version, originDate: s.originDate, extra: s.extra, timeWindow: ver?.timeWindow,
         });
       }
     }

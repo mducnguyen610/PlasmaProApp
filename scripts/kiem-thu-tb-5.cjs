@@ -58,7 +58,7 @@ const KEY = 'plasmapro.demo.v2';
     const onN06 = u.startsWith('/plan/p-1') && u.includes('woundId=w-1') && await has(p, 'Đợt điều trị của tôi') && await has(p, 'Mức năng lượng') && await has(p, /^VT01: /, false);
     await back(p);
     rec('TB5-01', 'N03: dòng "Liều và các giai đoạn" (thay liều và giai đoạn trong thẻ), ghi chú bác sĩ vẫn hiện; chạm mở N06 của VT01 có liều; Back về N03',
-      hasRow && notes && noDose && onN06 && url(p).startsWith('/schedule'), `${u} → ${url(p)}; ghi chú ${notes}, ẩn liều ${noDose}`);
+      hasRow && notes && noDose && onN06 && url(p).startsWith('/patient/schedule'), `${u} → ${url(p)}; ghi chú ${notes}, ẩn liều ${noDose}`);
     // TB5-02: N06 với woundId không thuộc bệnh nhân không hiện vết lạ; mở hồ sơ bệnh nhân khác bị chặn.
     await go(p, '/plan/p-1?woundId=w-khong-co');
     const all = await has(p, 'Đợt điều trị của tôi') && !(await has(p, 'w-khong-co', false));
@@ -76,11 +76,12 @@ const KEY = 'plasmapro.demo.v2';
     rec('TB5-03', 'N04: "Thông tin cá nhân" thu gọn mặc định, mở ra đủ họ tên, ngày sinh, bác sĩ, đồng ý nghiên cứu', closed && opened);
     // TB5-04: N07 việc cần làm ở màn đầu, trên khối thông tin máy.
     await go(p, '/patient/device');
-    const yLoad = await yOf(p, 'Nạp liệu trình vào máy'); const yRep = await yOf(p, 'Báo sự cố thiết bị'); const yChart = await yOf(p, 'Số lần điều trị 7 ngày qua');
+    const yLoad = await yOf(p, 'Nạp phác đồ'); const yRep = await yOf(p, 'Báo sự cố thiết bị'); const yChart = await yOf(p, 'Số lần điều trị 7 ngày qua');
     rec('TB5-04', 'N07: nút nạp liệu trình, theo dõi phiên, báo sự cố nằm trên khối thiết bị và trong màn đầu (844 px)', yLoad != null && yRep != null && yChart != null && yLoad < yChart && yRep < yChart && yRep < 844, JSON.stringify([yLoad, yRep, yChart]));
     // TB5-05: N08 nút Gửi ở vùng nút cố định; chặn gửi trùng.
     // Mở N08 từ N02 như bệnh nhân thật (Gửi xong quay về màn trước).
-    await go(p, '/patient'); await p.getByText('Báo triệu chứng hoặc sự cố', { exact: true }).click(); await p.waitForTimeout(1200);
+    // 30/11/2026: báo bất thường mở từ hồ sơ vết (Trang chủ mới không còn nút báo chung).
+    await go(p, '/wounds/w-1'); await p.getByText('Báo bất thường vết thương', { exact: true }).click(); await p.waitForTimeout(1200);
     const send = inFooter(p, 'Gửi');
     const inF = (await send.count()) === 1 && await send.isDisabled();
     const n0 = (await store(p)).reports.length;
@@ -98,7 +99,8 @@ const KEY = 'plasmapro.demo.v2';
     rec('TB5-06', 'N01: Tiếp và Quay lại ở vùng nút cố định, chuyển đúng bước', s1 && s2 && await has(p, 'Bước 1/5'));
     // TB5-07: N02, N05, N09 giữ nguyên nội dung chính.
     await go(p, '/patient');
-    const n02 = await has(p, 'Vết thương') && await has(p, 'Lời dặn của bác sĩ') && await has(p, 'Báo triệu chứng hoặc sự cố');
+    // 30/11/2026: Trang chủ mới theo mẫu bác sĩ: Việc hôm nay và 4 ô; vết thương, lời dặn chuyển sang Hồ sơ và lịch sử.
+    const n02 = await has(p, 'Việc hôm nay') && await has(p, 'Hồ sơ và lịch sử') && await has(p, 'Lịch điều trị');
     await go(p, '/wounds/w-1');
     // Stage 8: PR 55 (đã duyệt) gộp "Lịch sử vết thương (n)" thành thẻ "Lịch sử (n)" cạnh thẻ "Ảnh (n)" ở N05.
     const n05 = await has(p, 'Tiến triển diện tích') && await has(p, 'Nhận xét của bác sĩ') && await has(p, /^Lịch sử \(\d+\)$/, false) && await has(p, /^Ảnh \(\d+\)$/, false);

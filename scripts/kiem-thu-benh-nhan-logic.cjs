@@ -83,15 +83,15 @@ const addD = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 8
   // ===== Trang chủ: hai vết đang điều trị, liệt kê cả hai, không chọn vết đầu tiên; B hiện phiên bản 1 (không bị B2 chờ áp dụng thay) =====
   await go(p, '/patient');
   let t = await body(p);
-  const rowA = p.getByTestId(`lich-VT01-${today}`), rowB = p.getByTestId(`lich-VT02-${today}`);
-  rec('BN-01', 'N02 hai vết đang điều trị: hiện "Phiên hôm nay (2 vết đang điều trị)" với VT01 và VT02, câu "không phải thứ tự ưu tiên"',
-    /Phiên hôm nay \(2 vết đang điều trị\)/.test(t) && (await rowA.count()) === 1 && (await rowB.count()) === 1 && /không phải thứ tự ưu tiên/.test(t), t.slice(0, 200));
-  const labB = (await rowB.getAttribute('aria-label')) || '';
-  rec('BN-02', 'Lỗi video N02: phiên bản 2 chờ áp dụng không thay phiên bản 1 đang chạy (VT02 ghi phiên bản 1, đến hạn hôm nay)', /phiên bản 1/.test(labB) && /Hôm nay/i.test(labB) || /phiên bản 1/.test(labB), labB);
+  const rowA = p.getByTestId('viec-VT01'), rowB = p.getByTestId('viec-VT02');
+  rec('BN-01', 'Trang chủ hai vết đang điều trị: "Việc hôm nay" có hai khối VT01 và VT02, câu "không phải thứ tự ưu tiên"',
+    /Việc hôm nay/.test(t) && (await rowA.count()) === 1 && (await rowB.count()) === 1 && /không phải thứ tự ưu tiên/.test(t), t.slice(0, 200));
+  const labB = ((await rowB.innerText()) || '').replace(/\s+/g, ' ');
+  rec('BN-02', 'Lỗi video N02: phiên bản 2 chờ áp dụng không thay phiên bản 1 đang chạy (VT02 ghi phiên bản 1, đến lịch hôm nay)', /Phác đồ phiên bản 1/.test(labB) && /Đến lịch hôm nay/.test(labB), labB);
   await shot(p, '01-trang-chu-hai-vet');
 
   // ===== Lịch trình: chọn B (phiên theo lịch, định danh bằng phác đồ và ngày) → T01 kèm đúng vết, phiên bản, ngày =====
-  await go(p, '/schedule');
+  await go(p, '/patient/schedule');
   t = await body(p);
   rec('BN-03', 'N03 "Phiên theo lịch" liệt kê phiên của cả hai vết; có chọn vết để xem lịch tháng, không tự chọn', /Phiên theo lịch/.test(t) && (await p.getByTestId(`lich-VT02-${today}`).count()) === 1 && /Chọn một vết để xem tiến độ/.test(t));
   await shot(p, '02-lich-trinh');
@@ -102,7 +102,7 @@ const addD = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 8
   t = await body(p);
   const radios = await p.getByRole('radio', { name: /^VT01: / }).locator('visible=true').count();
   rec('BN-05', 'T01 giữ ngữ cảnh: ghi "VT02: Mu bàn chân phải", phiên bản 1, không cho đổi sang VT01', /VT02: Mu bàn chân phải/.test(t) && /phiên bản 1\)/.test(t) && radios === 0, t.slice(0, 220));
-  await click(inFooter(p, 'Nạp liệu trình vào máy'), 3000);
+  await click(inFooter(p, 'Nạp phác đồ vào máy'), 3000);
   t = await body(p);
   const d1 = await store(p);
   const lk = (d1.deviceLinks || [])[0] && [...d1.deviceLinks].sort((a, b) => b.at.localeCompare(a.at))[0];
@@ -134,24 +134,24 @@ const addD = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 8
 
   // ===== Màn bệnh nhân sau phiên =====
   await go(p, '/patient');
-  const labA2 = (await p.getByTestId(`lich-VT01-${today}`).getAttribute('aria-label')) || '';
-  const labB2 = (await p.getByTestId(`lich-VT02-${today}`).getAttribute('aria-label')) || '';
-  rec('BN-12', 'N02 sau phiên: VT02 "Hoàn thành", VT01 vẫn "Đến hạn hôm nay" (bằng chứng A không đổi)', /Hoàn thành/.test(labB2) && !/Hoàn thành/.test(labA2), `A: ${labA2} | B: ${labB2}`);
+  const labA2 = ((await p.getByTestId('viec-VT01').innerText()) || '').replace(/\s+/g, ' ');
+  const labB2 = ((await p.getByTestId('viec-VT02').innerText()) || '').replace(/\s+/g, ' ');
+  rec('BN-12', 'Trang chủ sau phiên: VT02 "Hoàn thành", VT01 vẫn đến lịch (bằng chứng A không đổi)', /Hoàn thành/.test(labB2) && !/Hoàn thành/.test(labA2), `A: ${labA2} | B: ${labB2}`);
   await shot(p, '05-trang-chu-sau-phien');
   await go(p, '/patient/history');
   t = await body(p);
   rec('BN-13', 'Lịch sử bệnh nhân: buổi mới ghi "Hoàn thành", gắn VT02, "Đã lưu trên điện thoại, chưa đồng bộ máy chủ"', /Hoàn thành · 1 phút · VT02/.test(t) && /Đã lưu trên điện thoại, chưa đồng bộ máy chủ/.test(t), t.slice(t.indexOf('Các buổi'), t.indexOf('Các buổi') + 200));
   await shot(p, '06-lich-su-benh-nhan');
-  // Thiết bị: nhiều vết thì chọn phiên, không có nút nạp tự chọn vết.
+  // Thiết bị: nhiều vết thì mỗi phiên một khối có nút riêng, không có nút nạp chung tự chọn vết.
   await go(p, '/patient/device');
   t = await body(p);
-  rec('BN-14', 'Tab Thiết bị: hai vết thì "Chọn phiên cần nạp" với hai dòng, không có nút nạp chung', /Chọn phiên cần nạp/.test(t) && (await p.getByTestId(`lich-VT01-${today}`).count()) === 1 && (await btn(p, 'Nạp liệu trình vào máy').count()) === 0);
+  rec('BN-14', 'Tab Thiết bị: hai vết thì "Phiên hôm nay" có hai khối, không có nút nạp chung', /Phiên hôm nay/.test(t) && (await p.getByTestId('viec-VT01').count()) === 1 && (await p.getByTestId('viec-VT02').count()) === 1 && (await btn(p, 'Nạp liệu trình vào máy').count()) === 0);
   // Ảnh chưa duyệt: đường dẫn trực tiếp bị chặn.
   await go(p, '/images/IMG-B-HIDDEN');
   rec('BN-15', 'Đường dẫn trực tiếp tới ảnh bác sĩ chưa duyệt: bệnh nhân không mở được', /Không tìm thấy/.test(await body(p)));
   await go(p, '/wounds/w-B');
   t = await body(p);
-  rec('BN-16', 'N05 VT02: không có đánh giá thì ghi đúng "Chưa có đánh giá của bác sĩ"; ảnh chưa duyệt không đếm', /Chưa có đánh giá của bác sĩ/.test(await (async () => { await go(p, '/patient'); return body(p); })()), '');
+  rec('BN-16', 'Hồ sơ vết VT02: không có đánh giá thì ghi đúng "Chưa có đánh giá của bác sĩ" ngay trong hồ sơ vết; ảnh chưa duyệt không đếm', /Chưa có đánh giá của bác sĩ/.test(t) && /Ảnh \(0\)/.test(t), '');
   rec('BN-z1', 'Không có lỗi JS phía bệnh nhân', p.errors.length === 0, p.errors.join(' | ').slice(0, 200));
 
   // ===== Bác sĩ phụ trách =====

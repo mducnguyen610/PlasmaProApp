@@ -10,9 +10,13 @@ import assert from 'node:assert/strict';
 import { reportsVisibleTo } from './access.ts';
 import { courseProgress, localDay, sessionsForWound } from './course.ts';
 import { patientHomeCourses } from './patientHome.ts';
-import { dedupeSessions, reconciledThrough, resolveSessionLink, sessionOwner, sessionResultLabel, sessionsOfPatient, syncText, unlinkedSessions } from './patientSessions.ts';
+import { dedupeSessions, deviceHolderAt, reconciledThrough, resolveSessionLink, sessionOwner, sessionResultLabel, sessionsOfPatient, syncText, unlinkedSessions } from './patientSessions.ts';
 import { NO_DOCTOR_EVALUATION, patientCanSeeImage, patientImagesOf, publishedEvaluations } from './patientView.ts';
 import { canLoadPlan, inEffectVersion, loadBlocker, needsPatientAck } from './planVersion.ts';
+import { reportTarget, startBlocker } from './patientFlow.ts';
+import { todayTasks } from './patientToday.ts';
+import { retakeBlocker, trainingImages } from './imageLabel.ts';
+import { settlePlans } from './planLifecycle.ts';
 import { protocolSlots, scheduleItemKey, scheduleItems } from './sessionSchedule.ts';
 import type { DeviceLinkLog, DeviceSession, TreatmentPlan } from './types.ts';
 
@@ -99,7 +103,8 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(resolveSessionLink({ ...base, woundId: 'A', links: [link({ id: 'l1' })] }).issue, 'wound_mismatch', 'T05: màn theo dõi mở vết A nhưng máy giữ B1');
   // Lần nạp của máy khác hoặc của người khác không được dùng.
   assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', deviceId: 'D2' })] }).issue, 'no_load');
-  assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', patientId: 'Q' })] }).issue, 'no_load');
+  // 30/11/2026: lần nạp gần nhất máy đã nhận là của hồ sơ khác thì báo rõ là lệch hồ sơ (không phải "chưa nạp").
+  assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', patientId: 'Q' })] }).issue, 'patient_mismatch');
   // Lần nạp sau giờ bắt đầu phiên không được dùng.
   assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', at: at(TODAY, '09:05') })] }).issue, 'no_load');
 }
@@ -205,4 +210,122 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(slots.find((s) => s.date === '2026-11-28')!.sessions.length, 1, 'T12: phiên 00:01 thuộc ngày 28');
 }
 
-console.log('patientRoleLogic.test: đạt (T01 đến T12)');
+// ---- 30/11/2026: các ca bổ sung (T13 đến T23) ----
+const QA1 = plan({ id: 'QA1', patientId: 'Q', woundId: 'QA', protocolId: 'prQ' });
+const woundsPQ = [...wounds, { id: 'QA', code: 'VT-01', patientId: 'Q', location: 'Gót phải', status: 'active' }];
+const base30 = (x: object = {}) => ({ plans: [A1, B1, QA1], wounds: woundsPQ, patients, devices, deviceLinks: [] as DeviceLinkLog[], sessionChanges: [], ...x });
+
+// T13. Cùng máy D1: ACK cho P lúc 08:00, sau đó ACK cho Q lúc 08:30 (máy đã giao Q). Phiên 09:00 không được gắn cho P.
+{
+  const links = [link({ id: 'p1', planId: 'B1', at: at(TODAY, '08:00') }), link({ id: 'q1', patientId: 'Q', planId: 'QA1', at: at(TODAY, '08:30') })];
+  const common = { links, plans: [A1, B1, QA1], deviceId: 'D1', startedAt: at(TODAY, '09:00') };
+  assert.equal(resolveSessionLink({ ...common, patientId: 'P', woundId: 'B' }).issue, 'patient_mismatch', 'T13: phiên sau lần nạp của Q không gắn cho P');
+  assert.equal(resolveSessionLink({ ...common, patientId: 'Q', woundId: 'QA' }).link?.planId, 'QA1', 'T13: phiên của Q gắn lần nạp của Q');
+  const before = resolveSessionLink({ ...common, patientId: 'P', woundId: 'B', startedAt: at(TODAY, '08:10') });
+  assert.equal(before.link?.planId, 'B1', 'T13: phiên trước lần nạp của Q vẫn gắn lần nạp của P (giữ phiên bản lúc phiên chạy)');
+}
+
+// T14. Lần gửi mới hơn chưa có xác nhận (hết giờ, NAK) sau một lần ACK: không biết máy giữ cấu hình nào, không gắn, không cho bắt đầu.
+{
+  for (const result of ['timeout', 'nak', 'disconnected'] as const) {
+    const links = [link({ id: 'l1', at: at(TODAY, '08:00') }), link({ id: 'l2', at: at(TODAY, '08:40'), result })];
+    assert.equal(resolveSessionLink({ links, plans: [A1, B1], patientId: 'P', deviceId: 'D1', startedAt: at(TODAY, '09:00'), woundId: 'B' }).issue, 'uncertain_load', `T14: ${result}`);
+    assert.match(startBlocker(base30({ deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at(TODAY, '09:00') }) ?? '', /nạp phác đồ trước khi bắt đầu/, `T14: chặn bắt đầu khi ${result}`);
+  }
+}
+
+// T15. Hai vết đến lịch cùng ngày: hai việc riêng; vết đã nạp hiện "Máy đã nhận cấu hình", vết chưa nạp hiện "Nạp phác đồ".
+{
+  const d = base30({ deviceLinks: [link({ id: 'l1', planId: 'B1', at: at(TODAY, '08:00') })] });
+  const tasks = todayTasks(d, { patientId: 'P', deviceId: 'D1', sessions: [], today: TODAY, now: at(TODAY, '09:00'), reconciledThrough: null, actor: meP });
+  assert.deepEqual(tasks.map((t) => `${t.item.woundCode}:${t.step}`), ['VT-01:load', 'VT-02:loaded'], 'T15: hai phiên, mỗi vết một bước');
+  assert.deepEqual(tasks.map((t) => t.location), ['Gót trái', 'Cẳng chân phải'], 'T15: có vị trí vết');
+  const unread = todayTasks(base30({ plans: [{ ...A1, patientAckAt: undefined }, B1] }), { patientId: 'P', deviceId: 'D1', sessions: [], today: TODAY, now: at(TODAY, '09:00'), reconciledThrough: null, actor: meP });
+  assert.equal(unread[0].step, 'read', 'T15: phiên bản chưa đọc thì bước tiếp là Đọc phác đồ');
+  const noDev = todayTasks(base30(), { patientId: 'P', deviceId: undefined, sessions: [], today: TODAY, now: at(TODAY, '09:00'), reconciledThrough: null, actor: meP });
+  assert.match(noDev[0].reason ?? '', /Chưa được giao máy/, 'T15: không có máy thì nêu lý do cạnh nút');
+}
+
+// T16. Đổi phiên bản: B2 chờ áp dụng từ ngày 29 không thay B1 trước ngày đó; từ ngày 29 máy còn giữ B1 thì không bắt đầu được.
+{
+  const B2 = plan({ id: 'B2', woundId: 'B', protocolId: 'prB', version: 2, status: 'scheduled', effectiveFrom: '2026-11-29', patientAckAt: undefined });
+  const links = [link({ id: 'l1', planId: 'B1', at: at(TODAY, '08:00') })];
+  const today = settlePlans([A1, B1, B2], TODAY);
+  assert.equal(today.find((p) => p.id === 'B1')!.status, 'active', 'T16: trước ngày hiệu lực B1 vẫn áp dụng');
+  assert.equal(startBlocker(base30({ plans: today, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at(TODAY, '09:00') }), null, 'T16: máy giữ B1 vẫn bắt đầu được hôm nay');
+  const later = settlePlans([A1, B1, B2], '2026-11-29');
+  assert.equal(later.find((p) => p.id === 'B2')!.status, 'active', 'T16: B2 có hiệu lực đúng ngày');
+  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phiên bản 1/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
+}
+
+// T17. Gia hạn chưa xác nhận đọc: chặn phiên sau ngày kết thúc cũ, không chặn trước đó.
+{
+  const ext = { at: at(TODAY, '07:00'), by: 'bs-1', fromEnd: '2026-11-28', toEnd: '2026-12-20', reason: 'gia hạn' };
+  const Bx = { ...B1, endDate: '2026-12-20', extensions: [ext] };
+  const links = [link({ id: 'l1', planId: 'B1', at: at(TODAY, '08:00') })];
+  const d = base30({ plans: [A1, Bx], deviceLinks: links });
+  assert.equal(startBlocker(d, meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-28', '09:00') }), null, 'T17: đến ngày kết thúc cũ vẫn làm được');
+  assert.match(startBlocker(d, meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /gia hạn/, 'T17: sau ngày kết thúc cũ bị chặn');
+  assert.match(loadBlocker(d, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1', today: '2026-11-29' }) ?? '', /gia hạn/, 'T17: nạp cũng bị chặn');
+  const acked = { ...Bx, extensions: [{ ...ext, ackAt: at('2026-11-29', '08:00') }] };
+  assert.equal(startBlocker(base30({ plans: [A1, acked], deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }), null, 'T17: đã đọc gia hạn thì làm được');
+}
+
+// T18. Mất USB trước phản hồi cuối: phiên "Chưa đủ dữ liệu", không là Hoàn thành, không cộng tiến độ.
+{
+  const s = S({ sessionId: 'usb', woundId: 'B', protocolId: 'prB', planId: 'B1', status: 'unknown' });
+  assert.match(sessionResultLabel(s), /Chưa đủ dữ liệu/, 'T18');
+  const slots = protocolSlots({ versions: [B1], sessions: [s], changes: [], today: '2026-11-28' });
+  assert.notEqual(slots.find((x) => x.date === TODAY)!.status, 'completed', 'T18: lịch không ghi Hoàn thành');
+  assert.equal(courseProgress(B1, [s], '2026-11-28', null).done, 0, 'T18: không cộng buổi đã xong');
+}
+
+// T19, T20. Đổi máy: phiên cũ của P trên D1 vẫn thuộc P (gửi ảnh sau phiên được); Q nhận D1 không thấy và không gửi ảnh cho phiên đó.
+{
+  const ev = [
+    { deviceId: 'D1', at: at('2026-11-20', '07:00'), kind: 'assign' as const, patientId: 'P' },
+    { deviceId: 'D1', at: at('2026-11-27', '12:00'), kind: 'return' as const, patientId: 'P' },
+    { deviceId: 'D1', at: at('2026-11-27', '13:00'), kind: 'assign' as const, patientId: 'Q' },
+  ];
+  const ctx = { devices: [{ id: 'D1', patientId: 'Q' }], deviceEvents: ev };
+  const old = S({ sessionId: 'old', deviceId: 'D1', start: at(TODAY, '09:00'), woundId: 'B', patientId: 'P' });
+  const legacy = S({ sessionId: 'legacy', deviceId: 'D1', start: at(TODAY, '10:00'), woundId: 'B' });
+  assert.equal(sessionOwner(old, ctx), 'P', 'T19: chủ phiên theo bản ghi, không theo người đang giữ máy');
+  assert.equal(sessionOwner(legacy, ctx), 'P', 'T19: phiên cũ không ghi chủ suy theo lịch sử giao máy');
+  assert.equal(deviceHolderAt('D1', at(TODAY, '14:00'), ctx), 'Q', 'T20: sau khi giao lại, người giữ máy là Q');
+  assert.deepEqual(sessionsOfPatient([old, legacy], 'Q', ctx), [], 'T20: Q không thấy phiên cũ của P');
+  assert.deepEqual(sessionsOfPatient([old, legacy], 'P', ctx).map((x) => x.sessionId).sort(), ['legacy', 'old'], 'T19: P vẫn thấy phiên cũ');
+}
+
+// T21. Báo sự cố sau khi bị thu hồi máy: không gắn máy nào (chưa xác định); đang giữ máy thì lưu mã máy; vết của hồ sơ khác bị từ chối.
+{
+  const d = { patients: [{ id: 'P', deviceId: undefined }, { id: 'Q', deviceId: 'D1' }], wounds: woundsPQ };
+  assert.deepEqual(reportTarget(d, { patientId: 'P', kind: 'device' }), { deviceId: undefined, woundId: undefined }, 'T21: đã thu hồi máy thì máy chưa xác định');
+  assert.equal(reportTarget(d, { patientId: 'Q', kind: 'device' }).deviceId, 'D1', 'T21: lưu mã máy đang giữ lúc báo');
+  assert.equal(reportTarget(d, { patientId: 'P', kind: 'symptom', woundId: 'B' }).woundId, 'B', 'T21: bất thường vết gắn đúng vết');
+  assert.throws(() => reportTarget(d, { patientId: 'P', kind: 'symptom', woundId: 'QA' }), /không thuộc hồ sơ/, 'T21: vết của người khác');
+}
+
+// T22. Rút đồng ý nghiên cứu: ảnh của bệnh nhân không còn trong lần xuất tiếp theo.
+{
+  const label = {
+    imageType: 'follow_up', outline: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: 'ai_edited', confidence: 'certain', quality: 'pass',
+    traits: { granulation: { level: 'medium' }, necrosis: { level: 'none' }, exudate: { level: 'low' }, periwound: { level: 'none' }, infection: { level: 'none' } },
+    confirmedAt: at('2026-11-21', '09:00'), confirmedBy: 'bs-1',
+  } as never;
+  const images = [{ id: 'i1', patientId: 'P', woundId: 'B', status: 'labeled', label }, { id: 'i2', patientId: 'Q', woundId: 'QA', status: 'labeled', label }] as never[];
+  const admin = { role: 'admin', locked: false, researchAccess: true };
+  const yes = trainingImages({ images, patients: [{ id: 'P', researchConsent: true }, { id: 'Q', researchConsent: true }] }, admin).map((i) => i.id);
+  const no = trainingImages({ images, patients: [{ id: 'P', researchConsent: false }, { id: 'Q', researchConsent: true }] }, admin).map((i) => i.id);
+  assert.deepEqual(yes, ['i1', 'i2'], 'T22: trước khi rút, ảnh đủ điều kiện của P có trong lần xuất');
+  assert.deepEqual(no, ['i2'], 'T22: sau khi rút, ảnh của P không vào lần xuất; ảnh của Q giữ nguyên');
+}
+
+// T23. Yêu cầu chụp lại chỉ khi có lý do Không đạt theo tiêu chí (mờ, thiếu sáng, lệch khung, thiếu thước).
+{
+  assert.equal(retakeBlocker('Ảnh không đạt: Mờ'), null, 'T23: ảnh mờ');
+  assert.match(retakeBlocker('Ảnh không đạt') ?? '', /Chọn lý do/, 'T23: thiếu lý do');
+  assert.equal(retakeBlocker(null), null, 'T23: hủy yêu cầu luôn được');
+}
+
+console.log('patientRoleLogic.test: đạt (T01 đến T23)');

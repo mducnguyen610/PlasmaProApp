@@ -349,7 +349,10 @@ export default function PatientDetail() {
 }
 
 /** Một báo cáo của bệnh nhân. Nội dung và nút giữ như trước P1-02a; chỉ tách nhóm chưa xử lý và đã xử lý. */
-function ReportRow({ r, isDoctor, onHandle }: { r: { id: string; kind: 'symptom' | 'device'; painLevel?: number; date: string; content: string; handled: boolean }; isDoctor: boolean; onHandle?: () => void }) {
+function ReportRow({ r, isDoctor, onHandle }: { r: { id: string; kind: 'symptom' | 'device'; painLevel?: number; date: string; content: string; handled: boolean; deviceId?: string; woundId?: string }; isDoctor: boolean; onHandle?: () => void }) {
+  const { device, wound } = useLookups();
+  // 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo cũ không có mã máy ghi "chưa xác định".
+  const where = r.kind === 'device' ? `Máy: ${r.deviceId ? device(r.deviceId)?.code ?? r.deviceId : 'chưa xác định'}` : r.woundId ? `Vết: ${wound(r.woundId)?.code ?? r.woundId}` : null;
   return (
     <View testID={r.handled ? 'bao-cao-da-xu-ly' : 'bao-cao-chua-xu-ly'} style={{ gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.divider }}>
       <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
@@ -359,6 +362,7 @@ function ReportRow({ r, isDoctor, onHandle }: { r: { id: string; kind: 'symptom'
         <Text style={{ color: C.textFaint, fontSize: T.caption }}>{fmtDateTime(r.date)}</Text>
       </View>
       <Text style={{ color: C.text }}>{r.content}</Text>
+      {where ? <Muted>{where}</Muted> : null}
       <Muted>Nguồn: bệnh nhân báo qua ứng dụng</Muted>
       {r.handled ? (
         <Chip label="Đã xử lý" tone="green" icon="checkmark" />

@@ -11,6 +11,7 @@ import { needsPatientAck } from '@/lib/planVersion';
 import { DeviceOverviewRows, DeviceStatusBar, LinkDiagram } from '@/components/DeviceStatus';
 import { Button, Card, Choices, Disclosure, Divider, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, type IconName } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
+import { fmtDate } from '@/lib/format';
 import { modeLabel } from '@/lib/device/capabilities';
 import { planToConfig, PROTOCOL } from '@/lib/device';
 import { CONFIG_ERROR_LABEL, MISSING_LABEL, SESSION_LABEL, sendResultLabel } from '@/lib/device/labels';
@@ -122,6 +123,10 @@ export default function ConnectDevice() {
 
   // Bước hiện tại của luồng nạp (1 kết nối, 2 gửi, 3 theo dõi phiên), để người bệnh biết đang ở đâu.
   const step = command.step;
+  // 30/11/2026: bệnh nhân thấy 4 trạng thái tách bạch: Đọc phác đồ (chưa xác nhận đã đọc), Nạp phác đồ (kết nối và gửi),
+  // Máy đã nhận cấu hình (có ACK), Đang thực hiện (máy báo đang chạy). Chỉ đổi cách hiển thị, điều kiện gửi giữ nguyên.
+  const running = link.lastStatus?.state === 'running';
+  const patientStep = ackMissing ? 1 : result?.kind === 'acked' ? (running ? 4 : 3) : 2;
   // NAK mà gửi lại cũng vô ích (BAD_FIELDS, mã lạ): ẩn Gửi lại, đưa người bệnh sang báo sự cố.
   const noRetry = command.noRetry;
 
@@ -139,7 +144,7 @@ export default function ConnectDevice() {
   const updatedAt = [link.lastStatusAt, resultAt].filter((x): x is string => !!x).sort().pop() ?? null;
   const readyText = link.state !== 'connected' ? 'Chưa, máy chưa kết nối' : readyToSend ? 'Có' : noDevice ? 'Chưa, hồ sơ chưa giao máy' : unidentified ? 'Chưa, máy chưa trả lời lệnh hỏi thông tin' : versionMismatch ? 'Chưa, khác phiên bản giao thức' : 'Chưa, đợt điều trị chưa sẵn sàng';
   const errorText = link.state === 'error' ? link.detail ?? 'Lỗi kết nối' : st?.state === 'error' && shown.view === 'live' ? 'Máy báo lỗi' : result && result.kind !== 'acked' && result.kind !== 'disconnected' ? (isPatient ? patientSendResultLabel(result) : sendResultLabel(result)) : null;
-  const reasonText = ackMissing ? 'Hãy đọc và xác nhận phiên bản đợt điều trị trước khi nạp.' : link.state !== 'connected' ? 'Kết nối máy bằng cáp USB trước.' : !cfg || errors.length > 0 ? (isPatient ? 'Đợt điều trị chưa sẵn sàng. Xem thông báo ở trên.' : 'Đợt điều trị chưa sẵn sàng, xem thông báo ở trên.') : isPatient ? 'Máy chưa sẵn sàng nhận liệu trình. Xem thông báo ở trên.' : 'Máy chưa sẵn sàng nhận liệu trình, xem thông báo ở trên.';
+  const reasonText = !selected ? 'Chưa chọn vết thương. Chọn phiên của một vết ở Lịch điều trị.' : ackMissing ? 'Hãy đọc và xác nhận phiên bản phác đồ trước khi nạp.' : link.state !== 'connected' ? 'Kết nối máy bằng cáp USB trước.' : !cfg || errors.length > 0 ? (isPatient ? 'Đợt điều trị chưa sẵn sàng. Xem thông báo ở trên.' : 'Đợt điều trị chưa sẵn sàng, xem thông báo ở trên.') : isPatient ? 'Máy chưa sẵn sàng nhận liệu trình. Xem thông báo ở trên.' : 'Máy chưa sẵn sàng nhận liệu trình, xem thông báo ở trên.';
   const openMonitor = () => router.push({ pathname: '/session-monitor', params: { patientId: p.id, ...(selected ? { woundId: selected.wound.id } : {}), ...(sendOutcome?.linkId ? { linkId: sendOutcome.linkId } : {}) } });
 
   // Thông báo trạng thái gửi đi cùng nút trong chân màn (GĐ-9): bấm nạp là thấy phản hồi ngay, không phải cuộn.
@@ -174,7 +179,7 @@ export default function ConnectDevice() {
       ) : (
         <>
           {/* Stage 8 (S8-B01): nút nạp hiện đúng chỗ nút Kết nối vừa bấm; chạm lần hai vào chỗ cũ không được gửi liệu trình. */}
-          <Button key="nap" label="Nạp liệu trình vào máy" icon="arrow-down-circle-outline" onPress={send} disabled={!canSend} loading={sending} reason={reasonText} armAfterMs={ARM_AFTER_MS} />
+          <Button key="nap" label={isPatient ? 'Nạp phác đồ vào máy' : 'Nạp liệu trình vào máy'} icon="arrow-down-circle-outline" onPress={send} disabled={!canSend} loading={sending} reason={reasonText} armAfterMs={ARM_AFTER_MS} />
           {result && canSend && !noRetry && <Button label="Gửi lại" variant="secondary" icon="refresh-outline" onPress={send} />}
         </>
       )}
@@ -196,7 +201,7 @@ export default function ConnectDevice() {
       )}
       {!selected ? (
         params.woundId
-          ? <Notice tone="amber">{`Vết thương ${fixedWound?.code ?? ''} hiện không có đợt điều trị đang áp dụng nên chưa nạp được. Hãy xem Lịch trình hoặc báo bác sĩ.`}</Notice>
+          ? <Notice tone="amber">{`Vết thương ${fixedWound?.code ?? ''} hiện không có đợt điều trị đang áp dụng nên chưa nạp được. Hãy xem Lịch điều trị hoặc báo bác sĩ.`}</Notice>
           : <Muted>{isPatient ? 'Có nhiều vết thương đang điều trị. Chọn vết thương để xem liệu trình sẽ nạp.' : 'Chọn vết thương để xem cấu hình sẽ gửi.'}</Muted>
       ) : ackMissing && plan ? (
         <Card><PlanAckCard plan={plan} wound={selected.wound} /></Card>
@@ -233,14 +238,23 @@ export default function ConnectDevice() {
   return (
     <Screen
       header={
-        <Header back title="Nạp liệu trình">
+        <Header back title={isPatient ? 'Chuẩn bị phiên điều trị' : 'Nạp liệu trình'}>
           <DeviceStatusBar status={status} deviceCode={deviceCode} linkState={link.state} simulated={link.kind === 'simulated'} sessionText={sessionText} updatedAt={updatedAt} />
         </Header>
       }
       footer={footer}>
       {/* P0 G1: bệnh nhân và vết thương của liệu trình sắp nạp. */}
       <ClinicalContext patient={p} wound={selected?.wound ?? null} />
-      <StepRow steps={isPatient ? PATIENT_STEPS : STEPS} step={step} />
+      {/* 30/11/2026: vết và phác đồ của phiên đang chuẩn bị hiện rõ ở mọi bước (trước đây chỉ từ bước 2). */}
+      {isPatient && selected && plan && (
+        <Card testID="phien-chuan-bi">
+          <Text style={{ fontWeight: '700', color: C.text }}>Phiên đang chuẩn bị</Text>
+          <InfoRow label="Vết thương" value={`${selected.wound.code}: ${selected.wound.location}`} />
+          <InfoRow label="Phác đồ" value={`Phiên bản ${plan.version}${ackMissing ? ', chưa xác nhận đã đọc' : ', đã xác nhận đã đọc'}`} />
+          {params.date ? <InfoRow label="Ngày theo lịch" value={fmtDate(params.date)} /> : null}
+        </Card>
+      )}
+      <StepRow steps={isPatient ? PATIENT_STEPS : STEPS} step={isPatient ? patientStep : step} />
       {!PROTOCOL.confirmed && !isPatient && <Notice>Giao thức chưa được firmware xác nhận.</Notice>}
 
       {/* Tổng quan thiết bị. Bước 1 (kết nối) là tác vụ riêng: chỉ hiện máy, cáp và hướng dẫn kết nối; liệu trình hiện từ bước 2. */}
@@ -289,7 +303,7 @@ export default function ConnectDevice() {
         </>
       )}
 
-      {step >= 2 && (
+      {(step >= 2 || (isPatient && (ackMissing || !selected))) && (
         <>
           <SectionTitle>Đợt điều trị</SectionTitle>
           {courseCard}
@@ -305,5 +319,5 @@ const STALE_AFTER_SEC = 5;
 // không gửi liệu trình hay mở T02 ngoài ý muốn. 800 ms: gấp hơn hai lần ngưỡng chạm đúp mặc định 300 ms của Android; đề xuất, chưa thử người dùng.
 const ARM_AFTER_MS = 800;
 const STEPS = ['Kết nối máy', 'Nạp liệu trình', 'Điều trị'];
-/** Bệnh nhân: "điều trị" thay "chiếu" (duyệt 12/11/2026, C40). */
-const PATIENT_STEPS = ['Kết nối máy', 'Nạp liệu trình', 'Điều trị'];
+/** 30/11/2026: bệnh nhân thấy 4 trạng thái của phiên đang chuẩn bị ("điều trị" thay "chiếu", C40). */
+const PATIENT_STEPS = ['Đọc phác đồ', 'Nạp phác đồ', 'Máy đã nhận cấu hình', 'Đang thực hiện'];

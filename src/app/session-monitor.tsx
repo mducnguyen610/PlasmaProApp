@@ -32,18 +32,20 @@ const STALE_AFTER_SEC = 5;
 export default function SessionMonitor() {
   // linkId (27/11/2026): lần nạp màn Nạp liệu trình vừa thực hiện; phiên gắn với đúng lần nạp đó nếu máy chưa nhận lần nạp nào khác.
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; linkId?: string }>();
-  const { data, me, recordDeviceSession, setSessionLive } = useStore();
+  const { data, me, recordDeviceSession, setSessionLive, startBlockerNow } = useStore();
   const { patient, wound, device, coursePlan } = useLookups();
   const p = patient(me?.role === 'patient' ? me.patientId : params.patientId);
   const canView = useCanView(p);
   // kind: 'done' buổi đủ thời gian, 'interrupted' buổi dừng giữa chừng hoặc lỗi, 'fail' chưa ghi được (V03: mỗi sự kiện một thông báo).
   const [saved, setSaved] = useState<{ kind: 'done' | 'interrupted' | 'fail'; text: string; startedAt?: string } | null>(null);
+  // 30/11/2026 (FR8): máy của phiên là máy đang giữ lúc máy báo bắt đầu; bác sĩ đổi máy giữa chừng không đổi máy của phiên.
+  const liveDevice = useRef<string | undefined>(undefined);
   const link = useDeviceLink({
     onSessionEnd: async (done) => {
       if (!p) return;
       try {
         // Logic chốt 25/11 (M28, M25): ghi thêm thời điểm máy báo kết thúc và việc bệnh nhân đã bấm Dừng (nguyên nhân dừng lưu riêng).
-        const ok = await recordDeviceSession({ patientId: p.id, woundId: params.woundId, linkId: params.linkId, startedAt: done.startedAt.toISOString(), endedAt: done.endedAt.toISOString(), durationSec: done.durationSec, outcome: done.outcome, stopRequested: stopAtRef.current !== null });
+        const ok = await recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt: done.startedAt.toISOString(), endedAt: done.endedAt.toISOString(), durationSec: done.durationSec, outcome: done.outcome, stopRequested: stopAtRef.current !== null });
         setSaved(ok
           ? done.outcome === 'done'
             ? { kind: 'done', text: `Đã ghi phiên điều trị ${Math.round(done.durationSec / 6) / 10} phút vào nhật ký.`, startedAt: done.startedAt.toISOString() }
@@ -86,7 +88,7 @@ export default function SessionMonitor() {
     liveStart.current = null;
     setSessionLive(null);
     const observedSec = Math.max(0, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000));
-    recordDeviceSession({ patientId: p.id, woundId: params.woundId, linkId: params.linkId, startedAt, durationSec: observedSec, outcome: 'unknown' })
+    recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt, durationSec: observedSec, outcome: 'unknown' })
       .then((ok) => setSaved(ok ? { kind: 'interrupted', text: 'Đã lưu trên điện thoại là phiên chưa đủ dữ liệu (chưa nhận trạng thái kết thúc từ máy).' } : { kind: 'fail', text: 'Chưa ghi được phiên.' }))
       .catch((e) => setSaved({ kind: 'fail', text: e instanceof Error ? e.message : String(e) }));
   }, [p, me?.role, params.woundId, params.linkId, recordDeviceSession, setSessionLive]);
@@ -99,6 +101,7 @@ export default function SessionMonitor() {
     if (!p || me?.role !== 'patient') return;
     if (freshRunning && !linkLostNow && !liveStart.current) {
       liveStart.current = new Date().toISOString();
+      liveDevice.current = p.deviceId;
       setSessionLive({ patientId: p.id, woundId: params.woundId, startedAt: liveStart.current });
     } else if (liveStart.current && linkLostNow) {
       recordUnknown();
@@ -155,7 +158,10 @@ export default function SessionMonitor() {
   const startGate = simStartGate({ simControls: !!link.startSession && !!link.stopSession, connected: link.state === 'connected', running: st?.state === 'running', configLoaded: link.simConfigLoaded });
   // Giai đoạn B (AU-04): phiên bản mới chưa được xác nhận đọc thì không bắt đầu phiên trên máy giả lập.
   const ackMissing = needsPatientAck(plan);
-  const canStart = startGate.show && !ackMissing;
+  // 30/11/2026 (FR7, FR8): kiểm lại ngay trước khi bắt đầu theo cấu hình máy đang giữ (kể cả cấu hình cũ còn trong máy):
+  // đúng hồ sơ, đúng vết, phiên bản đang áp dụng đã đọc, gia hạn đã đọc, phiên không bị hủy hoặc hoãn hôm nay.
+  const startWhy = startGate.show && p.deviceId ? startBlockerNow({ patientId: p.id, woundId: params.woundId, deviceId: p.deviceId }) : null;
+  const canStart = startGate.show && !ackMissing && !startWhy;
   // Xác nhận dừng: chỉ khi máy gửi bản tin kết thúc SAU lúc bấm (P0 DV-01: không báo đã dừng trước khi máy xác nhận).
   // Stage 9C: quyết định "máy đã xác nhận dừng" ở lớp thiết bị (src/lib/device/stopRequest.ts), logic không đổi.
   const stopView = stopRequestView({ stopAt, state: st?.state ?? null, statusAt: link.lastStatusAt, now });
@@ -204,7 +210,7 @@ export default function SessionMonitor() {
       {linkLost && <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} variant={running ? 'secondary' : 'primary'} />}
       {!running && !linkLost && st?.state === 'done' && isPatient && (
         // Đợt 11 (UX-19): mở thẳng biểu mẫu ghi cảm giác của phiên vừa ghi; không tìm được phiên thì mở Lịch trình như trước.
-        <Button label="Ghi cảm giác sau khi điều trị" icon="create-outline" onPress={() => router.push(justRecorded ? { pathname: '/schedule', params: { sessionId: justRecorded.sessionId } } : '/schedule')} />
+        <Button label="Ghi cảm giác sau khi điều trị" icon="create-outline" onPress={() => router.push(justRecorded ? { pathname: '/patient/schedule', params: { sessionId: justRecorded.sessionId } } : '/schedule')} />
       )}
       {/* Giai đoạn B (CN2 A9): ảnh sau điều trị gắn đúng phiên vừa ghi. */}
       {!running && !linkLost && st?.state === 'done' && isPatient && justRecorded && (
@@ -276,6 +282,11 @@ export default function SessionMonitor() {
         {/* Chỉ thiết bị giả lập có nút bắt đầu trên ứng dụng. Nút này ở thân màn, không ở chỗ nút Dừng (chân màn). */}
         {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã áp dụng phiên bản mới của đợt điều trị. Hãy đọc, xác nhận và nạp lại liệu trình trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
+        {startGate.show && (startWhy || ackMissing) && (
+          <View testID="ly-do-chua-bat-dau" style={{ gap: 6 }}>
+            <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled reason={startWhy ?? 'Bạn chưa xác nhận đã đọc phiên bản đang áp dụng.'} onPress={() => {}} />
+          </View>
+        )}
         {canStart && (
           <View style={{ gap: 6 }}>
             <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" onPress={requestStart} />

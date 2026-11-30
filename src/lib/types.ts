@@ -353,7 +353,7 @@ export interface DeviceSession {
   /** Lần nạp liệu trình (DeviceLinkLog.id) máy đang giữ khi chạy phiên. */
   linkId?: string;
   /** Không gắn được phiên bản, vết vì lý do này; phiên cần đối soát (patientSessions.LINK_ISSUE_TEXT). */
-  linkIssue?: 'no_load' | 'uncertain_load' | 'wound_mismatch';
+  linkIssue?: 'no_load' | 'uncertain_load' | 'wound_mismatch' | 'patient_mismatch';
   /** Thời điểm máy chủ xác nhận đã nhận bản ghi. Chưa có máy chủ nên luôn trống: phiên chỉ nằm trên máy này. */
   syncedAt?: string;
   /** Vết thương được chiếu trong phiên (bệnh nhân chọn trên thiết bị hoặc ứng dụng khi có nhiều vết). */
@@ -378,6 +378,10 @@ export interface SymptomReport {
   content: string;
   painLevel?: number;
   handled: boolean;
+  /** 30/11/2026 (FR10, FR15, FR18): máy bệnh nhân giữ lúc báo sự cố. Báo cáo cũ không có trường này: máy chưa xác định. */
+  deviceId?: string;
+  /** Vết thương của báo bất thường (khi báo từ hồ sơ vết). */
+  woundId?: string;
 }
 
 export interface SyncError {
