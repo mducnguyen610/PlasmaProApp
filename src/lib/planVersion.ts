@@ -6,7 +6,11 @@
  * - Bệnh nhân phải xác nhận đã đọc phiên bản đang áp dụng (patientAckAt) trước khi nạp liệu trình hay ghi phiên.
  * - Mỗi phiên điều trị ghi kèm mã phiên bản và phác đồ đang áp dụng lúc ghi; phiên cũ không có thì để trống, không suy đoán.
  */
-import type { DeviceLinkLog, DeviceSession, TreatmentPlan, Wound, WoundImage } from './types.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
+import { localDay } from './course.ts';
+// @ts-ignore TS5097
+import { pendingExtension, runBlocker } from './planLifecycle.ts';
+import type { DeviceLinkLog, DeviceSession, SessionChange, TreatmentPlan, Wound, WoundImage } from './types.ts';
 
 /**
  * Phiên bản bác sĩ đã xác nhận, đang áp dụng, nhưng bệnh nhân chưa xác nhận đã đọc; hoặc (logic chốt 25/11, M32) đã gia hạn mà
@@ -141,7 +145,7 @@ export function loadBlocker(
     devices: { id: string; patientId?: string }[];
   },
   actor: { role: string; locked: boolean; patientId?: string } | null | undefined,
-  input: { patientId: string; woundId: string; planId: string; deviceId: string },
+  input: { patientId: string; woundId: string; planId: string; deviceId: string; today?: string; changes?: SessionChange[] },
 ): string | null {
   if (!actor || actor.locked || actor.role !== 'patient' || actor.patientId !== input.patientId) return 'Chỉ bệnh nhân của hồ sơ nạp được liệu trình.';
   const wound = d.wounds.find((w) => w.id === input.woundId);
@@ -152,6 +156,12 @@ export function loadBlocker(
   if (!current) return 'Vết thương này không còn đợt điều trị đang áp dụng.';
   if (current.id !== plan.id) return `Bác sĩ đã áp dụng phiên bản ${current.version}. Hãy đọc và xác nhận phiên bản ${current.version} trước khi nạp.`;
   if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phiên bản ${plan.version}.`;
+  // 30/11/2026 (FR7, M32): gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
+  const today = input.today ?? localDay();
+  const ext = pendingExtension(plan);
+  if (ext && today > ext.fromEnd) return `Bác sĩ đã gia hạn đến ${ext.toEnd.split('-').reverse().join('/')}. Hãy xác nhận đã đọc ngày kết thúc mới trước khi nạp.`;
+  const run = runBlocker(plan, input.changes ?? [], today);
+  if (run && !/chưa xác nhận đã đọc/.test(run)) return run;
   const patient = d.patients.find((p) => p.id === input.patientId);
   const dev = d.devices.find((x) => x.id === input.deviceId);
   if (!patient || patient.deviceId !== input.deviceId || !dev || dev.patientId !== input.patientId) return 'Máy đang kết nối không phải máy bác sĩ giao cho hồ sơ này.';

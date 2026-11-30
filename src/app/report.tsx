@@ -9,15 +9,19 @@ import { Button, Card, Chip, Disclosure, Field, Header, Muted, Screen, Segmented
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
-import { useStore } from '@/lib/store';
+import { useLookups, useStore } from '@/lib/store';
 import { C, size, T } from '@/theme';
 
 // Báo triệu chứng / sự cố gửi cho người phụ trách (đặc tả mục 6).
 // Ngưỡng đau 7/10 để hiện cảnh báo là đề xuất cho bản demo, cần bác sĩ xác nhận.
 const HIGH_PAIN = 7;
 export default function Report() {
-  const params = useLocalSearchParams<{ kind?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; woundId?: string }>();
   const { me, data, addReport } = useStore();
+  const { wound, patient, device } = useLookups();
+  // 30/11/2026 (FR10): mở từ Thiết bị thì là sự cố thiết bị; mở từ hồ sơ vết thì là bất thường của đúng vết đó. Cùng một biểu mẫu,
+  // loại báo cáo cố định theo nơi mở. Mở không kèm loại (lối cũ) thì vẫn cho chọn.
+  const fixedKind = params.kind === 'device' || params.kind === 'symptom' ? params.kind : null;
   const [kind, setKind] = useState<'symptom' | 'device'>(params.kind === 'device' ? 'device' : 'symptom');
   const [content, setContent] = useState('');
   const [pain, setPain] = useState<number | null>(null);
@@ -30,6 +34,9 @@ export default function Report() {
   const allowLeave = useDiscardGuard((!!content.trim() || pain !== null) && !sent);
   if (!me?.patientId) return <NoAccess />;
   // P2-06 (R2-06, A21): báo cáo đã gửi của chính bệnh nhân, trạng thái lấy từ trường handled bác sĩ đánh dấu.
+  const w = params.woundId ? wound(params.woundId) : undefined;
+  const ownWound = w && w.patientId === me.patientId ? w : undefined;
+  const held = device(patient(me.patientId)?.deviceId);
   const mine = data.reports.filter((r) => r.patientId === me.patientId).slice(0, 10);
 
   // Luồng an toàn (UR4): chọn mức đau là đủ để gửi, không bắt gõ chữ.
@@ -40,7 +47,7 @@ export default function Report() {
     if (sent) return;
     setSent(true);
     try {
-      await addReport({ patientId: me.patientId!, kind, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
+      await addReport({ patientId: me.patientId!, kind, woundId: kind === 'symptom' ? ownWound?.id : undefined, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
     } catch (e) {
       // Stage 9C (gói D): chưa lưu được thì giữ nguyên nội dung đang nhập, mở lại nút Gửi, không rời màn.
       setSent(false);
@@ -57,7 +64,7 @@ export default function Report() {
   return (
     // Giai đoạn 5 giao diện theo tác vụ: nút Gửi ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
-    <Screen header={<Header back title="Báo triệu chứng / sự cố" titleLines={2} />}
+    <Screen header={<Header back title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : fixedKind === 'symptom' ? 'Báo bất thường vết thương' : 'Báo triệu chứng / sự cố'} titleLines={2} />}
       footer={<Button label="Gửi" icon="send" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để gửi.' : 'Nhập mô tả sự cố để gửi.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh
@@ -69,7 +76,14 @@ export default function Report() {
           <Muted>Ứng dụng không thay thế cấp cứu. Không có ai theo dõi ứng dụng liên tục.</Muted>
         </View>
       </Card>
-      <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố thiết bị' }]} />
+      {fixedKind ? (
+        <Card testID="bao-cao-doi-tuong">
+          <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{kind === 'device' ? 'Thiết bị' : 'Vết thương'}</Text>
+          <Text style={{ color: C.text, fontWeight: '700' }}>
+            {kind === 'device' ? (held ? `${held.code} (máy đang giữ)` : 'Chưa xác định (hiện không giữ máy nào)') : ownWound ? `${ownWound.code}: ${ownWound.location}` : 'Chưa chọn vết (báo chung cho hồ sơ)'}
+          </Text>
+        </Card>
+      ) : <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố thiết bị' }]} />}
       {kind === 'symptom' && (
         <Card>
             {/* P2-06 (R2-06): tiêu đề nhóm ghi rõ hai đầu thang; thang, ngưỡng và câu cảnh báo giữ nguyên. */}
@@ -106,7 +120,7 @@ export default function Report() {
           <Disclosure icon="document-text-outline" title="Đã gửi" summary={`${mine.length} báo cáo gần nhất`}>
             {mine.map((r, i) => (
               <View key={r.id} style={[{ gap: 4 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12 }]}>
-                <Text style={{ color: C.text, fontWeight: '600' }}>{fmtDateTime(r.date)} · {r.kind === 'symptom' ? 'Triệu chứng' : 'Sự cố thiết bị'}{r.painLevel != null ? ` · Mức đau ${r.painLevel}/10` : ''}</Text>
+                <Text style={{ color: C.text, fontWeight: '600' }}>{fmtDateTime(r.date)} · {r.kind === 'symptom' ? `Triệu chứng${r.woundId ? ' ' + (wound(r.woundId)?.code ?? '') : ''}` : `Sự cố thiết bị ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(máy chưa xác định)'}`}{r.painLevel != null ? ` · Mức đau ${r.painLevel}/10` : ''}</Text>
                 <Text style={{ color: C.textSoft }}>{r.content}</Text>
                 <View style={{ flexDirection: 'row' }}>
                   {r.handled

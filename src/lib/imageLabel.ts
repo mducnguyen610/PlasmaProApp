@@ -38,6 +38,15 @@ export const TRAIT_LEVEL_LABEL = Object.fromEntries(TRAIT_LEVELS.map((x) => [x.v
 /** K2: lý do ảnh Không đạt. */
 export const QUALITY_REASONS = ['Mờ', 'Thiếu sáng', 'Lệch khung', 'Thiếu thước'] as const;
 
+/**
+ * 30/11/2026 (FR9, FR14): yêu cầu chụp lại chỉ gửi khi bác sĩ đã chọn một lý do Không đạt theo tiêu chí đã thống nhất
+ * (TONG-HOP-LOGIC-BAC-SI.md: mờ, thiếu sáng, lệch khung, thiếu thước). note null là hủy yêu cầu, luôn được.
+ */
+export function retakeBlocker(note: string | null): string | null {
+  if (note === null) return null;
+  return QUALITY_REASONS.some((r) => note.includes(r)) ? null : `Chọn lý do Không đạt (${QUALITY_REASONS.join(', ').toLowerCase()}) trước khi yêu cầu chụp lại.`;
+}
+
 export type Point = [number, number];
 
 export interface ImageLabel {

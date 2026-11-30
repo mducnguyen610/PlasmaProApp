@@ -175,7 +175,7 @@ export function createSeed(): AppData {
     ],
     reports: [
       { id: 'r-1', patientId: 'p-2', date: at(D(-16), '08:30'), kind: 'symptom', content: 'Rát nhẹ quanh vết thương sau buổi điều trị.', painLevel: 3, handled: false },
-      { id: 'r-2', patientId: 'p-2', date: at(D(-17), '08:30'), kind: 'device', content: 'Thiết bị không hiện kết nối Wi-Fi.', handled: false },
+      { id: 'r-2', patientId: 'p-2', deviceId: 'd-2', date: at(D(-17), '08:30'), kind: 'device', content: 'Thiết bị không hiện kết nối Wi-Fi.', handled: false },
     ],
     syncErrors: [
       { id: 's-1', at: at(D(-17), '08:15'), deviceId: 'd-2', message: 'TB-002 mất kết nối một ngày, đã đồng bộ lại (mô phỏng).', resolved: true },

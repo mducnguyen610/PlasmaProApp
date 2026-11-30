@@ -177,7 +177,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           <Choices<string> value={draft.qualityReason ?? ''} onChange={(qualityReason) => set({ qualityReason })} options={QUALITY_REASONS.map((r) => ({ value: r, label: r }))} />
           {/* XN-14: ảnh không đạt thì gợi ý yêu cầu chụp lại; ảnh vẫn được giữ. */}
           <Notice icon="refresh-outline">{'Ảnh Không đạt không vào tập huấn luyện và không xác nhận được. Nên yêu cầu chụp lại.'}</Notice>
-          {!im.retakeRequested && <Button label="Yêu cầu chụp lại" variant="secondary" icon="refresh" onPress={() => onRetake(draft.qualityReason ?? '')} />}
+          {!im.retakeRequested && <Button label="Yêu cầu chụp lại" variant="secondary" icon="refresh" disabled={!draft.qualityReason} reason="Chọn lý do Không đạt trước khi yêu cầu chụp lại." onPress={() => onRetake(draft.qualityReason ?? '')} />}
         </>}
       </> : <Muted>{draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? `Không đạt${draft.qualityReason ? ` (${draft.qualityReason})` : ''}` : 'Chưa đánh giá'}</Muted>}
       </>}
