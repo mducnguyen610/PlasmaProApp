@@ -28,19 +28,21 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 1,
-}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number }) {
+  title, subtitle, back, home, right, children, titleLines = 1, compact = false,
+}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number; compact?: boolean }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
   const hub = !back;
   const tone = hub ? 'dark' : 'light';
+  // Tùy chọn cho màn chi tiết bác sĩ: gọn phần đầu nhưng luôn giữ đủ tên và mã bệnh nhân.
+  const compactDetail = compact && !hub;
   // Màn rộng có thanh bên đã mang dấu thương hiệu, nên thanh nhận diện không lặp lại dòng "Plasma Pro".
   const tier = useLayoutTier();
   // Máy rất hẹp (dưới 360, ví dụ 320): bỏ ô vai trò ở thanh nhận diện (dòng thương hiệu đã ghi vai trò) và giảm tiêu đề còn 22 để không bị cắt.
   const tiny = useWindowDimensions().width < 360;
   return (
     <HeaderToneContext.Provider value={tone}>
-      <View style={[hub ? s.headerHub : s.header, { paddingTop: insets.top + (hub ? 12 : 8) }]}>
+      <View style={[hub ? s.headerHub : s.header, { paddingTop: insets.top + (hub ? 12 : 8) }, compactDetail && { paddingBottom: 8 }]}>
         {/* Màn mở sau cùng quyết định màu thanh trạng thái; màn chi tiết đặt lại chữ tối khi mở đè lên màn chính. */}
         <StatusBar style={hub ? 'light' : 'dark'} />
         {hub && tier !== 'desktop' ? (
@@ -66,14 +68,14 @@ export function Header({
           )}
           {/* Vai trò hiện bằng ô có biểu tượng làm điểm neo bên trái (rủi ro R9 máy dùng chung); trình đọc màn hình đọc tên vai trò. */}
           {me && !back && !tiny ? <RoleAvatar role={me.role} /> : null}
-          <View style={{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }}>
+          <View style={[{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }, compactDetail && { minWidth: 0 }]}>
             {/* titleLines (PP-15, tùy chọn, mặc định 1): màn có tiêu đề dài cho xuống dòng thay vì cắt. */}
-            <Text style={[hub ? s.headerTitleHub : s.headerTitle, hub && tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header">{title}</Text>
+            <Text style={[hub ? s.headerTitleHub : s.headerTitle, hub && tiny && { fontSize: 22, lineHeight: 28 }, compactDetail && { fontSize: 18, lineHeight: 24, fontWeight: '600' }]} numberOfLines={compactDetail ? undefined : titleLines} accessibilityRole="header">{title}</Text>
             {/* Biểu tượng vai trò không đứng một mình (V21): màn không có dòng phụ thì ghi tên vai trò cạnh biểu tượng. */}
             {(me && back) || subtitle ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                 {me && back ? <View accessible accessibilityLabel={`Vai trò: ${ROLE_BADGE[me.role].label}`}><Ionicons name={ROLE_BADGE[me.role].icon} size={13} color={C.textSoft} /></View> : null}
-                <Text style={[hub ? s.headerSubHub : s.headerSub, { marginTop: 0, flexShrink: 1 }]} numberOfLines={2}>{subtitle || (me ? ROLE_BADGE[me.role].label : '')}</Text>
+                <Text style={[hub ? s.headerSubHub : s.headerSub, { marginTop: 0, flexShrink: 1 }, compactDetail && { fontSize: 14, lineHeight: 20 }]} numberOfLines={compactDetail ? undefined : 2}>{subtitle || (me ? ROLE_BADGE[me.role].label : '')}</Text>
               </View>
             ) : null}
           </View>
@@ -322,7 +324,8 @@ export function Button({
   label, onPress, icon, variant = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
   /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; onPress: () => void; icon?: IconName; variant?: 'primary' | 'secondary' | 'danger' | 'dangerSolid' | 'ghost';
+  /** outline: nút phụ viền primary, dùng theo lựa chọn từng màn; secondary cũ giữ viền trung tính. */
+  label: string; onPress: () => void; icon?: IconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -338,11 +341,11 @@ export function Button({
   useEffect(() => { if (active) armedAt.current = Date.now(); }, [active]);
   const press = armAfterMs ? () => { if (Date.now() - armedAt.current >= armAfterMs) onPress(); } : onPress;
   const off = !!disabled && !loading;
-  const fg = off ? interaction.disabled.fg : { primary: C.onPrimary, secondary: C.primary, danger: C.red, dangerSolid: C.onPrimary, ghost: C.primary }[variant];
+  const fg = off ? interaction.disabled.fg : { primary: C.onPrimary, secondary: C.primary, outline: C.primary, danger: C.red, dangerSolid: C.onPrimary, ghost: C.primary }[variant];
   const inner = (
     <>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
-      <Text style={[s.btnText, { color: fg }]}>{label}</Text>
+      <Text style={[s.btnText, { color: fg }, variant === 'outline' && { flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
     </>
   );
   const btn = (
@@ -356,12 +359,12 @@ export function Button({
       style={({ pressed }) => [{ opacity: pressed && !off ? interaction.pressedOpacity : 1 }, !reason && style]}>
       {/* Nút khóa: nền neutral, chữ textSoft (6,58:1), không bóng; bản cũ giảm độ mờ còn 2,2:1. */}
       {off ? (
-        <View style={[s.btn, { backgroundColor: variant === 'ghost' ? 'transparent' : interaction.disabled.bg }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, { backgroundColor: variant === 'ghost' ? 'transparent' : interaction.disabled.bg }, variant === 'outline' && { borderWidth: 1, borderColor: interaction.disabled.border }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       ) : (
         // Stage 9A: nút chính là nền đặc màu primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, { backgroundColor: variant === 'primary' ? C.primary : variant === 'secondary' ? C.card : variant === 'danger' ? C.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'secondary' && { borderWidth: 1, borderColor: C.cardBorder }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, { backgroundColor: variant === 'primary' ? C.primary : variant === 'secondary' || variant === 'outline' ? C.card : variant === 'danger' ? C.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'secondary' && { borderWidth: 1, borderColor: C.cardBorder }, variant === 'outline' && { borderWidth: 1, borderColor: C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}

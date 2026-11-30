@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { DoctorPatientCard } from '@/components/items';
+import { DoctorPatientListRow } from '@/components/doctor/DoctorPatientListRow';
 import { Text } from '@/components/Text';
 import { Button, Card, Choices, Disclosure, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField, SectionTitle } from '@/components/ui';
 import { useStore } from '@/lib/store';
@@ -55,7 +55,7 @@ export default function PatientList() {
         <Muted>Hồ sơ đã lưu trữ chỉ xem được, lịch sử lâm sàng giữ nguyên. Mở hồ sơ để khôi phục.</Muted>
         {found.length === 0 && <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <ListCard>
-          {found.map((p) => <DoctorPatientCard key={p.id} patient={p} />)}
+          {found.map((p) => <DoctorPatientListRow key={p.id} patient={p} />)}
         </ListCard>
       </Screen>
     );
@@ -80,7 +80,7 @@ export default function PatientList() {
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : 'Chưa có bệnh nhân nào phù hợp bộ lọc.'} />}
       {list.length > 0 && <SectionTitle>{`Kết quả (${paged.total})`}</SectionTitle>}
       <ListCard>
-        {list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
+        {list.map((p) => <DoctorPatientListRow key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </ListCard>
       {paged.pages > 1 && (
         <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

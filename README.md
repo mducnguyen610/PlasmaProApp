@@ -8,6 +8,10 @@ Viết bằng Expo SDK 58 (React Native, TypeScript, Expo Router) để chạy t
 
 Toàn bộ dữ liệu trong bản demo là **dữ liệu mô phỏng**, lưu cục bộ trên máy; ảnh mẫu trong `assets/demo` là hình vẽ trừu tượng, không phải ảnh bệnh nhân.
 
+## Giao diện bác sĩ cập nhật 01/12/2026
+
+Bản sửa từ PR #71 giữ bảng màu hiện có, làm gọn trang chủ, danh sách bệnh nhân, vết thương, phác đồ và thiết bị. Chạy `npm run web`, rồi mở `/doctor-preview.html` để thử chính ứng dụng ở khổ 320/390/430 px. Xem [phạm vi thay đổi, ảnh chụp và kết quả kiểm tra](docs/doctor-ui-preview.md).
+
 ## Luồng demo cập nhật
 
 - Giao diện theo Fitness App trong Best Flutter UI Templates; font Google Sans Flex từ bộ font được cung cấp, ghép Latin/Latin Extended/Vietnamese ở 3 độ đậm, kèm giấy phép.

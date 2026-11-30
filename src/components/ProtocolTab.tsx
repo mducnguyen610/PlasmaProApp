@@ -1,16 +1,17 @@
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 4.1, 4.3, 5; M22, M23, M29, M31, M32, M34, M35): thẻ Phác đồ ở trang vết thương
- * của bác sĩ. Từ trên xuống: phác đồ đang hoạt động (Gia hạn, Tạm dừng hoặc Tiếp tục, Kết thúc sớm, Xem chi tiết), lịch điều trị
- * (phiên dự kiến với 9 trạng thái, hoãn hoặc hủy phiên chưa diễn ra), lịch sử phác đồ (chỉ xem), nút "+ Tạo phác đồ mới".
+ * của bác sĩ. Phác đồ hiện tại có nút chính Xem phác đồ, nút phụ Lịch điều trị; các thao tác quản lý nằm trong menu.
+ * Lịch giữ 9 trạng thái, cho hoãn hoặc hủy phiên chưa diễn ra. Lịch sử phác đồ chỉ xem và luôn được giữ.
  * Không gửi lệnh nào xuống thiết bị (kết thúc, tạm dừng, hoãn, hủy chỉ đổi dữ liệu trong ứng dụng).
  */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, TextLink } from '@/components/ui';
 import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
 import { sessionsOfPatient } from '@/lib/patientSessions';
 import { modeLabel } from '@/lib/device/capabilities';
@@ -27,8 +28,6 @@ export const fromVnDate = (s: string) => {
   const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 };
-
-const PLAN_TONE: Record<TreatmentPlan['status'], 'green' | 'amber' | 'gray' | 'blue'> = { active: 'green', paused: 'amber', expired: 'amber', ended: 'gray', draft: 'gray', scheduled: 'blue' };
 
 /** Tóm tắt thông số và lịch của một phiên bản (một dòng mỗi ý). */
 export function planSummaryLines(v: TreatmentPlan): string[] {
@@ -56,6 +55,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const openView = views.find((v) => v.open);
   const history = views.filter((v) => v !== openView);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [panel, setPanel] = useState<'menu' | 'schedule' | null>(null);
   const [reason, setReason] = useState('');
   const [date, setDate] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -67,7 +67,8 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     nextProtocolStart: views.map((x) => x.startDate).filter((d) => d > v.startDate).sort()[0],
   });
   const openNew = () => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } });
-  const close = () => { setAsk(null); setReason(''); setDate(''); setErr(null); };
+  const close = () => { setAsk(null); setPanel(null); setReason(''); setDate(''); setErr(null); };
+  const beginAsk = (next: Ask) => { setReason(''); setDate(''); setErr(null); setPanel(null); setAsk(next); };
   const run = async (op: () => Promise<void>, done: string, after?: () => void) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
@@ -106,21 +107,20 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     return (
       <View testID="phac-do-trong" style={{ gap: 12 }}>
         <Card>
-          <SectionTitle icon="information-circle-outline">Tổng quan</SectionTitle>
-          <InfoRow label="Diện tích mới nhất" value={measured ? `${formatAreaDisplay(measured.areaCm2)} · ${fmtDate(measured.captureDate)}` : 'Chưa có số đo'} />
-          <InfoRow label="Số ảnh" value={String(imgs.length)} />
-          <Muted>Vết thương này chưa có phác đồ điều trị.</Muted>
+          <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '600' }}>Chưa có phác đồ</Text>
+          <Muted>Cần ảnh chụp trong ngày, chất lượng Đạt.</Muted>
+          {canEdit && <Button label="Tạo phác đồ" icon="add" onPress={openNew} />}
+          <Disclosure title="Điều kiện và thông tin" icon="information-circle-outline">
+            <InfoRow label="Diện tích mới nhất" value={measured ? `${formatAreaDisplay(measured.areaCm2)} · ${fmtDate(measured.captureDate)}` : 'Chưa có số đo'} />
+            <InfoRow label="Số ảnh" value={String(imgs.length)} />
+            {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
+              <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={[{ color: C.primary, fontWeight: '600' }, numeric]}>{i + 1}.</Text>
+                <Text style={{ flex: 1, color: C.text }}>{t}</Text>
+              </View>
+            ))}
+          </Disclosure>
         </Card>
-        <Card>
-          <SectionTitle icon="list-outline">Quy trình tạo phác đồ</SectionTitle>
-          {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
-            <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
-              <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{i + 1}.</Text>
-              <Text style={{ flex: 1, color: C.text }}>{t}</Text>
-            </View>
-          ))}
-        </Card>
-        {canEdit && <Button label="Tạo phác đồ mới" icon="add" onPress={openNew} />}
       </View>
     );
   }
@@ -133,61 +133,69 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     <View style={{ gap: 12 }}>
       {openView && cur ? (
         <Card testID="phac-do-dang-hoat-dong">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text accessibilityRole="header" style={{ flex: 1, fontWeight: '700', fontSize: T.cardTitle, color: C.text }}>{openView.title}</Text>
-            <Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} />
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+              <Text accessibilityRole="header" style={{ fontWeight: '600', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
+              <Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_STATUS[cur.status].tone} />
+            </View>
+            {canEdit && <Pressable onPress={() => setPanel('menu')} accessibilityRole="button" accessibilityLabel="Quản lý phác đồ"
+              style={({ pressed }) => ({ minHeight: 48, minWidth: 48, borderRadius: 10, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons name="ellipsis-horizontal" size={22} color={C.primary} />
+            </Pressable>}
           </View>
-          <InfoRow label="Ngày bắt đầu" value={fmtDate(openView.startDate)} />
-          <InfoRow label="Ngày kết thúc dự kiến" value={fmtDate(cur.endDate)} />
+          <Muted>{`Dự kiến: ${fmtDate(openView.startDate)} đến ${fmtDate(cur.endDate)}`}</Muted>
           {planSummaryLines(cur).map((l) => <Muted key={l}>{l}</Muted>)}
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
           <View style={{ gap: 8 }}>
-            {canEdit && isLive && (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}><Button label="Gia hạn" icon="calendar-outline" variant="secondary" onPress={() => setAsk({ kind: 'extend', view: openView })} /></View>
-                {!expired && <View style={{ flex: 1 }}><Button label={cur.status === 'active' ? 'Tạm dừng' : 'Tiếp tục'} icon={cur.status === 'active' ? 'pause-outline' : 'play-outline'} variant="secondary" onPress={() => setAsk({ kind: 'pause', view: openView })} /></View>}
-              </View>
-            )}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {canEdit && <View style={{ flex: 1 }}><Button label={expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm'} icon="stop-circle-outline" variant="danger" onPress={() => setAsk({ kind: 'end', view: openView })} /></View>}
-              <View style={{ flex: 1 }}><Button label="Xem chi tiết" icon="document-text-outline" variant="secondary" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} /></View>
-            </View>
+            <Button label="Xem phác đồ" icon="document-text-outline" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
+            <Button label="Lịch điều trị" icon="calendar-outline" variant="outline" onPress={() => setPanel('schedule')} />
           </View>
         </Card>
-      ) : <Card><Muted>Không có phác đồ đang hoạt động.</Muted></Card>}
-
-      {openView && (
-        <Card testID="lich-dieu-tri">
-          <SectionTitle icon="calendar-outline" caption="Phiên dự kiến tự sinh theo lịch của phác đồ. Đang thực hiện chỉ khi máy báo đã bắt đầu.">Lịch điều trị</SectionTitle>
-          <SlotList slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
+      ) : (
+        <Card>
+          <Muted>Không có phác đồ đang hoạt động.</Muted>
+          {canEdit && <Button label="Tạo phác đồ" icon="add" onPress={openNew} />}
         </Card>
       )}
 
       <Card testID="lich-su-phac-do">
-        <SectionTitle icon="time-outline">Lịch sử phác đồ</SectionTitle>
-        {history.length === 0 && <Muted>Chưa có phác đồ trước.</Muted>}
-        {history.map((v) => {
-          const last = v.versions[v.versions.length - 1];
-          const label = versionStatusLabel(last) ?? PLAN_STATUS[v.current.status].label;
-          return (
-            <Disclosure key={v.protocolId} title={`${v.title}`} summary={`${fmtDate(v.startDate)} đến ${fmtDate(v.endDate)} · ${label} · ${account(v.createdBy)?.name ?? 'Không rõ người tạo'}`}>
-              <View style={{ gap: 6, paddingBottom: 8 }}>
-                {planSummaryLines(v.current).map((l) => <Muted key={l}>{l}</Muted>)}
-                <SlotList slots={slotsOf(v)} plan={v.current} canChange={false} onChange={() => {}} />
-                <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: v.protocolId } })} />
-              </View>
-            </Disclosure>
-          );
-        })}
+        <Disclosure title="Lịch sử phác đồ" icon="time-outline" summary={history.length ? `${history.length} phác đồ` : 'Chưa có phác đồ trước'}>
+          {history.length === 0 && <Muted>Chưa có phác đồ trước.</Muted>}
+          {history.map((v) => {
+            const last = v.versions[v.versions.length - 1];
+            const label = versionStatusLabel(last) ?? PLAN_STATUS[v.current.status].label;
+            return (
+              <Disclosure key={v.protocolId} title={`${v.title}`} summary={`${fmtDate(v.startDate)} đến ${fmtDate(v.endDate)} · ${label} · ${account(v.createdBy)?.name ?? 'Không rõ người tạo'}`}>
+                <View style={{ gap: 6, paddingBottom: 8 }}>
+                  {planSummaryLines(v.current).map((l) => <Muted key={l}>{l}</Muted>)}
+                  <SlotList slots={slotsOf(v)} plan={v.current} canChange={false} onChange={() => {}} />
+                  <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: v.protocolId } })} />
+                </View>
+              </Disclosure>
+            );
+          })}
+        </Disclosure>
       </Card>
 
-      {canEdit && (
-        <Button label="+ Tạo phác đồ mới" variant="secondary" onPress={() => (openView ? setAsk({ kind: 'endThenNew', view: openView }) : openNew())} />
-      )}
-
-      <Sheet visible={!!ask} onClose={close} testID="bang-phac-do"
-        title={askTitle(ask)}>
+      <Sheet visible={!!ask || !!panel} onClose={close} testID="bang-phac-do"
+        title={ask ? askTitle(ask) : panel === 'schedule' ? 'Lịch điều trị' : 'Quản lý phác đồ'}>
+        {panel === 'menu' && openView && cur && canEdit && (
+          <View style={{ gap: 8 }}>
+            <Muted>{openView.title}</Muted>
+            {isLive && <Button label="Gia hạn" icon="calendar-outline" variant="outline" onPress={() => beginAsk({ kind: 'extend', view: openView })} />}
+            {isLive && !expired && <Button label={cur.status === 'active' ? 'Tạm dừng' : 'Tiếp tục'} icon={cur.status === 'active' ? 'pause-outline' : 'play-outline'} variant="outline" onPress={() => beginAsk({ kind: 'pause', view: openView })} />}
+            <Button label="Tạo phác đồ mới" icon="add" variant="outline" onPress={() => beginAsk({ kind: 'endThenNew', view: openView })} />
+            <Button label={expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm'} icon="stop-circle-outline" variant="danger" onPress={() => beginAsk({ kind: 'end', view: openView })} />
+          </View>
+        )}
+        {panel === 'schedule' && openView && (
+          <View testID="lich-dieu-tri" style={{ gap: 10 }}>
+            <Muted>Phiên dự kiến theo phác đồ. Chỉ hiện đang thực hiện khi máy báo đã bắt đầu.</Muted>
+            <SlotList slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onOpenSession={close} onChange={(slot, change) => beginAsk({ kind: 'slot', view: openView, slot, change })} />
+          </View>
+        )}
+        {ask && <>
         {ask?.kind === 'extend' && <Muted>{`Chỉ đổi ngày kết thúc (hiện là ${fmtDate(ask.view.current.endDate)}), không tạo phiên bản mới. Bệnh nhân phải xác nhận đã đọc ngày kết thúc mới; chưa xác nhận thì không chạy được phiên sau ngày kết thúc cũ.`}</Muted>}
         {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Khi tạm dừng, các phiên sắp tới không chạy được. Ứng dụng không gửi lệnh dừng xuống máy.' : 'Bệnh nhân điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
         {(ask?.kind === 'end' || ask?.kind === 'endThenNew') && <Muted>{ask.kind === 'endThenNew'
@@ -201,6 +209,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         {err ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{err}</Text> : null}
         <Button label={askButton(ask)}
           variant={ask && (ask.kind === 'end' || ask.kind === 'endThenNew' || (ask.kind === 'slot' && ask.change === 'cancel')) ? 'danger' : 'primary'} loading={working} onPress={submit} />
+        </>}
       </Sheet>
     </View>
   );
@@ -225,7 +234,7 @@ function askButton(ask: Ask | null): string {
 const SLOT_TONE = { gray: 'gray', blue: 'blue', teal: 'teal', green: 'green', amber: 'amber', red: 'red', violet: 'violet' } as const;
 
 /** Danh sách phiên dự kiến: ngày, giờ, chip trạng thái; phiên có dữ liệu máy mở chi tiết phiên (M28). */
-export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slots: Slot[]; plan?: TreatmentPlan; canChange: boolean; onChange: (s: Slot, kind: 'postpone' | 'cancel') => void; limit?: number }) {
+export function SlotList({ slots, plan, canChange, onChange, onOpenSession, limit = 14 }: { slots: Slot[]; plan?: TreatmentPlan; canChange: boolean; onChange: (s: Slot, kind: 'postpone' | 'cancel') => void; onOpenSession?: () => void; limit?: number }) {
   const [all, setAll] = useState(false);
   const today = localDay();
   // Mặc định: phiên quanh hôm nay (7 phiên trước, 7 phiên sau), mở hết bằng nút.
@@ -237,8 +246,13 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
     <View style={{ gap: 2 }}>
       {shown.map((s) => {
         const st = SLOT_STATUS[s.status];
-        const time = s.sessions[0] ? fmtDateTime(s.sessions[0].start).slice(-5) : plan?.timeWindow ? `${plan.timeWindow.from} đến ${plan.timeWindow.to}` : 'Chưa đặt giờ';
-        const open = () => s.sessions[0] && router.push({ pathname: '/session-detail/[id]', params: { id: s.sessions[0].sessionId } });
+        // fmtDateTime dùng UTC+7 chung với lịch, trả về "HH:mm dd/mm/yyyy".
+        const time = s.sessions[0] ? fmtDateTime(s.sessions[0].start).split(' ', 1)[0] : plan?.timeWindow ? `${plan.timeWindow.from} đến ${plan.timeWindow.to}` : 'Chưa đặt giờ';
+        const open = () => {
+          if (!s.sessions[0]) return;
+          onOpenSession?.();
+          router.push({ pathname: '/session-detail/[id]', params: { id: s.sessions[0].sessionId } });
+        };
         return (
           <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider, gap: 4 }}>
             <Pressable disabled={!s.sessions[0]} onPress={open} accessibilityRole={s.sessions[0] ? 'button' : undefined}
