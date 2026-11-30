@@ -23,7 +23,7 @@
       "package": "vn.edu.hust.plasmapro"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [

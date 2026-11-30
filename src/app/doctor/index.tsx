@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
-import { Screen, type IconName } from '@/components/ui';
+import { PatientAvatar, Screen, type IconName } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { useStore } from '@/lib/store';
 import { C, radius, T } from '@/theme';
@@ -13,7 +13,7 @@ type Tile = { key: string; title: string; icon: IconName; href: string };
 
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 2; TC-6, TC-7, TC-12, M10): Trang chủ bác sĩ.
- * Thanh trên: tên ứng dụng bên trái, chuông thông báo bên phải (chấm đỏ khi có việc chờ). Dải chào kèm hình minh họa.
+ * Thanh trên: tên ứng dụng bên trái, chuông thông báo bên phải (chấm đỏ khi có việc chờ). Dải định danh bác sĩ ngắn gọn.
  * Bốn ô 2x2: Bệnh nhân, Chụp ảnh và gán nhãn, Thiết bị, Cài đặt; mỗi ô chỉ có tên và biểu tượng, không có số.
  * Bên dưới các ô không có gì thêm. Không có thanh dưới (giả định 1 mục 8: Cài đặt là ô thứ 4).
  */
@@ -44,27 +44,25 @@ export default function DoctorHome() {
         </View>
       </View>
     }>
-      {/* TC-6: dải chào có hình minh họa. */}
-      <View testID="dai-chao" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.card, backgroundColor: C.primarySoft }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{`Bác sĩ ${name}, chào mừng đến Plasma Pro`}</Text>
-        </View>
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="medkit" size={34} color={C.primary} />
-          <View style={{ position: 'absolute', right: 4, bottom: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="pulse" size={15} color={C.brandMint} />
-          </View>
+      <View testID="dai-chao" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
+        <PatientAvatar name={name} size={48} />
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 20, fontWeight: '500' }}>Bác sĩ</Text>
+          <Text style={{ color: C.text, fontSize: T.titleL, lineHeight: 27, fontWeight: '600' }}>{name || 'Tài khoản bác sĩ'}</Text>
         </View>
       </View>
       {/* TC-2, TC-12: 4 ô 2x2, chỉ tên và biểu tượng. */}
       <View testID="o-chuc-nang" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {TILES.map((t) => (
           <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={t.title} onPress={() => router.navigate(t.href as never)}
-            style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minHeight: 128, borderRadius: radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: pressed ? C.primarySoft : C.card, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12 })}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={t.icon} size={28} color={C.primary} />
+            style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minWidth: 0, minHeight: 180, borderRadius: radius.card, borderWidth: 1, borderColor: pressed ? C.primary : C.cardBorder, backgroundColor: pressed ? C.primarySoft : C.card, alignItems: 'stretch', justifyContent: 'space-between', gap: 16, padding: 16 })}>
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <View style={{ width: 54, height: 54, borderRadius: radius.m, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={t.icon} size={30} color={C.primary} />
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={C.primary} />
             </View>
-            <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body, textAlign: 'center' }}>{t.title}</Text>
+            <Text style={{ color: C.text, fontWeight: '600', fontSize: 17, lineHeight: 24, minHeight: 48, textAlign: 'left' }}>{t.title}</Text>
           </Pressable>
         ))}
       </View>
