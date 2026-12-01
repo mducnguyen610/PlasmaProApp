@@ -181,11 +181,11 @@ t('REC-14 dữ liệu cũ (ảnh, đánh giá, hồ sơ có họ tên) vẫn đ�
   const d = base();
   assert.equal(dataStatus(d, oldImage), 'no_evaluation');
   const c = datasetCounts(d, d.images);
-  assert.deepEqual(c, { total: 1, withReference: 1, withEvaluation: 0, incomplete: 1, excluded: 0, eligible: 0 });
+  assert.deepEqual(c, { total: 1, withReference: 1, withEvaluation: 0, incomplete: 1, excluded: 0, outlineRejected: 0, eligible: 0 });
   assert.equal(d.patients[0].name, 'Nguyễn Văn A');
 });
 t('REC-15 trạng thái dữ liệu: loại, thiếu đồng ý, đủ điều kiện', () => {
-  const r = applyCaptureRecord(base(), flowB('CAP-S'), ctx('3'));
+  const r = applyCaptureRecord(base(), { ...flowB('CAP-S'), verification: { status: 'match', referenceAreaCm2: null, referenceMethod: null } }, ctx('3'));
   const im = r.data.images.find((i) => i.id === r.imageId)!;
   assert.equal(dataStatus(r.data, im), 'eligible');
   const noConsent = { ...r.data, patients: r.data.patients.map((p) => ({ ...p, researchConsent: false })) };
@@ -194,6 +194,21 @@ t('REC-15 trạng thái dữ liệu: loại, thiếu đồng ý, đủ điều k
   const a = applyCaptureRecord(base(), flowA('CAP-S2'), ctx('4'));
   // Hồ sơ mới theo mã chưa có đồng ý nghiên cứu.
   assert.equal(dataStatus(a.data, a.data.images.find((i) => i.id === a.imageId)!), 'no_consent');
+});
+
+t('REC-16 vùng khoanh bị bác sĩ bác bỏ: lưu đúng trạng thái, không bao giờ đủ điều kiện làm nhãn; dữ liệu AI giữ nguyên', () => {
+  const input = flowB('CAP-MM');
+  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null } }, ctx('5'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(im.verification?.status, 'mismatch');
+  assert.equal(dataStatus(r.data, im), 'outline_rejected');
+  assert.deepEqual(im.capture?.wound, input.photo.capture.wound);
+  assert.equal(im.capture?.manualReference?.areaCm2 ?? null, null);
+  assert.equal(im.areaCm2, null);
+  assert.equal(datasetCounts(r.data, [im]).eligible, 0);
+  assert.equal(datasetCounts(r.data, [im]).outlineRejected, 1);
+  // Đánh giá lâm sàng vẫn lưu đủ dù kết quả tự động bị bác bỏ.
+  assert.ok(r.data.evaluations.find((e) => e.imageId === im.id)?.labels);
 });
 
 console.log(`captureRecord: ${n}/${n} đạt`);
