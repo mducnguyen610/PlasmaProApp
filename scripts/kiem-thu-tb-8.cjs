@@ -281,7 +281,7 @@ const shiftDays = soNgayToiNgayCoLich();
   {
     const p = await newPage(); await login(p, 'quantri');
     const adminHome = p.url();
-    await go(p, '/admin');
+    await go(p, '/admin/accounts');
     const t = await bodyText(p);
     rec('S8-W6-01', 'Workflow 6', 'Quản trị đăng nhập vào khu quản trị, Q01 có danh sách tài khoản', /\/admin/.test(adminHome) && t.includes('BS. Trần Minh An'), adminHome.replace(BASE, ''));
     const blocked = [];

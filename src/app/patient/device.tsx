@@ -34,7 +34,7 @@ export default function PatientDevice() {
     else router.push('/session-monitor');
   };
   return (
-    <Screen header={<Header home="/patient" title="Thiết bị" subtitle={d?.code} />}>
+    <Screen header={<Header home="/patient" title="Thiết bị" />}>
       {/* Máy được giao và trạng thái kết nối. */}
       <Card hero testID="may-duoc-giao">
         <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Máy được giao</Text>
@@ -45,23 +45,21 @@ export default function PatientDevice() {
               <Chip label={live ? 'Đang thực hiện phiên' : cable.label} tone={live ? 'teal' : cable.tone} />
             </View>
             <InfoRow label="Kết nối cáp gần nhất" value={lastConn ? `${lastConn.kind === 'connect' ? 'Kết nối' : 'Ngắt'} lúc ${fmtDateTime(lastConn.at)}` : 'Chưa có'} />
-            <InfoRow label="Nhận dữ liệu từ máy lần cuối" value={d.lastSync ? fmtDateTime(d.lastSync) : 'Chưa có'} />
-            <Muted>Cắm cáp USB và bấm Kết nối ở màn chuẩn bị phiên (chạm Nạp phác đồ của một phiên hôm nay).</Muted>
+            <Muted>Cắm cáp USB rồi chạm Nạp phác đồ ở phiên hôm nay.</Muted>
           </>
-        ) : <Empty icon="hardware-chip-outline" text="Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách." />}
+        ) : <Empty icon="plug-zap" text="Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách." />}
       </Card>
       {p && d && (
         <>
           <SectionTitle>Phiên hôm nay</SectionTitle>
           <Card testID="n07-hom-nay">
-            {tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có phiên theo lịch. Không cần nạp phác đồ.</Muted>}
+            {tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có phiên theo lịch.</Muted>}
           </Card>
         </>
       )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {p && d && <View style={{ flexGrow: 1, flexBasis: 150 }}><Button label="Theo dõi phiên điều trị" variant="secondary" icon="pulse-outline" onPress={openMonitor} /></View>}
-        <View style={{ flexGrow: 1, flexBasis: 150 }}><Button label="Báo sự cố thiết bị" variant="secondary" icon="warning-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} /></View>
-      </View>
+      {/* 01/12/2026: hai nút phụ xếp dọc, toàn chiều ngang (như bác sĩ), để nhãn không bị ngắt dòng. "Đồng bộ gần nhất" ở thẻ máy bên dưới. */}
+      {p && d && <Button label="Theo dõi phiên điều trị" variant="secondary" icon="pulse-outline" onPress={openMonitor} />}
+      <Button label="Báo sự cố thiết bị" variant="secondary" icon="warning-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />
       {d && <DeviceView device={d} level="patient" />}
     </Screen>
   );

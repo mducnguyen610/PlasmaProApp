@@ -68,9 +68,9 @@ export function PatientSchedule() {
         <Button label="Gửi ảnh vết sau buổi này" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: noteSession.sessionId } })} />
       </Card>
     )}
-    {noteSaved && <Notice tone="green" icon="checkmark-circle-outline">Đã lưu cảm giác của buổi điều trị. Có thể sửa lại trong lịch tháng bên dưới.</Notice>}
+    {noteSaved && <Notice tone="green" icon="checkmark-circle-outline">Đã lưu cảm giác của buổi điều trị.</Notice>}
     {/* 27/11/2026 (FR6, UR1): phiên 7 ngày tới của mọi vết; mỗi phiên xác định bằng (phác đồ, ngày). Bấm phiên hôm nay để nạp. */}
-    <SectionTitle caption="Mỗi dòng là một phiên bác sĩ đã lập cho một vết. Chạm phiên hôm nay để nạp liệu trình của đúng vết đó.">Phiên theo lịch</SectionTitle>
+    <SectionTitle>Phiên theo lịch</SectionTitle>
     <Card>
       <ScheduleItemList items={items} wounds={woundsOf(p.id)} today={today} showDate empty="Không có phiên theo lịch trong 7 ngày tới." />
     </Card>
@@ -78,7 +78,6 @@ export function PatientSchedule() {
       <Card>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700' }}>Xem lịch tháng của vết</Text>
         <Choices value={course?.w.id ?? ''} options={courses.map((c) => ({ value: c.w.id, label: c.w.code, a11y: `Vết ${c.w.code}, ${c.w.location}` }))} onChange={(v) => setPick(v)} />
-        {!course && <Muted>Chọn một vết để xem tiến độ và lịch tháng của vết đó.</Muted>}
       </Card>
     )}
     {/* Bản rút gọn (08/11/2026): lịch tháng là điểm neo, nằm ngay dưới một dòng tóm tắt đợt.
@@ -123,10 +122,10 @@ export function PatientSchedule() {
     {/* Lịch tháng chỉ của vết đang xem; ngày chưa có dữ liệu là "Chưa đủ dữ liệu", không đổi thành bỏ lỡ khi chưa đối soát đủ. */}
     {course
       ? <AdherenceCalendar sessions={woundSessions} plan={plan} lastSyncDay={recon} reminders={reminders} canEdit />
-      : !dev ? <Empty icon="hardware-chip-outline" text="Chưa được gán thiết bị." /> : null}
+      : !dev ? <Empty icon="plug-zap" text="Chưa được gán thiết bị." /> : null}
     {/* P2-04 (R2-04): ngày ở đây do ứng dụng tính từ lịch bác sĩ đặt (computeReminders), không phải lịch hẹn đã đặt chỗ. */}
     <SectionTitle right={upcoming.length ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${upcoming.length} mốc`}</Text> : undefined}
-      caption="Ngày do ứng dụng tính từ lịch bác sĩ đặt. Hãy xác nhận với bác sĩ.">Mốc dự kiến</SectionTitle>
+      caption="Ngày dự kiến, hãy xác nhận với bác sĩ.">Mốc dự kiến</SectionTitle>
     {upcoming.length ? <Card>
       {upcoming.map((r, i) => (
         <View key={r.id} accessible accessibilityLabel={`${fmtDate(r.date)}: ${r.title}. ${r.body}`} style={[{ flexDirection: 'row', alignItems: 'center', gap: 14 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12 }]}>

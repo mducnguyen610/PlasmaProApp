@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { Sheet } from '@/components/Sheet';
-import { Button, Disclosure, Field, Header, InfoRow, ListCard, Notice, Screen, SectionTitle, SimBadge, StatusChip } from '@/components/ui';
+import { Button, Chip, Disclosure, Field, Header, InfoRow, ListCard, Notice, Screen, SectionTitle, SimBadge, StatusChip } from '@/components/ui';
 import { DEVICE_MODEL, DEVICE_STATUS, catalogErrors, deviceStatus } from '@/lib/deviceState';
 import { fmtDateTime } from '@/lib/format';
 import { notify } from '@/lib/dialog';
@@ -42,7 +42,7 @@ export default function AdminDevices() {
   return (
     // Stage 9A (bố cục riêng Q03): hai việc của kỹ thuật (đăng ký máy, chẩn đoán cáp) đứng cạnh nhau ở đầu màn; danh sách có tiêu đề
     // đếm số máy và số máy trực tuyến; câu "bác sĩ giao và thu hồi máy" nêu một lần ở tiêu đề danh sách thay cho lặp trong từng máy.
-    <Screen header={<Header title="Thiết bị" />}>
+    <Screen header={<Header home="/admin" title="Thiết bị" />}>
       <SimBadge />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <View style={{ flexGrow: 1, flexBasis: 160 }}><Button label={!editing && form.code.trim() ? 'Tiếp tục đăng ký thiết bị' : 'Đăng ký thiết bị mới'} variant="secondary" icon="add-circle-outline" onPress={openNew} /></View>
@@ -82,17 +82,20 @@ export default function AdminDevices() {
       </Sheet>
       {/* Một thẻ cho cả danh sách: mỗi thiết bị một dòng, gán bệnh nhân và nhật ký nằm trong phần mở rộng. */}
       <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${data.devices.filter((d) => d.online).length}/${data.devices.length} trực tuyến`}</Text>}
-        caption="Bác sĩ giao, thu hồi, khử khuẩn và xử lý lỗi máy. Quản trị chỉ quản lý danh mục.">{`${data.devices.length} thiết bị`}</SectionTitle>
+        caption="Giao, thu hồi, khử khuẩn và xử lý lỗi máy do bác sĩ thực hiện.">{`${data.devices.length} thiết bị`}</SectionTitle>
       <ListCard>
             {[...data.devices].sort((a, b) => attn(b) - attn(a)).map((d) => (
         <View key={d.id} style={{ paddingVertical: 4 }}>
-          <Disclosure icon={d.fault ? 'warning-outline' : 'hardware-chip-outline'} title={d.fault ? `${d.code} · Lỗi` : d.code} summary={`${data.patients.find((p) => p.id === d.patientId)?.code ?? 'Chưa gán'} · đồng bộ ${d.lastSync ? fmtDateTime(d.lastSync) : 'chưa từng'}`}
-            below={<StatusChip status={CLOUD_LINK[cloudState(d.online, d.lastSync, now)]} label={CLOUD_LINK[cloudState(d.online, d.lastSync, now)].label} />}>
-          <InfoRow label="Trạng thái" value={DEVICE_STATUS[deviceStatus(d)].label} />
+          {/* 01/12/2026: cùng thứ bậc với danh sách máy của bác sĩ: mã máy, chip trạng thái máy và kết nối, rồi sê-ri và người giữ (chỉ mã hồ sơ). */}
+          <Disclosure icon={d.fault ? 'warning-outline' : 'plug-zap'} title={d.code}
+            summary={[d.serial ? `Sê-ri ${d.serial}` : '', `Đang giữ: ${data.patients.find((p) => p.id === d.patientId)?.code ?? 'chưa giao'}`].filter(Boolean).join(' · ')}
+            below={<View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Chip label={DEVICE_STATUS[deviceStatus(d)].label} tone={DEVICE_STATUS[deviceStatus(d)].tone} />
+              <StatusChip status={CLOUD_LINK[cloudState(d.online, d.lastSync, now)]} label={CLOUD_LINK[cloudState(d.online, d.lastSync, now)].label} />
+            </View>}>
           {d.fault && <Notice tone="red" icon="warning-outline">{`Lỗi lúc ${fmtDateTime(d.fault.at)}. ${d.fault.message}`}</Notice>}
-          <InfoRow label="Số sê-ri" value={d.serial || '—'} />
+          <InfoRow label="Đồng bộ lần cuối" value={d.lastSync ? fmtDateTime(d.lastSync) : 'Chưa từng'} />
           <InfoRow label="Dòng máy" value={d.model} />
-          <InfoRow label="Đang giao cho" value={data.patients.find((p) => p.id === d.patientId)?.code ?? 'chưa giao'} />
           <InfoRow label="Firmware" value={d.firmware} />
           <Button label="Sửa thông tin máy" variant="ghost" icon="create-outline" onPress={() => openEdit(d.id)} />
           <Button label="Xem nhật ký" variant="ghost" icon="list-outline" onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} />

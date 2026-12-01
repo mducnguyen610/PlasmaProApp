@@ -30,8 +30,8 @@ export function AccountScreen() {
   const { data, me, logout, resetDemo, setResearchConsent } = useStore();
   if (!me) return null;
   return (
-    // 30/11/2026: bệnh nhân gọi mục này là Cài đặt (cùng tên với bác sĩ), có nút về Trang chủ. Quản trị giữ như cũ.
-    <Screen header={me.role === 'patient' ? <Header home="/patient" title="Cài đặt" /> : <Header title="Cá nhân" />}>
+    // 30/11/2026: bệnh nhân gọi mục này là Cài đặt (cùng tên với bác sĩ), có nút về Trang chủ. 01/12/2026: quản trị cũng vậy.
+    <Screen header={<Header home={me.role === 'admin' ? '/admin' : '/patient'} title="Cài đặt" />}>
       <Card hero>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <PatientAvatar name={me.name.replace(/^(BS|KTV)\.?\s+/i, '')} size={52} />
@@ -67,7 +67,7 @@ export function AccountScreen() {
       {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy, nên chỉ quản trị kỹ thuật được thấy. */}
       {me?.role === 'admin' && <Card>
         <Text style={{ fontWeight: '700', color: C.text }}>Bản demo</Text>
-        <Muted>Dữ liệu lưu cục bộ trên máy, chưa đồng bộ máy chủ. Có thể khôi phục bộ dữ liệu mô phỏng ban đầu.</Muted>
+        <Muted>Dữ liệu lưu cục bộ trên máy, chưa đồng bộ máy chủ.</Muted>
         <Button
           label="Khôi phục dữ liệu mô phỏng"
           variant="secondary"

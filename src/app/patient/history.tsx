@@ -32,7 +32,7 @@ export default function PatientHistory() {
       {/* Stage 9A (bố cục riêng N04): số vết và số buổi chưa ghi cảm giác ở cuối dòng tiêu đề mục; buổi chưa ghi chỉ hiện một nút
           "Ghi cảm giác" ở cuối dòng thay cho câu lặp lại ở mỗi dòng. Nhãn đọc màn hình, thứ tự mục và điều hướng giữ nguyên. */}
       <SectionTitle icon="bandage-outline" right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${myWounds.length} vết`}</Text>}>Vết thương đang theo dõi</SectionTitle>
-      {myWounds.length === 0 ? <Card><Muted>Chưa có vết thương nào trong hồ sơ. Bác sĩ phụ trách sẽ thêm ở lần khám.</Muted></Card> : <ListCard>
+      {myWounds.length === 0 ? <Card><Muted>Chưa có vết thương nào trong hồ sơ.</Muted></Card> : <ListCard>
       {myWounds.map((w) => {
         const imgs = imagesOf(w.id);
         const last = imgs[imgs.length - 1];
@@ -51,8 +51,7 @@ export default function PatientHistory() {
         );
       })}
       </ListCard>}
-      <SectionTitle icon="flash-outline" action="Lịch điều trị" onAction={() => router.navigate('/patient/schedule')}
-        caption={unnoted > 0 ? `${unnoted} trên ${recent.length} buổi chưa ghi cảm giác` : undefined}>Các buổi điều trị gần đây</SectionTitle>
+      <SectionTitle icon="flash-outline" right={unnoted > 0 ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${unnoted} chưa ghi cảm giác`}</Text> : undefined}>Các buổi điều trị gần đây</SectionTitle>
       {recent.length === 0 ? (
         <Card><Muted>{p.deviceId ? 'Chưa có buổi điều trị nào được ghi.' : 'Chưa có buổi điều trị nào được ghi. Hiện chưa được giao máy.'}</Muted></Card>
       ) : (
