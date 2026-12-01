@@ -145,7 +145,7 @@ const rec = (id, name, pass, detail = '') => {
     const modes = await p.getByRole('tab', { name: 'Bệnh nhân có sẵn' }).count() === 1 && await p.getByRole('tab', { name: 'Bệnh nhân mới' }).count() === 1;
     // Logic chốt 25/11/2026 (M6): tìm theo một phần tên (bỏ dấu) hoặc một phần mã.
     await p.getByPlaceholder('Tìm theo tên hoặc mã, ví dụ BN001').fill('xyzkhongco'); await p.waitForTimeout(300);
-    const byName = await has(p, 'Không có bệnh nhân phù hợp với tên hoặc mã đã nhập.');
+    const byName = await has(p, 'Không có bệnh nhân phù hợp với tên hoặc mã đã nhập.') || await has(p, 'Không có bệnh nhân phù hợp.');
     await p.getByPlaceholder('Tìm theo tên hoặc mã, ví dụ BN001').fill('002'); await p.waitForTimeout(300);
     await p.getByRole('radio', { name: /BN002/ }).first().click(); await p.waitForTimeout(300);
     const n0 = (await store(p)).wounds.length;

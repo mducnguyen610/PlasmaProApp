@@ -52,7 +52,6 @@ export default function PlanDetail() {
       footer={canChange ? <Button label="Đổi thông số" icon="create-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} /> : undefined}>
       <Card testID="nhom-1">
         <SectionTitle>Phác đồ đang áp dụng</SectionTitle>
-        <InfoRow label="Mã phác đồ" value={view.title} />
         <InfoRow label="Trạng thái" value={<Chip label={statusLabel} tone={cur.status === 'active' ? 'green' : cur.status === 'paused' || cur.status === 'expired' ? 'amber' : 'gray'} />} />
         <InfoRow label="Phiên bản" value={`${cur.version}${view.pending ? ` (phiên bản ${view.pending.version} chờ áp dụng từ ${fmtDate(view.pending.effectiveFrom)})` : ''}`} />
         <InfoRow label="Ngày bắt đầu" value={fmtDate(view.startDate)} />
@@ -67,7 +66,6 @@ export default function PlanDetail() {
       <Card testID="nhom-3">
         <SectionTitle>Lịch điều trị</SectionTitle>
         <InfoRow label="Tần suất" value={phasesOf(cur).map(phaseLabel).join(', sau đó ')} />
-        <InfoRow label="Số lần dự kiến" value={String(sum.planned)} />
         <InfoRow label="Ngày điều trị" value={phasesOf(cur).map((ph) => `${fmtDate(ph.from)} đến ${fmtDate(ph.to)}`).join('; ')} />
         <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />
       </Card>
@@ -77,7 +75,7 @@ export default function PlanDetail() {
         <InfoRow label="Đã hoàn thành" value={String(sum.completed)} />
         <InfoRow label="Chưa thực hiện" value={`${sum.notDone}${sum.missed ? ` (bỏ lỡ ${sum.missed})` : ''}`} />
         <InfoRow label="Thất bại hoặc gián đoạn" value={String(sum.failedOrInterrupted)} />
-        <Muted>{`Bỏ lỡ chỉ tính khi đã đối soát đủ dữ liệu với máy. Ngày qua chưa có dữ liệu ghi là "Chưa đủ dữ liệu"${sum.noData ? ` (${sum.noData} phiên)` : ''}, không phải bỏ lỡ.`}</Muted>
+        {sum.noData ? <Muted>{`${sum.noData} phiên Chưa đủ dữ liệu: chưa đối soát với máy, không tính bỏ lỡ.`}</Muted> : null}
         <Disclosure title="Lịch sử thực hiện" summary={`${slots.length} phiên`}>
           <SlotList slots={slots} plan={cur} canChange={false} onChange={() => {}} limit={30} />
         </Disclosure>
@@ -106,7 +104,7 @@ export default function PlanDetail() {
           <Disclosure icon="trash-outline" title="Xóa phác đồ" summary={blocker ? 'Không xóa được' : 'Chỉ khi chưa có phiên'}>
             {blocker ? <Muted>{blocker}</Muted> : (
               <View style={{ gap: 8 }}>
-                <Muted>Phác đồ chưa có phiên điều trị nên xóa được. Nhật ký giữ mã phác đồ, người xóa, thời điểm và lý do.</Muted>
+                <Muted>Nhật ký ghi người xóa, thời điểm và lý do.</Muted>
                 <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
                 <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" disabled={!delReason.trim()} reason="Nhập lý do xóa."
                   onPress={() => confirm('Xóa phác đồ', `Xóa ${view.versions.length} phiên bản của phác đồ này. Không hoàn tác được.`, async () => {

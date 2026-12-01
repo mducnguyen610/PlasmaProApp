@@ -49,7 +49,7 @@ export default function Capture() {
 
   if (mode === 'new') {
     return (
-      <Screen header={<Header back title="Chụp ảnh vết thương" subtitle="Tạo hồ sơ trước, rồi chụp" />}
+      <Screen header={<Header back title="Chụp ảnh vết thương" />}
         footer={<Button label="Tạo hồ sơ bệnh nhân mới" icon="person-add-outline" onPress={() => router.push({ pathname: '/patients/new', params: { chup: '1' } })} />}>
         {modeSwitch}
         <SectionTitle>Các bước</SectionTitle>
@@ -69,7 +69,7 @@ export default function Capture() {
   // (camera hoặc thư viện) chuyển vào trang Hướng dẫn. Quy tắc không chọn sẵn khi có từ 2 hồ sơ hoặc 2 vết giữ nguyên.
   const picked = (t?: string) => (t ? <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{t}</Text> : null);
   return (
-    <Screen header={<Header back title="Chụp ảnh vết thương" subtitle="Ảnh vào đúng hồ sơ, rồi ghi diện tích" />}
+    <Screen header={<Header back title="Chụp ảnh vết thương" />}
       footer={<Button label="Chụp có hướng dẫn" icon="camera" disabled={!woundId} onPress={go} reason={pid ? 'Chọn vết thương trước.' : 'Chọn bệnh nhân và vết thương trước.'} />}>
       {modeSwitch}
       <SectionTitle right={picked(chosen?.code)}>1. Bệnh nhân</SectionTitle>
@@ -77,7 +77,7 @@ export default function Capture() {
         // Ô tìm kiếm luôn hiện (người dùng chốt 16/11/2026, bỏ nút đóng, mở bộ lọc): đây là cách chọn bệnh nhân chính khi có nhiều hồ sơ.
         <SearchField label="Tìm bệnh nhân" value={q} onChangeText={setQ} placeholder="Tìm theo tên hoặc mã, ví dụ BN001" />
       )}
-      {patients.length > 0 && found.length === 0 && <Muted>Không có bệnh nhân phù hợp với tên hoặc mã đã nhập.</Muted>}
+      {patients.length > 0 && found.length === 0 && <Muted>Không có bệnh nhân phù hợp.</Muted>}
       <View accessibilityRole="radiogroup">
         <ListCard>
           {found.map((x) => {
@@ -124,7 +124,7 @@ export default function Capture() {
           </View>
         </Card>
       )}
-      {woundId && !last ? <Muted>Vết thương này chưa có ảnh; đây sẽ là ảnh đầu tiên.</Muted> : null}
+      {woundId && !last ? <Muted>Chưa có ảnh</Muted> : null}
     </Screen>
   );
 }

@@ -13,8 +13,10 @@ type Step = Parameters<ReturnType<typeof useStore>['recordClosure']>[1];
  * Kết thúc đợt khi liền thương thay vì theo ngày (S2k 2022: dừng khi biểu mô khép).
  * Liền được xác nhận ở hai lần khám cách nhau 2 tuần (FDA 2006), sau đó chuyển sang theo dõi.
  */
-export function ClosureActions({ woundId, status, check1, followUpFrom, today, hasPlan, onNewCourse }: {
+export function ClosureActions({ woundId, status, check1, followUpFrom, today, hasPlan, onNewCourse, compact }: {
   woundId: string; status: WoundStatus; check1?: string; followUpFrom?: string; today: string; hasPlan: boolean; onNewCourse: () => void;
+  /** 30/11/2026 (trang vết thương bác sĩ): bỏ dòng giải thích lần 1/2 (hộp xác nhận đã nêu) và nút sang thẻ Phác đồ (thẻ đã ở ngay dưới). */
+  compact?: boolean;
 }) {
   const { recordClosure } = useStore();
   const run = (step: Step, title: string, body: string, ok: string, after?: () => void) =>
@@ -29,9 +31,9 @@ export function ClosureActions({ woundId, status, check1, followUpFrom, today, h
             do bác sĩ bấm; ứng dụng không tự suy ra đã lành từ diện tích, AI, so sánh ảnh hay thời gian. */}
         <Button label="Đánh dấu đã lành" icon="checkmark-circle-outline" variant="secondary"
           onPress={() => run('check1', 'Đánh dấu đã lành', `Ghi nhận lần 1: biểu mô đã khép. Đợt điều trị tạm dừng, thiết bị không phát trong thời gian chờ. Vết thương chuyển sang "Chờ xác nhận liền"; trạng thái đã liền chỉ được ghi khi bác sĩ xác nhận lần 2, cách lần 1 ít nhất ${CLOSURE_CONFIRM_DAYS} ngày. Ảnh, số đo, đánh giá và buổi điều trị giữ nguyên.`, 'Ghi nhận lần 1')} />
-        <Muted>{`Lần 1 trong 2 lần xác nhận liền thương (cách ${CLOSURE_CONFIRM_DAYS} ngày).`}</Muted>
+        {!compact && <Muted>{`Lần 1 trong 2 lần xác nhận liền thương (cách ${CLOSURE_CONFIRM_DAYS} ngày).`}</Muted>}
         {/* Giai đoạn B (CN3 P8, AU-08): tạm dừng, tiếp tục phác đồ chuyển sang màn Đợt điều trị, bắt buộc lý do, không đổi trạng thái vết. */}
-        {hasPlan && <Button label="Tạm dừng hoặc quản lý phác đồ" icon="options-outline" variant="ghost" onPress={onNewCourse} />}
+        {hasPlan && !compact && <Button label="Tạm dừng hoặc quản lý phác đồ" icon="options-outline" variant="ghost" onPress={onNewCourse} />}
       </View>
     );
   }

@@ -113,7 +113,7 @@ export function PatientCard({ patient, attention, readOnly }: { patient: Patient
 }
 
 /** showOwner: thêm dòng mã bệnh nhân, mã vết thương (B12 gom ảnh của nhiều bệnh nhân). Tên tệp chỉ xem ở B11 (A17). */
-export function ImageTile({ image, width = 150, showOwner }: { image: WoundImage; width?: number; showOwner?: boolean }) {
+export function ImageTile({ image, width = 150, showOwner, hideSource }: { image: WoundImage; width?: number; showOwner?: boolean; hideSource?: boolean }) {
   const st = LABEL_STATUS[image.status];
   const { patient, wound } = useLookups();
   return (
@@ -136,7 +136,7 @@ export function ImageTile({ image, width = 150, showOwner }: { image: WoundImage
       {/* Giai đoạn B (CN2 S1, A9): trạng thái nhãn và loại ảnh (ví dụ "Ảnh sau điều trị" bệnh nhân gửi). */}
       <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{[LABEL_STATE[labelState(image)].label, image.label?.imageType ? IMAGE_TYPE_LABEL[image.label.imageType] : null].filter(Boolean).join(' · ')}</Text>
       {/* PP-01: ảnh có diện tích thì ghi nguồn số đo ngay dưới ảnh. */}
-      {image.areaCm2 !== null ? <View style={{ flexDirection: 'row', marginTop: 4 }}><StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} /></View> : null}
+      {image.areaCm2 !== null && !hideSource ? <View style={{ flexDirection: 'row', marginTop: 4 }}><StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} /></View> : null}
     </Pressable>
   );
 }
@@ -155,8 +155,9 @@ export function TaskRow({ icon, tone, title, detail, onPress }: { icon: IconName
 }
 
 /**
- * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 3.1, M2): thẻ bệnh nhân ở danh sách của bác sĩ gồm họ tên, mã, số vết thương,
- * lần cập nhật gần nhất và số phác đồ đang hoạt động. Phác đồ đang hoạt động gồm cả phiên bản Tạm dừng (chưa kết thúc).
+ * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 3.1, M2): thẻ bệnh nhân ở danh sách của bác sĩ. Bản trình bày 30/11/2026:
+ * tên là dòng chính (18, đậm 600); dòng hai là mã trong nhãn nền nhạt và số vết thương; dòng ba là phác đồ. Phác đồ đang hoạt động
+ * gồm cả phiên bản Tạm dừng (logic cũ, không đổi). Ngày cập nhật gần nhất vẫn dùng để xếp danh sách và có trong nhãn đọc màn hình.
  */
 export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; readOnly?: boolean }) {
   const { data } = useStore();
@@ -165,17 +166,22 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   const activeProtocols = new Set(plans.filter((p) => p.status === 'active' || p.status === 'paused').map((p) => p.protocolId ?? p.id)).size;
   const updated = wounds.map((w) => woundUpdatedAt(w, data.images, data.plans, data.sessions)).concat(patient.createdAt ?? []).sort().pop();
   const planLine = activeProtocols ? `${activeProtocols} phác đồ đang hoạt động` : 'Chưa có phác đồ hoạt động';
-  const line2 = `${patient.code} · ${wounds.length} vết thương${updated ? ` · cập nhật ${fmtDate(updated)}` : ''}`;
+  const woundText = `${wounds.length} vết thương`;
   return (
     <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button"
-      accessibilityLabel={`${patient.name}, ${line2}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
-      style={({ pressed }) => ({ paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
+      accessibilityLabel={`${patient.name}, ${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
+      style={({ pressed }) => ({ paddingVertical: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
       <PatientAvatar name={patient.name} muted={!!patient.archivedAt} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: T.body, fontWeight: '700', color: C.text }}>{patient.name}</Text>
-        <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{line2}</Text>
-        <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.caption, fontWeight: '600' }}>{planLine}</Text>
-        {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
+      <View style={{ flex: 1, gap: space.s }}>
+        <Text style={{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }}>{patient.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs }}>
+          <View testID="ma-bn" style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.s, backgroundColor: C.primarySoft }}>
+            <Text style={[{ color: C.navy, fontSize: T.small, fontWeight: '600' }, numeric]}>{patient.code}</Text>
+          </View>
+          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
+        </View>
+        <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }}>{planLine}</Text>
+        {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
     </Pressable>

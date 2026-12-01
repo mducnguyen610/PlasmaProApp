@@ -114,7 +114,7 @@ const rec = (id, name, pass, detail = '') => {
     const latest1 = d.plans.filter((x) => x.woundId === 'w-1').sort((a2, b3) => b3.version - a2.version)[0];
     // Logic chốt 25/11/2026 (mục 4.1, M31): Tạm dừng, Tiếp tục ở thẻ Phác đồ của trang vết thương, bảng hỏi lý do bắt buộc.
     await go(p, '/wounds/w-1?the=phac-do');
-    await btn(p, 'Tạm dừng').click(); await p.waitForTimeout(400);
+    await p.getByTestId('menu-phac-do').click(); await p.waitForTimeout(500); await p.getByTestId('menu-tam-dung').click(); await p.waitForTimeout(600); // Giao diện bác sĩ 30/11/2026: Tạm dừng, Tiếp tục ở menu Quản lý phác đồ
     const sheet = p.getByTestId('bang-phac-do');
     await sheet.getByRole('button', { name: 'Tạm dừng', exact: true }).click(); await p.waitForTimeout(600);
     const pauseLocked = await has(p, 'Nhập lý do tạm dừng.') && (await store(p)).plans.find((x) => x.id === latest1.id).status === 'active';
@@ -125,7 +125,7 @@ const rec = (id, name, pass, detail = '') => {
     rec('CN3-09', 'Tạm dừng: bắt buộc lý do; phác đồ Tạm dừng, có người, thời điểm, lý do; trạng thái vết không đổi (P8, AU-08)',
       latest1.status === 'active' && pauseLocked && pl.status === 'paused' && pl.statusLog?.[0]?.reason === 'Da quanh vết kích ứng' && pl.statusLog[0].by === 'u-bs1' && d.wounds.find((x) => x.id === 'w-1').status === wBefore);
     await p.reload(); await p.waitForTimeout(1500);
-    await btn(p, 'Tiếp tục').click(); await p.waitForTimeout(400);
+    await p.getByTestId('menu-phac-do').click(); await p.waitForTimeout(500); await p.getByTestId('menu-tam-dung').click(); await p.waitForTimeout(600); // Giao diện bác sĩ 30/11/2026: Tạm dừng, Tiếp tục ở menu Quản lý phác đồ
     await p.getByTestId('bang-phac-do').getByLabel('Lý do').fill('Hết kích ứng');
     await p.getByTestId('bang-phac-do').getByRole('button', { name: 'Tiếp tục', exact: true }).click(); await p.waitForTimeout(1200);
     d = await store(p); pl = d.plans.find((x) => x.id === latest1.id);

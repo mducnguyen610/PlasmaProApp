@@ -264,7 +264,6 @@ export default function Evaluate() {
                 {lastEval.characteristics ? <InfoRow label="Đặc điểm" value={lastEval.characteristics} /> : null}
                 {lastEval.symptoms ? <InfoRow label="Triệu chứng" value={lastEval.symptoms} /> : null}
                 <InfoRow label="Hướng dẫn" value={lastEval.instructions || 'Không ghi'} />
-                <Muted>Giá trị lần trước không được chép vào biểu mẫu. Bác sĩ nhập lại theo nhận định hôm nay.</Muted>
               </View>
             </Disclosure>
           </>
@@ -309,7 +308,7 @@ export default function Evaluate() {
                 {errOf('severity') ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600', fontSize: T.caption }}>{errOf('severity')}</Text> : null}
                 <Choices<Severity | ''> value={severity} onChange={(v) => { setSeverity(v); clearErr('severity'); }} options={(['mild', 'moderate', 'severe'] as const).map(value => ({ value, label: SEVERITY[value].label }))} />
               </View>
-              <Muted>Bác sĩ chọn mức độ sau khi đánh giá; mức độ không tự tính từ diện tích hay diễn biến.</Muted>
+              {null}
               <Field optional label="Đặc điểm vết thương" value={characteristics} onChangeText={setCharacteristics} multiline placeholder="Nền, bờ, da xung quanh, dịch tiết, mô hạt…" />
               <Field optional label="Triệu chứng" value={symptoms} onChangeText={setSymptoms} multiline placeholder="Đau, khó chịu…" />
               <Field optional label="Nguồn thông tin triệu chứng" value={symptomSource} onChangeText={setSymptomSource} />

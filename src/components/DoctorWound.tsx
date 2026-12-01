@@ -1,8 +1,8 @@
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 3.4; M11, M12, M17..M21, M36): trang vết thương của bác sĩ.
- * Tổng quan (tiêu đề, khối thông tin, tóm tắt diện tích không có biểu đồ nhỏ) và ba thẻ Ảnh, Đánh giá, Phác đồ.
- * Ảnh, đánh giá và phác đồ trên trang này chỉ thuộc riêng vết đó. Các thao tác cũ (sửa vị trí, Cần tái khám, xóa vết nhập sai,
- * ghi nhận liền thương) giữ nguyên.
+ * Bản trình bày 30/11/2026: tổng quan gọn (tên vết, bệnh nhân, vị trí đầy đủ, trạng thái, tóm tắt diện tích), ba thẻ Ảnh (n), Đánh giá,
+ * Phác đồ đưa lên ngay sau tổng quan. Nhóm vết, ngày ghi nhận và thông tin bổ sung chuyển vào "Chi tiết vết thương" trong menu ba chấm,
+ * cùng các thao tác sửa vị trí, Cần tái khám, xóa vết nhập sai (quyền, điều kiện, hộp xác nhận giữ nguyên). ClosureActions giữ nguyên quy trình.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -10,19 +10,21 @@ import { Pressable, View } from 'react-native';
 
 import { AreaChart } from '@/components/AreaChart';
 import { ClosureActions } from '@/components/ClosureActions';
+import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, InfoRow, Muted, Notice, SectionTitle, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, InfoRow, Muted, Notice, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
+import { SEVERITY } from '@/lib/access';
 import { localDay } from '@/lib/course';
 import { confirm, notify } from '@/lib/dialog';
-import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
+import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, WOUND_STATUS } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
 import { chartPoints } from '@/lib/woundSummary';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 import { WOUND } from '@/theme.status';
 
 export type WoundTab = 'anh' | 'danh-gia' | 'phac-do';
@@ -36,7 +38,9 @@ const byCapture = (a: WoundImage, b: WoundImage) => (a.captureDate || a.uploadDa
 export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Patient; wound: Wound; initialTab?: string }) {
   const { data, me, setWoundRevisit, deleteWound } = useStore();
   const { imagesOf } = useLookups();
-  const [tab, setTab] = useState<WoundTab>(TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh');
+  const [tab, setTabState] = useState<WoundTab>(TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh');
+  // Ghi thẻ đang mở lên đường dẫn để quay lại từ màn đánh giá (hoặc tải lại trang web) vẫn đúng thẻ.
+  const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
   const archived = !!p.archivedAt;
   const canEdit = p.doctorId === me?.id && !archived;
   const care = CARE_STATUS[woundCareStatus(w, data.plans)];
@@ -47,99 +51,136 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
   const pct = first && latest && first !== latest && first.areaCm2 ? Math.round(((latest.areaCm2! - first.areaCm2) / first.areaCm2) * 100) : null;
   const views = protocolsOfWound(data.plans, p.id, w.id);
   const open = views.find((v) => isOpenStatus(v.current.status));
-  const planText = open ? PLAN_STATUS[open.current.status].label === 'Đang áp dụng' ? 'Đang hoạt động' : PLAN_STATUS[open.current.status].label : 'Chưa có';
   const deleteWhy = woundDeleteBlocker(w.id, data);
   const retakes = images.filter((i) => i.retakeRequested);
   const today = localDay();
 
+  const menu: MenuItem[] = canEdit ? [
+    { label: 'Chỉnh sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
+    { label: w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline', testID: 'menu-tai-kham', onPress: () => {
+      setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
+    } },
+    ...(!deleteWhy ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirm(`Xóa ${w.code}?`, `Vết ${w.code} (${w.location}) chưa có ảnh, phác đồ hay phiên điều trị. Thao tác được ghi nhật ký và không hoàn tác.`, async () => {
+      try { await deleteWound(w.id); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
+    }, 'Xóa vết') }] : []),
+  ] : [];
+
   return (
     <View style={{ gap: 12 }}>
-      {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ bệnh nhân đã lưu trữ. Vết thương và lịch sử chỉ xem được.</Notice>}
+      {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
       <Card testID="tong-quan-vet">
-        <View style={{ gap: 2 }}>
-          <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, lineHeight: 26, color: C.text }}>{woundTitle(w.code)}</Text>
-          <Text style={{ color: C.textSoft }}>{`${p.name} · ${p.code} · Mã ${w.code}`}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleL, lineHeight: 26, color: C.text }}>{woundTitle(w.code)}</Text>
+            <Text style={{ color: C.text, fontSize: T.body, fontWeight: '600' }}>{p.name}<Text style={[{ color: C.textSoft, fontWeight: '400' }, numeric]}>{`  ${p.code}`}</Text></Text>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+              <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 21 }}>Vị trí</Text>
+              <Text testID="vi-tri-vet" style={{ flex: 1, color: C.textBody, fontSize: T.small, lineHeight: 21 }}>{w.location}</Text>
+            </View>
+          </View>
+          <MoreMenu title="Vết thương" testID="menu-vet" items={menu}>
+            {() => (
+              <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
+                <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
+                  <InfoRow label="Mã vết" value={w.code} />
+                  <InfoRow label="Vị trí" value={w.location} />
+                  <InfoRow label="Nhóm vết thương" value={w.group || 'Chưa ghi'} />
+                  <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
+                  <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
+                  <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />
+                  {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
+                  <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa gán'} />
+                </View>
+              </Disclosure>
+            )}
+          </MoreMenu>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Chip label={care.label} tone={care.tone} icon="medkit-outline" />
           {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
+          {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
           {retakes.length > 0 && (
             <Pressable accessibilityRole="button" hitSlop={10} onPress={() => notify(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${im.id}: ${im.retakeRequested}`).join('\n'))}>
               <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
             </Pressable>
           )}
         </View>
-        <View testID="khoi-thong-tin">
-          <InfoRow label="Vị trí" value={`${w.location}${w.group ? ` · ${w.group}` : ''}`} />
-          <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
-          <InfoRow label="Số ảnh" value={String(images.length)} />
-          <InfoRow label="Phác đồ" value={planText} />
-        </View>
-        {canEdit && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-            <TextLink label="Chỉnh sửa vị trí" accessibilityLabel={`Chỉnh sửa vị trí ${w.code}`} onPress={() => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } })} />
-            <TextLink label={w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"'} onPress={() => {
-              setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
-            }} />
-            {!deleteWhy && <TextLink label="Xóa vết nhập sai" onPress={() => confirm(`Xóa ${w.code}?`, `Vết ${w.code} (${w.location}) chưa có ảnh, phác đồ hay phiên điều trị. Thao tác được ghi nhật ký và không hoàn tác.`, async () => {
-              try { await deleteWound(w.id); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
-            }, 'Xóa vết')} />}
-          </View>
-        )}
-        {w.revisitAt && <Muted>{`Bác sĩ đặt "Cần tái khám" lúc ${fmtDateTime(w.revisitAt)}.`}</Muted>}
-        {canEdit && <ClosureActions woundId={w.id} status={w.status} check1={w.closureCheck1} followUpFrom={w.followUpFrom} today={today} hasPlan={!!open} onNewCourse={() => setTab('phac-do')} />}
+        {/* M36: tóm tắt diện tích, không có biểu đồ nhỏ; chạm vào thì mở thẻ Đánh giá. */}
+        <Pressable testID="tom-tat-dien-tich" onPress={() => setTab('danh-gia')} accessibilityRole="button"
+          accessibilityLabel={latest ? `Diện tích mới nhất ${formatAreaDisplay(latest.areaCm2)}, đo ngày ${fmtDate(latest.captureDate)}${pct !== null ? `, ${pct <= 0 ? 'giảm' : 'tăng'} ${Math.abs(pct)}% so với lần đo đầu ${formatAreaDisplay(first!.areaCm2)}` : ''}. Mở thẻ Đánh giá` : 'Chưa có số đo. Mở thẻ Đánh giá'}
+          style={({ pressed }) => ({ borderRadius: radius.m, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted, padding: 12, gap: 2 })}>
+          <Text style={{ color: C.textSoft, fontWeight: '600', fontSize: T.small }}>Diện tích</Text>
+          {latest ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                <Text style={[{ fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.navy }, numeric]}>{formatAreaDisplay(latest.areaCm2)}</Text>
+                <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(latest.captureDate)}</Text>
+              </View>
+              {pct !== null
+                ? <Text style={[{ color: pct <= 0 ? C.green : C.amber, fontWeight: '600', fontSize: T.small }, numeric]}>{`${pct <= 0 ? 'Giảm' : 'Tăng'} ${Math.abs(pct)}% so với lần đo đầu (${formatAreaDisplay(first!.areaCm2)}, ${fmtDate(first!.captureDate)})`}</Text>
+                : null}
+            </>
+          ) : <Text style={{ color: C.text, fontWeight: '600' }}>Chưa có số đo</Text>}
+        </Pressable>
+        {canEdit && <ClosureActions woundId={w.id} status={w.status} check1={w.closureCheck1} followUpFrom={w.followUpFrom} today={today} hasPlan={!!open} onNewCourse={() => setTab('phac-do')} compact />}
       </Card>
 
-      {/* M36: tóm tắt diện tích không có biểu đồ nhỏ; chạm vào thì mở thẻ Đánh giá. */}
-      <Card testID="tom-tat-dien-tich" onPress={() => setTab('danh-gia')} accessibilityLabel={latest ? `Diện tích mới nhất ${formatAreaDisplay(latest.areaCm2)}, đo ngày ${fmtDate(latest.captureDate)}${pct !== null ? `, ${pct <= 0 ? 'giảm' : 'tăng'} ${Math.abs(pct)}% so với lần đo đầu ${formatAreaDisplay(first!.areaCm2)}` : ''}. Mở thẻ Đánh giá` : 'Chưa có số đo. Mở thẻ Đánh giá'}>
-        <Text style={{ color: C.textSoft, fontWeight: '600', fontSize: T.caption }}>Diện tích</Text>
-        {latest ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={[{ fontSize: T.clinical, lineHeight: 40, fontWeight: '700', color: C.navy }, numeric]}>{formatAreaDisplay(latest.areaCm2)}</Text>
-              <Muted>{`đo ngày ${fmtDate(latest.captureDate)}`}</Muted>
-            </View>
-            {pct !== null
-              ? <Text style={[{ color: pct <= 0 ? C.green : C.amber, fontWeight: '600' }, numeric]}>{`${pct <= 0 ? 'Giảm' : 'Tăng'} ${Math.abs(pct)}% so với lần đo đầu (${formatAreaDisplay(first!.areaCm2)}, ${fmtDate(first!.captureDate)})`}</Text>
-              : <Muted>Mới có một lần đo.</Muted>}
-          </>
-        ) : <Muted>Chưa có số đo. Chụp ảnh rồi nhập diện tích.</Muted>}
-      </Card>
-
-      <Segmented<WoundTab> value={tab} onChange={setTab} options={TABS} />
+      <Segmented<WoundTab> value={tab} onChange={setTab} options={TABS.map((t) => (t.value === 'anh' ? { ...t, label: `Ảnh (${images.length})` } : t))} />
       {tab === 'anh' && <PhotoTab wound={w} images={images} canEdit={canEdit} />}
-      {tab === 'danh-gia' && <EvalTab wound={w} images={images} />}
+      {tab === 'danh-gia' && <EvalTab wound={w} images={images} canEdit={canEdit} archived={archived} />}
       {tab === 'phac-do' && <ProtocolTab patient={p} wound={w} canEdit={canEdit} />}
     </View>
   );
 }
 
-function PhotoCell({ label, image }: { label: string; image: WoundImage }) {
+function PhotoCell({ label, image, measuredLatest }: { label: string; image: WoundImage; measuredLatest?: boolean }) {
+  const measured = image.areaCm2 !== null;
   return (
-    <Pressable style={{ flex: 1, gap: 6 }} accessibilityRole="button" accessibilityLabel={`${label}, chụp ngày ${fmtDate(image.captureDate)}`}
+    <Pressable style={{ flex: 1, gap: 6 }} accessibilityRole="button"
+      accessibilityLabel={`${label}, chụp ngày ${fmtDate(image.captureDate)}, ${measured ? formatAreaDisplay(image.areaCm2) : 'chưa đo diện tích'}`}
       onPress={() => router.push({ pathname: '/images/[id]', params: { id: image.id } })}>
       <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{label}</Text>
-      <WoundPhoto image={image} style={{ width: '100%', aspectRatio: 1, borderRadius: radius.s + 2 }} />
-      <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{fmtDate(image.captureDate)}</Text>
+      <View>
+        <WoundPhoto image={image} style={{ width: '100%', aspectRatio: 1, borderRadius: radius.s + 2 }} />
+        <View style={{ position: 'absolute', top: 6, left: 6 }}>
+          <Chip label={measured ? formatAreaDisplay(image.areaCm2) : 'Chưa đo'} tone={measured ? (measuredLatest ? 'blue' : 'gray') : 'amber'} />
+        </View>
+      </View>
+      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{image.capture?.sourceDateKnown === false ? 'Ngày chụp chưa rõ' : fmtDate(image.captureDate)}</Text>
     </Pressable>
   );
 }
 
-/** M20, M18, M17 (giả định 2): ảnh ban đầu bên trái, ảnh mới nhất bên phải; một ảnh thì một ô. */
+/**
+ * M20, M18, M17 (giả định 2): ảnh ban đầu bên trái, ảnh mới nhất bên phải; một ảnh thì một ô. Mỗi ảnh có nhãn diện tích hoặc "Chưa đo".
+ * Ảnh mới nhất chưa đo thì nêu thêm ảnh có số đo gần nhất, để không nhầm hai ảnh.
+ */
 function PhotoTab({ wound: w, images, canEdit }: { wound: Wound; images: WoundImage[]; canEdit: boolean }) {
   const first = images[0];
   const last = images[images.length - 1];
+  const points = chartPoints(images);
+  const measured = points[points.length - 1];
   return (
     <Card testID="the-anh">
-      <SectionTitle right={images.length ? <TextLink label="Xem tất cả" onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id, tab: 'anh' } })} /> : undefined}>Hình ảnh vết thương</SectionTitle>
+      {images.length > 0 && (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginVertical: -8 }}>
+          <TextLink label="Xem tất cả" accessibilityLabel={`Xem tất cả ${images.length} ảnh`} onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id, tab: 'anh' } })} />
+        </View>
+      )}
       {!first ? (
         <View testID="chua-co-anh" style={{ aspectRatio: 2, borderRadius: radius.s + 2, backgroundColor: C.photoPlaceholder, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: C.textSoft }}>Chưa có ảnh</Text>
         </View>
       ) : (
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <PhotoCell label="Ảnh ban đầu" image={first} />
-          {last !== first ? <PhotoCell label="Ảnh mới nhất" image={last} /> : <View style={{ flex: 1 }} />}
+          <PhotoCell label={last !== first ? 'Ảnh ban đầu' : 'Ảnh duy nhất'} image={first} measuredLatest={first === measured} />
+          {last !== first ? <PhotoCell label="Ảnh mới nhất" image={last} measuredLatest={last === measured} /> : <View style={{ flex: 1 }} />}
+        </View>
+      )}
+      {last && last.areaCm2 === null && (
+        <View testID="so-do-gan-nhat" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 }}>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{measured ? `Số đo gần nhất: ${formatAreaDisplay(measured.areaCm2)}, ảnh ${fmtDate(measured.captureDate)}` : 'Chưa ảnh nào có số đo'}</Text>
+          {measured && measured !== first ? <TextLink label="Mở ảnh" accessibilityLabel={`Mở ảnh có số đo gần nhất ${measured.id}`} onPress={() => router.push({ pathname: '/images/[id]', params: { id: measured.id } })} /> : null}
         </View>
       )}
       {canEdit && <Button label="Chụp ảnh mới" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id } })} />}
@@ -147,43 +188,67 @@ function PhotoTab({ wound: w, images, canEdit }: { wound: Wound; images: WoundIm
   );
 }
 
-/** M19, M21: đánh giá gần nhất (chỉ ngày), biểu đồ diện tích, kết quả đo (chỉ Diện tích), nhận định, lịch sử đánh giá. */
-function EvalTab({ wound: w, images }: { wound: Wound; images: WoundImage[] }) {
+/**
+ * Thẻ Đánh giá (30/11/2026): biểu đồ đường diện tích, nút "Thêm đánh giá mới" (mở /evaluate/[woundId], chỉ khi được sửa hồ sơ),
+ * nhận định gần nhất, chi tiết và lịch sử đánh giá thu gọn. Lưu nhận định không tạo điểm diện tích (biểu đồ lấy số đo của ảnh).
+ */
+function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images: WoundImage[]; canEdit: boolean; archived: boolean }) {
   const { data } = useStore();
   const { account } = useLookups();
   const evals = data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => b.date.localeCompare(a.date) || data.evaluations.indexOf(b) - data.evaluations.indexOf(a));
-  const points = chartPoints(images);
-  const latest = points[points.length - 1];
+  const last = evals[0];
   const tag = (i: number) => (i === 0 ? 'Mới nhất' : i === evals.length - 1 ? 'Ban đầu' : 'Trước đó');
+  const blocked = archived ? 'Hồ sơ đã lưu trữ, chỉ xem.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   return (
     <View testID="the-danh-gia" style={{ gap: 12 }}>
       <Card>
-        <SectionTitle>Đánh giá gần nhất</SectionTitle>
-        <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{evals[0] ? fmtDate(evals[0].date) : 'Chưa có đánh giá'}</Text>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích</Text>
+        <AreaChart images={images} onSelect={(im) => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
       </Card>
-      <Card>
-        <SectionTitle caption="Trục dọc cm², trục ngang thời gian. Chỉ dùng số đo bác sĩ đã nhập.">Biểu đồ diện tích</SectionTitle>
-        <AreaChart images={images} />
+      <Button label="Thêm đánh giá mới" icon="add" disabled={!canEdit} reason={canEdit ? undefined : blocked}
+        onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id } })} />
+      <Card testID="nhan-dinh-gan-nhat">
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>Nhận định gần nhất</Text>
+          {last ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(last.date)}</Text> : null}
+        </View>
+        {!last ? <Text style={{ color: C.textSoft }}>Chưa có đánh giá</Text> : (
+          <>
+            {(last.severity || last.trend) ? (
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {last.severity ? <Chip label={SEVERITY[last.severity].label} tone={SEVERITY[last.severity].tone} /> : null}
+                {last.trend ? <Chip label={TREND[last.trend].label} tone={TREND[last.trend].tone} /> : null}
+              </View>
+            ) : null}
+            <Text style={{ color: last.characteristics?.trim() ? C.textBody : C.textSoft }}>{last.characteristics?.trim() || 'Không ghi nhận định'}</Text>
+            <Disclosure title="Chi tiết đánh giá">
+              <View testID="chi-tiet-danh-gia" style={{ paddingBottom: 8 }}>
+                <InfoRow label="Bác sĩ" value={account(last.doctorId)?.name ?? 'Bác sĩ'} />
+                <InfoRow label="Diện tích lúc đánh giá" value={last.areaCm2 != null ? formatAreaDisplay(last.areaCm2) : 'Không có'} />
+                {last.symptoms ? <InfoRow label="Triệu chứng" value={last.symptoms} /> : null}
+                {last.instructions ? <InfoRow label="Hướng dẫn" value={last.instructions} /> : null}
+                {last.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(last.nextReview)} /> : null}
+                <InfoRow label="Bệnh nhân xem" value={last.visibleToPatient ? 'Có' : 'Không'} />
+              </View>
+            </Disclosure>
+          </>
+        )}
       </Card>
-      <Card>
-        <SectionTitle>Kết quả đo lường</SectionTitle>
-        <InfoRow label="Diện tích" value={latest ? `${formatAreaDisplay(latest.areaCm2)} · ${fmtDate(latest.captureDate)}` : 'Chưa có số đo'} />
-      </Card>
-      <Card>
-        <SectionTitle>Nhận định bác sĩ</SectionTitle>
-        <Text style={{ color: evals[0]?.characteristics?.trim() ? C.text : C.textSoft }}>{evals[0]?.characteristics?.trim() || 'Chưa có nhận định'}</Text>
-      </Card>
-      <Card>
-        <SectionTitle>Lịch sử đánh giá</SectionTitle>
-        {evals.length === 0 && <Muted>Chưa có đánh giá.</Muted>}
-        {evals.map((e, i) => (
-          <View key={e.id} style={{ gap: 2, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
-            <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`${fmtDate(e.date)} · ${tag(i)}`}</Text>
-            <Muted>{`${account(e.doctorId)?.name ?? 'Bác sĩ'}${e.areaCm2 != null ? ` · Diện tích ${formatAreaDisplay(e.areaCm2)}` : ''}`}</Muted>
-            {e.characteristics ? <Text style={{ color: C.textBody }}>{e.characteristics}</Text> : null}
-          </View>
-        ))}
-      </Card>
+      {evals.length > 0 && (
+        <Card testID="lich-su-danh-gia" style={{ paddingVertical: 4 }}>
+          <Disclosure title={`Lịch sử đánh giá (${evals.length})`}>
+            <View style={{ paddingBottom: 8 }}>
+              {evals.map((e, i) => (
+                <View key={e.id} style={{ gap: 2, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
+                  <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`${fmtDate(e.date)} · ${tag(i)}`}</Text>
+                  <Muted>{`${account(e.doctorId)?.name ?? 'Bác sĩ'}${e.areaCm2 != null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}`}</Muted>
+                  {e.characteristics ? <Text style={{ color: C.textBody }}>{e.characteristics}</Text> : null}
+                </View>
+              ))}
+            </View>
+          </Disclosure>
+        </Card>
+      )}
     </View>
   );
 }

@@ -1,0 +1,64 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { Sheet } from '@/components/Sheet';
+import { Text } from '@/components/Text';
+import type { IconName } from '@/components/ui';
+import { C, T } from '@/theme';
+
+export type MenuItem = {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  danger?: boolean;
+  /** Mục chưa làm được: hiện mờ kèm lý do, không bấm được. */
+  disabledReason?: string;
+  testID?: string;
+};
+
+/**
+ * Menu dấu ba chấm (30/11/2026, giao diện bác sĩ): thao tác ít dùng nằm trong bảng trượt, mở bằng nút 44 x 44.
+ * Mỗi mục chỉ gọi lại hàm đã có ở màn cha (quyền, điều kiện, hộp xác nhận giữ nguyên). `children`: nội dung chỉ xem (ví dụ Chi tiết vết thương).
+ */
+export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, children, renderTrigger }: {
+  title: string; items: MenuItem[]; label?: string; testID?: string; children?: (close: () => void) => ReactNode;
+  renderTrigger?: (open: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  if (!items.length && !children) return null;
+  return (
+    <>
+      {renderTrigger ? renderTrigger(() => setOpen(true)) : (
+        <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+          <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
+        </Pressable>
+      )}
+      <Sheet visible={open} title={title} onClose={close} testID={testID ? `${testID}-bang` : undefined}>
+        {children ? children(close) : null}
+        {items.length > 0 && (
+          <View>
+            {items.map((it, i) => {
+              const off = !!it.disabledReason;
+              const fg = off ? C.textSoft : it.danger ? C.red : C.text;
+              return (
+                <Pressable key={it.label} testID={it.testID} disabled={off} accessibilityRole="button" accessibilityLabel={it.label} accessibilityHint={it.disabledReason}
+                  accessibilityState={{ disabled: off }}
+                  onPress={() => { close(); it.onPress(); }}
+                  style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+                  <Ionicons name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
+                    {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </Sheet>
+    </>
+  );
+}

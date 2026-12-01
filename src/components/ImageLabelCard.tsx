@@ -124,7 +124,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
       <Muted>Chỉ khoanh viền vết, không khoanh riêng từng loại mô. AI chỉ gợi ý; bác sĩ xác nhận, chỉnh hoặc khoanh tay.</Muted>
       {outline.length >= 3 || editingOutline ? (
         <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly={!canEdit || !editingOutline} onChange={moveOutline} />
-      ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết. Có thể bắt đầu từ viền AI rồi kéo điểm cho khớp bờ vết.' : 'Ảnh không có viền AI. Bắt đầu từ viền mặc định rồi kéo điểm vào bờ vết.'}</Muted>}
+      ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}
       {canEdit && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {outline.length >= 3 && !editingOutline && <Button label="Chỉnh viền" variant="secondary" icon="create-outline" onPress={() => setEditingOutline(true)} />}

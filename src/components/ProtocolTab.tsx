@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, TextLink } from '@/components/ui';
@@ -16,7 +17,6 @@ import { sessionsOfPatient } from '@/lib/patientSessions';
 import { modeLabel } from '@/lib/device/capabilities';
 import { notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
-import { formatAreaDisplay } from '@/lib/naming';
 import { extendBlocker, isOpenStatus, protocolsOfWound, versionStatusLabel, type ProtocolView } from '@/lib/planLifecycle';
 import { protocolSlots, slotChangeBlocker, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
@@ -50,7 +50,7 @@ type Ask = { kind: 'extend' | 'pause' | 'end' | 'endThenNew'; view: ProtocolView
 
 export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patient; wound: Wound; canEdit: boolean }) {
   const { data, extendPlan, setPlanPaused, endPlan, changeSessionSlot } = useStore();
-  const { account, imagesOf } = useLookups();
+  const { account } = useLookups();
   const today = localDay();
   const views = protocolsOfWound(data.plans, p.id, w.id);
   const openView = views.find((v) => v.open);
@@ -61,6 +61,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const [err, setErr] = useState<string | null>(null);
   const busy = useRef(false);
   const [working, setWorking] = useState(false);
+  const [showSlots, setShowSlots] = useState(false);
   const sessions = woundSessions(data, w, p);
   const slotsOf = (v: ProtocolView) => protocolSlots({
     versions: v.versions, sessions, changes: data.sessionChanges ?? [], live: data.liveSessions, today,
@@ -99,26 +100,23 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     return run(() => changeSessionSlot({ protocolId: ask.view.protocolId, date: ask.slot.date, kind: ask.change, newDate: newDate ?? undefined, reason }), ask.change === 'postpone' ? 'Đã hoãn phiên' : 'Đã hủy phiên');
   };
 
-  // M23: vết chưa từng có phác đồ: tổng quan, hướng dẫn quy trình và nút tạo.
+  // M23: vết chưa từng có phác đồ. 30/11/2026: bỏ khối Tổng quan (lặp diện tích và số ảnh của phần đầu trang); các bước tạo phác đồ
+  // là điều kiện thực hiện nên chuyển vào mục thu gọn.
   if (views.length === 0) {
-    const imgs = imagesOf(w.id);
-    const measured = imgs.filter((i) => i.status === 'labeled' && i.areaCm2 !== null).sort((a, b) => a.captureDate.localeCompare(b.captureDate)).pop();
     return (
       <View testID="phac-do-trong" style={{ gap: 12 }}>
         <Card>
-          <SectionTitle icon="information-circle-outline">Tổng quan</SectionTitle>
-          <InfoRow label="Diện tích mới nhất" value={measured ? `${formatAreaDisplay(measured.areaCm2)} · ${fmtDate(measured.captureDate)}` : 'Chưa có số đo'} />
-          <InfoRow label="Số ảnh" value={String(imgs.length)} />
-          <Muted>Vết thương này chưa có phác đồ điều trị.</Muted>
-        </Card>
-        <Card>
-          <SectionTitle icon="list-outline">Quy trình tạo phác đồ</SectionTitle>
-          {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
-            <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
-              <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{i + 1}.</Text>
-              <Text style={{ flex: 1, color: C.text }}>{t}</Text>
+          <Text style={{ color: C.text, fontWeight: '600' }}>Chưa có phác đồ</Text>
+          <Disclosure title="Điều kiện tạo phác đồ" icon="list-outline">
+            <View style={{ gap: 6, paddingBottom: 8 }}>
+              {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
+                <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
+                  <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{i + 1}.</Text>
+                  <Text style={{ flex: 1, color: C.text }}>{t}</Text>
+                </View>
+              ))}
             </View>
-          ))}
+          </Disclosure>
         </Card>
         {canEdit && <Button label="Tạo phác đồ mới" icon="add" onPress={openNew} />}
       </View>
@@ -129,61 +127,67 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const slots = openView ? slotsOf(openView) : [];
   const isLive = !!cur && isOpenStatus(cur.status);
   const expired = cur?.status === 'expired';
+  const manage: MenuItem[] = openView && cur && canEdit ? [
+    ...(isLive ? [{ label: 'Gia hạn', icon: 'calendar-outline' as const, testID: 'menu-gia-han', onPress: () => setAsk({ kind: 'extend', view: openView }) }] : []),
+    ...(isLive && !expired ? [{ label: cur.status === 'active' ? 'Tạm dừng' : 'Tiếp tục', icon: (cur.status === 'active' ? 'pause-outline' : 'play-outline') as 'pause-outline', testID: 'menu-tam-dung', onPress: () => setAsk({ kind: 'pause', view: openView }) }] : []),
+    { label: 'Tạo phác đồ mới', icon: 'add-circle-outline', testID: 'menu-tao-moi', onPress: () => setAsk({ kind: 'endThenNew', view: openView }) },
+    { label: expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm', icon: 'stop-circle-outline', danger: true, testID: 'menu-ket-thuc', onPress: () => setAsk({ kind: 'end', view: openView }) },
+  ] : [];
+  const [mode, sched, window] = cur ? planSummaryLines(cur) : [];
   return (
     <View style={{ gap: 12 }}>
       {openView && cur ? (
         <Card testID="phac-do-dang-hoat-dong">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text accessibilityRole="header" style={{ flex: 1, fontWeight: '700', fontSize: T.cardTitle, color: C.text }}>{openView.title}</Text>
-            <Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
+              <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View>
+            </View>
+            <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
-          <InfoRow label="Ngày bắt đầu" value={fmtDate(openView.startDate)} />
-          <InfoRow label="Ngày kết thúc dự kiến" value={fmtDate(cur.endDate)} />
-          {planSummaryLines(cur).map((l) => <Muted key={l}>{l}</Muted>)}
+          <InfoRow label="Thông số" value={mode} />
+          <InfoRow label="Thời gian" value={`${fmtDate(openView.startDate)} đến ${fmtDate(cur.endDate)}`} />
+          <InfoRow label="Lịch áp dụng" value={sched} />
+          <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
-          <View style={{ gap: 8 }}>
-            {canEdit && isLive && (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}><Button label="Gia hạn" icon="calendar-outline" variant="secondary" onPress={() => setAsk({ kind: 'extend', view: openView })} /></View>
-                {!expired && <View style={{ flex: 1 }}><Button label={cur.status === 'active' ? 'Tạm dừng' : 'Tiếp tục'} icon={cur.status === 'active' ? 'pause-outline' : 'play-outline'} variant="secondary" onPress={() => setAsk({ kind: 'pause', view: openView })} /></View>}
-              </View>
-            )}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {canEdit && <View style={{ flex: 1 }}><Button label={expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm'} icon="stop-circle-outline" variant="danger" onPress={() => setAsk({ kind: 'end', view: openView })} /></View>}
-              <View style={{ flex: 1 }}><Button label="Xem chi tiết" icon="document-text-outline" variant="secondary" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} /></View>
-            </View>
-          </View>
+          <Button label="Xem phác đồ" icon="document-text-outline" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
+          <Button label={showSlots ? 'Ẩn lịch điều trị' : 'Lịch điều trị'} icon="calendar-outline" variant="outline" onPress={() => setShowSlots(!showSlots)} />
         </Card>
-      ) : <Card><Muted>Không có phác đồ đang hoạt động.</Muted></Card>}
+      ) : (
+        <Card>
+          <Text style={{ color: C.text, fontWeight: '600' }}>Không có phác đồ đang hoạt động</Text>
+          {canEdit && <Button label="Tạo phác đồ mới" icon="add" onPress={openNew} />}
+        </Card>
+      )}
 
-      {openView && (
+      {openView && showSlots && (
         <Card testID="lich-dieu-tri">
-          <SectionTitle icon="calendar-outline" caption="Phiên dự kiến tự sinh theo lịch của phác đồ. Đang thực hiện chỉ khi máy báo đã bắt đầu.">Lịch điều trị</SectionTitle>
+          <SectionTitle>Lịch điều trị</SectionTitle>
           <SlotList slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
         </Card>
       )}
 
-      <Card testID="lich-su-phac-do">
-        <SectionTitle icon="time-outline">Lịch sử phác đồ</SectionTitle>
-        {history.length === 0 && <Muted>Chưa có phác đồ trước.</Muted>}
-        {history.map((v) => {
-          const last = v.versions[v.versions.length - 1];
-          const label = versionStatusLabel(last) ?? PLAN_STATUS[v.current.status].label;
-          return (
-            <Disclosure key={v.protocolId} title={`${v.title}`} summary={`${fmtDate(v.startDate)} đến ${fmtDate(v.endDate)} · ${label} · ${account(v.createdBy)?.name ?? 'Không rõ người tạo'}`}>
-              <View style={{ gap: 6, paddingBottom: 8 }}>
-                {planSummaryLines(v.current).map((l) => <Muted key={l}>{l}</Muted>)}
-                <SlotList slots={slotsOf(v)} plan={v.current} canChange={false} onChange={() => {}} />
-                <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: v.protocolId } })} />
-              </View>
-            </Disclosure>
-          );
-        })}
-      </Card>
-
-      {canEdit && (
-        <Button label="+ Tạo phác đồ mới" variant="secondary" onPress={() => (openView ? setAsk({ kind: 'endThenNew', view: openView }) : openNew())} />
+      {history.length > 0 && (
+        <Card testID="lich-su-phac-do" style={{ paddingVertical: 4 }}>
+          <Disclosure title={`Lịch sử phác đồ (${history.length})`}>
+            <View style={{ gap: 4, paddingBottom: 8 }}>
+              {history.map((v) => {
+                const lastV = v.versions[v.versions.length - 1];
+                const label = versionStatusLabel(lastV) ?? PLAN_STATUS[v.current.status].label;
+                return (
+                  <Disclosure key={v.protocolId} title={`${v.title}`} summary={`${fmtDate(v.startDate)} đến ${fmtDate(v.endDate)} · ${label} · ${account(v.createdBy)?.name ?? 'Không rõ người tạo'}`}>
+                    <View style={{ gap: 6, paddingBottom: 8 }}>
+                      {planSummaryLines(v.current).map((l) => <Muted key={l}>{l}</Muted>)}
+                      <SlotList slots={slotsOf(v)} plan={v.current} canChange={false} onChange={() => {}} />
+                      <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: v.protocolId } })} />
+                    </View>
+                  </Disclosure>
+                );
+              })}
+            </View>
+          </Disclosure>
+        </Card>
       )}
 
       <Sheet visible={!!ask} onClose={close} testID="bang-phac-do"
