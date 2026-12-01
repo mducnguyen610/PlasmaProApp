@@ -141,8 +141,15 @@ export const T = {
   timerLarge: 56,
 } as const;
 
-/** Hệ số cỡ chữ theo vai trò: bệnh nhân thân bài 17 (đề xuất 2). Bác sĩ và kỹ thuật giữ 16. */
-export const ROLE_SCALE = { patient: 17 / 16, doctor: 1, admin: 1 } as const;
+/**
+ * Hệ số cỡ chữ hiển thị (02/12/2026, tăng cỡ chữ toàn ứng dụng): hệ số 1,125 cho bệnh nhân, quản trị và màn chưa đăng nhập (bác sĩ đổi ở nhánh riêng),
+ * nhân một lần trong Text/TextInput (components/Text.tsx). Token T giữ nguyên làm cỡ thiết kế; cỡ hiển thị = T × 1,125 làm tròn:
+ * caption 13→15, small 14→16, label 15→17, body 16→18, cardTitle 16→18, titleM 18→20, screenTitle 24→27. Trước đây bệnh nhân 17/16, quản trị 1.
+ */
+export const FONT_SCALE = 1.125;
+export const ROLE_SCALE = { patient: FONT_SCALE, doctor: 1, admin: FONT_SCALE } as const;
+/** Cỡ chữ hiển thị nhỏ nhất sau khi nhân hệ số (trước đây T.min 12). T.min vẫn là token thiết kế cho chữ nhỏ nhất (12 × 1,125 → 14). */
+export const MIN_DISPLAY_FONT = 14;
 
 // ---------------------------------------------------------------------------
 // Design system (DESIGN_SYSTEM.md). Các token dưới đây chỉ THÊM, không đổi giá trị nào ở trên,

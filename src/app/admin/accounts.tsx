@@ -76,7 +76,7 @@ export default function AdminAccounts() {
 
       {part === 'accounts' ? (
         <>
-          <SearchField label="Tìm tài khoản" placeholder="Tên, mã hồ sơ, @tên đăng nhập" value={query} onChangeText={setQuery} />
+          <SearchField label="Tìm tài khoản" placeholder="Tên, mã, @tài khoản" value={query} onChangeText={setQuery} />
           <Choices<AccountStatus | 'all'> value={status} onChange={setStatus} options={[
             { value: 'all', label: 'Tất cả' },
             { value: 'pending', label: `Chờ duyệt (${pending})` },
