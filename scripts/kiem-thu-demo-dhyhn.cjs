@@ -62,17 +62,26 @@ const rec = (id, name, pass, detail = '') => {
     if (enabled) await click(btn(p, 'Chụp ảnh'), 2500);
     return enabled;
   };
+  // Bước Đánh giá chia ba nhóm mở rộng (01/12/2026, tối ưu Bước 4 đến 7): mở đúng nhóm trước khi chọn.
+  const openGroup = async (p, title) => {
+    const g = p.getByRole('button', { name: title, exact: true }).locator('visible=true').first();
+    if ((await g.getAttribute('aria-expanded')) !== 'true') await click(g, 400);
+  };
+  const details = async (p, title) => { const d = p.getByRole('button', { name: title, exact: true }).locator('visible=true').last(); if ((await d.getAttribute('aria-expanded')) !== 'true') await click(d, 400); };
   const fillAssessment = async (p, { location = false, progressLabel = 'Chưa đủ thông tin' } = {}) => {
     if (location) { await click(radio(p, 'Chi dưới')); await click(radio(p, 'Gót chân')); await click(radio(p, 'Phải')); }
+    await openGroup(p, 'Tình trạng vết thương');
     await click(radio(p, 'Trung bình'));
     await click(check(p, 'chon-mo-nen', 'Mô hạt'));
     await click(radio(p, 'Ít'));
     await click(check(p, 'chon-nhiem-trung', 'Không ghi nhận'));
     await click(check(p, 'chon-da-quanh', 'Bình thường'));
+    await openGroup(p, 'Triệu chứng và diễn biến');
     await click(radio(p, '3'));
     await click(radio(p, progressLabel));
-    await click(radio(p, 'Tiếp tục theo dõi'));
     await click(radio(p, 'Bác sĩ thăm khám'));
+    await openGroup(p, 'Kế hoạch theo dõi');
+    await click(radio(p, 'Tiếp tục theo dõi'));
     await click(p.getByRole('radio', { name: /^Sau 7 ngày/ }).first());
     await click(radio(p, 'Không'));
   };
@@ -103,8 +112,9 @@ const rec = (id, name, pass, detail = '') => {
     rec('A04', 'Camera thường: cổng đạt (vết thương, độ sáng, camera) rồi mới chụp được; sang bước 2/7', ok && /bước 2 trên 7/.test(prog2 || ''), prog2);
     // A05 Kết quả phân tích: có khoanh vùng, nguồn ảnh, diện tích AI không có (không AR), không bịa số.
     await p.waitForTimeout(2500);
-    const res = await p.locator('[data-testid="ket-qua-phan-tich"]').innerText().catch(() => '');
-    rec('A05', 'Kết quả: nguồn "Camera thường", có/không khoanh vùng thật, diện tích AI/AR "Không có" khi không có AR', /Camera thường, chụp trực tiếp/.test(res) && /Diện tích AI\/AR\s*Không có/.test(res) && /(Đã khoanh vùng|Không có kết quả)/.test(res), res.replace(/\s+/g, ' ').slice(0, 220));
+    await details(p, 'Chi tiết kỹ thuật');
+    const res = (await p.locator('[data-testid="ket-qua-phan-tich"]').innerText().catch(() => '')) + ' ' + (await p.locator('[data-testid="chi-tiet-ky-thuat"]').innerText().catch(() => ''));
+    rec('A05', 'Kết quả: nguồn "Camera thường" (trong Chi tiết kỹ thuật), có/không khoanh vùng thật, diện tích "Chưa có số đo" khi không có AR', /Camera thường, chụp trực tiếp/.test(res) && /Diện tích\s*Chưa có số đo/.test(res) && /(Đã khoanh vùng|Chưa xác định)/.test(res), res.replace(/\s+/g, ' ').slice(0, 220));
     await shot(p, 'A05-ket-qua');
     const detectedA = /Đã khoanh vùng/.test(res);
     // A06 Kiểm chứng: chọn, nhập diện tích tham chiếu và phương pháp (ô trống lúc mở).
@@ -132,6 +142,7 @@ const rec = (id, name, pass, detail = '') => {
     await click(btn(p, 'Bước trước'), 600);
     const kept = await p.getByPlaceholder('Để trống nếu không đo').inputValue();
     await click(btn(p, 'Tiếp'), 600);
+    await openGroup(p, 'Tình trạng vết thương');
     const keptSev = await radio(p, 'Trung bình').getAttribute('aria-checked');
     await click(btn(p, 'Tiếp'), 800);
     rec('A08', 'Lùi bước không mất dữ liệu (diện tích, nhãn giữ nguyên)', kept === '3,5' && keptSev === 'true', `diện tích=${kept} mức độ=${keptSev}`);
@@ -150,7 +161,7 @@ const rec = (id, name, pass, detail = '') => {
     // A11 Xem lại, bấm Lưu hai lần nhanh.
     await click(btn(p, 'Tiếp'), 800);
     await shot(p, 'A11-xem-lai');
-    const saveBtn = btn(p, 'Lưu');
+    const saveBtn = btn(p, 'Lưu ảnh và đánh giá');
     await Promise.all([saveBtn.click().catch(() => {}), saveBtn.click({ delay: 5 }).catch(() => {})]);
     await p.waitForTimeout(2500);
     const url = p.url();
@@ -213,17 +224,17 @@ const rec = (id, name, pass, detail = '') => {
     const detectedB = /Đã khoanh vùng/.test(res);
     // B06 Kiểm chứng: Không phù hợp, không nhập diện tích.
     await click(btn(p, 'Tiếp'), 800);
-    await click(radio(p, detectedB ? 'Không phù hợp' : 'Không có kết quả để kiểm chứng'));
+    await click(radio(p, detectedB ? 'Không phù hợp, cần chỉnh sửa' : 'Không có kết quả để kiểm chứng'));
     rec('B06', 'Kiểm chứng: chọn không phù hợp, để trống diện tích tham chiếu', true);
     // B07 Đánh giá: vị trí lấy từ hồ sơ, có đánh giá trước để so sánh, không hỏi lại nguyên nhân.
     await click(btn(p, 'Tiếp'), 800);
-    const locCard = await p.locator('[data-testid="vi-tri-ho-so"]').innerText();
+    const locCard = await p.locator('[data-testid="clinical-context"]').locator('visible=true').last().innerText();
     const prevCard = await p.locator('[data-testid="danh-gia-truoc"]').count();
     const causePicker = await p.locator('[data-testid="chon-nguyen-nhan"]').count();
     const locPicker = await p.locator('[data-testid="chon-vi-tri"]').count();
     rec('B07', 'Vị trí lấy từ hồ sơ (không chọn lại), hiện đánh giá trước, không hỏi lại nguyên nhân', locCard.includes(w1.location) && prevCard === 1 && causePicker === 0 && locPicker === 0, locCard.replace(/\s+/g, ' ').slice(0, 120));
     // B08 Vị trí nghi sai: chỉ cảnh báo, không đổi woundId.
-    await click(btn(p, 'Vị trí trên hồ sơ có vẻ không đúng?'), 500);
+    await click(btn(p, 'Kiểm tra vị trí'), 500);
     rec('B08', 'Vị trí nghi sai: hiện cảnh báo kiểm tra hồ sơ, không đổi vết', await p.getByText(/không đổi vị trí hay mã vết thương/).count() > 0);
     await fillAssessment(p, { progressLabel: 'Cải thiện' });
     await shot(p, 'B08-danh-gia');
@@ -231,7 +242,7 @@ const rec = (id, name, pass, detail = '') => {
     await click(btn(p, 'Tiếp'), 800);
     const review = await p.locator('[data-testid="xem-lai"]').innerText();
     await shot(p, 'B09-xem-lai');
-    await click(btn(p, 'Lưu'), 2500);
+    await click(btn(p, 'Lưu ảnh và đánh giá'), 2500);
     rec('B09', `Xem lại ghi ${w1.code}, lưu xong mở trang vết thương cũ`, review.includes(w1.code) && p.url().includes(`/wounds/${w1.id}`), p.url());
     const after = await store(p);
     const newI = after.images.filter((x) => !before.images.some((y) => y.id === x.id));
@@ -275,7 +286,8 @@ const rec = (id, name, pass, detail = '') => {
     // G04 Ảnh thư viện đạt: nhãn nguồn riêng.
     const [fc2] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }), btn(p, 'Chọn ảnh có sẵn').click()]);
     await fc2.setFiles(path.join(MEDIA, 'wound.jpg')); await p.waitForTimeout(3500);
-    const res = await p.locator('[data-testid="ket-qua-phan-tich"]').innerText().catch(() => '');
+    await details(p, 'Chi tiết kỹ thuật');
+    const res = await p.locator('[data-testid="chi-tiet-ky-thuat"]').innerText().catch(() => '');
     await shot(p, 'G04-anh-thu-vien');
     rec('G04', 'Ảnh thư viện đạt kiểm tra ảnh tĩnh: nguồn ghi "Ảnh từ thư viện", không mang nhãn chụp trực tiếp', /Ảnh từ thư viện \(kiểm tra ảnh tĩnh\)/.test(res) && !/chụp trực tiếp/.test(res), res.replace(/\s+/g, ' ').slice(0, 160));
     // G05 Hủy sau khi chụp: hỏi, không có gì vào dữ liệu.

@@ -5,16 +5,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AssessmentForm, CausePicker, FieldTitle, LabelTable, LocationPicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
+import { AssessmentForm, CausePicker, FieldTitle, groupOfField, LabelTable, LocationPicker, OptionChip, previousOf, type AssessmentGroup, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { CaptureCamera, type CapturedPhoto } from '@/components/capture/CaptureCamera';
 import { FLOW_A_STEPS, FLOW_B_STEPS, FlowProgress } from '@/components/capture/FlowProgress';
-import { CaptureQualityCard } from '@/components/CaptureQualityCard';
+import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Field, Header, InfoRow, ListCard, Muted, Notice, Screen, SearchField, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, ListCard, Muted, Notice, Screen, SearchField, SectionTitle, TextLink } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { WoundOutline } from '@/components/WoundOverlay';
 import { getRecognizer, type RecognitionResult } from '@/lib/ai';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
 import { distanceSource, estimateAreaCm2, HIT_SOURCE_LABEL } from '@/lib/capture/ar';
@@ -22,16 +21,16 @@ import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { DEFAULT_ROI, unknownQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
-import { nextPatientCode, nextWoundCode, verificationProblem, VERIFICATION_LABEL } from '@/lib/captureRecord';
-import { assessmentProblems, causeProblem, causeText, locationProblem, locationText, toLabels, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
+import { nextPatientCode, nextWoundCode, verificationProblem } from '@/lib/captureRecord';
+import { assessmentProblems, causeProblem, causeText, INFECTION_SIGNS, labelOf, labelsOf, locationProblem, locationText, painText, PROGRESS_LEVELS, SEVERITY_LEVELS, TISSUE_TYPES, toLabels, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
 import { confirm } from '@/lib/dialog';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
-import { matchesCode } from '@/lib/patientIdentity';
+import { matchesCode, patientTitle } from '@/lib/patientIdentity';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { VerificationStatus } from '@/lib/types';
-import { bar, C } from '@/theme';
+import { C, numeric, T } from '@/theme';
 
 function roiFrom(d: RecognitionResult | null): Roi {
   if (!d?.found || !d.box) return DEFAULT_ROI;
@@ -77,6 +76,7 @@ export default function CaptureFlow() {
   const [draft, setDraft] = useState<AssessmentDraft>({});
   const [loc, setLoc] = useState<Partial<LocationCode>>({});
   const [locationDoubt, setLocationDoubt] = useState(false);
+  const [openGroup, setOpenGroup] = useState<AssessmentGroup | null>('status');
   // Mở từ hồ sơ vừa tạo (bn): chọn sẵn đúng hồ sơ đó nếu bác sĩ phụ trách; bác sĩ vẫn đổi được ở bước Bệnh nhân.
   const [patientChoice, setPatientChoice] = useState<{ kind: 'existing'; id: string } | { kind: 'new' } | null>(() => (bn && data.patients.some((x) => x.id === bn && x.doctorId === me?.id && !x.archivedAt) ? { kind: 'existing', id: bn } : null));
   const [q, setQ] = useState('');
@@ -190,14 +190,20 @@ export default function CaptureFlow() {
     if (name === 'result' && analyzing) return;
     const e = stepErrors(name);
     setErrors(e);
-    if (Object.keys(e).length) { setError('Còn mục cần chọn ở bước này.'); return; }
+    if (Object.keys(e).length) {
+      if (name === 'assess') { const g = Object.keys(e).map(groupOfField).find(Boolean); if (g) setOpenGroup(g); }
+      setError('Còn mục cần chọn ở bước này.'); return;
+    }
     setError(''); setStep(step + 1);
   };
   const back = () => { setError(''); setErrors({}); setStep(Math.max(1, step - 1)); };
 
   const save = async () => {
     if (saveLock.current || !photo || !capabilities) return;
-    for (const n of local) { const e = stepErrors(n); if (Object.keys(e).length) { setErrors(e); setStep(local.indexOf(n)); setError('Còn mục cần chọn.'); return; } }
+    for (const n of local) {
+      const e = stepErrors(n);
+      if (Object.keys(e).length) { setErrors(e); setStep(local.indexOf(n)); if (n === 'assess') setOpenGroup(Object.keys(e).map(groupOfField).find(Boolean) ?? null); setError('Còn mục cần chọn.'); return; }
+    }
     saveLock.current = true; setBusy(true); setError('');
     try {
       const a = parsedArea();
@@ -213,24 +219,26 @@ export default function CaptureFlow() {
       setSaved(true); allowLeave();
       router.replace({ pathname: '/wounds/[id]', params: { id: r.woundId, moi: r.imageId } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Chưa lưu được. Ảnh và lựa chọn vẫn ở đây để thử lại.');
+      setError(`Chưa lưu được${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}. Ảnh và lựa chọn vẫn giữ; bấm Lưu ảnh và đánh giá để thử lại.`);
       saveLock.current = false;
     } finally { setBusy(false); }
   };
 
-  const thumb = photo ? <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-    <View style={{ width: 96, aspectRatio: photo.width / photo.height, maxHeight: 96, backgroundColor: C.text, borderRadius: 10, overflow: 'hidden' }}>
-      <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" />
-      {detected ? <WoundOutline hull={photoWound!.hull} color={bar.green} /> : null}
-    </View>
-    <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ color: C.text, fontWeight: '700' }}>Ảnh chưa lưu</Text>
-      <Muted>{`${CAPTURE_PROFILE_LABEL[photo.gate.profile]}${photo.takenAt ? ` · ${fmtDateTime(photo.takenAt)}` : ''}`}</Muted>
-    </View>
+  const thumb = (size: number) => photo ? <View style={{ width: size, height: size, backgroundColor: C.text, borderRadius: 10, overflow: 'hidden' }}>
+    <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityLabel="Ảnh chưa lưu" />
   </View> : null;
 
-  const aiArea = estimate ? `${formatAreaDisplay(estimate.areaCm2)} (ước lượng AR, chưa kiểm chứng)` : 'Không có';
-  const areaReason = estimate ? null : !photo?.ar ? 'Không có dữ liệu AR (camera thường hoặc ảnh thư viện) nên ứng dụng không ước lượng diện tích.' : !detected ? 'Không khoanh được vết thương nên không ước lượng diện tích.' : 'Chưa đủ dữ liệu khoảng cách hoặc góc chụp quá nghiêng nên không ước lượng diện tích.';
+  const aiArea = estimate ? `${formatAreaDisplay(estimate.areaCm2)} (ước lượng AR, chưa kiểm chứng)` : null;
+  const areaReason = estimate ? null : !photo?.ar ? 'Không có dữ liệu AR (camera thường hoặc ảnh thư viện) nên không ước lượng diện tích.' : !detected ? 'Không khoanh được vết thương nên không ước lượng diện tích.' : 'Chưa đủ dữ liệu khoảng cách hoặc góc chụp quá nghiêng nên không ước lượng diện tích.';
+  const qualityWarn = quality.lighting === 'warn' || quality.sharpness === 'warn';
+  const qualityText = analyzing ? 'Đang kiểm tra…' : qualityWarn ? 'Cần xem lại' : 'Cần bác sĩ kiểm tra';
+  const sourceText = photo ? CAPTURE_PROFILE_LABEL[photo.gate.profile] : '';
+  const timeText = photo?.takenAt ? fmtDateTime(photo.takenAt) : 'Không rõ (ảnh thư viện)';
+  const refArea = (() => { const r = parsedArea(); return r.ok ? r.value : null; })();
+  const verifyOptions = (detected ? (['match', 'mismatch', 'no_result'] as const) : (['no_result'] as const));
+  const VERIFY_TEXT: Record<VerificationStatus, string> = { match: 'Phù hợp', mismatch: 'Không phù hợp, cần chỉnh sửa', no_result: 'Không có kết quả để kiểm chứng' };
+  const rejectedNotice = <Notice icon="close-circle-outline">Không chấp nhận kết quả tự động. Vùng khoanh này không được dùng làm nhãn vùng vết thương; chỉnh vùng khoanh ở trang ảnh sau khi lưu (Nhãn ảnh, Chỉnh viền).</Notice>;
+  const goTo = (n: string) => { setError(''); setStep(local.indexOf(n)); };
 
   const body = (() => {
     switch (name) {
@@ -238,59 +246,58 @@ export default function CaptureFlow() {
         return <CaptureCamera onCaptured={onCaptured} onCapabilities={setCapabilities} />;
       case 'result':
         return <>
-          <View style={{ width: '100%', aspectRatio: photo!.width / photo!.height, backgroundColor: C.text, borderRadius: 18, overflow: 'hidden' }}>
-            <Image source={{ uri: photo!.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" />
-            {detected ? <WoundOutline hull={photoWound!.hull} color={bar.green} /> : null}
-          </View>
+          <PhotoWithOutline uri={photo!.uri} width={photo!.width} height={photo!.height} hull={detected ? photoWound!.hull : null} />
           <Card testID="ket-qua-phan-tich">
             <SectionTitle>Kết quả phân tích</SectionTitle>
-            <InfoRow label="Nguồn ảnh" value={CAPTURE_PROFILE_LABEL[photo!.gate.profile]} />
-            <InfoRow label="Thời điểm chụp" value={photo!.takenAt ? fmtDateTime(photo!.takenAt) : 'Không rõ (ảnh thư viện)'} />
-            <InfoRow label="Nhận diện vùng vết thương" value={analyzing ? 'Đang phân tích…' : detected ? 'Đã khoanh vùng (viền xanh)' : 'Không có kết quả'} />
-            <InfoRow label="Mô-đun nhận diện" value={photoWound ? `${photoWound.modelId} v${photoWound.modelVersion} (bộ dò màu thử nghiệm)` : 'Không có'} />
-            <InfoRow label="Độ tin cậy" value={photoWound?.confidence != null ? String(photoWound.confidence) : 'Mô-đun không cung cấp'} />
-            <InfoRow label="Diện tích AI/AR" value={aiArea} />
-            {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
-            {areaReason ? <Muted>{areaReason}</Muted> : null}
-            {!analyzing && !detected ? <Notice tone="gray" icon="information-circle-outline">Không có kết quả nhận diện trên ảnh này. Có thể tiếp tục: bước kiểm chứng sẽ ghi “Không có kết quả để kiểm chứng”.</Notice> : null}
+            <InfoRow label="Vùng vết thương" value={analyzing ? 'Đang phân tích…' : detected ? 'Đã khoanh vùng' : 'Chưa xác định'} />
+            <InfoRow label="Diện tích" value={aiArea ?? 'Chưa có số đo'} />
+            <InfoRow label="Chất lượng ảnh" value={<Text style={{ color: qualityWarn && !analyzing ? C.amber : C.text, fontWeight: '600' }}>{qualityText}</Text>} />
+            {!analyzing && qualityWarn ? <Notice icon="refresh-outline">{`${quality.warnings[0] || 'Ánh sáng hoặc độ nét chưa tốt.'} Nên chụp lại.`}</Notice> : null}
+            {!analyzing && !detected ? <Notice tone="gray" icon="information-circle-outline">Mô-đun không khoanh được vùng vết thương trên ảnh này. Có thể chụp lại hoặc tiếp tục.</Notice> : null}
           </Card>
-          <CaptureQualityCard quality={quality} busy={analyzing} />
-          <Muted>Ảnh đạt điều kiện chụp không có nghĩa là đạt yêu cầu lâm sàng. Kết quả trên chưa được kiểm chứng lâm sàng.</Muted>
+          <Card>
+            <Disclosure title="Chi tiết kỹ thuật">
+              <View testID="chi-tiet-ky-thuat">
+                <InfoRow label="Nguồn ảnh" value={sourceText} />
+                <InfoRow label="Thời điểm chụp" value={timeText} />
+                {photoWound ? <InfoRow label="Mô-đun nhận diện" value={`${photoWound.modelId} v${photoWound.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
+                {photoWound?.confidence != null ? <InfoRow label="Độ tin cậy" value={String(photoWound.confidence)} /> : null}
+                {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
+                <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
+                <InfoRow label="Độ nét" value={quality.sharpness === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
+                {areaReason ? <Muted>{areaReason}</Muted> : null}
+                <Muted>Kiểm tra chất lượng đang thử nghiệm, chưa hiệu chuẩn cho từng loại mô và màu da. Ảnh đạt điều kiện chụp chưa có nghĩa là đạt yêu cầu lâm sàng.</Muted>
+              </View>
+            </Disclosure>
+          </Card>
         </>;
       case 'verify':
         return <>
-          {thumb}
+          <PhotoWithOutline uri={photo!.uri} width={photo!.width} height={photo!.height} hull={detected ? photoWound!.hull : null} />
           <Card testID="kiem-chung">
-            <SectionTitle>Bác sĩ kiểm chứng kết quả</SectionTitle>
-            <InfoRow label="Nhận diện" value={detected ? 'Có vùng khoanh' : 'Không có kết quả'} />
-            <InfoRow label="Diện tích AI/AR" value={aiArea} />
-            <FieldTitle error={errors.verify}>Vùng khoanh và diện tích AI/AR so với nhận định của bác sĩ</FieldTitle>
-            <Choices<VerificationStatus> value={verify as VerificationStatus} onChange={setVerify}
-              options={(detected ? (['match', 'mismatch', 'no_result'] as const) : (['no_result'] as const)).map((v) => ({ value: v, label: VERIFICATION_LABEL[v] }))} />
-            <Field label="Diện tích tham chiếu bác sĩ đo (cm²)" optional value={areaText} onChangeText={setAreaText} keyboardType="decimal-pad" placeholder="Để trống nếu không đo" />
+            <SectionTitle>Vùng khoanh có đúng với vết thương không?</SectionTitle>
+            {errors.verify ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{errors.verify}</Text> : null}
+            {!detected ? <Muted>Mô-đun không khoanh được vùng vết thương trên ảnh này.</Muted> : null}
+            <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+              {verifyOptions.map((v) => <OptionChip key={v} kind="radio" on={verify === v} label={VERIFY_TEXT[v]} onPress={() => setVerify(v)} />)}
+            </View>
+            {verify === 'mismatch' ? rejectedNotice : null}
+          </Card>
+          <Card testID="dien-tich">
+            <SectionTitle>Diện tích</SectionTitle>
+            <InfoRow label="Tự động (AI/AR)" value={aiArea ?? 'Chưa có số đo tự động'} />
+            <Field label="Bác sĩ đo (cm²)" optional value={areaText} onChangeText={setAreaText} keyboardType="decimal-pad" placeholder="Để trống nếu không đo" />
             {areaText.trim() ? <>
               <Text style={{ color: C.text, fontWeight: '600' }}>Phương pháp đo</Text>
               <Choices value={method} options={MEASURE_METHODS.map((m) => ({ value: m, label: m }))} onChange={setMethod} />
             </> : null}
-            <Muted>Ô diện tích để trống, không điền sẵn số AI. Số AI và số bác sĩ được lưu riêng.</Muted>
           </Card>
         </>;
       case 'assess':
         return <>
-          {thumb}
-          {flow === 'A'
-            ? <Card><LocationPicker value={loc} onChange={setLoc} error={errors.location} /></Card>
-            : <Card testID="vi-tri-ho-so">
-              <SectionTitle>Vị trí (theo hồ sơ vết thương)</SectionTitle>
-              <InfoRow label={w!.code} value={w!.location} />
-              <InfoRow label="Nguyên nhân" value={causeText(w!.cause)} />
-              <Button label="Vị trí trên hồ sơ có vẻ không đúng?" variant="ghost" icon="help-circle-outline" onPress={() => setLocationDoubt(true)} />
-              {locationDoubt ? <Notice>{`Ứng dụng không đổi vị trí hay mã vết thương ở bước này. Nếu chụp nhầm vết, quay lại chọn đúng vết thương. Nếu vị trí của ${w!.code} ghi sai, lưu xong hãy kiểm tra và sửa ở hồ sơ vết thương.`}</Notice> : null}
-            </Card>}
-          <Card>
-            <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious}
-              previous={prevEval ? { labels: prevEval.labels, date: prevEval.date, legacySummary: [prevEval.characteristics, prevEval.instructions].filter(Boolean).join(' · ') } : undefined} />
-          </Card>
+          {flow === 'A' ? <Card><LocationPicker value={loc} onChange={setLoc} error={errors.location} /></Card> : null}
+          {flow === 'B' && locationDoubt ? <Notice>{`Ứng dụng không đổi vị trí hay mã vết thương ở bước này. Nếu chụp nhầm vết, quay lại chọn đúng vết thương. Nếu vị trí của ${w!.code} ghi sai, lưu xong hãy sửa ở hồ sơ vết thương (Sửa thông tin vết thương).`}</Notice> : null}
+          <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious} previous={previousOf(prevEval)} open={openGroup} onOpenChange={setOpenGroup} />
         </>;
       case 'patient': {
         const list = myPatients.filter((x) => matchesCode(x, q));
@@ -335,44 +342,71 @@ export default function CaptureFlow() {
           <Card><CausePicker value={cause} onChange={setCause} error={errors.cause} /></Card>
         </>;
       case 'review': {
-        const a = parsedArea();
         const l = (() => { try { return toLabels(draft, today, { hasPrevious }); } catch { return null; } })();
+        const who = flow === 'B' ? patientTitle(p!) : chosenPatient ? chosenPatient.code : newCode;
+        const code = flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : `${newCode} (hồ sơ mới theo mã)`;
+        const woundLine = flow === 'B' ? `${w!.code} · ${w!.location}` : `${newWoundCode} (mới) · ${locationProblem(loc) ? 'Chưa chọn vị trí' : locationText(loc as LocationCode)}`;
+        const signs = l ? l.infection.filter((x) => x !== 'none_observed' && x !== 'not_assessed') : [];
         return <>
-          {thumb}
           <Card testID="xem-lai">
-            <SectionTitle>Sẽ lưu</SectionTitle>
-            <InfoRow label="Hồ sơ" value={flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : `${newCode} (hồ sơ mới theo mã)`} />
-            <InfoRow label="Vết thương" value={flow === 'B' ? `${w!.code} · ${w!.location}` : `${newWoundCode} (mới) · ${locationProblem(loc) ? '' : locationText(loc as LocationCode)}`} />
-            <InfoRow label="Nguyên nhân" value={flow === 'B' ? causeText(w!.cause) : causeText(cause as never)} />
-            <InfoRow label="Nguồn ảnh" value={CAPTURE_PROFILE_LABEL[photo!.gate.profile]} />
-            <InfoRow label="Nhận diện" value={detected ? 'Có vùng khoanh' : 'Không có kết quả'} />
-            <InfoRow label="Diện tích AI/AR" value={aiArea} />
-            <InfoRow label="Kiểm chứng" value={verify ? VERIFICATION_LABEL[verify] : 'Chưa chọn'} />
-            <InfoRow label="Diện tích tham chiếu" value={a.ok && a.value !== null ? `${formatAreaDisplay(a.value)} · ${method}` : 'Không đo'} />
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              {thumb(88)}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: C.text, fontWeight: '700' }}>{who}</Text>
+                {who !== code ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{code}</Text> : null}
+                <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>{woundLine}</Text>
+                <Text style={{ color: C.textSoft, fontSize: T.small }}>{timeText}</Text>
+                <View style={{ flexDirection: 'row' }}><Chip label="Chưa lưu" tone="amber" icon="time-outline" /></View>
+              </View>
+            </View>
+            <InfoRow label="Lưu vào" value={flow === 'B' ? `${w!.code} (vết thương có sẵn)` : `${chosenPatient ? chosenPatient.code : newCode}, vết thương mới ${newWoundCode}`} />
           </Card>
-          {l ? <Card><SectionTitle>Nhãn đánh giá</SectionTitle><LabelTable labels={l} /></Card> : null}
-          <Muted>{flow === 'A' ? 'Hồ sơ (nếu mới), vết thương, ảnh và đánh giá được tạo cùng lúc khi bấm Lưu.' : `Ảnh và đánh giá lưu vào ${w!.code}; không tạo vết thương mới.`}</Muted>
+          {verify === 'mismatch' ? <View style={{ gap: 4 }}>{rejectedNotice}<TextLink label="Sửa kiểm chứng" onPress={() => goTo('verify')} /></View> : null}
+          {l ? <Card testID="tom-tat-danh-gia">
+            <SectionTitle action="Sửa" onAction={() => goTo('assess')}>Tóm tắt đánh giá</SectionTitle>
+            <InfoRow label="Mức độ" value={labelOf(SEVERITY_LEVELS, l.severity)} />
+            <InfoRow label="Tiến triển" value={labelOf(PROGRESS_LEVELS, l.progress)} />
+            <InfoRow label="Mức độ đau" value={painText(l.pain)} />
+            <InfoRow label="Mô nền" value={labelsOf(TISSUE_TYPES, l.tissue)} />
+            <InfoRow label="Dấu hiệu nghi nhiễm trùng" value={signs.length ? <Text style={{ color: C.amber, fontWeight: '700' }}>{labelsOf(INFECTION_SIGNS, signs)}</Text> : labelsOf(INFECTION_SIGNS, l.infection)} />
+            <InfoRow label="Ngày tái đánh giá" value={l.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDate(l.reviewDate)} />
+            <InfoRow label="Diện tích" value={refArea !== null ? `${formatAreaDisplay(refArea)} (bác sĩ đo)` : aiArea ?? 'Chưa có số đo'} />
+          </Card> : null}
+          <Card>
+            <Disclosure title="Xem chi tiết">
+              <View testID="chi-tiet-xem-lai">
+                <InfoRow label="Nguồn ảnh" value={sourceText} />
+                <InfoRow label="Nhận diện" value={detected ? 'Có vùng khoanh' : 'Không có kết quả'} />
+                <InfoRow label="Kiểm chứng vùng khoanh" value={verify ? VERIFY_TEXT[verify] : 'Chưa chọn'} />
+                <InfoRow label="Diện tích AI/AR" value={aiArea ?? 'Chưa có số đo tự động'} />
+                <InfoRow label="Diện tích bác sĩ đo" value={refArea !== null ? `${formatAreaDisplay(refArea)} · ${method}` : 'Không đo'} />
+                <InfoRow label="Nguyên nhân" value={flow === 'B' ? causeText(w!.cause) : causeText(cause as never)} />
+                {l ? <LabelTable labels={l} /> : null}
+              </View>
+            </Disclosure>
+          </Card>
         </>;
       }
     }
     return null;
   })();
 
-  const footer = name === 'capture' ? (step === 0 && photo === null ? null : null) : <View style={{ gap: 8 }}>
+  const footer = name === 'capture' ? null : <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <View style={{ flexDirection: name === 'review' ? 'column-reverse' : 'row', gap: 10 }}>
       {name === 'result'
         ? <Button label="Chụp lại" icon="camera-reverse-outline" variant="secondary" disabled={busy} onPress={retake} style={{ flex: 1 }} />
         : <Button label="Bước trước" icon="chevron-back" variant="secondary" disabled={busy} onPress={back} style={{ flexShrink: 0 }} />}
       {name === 'review'
-        ? <Button label="Lưu" icon="save-outline" loading={busy} disabled={!capabilities} onPress={() => void save()} style={{ flex: 1 }} />
+        ? <Button label={busy ? 'Đang lưu…' : 'Lưu ảnh và đánh giá'} icon="save-outline" loading={busy} disabled={!capabilities} onPress={() => void save()} />
         : <Button label="Tiếp" icon="chevron-forward" disabled={analyzing && name === 'result'} onPress={next} style={{ flex: 1 }} />}
     </View>
   </View>;
 
   return <Screen footer={footer} header={<Header back title={flow === 'A' ? 'Vết thương mới' : 'Theo dõi vết thương cũ'} />}>
     <FlowProgress steps={steps} current={step + offset} flow={flow} />
-    {flow === 'B' ? <ClinicalContext patient={p!} wound={w!} /> : null}
+    {flow === 'B' && name !== 'review' ? <ClinicalContext compact patient={p!} wound={w!}
+      action={name === 'assess' ? <TextLink label="Kiểm tra vị trí" onPress={() => setLocationDoubt(!locationDoubt)} /> : undefined} /> : null}
     {flow === 'B' && name === 'capture' && prevEval ? <Muted>{`Đánh giá gần nhất: ${fmtDate(prevEval.date)}. Giữ góc và khoảng cách giống lần trước.`}</Muted> : null}
     {body}
   </Screen>;

@@ -255,11 +255,12 @@ export function applyWoundCause(d: AppData, woundId: string, cause: { group: Cau
 
 // ---- Trạng thái dữ liệu (màn Dữ liệu) ----
 
-export type DataStatus = 'excluded' | 'no_evaluation' | 'incomplete' | 'no_consent' | 'eligible';
+export type DataStatus = 'excluded' | 'no_evaluation' | 'incomplete' | 'outline_rejected' | 'no_consent' | 'eligible';
 export const DATA_STATUS_LABEL: Record<DataStatus, string> = {
   excluded: 'Đã loại',
   no_evaluation: 'Chưa có đánh giá lâm sàng',
   incomplete: 'Đánh giá chưa đầy đủ',
+  outline_rejected: 'Không chấp nhận kết quả tự động',
   no_consent: 'Chưa có đồng ý nghiên cứu',
   eligible: 'Đủ điều kiện nghiên cứu',
 };
@@ -269,6 +270,8 @@ export const DATA_STATUS_LABEL: Record<DataStatus, string> = {
  * - excluded: bác sĩ đánh dấu Không sử dụng.
  * - no_evaluation: chưa có đánh giá theo danh mục gắn với ảnh.
  * - incomplete: có đánh giá nhưng chưa kiểm chứng kết quả nhận diện, hoặc ảnh không qua cổng điều kiện (ảnh cũ trước bản demo).
+ * - outline_rejected: bác sĩ kiểm chứng vùng khoanh là Không phù hợp. Vùng khoanh tự động bị bác bỏ không bao giờ là nhãn đã xác nhận,
+ *   nên ảnh không đủ điều kiện cho đến khi có quy tắc khác (chờ ĐH Y Hà Nội). Nhận định lâm sàng của bác sĩ vẫn lưu đầy đủ.
  * - no_consent: đủ dữ liệu nhưng bệnh nhân chưa đồng ý dùng dữ liệu cho nghiên cứu.
  * - eligible: đủ các điều kiện trên. Không tự xuất; quyền xuất giữ nguyên (researchAccess, màn xuất có sẵn).
  */
@@ -277,6 +280,7 @@ export function dataStatus(d: Pick<AppData, 'evaluations' | 'patients'>, im: Wou
   const labeled = d.evaluations.some((e) => e.imageId === im.id && !!e.labels);
   if (!labeled) return 'no_evaluation';
   if (!im.verification || !gateRecordValid(im.capture?.gate)) return 'incomplete';
+  if (im.verification.status === 'mismatch') return 'outline_rejected';
   if (!d.patients.find((p) => p.id === im.patientId)?.researchConsent) return 'no_consent';
   return 'eligible';
 }
@@ -289,6 +293,7 @@ export function datasetCounts(d: Pick<AppData, 'evaluations' | 'patients'>, imag
     withEvaluation: images.filter((im) => d.evaluations.some((e) => e.imageId === im.id && !!e.labels)).length,
     incomplete: st.filter((s) => s === 'incomplete' || s === 'no_evaluation').length,
     excluded: st.filter((s) => s === 'excluded').length,
+    outlineRejected: st.filter((s) => s === 'outline_rejected').length,
     eligible: st.filter((s) => s === 'eligible').length,
   };
 }
