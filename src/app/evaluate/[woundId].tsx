@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AssessmentForm, FieldTitle } from '@/components/assessment/AssessmentForm';
+import { AssessmentForm, FieldTitle, groupOfField, previousOf, type AssessmentGroup } from '@/components/assessment/AssessmentForm';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
@@ -30,6 +30,7 @@ export default function Evaluate() {
   const [img, setImg] = useState<string>(imageId && images.some((i) => i.id === imageId) ? imageId : '');
   const [draft, setDraft] = useState<AssessmentDraft>({});
   const [errors, setErrors] = useState<Partial<Record<AssessmentField, string>>>({});
+  const [openGroup, setOpenGroup] = useState<AssessmentGroup | null>('status');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -47,6 +48,7 @@ export default function Evaluate() {
     const problems = assessmentProblems(draft, today, { hasPrevious });
     if (problems.length) {
       setErrors(Object.fromEntries(problems.map((x) => [x.field, x.message])));
+      setOpenGroup(groupOfField(problems[0].field) ?? null);
       setError(`Còn ${problems.length} mục cần chọn.`);
       return;
     }
@@ -76,10 +78,7 @@ export default function Evaluate() {
         <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
         {chosen ? <Muted>{`Kiểm chứng của ảnh: ${chosen.verification ? VERIFICATION_LABEL[chosen.verification.status] : 'chưa kiểm chứng'}`}</Muted> : null}
       </Card>
-      <Card>
-        <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious}
-          previous={prev ? { labels: prev.labels, date: prev.date, legacySummary: [prev.characteristics, prev.instructions].filter(Boolean).join(' · ') } : undefined} />
-      </Card>
+      <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious} previous={previousOf(prev)} open={openGroup} onOpenChange={setOpenGroup} />
     </Screen>
   );
 }
