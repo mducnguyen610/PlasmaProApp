@@ -51,7 +51,7 @@ export default function PatientList() {
     return (
       <Screen header={<Header title="Hồ sơ đã lưu trữ" subtitle={`${archivedList.length} hồ sơ`} />}>
         <Button label="Về danh sách đang theo dõi" icon="arrow-back" variant="secondary" onPress={() => setShowArchived(false)} />
-        <SearchField label="Tìm hồ sơ đã lưu trữ theo tên hoặc mã" value={q} onChangeText={setQ} placeholder="Tìm theo tên hoặc mã bệnh nhân" />
+        <SearchField label="Tìm hồ sơ đã lưu trữ theo tên hoặc mã" value={q} onChangeText={setQ} placeholder="Tên hoặc mã bệnh nhân" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length === 0 && <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <ListCard>
@@ -63,7 +63,7 @@ export default function PatientList() {
 
   return (
     <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Tạo hồ sơ theo mã" onPress={() => router.push('/patients/new')} />}>
-      <SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tìm theo tên hoặc mã bệnh nhân" />
+      <SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tên hoặc mã bệnh nhân" />
     </Header>}>
       <Card style={{ paddingVertical: 4 }}>
       <Disclosure title="Bộ lọc" icon="funnel-outline" summary={filterSummary} open={filterOpen} onToggle={setFilterOpen}>
