@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '@/lib/store';
 import { PersistBanner } from '@/components/PersistBanner';
 import { FontScaleContext } from '@/components/Text';
-import { C, ROLE_SCALE } from '@/theme';
+import { C, FONT_SCALE, ROLE_SCALE } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -36,7 +36,7 @@ function Root() {
   }, [done]);
   if (!done) return null;
   return (
-    <FontScaleContext.Provider value={me ? ROLE_SCALE[me.role] : 1}>
+    <FontScaleContext.Provider value={me ? ROLE_SCALE[me.role] : FONT_SCALE}>
       <StatusBar style="dark" />
       {/* Stage 9C (gói D): thông báo sự cố lưu trữ ở đầu màn, chỉ hiện khi có sự cố. Cây cố định để không dựng lại điều hướng. */}
       <View style={{ flex: 1, backgroundColor: C.bg }}>

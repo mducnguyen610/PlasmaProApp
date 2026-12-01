@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useScaledSize } from '@/components/Text';
 import Svg, { Circle, Line, Polyline, Rect, Polygon, Text as SvgText } from 'react-native-svg';
 
 import { chartLabel, dayDiff, niceAxis, xScale, type AreaPoint } from '@/lib/areaProgress';
@@ -10,8 +11,7 @@ export type ChartMarker = { date: string; label: string };
 export type MarkShape = 'circle' | 'square' | 'triangle';
 
 const H = 200;
-const PAD = { left: 34, right: 16, top: 26, bottom: 30 };
-const LABEL = 13;
+const PAD = { left: 40, right: 16, top: 28, bottom: 32 };
 
 /**
  * P2-02b: biểu đồ đường diện tích theo thời gian (đặc tả mục 8, 9, 11).
@@ -35,6 +35,8 @@ export function AreaLineChart({ code, groups, from, to, unmeasuredDates = [], ma
   /** Chiều cao vùng vẽ; mặc định 200 như cũ. Biểu đồ thu gọn ở N05 dùng thấp hơn. */
   height?: number;
 }) {
+  // 02/12/2026: nhãn biểu đồ theo cùng thang chữ với Text (13 → 15).
+  const LABEL = useScaledSize(13);
   const [w, setW] = useState(0);
   const all = groups.flatMap((g) => g.points).sort((a, b) => a.date.localeCompare(b.date));
   const axis = niceAxis(Math.max(0, ...all.map((p) => p.areaCm2)));

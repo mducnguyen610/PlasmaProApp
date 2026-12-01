@@ -35,8 +35,9 @@ export function ScheduleItemList({ items, wounds, today, showDate, empty }: { it
               <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>
                 {`${showDate ? fmtDate(it.date) + ' · ' : ''}Phác đồ phiên bản ${it.version ?? '?'}${it.originDate ? ` · hoãn từ ${fmtDate(it.originDate)}` : ''}${it.extra ? ' · ngoài lịch' : ''}`}
               </Text>
+              {/* 02/12/2026 (chữ lớn hơn): trạng thái nằm dưới tên vết, không chiếm cột bên phải làm tên vết xuống dòng từng chữ. */}
+              <View style={{ flexDirection: 'row', marginTop: 2 }}><Chip label={st.label} tone={st.tone} /></View>
             </View>
-            <Chip label={st.label} tone={st.tone} />
             {canLoad && <Ionicons name="chevron-forward" size={18} color={C.primary} />}
           </Pressable>
         );
