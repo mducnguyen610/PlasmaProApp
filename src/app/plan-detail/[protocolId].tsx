@@ -19,6 +19,7 @@ import { planDeleteBlocker } from '@/lib/planVersion';
 import { protocolSlots, slotSummary } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
+import { patientTitle } from '@/lib/patientIdentity';
 
 export default function PlanDetail() {
   const { protocolId } = useLocalSearchParams<{ protocolId: string }>();
@@ -48,7 +49,7 @@ export default function PlanDetail() {
   const canChange = canEdit && view.open && cur.status !== 'expired';
 
   return (
-    <Screen header={<Header back title={view.title} subtitle={`${p.name} · ${w.code} · ${w.location}`} />}
+    <Screen header={<Header back title={view.title} subtitle={`${patientTitle(p)} · ${w.code} · ${w.location}`} />}
       footer={canChange ? <Button label="Đổi thông số" icon="create-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} /> : undefined}>
       <Card testID="nhom-1">
         <SectionTitle>Phác đồ đang áp dụng</SectionTitle>

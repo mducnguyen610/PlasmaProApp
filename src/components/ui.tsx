@@ -423,7 +423,7 @@ export function Choices<T extends string>({ value, options, onChange }: { value:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityLabel={o.a11y ?? o.label} accessibilityState={{ checked: on, selected: on }} style={[s.choice, on && { backgroundColor: C.primary, borderColor: C.primary }]}>
+          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityLabel={o.a11y ?? o.label} accessibilityState={{ checked: on, selected: on }} aria-checked={on} style={[s.choice, on && { backgroundColor: C.primary, borderColor: C.primary }]}>
             <Text style={{ color: on ? C.onPrimary : C.textBody, fontWeight: on ? '600' : '500', fontSize: T.small }}>{o.label}</Text>
           </Pressable>
         );

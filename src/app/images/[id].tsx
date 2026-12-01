@@ -24,6 +24,8 @@ import { useLookups, useStore } from '@/lib/store';
 import { C, T } from '@/theme';
 import { AI_CONFIDENCE, LABEL, SOURCE, aiConfidenceLevel } from '@/theme.status';
 import type { WoundImage } from '@/lib/types';
+import { VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 
 type Mode = 'area' | 'full';
 
@@ -265,9 +267,23 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         <View style={{ gap: 4 }}>
           <Button label={next.patientId !== im.patientId ? `Ảnh chưa đo tiếp theo, bệnh nhân khác (${queue.length})` : `Ảnh chưa đo tiếp theo (${queue.length})`} icon="arrow-forward" variant="secondary"
             onPress={() => router.replace({ pathname: '/images/[id]', params: { id: next.id, tuBenhNhan: im.patientId } })} />
-          <Muted>{`Tiếp theo: ${next.id} · ${nextP.name} · ${nextP.code} · ${nextW.code} ${nextW.location}`}</Muted>
+          <Muted>{`Tiếp theo: ${next.id} · ${nextP.code} · ${nextW.code} ${nextW.location}`}</Muted>
         </View>
       ) : <Muted>Không còn ảnh chưa đo.</Muted>)}
+
+      {/* 01/12/2026 (demo ĐH Y Hà Nội): nguồn ảnh, cổng điều kiện, kết quả kiểm chứng. Số AI và số bác sĩ hiển thị riêng. */}
+      {isDoctor && (im.capture?.gate || im.verification) ? (
+        <Card testID="kiem-chung-anh">
+          <SectionTitle icon="shield-checkmark-outline">Nguồn ảnh và kiểm chứng</SectionTitle>
+          <InfoRow label="Nguồn ảnh" value={im.capture?.gate ? CAPTURE_PROFILE_LABEL[im.capture.gate.profile] : 'Ảnh cũ'} />
+          <InfoRow label="Thời điểm chụp" value={im.capture?.capturedAt ? fmtDateTime(im.capture.capturedAt) : 'Không rõ'} />
+          <InfoRow label="Nhận diện" value={im.capture ? (im.capture.wound ? `Có vùng khoanh (${im.capture.wound.detector})` : 'Không có kết quả') : 'Không có dữ liệu'} />
+          <InfoRow label="Diện tích AI/AR" value={arArea !== null ? `${formatAreaDisplay(arArea)} (chưa kiểm chứng)` : 'Không có'} />
+          <InfoRow label="Kiểm chứng của bác sĩ" value={im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng'} />
+          <InfoRow label="Diện tích tham chiếu" value={im.verification?.referenceAreaCm2 != null ? `${formatAreaDisplay(im.verification.referenceAreaCm2)} · ${im.verification.referenceMethod}` : 'Không đo'} />
+          <InfoRow label="Đánh giá gắn ảnh" value={String(data.evaluations.filter((e) => e.imageId === im.id).length)} />
+        </Card>
+      ) : null}
 
       {/* Thẻ số đo: trạng thái, số bác sĩ đã đo, biểu mẫu đo và gợi ý AI ngay dưới ô nhập (R-06). */}
       <Card style={editing ? { borderWidth: 1.5, borderColor: C.primary } : undefined}>

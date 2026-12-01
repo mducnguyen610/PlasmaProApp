@@ -14,7 +14,9 @@ import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, InfoRow, Muted, Notice, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
+import { LabelTable } from '@/components/assessment/AssessmentForm';
 import { SEVERITY } from '@/lib/access';
+import { causeText, evaluationLine } from '@/lib/clinicalCatalog';
 import { localDay } from '@/lib/course';
 import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, WOUND_STATUS } from '@/lib/format';
@@ -26,6 +28,7 @@ import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundSta
 import { chartPoints } from '@/lib/woundSummary';
 import { C, numeric, radius, space, T } from '@/theme';
 import { WOUND } from '@/theme.status';
+import { patientTitle } from '@/lib/patientIdentity';
 
 export type WoundTab = 'anh' | 'danh-gia' | 'phac-do';
 const TABS: { value: WoundTab; label: string }[] = [{ value: 'anh', label: 'Ảnh' }, { value: 'danh-gia', label: 'Đánh giá' }, { value: 'phac-do', label: 'Phác đồ' }];
@@ -57,6 +60,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
 
   const menu: MenuItem[] = canEdit ? [
     { label: 'Chỉnh sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
+    // 01/12/2026 (mục 10): sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
+    { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
     { label: w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline', testID: 'menu-tai-kham', onPress: () => {
       setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } },
@@ -72,7 +77,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleL, lineHeight: 26, color: C.text }}>{woundTitle(w.code)}</Text>
-            <Text style={{ color: C.text, fontSize: T.body, fontWeight: '600' }}>{p.name}<Text style={[{ color: C.textSoft, fontWeight: '400' }, numeric]}>{`  ${p.code}`}</Text></Text>
+            <Text style={{ color: C.text, fontSize: T.body, fontWeight: '600' }}>{patientTitle(p)}<Text style={[{ color: C.textSoft, fontWeight: '400' }, numeric]}>{`  ${p.code}`}</Text></Text>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
               <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 21 }}>Vị trí</Text>
               <Text testID="vi-tri-vet" style={{ flex: 1, color: C.textBody, fontSize: T.small, lineHeight: 21 }}>{w.location}</Text>
@@ -84,7 +89,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
                 <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
                   <InfoRow label="Mã vết" value={w.code} />
                   <InfoRow label="Vị trí" value={w.location} />
-                  <InfoRow label="Nhóm vết thương" value={w.group || 'Chưa ghi'} />
+                  <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
+                  {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
                   <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
                   <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
                   <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />
@@ -220,10 +226,14 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
                 {last.trend ? <Chip label={TREND[last.trend].label} tone={TREND[last.trend].tone} /> : null}
               </View>
             ) : null}
-            <Text style={{ color: last.characteristics?.trim() ? C.textBody : C.textSoft }}>{last.characteristics?.trim() || 'Không ghi nhận định'}</Text>
+            {last.labels
+              ? <Text style={{ color: C.textBody }}>{evaluationLine(last.labels)}</Text>
+              : <Text style={{ color: last.characteristics?.trim() ? C.textBody : C.textSoft }}>{last.characteristics?.trim() || 'Không ghi nhận định'}</Text>}
             <Disclosure title="Chi tiết đánh giá">
               <View testID="chi-tiet-danh-gia" style={{ paddingBottom: 8 }}>
                 <InfoRow label="Bác sĩ" value={account(last.doctorId)?.name ?? 'Bác sĩ'} />
+                {last.labels ? <LabelTable labels={last.labels} /> : null}
+                <TextLink label="Mở chi tiết đánh giá" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: last.id } })} />
                 <InfoRow label="Diện tích lúc đánh giá" value={last.areaCm2 != null ? formatAreaDisplay(last.areaCm2) : 'Không có'} />
                 {last.symptoms ? <InfoRow label="Triệu chứng" value={last.symptoms} /> : null}
                 {last.instructions ? <InfoRow label="Hướng dẫn" value={last.instructions} /> : null}
@@ -242,7 +252,8 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
                 <View key={e.id} style={{ gap: 2, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
                   <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`${fmtDate(e.date)} · ${tag(i)}`}</Text>
                   <Muted>{`${account(e.doctorId)?.name ?? 'Bác sĩ'}${e.areaCm2 != null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}`}</Muted>
-                  {e.characteristics ? <Text style={{ color: C.textBody }}>{e.characteristics}</Text> : null}
+                  {e.labels ? <Text style={{ color: C.textBody }}>{evaluationLine(e.labels)}</Text> : e.characteristics ? <Text style={{ color: C.textBody }}>{e.characteristics}</Text> : null}
+                  <TextLink label="Chi tiết" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />
                 </View>
               ))}
             </View>
