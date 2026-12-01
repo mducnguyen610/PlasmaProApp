@@ -29,7 +29,7 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 1,
+  title, subtitle, back, home, right, children, titleLines = 2,
 }: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
@@ -38,7 +38,9 @@ export function Header({
   // Màn rộng có thanh bên đã mang dấu thương hiệu, nên thanh nhận diện không lặp lại dòng "Plasma Pro".
   const tier = useLayoutTier();
   // Máy rất hẹp (dưới 360, ví dụ 320): bỏ ô vai trò ở thanh nhận diện (dòng thương hiệu đã ghi vai trò) và giảm tiêu đề còn 22 để không bị cắt.
-  const tiny = useWindowDimensions().width < 360;
+  const winW = useWindowDimensions().width;
+  const tiny = winW < 360;
+  const stackRight = winW < 480;
   return (
     <HeaderToneContext.Provider value={tone}>
       <View style={[hub ? s.headerHub : s.header, { paddingTop: insets.top + (hub ? 12 : 8) }]}>
@@ -78,8 +80,10 @@ export function Header({
               </View>
             ) : null}
           </View>
-          {right}
+          {right && !stackRight ? right : null}
         </View>
+        {/* 02/12/2026 (chữ lớn hơn): máy dưới 480 px đặt nút bên phải xuống dưới tiêu đề để tiêu đề không bị cắt. */}
+        {right && stackRight ? <View style={{ flexDirection: 'row', marginTop: 8 }}>{right}</View> : null}
         {children ? <HeaderToneContext.Provider value="light"><View style={hub ? s.headerHubChildren : undefined}>{children}</View></HeaderToneContext.Provider> : null}
       </View>
     </HeaderToneContext.Provider>

@@ -85,8 +85,8 @@ export default function DoctorData() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ color: C.text, fontWeight: '700' }}>{`${data.patients.find((p) => p.id === im.patientId)?.code} · ${w?.code} · ${im.id}`}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${fmtDate(im.captureDate)} · ${causeText(w?.cause)}`}</Text>
+              <View style={{ flexDirection: 'row', marginTop: 2 }}><Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} /></View>
             </View>
-            <Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} />
           </Pressable>;
         })}
       </View>
