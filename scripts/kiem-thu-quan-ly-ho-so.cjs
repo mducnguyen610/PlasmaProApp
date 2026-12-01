@@ -202,7 +202,7 @@ const rec = (id, name, pass, detail = '') => {
     rec('PM-06', 'Tài khoản bệnh nhân không sửa hồ sơ, không lưu trữ, không sửa vết', [b1, b2, b3].every((x) => !x.ok), [b1, b2, b3].map((x) => x.error).join(' / '));
     // Quản trị: Q01 "Phân công" giữ nguyên.
     const p4 = await newPage(); await login(p4, 'quantri');
-    await go(p4, '/admin');
+    await go(p4, '/admin/accounts');
     const q1 = await has(p4, 'Phân công');
     const qa = await callStore(p4, 'updatePatient', 'p-3', { doctorId: 'u-bs2' });
     const dq = await store(p4);

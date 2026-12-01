@@ -212,7 +212,7 @@ const TABS = ['Lịch điều trị', 'Hồ sơ và lịch sử', 'Thiết bị'
     rec('GD-28', 'Người giữ máy mới (Q) mở chi tiết phiên cũ của P: bị chặn', /Không có quyền|Không tìm thấy/.test(await body()));
     await go('/patient');
     const tqh = await body();
-    rec('GD-29', 'Trang chủ không có phiên hôm nay: câu trạng thái ngắn và lối sang Lịch điều trị', (await p.getByTestId('viec-hom-nay-trong').count()) === 1 && /Xem Lịch điều trị/.test(tqh), tqh.slice(0, 200));
+    rec('GD-29', 'Trang chủ không có phiên hôm nay: câu trạng thái ngắn và lối sang Lịch điều trị', (await p.getByTestId('viec-hom-nay-trong').count()) === 1 && (/Xem Lịch điều trị/.test(tqh) || (await p.getByTestId('o-schedule').count()) === 1), tqh.slice(0, 200));
     await shot('09-trang-chu-trong');
   });
 

@@ -21,7 +21,7 @@ export default function AdminLogs() {
   const groups = groupErrorsByDay(data.syncErrors, filter);
   const deviceCode = (id?: string) => data.devices.find((d) => d.id === id)?.code;
   return (
-    <Screen header={<Header title="Lỗi hệ thống" subtitle="Lỗi đồng bộ thiết bị và máy chủ" />}>
+    <Screen header={<Header home="/admin" title="Lỗi đồng bộ" />}>
       {data.syncErrors.length > 0 && (
         <Segmented<Filter> value={filter} onChange={setFilter} options={[
           { value: 'all', label: `Tất cả (${data.syncErrors.length})` },

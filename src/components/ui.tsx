@@ -334,9 +334,8 @@ export function Button({
    */
   armAfterMs?: number;
 }) {
-  // 30/11/2026: ở vai trò bác sĩ, nút phụ dùng nền trắng viền xanh (outline). Bệnh nhân, quản trị giữ nút phụ viền xám như cũ.
-  const { me } = useStore();
-  const variant = variantProp === 'secondary' && me?.role === 'doctor' ? 'outline' : variantProp;
+  // 30/11/2026: nút phụ dùng nền trắng viền xanh (outline). 01/12/2026: áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
+  const variant = variantProp === 'secondary' ? 'outline' : variantProp;
   const active = !disabled && !loading;
   const armedAt = useRef(0);
   useEffect(() => { if (active) armedAt.current = Date.now(); }, [active]);
@@ -365,7 +364,7 @@ export function Button({
         </View>
       ) : (
         // Stage 9A: nút chính là nền đặc màu primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, { backgroundColor: variant === 'primary' ? C.primary : variant === 'secondary' || variant === 'outline' ? C.card : variant === 'danger' ? C.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'secondary' && { borderWidth: 1, borderColor: C.cardBorder }, variant === 'outline' && { borderWidth: 1.5, borderColor: C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, { backgroundColor: variant === 'primary' ? C.primary : variant === 'outline' ? C.card : variant === 'danger' ? C.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'outline' && { borderWidth: 1.5, borderColor: C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
@@ -501,11 +500,11 @@ export function Stat({ value, label, tone = 'blue', unit }: { value: string | nu
   );
 }
 
-export function Empty({ icon = 'file-tray-outline', text }: { icon?: IconName; text: string }) {
+export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName; text: string }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16, gap: space.m }}>
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={24} color={C.textSoft} />
+        <AppIcon name={icon} size={24} color={C.textSoft} />
       </View>
       <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small, lineHeight: 21, maxWidth: 320 }}>{text}</Text>
     </View>
