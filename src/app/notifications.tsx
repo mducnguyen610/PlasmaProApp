@@ -20,7 +20,7 @@ export default function Notifications() {
     <Screen header={<Header back title="Thông báo" subtitle={t.total ? `${t.total} việc chờ` : 'Không có việc chờ'} />}>
       {t.total === 0 && <Empty icon="notifications-off-outline" text="Không có việc nào đang chờ." />}
       <SectionTitle>{`Ảnh chưa đủ nhãn (${t.unlabeled.length})`}</SectionTitle>
-      {t.unlabeled.length === 0 ? <Muted>Không có.</Muted> : (
+      {t.unlabeled.length === 0 ? null : (
         <ListCard>
           {t.unlabeled.slice(0, 20).map((im) => (
             <LinkRow key={im.id} icon="pricetag-outline" tone="amber" title={`${im.id} · ${who(im.patientId, im.woundId)}`} sub={`Chụp ${fmtDate(im.captureDate)}`}
@@ -30,7 +30,7 @@ export default function Notifications() {
       )}
       {t.unlabeled.length > 20 && <Muted>{`Còn ${t.unlabeled.length - 20} ảnh, xem ở Chụp ảnh và gán nhãn.`}</Muted>}
       <SectionTitle>{`Ảnh cần chụp lại (${t.retakes.length})`}</SectionTitle>
-      {t.retakes.length === 0 ? <Muted>Không có.</Muted> : (
+      {t.retakes.length === 0 ? null : (
         <ListCard>
           {t.retakes.map((im) => (
             <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`${im.id} · ${who(im.patientId, im.woundId)}`} sub={im.retakeRequested || 'Đã yêu cầu chụp lại'}
@@ -39,7 +39,7 @@ export default function Notifications() {
         </ListCard>
       )}
       <SectionTitle>{`Phác đồ chờ bệnh nhân xác nhận (${t.awaitingAck.length})`}</SectionTitle>
-      {t.awaitingAck.length === 0 ? <Muted>Không có.</Muted> : (
+      {t.awaitingAck.length === 0 ? null : (
         <ListCard>
           {t.awaitingAck.map((pl) => (
             <LinkRow key={pl.id} icon="document-text-outline" tone="violet" title={who(pl.patientId, pl.woundId)} sub={`Phiên bản ${pl.version} · lưu ${fmtDateTime(pl.editedAt)}`}
@@ -48,7 +48,7 @@ export default function Notifications() {
         </ListCard>
       )}
       <SectionTitle>{`Máy báo lỗi (${t.faults.length})`}</SectionTitle>
-      {t.faults.length === 0 ? <Muted>Không có.</Muted> : (
+      {t.faults.length === 0 ? null : (
         <ListCard>
           {t.faults.map((d) => (
             <LinkRow key={d.id} icon="warning-outline" tone="red" title={d.code} sub={`${d.fault!.message} · ${fmtDateTime(d.fault!.at)}${d.patientId ? ` · ${patient(d.patientId)?.code ?? ''}` : ''}`}

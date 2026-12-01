@@ -76,7 +76,7 @@ export default function NewPatient() {
   }
 
   return (
-    <Screen header={<Header back title="Thêm bệnh nhân" subtitle={forCapture ? 'Tạo hồ sơ rồi chụp ảnh' : 'Mã hồ sơ được cấp tự động'} />}>
+    <Screen header={<Header back title="Thêm bệnh nhân" subtitle={forCapture ? 'Tạo hồ sơ rồi chụp ảnh' : undefined} />}>
       {/* Stage 9A: năm sinh và giới một hàng; một tiêu đề nhóm để nút Lưu vẫn nằm trong màn 390 × 844 (kịch bản S8-W1-01). Trường và thứ tự lưu giữ nguyên. */}
       <SectionTitle>Thông tin bệnh nhân</SectionTitle>
       <Card style={{ gap: 14 }}>
@@ -92,7 +92,7 @@ export default function NewPatient() {
         <Field label="Vị trí vết thương đầu tiên" optional={!forCapture} value={wound} onChangeText={setWound} placeholder="Ví dụ: Cẳng chân trái" hint="Tạo sẵn vết thương VT01" />
       </Card>
       {/* Giai đoạn B (CN2 N10, C1): ô đồng ý dùng dữ liệu chuyển sang màn kích hoạt của bệnh nhân. */}
-      <Muted>Bệnh nhân tự chọn đồng ý dùng dữ liệu khi kích hoạt tài khoản. Chưa đồng ý thì ảnh vẫn lưu và gán nhãn bình thường nhưng không vào tập huấn luyện.</Muted>
+      <Muted>Bệnh nhân tự chọn đồng ý dùng dữ liệu khi kích hoạt tài khoản.</Muted>
       {exact && (
         <Card style={{ gap: 10 }} testID="ho-so-trung">
           <Notice tone="red" icon="copy-outline">{`Đã có hồ sơ ${exact.code} trùng họ tên, ngày sinh và số điện thoại. Không tạo hồ sơ mới.`}</Notice>

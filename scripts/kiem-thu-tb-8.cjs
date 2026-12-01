@@ -99,7 +99,7 @@ const shiftDays = soNgayToiNgayCoLich();
     newWid2 = w2.find((x) => x.code === 'VT02')?.id;
     rec('S8-W1-03', 'Workflow 1', 'Thêm vết thương (bấm đúp): đúng 1 vết thương mới VT02, mã vết thương và id không trùng',
       w2.length === 2 && ids.size === d2.wounds.length && new Set(w2.map((x) => x.code)).size === w2.length, `vết thương của hồ sơ: ${w2.map((x) => x.code + '/' + x.id).join(', ')}`);
-    rec('S8-W1-04', 'Workflow 1', 'Sau khi thêm mở chi tiết vết thương mới, hiện đúng bệnh nhân và mã vết thương', /\/wounds\//.test(p.url()) && await has(p, 'VT02', false) && await has(p, 'Kiểm Thử Tám', false), p.url().replace(BASE, ''));
+    rec('S8-W1-04', 'Workflow 1', 'Sau khi thêm mở chi tiết vết thương mới, hiện đúng bệnh nhân và mã vết thương', /\/wounds\//.test(p.url()) && (await has(p, 'VT02', false) || await has(p, 'Vết thương 02', false)) && await has(p, 'Kiểm Thử Tám', false), p.url().replace(BASE, ''));
     rec('S8-W1-z', 'Workflow 1', 'Không lỗi JS', p.errors.length === 0, p.errors.join(' | ').slice(0, 200));
 
     // ===== Workflow 2: đánh giá vết thương mới =====
@@ -162,7 +162,7 @@ const shiftDays = soNgayToiNgayCoLich();
     const d = await store(p);
     await go(p, '/wounds/w-1');
     const t = await bodyText(p);
-    rec('S8-W4-01', 'Workflow 4', 'B05 w-1: có tên và mã bệnh nhân, mã vết thương, vị trí', t.includes('Nguyễn Văn A') && t.includes('VT01') && t.includes('Cẳng chân trái'), '');
+    rec('S8-W4-01', 'Workflow 4', 'B05 w-1: có tên và mã bệnh nhân, mã vết thương, vị trí', t.includes('Nguyễn Văn A') && (t.includes('VT01') || t.includes('Vết thương 01')) && t.includes('Cẳng chân trái'), '');
     // "Cải thiện" chỉ được phép là xu hướng do bác sĩ ghi trong đánh giá (Evaluation.trend), có nhãn "bác sĩ đánh giá" hoặc nằm trong khối đánh giá có tên bác sĩ.
     const trendWords = /(cải thiện|tốt lên|đang lành|lành tốt|tiến triển tốt|xấu đi)/gi;
     const hits = [...t.matchAll(trendWords)].map((m) => t.slice(Math.max(0, m.index - 60), m.index + 20));

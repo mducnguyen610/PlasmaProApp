@@ -146,7 +146,7 @@ export default function WoundHistory() {
             <Button label="Chọn 2 ảnh để so sánh" variant="secondary" icon="git-compare-outline" onPress={() => router.setParams({ chonAnh: '1' })} />
           )}
           {selecting && (
-            <Muted>{pair ? `Đã chọn ${pair[0].id} (${photoDay(pair[0])}) và ${pair[1].id} (${photoDay(pair[1])}). Ảnh chụp sớm hơn là ảnh "Trước".` : 'Chạm hai ảnh của vết này để so sánh. Chọn ảnh thứ ba sẽ thay ảnh chọn đầu tiên.'}</Muted>
+            <Muted>{pair ? `Đã chọn ${pair[0].id} (${photoDay(pair[0])}) và ${pair[1].id} (${photoDay(pair[1])}). Ảnh chụp sớm hơn là ảnh "Trước".` : 'Chọn hai ảnh để so sánh.'}</Muted>
           )}
           {groupImagesByDay(images, w.id).map((g) => (
             <View key={g.key} style={{ gap: 8 }}>
@@ -256,7 +256,7 @@ function MeasurementList({ entries, images, accountName, onOpen }: {
   return (
     <Card>
       <SectionTitle icon="list-outline">{`Kết quả đo đã lưu (${entries.length})`}</SectionTitle>
-      <Muted>Diện tích theo dõi là số bác sĩ đo. Số ghi trong đánh giá và ước lượng tự động hiện riêng, không thay số đo.</Muted>
+      <Muted>Diện tích theo dõi là số bác sĩ đo.</Muted>
       {entries.length === 0 && <Empty icon="resize-outline" text="Chưa có kết quả đo nào được lưu cho vết thương này." />}
       {entries.map((m, i) => {
         const day = m.dateKnown ? fmtDate(m.at) : 'Ngày chụp chưa rõ';

@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
 import { FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
@@ -12,7 +13,7 @@ import { C, radius, size, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 /** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh (logic chốt 25/11, TC-3: Trang chủ bác sĩ không có thanh dưới). */
-type TabDef = { name: string; title: string; icon: IconName; iconOn: IconName; badge?: number; hidden?: boolean };
+type TabDef = { name: string; title: string; icon: AppIconName; iconOn: AppIconName; badge?: number; hidden?: boolean };
 
 /** Lề ngang của thanh tab: nhãn ngoài cùng ("Trang chủ", "Tài khoản") cách mép màn hình tối thiểu 16 pt. */
 const BAR_SIDE = 12;
@@ -55,7 +56,7 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
         {/* Vạch chỉ báo ở mép trên mục đang chọn, cùng với biểu tượng đặc và chữ đậm (không chỉ dựa vào màu). */}
         <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />
         <View>
-          <Ionicons name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
+          <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
           {x.def.badge ? (
             <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
               <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{x.def.badge}</Text>
@@ -143,7 +144,7 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
             }}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.m, backgroundColor: on ? C.onNavyTint : pressed ? C.onNavyHairline : 'transparent' })}>
             <View style={{ position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: on ? C.brandMint : 'transparent' }} />
-            <Ionicons name={on ? x.def.iconOn : x.def.icon} size={20} color={on ? C.onPrimary : C.onPrimarySoft} />
+            <AppIcon name={on ? x.def.iconOn : x.def.icon} size={20} color={on ? C.onPrimary : C.onPrimarySoft} />
             <Text style={{ flex: 1, color: on ? C.onPrimary : C.onPrimarySoft, fontWeight: on ? '700' : '500', fontSize: T.small }}>{x.def.title}</Text>
             {x.def.badge ? (
               <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
