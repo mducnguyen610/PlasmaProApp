@@ -4,10 +4,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { AreaLineChart } from '@/components/AreaLineChart';
 import { Text } from '@/components/Text';
-import { Card, Chip, LinkRow, Muted, SectionTitle, Segmented, SimBadge, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, LinkRow, Muted, SectionTitle, Segmented, SimBadge, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
 import { SEVERITY } from '@/lib/access';
 import { noPointsText, progressInput, progressSummary, splitByMethod, summaryText } from '@/lib/areaProgress';
 import { courseProgress, localDay, phasesOf, sessionsForWound } from '@/lib/course';
+import { reconciledThrough, sessionResultLabel, syncText, unlinkedSessions } from '@/lib/patientSessions';
+import { NO_DOCTOR_EVALUATION } from '@/lib/patientView';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, WOUND_STATUS } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -30,7 +32,7 @@ const CAVEAT = 'Số đo cho biết kích thước vết thương. Việc vết 
  */
 export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
   const { data } = useStore();
-  const { imagesOf, account, coursePlan, sessionsOf } = useLookups();
+  const { imagesOf, account, coursePlan, sessionsOfPatient } = useLookups();
   const today = localDay();
   const images = imagesOf(w.id);
   const evals = data.evaluations
@@ -53,12 +55,14 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
 
   // E. Đợt điều trị: cùng nguồn với thẻ đợt trước đây (coursePlan bản bệnh nhân, sessionsForWound).
   const plan = coursePlan(w.id, { patientView: true });
-  const dev = data.devices.find((x) => x.id === p.deviceId);
-  const pr = plan && dev ? courseProgress(plan, sessionsForWound(sessionsOf(dev.id), w.id), today, dev.lastSync ? localDay(dev.lastSync) : null) : null;
+  // 27/11/2026 (FR10, FR11): phiên theo bệnh nhân (đổi máy vẫn giữ lịch sử), chỉ phiên gắn đúng vết; chưa đối soát thì không tính bỏ lỡ.
+  const mine = sessionsOfPatient(p.id);
+  const pr = plan ? courseProgress(plan, sessionsForWound(mine, w.id), today, reconciledThrough()) : null;
 
   // G. Lịch sử: cùng danh sách mục với dòng thời gian P2-07a (ảnh, nhận xét đã công bố, buổi gắn đúng vết).
-  const woundSessions = dev ? sessionsOf(dev.id).filter((s) => s.woundId === w.id) : [];
+  const woundSessions = sessionsForWound(mine, w.id);
   const doctorName = (id: string) => account(id)?.name;
+  const unlinked = unlinkedSessions(mine).length;
   const timeline = woundTimelineItems({ images, evaluations: evals, sessions: woundSessions, doctorName });
   const view: 'anh' | 'lich-su' = useLocalSearchParams<{ the?: string }>().the === 'lich-su' ? 'lich-su' : 'anh';
 
@@ -135,7 +139,39 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
               <Ionicons name="chevron-forward" size={16} color={C.primary} />
             </View>
           </Pressable>
-        ) : <Muted>Chưa có đánh giá.</Muted>}
+        ) : <Muted>{NO_DOCTOR_EVALUATION}</Muted>}
+        {/* 30/11/2026: các lần đánh giá đã công bố kèm ngày, mới trước; chạm để đọc. */}
+        {evals.length > 1 && (
+          <View testID="ds-danh-gia" style={{ gap: 2 }}>
+            <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Các lần đánh giá đã công bố</Text>
+            {evals.slice(0, 5).map((e) => (
+              <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`Đánh giá ngày ${fmtDate(e.date)}, ${TREND[e.trend].label}`}
+                onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: w.id, recordId: e.id, loai: 'danh-gia' } })}
+                style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+                <Text style={{ flex: 1, color: C.text }}>{`${fmtDate(e.date)} · ${account(e.doctorId)?.name ?? 'Bác sĩ'}`}</Text>
+                <StatusChip status={TREND_ROLE[e.trend]} label={TREND[e.trend].label} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </Card>
+
+      {/* 30/11/2026 (FR10, FR11): kết quả các phiên của riêng vết này. Kết quả phiên (theo điều máy báo) tách khỏi trạng thái đồng bộ. */}
+      <Card testID="ket-qua-phien-vet">
+        <SectionTitle>Kết quả các phiên của vết này</SectionTitle>
+        {woundSessions.length === 0 ? <Muted>Chưa có phiên nào được ghi cho vết này.</Muted> : (
+          [...woundSessions].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 5).map((s) => (
+            <View key={s.sessionId} accessible accessibilityLabel={`Phiên ${fmtDateTime(s.start)}, ${s.durationMin} phút, ${sessionResultLabel(s)}. ${syncText(s, 'patient')}`}
+              style={{ gap: 2, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{`${fmtDateTime(s.start)} · ${s.durationMin} phút`}</Text>
+                <Chip label={sessionResultLabel(s).replace(/ \(.*\)$/, '')} tone={s.status === 'completed' ? 'green' : s.status === 'unknown' || s.status === 'over_limit' ? 'gray' : 'amber'} />
+              </View>
+              <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${s.planVersion ? `Phác đồ phiên bản ${s.planVersion} · ` : ''}${syncText(s, 'patient')}`}</Text>
+            </View>
+          ))
+        )}
+        {unlinked > 0 && <Muted>{`${unlinked} phiên chưa xác định được vết, đang chờ bác sĩ đối soát; không tính cho vết này.`}</Muted>}
       </Card>
       {/* D + G. Ảnh và lịch sử vết thương: một mục, hai thẻ. Thẻ đang chọn nằm trong tham số "the" của đường dẫn (setParams),
           nên mở chi tiết rồi quay lại vẫn đúng thẻ. Mặc định thẻ Ảnh. */}
@@ -167,6 +203,8 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
         )}
       </Card>
 
+      {/* 30/11/2026 (FR10): báo bất thường của vết này; cùng biểu mẫu với báo sự cố thiết bị, loại báo cáo là triệu chứng, gắn mã vết. */}
+      <Button label="Báo bất thường vết thương" icon="medkit-outline" variant="secondary" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom', woundId: w.id } })} />
     </>
   );
 }

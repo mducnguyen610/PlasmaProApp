@@ -147,15 +147,15 @@ export function Screen({ children, header, padded = true, scrollRef, footer }: {
   // Stage 9A: từ 1024 px, nhóm có thanh tab dùng thanh bên trái (RoleTabs); không còn thanh tab ở đáy.
   const sidebar = inTabGroup && tier === 'desktop';
   // Logic chốt 25/11 (TC-3): Trang chủ bác sĩ không có thanh dưới; các màn chức năng của bác sĩ có thanh 4 mục, không có nút giữa.
-  const doctorHome = segments[0] === 'doctor' && (segments.length === 1 || segments[1] === 'index');
-  const hasTabBar = inTabGroup && !sidebar && !doctorHome;
+  // 30/11/2026: Trang chủ bệnh nhân theo cùng mẫu (không có thanh dưới, vào chức năng mới có thanh 4 mục, không có nút giữa).
+  const roleHome = (segments[0] === 'doctor' || segments[0] === 'patient') && (segments.length === 1 || segments[1] === 'index');
+  const hasTabBar = inTabGroup && !sidebar && !roleHome;
   const gutter = layout.gutter[tier];
   // Thanh tab cao TAB_BAR_HEIGHT + vùng an toàn, nút giữa nhô thêm FAB_RISE: chừa đủ để mục cuối không nằm dưới nút.
   // Kéo hết trang: mục cuối dừng ngay trên thanh tab (và trên phần nút giữa nhô lên, kể cả viền 4, nếu vai trò có nút giữa), chỉ chừa 8.
-  // Quản trị không có nút giữa nên không cộng FAB_RISE. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
-  const hasFab = segments[0] === 'patient';
+  // 30/11/2026: bệnh nhân bỏ nút giữa (đã có mục Lịch điều trị trên thanh), không vai trò nào còn nút giữa nên không cộng FAB_RISE. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
   // Có footer: vùng an toàn đáy do footer chừa, nội dung chỉ cần khoảng thở 16 trên footer.
-  const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? TAB_BAR_HEIGHT + (hasFab ? FAB_RISE + 4 : 0) + insets.bottom + 8 : insets.bottom + 16;
+  const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? TAB_BAR_HEIGHT + insets.bottom + 8 : insets.bottom + 16;
   // Giai đoạn 2: màn có footer và ô nhập (B07) cần đẩy footer lên trên bàn phím; ứng dụng edge-to-edge nên cửa sổ không tự co.
   // Chỉ bọc khi có footer để các màn khác giữ nguyên hành vi.
   const Wrap = footer ? KeyboardAvoidingView : View;

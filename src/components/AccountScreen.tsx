@@ -30,7 +30,8 @@ export function AccountScreen() {
   const { data, me, logout, resetDemo, setResearchConsent } = useStore();
   if (!me) return null;
   return (
-    <Screen header={<Header title="Cá nhân" />}>
+    // 30/11/2026: bệnh nhân gọi mục này là Cài đặt (cùng tên với bác sĩ), có nút về Trang chủ. Quản trị giữ như cũ.
+    <Screen header={me.role === 'patient' ? <Header home="/patient" title="Cài đặt" /> : <Header title="Cá nhân" />}>
       <Card hero>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <PatientAvatar name={me.name.replace(/^(BS|KTV)\.?\s+/i, '')} size={52} />
