@@ -21,9 +21,10 @@ import { useLookups, useStore, type Activation } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
 import { CLOUD_LINK, WOUND, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
-import { birthLabel } from '@/lib/patientIdentity';
+import { birthLabel, patientTitle } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
+import { causeText } from '@/lib/clinicalCatalog';
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 export default function PatientDetail() {
@@ -77,7 +78,7 @@ export default function PatientDetail() {
   // UX-07 (Đợt 8): giao máy cần xác nhận, nêu mã máy và hồ sơ, vì giao nhầm thì thu hồi kéo theo khử khuẩn. Quy tắc giao giữ nguyên.
   const giveDevice = (deviceId: string, code: string) =>
     confirm(
-      `Giao ${code} cho ${p.name}?`,
+      `Giao ${code} cho ${patientTitle(p)}?`,
       `Mã hồ sơ ${p.code}. Liệu trình nạp xuống máy và các phiên điều trị sẽ gắn với hồ sơ này. Nếu giao nhầm, thu hồi sẽ chuyển máy sang chờ khử khuẩn.`,
       async () => {
         try {
@@ -103,8 +104,8 @@ export default function PatientDetail() {
     try {
       await setPatientArchived(p.id, next);
       notify(next ? 'Đã lưu trữ hồ sơ' : 'Đã khôi phục hồ sơ', next
-        ? `${p.name} (${p.code}) không còn trong danh sách đang theo dõi. Xem lại ở mục "Hồ sơ đã lưu trữ" của màn Bệnh nhân.`
-        : `${p.name} (${p.code}) đã trở lại danh sách đang theo dõi.`);
+        ? `${patientTitle(p)} (${p.code}) không còn trong danh sách đang theo dõi. Xem lại ở mục "Hồ sơ đã lưu trữ" của màn Bệnh nhân.`
+        : `${patientTitle(p)} (${p.code}) đã trở lại danh sách đang theo dõi.`);
     } catch (e) {
       notify(next ? 'Chưa lưu trữ được' : 'Chưa khôi phục được', e instanceof Error ? e.message : String(e));
     } finally {
@@ -113,13 +114,13 @@ export default function PatientDetail() {
   };
   const askArchive = () =>
     confirm(
-      `Lưu trữ hồ sơ ${p.name}?`,
+      `Lưu trữ hồ sơ ${patientTitle(p)}?`,
       `Hồ sơ ${p.code} sẽ được lưu trữ, không bị xóa. Hồ sơ rời danh sách đang theo dõi và chỉ xem được: không thêm ảnh, đánh giá, đợt điều trị, vết thương hay giao máy mới. Toàn bộ lịch sử lâm sàng (vết thương, ảnh, số đo, đánh giá, đợt và buổi điều trị) được giữ nguyên. Có thể khôi phục hồ sơ sau.`,
       () => { void runArchive(true); },
       'Lưu trữ hồ sơ',
     );
   const askRestore = () =>
-    confirm(`Khôi phục hồ sơ ${p.name}?`, `Hồ sơ ${p.code} trở lại danh sách đang theo dõi và có thể thêm dữ liệu mới.`, () => { void runArchive(false); }, 'Khôi phục');
+    confirm(`Khôi phục hồ sơ ${patientTitle(p)}?`, `Hồ sơ ${p.code} trở lại danh sách đang theo dõi và có thể thêm dữ liệu mới.`, () => { void runArchive(false); }, 'Khôi phục');
   const issue = async () => {
     setIssuing(true);
     try {
@@ -137,9 +138,9 @@ export default function PatientDetail() {
       {/* Stage 9A: khối định danh là khối chính của màn (hero): ký hiệu chữ cái đầu, họ tên lớn, dòng mã, rồi trạng thái. */}
       <Card hero style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <PatientAvatar name={p.name} size={52} muted={archived} />
+          <PatientAvatar name={p.name ?? p.code} size={52} muted={archived} />
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ fontSize: T.titleL, lineHeight: 26, fontWeight: '700', color: C.text }}>{p.name}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: T.titleL, lineHeight: 26, fontWeight: '700', color: C.text }}>{patientTitle(p)}</Text>
             {/* P1-07a: cùng định dạng với thanh ngữ cảnh và thẻ B02. */}
           </View>
         </View>
@@ -161,11 +162,16 @@ export default function PatientDetail() {
         {/* Logic chốt 25/11/2026 (mục 3.3, M11): khối thông tin cá nhân gồm mã, ngày sinh, giới tính, số điện thoại, trạng thái chung. */}
         <View testID="thong-tin-ca-nhan">
           <InfoRow label="Mã bệnh nhân" value={p.code} mono />
-          <InfoRow label="Ngày sinh" value={birthLabel(p)} />
-          <InfoRow label="Giới tính" value={p.sex} />
-          <InfoRow label="Số điện thoại" value={p.phone || 'Chưa có'} />
+          {/* 01/12/2026 (mục 8): hồ sơ theo mã không thu họ tên, ngày sinh, giới, số điện thoại. Hồ sơ cũ vẫn hiện các trường đã có. */}
+          {p.identity === 'code_only'
+            ? <InfoRow label="Thông tin định danh" value="Không thu thập (hồ sơ theo mã)" />
+            : <>
+              <InfoRow label="Ngày sinh" value={birthLabel(p)} />
+              <InfoRow label="Giới tính" value={p.sex ?? 'Chưa có'} />
+              <InfoRow label="Số điện thoại" value={p.phone || 'Chưa có'} />
+            </>}
         </View>
-        {canEdit && <Button label="Chỉnh sửa hồ sơ" icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/patient-edit/[id]', params: { id: p.id } })} />}
+        {canEdit && p.identity !== 'code_only' && <Button label="Chỉnh sửa hồ sơ" icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/patient-edit/[id]', params: { id: p.id } })} />}
       </Card>
       {isDoctor && !isOwner && (
         <Notice icon="eye-outline" tone="gray">{`Hồ sơ do ${account(p.doctorId)?.name ?? 'bác sĩ khác'} phụ trách. Chỉ xem.`}</Notice>
@@ -195,6 +201,7 @@ export default function PatientDetail() {
               )}
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={{ fontWeight: '700', color: C.text }}>{w.code} · {w.location}</Text>
+                {isDoctor ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Nguyên nhân: ${causeText(w.cause)}`}</Text> : null}
                 {/* CN1 H7: trạng thái theo 4 mức; bước của quy trình liền thương ghi thêm khi đang chờ xác nhận lần 2. */}
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   <Chip label={CARE_STATUS[woundCareStatus(w, data.plans)].label} tone={CARE_STATUS[woundCareStatus(w, data.plans)].tone} />

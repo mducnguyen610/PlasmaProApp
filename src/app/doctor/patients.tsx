@@ -62,7 +62,7 @@ export default function PatientList() {
   }
 
   return (
-    <Screen header={<Header home="/doctor" title="Bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Thêm bệnh nhân" onPress={() => router.push('/patients/new')} />}>
+    <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Tạo hồ sơ theo mã" onPress={() => router.push('/patients/new')} />}>
       <SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tìm theo tên hoặc mã bệnh nhân" />
     </Header>}>
       <Card style={{ paddingVertical: 4 }}>

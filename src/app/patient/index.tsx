@@ -68,7 +68,7 @@ export default function PatientHome() {
 
   return (
     <Screen header={<HomeBar right={<DateBadge />} />}>
-      <HomeGreeting hello="Xin chào" name={p.name} />
+      <HomeGreeting hello="Xin chào" name={p.name ?? p.code} />
 
       {/* Việc hôm nay: phần đầu tiên sau lời chào. */}
       <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Việc hôm nay</Text>

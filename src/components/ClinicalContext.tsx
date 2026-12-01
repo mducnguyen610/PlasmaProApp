@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import type { Patient, Wound } from '@/lib/types';
 import { PatientAvatar } from '@/components/ui';
 import { C, numeric, radius, semantic, space, T } from '@/theme';
-import { birthShort } from '@/lib/patientIdentity';
+import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
 
 /**
  * P0 G1 (ID-04, ID-07): thanh ngữ cảnh lâm sàng đặt đầu nội dung các màn thao tác lâm sàng.
@@ -18,13 +18,13 @@ import { birthShort } from '@/lib/patientIdentity';
  */
 export function ClinicalContext({ patient, wound, patientChanged }: { patient: Patient; wound?: Wound | null; patientChanged?: boolean }) {
   const warn = semantic.warning;
-  const idLine = `${patient.code} · sinh ${birthShort(patient)} · ${patient.sex}`;
+  const idLine = patientIdLine(patient);
   const woundLine = wound ? `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
   return (
     <View
       accessible
       accessibilityRole="summary"
-      accessibilityLabel={`${patientChanged ? 'Đã chuyển sang bệnh nhân khác. ' : ''}Bệnh nhân ${patient.name}, ${idLine}${wound !== undefined ? `. Vết thương ${woundLine}` : ''}`}
+      accessibilityLabel={`${patientChanged ? 'Đã chuyển sang bệnh nhân khác. ' : ''}Bệnh nhân ${patientTitle(patient)}, ${idLine}${wound !== undefined ? `. Vết thương ${woundLine}` : ''}`}
       testID="clinical-context"
       style={{ borderWidth: 1, borderColor: patientChanged ? warn.fg : C.border, borderRadius: radius.m, backgroundColor: C.card, overflow: 'hidden' }}>
       {patientChanged && (
@@ -35,9 +35,9 @@ export function ClinicalContext({ patient, wound, patientChanged }: { patient: P
       )}
       {/* Stage 9A: hàng định danh có ký hiệu chữ cái đầu, họ tên đậm, dòng mã; vết thương là dải riêng phía dưới (nền nhạt). */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: 10 }}>
-        <PatientAvatar name={patient.name} size={36} />
+        <PatientAvatar name={patient.name ?? patient.code} size={36} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: C.text, fontWeight: '700' }}>{patient.name}</Text>
+          <Text style={{ color: C.text, fontWeight: '700' }}>{patientTitle(patient)}</Text>
           <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{idLine}</Text>
         </View>
       </View>

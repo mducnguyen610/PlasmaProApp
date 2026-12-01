@@ -1,0 +1,78 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
+
+import { LabelTable } from '@/components/assessment/AssessmentForm';
+import { ClinicalContext } from '@/components/ClinicalContext';
+import { NoAccess } from '@/components/Guard';
+import { Text } from '@/components/Text';
+import { Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
+import { VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
+import { CATALOG_DISCLAIMER, causeText, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
+import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
+import { formatAreaDisplay } from '@/lib/naming';
+import { useLookups, useStore } from '@/lib/store';
+import { C, T } from '@/theme';
+
+/** 01/12/2026 (mục 12.3): chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
+export default function EvaluationDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, me } = useStore();
+  const { wound, patient, account } = useLookups();
+  const e = data.evaluations.find((x) => x.id === id);
+  const w = wound(e?.woundId);
+  const p = patient(w?.patientId);
+  if (!e || !w || !p) return <NoAccess notFound />;
+  if (me?.role !== 'doctor') return <NoAccess />;
+  const img = e.imageId ? data.images.find((i) => i.id === e.imageId) : undefined;
+  const s = e.snapshot;
+  const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
+  return (
+    <Screen header={<Header back title="Chi tiết đánh giá" subtitle={`${w.code} · ${fmtDate(e.date)}`} />}>
+      <ClinicalContext patient={p} wound={w} />
+      <Card>
+        <SectionTitle>Thông tin</SectionTitle>
+        <InfoRow label="Bác sĩ" value={account(e.doctorId)?.name ?? e.doctorId} />
+        <InfoRow label="Thời điểm đánh giá" value={e.evaluatedAt ? fmtDateTime(e.evaluatedAt) : fmtDate(e.date)} />
+        <InfoRow label="Thời điểm chụp" value={e.capturedAt ? fmtDateTime(e.capturedAt) : img ? fmtDate(img.captureDate) : 'Không gắn ảnh'} />
+        <InfoRow label="Vị trí lúc đánh giá" value={s?.location ?? w.location} />
+        <InfoRow label="Nguyên nhân lúc đánh giá" value={causeText(s?.cause)} />
+      </Card>
+      {img ? <Card onPress={() => router.push({ pathname: '/images/[id]', params: { id: img.id } })} accessibilityLabel={`Ảnh tham chiếu ${img.id}`}>
+        <SectionTitle>{`Ảnh tham chiếu ${img.id}`}</SectionTitle>
+        <WoundPhoto image={img} style={{ width: '100%', height: 200, borderRadius: 12 }} fit="contain" />
+        {s ? <>
+          <InfoRow label="Nguồn ảnh" value={s.captureProfile ? CAPTURE_PROFILE_LABEL[s.captureProfile] : 'Ảnh cũ'} />
+          <InfoRow label="Nhận diện" value={s.detection ? (s.detection.found ? `Có vùng khoanh (${s.detection.detector})` : 'Không có kết quả') : 'Không có dữ liệu'} />
+          <InfoRow label="Diện tích AI/AR" value={s.aiAreaCm2 !== null ? `${formatAreaDisplay(s.aiAreaCm2)} (chưa kiểm chứng)` : 'Không có'} />
+          <InfoRow label="Diện tích tham chiếu" value={s.referenceAreaCm2 !== null ? `${formatAreaDisplay(s.referenceAreaCm2)}${s.referenceMethod ? ` · ${s.referenceMethod}` : ''}` : 'Không đo'} />
+          <InfoRow label="Kiểm chứng" value={s.verification ? VERIFICATION_LABEL[s.verification] : 'Chưa kiểm chứng'} />
+        </> : null}
+      </Card> : null}
+      <Card>
+        <SectionTitle>Nhãn đánh giá</SectionTitle>
+        {e.labels ? <><LabelTable labels={e.labels} /><Muted>{CATALOG_DISCLAIMER}</Muted></> : <>
+          <Muted>Đánh giá cũ trước bản danh mục, giữ nguyên nội dung đã ghi (không ánh xạ sang nhãn mới).</Muted>
+          <InfoRow label="Mức độ" value={e.severity ? labelOf(SEVERITY_LEVELS, e.severity) : 'Chưa ghi'} />
+          <InfoRow label="Diễn biến" value={TREND[e.trend].label} />
+          {e.characteristics ? <InfoRow label="Đặc điểm" value={e.characteristics} /> : null}
+          {e.instructions ? <InfoRow label="Hướng dẫn" value={e.instructions} /> : null}
+        </>}
+      </Card>
+      <Card testID="tien-trien">
+        <SectionTitle>{`Tiến triển của ${w.code} theo thời gian`}</SectionTitle>
+        {timeline.map((x) => {
+          const im = x.imageId ? data.images.find((i) => i.id === x.imageId) : undefined;
+          const ref = x.snapshot ? x.snapshot.referenceAreaCm2 : im?.areaCm2 ?? x.areaCm2;
+          return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
+            <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{fmtDate(x.date)}</Text>
+            <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
+              {`${x.labels ? labelOf(SEVERITY_LEVELS, x.labels.severity) : x.severity ? labelOf(SEVERITY_LEVELS, x.severity) : 'Chưa phân loại'} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
+            </Text>
+          </View>;
+        })}
+        <Muted>Diện tích là số đo tham chiếu của bác sĩ. Tiến triển do bác sĩ chọn, ứng dụng không tự kết luận.</Muted>
+      </Card>
+    </Screen>
+  );
+}
