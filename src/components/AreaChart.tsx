@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
-import { Text } from '@/components/Text';
+import { Text, useScaledSize } from '@/components/Text';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { WoundImage } from '@/lib/types';
@@ -13,7 +13,7 @@ import { bar, C, F, T } from '@/theme';
 export type ChartMarker = { date: string; label: string };
 
 const H = 190;
-const PAD = { left: 36, right: 12, top: 28, bottom: 34 };
+const PAD = { left: 40, right: 12, top: 30, bottom: 36 };
 /** Lề trong vùng vẽ để điểm đầu, điểm cuối và số trên điểm không đè lên trục. */
 const INSET = 22;
 const HIT = 44;
@@ -35,6 +35,7 @@ function axisMax(max: number) {
  * Chạm một điểm thì gọi onSelect với ảnh của điểm đó.
  */
 export function AreaChart({ images, onSelect }: { images: WoundImage[]; markers?: ChartMarker[]; onSelect?: (image: WoundImage) => void }) {
+  const small = useScaledSize(12), strong = useScaledSize(13);
   const [w, setW] = useState(0);
   const points = chartPoints(images);
   if (points.length === 0) return <Text testID="bieu-do-trong" style={{ color: C.textSoft }}>Chưa có số đo.</Text>;
@@ -59,7 +60,7 @@ export function AreaChart({ images, onSelect }: { images: WoundImage[]; markers?
               <Line key={t} x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={C.divider} strokeWidth={1} />
             ))}
             {ticks.map((t) => (
-              <SvgText key={`l${t}`} x={PAD.left - 6} y={y(t) + 4} fontSize={12} fill={C.textSoft} textAnchor="end" fontFamily={F.regular}>{Number.isInteger(t) ? String(t) : fmtNum(t)}</SvgText>
+              <SvgText key={`l${t}`} x={PAD.left - 6} y={y(t) + 4} fontSize={small} fill={C.textSoft} textAnchor="end" fontFamily={F.regular}>{Number.isInteger(t) ? String(t) : fmtNum(t)}</SvgText>
             ))}
             {points.length > 1 && (
               <Polyline points={points.map((p) => `${x(p.captureDate)},${y(p.areaCm2!)}`).join(' ')} fill="none" stroke={bar.blue} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
@@ -68,10 +69,10 @@ export function AreaChart({ images, onSelect }: { images: WoundImage[]; markers?
               <Circle key={p.id} cx={x(p.captureDate)} cy={y(p.areaCm2!)} r={5} fill={C.card} stroke={C.primary} strokeWidth={2.5} />
             ))}
             {points.map((p, i) => labeled(i) ? (
-              <SvgText key={`v${p.id}`} x={x(p.captureDate)} y={y(p.areaCm2!) - 11} fontSize={13} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{fmtNum(p.areaCm2!)}</SvgText>
+              <SvgText key={`v${p.id}`} x={x(p.captureDate)} y={y(p.areaCm2!) - 11} fontSize={strong} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{fmtNum(p.areaCm2!)}</SvgText>
             ) : null)}
             {points.map((p, i) => labeled(i) ? (
-              <SvgText key={`d${p.id}`} x={x(p.captureDate)} y={H - 10} fontSize={12} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{fmtDate(p.captureDate).slice(0, 5)}</SvgText>
+              <SvgText key={`d${p.id}`} x={x(p.captureDate)} y={H - 10} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{fmtDate(p.captureDate).slice(0, 5)}</SvgText>
             ) : null)}
           </Svg>
         )}

@@ -2,7 +2,7 @@ import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput, type Te
 
 import { createContext, useContext } from 'react';
 
-import { C, F, T } from '@/theme';
+import { C, F, FONT_SCALE, MIN_DISPLAY_FONT, T } from '@/theme';
 
 /** Font đơn cách: Menlo chỉ có trên iOS; Android dùng họ 'monospace' của hệ thống. */
 export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -17,13 +17,21 @@ function withGoogleSansFlex(style: TextProps['style'], base: TextStyle): TextSty
   return { ...rest, fontFamily: family };
 }
 
-/** Hệ số cỡ chữ theo vai trò người đang đăng nhập (ROLE_SCALE trong theme.ts). */
-export const FontScaleContext = createContext(1);
+/** Hệ số cỡ chữ (ROLE_SCALE, FONT_SCALE trong theme.ts). Mặc định FONT_SCALE để màn chưa đăng nhập cùng thang chữ. */
+export const FontScaleContext = createContext<number>(FONT_SCALE);
+/** Cỡ chữ hiển thị cho chữ vẽ ngoài Text (nhãn SVG của biểu đồ), cùng quy tắc với Text. */
+export function useScaledSize(size: number): number {
+  const k = useContext(FontScaleContext);
+  return Math.max(k >= FONT_SCALE ? MIN_DISPLAY_FONT : 0, Math.round(size * k));
+}
 
-/** Nhân hệ số vai trò và chặn dưới T.min; lineHeight được nhân theo để dòng không chồng nhau. */
+/**
+ * Nhân hệ số, làm tròn số nguyên (với 1,125: 13→15, 14→16, 15→17, 16→18, 18→20, 24→27), chặn dưới MIN_DISPLAY_FONT khi hệ số đạt FONT_SCALE;
+ * lineHeight nhân theo để chữ tiếng Việt có dấu không chồng dòng. Không tắt allowFontScaling: cỡ chữ trợ năng của máy vẫn nhân thêm.
+ */
 function scaled(style: TextStyle, k: number): TextStyle {
   const size = style.fontSize ?? T.body;
-  const out = Math.max(T.min, Math.round(size * k * 2) / 2);
+  const out = Math.max(k >= FONT_SCALE ? MIN_DISPLAY_FONT : 0, Math.round(size * k));
   const ratio = out / size;
   return { ...style, fontSize: out, ...(style.lineHeight ? { lineHeight: Math.round(style.lineHeight * ratio) } : {}) };
 }
