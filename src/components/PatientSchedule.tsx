@@ -85,7 +85,7 @@ export function PatientSchedule() {
     <Card hero>
       {plan ? <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          {pr && <Ring size={88} value={pr.done} max={pr.total} label={`${pr.done}/${pr.total}`} sub="đã xong" />}
+          {pr && <Ring size={104} value={pr.done} max={pr.total} label={`${pr.done}/${pr.total}`} sub="đã xong" />}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{plan.status === 'active' ? `Đợt điều trị ${course!.w.code}` : `Đợt ${PLAN_STATUS[plan.status].label.toLowerCase()}, vết thương ${course!.w.code}`}</Text>
             {plan.status === 'active' && st ? <>
