@@ -51,16 +51,16 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
   {
     const p = await newPage(360, 740); await login(p, 'benhnhan'); await go(p, '/connect-device');
     const b0 = await bar(p);
-    rec('TB7-01', 'T01 chưa kết nối: thanh trạng thái "Chưa kết nối", chân màn có "Kết nối", chưa hiện liệu trình và nút nạp', b0.includes('Trạng thái thiết bị: Chưa kết nối') && await inFooter(p, 'Kết nối') && !(await has(p, 'Nạp liệu trình vào máy')) && !(await has(p, 'Liệu trình sẽ nạp xuống máy')), b0);
+    rec('TB7-01', 'T01 chưa kết nối: thanh trạng thái "Chưa kết nối", chân màn có "Kết nối", chưa hiện liệu trình và nút nạp', b0.includes('Trạng thái thiết bị: Chưa kết nối') && await inFooter(p, 'Kết nối') && !(await has(p, 'Nạp phác đồ vào máy')) && !(await has(p, 'Liệu trình sẽ nạp xuống máy')), b0);
     rec('TB7-02', 'T01 tổng quan thiết bị có đủ mục: thiết bị, kết nối, sẵn sàng, phiên, cập nhật', (await p.getByTestId('device-overview').count()) > 0 && await has(p, 'Thiết bị') && await has(p, 'Kết nối cáp USB') && await has(p, 'Sẵn sàng nạp') && await has(p, 'Phiên trên máy') && await has(p, 'Cập nhật gần nhất'), '');
     rec('TB7-03', 'Chưa kết nối thì không hiện "Sẵn sàng" và không hiện "Đã kết nối" trên thanh trạng thái', !b0.includes('Sẵn sàng') && !b0.includes('Đã kết nối'), b0);
     await footer(p).getByText('Kết nối', { exact: true }).click(); await p.waitForTimeout(1500);
     const b1 = await bar(p);
     const pos = [];
-    for (const [w, h] of [[320, 640], [360, 740], [390, 844], [768, 1024]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Nạp liệu trình vào máy'); pos.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
+    for (const [w, h] of [[320, 640], [360, 740], [390, 844], [768, 1024]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Nạp phác đồ vào máy'); pos.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
     await p.setViewportSize({ width: 360, height: 740 });
-    rec('TB7-04', 'Đã kết nối, đợt hợp lệ: thanh "Sẵn sàng nạp"; nút nạp ở chân màn, thấy ngay ở 4 khổ', b1.includes('Sẵn sàng nạp') && await inFooter(p, 'Nạp liệu trình vào máy') && pos.every((x) => x.includes('thấy')), `${b1} | ${pos.join(', ')}`);
-    await footer(p).getByText('Nạp liệu trình vào máy', { exact: true }).click(); await p.waitForTimeout(2500);
+    rec('TB7-04', 'Đã kết nối, đợt hợp lệ: thanh "Sẵn sàng nạp"; nút nạp ở chân màn, thấy ngay ở 4 khổ', b1.includes('Sẵn sàng nạp') && await inFooter(p, 'Nạp phác đồ vào máy') && pos.every((x) => x.includes('thấy')), `${b1} | ${pos.join(', ')}`);
+    await footer(p).getByText('Nạp phác đồ vào máy', { exact: true }).click(); await p.waitForTimeout(2500);
     const ackFooter = (await footer(p).getByText(/^Máy đã nhận liệu trình\..*\(lúc \d{1,2}:\d{2}:\d{2}\)/).count()) > 0;
     rec('TB7-05', 'Sau ACK: thông báo "Máy đã nhận… (lúc …)" nằm trong chân màn cùng nút "Theo dõi phiên điều trị"', ackFooter && await inFooter(p, 'Theo dõi phiên điều trị'), '');
     await p.waitForTimeout(5000);
@@ -128,7 +128,7 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
   {
     const p = await newPage(360, 740); await p.clock.install(); await login(p, 'benhnhan'); await go(p, '/connect-device');
     await footer(p).getByText('Kết nối', { exact: true }).click(); await p.clock.runFor(1500);
-    await footer(p).getByText('Nạp liệu trình vào máy', { exact: true }).click(); await p.clock.runFor(2500);
+    await footer(p).getByText('Nạp phác đồ vào máy', { exact: true }).click(); await p.clock.runFor(2500);
     await footer(p).getByText('Theo dõi phiên điều trị', { exact: true }).click(); await p.clock.runFor(1500);
     const s0 = (await store(p)).sessions.length;
     await p.getByText('Bắt đầu điều trị', { exact: true }).click(); await p.clock.runFor(2000);

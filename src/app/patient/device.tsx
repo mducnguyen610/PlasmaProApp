@@ -1,60 +1,68 @@
 import { router } from 'expo-router';
-
-import { DeviceView } from '@/components/DeviceView';
-import { PlanAckCard } from '@/components/PlanAckCard';
-import { needsPatientAck } from '@/lib/planVersion';
-import { Button, Card, Empty, Header, Notice, Screen } from '@/components/ui';
-import { courseProgress, courseStatus, localDay } from '@/lib/course';
-import { fmtDate } from '@/lib/format';
-import { monitorTarget } from '@/lib/monitorTarget';
-import { useLookups, useStore } from '@/lib/store';
 import { View } from 'react-native';
 
+import { DeviceView } from '@/components/DeviceView';
 import { Text } from '@/components/Text';
-import { C, semantic, T } from '@/theme';
+import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
+import { Button, Card, Chip, Empty, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { fmtDateTime } from '@/lib/format';
+import { monitorTarget } from '@/lib/monitorTarget';
+import { useDeviceLink } from '@/lib/device/useDeviceLink';
+import { useLookups, useStore } from '@/lib/store';
+import { C, T } from '@/theme';
 
+/**
+ * 30/11/2026: tab Thiết bị của bệnh nhân. Trên cùng là máy được giao và trạng thái kết nối, rồi phiên hôm nay cần nạp hoặc bắt đầu
+ * (cùng danh sách Việc hôm nay ở Trang chủ, mỗi vết một khối), rồi lối báo sự cố thiết bị. Số liệu máy (DeviceView) ở dưới.
+ */
 export default function PatientDevice() {
-  const { me } = useStore();
-  const { patient, device, woundsOf, coursePlan, sessionsOf } = useLookups();
+  const { data, me } = useStore();
+  const { patient, device, woundsOf, coursePlan } = useLookups();
   const p = patient(me?.patientId);
   const d = device(p?.deviceId);
-  // Cùng cách tính với trang chủ (N02): hôm nay có buổi chiếu thì nạp liệu trình là việc chính; ngày khác chỉ là nút phụ (V05).
-  const today = localDay();
-  const treating = p ? woundsOf(p.id).map((w) => ({ w, plan: coursePlan(w.id, { patientView: true }) })).find((c) => c.plan?.status === 'active') : undefined;
-  const lastSyncDay = d?.lastSync ? localDay(d.lastSync) : null;
-  const sessions = p?.deviceId && treating ? sessionsOf(p.deviceId).filter((x) => !x.woundId || x.woundId === treating.w.id) : [];
-  const status = treating?.plan ? courseStatus(courseProgress(treating.plan, sessions, today, lastSyncDay), fmtDate) : null;
-  const treatToday = status?.kind === 'treat';
-  // Stage 9B (S8-B04): mở T02 kèm đúng vết thương khi chỉ có một đợt đang áp dụng (cùng điều kiện T01 chọn đợt);
-  // nhiều đợt thì mở T01 để chọn vết rõ ràng; không có đợt thì giữ hành vi cũ.
+  const tasks = usePatientToday(p?.id);
+  // Trạng thái cáp USB lấy từ kết nối dùng chung của ứng dụng (cùng kết nối với màn chuẩn bị phiên), chỉ đọc, không mở kết nối.
+  const link = useDeviceLink();
+  const cable = link.state === 'connected' ? { label: 'Đã kết nối cáp', tone: 'green' as const } : link.state === 'connecting' ? { label: 'Đang kết nối', tone: 'blue' as const } : link.state === 'error' ? { label: 'Lỗi kết nối', tone: 'red' as const } : { label: 'Chưa kết nối cáp', tone: 'gray' as const };
+  const live = p ? (data.liveSessions ?? []).find((l) => l.patientId === p.id) : undefined;
+  const lastConn = d ? [...(data.deviceEvents ?? [])].filter((e) => e.deviceId === d.id && (e.kind === 'connect' || e.kind === 'disconnect')).sort((a, b) => b.at.localeCompare(a.at))[0] : undefined;
   const openMonitor = () => {
-    const t = p ? monitorTarget(woundsOf(p.id).map((w) => ({ woundId: w.id, plan: coursePlan(w.id) }))) : { kind: 'none' as const };
+    if (live?.woundId) { router.push({ pathname: '/session-monitor', params: { woundId: live.woundId } }); return; }
+    const t = p ? monitorTarget(woundsOf(p.id).map((w) => ({ woundId: w.id, plan: coursePlan(w.id, { patientView: true }) }))) : { kind: 'none' as const };
     if (t.kind === 'monitor') router.push({ pathname: '/session-monitor', params: { woundId: t.woundId } });
     else if (t.kind === 'choose') router.push('/connect-device');
     else router.push('/session-monitor');
   };
   return (
-    <Screen header={<Header title="Thiết bị của tôi" subtitle={d?.code} />}>
-      {/* Chỉ nạp liệu trình khi bác sĩ đã giao máy (FR13): phiên và nhật ký phải gắn với một thiết bị. */}
-      {/* Stage 9A (bố cục riêng N07): một thẻ "Hôm nay" gom trạng thái lịch hôm nay và nút nạp liệu trình (việc chính); hai việc phụ
-          (theo dõi phiên, báo sự cố) đứng cạnh nhau ngay dưới, rồi mới tới thông tin máy. Điều kiện hiện nút và đích đến giữ nguyên. */}
+    <Screen header={<Header home="/patient" title="Thiết bị" subtitle={d?.code} />}>
+      {/* Máy được giao và trạng thái kết nối. */}
+      <Card hero testID="may-duoc-giao">
+        <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Máy được giao</Text>
+        {d ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Text style={{ flex: 1, color: C.text, fontSize: T.cardTitle, fontWeight: '800' }}>{d.code}</Text>
+              <Chip label={live ? 'Đang thực hiện phiên' : cable.label} tone={live ? 'teal' : cable.tone} />
+            </View>
+            <InfoRow label="Kết nối cáp gần nhất" value={lastConn ? `${lastConn.kind === 'connect' ? 'Kết nối' : 'Ngắt'} lúc ${fmtDateTime(lastConn.at)}` : 'Chưa có'} />
+            <InfoRow label="Nhận dữ liệu từ máy lần cuối" value={d.lastSync ? fmtDateTime(d.lastSync) : 'Chưa có'} />
+            <Muted>Cắm cáp USB và bấm Kết nối ở màn chuẩn bị phiên (chạm Nạp phác đồ của một phiên hôm nay).</Muted>
+          </>
+        ) : <Empty icon="hardware-chip-outline" text="Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách." />}
+      </Card>
       {p && d && (
-        <Card hero testID="n07-hom-nay">
-          {status && treatToday ? <Text style={{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }}>{status.title}</Text> : null}
-          {!treatToday && status && <Notice tone={semantic.neutral.tone} icon={status.kind === 'rest' ? 'moon-outline' : 'information-circle-outline'}>{`${status.title}. Không cần nạp liệu trình hôm nay.`}</Notice>}
-          {/* Giai đoạn B (AU-04): phiên bản mới chưa được bệnh nhân xác nhận đọc thì xác nhận trước, rồi mới nạp. */}
-          {treating?.plan && needsPatientAck(treating.plan)
-            ? <PlanAckCard plan={treating.plan} wound={treating.w} />
-            : <Button label="Nạp liệu trình vào máy" variant={treatToday ? 'primary' : 'secondary'} icon="arrow-down-circle-outline" onPress={() => router.push('/connect-device')} />}
-        </Card>
+        <>
+          <SectionTitle>Phiên hôm nay</SectionTitle>
+          <Card testID="n07-hom-nay">
+            {tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có phiên theo lịch. Không cần nạp phác đồ.</Muted>}
+          </Card>
+        </>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {p && d && <View style={{ flexGrow: 1, flexBasis: 150 }}><Button label="Theo dõi phiên điều trị" variant="secondary" icon="pulse-outline" onPress={openMonitor} /></View>}
         <View style={{ flexGrow: 1, flexBasis: 150 }}><Button label="Báo sự cố thiết bị" variant="secondary" icon="warning-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} /></View>
       </View>
-      {/* Giai đoạn 5 giao diện theo tác vụ (TB-05): việc cần làm (trạng thái hôm nay, nạp liệu trình, theo dõi phiên, báo sự cố)
-          lên đầu màn; thông tin máy và số lần điều trị 7 ngày (tham khảo) xuống dưới. Điều kiện hiện nút giữ nguyên. */}
-      {d ? <DeviceView device={d} level="patient" /> : <Card><Empty icon="hardware-chip-outline" text="Chưa được gán thiết bị." /></Card>}
+      {d && <DeviceView device={d} level="patient" />}
     </Screen>
   );
 }

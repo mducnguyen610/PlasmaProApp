@@ -70,9 +70,9 @@ const { ganNgayCoLich } = require('./ngay-co-lich.cjs');
 
     // Điều hướng trong ứng dụng để giả lập giữ liệu trình: N07 → T01 nạp → quay lại N07 → T02.
     await go(p, '/patient/device');
-    await click(btn(p, 'Nạp liệu trình vào máy'), 1500);
+    await click(btn(p, 'Nạp phác đồ'), 1500);
     await click(inFooter(p, 'Kết nối'), 2000);
-    await click(inFooter(p, 'Nạp liệu trình vào máy'), 2500);
+    await click(inFooter(p, 'Nạp phác đồ vào máy'), 2500);
     const acked = await has(p, /^Máy đã nhận liệu trình\./, false);
     await back(p);
     await click(btn(p, 'Theo dõi phiên điều trị'), 1500);
@@ -109,10 +109,11 @@ const { ganNgayCoLich } = require('./ngay-co-lich.cjs');
     const s0 = (await store(p)).sessions.length;
     await click(btn(p, 'Theo dõi phiên điều trị'), 1500);
     const url = p.url().replace(BASE, '');
-    const loadBtn = inFooter(p, 'Nạp liệu trình vào máy');
+    const loadBtn = inFooter(p, 'Nạp phác đồ vào máy');
     if (await inFooter(p, 'Kết nối').count()) await click(inFooter(p, 'Kết nối'), 2000);
     // Danh sách chọn vết hiện ở bước nạp (sau khi kết nối).
-    const choose = await has(p, 'Chọn vết thương để xem liệu trình sẽ nạp.');
+    // 27/11/2026: câu có thêm phần mở đầu "Có nhiều vết thương đang điều trị."
+    const choose = await has(p, /Chọn vết thương để xem liệu trình sẽ nạp\./, false);
     const both = (await p.getByRole('radio', { name: /^VT01: / }).locator('visible=true').count()) > 0 && (await p.getByRole('radio', { name: /^VT09: / }).locator('visible=true').count()) > 0;
     rec('9B-B04-04', 'N07, hai vết có đợt: mở T01 (không mở T02 với vết tự chọn), T01 cho chọn giữa VT01 và VT09', /\/connect-device/.test(url) && !/session-monitor/.test(url) && choose && both, `${url} | câu chọn ${choose}, hai lựa chọn ${both}`);
     const disabled = (await loadBtn.count()) === 0 || (await loadBtn.first().getAttribute('aria-disabled')) === 'true';
