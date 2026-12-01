@@ -51,8 +51,8 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
                 <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{`${t.item.woundCode}: ${t.location}`}</Text>
                 <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>
                 <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Phác đồ phiên bản ${t.item.version ?? '?'}`}</Text>
+                <View style={{ flexDirection: 'row', marginTop: 2 }}><Chip label={st.label} tone={st.tone} /></View>
               </View>
-              <Chip label={st.label} tone={st.tone} />
             </View>
             <Text style={{ color: C.text, fontSize: T.small }}>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>Bước tiếp theo: </Text>

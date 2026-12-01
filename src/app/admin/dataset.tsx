@@ -59,7 +59,7 @@ export default function TechnicalDataset() {
         <WoundPhoto image={researchPhoto(im)} style={{ width: '100%', aspectRatio: 1, borderRadius: 12 }} />
         <Text style={{ fontSize: T.label, fontWeight: '700', color: C.text }}>{data.patients.find(p => p.id === im.patientId)!.researchCode!}</Text>
         <Text style={{ fontSize: T.small, color: C.textSoft }}>{im.label?.imageType ? IMAGE_TYPE_LABEL[im.label.imageType] : ''}{im.areaCm2 !== null ? ' · ' + formatAreaDisplay(im.areaCm2) : ''}</Text>
-        <Text selectable numberOfLines={1} ellipsizeMode="middle" style={{ fontSize: T.caption, color: C.textFaint }}>{researchFilename(data, im)}</Text>
+        <Text selectable style={{ fontSize: T.caption, color: C.textFaint }}>{researchFilename(data, im)}</Text>
       </Card>)}
     </View>
   </Screen>;
