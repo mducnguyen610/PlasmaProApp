@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
@@ -16,10 +17,24 @@ import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
  * - wound === undefined: màn không gắn với một vết (không hiện dòng vết thương).
  * - patientChanged: vừa chuyển sang bệnh nhân khác trong cùng chuỗi thao tác (ID-01), hiện dải cảnh báo có chữ và biểu tượng.
  */
-export function ClinicalContext({ patient, wound, patientChanged }: { patient: Patient; wound?: Wound | null; patientChanged?: boolean }) {
+export function ClinicalContext({ patient, wound, patientChanged, compact, action }: { patient: Patient; wound?: Wound | null; patientChanged?: boolean; compact?: boolean; action?: ReactNode }) {
   const warn = semantic.warning;
   const idLine = patientIdLine(patient);
   const woundLine = wound ? `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
+  // 01/12/2026 (quy trình chụp Bước 3 đến 7): bản gọn một thẻ, chỉ tên, mã hồ sơ, mã vết và vị trí; action là thao tác nhỏ bên phải (Kiểm tra vị trí).
+  if (compact) {
+    const title = patientTitle(patient);
+    const sub = [title !== patient.code ? patient.code : null, wound ? `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương'].filter(Boolean).join(' · ');
+    return (
+      <View testID="clinical-context" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: 8, borderWidth: 1, borderColor: C.border, borderRadius: radius.m, backgroundColor: C.card }}>
+        <View accessible accessibilityRole="summary" accessibilityLabel={`Bệnh nhân ${title}, ${patient.code}. Vết thương ${woundLine}`} style={{ flex: 1 }}>
+          <Text style={{ color: C.text, fontWeight: '700' }}>{title}</Text>
+          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{sub}</Text>
+        </View>
+        {action}
+      </View>
+    );
+  }
   return (
     <View
       accessible
