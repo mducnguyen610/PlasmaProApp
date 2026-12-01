@@ -19,7 +19,7 @@ export default function PatientTabs() {
         { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home', hidden: true },
         { name: 'schedule', title: 'Lịch điều trị', icon: 'calendar-outline', iconOn: 'calendar' },
         { name: 'history', title: 'Hồ sơ và lịch sử', icon: 'document-text-outline', iconOn: 'document-text' },
-        { name: 'device', title: 'Thiết bị', icon: 'hardware-chip-outline', iconOn: 'hardware-chip' },
+        { name: 'device', title: 'Thiết bị', icon: 'plug-zap', iconOn: 'plug-zap' },
         { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings' },
       ]}
     />

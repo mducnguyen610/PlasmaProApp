@@ -59,7 +59,7 @@ export default function Compare() {
       <Screen
         header={<Header back title={picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} subtitle={`Vết thương ${w.code}, mới trước`} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
-        <Muted>{`Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}). Chạm một ảnh để chọn làm ảnh ${picking === 0 ? '"Trước"' : '"Sau"'}. Chỉ hiện ảnh của ${w.code}.`}</Muted>
+        <Muted>{`Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
         {groupImagesByDay(images, w.id).map((g) => (
           <View key={g.key} style={{ gap: 8 }}>
@@ -122,7 +122,7 @@ export default function Compare() {
         </Text>
         {gapDays !== null && <Text style={{ color: C.textBody }}>{`Hai ảnh chụp cách nhau ${gapDays} ngày.`}</Text>}
         {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
-        <Muted>Số đo do bác sĩ nhập; nếu phương pháp đo thay đổi giữa hai lần, cần lưu ý khi so sánh. Hệ thống không đánh giá tiến triển từ hình ảnh.</Muted>
+        <Muted>Hệ thống không đánh giá tiến triển từ hình ảnh.</Muted>
       </Card>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[A, B].map((im, i) => (

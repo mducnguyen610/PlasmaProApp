@@ -41,7 +41,8 @@ export function ScheduleItemList({ items, wounds, today, showDate, empty }: { it
           </Pressable>
         );
       })}
-      <Muted>Thứ tự theo mã vết, không phải thứ tự ưu tiên điều trị.</Muted>
+      {/* 01/12/2026: chỉ cần khi danh sách có từ hai vết. */}
+      {new Set(items.map((it) => it.woundId)).size > 1 && <Muted>Thứ tự theo mã vết, không phải thứ tự ưu tiên điều trị.</Muted>}
     </View>
   );
 }

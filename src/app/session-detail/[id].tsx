@@ -63,7 +63,7 @@ export default function SessionDetail() {
         <InfoRow label="Phiên bản phác đồ đã nạp" value={s.planVersion ? `Phiên bản ${s.planVersion}` : 'Không rõ'} />
         <InfoRow label="Đồng bộ" value={syncText(s, me?.role === 'patient' ? 'patient' : 'doctor')} />
         <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Thiết bị'} />
-        <Muted>Chỉ xem. Ứng dụng không tự gửi lại lệnh hay khởi động lại phiên.</Muted>
+        {me?.role !== 'doctor' ? <Muted>Chỉ xem. Ứng dụng không tự gửi lại lệnh hay khởi động lại phiên.</Muted> : null}
       </Card>
       <Card>
         <SectionTitle>Các phiên trước</SectionTitle>

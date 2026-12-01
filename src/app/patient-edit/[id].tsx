@@ -108,7 +108,7 @@ export default function PatientEdit() {
         <InfoRow label="Mã hồ sơ" value={p.code} />
         <InfoRow label="Giới tính" value={p.sex} />
         <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
-        <Muted>{'Đổi bác sĩ phụ trách do quản trị thực hiện. Đồng ý nghiên cứu sửa ở mục "Thông tin hồ sơ".'}</Muted>
+        <Muted>Đổi bác sĩ phụ trách do quản trị thực hiện.</Muted>
       </Card>
     </Screen>
   );

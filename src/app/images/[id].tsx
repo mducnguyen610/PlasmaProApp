@@ -310,7 +310,7 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
             </Text>
             {/* Giai đoạn 3: trạng thái rõ ràng; số chỉ thành số đo của ảnh khi bấm Lưu ở chân màn. */}
             <View style={{ flexDirection: 'row' }}><Chip label="Đang nhập, chưa lưu" tone="amber" icon="create-outline" /></View>
-            <Muted>Ứng dụng không tự đo diện tích. Nhập số đo bác sĩ đã đo bên ngoài; ứng dụng ghép thành tên đúng quy ước.</Muted>
+            <Muted>Nhập số đo đã đo bên ngoài ứng dụng.</Muted>
             {mode === 'area' ? (
               <>
                 {/* Stage 9B (S8-B10): cùng nhãn với ô ở B10; đơn vị trong nhãn theo lựa chọn cm² hoặc mm² ngay dưới (mm² được quy đổi sang cm² khi lưu). */}
@@ -322,7 +322,7 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
                   autoFocus={focusField}
                   error={error}
                   // Không đặt số mẫu trong ô: placeholder dạng số dễ bị đọc nhầm là giá trị đã nhập (A03, audit lần 2).
-                  hint="Ví dụ: 12,5. Có thể dùng dấu phẩy hoặc dấu chấm."
+                  hint="Ví dụ: 12,5"
                 />
                 {/* Stage 9A: chọn đơn vị ngay dưới ô nhập (đơn vị gắn với số đang gõ); lần đo trước để đối chiếu xếp sau. */}
                 <Segmented<AreaUnit> value={unit} onChange={setUnit} options={[{ value: 'cm2', label: 'cm²' }, { value: 'mm2', label: 'mm² (quy đổi sang cm²)' }]} />
@@ -391,7 +391,6 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
           detail={im.status === 'excluded' ? 'Ảnh "Không sử dụng" không hiện cho bệnh nhân.' : im.sharedWithPatientAt ? `Đã duyệt ${fmtDateTime(im.sharedWithPatientAt)}${im.sharedWithPatientBy ? ` · ${account(im.sharedWithPatientBy)?.name ?? ''}` : ''}` : 'Bệnh nhân chưa thấy ảnh này (ảnh, số đo và so sánh).'}
           value={!!im.sharedWithPatientAt && im.status !== 'excluded'}
           onChange={(v) => persist(() => setImageSharedWithPatient(im.id, v))} />
-        <Muted>Không liên quan việc xác nhận nhãn hay việc bệnh nhân đồng ý dùng ảnh cho nghiên cứu.</Muted>
       </Card>}
 
       {/* Thao tác ít dùng và thông tin kỹ thuật thu gọn (R-06). Nội dung đang gõ trong các mục này giữ nguyên khi đóng mở.
@@ -435,7 +434,7 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         )}
         {/* UX-12, UX-28: thông tin lần chụp, chất lượng ảnh, tên tệp và "Sửa tên đầy đủ" gộp một mục.
             Bỏ khỏi phần hiển thị hai dòng trùng ("Số đo tham chiếu bác sĩ", "Diện tích ước lượng AR"); trường dữ liệu giữ nguyên. */}
-        <Disclosure icon="document-text-outline" title="Thông tin lần chụp và chi tiết kỹ thuật" summary="Nguồn ảnh, AR, chất lượng, tên tệp, mã">
+        <Disclosure icon="document-text-outline" title="Thông tin lần chụp và chi tiết kỹ thuật" >
           <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />
           <InfoRow label="Người tải" value={im.source === 'demo' ? 'Dữ liệu mô phỏng' : account(im.uploadedBy)?.name ?? '—'} />
           {im.capture && <>
@@ -509,7 +508,7 @@ function AiBlock({ wound, arArea }: { wound: { detector: string; modelVersion?: 
       <View style={box} accessible accessibilityLabel={`Gợi ý của AI. ${arArea !== null ? `Ước lượng AR ${formatAreaDisplay(arArea)}, chưa kiểm chứng.` : 'Ảnh này chưa có kết quả nhận diện.'}`}>
         <StatusChip status={SOURCE.ai} label={SOURCE.ai.label} />
         {arArea !== null && <InfoRow label="Ước lượng AR (tham khảo)" value={`${formatAreaDisplay(arArea)} (chưa kiểm chứng)`} />}
-        <Muted>Ảnh này chưa có kết quả nhận diện. Ảnh chụp bằng Chụp có hướng dẫn sẽ được khoanh vết thương tự động.</Muted>
+        <Muted>Chưa có kết quả nhận diện.</Muted>
       </View>
     );
   }

@@ -53,7 +53,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
       )}
       {(lc === 'returned' || lc === 'disinfected') && (
         <View style={{ gap: 8 }}>
-          <Muted>Máy đã thu hồi. Khử khuẩn theo hướng dẫn nhà sản xuất rồi đánh dấu; máy về Sẵn sàng để giao cho bệnh nhân khác. Đầu phát cũ không cấp lại.</Muted>
+          <Muted>Khử khuẩn theo hướng dẫn nhà sản xuất rồi đánh dấu; máy về Sẵn sàng. Đầu phát cũ không cấp lại.</Muted>
           <Button label={LIFECYCLE[lc].action!} icon="sparkles-outline" variant="secondary" loading={working}
             onPress={() => confirm(LIFECYCLE[lc].action!, `Ghi nhận ${device.code} đã khử khuẩn. Máy chuyển sang Sẵn sàng.`, () => run(() => setLifecycle(device.id, 'ready'), 'Máy đã sẵn sàng'), 'Xác nhận')} />
         </View>
@@ -82,7 +82,7 @@ export function DeviceHistoryCard({ device }: { device: Device }) {
   const shown = all ? rows : rows.slice(0, 10);
   return (
     <Card testID="lich-su-may" style={{ gap: 6 }}>
-      <SectionTitle icon="time-outline" caption="Chỉ xem. Sự kiện trước Giai đoạn B chỉ còn phiên và lần nạp.">{`Lịch sử máy (${rows.length})`}</SectionTitle>
+      <SectionTitle icon="time-outline">{`Lịch sử máy (${rows.length})`}</SectionTitle>
       {rows.length === 0 && <Muted>Chưa có sự kiện nào.</Muted>}
       {shown.map((r) => (
         <View key={r.key} accessible style={{ gap: 2, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border }}>

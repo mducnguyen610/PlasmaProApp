@@ -173,7 +173,7 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, pass, de
   // ===== UX-04, UX-05: Q01 =====
   {
     const p = await newPage();
-    await login(p, 'quantri'); await go(p, '/admin');
+    await login(p, 'quantri'); await go(p, '/admin/accounts');
     // Stage 6 (PR 56) đưa phân công vào thẻ "Phân công" của Q01; Stage 8 cập nhật đường vào, giữ nguyên các kiểm tra.
     const toAssign = async () => { await p.getByRole('tablist').getByRole('tab', { name: 'Phân công' }).click(); await p.waitForTimeout(300); };
     await toAssign();
@@ -206,7 +206,7 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, pass, de
     await p.getByRole('radio', { name: 'BS. Lê Thu Hà' }).first().click(); await p.waitForTimeout(400);
     await relogin(p, 'bacsi'); await go(p, '/doctor/patients');
     const gone = !(await has(p, /BN001/, false));
-    await relogin(p, 'quantri'); await go(p, '/admin'); await toAssign();
+    await relogin(p, 'quantri'); await go(p, '/admin/accounts'); await toAssign();
     await p.getByText('Đổi', { exact: true }).first().click(); await p.waitForTimeout(200);
     await p.getByRole('radio', { name: 'BS. Trần Minh An' }).first().click(); await p.waitForTimeout(400);
     rec('D8-04e', 'Hậu quả nêu trong hộp là đúng: sau khi đổi, bác sĩ cũ không còn thấy BN001; đổi lại được', gone && (await doc()) === d0, `mất khỏi danh sách ${gone}`);

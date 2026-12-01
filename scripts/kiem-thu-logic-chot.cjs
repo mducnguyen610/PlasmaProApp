@@ -101,7 +101,8 @@ const rec = (id, name, pass, detail = '') => {
     await p.context().close();
     const q = await newPage(); await login(q, 'bacsi');
     await go(q, '/doctor/patients');
-    const card = await q.getByTestId('the-bn-BN001').textContent();
+    // 30/11/2026 (giao diện bác sĩ): lần cập nhật không còn in trên thẻ, vẫn có trong nhãn đọc màn hình và vẫn dùng để xếp danh sách.
+    const card = (await q.getByTestId('the-bn-BN001').textContent()) + ' ' + (await q.getByTestId('the-bn-BN001').getAttribute('aria-label'));
     rec('LC-09', 'Thẻ bệnh nhân: họ tên, mã, số vết, lần cập nhật, số phác đồ đang hoạt động (M2)', /Nguyễn Văn A/.test(card) && /BN001/.test(card) && /1 vết thương/.test(card) && /cập nhật/.test(card) && /1 phác đồ đang hoạt động/.test(card), card);
     await q.getByLabel('Tìm bệnh nhân theo tên hoặc mã').fill('003'); await q.waitForTimeout(400);
     const byCode = await q.getByTestId('the-bn-BN003').count() === 1 && await q.getByTestId('the-bn-BN001').count() === 0;
@@ -117,7 +118,7 @@ const rec = (id, name, pass, detail = '') => {
     const info = await q.getByTestId('thong-tin-ca-nhan').textContent();
     const thumb = await q.getByTestId('dong-vet').first().locator('img').first().boundingBox().catch(() => null);
     rec('LC-11', 'Trang bệnh nhân: mã, ngày sinh, giới tính, SĐT, trạng thái chung; ảnh nhỏ khoảng 52 px; thiết bị đang giữ; không còn mục Đợt điều trị',
-      /BN001/.test(info) && /Giới tính/.test(info) && /Số điện thoại/.test(info) && /Trạng thái chung/.test(info) && !!thumb && Math.abs(thumb.width - 52) <= 2
+      /BN001/.test(info) && /Giới tính/.test(info) && /Số điện thoại/.test(info) && /Đang điều trị/.test(await q.getByTestId('trang-thai-ho-so').textContent()) && !!thumb && Math.abs(thumb.width - 52) <= 2
       && await q.getByTestId('thiet-bi-dang-giu').count() === 1 && !(await has(q, 'Đợt điều trị')), `${thumb?.width} px`);
     await go(q, '/patients/p-3');
     rec('LC-12', 'Vết chưa có ảnh hiện ô "Chưa có ảnh" (M37); vết không có phác đồ ghi Chưa có phác đồ hoạt động',
@@ -125,24 +126,35 @@ const rec = (id, name, pass, detail = '') => {
 
     // ---------- Trang vết thương (mục 3.4) ----------
     await go(q, '/wounds/w-1');
+    // 30/11/2026: số ảnh nằm ở nhãn thẻ "Ảnh (n)"; ngày ghi nhận và phác đồ ở "Chi tiết vết thương" trong menu ba chấm.
     const tabs = await q.getByRole('tab').locator('visible=true').allTextContents();
+    await q.getByTestId('menu-vet').click(); await q.waitForTimeout(500);
+    const det = await q.getByTestId('chi-tiet-vet').textContent();
+    await q.getByRole('button', { name: 'Đóng', exact: true }).last().click(); await q.waitForTimeout(400);
     rec('LC-13', 'Trang vết thương: tiêu đề Vết thương 01, khối Vị trí, Ngày ghi nhận, Số ảnh, Phác đồ; ba thẻ Ảnh, Đánh giá, Phác đồ',
-      await has(q, 'Vết thương 01') && await has(q, 'Ngày ghi nhận') && await has(q, 'Số ảnh') && ['Ảnh', 'Đánh giá', 'Phác đồ'].every((t) => tabs.includes(t)), tabs.join(','));
+      await has(q, 'Vết thương 01') && /Ngày ghi nhận/.test(det) && /Phác đồ/.test(det) && tabs.some((t) => /^Ảnh \(\d+\)$/.test(t)) && ['Đánh giá', 'Phác đồ'].every((t) => tabs.includes(t)), tabs.join(','));
     const photo = await has(q, 'Ảnh ban đầu') && await has(q, 'Ảnh mới nhất') && await has(q, 'Xem tất cả') && await btn(q, 'Chụp ảnh mới').count() === 1;
     await q.getByTestId('tom-tat-dien-tich').click(); await q.waitForTimeout(500);
-    const evalTab = await q.getByTestId('the-danh-gia').count() === 1 && await has(q, 'Nhận định bác sĩ') && await has(q, 'Lịch sử đánh giá') && !(await has(q, 'Chiều dài'));
+    const evalTab = await q.getByTestId('the-danh-gia').count() === 1 && await has(q, 'Nhận định gần nhất') && await has(q, 'Lịch sử đánh giá', false) && !(await has(q, 'Chiều dài'));
     rec('LC-14', 'Thẻ Ảnh hai ảnh có nhãn và ngày; chạm tóm tắt diện tích mở thẻ Đánh giá (M36); Đánh giá chỉ có Diện tích (M19)', photo && evalTab && await has(q, 'so với lần đo đầu', false));
 
     // ---------- Thẻ Phác đồ (mục 4.1, 5) ----------
     await go(q, '/wounds/w-1?the=phac-do');
-    const block = await q.getByTestId('phac-do-dang-hoat-dong').count() === 1 && ['Gia hạn', 'Tạm dừng', 'Kết thúc sớm', 'Xem chi tiết'].every(async () => true);
-    const four = await btn(q, 'Gia hạn').count() + await btn(q, 'Tạm dừng').count() + await btn(q, 'Kết thúc sớm').count() + await btn(q, 'Xem chi tiết').count();
-    const sched = await q.getByTestId('lich-dieu-tri').count() === 1 && await q.getByTestId('lich-su-phac-do').count() === 1;
+    // 30/11/2026: Xem phác đồ (nút chính), Lịch điều trị (nút phụ, mở lịch phiên); Gia hạn, Tạm dừng, Tạo mới, Kết thúc trong menu quản lý.
+    // Lịch sử phác đồ chỉ hiện khi vết có phác đồ trước.
+    const block = await q.getByTestId('phac-do-dang-hoat-dong').count() === 1;
+    await btn(q, 'Lịch điều trị').click(); await q.waitForTimeout(400);
+    await q.getByTestId('menu-phac-do').click(); await q.waitForTimeout(400);
+    const four = (await q.getByTestId('menu-gia-han').count()) + (await q.getByTestId('menu-tam-dung').count()) + (await q.getByTestId('menu-ket-thuc').count()) + (await btn(q, 'Xem phác đồ').count());
+    await q.getByRole('button', { name: 'Đóng', exact: true }).last().click(); await q.waitForTimeout(400);
+    const histN = (await store(q)).plans.filter((x) => x.woundId === 'w-1' && x.protocolId !== 'pr-demo-1').length;
+    const sched = await q.getByTestId('lich-dieu-tri').count() === 1 && await q.getByTestId('lich-su-phac-do').count() === (histN ? 1 : 0);
     rec('LC-15', 'Thẻ Phác đồ: khối đang hoạt động với 4 nút, Lịch điều trị, Lịch sử phác đồ (M22)', block && four === 4 && sched, `${four} nút`);
     let d = await store(q);
     const pl1 = d.plans.find((x) => x.id === 'pl-1');
     // Gia hạn
-    await btn(q, 'Gia hạn').click(); await q.waitForTimeout(300);
+    await q.getByTestId('menu-phac-do').click(); await q.waitForTimeout(400);
+    await q.getByTestId('menu-gia-han').click(); await q.waitForTimeout(500);
     await sheetBtn(q, 'Gia hạn').click(); await q.waitForTimeout(400);
     const needDate = await has(q, 'Nhập ngày kết thúc mới dạng dd/mm/yyyy.');
     const toEnd = addD(pl1.endDate, 14);
@@ -180,7 +192,7 @@ const rec = (id, name, pass, detail = '') => {
     const pastDone = q.locator('[data-testid^="phien-"]').filter({ hasText: /Hoàn thành|Đã bỏ lỡ/ }).first();
     rec('LC-19', 'Phiên đã qua không có nút Hoãn, Hủy (M29)', await pastDone.count() === 0 || await pastDone.getByRole('button', { name: /^Hoãn phiên/ }).count() === 0);
     // Chi tiết phác đồ 5 nhóm và đổi thông số có ngày áp dụng
-    await btn(q, 'Xem chi tiết').click(); await q.waitForTimeout(1200);
+    await btn(q, 'Xem phác đồ').click(); await q.waitForTimeout(1200);
     let groups = 0; for (let i = 1; i <= 5; i++) groups += await q.getByTestId(`nhom-${i}`).count();
     rec('LC-20', 'Chi tiết phác đồ: 5 nhóm, có khung giờ thực hiện, lịch sử thay đổi ghi lần gia hạn (M26)', groups === 5 && await has(q, 'Khung giờ thực hiện') && await has(q, 'Gia hạn từ', false));
     await btn(q, 'Đổi thông số').click(); await q.waitForTimeout(1500);
@@ -202,7 +214,8 @@ const rec = (id, name, pass, detail = '') => {
       steps.length === 4 && nv.status === 'scheduled' && nv.effectiveFrom === eff && d.plans.find((x) => x.id === 'pl-1').status === 'active' && nv.timeWindow?.from === '19:00', `${steps.join(',')} · ${nv.status}`);
     // Kết thúc rồi tạo phác đồ mới (M34)
     await go(q, '/wounds/w-1?the=phac-do');
-    await btn(q, '+ Tạo phác đồ mới').click(); await q.waitForTimeout(300);
+    await q.getByTestId('menu-phac-do').click(); await q.waitForTimeout(400);
+    await q.getByTestId('menu-tao-moi').click(); await q.waitForTimeout(500);
     const askEnd = await has(q, 'Kết thúc phác đồ hiện tại');
     await q.getByTestId('bang-phac-do').getByLabel('Lý do').fill('Chuyển kế hoạch điều trị');
     await sheetBtn(q, 'Kết thúc và tạo mới').click(); await q.waitForTimeout(1800);
