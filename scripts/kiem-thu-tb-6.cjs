@@ -46,12 +46,13 @@ const KEY = 'plasmapro.demo.v2';
 
   // ---------- Q01 ----------
   {
-    const p = await newPage(); await login(p); await go(p, '/admin');
+    const p = await newPage(); await login(p); await go(p, '/admin/accounts');
     const d0 = clinical(await store(p));
     // TB6-01: tổng quan ba ô có lối vào; số liệu khác thu gọn; thanh chọn hai phần; mặc định danh sách tài khoản đủ 5.
-    const tiles = await has(p, 'Chờ duyệt') && await has(p, 'Trực tuyến') && await has(p, 'Lỗi chưa xử lý');
-    const folded = await has(p, 'Số liệu khác') && !(await visible(p, 'Ảnh đã đo (4/6)')) ;
-    await p.getByText('Số liệu khác', { exact: true }).click(); await p.waitForTimeout(300);
+    // Giao diện 01/12/2026: ba ô số chuyển đi (Chờ duyệt là bộ lọc, Trực tuyến ở Thiết bị, Lỗi ở thanh dưới); "Số liệu khác" đổi tên "Số liệu".
+    const tiles = await has(p, 'Chờ duyệt (0)');
+    const folded = await has(p, 'Số liệu') && !(await visible(p, 'Ảnh đã đo (4/6)')) ;
+    await p.getByText('Số liệu', { exact: true }).click(); await p.waitForTimeout(300);
     const unfolded = await has(p, /^Ảnh đã đo \(\d+\/\d+\)$/, false) && await has(p, 'Chỉ hiển thị mã hồ sơ, không có dữ liệu lâm sàng.');
     const seg = (await p.getByRole('tablist').getByRole('tab', { name: 'Tài khoản' }).count()) === 1 && (await p.getByRole('tablist').getByRole('tab', { name: 'Phân công' }).count()) === 1;
     const all = await rows(p);
@@ -140,8 +141,8 @@ const KEY = 'plasmapro.demo.v2';
 
   // TB6-09: ô "Chờ duyệt" mở danh sách đã lọc; duyệt tài khoản (như cũ: không hỏi, mở khóa luôn).
   {
-    const p = await newPage(); await login(p); await mutate(p, PENDING); await go(p, '/admin');
-    await p.getByRole('button', { name: '1 Chờ duyệt' }).click(); await p.waitForTimeout(400);
+    const p = await newPage(); await login(p); await mutate(p, PENDING); await go(p, '/admin/accounts');
+    await p.getByRole('radio', { name: 'Chờ duyệt (1)' }).click(); await p.waitForTimeout(400); // 01/12/2026: ô số đã bỏ, dùng bộ lọc
     const only = await rows(p) === 1 && await has(p, 'BS. Đỗ Văn Mới');
     await p.getByTestId('tai-khoan-u-moi').click(); await p.waitForTimeout(1000);
     const noResearch = await has(p, 'Duyệt tài khoản trước khi cấp quyền xuất dữ liệu.') && !(await has(p, 'Cấp quyền xuất dữ liệu'));
@@ -154,13 +155,14 @@ const KEY = 'plasmapro.demo.v2';
     const ok = askA && a.pendingApproval === false && a.locked === false && await has(p, 'Đã duyệt tài khoản.') && await has(p, 'Cấp quyền xuất dữ liệu');
     rec('TB6-09', 'Ô "Chờ duyệt" lọc đúng 1 tài khoản chờ; chi tiết chưa cho cấp quyền khi chờ duyệt; Duyệt hỏi xác nhận (Hủy không đổi), Đồng ý mở tài khoản và báo thành công', only && noResearch && ok, `${only}/${noResearch}/${ok}`);
     // Ô lỗi và trực tuyến dẫn sang tab tương ứng.
+    // Giao diện 01/12/2026: lối vào Lỗi và Thiết bị là ô ở Trang chủ quản trị (/admin).
     await go(p, '/admin');
-    await p.getByRole('button', { name: /Lỗi chưa xử lý$/ }).click(); await p.waitForTimeout(800);
+    await p.getByTestId('o-logs').click(); await p.waitForTimeout(800);
     const toLogs = url(p).startsWith('/admin/logs');
     await go(p, '/admin');
-    await p.getByRole('button', { name: /Trực tuyến$/ }).click(); await p.waitForTimeout(800);
+    await p.getByTestId('o-devices').click(); await p.waitForTimeout(800);
     const toDev = url(p).startsWith('/admin/devices');
-    rec('TB6-10', 'Ô "Lỗi chưa xử lý" mở Q04, ô "Trực tuyến" mở Q03', toLogs && toDev, `${toLogs}/${toDev}`);
+    rec('TB6-10', 'Ô "Lỗi đồng bộ" ở Trang chủ mở Q04, ô "Thiết bị" mở Q03', toLogs && toDev, `${toLogs}/${toDev}`);
     await p.context().close();
   }
 
@@ -174,8 +176,8 @@ const KEY = 'plasmapro.demo.v2';
         const blocked = await has(p, 'Không có quyền') && !(await has(p, '@bacsi2')) && !(await has(p, 'Đánh dấu đã xử lý'));
         if (!blocked) { ok = false; det.push(`${user} ${u}`); }
       }
-      await go(p, '/admin');
-      if (await has(p, 'Quản lý tài khoản')) { ok = false; det.push(`${user} /admin`); }
+      await go(p, '/admin/accounts');
+      if (await has(p, 'Phân công')) { ok = false; det.push(`${user} /admin`); }
     }
     await login(p, 'quantri');
     await go(p, '/admin-account/khong-co'); const nf1 = await has(p, 'Không tìm thấy');
@@ -187,7 +189,7 @@ const KEY = 'plasmapro.demo.v2';
   // ---------- Q02 ----------
   {
     const p = await newPage(); await login(p); await go(p, '/admin/dataset');
-    const pos = await p.evaluate(() => { const f = (t) => { const e = [...document.querySelectorAll('div')].find((x) => x.textContent.trim() === t || [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === t)); return e ? e.getBoundingClientRect().y : null; }; return { dl: f('Tải dữ liệu theo bộ lọc'), grid: f('Bộ ảnh đã xác nhận nhãn') }; });
+    const pos = await p.evaluate(() => { const f = (t) => { const e = [...document.querySelectorAll('div,h1,h2,h3,[role=heading]')].find((x) => x.textContent.trim() === t || [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === t)); return e ? e.getBoundingClientRect().y : null; }; return { dl: f('Tải dữ liệu theo bộ lọc'), grid: f('Bộ ảnh đã xác nhận nhãn') }; });
     const order = pos.dl != null && pos.grid != null && pos.dl < pos.grid;
     const folded = await has(p, 'Xem trước labels.csv') && !(await has(p, /^image,|^filename|labels/i, false) && false);
     const btn = p.getByRole('button', { name: /^Tải bộ dữ liệu/ });

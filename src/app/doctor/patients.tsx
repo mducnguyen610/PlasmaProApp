@@ -52,7 +52,7 @@ export default function PatientList() {
       <Screen header={<Header title="Hồ sơ đã lưu trữ" subtitle={`${archivedList.length} hồ sơ`} />}>
         <Button label="Về danh sách đang theo dõi" icon="arrow-back" variant="secondary" onPress={() => setShowArchived(false)} />
         <SearchField label="Tìm hồ sơ đã lưu trữ theo tên hoặc mã" value={q} onChangeText={setQ} placeholder="Tìm theo tên hoặc mã bệnh nhân" />
-        <Muted>Hồ sơ đã lưu trữ chỉ xem được, lịch sử lâm sàng giữ nguyên. Mở hồ sơ để khôi phục.</Muted>
+        <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length === 0 && <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <ListCard>
           {found.map((p) => <DoctorPatientCard key={p.id} patient={p} />)}
@@ -63,7 +63,7 @@ export default function PatientList() {
 
   return (
     <Screen header={<Header home="/doctor" title="Bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Thêm bệnh nhân" onPress={() => router.push('/patients/new')} />}>
-      <SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tìm theo tên hoặc mã, ví dụ Lan hoặc BN001" />
+      <SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tìm theo tên hoặc mã bệnh nhân" />
     </Header>}>
       <Card style={{ paddingVertical: 4 }}>
       <Disclosure title="Bộ lọc" icon="funnel-outline" summary={filterSummary} open={filterOpen} onToggle={setFilterOpen}>
@@ -94,7 +94,7 @@ export default function PatientList() {
         <ListCard>
           <LinkRow icon="archive-outline" tone="gray" title={`Hồ sơ đã lưu trữ (${archivedList.length})`}
             // Bệnh nhân của hồ sơ đã lưu trữ vẫn gửi được báo cáo từ ứng dụng; nêu số báo cáo chưa xử lý để không bị bỏ sót.
-            sub={archivedReports ? `Chỉ xem · ${archivedReports} báo cáo chưa xử lý` : 'Chỉ xem, lịch sử giữ nguyên'}
+            sub={archivedReports ? `Chỉ xem · ${archivedReports} báo cáo chưa xử lý` : 'Chỉ xem'}
             testID="loi-vao-luu-tru" onPress={() => { setQ(''); setShowArchived(true); }} />
         </ListCard>
       )}

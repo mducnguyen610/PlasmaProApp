@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Button, Card, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { useLookups, useStore } from '@/lib/store';
@@ -100,7 +100,6 @@ export default function WoundEdit() {
         <Field label="Vị trí mới" value={location} onChangeText={(v) => { setLocation(v); setError(null); }} placeholder="Ví dụ: Gót chân phải" error={error} />
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />
       </Card>
-      <Muted>{`Mã vết (${w.code}) và trạng thái không đổi ở màn này. Trạng thái đổi bằng các nút ở thẻ "Đợt điều trị".`}</Muted>
     </Screen>
   );
 }

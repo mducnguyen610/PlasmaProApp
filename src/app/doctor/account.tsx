@@ -57,7 +57,7 @@ export default function DoctorSettings() {
         <Button label="Lưu email" variant="secondary" icon="save-outline" loading={busy} disabled={email.trim() === (me.email ?? '')} reason="Chưa có thay đổi."
           onPress={() => run(() => updateMyContact({ email }), 'Đã lưu email')} />
         <Divider />
-        <Disclosure icon="key-outline" title="Đổi mật khẩu" summary="Chỉ đổi trên máy này (chưa có máy chủ)">
+        <Disclosure icon="key-outline" title="Đổi mật khẩu" summary="Chỉ trên máy này">
           <View style={{ gap: 10, paddingBottom: 8 }}>
             <Field label="Mật khẩu hiện tại" value={oldPw} onChangeText={setOldPw} secureTextEntry />
             <Field label="Mật khẩu mới" value={newPw} onChangeText={setNewPw} secureTextEntry hint="Ít nhất 8 ký tự." />
@@ -70,9 +70,9 @@ export default function DoctorSettings() {
 
       <SectionTitle>Ứng dụng</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        <Row icon="language-outline" title="Ngôn ngữ" value="Tiếng Việt (bản này chỉ có tiếng Việt)" />
-        <Row icon="notifications-outline" title="Thông báo" value="Chuông luôn báo đủ: ảnh chưa đủ nhãn, ảnh cần chụp lại, phác đồ chờ bệnh nhân xác nhận, máy báo lỗi. Không điều chỉnh được." />
-        <Row icon="contrast-outline" title="Giao diện" value="Sáng (bản này chỉ có giao diện sáng)" last />
+        <Row icon="language-outline" title="Ngôn ngữ" value="Tiếng Việt" />
+        <Row icon="notifications-outline" title="Thông báo" value="Luôn bật" />
+        <Row icon="contrast-outline" title="Giao diện" value="Sáng" last />
       </Card>
 
       <SectionTitle>Thông tin</SectionTitle>

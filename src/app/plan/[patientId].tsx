@@ -434,7 +434,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </View>
       )}
       {isNewProtocol && woundId && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
-      <SectionTitle caption="Mỗi vết chỉ một phác đồ đang hoạt động. Giá trị điều trị do bác sĩ đặt; ứng dụng không điền sẵn thông số.">{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : 'Phiên bản mới của phác đồ đang mở'}</SectionTitle>
+      <SectionTitle>{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : 'Phiên bản mới của phác đồ đang mở'}</SectionTitle>
       {!blockedNew && <Card>
         {/* Biểu mẫu chia 3 bước (đề xuất 8): Lịch, Liều, Xác nhận. Lỗi đưa người dùng về đúng bước. */}
         {/* Cùng kiểu thanh bước với T01 (V10); vẫn chạm được để chuyển bước như trước. */}
@@ -469,7 +469,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         {step === 2 && (
           <>
         <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Lịch theo giai đoạn</Text>
-        <Muted>{phases.length === 1 ? `Áp dụng từ ${startVn || '?'} đến ${endVn || '?'}. Thêm giai đoạn nếu tần suất đổi giữa chừng.` : 'Giai đoạn đầu bắt đầu từ ngày bắt đầu, giai đoạn cuối kết thúc ở ngày kết thúc.'}</Muted>
+        <Muted>{phases.length === 1 ? `Áp dụng từ ${startVn || '?'} đến ${endVn || '?'}.` : 'Giai đoạn đầu bắt đầu từ ngày bắt đầu, giai đoạn cuối kết thúc ở ngày kết thúc.'}</Muted>
         {phases.map((ph, i) => (
           <View key={i} style={{ gap: 8, padding: 10, borderRadius: 10, backgroundColor: C.surfaceMuted }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -531,7 +531,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <Disclosure title="Công cụ gợi ý thời gian" summary="Theo diện tích đo gần nhất · không bắt buộc">
         <View style={{ gap: 8, padding: 10, borderRadius: 10, backgroundColor: C.primarySoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Gợi ý thời gian theo diện tích</Text>
-          <Field label="Hệ số (giây cho mỗi cm²)" value={spc} onChangeText={setSpc} keyboardType="decimal-pad" hint="Chờ nhóm phần cứng xác nhận theo mật độ công suất đầu phát. Tài liệu tham khảo dùng 30 đến 45 giây/cm² cho thiết bị khác." />
+          <Field label="Hệ số (giây cho mỗi cm²)" value={spc} onChangeText={setSpc} keyboardType="decimal-pad" hint="Chưa xác nhận cho HFP. Tham khảo: 30 đến 45 giây/cm² (thiết bị khác)." />
           {lastArea ? (
             <Text style={{ color: C.text }}>
               Diện tích đo gần nhất {String(lastArea.areaCm2).replace('.', ',')} cm² ({fmtDate(lastArea.captureDate)})

@@ -10,6 +10,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { MONO, Text, TextInput } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
@@ -309,20 +310,20 @@ export function SimBadge() {
   return <Chip label="Dữ liệu mô phỏng" tone="amber" icon="flask-outline" />;
 }
 
-export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: IconName; tone?: Tone; size?: number }) {
+export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconName; tone?: Tone; size?: number }) {
   const [bg, fg] = TONES[tone];
   return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={Math.round(size * 0.48)} color={fg} />
+      <AppIcon name={icon} size={Math.round(size * 0.48)} color={fg} />
     </View>
   );
 }
 
 export function Button({
-  label, onPress, icon, variant = 'primary', disabled, loading, style, reason, armAfterMs,
+  label, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
   /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; onPress: () => void; icon?: IconName; variant?: 'primary' | 'secondary' | 'danger' | 'dangerSolid' | 'ghost';
+  label: string; onPress: () => void; icon?: IconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -333,12 +334,14 @@ export function Button({
    */
   armAfterMs?: number;
 }) {
+  // 30/11/2026: nút phụ dùng nền trắng viền xanh (outline). 01/12/2026: áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
+  const variant = variantProp === 'secondary' ? 'outline' : variantProp;
   const active = !disabled && !loading;
   const armedAt = useRef(0);
   useEffect(() => { if (active) armedAt.current = Date.now(); }, [active]);
   const press = armAfterMs ? () => { if (Date.now() - armedAt.current >= armAfterMs) onPress(); } : onPress;
   const off = !!disabled && !loading;
-  const fg = off ? interaction.disabled.fg : { primary: C.onPrimary, secondary: C.primary, danger: C.red, dangerSolid: C.onPrimary, ghost: C.primary }[variant];
+  const fg = off ? interaction.disabled.fg : { primary: C.onPrimary, secondary: C.primary, outline: C.primary, danger: C.red, dangerSolid: C.onPrimary, ghost: C.primary }[variant];
   const inner = (
     <>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
@@ -361,7 +364,7 @@ export function Button({
         </View>
       ) : (
         // Stage 9A: nút chính là nền đặc màu primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, { backgroundColor: variant === 'primary' ? C.primary : variant === 'secondary' ? C.card : variant === 'danger' ? C.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'secondary' && { borderWidth: 1, borderColor: C.cardBorder }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, { backgroundColor: variant === 'primary' ? C.primary : variant === 'outline' ? C.card : variant === 'danger' ? C.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'outline' && { borderWidth: 1.5, borderColor: C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
@@ -497,11 +500,11 @@ export function Stat({ value, label, tone = 'blue', unit }: { value: string | nu
   );
 }
 
-export function Empty({ icon = 'file-tray-outline', text }: { icon?: IconName; text: string }) {
+export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName; text: string }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16, gap: space.m }}>
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={24} color={C.textSoft} />
+        <AppIcon name={icon} size={24} color={C.textSoft} />
       </View>
       <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small, lineHeight: 21, maxWidth: 320 }}>{text}</Text>
     </View>
@@ -562,7 +565,7 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
  * Khối thu gọn. Mặc định tự giữ trạng thái mở (initiallyOpen). Truyền `open` cùng `onToggle` để màn cha điều khiển,
  * ví dụ mở nhóm chứa trường lỗi khi lưu (B07); không truyền `open` thì hành vi như cũ.
  */
-export function Disclosure({ title, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; summary?: string; icon?: IconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
+export function Disclosure({ title, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; summary?: string; icon?: AppIconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
   const [openState, setOpenState] = useState(initiallyOpen);
   const open = openProp ?? openState;
   const setOpen = (next: boolean) => { if (openProp === undefined) setOpenState(next); onToggle?.(next); };
@@ -570,7 +573,7 @@ export function Disclosure({ title, summary, icon, children, initiallyOpen = fal
     <View style={{ gap: 10 }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={summary ? `${title}, ${summary}` : title}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        {icon ? <Ionicons name={icon} size={20} color={C.textSoft} /> : null}
+        {icon ? <AppIcon name={icon} size={20} color={C.textSoft} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{title}</Text>
           {summary ? <Text style={{ color: summaryTone ?? C.textSoft, fontSize: T.small }} numberOfLines={2}>{summary}</Text> : null}
@@ -659,7 +662,7 @@ export function ListCard({ children }: { children: ReactNode }) {
  * Một dòng lối vào: biểu tượng, tên, phụ đề, nội dung phụ bên phải hoặc bên dưới; có mũi tên khi chạm được.
  * Chuyển từ B04 (patients/[id].tsx) sang đây để B05 dùng chung (giao diện theo tác vụ, giai đoạn 1); hiển thị giữ nguyên.
  */
-export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessibilityLabel, testID }: { icon: IconName; tone: Tone; title: string; sub?: string; right?: ReactNode; below?: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
+export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessibilityLabel, testID }: { icon: AppIconName; tone: Tone; title: string; sub?: string; right?: ReactNode; below?: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} testID={testID}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>

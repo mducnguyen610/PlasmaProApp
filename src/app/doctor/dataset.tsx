@@ -60,7 +60,7 @@ export default function Dataset() {
   return (
     // Logic chốt 25/11 (mục 2, mục 6): chức năng "Chụp ảnh và gán nhãn": nút Chụp ảnh (chọn bệnh nhân và vết trước, A1)
     // thay cho nút giữa thanh tab cũ, rồi trang Hình ảnh chung (T1).
-    <Screen header={<Header home="/doctor" title="Chụp ảnh và gán nhãn" subtitle="Hình ảnh của bệnh nhân bạn phụ trách" />}>
+    <Screen header={<Header home="/doctor" title="Chụp ảnh và gán nhãn" />}>
       <Button label="Chụp ảnh" icon="camera" onPress={() => router.push('/capture')} />
       <Choices<LabelFilter>
         value={filter}
@@ -112,7 +112,7 @@ export default function Dataset() {
           <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${list.length} ảnh`}</Text>}>{`${p.code} · ${p.name}`}</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {list.map((im) => (
-              <ImageTile key={im.id} image={im} width={tileW} showOwner />
+              <ImageTile key={im.id} image={im} width={tileW} showOwner hideSource />
             ))}
           </View>
         </View>

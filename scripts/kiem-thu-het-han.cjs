@@ -80,8 +80,12 @@ const rec = (id, name, pass, detail = '') => {
   const card = p.getByTestId('phac-do-dang-hoat-dong');
   const chip = await card.getByText('Hết hạn', { exact: true }).count();
   const note = await has(p, 'Bệnh nhân không chạy được phiên', false);
-  const okBtns = await btn(p, 'Gia hạn').count() === 1 && await btn(p, 'Kết thúc phác đồ').count() === 1 && await btn(p, 'Xem chi tiết').count() === 1;
-  const noPause = await btn(p, 'Tạm dừng').count() === 0 && await btn(p, 'Tiếp tục').count() === 0 && await btn(p, 'Kết thúc sớm').count() === 0;
+  // 30/11/2026 (giao diện bác sĩ): Gia hạn, Tạm dừng, Kết thúc nằm trong menu quản lý phác đồ; "Xem chi tiết" đổi tên "Xem phác đồ".
+  const viewBtn = await btn(p, 'Xem phác đồ').count() === 1;
+  await p.getByTestId('menu-phac-do').click(); await p.waitForTimeout(400);
+  const okBtns = viewBtn && await p.getByTestId('menu-gia-han').count() === 1 && await btn(p, 'Kết thúc phác đồ').count() === 1;
+  const noPause = await p.getByTestId('menu-tam-dung').count() === 0 && await btn(p, 'Kết thúc sớm').count() === 0;
+  await p.getByRole('button', { name: 'Đóng', exact: true }).last().click(); await p.waitForTimeout(300);
   rec('HH-02', 'Thẻ Phác đồ: chip Hết hạn, câu báo bệnh nhân không chạy được phiên; nút Gia hạn, Kết thúc phác đồ, Xem chi tiết; không Tạm dừng', chip > 0 && note && okBtns && noPause, `chip ${chip}, câu ${note}, nút ${okBtns}, không tạm dừng ${noPause}`);
   await go(p, '/plan-detail/pr-demo-1');
   const g1 = p.getByTestId('nhom-1');
@@ -99,7 +103,8 @@ const rec = (id, name, pass, detail = '') => {
   await callStore(p, 'logout');
   await login(p, 'bacsi');
   await go(p, '/wounds/w-1?the=phac-do');
-  await btn(p, 'Gia hạn').click(); await p.waitForTimeout(300);
+  await p.getByTestId('menu-phac-do').click(); await p.waitForTimeout(400);
+  await p.getByTestId('menu-gia-han').click(); await p.waitForTimeout(500);
   const toEnd = addD(today, 14);
   await p.getByTestId('bang-phac-do').getByLabel('Ngày kết thúc mới').fill(vn(toEnd).replace(/\//g, ''));
   await p.getByTestId('bang-phac-do').getByLabel('Lý do').fill('Vết chưa liền, gia hạn 2 tuần');
@@ -107,7 +112,7 @@ const rec = (id, name, pass, detail = '') => {
   d = await store(p);
   pl = d.plans.find((x) => x.id === 'pl-1');
   rec('HH-05', 'Gia hạn phác đồ hết hạn: hoạt động lại, ngày kết thúc mới, chờ bệnh nhân xác nhận, không tạo phiên bản (M32)',
-    pl.status === 'active' && pl.endDate === toEnd && pl.extensions?.length === 1 && !pl.extensions[0].ackAt && d.plans.filter((x) => x.protocolId === 'pr-demo-1').length === 1 && await btn(p, 'Tạm dừng').count() === 1, `${pl.status} ${pl.endDate}`);
+    pl.status === 'active' && pl.endDate === toEnd && pl.extensions?.length === 1 && !pl.extensions[0].ackAt && d.plans.filter((x) => x.protocolId === 'pr-demo-1').length === 1 && await (async () => { await p.getByTestId('menu-phac-do').click(); await p.waitForTimeout(400); return await p.getByTestId('menu-tam-dung').count() === 1; })(), `${pl.status} ${pl.endDate}`);
   rec('HH-06', 'Không lỗi JS', p.errors.length === 0, p.errors.join(' | ').slice(0, 200));
   await p.context().close();
 

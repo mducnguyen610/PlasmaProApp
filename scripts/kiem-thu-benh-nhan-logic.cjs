@@ -93,7 +93,7 @@ const addD = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 8
   // ===== Lịch trình: chọn B (phiên theo lịch, định danh bằng phác đồ và ngày) → T01 kèm đúng vết, phiên bản, ngày =====
   await go(p, '/patient/schedule');
   t = await body(p);
-  rec('BN-03', 'N03 "Phiên theo lịch" liệt kê phiên của cả hai vết; có chọn vết để xem lịch tháng, không tự chọn', /Phiên theo lịch/.test(t) && (await p.getByTestId(`lich-VT02-${today}`).count()) === 1 && /Chọn một vết để xem tiến độ/.test(t));
+  rec('BN-03', 'N03 "Phiên theo lịch" liệt kê phiên của cả hai vết; có chọn vết để xem lịch tháng, không tự chọn', /Phiên theo lịch/.test(t) && (await p.getByTestId(`lich-VT02-${today}`).count()) === 1 && /Chọn một vết để xem tiến độ|Chưa chọn vết/.test(t));
   await shot(p, '02-lich-trinh');
   await click(p.getByTestId(`lich-VT02-${today}`), 1500);
   const url = decodeURIComponent(p.url());

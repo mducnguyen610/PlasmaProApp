@@ -118,7 +118,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
             <Muted>{CAVEAT}</Muted>
           </>
         ) : (
-          <Muted>{images.length ? noPointsText(input.excluded, images.length) : 'Chưa có ảnh vết thương. Bác sĩ sẽ chụp và đo ở lần khám.'}</Muted>
+          <Muted>{images.length ? noPointsText(input.excluded, images.length) : 'Chưa có ảnh vết thương.'}</Muted>
         )}
       </Card>
 

@@ -31,7 +31,7 @@ export default function DeviceScreen() {
         return <>
           <SectionTitle icon="warning-outline">Báo cáo sự cố thiết bị</SectionTitle>
           <Card>
-            {list.length === 0 ? <Muted>Không có báo cáo sự cố thiết bị nào mà tài khoản này được xem.</Muted>
+            {list.length === 0 ? <Muted>Không có báo cáo sự cố.</Muted>
               : list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · đã xử lý' : ''}`} value={`${r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
           </Card>
         </>;

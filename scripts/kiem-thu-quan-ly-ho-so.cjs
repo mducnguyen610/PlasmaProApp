@@ -202,7 +202,7 @@ const rec = (id, name, pass, detail = '') => {
     rec('PM-06', 'Tài khoản bệnh nhân không sửa hồ sơ, không lưu trữ, không sửa vết', [b1, b2, b3].every((x) => !x.ok), [b1, b2, b3].map((x) => x.error).join(' / '));
     // Quản trị: Q01 "Phân công" giữ nguyên.
     const p4 = await newPage(); await login(p4, 'quantri');
-    await go(p4, '/admin');
+    await go(p4, '/admin/accounts');
     const q1 = await has(p4, 'Phân công');
     const qa = await callStore(p4, 'updatePatient', 'p-3', { doctorId: 'u-bs2' });
     const dq = await store(p4);
@@ -224,7 +224,10 @@ const rec = (id, name, pass, detail = '') => {
     const clin0 = clinical(d0, 'p-1');
     const statuses0 = JSON.stringify(d0.wounds.map((x) => [x.id, x.status]));
     await go(p, `/wounds/${w.id}`);
-    rec('WD-01', 'B05 có "Chỉnh sửa vị trí" và "Đánh dấu đã lành", hiện trạng thái vết', await has(p, 'Chỉnh sửa vị trí') && await has(p, 'Đánh dấu đã lành') && await has(p, 'Đang điều trị'));
+    // Giao diện bác sĩ 30/11/2026: "Chỉnh sửa vị trí" nằm trong menu ba chấm của vết.
+    const statusShown = await has(p, 'Đang điều trị') && await has(p, 'Đánh dấu đã lành');
+    await p.getByTestId('menu-vet').click(); await p.waitForTimeout(600);
+    rec('WD-01', 'B05 có "Chỉnh sửa vị trí" và "Đánh dấu đã lành", hiện trạng thái vết', await has(p, 'Chỉnh sửa vị trí') && statusShown);
     await shot(p, 'wd-b05-390');
     await click(p, 'Chỉnh sửa vị trí');
     rec('WD-02', 'Màn sửa vị trí hiện vị trí đang lưu', await has(p, w.location) && (await input(p, 'Vị trí mới').inputValue()) === w.location);

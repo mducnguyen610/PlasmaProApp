@@ -31,7 +31,7 @@ export default function TechnicalDataset() {
     catch(e) { notify('Chưa xuất được dữ liệu', String(e)); }
     finally { running.current = false; setBusy(false); }
   };
-  return <Screen header={<Header title="Kho dữ liệu kỹ thuật" subtitle="Ảnh bác sĩ đã gán và xác nhận nhãn" />}>
+  return <Screen header={<Header home="/admin" title="Dữ liệu" />}>
     <Card hero>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Text style={{ flex: 1, minWidth: 160, fontSize: typeScale.stat.size, fontWeight: '700', color: C.navy }}>{eligible.length} ảnh sẵn sàng</Text>
@@ -51,7 +51,7 @@ export default function TechnicalDataset() {
       </Disclosure>
     </Card>
     <Notice tone="gray" icon="shield-checkmark-outline">{'Chỉ gồm ảnh bác sĩ đã xác nhận nhãn, chất lượng Đạt, không đánh dấu Không sử dụng, và bệnh nhân đồng ý dùng dữ liệu. Dùng mã nghiên cứu; không hiển thị họ tên, số điện thoại, năm sinh hay hồ sơ lâm sàng. Tuổi chỉ ghi theo nhóm 10 năm lúc chụp.\nẢnh trong tệp ZIP được vẽ lại để bỏ metadata. Ảnh gốc giữ nguyên trong ứng dụng.'}</Notice>
-    <SectionTitle caption={`${shown.length} ảnh theo bộ lọc đang chọn`}>Bộ ảnh đã xác nhận nhãn</SectionTitle>
+    <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Bộ ảnh đã xác nhận nhãn</SectionTitle>
     {shown.length === 0 && <Empty text={me.researchAccess ? 'Chưa có ảnh đủ điều kiện. Bác sĩ cần gán đủ nhãn và bấm Xác nhận nhãn.' : 'Quản trị cần cấp quyền nghiên cứu cho tài khoản này.'} />}
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
