@@ -144,7 +144,8 @@ const rec = (id, name, pass, detail = '') => {
     const d0 = await store(p); const clin0 = clinical(d0, 'p-3'); const name = d0.patients.find((x) => x.id === 'p-3').name;
     p.dialogs = []; await click(p, 'Lưu trữ hồ sơ');
     const msg = p.dialogs.join(' ');
-    rec('AR-03', 'Hộp xác nhận nêu tên bệnh nhân, giải thích lưu trữ, cảnh báo lịch sử được giữ; Hủy không đổi', msg.includes(name) && msg.includes('được lưu trữ, không bị xóa') && msg.includes('giữ nguyên') && !(await store(p)).patients.find((x) => x.id === 'p-3').archivedAt, msg.slice(0, 160));
+    // 05/12/2026 (Quản lý bệnh nhân theo mã): hộp xác nhận nêu mã hồ sơ thay cho họ tên.
+    rec('AR-03', 'Hộp xác nhận nêu mã hồ sơ (không họ tên), giải thích lưu trữ, cảnh báo lịch sử được giữ; Hủy không đổi', msg.includes('BN003') && !msg.includes(name) && msg.includes('được lưu trữ, không bị xóa') && msg.includes('giữ nguyên') && !(await store(p)).patients.find((x) => x.id === 'p-3').archivedAt, msg.slice(0, 160));
     p.accept = true; await click(p, 'Lưu trữ hồ sơ'); await p.waitForTimeout(800); p.accept = false;
     const d1 = await store(p); const a = d1.patients.find((x) => x.id === 'p-3');
     rec('AR-04', 'Lưu trữ ghi thời điểm và người thực hiện, không xóa hồ sơ', !!a.archivedAt && a.archivedBy === 'u-bs1' && d1.patients.length === d0.patients.length && a.doctorId === 'u-bs1', `${a.archivedAt} ${a.archivedBy}`);
@@ -245,7 +246,7 @@ const rec = (id, name, pass, detail = '') => {
     const d1 = await store(p); const w1 = d1.wounds.find((x) => x.id === w.id);
     rec('WD-05', 'Vị trí đổi, giữ woundId, mã vết, patientId, ngày bắt đầu, trạng thái; không tạo vết mới', w1.location === 'Mắt cá trong chân phải' && w1.code === w.code && w1.patientId === w.patientId && w1.startDate === w.startDate && w1.status === w.status && d1.wounds.length === d0.wounds.length);
     rec('WD-06', 'Ảnh (tên tệp, diện tích), đánh giá, đợt, phiên của vết không đổi', clinical(d1, 'p-1') === clin0);
-    rec('WD-07', 'Về B05, B05 hiện vị trí mới', p.url().includes(`/wounds/${w.id}`) && await has(p, 'Mắt cá trong chân phải'), p.url());
+    rec('WD-07', 'Về B05, B05 hiện vị trí mới', p.url().includes(`/wounds/${w.id}`) && await has(p, 'Mắt cá trong chân phải', false), p.url());
     // Đánh dấu đã lành: xác nhận, Hủy không đổi; đồng ý ghi lần 1 theo quy trình hiện có.
     p.dialogs = []; await click(p, 'Đánh dấu đã lành');
     const hm = p.dialogs.join(' ');
