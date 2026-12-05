@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -53,31 +53,34 @@ export function Header({
             {me ? <Text style={s.brandRole}>· {ROLE_BADGE[me.role].label}</Text> : null}
           </View>
         ) : null}
-        {/* Logic chốt 25/11 (TC-4): màn chức năng của bác sĩ có nút "← Trang chủ" ở góc trên trái; màn con dùng nút quay lại. */}
-        {home && !back ? (
-          <Pressable hitSlop={8} onPress={() => router.navigate(home as never)} accessibilityRole="button" accessibilityLabel="Về Trang chủ"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 36, paddingRight: 10, marginBottom: 4, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name="arrow-back" size={18} color={hub ? C.onPrimary : C.primary} />
-            <Text style={{ color: hub ? C.onPrimary : C.primary, fontWeight: '600', fontSize: T.small }}>Trang chủ</Text>
-          </Pressable>
-        ) : null}
         <View style={s.headerRow}>
           {back && (
             <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Quay lại">
               <Ionicons name="chevron-back" size={22} color={C.text} />
             </Pressable>
           )}
-          {/* Vai trò hiện bằng ô có biểu tượng làm điểm neo bên trái (rủi ro R9 máy dùng chung); trình đọc màn hình đọc tên vai trò. */}
-          {me && !back && !tiny ? <RoleAvatar role={me.role} /> : null}
+          {/* Logic chốt 25/11 (TC-4): màn chức năng có lối về Trang chủ ở góc trên trái. 02/12/2026 (tối ưu 22 màn): nút mũi tên
+              cùng hàng tiêu đề thay cho dòng "← Trang chủ" riêng, thanh tiêu đề thấp hơn một dòng; nhãn đọc màn hình giữ "Về Trang chủ". */}
+          {home && !back ? (
+            <Pressable testID="ve-trang-chu" hitSlop={8} onPress={() => router.navigate(home as never)} accessibilityRole="button" accessibilityLabel="Về Trang chủ"
+              style={({ pressed }) => [s.roundBtn, me?.role === 'patient' ? { width: undefined, paddingHorizontal: 12, flexDirection: 'row', gap: 4 } : null,
+                { backgroundColor: hub ? C.onNavyTint : C.primarySoft, opacity: pressed ? 0.7 : 1 }]}>
+              <Ionicons name="arrow-back" size={22} color={hub ? C.onPrimary : C.primary} />
+              {/* Bệnh nhân (người lớn tuổi, ít quen biểu tượng): giữ chữ "Trang chủ" cạnh mũi tên như yêu cầu GD-09. */}
+              {me?.role === 'patient' ? <Text style={{ color: hub ? C.onPrimary : C.primary, fontWeight: '700', fontSize: T.small }}>Trang chủ</Text> : null}
+            </Pressable>
+          ) : null}
+          {/* Vai trò hiện bằng ô có biểu tượng làm điểm neo bên trái (rủi ro R9 máy dùng chung); trình đọc màn hình đọc tên vai trò.
+              Màn có nút về Trang chủ không lặp ô vai trò: dòng thương hiệu phía trên đã ghi vai trò. */}
+          {me && !back && !home && !tiny ? <RoleAvatar role={me.role} /> : null}
           <View style={{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }}>
             {/* titleLines (PP-15, tùy chọn, mặc định 1): màn có tiêu đề dài cho xuống dòng thay vì cắt. */}
-            <Text style={[hub ? s.headerTitleHub : s.headerTitle, hub && tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header">{title}</Text>
-            {/* Biểu tượng vai trò không đứng một mình (V21): màn không có dòng phụ thì ghi tên vai trò cạnh biểu tượng. */}
-            {(me && back) || subtitle ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                {me && back ? <View accessible accessibilityLabel={`Vai trò: ${ROLE_BADGE[me.role].label}`}><Ionicons name={ROLE_BADGE[me.role].icon} size={13} color={C.textSoft} /></View> : null}
-                <Text style={[hub ? s.headerSubHub : s.headerSub, { marginTop: 0, flexShrink: 1 }]} numberOfLines={2}>{subtitle || (me ? ROLE_BADGE[me.role].label : '')}</Text>
-              </View>
+            <Text style={[hub ? s.headerTitleHub : s.headerTitle, tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
+              accessibilityLabel={me && back ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : undefined}>{title}</Text>
+            {/* 02/12/2026 (tối ưu 22 màn, mục 3.3): màn con không lặp tên vai trò dưới tiêu đề nữa (vai trò đã ở Trang chủ và thanh nhận diện);
+                trình đọc màn hình vẫn nghe vai trò qua nhãn của tiêu đề. Chỉ hiện dòng phụ khi màn truyền subtitle. */}
+            {subtitle ? (
+              <Text style={[hub ? s.headerSubHub : s.headerSub, { flexShrink: 1 }]} numberOfLines={2}>{subtitle}</Text>
             ) : null}
           </View>
           {right && !stackRight ? right : null}
@@ -144,7 +147,11 @@ export function useLayoutTier() {
   return w >= layout.breakpoint.desktop ? 'desktop' : w >= layout.breakpoint.tablet ? 'tablet' : 'phone';
 }
 
-export function Screen({ children, header, padded = true, scrollRef, footer }: { children: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode }) {
+/**
+ * renderList (02/12/2026, album ảnh): màn có danh sách dài dùng FlatList làm vùng cuộn thay cho ScrollView, để chỉ dựng các ô đang thấy.
+ * Screen truyền đúng kiểu dáng vùng nội dung (lề, khoảng chừa thanh tab, bề rộng tối đa) để màn danh sách trông như màn thường.
+ */
+export function Screen({ children, header, padded = true, scrollRef, footer, renderList }: { children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const segments = useSegments() as string[];
   const tier = useLayoutTier();
@@ -171,9 +178,10 @@ export function Screen({ children, header, padded = true, scrollRef, footer }: {
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
-      <ScrollView ref={scrollRef} contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
+      {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
+        : <ScrollView ref={scrollRef} contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>}
       {footer ? (
         <View testID="screen-footer" style={[s.footer, { paddingBottom: insets.bottom + 12, paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}>{footer}</View>
@@ -190,6 +198,29 @@ export function Screen({ children, header, padded = true, scrollRef, footer }: {
 export function Card({ children, style, onPress, hero, accessibilityLabel, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string }) {
   // Stage 9A: mọi khối có viền mảnh; khối chính thêm bóng rất nhẹ (elevation 1), không dùng bóng đậm để tách lớp.
   const shape = [cardShape(), s.cardFlat, hero && shadow];
+  // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
+  // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
+  const items = Children.toArray(children);
+  const first = items[0];
+  if (isValidElement(first) && first.type === SectionHeader) {
+    const { outer, inner } = splitCardStyle(style);
+    const body = items.slice(1);
+    const content = (
+      <InCardContext.Provider value={body.length ? 'body' : 'only'}>
+        {first}
+        {body.length ? <View style={[s.cardBody, inner]}>{body}</View> : null}
+      </InCardContext.Provider>
+    );
+    const framed = [s.cardFramed, shape, s.cardSection, outer];
+    if (onPress) {
+      return (
+        <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [framed, pressed && { opacity: 0.85 }]}>
+          {content}
+        </Pressable>
+      );
+    }
+    return <View testID={testID} style={framed}>{content}</View>;
+  }
   if (onPress) {
     return (
       <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [s.card, shape, style, pressed && { opacity: 0.85 }]}>
@@ -198,6 +229,68 @@ export function Card({ children, style, onPress, hero, accessibilityLabel, testI
     );
   }
   return <View testID={testID} style={[s.card, shape, style]}>{children}</View>;
+}
+
+/** Thuộc tính bố cục bên trong thẻ (đệm, khoảng cách, hướng xếp) chuyển vào thân thẻ; phần còn lại giữ ở khung ngoài. */
+const BODY_KEYS = /^(padding|gap|rowGap|columnGap|flexDirection|flexWrap|alignItems|justifyContent)/;
+function splitCardStyle(style?: StyleProp<ViewStyle>) {
+  const flat = (StyleSheet.flatten(style) ?? {}) as Record<string, unknown>;
+  const outer: Record<string, unknown> = {};
+  const inner: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flat)) (BODY_KEYS.test(k) ? inner : outer)[k] = v;
+  return { outer: outer as ViewStyle, inner: inner as ViewStyle };
+}
+
+const InCardContext = createContext<false | 'body' | 'only'>(false);
+
+/**
+ * Thanh tiêu đề của một khối thông tin cấp màn (02/12/2026, chuẩn hóa header): nền #EAF3FB, chữ navy đậm vừa 18
+ * (bác sĩ 20 theo hệ số cỡ chữ), biểu tượng màu primary. Đặt làm phần tử đầu tiên của `Card` thì trải hết chiều rộng
+ * và bo theo hai góc trên. Bên phải có thể có ngày cập nhật (`meta`), hành động phụ (`action`), nội dung tùy ý (`right`)
+ * và mũi tên mở rộng khi truyền `onToggle`. Không dùng cho tiêu đề nhỏ trong thẻ hoặc từng hàng dữ liệu.
+ */
+export function SectionHeader({ children, icon, meta, caption, action, actionLabel, onAction, right, expanded, onToggle, testID, accessibilityLabel }: {
+  children: ReactNode; icon?: AppIconName; meta?: string; caption?: string; action?: string; actionLabel?: string; onAction?: () => void;
+  right?: ReactNode; expanded?: boolean; onToggle?: () => void; testID?: string; accessibilityLabel?: string;
+}) {
+  const inCard = useContext(InCardContext);
+  const title = (
+    <View style={{ flex: 1, gap: space.xxs }}>
+      <Text style={s.sectionHeaderTitle} accessibilityRole="header">{children}</Text>
+      {caption ? <Text style={{ color: C.textSoft, fontSize: T.small }} numberOfLines={2}>{caption}</Text> : null}
+    </View>
+  );
+  const tail = (
+    <>
+      {meta ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{meta}</Text> : null}
+      {right}
+      {action && onAction ? (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingLeft: 4 }}>
+          <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
+          <Ionicons name="chevron-forward" size={14} color={C.primary} />
+        </Pressable>
+      ) : null}
+      {onToggle ? <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={C.primary} /> : null}
+    </>
+  );
+  const box = [s.sectionHeader, !inCard && s.sectionHeaderAlone, inCard === 'only' && { borderBottomWidth: 0 }];
+  const inner = (
+    <>
+      {icon ? <AppIcon name={icon} size={20} color={C.primary} /> : null}
+      {title}
+      {tail}
+    </>
+  );
+  if (onToggle) {
+    return (
+      <Pressable testID={testID} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: !!expanded }} aria-expanded={!!expanded}
+        accessibilityLabel={accessibilityLabel ?? (caption ? `${typeof children === 'string' ? children : ''}, ${caption}` : undefined)}
+        style={({ pressed }) => [box, pressed && { opacity: 0.8 }]}>
+        {inner}
+      </Pressable>
+    );
+  }
+  return <View testID={testID} style={box}>{inner}</View>;
 }
 
 /** Thẻ màu kiểu "Meals today": gradient, góc trên phải 54, chữ trắng. */
@@ -261,14 +354,14 @@ export function Ring({ value, max, label, sub, size = 108, color = C.accent }: {
  * Tiêu đề nhóm nội dung. Stage 9A: 18 pt đậm màu navy, liên kết hành động nhỏ có mũi tên;
  * `caption` (tùy chọn) là một dòng giải thích ngay dưới tiêu đề, thay cho đoạn chữ xám rời nằm giữa tiêu đề và nội dung.
  */
-export function SectionTitle({ children, right, action, onAction, caption }: { icon?: IconName; children: ReactNode; right?: ReactNode; action?: string; onAction?: () => void; caption?: string }) {
+export function SectionTitle({ children, right, action, actionLabel, onAction, caption }: { icon?: IconName; children: ReactNode; right?: ReactNode; action?: string; actionLabel?: string; onAction?: () => void; caption?: string }) {
   const row = (
     <View style={[s.sectionRow, caption ? { marginTop: 0 } : null]}>
       <Text style={s.sectionTitle} accessibilityRole="header">{children}</Text>
       <View style={{ flex: 1 }} />
       {right}
       {action && (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: 4 }}>
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: 4 }}>
           <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
           <Ionicons name="chevron-forward" size={14} color={C.primary} />
         </Pressable>
@@ -427,7 +520,7 @@ export function Choices<T extends string>({ value, options, onChange }: { value:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityLabel={o.a11y ?? o.label} accessibilityState={{ checked: on, selected: on }} style={[s.choice, on && { backgroundColor: C.primary, borderColor: C.primary }]}>
+          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityLabel={o.a11y ?? o.label} accessibilityState={{ checked: on, selected: on }} aria-checked={on} style={[s.choice, on && { backgroundColor: C.primary, borderColor: C.primary }]}>
             <Text style={{ color: on ? C.onPrimary : C.textBody, fontWeight: on ? '600' : '500', fontSize: T.small }}>{o.label}</Text>
           </Pressable>
         );
@@ -575,7 +668,7 @@ export function Disclosure({ title, summary, icon, children, initiallyOpen = fal
   const setOpen = (next: boolean) => { if (openProp === undefined) setOpenState(next); onToggle?.(next); };
   return (
     <View style={{ gap: 10 }}>
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={summary ? `${title}, ${summary}` : title}
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${title}, ${summary}` : title}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {icon ? <AppIcon name={icon} size={20} color={C.textSoft} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
@@ -707,12 +800,14 @@ export function NumberTile({ value, label, tone = 'blue', icon, onPress }: { val
  * Ký hiệu nhận diện bệnh nhân bằng chữ cái đầu của hai tiếng cuối trong họ tên (tên gọi tiếng Việt nằm cuối), Stage 9A.
  * Chỉ để nhận diện bằng mắt; trình đọc màn hình đọc họ tên ở phần chữ bên cạnh nên ký hiệu được ẩn.
  */
+/** name rỗng (giao diện bác sĩ, Quản lý bệnh nhân theo mã, 05/12/2026): hiện biểu tượng người thay chữ cái đầu của họ tên. */
 export function PatientAvatar({ name, size: d = 40, muted }: { name: string; size?: number; muted?: boolean }) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const initials = words.slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('');
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: muted ? C.neutralSoft : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: muted ? C.textSoft : C.navy, fontWeight: '700', fontSize: Math.max(T.min, Math.round(d * 0.36)) }}>{initials}</Text>
+      {initials ? <Text style={{ color: muted ? C.textSoft : C.navy, fontWeight: '700', fontSize: Math.max(T.min, Math.round(d * 0.36)) }}>{initials}</Text>
+        : <Ionicons name="person-outline" size={Math.round(d * 0.5)} color={muted ? C.textSoft : C.navy} />}
     </View>
   );
 }
@@ -729,15 +824,16 @@ export const s = StyleSheet.create({
   // Màn chi tiết: thanh trắng phẳng, viền mảnh dưới, không bo góc (Stage 9A).
   header: { backgroundColor: C.card, paddingHorizontal: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.border, zIndex: 2 },
   // Màn chính: thanh nhận diện navy.
-  headerHub: { backgroundColor: C.navy, paddingHorizontal: 16, paddingBottom: 16, zIndex: 2 },
+  headerHub: { backgroundColor: C.navy, paddingHorizontal: 16, paddingBottom: 12, zIndex: 2 },
   headerHubChildren: { marginTop: 12 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   brandMark: { width: 18, height: 18, borderRadius: 5, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' },
   brandText: { color: C.onPrimary, fontSize: T.caption, fontWeight: '700', letterSpacing: 0.4 },
   brandRole: { color: C.onPrimarySoft, fontSize: T.caption, fontWeight: '500' },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   roundBtn: { width: 44, height: 44, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: C.text, fontSize: T.titleL, lineHeight: 26, fontWeight: '700' },
+  // 02/12/2026 (tối ưu 22 màn, mục 2.2): tiêu đề màn chi tiết cùng bậc tiêu đề màn (24 × 1,125 = 27) như màn chính.
+  headerTitle: { color: C.text, fontSize: T.screenTitle, lineHeight: typeScale.screenTitle.line, fontWeight: '700' },
   headerTitleHub: { color: C.onPrimary, fontSize: T.screenTitle, lineHeight: typeScale.screenTitle.line, fontWeight: '700' },
   headerSub: { color: C.textSoft, fontSize: T.small, marginTop: 2 },
   headerSubHub: { color: C.onPrimarySoft, fontSize: T.small, marginTop: 2 },
@@ -746,6 +842,12 @@ export const s = StyleSheet.create({
   headerBtnText: { color: C.primary, fontWeight: '600', fontSize: T.small },
   card: { backgroundColor: C.card, padding: 16, gap: 10 },
   cardFlat: { borderWidth: 1, borderColor: C.border },
+  cardFramed: { backgroundColor: C.card, overflow: 'hidden' },
+  cardSection: { borderColor: C.sectionBorder },
+  cardBody: { padding: 16, gap: 10 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.sectionHeaderBg, borderBottomWidth: 1, borderBottomColor: C.sectionBorder },
+  sectionHeaderAlone: { borderRadius: radius.card, borderWidth: 1, borderColor: C.sectionBorder },
+  sectionHeaderTitle: { color: C.navy, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '600', flexShrink: 1 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   sectionTitle: { color: C.text, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '700', flexShrink: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.s, alignSelf: 'flex-start' },

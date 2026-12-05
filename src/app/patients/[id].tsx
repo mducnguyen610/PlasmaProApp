@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { ActivationCode } from '@/components/ActivationCode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Divider, Field, Header, InfoRow, LinkRow, ListCard, Muted, Notice, PatientAvatar, Screen, SectionTitle, WoundPhoto, StatusChip, Empty, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Divider, Field, Header, InfoRow, LinkRow, ListCard, Muted, Notice, PatientAvatar, Screen, SectionTitle, WoundPhoto, StatusChip, TextLink } from '@/components/ui';
 import { reportsVisibleTo } from '@/lib/access';
 import { unlinkedSessions } from '@/lib/patientSessions';
 import { isPendingActivation } from '@/lib/auth';
@@ -21,11 +21,13 @@ import { useLookups, useStore, type Activation } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
 import { CLOUD_LINK, WOUND, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
-import { birthLabel } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
+const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
+
 export default function PatientDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, me, setPatientArchived, addWound, setReportHandled, issueActivation, assignDevice, setLifecycle } = useStore();
@@ -77,7 +79,7 @@ export default function PatientDetail() {
   // UX-07 (Đợt 8): giao máy cần xác nhận, nêu mã máy và hồ sơ, vì giao nhầm thì thu hồi kéo theo khử khuẩn. Quy tắc giao giữ nguyên.
   const giveDevice = (deviceId: string, code: string) =>
     confirm(
-      `Giao ${code} cho ${p.name}?`,
+      `Giao ${code} cho ${patientTitle(p)}?`,
       `Mã hồ sơ ${p.code}. Liệu trình nạp xuống máy và các phiên điều trị sẽ gắn với hồ sơ này. Nếu giao nhầm, thu hồi sẽ chuyển máy sang chờ khử khuẩn.`,
       async () => {
         try {
@@ -103,8 +105,8 @@ export default function PatientDetail() {
     try {
       await setPatientArchived(p.id, next);
       notify(next ? 'Đã lưu trữ hồ sơ' : 'Đã khôi phục hồ sơ', next
-        ? `${p.name} (${p.code}) không còn trong danh sách đang theo dõi. Xem lại ở mục "Hồ sơ đã lưu trữ" của màn Bệnh nhân.`
-        : `${p.name} (${p.code}) đã trở lại danh sách đang theo dõi.`);
+        ? `${p.code} không còn trong danh sách đang theo dõi. Xem lại ở mục "Hồ sơ đã lưu trữ" của màn Bệnh nhân.`
+        : `${p.code} đã trở lại danh sách đang theo dõi.`);
     } catch (e) {
       notify(next ? 'Chưa lưu trữ được' : 'Chưa khôi phục được', e instanceof Error ? e.message : String(e));
     } finally {
@@ -113,13 +115,13 @@ export default function PatientDetail() {
   };
   const askArchive = () =>
     confirm(
-      `Lưu trữ hồ sơ ${p.name}?`,
+      `Lưu trữ hồ sơ ${patientTitle(p)}?`,
       `Hồ sơ ${p.code} sẽ được lưu trữ, không bị xóa. Hồ sơ rời danh sách đang theo dõi và chỉ xem được: không thêm ảnh, đánh giá, đợt điều trị, vết thương hay giao máy mới. Toàn bộ lịch sử lâm sàng (vết thương, ảnh, số đo, đánh giá, đợt và buổi điều trị) được giữ nguyên. Có thể khôi phục hồ sơ sau.`,
       () => { void runArchive(true); },
       'Lưu trữ hồ sơ',
     );
   const askRestore = () =>
-    confirm(`Khôi phục hồ sơ ${p.name}?`, `Hồ sơ ${p.code} trở lại danh sách đang theo dõi và có thể thêm dữ liệu mới.`, () => { void runArchive(false); }, 'Khôi phục');
+    confirm(`Khôi phục hồ sơ ${patientTitle(p)}?`, `Hồ sơ ${p.code} trở lại danh sách đang theo dõi và có thể thêm dữ liệu mới.`, () => { void runArchive(false); }, 'Khôi phục');
   const issue = async () => {
     setIssuing(true);
     try {
@@ -135,37 +137,27 @@ export default function PatientDetail() {
     <Screen header={<Header back title="Hồ sơ bệnh nhân" />}>
       {/* P1-02a: thứ tự theo việc lâm sàng: định danh, vết thương, cần xử lý, đợt điều trị, rồi thiết bị và tài khoản, thông tin hồ sơ. */}
       {/* Stage 9A: khối định danh là khối chính của màn (hero): ký hiệu chữ cái đầu, họ tên lớn, dòng mã, rồi trạng thái. */}
-      <Card hero style={{ gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <PatientAvatar name={p.name} size={52} muted={archived} />
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ fontSize: T.titleL, lineHeight: 26, fontWeight: '700', color: C.text }}>{p.name}</Text>
-            {/* P1-07a: cùng định dạng với thanh ngữ cảnh và thẻ B02. */}
+      {/* 02/12/2026 (tối ưu 22 màn, màn 04): tầng 1 là khối tóm tắt: họ tên, một dòng mã và định danh ngắn, trạng thái và cảnh báo.
+          Ngày sinh, giới, số điện thoại gộp thành hai dòng có nhãn (logic chốt 3.3). Cảnh báo giữ máy, máy lỗi, việc chờ không bị ẩn. */}
+      <Card hero style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <PatientAvatar name="" size={48} muted={archived} />
+          <View style={{ flex: 1 }} testID="thong-tin-ca-nhan">
+            <Text accessibilityRole="header" style={{ fontSize: T.titleL, lineHeight: 26, fontWeight: '700', color: C.text }}>{patientTitle(p)}</Text>
+            {/* 05/12/2026 (Quản lý bệnh nhân theo mã): bác sĩ nhận biết hồ sơ bằng mã. Hồ sơ cũ vẫn lưu họ tên, ngày sinh, giới, số điện thoại
+                trong dữ liệu (không xóa) nhưng không hiện ở giao diện bác sĩ; vì vậy cũng không còn lối vào màn sửa các trường này. */}
+            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{p.identity === 'code_only' ? 'Hồ sơ theo mã, không thu thập định danh' : 'Hồ sơ cũ, thông tin định danh không hiển thị'}</Text>
           </View>
         </View>
-        {/* Giai đoạn 1 giao diện theo tác vụ: trạng thái cần biết ngay ở thẻ định danh (máy và kết nối, việc chờ xử lý).
-            Chỉ đếm và hiển thị dữ liệu sẵn có; nội dung báo cáo vẫn ở mục "Triệu chứng và sự cố" bên dưới. */}
         <View testID="trang-thai-ho-so" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {isDoctor && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
-          {isDoctor && (archived
-            ? <Chip label={`Đã lưu trữ ${fmtDate(localDay(p.archivedAt!))}`} tone="gray" icon="archive-outline" />
-            : <Chip label="Đang theo dõi" tone="blue" icon="pulse-outline" />)}
-          {/* Giai đoạn B (CN4 D9): máy đang giữ báo lỗi thì có cảnh báo ngay ở thẻ định danh. */}
-          {dev?.fault && <Chip label={`${dev.code} báo lỗi`} tone="red" icon="warning-outline" />}
-          {/* Tài khoản chỉ hiện khi còn việc (chưa kích hoạt); trạng thái đầy đủ ở mục "Thiết bị và tài khoản". */}
+          {isDoctor && archived && <Chip label={`Đã lưu trữ ${fmtDate(localDay(p.archivedAt!))}`} tone="gray" icon="archive-outline" />}
+          {/* Bệnh nhân đang giữ máy: luôn thấy ở khối tóm tắt (liên quan thu hồi, lưu trữ). Máy báo lỗi tô đỏ. */}
+          {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'hardware-chip-outline'} />}
           {isOwner && pending && <StatusChip status={{ role: 'warning', icon: 'time-outline' }} label={codeLive ? 'Chờ kích hoạt' : 'Chưa kích hoạt'} />}
-          {/* Một chip đếm việc chờ; nội dung ở mục "Triệu chứng và sự cố" bên dưới. */}
           {openReports.length + flaggedNotes.length > 0 && <Chip tone="amber" icon="alert-circle-outline"
             label={`Cần xem: ${[openReports.length ? `${openReports.length} báo cáo` : '', flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : ''].filter(Boolean).join(', ')}`} />}
         </View>
-        {/* Logic chốt 25/11/2026 (mục 3.3, M11): khối thông tin cá nhân gồm mã, ngày sinh, giới tính, số điện thoại, trạng thái chung. */}
-        <View testID="thong-tin-ca-nhan">
-          <InfoRow label="Mã bệnh nhân" value={p.code} mono />
-          <InfoRow label="Ngày sinh" value={birthLabel(p)} />
-          <InfoRow label="Giới tính" value={p.sex} />
-          <InfoRow label="Số điện thoại" value={p.phone || 'Chưa có'} />
-        </View>
-        {canEdit && <Button label="Chỉnh sửa hồ sơ" icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/patient-edit/[id]', params: { id: p.id } })} />}
       </Card>
       {isDoctor && !isOwner && (
         <Notice icon="eye-outline" tone="gray">{`Hồ sơ do ${account(p.doctorId)?.name ?? 'bác sĩ khác'} phụ trách. Chỉ xem.`}</Notice>
@@ -195,13 +187,13 @@ export default function PatientDetail() {
               )}
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={{ fontWeight: '700', color: C.text }}>{w.code} · {w.location}</Text>
-                {/* CN1 H7: trạng thái theo 4 mức; bước của quy trình liền thương ghi thêm khi đang chờ xác nhận lần 2. */}
-                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {/* 02/12/2026 (tối ưu 22 màn, màn 04): trạng thái và diện tích một hàng; phác đồ một dòng; nguyên nhân xem ở trang vết thương. */}
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <Chip label={CARE_STATUS[woundCareStatus(w, data.plans)].label} tone={CARE_STATUS[woundCareStatus(w, data.plans)].tone} />
                   {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
+                  <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{sum.latest ? `${formatAreaDisplay(sum.latest.areaCm2)} · ${fmtDate(sum.latest.captureDate)}` : 'Chưa có số đo'}</Text>
                 </View>
-                <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '500' }, numeric]}>{areaLine}</Text>
-                <Text style={{ color: openProto ? C.primary : C.textSoft, fontSize: T.small, fontWeight: '600' }}>{planLine}</Text>
+                <Text style={{ color: openProto ? C.primary : C.textSoft, fontSize: T.small, fontWeight: openProto ? '600' : '400' }}>{planLine}</Text>
                 {isDoctor && sum.newerUnmeasured.length > 0 ? <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{`Có ${sum.newerUnmeasured.length} ảnh mới chưa đo`}</Text> : null}
               </View>
               <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
@@ -230,20 +222,17 @@ export default function PatientDetail() {
       </Disclosure></View>}
       </ListCard>
 
-      <SectionTitle icon="chatbubble-ellipses-outline">Triệu chứng và sự cố bệnh nhân báo</SectionTitle>
+      <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle>
       {flaggedNotes.length > 0 && <Card>
         {flaggedNotes.map(({ s, n }) => (
           <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau buổi điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Chip label={`Ghi sau buổi điều trị ${fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
-            </View>
+            <Chip label={`Bệnh nhân ghi sau buổi ${fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
             <Text style={{ color: C.text }}>{noteText(n)}</Text>
-            <Muted>Bệnh nhân tự ghi sau buổi điều trị</Muted>
           </View>
         ))}
       </Card>}
       {unlinked.length > 0 && <Notice icon="link-outline">{`${unlinked.length} phiên chưa gắn vết thương, không tính vào tiến độ.`}</Notice>}
-      {!isOwner ? <Muted>Báo cáo triệu chứng và sự cố chỉ bác sĩ phụ trách xem.</Muted> : reports.length === 0 ? (flaggedNotes.length ? null : <Empty icon="chatbubble-ellipses-outline" text="Bệnh nhân chưa gửi báo cáo triệu chứng hay sự cố nào." />) : <Card>
+      {!isOwner ? <Muted>Báo cáo triệu chứng và sự cố chỉ bác sĩ phụ trách xem.</Muted> : reports.length === 0 ? (flaggedNotes.length ? null : <Muted>Chưa có báo cáo triệu chứng hay sự cố.</Muted>) : <Card>
         {openReports.length === 0 ? <Muted>Không có báo cáo chưa xử lý.</Muted> : openReports.map((r) => <ReportRow key={r.id} r={r} isDoctor={isOwner} onHandle={async () => { try { await setReportHandled(r.id); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } }} />)}
         {doneReports.length > 0 && (
           <Disclosure title={`Đã xử lý (${doneReports.length})`}>
@@ -253,8 +242,9 @@ export default function PatientDetail() {
       </Card>}
 
       {/* Logic chốt 25/11/2026 (mục 3.3, D8): thiết bị đang giữ ở cấp bệnh nhân, tối đa một máy, dùng cho mọi vết. */}
-      <SectionTitle>Thiết bị đang giữ</SectionTitle>
-      <Card>
+      {/* 02/12/2026 (tối ưu 22 màn, màn 04): "Thông tin khác" gộp thiết bị, tài khoản, thông tin hồ sơ vào một khối, mỗi mục thu gọn. */}
+      <SectionTitle>Thông tin khác</SectionTitle>
+      <Card style={{ gap: 4, paddingVertical: 8 }}>
         <View testID="thiet-bi-dang-giu">
           <InfoRow label="Thiết bị" value={dev ? `${dev.code}${cloud ? ` · ${cloud.label}` : ''}${dev.fault ? ' · báo lỗi' : ''}` : 'Chưa giữ máy nào'} />
         </View>
@@ -313,6 +303,7 @@ export default function PatientDetail() {
         </Disclosure>
         <Divider />
         <Disclosure title="Thông tin hồ sơ" summary={`${account(p.doctorId)?.name ?? 'Chưa có bác sĩ'} · ${p.researchConsent ? 'đồng ý nghiên cứu' : 'chưa đồng ý nghiên cứu'}`}>
+          {/* 01/12/2026 (mục 8): hồ sơ theo mã không thu họ tên, ngày sinh, giới, số điện thoại; định danh hiện ở khối tóm tắt phía trên. */}
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
           {/* Giai đoạn B (CN1 H8): nhật ký sửa hồ sơ, mới trước. */}
@@ -324,7 +315,8 @@ export default function PatientDetail() {
                 {edits.map((x) => (
                   <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
                     <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${account(x.by)?.name ?? x.by}`}</Text>
-                    <Muted>{`${x.field}: ${x.from} → ${x.to}`}</Muted>
+                    {/* 05/12/2026 (Quản lý bệnh nhân theo mã): giá trị cũ, mới của trường định danh không hiện ở giao diện bác sĩ; nhật ký vẫn lưu đủ. */}
+                    <Muted>{IDENTITY_FIELDS.includes(x.field) ? `${x.field}: đã sửa (thông tin định danh không hiển thị)` : `${x.field}: ${x.from} → ${x.to}`}</Muted>
                   </View>
                 ))}
               </Disclosure>

@@ -18,6 +18,9 @@ import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } 
 import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
+import { applyCaptureRecord, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { gateRecordValid } from './capture/gate';
+import type { AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode } from './clinicalCatalog';
 import { createSeed } from './seed';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
 import { reportTarget, startBlocker } from './patientFlow';
@@ -129,6 +132,14 @@ interface Store {
   setExcluded: (imageId: string, reason: string | null) => Promise<void>;
   requestRetake: (imageId: string, note: string | null) => Promise<void>;
   addEvaluation: (e: Omit<Evaluation, 'id' | 'doctorId'>) => Promise<void>;
+  /** 01/12/2026 (demo ĐH Y Hà Nội): lưu ảnh đã qua cổng điều kiện cùng kiểm chứng và đánh giá theo danh mục, một lần ghi (captureRecord.ts). */
+  saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean }>;
+  /** Đánh giá theo danh mục cho vết có sẵn (màn Đánh giá). */
+  addLabeledEvaluation: (input: { woundId: string; imageId?: string; labels: AssessmentLabels }) => Promise<void>;
+  /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
+  setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
+  /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
+  addCodePatient: () => Promise<Patient>;
   /**
    * Giai đoạn B (CN3 P2, P6, P7): vết đang có phác đồ mở (nháp, đang áp dụng, tạm dừng) thì lưu thành phiên bản mới của phác đồ đó.
    * Không có thì tạo phác đồ mới cho đợt khác, cần ảnh căn cứ hợp lệ trong ngày (P1, P3): basisImageId.
@@ -447,7 +458,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let username = existing?.username ?? patient.code.toLowerCase();
     if (!existing && accounts.some(a => a.username.toLowerCase() === username)) username += '.' + Crypto.randomUUID().slice(0, 4);
     const account: Account = {
-      ...(existing ?? { id: 'u-' + Crypto.randomUUID(), role: 'patient' as const, name: patient.name, locked: false, patientId: patient.id }),
+      ...(existing ?? { id: 'u-' + Crypto.randomUUID(), role: 'patient' as const, name: patient.name ?? patient.code, locked: false, patientId: patient.id }),
       username, activationSalt: salt, activationHash: await hashDemoPassword(code, salt), activationExpiresAt: expiresAt, activationAttempts: 0,
     };
     return { account, activation: { username, code, expiresAt } };
@@ -456,7 +467,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addPatient: Store['addPatient'] = async (p, woundLocation, opts) => {
     if (meRef.current?.role !== 'doctor' || p.doctorId !== meRef.current.id) throw new Error('Cần quyền bác sĩ phụ trách.');
     // Giai đoạn B (CN1 H1, H3): kiểm lại ở kho, không chỉ ở màn. Ngày sinh nhận dạng yyyy-mm-dd.
-    const check = validateNewPatient({ name: p.name, birthDate: isoToVn(p.birthDate), phone: p.phone }, dataRef.current.patients, todayIso());
+    const check = validateNewPatient({ name: p.name ?? '', birthDate: isoToVn(p.birthDate), phone: p.phone ?? '' }, dataRef.current.patients, todayIso());
     if (check.exact) throw new DuplicatePatientError(check.exact, `Đã có hồ sơ ${check.exact.code} trùng họ tên, ngày sinh và số điện thoại. Mở hồ sơ có sẵn thay vì tạo mới.`);
     if (!check.value) throw new Error(Object.values(check.errors).join(' '));
     if (check.phoneOnly.length && !opts?.allowPhoneDuplicate) throw new PhoneDuplicateWarning(check.phoneOnly);
@@ -538,7 +549,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (demographic) {
         // Giai đoạn B (CN1 H8, XN-11): sửa thông tin hành chính phải có ngày sinh đầy đủ; hồ sơ cũ chỉ có năm phải bổ sung.
         const { errors, value } = validatePatientEdit({
-          name: allowed.name ?? current.name, birthDate: isoToVn(allowed.birthDate ?? current.birthDate), phone: allowed.phone ?? current.phone,
+          name: allowed.name ?? current.name ?? '', birthDate: isoToVn(allowed.birthDate ?? current.birthDate), phone: allowed.phone ?? current.phone ?? '',
         }, current, dataRef.current.patients, todayIso());
         if (!value) throw new Error(Object.values(errors).join(' '));
         profile = value;
@@ -642,6 +653,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const actor = byPatient ? me0! : requireDoctor(wound.patientId);
     if (!byPatient && source !== 'doctor') throw new Error('Chỉ bác sĩ được chụp và tải ảnh.');
+    // 01/12/2026 (mục 7): ảnh bác sĩ phải qua cổng điều kiện chụp; không còn đường lưu ảnh bỏ qua kiểm tra.
+    if (!byPatient && !gateRecordValid(capture?.gate)) throw new Error('Ảnh chưa qua đủ điều kiện chụp bắt buộc nên không lưu được.');
     if (capture && (capture.geometry !== null || (capture.automaticMeasurement.areaCm2 !== null && !capture.ar))) throw new Error('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
     if (capture && capture.distance.valueM !== null && !capture.ar) throw new Error('Khoảng cách chỉ được lưu khi có dữ liệu phiên AR.');
     const patient = d0.patients.find((p) => p.id === wound.patientId)!;
@@ -763,6 +776,64 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Gói D: ảnh dẫn chứng phải là ảnh của chính vết thương này (không gắn ảnh vết khác hay bệnh nhân khác).
     if (e.imageId && dataRef.current.images.find((i) => i.id === e.imageId)?.woundId !== e.woundId) throw new Error('Ảnh được chọn không thuộc vết thương này.');
     await commit(d => ({ ...d, evaluations: [...d.evaluations, { ...e, id: 'e-' + Crypto.randomUUID(), doctorId: actor.id }] }));
+  };
+
+  const actorNow = () => dataRef.current.accounts.find((a) => a.id === meRef.current?.id) ?? null;
+  const saveCaptureRecord: Store['saveCaptureRecord'] = async (input) => {
+    const d0 = dataRef.current;
+    const prior = d0.images.find((i) => i.capture?.captureId === input.photo.capture.captureId);
+    if (prior) return { patientId: prior.patientId, woundId: prior.woundId, imageId: prior.id, evaluationId: d0.evaluations.find((e) => e.imageId === prior.id)?.id ?? '', duplicate: true };
+    // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
+    const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };
+    const n = Math.max(d0.counters.image, ...d0.images.map((i) => Number(i.id.replace(/\D/g, '')) || 0)) + 1;
+    ids.imageId = `IMG${String(n).padStart(4, '0')}`;
+    const now = nowIso(), today = todayIso();
+    applyCaptureRecord(d0, { ...input, photo: { ...input.photo, uri: 'pending' } }, { actor: actorNow(), now, today, ids });
+    update(d => ({ ...d, counters: { ...d.counters, image: Math.max(d.counters.image, n) } }));
+    const stored = await persistImageFile(input.photo.uri, ids.imageId, input.photo.ext);
+    let capture = input.photo.capture;
+    if (capture.ar?.depth && Platform.OS !== 'web') {
+      const depth = capture.ar.depth;
+      const depthUri = await persistImageFile(depth.uri, `${ids.imageId}-depth`, depth.format === 'uint16_mm_le' ? 'depth16' : 'depth32');
+      const confidenceUri = depth.confidenceUri ? await persistImageFile(depth.confidenceUri, `${ids.imageId}-confidence`, 'confidence8') : undefined;
+      capture = { ...capture, ar: { ...capture.ar, depth: { ...depth, uri: depthUri, ...(confidenceUri ? { confidenceUri } : {}) } } };
+    }
+    let result: ReturnType<typeof applyCaptureRecord> | null = null;
+    try {
+      await commit((d) => {
+        result = applyCaptureRecord(d, { ...input, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids });
+        return result.data;
+      });
+    } catch (e) {
+      // Ghi lỗi: bỏ tệp vừa chép để không còn ảnh tạm không ai quản lý. Ảnh vẫn ở màn để thử lại.
+      if (stored !== input.photo.uri) await removeImageFile(stored);
+      throw e;
+    }
+    const r = result!;
+    if (r.duplicate && stored !== input.photo.uri) await removeImageFile(stored);
+    return { patientId: r.patientId, woundId: r.woundId, imageId: r.imageId, evaluationId: r.evaluationId, duplicate: r.duplicate };
+  };
+  const addLabeledEvaluation: Store['addLabeledEvaluation'] = async (input) => {
+    const id = 'e-' + Crypto.randomUUID();
+    const now = nowIso(), today = todayIso();
+    await commit((d) => applyLabeledEvaluation(d, input, { actor: actorNow(), now, today, id }));
+  };
+  const setWoundCause: Store['setWoundCause'] = async (woundId, cause) => {
+    const now = nowIso();
+    await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
+  };
+  const addCodePatient: Store['addCodePatient'] = async () => {
+    const actor = actorNow();
+    if (!actor || actor.locked || actor.role !== 'doctor') throw new Error('Cần quyền bác sĩ.');
+    const id = 'p-' + Crypto.randomUUID();
+    const researchCode = 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
+    let created: Patient | null = null;
+    await commit((d) => {
+      const next = nextPatientCode(d.patients, d.counters.patient);
+      created = codeOnlyPatient({ id, code: next.code, doctorId: actor.id, today: todayIso(), researchCode });
+      return { ...d, patients: [...d.patients, created], counters: { ...d.counters, patient: next.n } };
+    });
+    return created!;
   };
 
   const savePlan: Store['savePlan'] = (p) => {
@@ -1378,7 +1449,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, addLabeledEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
@@ -1395,10 +1466,18 @@ export function useStore(): Store {
 export function useLookups() {
   const { data, me } = useStore();
   const viewerIsPatient = me?.role === 'patient';
+  const viewerIsDoctor = me?.role === 'doctor';
   return useMemo(() => {
     const patient = (id?: string) => data.patients.find((p) => p.id === id);
     const wound = (id?: string) => data.wounds.find((w) => w.id === id);
-    const account = (id?: string) => data.accounts.find((a) => a.id === id);
+    // 05/12/2026 (Quản lý bệnh nhân theo mã): với người xem là bác sĩ, tài khoản bệnh nhân hiện bằng mã hồ sơ thay cho họ tên
+    // (ví dụ "Người tải", "Người ghi"). Chỉ đổi giá trị trả về để hiển thị, dữ liệu tài khoản giữ nguyên.
+    const account = (id?: string) => {
+      const a = data.accounts.find((x) => x.id === id);
+      if (!a || !viewerIsDoctor || a.role !== 'patient') return a;
+      const code = data.patients.find((p) => p.id === a.patientId)?.code;
+      return code ? { ...a, name: code } : a;
+    };
     const device = (id?: string) => data.devices.find((x) => x.id === id);
     const woundsOf = (patientId: string) => data.wounds.filter((w) => w.patientId === patientId);
     // 27/11/2026 (FR14): bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt cho xem. Lọc ở đây để danh sách, ảnh gần nhất, số ảnh, so sánh và
@@ -1433,5 +1512,5 @@ export function useLookups() {
       return inEffectVersion(data.plans, w.patientId, woundId, opts);
     };
     return { patient, wound, account, device, woundsOf, imagesOf, activePlan, sessionsOf, sessionsOfPatient, ownerOf, coursePlan };
-  }, [data, viewerIsPatient]);
+  }, [data, viewerIsPatient, viewerIsDoctor]);
 }

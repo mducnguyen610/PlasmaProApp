@@ -14,7 +14,7 @@ import type { Patient, WoundImage } from '@/lib/types';
 import { bar, C, numeric, radius, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
 import { TODAY_LABEL, type Attention, type TodayState } from '@/lib/attention';
-import { birthShort } from '@/lib/patientIdentity';
+import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
 import { woundUpdatedAt } from '@/lib/woundStatus';
 
 /** Một lịch hẹn: vạch màu, ngày (đỏ nếu hôm nay), tiêu đề đậm, mô tả. Dùng chung cho Trang chủ và Lịch trình. */
@@ -67,17 +67,17 @@ export function PatientCard({ patient, attention, readOnly }: { patient: Patient
   // P1-07 (IA 2.2): bệnh nhân có từ 2 vết thì ngày đánh giá kèm mã vết.
   const lastEvalWound = lastEvalRec && wounds.length > 1 ? wounds.find((w) => w.id === lastEvalRec.woundId)?.code : undefined;
   // P1-07a (IA 2.1): dòng định danh cùng định dạng với thanh ngữ cảnh lâm sàng; mã thiết bị không nằm trong dòng định danh.
-  const idLine = `${patient.code} · sinh ${birthShort(patient)} · ${patient.sex}`;
+  const idLine = patientIdLine(patient);
   // P1-01b: không có vết đang điều trị thì chip "Chưa có đợt" chỉ lặp ý của dòng "không có vết thương đang điều trị"; bỏ chip, giữ dòng chữ.
   const showToday = !!attention && !(attention.state === 'no_plan' && !active);
   const reasons = attention?.reasons ?? [];
   // Một dòng trong ListCard (không còn thẻ riêng cho mỗi bệnh nhân). Bản rút gọn (08/11/2026): một dòng tên, một dòng mã; mức độ là điểm neo bên phải; chỉ hiện việc cần làm khi có.
   return (
-    <Pressable onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 12, gap: space.s, opacity: pressed ? 0.7 : 1 })} accessibilityLabel={`${patient.name}, ${idLine}${severity ? `, mức độ ${SEVERITY[severity].label}` : ''}${attention ? `, hôm nay ${TODAY_LABEL[attention.state]}` : ''}${reasons.length ? `, ${reasons.join(', ')}` : ''}${unlabeled ? `, ${unlabeled} ảnh chưa đo` : ''}${incText.length ? `, ${incText.join('; ')}` : ''}${lastEval ? `, đánh giá lần cuối ${fmtDate(lastEval)}${lastEvalWound ? ` (${lastEvalWound})` : ''}` : ''}`}>
+    <Pressable onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 12, gap: space.s, opacity: pressed ? 0.7 : 1 })} accessibilityLabel={`${patientTitle(patient)}, ${idLine}${severity ? `, mức độ ${SEVERITY[severity].label}` : ''}${attention ? `, hôm nay ${TODAY_LABEL[attention.state]}` : ''}${reasons.length ? `, ${reasons.join(', ')}` : ''}${unlabeled ? `, ${unlabeled} ảnh chưa đo` : ''}${incText.length ? `, ${incText.join('; ')}` : ''}${lastEval ? `, đánh giá lần cuối ${fmtDate(lastEval)}${lastEvalWound ? ` (${lastEvalWound})` : ''}` : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-        <PatientAvatar name={patient.name} muted={!!patient.archivedAt} />
+        <PatientAvatar name="" muted={!!patient.archivedAt} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: T.body, fontWeight: '700', color: C.text }}>{patient.name}</Text>
+          <Text style={{ fontSize: T.body, fontWeight: '700', color: C.text }}>{patientTitle(patient)}</Text>
           <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{idLine}</Text>
           {/* Giai đoạn B (CN1 H9): hồ sơ của bác sĩ khác chỉ xem. */}
           {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
@@ -169,17 +169,13 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   const woundText = `${wounds.length} vết thương`;
   return (
     <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button"
-      accessibilityLabel={`${patient.name}, ${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
-      style={({ pressed }) => ({ paddingVertical: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
-      <PatientAvatar name={patient.name} muted={!!patient.archivedAt} />
-      <View style={{ flex: 1, gap: space.s }}>
-        <Text style={{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }}>{patient.name}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs }}>
-          <View testID="ma-bn" style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.s, backgroundColor: C.primarySoft }}>
-            <Text style={[{ color: C.navy, fontSize: T.small, fontWeight: '600' }, numeric]}>{patient.code}</Text>
-          </View>
-          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
-        </View>
+      accessibilityLabel={`${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
+      style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
+      <PatientAvatar name="" muted={!!patient.archivedAt} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {/* 05/12/2026 (Quản lý bệnh nhân theo mã): mã hồ sơ là dòng chính; không hiện họ tên, kể cả hồ sơ cũ. */}
+        <Text testID="ma-bn" style={[{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }, numeric]}>{patient.code}</Text>
+        <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
         <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }}>{planLine}</Text>
         {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
       </View>

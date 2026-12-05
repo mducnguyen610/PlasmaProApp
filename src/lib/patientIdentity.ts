@@ -9,9 +9,9 @@ import type { Patient } from './types.ts';
 
 export const PAGE_SIZE = 20;
 
-export const normalizePhone = (s: string) => s.replace(/\s/g, '');
+export const normalizePhone = (s: string | undefined) => (s ?? '').replace(/\s/g, '');
 /** So họ tên không phân biệt hoa thường, khoảng trắng thừa, dạng Unicode tổ hợp. Giữ dấu tiếng Việt (Hà khác Hạ). */
-export const normalizeName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
+export const normalizeName = (s: string | undefined) => (s ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 
 /** Đọc ngày dd/mm/yyyy thành yyyy-mm-dd. Ngày không có thật, trước 1900 hoặc sau hôm nay thì trả lỗi. */
 export function parseBirthDate(text: string, today: string): { value?: string; error?: string } {
@@ -55,7 +55,7 @@ export function findDuplicates(patients: Patient[], input: IdentityInput, except
 }
 
 /** Mã bệnh nhân dạng so khớp: bỏ khoảng trắng, chữ hoa. */
-const codeKey = (s: string) => s.replace(/\s/g, '').toUpperCase();
+const codeKey = (s: string) => s.replace(/[\s-]/g, '').toUpperCase();
 
 /** Tìm theo mã (một phần mã, không phân biệt hoa thường). Ô trống thì không lọc. Không tìm theo họ tên. */
 export function matchesCode(p: Pick<Patient, 'code'>, query: string): boolean {
@@ -64,7 +64,7 @@ export function matchesCode(p: Pick<Patient, 'code'>, query: string): boolean {
 }
 
 /** Bỏ dấu tiếng Việt, đưa về chữ thường, gộp khoảng trắng (logic chốt 25/11, M6: tìm không phân biệt dấu, hoa thường). */
-export const foldVi = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim().replace(/\s+/g, ' ');
+export const foldVi = (s: string | undefined) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim().replace(/\s+/g, ' ');
 
 /** M6 (thay H5): tìm theo một phần tên (không phân biệt dấu, hoa thường) hoặc một phần mã bệnh nhân. Ô trống khớp mọi hồ sơ. */
 export function matchesNameOrCode(p: Pick<Patient, 'code' | 'name'>, query: string): boolean {
@@ -156,10 +156,27 @@ export function validatePatientEdit(input: PatientFormInput, current: Patient, p
 
 /** Biểu mẫu sửa khác hồ sơ đang lưu. */
 export function patientFormDirty(input: PatientFormInput, current: Patient) {
-  return input.name.trim() !== current.name || input.birthDate.trim() !== isoToVn(current.birthDate) || normalizePhone(input.phone.trim()) !== normalizePhone(current.phone);
+  return input.name.trim() !== (current.name ?? '') || input.birthDate.trim() !== isoToVn(current.birthDate) || normalizePhone(input.phone.trim()) !== normalizePhone(current.phone);
 }
 
 /** Ngày sinh rút gọn cho dòng định danh ("sinh ..."): ngày đầy đủ, hoặc năm kèm "chưa đủ ngày sinh" với hồ sơ cũ. */
 export function birthShort(p: Pick<Patient, 'birthDate' | 'birthYear'>): string {
-  return p.birthDate ? isoToVn(p.birthDate) : `${p.birthYear}, chưa đủ ngày sinh`;
+  return p.birthDate ? isoToVn(p.birthDate) : p.birthYear ? `${p.birthYear}, chưa đủ ngày sinh` : 'không thu thập';
+}
+
+/**
+ * 05/12/2026 (Quản lý bệnh nhân theo mã): tên hiển thị của hồ sơ trên giao diện bác sĩ là mã hồ sơ, kể cả hồ sơ cũ có họ tên.
+ * Họ tên, ngày sinh, giới, số điện thoại của hồ sơ cũ vẫn lưu nguyên trong dữ liệu (không xóa), chỉ không hiển thị cho bác sĩ.
+ * Bệnh nhân xem hồ sơ của chính mình dùng ownName.
+ */
+export function patientTitle(p: Pick<Patient, 'code' | 'name'>): string {
+  return p.code;
+}
+/** Tên bệnh nhân tự xem trên màn của mình: họ tên nếu hồ sơ cũ có, không thì mã. */
+export function ownName(p: Pick<Patient, 'code' | 'name'>): string {
+  return p.name?.trim() ? p.name : p.code;
+}
+/** Dòng phụ của hồ sơ trên giao diện bác sĩ: chỉ cho biết kiểu hồ sơ, không hiện ngày sinh, giới (Quản lý bệnh nhân theo mã). */
+export function patientIdLine(p: Pick<Patient, 'code' | 'identity'>): string {
+  return p.identity === 'code_only' ? 'Hồ sơ theo mã' : 'Hồ sơ cũ';
 }

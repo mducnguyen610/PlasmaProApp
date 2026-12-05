@@ -1,4 +1,5 @@
 import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel';
+import { PWAT_FIELDS, type PwatAssessment } from './pwat';
 import { buildFilename, formatAreaForName, splitForPatient } from './naming';
 import type { AppData, WoundImage } from './types';
 
@@ -48,6 +49,17 @@ function sessionLink(data: AppData, im: WoundImage) {
   return { linked: !!s, planVersion: s?.planVersion ?? null };
 }
 
+/**
+ * 02/12/2026 (revPWAT): điểm PWAT do bác sĩ chấm của lần đánh giá mới nhất gắn với ảnh. Bản ghi danh mục cũ ghi scale 'legacy_catalog',
+ * không có điểm (không chuyển đổi). Không xuất chữ tự do, không xuất mã bác sĩ.
+ */
+function pwatOfImage(data: AppData, im: WoundImage): { scale: string | null; pwat: PwatAssessment | null } {
+  const ev = data.evaluations.filter(e => e.imageId === im.id && e.labels)
+    .sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date)).at(-1);
+  if (!ev?.labels) return { scale: null, pwat: null };
+  return ev.labels.pwat ? { scale: ev.labels.pwat.version, pwat: ev.labels.pwat } : { scale: 'legacy_catalog', pwat: null };
+}
+
 const csvCell = (v: string | number | null | undefined) => {
   const s = v === null || v === undefined ? '' : String(v);
   return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
@@ -55,15 +67,19 @@ const csvCell = (v: string | number | null | undefined) => {
 
 export function researchCsv(data: AppData, images: WoundImage[]) {
   const head = ['image_id', 'filename', 'subject_code', 'wound_code', 'split', 'age_group', 'image_type', 'label_state', 'confidence', 'quality',
-    ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version'];
+    ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
+    'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors'];
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
     const t = researchTimeline(data, im);
     const s = sessionLink(data, im);
+    const pw = pwatOfImage(data, im);
     return [im.id, researchFilename(data, im), p.researchCode!, w.code, splitForPatient(p.researchCode!), ageGroup(p, im.captureDate) ?? '', im.label?.imageType ?? '', labelState(im),
       im.label?.confidence ?? '', im.label?.quality ?? '', ...TRAITS.map(tr => im.label?.traits?.[tr.key]?.level ?? ''),
-      im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? formatAreaForName(im.areaCm2) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion];
+      im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? formatAreaForName(im.areaCm2) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
+      // Ô trống là chưa chấm hoặc không có; không bao giờ thành 0.
+      pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? ''];
   });
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -84,6 +100,7 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
     const t = researchTimeline(data, im);
     const s = sessionLink(data, im);
     const l = im.label ?? {};
+    const pw = pwatOfImage(data, im);
     return {
       image_id: im.id,
       filename: researchFilename(data, im),
@@ -106,6 +123,13 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
         area_fraction: im.capture.wound.areaFraction,
         automatic_area_cm2: im.capture.automaticMeasurement?.areaCm2 ?? null,
       } : null,
+      // Điểm bác sĩ và dự đoán AI tách riêng; dự đoán AI giữ số thực, không làm tròn.
+      assessment_scale: pw.scale,
+      pwat: pw.pwat ? {
+        version: pw.pwat.version, source: pw.pwat.source, status: pw.pwat.status, total_score: pw.pwat.totalScore,
+        scores: { ...pw.pwat.scores }, skin_factors: [...pw.pwat.selectedSkinFactors],
+      } : null,
+      pwat_ai: (im.pwatAi ?? []).map(a => ({ version: a.version, model: a.model, scores: { ...a.scores }, total_score: a.totalScore })),
       timeline: { days_since_start: t.daysSinceStart, capture_order: t.captureOrder },
       session: { after_session: s.linked, plan_version: s.planVersion },
     };
