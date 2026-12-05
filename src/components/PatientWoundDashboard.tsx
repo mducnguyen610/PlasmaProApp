@@ -18,6 +18,7 @@ import type { Patient, Wound } from '@/lib/types';
 import { WoundTimeline, woundTimelineItems } from '@/components/WoundTimeline';
 import { C, radius, T } from '@/theme';
 import { SEVERITY_ROLE, TREND_ROLE, WOUND } from '@/theme.status';
+import { ownName } from '@/lib/patientIdentity';
 
 const CAVEAT = 'Số đo cho biết kích thước vết thương. Việc vết thương hồi phục ra sao do bác sĩ đánh giá.';
 
@@ -70,8 +71,8 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
     <>
       {/* B. Tóm tắt bệnh nhân và vết thương: một thẻ, mỗi thông tin một lần. Giữ hai định danh bệnh nhân (P0 G1). */}
       <Card>
-        <View accessible accessibilityRole="summary" accessibilityLabel={`Bệnh nhân ${p.name}, ${p.code}. Vết thương ${w.code}, ${w.location}${w.group ? `, ${w.group}` : ''}. ${WOUND_STATUS[w.status].label}. ${sev ? `Mức độ ${SEVERITY[sev].label.toLowerCase()}` : 'Chưa đánh giá mức độ'}`} style={{ gap: 8 }}>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${p.name} · ${p.code}`}</Text>
+        <View accessible accessibilityRole="summary" accessibilityLabel={`Bệnh nhân ${ownName(p)}, ${p.code}. Vết thương ${w.code}, ${w.location}${w.group ? `, ${w.group}` : ''}. ${WOUND_STATUS[w.status].label}. ${sev ? `Mức độ ${SEVERITY[sev].label.toLowerCase()}` : 'Chưa đánh giá mức độ'}`} style={{ gap: 8 }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${ownName(p)} · ${p.code}`}</Text>
           <View style={{ gap: 2 }}>
             <Text style={{ fontWeight: '700', fontSize: T.cardTitle, color: C.text }}>{w.location}</Text>
             {w.group ? <Text style={{ color: C.textSoft }}>{w.group}</Text> : null}

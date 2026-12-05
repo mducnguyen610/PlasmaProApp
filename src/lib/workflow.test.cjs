@@ -50,6 +50,35 @@ assert.equal(rows[1][col('split')],rows[2][col('split')]);
 assert.equal(rows[1][col('days_since_start')],'11');
 assert.equal(rows[2][col('capture_order')],'2');
 assert.equal(rows[1][col('exudate')],'low');
+// 02/12/2026 (revPWAT): dữ liệu nghiên cứu có điểm PWAT bác sĩ chấm, tách khỏi dự đoán AI (số thực, không làm tròn); bản ghi cũ ghi rõ thang cũ.
+{
+  const { buildPwat } = load('pwat');
+  const pw = buildPwat({ size: 2, depth: 1, necroticTissueType: 0, necroticTissueAmount: 0, granulationTissueType: 1, granulationTissueAmount: 1, edges: 1 }, ['erythema']);
+  const pwNa = buildPwat({ size: null, depth: 1, necroticTissueType: 0, necroticTissueAmount: 0, granulationTissueType: 1, granulationTissueAmount: 1, edges: 1 }, ['none']);
+  const ai = { version: 'revPWAT-2013-v2.0', model: 'thu', at: 'PRIVATE_TIME', scores: { size: 2.4 }, totalScore: null };
+  const ev = (id, imageId, labels) => ({ id, imageId, woundId: 'w1', date: '2026-10-12', evaluatedAt: '2026-10-12T01:00:00Z', doctorId: 'PRIVATE_DOCTOR', labels });
+  const three = { ...data, images: [{ ...image, pwatAi: [ai] }, { ...image, id: 'IMG0002' }, { ...image, id: 'IMG0003' }],
+    evaluations: [ev('e1', 'IMG0001', { catalogVersion: 'x', pwat: pw }), ev('e2', 'IMG0002', { catalogVersion: 'dhyhn-demo-2026-12-01', severity: 'mild' }), ev('e3', 'IMG0003', { catalogVersion: 'x', pwat: pwNa })] };
+  const c = researchCsv(three, three.images).trim().split('\n').map(r => r.split(','));
+  const k = name => c[0].indexOf(name);
+  assert.equal(c[1][k('assessment_scale')], 'revPWAT-2013-v2.0');
+  assert.equal(c[1][k('pwat_total')], '7');
+  assert.equal(c[1][k('pwat_size')], '2');
+  assert.equal(c[1][k('pwat_periwoundSkinViability')], '1');
+  assert.equal(c[1][k('pwat_skin_factors')], 'erythema');
+  assert.equal(c[2][k('assessment_scale')], 'legacy_catalog');
+  assert.equal(c[2][k('pwat_total')], '');
+  assert.equal(c[3][k('pwat_total')], '', 'thiếu một tiêu chí thì tổng trống, không thành 0');
+  assert.equal(c[3][k('pwat_size')], '');
+  assert.equal(c[3][k('pwat_status')], 'incomplete');
+  const j = researchLabels(three, three.images);
+  assert.equal(j[0].pwat.source, 'doctor');
+  assert.equal(j[0].pwat.scores.size, 2);
+  assert.equal(j[0].pwat_ai[0].scores.size, 2.4, 'AI giữ số thực');
+  assert.equal(j[1].pwat, null);
+  assert.equal(JSON.stringify(j).includes('PRIVATE_DOCTOR'), false);
+  assert.equal(JSON.stringify(j).includes('PRIVATE_TIME'), false);
+}
 // Nhóm tuổi 10 năm lúc chụp, không ghi năm sinh (chốt 24/11/2026).
 assert.equal(rows[1][col('age_group')],'40-49');
 assert.equal(JSON.parse(labels)[0].age_group,'40-49');

@@ -70,7 +70,11 @@ const rec = (id, name, pass, detail = '') => {
   const shot = async (p, name) => { await p.screenshot({ path: path.join(OUT, `${name}.png`) }); };
 
   // ===== A. Sửa hồ sơ bệnh nhân =====
-  {
+  // 05/12/2026 (Quản lý bệnh nhân theo mã): giao diện bác sĩ không hiện, không sửa họ tên, ngày sinh, số điện thoại; không còn nút
+  // "Chỉnh sửa hồ sơ". Phần A chỉ chạy khi nút còn (bản trước quyết định này); không còn thì ghi nhận và kiểm nút đã bỏ.
+  const editGone = await (async () => { const p = await newPage(); await login(p, 'bacsi'); await go(p, '/patients/p-1'); const gone = !(await has(p, 'Chỉnh sửa hồ sơ')); await p.context().close(); return gone; })();
+  if (editGone) rec('PE-00', 'Quản lý bệnh nhân theo mã: B04 không còn nút "Chỉnh sửa hồ sơ" (không sửa trường định danh); phần A bỏ qua', true);
+  if (!editGone) {
     const p = await newPage(); await login(p, 'bacsi');
     await go(p, '/patients/p-1');
     rec('PE-01', 'B04 có nút "Chỉnh sửa hồ sơ" và chip "Đang theo dõi"', await has(p, 'Chỉnh sửa hồ sơ') && await has(p, 'Đang theo dõi'));

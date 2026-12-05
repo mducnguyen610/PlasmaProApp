@@ -47,6 +47,8 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
         accessibilityRole="tab"
         accessibilityLabel={x.def.badge ? `${x.def.title}, ${x.def.badge} mục mới` : x.def.title}
         accessibilityState={{ selected: on }}
+        // 02/12/2026: react-native-web không chuyển accessibilityState.selected thành aria-selected; ghi thẳng để trình đọc màn hình báo mục đang mở.
+        aria-selected={on}
         onPress={() => {
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
@@ -137,7 +139,7 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
       {items.filter((x) => !x.def.hidden).map((x) => {
         const on = state.index === x.index;
         return (
-          <Pressable key={x.route.key} accessibilityRole="tab" accessibilityLabel={x.def.badge ? `${x.def.title}, ${x.def.badge} mục mới` : x.def.title} accessibilityState={{ selected: on }}
+          <Pressable key={x.route.key} accessibilityRole="tab" accessibilityLabel={x.def.badge ? `${x.def.title}, ${x.def.badge} mục mới` : x.def.title} accessibilityState={{ selected: on }} aria-selected={on}
             onPress={() => {
               const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
               if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);

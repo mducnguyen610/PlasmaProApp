@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useState } from 'react';
 
 import { NoAccess } from '@/components/Guard';
@@ -22,7 +22,12 @@ const ORDER: Record<DeviceStatus, number> = { fault: 0, maintenance: 1, ready: 2
 export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
   const { data, me } = useStore();
   const { patient } = useLookups();
-  const [filter, setFilter] = useState<Filter>('all');
+  // 05/12/2026: menu Trang chủ "Máy báo lỗi" mở màn này với bộ lọc Lỗi (loc=fault).
+  const { loc } = useLocalSearchParams<{ loc?: string }>();
+  const [filter, setFilter] = useState<Filter>(loc === 'fault' ? 'fault' : 'all');
+  // Màn tab vẫn giữ trạng thái khi mở lại; tham số đổi thì áp lại bộ lọc (cập nhật trong lúc dựng, không dùng effect).
+  const [prevLoc, setPrevLoc] = useState(loc);
+  if (loc !== prevLoc) { setPrevLoc(loc); if (loc === 'fault') setFilter('fault'); }
   if (me?.role !== 'doctor') return <NoAccess />;
   const list = [...data.devices].sort((a, b) => ORDER[deviceStatus(a)] - ORDER[deviceStatus(b)] || a.code.localeCompare(b.code));
   const count = (s: DeviceStatus) => list.filter((d) => deviceStatus(d) === s).length;
@@ -32,6 +37,8 @@ export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
     <Screen header={<Header back={!tab} home={tab ? '/doctor' : undefined} title="Thiết bị" />}>
       {/* Logic chốt 25/11 (D5): không ghi mã lỗi, chỉ trạng thái Lỗi và mô tả. */}
       {faults > 0 && <Notice tone="red" icon="warning-outline">{`${faults} máy đang báo lỗi.`}</Notice>}
+      {/* 02/12/2026 (tối ưu 22 màn, màn 20): bộ lọc một hàng cuộn ngang thay vì ba hàng; ô đang chọn nền xanh đặc. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
       <Choices value={filter} onChange={setFilter} options={[
         { value: 'all', label: `Tất cả (${list.length})` },
         { value: 'ready', label: `Sẵn sàng (${count('ready')})` },
@@ -39,6 +46,7 @@ export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
         { value: 'maintenance', label: `Chờ khử khuẩn (${count('maintenance')})` },
         { value: 'fault', label: `Lỗi (${faults})` },
       ]} />
+      </ScrollView>
       {shown.length === 0 ? <Muted>Không có máy ở trạng thái này.</Muted> : (
         <ListCard>
           {shown.map((d) => {
@@ -47,16 +55,20 @@ export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
             // 30/11/2026: mã máy là dòng chính, trạng thái là nhãn bên phải (ánh xạ DEVICE_STATUS có sẵn); sê-ri và người đang giữ là dòng phụ.
             return (
               <Pressable key={d.id} testID={`may-${d.code}`} onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} accessibilityRole="button"
-                accessibilityLabel={`${d.code}, ${DEVICE_STATUS[st].label}${d.serial ? `, sê-ri ${d.serial}` : ''}${owner ? `, đang giữ ${owner.code} ${owner.name}` : ''}`}
+                accessibilityLabel={`${d.code}, ${DEVICE_STATUS[st].label}${d.serial ? `, sê-ri ${d.serial}` : ''}${owner ? `, đang giữ ${owner.code}` : ''}`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
-                <IconBadge icon={st === 'fault' ? 'warning-outline' : 'plug-zap'} tone={DEVICE_STATUS[st].tone} size={40} />
-                <View style={{ flex: 1, gap: 4 }}>
+                <IconBadge icon={st === 'fault' ? 'warning-outline' : 'plug-zap'} tone={DEVICE_STATUS[st].tone} size={36} />
+                <View style={{ flex: 1, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <Text style={[{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{d.code}</Text>
                     <Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} />
                   </View>
-                  {d.serial ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Sê-ri ${d.serial}`}</Text> : null}
-                  {owner ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Đang giữ: ${owner.name} · ${owner.code}`}</Text> : null}
+                  {/* Một dòng phụ: người đang giữ (nếu có) rồi sê-ri, chữ nhạt hơn mã máy và trạng thái. */}
+                  {/* Người giữ và số sê-ri là hai mục riêng: khi hẹp, xuống dòng giữa hai mục, không cắt giữa số sê-ri. */}
+                  {owner || d.serial ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
+                    {owner ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Bệnh nhân đang giữ máy: ${owner.code}`}</Text> : null}
+                    {d.serial ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Sê-ri ${d.serial}`}</Text> : null}
+                  </View> : null}
                   {d.fault ? <Text style={[{ color: C.red, fontSize: T.small }, numeric]}>{`Lỗi lúc ${fmtDateTime(d.fault.at)}`}</Text> : null}
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
