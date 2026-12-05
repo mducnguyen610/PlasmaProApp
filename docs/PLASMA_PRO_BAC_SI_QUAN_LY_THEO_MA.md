@@ -56,9 +56,29 @@ Giữ của master (không lấy từ bản thuyết trình):
 
 Kiểm tra tĩnh: `tsc --noEmit` đạt, `expo lint` đạt (0 lỗi, 0 cảnh báo), `npm test` đạt (thêm ca cho `patientTitle`, `ownName`, `patientIdLine`, `matchesCode`).
 
-Kịch bản mới `scripts/kiem-thu-quan-ly-theo-ma.cjs` (31 ca): KẾT_QUẢ_QLM
+Kịch bản mới `scripts/kiem-thu-quan-ly-theo-ma.cjs`: 31/31 đạt. Gồm: Trang chủ, menu, thanh dưới (M01 đến M04); tạo hồ sơ từ hai lối vào, mã không trùng, hồ sơ cũ giữ liên kết (M05 đến M08); rà 18 màn bác sĩ không còn họ tên, số điện thoại, nhãn trường định danh, kể cả nội dung trong mục thu gọn (M09); tìm theo mã (M10); quyền bác sĩ khác (M11); thu hồi, khử khuẩn, giao lại máy chỉ hiện mã (M12); một bệnh nhân hai vết thương, luồng B có ảnh lần trước, bấm lưu hai lần không trùng, ảnh và đánh giá không lẫn (M13 đến M15); ảnh mờ từ camera và từ thư viện (M16, M17); revPWAT đủ 8 (12/32), thiếu 1 (null, "Chưa đủ dữ liệu · 7/8 tiêu chí"), có tiêu chí 0 (8/32), mục bổ sung lưu riêng (M18 đến M21); biểu đồ theo từng vết (M22); đánh giá cũ "Danh mục cũ" (M23); lọc ảnh theo ba trạng thái kiểm chứng và xóa lọc (M24); chi tiết ảnh (M25); không lỗi JavaScript ở mọi phần.
 
-Kịch bản có sẵn, chạy trên nhánh này và trên master để so mốc: BANG_HOI_QUY
+Kịch bản có sẵn (lần chạy cuối trên bản dựng của commit này; cột master là mốc chạy trên master 2313af7 cùng ngày):
+
+| Kịch bản | Nhánh này | master |
+|---|---|---|
+| kiem-thu-demo-dhyhn (A01 sửa theo trang chủ mới) | 39/39 | không có |
+| kiem-thu-danh-gia-tung-buoc-album | 31/31 | không có |
+| kiem-thu-bo-loc (nhãn ô tìm theo mã) | 20/20 | không có |
+| kiem-thu-dashboard-cai-dat (D01, D03 đến D05, D07 sửa theo ô Thiết bị) | 17/17 | không có |
+| kiem-thu-toi-uu-buoc-4-7 | 20/22, 2 bỏ qua (cần AR) | không có |
+| kiem-thu-benh-nhan-logic (BN-18, BN-19 nhận nhãn "Buổi (n)") | 28/28 | 28/28 |
+| kiem-thu-benh-nhan-giao-dien | 34/35 (GD-32) | 35/35 |
+| kiem-thu-tb-5 (bệnh nhân) | 13/14 (TB5-04) | 13/14 (TB5-04) |
+| kiem-thu-tb-6 (quản trị) | 21/21 | 21/21 |
+| kiem-thu-n05 | 18/20 | 18/20 |
+| kiem-thu-tb-7 (thiết bị) | 30 đạt, 1 ghi nhận BLOCKED máy thật | như nhánh |
+| kiem-thu-gd-b-cn4 (thiết bị) | 21/21 | 21/21 |
+| kiem-thu-quan-ly-ho-so (AR-03 kiểm mã thay họ tên, WD-07 không đòi khớp nguyên dòng) | 39/40 (AR-12) | 54/55 (AR-12) |
+| kiem-thu-logic-chot | 21/25 | 25/25 |
+| kiem-thu-giao-dien-bac-si | dừng ở ca đầu | 35/35 |
+
+Màn đăng nhập và cỡ chữ 1,125 của bệnh nhân, quản trị được kiểm gián tiếp qua các bộ bệnh nhân, quản trị ở trên (cùng mốc master).
 
 Ca lỗi theo chủ đích (kiểm thiết kế cũ đã được thay):
 - `kiem-thu-logic-chot` LC-01 (trang chủ bản 25/11), LC-08 (tìm theo tên), LC-09 (thẻ có họ tên), LC-11 (trang hồ sơ có ngày sinh, giới, SĐT).
