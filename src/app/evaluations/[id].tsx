@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { LabelTable } from '@/components/assessment/AssessmentForm';
+import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
-import { CATALOG_DISCLAIMER, causeText, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
+import { CATALOG_DISCLAIMER, causeText, evaluationBadge, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
+import { PWAT_NOTE } from '@/lib/pwat';
 import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -49,16 +50,20 @@ export default function EvaluationDetail() {
           <InfoRow label="Kiểm chứng" value={s.verification ? VERIFICATION_LABEL[s.verification] : 'Chưa kiểm chứng'} />
         </> : null}
       </Card> : null}
-      <Card>
+      {/* 02/12/2026 (revPWAT): kết quả dùng chung thành phần với màn Xem lại và Chi tiết ảnh (chỉ xem). Bản ghi cũ giữ bảng nhãn cũ. */}
+      {e.labels ? <View style={{ gap: 6 }} testID="nhan-danh-gia">
+        <SavedAssessment labels={e.labels} testID="chi-tiet-danh-gia" />
+        <Muted>{e.labels.pwat ? PWAT_NOTE : CATALOG_DISCLAIMER}</Muted>
+      </View> : <Card>
         <SectionTitle>Nhãn đánh giá</SectionTitle>
-        {e.labels ? <><LabelTable labels={e.labels} /><Muted>{CATALOG_DISCLAIMER}</Muted></> : <>
+        <>
           <Muted>Đánh giá cũ trước bản danh mục, giữ nguyên nội dung đã ghi (không ánh xạ sang nhãn mới).</Muted>
           <InfoRow label="Mức độ" value={e.severity ? labelOf(SEVERITY_LEVELS, e.severity) : 'Chưa ghi'} />
           <InfoRow label="Diễn biến" value={TREND[e.trend].label} />
           {e.characteristics ? <InfoRow label="Đặc điểm" value={e.characteristics} /> : null}
           {e.instructions ? <InfoRow label="Hướng dẫn" value={e.instructions} /> : null}
-        </>}
-      </Card>
+        </>
+      </Card>}
       <Card testID="tien-trien">
         <SectionTitle>{`Tiến triển của ${w.code} theo thời gian`}</SectionTitle>
         {timeline.map((x) => {
@@ -67,7 +72,7 @@ export default function EvaluationDetail() {
           return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{fmtDate(x.date)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
-              {`${x.labels ? labelOf(SEVERITY_LEVELS, x.labels.severity) : x.severity ? labelOf(SEVERITY_LEVELS, x.severity) : 'Chưa phân loại'} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
+              {`${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>
           </View>;
         })}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField } from '@/components/ui';
-import { labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
+import { evaluationBadge, labelOf, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
 import { fmtDate, TREND } from '@/lib/format';
 import { matchesCode } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
@@ -46,11 +46,11 @@ export default function DoctorEvaluations() {
       {list.length === 0 ? <Card><Empty icon="clipboard-outline" text="Chưa có đánh giá phù hợp." /></Card> : (
         <ListCard>
           {list.map((e) => {
-            const sev = e.labels ? labelOf(SEVERITY_LEVELS, e.labels.severity) : e.severity ? labelOf(SEVERITY_LEVELS, e.severity) : 'Chưa phân loại';
+            const sev = evaluationBadge(e.labels, e.severity);
             const prog = e.labels ? labelOf(PROGRESS_LEVELS, e.labels.progress) : TREND[e.trend].label;
             return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon={e.labels ? 'clipboard-outline' : 'document-text-outline'} tone={e.labels ? 'blue' : 'gray'}
               title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`}
-              sub={`${sev} · ${prog}${e.labels ? '' : ' · đánh giá cũ'}`}
+              sub={`${sev} · ${prog}${e.labels ? (e.labels.pwat ? '' : ' · danh mục cũ') : ' · đánh giá cũ'}`}
               onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
           })}
         </ListCard>

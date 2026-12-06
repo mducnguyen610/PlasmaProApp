@@ -11,7 +11,7 @@ import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
-import { AssessmentReview } from '@/components/assessment/AssessmentForm';
+import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
@@ -26,6 +26,7 @@ import { C, T } from '@/theme';
 import { AI_CONFIDENCE, LABEL, SOURCE, aiConfidenceLevel } from '@/theme.status';
 import type { WoundImage } from '@/lib/types';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { evaluationBadge } from '@/lib/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 
 type Mode = 'area' | 'full';
@@ -408,9 +409,9 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         const ev = evs[0];
         return <Card style={{ paddingVertical: 4 }} testID="danh-gia-cua-anh">
           <Disclosure icon="clipboard-outline" title="Đánh giá lâm sàng"
-            summary={ev ? `${fmtDate(ev.date)} · ${account(ev.doctorId)?.name ?? 'Tài khoản không còn'}${evs.length > 1 ? ` · ${evs.length} lần` : ''}` : 'Chưa có đánh giá gắn với ảnh này'}>
+            summary={ev ? `${ev.labels?.pwat ? `${evaluationBadge(ev.labels, undefined)} · ` : ''}${fmtDate(ev.date)} · ${account(ev.doctorId)?.name ?? 'Tài khoản không còn'}${evs.length > 1 ? ` · ${evs.length} lần` : ''}` : 'Chưa có đánh giá gắn với ảnh này'}>
             <View style={{ paddingBottom: 10 }}>
-              {ev?.labels ? <AssessmentReview value={ev.labels} testID="ket-qua-danh-gia-anh" /> : <Muted>Chưa có đánh giá theo danh mục gắn với ảnh này. Tạo đánh giá ở mục Đánh giá.</Muted>}
+              {ev?.labels ? <SavedAssessment labels={ev.labels} testID="ket-qua-danh-gia-anh" /> : <Muted>Chưa có đánh giá theo danh mục gắn với ảnh này. Tạo đánh giá ở mục Đánh giá.</Muted>}
             </View>
           </Disclosure>
         </Card>;

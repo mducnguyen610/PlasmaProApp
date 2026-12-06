@@ -4,6 +4,7 @@ import type { TransportKind } from './device/transport';
 import type { PatientEditEntry } from './patientIdentity';
 import type { ImageLabel, LabelEvent } from './imageLabel';
 import type { AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
+import type { PwatAiPrediction } from './pwat';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -134,6 +135,11 @@ export interface LabelChange {
 export interface WoundImage {
   /** Mã ảnh ổn định, không đổi khi sửa tên tệp, ví dụ IMG0001. */
   id: string;
+  /**
+   * 02/12/2026 (revPWAT): chỗ lưu dự đoán PWAT của mô-đun AI trong tương lai, theo ảnh, tách khỏi điểm bác sĩ (Evaluation.labels.pwat).
+   * Hiện chưa có mô-đun nên không bản ghi nào có trường này; không tạo điểm giả, không làm tròn, không tự xác nhận thành điểm bác sĩ.
+   */
+  pwatAi?: PwatAiPrediction[];
   woundId: string;
   patientId: string;
   /** Đường dẫn tệp trên máy; null nếu là ảnh mô phỏng đóng gói sẵn. */

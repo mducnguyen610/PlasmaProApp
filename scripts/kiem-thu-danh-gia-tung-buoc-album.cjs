@@ -1,5 +1,5 @@
 // 02/12/2026: kiểm thử hai thay đổi giao diện trên nhánh thuyết trình:
-// (1) Đánh giá mới dạng wizard (mỗi màn một tiêu chí, màn Xem lại, lưu), (2) album ảnh ba tầng (lưới, Xem ảnh, Chi tiết ảnh).
+// (1) Đánh giá mới dạng wizard (mỗi màn một tiêu chí, màn Xem lại, lưu); 02/12/2026 chuyển sang revPWAT 8 tiêu chí, (2) album ảnh ba tầng (lưới, Xem ảnh, Chi tiết ảnh).
 // Bước 6 của quy trình chụp dùng cùng wizard và được kiểm ở scripts/kiem-thu-toi-uu-buoc-4-7.cjs (T11, T12, T15, T17, T18).
 // Chạy trên bản web tĩnh, dữ liệu mô phỏng, Playwright Chromium. Không thay cho thử trên điện thoại thật.
 // Chạy: node scripts/kiem-thu-danh-gia-tung-buoc-album.cjs <baseURL> <thư mục kết quả>
@@ -48,101 +48,157 @@ const rec = (id, name, pass, detail = '') => {
     if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
-  const ORDER = ['severity', 'tissue', 'exudate', 'infection', 'periwound', 'pain', 'progress', 'symptomSource', 'followUp', 'reviewDate', 'visibleToPatient'];
+  const ORDER = ['size', 'depth', 'necroticTissueType', 'necroticTissueAmount', 'granulationTissueType', 'granulationTissueAmount', 'edges', 'periwoundSkinViability',
+    'exudate', 'infection', 'pain', 'progress', 'symptomSource', 'followUp', 'reviewDate', 'visibleToPatient'];
+  const score = (p, n) => vis(p.getByRole('radio', { name: new RegExp(`^${n} điểm:`) })).first();
+  const NA = 'Chưa đủ thông tin để chấm';
 
-  // ================= Đánh giá mới (wizard) =================
+  // ================= Đánh giá mới (wizard revPWAT, 02/12/2026) =================
   {
     const p = await newPage(); await login(p);
     const before = await store(p);
     await go(p, '/evaluate/w-1?imageId=IMG0003');
-    const seq = []; const counts = []; const preChecked = []; const groups = []; const progress = [];
+    const seq = []; const counts = []; const preChecked = []; const groups = []; const units = []; const photos = [];
     const look = async () => {
       seq.push(await crit(p));
       counts.push(await vis(p.locator('[data-testid^="tieu-chi-"]')).count());
       preChecked.push(await vis(p.locator('[aria-checked="true"]')).count());
       groups.push(await text(p, 'nhom-danh-gia'));
-      progress.push(await vis(p.locator('[data-testid="tien-do-danh-gia"]')).first().getAttribute('aria-label'));
+      units.push(await text(p, 'so-tieu-chi'));
+      photos.push(await vis(p.locator('[data-testid="anh-tham-chieu-tieu-chi"] img')).count());
     };
     // E03: Tiếp khi chưa chọn
     await look();
     await next(p);
     const err = await text(p, 'loi-tieu-chi');
-    rec('E03', 'Tiếp khi tiêu chí chưa chọn: đứng lại, báo lỗi tại tiêu chí', (await crit(p)) === 'severity' && /Chọn mức độ/.test(err), err);
-    await shot(p, 'E01-tieu-chi-1');
-    await click(radio(p, 'Trung bình')); await next(p);
+    rec('E03', 'Tiếp khi tiêu chí chưa chọn: đứng lại, báo lỗi tại tiêu chí', (await crit(p)) === 'size' && /Chọn mức điểm cho kích thước/.test(err), err);
+    const sizeBox = await text(p, 'so-do-kich-thuoc');
+    await shot(p, 'E01-pwat-tieu-chi-1-kich-thuoc');
+    await click(score(p, 2));
+    rec('E13', 'Tiêu chí Kích thước hiện số đo bác sĩ và AI kèm "không tự chấm điểm"; chọn mức không tự chuyển bước',
+      /không tự chấm điểm/.test(sizeBox) && /Bác sĩ đo/.test(sizeBox) && /AI\/AR/.test(sizeBox) && (await crit(p)) === 'size' && await checked(score(p, 2)), sizeBox.slice(0, 120));
+    await next(p);
+    await look(); await click(radio(p, NA)); await shot(p, 'E02-pwat-tieu-chi-2-do-sau'); await next(p);
+    await look(); await click(score(p, 1)); await next(p);
+    await look(); await click(score(p, 1)); await next(p);
+    await look(); await click(score(p, 1)); await next(p);
+    await look(); await click(score(p, 2)); await shot(p, 'E02b-pwat-tieu-chi-6-ty-le-mo-hat'); await next(p);
+    await look(); await click(score(p, 1)); await next(p);
     await look();
-    // E04: loại trừ ở Mô nền
-    await click(check(p, 'chon-mo-nen', 'Mô hạt')); await click(check(p, 'chon-mo-nen', 'Biểu mô mới'));
-    const multi = (await checked(check(p, 'chon-mo-nen', 'Mô hạt'))) && (await checked(check(p, 'chon-mo-nen', 'Biểu mô mới'))) && (await crit(p)) === 'tissue';
-    await click(check(p, 'chon-mo-nen', 'Không xác định'));
-    const unk = (await checked(check(p, 'chon-mo-nen', 'Không xác định'))) && !(await checked(check(p, 'chon-mo-nen', 'Mô hạt')));
-    await click(check(p, 'chon-mo-nen', 'Mô hạt'));
-    const unkCleared = !(await checked(check(p, 'chon-mo-nen', 'Không xác định')));
-    await click(check(p, 'chon-mo-nen', 'Biểu mô mới'));
-    await shot(p, 'E02-tieu-chi-2-chon-nhieu');
+    // E04: da quanh vết thương: điểm theo số yếu tố; "Không có bất thường" và "Chưa đủ thông tin" loại trừ
+    await click(check(p, 'chon-da-quanh', 'Đỏ tươi hoặc ban đỏ')); await click(check(p, 'chon-da-quanh', 'Phù nề')); await click(check(p, 'chon-da-quanh', 'Khô hoặc nứt nẻ'));
+    const s3 = await text(p, 'diem-da-quanh');
+    await click(check(p, 'chon-da-quanh', 'Phù nề')); await click(check(p, 'chon-da-quanh', 'Trầy da')); await click(check(p, 'chon-da-quanh', 'Chai')); await click(check(p, 'chon-da-quanh', 'Viêm da'));
+    const s5 = await text(p, 'diem-da-quanh');
+    await click(check(p, 'chon-da-quanh', 'Phù nề'));
+    const s6 = await text(p, 'diem-da-quanh');
+    await shot(p, 'E04-pwat-tieu-chi-8-da-quanh');
+    await click(check(p, 'chon-da-quanh', 'Không có bất thường (đã đánh giá)'));
+    const none = (await checked(check(p, 'chon-da-quanh', 'Không có bất thường (đã đánh giá)'))) && !(await checked(check(p, 'chon-da-quanh', 'Phù nề'))) && /0 điểm/.test(await text(p, 'diem-da-quanh'));
+    await click(check(p, 'chon-da-quanh', NA));
+    const na = (await checked(check(p, 'chon-da-quanh', NA))) && !(await checked(check(p, 'chon-da-quanh', 'Không có bất thường (đã đánh giá)'))) && /không tính tổng/.test(await text(p, 'diem-da-quanh'));
+    await click(check(p, 'chon-da-quanh', 'Đỏ tươi hoặc ban đỏ'));
+    const naCleared = !(await checked(check(p, 'chon-da-quanh', NA)));
+    await click(check(p, 'chon-da-quanh', 'Phù nề'));
+    const s2 = await text(p, 'diem-da-quanh');
+    rec('E04', 'Da quanh vết: 3 yếu tố = 2 điểm, 5 = 3, 6 = 4; "Không có bất thường" = 0 và bỏ yếu tố khác; "Chưa đủ thông tin" không tính tổng; chọn yếu tố thì bỏ lựa chọn loại trừ',
+      /3 yếu tố · 2 điểm/.test(s3) && /5 yếu tố · 3 điểm/.test(s5) && /6 yếu tố · 4 điểm/.test(s6) && none && na && naCleared && /2 yếu tố · 2 điểm/.test(s2), `${s3} | ${s5} | ${s6} | ${none} ${na} ${naCleared} | ${s2}`);
     await next(p);
     await look(); await click(radio(p, 'Ít')); await next(p);
     await look();
     await click(check(p, 'chon-nhiem-trung', 'Đỏ')); await click(check(p, 'chon-nhiem-trung', 'Không ghi nhận'));
     const noneClears = !(await checked(check(p, 'chon-nhiem-trung', 'Đỏ'))) && (await checked(check(p, 'chon-nhiem-trung', 'Không ghi nhận')));
     await click(check(p, 'chon-nhiem-trung', 'Chưa đánh giá'));
-    const notAssessed = (await checked(check(p, 'chon-nhiem-trung', 'Chưa đánh giá'))) && !(await checked(check(p, 'chon-nhiem-trung', 'Không ghi nhận')));
-    rec('E04', 'Chọn nhiều không tự chuyển bước; nhãn loại trừ đúng (Không xác định ở Mô nền; Không ghi nhận, Chưa đánh giá ở nhiễm trùng)', multi && unk && unkCleared && noneClears && notAssessed, `${multi} ${unk} ${unkCleared} ${noneClears} ${notAssessed}`);
+    rec('E04b', 'Dấu hiệu nghi nhiễm trùng (nhóm lâm sàng bổ sung) giữ quy tắc loại trừ', noneClears && (await checked(check(p, 'chon-nhiem-trung', 'Chưa đánh giá'))));
     await next(p);
-    await look(); await click(check(p, 'chon-da-quanh', 'Bình thường')); await next(p);
     await look(); await click(radio(p, '4')); await next(p);
     await look(); await click(radio(p, 'Cải thiện')); await next(p);
     await look(); await click(radio(p, 'Bác sĩ thăm khám')); await next(p);
     await look(); await click(radio(p, 'Tiếp tục theo dõi')); await next(p);
     await look(); await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await next(p);
     await look();
-    // E05: quay lại giữ lựa chọn
-    for (let i = 0; i < 7; i++) await click(btn(p, 'Quay lại'), 250);
-    const backAtInfection = (await crit(p)) === 'infection' && (await checked(check(p, 'chon-nhiem-trung', 'Chưa đánh giá')));
-    await click(btn(p, 'Quay lại'), 250); await click(btn(p, 'Quay lại'), 250);
-    const backAtTissue = (await crit(p)) === 'tissue' && (await checked(check(p, 'chon-mo-nen', 'Mô hạt'))) && (await checked(check(p, 'chon-mo-nen', 'Biểu mô mới')));
-    for (let i = 0; i < 9; i++) await next(p);
+    // E05: quay lại giữ lựa chọn (về tiêu chí da quanh và độ sâu), đi tiếp lại đúng chỗ
+    for (let i = 0; i < 8; i++) await click(btn(p, 'Quay lại'), 250);
+    const atSkin = (await crit(p)) === 'periwoundSkinViability' && (await checked(check(p, 'chon-da-quanh', 'Phù nề'))) && (await checked(check(p, 'chon-da-quanh', 'Đỏ tươi hoặc ban đỏ')));
+    for (let i = 0; i < 6; i++) await click(btn(p, 'Quay lại'), 250);
+    const atDepth = (await crit(p)) === 'depth' && (await checked(radio(p, NA)));
+    for (let i = 0; i < 14; i++) await next(p);
     const forwardKept = (await crit(p)) === 'visibleToPatient';
-    rec('E05', 'Quay lại tiêu chí trước không mất lựa chọn; đi tiếp lại đúng chỗ', backAtInfection && backAtTissue && forwardKept, `${backAtInfection} ${backAtTissue} ${forwardKept}`);
+    rec('E05', 'Quay lại tiêu chí trước không mất lựa chọn (da quanh, "Chưa đủ thông tin" ở độ sâu); đi tiếp lại đúng chỗ', atSkin && atDepth && forwardKept, `${atSkin} ${atDepth} ${forwardKept}`);
     await click(radio(p, 'Không'));
-    rec('E01', 'Mỗi màn một tiêu chí; 11 tiêu chí đúng thứ tự; tên nhóm đổi Tình trạng -> Triệu chứng -> Kế hoạch; tiến độ "bước n trên 11"',
-      JSON.stringify(seq) === JSON.stringify(ORDER) && counts.every((c) => c === 1) && groups[0] === 'Tình trạng vết thương' && groups[5] === 'Triệu chứng và diễn biến' && groups[8] === 'Kế hoạch theo dõi'
-      && /bước 1 trên 11/.test(progress[0]) && /bước 11 trên 11/.test(progress[10]), `${seq.join(',')} | ${counts.join('')}`);
+    rec('E01', 'Mỗi màn một tiêu chí; 16 bước đúng thứ tự (8 PWAT, 5 lâm sàng, 3 kế hoạch); tên nhóm đổi đúng; "Tiêu chí n/8", "Mục n/5", "Mục n/3"',
+      JSON.stringify(seq) === JSON.stringify(ORDER) && counts.every((c) => c === 1) && groups[0] === 'PWAT' && groups[8] === 'Lâm sàng bổ sung' && groups[13] === 'Kế hoạch theo dõi'
+      && units[0] === 'Tiêu chí 1/8' && units[2] === 'Tiêu chí 3/8' && units[7] === 'Tiêu chí 8/8' && units[8] === 'Mục 1/5' && units[15] === 'Mục 3/3', `${seq.join(',')} | ${counts.join('')} | ${units.join(',')}`);
     rec('E02', 'Mở mỗi tiêu chí lần đầu không có lựa chọn nào được chọn sẵn', preChecked.every((n) => n === 0), preChecked.join(','));
+    rec('E12', 'Mỗi màn tiêu chí đều hiện ảnh tham chiếu đã gắn (IMG0003)', photos.every((n) => n >= 1), photos.join(','));
     await next(p);
-    // E06: màn Xem lại hiện giá trị thật; Sửa về đúng tiêu chí; nhóm khác giữ nguyên
+    // E14: Xem lại: KẾT QUẢ PWAT "Chưa đủ dữ liệu" khi độ sâu chưa chấm; sửa độ sâu từ dòng thì có tổng
+    const total1 = await text(p, 'ket-qua-pwat');
     const rv1 = await text(p, 'xem-lai-danh-gia');
     const refCard = await text(p, 'anh-tham-chieu-xem-lai');
     const refImg = await vis(p.locator('[data-testid="anh-tham-chieu-xem-lai"] img')).count();
-    rec('E10', 'Màn Xem lại hiện ảnh tham chiếu đã gắn (ảnh thu nhỏ, mã ảnh, ngày, kiểm chứng) phía trên kết quả sẽ lưu', /IMG0003/.test(refCard) && refImg > 0, `${refCard} | img ${refImg}`);
+    rec('E10', 'Màn Xem lại hiện ảnh tham chiếu đã gắn phía trên kết quả sẽ lưu', /IMG0003/.test(refCard) && refImg > 0, `${refCard} | img ${refImg}`);
     const mid = await store(p);
-    await shot(p, 'E06-xem-lai');
-    const showsReal = /Mức độ Trung bình/.test(rv1) && /Mô hạt, Biểu mô mới/.test(rv1) && /Chưa đánh giá/.test(rv1) && /Đau 4\/10/.test(rv1) && /Hiển thị cho bệnh nhân Không/.test(rv1);
-    await click(vis(p.getByRole('button', { name: 'Sửa triệu chứng và diễn biến', exact: true })).first(), 600);
-    const atPain = (await crit(p)) === 'pain' && (await vis(p.locator('[data-testid="dau-dang-chon"]')).first().innerText()) === '4/10';
+    await shot(p, 'E06-xem-lai-chua-du');
+    await click(vis(p.locator('[data-testid="dong-depth"]')).first(), 600);
+    const atDepth2 = (await crit(p)) === 'depth' && (await checked(radio(p, NA)));
+    await click(score(p, 1));
+    await click(btn(p, 'Xong, về Xem lại'), 600);
+    const total2 = await text(p, 'ket-qua-pwat');
+    await click(vis(p.getByRole('button', { name: 'Sửa đánh giá lâm sàng bổ sung', exact: true })).first(), 600);
+    const atExudate = (await crit(p)) === 'exudate' && await checked(radio(p, 'Ít'));
+    await click(btn(p, 'Xong, về Xem lại'), 600);
+    await click(vis(p.locator('[data-testid="dong-pain"]')).first(), 600);
     await click(radio(p, '6'));
     await click(btn(p, 'Xong, về Xem lại'), 600);
     const rv2 = await text(p, 'xem-lai-danh-gia');
-    rec('E06', 'Xem lại hiện đúng giá trị đã chọn; Sửa nhóm về đúng tiêu chí; về Xem lại thấy giá trị mới, nhóm khác không đổi',
-      showsReal && atPain && /Đau 6\/10/.test(rv2) && /Mức độ Trung bình/.test(rv2) && /Tiếp tục theo dõi/.test(rv2), `${rv1.slice(0, 80)} || ${rv2.slice(0, 80)}`);
+    await shot(p, 'E06-xem-lai');
+    rec('E14', 'Xem lại: thiếu một tiêu chí thì "Chưa đủ dữ liệu" 7/8 (không thành 0); chấm đủ thì "KẾT QUẢ PWAT 11/32"', /Chưa đủ dữ liệu/.test(total1) && /7\/8/.test(total1) && atDepth2 && /11\/32/.test(total2), `${total1} || ${total2}`);
+    rec('E06', 'Xem lại hiện đúng giá trị, ba nhóm có tiêu đề và "Sửa"; sửa một dòng về đúng tiêu chí, giá trị khác giữ nguyên',
+      /Chi tiết 8 tiêu chí PWAT/.test(rv2) && /Đánh giá lâm sàng bổ sung/.test(rv2) && /Kế hoạch theo dõi/.test(rv2) && /Đỏ tươi hoặc ban đỏ, Phù nề/.test(rv2) && /2,0 đến 10,0 cm²/.test(rv1)
+      && /6\/10/.test(rv2) && /Chưa đánh giá/.test(rv2) && /Tiếp tục theo dõi/.test(rv2) && atExudate, `${rv2.slice(0, 160)}`);
     rec('E07', 'Chưa bấm Lưu thì không ghi đánh giá xuống kho', mid.evaluations.length === before.evaluations.length, `${before.evaluations.length} -> ${mid.evaluations.length}`);
-    // E08: lưu đúng vết thương, ảnh, giữ "Chưa đánh giá" (không thành "Không ghi nhận")
-    const ref = await text(p, 'xem-lai-danh-gia');
     await click(btn(p, 'Lưu đánh giá'), 2000);
     const after = await store(p);
     const ev = after.evaluations.find((e) => !before.evaluations.some((x) => x.id === e.id));
-    rec('E08', 'Lưu một đánh giá cho đúng VT01 và ảnh IMG0003 (mở từ imageId); nhãn đúng như chọn; "Chưa đánh giá" giữ nguyên',
-      after.evaluations.length === before.evaluations.length + 1 && ev?.woundId === 'w-1' && ev?.imageId === 'IMG0003' && ev?.labels?.severity === 'moderate'
-      && JSON.stringify(ev?.labels?.infection) === JSON.stringify(['not_assessed']) && ev?.labels?.pain === 6 && ev?.labels?.visibleToPatient === false && /\/wounds\/w-1/.test(p.url()),
-      `${ev?.woundId} ${ev?.imageId} ${JSON.stringify(ev?.labels?.infection)} pain=${ev?.labels?.pain} ${p.url()} | ${ref.length}`);
-    // E11: Chi tiết ảnh sau khi lưu dùng cùng thành phần trình bày, chỉ xem (không có nút Sửa), giá trị khớp nhãn đã lưu.
+    const pw = ev?.labels?.pwat;
+    rec('E08', 'Lưu một đánh giá cho đúng VT01, ảnh IMG0003; revPWAT 8 điểm, tổng 11 do kho tính, yếu tố da, nguồn bác sĩ, có phiên bản; không ghi mức độ cũ',
+      after.evaluations.length === before.evaluations.length + 1 && ev?.woundId === 'w-1' && ev?.imageId === 'IMG0003' && pw?.totalScore === 11 && pw?.version === 'revPWAT-2013-v2.0' && pw?.source === 'doctor'
+      && JSON.stringify(pw?.selectedSkinFactors) === JSON.stringify(['erythema', 'edema']) && pw?.scores?.periwoundSkinViability === 2 && pw?.scores?.depth === 1 && ev?.labels?.severity === undefined
+      && JSON.stringify(ev?.labels?.infection) === JSON.stringify(['not_assessed']) && ev?.labels?.pain === 6 && /\/wounds\/w-1/.test(p.url()),
+      `${ev?.woundId} ${ev?.imageId} ${JSON.stringify(pw?.scores)} tổng=${pw?.totalScore} ${p.url()}`);
+    // E15: Thẻ Đánh giá: thứ tự PWAT, diện tích, gần nhất, nút, lịch sử; biểu đồ chỉ bản ghi đủ 8 tiêu chí
+    await go(p, '/wounds/w-1?the=danh-gia', 2000);
+    const tab = await text(p, 'the-danh-gia');
+    const order = ['Diễn biến điểm PWAT', 'Diễn biến diện tích', 'Đánh giá gần nhất', 'Thêm đánh giá mới', 'Lịch sử đánh giá'].map((s) => tab.indexOf(s));
+    const chartPts = await vis(p.locator('[data-testid^="diem-pwat-"]')).count();
+    const areaChart = await vis(p.locator('[data-testid="bieu-do-dien-tich"]')).count();
+    await shot(p, 'E15-the-danh-gia');
+    rec('E15', 'Thẻ Đánh giá: Diễn biến điểm PWAT, Diễn biến diện tích, Đánh giá gần nhất, Thêm đánh giá mới, Lịch sử theo đúng thứ tự; biểu đồ PWAT 1 điểm 11/32, ghi rõ bản ghi cũ không đưa lên; biểu đồ diện tích vẫn có',
+      order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])) && chartPts === 1 && /11\/32/.test(await text(p, 'pwat-gan-nhat')) && /danh mục cũ|đánh giá theo danh mục cũ/.test(await text(p, 'pwat-bi-loai')) && areaChart === 1
+      && /Tổng điểm PWAT 11\/32/.test(await text(p, 'pwat-gan-nhat-the')), `${order.join(',')} | điểm ${chartPts} | ${await text(p, 'pwat-bi-loai')}`);
+    // E16: Chi tiết đánh giá dùng cùng thành phần; bản ghi cũ vẫn mở được
+    await go(p, `/evaluations/${ev?.id}`);
+    const det = await text(p, 'chi-tiet-danh-gia');
+    await shot(p, 'E16-chi-tiet-danh-gia');
+    await go(p, '/evaluations/e-1');
+    const old = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
+    rec('E16', 'Chi tiết đánh giá hiện KẾT QUẢ PWAT 11/32 và 8 tiêu chí (chỉ xem); đánh giá cũ e-1 vẫn đọc được, không bị chuyển đổi',
+      /KẾT QUẢ PWAT/.test(det) && /11\/32/.test(det) && /Chi tiết 8 tiêu chí PWAT/.test(det) && await vis(p.locator('[data-testid="chi-tiet-danh-gia"]')).count() === 0 && /Đánh giá cũ trước bản danh mục/.test(old) && /Nền đỏ hồng/.test(old), det.slice(0, 100));
+    // E11: Chi tiết ảnh sau khi lưu dùng cùng thành phần trình bày, chỉ xem (không có nút Sửa)
     await go(p, '/images/IMG0003');
     await click(vis(p.getByText('Đánh giá lâm sàng', { exact: true })).first(), 500);
     const saved = await text(p, 'ket-qua-danh-gia-anh');
     const editBtns = await vis(p.locator('[data-testid="ket-qua-danh-gia-anh"]').getByRole('button')).count();
     await shot(p, 'E11-chi-tiet-anh-danh-gia');
-    rec('E11', 'Chi tiết ảnh hiện đánh giá đã lưu bằng cùng thành phần với Xem lại (ba nhóm, đúng giá trị), chỉ xem, không có nút Sửa',
-      /TÌNH TRẠNG VẾT THƯƠNG/i.test(saved) && /Mức độ Trung bình/.test(saved) && /Đau 6\/10/.test(saved) && /Chưa đánh giá/.test(saved) && editBtns === 0, `${saved.slice(0, 120)} | nút ${editBtns}`);
+    rec('E11', 'Chi tiết ảnh hiện đánh giá đã lưu bằng cùng thành phần với Xem lại (KẾT QUẢ PWAT 11/32, 8 tiêu chí, lâm sàng, kế hoạch), chỉ xem, không có nút Sửa',
+      /KẾT QUẢ PWAT/.test(saved) && /11\/32/.test(saved) && /Chi tiết 8 tiêu chí PWAT/.test(saved) && /6\/10/.test(saved) && /Chưa đánh giá/.test(saved) && editBtns === 0, `${saved.slice(0, 120)} | nút ${editBtns}`);
+    // E17: mở Đánh giá mới không có imageId: không tự gắn ảnh nào, ghi nguồn đánh giá trực tiếp
+    await go(p, '/evaluate/w-1');
+    const noImg = await vis(p.locator('[data-testid="khong-anh-tham-chieu"]')).count();
+    const anyImg = await vis(p.locator('[data-testid="anh-tham-chieu-tieu-chi"]')).count();
+    await shot(p, 'E17-khong-anh-tham-chieu');
+    rec('E17', 'Không có ảnh tham chiếu: ghi "đánh giá theo quan sát trực tiếp", không tự gắn ảnh khác', noImg === 1 && anyImg === 0, `${noImg} ${anyImg}`);
     rec('E09', 'Không lỗi JavaScript ở Đánh giá mới', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();
   }
