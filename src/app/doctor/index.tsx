@@ -12,14 +12,14 @@ import { C, shadow, T } from '@/theme';
 
 /**
  * 01/12/2026 (demo ĐH Y Hà Nội, mục 3): Trang chủ bác sĩ. Thao tác chính "Chụp ảnh mới" nổi bật, mở màn chọn luồng A hoặc B.
- * Bốn mục quản lý: Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Dữ liệu. Không chú thích nhỏ dưới tên chức năng.
- * Thiết bị và Cài đặt ở menu góc phải của thanh trên (chức năng cũ vẫn dùng được).
+ * 02/12/2026: đúng bốn ô 2×2, trùng tên và biểu tượng với thanh dưới: Hồ sơ, Hình ảnh, Đánh giá, Cài đặt (thay Dữ liệu; chức năng
+ * dữ liệu ảnh nay ở Hình ảnh). Không chú thích dưới tên. Thiết bị ở menu góc phải của thanh trên; Cài đặt bỏ khỏi menu vì đã có ô riêng.
  */
 const TILES: HomeTile[] = [
-  { key: 'patients', title: 'Hồ sơ\nbệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
+  { key: 'patients', title: 'Hồ sơ', icon: 'people-outline', href: '/doctor/patients' },
   { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
   { key: 'evaluations', title: 'Đánh giá', icon: 'clipboard-outline', href: '/doctor/evaluations' },
-  { key: 'dataset', title: 'Dữ liệu', icon: 'server-outline', href: '/doctor/dataset' },
+  { key: 'account', title: 'Cài đặt', icon: 'settings-outline', href: '/doctor/account' },
 ];
 
 export default function DoctorHome() {
@@ -37,16 +37,15 @@ export default function DoctorHome() {
             <Ionicons name="notifications-outline" size={24} color={C.onPrimary} />
             {tasks.total > 0 && <View testID="cham-do" style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.navy }} />}
           </Pressable>
-          <MoreMenu title="Khác" testID="menu-trang-chu" label="Thiết bị và cài đặt"
+          <MoreMenu title="Khác" testID="menu-trang-chu" label="Menu khác: Thiết bị"
             renderTrigger={(open) => (
-              <Pressable testID="menu-trang-chu" onPress={open} accessibilityRole="button" accessibilityLabel="Thiết bị và cài đặt" hitSlop={4}
+              <Pressable testID="menu-trang-chu" onPress={open} accessibilityRole="button" accessibilityLabel="Menu khác: Thiết bị" hitSlop={4}
                 style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.onNavyTint : 'transparent' })}>
                 <Ionicons name="ellipsis-vertical" size={22} color={C.onPrimary} />
               </Pressable>
             )}
             items={[
               { label: tasks.faults.length ? `Thiết bị (${tasks.faults.length} lỗi)` : 'Thiết bị', icon: 'hardware-chip-outline', onPress: () => router.navigate('/doctor/devices'), testID: 'menu-thiet-bi' },
-              { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
             ]} />
         </View>
       } />

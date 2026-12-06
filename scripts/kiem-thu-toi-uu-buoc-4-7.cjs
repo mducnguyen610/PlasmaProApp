@@ -236,9 +236,9 @@ const rec = (id, name, pass, detail = '') => {
     rec('T16', 'Lưu ảnh theo dõi vết cũ: không tạo vết mới, ảnh và đánh giá gắn đúng VT01 và BN001, đúng thời điểm chụp',
       after.wounds.length === before.wounds.length && im?.woundId === 'w-1' && im?.patientId === before.wounds.find((w) => w.id === 'w-1').patientId && ev?.imageId === im?.id && !!im?.capture?.capturedAt && /\/wounds\/w-1/.test(p.url()),
       `${before.wounds.length}->${after.wounds.length} ${im?.woundId} ${p.url()}`);
-    // Màn Dữ liệu ghi rõ trạng thái của ảnh bị bác bỏ.
-    await p.goto(BASE + '/doctor/dataset'); await p.waitForTimeout(1500);
-    const rowRejected = await p.getByRole('button', { name: `${im.id}, Không chấp nhận kết quả tự động` }).count();
+    // Trạng thái dữ liệu của ảnh bị bác bỏ (02/12/2026: màn Dữ liệu gộp vào Hình ảnh; ô ảnh ghi trạng thái trong nhãn đọc màn hình).
+    await p.goto(BASE + '/doctor/images'); await p.waitForTimeout(1500);
+    const rowRejected = /không chấp nhận kết quả tự động/.test(await p.getByTestId(`anh-${im.id}`).first().getAttribute('aria-label').catch(() => '') || '') ? 1 : 0;
     rec('T04b', 'Màn Dữ liệu xếp ảnh bị bác bỏ vùng khoanh là "Không chấp nhận kết quả tự động", không vào nhóm đủ điều kiện', rowRejected === 1, im.id);
     rec('T-ERR', 'Không có lỗi JavaScript', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();

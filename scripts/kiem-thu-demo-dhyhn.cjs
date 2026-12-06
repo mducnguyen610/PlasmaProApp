@@ -88,9 +88,10 @@ const rec = (id, name, pass, detail = '') => {
     const before = await store(p);
     // A01 Trang chủ: Chụp ảnh mới + 4 mục, không chú thích nhỏ.
     await go(p, '/doctor');
-    const tiles = await p.evaluate(() => ['patients', 'images', 'evaluations', 'dataset'].map((k) => document.querySelector(`[data-testid="o-${k}"]`)?.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim()));
+    const tiles = await p.evaluate(() => ['patients', 'images', 'evaluations', 'account'].map((k) => document.querySelector(`[data-testid="o-${k}"]`)?.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim()));
     const primary = await p.locator('[data-testid="chup-anh-moi"]').count();
-    rec('A01', 'Trang chủ có "Chụp ảnh mới" và 4 mục Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Dữ liệu (chỉ tên)', primary === 1 && JSON.stringify(tiles) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Dữ liệu']), JSON.stringify(tiles));
+    // 02/12/2026 (dashboard bác sĩ): ô thứ tư là Cài đặt thay Dữ liệu; ô Hồ sơ trùng tên với thanh dưới.
+    rec('A01', 'Trang chủ có "Chụp ảnh mới" và 4 mục Hồ sơ, Hình ảnh, Đánh giá, Cài đặt (chỉ tên)', primary === 1 && JSON.stringify(tiles) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Cài đặt']), JSON.stringify(tiles));
     await shot(p, 'A01-trang-chu');
     // A02 Màn chọn luồng.
     await click(p.locator('[data-testid="chup-anh-moi"]'), 1200);
@@ -313,12 +314,13 @@ const rec = (id, name, pass, detail = '') => {
     const oldEval = s2.evaluations.find((e) => !e.labels);
     await go(p, `/evaluations/${oldEval.id}`);
     rec('G07', 'Đánh giá cũ (trước danh mục) vẫn mở được, ghi rõ không ánh xạ sang nhãn mới', await p.getByText(/Đánh giá cũ trước bản danh mục/).count() > 0);
-    // G08 Màn Dữ liệu: đủ 6 số liệu, không có nút xuất cho bác sĩ.
+    // G08 Số liệu dữ liệu (02/12/2026: gộp vào Hình ảnh, mục "Tổng quan dữ liệu"): đủ số liệu, không có nút xuất cho bác sĩ.
     await go(p, '/doctor/dataset');
-    const stats = await p.locator('[data-testid="so-lieu"]').innerText();
+    await p.getByText('Tổng quan dữ liệu', { exact: true }).first().click(); await p.waitForTimeout(400);
+    const stats = (await p.locator('[data-testid="so-lieu"]').innerText()) + ' ' + (await p.locator('[data-testid="so-trang-thai"]').innerText());
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();
     await shot(p, 'G08-du-lieu');
-    rec('G08', 'Dữ liệu: 6 số liệu, bộ lọc; không có nút xuất ở vai trò bác sĩ (quyền xuất giữ nguyên)', ['Tổng số ảnh', 'Có diện tích tham chiếu', 'Có đánh giá lâm sàng', 'Đánh giá chưa đầy đủ', 'Đã loại', 'Đủ điều kiện nghiên cứu'].every((t) => stats.includes(t)) && exportBtn === 0, stats.replace(/\s+/g, ' '));
+    rec('G08', 'Dữ liệu (ở Hình ảnh): số liệu tổng và theo trạng thái, bộ lọc; không có nút xuất ở vai trò bác sĩ (quyền xuất giữ nguyên)', /\/doctor\/images/.test(p.url()) && ['Tổng số ảnh', 'Có diện tích tham chiếu', 'Có đánh giá lâm sàng', 'Đánh giá chưa đầy đủ', 'Đã loại', 'Đủ điều kiện nghiên cứu'].every((t) => stats.includes(t)) && exportBtn === 0, stats.replace(/\s+/g, ' '));
     // G10 Hình ảnh: lọc theo mã.
     await go(p, '/doctor/images');
     const total = await p.locator('[data-testid^="anh-IMG"]').count();

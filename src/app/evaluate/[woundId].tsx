@@ -7,7 +7,7 @@ import { AssessmentReview, AssessmentStep, previousOf, useAssessmentWizard } fro
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Disclosure, Header, Muted, Screen } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Header, Muted, Screen, WoundPhoto } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { assessmentProblems, causeText, toLabels, type AssessmentDraft } from '@/lib/clinicalCatalog';
@@ -30,7 +30,7 @@ export default function Evaluate() {
   const images = w ? [...imagesOf(w.id)].reverse() : [];
   const [img, setImg] = useState<string>(imageId && images.some((i) => i.id === imageId) ? imageId : '');
   const [draft, setDraft] = useState<AssessmentDraft>({});
-  const [imgOpen, setImgOpen] = useState(!!imageId);
+  const [imgOpen, setImgOpen] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -91,16 +91,25 @@ export default function Evaluate() {
       <ClinicalContext patient={p} wound={w} />
       {wizard.isReview ? <>
         <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleL, fontWeight: '700' }}>Xem lại đánh giá</Text>
-        <AssessmentReview value={draft} onEdit={(f) => { setError(''); wizard.edit(f); }} />
-        <Muted>{`Nguyên nhân: ${causeText(w.cause)}`}</Muted>
-        <Card style={{ paddingVertical: 4 }}>
-          <Disclosure icon="image-outline" title="Ảnh tham chiếu" summary={chosen ? `${chosen.id} · ${fmtDate(chosen.captureDate)} · ${chosen.verification ? VERIFICATION_LABEL[chosen.verification.status].toLowerCase() : 'chưa kiểm chứng'}` : 'Không gắn ảnh'}
+        {/* 02/12/2026: ảnh tham chiếu hiện ngay trên kết quả sẽ lưu (nếu có); đổi ảnh trong mục thu gọn bên dưới. */}
+        <Card testID="anh-tham-chieu-xem-lai" style={{ gap: 8 }}>
+          <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.small, letterSpacing: 0.4 }}>ẢNH THAM CHIẾU</Text>
+          {chosen ? <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <WoundPhoto image={chosen} style={{ width: 120, height: 90, borderRadius: 10 }} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: C.text, fontWeight: '700' }}>{`${chosen.id} · ${fmtDate(chosen.captureDate)}`}</Text>
+              <Muted>{chosen.verification ? VERIFICATION_LABEL[chosen.verification.status] : 'Chưa kiểm chứng'}</Muted>
+            </View>
+          </View> : <Muted>Không gắn ảnh tham chiếu.</Muted>}
+          <Disclosure icon="image-outline" title={chosen ? 'Đổi ảnh tham chiếu' : 'Chọn ảnh tham chiếu'} summary={`${images.length} ảnh của vết thương`}
             open={imgOpen} onToggle={setImgOpen}>
             <View style={{ paddingBottom: 10 }}>
               <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
             </View>
           </Disclosure>
         </Card>
+        <AssessmentReview value={draft} onEdit={(f) => { setError(''); wizard.edit(f); }} />
+        <Muted>{`Nguyên nhân: ${causeText(w.cause)}`}</Muted>
       </> : <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prev)} />}
     </Screen>
   );

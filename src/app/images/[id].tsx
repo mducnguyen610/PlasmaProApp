@@ -11,6 +11,7 @@ import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
+import { AssessmentReview } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
@@ -398,6 +399,22 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         <ImageLabelCard im={im} patient={p} canEdit={canEditImg} onDirty={onLabelDirty} onEditArea={canEditImg ? () => startEdit() : undefined}
           onRetake={(reason) => confirm('Yêu cầu chụp lại', `Bệnh nhân sẽ thấy yêu cầu chụp lại ảnh ${im.id}${reason ? ` (${reason})` : ''}.`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Gửi yêu cầu')} />
       </Card>}
+
+      {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất có nhãn theo danh mục), trình bày bằng cùng thành phần với
+          màn Xem lại trước khi lưu, ở chế độ chỉ xem. Không đổi dữ liệu; trạng thái xác nhận nhãn ảnh vẫn ở thẻ Nhãn ảnh phía trên. */}
+      {isDoctor && !measuring && (() => {
+        // Cùng ngày thì lần lưu sau (đứng sau trong danh sách) lên trước.
+        const evs = data.evaluations.filter((e) => e.imageId === im.id && e.labels).reverse().sort((a, b) => b.date.localeCompare(a.date));
+        const ev = evs[0];
+        return <Card style={{ paddingVertical: 4 }} testID="danh-gia-cua-anh">
+          <Disclosure icon="clipboard-outline" title="Đánh giá lâm sàng"
+            summary={ev ? `${fmtDate(ev.date)} · ${account(ev.doctorId)?.name ?? 'Tài khoản không còn'}${evs.length > 1 ? ` · ${evs.length} lần` : ''}` : 'Chưa có đánh giá gắn với ảnh này'}>
+            <View style={{ paddingBottom: 10 }}>
+              {ev?.labels ? <AssessmentReview value={ev.labels} testID="ket-qua-danh-gia-anh" /> : <Muted>Chưa có đánh giá theo danh mục gắn với ảnh này. Tạo đánh giá ở mục Đánh giá.</Muted>}
+            </View>
+          </Disclosure>
+        </Card>;
+      })()}
 
       {/* 27/11/2026 (FR14, UR18): duyệt ảnh cho bệnh nhân xem, tách khỏi xác nhận nhãn nghiên cứu và đồng ý dùng ảnh cho nghiên cứu. */}
       {isDoctor && !measuring && <Card style={{ paddingVertical: 8 }}>

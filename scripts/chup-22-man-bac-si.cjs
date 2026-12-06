@@ -52,6 +52,7 @@ const errors = [];
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
 
   await go('/doctor'); await shot('01-bs-trang-chu');
+  await click(p.getByTestId('menu-trang-chu').first(), 600); await shot('01b-bs-menu-thiet-bi'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await go('/doctor/patients'); await shot('02-bs-ho-so');
   await go('/patients/new'); await shot('03-bs-tao-ho-so');
   await go('/patients/p-1'); await shot('04-bs-benh-nhan');
@@ -94,6 +95,11 @@ const errors = [];
     await shot('13-B7-xem-lai');
   }
   await go('/doctor/images'); await shot('14-bs-hinh-anh');
+  // 02/12/2026 (dashboard bác sĩ): bộ lọc và Tổng quan dữ liệu (gộp từ màn Dữ liệu cũ) mở ra.
+  await click(vis(p.getByText('Bộ lọc', { exact: true })).first(), 500);
+  await click(vis(p.getByText('Tổng quan dữ liệu', { exact: true })).first(), 500);
+  await shot('14c-bs-hinh-anh-bo-loc');
+  await go('/doctor/images');
   // 02/12/2026 (album ảnh ba tầng): tầng 2 Xem ảnh mở từ ô ảnh đầu tiên.
   await click(vis(p.locator('[data-testid^="anh-IMG"]')).first(), 1500); await shot('14b-bs-xem-anh');
   await go('/images/IMG0003'); await shot('15-bs-chi-tiet-anh');
@@ -105,7 +111,7 @@ const errors = [];
   await click(radio('2')); await next(); await click(radio('Cải thiện')); await next(); await click(radio('Bác sĩ thăm khám')); await next();
   await click(radio('Tiếp tục theo dõi')); await next(); await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await next();
   await click(radio('Không')); await next(); await shot('17b-bs-danh-gia-xem-lai');
-  await go('/doctor/dataset'); await shot('18-bs-du-lieu');
+  await go('/doctor/account'); await shot('18-bs-cai-dat');
   await go('/plan/p-1?woundId=w-1'); await shot('19-bs-phac-do');
   await go('/doctor/devices'); await shot('20-bs-thiet-bi');
   await go('/notifications'); await shot('21-bs-thong-bao');

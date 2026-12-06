@@ -151,7 +151,7 @@ function fieldText(d: AssessmentDraft, f: AssessmentField, today: string): strin
 }
 
 /** Giá trị của một trường ở màn Xem lại: đúng nhãn danh mục đã chọn; chưa chọn thì undefined (màn Xem lại ghi "Chưa chọn"). */
-function reviewText(d: AssessmentDraft, f: AssessmentField, today: string): string | undefined {
+function reviewText(d: AssessmentDraft, f: AssessmentField, today: string, saved = false): string | undefined {
   if (!filled(d, f)) return undefined;
   switch (f) {
     case 'severity': return labelOf(SEVERITY_LEVELS, d.severity);
@@ -163,7 +163,8 @@ function reviewText(d: AssessmentDraft, f: AssessmentField, today: string): stri
     case 'progress': return labelOf(PROGRESS_LEVELS, d.progress);
     case 'symptomSource': return labelOf(SYMPTOM_SOURCES, d.symptomSource);
     case 'followUp': return labelOf(FOLLOW_UP_PLANS, d.followUp);
-    case 'reviewDate': return d.reviewDate === 'undetermined' ? 'Chưa xác định' : d.reviewDate! < today ? undefined : fmtDate(d.reviewDate!);
+    // Bản nháp: ngày đã qua coi như chưa chọn (assessmentProblems chặn). Đánh giá đã lưu: hiện đúng ngày đã ghi.
+    case 'reviewDate': return d.reviewDate === 'undetermined' ? 'Chưa xác định' : !saved && d.reviewDate! < today ? undefined : fmtDate(d.reviewDate!);
     case 'visibleToPatient': return d.visibleToPatient ? 'Có' : 'Không';
   }
 }
@@ -332,25 +333,35 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
  * mỗi dòng chạm được để mở đúng tiêu chí đó. Chỉ hiện giá trị người dùng đã chọn; chưa chọn ghi "Chưa chọn" (màu đỏ).
  * Sửa một tiêu chí không đụng tới giá trị của tiêu chí và nhóm khác.
  */
-export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }: { value: AssessmentDraft; onEdit: (f: AssessmentField) => void; testID?: string }) {
+/**
+ * Trình bày kết quả đánh giá theo ba nhóm. Dùng chung cho màn Xem lại trước khi lưu (có onEdit: nút "Sửa >" và chạm từng dòng để sửa)
+ * và Chi tiết ảnh sau khi lưu (không có onEdit: chỉ xem, giá trị lấy từ nhãn đã lưu). Không đổi dữ liệu, không thêm trạng thái xác nhận.
+ */
+export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }: { value: AssessmentDraft; onEdit?: (f: AssessmentField) => void; testID?: string }) {
   const today = todayIso();
+  const saved = !onEdit;
   return <View style={{ gap: 10 }} testID={testID}>
-    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`xem-lai-nhom-${g.key}`} style={{ gap: 0, paddingVertical: 6 }}>
+    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`} style={{ gap: 0, paddingVertical: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: C.navy, fontWeight: '700', fontSize: T.small, letterSpacing: 0.4 }}>{g.title.toUpperCase()}</Text>
-        <Pressable onPress={() => onEdit(g.fields[0])} accessibilityRole="button" accessibilityLabel={`Sửa ${g.title.toLowerCase()}`} hitSlop={8}
+        {onEdit ? <Pressable onPress={() => onEdit(g.fields[0])} accessibilityRole="button" accessibilityLabel={`Sửa ${g.title.toLowerCase()}`} hitSlop={8}
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>
           <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>Sửa</Text>
           <Ionicons name="chevron-forward" size={16} color={C.primary} />
-        </Pressable>
+        </Pressable> : null}
       </View>
       {g.fields.map((f) => {
-        const v = reviewText(value, f, today);
-        return <Pressable key={f} onPress={() => onEdit(f)} accessibilityRole="button" accessibilityLabel={`${ASSESSMENT_FIELD_LABEL[f]}: ${v ?? 'chưa chọn'}. Sửa`}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+        const v = reviewText(value, f, today, saved);
+        const missing = saved ? 'Không có' : 'Chưa chọn';
+        const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border };
+        const inner = <>
           <Text style={{ width: '42%', color: C.textSoft, fontSize: T.small }}>{ASSESSMENT_FIELD_LABEL[f]}</Text>
-          <Text style={{ flex: 1, color: v ? C.text : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? 'Chưa chọn'}</Text>
-        </Pressable>;
+          <Text style={{ flex: 1, color: v ? C.text : saved ? C.textSoft : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? missing}</Text>
+        </>;
+        return onEdit
+          ? <Pressable key={f} onPress={() => onEdit(f)} accessibilityRole="button" accessibilityLabel={`${ASSESSMENT_FIELD_LABEL[f]}: ${v ?? 'chưa chọn'}. Sửa`}
+            style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>{inner}</Pressable>
+          : <View key={f} accessible accessibilityLabel={`${ASSESSMENT_FIELD_LABEL[f]}: ${v ?? missing}`} style={rowStyle}>{inner}</View>;
       })}
     </Card>)}
   </View>;
