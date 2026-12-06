@@ -36,6 +36,10 @@ export const C = {
   border: '#E2E8F0',
   /** Viền khung nội dung và ô nhập (3:1 không bắt buộc cho viền trang trí; ô nhập dùng inputBorder). */
   cardBorder: '#D6DEE8',
+  /** Nền thanh tiêu đề khối thông tin (SectionHeader, 02/12/2026): xanh rất nhạt, không dùng nền đậm của nút chính. */
+  sectionHeaderBg: '#EAF3FB',
+  /** Viền nhẹ của khối có SectionHeader. */
+  sectionBorder: '#D7E6F5',
   green: '#1F7A50',
   greenSoft: '#E6F4EC',
   amber: '#9A5A12',

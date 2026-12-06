@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -198,6 +198,29 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
 export function Card({ children, style, onPress, hero, accessibilityLabel, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string }) {
   // Stage 9A: mọi khối có viền mảnh; khối chính thêm bóng rất nhẹ (elevation 1), không dùng bóng đậm để tách lớp.
   const shape = [cardShape(), s.cardFlat, hero && shadow];
+  // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
+  // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
+  const items = Children.toArray(children);
+  const first = items[0];
+  if (isValidElement(first) && first.type === SectionHeader) {
+    const { outer, inner } = splitCardStyle(style);
+    const body = items.slice(1);
+    const content = (
+      <InCardContext.Provider value={body.length ? 'body' : 'only'}>
+        {first}
+        {body.length ? <View style={[s.cardBody, inner]}>{body}</View> : null}
+      </InCardContext.Provider>
+    );
+    const framed = [s.cardFramed, shape, s.cardSection, outer];
+    if (onPress) {
+      return (
+        <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [framed, pressed && { opacity: 0.85 }]}>
+          {content}
+        </Pressable>
+      );
+    }
+    return <View testID={testID} style={framed}>{content}</View>;
+  }
   if (onPress) {
     return (
       <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [s.card, shape, style, pressed && { opacity: 0.85 }]}>
@@ -206,6 +229,68 @@ export function Card({ children, style, onPress, hero, accessibilityLabel, testI
     );
   }
   return <View testID={testID} style={[s.card, shape, style]}>{children}</View>;
+}
+
+/** Thuộc tính bố cục bên trong thẻ (đệm, khoảng cách, hướng xếp) chuyển vào thân thẻ; phần còn lại giữ ở khung ngoài. */
+const BODY_KEYS = /^(padding|gap|rowGap|columnGap|flexDirection|flexWrap|alignItems|justifyContent)/;
+function splitCardStyle(style?: StyleProp<ViewStyle>) {
+  const flat = (StyleSheet.flatten(style) ?? {}) as Record<string, unknown>;
+  const outer: Record<string, unknown> = {};
+  const inner: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flat)) (BODY_KEYS.test(k) ? inner : outer)[k] = v;
+  return { outer: outer as ViewStyle, inner: inner as ViewStyle };
+}
+
+const InCardContext = createContext<false | 'body' | 'only'>(false);
+
+/**
+ * Thanh tiêu đề của một khối thông tin cấp màn (02/12/2026, chuẩn hóa header): nền #EAF3FB, chữ navy đậm vừa 18
+ * (bác sĩ 20 theo hệ số cỡ chữ), biểu tượng màu primary. Đặt làm phần tử đầu tiên của `Card` thì trải hết chiều rộng
+ * và bo theo hai góc trên. Bên phải có thể có ngày cập nhật (`meta`), hành động phụ (`action`), nội dung tùy ý (`right`)
+ * và mũi tên mở rộng khi truyền `onToggle`. Không dùng cho tiêu đề nhỏ trong thẻ hoặc từng hàng dữ liệu.
+ */
+export function SectionHeader({ children, icon, meta, caption, action, actionLabel, onAction, right, expanded, onToggle, testID, accessibilityLabel }: {
+  children: ReactNode; icon?: AppIconName; meta?: string; caption?: string; action?: string; actionLabel?: string; onAction?: () => void;
+  right?: ReactNode; expanded?: boolean; onToggle?: () => void; testID?: string; accessibilityLabel?: string;
+}) {
+  const inCard = useContext(InCardContext);
+  const title = (
+    <View style={{ flex: 1, gap: space.xxs }}>
+      <Text style={s.sectionHeaderTitle} accessibilityRole="header">{children}</Text>
+      {caption ? <Text style={{ color: C.textSoft, fontSize: T.small }} numberOfLines={2}>{caption}</Text> : null}
+    </View>
+  );
+  const tail = (
+    <>
+      {meta ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{meta}</Text> : null}
+      {right}
+      {action && onAction ? (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingLeft: 4 }}>
+          <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
+          <Ionicons name="chevron-forward" size={14} color={C.primary} />
+        </Pressable>
+      ) : null}
+      {onToggle ? <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={C.primary} /> : null}
+    </>
+  );
+  const box = [s.sectionHeader, !inCard && s.sectionHeaderAlone, inCard === 'only' && { borderBottomWidth: 0 }];
+  const inner = (
+    <>
+      {icon ? <AppIcon name={icon} size={20} color={C.primary} /> : null}
+      {title}
+      {tail}
+    </>
+  );
+  if (onToggle) {
+    return (
+      <Pressable testID={testID} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: !!expanded }} aria-expanded={!!expanded}
+        accessibilityLabel={accessibilityLabel ?? (caption ? `${typeof children === 'string' ? children : ''}, ${caption}` : undefined)}
+        style={({ pressed }) => [box, pressed && { opacity: 0.8 }]}>
+        {inner}
+      </Pressable>
+    );
+  }
+  return <View testID={testID} style={box}>{inner}</View>;
 }
 
 /** Thẻ màu kiểu "Meals today": gradient, góc trên phải 54, chữ trắng. */
@@ -755,6 +840,12 @@ export const s = StyleSheet.create({
   headerBtnText: { color: C.primary, fontWeight: '600', fontSize: T.small },
   card: { backgroundColor: C.card, padding: 16, gap: 10 },
   cardFlat: { borderWidth: 1, borderColor: C.border },
+  cardFramed: { backgroundColor: C.card, overflow: 'hidden' },
+  cardSection: { borderColor: C.sectionBorder },
+  cardBody: { padding: 16, gap: 10 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.sectionHeaderBg, borderBottomWidth: 1, borderBottomColor: C.sectionBorder },
+  sectionHeaderAlone: { borderRadius: radius.card, borderWidth: 1, borderColor: C.sectionBorder },
+  sectionHeaderTitle: { color: C.navy, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '600', flexShrink: 1 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   sectionTitle: { color: C.text, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '700', flexShrink: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.s, alignSelf: 'flex-start' },
