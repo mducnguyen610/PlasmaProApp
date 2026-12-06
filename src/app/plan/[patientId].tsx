@@ -106,7 +106,9 @@ function PatientPlanCard({ plan, editorName }: { plan: TreatmentPlan; editorName
  * Stage 9A (bố cục riêng B06): tóm tắt phiên bản đang so sánh (đang áp dụng, hoặc gần nhất) đặt trên biểu mẫu,
  * để bác sĩ thấy lịch và liều hiện hành trước khi lập phiên bản mới. Chỉ hiển thị giá trị đã lưu, không suy ra giá trị thiếu.
  */
-function CurrentPlanSummary({ plan }: { plan: TreatmentPlan }) {
+// 02/12/2026 (tối ưu 22 màn, màn 19): phiên bản đang áp dụng thu thành một khối có dòng tóm tắt (phiên bản, trạng thái, liều);
+// các giai đoạn, mốc xem lại và chi tiết (lịch tái khám, ghi chú, người sửa) mở khi cần. Biểu mẫu phiên bản mới là trọng tâm của màn.
+function CurrentPlanSummary({ plan, title, editorName }: { plan: TreatmentPlan; title: string; editorName?: string }) {
   const dose = [
     plan.doseLevel != null ? `Mức ${plan.doseLevel}` : 'Chưa đặt mức',
     plan.treatmentMode ? modeLabel(plan.treatmentMode) : null,
@@ -114,16 +116,16 @@ function CurrentPlanSummary({ plan }: { plan: TreatmentPlan }) {
     `${plan.sessionsPerDay ?? 1} lần mỗi buổi`,
   ].filter(Boolean).join(' · ');
   return (
-    <Card hero style={{ gap: 8 }} testID="b06-dang-ap-dung">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, fontWeight: '700', color: C.text, fontSize: T.titleM }}>Phiên bản {plan.version}</Text>
-        <StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />
-      </View>
-      {phasesOf(plan).map((ph, i) => (
-        <Text key={i} style={{ color: C.textBody }}>{`${i + 1}. ${phaseLabel(ph)}, ${fmtDate(ph.from)} đến ${fmtDate(ph.to)}`}</Text>
-      ))}
-      <Text style={{ color: C.text, fontWeight: '600' }}>{dose}</Text>
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Xem lại hiệu quả ngày thứ ${plan.reviewAtDay ?? DEFAULT_REVIEW_DAY} · ${plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'}`}</Text>
+    <Card style={{ paddingVertical: 6 }} testID="b06-dang-ap-dung">
+      <Disclosure title={`${title}: phiên bản ${plan.version}`} summary={dose} below={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
+        <View style={{ gap: 6, paddingBottom: 8 }}>
+          {phasesOf(plan).map((ph, i) => (
+            <Text key={i} style={{ color: C.textBody }}>{`${i + 1}. ${phaseLabel(ph)}, ${fmtDate(ph.from)} đến ${fmtDate(ph.to)}`}</Text>
+          ))}
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Xem lại hiệu quả ngày thứ ${plan.reviewAtDay ?? DEFAULT_REVIEW_DAY} · ${plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'}`}</Text>
+          <PlanDetails plan={plan} editorName={editorName} />
+        </View>
+      </Disclosure>
     </Card>
   );
 }
@@ -425,16 +427,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </View>
       )}
       {base && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>{base.status === 'active' ? 'Đang áp dụng' : 'Phiên bản gần nhất'}</SectionTitle>
-          <CurrentPlanSummary plan={base} />
-          <Disclosure title={`Chi tiết phiên bản ${base.version}`} summary="Lịch tái khám, ghi chú, người sửa">
-            <Card style={{ gap: 6 }}><PlanDetails plan={base} editorName={account(base.editedBy)?.name} /></Card>
-          </Disclosure>
-        </View>
+        <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
       )}
       {isNewProtocol && woundId && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
-      <SectionTitle>{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : 'Phiên bản mới của phác đồ đang mở'}</SectionTitle>
+      <SectionTitle>{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : `Phiên bản mới (${nextVersion})`}</SectionTitle>
       {!blockedNew && <Card>
         {/* Biểu mẫu chia 3 bước (đề xuất 8): Lịch, Liều, Xác nhận. Lỗi đưa người dùng về đúng bước. */}
         {/* Cùng kiểu thanh bước với T01 (V10); vẫn chạm được để chuyển bước như trước. */}

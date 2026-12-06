@@ -36,6 +36,10 @@ export const C = {
   border: '#E2E8F0',
   /** Viền khung nội dung và ô nhập (3:1 không bắt buộc cho viền trang trí; ô nhập dùng inputBorder). */
   cardBorder: '#D6DEE8',
+  /** Nền thanh tiêu đề khối thông tin (SectionHeader, 02/12/2026): xanh rất nhạt, không dùng nền đậm của nút chính. */
+  sectionHeaderBg: '#EAF3FB',
+  /** Viền nhẹ của khối có SectionHeader. */
+  sectionBorder: '#D7E6F5',
   green: '#1F7A50',
   greenSoft: '#E6F4EC',
   amber: '#9A5A12',
@@ -142,12 +146,12 @@ export const T = {
 } as const;
 
 /**
- * Hệ số cỡ chữ hiển thị (02/12/2026, tăng cỡ chữ toàn ứng dụng): hệ số 1,125 cho bệnh nhân, quản trị và màn chưa đăng nhập (bác sĩ đổi ở nhánh riêng),
+ * Hệ số cỡ chữ hiển thị (02/12/2026, tăng cỡ chữ toàn ứng dụng): hệ số 1,125 cho cả bác sĩ, bệnh nhân, quản trị và màn chưa đăng nhập,
  * nhân một lần trong Text/TextInput (components/Text.tsx). Token T giữ nguyên làm cỡ thiết kế; cỡ hiển thị = T × 1,125 làm tròn:
- * caption 13→15, small 14→16, label 15→17, body 16→18, cardTitle 16→18, titleM 18→20, screenTitle 24→27. Trước đây bệnh nhân 17/16, quản trị 1.
+ * caption 13→15, small 14→16, label 15→17, body 16→18, cardTitle 16→18, titleM 18→20, screenTitle 24→27. Trước đây bệnh nhân 17/16, bác sĩ và quản trị 1.
  */
 export const FONT_SCALE = 1.125;
-export const ROLE_SCALE = { patient: FONT_SCALE, doctor: 1, admin: FONT_SCALE } as const;
+export const ROLE_SCALE = { patient: FONT_SCALE, doctor: FONT_SCALE, admin: FONT_SCALE } as const;
 /** Cỡ chữ hiển thị nhỏ nhất sau khi nhân hệ số (trước đây T.min 12). T.min vẫn là token thiết kế cho chữ nhỏ nhất (12 × 1,125 → 14). */
 export const MIN_DISPLAY_FONT = 14;
 

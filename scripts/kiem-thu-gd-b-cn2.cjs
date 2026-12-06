@@ -110,7 +110,9 @@ const rec = (id, name, pass, detail = '') => {
     d = await store(p); im = img(d, 'IMG0004');
     rec('CN2-06', 'Bước Xem lại rồi Xác nhận nhãn: có người, thời điểm xác nhận; hộp xác nhận nhắc kiểm tra thông tin nhận dạng', review && !!im.label.confirmedAt && im.label.confirmedBy === 'u-bs1' && p.dialogs.some((x) => x.includes('thông tin nhận dạng')));
     // Sửa sau xác nhận → về Đang gán
-    await lui().click(); await lui().click(); await p.waitForTimeout(300);
+    // 02/12/2026 (tối ưu 22 màn): nhãn đã xác nhận hiện dạng tóm tắt chỉ đọc; bấm "Sửa nhãn" (về bước 1) rồi Tiếp tới bước Tính chất.
+    await card.getByRole('button', { name: 'Sửa nhãn', exact: true }).click(); await p.waitForTimeout(300);
+    await tiep().click(); await tiep().click(); await p.waitForTimeout(300);
     await radio(p, 'Dịch tiết: Cao').click(); await btn(p, 'Lưu nháp').click(); await p.waitForTimeout(900);
     d = await store(p); im = img(d, 'IMG0004');
     rec('CN2-07', 'Sửa nhãn đã xác nhận thì bỏ xác nhận, ghi lịch sử "Bỏ xác nhận" (N6)', !im.label.confirmedAt && im.labelHistory.some((h) => h.action === 'unconfirm'), im.labelHistory.map((h) => h.action).join(','));

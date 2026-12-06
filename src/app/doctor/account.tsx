@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -28,6 +29,7 @@ function Row({ icon, title, value, onPress, last }: { icon: IconName; title: str
  * Logic chốt 25/11/2026 (mục 2.7; TC-8..TC-11): Cài đặt của bác sĩ, gộp Cá nhân. Từ trên xuống: Cá nhân (tài khoản, họ tên, vai trò,
  * liên hệ có email, quyền xuất dữ liệu nghiên cứu, đổi mật khẩu chỉ trên máy); Ngôn ngữ (chỉ Tiếng Việt), Thông báo (chỉ hiển thị),
  * Giao diện (chỉ Sáng); Thông tin (Điều khoản, Hướng dẫn, Căn cứ pháp lý); Đăng xuất ở cuối, tách riêng, có hộp xác nhận.
+ * 02/12/2026: Cài đặt là mục thứ tư của Trang chủ và thanh dưới (thay Dữ liệu); thêm dòng Phiên bản trong Thông tin ứng dụng.
  */
 export default function DoctorSettings() {
   const { me, logout, changePassword, updateMyContact } = useStore();
@@ -75,8 +77,9 @@ export default function DoctorSettings() {
         <Row icon="contrast-outline" title="Giao diện" value="Sáng" last />
       </Card>
 
-      <SectionTitle>Thông tin</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
+      <SectionTitle>Thông tin ứng dụng</SectionTitle>
+      <Card style={{ paddingVertical: 4 }} testID="cai-dat-thong-tin">
+        <Row icon="information-circle-outline" title="Phiên bản" value={`Plasma Pro ${Constants.expoConfig?.version ?? 'chưa rõ'}`} />
         <Row icon="shield-checkmark-outline" title="Điều khoản" onPress={() => router.push('/terms')} />
         <Row icon="help-circle-outline" title="Hướng dẫn" onPress={() => router.push('/help')} />
         <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
@@ -84,6 +87,8 @@ export default function DoctorSettings() {
 
       <View style={{ height: 16 }} />
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
+      {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
+      <View style={{ height: 12 }} />
       <Sheet visible={askLogout} title="Bạn có chắc chắn muốn đăng xuất không?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
         <Muted>Dữ liệu vẫn lưu trên máy. Đăng nhập lại để tiếp tục.</Muted>
         <View style={{ flexDirection: 'row', gap: 10 }}>
