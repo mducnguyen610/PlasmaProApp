@@ -316,7 +316,7 @@ const rec = (id, name, pass, detail = '') => {
     rec('G07', 'Đánh giá cũ (trước danh mục) vẫn mở được, ghi rõ không ánh xạ sang nhãn mới', await p.getByText(/Đánh giá cũ trước bản danh mục/).count() > 0);
     // G08 Số liệu dữ liệu (02/12/2026: gộp vào Hình ảnh, mục "Tổng quan dữ liệu"): đủ số liệu, không có nút xuất cho bác sĩ.
     await go(p, '/doctor/dataset');
-    await p.getByText('Tổng quan dữ liệu', { exact: true }).first().click(); await p.waitForTimeout(400);
+    await p.getByTestId('tong-quan-du-lieu').first().click(); await p.waitForTimeout(500);
     const stats = (await p.locator('[data-testid="so-lieu"]').innerText()) + ' ' + (await p.locator('[data-testid="so-trang-thai"]').innerText());
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();
     await shot(p, 'G08-du-lieu');
@@ -324,7 +324,7 @@ const rec = (id, name, pass, detail = '') => {
     // G10 Hình ảnh: lọc theo mã.
     await go(p, '/doctor/images');
     const total = await p.locator('[data-testid^="anh-IMG"]').count();
-    await p.getByPlaceholder('Ví dụ BN001').fill('BN001'); await p.waitForTimeout(600);
+    await p.getByLabel('Lọc theo mã bệnh nhân').fill('BN001'); await p.waitForTimeout(600);
     const filtered = await p.locator('[data-testid^="anh-IMG"]').count();
     const rowText = await p.locator('[data-testid^="anh-IMG"]').first().innerText().catch(() => '');
     await shot(p, 'G10-hinh-anh');

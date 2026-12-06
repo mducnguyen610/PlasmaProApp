@@ -120,6 +120,10 @@ const rec = (id, name, pass, detail = '') => {
     await go(p, '/doctor/dataset', 2000);
     rec('D09', 'Liên kết cũ /doctor/dataset không hỏng: chuyển sang Hình ảnh', path_(p) === '/doctor/images', path_(p));
 
+    // 02/12/2026 (bộ lọc thu gọn): bộ lọc mở trong bảng; mỗi tiêu chí một hàng, chọn trong danh sách riêng, Áp dụng mới lọc.
+    const openF = async () => { await click(p.getByTestId('nut-loc'), 500); };
+    const pick = async (key, name) => { await click(vis(p.getByTestId(`loc-${key}`)).first(), 400); await click(vis(p.getByRole('radio', { name, exact: true })).first(), 400); };
+    const apply = async () => { await click(vis(p.getByRole('button', { name: 'Áp dụng', exact: true })).first(), 600); };
     // D10 Album: đủ bộ lọc gộp từ Dữ liệu
     await go(p, '/doctor/images');
     const d = await store(p);
@@ -127,50 +131,55 @@ const rec = (id, name, pass, detail = '') => {
     const mine = d.patients.filter((x) => x.doctorId === me && !x.archivedAt).map((x) => x.id);
     const imgs = d.images.filter((im) => mine.includes(im.patientId));
     const total = await tileCount(p);
-    await click(vis(p.getByText('Bộ lọc', { exact: true })).first(), 500);
-    const fBody = await vis(p.getByTestId('bo-loc-anh')).first().innerText();
-    const groups = ['Ngày chụp', 'Vết thương', 'Nhóm nguyên nhân', 'Kiểm chứng diện tích', 'Trạng thái dữ liệu'].filter((t) => fBody.includes(t));
-    rec('D10', 'Hình ảnh có đủ bộ lọc của màn Dữ liệu cũ: ngày, vết thương, nhóm nguyên nhân, kiểm chứng, trạng thái dữ liệu; một danh sách ảnh', groups.length === 5 && total === imgs.length && await vis(p.getByTestId('danh-sach-du-lieu')).count() === 0, `${groups.join(',')} | ${total}/${imgs.length}`);
+    await openF();
+    const fBody = await vis(p.getByTestId('bang-loc')).first().innerText();
+    const groups = ['Ngày chụp', 'Vết thương', 'Nguyên nhân', 'Kiểm chứng', 'Dữ liệu'].filter((t) => fBody.includes(t));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    rec('D10', 'Hình ảnh có đủ bộ lọc của màn Dữ liệu cũ: ngày, vết thương, nguyên nhân, kiểm chứng, trạng thái dữ liệu; một danh sách ảnh', groups.length === 5 && total === imgs.length && await vis(p.getByTestId('danh-sach-du-lieu')).count() === 0, `${groups.join(',')} | ${total}/${imgs.length}`);
 
     // D11 Lọc Chưa kiểm chứng
-    await click(vis(p.getByTestId('bo-loc-anh').getByRole('radio', { name: 'Chưa kiểm chứng', exact: true })).first(), 600);
+    await openF(); await pick('verify', 'Chưa kiểm chứng'); await apply();
     const unver = await tileCount(p);
     const expUnver = imgs.filter((im) => !im.verification).length;
     rec('D11', 'Lọc "Chưa kiểm chứng" ra đúng số ảnh chưa có kiểm chứng', unver === expUnver, `${unver}/${expUnver}`);
-    await click(vis(p.getByTestId('bo-loc-xoa')).first(), 600);
+    await click(vis(p.getByTestId('loc-chip-verify')).first(), 600);
 
     // D12 Lọc Chưa ghi nguyên nhân
-    await click(vis(p.getByTestId('bo-loc-anh').getByRole('radio', { name: 'Chưa ghi nguyên nhân', exact: true })).first(), 600);
+    await openF(); await pick('cause', 'Chưa ghi nguyên nhân'); await apply();
     const noCause = await tileCount(p);
     const expNoCause = imgs.filter((im) => !d.wounds.find((w) => w.id === im.woundId)?.cause).length;
     rec('D12', 'Lọc "Chưa ghi nguyên nhân" ra đúng số ảnh', noCause === expNoCause, `${noCause}/${expNoCause}`);
-    await click(vis(p.getByTestId('bo-loc-xoa')).first(), 600);
+    await click(vis(p.getByTestId('loc-chip-cause')).first(), 600);
     const cleared = await tileCount(p);
 
     // D13 Tổng quan dữ liệu: số theo trạng thái cộng lại bằng tổng; chạm số lọc đúng bấy nhiêu ảnh
-    await click(vis(p.getByText('Tổng quan dữ liệu', { exact: true })).first(), 500);
+    await click(p.getByTestId('tong-quan-du-lieu'), 600);
     const stats = await vis(p.locator('[data-testid^="so-"][role="button"]')).evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-testid'), n: Number(e.innerText.split('\n')[0]) })));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     const sum = stats.reduce((a, s) => a + s.n, 0);
     const checks = [];
     for (const s of stats.filter((x) => x.n > 0)) {
+      await click(p.getByTestId('tong-quan-du-lieu'), 600);
       await click(vis(p.getByTestId(s.id)).first(), 600);
       checks.push({ id: s.id, n: s.n, shown: await tileCount(p) });
-      await click(vis(p.getByTestId(s.id)).first(), 600);
+      await click(vis(p.getByTestId('loc-chip-status')).first(), 600);
     }
+    await click(p.getByTestId('tong-quan-du-lieu'), 600);
     await shot(p, 'D13-tong-quan-du-lieu');
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     rec('D13', 'Tổng quan dữ liệu: số theo trạng thái cộng lại bằng tổng ảnh; chạm một số lọc đúng bấy nhiêu ảnh; không có nút xuất ở bác sĩ',
       cleared === imgs.length && sum === imgs.length && checks.length > 0 && checks.every((c) => c.n === c.shown) && exportBtn === 0, `${sum}/${imgs.length} ${JSON.stringify(checks)}`);
 
     // D14 Album -> Xem ảnh -> Chi tiết -> quay lại hai lần về album, bộ lọc còn
-    await click(vis(p.getByTestId('bo-loc-anh').getByRole('radio', { name: '90 ngày', exact: true })).first(), 600);
+    await openF(); await pick('range', '90 ngày gần nhất'); await apply();
     const n90 = await tileCount(p);
     await click(vis(p.locator('[data-testid^="anh-IMG"]')).first(), 1500);
     const atPrev = /\/wound-history\/[^/]+\/anh\//.test(path_(p));
     await click(vis(p.getByTestId('anh-xem-truoc')).first(), 1500);
     const atDet = /^\/images\//.test(path_(p));
     await p.goBack(); await p.waitForTimeout(1000); await p.goBack(); await p.waitForTimeout(1200);
-    rec('D14', 'Album -> Xem ảnh -> Chi tiết; quay lại về album, bộ lọc giữ nguyên', atPrev && atDet && path_(p) === '/doctor/images' && await tileCount(p) === n90, `${atPrev} ${atDet} ${path_(p)} ${n90}`);
+    rec('D14', 'Album -> Xem ảnh -> Chi tiết; quay lại về album, bộ lọc giữ nguyên', atPrev && atDet && path_(p) === '/doctor/images' && await tileCount(p) === n90 && await vis(p.getByTestId('loc-chip-range')).count() === 1, `${atPrev} ${atDet} ${path_(p)} ${n90}`);
 
     // D15 Không còn liên kết tới /doctor/dataset trên các màn bác sĩ
     const pages = ['/doctor', '/doctor/patients', '/doctor/images', '/doctor/evaluations', '/doctor/account', '/doctor/devices', '/notifications', '/help', '/images/IMG0003', '/wounds/w-1'];
