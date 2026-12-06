@@ -1,4 +1,5 @@
 import type { ARCaptureData } from './ar';
+import type { GateRecord } from './gate';
 
 export type QualityState = 'pass' | 'warn' | 'fail' | 'unknown';
 export interface Roi { x: number; y: number; width: number; height: number }
@@ -38,5 +39,7 @@ export interface CaptureMetadata {
   geometry: null;
   /** Dữ liệu frame AR đồng bộ với ảnh: nội tham số, tư thế camera, ma trận, tệp chiều sâu. */
   ar?: ARCaptureData;
+  /** 01/12/2026 (mục 7): kết quả cổng điều kiện chụp của đúng chế độ (camera thường, AR, ảnh thư viện). Ảnh cũ để trống. */
+  gate?: GateRecord;
 }
 

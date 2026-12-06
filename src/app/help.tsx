@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, Disclosure, Header, LinkRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Card, Disclosure, Header, LinkRow, Muted, Screen } from '@/components/ui';
 import type { IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
@@ -44,19 +44,19 @@ export default function Help() {
   const role = me?.role;
   const topics = role === 'doctor' || role === 'admin' ? TOPICS[role] : [];
   return (
-    <Screen header={<Header back title="Hướng dẫn và giải thích" />}>
+    <Screen header={<Header back title="Trợ giúp" />}>
       {role === 'patient' && (
         <Card>
           <LinkRow icon="help-circle-outline" tone="blue" title="Hướng dẫn sử dụng" sub="Năm bước: thiết bị, đợt điều trị, nạp liệu trình, báo triệu chứng, khẩn cấp"
             onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />
         </Card>
       )}
-      {topics.length > 0 && <SectionTitle caption="Các câu giải thích chung, chuyển từ màn làm việc sang đây để màn gọn hơn. Cảnh báo an toàn và thông tin lâm sàng vẫn ở đúng màn.">Theo màn hình</SectionTitle>}
+      {/* 02/12/2026 (tối ưu 22 màn, màn 22): bỏ đoạn giới thiệu; mỗi nhóm là một mục thu gọn, tiêu đề đủ nghĩa, không lặp tên màn. */}
       {topics.length > 0 && (
         <Card style={{ paddingVertical: 4 }}>
           {topics.map((t, i) => (
             <View key={t.id} testID={`huong-dan-${t.id}`} style={i > 0 ? { borderTopWidth: 1, borderTopColor: C.border } : undefined}>
-              <Disclosure icon={t.icon} title={t.title} summary={`Màn ${t.screen}`}>
+              <Disclosure icon={t.icon} title={t.title}>
                 <View style={{ gap: 6, paddingBottom: 10 }}>
                   {t.lines.map((l) => <Text key={l} style={{ color: C.textBody, fontSize: T.body, lineHeight: 23 }}>{l}</Text>)}
                 </View>
@@ -65,7 +65,7 @@ export default function Help() {
           ))}
         </Card>
       )}
-      <Muted>Câu hỏi về điều khoản và căn cứ pháp lý xem ở hai mục tương ứng trong tab Cá nhân.</Muted>
+      <Muted>Điều khoản và căn cứ pháp lý: xem ở Cài đặt.</Muted>
     </Screen>
   );
 }
