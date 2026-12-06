@@ -165,10 +165,12 @@ const rec = (id, name, pass, detail = '') => {
     rec('G03', 'Mỗi ô chỉ có trạng thái đo, ngày chụp, một dòng "BN · VT"; không có mã IMG, nhận diện, kiểm chứng', t0.length <= 3 && t0.some((x) => /^\d{2}\/\d{2}\/\d{4}$/.test(x)) && t0.some((x) => /^BN\S* · VT\d+$/.test(x)) && !/IMG|Nhận diện|Kiểm chứng/.test(t0.join(' ')), t0.join(' | '));
     await shot(p, 'G01-album');
     // G04, G05: chạm lần một mở Xem ảnh đúng ảnh, đúng vết, đúng hồ sơ
-    await p.getByPlaceholder('Ví dụ BN001').fill('BN001'); await p.waitForTimeout(500);
+    await p.getByLabel('Lọc theo mã bệnh nhân').fill('BN001'); await p.waitForTimeout(500);
     const nFiltered = await vis(p.locator('[data-testid^="anh-IMG"]')).count();
-    await click(vis(p.getByRole('button', { name: 'Bộ lọc' })).first(), 400);
-    await click(vis(p.getByRole('radio', { name: '90 ngày', exact: true })).first(), 400);
+    // 02/12/2026 (bộ lọc thu gọn): Lọc -> Ngày chụp -> 90 ngày gần nhất -> Áp dụng.
+    await click(p.getByTestId('nut-loc'), 500); await click(vis(p.getByTestId('loc-range')).first(), 400);
+    await click(vis(p.getByRole('radio', { name: '90 ngày gần nhất', exact: true })).first(), 400);
+    await click(vis(p.getByRole('button', { name: 'Áp dụng', exact: true })).first(), 500);
     const filteredBefore = await vis(p.locator('[data-testid^="anh-IMG"]')).count();
     const target = vis(p.locator('[data-testid^="anh-IMG"]')).nth(1);
     const imgId = (await target.getAttribute('data-testid')).replace('anh-', '');
@@ -197,7 +199,7 @@ const rec = (id, name, pass, detail = '') => {
     const viaButton = p.url().endsWith(`/images/${imgId}`);
     await p.goBack(); await p.waitForTimeout(1000);
     await p.goBack(); await p.waitForTimeout(1500);
-    const q = await p.getByPlaceholder('Ví dụ BN001').inputValue().catch(() => '');
+    const q = await p.getByLabel('Lọc theo mã bệnh nhân').inputValue().catch(() => '');
     const filteredAfter = await vis(p.locator('[data-testid^="anh-IMG"]')).count();
     const filterSum = await p.getByText(/^90 ngày$/).count();
     rec('G07', 'Nút Xem chi tiết mở Chi tiết ảnh; quay lại: Chi tiết -> Xem ảnh -> Album', backPreview && viaButton && /\/doctor\/images/.test(p.url()), p.url());

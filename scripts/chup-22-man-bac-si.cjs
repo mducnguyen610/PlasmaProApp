@@ -41,6 +41,8 @@ const errors = [];
     if (extra > 0) { await p.setViewportSize({ width: +W, height: 844 }); await p.waitForTimeout(300); }
     console.log('chụp', name, 844 + extra);
   };
+  // Bảng trượt (Modal) phủ cửa sổ: chụp đúng khung nhìn, không kéo dài trang.
+  const shotView = async (name) => { await p.screenshot({ path: path.join(OUT, `${name}.png`) }); console.log('chụp', name); };
   const go = async (url, t = 1500) => { await p.goto(BASE + url); await p.waitForTimeout(t); };
 
   await go('/', 1000);
@@ -54,6 +56,10 @@ const errors = [];
   await go('/doctor'); await shot('01-bs-trang-chu');
   await click(p.getByTestId('menu-trang-chu').first(), 600); await shot('01b-bs-menu-thiet-bi'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await go('/doctor/patients'); await shot('02-bs-ho-so');
+  await click(p.getByTestId('nut-loc'), 600); await shotView('02b-bs-ho-so-bang-loc');
+  await click(vis(p.getByTestId('loc-care')).first(), 400); await shotView('02c-bs-ho-so-chon-trang-thai');
+  await click(vis(p.getByRole('radio', { name: /^Đang điều trị/ })).first(), 400);
+  await click(vis(p.getByRole('button', { name: 'Áp dụng', exact: true })).first(), 600); await shot('02d-bs-ho-so-dang-loc');
   await go('/patients/new'); await shot('03-bs-tao-ho-so');
   await go('/patients/p-1'); await shot('04-bs-benh-nhan');
   await go('/wounds/w-1'); await shot('05-bs-vet-thuong');
@@ -95,10 +101,13 @@ const errors = [];
     await shot('13-B7-xem-lai');
   }
   await go('/doctor/images'); await shot('14-bs-hinh-anh');
-  // 02/12/2026 (dashboard bác sĩ): bộ lọc và Tổng quan dữ liệu (gộp từ màn Dữ liệu cũ) mở ra.
-  await click(vis(p.getByText('Bộ lọc', { exact: true })).first(), 500);
-  await click(vis(p.getByText('Tổng quan dữ liệu', { exact: true })).first(), 500);
-  await shot('14c-bs-hinh-anh-bo-loc');
+  // 02/12/2026 (bộ lọc thu gọn): bảng bộ lọc, một danh sách lựa chọn, trạng thái đang lọc, bảng Tổng quan dữ liệu.
+  await click(p.getByTestId('nut-loc'), 600); await shotView('14c-bs-hinh-anh-bang-loc');
+  await click(vis(p.getByTestId('loc-cause')).first(), 400); await shotView('14d-bs-hinh-anh-chon-nguyen-nhan');
+  await click(vis(p.getByRole('radio', { name: 'Chưa ghi nguyên nhân', exact: true })).first(), 400);
+  await click(vis(p.getByTestId('loc-range')).first(), 400); await click(vis(p.getByRole('radio', { name: '90 ngày gần nhất', exact: true })).first(), 400);
+  await click(vis(p.getByRole('button', { name: 'Áp dụng', exact: true })).first(), 600); await shot('14e-bs-hinh-anh-dang-loc');
+  await click(p.getByTestId('tong-quan-du-lieu'), 600); await shotView('14f-bs-tong-quan-du-lieu');
   await go('/doctor/images');
   // 02/12/2026 (album ảnh ba tầng): tầng 2 Xem ảnh mở từ ô ảnh đầu tiên.
   await click(vis(p.locator('[data-testid^="anh-IMG"]')).first(), 1500); await shot('14b-bs-xem-anh');

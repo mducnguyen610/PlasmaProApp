@@ -107,10 +107,16 @@ const rec = (id, name, pass, detail = '') => {
     await q.getByLabel('Tìm bệnh nhân theo tên hoặc mã').fill('003'); await q.waitForTimeout(400);
     const byCode = await q.getByTestId('the-bn-BN003').count() === 1 && await q.getByTestId('the-bn-BN001').count() === 0;
     await q.getByLabel('Tìm bệnh nhân theo tên hoặc mã').fill(''); await q.waitForTimeout(300);
-    await q.getByText('Bộ lọc', { exact: true }).first().click(); await q.waitForTimeout(300);
-    await q.getByRole('radio', { name: /^Chưa có phác đồ hoạt động/ }).click(); await q.waitForTimeout(400);
+    // 02/12/2026 (bộ lọc thu gọn): Lọc -> Trạng thái (xem đủ 4 trạng thái H7) -> quay lại -> Phác đồ -> Chưa có -> Áp dụng.
+    await q.getByTestId('nut-loc').click(); await q.waitForTimeout(400);
+    await q.getByTestId('loc-care').click(); await q.waitForTimeout(300);
+    const h7 = await q.getByRole('radio', { name: /^Cần tái khám/ }).count() === 1 && await q.getByRole('radio', { name: /^Đang điều trị/ }).count() === 1
+      && await q.getByRole('radio', { name: /^Chưa điều trị/ }).count() === 1 && await q.getByRole('radio', { name: /^Đã kết thúc/ }).count() === 1;
+    await q.getByRole('radio', { name: 'Tất cả', exact: true }).click(); await q.waitForTimeout(300);
+    await q.getByTestId('loc-plan').click(); await q.waitForTimeout(300);
+    await q.getByRole('radio', { name: /^Chưa có phác đồ hoạt động/ }).click(); await q.waitForTimeout(300);
+    await q.getByRole('button', { name: 'Áp dụng', exact: true }).click(); await q.waitForTimeout(500);
     const noPlan = await q.getByTestId('the-bn-BN003').count() === 1 && await q.getByTestId('the-bn-BN001').count() === 0;
-    const h7 = await q.getByRole('radio', { name: /^Cần tái khám/ }).count() === 1 && await q.getByRole('radio', { name: /^Đang điều trị/ }).count() === 1;
     rec('LC-10', 'Tìm theo một phần mã; bộ lọc thu gọn: 4 trạng thái H7 và Có, Chưa có phác đồ hoạt động (M7)', byCode && noPlan && h7);
 
     // ---------- Trang bệnh nhân (mục 3.3) ----------
