@@ -112,6 +112,9 @@ const rec = (id, name, pass, detail = '') => {
     await next(p);
     // E06: màn Xem lại hiện giá trị thật; Sửa về đúng tiêu chí; nhóm khác giữ nguyên
     const rv1 = await text(p, 'xem-lai-danh-gia');
+    const refCard = await text(p, 'anh-tham-chieu-xem-lai');
+    const refImg = await vis(p.locator('[data-testid="anh-tham-chieu-xem-lai"] img')).count();
+    rec('E10', 'Màn Xem lại hiện ảnh tham chiếu đã gắn (ảnh thu nhỏ, mã ảnh, ngày, kiểm chứng) phía trên kết quả sẽ lưu', /IMG0003/.test(refCard) && refImg > 0, `${refCard} | img ${refImg}`);
     const mid = await store(p);
     await shot(p, 'E06-xem-lai');
     const showsReal = /Mức độ Trung bình/.test(rv1) && /Mô hạt, Biểu mô mới/.test(rv1) && /Chưa đánh giá/.test(rv1) && /Đau 4\/10/.test(rv1) && /Hiển thị cho bệnh nhân Không/.test(rv1);
@@ -132,6 +135,14 @@ const rec = (id, name, pass, detail = '') => {
       after.evaluations.length === before.evaluations.length + 1 && ev?.woundId === 'w-1' && ev?.imageId === 'IMG0003' && ev?.labels?.severity === 'moderate'
       && JSON.stringify(ev?.labels?.infection) === JSON.stringify(['not_assessed']) && ev?.labels?.pain === 6 && ev?.labels?.visibleToPatient === false && /\/wounds\/w-1/.test(p.url()),
       `${ev?.woundId} ${ev?.imageId} ${JSON.stringify(ev?.labels?.infection)} pain=${ev?.labels?.pain} ${p.url()} | ${ref.length}`);
+    // E11: Chi tiết ảnh sau khi lưu dùng cùng thành phần trình bày, chỉ xem (không có nút Sửa), giá trị khớp nhãn đã lưu.
+    await go(p, '/images/IMG0003');
+    await click(vis(p.getByText('Đánh giá lâm sàng', { exact: true })).first(), 500);
+    const saved = await text(p, 'ket-qua-danh-gia-anh');
+    const editBtns = await vis(p.locator('[data-testid="ket-qua-danh-gia-anh"]').getByRole('button')).count();
+    await shot(p, 'E11-chi-tiet-anh-danh-gia');
+    rec('E11', 'Chi tiết ảnh hiện đánh giá đã lưu bằng cùng thành phần với Xem lại (ba nhóm, đúng giá trị), chỉ xem, không có nút Sửa',
+      /TÌNH TRẠNG VẾT THƯƠNG/i.test(saved) && /Mức độ Trung bình/.test(saved) && /Đau 6\/10/.test(saved) && /Chưa đánh giá/.test(saved) && editBtns === 0, `${saved.slice(0, 120)} | nút ${editBtns}`);
     rec('E09', 'Không lỗi JavaScript ở Đánh giá mới', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();
   }

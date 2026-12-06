@@ -1,15 +1,21 @@
-import { router, useFocusEffect } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { HistoryPhotoTile, photoDay } from '@/components/history';
 import { Text } from '@/components/Text';
-import { Card, Choices, Disclosure, Empty, Header, Muted, Screen, SearchField, useLayoutTier } from '@/components/ui';
+import { Card, Choices, Disclosure, Divider, Empty, Header, Muted, Screen, SearchField, useLayoutTier } from '@/components/ui';
+import { DATA_STATUS_LABEL, dataStatus, datasetCounts, type DataStatus } from '@/lib/captureRecord';
+import { CAUSE_GROUPS, type CauseGroupCode } from '@/lib/clinicalCatalog';
 import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
 import { formatAreaDisplay } from '@/lib/naming';
 import { matchesCode } from '@/lib/patientIdentity';
 import { todayIso, useStore } from '@/lib/store';
-import { C, layout, size, T } from '@/theme';
+import { C, layout, numeric, size, T } from '@/theme';
+
+type VerifyKey = 'all' | 'unverified' | 'verified';
+const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 
 /**
  * 01/12/2026 (demo ĐH Y Hà Nội, mục 12.2): Hình ảnh của bác sĩ. Lọc theo hồ sơ (mã), vết thương và thời gian.
@@ -17,12 +23,19 @@ import { C, layout, size, T } from '@/theme';
  * chip trạng thái đo (số đo bác sĩ hoặc "Chưa đo"), ngày chụp, một dòng "BN · VT" để phân biệt khi album có nhiều bệnh nhân.
  * Nhận diện, AI/AR, tham chiếu, kiểm chứng không mất: chuyển sang màn Chi tiết ảnh (tầng 3). Chạm ô mở màn Xem ảnh (tầng 2).
  * Danh sách dùng FlatList (chỉ dựng ô đang thấy). Màn này ở lại dưới màn Xem ảnh trong ngăn xếp nên ô tìm, bộ lọc và vị trí cuộn giữ nguyên khi quay lại.
+ * 02/12/2026 (dashboard và điều hướng bác sĩ): gộp màn Dữ liệu cũ vào đây, chỉ còn một danh sách ảnh. Thêm bộ lọc nhóm nguyên nhân,
+ * kiểm chứng và trạng thái dữ liệu (captureRecord.dataStatus, không đổi tiêu chí), mục "Tổng quan dữ liệu" thu gọn có sáu số liệu
+ * (chạm một số để lọc theo trạng thái đó), tiêu chí đủ điều kiện và ghi chú quyền xuất. Xuất dữ liệu vẫn chỉ ở màn Dữ liệu của quản trị.
  */
 export default function DoctorImages() {
   const { data, me } = useStore();
+  const params = useLocalSearchParams<{ trangThai?: string }>();
   const [q, setQ] = useState('');
   const [wf, setWf] = useState('all');
   const [range, setRange] = useState<RangeKey>('all');
+  const [cause, setCause] = useState<CauseGroupCode | 'all' | 'none'>('all');
+  const [verify, setVerify] = useState<VerifyKey>('all');
+  const [status, setStatus] = useState<DataStatus | 'all'>(STATUS_KEYS.includes(params.trangThai as DataStatus) ? params.trangThai as DataStatus : 'all');
   const { width } = useWindowDimensions();
   const tier = useLayoutTier();
   const mine = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt);
@@ -30,10 +43,21 @@ export default function DoctorImages() {
   const single = q.trim() && matched.length === 1 ? matched[0] : undefined;
   const woundOpts = single ? data.wounds.filter((w) => w.patientId === single.id) : [];
   const today = todayIso();
-  const rows = data.images
+  const all = data.images.filter((im) => mine.some((p) => p.id === im.patientId));
+  const counts = datasetCounts(data, all);
+  const statusOf = new Map<string, DataStatus>(all.map((im) => [im.id, dataStatus(data, im)]));
+  const byStatus = Object.fromEntries(STATUS_KEYS.map((k) => [k, all.filter((im) => statusOf.get(im.id) === k).length])) as Record<DataStatus, number>;
+  const rows = all
     .filter((im) => matched.some((p) => p.id === im.patientId))
     .filter((im) => wf === 'all' || !single || im.woundId === wf)
-    .map((im) => ({ im, row: imageRow(im, data.patients, data.wounds, formatAreaDisplay) }))
+    .filter((im) => {
+      if (cause === 'all') return true;
+      const w = data.wounds.find((x) => x.id === im.woundId);
+      return cause === 'none' ? !w?.cause : w?.cause?.group === cause;
+    })
+    .filter((im) => verify === 'all' || (verify === 'verified') === !!im.verification)
+    .map((im) => ({ im, row: imageRow(im, data.patients, data.wounds, formatAreaDisplay), st: statusOf.get(im.id)! }))
+    .filter(({ st }) => status === 'all' || st === status)
     .filter(({ row }) => inRange(row, range, today))
     .sort((a, b) => b.row.capturedAt.localeCompare(a.row.capturedAt) || b.im.id.localeCompare(a.im.id));
   // Bề rộng ô: cùng lề và bề rộng tối đa với Screen; hai cột trên điện thoại, ba hoặc bốn cột khi rộng.
@@ -42,7 +66,23 @@ export default function DoctorImages() {
   const cols = content >= 600 ? 4 : content >= 420 ? 3 : 2;
   const gap = 12;
   const tileW = Math.floor((content - gap * (cols - 1)) / cols);
-  const filtered = !!q.trim() || range !== 'all' || wf !== 'all';
+  const filtered = !!q.trim() || range !== 'all' || wf !== 'all' || cause !== 'all' || verify !== 'all' || status !== 'all';
+  const nFilters = [range !== 'all', single && wf !== 'all', cause !== 'all', verify !== 'all', status !== 'all'].filter(Boolean).length;
+  const clear = () => { setRange('all'); setWf('all'); setCause('all'); setVerify('all'); setStatus('all'); };
+  // Một số liệu của Tổng quan dữ liệu; chạm để lọc album theo trạng thái tương ứng (chạm lại để bỏ lọc).
+  const stat = (label: string, n: number, testID: string, st?: DataStatus, tone?: 'amber' | 'green') => {
+    const on = !!st && status === st;
+    const color = tone === 'amber' && n > 0 ? C.amber : tone === 'green' && n > 0 ? C.green : C.text;
+    return <Pressable key={testID} testID={testID} disabled={!st} onPress={() => st && setStatus(on ? 'all' : st)}
+      accessibilityRole={st ? 'button' : undefined} accessibilityState={st ? { selected: on } : undefined}
+      accessibilityLabel={`${label}: ${n}${st ? (on ? ', đang lọc, chạm để bỏ lọc' : ', chạm để lọc') : ''}`}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, gap: 2,
+        backgroundColor: on ? C.primarySoft : pressed ? C.bg : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: C.primary })}>
+      <Text style={[{ color, fontSize: 22, lineHeight: 28, fontWeight: '700' }, numeric]}>{String(n)}</Text>
+      <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 19 }}>{label}</Text>
+    </Pressable>;
+  };
+  const label = (t: string) => <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>{t}</Text>;
   // Vị trí cuộn: màn album ở lại dưới màn Xem ảnh nên ô tìm và bộ lọc còn nguyên; trên web vùng cuộn bị ẩn có thể mất vị trí,
   // nên lưu vị trí khi cuộn và đặt lại khi màn được mở lại. Chạm hai lần liền vào một ô chỉ mở Xem ảnh một lần.
   const listRef = useRef<FlatList>(null);
@@ -72,15 +112,45 @@ export default function DoctorImages() {
   const head = <View style={{ gap: 12, marginBottom: 12 }}>
     <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={(v) => { setQ(v); setWf('all'); }} placeholder="Ví dụ BN001" />
     <Card style={{ paddingVertical: 4 }}>
-      <Disclosure title="Bộ lọc" icon="funnel-outline" summary={`${range === 'all' ? 'Mọi thời gian' : `${range} ngày`}${single && wf !== 'all' ? ` · ${woundOpts.find((w) => w.id === wf)?.code}` : ''}`}>
-        <View style={{ gap: 10, paddingBottom: 10 }}>
+      <Disclosure title="Bộ lọc" icon="funnel-outline" summary={nFilters ? `${nFilters} bộ lọc đang dùng` : 'Chưa lọc'}>
+        <View style={{ gap: 10, paddingBottom: 10 }} testID="bo-loc-anh">
+          {label('Ngày chụp')}
           <Choices<RangeKey> value={range} onChange={setRange} options={[{ value: 'all', label: 'Mọi thời gian' }, { value: '7', label: '7 ngày' }, { value: '30', label: '30 ngày' }, { value: '90', label: '90 ngày' }]} />
+          {label('Vết thương')}
           {single ? <Choices value={wf} onChange={setWf} options={[{ value: 'all', label: 'Mọi vết thương' }, ...woundOpts.map((w) => ({ value: w.id, label: w.code }))]} />
             : <Muted>Nhập đúng một mã bệnh nhân để lọc theo vết thương.</Muted>}
+          {label('Nhóm nguyên nhân')}
+          <Choices value={cause} onChange={setCause} options={[{ value: 'all' as const, label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none' as const, label: 'Chưa ghi nguyên nhân' }]} />
+          {label('Kiểm chứng diện tích')}
+          <Choices<VerifyKey> value={verify} onChange={setVerify} options={[{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, { value: 'verified', label: 'Đã kiểm chứng' }]} />
+          {label('Trạng thái dữ liệu')}
+          <Choices value={status} onChange={setStatus} options={[{ value: 'all' as const, label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))]} />
+          {nFilters ? <Pressable onPress={clear} accessibilityRole="button" testID="bo-loc-xoa" style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={{ color: C.primary, fontWeight: '600' }}>Bỏ mọi bộ lọc</Text>
+          </Pressable> : null}
+        </View>
+      </Disclosure>
+      <Divider />
+      <Disclosure title="Tổng quan dữ liệu" icon="stats-chart-outline" summary={`${counts.total} ảnh · ${counts.eligible} đủ điều kiện nghiên cứu`}>
+        <View style={{ paddingBottom: 10, gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-lieu">
+            {stat('Tổng số ảnh', counts.total, 'so-tong')}
+            {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
+            {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
+          </View>
+          {label('Theo trạng thái dữ liệu (chạm để lọc)')}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
+            {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber'))}
+          </View>
+          <Muted>Tiêu chí đủ điều kiện (đề xuất của bản demo): có đánh giá theo danh mục, đã kiểm chứng, ảnh qua điều kiện chụp, bệnh nhân đồng ý nghiên cứu, ảnh không bị loại.</Muted>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+            <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
+            <Muted style={{ flex: 1 }}>{`Xuất dữ liệu chỉ ở màn Dữ liệu của quản trị, với tài khoản được cấp quyền nghiên cứu. Tài khoản này: ${me?.researchAccess ? 'được cấp' : 'chưa cấp'}.`}</Muted>
+          </View>
         </View>
       </Disclosure>
     </Card>
-    <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">{filtered ? `${rows.length} ảnh khớp bộ lọc` : 'Tất cả ảnh'}</Text>
+    <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">{filtered ? `${rows.length} ảnh khớp bộ lọc${status === 'all' ? '' : ` · ${DATA_STATUS_LABEL[status].toLowerCase()}`}` : 'Tất cả ảnh'}</Text>
   </View>;
 
   return (
@@ -104,10 +174,10 @@ export default function DoctorImages() {
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}
-          renderItem={({ item: { im, row } }) => (
+          renderItem={({ item: { im, row, st } }) => (
             <HistoryPhotoTile testID={`anh-${im.id}`} image={im} width={tileW}
               title={photoDay(im)} sub={`${row.patientCode} · ${row.woundCode}`}
-              label={`Xem ảnh ${im.id}, ${row.patientCode} ${row.woundCode}, ${photoDay(im)}, ${im.areaCm2 !== null ? formatAreaDisplay(im.areaCm2) : 'chưa đo'}`}
+              label={`Xem ảnh ${im.id}, ${row.patientCode} ${row.woundCode}, ${photoDay(im)}, ${im.areaCm2 !== null ? formatAreaDisplay(im.areaCm2) : 'chưa đo'}, ${row.verification.toLowerCase()}, ${DATA_STATUS_LABEL[st as DataStatus].toLowerCase()}`}
               onPress={() => open(im.woundId, im.id)} />
           )}
         />
