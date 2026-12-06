@@ -170,16 +170,12 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   return (
     <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button"
       accessibilityLabel={`${patientTitle(patient)}, ${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
-      style={({ pressed }) => ({ paddingVertical: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
       <PatientAvatar name={patient.name ?? patient.code} muted={!!patient.archivedAt} />
-      <View style={{ flex: 1, gap: space.s }}>
+      <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }}>{patientTitle(patient)}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs }}>
-          <View testID="ma-bn" style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.s, backgroundColor: C.primarySoft }}>
-            <Text style={[{ color: C.navy, fontSize: T.small, fontWeight: '600' }, numeric]}>{patient.code}</Text>
-          </View>
-          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
-        </View>
+        {/* 02/12/2026 (tối ưu 22 màn, màn 02): mã và số vết thương một dòng chữ phụ, không còn nhãn nền màu cho mã. */}
+        <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}><Text testID="ma-bn" style={{ color: C.navy, fontWeight: '600', fontSize: T.small }}>{patient.code}</Text>{`  ·  ${woundText}`}</Text>
         <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }}>{planLine}</Text>
         {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
       </View>

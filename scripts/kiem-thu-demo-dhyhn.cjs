@@ -209,7 +209,8 @@ const rec = (id, name, pass, detail = '') => {
     const card = p.locator(`[data-testid="vet-${w1.code}"]`);
     const cardText = await card.innerText();
     await click(card, 500);
-    rec('B03', 'Thẻ vết thương có mã, vị trí, nguyên nhân, ngày bắt đầu, ảnh, diện tích, đánh giá gần nhất', /Nguyên nhân/.test(cardText) && /Bắt đầu/.test(cardText) && /Diện tích gần nhất/.test(cardText) && /Đánh giá gần nhất/.test(cardText), cardText.replace(/\s+/g, ' ').slice(0, 200));
+    // 02/12/2026 (tối ưu 22 màn): thẻ gộp còn ba dòng, bỏ nhãn "Diện tích gần nhất", "Đánh giá gần nhất"; vẫn kiểm đủ năm thông tin.
+    rec('B03', 'Thẻ vết thương có mã, vị trí, nguyên nhân, ngày bắt đầu, ảnh, diện tích, đánh giá gần nhất', /Nguyên nhân/.test(cardText) && /Bắt đầu/.test(cardText) && /Ảnh (\d|chưa có)/.test(cardText) && /(bác sĩ đo|chưa có số đo)/.test(cardText) && /Đánh giá (\d|chưa có)/.test(cardText), cardText.replace(/\s+/g, ' ').slice(0, 200));
     await shot(p, 'B03-chon-vet');
     await click(btn(p, 'Tiếp: chụp ảnh'), 1500);
     // B04 Chụp với cùng cổng điều kiện.

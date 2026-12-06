@@ -178,7 +178,7 @@ const rec = (id, name, pass, detail = '') => {
     const notice7 = (await p.getByText(/Không chấp nhận kết quả tự động/).count()) > 0;
     // T15: quay lại sửa
     const sumBefore = await text(p, 'tom-tat-danh-gia');
-    await click(vis(p.getByRole('button', { name: 'Sửa', exact: true })).first(), 800);
+    await click(vis(p.getByRole('button', { name: 'Sửa đánh giá', exact: true })).first(), 800);
     const backToAssess = /bước 6 trên 7/.test((await progress(p)) || '');
     await openGroup(p, 'Tình trạng vết thương');
     await click(radio(p, 'Nặng'));

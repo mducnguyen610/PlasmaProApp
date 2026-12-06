@@ -53,31 +53,34 @@ export function Header({
             {me ? <Text style={s.brandRole}>· {ROLE_BADGE[me.role].label}</Text> : null}
           </View>
         ) : null}
-        {/* Logic chốt 25/11 (TC-4): màn chức năng của bác sĩ có nút "← Trang chủ" ở góc trên trái; màn con dùng nút quay lại. */}
-        {home && !back ? (
-          <Pressable hitSlop={8} onPress={() => router.navigate(home as never)} accessibilityRole="button" accessibilityLabel="Về Trang chủ"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 36, paddingRight: 10, marginBottom: 4, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name="arrow-back" size={18} color={hub ? C.onPrimary : C.primary} />
-            <Text style={{ color: hub ? C.onPrimary : C.primary, fontWeight: '600', fontSize: T.small }}>Trang chủ</Text>
-          </Pressable>
-        ) : null}
         <View style={s.headerRow}>
           {back && (
             <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Quay lại">
               <Ionicons name="chevron-back" size={22} color={C.text} />
             </Pressable>
           )}
-          {/* Vai trò hiện bằng ô có biểu tượng làm điểm neo bên trái (rủi ro R9 máy dùng chung); trình đọc màn hình đọc tên vai trò. */}
-          {me && !back && !tiny ? <RoleAvatar role={me.role} /> : null}
+          {/* Logic chốt 25/11 (TC-4): màn chức năng có lối về Trang chủ ở góc trên trái. 02/12/2026 (tối ưu 22 màn): nút mũi tên
+              cùng hàng tiêu đề thay cho dòng "← Trang chủ" riêng, thanh tiêu đề thấp hơn một dòng; nhãn đọc màn hình giữ "Về Trang chủ". */}
+          {home && !back ? (
+            <Pressable testID="ve-trang-chu" hitSlop={8} onPress={() => router.navigate(home as never)} accessibilityRole="button" accessibilityLabel="Về Trang chủ"
+              style={({ pressed }) => [s.roundBtn, me?.role === 'patient' ? { width: undefined, paddingHorizontal: 12, flexDirection: 'row', gap: 4 } : null,
+                { backgroundColor: hub ? C.onNavyTint : C.primarySoft, opacity: pressed ? 0.7 : 1 }]}>
+              <Ionicons name="arrow-back" size={22} color={hub ? C.onPrimary : C.primary} />
+              {/* Bệnh nhân (người lớn tuổi, ít quen biểu tượng): giữ chữ "Trang chủ" cạnh mũi tên như yêu cầu GD-09. */}
+              {me?.role === 'patient' ? <Text style={{ color: hub ? C.onPrimary : C.primary, fontWeight: '700', fontSize: T.small }}>Trang chủ</Text> : null}
+            </Pressable>
+          ) : null}
+          {/* Vai trò hiện bằng ô có biểu tượng làm điểm neo bên trái (rủi ro R9 máy dùng chung); trình đọc màn hình đọc tên vai trò.
+              Màn có nút về Trang chủ không lặp ô vai trò: dòng thương hiệu phía trên đã ghi vai trò. */}
+          {me && !back && !home && !tiny ? <RoleAvatar role={me.role} /> : null}
           <View style={{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }}>
             {/* titleLines (PP-15, tùy chọn, mặc định 1): màn có tiêu đề dài cho xuống dòng thay vì cắt. */}
-            <Text style={[hub ? s.headerTitleHub : s.headerTitle, hub && tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header">{title}</Text>
-            {/* Biểu tượng vai trò không đứng một mình (V21): màn không có dòng phụ thì ghi tên vai trò cạnh biểu tượng. */}
-            {(me && back) || subtitle ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                {me && back ? <View accessible accessibilityLabel={`Vai trò: ${ROLE_BADGE[me.role].label}`}><Ionicons name={ROLE_BADGE[me.role].icon} size={13} color={C.textSoft} /></View> : null}
-                <Text style={[hub ? s.headerSubHub : s.headerSub, { marginTop: 0, flexShrink: 1 }]} numberOfLines={2}>{subtitle || (me ? ROLE_BADGE[me.role].label : '')}</Text>
-              </View>
+            <Text style={[hub ? s.headerTitleHub : s.headerTitle, tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
+              accessibilityLabel={me && back ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : undefined}>{title}</Text>
+            {/* 02/12/2026 (tối ưu 22 màn, mục 3.3): màn con không lặp tên vai trò dưới tiêu đề nữa (vai trò đã ở Trang chủ và thanh nhận diện);
+                trình đọc màn hình vẫn nghe vai trò qua nhãn của tiêu đề. Chỉ hiện dòng phụ khi màn truyền subtitle. */}
+            {subtitle ? (
+              <Text style={[hub ? s.headerSubHub : s.headerSub, { flexShrink: 1 }]} numberOfLines={2}>{subtitle}</Text>
             ) : null}
           </View>
           {right && !stackRight ? right : null}
@@ -261,14 +264,14 @@ export function Ring({ value, max, label, sub, size = 108, color = C.accent }: {
  * Tiêu đề nhóm nội dung. Stage 9A: 18 pt đậm màu navy, liên kết hành động nhỏ có mũi tên;
  * `caption` (tùy chọn) là một dòng giải thích ngay dưới tiêu đề, thay cho đoạn chữ xám rời nằm giữa tiêu đề và nội dung.
  */
-export function SectionTitle({ children, right, action, onAction, caption }: { icon?: IconName; children: ReactNode; right?: ReactNode; action?: string; onAction?: () => void; caption?: string }) {
+export function SectionTitle({ children, right, action, actionLabel, onAction, caption }: { icon?: IconName; children: ReactNode; right?: ReactNode; action?: string; actionLabel?: string; onAction?: () => void; caption?: string }) {
   const row = (
     <View style={[s.sectionRow, caption ? { marginTop: 0 } : null]}>
       <Text style={s.sectionTitle} accessibilityRole="header">{children}</Text>
       <View style={{ flex: 1 }} />
       {right}
       {action && (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: 4 }}>
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: 4 }}>
           <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
           <Ionicons name="chevron-forward" size={14} color={C.primary} />
         </Pressable>
@@ -729,15 +732,16 @@ export const s = StyleSheet.create({
   // Màn chi tiết: thanh trắng phẳng, viền mảnh dưới, không bo góc (Stage 9A).
   header: { backgroundColor: C.card, paddingHorizontal: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.border, zIndex: 2 },
   // Màn chính: thanh nhận diện navy.
-  headerHub: { backgroundColor: C.navy, paddingHorizontal: 16, paddingBottom: 16, zIndex: 2 },
+  headerHub: { backgroundColor: C.navy, paddingHorizontal: 16, paddingBottom: 12, zIndex: 2 },
   headerHubChildren: { marginTop: 12 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   brandMark: { width: 18, height: 18, borderRadius: 5, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' },
   brandText: { color: C.onPrimary, fontSize: T.caption, fontWeight: '700', letterSpacing: 0.4 },
   brandRole: { color: C.onPrimarySoft, fontSize: T.caption, fontWeight: '500' },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   roundBtn: { width: 44, height: 44, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: C.text, fontSize: T.titleL, lineHeight: 26, fontWeight: '700' },
+  // 02/12/2026 (tối ưu 22 màn, mục 2.2): tiêu đề màn chi tiết cùng bậc tiêu đề màn (24 × 1,125 = 27) như màn chính.
+  headerTitle: { color: C.text, fontSize: T.screenTitle, lineHeight: typeScale.screenTitle.line, fontWeight: '700' },
   headerTitleHub: { color: C.onPrimary, fontSize: T.screenTitle, lineHeight: typeScale.screenTitle.line, fontWeight: '700' },
   headerSub: { color: C.textSoft, fontSize: T.small, marginTop: 2 },
   headerSubHub: { color: C.onPrimarySoft, fontSize: T.small, marginTop: 2 },
