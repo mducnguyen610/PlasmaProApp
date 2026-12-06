@@ -40,8 +40,10 @@ const rec = (id, name, pass, detail = '') => {
   const store = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), KEY);
   const text = async (p, id) => (await vis(p.locator(`[data-testid="${id}"]`)).last().innerText().catch(() => '')).replace(/\s+/g, ' ');
   const progress = (p) => vis(p.locator('[data-testid="tien-trinh"]')).last().getAttribute('aria-label');
-  const group = (p, title) => vis(p.getByRole('button', { name: title, exact: true })).first();
-  const openGroup = async (p, title) => { const g = group(p, title); if ((await g.getAttribute('aria-expanded')) !== 'true') await click(g, 400); };
+  // 02/12/2026 (đánh giá từng bước): Bước 6 là wizard, mỗi màn một tiêu chí (testID tieu-chi-<trường>); Tiếp đi từng tiêu chí.
+  const crit = async (p) => (await vis(p.locator('[data-testid^="tieu-chi-"]')).first().getAttribute('data-testid').catch(() => '') || '').replace('tieu-chi-', '');
+  const critCount = (p) => vis(p.locator('[data-testid^="tieu-chi-"]')).count();
+  const tiep = (p) => click(btn(p, 'Tiếp'), 500);
   const shot = (p, name) => p.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
 
   const login = async (p) => {
@@ -62,14 +64,19 @@ const rec = (id, name, pass, detail = '') => {
     if (ok) await click(btn(p, 'Chụp ảnh'), 4500);
     return ok;
   };
+  // Điền đủ 11 tiêu chí, mỗi tiêu chí rồi Tiếp; tiêu chí cuối bấm Tiếp sẽ sang Bước 7 (bấm ở nơi gọi).
   const fill = async (p, { severity = 'Trung bình', pain = '3', progress: pr = 'Cải thiện' } = {}) => {
-    await openGroup(p, 'Tình trạng vết thương');
-    await click(radio(p, severity)); await click(check(p, 'chon-mo-nen', 'Mô hạt')); await click(radio(p, 'Ít'));
-    await click(check(p, 'chon-nhiem-trung', 'Không ghi nhận')); await click(check(p, 'chon-da-quanh', 'Bình thường'));
-    await openGroup(p, 'Triệu chứng và diễn biến');
-    await click(radio(p, pain)); await click(radio(p, pr)); await click(radio(p, 'Bác sĩ thăm khám'));
-    await openGroup(p, 'Kế hoạch theo dõi');
-    await click(radio(p, 'Tiếp tục theo dõi')); await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await click(radio(p, 'Không'));
+    await click(radio(p, severity)); await tiep(p);
+    await click(check(p, 'chon-mo-nen', 'Mô hạt')); await tiep(p);
+    await click(radio(p, 'Ít')); await tiep(p);
+    await click(check(p, 'chon-nhiem-trung', 'Không ghi nhận')); await tiep(p);
+    await click(check(p, 'chon-da-quanh', 'Bình thường')); await tiep(p);
+    await click(radio(p, pain)); await tiep(p);
+    await click(radio(p, pr)); await tiep(p);
+    await click(radio(p, 'Bác sĩ thăm khám')); await tiep(p);
+    await click(radio(p, 'Tiếp tục theo dõi')); await tiep(p);
+    await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await tiep(p);
+    await click(radio(p, 'Không'));
   };
   const newOf = (before, after, k) => after[k].filter((x) => !before[k].some((y) => y.id === x.id));
 
@@ -95,7 +102,7 @@ const rec = (id, name, pass, detail = '') => {
       const after = await store(p);
       const saveErr = (await vis(p.getByRole('alert')).allInnerTexts()).join(' | ');
       rec('T01', 'Có vùng khoanh, có diện tích AI/AR (AR giả): Bước 4, 5, 7 hiện số AI/AR, ghi rõ ước lượng chưa kiểm chứng, tách khỏi ô bác sĩ đo',
-        /Đã khoanh vùng/.test(res) && /Tự động \(AI\/AR\) 4,2 cm² \(ước lượng AR, chưa kiểm chứng\)/.test(area) && /Diện tích 4,2 cm²/.test(sum),
+        /Đã khoanh vùng/.test(res) && /Tự động \(AI\/AR\) 4,2 cm² \(ước lượng AR, chưa kiểm chứng\)/.test(area) && /4,2 cm²/.test(await text(p, 'tom-tat-kiem-chung')) && !!sum,
         `${res.slice(0, 90)} | ${area.slice(0, 70)} | lưu với AR giả: ${newOf(before, after, 'images').length} ảnh, ${saveErr.slice(0, 120)}`);
     }
     await p.context().close();
@@ -121,16 +128,32 @@ const rec = (id, name, pass, detail = '') => {
     const notice5 = (await p.getByText(/Không chấp nhận kết quả tự động/).count()) > 0;
     await shot(p, 'T04-buoc-5-khong-phu-hop');
     await click(btn(p, 'Tiếp'), 800);
-    // T06..T09 lựa chọn nhiều và loại trừ
-    await openGroup(p, 'Tình trạng vết thương');
+    // T12 (wizard): Tiếp khi tiêu chí hiện tại chưa chọn thì đứng lại, báo lỗi ngay tại tiêu chí.
+    const firstCrit = await crit(p);
+    await tiep(p);
+    const blockedErr = await text(p, 'loi-tieu-chi');
+    const stillSev = (await crit(p)) === 'severity' && /bước 6 trên 7/.test((await progress(p)) || '');
+    await shot(p, 'T12-thieu-truong');
+    rec('T12', 'Tiếp khi tiêu chí chưa chọn: không sang tiêu chí sau, báo lỗi tại tiêu chí; không tự điền giá trị', firstCrit === 'severity' && stillSev && /Chọn mức độ/.test(blockedErr)
+      && (await vis(p.getByRole('radio', { checked: true })).count()) === 0, `${firstCrit} ${stillSev} ${blockedErr}`);
+    // T17: mỗi màn một tiêu chí; thứ tự 11 tiêu chí; tên nhóm đổi A -> B -> C; nhãn tiến độ "Tiêu chí n/11".
+    const seq = []; const groups = []; const counts = []; const labels = [];
+    const recStep = async () => { seq.push(await crit(p)); counts.push(await critCount(p)); groups.push(await text(p, 'nhom-danh-gia')); labels.push(await vis(p.locator('[data-testid="tien-do-danh-gia"]')).first().getAttribute('aria-label')); };
+    await recStep(); await click(radio(p, 'Nhẹ')); await tiep(p);
+    // T06, T07 ở màn Mô nền
+    await recStep();
     await click(check(p, 'chon-mo-nen', 'Mô hạt')); await click(check(p, 'chon-mo-nen', 'Biểu mô mới'));
-    rec('T06', 'Chọn nhiều loại mô nền: Mô hạt và Biểu mô mới cùng được chọn', (await checked(check(p, 'chon-mo-nen', 'Mô hạt'))) && (await checked(check(p, 'chon-mo-nen', 'Biểu mô mới'))));
+    rec('T06', 'Chọn nhiều loại mô nền: Mô hạt và Biểu mô mới cùng được chọn, không tự chuyển bước', (await checked(check(p, 'chon-mo-nen', 'Mô hạt'))) && (await checked(check(p, 'chon-mo-nen', 'Biểu mô mới'))) && (await crit(p)) === 'tissue');
     await click(check(p, 'chon-mo-nen', 'Không xác định'));
     const unk = await checked(check(p, 'chon-mo-nen', 'Không xác định'));
     const clearedByUnknown = !(await checked(check(p, 'chon-mo-nen', 'Mô hạt'))) && !(await checked(check(p, 'chon-mo-nen', 'Biểu mô mới')));
     await click(check(p, 'chon-mo-nen', 'Giả mạc'));
     rec('T07', 'Chọn Không xác định bỏ các loại mô cụ thể; chọn lại một loại cụ thể thì tự bỏ Không xác định',
       unk && clearedByUnknown && (await checked(check(p, 'chon-mo-nen', 'Giả mạc'))) && !(await checked(check(p, 'chon-mo-nen', 'Không xác định'))));
+    await shot(p, 'T06-T07-mo-nen'); await tiep(p);
+    await recStep(); await click(radio(p, 'Ít')); await tiep(p);
+    // T08 ở màn Dấu hiệu nghi nhiễm trùng
+    await recStep();
     await click(check(p, 'chon-nhiem-trung', 'Đỏ')); await click(check(p, 'chon-nhiem-trung', 'Sưng'));
     await click(check(p, 'chon-nhiem-trung', 'Không ghi nhận'));
     const noneOnly = (await checked(check(p, 'chon-nhiem-trung', 'Không ghi nhận'))) && !(await checked(check(p, 'chon-nhiem-trung', 'Đỏ'))) && !(await checked(check(p, 'chon-nhiem-trung', 'Sưng')));
@@ -140,60 +163,74 @@ const rec = (id, name, pass, detail = '') => {
     const specificClears = (await checked(check(p, 'chon-nhiem-trung', 'Dịch mủ'))) && !(await checked(check(p, 'chon-nhiem-trung', 'Chưa đánh giá')));
     rec('T08', 'Dấu hiệu nghi nhiễm trùng: chọn Không ghi nhận bỏ Đỏ, Sưng; Chưa đánh giá và Không ghi nhận loại trừ nhau; chọn dấu hiệu cụ thể bỏ Chưa đánh giá',
       noneOnly && notAssessedOnly && specificClears, `${noneOnly} ${notAssessedOnly} ${specificClears}`);
+    await tiep(p);
+    // T09 ở màn Bờ và da quanh vết
+    await recStep();
     await click(check(p, 'chon-da-quanh', 'Bình thường')); await click(check(p, 'chon-da-quanh', 'Đỏ'));
     const periOk = !(await checked(check(p, 'chon-da-quanh', 'Bình thường'))) && (await checked(check(p, 'chon-da-quanh', 'Đỏ')));
     await click(check(p, 'chon-da-quanh', 'Không xác định'));
     const periUnk = (await checked(check(p, 'chon-da-quanh', 'Không xác định'))) && !(await checked(check(p, 'chon-da-quanh', 'Đỏ')));
     rec('T09', 'Bờ và da quanh vết: chọn Bình thường rồi Đỏ thì tự bỏ Bình thường; Không xác định bỏ kết quả đã xác định', periOk && periUnk);
     await click(check(p, 'chon-da-quanh', 'Bình thường'));
-    await click(radio(p, 'Nhẹ')); await click(radio(p, 'Ít'));
-    await shot(p, 'T06-T09-nhom-1');
-    // T12: thiếu trường khi chuyển bước (nhóm 2, 3 còn trống) -> báo thiếu và tự mở nhóm có lỗi đầu tiên
-    await click(btn(p, 'Tiếp'), 800);
-    const stillAssess = /bước 6 trên 7/.test((await progress(p)) || '');
-    const g2Open = (await group(p, 'Triệu chứng và diễn biến').getAttribute('aria-expanded')) === 'true';
-    const missText = await vis(p.getByText(/^Thiếu \d+ mục$/)).count();
-    await shot(p, 'T12-thieu-truong');
-    rec('T12', 'Thiếu trường bắt buộc khi bấm Tiếp: không sang bước 7, tự mở nhóm có lỗi, nhóm hiện “Thiếu n mục”', stillAssess && g2Open && missText >= 1, `ở bước 6=${stillAssess} mở nhóm 2=${g2Open} nhãn thiếu=${missText}`);
-    // T10: đau 0 và 10
+    await tiep(p);
+    // T10 ở màn Đau
+    await recStep();
     await click(radio(p, '0'));
     const pain0 = await text(p, 'dau-dang-chon');
     await click(radio(p, '10'));
     const pain10 = await text(p, 'dau-dang-chon');
     await click(radio(p, '0'));
     rec('T10a', 'Đau chọn được 0 và 10 trên lưới; giá trị đang chọn hiện phía trên', pain0 === '0/10' && pain10 === '10/10', `${pain0} | ${pain10}`);
-    await click(radio(p, 'Cải thiện')); await click(radio(p, 'Bác sĩ thăm khám'));
-    // T11: đóng mở nhóm không mất dữ liệu
-    await openGroup(p, 'Tình trạng vết thương');
-    const g1Kept = (await checked(check(p, 'chon-mo-nen', 'Giả mạc'))) && (await checked(radio(p, 'Nhẹ')));
-    await openGroup(p, 'Triệu chứng và diễn biến');
-    const g2Kept = await text(p, 'dau-dang-chon');
-    await openGroup(p, 'Kế hoạch theo dõi');
-    await click(radio(p, 'Cần tái đánh giá sớm')); await click(vis(p.getByRole('radio', { name: /^Sau 3 ngày/ })).first()); await click(radio(p, 'Không'));
-    const sum1 = await text(p, 'nhom-status');
-    rec('T11', 'Mở, đóng, quay lại các nhóm không mất dữ liệu; nhóm đóng hiện tóm tắt giá trị đã chọn', g1Kept && g2Kept === '0/10' && /Nhẹ/.test(sum1) && /Giả mạc/.test(sum1), sum1.slice(0, 140));
-    await shot(p, 'T11-nhom-dong');
-    await click(btn(p, 'Tiếp'), 800);
+    await shot(p, 'T10-dau');
+    // T11: Quay lại các tiêu chí trước rồi đi tiếp, lựa chọn giữ nguyên.
+    await click(btn(p, 'Bước trước'), 400); await click(btn(p, 'Bước trước'), 400); await click(btn(p, 'Bước trước'), 400); await click(btn(p, 'Bước trước'), 400);
+    const atTissue = (await crit(p)) === 'tissue';
+    const g1Kept = (await checked(check(p, 'chon-mo-nen', 'Giả mạc'))) && !(await checked(check(p, 'chon-mo-nen', 'Mô hạt')));
+    await click(btn(p, 'Bước trước'), 400);
+    const sevKept = (await crit(p)) === 'severity' && (await checked(radio(p, 'Nhẹ')));
+    for (let i = 0; i < 5; i++) await tiep(p);
+    const painKept = (await crit(p)) === 'pain' && (await text(p, 'dau-dang-chon')) === '0/10';
+    rec('T11', 'Quay lại tiêu chí trước rồi đi tiếp: mọi lựa chọn giữ nguyên (mô nền, mức độ, đau)', atTissue && g1Kept && sevKept && painKept, `${atTissue} ${g1Kept} ${sevKept} ${painKept}`);
+    await tiep(p);
+    await recStep(); await click(radio(p, 'Cải thiện')); await tiep(p);
+    await recStep(); await click(radio(p, 'Bác sĩ thăm khám')); await tiep(p);
+    await recStep(); await click(radio(p, 'Cần tái đánh giá sớm')); await tiep(p);
+    await recStep(); await click(vis(p.getByRole('radio', { name: /^Sau 3 ngày/ })).first()); await tiep(p);
+    await recStep(); await click(radio(p, 'Không'));
+    const order = ['severity', 'tissue', 'exudate', 'infection', 'periwound', 'pain', 'progress', 'symptomSource', 'followUp', 'reviewDate', 'visibleToPatient'];
+    rec('T17', 'Mỗi màn chỉ một tiêu chí; 11 tiêu chí đúng thứ tự; tên nhóm đổi Tình trạng -> Triệu chứng -> Kế hoạch; tiến độ "tiêu chí n trên 11"',
+      JSON.stringify(seq) === JSON.stringify(order) && counts.every((c) => c === 1) && groups[0] === 'Tình trạng vết thương' && groups[5] === 'Triệu chứng và diễn biến' && groups[8] === 'Kế hoạch theo dõi'
+      && /tiêu chí 1 trên 11/.test(labels[0]) && /tiêu chí 11 trên 11/.test(labels[10]), `${seq.join(',')} | ${counts.join('')} | ${groups[0]}/${groups[5]}/${groups[8]}`);
+    await shot(p, 'T17-tieu-chi-cuoi');
+    await tiep(p);
     // T04 tiếp: cảnh báo ở Bước 7
     const notice7 = (await p.getByText(/Không chấp nhận kết quả tự động/).count()) > 0;
-    // T15: quay lại sửa
+    // T15: từ Bước 7 bấm Sửa nhóm Tình trạng -> về đúng tiêu chí Mức độ; sửa xong "Xong, về Xem lại" quay về Bước 7, nhóm khác giữ nguyên.
     const sumBefore = await text(p, 'tom-tat-danh-gia');
-    await click(vis(p.getByRole('button', { name: 'Sửa đánh giá', exact: true })).first(), 800);
-    const backToAssess = /bước 6 trên 7/.test((await progress(p)) || '');
-    await openGroup(p, 'Tình trạng vết thương');
+    await click(vis(p.getByRole('button', { name: 'Sửa tình trạng vết thương', exact: true })).first(), 800);
+    const backToAssess = /bước 6 trên 7/.test((await progress(p)) || '') && (await crit(p)) === 'severity';
     await click(radio(p, 'Nặng'));
-    await click(btn(p, 'Tiếp'), 800);
+    await click(btn(p, 'Xong, về Xem lại'), 800);
     const sumAfter = await text(p, 'tom-tat-danh-gia');
-    rec('T15', 'Từ Bước 7 bấm Sửa về đúng bước Đánh giá; sửa Mức độ rồi quay lại thấy giá trị mới', backToAssess && /Mức độ Nhẹ/.test(sumBefore) && /Mức độ Nặng/.test(sumAfter), `${sumBefore.slice(0, 40)} -> ${sumAfter.slice(0, 40)}`);
+    const atReview = /bước 7 trên 7/.test((await progress(p)) || '');
+    rec('T15', 'Từ Bước 7 bấm Sửa về đúng tiêu chí; sửa Mức độ rồi về Xem lại thấy giá trị mới, các nhóm khác không đổi',
+      backToAssess && atReview && /Mức độ Nhẹ/.test(sumBefore) && /Mức độ Nặng/.test(sumAfter) && /Bác sĩ thăm khám/.test(sumAfter) && /Cần tái đánh giá sớm/.test(sumAfter) && /Giả mạc/.test(sumAfter),
+      `${sumBefore.slice(0, 60)} -> ${sumAfter.slice(0, 60)}`);
+    // T18: chạm một dòng ở Xem lại mở đúng tiêu chí đó.
+    await click(vis(p.getByRole('button', { name: /^Nguồn thông tin triệu chứng: .*Sửa$/ })).first(), 800);
+    const atSource = (await crit(p)) === 'symptomSource' && (await checked(radio(p, 'Bác sĩ thăm khám')));
+    await click(btn(p, 'Xong, về Xem lại'), 800);
+    rec('T18', 'Chạm một dòng ở Xem lại mở đúng tiêu chí đó, lựa chọn cũ còn nguyên; Xong đưa về Xem lại', atSource && /bước 7 trên 7/.test((await progress(p)) || ''));
     await shot(p, 'T13-buoc-7');
-    const noArea = /Diện tích Chưa có số đo/.test(sumAfter);
+    const kc = await text(p, 'tom-tat-kiem-chung');
+    const noArea = /Diện tích bác sĩ đo Không đo/.test(kc) && /Chưa có số đo tự động/.test(kc);
     await click(btn(p, 'Lưu ảnh và đánh giá'), 2500);
     const after = await store(p);
     const im = newOf(before, after, 'images')[0];
     const ev = newOf(before, after, 'evaluations')[0];
     rec('T04', 'Không phù hợp: chỉ một trạng thái được chọn; cảnh báo ở Bước 5 và 7; lưu "mismatch", ảnh không đủ điều kiện làm nhãn; nhận định lâm sàng vẫn lưu',
       oneOnly && notice5 && notice7 && im?.verification?.status === 'mismatch' && !!ev?.labels, `${oneOnly} ${notice5} ${notice7} ${im?.verification?.status}`);
-    rec('T13', 'Lưu khi không có diện tích: Bước 7 ghi "Chưa có số đo"; ảnh lưu diện tích null (không phải 0), số AI null',
+    rec('T13', 'Lưu khi không có diện tích: Bước 7 ghi "Không đo", "Chưa có số đo tự động"; ảnh lưu diện tích null (không phải 0), số AI null',
       noArea && im?.areaCm2 === null && (im?.capture?.automaticMeasurement?.areaCm2 ?? null) === null && ev?.areaCm2 !== 0, `ảnh=${im?.areaCm2} AI=${im?.capture?.automaticMeasurement?.areaCm2} đánh giá=${ev?.areaCm2}`);
     rec('T10b', 'Đau bằng 0 được lưu đúng là 0 (không bị coi là thiếu)', ev?.labels?.pain === 0, `pain=${ev?.labels?.pain}`);
     rec('T16', 'Lưu ảnh theo dõi vết cũ: không tạo vết mới, ảnh và đánh giá gắn đúng VT01 và BN001, đúng thời điểm chụp',

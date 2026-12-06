@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Button, Card, InfoRow, Muted } from '@/components/ui';
+import { Card, InfoRow, Muted } from '@/components/ui';
 import {
   ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_CONFIRMATIONS, CAUSE_GROUPS, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
-  INFECTION_SIGNS, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PERIWOUND_SIGNS, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SYMPTOM_SOURCES,
+  assessmentProblems, INFECTION_SIGNS, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PERIWOUND_SIGNS, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SYMPTOM_SOURCES,
   TISSUE_TYPES, toggleMulti, type AssessmentDraft, type AssessmentField, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode,
   type CauseSubtypeCode, type LocationCode, type Option, type RegionCode, type SideCode, type SiteCode,
 } from '@/lib/clinicalCatalog';
@@ -15,7 +15,7 @@ import { addDays } from '@/lib/course';
 import { todayIso } from '@/lib/store';
 import { fmtDate, TREND } from '@/lib/format';
 import type { Evaluation } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, numeric, T } from '@/theme';
 
 export function FieldTitle({ children, error, testID }: { children: string; error?: string; testID?: string }) {
   return <View style={{ gap: 2, marginTop: 6 }} testID={testID}>
@@ -62,13 +62,13 @@ export function CausePicker({ value, onChange, error }: { value: CauseDraft; onC
 
 const REVIEW_OFFSETS = [3, 7, 14, 28];
 
-/** Nút lựa chọn của biểu mẫu đánh giá: một đáp án có vòng tròn, nhiều đáp án có ô vuông; chữ dài tự xuống dòng; vùng chạm tối thiểu 44. */
-export function OptionChip({ kind, on, label, onPress, style }: { kind: 'radio' | 'checkbox'; on: boolean; label: string; onPress: () => void; style?: object }) {
+/** Nút lựa chọn dạng viên (dùng cho vị trí, nguyên nhân và nơi khác ngoài biểu mẫu đánh giá): một đáp án có vòng tròn, nhiều đáp án có ô vuông; vùng chạm tối thiểu 44. */
+export function OptionChip({ kind, on, label, onPress, style, hideIcon }: { kind: 'radio' | 'checkbox'; on: boolean; label: string; onPress: () => void; style?: object; hideIcon?: boolean }) {
   const icon = kind === 'radio' ? (on ? 'radio-button-on' : 'radio-button-off') : on ? 'checkbox' : 'square-outline';
   return <Pressable accessibilityRole={kind} accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={onPress}
     style={[{ minHeight: 44, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: kind === 'radio' ? 22 : 10, borderWidth: 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : C.card }, style]}>
-    <Ionicons name={icon} size={18} color={on ? C.onPrimary : C.textSoft} />
-    <Text style={{ flexShrink: 1, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '600' : '500' }}>{label}</Text>
+    {hideIcon ? null : <Ionicons name={icon} size={18} color={on ? C.onPrimary : C.textSoft} />}
+    <Text style={{ flexShrink: 1, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '700' : '500' }}>{label}</Text>
   </Pressable>;
 }
 
@@ -77,21 +77,44 @@ function Radios<Cd extends string>({ options, value, onChange }: { options: read
     {options.map((o) => <OptionChip key={o.code} kind="radio" on={o.code === value} label={o.label} onPress={() => onChange(o.code)} />)}
   </View>;
 }
-function Checks<Cd extends string>({ options, value, exclusive, onChange, testID }: { options: readonly Option<Cd>[]; value: Cd[] | undefined; exclusive: readonly Cd[]; onChange: (v: Cd[]) => void; testID?: string }) {
+
+/**
+ * 02/12/2026 (đánh giá từng bước): một lựa chọn của biểu mẫu đánh giá là một hàng rộng hết khổ, cao tối thiểu 56, chữ cỡ thân.
+ * Một đáp án: vòng tròn (radio); nhiều đáp án: ô vuông (checkbox). Không dùng viên nhỏ.
+ */
+function OptionRow({ kind, on, label, onPress }: { kind: 'radio' | 'checkbox'; on: boolean; label: string; onPress: () => void }) {
+  const icon = kind === 'radio' ? (on ? 'radio-button-on' : 'radio-button-off') : on ? 'checkbox' : 'square-outline';
+  return <Pressable accessibilityRole={kind} accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, borderWidth: on ? 2 : 1,
+      borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : pressed ? C.surfaceMuted : C.card })}>
+    <Ionicons name={icon} size={24} color={on ? C.primary : C.textSoft} />
+    <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '500' }}>{label}</Text>
+  </Pressable>;
+}
+
+function RadioRows<Cd extends string>({ options, value, onChange }: { options: readonly Option<Cd>[]; value: Cd | undefined; onChange: (v: Cd) => void }) {
+  return <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+    {options.map((o) => <OptionRow key={o.code} kind="radio" on={o.code === value} label={o.label} onPress={() => onChange(o.code)} />)}
+  </View>;
+}
+function CheckRows<Cd extends string>({ options, value, exclusive, onChange, testID }: { options: readonly Option<Cd>[]; value: Cd[] | undefined; exclusive: readonly Cd[]; onChange: (v: Cd[]) => void; testID?: string }) {
   const sel = value ?? [];
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} testID={testID}>
-    {options.map((o) => <OptionChip key={o.code} kind="checkbox" on={sel.includes(o.code)} label={o.label} onPress={() => onChange(toggleMulti(sel, o.code, exclusive))} />)}
+  // toggleMulti giữ quy tắc loại trừ của danh mục (chọn nhãn loại trừ thì bỏ nhãn khác và ngược lại).
+  return <View style={{ gap: 8 }} testID={testID}>
+    {options.map((o) => <OptionRow key={o.code} kind="checkbox" on={sel.includes(o.code)} label={o.label} onPress={() => onChange(toggleMulti(sel, o.code, exclusive))} />)}
   </View>;
 }
 
-/** Thang đau 0 đến 10: lưới hai hàng (0..5, 6..10), thêm “Không đánh giá được”. Lưu đúng giá trị số hoặc not_assessable như trước. */
+/** Thang đau 0 đến 10: lưới hai hàng ô lớn (0..5, 6..10), thêm “Không đánh giá được”. Lưu đúng giá trị số hoặc not_assessable như trước. */
 function PainGrid({ value, onChange }: { value: AssessmentDraft['pain']; onChange: (v: NonNullable<AssessmentDraft['pain']>) => void }) {
-  const cell = (n: number) => <OptionChip key={n} kind="radio" on={value === n} label={String(n)} onPress={() => onChange(n)} style={{ flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 4, gap: 0 }} />;
+  // Ô số không có vòng tròn (ô hẹp); trạng thái chọn thể hiện bằng nền màu chính và dòng "n/10" phía trên.
+  const cell = (n: number) => <OptionChip key={n} kind="radio" hideIcon on={value === n} label={String(n)} onPress={() => onChange(n)}
+    style={{ flex: 1, minWidth: 0, minHeight: 56, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 2, gap: 0 }} />;
   return <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
     <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }} testID="dau-dang-chon">{value === undefined ? 'Chưa chọn' : value === 'not_assessable' ? PAIN_NOT_ASSESSABLE_LABEL : `${value}/10`}</Text>
     <View style={{ flexDirection: 'row', gap: 6 }}>{[0, 1, 2, 3, 4, 5].map(cell)}</View>
     <View style={{ flexDirection: 'row', gap: 6 }}>{[6, 7, 8, 9, 10].map(cell)}<View style={{ flex: 1 }} /></View>
-    <View style={{ flexDirection: 'row' }}><OptionChip kind="radio" on={value === 'not_assessable'} label={PAIN_NOT_ASSESSABLE_LABEL} onPress={() => onChange('not_assessable')} /></View>
+    <OptionRow kind="radio" on={value === 'not_assessable'} label={PAIN_NOT_ASSESSABLE_LABEL} onPress={() => onChange('not_assessable')} />
   </View>;
 }
 
@@ -102,10 +125,14 @@ export const ASSESSMENT_GROUPS: { key: AssessmentGroup; title: string; fields: A
   { key: 'plan', title: 'Kế hoạch theo dõi', fields: ['followUp', 'reviewDate', 'visibleToPatient'] },
 ];
 export const groupOfField = (f: string): AssessmentGroup | undefined => ASSESSMENT_GROUPS.find((g) => (g.fields as string[]).includes(f))?.key;
+/** 11 tiêu chí theo đúng thứ tự nhóm; mỗi tiêu chí là một bước của wizard. Danh sách lấy từ ba nhóm, không thêm hay bớt trường. */
+export const ASSESSMENT_STEPS: AssessmentField[] = ASSESSMENT_GROUPS.flatMap((g) => g.fields);
+/** Chỉ số của màn Xem lại (sau tiêu chí cuối). */
+export const REVIEW_STEP = ASSESSMENT_STEPS.length;
 
 const filled = (d: AssessmentDraft, f: AssessmentField) => { const v = d[f]; return Array.isArray(v) ? v.length > 0 : v !== undefined; };
 
-/** Giá trị ngắn của một trường (tóm tắt nhóm, lần trước). undefined khi chưa chọn. */
+/** Giá trị ngắn của một trường (lần trước). undefined khi chưa chọn. */
 function fieldText(d: AssessmentDraft, f: AssessmentField, today: string): string | undefined {
   if (!filled(d, f)) return undefined;
   switch (f) {
@@ -123,55 +150,22 @@ function fieldText(d: AssessmentDraft, f: AssessmentField, today: string): strin
   }
 }
 
-function GroupCard({ title, summary, done, total, missing, open, onToggle, children, testID }: {
-  title: string; summary: string; done: number; total: number; missing: number; open: boolean; onToggle: () => void; children: React.ReactNode; testID?: string;
-}) {
-  // 02/12/2026 (tối ưu 22 màn, màn 11, 12, 17): mỗi nhóm có ba trạng thái nhìn thấy bằng biểu tượng và chữ (không chỉ màu):
-  // chưa hoàn thành (vòng rỗng, n/tổng), hoàn thành (dấu tích, "Đủ"), cần kiểm tra (dấu chấm than, "Thiếu n mục").
-  // Nhóm đóng hiện dòng tóm tắt từ chính giá trị đã chọn; nhóm mở không lặp tóm tắt.
-  const complete = !missing && done === total;
-  const stateIcon = missing ? 'alert-circle' : complete ? 'checkmark-circle' : 'ellipse-outline';
-  const stateColor = missing ? C.red : complete ? C.green : C.textSoft;
-  return <Card testID={testID} style={[{ paddingVertical: 10, gap: 8 }, missing ? { borderColor: C.red } : open ? { borderColor: C.primary } : null]}>
-    <Pressable onPress={onToggle} accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }} accessibilityLabel={title}
-      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Ionicons name={stateIcon} size={22} color={stateColor} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }} accessibilityRole="header">{title}</Text>
-          {missing ? <Text style={{ color: C.red, fontWeight: '700', fontSize: T.small }}>{`Thiếu ${missing} mục`}</Text>
-            : <Text style={{ color: complete ? C.green : C.textSoft, fontWeight: '600', fontSize: T.small }}>{complete ? 'Đủ' : `${done}/${total}`}</Text>}
-        </View>
-        {!open ? <Text style={{ color: done ? C.textBody : C.textSoft, fontSize: T.small }} numberOfLines={2}>{summary}</Text> : null}
-      </View>
-      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={C.textSoft} />
-    </Pressable>
-    {open ? <View style={{ gap: 12 }}>{children}</View> : null}
-  </Card>;
-}
-
-/** Một trường: tiêu đề, giá trị lần trước (nếu có, màu xám, có biểu tượng lịch sử), lỗi, lựa chọn. */
-function FieldBlock({ title, error, previous, note, help, multi, children }: { title: string; error?: string; previous?: string; note?: string; help?: string; multi?: boolean; children: React.ReactNode }) {
-  // help: giải thích dài, mặc định ẩn sau nút "Giải thích" (mục 3.6); note: ràng buộc ngắn luôn hiện.
-  const [helpOpen, setHelpOpen] = useState(false);
-  return <View style={{ gap: 6 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-      <View style={{ flexShrink: 1 }}><FieldTitle error={error}>{title}</FieldTitle></View>
-      {multi ? <Text style={{ color: C.textSoft, fontSize: T.small, marginBottom: 1 }}>chọn nhiều</Text> : null}
-      {help ? <Pressable onPress={() => setHelpOpen(!helpOpen)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} accessibilityLabel={`Giải thích ${title}`} hitSlop={10}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto', minHeight: 32 }}>
-        <Ionicons name="help-circle-outline" size={18} color={C.primary} />
-        <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>Giải thích</Text>
-      </Pressable> : null}
-    </View>
-    {help && helpOpen ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{help}</Text> : null}
-    {previous ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Ionicons name="time-outline" size={14} color={C.textSoft} />
-      <Text style={{ color: C.textSoft, fontSize: T.small, fontStyle: 'italic' }}>{`Lần trước: ${previous}`}</Text>
-    </View> : null}
-    {note ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{note}</Text> : null}
-    {children}
-  </View>;
+/** Giá trị của một trường ở màn Xem lại: đúng nhãn danh mục đã chọn; chưa chọn thì undefined (màn Xem lại ghi "Chưa chọn"). */
+function reviewText(d: AssessmentDraft, f: AssessmentField, today: string): string | undefined {
+  if (!filled(d, f)) return undefined;
+  switch (f) {
+    case 'severity': return labelOf(SEVERITY_LEVELS, d.severity);
+    case 'tissue': return labelsOf(TISSUE_TYPES, d.tissue);
+    case 'exudate': return labelOf(EXUDATE_LEVELS, d.exudate);
+    case 'infection': return labelsOf(INFECTION_SIGNS, d.infection);
+    case 'periwound': return labelsOf(PERIWOUND_SIGNS, d.periwound);
+    case 'pain': return painText(d.pain);
+    case 'progress': return labelOf(PROGRESS_LEVELS, d.progress);
+    case 'symptomSource': return labelOf(SYMPTOM_SOURCES, d.symptomSource);
+    case 'followUp': return labelOf(FOLLOW_UP_PLANS, d.followUp);
+    case 'reviewDate': return d.reviewDate === 'undetermined' ? 'Chưa xác định' : d.reviewDate! < today ? undefined : fmtDate(d.reviewDate!);
+    case 'visibleToPatient': return d.visibleToPatient ? 'Có' : 'Không';
+  }
 }
 
 export type PreviousAssessment = { labels?: AssessmentLabels; date: string; legacyRows?: { label: string; value: string }[] };
@@ -199,84 +193,166 @@ export function PreviousCard({ previous }: { previous: PreviousAssessment }) {
   </View>;
 }
 
+/** Kết quả bấm Tiếp: moved (sang tiêu chí sau), blocked (tiêu chí hiện tại chưa hợp lệ), review (vào màn Xem lại),
+ * done (hết tiêu chí, màn cha đi tiếp), done-review (sửa xong một tiêu chí mở từ màn Xem lại của màn cha). */
+export type WizardNext = 'moved' | 'blocked' | 'review' | 'done' | 'done-review';
+
 /**
- * Biểu mẫu đánh giá theo danh mục cố định (mục 9), chia ba nhóm mở rộng. Không có ô chữ tự do, không có lựa chọn nào được chọn sẵn.
- * Các trường, kiểu chọn (một hay nhiều) và ràng buộc loại trừ giữ nguyên như danh mục; giá trị giữ nguyên khi đóng hay mở nhóm.
- * open/onOpenChange: nhóm đang mở do màn cha giữ, để khi thiếu trường thì màn cha mở đúng nhóm đó.
+ * 02/12/2026 (đánh giá từng bước): trạng thái wizard dùng chung cho Bước 6 của quy trình chụp và màn Đánh giá mới.
+ * Giá trị bản nháp vẫn do màn cha giữ (một AssessmentDraft), wizard chỉ giữ vị trí bước. Kiểm điều kiện bằng chính
+ * assessmentProblems của danh mục, lọc theo tiêu chí đang xem, nên quy tắc lâm sàng không bị chép thành bộ riêng.
+ * withReview: có màn Xem lại riêng của biểu mẫu (Đánh giá mới); quy trình chụp dùng màn Xem lại chung ở Bước 7.
  */
-export function AssessmentForm({ value, onChange, errors, hasPrevious, previous, open, onOpenChange }: {
-  value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; errors?: Partial<Record<AssessmentField, string>>;
-  hasPrevious: boolean; previous?: PreviousAssessment; open: AssessmentGroup | null; onOpenChange: (g: AssessmentGroup | null) => void;
+export function useAssessmentWizard({ value, hasPrevious, withReview }: { value: AssessmentDraft; hasPrevious: boolean; withReview: boolean }) {
+  const [index, setIndex] = useState(0);
+  const [shown, setShown] = useState<AssessmentField | null>(null);
+  const [fromReview, setFromReview] = useState(false);
+  const today = todayIso();
+  const problems = () => assessmentProblems(value, today, { hasPrevious });
+  const problemOf = (f: AssessmentField) => problems().find((x) => x.field === f)?.message;
+  const field: AssessmentField | null = index < REVIEW_STEP ? ASSESSMENT_STEPS[index] : null;
+  const last = REVIEW_STEP - 1;
+  const next = (): WizardNext => {
+    if (!field) return 'done';
+    if (problemOf(field)) { setShown(field); return 'blocked'; }
+    setShown(null);
+    if (fromReview) { setFromReview(false); if (withReview) { setIndex(REVIEW_STEP); return 'review'; } return 'done-review'; }
+    if (index < last) { setIndex(index + 1); return 'moved'; }
+    if (withReview) { setIndex(REVIEW_STEP); return 'review'; }
+    return 'done';
+  };
+  /** false khi đang ở tiêu chí đầu: màn cha tự xử lý (về bước trước của quy trình hoặc rời màn). Giá trị đã chọn giữ nguyên. */
+  const back = (): boolean => {
+    setShown(null);
+    if (index === 0) return false;
+    setIndex(index - 1);
+    return true;
+  };
+  /** Mở đúng tiêu chí từ màn Xem lại; Tiếp ở tiêu chí đó đưa về Xem lại, không đi lại cả chuỗi. */
+  const edit = (f: AssessmentField) => { setShown(null); setFromReview(true); setIndex(ASSESSMENT_STEPS.indexOf(f)); };
+  const start = (at: 'first' | 'last') => { setShown(null); setFromReview(false); setIndex(at === 'first' ? 0 : last); };
+  /** Khi lưu mà còn thiếu: mở tiêu chí đầu tiên còn lỗi và hiện lỗi. Trả về false nếu không còn lỗi. */
+  const showFirstProblem = (): boolean => {
+    const p = problems()[0];
+    if (!p) return false;
+    setFromReview(false); setIndex(ASSESSMENT_STEPS.indexOf(p.field)); setShown(p.field);
+    return true;
+  };
+  const error = shown && shown === field ? problemOf(shown) : undefined;
+  return { index, field, isReview: index === REVIEW_STEP, fromReview, next, back, edit, start, showFirstProblem, error, problemCount: problems().length };
+}
+export type AssessmentWizard = ReturnType<typeof useAssessmentWizard>;
+
+/** Thanh tiến độ 11 đoạn; khe giữa hai nhóm rộng hơn để thấy ranh giới nhóm A, B, C. */
+function WizardProgress({ index, total }: { index: number; total: number }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    {ASSESSMENT_STEPS.slice(0, total).map((f, i) => {
+      const groupStart = i > 0 && groupOfField(f) !== groupOfField(ASSESSMENT_STEPS[i - 1]);
+      return <View key={f} style={{ flex: 1, height: i === index ? 8 : 6, borderRadius: 4, marginLeft: i === 0 ? 0 : groupStart ? 10 : 4, backgroundColor: i <= index ? C.primary : C.border }} />;
+    })}
+  </View>;
+}
+
+/**
+ * 02/12/2026 (đánh giá từng bước): một màn của wizard, chỉ một tiêu chí. Trên cùng là tên nhóm (định hướng, không có màn riêng),
+ * "Bước n/11" và thanh tiến độ; dưới là tên tiêu chí, giá trị lần trước (nếu có) và các lựa chọn hàng lớn.
+ * Không có lựa chọn nào được chọn sẵn; nút Quay lại, Tiếp do màn cha đặt ở chân màn (footer) để luôn ở cùng một chỗ.
+ */
+export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous, unit = 'Bước' }: {
+  wizard: AssessmentWizard; value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; hasPrevious: boolean; previous?: PreviousAssessment; unit?: string;
 }) {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const f = wizard.field;
+  if (!f) return null;
   const set = <K extends AssessmentField>(k: K) => (v: AssessmentDraft[K]) => onChange({ ...value, [k]: v });
   const today = todayIso();
+  const group = ASSESSMENT_GROUPS.find((g) => g.key === groupOfField(f))!;
+  const total = ASSESSMENT_STEPS.length;
+  const prevDraft = previous?.labels as AssessmentDraft | undefined;
+  const prev = prevDraft && f !== 'reviewDate' && f !== 'visibleToPatient' ? fieldText(prevDraft, f, '0000-00-00') : undefined;
+  const multi = f === 'tissue' || f === 'infection' || f === 'periwound';
+  const title = f === 'pain' ? 'Mức độ đau (0 đến 10)' : ASSESSMENT_FIELD_LABEL[f];
+  const help = f === 'infection' ? 'Không ghi nhận: đã đánh giá, không thấy dấu hiệu nào. Chưa đánh giá: chưa khám hoặc chưa đủ thông tin.' : undefined;
+  const note = f === 'progress' && !hasPrevious ? 'Chưa có lần đánh giá trước nên chỉ chọn được “Chưa đủ thông tin”.' : undefined;
   const reviewOptions: Option[] = [
     ...REVIEW_OFFSETS.map((d) => { const iso = addDays(today, d); return { code: iso, label: `Sau ${d} ngày (${fmtDate(iso)})` }; }),
     { code: 'undetermined', label: 'Chưa xác định' },
   ];
-  const progressOptions = hasPrevious ? PROGRESS_LEVELS : PROGRESS_LEVELS.filter((p) => p.code === 'insufficient');
-  const prevDraft = previous?.labels as AssessmentDraft | undefined;
-  const prev = (f: AssessmentField) => (prevDraft ? fieldText(prevDraft, f, '0000-00-00') : undefined);
-  const title = (f: AssessmentField) => ASSESSMENT_FIELD_LABEL[f];
-  const err = (f: AssessmentField) => errors?.[f];
+  const control = (() => {
+    switch (f) {
+      case 'severity': return <RadioRows options={SEVERITY_LEVELS} value={value.severity} onChange={set('severity')} />;
+      case 'tissue': return <CheckRows options={TISSUE_TYPES} value={value.tissue} exclusive={EXCLUSIVE.tissue} onChange={set('tissue')} testID="chon-mo-nen" />;
+      case 'exudate': return <RadioRows options={EXUDATE_LEVELS} value={value.exudate} onChange={set('exudate')} />;
+      case 'infection': return <CheckRows options={INFECTION_SIGNS} value={value.infection} exclusive={EXCLUSIVE.infection} onChange={set('infection')} testID="chon-nhiem-trung" />;
+      case 'periwound': return <CheckRows options={PERIWOUND_SIGNS} value={value.periwound} exclusive={EXCLUSIVE.periwound} onChange={set('periwound')} testID="chon-da-quanh" />;
+      case 'pain': return <PainGrid value={value.pain} onChange={set('pain')} />;
+      case 'progress': return <RadioRows options={hasPrevious ? PROGRESS_LEVELS : PROGRESS_LEVELS.filter((x) => x.code === 'insufficient')} value={value.progress} onChange={set('progress')} />;
+      case 'symptomSource': return <RadioRows options={SYMPTOM_SOURCES} value={value.symptomSource} onChange={set('symptomSource')} />;
+      case 'followUp': return <RadioRows options={FOLLOW_UP_PLANS} value={value.followUp} onChange={set('followUp')} />;
+      // Ngày đã qua (bản nháp cũ) không hiện là đang chọn, để bác sĩ chọn lại.
+      case 'reviewDate': return <RadioRows options={reviewOptions} value={value.reviewDate && value.reviewDate !== 'undetermined' && value.reviewDate < today ? undefined : value.reviewDate} onChange={set('reviewDate')} />;
+      case 'visibleToPatient': return <RadioRows options={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }]} value={value.visibleToPatient === undefined ? undefined : value.visibleToPatient ? 'yes' : 'no'} onChange={(v) => set('visibleToPatient')(v === 'yes')} />;
+    }
+  })();
+  return <View style={{ gap: 14 }} testID="bieu-mau-danh-gia">
+    <View testID="tien-do-danh-gia" accessible accessibilityRole="progressbar" accessibilityLabel={`${group.title}, ${unit.toLowerCase()} ${wizard.index + 1} trên ${total}: ${ASSESSMENT_FIELD_LABEL[f]}`}
+      accessibilityValue={{ min: 1, max: total, now: wizard.index + 1 }} style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <Text style={{ color: C.primary, fontWeight: '700' }} testID="nhom-danh-gia">{group.title}</Text>
+        <Text style={[{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${unit} ${wizard.index + 1}/${total}`}</Text>
+      </View>
+      <WizardProgress index={wizard.index} total={total} />
+    </View>
+    {/* Lần đánh giá trước (kể cả đánh giá cũ không theo danh mục): một thẻ gọn chỉ ở tiêu chí đầu; các tiêu chí sau có dòng "Lần trước". */}
+    {previous && wizard.index === 0 ? <PreviousCard previous={previous} /> : null}
+    <View style={{ gap: 4 }} testID={`tieu-chi-${f}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontSize: T.titleL, fontWeight: '700' }}>{title}</Text>
+        {help ? <Pressable onPress={() => setHelpOpen(!helpOpen)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} accessibilityLabel={`Giải thích ${title}`} hitSlop={10}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 44 }}>
+          <Ionicons name="help-circle-outline" size={20} color={C.primary} />
+          <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>Giải thích</Text>
+        </Pressable> : null}
+      </View>
+      {multi ? <Text style={{ color: C.textSoft, fontSize: T.small }}>Chọn một hoặc nhiều mục</Text> : null}
+      {help && helpOpen ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{help}</Text> : null}
+      {prev ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} testID="lan-truoc">
+        <Ionicons name="time-outline" size={14} color={C.textSoft} />
+        <Text style={{ color: C.textSoft, fontSize: T.small, fontStyle: 'italic' }}>{`Lần trước: ${prev}`}</Text>
+      </View> : null}
+      {note ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{note}</Text> : null}
+      {wizard.error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontSize: T.small, fontWeight: '700' }}>{wizard.error}</Text> : null}
+    </View>
+    {control}
+  </View>;
+}
 
-  const body: Record<AssessmentGroup, React.ReactNode> = {
-    status: <>
-      <FieldBlock title={title('severity')} error={err('severity')} previous={prev('severity')}>
-        <Radios options={SEVERITY_LEVELS} value={value.severity} onChange={set('severity')} />
-      </FieldBlock>
-      <FieldBlock title={title('tissue')} multi error={err('tissue')} previous={prev('tissue')}>
-        <Checks options={TISSUE_TYPES} value={value.tissue} exclusive={EXCLUSIVE.tissue} onChange={set('tissue')} testID="chon-mo-nen" />
-      </FieldBlock>
-      <FieldBlock title={title('exudate')} error={err('exudate')} previous={prev('exudate')}>
-        <Radios options={EXUDATE_LEVELS} value={value.exudate} onChange={set('exudate')} />
-      </FieldBlock>
-      <FieldBlock title={title('infection')} multi error={err('infection')} previous={prev('infection')}
-        help="Không ghi nhận: đã đánh giá, không thấy dấu hiệu nào. Chưa đánh giá: chưa khám hoặc chưa đủ thông tin.">
-        <Checks options={INFECTION_SIGNS} value={value.infection} exclusive={EXCLUSIVE.infection} onChange={set('infection')} testID="chon-nhiem-trung" />
-      </FieldBlock>
-      <FieldBlock title={title('periwound')} multi error={err('periwound')} previous={prev('periwound')}>
-        <Checks options={PERIWOUND_SIGNS} value={value.periwound} exclusive={EXCLUSIVE.periwound} onChange={set('periwound')} testID="chon-da-quanh" />
-      </FieldBlock>
-    </>,
-    symptoms: <>
-      <FieldBlock title="Mức độ đau (0 đến 10)" error={err('pain')} previous={prev('pain')}>
-        <PainGrid value={value.pain} onChange={set('pain')} />
-      </FieldBlock>
-      <FieldBlock title={title('progress')} error={err('progress')} previous={prev('progress')}
-        note={hasPrevious ? undefined : 'Chưa có lần đánh giá trước nên chỉ chọn được “Chưa đủ thông tin”.'}>
-        <Radios options={progressOptions} value={value.progress} onChange={set('progress')} />
-      </FieldBlock>
-      <FieldBlock title={title('symptomSource')} error={err('symptomSource')} previous={prev('symptomSource')}>
-        <Radios options={SYMPTOM_SOURCES} value={value.symptomSource} onChange={set('symptomSource')} />
-      </FieldBlock>
-    </>,
-    plan: <>
-      <FieldBlock title={title('followUp')} error={err('followUp')} previous={prev('followUp')}>
-        <Radios options={FOLLOW_UP_PLANS} value={value.followUp} onChange={set('followUp')} />
-      </FieldBlock>
-      <FieldBlock title={title('reviewDate')} error={err('reviewDate')}>
-        <Radios options={reviewOptions} value={value.reviewDate && value.reviewDate !== 'undetermined' && value.reviewDate < today ? undefined : value.reviewDate} onChange={set('reviewDate')} />
-      </FieldBlock>
-      <FieldBlock title={title('visibleToPatient')} error={err('visibleToPatient')}>
-        <Radios options={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }]} value={value.visibleToPatient === undefined ? undefined : value.visibleToPatient ? 'yes' : 'no'} onChange={(v) => set('visibleToPatient')(v === 'yes')} />
-      </FieldBlock>
-    </>,
-  };
-
-  return <View style={{ gap: 10 }} testID="bieu-mau-danh-gia">
-    {previous ? <PreviousCard previous={previous} /> : null}
-    {ASSESSMENT_GROUPS.map((g, i) => {
-      const done = g.fields.filter((f) => filled(value, f)).length;
-      const missing = g.fields.filter((f) => !!errors?.[f]).length;
-      const summary = g.fields.map((f) => fieldText(value, f, today)).filter(Boolean).join(' · ') || 'Chưa chọn';
-      const nextGroup = ASSESSMENT_GROUPS[i + 1];
-      return <GroupCard key={g.key} testID={`nhom-${g.key}`} title={g.title} summary={summary} done={done} total={g.fields.length} missing={missing}
-        open={open === g.key} onToggle={() => onOpenChange(open === g.key ? null : g.key)}>
-        {body[g.key]}
-        {nextGroup ? <Button label={`Tiếp: ${nextGroup.title}`} variant="ghost" icon="chevron-down" onPress={() => onOpenChange(nextGroup.key)} /> : null}
-      </GroupCard>;
-    })}
+/**
+ * 02/12/2026 (đánh giá từng bước): màn Xem lại của biểu mẫu. Ba nhóm, mỗi nhóm có nút Sửa về tiêu chí đầu nhóm;
+ * mỗi dòng chạm được để mở đúng tiêu chí đó. Chỉ hiện giá trị người dùng đã chọn; chưa chọn ghi "Chưa chọn" (màu đỏ).
+ * Sửa một tiêu chí không đụng tới giá trị của tiêu chí và nhóm khác.
+ */
+export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }: { value: AssessmentDraft; onEdit: (f: AssessmentField) => void; testID?: string }) {
+  const today = todayIso();
+  return <View style={{ gap: 10 }} testID={testID}>
+    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`xem-lai-nhom-${g.key}`} style={{ gap: 0, paddingVertical: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: C.navy, fontWeight: '700', fontSize: T.small, letterSpacing: 0.4 }}>{g.title.toUpperCase()}</Text>
+        <Pressable onPress={() => onEdit(g.fields[0])} accessibilityRole="button" accessibilityLabel={`Sửa ${g.title.toLowerCase()}`} hitSlop={8}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>
+          <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>Sửa</Text>
+          <Ionicons name="chevron-forward" size={16} color={C.primary} />
+        </Pressable>
+      </View>
+      {g.fields.map((f) => {
+        const v = reviewText(value, f, today);
+        return <Pressable key={f} onPress={() => onEdit(f)} accessibilityRole="button" accessibilityLabel={`${ASSESSMENT_FIELD_LABEL[f]}: ${v ?? 'chưa chọn'}. Sửa`}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ width: '42%', color: C.textSoft, fontSize: T.small }}>{ASSESSMENT_FIELD_LABEL[f]}</Text>
+          <Text style={{ flex: 1, color: v ? C.text : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? 'Chưa chọn'}</Text>
+        </Pressable>;
+      })}
+    </Card>)}
   </View>;
 }
 

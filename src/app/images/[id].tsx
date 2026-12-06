@@ -299,7 +299,9 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         {im.measureMethod ? <InfoRow label="Phương pháp đo" value={im.measureMethod} /> : null}
         <InfoRow label="Ngày chụp" value={im.capture?.sourceDateKnown === false ? 'Chưa xác định (ảnh thư viện)' : fmtDate(im.captureDate)} />
         {im.excludeReason ? <InfoRow label="Lý do không sử dụng" value={im.excludeReason} /> : null}
-        {isDoctor && (im.capture?.gate || im.verification) ? (
+        {/* 02/12/2026 (album ảnh ba tầng): album không còn ghi kiểm chứng, nhận diện, AI/AR nên Chi tiết ảnh luôn hiện các dòng này cho bác sĩ,
+            kể cả ảnh cũ không có dữ liệu lần chụp (ghi "Chưa kiểm chứng", "Không đo", "Không có dữ liệu"). Chỉ đổi hiển thị, dữ liệu giữ nguyên. */}
+        {isDoctor ? (
           <View testID="kiem-chung-anh">
             <InfoRow label="Kiểm chứng vùng khoanh" value={im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng'} />
             <InfoRow label="Diện tích tham chiếu" value={im.verification?.referenceAreaCm2 != null ? `${formatAreaDisplay(im.verification.referenceAreaCm2)} · ${im.verification.referenceMethod}` : 'Không đo'} />
@@ -447,7 +449,7 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         {/* UX-12, UX-28: thông tin lần chụp, chất lượng ảnh, tên tệp và "Sửa tên đầy đủ" gộp một mục.
             Bỏ khỏi phần hiển thị hai dòng trùng ("Số đo tham chiếu bác sĩ", "Diện tích ước lượng AR"); trường dữ liệu giữ nguyên. */}
         <Disclosure icon="document-text-outline" title="Thông tin lần chụp và kỹ thuật" >
-          {isDoctor && (im.capture?.gate || im.verification) ? <>
+          {isDoctor ? <>
             <InfoRow label="Nguồn ảnh" value={im.capture?.gate ? CAPTURE_PROFILE_LABEL[im.capture.gate.profile] : 'Ảnh cũ'} />
             <InfoRow label="Thời điểm chụp" value={im.capture?.capturedAt ? fmtDateTime(im.capture.capturedAt) : 'Không rõ'} />
             <InfoRow label="Nhận diện" value={im.capture ? (im.capture.wound ? `Có vùng khoanh (${im.capture.wound.detector})` : 'Không có kết quả') : 'Không có dữ liệu'} />

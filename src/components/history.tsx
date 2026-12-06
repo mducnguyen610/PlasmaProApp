@@ -42,17 +42,19 @@ export const photoDay = (im: Pick<WoundImage, 'captureDate' | 'capture'>) => (im
  * Ô ảnh trong Lịch sử vết thương. Chạm mở ảnh ở chế độ xem riêng; ở chế độ chọn thì chọn hoặc bỏ chọn để so sánh.
  * `pick` là nhãn vai trò khi đang được chọn ("Trước"/"Sau"). Ảnh gốc hiển thị, không cắt sửa.
  */
-export function HistoryPhotoTile({ image, width, onPress, selecting, pick, disabledNote, role = 'button' }: {
+export function HistoryPhotoTile({ image, width, onPress, selecting, pick, disabledNote, role = 'button', title, sub, label, testID }: {
   image: WoundImage; width: number; onPress: () => void; selecting?: boolean; pick?: string | null; disabledNote?: string; role?: 'button' | 'checkbox' | 'radio';
+  /** 02/12/2026 (album ảnh): dòng chữ dưới ảnh do màn gọi đặt (album bác sĩ: ngày chụp, rồi "BN · VT"); bỏ trống thì giữ "IMG · ngày". */
+  title?: string; sub?: string; label?: string; testID?: string;
 }) {
   const day = photoDay(image);
   const area = image.areaCm2 === null ? 'chưa đo' : formatAreaDisplay(image.areaCm2);
   const checked = !!pick;
-  const a11y = role === 'button'
+  const a11y = label ?? (role === 'button'
     ? `Xem ảnh ${image.id}, ${day}, ${area}`
-    : `Ảnh ${image.id}, ${day}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`;
+    : `Ảnh ${image.id}, ${day}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
   return (
-    <Pressable onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
         <WoundPhoto image={image} style={{ width: width - 6, height: (width - 6) * 0.75, borderRadius: radius.m - 2 }} />
         <View style={{ position: 'absolute', top: 6, left: 6 }}>
@@ -64,7 +66,8 @@ export function HistoryPhotoTile({ image, width, onPress, selecting, pick, disab
           </View>
         )}
       </View>
-      <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{image.id} · {day}</Text>
+      <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{title ?? `${image.id} · ${day}`}</Text>
+      {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{sub}</Text> : null}
       {disabledNote ? <Text style={{ fontSize: T.caption, color: C.textSoft }}>{disabledNote}</Text> : null}
     </Pressable>
   );

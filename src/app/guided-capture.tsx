@@ -3,9 +3,9 @@ import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
 
-import { AssessmentForm, CausePicker, FieldTitle, groupOfField, LabelTable, LocationPicker, OptionChip, previousOf, type AssessmentGroup, type CauseDraft } from '@/components/assessment/AssessmentForm';
+import { AssessmentReview, AssessmentStep, CausePicker, FieldTitle, LocationPicker, OptionChip, previousOf, useAssessmentWizard, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { CaptureCamera, type CapturedPhoto } from '@/components/capture/CaptureCamera';
 import { FLOW_A_STEPS, FLOW_B_STEPS, FlowProgress } from '@/components/capture/FlowProgress';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
@@ -22,7 +22,7 @@ import { DEFAULT_ROI, unknownQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { nextPatientCode, nextWoundCode, verificationProblem } from '@/lib/captureRecord';
-import { assessmentProblems, causeProblem, causeText, INFECTION_SIGNS, labelOf, labelsOf, locationProblem, locationText, painText, PROGRESS_LEVELS, SEVERITY_LEVELS, TISSUE_TYPES, toLabels, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
+import { assessmentProblems, causeProblem, causeText, locationProblem, locationText, toLabels, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
 import { confirm } from '@/lib/dialog';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
@@ -76,7 +76,6 @@ export default function CaptureFlow() {
   const [draft, setDraft] = useState<AssessmentDraft>({});
   const [loc, setLoc] = useState<Partial<LocationCode>>({});
   const [locationDoubt, setLocationDoubt] = useState(false);
-  const [openGroup, setOpenGroup] = useState<AssessmentGroup | null>('status');
   // Mở từ hồ sơ vừa tạo (bn): chọn sẵn đúng hồ sơ đó nếu bác sĩ phụ trách; bác sĩ vẫn đổi được ở bước Bệnh nhân.
   const [patientChoice, setPatientChoice] = useState<{ kind: 'existing'; id: string } | { kind: 'new' } | null>(() => (bn && data.patients.some((x) => x.id === bn && x.doctorId === me?.id && !x.archivedAt) ? { kind: 'existing', id: bn } : null));
   const [q, setQ] = useState('');
@@ -86,6 +85,11 @@ export default function CaptureFlow() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const saveLock = useRef(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // 02/12/2026 (đánh giá từng bước): Bước 6 dùng chung wizard với màn Đánh giá mới; Xem lại là Bước 7 chung của quy trình chụp.
+  const hasPrevious = flow === 'B' && !!w && data.evaluations.some((e) => e.woundId === w.id);
+  const wizard = useAssessmentWizard({ value: draft, hasPrevious, withReview: false });
+  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [step, wizard.index]);
   const captureId = useRef<string | null>(null);
   const tempUris = useRef<string[]>([]);
 
@@ -120,7 +124,6 @@ export default function CaptureFlow() {
   const estimate = estimateFor(photo, photoWound);
   const hit = photo?.ar?.centerHit;
   const detected = !!photoWound?.found;
-  const hasPrevious = flow === 'B' && data.evaluations.some((e) => e.woundId === w!.id);
   const prevEval = flow === 'B' ? data.evaluations.filter((e) => e.woundId === w!.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0] : undefined;
   const myPatients = data.patients.filter((x) => x.doctorId === me.id && !x.archivedAt);
   const chosenPatient = patientChoice?.kind === 'existing' ? myPatients.find((x) => x.id === patientChoice.id) : undefined;
@@ -177,32 +180,48 @@ export default function CaptureFlow() {
       const e = verificationProblem({ status: verify as VerificationStatus, referenceAreaCm2: a.value, referenceMethod: a.value === null ? null : method || null }, detected ? ({ wound: {} } as CaptureMetadata) : undefined);
       return e ? { verify: e } : {};
     }
-    if (n === 'assess') {
-      const out: typeof errors = Object.fromEntries(assessmentProblems(draft, today, { hasPrevious }).map((x) => [x.field, x.message]));
-      if (flow === 'A') { const l = locationProblem(loc); if (l) out.location = l; }
+    if (n === 'assess') return Object.fromEntries(assessmentProblems(draft, today, { hasPrevious }).map((x) => [x.field, x.message]));
+    if (n === 'patient') return patientChoice ? {} : { patient: 'Chọn hồ sơ có sẵn hoặc tạo hồ sơ mới theo mã.' };
+    // 02/12/2026: luồng A chọn vị trí ở bước Vết thương (cùng nguyên nhân), vì bước Đánh giá chỉ còn một tiêu chí mỗi màn.
+    if (n === 'wound') {
+      const out: typeof errors = {};
+      const l = locationProblem(loc); if (l) out.location = l;
+      const c = causeProblem(cause); if (c) out.cause = c;
       return out;
     }
-    if (n === 'patient') return patientChoice ? {} : { patient: 'Chọn hồ sơ có sẵn hoặc tạo hồ sơ mới theo mã.' };
-    if (n === 'wound') { const c = causeProblem(cause); return c ? { cause: c } : {}; }
     return {};
   };
   const next = () => {
     if (name === 'result' && analyzing) return;
+    if (name === 'assess') {
+      // Tiếp trong Bước 6 đi từng tiêu chí; hết tiêu chí mới sang bước sau của quy trình.
+      const r = wizard.next();
+      if (r === 'blocked') { setError('Chọn mục này trước khi sang tiêu chí sau.'); return; }
+      setError('');
+      if (r === 'done-review') goTo('review');
+      else if (r === 'done') setStep(step + 1);
+      return;
+    }
     const e = stepErrors(name);
     setErrors(e);
-    if (Object.keys(e).length) {
-      if (name === 'assess') { const g = Object.keys(e).map(groupOfField).find(Boolean); if (g) setOpenGroup(g); }
-      setError('Còn mục cần chọn ở bước này.'); return;
-    }
-    setError(''); setStep(step + 1);
+    if (Object.keys(e).length) { setError('Còn mục cần chọn ở bước này.'); return; }
+    setError('');
+    if (local[step + 1] === 'assess') wizard.start('first');
+    setStep(step + 1);
   };
-  const back = () => { setError(''); setErrors({}); setStep(Math.max(1, step - 1)); };
+  const back = () => {
+    setError(''); setErrors({});
+    if (name === 'assess' && wizard.back()) return;
+    // Lùi vào Bước 6 từ bước sau: mở tiêu chí cuối, giá trị đã chọn giữ nguyên.
+    if (local[step - 1] === 'assess') wizard.start('last');
+    setStep(Math.max(1, step - 1));
+  };
 
   const save = async () => {
     if (saveLock.current || !photo || !capabilities) return;
     for (const n of local) {
       const e = stepErrors(n);
-      if (Object.keys(e).length) { setErrors(e); setStep(local.indexOf(n)); if (n === 'assess') setOpenGroup(Object.keys(e).map(groupOfField).find(Boolean) ?? null); setError('Còn mục cần chọn.'); return; }
+      if (Object.keys(e).length) { setErrors(e); setStep(local.indexOf(n)); if (n === 'assess') wizard.showFirstProblem(); setError('Còn mục cần chọn.'); return; }
     }
     saveLock.current = true; setBusy(true); setError('');
     try {
@@ -300,9 +319,8 @@ export default function CaptureFlow() {
         </>;
       case 'assess':
         return <>
-          {flow === 'A' ? <Card><LocationPicker value={loc} onChange={setLoc} error={errors.location} /></Card> : null}
           {flow === 'B' && locationDoubt ? <Notice>{`Ứng dụng không đổi vị trí hay mã vết thương ở bước này. Nếu chụp nhầm vết, quay lại chọn đúng vết thương. Nếu vị trí của ${w!.code} ghi sai, lưu xong hãy sửa ở hồ sơ vết thương (Sửa thông tin vết thương).`}</Notice> : null}
-          <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious} previous={previousOf(prevEval)} open={openGroup} onOpenChange={setOpenGroup} />
+          <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prevEval)} unit="Tiêu chí" />
         </>;
       case 'patient': {
         const list = myPatients.filter((x) => matchesCode(x, q));
@@ -342,8 +360,8 @@ export default function CaptureFlow() {
             <SectionTitle>Vết thương mới</SectionTitle>
             <InfoRow label="Hồ sơ" value={chosenPatient?.code ?? `${newCode} (tạo khi lưu)`} />
             <InfoRow label="Mã vết thương" value={`${newWoundCode} (tự sinh khi lưu)`} />
-            <InfoRow label="Vị trí (từ bước đánh giá)" value={locationProblem(loc) ? 'Chưa chọn' : locationText(loc as LocationCode)} />
           </Card>
+          <Card><LocationPicker value={loc} onChange={setLoc} error={errors.location} /></Card>
           <Card><CausePicker value={cause} onChange={setCause} error={errors.cause} /></Card>
         </>;
       case 'review': {
@@ -351,7 +369,6 @@ export default function CaptureFlow() {
         const who = flow === 'B' ? patientTitle(p!) : chosenPatient ? chosenPatient.code : newCode;
         const code = flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : `${newCode} (hồ sơ mới theo mã)`;
         const woundLine = flow === 'B' ? `${w!.code} · ${w!.location}` : `${newWoundCode} (mới) · ${locationProblem(loc) ? 'Chưa chọn vị trí' : locationText(loc as LocationCode)}`;
-        const signs = l ? l.infection.filter((x) => x !== 'none_observed' && x !== 'not_assessed') : [];
         return <>
           {/* 02/12/2026 (tối ưu 22 màn, màn 13): ba nhóm, mỗi nhóm có tóm tắt và nút Sửa về đúng bước:
               (1) bệnh nhân và vết thương, (2) kiểm chứng và diện tích, (3) đánh giá. Dữ liệu chưa có ghi rõ "chưa có", số AI ghi "chưa kiểm chứng". */}
@@ -376,23 +393,18 @@ export default function CaptureFlow() {
             <InfoRow label="Diện tích AI/AR" value={aiArea ?? 'Chưa có số đo tự động'} />
           </Card>
           {verify === 'mismatch' ? rejectedNotice : null}
-          {l ? <Card testID="tom-tat-danh-gia" style={{ gap: 2 }}>
-            <SectionTitle action="Sửa" actionLabel="Sửa đánh giá" onAction={() => goTo('assess')}>Đánh giá</SectionTitle>
-            <InfoRow label="Mức độ" value={labelOf(SEVERITY_LEVELS, l.severity)} />
-            <InfoRow label="Tiến triển" value={labelOf(PROGRESS_LEVELS, l.progress)} />
-            <InfoRow label="Mức độ đau" value={painText(l.pain)} />
-            <InfoRow label="Mô nền" value={labelsOf(TISSUE_TYPES, l.tissue)} />
-            <InfoRow label="Dấu hiệu nghi nhiễm trùng" value={signs.length ? <Text style={{ color: C.amber, fontWeight: '700' }}>{labelsOf(INFECTION_SIGNS, signs)}</Text> : labelsOf(INFECTION_SIGNS, l.infection)} />
-            <InfoRow label="Ngày tái đánh giá" value={l.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDate(l.reviewDate)} />
-            <InfoRow label="Diện tích" value={refArea !== null ? `${formatAreaDisplay(refArea)} (bác sĩ đo)` : aiArea ?? 'Chưa có số đo'} />
-          </Card> : <Card><SectionTitle action="Sửa" actionLabel="Sửa đánh giá" onAction={() => goTo('assess')}>Đánh giá</SectionTitle><Muted>Đánh giá chưa đủ mục bắt buộc.</Muted></Card>}
+          {/* 02/12/2026 (đánh giá từng bước): phần Đánh giá dùng chung màn Xem lại của biểu mẫu (ba nhóm, Sửa về đúng tiêu chí). */}
+          <View testID="tom-tat-danh-gia" style={{ gap: 6 }}>
+            <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đánh giá</Text>
+            {!l ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>Đánh giá chưa đủ mục bắt buộc. Chạm dòng “Chưa chọn” để chọn.</Text> : null}
+            <AssessmentReview value={draft} onEdit={(f) => { setError(''); setStep(local.indexOf('assess')); wizard.edit(f); }} />
+          </View>
           <Card style={{ paddingVertical: 4 }}>
             <Disclosure title="Xem chi tiết" icon="document-text-outline">
               <View testID="chi-tiet-xem-lai">
                 <InfoRow label="Nguồn ảnh" value={sourceText} />
                 <InfoRow label="Nhận diện" value={detected ? 'Có vùng khoanh' : 'Không có kết quả'} />
                 <InfoRow label="Nguyên nhân" value={flow === 'B' ? causeText(w!.cause) : causeText(cause as never)} />
-                {l ? <LabelTable labels={l} /> : null}
               </View>
             </Disclosure>
           </Card>
@@ -410,11 +422,11 @@ export default function CaptureFlow() {
         : <Button label="Bước trước" icon="chevron-back" variant="secondary" disabled={busy} onPress={back} style={{ flexShrink: 0 }} />}
       {name === 'review'
         ? <Button label={busy ? 'Đang lưu…' : 'Lưu ảnh và đánh giá'} icon="save-outline" loading={busy} disabled={!capabilities} onPress={() => void save()} />
-        : <Button label="Tiếp" icon="chevron-forward" disabled={analyzing && name === 'result'} onPress={next} style={{ flex: 1 }} />}
+        : <Button label={name === 'assess' && wizard.fromReview ? 'Xong, về Xem lại' : 'Tiếp'} icon="chevron-forward" disabled={analyzing && name === 'result'} onPress={next} style={{ flex: 1 }} />}
     </View>
   </View>;
 
-  return <Screen footer={footer} header={<Header back title={flow === 'A' ? 'Vết thương mới' : 'Theo dõi vết thương cũ'} />}>
+  return <Screen scrollRef={scrollRef} footer={footer} header={<Header back title={flow === 'A' ? 'Vết thương mới' : 'Theo dõi vết thương cũ'} />}>
     <FlowProgress steps={steps} current={step + offset} flow={flow} />
     {flow === 'B' && name !== 'review' ? <ClinicalContext compact patient={p!} wound={w!}
       action={name === 'assess' ? <TextLink label="Kiểm tra vị trí" onPress={() => setLocationDoubt(!locationDoubt)} /> : undefined} /> : null}
