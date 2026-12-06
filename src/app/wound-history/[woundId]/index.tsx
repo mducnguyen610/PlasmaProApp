@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Text';
 
@@ -99,13 +98,14 @@ export default function WoundHistory() {
       {/* Stage 9A (bố cục riêng B08b): bộ lọc nằm ngoài thẻ, ngay dưới thanh thẻ; danh sách chia theo tháng để đọc theo dòng thời gian.
           Thứ tự, bản ghi và lối mở chi tiết giữ nguyên. */}
       {tab === 'lich-su' && (isDoctor || evalCount > 0) ? (
+        // 02/12/2026 (tối ưu 22 màn, màn 06): bộ lọc gọn một hàng; nhãn ngắn, số lượng giữ.
         <Choices
           value={filter}
           onChange={(v) => router.setParams({ tab: 'lich-su', loc: v })}
           options={[
-            { value: 'kham' as const, label: isDoctor ? 'Khám và đánh giá' : 'Tất cả' },
-            { value: 'danh-gia' as const, label: `Chỉ đánh giá (${evalCount})` },
-            ...(isDoctor ? [{ value: 'buoi' as const, label: `Buổi điều trị (${sessionCount})` }] : []),
+            { value: 'kham' as const, label: 'Tất cả', a11y: isDoctor ? 'Khám và đánh giá' : 'Tất cả' },
+            { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
+            ...(isDoctor ? [{ value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` }] : []),
           ]}
         />
       ) : null}
@@ -199,30 +199,33 @@ export default function WoundHistory() {
     return entry.dateKnown ? `Tháng ${fmtDate(entry.at).slice(3)}` : 'Ngày chưa rõ';
   }
 
+  function showState(entry: TimelineEntry) {
+    if (entry.state === 'nhap' || entry.state === 'da-loai') return true;
+    return entry.kind === 'dot' && entry.state !== 'xac-nhan';
+  }
+
   function timelineRow(entry: TimelineEntry) {
     const meta = KIND_META[entry.kind];
     const day = entry.dateKnown ? fmtDate(entry.at) : 'Ngày chụp chưa rõ';
     let title: string = meta.label;
     let sub = day;
-    let extra: ReactNode = null;
     if (entry.kind === 'danh-gia') {
       const e = data.evaluations.find((x) => x.id === entry.id);
       if (e) {
         title = `Đánh giá · ${TREND[e.trend].label}`;
-        sub = `${day} · ${account(e.doctorId)?.name ?? 'Bác sĩ'}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}`;
-        if (isDoctor) extra = <Chip label={e.visibleToPatient ? 'Bệnh nhân xem được' : 'Chỉ nội bộ'} tone={e.visibleToPatient ? 'blue' : 'gray'} />;
+        sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}${isDoctor ? ` · ${e.visibleToPatient ? 'bệnh nhân xem được' : 'chỉ nội bộ'}` : ''}`;
       }
     } else if (entry.kind === 'anh') {
       const im = images.find((x) => x.id === entry.id);
       if (im) {
-        title = `Ảnh chụp ${im.id}`;
-        sub = `${day} · ${im.areaCm2 === null ? 'chưa đo' : formatAreaDisplay(im.areaCm2)}`;
+        title = `Ảnh ${im.id}`;
+        sub = `${day} · ${im.areaCm2 === null ? 'chưa đo' : `${formatAreaDisplay(im.areaCm2)}, bác sĩ đo`}`;
       }
     } else if (entry.kind === 'dot') {
       const pl = data.plans.find((x) => x.id === entry.id);
       if (pl) {
-        title = `Đợt điều trị · phiên bản ${pl.version}`;
-        sub = `${day} · ${PLAN_STATUS[pl.status].label.toLowerCase()}`;
+        title = `Phác đồ · phiên bản ${pl.version}`;
+        sub = `${day} · ${PLAN_STATUS[pl.status].label.toLowerCase()}${entry.state === 'xac-nhan' ? ', bác sĩ đã xác nhận' : ''}`;
       }
     } else {
       const s = woundSessions.find((x) => x.sessionId === entry.id);
@@ -240,7 +243,9 @@ export default function WoundHistory() {
         testID={entry.kind === 'danh-gia' ? 'danh-gia-lich-su' : entry.kind === 'buoi' ? 'buoi-dieu-tri' : `lich-su-${entry.kind}`}
         accessibilityLabel={`${title}, ${sub}. Mở chi tiết`}
         onPress={() => openRecord(entry)}
-        below={<View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><SaveStateChip kind={entry.kind} state={entry.state} />{extra}</View>}
+        // 02/12/2026 (tối ưu 22 màn, màn 06): một dòng tiêu đề, một dòng nội dung. Trạng thái lưu thường (đã lưu, đã đo, đã xác nhận)
+        // nằm trong dòng nội dung; chỉ trạng thái cần chú ý (nháp, không sử dụng, chưa xác nhận) còn nhãn riêng.
+        below={showState(entry) ? <SaveStateChip kind={entry.kind} state={entry.state} /> : undefined}
       />
     );
   }

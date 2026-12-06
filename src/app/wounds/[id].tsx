@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { DoctorWound } from '@/components/DoctorWound';
+import { DoctorWound, woundTitle } from '@/components/DoctorWound';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PatientWoundDashboard } from '@/components/PatientWoundDashboard';
 import { Header, Screen } from '@/components/ui';
@@ -29,7 +29,7 @@ export default function WoundDetail() {
   }
   // Logic chốt 25/11/2026 (mục 3.4): trang vết thương của bác sĩ gồm tổng quan và ba thẻ Ảnh, Đánh giá, Phác đồ (DoctorWound).
   return (
-    <Screen header={<Header back title="Chi tiết vết thương" />}>
+    <Screen header={<Header back title={woundTitle(w.code)} />}>
       <DoctorWound patient={p} wound={w} initialTab={the} />
     </Screen>
   );

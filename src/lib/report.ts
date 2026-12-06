@@ -76,7 +76,7 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
     <p class="muted">Plasma Pro · Lập lúc ${fmtDateTime(new Date().toISOString())} bởi ${esc(authorName)}</p>
     <p class="warn">Tài liệu chứa dữ liệu sức khỏe (dữ liệu cá nhân nhạy cảm). Chỉ chia sẻ cho người có thẩm quyền. Bản demo: dữ liệu mô phỏng.</p>
     <table>
-      <tr><th>Bệnh nhân</th><td>${esc(p.name)} (${esc(p.code)})</td><th>Năm sinh</th><td>${p.birthYear}</td></tr>
+      <tr><th>Bệnh nhân</th><td>${esc(p.name ?? 'Không thu thập (hồ sơ theo mã)')} (${esc(p.code)})</td><th>Năm sinh</th><td>${p.birthYear ?? 'Không thu thập'}</td></tr>
       <tr><th>Bác sĩ phụ trách</th><td>${esc(doctor?.name ?? '—')}</td><th>Thiết bị</th><td>${esc(device?.code ?? 'Chưa gán')}</td></tr>
       <tr><th>Liệu trình</th><td colspan="3">${plan ? `v${plan.version} · ${esc(PLAN_STATUS[plan.status].label)} · ${fmtDate(plan.startDate)} – ${fmtDate(plan.endDate)} · ${esc(plan.reviewSchedule || '')}` : 'Chưa thiết lập'}</td></tr>
     </table>

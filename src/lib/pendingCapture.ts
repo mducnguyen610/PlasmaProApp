@@ -52,7 +52,7 @@ export interface PendingCapture {
  */
 export function findPhoneDuplicate(patients: Patient[], phone: string): Patient | undefined {
   const p = normalizePhone(phone);
-  return p ? patients.find((x) => normalizePhone(x.phone) === p) : undefined;
+  return p ? patients.find((x) => normalizePhone(x.phone ?? "") === p) : undefined;
 }
 
 /** Phần thông tin hồ sơ trùng được hiện cho bác sĩ, theo quyền xem hiện có: hồ sơ của chính bác sĩ thì có họ tên, còn lại chỉ mã hồ sơ. */
