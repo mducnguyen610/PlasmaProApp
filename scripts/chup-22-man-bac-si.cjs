@@ -22,7 +22,7 @@ const errors = [];
   const radio = (name) => vis(p.getByRole('radio', { name, exact: true })).first();
   const check = (scope, name) => vis(p.locator(`[data-testid="${scope}"]`)).last().getByRole('checkbox', { name, exact: true }).first();
   const click = async (l, t = 300) => { await l.click(); await p.waitForTimeout(t); };
-  const openGroup = async (title) => { const g = vis(p.getByRole('button', { name: title, exact: true })).first(); if ((await g.getAttribute('aria-expanded')) !== 'true') await click(g, 400); };
+  const next = () => click(btn('Tiếp'), 450);
   // Màn dùng ScrollView bên trong: kéo cao khung nhìn bằng phần cuộn được để chụp trọn nội dung, rồi trả lại 844.
   const shot = async (name) => {
     await p.waitForTimeout(500);
@@ -73,23 +73,38 @@ const errors = [];
     await click(radio('Phù hợp'));
     await shot('10-B5-kiem-chung');
     await click(btn('Tiếp'), 800);
-    await openGroup('Tình trạng vết thương');
-    await click(radio('Trung bình')); await click(check('chon-mo-nen', 'Mô hạt')); await click(check('chon-mo-nen', 'Biểu mô mới'));
-    await click(radio('Ít')); await click(check('chon-nhiem-trung', 'Đỏ')); await click(check('chon-da-quanh', 'Bình thường'));
-    await p.evaluate(() => window.scrollTo(0, 0));
+    // 02/12/2026 (đánh giá từng bước): Bước 6 là wizard 11 tiêu chí. 11 = tiêu chí 2 Mô nền (chọn nhiều), 12 = tiêu chí 9 Hướng theo dõi (nhóm C).
+    await shot('11a-B6-tieu-chi-1-chua-chon');
+    await click(radio('Trung bình')); await next();
+    await click(check('chon-mo-nen', 'Mô hạt')); await click(check('chon-mo-nen', 'Biểu mô mới'));
     await shot('11-B6-danh-gia-nhom-1-da-chon');
-    await openGroup('Triệu chứng và diễn biến');
-    await click(radio('3')); await click(radio('Cải thiện')); await click(radio('Bác sĩ thăm khám'));
-    await openGroup('Kế hoạch theo dõi');
-    await click(radio('Tiếp tục theo dõi')); await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await click(radio('Không'));
+    await next();
+    await click(radio('Ít')); await next();
+    await click(check('chon-nhiem-trung', 'Đỏ')); await next();
+    await click(check('chon-da-quanh', 'Bình thường')); await next();
+    await click(radio('3')); await shot('11b-B6-tieu-chi-dau'); await next();
+    await click(radio('Cải thiện')); await next();
+    await click(radio('Bác sĩ thăm khám')); await next();
+    await click(radio('Tiếp tục theo dõi'));
     await shot('12-B6-danh-gia-da-chon');
+    await next();
+    await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await next();
+    await click(radio('Không'));
     await click(btn('Tiếp'), 800);
     await shot('13-B7-xem-lai');
   }
   await go('/doctor/images'); await shot('14-bs-hinh-anh');
+  // 02/12/2026 (album ảnh ba tầng): tầng 2 Xem ảnh mở từ ô ảnh đầu tiên.
+  await click(vis(p.locator('[data-testid^="anh-IMG"]')).first(), 1500); await shot('14b-bs-xem-anh');
   await go('/images/IMG0003'); await shot('15-bs-chi-tiet-anh');
   await go('/doctor/evaluations'); await shot('16-bs-danh-gia');
   await go('/evaluate/w-1'); await shot('17-bs-danh-gia-moi');
+  // Đánh giá mới: điền đủ 11 tiêu chí rồi chụp màn Xem lại.
+  await click(radio('Nhẹ')); await next(); await click(check('chon-mo-nen', 'Mô hạt')); await next(); await click(radio('Ít')); await next();
+  await click(check('chon-nhiem-trung', 'Không ghi nhận')); await next(); await click(check('chon-da-quanh', 'Bình thường')); await next();
+  await click(radio('2')); await next(); await click(radio('Cải thiện')); await next(); await click(radio('Bác sĩ thăm khám')); await next();
+  await click(radio('Tiếp tục theo dõi')); await next(); await click(vis(p.getByRole('radio', { name: /^Sau 7 ngày/ })).first()); await next();
+  await click(radio('Không')); await next(); await shot('17b-bs-danh-gia-xem-lai');
   await go('/doctor/dataset'); await shot('18-bs-du-lieu');
   await go('/plan/p-1?woundId=w-1'); await shot('19-bs-phac-do');
   await go('/doctor/devices'); await shot('20-bs-thiet-bi');

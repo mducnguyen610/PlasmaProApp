@@ -147,7 +147,11 @@ export function useLayoutTier() {
   return w >= layout.breakpoint.desktop ? 'desktop' : w >= layout.breakpoint.tablet ? 'tablet' : 'phone';
 }
 
-export function Screen({ children, header, padded = true, scrollRef, footer }: { children: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode }) {
+/**
+ * renderList (02/12/2026, album ảnh): màn có danh sách dài dùng FlatList làm vùng cuộn thay cho ScrollView, để chỉ dựng các ô đang thấy.
+ * Screen truyền đúng kiểu dáng vùng nội dung (lề, khoảng chừa thanh tab, bề rộng tối đa) để màn danh sách trông như màn thường.
+ */
+export function Screen({ children, header, padded = true, scrollRef, footer, renderList }: { children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const segments = useSegments() as string[];
   const tier = useLayoutTier();
@@ -174,9 +178,10 @@ export function Screen({ children, header, padded = true, scrollRef, footer }: {
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
-      <ScrollView ref={scrollRef} contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
+      {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
+        : <ScrollView ref={scrollRef} contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>}
       {footer ? (
         <View testID="screen-footer" style={[s.footer, { paddingBottom: insets.bottom + 12, paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}>{footer}</View>

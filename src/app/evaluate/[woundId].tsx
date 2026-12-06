@@ -1,18 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { View } from 'react-native';
 
-import { AssessmentForm, groupOfField, previousOf, type AssessmentGroup } from '@/components/assessment/AssessmentForm';
+import { AssessmentReview, AssessmentStep, previousOf, useAssessmentWizard } from '@/components/assessment/AssessmentForm';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Choices, Disclosure, Header, Muted, Screen } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
-import { assessmentProblems, causeText, toLabels, type AssessmentDraft, type AssessmentField } from '@/lib/clinicalCatalog';
+import { assessmentProblems, causeText, toLabels, type AssessmentDraft } from '@/lib/clinicalCatalog';
 import { fmtDate } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { C, T } from '@/theme';
 
 /**
  * 01/12/2026 (demo ĐH Y Hà Nội, mục 9, 12.3): đánh giá mới cho vết thương có sẵn, chỉ bằng lựa chọn cố định (clinicalCatalog).
@@ -29,18 +30,20 @@ export default function Evaluate() {
   const images = w ? [...imagesOf(w.id)].reverse() : [];
   const [img, setImg] = useState<string>(imageId && images.some((i) => i.id === imageId) ? imageId : '');
   const [draft, setDraft] = useState<AssessmentDraft>({});
-  const [errors, setErrors] = useState<Partial<Record<AssessmentField, string>>>({});
-  const [openGroup, setOpenGroup] = useState<AssessmentGroup | null>('status');
   const [imgOpen, setImgOpen] = useState(!!imageId);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const lock = useRef(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const allowLeave = useDiscardGuard(Object.keys(draft).length > 0 && !done);
+  const prev = w ? data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0] : undefined;
+  const hasPrevious = !!prev;
+  // 02/12/2026 (đánh giá từng bước): cùng wizard với Bước 6 của quy trình chụp; màn này có màn Xem lại riêng trước khi lưu.
+  const wizard = useAssessmentWizard({ value: draft, hasPrevious, withReview: true });
+  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [wizard.index]);
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
-  const prev = data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
-  const hasPrevious = !!prev;
   const today = todayIso();
   const chosen = images.find((i) => i.id === img);
 
@@ -48,8 +51,8 @@ export default function Evaluate() {
     if (lock.current) return;
     const problems = assessmentProblems(draft, today, { hasPrevious });
     if (problems.length) {
-      setErrors(Object.fromEntries(problems.map((x) => [x.field, x.message])));
-      setOpenGroup(groupOfField(problems[0].field) ?? null);
+      // Còn thiếu: mở đúng tiêu chí đầu tiên còn lỗi; các giá trị đã chọn giữ nguyên.
+      wizard.showFirstProblem();
       setError(`Còn ${problems.length} mục cần chọn.`);
       return;
     }
@@ -62,25 +65,43 @@ export default function Evaluate() {
     finally { setBusy(false); }
   };
 
+  const onNext = () => {
+    const r = wizard.next();
+    setError(r === 'blocked' ? 'Chọn mục này trước khi sang bước sau.' : '');
+  };
+  const onBack = () => { setError(''); if (!wizard.back()) router.back(); };
+  const backFromReview = () => { setError(''); wizard.start('last'); };
+
   return (
-    <Screen header={<Header back title="Đánh giá mới" />}
+    <Screen scrollRef={scrollRef} header={<Header back title="Đánh giá vết thương" />}
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
-        <Button label="Lưu đánh giá" icon="save-outline" loading={busy} onPress={() => void save()} />
-      </View>}>
-      {/* 02/12/2026 (tối ưu 22 màn, màn 17): vị trí đã ở thanh ngữ cảnh nên bỏ thẻ "Theo hồ sơ vết thương"; nguyên nhân thành một dòng phụ.
-          Ảnh tham chiếu thu gọn (mặc định "Không gắn ảnh"), mở khi cần gắn. Biểu mẫu là cùng AssessmentForm với Bước 6 của quy trình chụp. */}
-      <ClinicalContext patient={p} wound={w} />
-      <Muted>{`Nguyên nhân: ${causeText(w.cause)}`}</Muted>
-      <Card style={{ paddingVertical: 4 }}>
-        <Disclosure icon="image-outline" title="Ảnh tham chiếu" summary={chosen ? `${chosen.id} · ${fmtDate(chosen.captureDate)} · ${chosen.verification ? VERIFICATION_LABEL[chosen.verification.status].toLowerCase() : 'chưa kiểm chứng'}` : 'Không gắn ảnh'}
-          open={imgOpen} onToggle={setImgOpen}>
-          <View style={{ paddingBottom: 10 }}>
-            <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
+        {wizard.isReview
+          ? <View style={{ gap: 10 }}>
+            <Button label="Lưu đánh giá" icon="save-outline" loading={busy} onPress={() => void save()} />
+            <Button label="Quay lại" icon="chevron-back" variant="secondary" disabled={busy} onPress={backFromReview} />
           </View>
-        </Disclosure>
-      </Card>
-      <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious} previous={previousOf(prev)} open={openGroup} onOpenChange={setOpenGroup} />
+          : <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button label="Quay lại" icon="chevron-back" variant="secondary" onPress={onBack} style={{ flexShrink: 0 }} />
+            <Button label={wizard.fromReview ? 'Xong, về Xem lại' : 'Tiếp'} icon="chevron-forward" onPress={onNext} style={{ flex: 1 }} />
+          </View>}
+      </View>}>
+      {/* 02/12/2026 (đánh giá từng bước): mỗi màn một tiêu chí (AssessmentStep), sau tiêu chí 11 là màn Xem lại.
+          Thanh ngữ cảnh luôn hiện. Nguyên nhân và ảnh tham chiếu (imageId) không phải tiêu chí lâm sàng nên đặt ở màn Xem lại. */}
+      <ClinicalContext patient={p} wound={w} />
+      {wizard.isReview ? <>
+        <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleL, fontWeight: '700' }}>Xem lại đánh giá</Text>
+        <AssessmentReview value={draft} onEdit={(f) => { setError(''); wizard.edit(f); }} />
+        <Muted>{`Nguyên nhân: ${causeText(w.cause)}`}</Muted>
+        <Card style={{ paddingVertical: 4 }}>
+          <Disclosure icon="image-outline" title="Ảnh tham chiếu" summary={chosen ? `${chosen.id} · ${fmtDate(chosen.captureDate)} · ${chosen.verification ? VERIFICATION_LABEL[chosen.verification.status].toLowerCase() : 'chưa kiểm chứng'}` : 'Không gắn ảnh'}
+            open={imgOpen} onToggle={setImgOpen}>
+            <View style={{ paddingBottom: 10 }}>
+              <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
+            </View>
+          </Disclosure>
+        </Card>
+      </> : <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prev)} />}
     </Screen>
   );
 }

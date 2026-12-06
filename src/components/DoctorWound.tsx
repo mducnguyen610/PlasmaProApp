@@ -145,7 +145,8 @@ function PhotoCell({ label, image, measuredLatest }: { label: string; image: Wou
   return (
     <Pressable style={{ flex: 1, gap: 6 }} accessibilityRole="button"
       accessibilityLabel={`${label}, chụp ngày ${fmtDate(image.captureDate)}, ${measured ? formatAreaDisplay(image.areaCm2) : 'chưa đo diện tích'}`}
-      onPress={() => router.push({ pathname: '/images/[id]', params: { id: image.id } })}>
+      // 02/12/2026 (album ảnh ba tầng): ô ảnh mở màn Xem ảnh (tầng 2) như album; Chi tiết ảnh mở từ đó.
+      onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: image.woundId, imageId: image.id } })}>
       <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{label}</Text>
       <View>
         <WoundPhoto image={image} style={{ width: '100%', aspectRatio: 1, borderRadius: radius.s + 2 }} />
@@ -188,7 +189,7 @@ function PhotoTab({ wound: w, images, canEdit }: { wound: Wound; images: WoundIm
       {last && last.areaCm2 === null && (
         <View testID="so-do-gan-nhat" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 }}>
           <Text style={{ color: C.textBody, fontSize: T.small }}>{measured ? `Số đo gần nhất: ${formatAreaDisplay(measured.areaCm2)}, ảnh ${fmtDate(measured.captureDate)}` : 'Chưa ảnh nào có số đo'}</Text>
-          {measured && measured !== first ? <TextLink label="Mở ảnh" accessibilityLabel={`Mở ảnh có số đo gần nhất ${measured.id}`} onPress={() => router.push({ pathname: '/images/[id]', params: { id: measured.id } })} /> : null}
+          {measured && measured !== first ? <TextLink label="Mở ảnh" accessibilityLabel={`Mở ảnh có số đo gần nhất ${measured.id}`} onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: measured.woundId, imageId: measured.id } })} /> : null}
         </View>
       )}
       {canEdit && <Button label="Chụp ảnh mới" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id } })} />}
