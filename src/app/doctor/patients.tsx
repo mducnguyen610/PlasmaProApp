@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Disclosure, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField, SectionTitle } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { matchesNameOrCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
@@ -62,10 +62,10 @@ export default function PatientList() {
   }
 
   return (
-    <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Tạo hồ sơ theo mã" onPress={() => router.push('/patients/new')} />}>
+    <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Tạo hồ sơ" onPress={() => router.push('/patients/new')} />}>
       <SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tên hoặc mã bệnh nhân" />
     </Header>}>
-      <Card style={{ paddingVertical: 4 }}>
+      <Card style={{ paddingVertical: 0 }}>
       <Disclosure title="Bộ lọc" icon="funnel-outline" summary={filterSummary} open={filterOpen} onToggle={setFilterOpen}>
       <View style={{ gap: 10, paddingBottom: 10 }}>
       <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Trạng thái</Text>
@@ -78,7 +78,8 @@ export default function PatientList() {
       </Disclosure>
       </Card>
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : 'Chưa có bệnh nhân nào phù hợp bộ lọc.'} />}
-      {list.length > 0 && <SectionTitle>{`Kết quả (${paged.total})`}</SectionTitle>}
+      {/* 02/12/2026 (tối ưu 22 màn, màn 02): số kết quả chỉ hiện khi đang tìm hoặc lọc; mặc định tiêu đề đã ghi số hồ sơ. */}
+      {list.length > 0 && (searching || care !== 'all' || planF !== 'all') && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{`${paged.total} kết quả`}</Text>}
       <ListCard>
         {list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </ListCard>

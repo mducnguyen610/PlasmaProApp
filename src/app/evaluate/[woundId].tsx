@@ -2,11 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AssessmentForm, FieldTitle, groupOfField, previousOf, type AssessmentGroup } from '@/components/assessment/AssessmentForm';
+import { AssessmentForm, groupOfField, previousOf, type AssessmentGroup } from '@/components/assessment/AssessmentForm';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Header, Muted, Screen } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { assessmentProblems, causeText, toLabels, type AssessmentDraft, type AssessmentField } from '@/lib/clinicalCatalog';
@@ -31,6 +31,7 @@ export default function Evaluate() {
   const [draft, setDraft] = useState<AssessmentDraft>({});
   const [errors, setErrors] = useState<Partial<Record<AssessmentField, string>>>({});
   const [openGroup, setOpenGroup] = useState<AssessmentGroup | null>('status');
+  const [imgOpen, setImgOpen] = useState(!!imageId);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -67,16 +68,17 @@ export default function Evaluate() {
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu đánh giá" icon="save-outline" loading={busy} onPress={() => void save()} />
       </View>}>
+      {/* 02/12/2026 (tối ưu 22 màn, màn 17): vị trí đã ở thanh ngữ cảnh nên bỏ thẻ "Theo hồ sơ vết thương"; nguyên nhân thành một dòng phụ.
+          Ảnh tham chiếu thu gọn (mặc định "Không gắn ảnh"), mở khi cần gắn. Biểu mẫu là cùng AssessmentForm với Bước 6 của quy trình chụp. */}
       <ClinicalContext patient={p} wound={w} />
-      <Card>
-        <SectionTitle>Theo hồ sơ vết thương</SectionTitle>
-        <InfoRow label="Vị trí" value={w.location} />
-        <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
-      </Card>
-      <Card>
-        <FieldTitle>Ảnh tham chiếu</FieldTitle>
-        <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
-        {chosen ? <Muted>{`Kiểm chứng của ảnh: ${chosen.verification ? VERIFICATION_LABEL[chosen.verification.status] : 'chưa kiểm chứng'}`}</Muted> : null}
+      <Muted>{`Nguyên nhân: ${causeText(w.cause)}`}</Muted>
+      <Card style={{ paddingVertical: 4 }}>
+        <Disclosure icon="image-outline" title="Ảnh tham chiếu" summary={chosen ? `${chosen.id} · ${fmtDate(chosen.captureDate)} · ${chosen.verification ? VERIFICATION_LABEL[chosen.verification.status].toLowerCase() : 'chưa kiểm chứng'}` : 'Không gắn ảnh'}
+          open={imgOpen} onToggle={setImgOpen}>
+          <View style={{ paddingBottom: 10 }}>
+            <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
+          </View>
+        </Disclosure>
       </Card>
       <AssessmentForm value={draft} onChange={setDraft} errors={errors} hasPrevious={hasPrevious} previous={previousOf(prev)} open={openGroup} onOpenChange={setOpenGroup} />
     </Screen>

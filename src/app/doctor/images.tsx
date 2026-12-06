@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -9,7 +10,7 @@ import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
 import { formatAreaDisplay } from '@/lib/naming';
 import { matchesCode } from '@/lib/patientIdentity';
 import { todayIso, useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, numeric, T } from '@/theme';
 
 /**
  * 01/12/2026 (demo ĐH Y Hà Nội, mục 12.2): Hình ảnh. Mỗi ảnh: thời điểm chụp, mã bệnh nhân, mã vết thương, kết quả nhận diện,
@@ -25,6 +26,7 @@ export default function DoctorImages() {
   const single = q.trim() && matched.length === 1 ? matched[0] : undefined;
   const woundOpts = single ? data.wounds.filter((w) => w.patientId === single.id) : [];
   const today = todayIso();
+  const evaluated = (imageId: string) => data.evaluations.some((e) => e.imageId === imageId);
   const rows = data.images
     .filter((im) => matched.some((p) => p.id === im.patientId))
     .filter((im) => wf === 'all' || !single || im.woundId === wf)
@@ -46,17 +48,23 @@ export default function DoctorImages() {
       {rows.length === 0 ? <Card><Empty icon="images-outline" text="Không có ảnh phù hợp bộ lọc." /></Card> : null}
       <View style={{ gap: 10 }} testID="danh-sach-anh">
         {rows.map(({ im, row }) => (
-          <Pressable key={im.id} testID={`anh-${im.id}`} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id}, ${row.patientCode} ${row.woundCode}`}
+          <Pressable key={im.id} testID={`anh-${im.id}`} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id}, ${row.patientCode} ${row.woundCode}, ${row.referenceArea !== null ? formatAreaDisplay(row.referenceArea) : 'chưa đo'}, ${row.verification}${evaluated(im.id) ? '' : ', chưa đánh giá'}`}
             onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })}
-            style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.border })}>
-            <WoundPhoto image={im} style={{ width: 84, height: 84, borderRadius: 10 }} />
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.border })}>
+            <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 8 }} />
+            {/* 02/12/2026 (tối ưu 22 màn, màn 14): bốn dòng ngắn: mã (bệnh nhân, vết, ảnh); thời điểm; nhận diện và số AI/AR (chữ mờ, cấp 3);
+                số tham chiếu bác sĩ và trạng thái. AI/AR và tham chiếu tách dòng, không gộp. Ba trạng thái ghi bằng chữ: chưa đo, chưa kiểm chứng, chưa đánh giá. */}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: C.text, fontWeight: '700' }}>{`${row.patientCode} · ${row.woundCode} · ${im.id}`}</Text>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${row.capturedAt.length > 10 ? fmtDateTime(row.capturedAt) : row.capturedAt.split('-').reverse().join('/')} · ${row.source}`}</Text>
-              <Text style={{ color: C.textBody, fontSize: T.small }}>{`Nhận diện: ${row.detection}`}</Text>
-              <Text style={{ color: C.textBody, fontSize: T.small }}>{`AI/AR: ${row.aiAreaText} · Tham chiếu: ${row.referenceArea !== null ? formatAreaDisplay(row.referenceArea) : 'chưa đo'}`}</Text>
-              <Text style={{ color: row.verification === 'Chưa kiểm chứng' ? C.amber : C.textBody, fontSize: T.small, fontWeight: '600' }}>{`Kiểm chứng: ${row.verification}`}</Text>
+              <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${row.patientCode} · ${row.woundCode}`}</Text>
+              <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${im.id} · ${row.capturedAt.length > 10 ? fmtDateTime(row.capturedAt) : row.capturedAt.split('-').reverse().join('/')}`}</Text>
+              <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Nhận diện: ${row.detection === 'Không có dữ liệu nhận diện' ? 'chưa có' : row.detection.toLowerCase()} · AI/AR: ${row.aiAreaText.toLowerCase()}`}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 }}>
+                <Text style={[{ color: row.referenceArea !== null ? C.text : C.amber, fontSize: T.small, fontWeight: '700' }, numeric]}>{row.referenceArea !== null ? `Tham chiếu ${formatAreaDisplay(row.referenceArea)}` : 'Chưa đo tham chiếu'}</Text>
+                <Text style={{ color: row.verification === 'Chưa kiểm chứng' ? C.amber : C.textBody, fontSize: T.small, fontWeight: '600' }}>{`Kiểm chứng: ${row.verification === 'Chưa kiểm chứng' ? 'chưa' : row.verification.toLowerCase()}`}</Text>
+                {!evaluated(im.id) ? <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>Chưa đánh giá</Text> : null}
+              </View>
             </View>
+            <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
           </Pressable>
         ))}
       </View>

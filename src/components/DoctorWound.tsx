@@ -4,6 +4,7 @@
  * Phác đồ đưa lên ngay sau tổng quan. Nhóm vết, ngày ghi nhận và thông tin bổ sung chuyển vào "Chi tiết vết thương" trong menu ba chấm,
  * cùng các thao tác sửa vị trí, Cần tái khám, xóa vết nhập sai (quyền, điều kiện, hộp xác nhận giữ nguyên). ClosureActions giữ nguyên quy trình.
  */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -26,7 +27,7 @@ import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
 import { chartPoints } from '@/lib/woundSummary';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, numeric, radius, T } from '@/theme';
 import { WOUND } from '@/theme.status';
 import { patientTitle } from '@/lib/patientIdentity';
 
@@ -75,12 +76,12 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
       <Card testID="tong-quan-vet">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          <View style={{ flex: 1, gap: space.xs }}>
-            <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleL, lineHeight: 26, color: C.text }}>{woundTitle(w.code)}</Text>
-            <Text style={{ color: C.text, fontSize: T.body, fontWeight: '600' }}>{patientTitle(p)}<Text style={[{ color: C.textSoft, fontWeight: '400' }, numeric]}>{`  ${p.code}`}</Text></Text>
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
-              <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 21 }}>Vị trí</Text>
-              <Text testID="vi-tri-vet" style={{ flex: 1, color: C.textBody, fontSize: T.small, lineHeight: 21 }}>{w.location}</Text>
+          {/* 02/12/2026 (tối ưu 22 màn, màn 05): tên vết ở thanh tiêu đề; khối này chỉ còn thanh ngữ cảnh "bệnh nhân · mã" và "mã vết · vị trí". */}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[{ color: C.text, fontSize: T.body, fontWeight: '700' }, numeric]}>{patientTitle(p) !== p.code ? `${patientTitle(p)} · ${p.code}` : p.code}</Text>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <Ionicons name="bandage-outline" size={15} color={C.textSoft} />
+              <Text testID="vi-tri-vet" style={{ flex: 1, color: C.textBody, fontSize: T.small, lineHeight: 21 }}>{`${w.code} · ${w.location}`}</Text>
             </View>
           </View>
           <MoreMenu title="Vết thương" testID="menu-vet" items={menu}>
@@ -115,7 +116,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
         <Pressable testID="tom-tat-dien-tich" onPress={() => setTab('danh-gia')} accessibilityRole="button"
           accessibilityLabel={latest ? `Diện tích mới nhất ${formatAreaDisplay(latest.areaCm2)}, đo ngày ${fmtDate(latest.captureDate)}${pct !== null ? `, ${pct <= 0 ? 'giảm' : 'tăng'} ${Math.abs(pct)}% so với lần đo đầu ${formatAreaDisplay(first!.areaCm2)}` : ''}. Mở thẻ Đánh giá` : 'Chưa có số đo. Mở thẻ Đánh giá'}
           style={({ pressed }) => ({ borderRadius: radius.m, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted, padding: 12, gap: 2 })}>
-          <Text style={{ color: C.textSoft, fontWeight: '600', fontSize: T.small }}>Diện tích</Text>
+          <Text style={{ color: C.textSoft, fontWeight: '600', fontSize: T.small }}>Diện tích bác sĩ đo</Text>
           {latest ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
@@ -123,7 +124,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
                 <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(latest.captureDate)}</Text>
               </View>
               {pct !== null
-                ? <Text style={[{ color: pct <= 0 ? C.green : C.amber, fontWeight: '600', fontSize: T.small }, numeric]}>{`${pct <= 0 ? 'Giảm' : 'Tăng'} ${Math.abs(pct)}% so với lần đo đầu (${formatAreaDisplay(first!.areaCm2)}, ${fmtDate(first!.captureDate)})`}</Text>
+                ? <Text style={[{ color: pct <= 0 ? C.green : C.amber, fontWeight: '600', fontSize: T.small }, numeric]}>{`${pct <= 0 ? '↓ Giảm' : '↑ Tăng'} ${Math.abs(pct)}% so với lần đo đầu · ${formatAreaDisplay(first!.areaCm2)}, ${fmtDate(first!.captureDate)}`}</Text>
                 : null}
             </>
           ) : <Text style={{ color: C.text, fontWeight: '600' }}>Chưa có số đo</Text>}
@@ -169,7 +170,8 @@ function PhotoTab({ wound: w, images, canEdit }: { wound: Wound; images: WoundIm
   return (
     <Card testID="the-anh">
       {images.length > 0 && (
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginVertical: -8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: -8 }}>
+          <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700' }}>Ảnh</Text>
           <TextLink label="Xem tất cả" accessibilityLabel={`Xem tất cả ${images.length} ảnh`} onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id, tab: 'anh' } })} />
         </View>
       )}

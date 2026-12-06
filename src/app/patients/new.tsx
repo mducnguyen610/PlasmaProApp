@@ -1,14 +1,15 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Header, Muted, Screen } from '@/components/ui';
 import { nextPatientCode } from '@/lib/captureRecord';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, numeric, T } from '@/theme';
 
 /**
  * 01/12/2026 (demo ĐH Y Hà Nội, mục 8): tạo hồ sơ chỉ bằng mã tự sinh (BN-001, BN-002, ...), duy nhất.
@@ -48,14 +49,17 @@ export default function NewPatient() {
     );
   }
   return (
-    <Screen header={<Header back title="Tạo hồ sơ bệnh nhân" />}
+    <Screen header={<Header back title="Tạo hồ sơ" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={`Tạo hồ sơ ${preview}`} icon="person-add-outline" loading={busy} onPress={() => void create()} /></View>}>
-      <Card>
-        <SectionTitle>Hồ sơ theo mã</SectionTitle>
-        <InfoRow label="Mã sẽ cấp" value={preview} mono />
-        <InfoRow label="Thông tin định danh" value="Không thu thập" />
-        <Muted>Mã tự sinh và không trùng. Hồ sơ theo mã vẫn là dữ liệu sức khỏe cần bảo vệ, không phải dữ liệu ẩn danh hoàn toàn.</Muted>
+      {/* 02/12/2026 (tối ưu 22 màn, màn 03): mã sẽ cấp là thông tin chính, cỡ lớn; một dòng về định danh thay đoạn giải thích. */}
+      <Card testID="ma-se-cap">
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Mã sẽ cấp</Text>
+        <Text accessibilityRole="header" style={[{ color: C.text, fontSize: 28, lineHeight: 34, fontWeight: '700' }, numeric]}>{preview}</Text>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+          <Ionicons name="shield-checkmark-outline" size={18} color={C.green} style={{ marginTop: 2 }} />
+          <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>Không thu thập họ tên, ngày sinh, số điện thoại. Hồ sơ theo mã vẫn là dữ liệu sức khỏe cần bảo vệ.</Text>
+        </View>
       </Card>
     </Screen>
   );

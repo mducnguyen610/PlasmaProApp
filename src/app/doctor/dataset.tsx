@@ -1,16 +1,17 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, Chip, Choices, Disclosure, Empty, Header, Muted, Screen, SearchField, SectionTitle, WoundPhoto } from '@/components/ui';
+import { Card, Chip, Choices, Disclosure, Divider, Empty, Header, Muted, Screen, SearchField, WoundPhoto } from '@/components/ui';
 import { DATA_STATUS_LABEL, dataStatus, datasetCounts, type DataStatus } from '@/lib/captureRecord';
 import { CAUSE_GROUPS, causeText, type CauseGroupCode } from '@/lib/clinicalCatalog';
 import { fmtDate } from '@/lib/format';
 import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
 import { todayIso, useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, numeric, T } from '@/theme';
 
 /**
  * 01/12/2026 (demo ĐH Y Hà Nội, mục 12.4): Dữ liệu. Số liệu tổng hợp và bộ lọc theo mã bệnh nhân, mã vết thương, nhóm nguyên nhân,
@@ -42,23 +43,30 @@ export default function DoctorData() {
     .filter((im) => inRange({ capturedAt: im.capture?.capturedAt ?? im.captureDate }, range, today))
     .filter((im) => status === 'all' || dataStatus(data, im) === status)
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate) || b.id.localeCompare(a.id));
-  const stat = (label: string, n: number, testID: string) => (
-    <View testID={testID} style={{ flexGrow: 1, flexBasis: '30%', minWidth: 100, padding: 12, borderRadius: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, gap: 4 }}>
-      <Text style={{ color: C.text, fontSize: 24, fontWeight: '700' }}>{String(n)}</Text>
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>{label}</Text>
+  // 02/12/2026 (tối ưu 22 màn, màn 18): sáu số liệu trong một khối lưới 3 × 2 (không còn sáu thẻ viền riêng); số cần xử lý tô màu cảnh báo.
+  // Tiêu chí "đủ điều kiện" thu vào mục "Tiêu chí" (mặc định đóng). Số liệu, tiêu chí và danh sách đầy đủ giữ nguyên.
+  const stat = (label: string, n: number, testID: string, tone?: 'amber' | 'green') => (
+    <View testID={testID} accessible accessibilityLabel={`${label}: ${n}`} style={{ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: 8, gap: 2 }}>
+      <Text style={[{ color: tone === 'amber' && n > 0 ? C.amber : tone === 'green' && n > 0 ? C.green : C.text, fontSize: 24, lineHeight: 30, fontWeight: '700' }, numeric]}>{String(n)}</Text>
+      <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 19 }}>{label}</Text>
     </View>
   );
   return (
-    <Screen header={<Header home="/doctor" title="Dữ liệu" />}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} testID="so-lieu">
-        {stat('Tổng số ảnh', counts.total, 'so-tong')}
-        {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
-        {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
-        {stat('Đánh giá chưa đầy đủ', counts.incomplete, 'so-chua-du')}
-        {stat('Đã loại', counts.excluded, 'so-loai')}
-        {stat('Đủ điều kiện nghiên cứu', counts.eligible, 'so-du-dieu-kien')}
-      </View>
-      <Muted>Tiêu chí “đủ điều kiện” là đề xuất của bản demo: có đánh giá theo danh mục, đã kiểm chứng, ảnh qua điều kiện chụp, bệnh nhân đồng ý nghiên cứu, ảnh không bị loại.</Muted>
+    <Screen header={<Header home="/doctor" title="Dữ liệu" subtitle={`${counts.total} ảnh · ${counts.eligible} đủ điều kiện`} />}>
+      <Card style={{ paddingVertical: 8, gap: 0 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }} testID="so-lieu">
+          {stat('Tổng số ảnh', counts.total, 'so-tong')}
+          {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
+          {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
+          {stat('Đánh giá chưa đầy đủ', counts.incomplete, 'so-chua-du', 'amber')}
+          {stat('Đã loại', counts.excluded, 'so-loai')}
+          {stat('Đủ điều kiện nghiên cứu', counts.eligible, 'so-du-dieu-kien', 'green')}
+        </View>
+        <Divider />
+        <Disclosure icon="information-circle-outline" title="Tiêu chí đủ điều kiện" summary="Đề xuất của bản demo">
+          <Muted style={{ paddingBottom: 8 }}>Có đánh giá theo danh mục, đã kiểm chứng, ảnh qua điều kiện chụp, bệnh nhân đồng ý nghiên cứu, ảnh không bị loại.</Muted>
+        </Disclosure>
+      </Card>
       <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={(v) => { setQ(v); setWf('all'); }} placeholder="Ví dụ BN001" />
       <Card style={{ paddingVertical: 4 }}>
         <Disclosure title="Bộ lọc" icon="funnel-outline" summary={`${shown.length} ảnh khớp`}>
@@ -73,7 +81,7 @@ export default function DoctorData() {
           </View>
         </Disclosure>
       </Card>
-      <SectionTitle>{`Ảnh (${shown.length})`}</SectionTitle>
+      <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{`${shown.length} ảnh${status === 'all' ? ', mọi trạng thái' : `, ${DATA_STATUS_LABEL[status].toLowerCase()}`}`}</Text>
       {shown.length === 0 ? <Card><Empty icon="server-outline" text="Không có ảnh phù hợp bộ lọc." /></Card> : null}
       <View style={{ gap: 8 }} testID="danh-sach-du-lieu">
         {shown.map((im) => {
@@ -90,10 +98,10 @@ export default function DoctorData() {
           </Pressable>;
         })}
       </View>
-      <Card>
-        <SectionTitle>Xuất dữ liệu</SectionTitle>
-        <Muted>{`Màn này không xuất dữ liệu. Quyền xuất giữ như trước: chỉ tài khoản được quản trị cấp quyền nghiên cứu, ở màn Dữ liệu của quản trị. Quyền của tài khoản này: ${me?.researchAccess ? 'được cấp' : 'chưa cấp'}.`}</Muted>
-      </Card>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+        <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
+        <Muted style={{ flex: 1 }}>{`Xuất dữ liệu chỉ ở màn Dữ liệu của quản trị, với tài khoản được cấp quyền nghiên cứu. Tài khoản này: ${me?.researchAccess ? 'được cấp' : 'chưa cấp'}.`}</Muted>
+      </View>
     </Screen>
   );
 }

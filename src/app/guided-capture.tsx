@@ -247,16 +247,17 @@ export default function CaptureFlow() {
       case 'result':
         return <>
           <PhotoWithOutline uri={photo!.uri} width={photo!.width} height={photo!.height} hull={detected ? photoWound!.hull : null} />
-          <Card testID="ket-qua-phan-tich">
-            <SectionTitle>Kết quả phân tích</SectionTitle>
+          {/* 02/12/2026 (tối ưu 22 màn, màn 09): ảnh là nội dung chính; kết quả là ba dòng tóm tắt không tiêu đề thẻ.
+              Diện tích chỉ hiện số khi có ước lượng hợp lệ (AR), ghi rõ AI và chưa kiểm chứng; không có thì "Chưa có số đo". */}
+          <Card testID="ket-qua-phan-tich" style={{ paddingVertical: 10, gap: 2 }}>
             <InfoRow label="Vùng vết thương" value={analyzing ? 'Đang phân tích…' : detected ? 'Đã khoanh vùng' : 'Chưa xác định'} />
-            <InfoRow label="Diện tích" value={aiArea ?? 'Chưa có số đo'} />
+            <InfoRow label="Diện tích" value={aiArea ? `AI: ${aiArea}` : 'Chưa có số đo'} />
             <InfoRow label="Chất lượng ảnh" value={<Text style={{ color: qualityWarn && !analyzing ? C.amber : C.text, fontWeight: '600' }}>{qualityText}</Text>} />
             {!analyzing && qualityWarn ? <Notice icon="refresh-outline">{`${quality.warnings[0] || 'Ánh sáng hoặc độ nét chưa tốt.'} Nên chụp lại.`}</Notice> : null}
             {!analyzing && !detected ? <Notice tone="gray" icon="information-circle-outline">Mô-đun không khoanh được vùng vết thương trên ảnh này. Có thể chụp lại hoặc tiếp tục.</Notice> : null}
           </Card>
-          <Card>
-            <Disclosure title="Chi tiết kỹ thuật">
+          <Card style={{ paddingVertical: 4 }}>
+            <Disclosure title="Chi tiết kỹ thuật" icon="document-text-outline">
               <View testID="chi-tiet-ky-thuat">
                 <InfoRow label="Nguồn ảnh" value={sourceText} />
                 <InfoRow label="Thời điểm chụp" value={timeText} />
@@ -275,7 +276,7 @@ export default function CaptureFlow() {
         return <>
           <PhotoWithOutline uri={photo!.uri} width={photo!.width} height={photo!.height} hull={detected ? photoWound!.hull : null} />
           <Card testID="kiem-chung">
-            <SectionTitle>Vùng khoanh có đúng với vết thương không?</SectionTitle>
+            <SectionTitle>Vùng khoanh có đúng?</SectionTitle>
             {errors.verify ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{errors.verify}</Text> : null}
             {!detected ? <Muted>Mô-đun không khoanh được vùng vết thương trên ảnh này.</Muted> : null}
             <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
@@ -283,9 +284,13 @@ export default function CaptureFlow() {
             </View>
             {verify === 'mismatch' ? rejectedNotice : null}
           </Card>
+          {/* 02/12/2026 (tối ưu 22 màn, màn 10): số AI/AR (chỉ đọc, nền tím) và ô bác sĩ đo tách thành hai phần có nhãn riêng.
+              Ô bác sĩ đo luôn bắt đầu trống, không chép số AI; để trống thì lưu là không đo (null), không thành 0. */}
           <Card testID="dien-tich">
             <SectionTitle>Diện tích</SectionTitle>
-            <InfoRow label="Tự động (AI/AR)" value={aiArea ?? 'Chưa có số đo tự động'} />
+            <View style={{ backgroundColor: C.violetSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <InfoRow label="Tự động (AI/AR)" value={aiArea ?? 'Chưa có số đo tự động'} />
+            </View>
             <Field label="Bác sĩ đo (cm²)" optional value={areaText} onChangeText={setAreaText} keyboardType="decimal-pad" placeholder="Để trống nếu không đo" />
             {areaText.trim() ? <>
               <Text style={{ color: C.text, fontWeight: '600' }}>Phương pháp đo</Text>
@@ -348,22 +353,31 @@ export default function CaptureFlow() {
         const woundLine = flow === 'B' ? `${w!.code} · ${w!.location}` : `${newWoundCode} (mới) · ${locationProblem(loc) ? 'Chưa chọn vị trí' : locationText(loc as LocationCode)}`;
         const signs = l ? l.infection.filter((x) => x !== 'none_observed' && x !== 'not_assessed') : [];
         return <>
-          <Card testID="xem-lai">
+          {/* 02/12/2026 (tối ưu 22 màn, màn 13): ba nhóm, mỗi nhóm có tóm tắt và nút Sửa về đúng bước:
+              (1) bệnh nhân và vết thương, (2) kiểm chứng và diện tích, (3) đánh giá. Dữ liệu chưa có ghi rõ "chưa có", số AI ghi "chưa kiểm chứng". */}
+          <Card testID="xem-lai" style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              {thumb(88)}
+              {thumb(72)}
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: C.text, fontWeight: '700' }}>{who}</Text>
-                {who !== code ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{code}</Text> : null}
-                <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>{woundLine}</Text>
-                <Text style={{ color: C.textSoft, fontSize: T.small }}>{timeText}</Text>
-                <View style={{ flexDirection: 'row' }}><Chip label="Chưa lưu" tone="amber" icon="time-outline" /></View>
+                <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{who !== code ? `${who} · ${code}` : code}</Text>
+                <Text style={{ color: C.textBody, fontSize: T.small }}>{woundLine}</Text>
+                <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeText}</Text>
               </View>
             </View>
-            <InfoRow label="Lưu vào" value={flow === 'B' ? `${w!.code} (vết thương có sẵn)` : `${chosenPatient ? chosenPatient.code : newCode}, vết thương mới ${newWoundCode}`} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label="Chưa lưu" tone="amber" icon="time-outline" />
+              <Text style={{ color: C.textBody, fontSize: T.small }}>{`Lưu vào ${flow === 'B' ? `${w!.code} (vết thương có sẵn)` : `${chosenPatient ? chosenPatient.code : newCode}, vết thương mới ${newWoundCode}`}`}</Text>
+            </View>
           </Card>
-          {verify === 'mismatch' ? <View style={{ gap: 4 }}>{rejectedNotice}<TextLink label="Sửa kiểm chứng" onPress={() => goTo('verify')} /></View> : null}
-          {l ? <Card testID="tom-tat-danh-gia">
-            <SectionTitle action="Sửa" onAction={() => goTo('assess')}>Tóm tắt đánh giá</SectionTitle>
+          <Card testID="tom-tat-kiem-chung" style={{ gap: 2 }}>
+            <SectionTitle action="Sửa" actionLabel="Sửa kiểm chứng" onAction={() => goTo('verify')}>Kiểm chứng</SectionTitle>
+            <InfoRow label="Vùng khoanh" value={verify ? VERIFY_TEXT[verify] : 'Chưa chọn'} />
+            <InfoRow label="Diện tích bác sĩ đo" value={refArea !== null ? `${formatAreaDisplay(refArea)} · ${method}` : 'Không đo'} />
+            <InfoRow label="Diện tích AI/AR" value={aiArea ?? 'Chưa có số đo tự động'} />
+          </Card>
+          {verify === 'mismatch' ? rejectedNotice : null}
+          {l ? <Card testID="tom-tat-danh-gia" style={{ gap: 2 }}>
+            <SectionTitle action="Sửa" actionLabel="Sửa đánh giá" onAction={() => goTo('assess')}>Đánh giá</SectionTitle>
             <InfoRow label="Mức độ" value={labelOf(SEVERITY_LEVELS, l.severity)} />
             <InfoRow label="Tiến triển" value={labelOf(PROGRESS_LEVELS, l.progress)} />
             <InfoRow label="Mức độ đau" value={painText(l.pain)} />
@@ -371,15 +385,12 @@ export default function CaptureFlow() {
             <InfoRow label="Dấu hiệu nghi nhiễm trùng" value={signs.length ? <Text style={{ color: C.amber, fontWeight: '700' }}>{labelsOf(INFECTION_SIGNS, signs)}</Text> : labelsOf(INFECTION_SIGNS, l.infection)} />
             <InfoRow label="Ngày tái đánh giá" value={l.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDate(l.reviewDate)} />
             <InfoRow label="Diện tích" value={refArea !== null ? `${formatAreaDisplay(refArea)} (bác sĩ đo)` : aiArea ?? 'Chưa có số đo'} />
-          </Card> : null}
-          <Card>
-            <Disclosure title="Xem chi tiết">
+          </Card> : <Card><SectionTitle action="Sửa" actionLabel="Sửa đánh giá" onAction={() => goTo('assess')}>Đánh giá</SectionTitle><Muted>Đánh giá chưa đủ mục bắt buộc.</Muted></Card>}
+          <Card style={{ paddingVertical: 4 }}>
+            <Disclosure title="Xem chi tiết" icon="document-text-outline">
               <View testID="chi-tiet-xem-lai">
                 <InfoRow label="Nguồn ảnh" value={sourceText} />
                 <InfoRow label="Nhận diện" value={detected ? 'Có vùng khoanh' : 'Không có kết quả'} />
-                <InfoRow label="Kiểm chứng vùng khoanh" value={verify ? VERIFY_TEXT[verify] : 'Chưa chọn'} />
-                <InfoRow label="Diện tích AI/AR" value={aiArea ?? 'Chưa có số đo tự động'} />
-                <InfoRow label="Diện tích bác sĩ đo" value={refArea !== null ? `${formatAreaDisplay(refArea)} · ${method}` : 'Không đo'} />
                 <InfoRow label="Nguyên nhân" value={flow === 'B' ? causeText(w!.cause) : causeText(cause as never)} />
                 {l ? <LabelTable labels={l} /> : null}
               </View>
@@ -395,7 +406,7 @@ export default function CaptureFlow() {
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
     <View style={{ flexDirection: name === 'review' ? 'column-reverse' : 'row', gap: 10 }}>
       {name === 'result'
-        ? <Button label="Chụp lại" icon="camera-reverse-outline" variant="secondary" disabled={busy} onPress={retake} style={{ flex: 1 }} />
+        ? <Button label="Chụp lại" icon="camera-reverse-outline" variant="secondary" disabled={busy} onPress={retake} style={{ flexShrink: 0 }} />
         : <Button label="Bước trước" icon="chevron-back" variant="secondary" disabled={busy} onPress={back} style={{ flexShrink: 0 }} />}
       {name === 'review'
         ? <Button label={busy ? 'Đang lưu…' : 'Lưu ảnh và đánh giá'} icon="save-outline" loading={busy} disabled={!capabilities} onPress={() => void save()} />

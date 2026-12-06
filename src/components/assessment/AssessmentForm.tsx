@@ -126,16 +126,23 @@ function fieldText(d: AssessmentDraft, f: AssessmentField, today: string): strin
 function GroupCard({ title, summary, done, total, missing, open, onToggle, children, testID }: {
   title: string; summary: string; done: number; total: number; missing: number; open: boolean; onToggle: () => void; children: React.ReactNode; testID?: string;
 }) {
-  return <Card testID={testID} style={missing ? { borderColor: C.red } : undefined}>
+  // 02/12/2026 (tối ưu 22 màn, màn 11, 12, 17): mỗi nhóm có ba trạng thái nhìn thấy bằng biểu tượng và chữ (không chỉ màu):
+  // chưa hoàn thành (vòng rỗng, n/tổng), hoàn thành (dấu tích, "Đủ"), cần kiểm tra (dấu chấm than, "Thiếu n mục").
+  // Nhóm đóng hiện dòng tóm tắt từ chính giá trị đã chọn; nhóm mở không lặp tóm tắt.
+  const complete = !missing && done === total;
+  const stateIcon = missing ? 'alert-circle' : complete ? 'checkmark-circle' : 'ellipse-outline';
+  const stateColor = missing ? C.red : complete ? C.green : C.textSoft;
+  return <Card testID={testID} style={[{ paddingVertical: 10, gap: 8 }, missing ? { borderColor: C.red } : open ? { borderColor: C.primary } : null]}>
     <Pressable onPress={onToggle} accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }} accessibilityLabel={title}
       style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Ionicons name={stateIcon} size={22} color={stateColor} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body }} accessibilityRole="header">{title}</Text>
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }} accessibilityRole="header">{title}</Text>
           {missing ? <Text style={{ color: C.red, fontWeight: '700', fontSize: T.small }}>{`Thiếu ${missing} mục`}</Text>
-            : <Text style={{ color: done === total ? C.green : C.textSoft, fontWeight: '600', fontSize: T.small }}>{done === total ? 'Đủ' : `${done}/${total}`}</Text>}
+            : <Text style={{ color: complete ? C.green : C.textSoft, fontWeight: '600', fontSize: T.small }}>{complete ? 'Đủ' : `${done}/${total}`}</Text>}
         </View>
-        {!open ? <Text style={{ color: C.textSoft, fontSize: T.small }} numberOfLines={2}>{summary}</Text> : null}
+        {!open ? <Text style={{ color: done ? C.textBody : C.textSoft, fontSize: T.small }} numberOfLines={2}>{summary}</Text> : null}
       </View>
       <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={C.textSoft} />
     </Pressable>
@@ -144,9 +151,20 @@ function GroupCard({ title, summary, done, total, missing, open, onToggle, child
 }
 
 /** Một trường: tiêu đề, giá trị lần trước (nếu có, màu xám, có biểu tượng lịch sử), lỗi, lựa chọn. */
-function FieldBlock({ title, error, previous, note, children }: { title: string; error?: string; previous?: string; note?: string; children: React.ReactNode }) {
+function FieldBlock({ title, error, previous, note, help, multi, children }: { title: string; error?: string; previous?: string; note?: string; help?: string; multi?: boolean; children: React.ReactNode }) {
+  // help: giải thích dài, mặc định ẩn sau nút "Giải thích" (mục 3.6); note: ràng buộc ngắn luôn hiện.
+  const [helpOpen, setHelpOpen] = useState(false);
   return <View style={{ gap: 6 }}>
-    <FieldTitle error={error}>{title}</FieldTitle>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+      <View style={{ flexShrink: 1 }}><FieldTitle error={error}>{title}</FieldTitle></View>
+      {multi ? <Text style={{ color: C.textSoft, fontSize: T.small, marginBottom: 1 }}>chọn nhiều</Text> : null}
+      {help ? <Pressable onPress={() => setHelpOpen(!helpOpen)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} accessibilityLabel={`Giải thích ${title}`} hitSlop={10}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto', minHeight: 32 }}>
+        <Ionicons name="help-circle-outline" size={18} color={C.primary} />
+        <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>Giải thích</Text>
+      </Pressable> : null}
+    </View>
+    {help && helpOpen ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{help}</Text> : null}
     {previous ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Ionicons name="time-outline" size={14} color={C.textSoft} />
       <Text style={{ color: C.textSoft, fontSize: T.small, fontStyle: 'italic' }}>{`Lần trước: ${previous}`}</Text>
@@ -207,17 +225,17 @@ export function AssessmentForm({ value, onChange, errors, hasPrevious, previous,
       <FieldBlock title={title('severity')} error={err('severity')} previous={prev('severity')}>
         <Radios options={SEVERITY_LEVELS} value={value.severity} onChange={set('severity')} />
       </FieldBlock>
-      <FieldBlock title={`${title('tissue')} (chọn nhiều)`} error={err('tissue')} previous={prev('tissue')}>
+      <FieldBlock title={title('tissue')} multi error={err('tissue')} previous={prev('tissue')}>
         <Checks options={TISSUE_TYPES} value={value.tissue} exclusive={EXCLUSIVE.tissue} onChange={set('tissue')} testID="chon-mo-nen" />
       </FieldBlock>
       <FieldBlock title={title('exudate')} error={err('exudate')} previous={prev('exudate')}>
         <Radios options={EXUDATE_LEVELS} value={value.exudate} onChange={set('exudate')} />
       </FieldBlock>
-      <FieldBlock title={`${title('infection')} (chọn nhiều)`} error={err('infection')} previous={prev('infection')}
-        note="Không ghi nhận: đã đánh giá, không thấy dấu hiệu nào. Chưa đánh giá: chưa khám hoặc chưa đủ thông tin.">
+      <FieldBlock title={title('infection')} multi error={err('infection')} previous={prev('infection')}
+        help="Không ghi nhận: đã đánh giá, không thấy dấu hiệu nào. Chưa đánh giá: chưa khám hoặc chưa đủ thông tin.">
         <Checks options={INFECTION_SIGNS} value={value.infection} exclusive={EXCLUSIVE.infection} onChange={set('infection')} testID="chon-nhiem-trung" />
       </FieldBlock>
-      <FieldBlock title={`${title('periwound')} (chọn nhiều)`} error={err('periwound')} previous={prev('periwound')}>
+      <FieldBlock title={title('periwound')} multi error={err('periwound')} previous={prev('periwound')}>
         <Checks options={PERIWOUND_SIGNS} value={value.periwound} exclusive={EXCLUSIVE.periwound} onChange={set('periwound')} testID="chon-da-quanh" />
       </FieldBlock>
     </>,
@@ -246,7 +264,7 @@ export function AssessmentForm({ value, onChange, errors, hasPrevious, previous,
     </>,
   };
 
-  return <View style={{ gap: 12 }} testID="bieu-mau-danh-gia">
+  return <View style={{ gap: 10 }} testID="bieu-mau-danh-gia">
     {previous ? <PreviousCard previous={previous} /> : null}
     {ASSESSMENT_GROUPS.map((g, i) => {
       const done = g.fields.filter((f) => filled(value, f)).length;
@@ -256,7 +274,7 @@ export function AssessmentForm({ value, onChange, errors, hasPrevious, previous,
       return <GroupCard key={g.key} testID={`nhom-${g.key}`} title={g.title} summary={summary} done={done} total={g.fields.length} missing={missing}
         open={open === g.key} onToggle={() => onOpenChange(open === g.key ? null : g.key)}>
         {body[g.key]}
-        {nextGroup ? <Button label={`Tiếp: ${nextGroup.title}`} variant="secondary" icon="chevron-down" onPress={() => onOpenChange(nextGroup.key)} /> : null}
+        {nextGroup ? <Button label={`Tiếp: ${nextGroup.title}`} variant="ghost" icon="chevron-down" onPress={() => onOpenChange(nextGroup.key)} /> : null}
       </GroupCard>;
     })}
   </View>;
