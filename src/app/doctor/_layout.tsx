@@ -3,10 +3,10 @@ import { doctorTasks } from '@/lib/doctorTasks';
 import { useStore } from '@/lib/store';
 
 /**
- * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 2; TC-1..TC-4, TC-12, M10): Trang chủ không có thanh dưới. Vào một chức năng
- * thì thanh dưới cùng có 4 mục cố định: Bệnh nhân, Chụp ảnh và gán nhãn, Thiết bị, Cài đặt; mục đang mở được tô nền.
- * Phác đồ không còn là chức năng cấp 1 (vào qua Bệnh nhân > Vết thương). Không còn nút giữa "Chụp ảnh vết thương".
- * Tên tuyến "account" giữ nguyên để liên kết cũ vẫn mở được; nội dung là trang Cài đặt (gộp Cá nhân, TC-11).
+ * 01/12/2026 (demo ĐH Y Hà Nội, mục 3): Trang chủ không có thanh dưới. Vào một chức năng thì thanh dưới có bốn mục.
+ * 02/12/2026 (dashboard và điều hướng bác sĩ): bốn mục là Hồ sơ, Hình ảnh, Đánh giá, Cài đặt, trùng bốn ô ở Trang chủ.
+ * Dữ liệu không còn trên thanh: bộ lọc, trạng thái dữ liệu và số liệu ảnh đã gộp vào Hình ảnh; tuyến "dataset" giữ lại, chuyển sang Hình ảnh.
+ * Thiết bị vẫn mở từ menu ở Trang chủ, không nằm trên thanh. Tên tuyến "account", "dataset", "devices" giữ nguyên để liên kết cũ vẫn mở được.
  */
 export default function DoctorTabs() {
   const { data, me } = useStore();
@@ -16,10 +16,12 @@ export default function DoctorTabs() {
       role="doctor"
       tabs={[
         { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home', hidden: true },
-        { name: 'patients', title: 'Bệnh nhân', icon: 'people-outline', iconOn: 'people' },
-        { name: 'dataset', title: 'Chụp ảnh và gán nhãn', icon: 'camera-outline', iconOn: 'camera', badge: tasks.unlabeled.length },
-        { name: 'devices', title: 'Thiết bị', icon: 'plug-zap', iconOn: 'plug-zap', badge: tasks.faults.length },
+        { name: 'patients', title: 'Hồ sơ', icon: 'people-outline', iconOn: 'people' },
+        { name: 'images', title: 'Hình ảnh', icon: 'images-outline', iconOn: 'images' },
+        { name: 'evaluations', title: 'Đánh giá', icon: 'clipboard-outline', iconOn: 'clipboard' },
         { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings' },
+        { name: 'dataset', title: 'Dữ liệu', icon: 'server-outline', iconOn: 'server', hidden: true },
+        { name: 'devices', title: 'Thiết bị', icon: 'plug-zap', iconOn: 'plug-zap', badge: tasks.faults.length, hidden: true },
       ]}
     />
   );

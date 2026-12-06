@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
 import { HeaderToneContext, PatientAvatar } from '@/components/ui';
-import { C, shadow, T } from '@/theme';
+import { C, T } from '@/theme';
 
 /**
  * 01/12/2026: khung Trang chủ dùng chung cho bác sĩ, bệnh nhân, quản trị, lấy nguyên từ Trang chủ bác sĩ bản 30/11/2026.
@@ -31,15 +31,18 @@ export function HomeBar({ right }: { right?: ReactNode }) {
 
 export function HomeGreeting({ hello, name }: { hello: string; name: string }) {
   return (
-    <View testID="dai-chao" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 }}>
-      <PatientAvatar name={name} size={52} />
+    <View testID="dai-chao" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <PatientAvatar name={name} size={44} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{hello}</Text>
-        <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleL, lineHeight: 26, fontWeight: '700' }}>{name}</Text>
+        <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, lineHeight: 24, fontWeight: '700' }}>{name}</Text>
       </View>
     </View>
   );
 }
+
+/** 02/12/2026 (tối ưu 22 màn, màn 01): ô chức năng thấp hơn (156 → 120), viền mảnh thay bóng, để bốn ô và nút chính nằm gọn một màn. */
+const TILE_H = 120;
 
 export type HomeTile = { key: string; title: string; icon: AppIconName; href: string };
 
@@ -48,15 +51,15 @@ export function HomeTiles({ tiles }: { tiles: HomeTile[] }) {
     <View testID="o-chuc-nang" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       {tiles.map((t) => (
         <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={t.title.replace('\n', ' ')} onPress={() => router.navigate(t.href as never)}
-          style={(st) => ({ flexGrow: 1, flexBasis: '40%', height: 156, borderRadius: 24, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 12, ...shadow })}>
-          <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          style={(st) => ({ flexGrow: 1, flexBasis: '40%', height: TILE_H, borderRadius: 16, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12 })}>
+          <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <AppIcon name={t.icon} size={24} color={C.primary} />
           </View>
           <Text style={{ color: C.text, fontWeight: '600', fontSize: T.body, lineHeight: 21, textAlign: 'center' }}>{t.title}</Text>
         </Pressable>
       ))}
       {/* Số ô lẻ (quản trị có 5 ô): thêm một ô trống vô hình để ô cuối cùng cỡ với các ô khác. */}
-      {tiles.length % 2 === 1 && <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexGrow: 1, flexBasis: '40%', height: 156 }} />}
+      {tiles.length % 2 === 1 && <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexGrow: 1, flexBasis: '40%', height: TILE_H }} />}
     </View>
   );
 }

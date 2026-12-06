@@ -1,0 +1,251 @@
+// Chạy: node src/lib/captureRecord.test.ts
+// 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 8, 11, 13): lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
+import assert from 'node:assert/strict';
+import { applyCaptureRecord, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
+import { captureGate, gateRecord } from './capture/gate.ts';
+import { toLabels, type AssessmentDraft } from './clinicalCatalog.ts';
+import type { CaptureMetadata } from './capture/types.ts';
+import type { Account, AppData, Patient, Wound, WoundImage } from './types.ts';
+
+let n = 0;
+const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
+
+const doctor: Account = { id: 'u-bs', role: 'doctor', name: 'BS A', username: 'bacsi', locked: false };
+const doctor2: Account = { id: 'u-bs2', role: 'doctor', name: 'BS B', username: 'bacsi2', locked: false };
+const patientRole: Account = { id: 'u-bn', role: 'patient', name: 'BN', username: 'benhnhan', locked: false, patientId: 'p-1' };
+// Hồ sơ cũ có họ tên, điện thoại: phải đọc được, không bị xóa.
+const oldPatient: Patient = { id: 'p-1', code: 'BN001', name: 'Nguyễn Văn A', birthYear: 1960, sex: 'Nam', phone: '0900000001', doctorId: 'u-bs', researchConsent: true, createdAt: '2026-10-01' };
+const otherPatient: Patient = { id: 'p-9', code: 'BN009', name: 'Người khác', birthYear: 1970, sex: 'Nữ', phone: '0900000009', doctorId: 'u-bs2', researchConsent: true, createdAt: '2026-10-01' };
+const oldWound: Wound = { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Gót chân phải', startDate: '2026-10-01', status: 'active' };
+const otherWound: Wound = { id: 'w-9', patientId: 'p-9', code: 'VT01', location: 'Lưng', startDate: '2026-10-01', status: 'active' };
+const oldImage: WoundImage = { id: 'IMG0001', woundId: 'w-1', patientId: 'p-1', uri: null, ext: 'jpg', filename: 'BN001_VT01_IMG0001.jpg', captureDate: '2026-10-02', uploadDate: '2026-10-02', uploadedBy: 'u-bs', source: 'demo', areaCm2: 4, status: 'labeled', history: [] };
+const base = (): AppData => ({
+  accounts: [doctor, doctor2, patientRole], patients: [oldPatient, otherPatient], wounds: [oldWound, otherWound], images: [oldImage],
+  evaluations: [{ id: 'e-old', woundId: 'w-1', date: '2026-10-02', doctorId: 'u-bs', areaCm2: 4, characteristics: 'Ghi chú cũ tự do', symptoms: '', symptomSource: 'Bác sĩ hỏi trực tiếp', trend: 'stable', severity: 'mild', instructions: 'Giữ khô', visibleToPatient: true }],
+  plans: [], devices: [], sessions: [], sessionNotes: [], reports: [], syncErrors: [], counters: { image: 1, patient: 9 },
+});
+
+const stdGate = gateRecord(captureGate({ ar: false, cameraReady: true, readiness: { checks: [
+  { key: 'wound', label: 'wound', ok: true, detail: '', required: true }, { key: 'light', label: 'light', ok: true, detail: '', required: true },
+], ready: true, headline: '', tone: 'green' } }), '2026-12-01T01:00:00Z');
+const capture = (id: string, extra: Partial<CaptureMetadata> = {}): CaptureMetadata => ({
+  schemaVersion: '1.0', captureId: id, sessionId: 's', selectedFrameId: 'f', imageSource: 'live_camera', mode: 'guided_photo', width: 100, height: 80,
+  capturedAt: '2026-12-01T01:00:00Z', recordedAt: '2026-12-01T01:00:01Z', sourceDateKnown: true, roi: { x: 0, y: 0, width: 1, height: 1 },
+  roiCoordinates: 'saved_image_normalized', previewGuideMapped: false,
+  quality: { profileId: 'q', profileValidated: false, lighting: 'unknown', sharpness: 'unknown', reflection: 'unknown', movement: 'unknown', metrics: null, warnings: [] },
+  capabilities: { platform: 'web', model: null, osVersion: null, cameraSupported: true, cameraPermission: 'granted', arAdapter: 'unavailable', worldTracking: null, depth: null, depthConfidence: null, sceneMesh: null, measurementProfileAvailable: false, segmentationModelAvailable: false },
+  visualReview: { framing: true, lighting: true, sharpness: true, reviewedAt: 'x' },
+  distance: { valueM: null, source: 'none', status: 'unavailable' },
+  automaticMeasurement: { areaCm2: null, status: 'unavailable', method: null, reasonCodes: ['GEOMETRY_UNAVAILABLE'] },
+  wound: { detector: 'color_lab_otsu_v1', modelVersion: '1', confidence: null, areaCm2: null, box: { x: 0.2, y: 0.2, width: 0.3, height: 0.3 }, hull: [[0.2, 0.2], [0.5, 0.2], [0.5, 0.5]], areaFraction: 0.05 },
+  manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null }, geometry: null, gate: stdGate, ...extra,
+});
+const draft: AssessmentDraft = { size: 2, depth: 1, necroticTissueType: 1, necroticTissueAmount: 1, granulationTissueType: 1, granulationTissueAmount: 2, edges: 1, periwoundSkinViability: ['erythema'], exudate: 'low', infection: ['none_observed'], pain: 2, progress: 'insufficient', followUp: 'continue', symptomSource: 'doctor_exam', reviewDate: 'undetermined', visibleToPatient: false };
+const labels = toLabels(draft, '2026-12-01');
+const ids = (k: string) => ({ patientId: 'p-new-' + k, researchCode: 'RS-' + k, woundId: 'w-new-' + k, imageId: 'IMG000' + (2 + Number(k)), evaluationId: 'e-new-' + k });
+const ctx = (k: string, actor: Account = doctor) => ({ actor, now: '2026-12-01T01:05:00Z', today: '2026-12-01', ids: ids(k) });
+
+const flowA = (cap: string, patient: CaptureRecordInput['patient'] = { kind: 'new' }): CaptureRecordInput => ({
+  flow: 'new_wound', photo: { uri: 'data:image/jpeg;base64,AAA', ext: 'jpg', captureDate: '2026-12-01', capture: capture(cap) }, patient,
+  wound: { kind: 'new', locationCode: { region: 'lower_limb', site: 'heel', side: 'right' }, cause: { group: 'pressure', subtype: 'sustained_pressure', confirmation: 'suspected' } },
+  verification: { status: 'match', referenceAreaCm2: 3.5, referenceMethod: 'Thước đo trên vết thương' }, labels,
+});
+const flowB = (cap: string, woundId = 'w-1', patientId = 'p-1'): CaptureRecordInput => ({
+  flow: 'existing_wound', photo: { uri: 'data:image/jpeg;base64,BBB', ext: 'jpg', captureDate: '2026-12-01', capture: capture(cap) },
+  patient: { kind: 'existing', id: patientId }, wound: { kind: 'existing', id: woundId },
+  verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null }, labels: toLabels({ ...draft, progress: 'improving' }, '2026-12-01', { hasPrevious: true }),
+});
+
+t('REC-01 mã hồ sơ tự sinh BN-xxx, không trùng số với mã cũ', () => {
+  assert.deepEqual(nextPatientCode([{ code: 'BN001' }, { code: 'BN009' }]), { code: 'BN-010', n: 10 });
+  assert.equal(nextPatientCode([{ code: 'BN-010' }], 3).code, 'BN-011');
+  assert.equal(nextPatientCode([]).code, 'BN-001');
+});
+t('REC-02 hồ sơ theo mã không có trường định danh trực tiếp', () => {
+  const p = codeOnlyPatient({ id: 'p', code: 'BN-001', doctorId: 'u-bs', today: '2026-12-01', researchCode: 'RS-1' });
+  for (const k of ['name', 'phone', 'birthYear', 'birthDate', 'sex', 'address']) assert.equal(k in p, false, k);
+  assert.equal(p.identity, 'code_only');
+  assert.equal(p.researchConsent, false);
+});
+t('REC-03 luồng A: tạo hồ sơ, vết thương, ảnh, đánh giá trong một lần; ảnh và đánh giá nằm trong hồ sơ mới', () => {
+  const r = applyCaptureRecord(base(), flowA('CAP-A'), ctx('0'));
+  const d = r.data;
+  const p = d.patients.find((x) => x.id === r.patientId)!;
+  const w = d.wounds.find((x) => x.id === r.woundId)!;
+  const im = d.images.find((x) => x.id === r.imageId)!;
+  const ev = d.evaluations.find((x) => x.id === r.evaluationId)!;
+  assert.equal(p.code, 'BN-010');
+  assert.equal(w.patientId, p.id); assert.equal(w.code, 'VT01'); assert.equal(w.location, 'Chi dưới · Gót chân · Phải');
+  assert.equal(w.cause?.group, 'pressure'); assert.equal(w.cause?.confirmation, 'suspected');
+  assert.equal(im.patientId, p.id); assert.equal(im.woundId, w.id); assert.equal(im.filename, 'BN-010_VT01_IMG0002_area_3,5_cm2.jpg'.replace('3,5', im.filename.match(/area_(.*)_cm2/)![1]));
+  assert.equal(ev.woundId, w.id); assert.equal(ev.imageId, im.id); assert.equal(ev.patientId, p.id); assert.deepEqual(ev.labels, labels);
+  assert.equal(ev.capturedAt, '2026-12-01T01:00:00Z'); assert.equal(ev.evaluatedAt, '2026-12-01T01:05:00Z');
+  assert.equal(ev.snapshot?.verification, 'match'); assert.equal(ev.snapshot?.referenceAreaCm2, 3.5); assert.equal(ev.snapshot?.cause?.group, 'pressure');
+  assert.equal(d.counters.patient, 10); assert.equal(d.counters.image, 2);
+});
+t('REC-04 luồng A với hồ sơ có sẵn: không tạo hồ sơ mới', () => {
+  const r = applyCaptureRecord(base(), flowA('CAP-A2', { kind: 'existing', id: 'p-1' }), ctx('1'));
+  assert.equal(r.patientId, 'p-1');
+  assert.equal(r.data.patients.length, 2);
+  assert.equal(r.data.wounds.find((w) => w.id === r.woundId)!.code, 'VT02');
+});
+t('REC-05 luồng B: giữ woundId, tạo imageId mới, lịch sử có thêm ảnh và đánh giá, không tạo vết mới', () => {
+  const d0 = base();
+  const r = applyCaptureRecord(d0, flowB('CAP-B'), ctx('2'));
+  assert.equal(r.woundId, 'w-1');
+  assert.equal(r.data.wounds.length, d0.wounds.length);
+  assert.notEqual(r.imageId, 'IMG0001');
+  assert.equal(r.data.images.filter((i) => i.woundId === 'w-1').length, 2);
+  assert.equal(r.data.evaluations.filter((e) => e.woundId === 'w-1').length, 2);
+  // Ảnh vết cũ, đánh giá cũ (chữ tự do) giữ nguyên.
+  assert.deepEqual(r.data.images[0], oldImage);
+  assert.equal(r.data.evaluations[0].characteristics, 'Ghi chú cũ tự do');
+});
+t('REC-06 bấm lưu lặp với cùng lần chụp không tạo bản ghi trùng', () => {
+  const r1 = applyCaptureRecord(base(), flowA('CAP-DUP'), ctx('3'));
+  const r2 = applyCaptureRecord(r1.data, flowA('CAP-DUP'), ctx('4'));
+  assert.equal(r2.duplicate, true);
+  assert.equal(r2.data, r1.data);
+  assert.equal(r2.imageId, r1.imageId);
+});
+t('REC-07 không lưu nhầm hồ sơ: vết của hồ sơ khác, hồ sơ không phụ trách, vai trò khác đều bị chặn', () => {
+  assert.throws(() => applyCaptureRecord(base(), flowB('CAP-X1', 'w-9', 'p-1'), ctx('5')), /không thuộc/);
+  assert.throws(() => applyCaptureRecord(base(), flowB('CAP-X2', 'w-9', 'p-9'), ctx('5')), /phụ trách/);
+  assert.throws(() => applyCaptureRecord(base(), flowB('CAP-X3'), ctx('5', doctor2)), /phụ trách/);
+  assert.throws(() => applyCaptureRecord(base(), flowB('CAP-X4'), ctx('5', patientRole)), /bác sĩ/);
+  assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-X5'), patient: { kind: 'new' } }, ctx('5')));
+  assert.throws(() => applyCaptureRecord(base(), { ...flowA('CAP-X6'), wound: { kind: 'existing', id: 'w-1' } }, ctx('5')));
+});
+t('REC-08 ảnh không qua cổng điều kiện, hoặc nguồn không khớp cổng, không được lưu', () => {
+  const noGate = flowA('CAP-G1'); noGate.photo.capture = capture('CAP-G1', { gate: undefined });
+  assert.throws(() => applyCaptureRecord(base(), noGate, ctx('6')), /điều kiện/);
+  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'wound' ? null : c.ok })) } });
+  assert.throws(() => applyCaptureRecord(base(), fake, ctx('6')), /điều kiện/);
+  const gallery = flowA('CAP-G3'); gallery.photo.capture = capture('CAP-G3', { imageSource: 'gallery' });
+  assert.throws(() => applyCaptureRecord(base(), gallery, ctx('6')), /Nguồn ảnh/);
+});
+t('REC-09 không có kết quả nhận diện thì chỉ "Không có kết quả để kiểm chứng"; số AI không chép sang số bác sĩ', () => {
+  const noAi = flowA('CAP-N1'); noAi.photo.capture = capture('CAP-N1', { wound: undefined });
+  assert.throws(() => applyCaptureRecord(base(), noAi, ctx('7')), /Không có kết quả/);
+  noAi.verification = { status: 'no_result', referenceAreaCm2: null, referenceMethod: null };
+  const r = applyCaptureRecord(base(), noAi, ctx('7'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(im.areaCm2, null);
+  assert.equal(im.capture!.manualReference.areaCm2, null);
+  assert.equal(r.data.evaluations.find((e) => e.id === r.evaluationId)!.areaCm2, null);
+});
+t('REC-10 dữ liệu AI không bị ghi đè khi bác sĩ nhập số tham chiếu; thiếu giá trị là null, không thành 0', () => {
+  const a = flowA('CAP-AI');
+  a.photo.capture = capture('CAP-AI', { ar: {} as never, automaticMeasurement: { areaCm2: 7.2, status: 'estimated_unvalidated', method: 'ar_pinhole_color_mask', reasonCodes: ['MEASUREMENT_PROFILE_UNVALIDATED'] } });
+  const r = applyCaptureRecord(base(), a, ctx('8'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(im.capture!.automaticMeasurement.areaCm2, 7.2);
+  assert.equal(im.areaCm2, 3.5);
+  assert.equal(im.verification!.referenceAreaCm2, 3.5);
+  const ev = r.data.evaluations.find((e) => e.id === r.evaluationId)!;
+  assert.equal(ev.snapshot!.aiAreaCm2, 7.2);
+  const b = applyCaptureRecord(base(), flowB('CAP-NULL'), ctx('9'));
+  assert.equal(b.data.evaluations.find((e) => e.id === b.evaluationId)!.snapshot!.aiAreaCm2, null);
+  assert.equal(b.data.images.find((i) => i.id === b.imageId)!.areaCm2, null);
+});
+t('REC-11 số tham chiếu cần phương pháp; nhãn mâu thuẫn bị từ chối ở kho', () => {
+  const a = flowA('CAP-M'); a.verification = { status: 'match', referenceAreaCm2: 2, referenceMethod: null };
+  assert.throws(() => applyCaptureRecord(base(), a, ctx('1')), /phương pháp/);
+  const z = flowA('CAP-Z'); z.verification = { status: 'match', referenceAreaCm2: 0, referenceMethod: 'Thước đo trên vết thương' };
+  assert.throws(() => applyCaptureRecord(base(), z, ctx('1')), /lớn hơn 0/);
+  const c = flowA('CAP-C'); c.labels = { ...labels, infection: ['redness', 'none_observed'] };
+  assert.throws(() => applyCaptureRecord(base(), c, ctx('1')), /không đi cùng/);
+  const p = flowA('CAP-P'); p.labels = { ...labels, progress: 'improving' };
+  assert.throws(() => applyCaptureRecord(base(), p, ctx('1')), /Chưa đủ thông tin/);
+});
+t('REC-11b revPWAT kiểm lại ở kho: tổng sửa tay, điểm ngoài 0..4, số thực, yếu tố da không khớp, bản ghi thang cũ đều bị từ chối', () => {
+  const bad = (pw: object) => { const x = flowA('CAP-PW'); x.labels = { ...labels, pwat: { ...labels.pwat!, ...pw } }; return x; };
+  assert.throws(() => applyCaptureRecord(base(), bad({ totalScore: 3 }), ctx('1')), /Tổng điểm revPWAT/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ scores: { ...labels.pwat!.scores, size: 5 } }), ctx('1')), /0 đến 4/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ scores: { ...labels.pwat!.scores, depth: 1.5 } }), ctx('1')), /0 đến 4/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ selectedSkinFactors: ['erythema', 'edema'] }), ctx('1')), /không khớp số yếu tố/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ source: 'ai' }), ctx('1')), /bác sĩ chấm/);
+  const legacy = flowA('CAP-LG'); legacy.labels = { ...labels, pwat: undefined, catalogVersion: 'dhyhn-demo-2026-12-01', severity: 'moderate' };
+  assert.throws(() => applyCaptureRecord(base(), legacy, ctx('1')), /revPWAT/);
+});
+t('REC-11c revPWAT lưu đúng 8 điểm, tổng tính lại, không ghi mức độ cũ; null không thành 0', () => {
+  const r = applyCaptureRecord(base(), flowA('CAP-PW2'), ctx('2'));
+  const ev = r.data.evaluations.find((e) => e.id === r.evaluationId)!;
+  assert.equal(ev.labels!.pwat!.totalScore, 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1);
+  assert.equal(ev.labels!.pwat!.source, 'doctor');
+  assert.equal(ev.severity, undefined);
+  assert.equal(ev.woundId, r.woundId);
+  const na = toLabels({ ...draft, depth: 'na' }, '2026-12-01');
+  assert.equal(na.pwat!.scores.depth, null); assert.equal(na.pwat!.totalScore, null); assert.equal(na.pwat!.status, 'incomplete');
+  const x = flowA('CAP-NA'); x.labels = na;
+  const r2 = applyCaptureRecord(base(), x, ctx('3'));
+  assert.equal(r2.data.evaluations.find((e) => e.id === r2.evaluationId)!.labels!.pwat!.totalScore, null);
+});
+t('REC-11d dự đoán PWAT của AI (nếu có) giữ nguyên, tách khỏi điểm bác sĩ; không làm tròn, không ghi đè', () => {
+  const ai = { version: 'revPWAT-2013-v2.0' as const, model: 'mo-hinh-thu', at: '2026-12-01T00:00:00Z', scores: { size: 2.4, depth: 1.6 }, totalScore: null };
+  const d0 = base(); d0.images = [{ ...oldImage, pwatAi: [ai] }];
+  const d1 = applyLabeledEvaluation(d0, { woundId: 'w-1', imageId: 'IMG0001', labels: toLabels({ ...draft, progress: 'little_change' }, '2026-12-01', { hasPrevious: true }) }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'e-ai' });
+  assert.deepEqual(d1.images[0].pwatAi, [ai]);
+  const ev = d1.evaluations.find((e) => e.id === 'e-ai')!;
+  assert.equal(ev.labels!.pwat!.source, 'doctor');
+  assert.equal(ev.labels!.pwat!.scores.size, 2); assert.equal(ev.labels!.pwat!.scores.depth, 1);
+  assert.equal('pwatAi' in ev.labels!, false);
+});
+t('REC-12 đánh giá thêm cho vết có sẵn, nhiều đánh giá trên một ảnh', () => {
+  const d1 = applyLabeledEvaluation(base(), { woundId: 'w-1', imageId: 'IMG0001', labels: toLabels({ ...draft, progress: 'little_change' }, '2026-12-01', { hasPrevious: true }) }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'e-a' });
+  const d2 = applyLabeledEvaluation(d1, { woundId: 'w-1', imageId: 'IMG0001', labels }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'e-b' });
+  assert.equal(d2.evaluations.filter((e) => e.imageId === 'IMG0001').length, 2);
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-a')!.trend, 'stable');
+  // Ảnh tham chiếu và vết thương của đánh giá đúng như đã chọn; đánh giá cũ (không nhãn) vẫn còn nguyên.
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-b')!.imageId, 'IMG0001');
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-b')!.woundId, 'w-1');
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-old')!.characteristics, 'Ghi chú cũ tự do');
+  assert.throws(() => applyLabeledEvaluation(base(), { woundId: 'w-9', labels }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'x' }));
+  assert.throws(() => applyLabeledEvaluation(base(), { woundId: 'w-1', imageId: 'IMG9999', labels }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'x' }));
+});
+t('REC-13 sửa nguyên nhân giữ lịch sử, đánh giá cũ giữ nguyên nguyên nhân lúc đánh giá', () => {
+  const r = applyCaptureRecord(base(), flowA('CAP-CAUSE'), ctx('2'));
+  const d = applyWoundCause(r.data, r.woundId, { group: 'diabetic', subtype: 'diabetic_foot_ulcer', confirmation: 'confirmed' }, { actor: doctor, now: 'later' });
+  const w = d.wounds.find((x) => x.id === r.woundId)!;
+  assert.equal(w.cause!.group, 'diabetic');
+  assert.equal(w.causeHistory!.length, 1);
+  assert.equal(w.causeHistory![0].group, 'pressure');
+  assert.equal(d.evaluations.find((e) => e.id === r.evaluationId)!.snapshot!.cause!.group, 'pressure');
+  assert.throws(() => applyWoundCause(d, r.woundId, { group: 'diabetic', subtype: 'venous', confirmation: 'confirmed' }, { actor: doctor, now: 'x' }));
+  assert.throws(() => applyWoundCause(d, 'w-9', { group: 'unknown_cause', subtype: null, confirmation: 'insufficient' }, { actor: doctor, now: 'x' }));
+});
+t('REC-14 dữ liệu cũ (ảnh, đánh giá, hồ sơ có họ tên) vẫn đọc được và được xếp trạng thái', () => {
+  const d = base();
+  assert.equal(dataStatus(d, oldImage), 'no_evaluation');
+  const c = datasetCounts(d, d.images);
+  assert.deepEqual(c, { total: 1, withReference: 1, withEvaluation: 0, incomplete: 1, excluded: 0, outlineRejected: 0, eligible: 0 });
+  assert.equal(d.patients[0].name, 'Nguyễn Văn A');
+});
+t('REC-15 trạng thái dữ liệu: loại, thiếu đồng ý, đủ điều kiện', () => {
+  const r = applyCaptureRecord(base(), { ...flowB('CAP-S'), verification: { status: 'match', referenceAreaCm2: null, referenceMethod: null } }, ctx('3'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(dataStatus(r.data, im), 'eligible');
+  const noConsent = { ...r.data, patients: r.data.patients.map((p) => ({ ...p, researchConsent: false })) };
+  assert.equal(dataStatus(noConsent, im), 'no_consent');
+  assert.equal(dataStatus(r.data, { ...im, status: 'excluded' }), 'excluded');
+  const a = applyCaptureRecord(base(), flowA('CAP-S2'), ctx('4'));
+  // Hồ sơ mới theo mã chưa có đồng ý nghiên cứu.
+  assert.equal(dataStatus(a.data, a.data.images.find((i) => i.id === a.imageId)!), 'no_consent');
+});
+
+t('REC-16 vùng khoanh bị bác sĩ bác bỏ: lưu đúng trạng thái, không bao giờ đủ điều kiện làm nhãn; dữ liệu AI giữ nguyên', () => {
+  const input = flowB('CAP-MM');
+  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null } }, ctx('5'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(im.verification?.status, 'mismatch');
+  assert.equal(dataStatus(r.data, im), 'outline_rejected');
+  assert.deepEqual(im.capture?.wound, input.photo.capture.wound);
+  assert.equal(im.capture?.manualReference?.areaCm2 ?? null, null);
+  assert.equal(im.areaCm2, null);
+  assert.equal(datasetCounts(r.data, [im]).eligible, 0);
+  assert.equal(datasetCounts(r.data, [im]).outlineRejected, 1);
+  // Đánh giá lâm sàng vẫn lưu đủ dù kết quả tự động bị bác bỏ.
+  assert.ok(r.data.evaluations.find((e) => e.imageId === im.id)?.labels);
+});
+
+console.log(`captureRecord: ${n}/${n} đạt`);

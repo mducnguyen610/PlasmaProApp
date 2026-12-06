@@ -3,6 +3,8 @@ import type { SendResult } from './device/sender';
 import type { TransportKind } from './device/transport';
 import type { PatientEditEntry } from './patientIdentity';
 import type { ImageLabel, LabelEvent } from './imageLabel';
+import type { AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
+import type { PwatAiPrediction } from './pwat';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -55,13 +57,18 @@ export interface Patient {
   /** Mã hồ sơ dùng trong tên ảnh, ví dụ BN001; không dùng họ tên. */
   code: string;
   researchCode?: string;
-  name: string;
-  /** Năm sinh. Giữ cho dữ liệu cũ và các màn đang dùng; hồ sơ mới suy từ birthDate. */
-  birthYear: number;
+  /**
+   * 01/12/2026 (demo ĐH Y Hà Nội, mục 8): hồ sơ mới chỉ tạo theo mã (identity: 'code_only'), không thu họ tên, điện thoại,
+   * năm sinh, ngày sinh hay giới. Hồ sơ cũ giữ nguyên các trường này (không tự xóa). Không có công tắc chuyển giữa hai kiểu.
+   */
+  identity?: 'code_only';
+  name?: string;
+  /** Năm sinh. Giữ cho dữ liệu cũ và các màn đang dùng; hồ sơ mới suy từ birthDate. Hồ sơ theo mã để trống. */
+  birthYear?: number;
   /** Giai đoạn B (CN1 H1): ngày sinh đầy đủ yyyy-mm-dd. Hồ sơ cũ chỉ có năm thì trống (hiện "Chưa đủ ngày sinh"). */
   birthDate?: string;
-  sex: 'Nam' | 'Nữ';
-  phone: string;
+  sex?: 'Nam' | 'Nữ';
+  phone?: string;
   doctorId: string;
   deviceId?: string;
   /** Đồng ý cho phép dùng ảnh (đã mã hóa) để nghiên cứu, huấn luyện mô hình. */
@@ -94,6 +101,23 @@ export interface Wound {
   revisitAt?: string;
   /** Lần sửa vị trí, nhóm hoặc trạng thái tái khám gần nhất (để xếp vết mới cập nhật trước). */
   updatedAt?: string;
+  /** 01/12/2026: vị trí theo danh mục (clinicalCatalog). location vẫn giữ câu hiển thị. Vết cũ để trống. */
+  locationCode?: LocationCode;
+  /** 01/12/2026: nguyên nhân theo danh mục, thuộc vết thương (không nhập lại mỗi lần chụp). Vết cũ để trống. */
+  cause?: WoundCause;
+  /** Các lần ghi nguyên nhân trước đó (chỉ thêm), để sửa nguyên nhân không làm mất lịch sử. */
+  causeHistory?: WoundCause[];
+}
+
+/** 01/12/2026: kiểm chứng kết quả nhận diện và diện tích AI/AR của bác sĩ. */
+export type VerificationStatus = 'match' | 'mismatch' | 'no_result';
+export interface ImageVerification {
+  status: VerificationStatus;
+  /** Diện tích tham chiếu bác sĩ đo (cm²), không bao giờ chép từ AI. null là không đo. */
+  referenceAreaCm2: number | null;
+  referenceMethod: string | null;
+  by: string;
+  at: string;
 }
 
 export type LabelStatus = 'unlabeled' | 'labeled' | 'excluded';
@@ -111,6 +135,11 @@ export interface LabelChange {
 export interface WoundImage {
   /** Mã ảnh ổn định, không đổi khi sửa tên tệp, ví dụ IMG0001. */
   id: string;
+  /**
+   * 02/12/2026 (revPWAT): chỗ lưu dự đoán PWAT của mô-đun AI trong tương lai, theo ảnh, tách khỏi điểm bác sĩ (Evaluation.labels.pwat).
+   * Hiện chưa có mô-đun nên không bản ghi nào có trường này; không tạo điểm giả, không làm tròn, không tự xác nhận thành điểm bác sĩ.
+   */
+  pwatAi?: PwatAiPrediction[];
   woundId: string;
   patientId: string;
   /** Đường dẫn tệp trên máy; null nếu là ảnh mô phỏng đóng gói sẵn. */
@@ -146,6 +175,8 @@ export interface WoundImage {
    */
   sharedWithPatientAt?: string;
   sharedWithPatientBy?: string;
+  /** 01/12/2026: kết quả kiểm chứng của bác sĩ. Dữ liệu AI trong capture giữ nguyên, không bị ghi đè. Ảnh cũ để trống. */
+  verification?: ImageVerification;
 }
 
 export type Severity = 'mild' | 'moderate' | 'severe';
@@ -192,6 +223,31 @@ export interface Evaluation {
   nextReview?: string;
   visibleToPatient: boolean;
   assessment?: WoundAssessment;
+  /**
+   * 01/12/2026 (demo ĐH Y Hà Nội): bộ nhãn theo danh mục cố định (clinicalCatalog.ts). Có trường này thì characteristics,
+   * symptoms, instructions để trống (không nhập chữ tự do). Đánh giá cũ không có, vẫn đọc như trước; không ánh xạ chữ cũ sang nhãn.
+   */
+  labels?: AssessmentLabels;
+  patientId?: string;
+  /** Ảnh chụp lúc nào (ảnh gắn kèm); date là thời điểm đánh giá. */
+  capturedAt?: string | null;
+  evaluatedAt?: string;
+  /** Ảnh chụp tại thời điểm đánh giá: vị trí, nguyên nhân, kết quả nhận diện, diện tích AI/AR và tham chiếu, kiểm chứng. */
+  snapshot?: EvaluationSnapshot;
+}
+
+export interface EvaluationSnapshot {
+  location: string;
+  locationCode?: LocationCode;
+  cause?: WoundCause;
+  detection: { found: boolean; detector: string | null; confidence: number | null } | null;
+  aiAreaCm2: number | null;
+  aiAreaStatus: 'estimated_unvalidated' | 'unavailable' | 'no_capture';
+  referenceAreaCm2: number | null;
+  referenceMethod: string | null;
+  verification: VerificationStatus | null;
+  imageSource: 'live_camera' | 'gallery' | null;
+  captureProfile: 'standard_live' | 'ar_live' | 'gallery_static' | null;
 }
 
 /**

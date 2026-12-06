@@ -28,6 +28,10 @@ const pairs: [string, string, string][] = [
   ['primary/primarySoft', C.primary, C.primarySoft],
   ['textSoft/primarySoft', C.textSoft, C.primarySoft],
   ['textFaint/primarySoft', C.textFaint, C.primarySoft],
+  // SectionHeader (02/12/2026): tiêu đề navy, liên kết primary, ngày cập nhật textSoft trên nền thanh tiêu đề khối.
+  ['text/sectionHeaderBg', C.text, C.sectionHeaderBg],
+  ['primary/sectionHeaderBg', C.primary, C.sectionHeaderBg],
+  ['textSoft/sectionHeaderBg', C.textSoft, C.sectionHeaderBg],
   ['textFaint/neutralSoft', C.textFaint, C.neutralSoft],
   ['text/amberSoft (khung lưu ý)', C.text, C.amberSoft],
   ['green/greenSoft', C.green, C.greenSoft],
