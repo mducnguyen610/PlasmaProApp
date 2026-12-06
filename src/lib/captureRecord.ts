@@ -12,7 +12,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { assessmentProblems, causeProblem, locationProblem, locationText, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
+import { causeProblem, labelsProblems, locationProblem, locationText, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { gateRecordValid } from './capture/gate.ts';
 import type { CaptureMetadata } from './capture/types.ts';
@@ -189,8 +189,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   }
 
   const hasPrevious = d.evaluations.some((e) => e.woundId === wound.id);
-  const problems = assessmentProblems(input.labels, today, { hasPrevious });
-  if (problems.length) fail(problems.map((p) => p.message).join(' '));
+  const problems = labelsProblems(input.labels, today, { hasPrevious });
+  if (problems.length) fail(problems.join(' '));
   if (d.images.some((i) => i.id === ids.imageId)) fail('Mã ảnh đã được dùng, hãy lưu lại.');
 
   const ref = input.verification.referenceAreaCm2;
@@ -233,8 +233,8 @@ export function applyLabeledEvaluation(d: AppData, input: { woundId: string; ima
   if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
   const image = input.imageId ? d.images.find((i) => i.id === input.imageId) : undefined;
   if (input.imageId && image?.woundId !== wound.id) fail('Ảnh được chọn không thuộc vết thương này.');
-  const problems = assessmentProblems(input.labels, ctx.today, { hasPrevious: d.evaluations.some((e) => e.woundId === wound.id) });
-  if (problems.length) fail(problems.map((p) => p.message).join(' '));
+  const problems = labelsProblems(input.labels, ctx.today, { hasPrevious: d.evaluations.some((e) => e.woundId === wound.id) });
+  if (problems.length) fail(problems.join(' '));
   const ev = evaluationFromLabels({ id: ctx.id, wound, image, labels: input.labels, doctorId: ctx.actor!.id, now: ctx.now, today: ctx.today });
   return { ...d, evaluations: [...d.evaluations, ev] };
 }

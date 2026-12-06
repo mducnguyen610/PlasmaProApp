@@ -13,6 +13,7 @@ import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, ListCard, Muted, Notice, Screen, SearchField, SectionTitle, TextLink } from '@/components/ui';
+import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { getRecognizer, type RecognitionResult } from '@/lib/ai';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
@@ -320,7 +321,10 @@ export default function CaptureFlow() {
       case 'assess':
         return <>
           {flow === 'B' && locationDoubt ? <Notice>{`Ứng dụng không đổi vị trí hay mã vết thương ở bước này. Nếu chụp nhầm vết, quay lại chọn đúng vết thương. Nếu vị trí của ${w!.code} ghi sai, lưu xong hãy sửa ở hồ sơ vết thương (Sửa thông tin vết thương).`}</Notice> : null}
-          <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prevEval)} unit="Tiêu chí" />
+          {/* 02/12/2026 (revPWAT): ảnh vừa chụp là ảnh tham chiếu của mọi tiêu chí; số đo chỉ hiện ở tiêu chí Kích thước, không tự chấm. */}
+          <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prevEval)}
+            photo={<ReferencePhoto uri={photo!.uri} caption="Ảnh vừa chụp (chưa lưu)" />}
+            measurement={{ referenceAreaCm2: refArea, referenceMethod: refArea !== null ? method || null : null, aiAreaCm2: estimate?.areaCm2 ?? null, aiNote: 'ước lượng AR, chưa kiểm chứng' }} />
         </>;
       case 'patient': {
         const list = myPatients.filter((x) => matchesCode(x, q));

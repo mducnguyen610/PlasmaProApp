@@ -8,7 +8,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, ListCard, Muted, Screen, SearchField, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
-import { causeText, labelOf, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
+import { causeText, evaluationBadge } from '@/lib/clinicalCatalog';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { matchesCode, patientTitle } from '@/lib/patientIdentity';
@@ -81,7 +81,8 @@ export default function PickExistingWound() {
             const last = imgs.at(-1);
             const lastArea = [...imgs].reverse().find((i) => (i.verification?.referenceAreaCm2 ?? i.areaCm2) !== null);
             const ev = data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
-            const sev = ev?.labels ? labelOf(SEVERITY_LEVELS, ev.labels.severity) : ev?.severity ? labelOf(SEVERITY_LEVELS, ev.severity) : null;
+            // 02/12/2026 (revPWAT): bản ghi mới hiện tổng PWAT; bản ghi cũ hiện mức độ kèm "(thang cũ)".
+            const sev = ev ? evaluationBadge(ev.labels, ev.severity) : null;
             return <Card key={w.id} onPress={() => setWid(w.id)} accessibilityLabel={`${w.code}, ${w.location}, nguyên nhân ${causeText(w.cause)}`} testID={`vet-${w.code}`}
               style={[{ paddingVertical: 12 }, on ? { borderColor: C.primary, borderWidth: 2 } : null]}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

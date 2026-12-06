@@ -4,10 +4,11 @@ import type { ScrollViewInstance } from 'react-native';
 import { View } from 'react-native';
 
 import { AssessmentReview, AssessmentStep, previousOf, useAssessmentWizard } from '@/components/assessment/AssessmentForm';
+import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Disclosure, Header, Muted, Screen, SectionHeader, WoundPhoto } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Header, Muted, Screen, SectionHeader, TextLink, WoundPhoto } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { assessmentProblems, causeText, toLabels, type AssessmentDraft } from '@/lib/clinicalCatalog';
@@ -46,6 +47,26 @@ export default function Evaluate() {
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
   const today = todayIso();
   const chosen = images.find((i) => i.id === img);
+  // 02/12/2026 (revPWAT): số đo của ảnh tham chiếu đã chọn, chỉ để tham khảo ở tiêu chí Kích thước; không có ảnh thì không có số đo.
+  const measurement = chosen ? {
+    referenceAreaCm2: chosen.verification ? chosen.verification.referenceAreaCm2 : chosen.areaCm2,
+    referenceMethod: chosen.verification ? chosen.verification.referenceMethod : chosen.areaCm2 !== null ? chosen.measureMethod ?? null : null,
+    aiAreaCm2: chosen.capture?.automaticMeasurement.areaCm2 ?? null,
+  } : undefined;
+  const imagePicker = <Disclosure icon="image-outline" title={chosen ? 'Đổi ảnh tham chiếu' : 'Chọn ảnh tham chiếu'} summary={`${images.length} ảnh của vết thương`}
+    open={imgOpen} onToggle={setImgOpen}>
+    <View style={{ paddingBottom: 10 }}>
+      <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
+    </View>
+  </Disclosure>;
+  // Chọn hoặc đổi ảnh ngay ở tiêu chí đầu (liên kết nhỏ cạnh chú thích ảnh); không tự gắn ảnh mới nhất.
+  const photo = <View style={{ gap: 6 }}>
+    <ReferencePhoto image={chosen} caption={chosen ? `Ảnh tham chiếu ${chosen.id} · ${fmtDate(chosen.captureDate)}` : undefined}
+      action={wizard.index === 0 && images.length ? <TextLink label={imgOpen ? 'Đóng' : chosen ? 'Đổi ảnh' : 'Chọn ảnh'} onPress={() => setImgOpen(!imgOpen)} /> : undefined} />
+    {wizard.index === 0 && imgOpen ? <Card style={{ paddingVertical: 10 }} testID="chon-anh-tham-chieu">
+      <Choices value={img} onChange={(v) => { setImg(v); setImgOpen(false); }} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
+    </Card> : null}
+  </View>;
 
   const save = async () => {
     if (lock.current) return;
@@ -101,16 +122,11 @@ export default function Evaluate() {
               <Muted>{chosen.verification ? VERIFICATION_LABEL[chosen.verification.status] : 'Chưa kiểm chứng'}</Muted>
             </View>
           </View> : <Muted>Không gắn ảnh tham chiếu.</Muted>}
-          <Disclosure icon="image-outline" title={chosen ? 'Đổi ảnh tham chiếu' : 'Chọn ảnh tham chiếu'} summary={`${images.length} ảnh của vết thương`}
-            open={imgOpen} onToggle={setImgOpen}>
-            <View style={{ paddingBottom: 10 }}>
-              <Choices value={img} onChange={setImg} options={[{ value: '', label: 'Không gắn ảnh' }, ...images.slice(0, 8).map((i) => ({ value: i.id, label: `${i.id} · ${fmtDate(i.captureDate)}` }))]} />
-            </View>
-          </Disclosure>
+          {imagePicker}
         </Card>
         <AssessmentReview value={draft} onEdit={(f) => { setError(''); wizard.edit(f); }} />
         <Muted>{`Nguyên nhân: ${causeText(w.cause)}`}</Muted>
-      </> : <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prev)} />}
+      </> : <AssessmentStep wizard={wizard} value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prev)} photo={photo} measurement={measurement} />}
     </Screen>
   );
 }

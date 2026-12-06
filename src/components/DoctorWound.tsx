@@ -15,9 +15,10 @@ import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, InfoRow, Muted, Notice, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
-import { LabelTable } from '@/components/assessment/AssessmentForm';
+import { PwatChart } from '@/components/PwatChart';
 import { SEVERITY } from '@/lib/access';
-import { causeText, evaluationLine } from '@/lib/clinicalCatalog';
+import { causeText, evaluationLine, EXUDATE_LEVELS, FOLLOW_UP_PLANS, INFECTION_SIGNS, labelOf, labelsOf, painText, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
+import { pwatTotalText } from '@/lib/pwat';
 import { localDay } from '@/lib/course';
 import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, WOUND_STATUS } from '@/lib/format';
@@ -198,8 +199,9 @@ function PhotoTab({ wound: w, images, canEdit }: { wound: Wound; images: WoundIm
 }
 
 /**
- * Thẻ Đánh giá (30/11/2026): biểu đồ đường diện tích, nút "Thêm đánh giá mới" (mở /evaluate/[woundId], chỉ khi được sửa hồ sơ),
- * nhận định gần nhất, chi tiết và lịch sử đánh giá thu gọn. Lưu nhận định không tạo điểm diện tích (biểu đồ lấy số đo của ảnh).
+ * Thẻ Đánh giá. 02/12/2026 (revPWAT), thứ tự: (1) Diễn biến điểm PWAT, (2) Diễn biến diện tích (giữ nguyên),
+ * (3) Đánh giá gần nhất (ngày, tổng PWAT, lâm sàng bổ sung, mở chi tiết 8 tiêu chí), (4) Thêm đánh giá mới, (5) Lịch sử.
+ * Lưu đánh giá không tạo điểm diện tích (biểu đồ diện tích lấy số đo của ảnh). Bản ghi cũ ghi rõ "danh mục cũ".
  */
 function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images: WoundImage[]; canEdit: boolean; archived: boolean }) {
   const { data } = useStore();
@@ -208,45 +210,53 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
   const last = evals[0];
   const tag = (i: number) => (i === 0 ? 'Mới nhất' : i === evals.length - 1 ? 'Ban đầu' : 'Trước đó');
   const blocked = archived ? 'Hồ sơ đã lưu trữ, chỉ xem.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
+  const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
+  const lp = last?.labels?.pwat;
   return (
     <View testID="the-danh-gia" style={{ gap: 12 }}>
+      <Card testID="dien-bien-pwat">
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến điểm PWAT</Text>
+        <PwatChart evaluations={evals} onSelect={openEval} />
+      </Card>
       <Card>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích</Text>
         <AreaChart images={images} onSelect={(im) => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
       </Card>
-      <Button label="Thêm đánh giá mới" icon="add" disabled={!canEdit} reason={canEdit ? undefined : blocked}
-        onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id } })} />
       <Card testID="nhan-dinh-gan-nhat">
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>Nhận định gần nhất</Text>
+          <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đánh giá gần nhất</Text>
           {last ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(last.date)}</Text> : null}
         </View>
         {!last ? <Text style={{ color: C.textSoft }}>Chưa có đánh giá</Text> : (
           <>
-            {(last.severity || last.trend) ? (
+            {lp ? (
+              <View testID="pwat-gan-nhat-the" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: C.sectionHeaderBg, borderWidth: 1, borderColor: C.sectionBorder }}>
+                <Text style={{ flex: 1, color: C.navy, fontWeight: '700' }}>Tổng điểm PWAT</Text>
+                <Text style={[{ color: C.navy, fontWeight: '700', fontSize: lp.totalScore !== null ? T.stat : T.small }, numeric]}>{pwatTotalText(lp)}</Text>
+              </View>
+            ) : (last.labels?.severity || last.severity || last.trend) ? (
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                <Chip label={last.labels ? 'Danh mục cũ' : 'Đánh giá cũ'} tone="gray" />
                 {last.severity ? <Chip label={SEVERITY[last.severity].label} tone={SEVERITY[last.severity].tone} /> : null}
                 {last.trend ? <Chip label={TREND[last.trend].label} tone={TREND[last.trend].tone} /> : null}
               </View>
             ) : null}
-            {last.labels
-              ? <Text style={{ color: C.textBody }}>{evaluationLine(last.labels)}</Text>
-              : <Text style={{ color: last.characteristics?.trim() ? C.textBody : C.textSoft }}>{last.characteristics?.trim() || 'Không ghi nhận định'}</Text>}
-            <Disclosure title="Chi tiết đánh giá">
-              <View testID="chi-tiet-danh-gia" style={{ paddingBottom: 8 }}>
-                <InfoRow label="Bác sĩ" value={account(last.doctorId)?.name ?? 'Bác sĩ'} />
-                {last.labels ? <LabelTable labels={last.labels} /> : null}
-                <TextLink label="Mở chi tiết đánh giá" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: last.id } })} />
-                <InfoRow label="Diện tích lúc đánh giá" value={last.areaCm2 != null ? formatAreaDisplay(last.areaCm2) : 'Không có'} />
-                {last.symptoms ? <InfoRow label="Triệu chứng" value={last.symptoms} /> : null}
-                {last.instructions ? <InfoRow label="Hướng dẫn" value={last.instructions} /> : null}
-                {last.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(last.nextReview)} /> : null}
-                <InfoRow label="Bệnh nhân xem" value={last.visibleToPatient ? 'Có' : 'Không'} />
+            {last.labels ? (
+              <View testID="lam-sang-gan-nhat">
+                <InfoRow label="Dịch tiết" value={labelOf(EXUDATE_LEVELS, last.labels.exudate)} />
+                <InfoRow label="Nghi nhiễm trùng" value={labelsOf(INFECTION_SIGNS, last.labels.infection)} />
+                <InfoRow label="Đau" value={painText(last.labels.pain)} />
+                <InfoRow label="Tiến triển" value={labelOf(PROGRESS_LEVELS, last.labels.progress)} />
+                <InfoRow label="Theo dõi" value={labelOf(FOLLOW_UP_PLANS, last.labels.followUp)} />
               </View>
-            </Disclosure>
+            ) : <Text style={{ color: last.characteristics?.trim() ? C.textBody : C.textSoft }}>{last.characteristics?.trim() || 'Không ghi nhận định'}</Text>}
+            <Muted>{`${account(last.doctorId)?.name ?? 'Bác sĩ'}${last.areaCm2 != null ? ` · diện tích lúc đánh giá ${formatAreaDisplay(last.areaCm2)}` : ''}`}</Muted>
+            <TextLink label={lp ? 'Xem chi tiết 8 tiêu chí' : 'Mở chi tiết đánh giá'} onPress={() => openEval(last.id)} />
           </>
         )}
       </Card>
+      <Button label="Thêm đánh giá mới" icon="add" disabled={!canEdit} reason={canEdit ? undefined : blocked}
+        onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id } })} />
       {evals.length > 0 && (
         <Card testID="lich-su-danh-gia" style={{ paddingVertical: 4 }}>
           <Disclosure title={`Lịch sử đánh giá (${evals.length})`}>
@@ -255,8 +265,8 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
                 <View key={e.id} style={{ gap: 2, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
                   <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`${fmtDate(e.date)} · ${tag(i)}`}</Text>
                   <Muted>{`${account(e.doctorId)?.name ?? 'Bác sĩ'}${e.areaCm2 != null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}`}</Muted>
-                  {e.labels ? <Text style={{ color: C.textBody }}>{evaluationLine(e.labels)}</Text> : e.characteristics ? <Text style={{ color: C.textBody }}>{e.characteristics}</Text> : null}
-                  <TextLink label="Chi tiết" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />
+                  {e.labels ? <Text style={{ color: C.textBody }}>{evaluationLine(e.labels)}</Text> : e.characteristics ? <Text style={{ color: C.textBody }}>{`Đánh giá cũ · ${e.characteristics}`}</Text> : null}
+                  <TextLink label="Chi tiết" onPress={() => openEval(e.id)} />
                 </View>
               ))}
             </View>

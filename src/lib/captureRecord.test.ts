@@ -40,7 +40,7 @@ const capture = (id: string, extra: Partial<CaptureMetadata> = {}): CaptureMetad
   wound: { detector: 'color_lab_otsu_v1', modelVersion: '1', confidence: null, areaCm2: null, box: { x: 0.2, y: 0.2, width: 0.3, height: 0.3 }, hull: [[0.2, 0.2], [0.5, 0.2], [0.5, 0.5]], areaFraction: 0.05 },
   manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null }, geometry: null, gate: stdGate, ...extra,
 });
-const draft: AssessmentDraft = { severity: 'moderate', tissue: ['granulation'], exudate: 'low', infection: ['none_observed'], periwound: ['normal'], pain: 2, progress: 'insufficient', followUp: 'continue', symptomSource: 'doctor_exam', reviewDate: 'undetermined', visibleToPatient: false };
+const draft: AssessmentDraft = { size: 2, depth: 1, necroticTissueType: 1, necroticTissueAmount: 1, granulationTissueType: 1, granulationTissueAmount: 2, edges: 1, periwoundSkinViability: ['erythema'], exudate: 'low', infection: ['none_observed'], pain: 2, progress: 'insufficient', followUp: 'continue', symptomSource: 'doctor_exam', reviewDate: 'undetermined', visibleToPatient: false };
 const labels = toLabels(draft, '2026-12-01');
 const ids = (k: string) => ({ patientId: 'p-new-' + k, researchCode: 'RS-' + k, woundId: 'w-new-' + k, imageId: 'IMG000' + (2 + Number(k)), evaluationId: 'e-new-' + k });
 const ctx = (k: string, actor: Account = doctor) => ({ actor, now: '2026-12-01T01:05:00Z', today: '2026-12-01', ids: ids(k) });
@@ -158,11 +158,48 @@ t('REC-11 số tham chiếu cần phương pháp; nhãn mâu thuẫn bị từ c
   const p = flowA('CAP-P'); p.labels = { ...labels, progress: 'improving' };
   assert.throws(() => applyCaptureRecord(base(), p, ctx('1')), /Chưa đủ thông tin/);
 });
+t('REC-11b revPWAT kiểm lại ở kho: tổng sửa tay, điểm ngoài 0..4, số thực, yếu tố da không khớp, bản ghi thang cũ đều bị từ chối', () => {
+  const bad = (pw: object) => { const x = flowA('CAP-PW'); x.labels = { ...labels, pwat: { ...labels.pwat!, ...pw } }; return x; };
+  assert.throws(() => applyCaptureRecord(base(), bad({ totalScore: 3 }), ctx('1')), /Tổng điểm revPWAT/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ scores: { ...labels.pwat!.scores, size: 5 } }), ctx('1')), /0 đến 4/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ scores: { ...labels.pwat!.scores, depth: 1.5 } }), ctx('1')), /0 đến 4/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ selectedSkinFactors: ['erythema', 'edema'] }), ctx('1')), /không khớp số yếu tố/);
+  assert.throws(() => applyCaptureRecord(base(), bad({ source: 'ai' }), ctx('1')), /bác sĩ chấm/);
+  const legacy = flowA('CAP-LG'); legacy.labels = { ...labels, pwat: undefined, catalogVersion: 'dhyhn-demo-2026-12-01', severity: 'moderate' };
+  assert.throws(() => applyCaptureRecord(base(), legacy, ctx('1')), /revPWAT/);
+});
+t('REC-11c revPWAT lưu đúng 8 điểm, tổng tính lại, không ghi mức độ cũ; null không thành 0', () => {
+  const r = applyCaptureRecord(base(), flowA('CAP-PW2'), ctx('2'));
+  const ev = r.data.evaluations.find((e) => e.id === r.evaluationId)!;
+  assert.equal(ev.labels!.pwat!.totalScore, 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1);
+  assert.equal(ev.labels!.pwat!.source, 'doctor');
+  assert.equal(ev.severity, undefined);
+  assert.equal(ev.woundId, r.woundId);
+  const na = toLabels({ ...draft, depth: 'na' }, '2026-12-01');
+  assert.equal(na.pwat!.scores.depth, null); assert.equal(na.pwat!.totalScore, null); assert.equal(na.pwat!.status, 'incomplete');
+  const x = flowA('CAP-NA'); x.labels = na;
+  const r2 = applyCaptureRecord(base(), x, ctx('3'));
+  assert.equal(r2.data.evaluations.find((e) => e.id === r2.evaluationId)!.labels!.pwat!.totalScore, null);
+});
+t('REC-11d dự đoán PWAT của AI (nếu có) giữ nguyên, tách khỏi điểm bác sĩ; không làm tròn, không ghi đè', () => {
+  const ai = { version: 'revPWAT-2013-v2.0' as const, model: 'mo-hinh-thu', at: '2026-12-01T00:00:00Z', scores: { size: 2.4, depth: 1.6 }, totalScore: null };
+  const d0 = base(); d0.images = [{ ...oldImage, pwatAi: [ai] }];
+  const d1 = applyLabeledEvaluation(d0, { woundId: 'w-1', imageId: 'IMG0001', labels: toLabels({ ...draft, progress: 'little_change' }, '2026-12-01', { hasPrevious: true }) }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'e-ai' });
+  assert.deepEqual(d1.images[0].pwatAi, [ai]);
+  const ev = d1.evaluations.find((e) => e.id === 'e-ai')!;
+  assert.equal(ev.labels!.pwat!.source, 'doctor');
+  assert.equal(ev.labels!.pwat!.scores.size, 2); assert.equal(ev.labels!.pwat!.scores.depth, 1);
+  assert.equal('pwatAi' in ev.labels!, false);
+});
 t('REC-12 đánh giá thêm cho vết có sẵn, nhiều đánh giá trên một ảnh', () => {
   const d1 = applyLabeledEvaluation(base(), { woundId: 'w-1', imageId: 'IMG0001', labels: toLabels({ ...draft, progress: 'little_change' }, '2026-12-01', { hasPrevious: true }) }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'e-a' });
   const d2 = applyLabeledEvaluation(d1, { woundId: 'w-1', imageId: 'IMG0001', labels }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'e-b' });
   assert.equal(d2.evaluations.filter((e) => e.imageId === 'IMG0001').length, 2);
   assert.equal(d2.evaluations.find((e) => e.id === 'e-a')!.trend, 'stable');
+  // Ảnh tham chiếu và vết thương của đánh giá đúng như đã chọn; đánh giá cũ (không nhãn) vẫn còn nguyên.
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-b')!.imageId, 'IMG0001');
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-b')!.woundId, 'w-1');
+  assert.equal(d2.evaluations.find((e) => e.id === 'e-old')!.characteristics, 'Ghi chú cũ tự do');
   assert.throws(() => applyLabeledEvaluation(base(), { woundId: 'w-9', labels }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'x' }));
   assert.throws(() => applyLabeledEvaluation(base(), { woundId: 'w-1', imageId: 'IMG9999', labels }, { actor: doctor, now: 'n', today: '2026-12-01', id: 'x' }));
 });

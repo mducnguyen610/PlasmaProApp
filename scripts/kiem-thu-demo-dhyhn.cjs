@@ -66,13 +66,14 @@ const rec = (id, name, pass, detail = '') => {
   // 02/12/2026 (đánh giá từng bước): Bước 6 là wizard 11 tiêu chí, mỗi màn một tiêu chí. Điền rồi Tiếp từng tiêu chí;
   // dừng ở tiêu chí cuối (chưa bấm Tiếp). onInfection: kiểm tra thêm ở màn Dấu hiệu nghi nhiễm trùng trước khi chọn.
   const next = (p) => click(btn(p, 'Tiếp'), 450);
+  // 02/12/2026 (revPWAT): 8 tiêu chí PWAT (2,1,1,1,1,2,1 và da quanh "Phù nề" = 1 điểm, tổng 10/32), rồi 5 mục lâm sàng, 3 mục kế hoạch.
+  const score = (p, n) => p.getByRole('radio', { name: new RegExp(`^${n} điểm:`) }).locator('visible=true').first();
   const fillAssessment = async (p, { progressLabel = 'Chưa đủ thông tin', onInfection } = {}) => {
-    await click(radio(p, 'Trung bình')); await next(p);
-    await click(check(p, 'chon-mo-nen', 'Mô hạt')); await next(p);
+    for (const n of [2, 1, 1, 1, 1, 2, 1]) { await click(score(p, n)); await next(p); }
+    await click(check(p, 'chon-da-quanh', 'Phù nề')); await next(p);
     await click(radio(p, 'Ít')); await next(p);
     if (onInfection) await onInfection();
     await click(check(p, 'chon-nhiem-trung', 'Không ghi nhận')); await next(p);
-    await click(check(p, 'chon-da-quanh', 'Bình thường')); await next(p);
     await click(radio(p, '3')); await next(p);
     await click(radio(p, progressLabel)); await next(p);
     await click(radio(p, 'Bác sĩ thăm khám')); await next(p);
@@ -140,12 +141,12 @@ const rec = (id, name, pass, detail = '') => {
     await click(btn(p, 'Tiếp'), 800);
     await click(btn(p, 'Bước trước'), 600);
     const keptLast = await radio(p, 'Không').getAttribute('aria-checked');
-    for (let i = 0; i < 10; i++) await click(btn(p, 'Bước trước'), 300);
-    const keptSev = await radio(p, 'Trung bình').getAttribute('aria-checked');
+    for (let i = 0; i < 15; i++) await click(btn(p, 'Bước trước'), 300);
+    const keptSev = await score(p, 2).getAttribute('aria-checked');
     await click(btn(p, 'Bước trước'), 600);
     const kept = await p.getByPlaceholder('Để trống nếu không đo').inputValue();
-    for (let i = 0; i < 12; i++) await click(btn(p, 'Tiếp'), 300);
-    rec('A08', 'Lùi bước không mất dữ liệu (diện tích, nhãn giữ nguyên)', kept === '3,5' && keptSev === 'true' && keptLast === 'true', `diện tích=${kept} mức độ=${keptSev} hiển thị=${keptLast}`);
+    for (let i = 0; i < 17; i++) await click(btn(p, 'Tiếp'), 300);
+    rec('A08', 'Lùi bước không mất dữ liệu (diện tích, nhãn giữ nguyên)', kept === '3,5' && keptSev === 'true' && keptLast === 'true', `diện tích=${kept} kích thước PWAT=${keptSev} hiển thị=${keptLast}`);
     // A09 Bệnh nhân: tạo hồ sơ mới theo mã, không có ô họ tên, ngày sinh, điện thoại.
     const idInputs = await p.locator('input').evaluateAll((xs) => xs.map((x) => x.placeholder || '').filter((t) => /tên|sinh|điện thoại|địa chỉ/i.test(t)));
     const codeText = await p.locator('[data-testid="tao-ho-so-moi"]').innerText();
@@ -186,8 +187,8 @@ const rec = (id, name, pass, detail = '') => {
     flowA = { patientCode: pt?.code, woundId: wd?.id, imageId: im?.id, evalId: ev?.id, url };
     // G09: tải lại trang, mở lại đánh giá đã lưu.
     await go(p, `/evaluations/${ev?.id}`);
-    const detail = await p.locator('[data-testid="bang-nhan"]').innerText().catch(() => '');
-    rec('G09', 'Tải lại và mở lại đánh giá đã lưu: nhãn hiện đúng', /Trung bình/.test(detail) && /Mô hạt/.test(detail) && /Không ghi nhận/.test(detail), detail.replace(/\s+/g, ' ').slice(0, 160));
+    const detail = await p.locator('[data-testid="chi-tiet-danh-gia"]').innerText().catch(() => '');
+    rec('G09', 'Tải lại và mở lại đánh giá đã lưu: kết quả PWAT 10/32 và nhãn hiện đúng', /KẾT QUẢ PWAT/.test(detail) && /10\/32/.test(detail) && /Phù nề/.test(detail) && /Không ghi nhận/.test(detail), detail.replace(/\s+/g, ' ').slice(0, 160));
     await shot(p, 'G09-chi-tiet-danh-gia');
     rec('A-ERR', 'Không có lỗi JavaScript trong luồng A', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();

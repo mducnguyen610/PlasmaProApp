@@ -1,15 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Card, InfoRow, Muted, SectionHeader } from '@/components/ui';
 import {
-  ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_CONFIRMATIONS, CAUSE_GROUPS, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
-  assessmentProblems, INFECTION_SIGNS, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PERIWOUND_SIGNS, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SYMPTOM_SOURCES,
-  TISSUE_TYPES, toggleMulti, type AssessmentDraft, type AssessmentField, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode,
-  type CauseSubtypeCode, type LocationCode, type Option, type RegionCode, type SideCode, type SiteCode,
+  ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_CONFIRMATIONS, CAUSE_GROUPS, draftFromLabels, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
+  assessmentProblems, INFECTION_SIGNS, isPwatLabels, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SKIN_OPTIONS, SYMPTOM_SOURCES,
+  toggleMulti, type AssessmentDraft, type AssessmentField, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode,
+  type CauseSubtypeCode, type LocationCode, type Option, type PwatPick, type RegionCode, type SideCode, type SiteCode,
 } from '@/lib/clinicalCatalog';
+import { formatAreaDisplay } from '@/lib/naming';
+import {
+  PWAT_FIELDS, PWAT_MAX, PWAT_NA_LABEL, PWAT_SOURCE, pwatItem, pwatLevel, pwatScoredCount, pwatTotal, pwatTotalText, SKIN_FACTORS, SKIN_NONE, SKIN_NOT_ASSESSED, skinFactorsText, skinScore,
+  type PwatDirectField, type PwatField, type PwatScore, type SkinChoice,
+} from '@/lib/pwat';
 import { SEVERITY } from '@/lib/access';
 import { addDays } from '@/lib/course';
 import { todayIso } from '@/lib/store';
@@ -118,29 +123,62 @@ function PainGrid({ value, onChange }: { value: AssessmentDraft['pain']; onChang
   </View>;
 }
 
-export type AssessmentGroup = 'status' | 'symptoms' | 'plan';
-export const ASSESSMENT_GROUPS: { key: AssessmentGroup; title: string; fields: AssessmentField[] }[] = [
-  { key: 'status', title: 'Tình trạng vết thương', fields: ['severity', 'tissue', 'exudate', 'infection', 'periwound'] },
-  { key: 'symptoms', title: 'Triệu chứng và diễn biến', fields: ['pain', 'progress', 'symptomSource'] },
-  { key: 'plan', title: 'Kế hoạch theo dõi', fields: ['followUp', 'reviewDate', 'visibleToPatient'] },
+export type AssessmentGroup = 'pwat' | 'clinical' | 'plan';
+/**
+ * 02/12/2026 (revPWAT): ba nhóm. Nhóm 1 là 8 tiêu chí revPWAT 2013 (thay nhóm Tình trạng vết thương cũ);
+ * nhóm 2 là đánh giá lâm sàng bổ sung (không cộng vào tổng PWAT); nhóm 3 là kế hoạch theo dõi (giữ nguyên).
+ */
+export const ASSESSMENT_GROUPS: { key: AssessmentGroup; title: string; short: string; reviewTitle: string; unit: string; fields: AssessmentField[] }[] = [
+  { key: 'pwat', title: 'Tình trạng vết thương (PWAT)', short: 'PWAT', reviewTitle: 'Chi tiết 8 tiêu chí PWAT', unit: 'Tiêu chí', fields: [...PWAT_FIELDS] },
+  { key: 'clinical', title: 'Đánh giá lâm sàng bổ sung', short: 'Lâm sàng bổ sung', reviewTitle: 'Đánh giá lâm sàng bổ sung', unit: 'Mục', fields: ['exudate', 'infection', 'pain', 'progress', 'symptomSource'] },
+  { key: 'plan', title: 'Kế hoạch theo dõi', short: 'Kế hoạch theo dõi', reviewTitle: 'Kế hoạch theo dõi', unit: 'Mục', fields: ['followUp', 'reviewDate', 'visibleToPatient'] },
 ];
 export const groupOfField = (f: string): AssessmentGroup | undefined => ASSESSMENT_GROUPS.find((g) => (g.fields as string[]).includes(f))?.key;
-/** 11 tiêu chí theo đúng thứ tự nhóm; mỗi tiêu chí là một bước của wizard. Danh sách lấy từ ba nhóm, không thêm hay bớt trường. */
+/** 16 bước theo đúng thứ tự nhóm (8 + 5 + 3); mỗi tiêu chí là một bước của wizard. */
 export const ASSESSMENT_STEPS: AssessmentField[] = ASSESSMENT_GROUPS.flatMap((g) => g.fields);
 /** Chỉ số của màn Xem lại (sau tiêu chí cuối). */
 export const REVIEW_STEP = ASSESSMENT_STEPS.length;
 
 const filled = (d: AssessmentDraft, f: AssessmentField) => { const v = d[f]; return Array.isArray(v) ? v.length > 0 : v !== undefined; };
+const isPwatField = (f: AssessmentField): f is PwatField => (PWAT_FIELDS as readonly string[]).includes(f);
 
-/** Giá trị ngắn của một trường (lần trước). undefined khi chưa chọn. */
+/** Điểm PWAT của bản nháp: số 0..4, null (chưa đủ thông tin để chấm) hoặc undefined (chưa chọn). Không suy điểm nào. */
+export function draftPwatScore(d: AssessmentDraft, f: PwatField): PwatScore | null | undefined {
+  if (f === 'periwoundSkinViability') {
+    const s = d.periwoundSkinViability;
+    if (!s?.length) return undefined;
+    if (s.includes(SKIN_NOT_ASSESSED)) return null;
+    return skinScore(s.filter((c) => c !== SKIN_NONE && c !== SKIN_NOT_ASSESSED).length);
+  }
+  const v = d[f];
+  return v === undefined ? undefined : v === 'na' ? null : v;
+}
+/** Tổng PWAT của bản nháp: chỉ khi đủ 8 điểm số (không có "chưa đủ thông tin" hay chưa chọn). */
+export function draftPwatTotal(d: AssessmentDraft): { total: number | null; scored: number } {
+  const scores = Object.fromEntries(PWAT_FIELDS.map((f) => [f, draftPwatScore(d, f)])) as Record<PwatField, PwatScore | null | undefined>;
+  return { total: pwatTotal(scores), scored: pwatScoredCount(scores) };
+}
+
+function skinChoiceText(choices: readonly SkinChoice[]): string {
+  if (choices.includes(SKIN_NOT_ASSESSED)) return PWAT_NA_LABEL;
+  const factors = choices.filter((c) => c !== SKIN_NONE && c !== SKIN_NOT_ASSESSED);
+  return factors.length ? skinFactorsText(factors) : 'Không có bất thường';
+}
+/** Giá trị một tiêu chí PWAT dạng chữ: "2 điểm · mô tả", hoặc "Chưa đủ thông tin để chấm". */
+function pwatText(d: AssessmentDraft, f: PwatField): string | undefined {
+  const s = draftPwatScore(d, f);
+  if (s === undefined) return undefined;
+  if (s === null) return PWAT_NA_LABEL;
+  return `${s} điểm · ${f === 'periwoundSkinViability' ? skinChoiceText(d.periwoundSkinViability!) : pwatLevel(f, s)?.vi ?? ''}`;
+}
+
+/** Giá trị ngắn của một trường (dòng "Lần trước"). undefined khi chưa chọn. */
 function fieldText(d: AssessmentDraft, f: AssessmentField, today: string): string | undefined {
   if (!filled(d, f)) return undefined;
+  if (isPwatField(f)) return pwatText(d, f);
   switch (f) {
-    case 'severity': return labelOf(SEVERITY_LEVELS, d.severity);
-    case 'tissue': return labelsOf(TISSUE_TYPES, d.tissue);
     case 'exudate': return `Dịch tiết ${labelOf(EXUDATE_LEVELS, d.exudate).toLowerCase()}`;
     case 'infection': return `Nhiễm trùng: ${labelsOf(INFECTION_SIGNS, d.infection).toLowerCase()}`;
-    case 'periwound': return `Da quanh: ${labelsOf(PERIWOUND_SIGNS, d.periwound).toLowerCase()}`;
     case 'pain': return `Đau ${painText(d.pain)}`;
     case 'progress': return labelOf(PROGRESS_LEVELS, d.progress);
     case 'symptomSource': return labelOf(SYMPTOM_SOURCES, d.symptomSource);
@@ -150,15 +188,17 @@ function fieldText(d: AssessmentDraft, f: AssessmentField, today: string): strin
   }
 }
 
-/** Giá trị của một trường ở màn Xem lại: đúng nhãn danh mục đã chọn; chưa chọn thì undefined (màn Xem lại ghi "Chưa chọn"). */
+/** Giá trị của một trường ở màn Xem lại: đúng nhãn đã chọn; chưa chọn thì undefined (màn Xem lại ghi "Chưa chọn"). */
 function reviewText(d: AssessmentDraft, f: AssessmentField, today: string, saved = false): string | undefined {
   if (!filled(d, f)) return undefined;
+  if (isPwatField(f)) {
+    const s = draftPwatScore(d, f);
+    if (s === null) return PWAT_NA_LABEL;
+    return f === 'periwoundSkinViability' ? skinChoiceText(d.periwoundSkinViability!) : pwatLevel(f, s)?.vi;
+  }
   switch (f) {
-    case 'severity': return labelOf(SEVERITY_LEVELS, d.severity);
-    case 'tissue': return labelsOf(TISSUE_TYPES, d.tissue);
     case 'exudate': return labelOf(EXUDATE_LEVELS, d.exudate);
     case 'infection': return labelsOf(INFECTION_SIGNS, d.infection);
-    case 'periwound': return labelsOf(PERIWOUND_SIGNS, d.periwound);
     case 'pain': return painText(d.pain);
     case 'progress': return labelOf(PROGRESS_LEVELS, d.progress);
     case 'symptomSource': return labelOf(SYMPTOM_SOURCES, d.symptomSource);
@@ -171,12 +211,21 @@ function reviewText(d: AssessmentDraft, f: AssessmentField, today: string, saved
 
 export type PreviousAssessment = { labels?: AssessmentLabels; date: string; legacyRows?: { label: string; value: string }[] };
 
+/** Bản nháp tương ứng lần trước, chỉ để hiện dòng "Lần trước". Bản ghi danh mục cũ chỉ có các trường lâm sàng, kế hoạch (không có điểm PWAT). */
+function previousDraft(l: AssessmentLabels | undefined): AssessmentDraft | undefined {
+  if (!l) return undefined;
+  if (isPwatLabels(l)) return draftFromLabels(l);
+  return { exudate: l.exudate, infection: l.infection, pain: l.pain, progress: l.progress, symptomSource: l.symptomSource, followUp: l.followUp };
+}
+
 /** Lần đánh giá trước: một dòng tóm tắt, mở “Xem chi tiết” để thấy đủ. Nền xám để tách khỏi giá trị đang nhập. Không chép giá trị nào sang đánh giá mới. */
 export function PreviousCard({ previous }: { previous: PreviousAssessment }) {
   const [open, setOpen] = useState(false);
   const rows = previous.labels ? labelRows(previous.labels, fmtDate) : previous.legacyRows ?? [];
   const line = previous.labels
-    ? [labelOf(SEVERITY_LEVELS, previous.labels.severity), labelOf(FOLLOW_UP_PLANS, previous.labels.followUp)].join(' · ')
+    ? isPwatLabels(previous.labels)
+      ? [`PWAT ${pwatTotalText(previous.labels.pwat)}`, labelOf(FOLLOW_UP_PLANS, previous.labels.followUp)].join(' · ')
+      : ['Danh mục cũ', labelOf(SEVERITY_LEVELS, previous.labels.severity), labelOf(FOLLOW_UP_PLANS, previous.labels.followUp)].join(' · ')
     : rows.slice(0, 2).map((r) => r.value).filter(Boolean).join(' · ') || 'Đánh giá cũ không theo danh mục';
   return <View testID="danh-gia-truoc" style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
@@ -186,7 +235,7 @@ export function PreviousCard({ previous }: { previous: PreviousAssessment }) {
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{line}</Text>
       </View>
     </View>
-    <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Ẩn chi tiết' : 'Xem chi tiết'}
+    <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={open ? 'Ẩn chi tiết' : 'Xem chi tiết'}
       style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start', marginLeft: 26 }}>
       <Text style={{ color: C.primary, fontWeight: '600' }}>{open ? 'Ẩn chi tiết' : 'Xem chi tiết'}</Text>
     </Pressable>
@@ -202,6 +251,7 @@ export type WizardNext = 'moved' | 'blocked' | 'review' | 'done' | 'done-review'
  * 02/12/2026 (đánh giá từng bước): trạng thái wizard dùng chung cho Bước 6 của quy trình chụp và màn Đánh giá mới.
  * Giá trị bản nháp vẫn do màn cha giữ (một AssessmentDraft), wizard chỉ giữ vị trí bước. Kiểm điều kiện bằng chính
  * assessmentProblems của danh mục, lọc theo tiêu chí đang xem, nên quy tắc lâm sàng không bị chép thành bộ riêng.
+ * Không tự chuyển bước khi chọn: chỉ nút Tiếp mới đi tiếp.
  * withReview: có màn Xem lại riêng của biểu mẫu (Đánh giá mới); quy trình chụp dùng màn Xem lại chung ở Bước 7.
  */
 export function useAssessmentWizard({ value, hasPrevious, withReview }: { value: AssessmentDraft; hasPrevious: boolean; withReview: boolean }) {
@@ -244,35 +294,114 @@ export function useAssessmentWizard({ value, hasPrevious, withReview }: { value:
 }
 export type AssessmentWizard = ReturnType<typeof useAssessmentWizard>;
 
-/** Thanh tiến độ 11 đoạn; khe giữa hai nhóm rộng hơn để thấy ranh giới nhóm A, B, C. */
+/** Thanh tiến độ của nhóm đang làm (8 đoạn cho PWAT, 5 và 3 cho hai nhóm sau). */
 function WizardProgress({ index, total }: { index: number; total: number }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-    {ASSESSMENT_STEPS.slice(0, total).map((f, i) => {
-      const groupStart = i > 0 && groupOfField(f) !== groupOfField(ASSESSMENT_STEPS[i - 1]);
-      return <View key={f} style={{ flex: 1, height: i === index ? 8 : 6, borderRadius: 4, marginLeft: i === 0 ? 0 : groupStart ? 10 : 4, backgroundColor: i <= index ? C.primary : C.border }} />;
-    })}
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    {Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: i === index ? 8 : 6, borderRadius: 4, backgroundColor: i <= index ? C.primary : C.border }} />)}
+  </View>;
+}
+
+/** Ô số điểm 0..4 cạnh mỗi lựa chọn PWAT. */
+function ScoreBadge({ score, on }: { score: number; on?: boolean }) {
+  return <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.primary : C.sectionHeaderBg, borderWidth: 1, borderColor: on ? C.primary : C.sectionBorder }}>
+    <Text style={[{ color: on ? C.onPrimary : C.navy, fontWeight: '700' }, numeric]}>{score}</Text>
+  </View>;
+}
+
+/** Một mức điểm PWAT: vòng chọn, ô điểm, mô tả của mức. Cao tối thiểu 56. */
+function ScoreRow({ score, label, on, onPress }: { score: PwatScore; label: string; on: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${score} điểm: ${label}`} onPress={onPress}
+    style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: on ? 2 : 1,
+      borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : pressed ? C.surfaceMuted : C.card })}>
+    <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={on ? C.primary : C.textSoft} />
+    <ScoreBadge score={score} on={on} />
+    <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '500' }}>{label}</Text>
+  </Pressable>;
+}
+
+/** 5 mức điểm của một tiêu chí PWAT và lựa chọn "Chưa đủ thông tin để chấm" (lưu null, không tính tổng). */
+function ScoreRows({ field, value, onChange }: { field: PwatDirectField; value: PwatPick | undefined; onChange: (v: PwatPick) => void }) {
+  return <View accessibilityRole="radiogroup" style={{ gap: 8 }} testID={`chon-diem-${field}`}>
+    {pwatItem(field).levels.map((l) => <ScoreRow key={l.score} score={l.score} label={l.vi} on={value === l.score} onPress={() => onChange(l.score)} />)}
+    <OptionRow kind="radio" on={value === 'na'} label={PWAT_NA_LABEL} onPress={() => onChange('na')} />
+  </View>;
+}
+
+/** Số đo hiện có của ảnh (tiêu chí Kích thước): chỉ để bác sĩ tham khảo, không tự chấm điểm. */
+export type PwatMeasurement = { referenceAreaCm2: number | null; referenceMethod: string | null; aiAreaCm2: number | null; aiNote?: string };
+
+function MeasurementBox({ m }: { m?: PwatMeasurement }) {
+  const ref = m?.referenceAreaCm2 ?? null;
+  const onBoundary = ref !== null && (ref === 2 || ref === 10);
+  return <View testID="so-do-kich-thuoc" style={{ gap: 2, padding: 10, borderRadius: 10, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
+    <Text style={{ color: C.text, fontWeight: '700', fontSize: T.small }}>Số đo hiện có (không tự chấm điểm)</Text>
+    <InfoRow label="Bác sĩ đo" value={ref !== null ? `${formatAreaDisplay(ref)}${m?.referenceMethod ? ` · ${m.referenceMethod}` : ''}` : 'Không đo'} />
+    <InfoRow label="AI/AR" value={m?.aiAreaCm2 != null ? `${formatAreaDisplay(m.aiAreaCm2)} · ${m.aiNote ?? 'chưa kiểm chứng'}` : 'Chưa có số đo tự động'} />
+    {onBoundary ? <Text accessibilityRole="alert" style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{`Số đo đúng ${formatAreaDisplay(ref)} nằm ở biên hai mức của bảng gốc; quy tắc chọn mức tại biên chưa được nhóm chuyên môn thống nhất.`}</Text> : null}
+    <Muted>Số đo AI là vùng phân đoạn trên ảnh, không mặc định tương đương cách đo của revPWAT. Bác sĩ chọn mức điểm.</Muted>
+  </View>;
+}
+
+/** Chọn yếu tố da quanh vết thương; điểm tính từ số yếu tố và hiện ngay bên dưới. */
+function SkinRows({ value, onChange }: { value: SkinChoice[] | undefined; onChange: (v: SkinChoice[]) => void }) {
+  const sel = value ?? [];
+  const score = draftPwatScore({ periwoundSkinViability: sel }, 'periwoundSkinViability');
+  const count = sel.filter((c) => c !== SKIN_NONE && c !== SKIN_NOT_ASSESSED).length;
+  return <View style={{ gap: 8 }}>
+    <View testID="diem-da-quanh" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, backgroundColor: C.sectionHeaderBg, borderWidth: 1, borderColor: C.sectionBorder }}>
+      {typeof score === 'number' ? <ScoreBadge score={score} on /> : null}
+      <Text style={{ flex: 1, color: C.navy, fontWeight: '700' }}>
+        {score === undefined ? 'Chưa chọn' : score === null ? `${PWAT_NA_LABEL} · không tính tổng` : count === 0 ? 'Không có bất thường · 0 điểm' : `${count} yếu tố · ${score} điểm`}
+      </Text>
+    </View>
+    <CheckRows options={SKIN_OPTIONS} value={sel} exclusive={EXCLUSIVE.skin} onChange={onChange} testID="chon-da-quanh" />
+  </View>;
+}
+
+/** Hướng dẫn chấm của tiêu chí PWAT: đoạn hướng dẫn và các mức theo bảng gốc tiếng Anh. Mặc định thu gọn. */
+function PwatGuide({ field }: { field: PwatField }) {
+  const [open, setOpen] = useState(false);
+  const item = pwatItem(field);
+  return <View style={{ gap: 6 }}>
+    <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={`Hướng dẫn chấm ${item.vi}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' }}>
+      <Ionicons name="help-circle-outline" size={20} color={C.primary} />
+      <Text style={{ color: C.primary, fontWeight: '600' }}>{open ? 'Ẩn hướng dẫn chấm' : 'Hướng dẫn chấm'}</Text>
+    </Pressable>
+    {open ? <View testID="huong-dan-cham" style={{ gap: 4 }}>
+      <Text style={{ color: C.textBody, fontSize: T.small }}>{item.guide}</Text>
+      <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>{`Bảng gốc (${item.en})`}</Text>
+      {item.levels.map((l) => <Text key={l.score} style={{ color: C.textSoft, fontSize: T.small }}>{`${l.score}: ${l.en}`}</Text>)}
+      {field === 'periwoundSkinViability' ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Yếu tố: ${SKIN_FACTORS.map((x) => x.en).join(', ')}`}</Text> : null}
+      <Text style={{ color: C.textSoft, fontSize: T.caption }}>{`${PWAT_SOURCE}. Bản dịch tiếng Việt chờ nhóm chuyên môn xác nhận.`}</Text>
+    </View> : null}
   </View>;
 }
 
 /**
- * 02/12/2026 (đánh giá từng bước): một màn của wizard, chỉ một tiêu chí. Trên cùng là tên nhóm (định hướng, không có màn riêng),
- * "Bước n/11" và thanh tiến độ; dưới là tên tiêu chí, giá trị lần trước (nếu có) và các lựa chọn hàng lớn.
- * Không có lựa chọn nào được chọn sẵn; nút Quay lại, Tiếp do màn cha đặt ở chân màn (footer) để luôn ở cùng một chỗ.
+ * 02/12/2026 (revPWAT): một màn của wizard, chỉ một tiêu chí. Thứ tự: ảnh tham chiếu (nếu màn cha truyền vào), tên nhóm và
+ * "Tiêu chí n/8" với thanh tiến độ của nhóm, rồi thẻ tiêu chí (tiêu đề nền #EAF3FB, mô tả, các mức điểm có ô số).
+ * Không có lựa chọn nào được chọn sẵn, không tự chuyển bước; nút Quay lại, Tiếp do màn cha đặt ở chân màn.
  */
-export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous, unit = 'Bước' }: {
-  wizard: AssessmentWizard; value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; hasPrevious: boolean; previous?: PreviousAssessment; unit?: string;
+export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous, photo, measurement }: {
+  wizard: AssessmentWizard; value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; hasPrevious: boolean; previous?: PreviousAssessment;
+  /** Ảnh tham chiếu (phóng to được) hoặc ghi chú không có ảnh; hiện trên mọi tiêu chí. */
+  photo?: ReactNode;
+  /** Số đo của ảnh, chỉ hiện ở tiêu chí Kích thước. */
+  measurement?: PwatMeasurement;
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const f = wizard.field;
   if (!f) return null;
-  const set = <K extends AssessmentField>(k: K) => (v: AssessmentDraft[K]) => onChange({ ...value, [k]: v });
+  const set = <K extends keyof AssessmentDraft>(k: K) => (v: AssessmentDraft[K]) => onChange({ ...value, [k]: v });
   const today = todayIso();
   const group = ASSESSMENT_GROUPS.find((g) => g.key === groupOfField(f))!;
-  const total = ASSESSMENT_STEPS.length;
-  const prevDraft = previous?.labels as AssessmentDraft | undefined;
+  const inGroup = group.fields.indexOf(f);
+  const prevDraft = previousDraft(previous?.labels);
   const prev = prevDraft && f !== 'reviewDate' && f !== 'visibleToPatient' ? fieldText(prevDraft, f, '0000-00-00') : undefined;
-  const multi = f === 'tissue' || f === 'infection' || f === 'periwound';
-  const title = f === 'pain' ? 'Mức độ đau (0 đến 10)' : ASSESSMENT_FIELD_LABEL[f];
+  const pwat = isPwatField(f) ? pwatItem(f) : undefined;
+  const multi = f === 'infection' || f === 'periwoundSkinViability';
+  const title = pwat ? pwat.vi : f === 'pain' ? 'Mức độ đau (0 đến 10)' : ASSESSMENT_FIELD_LABEL[f];
   const help = f === 'infection' ? 'Không ghi nhận: đã đánh giá, không thấy dấu hiệu nào. Chưa đánh giá: chưa khám hoặc chưa đủ thông tin.' : undefined;
   const note = f === 'progress' && !hasPrevious ? 'Chưa có lần đánh giá trước nên chỉ chọn được “Chưa đủ thông tin”.' : undefined;
   const reviewOptions: Option[] = [
@@ -281,11 +410,12 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
   ];
   const control = (() => {
     switch (f) {
-      case 'severity': return <RadioRows options={SEVERITY_LEVELS} value={value.severity} onChange={set('severity')} />;
-      case 'tissue': return <CheckRows options={TISSUE_TYPES} value={value.tissue} exclusive={EXCLUSIVE.tissue} onChange={set('tissue')} testID="chon-mo-nen" />;
+      case 'size': case 'depth': case 'necroticTissueType': case 'necroticTissueAmount':
+      case 'granulationTissueType': case 'granulationTissueAmount': case 'edges':
+        return <ScoreRows field={f} value={value[f]} onChange={set(f)} />;
+      case 'periwoundSkinViability': return <SkinRows value={value.periwoundSkinViability} onChange={set('periwoundSkinViability')} />;
       case 'exudate': return <RadioRows options={EXUDATE_LEVELS} value={value.exudate} onChange={set('exudate')} />;
       case 'infection': return <CheckRows options={INFECTION_SIGNS} value={value.infection} exclusive={EXCLUSIVE.infection} onChange={set('infection')} testID="chon-nhiem-trung" />;
-      case 'periwound': return <CheckRows options={PERIWOUND_SIGNS} value={value.periwound} exclusive={EXCLUSIVE.periwound} onChange={set('periwound')} testID="chon-da-quanh" />;
       case 'pain': return <PainGrid value={value.pain} onChange={set('pain')} />;
       case 'progress': return <RadioRows options={hasPrevious ? PROGRESS_LEVELS : PROGRESS_LEVELS.filter((x) => x.code === 'insufficient')} value={value.progress} onChange={set('progress')} />;
       case 'symptomSource': return <RadioRows options={SYMPTOM_SOURCES} value={value.symptomSource} onChange={set('symptomSource')} />;
@@ -295,73 +425,104 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
       case 'visibleToPatient': return <RadioRows options={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }]} value={value.visibleToPatient === undefined ? undefined : value.visibleToPatient ? 'yes' : 'no'} onChange={(v) => set('visibleToPatient')(v === 'yes')} />;
     }
   })();
-  return <View style={{ gap: 14 }} testID="bieu-mau-danh-gia">
-    <View testID="tien-do-danh-gia" accessible accessibilityRole="progressbar" accessibilityLabel={`${group.title}, ${unit.toLowerCase()} ${wizard.index + 1} trên ${total}: ${ASSESSMENT_FIELD_LABEL[f]}`}
-      accessibilityValue={{ min: 1, max: total, now: wizard.index + 1 }} style={{ gap: 6 }}>
+  return <View style={{ gap: 12 }} testID="bieu-mau-danh-gia">
+    {photo}
+    <View testID="tien-do-danh-gia" accessible accessibilityRole="progressbar"
+      accessibilityLabel={`${group.title}, ${group.unit.toLowerCase()} ${inGroup + 1} trên ${group.fields.length}: ${title}. Bước ${wizard.index + 1} trên ${ASSESSMENT_STEPS.length}`}
+      accessibilityValue={{ min: 1, max: group.fields.length, now: inGroup + 1 }} style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <Text style={{ color: C.primary, fontWeight: '700' }} testID="nhom-danh-gia">{group.title}</Text>
-        <Text style={[{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${unit} ${wizard.index + 1}/${total}`}</Text>
+        <Text style={{ flex: 1, color: C.primary, fontWeight: '700' }} testID="nhom-danh-gia">{group.short}</Text>
+        <Text style={[{ color: C.navy, fontWeight: '700' }, numeric]} testID="so-tieu-chi">{`${group.unit} ${inGroup + 1}/${group.fields.length}`}</Text>
       </View>
-      <WizardProgress index={wizard.index} total={total} />
+      <WizardProgress index={inGroup} total={group.fields.length} />
     </View>
-    {/* Lần đánh giá trước (kể cả đánh giá cũ không theo danh mục): một thẻ gọn chỉ ở tiêu chí đầu; các tiêu chí sau có dòng "Lần trước". */}
-    {previous && wizard.index === 0 ? <PreviousCard previous={previous} /> : null}
-    <View style={{ gap: 4 }} testID={`tieu-chi-${f}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontSize: T.titleL, fontWeight: '700' }}>{title}</Text>
-        {help ? <Pressable onPress={() => setHelpOpen(!helpOpen)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} accessibilityLabel={`Giải thích ${title}`} hitSlop={10}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 44 }}>
-          <Ionicons name="help-circle-outline" size={20} color={C.primary} />
-          <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>Giải thích</Text>
-        </Pressable> : null}
-      </View>
+    <Card testID={`tieu-chi-${f}`}>
+      <SectionHeader caption={pwat ? pwat.en : undefined}>{title}</SectionHeader>
+      {pwat ? <Text style={{ color: C.textBody, fontSize: T.small }}>{pwat.hint}</Text> : null}
       {multi ? <Text style={{ color: C.textSoft, fontSize: T.small }}>Chọn một hoặc nhiều mục</Text> : null}
+      {help ? <Pressable onPress={() => setHelpOpen(!helpOpen)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} aria-expanded={helpOpen} accessibilityLabel={`Giải thích ${title}`} hitSlop={10}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 44, alignSelf: 'flex-start' }}>
+        <Ionicons name="help-circle-outline" size={20} color={C.primary} />
+        <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>Giải thích</Text>
+      </Pressable> : null}
       {help && helpOpen ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{help}</Text> : null}
       {prev ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} testID="lan-truoc">
         <Ionicons name="time-outline" size={14} color={C.textSoft} />
-        <Text style={{ color: C.textSoft, fontSize: T.small, fontStyle: 'italic' }}>{`Lần trước: ${prev}`}</Text>
+        <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small, fontStyle: 'italic' }}>{`Lần trước: ${prev}`}</Text>
       </View> : null}
       {note ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{note}</Text> : null}
+      {f === 'size' ? <MeasurementBox m={measurement} /> : null}
       {wizard.error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontSize: T.small, fontWeight: '700' }}>{wizard.error}</Text> : null}
+      {control}
+      {pwat ? <PwatGuide field={pwat.field} /> : null}
+    </Card>
+    {/* Lần đánh giá trước (kể cả đánh giá cũ): một thẻ gọn dưới tiêu chí đầu, để thẻ tiêu chí nằm ngay dưới ảnh; các tiêu chí sau có dòng "Lần trước". */}
+    {previous && wizard.index === 0 ? <PreviousCard previous={previous} /> : null}
+  </View>;
+}
+
+/** Thẻ tổng điểm PWAT: "n/32" khi đủ 8 tiêu chí; còn thiếu thì "Chưa đủ dữ liệu" và số tiêu chí đã chấm. Không kết luận lâm sàng. */
+export function PwatTotalCard({ value, testID = 'ket-qua-pwat' }: { value: AssessmentDraft; testID?: string }) {
+  const { total, scored } = draftPwatTotal(value);
+  return <View testID={testID} accessible accessibilityLabel={`Kết quả PWAT: ${total !== null ? `${total} trên ${PWAT_MAX}` : `chưa đủ dữ liệu, ${scored} trên 8 tiêu chí đã chấm`}`}
+    style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 14, backgroundColor: C.navy }}>
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={{ color: C.onDarkSoft, fontSize: T.small, fontWeight: '700', letterSpacing: 0.6 }}>KẾT QUẢ PWAT</Text>
+      <Text style={{ color: C.onDarkSoft, fontSize: T.caption }}>{total !== null ? 'Đủ 8/8 tiêu chí · revPWAT 2013' : `${scored}/8 tiêu chí đã chấm · không tính tổng`}</Text>
     </View>
-    {control}
+    <Text testID="tong-pwat" style={[{ color: C.onPrimary, fontSize: total !== null ? T.clinical : T.titleM, fontWeight: '700' }, numeric]}>
+      {total !== null ? `${total}/${PWAT_MAX}` : 'Chưa đủ dữ liệu'}
+    </Text>
   </View>;
 }
 
 /**
- * 02/12/2026 (đánh giá từng bước): màn Xem lại của biểu mẫu. Ba nhóm, mỗi nhóm có nút Sửa về tiêu chí đầu nhóm;
- * mỗi dòng chạm được để mở đúng tiêu chí đó. Chỉ hiện giá trị người dùng đã chọn; chưa chọn ghi "Chưa chọn" (màu đỏ).
- * Sửa một tiêu chí không đụng tới giá trị của tiêu chí và nhóm khác.
- */
-/**
- * Trình bày kết quả đánh giá theo ba nhóm. Dùng chung cho màn Xem lại trước khi lưu (có onEdit: nút "Sửa >" và chạm từng dòng để sửa)
- * và Chi tiết ảnh sau khi lưu (không có onEdit: chỉ xem, giá trị lấy từ nhãn đã lưu). Không đổi dữ liệu, không thêm trạng thái xác nhận.
+ * 02/12/2026 (revPWAT): trình bày kết quả đánh giá. Dùng chung cho màn Xem lại trước khi lưu (có onEdit: "Sửa >" ở mỗi nhóm
+ * và chạm từng dòng để sửa), Chi tiết ảnh và Chi tiết đánh giá (không có onEdit: chỉ xem). Thứ tự: KẾT QUẢ PWAT,
+ * Chi tiết 8 tiêu chí, Đánh giá lâm sàng bổ sung, Kế hoạch theo dõi. Tiêu đề nhóm nền #EAF3FB, chữ #17324D, thân trắng.
+ * Không gộp điểm PWAT với nhãn ảnh hay kết quả AI.
  */
 export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }: { value: AssessmentDraft; onEdit?: (f: AssessmentField) => void; testID?: string }) {
   const today = todayIso();
   const saved = !onEdit;
   return <View style={{ gap: 10 }} testID={testID}>
-    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`} style={{ gap: 0, paddingVertical: onEdit ? 2 : 6 }}>
-      {/* 02/12/2026: màn Xem lại trước khi lưu (có onEdit) dùng SectionHeader; Chi tiết ảnh (chỉ xem) giữ tiêu đề như trước. */}
-      {onEdit ? <SectionHeader action="Sửa" actionLabel={`Sửa ${g.title.toLowerCase()}`} onAction={() => onEdit(g.fields[0])}>{g.title}</SectionHeader> : (
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: C.navy, fontWeight: '700', fontSize: T.small, letterSpacing: 0.4 }}>{g.title.toUpperCase()}</Text>
+    <PwatTotalCard value={value} />
+    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`}>
+      <SectionHeader action={onEdit ? 'Sửa' : undefined} actionLabel={`Sửa ${g.reviewTitle.toLowerCase()}`} onAction={onEdit ? () => onEdit(g.fields[0]) : undefined}>{g.reviewTitle}</SectionHeader>
+      <View>
+        {g.fields.map((f, i) => {
+          const v = reviewText(value, f, today, saved);
+          const score = isPwatField(f) ? draftPwatScore(value, f) : undefined;
+          const missing = saved ? 'Không có' : 'Chưa chọn';
+          const label = isPwatField(f) ? pwatItem(f).vi : ASSESSMENT_FIELD_LABEL[f];
+          const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 44, paddingVertical: 8, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.border };
+          const inner = <>
+            <Text style={{ width: '38%', color: C.textSoft, fontSize: T.small }}>{label}</Text>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+              <Text style={{ flexShrink: 1, color: v ? C.text : saved ? C.textSoft : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? missing}</Text>
+              {typeof score === 'number' ? <ScoreBadge score={score} /> : null}
+            </View>
+          </>;
+          const a11y = `${label}: ${typeof score === 'number' ? `${score} điểm, ` : ''}${v ?? missing}`;
+          return onEdit
+            ? <Pressable key={f} testID={`dong-${f}`} onPress={() => onEdit(f)} accessibilityRole="button" accessibilityLabel={`${a11y}. Sửa`}
+              style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>{inner}</Pressable>
+            : <View key={f} testID={`dong-${f}`} accessible accessibilityLabel={a11y} style={rowStyle}>{inner}</View>;
+        })}
       </View>
-      )}
-      {g.fields.map((f, i) => {
-        const v = reviewText(value, f, today, saved);
-        const missing = saved ? 'Không có' : 'Chưa chọn';
-        const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: onEdit && i === 0 ? 0 : 1, borderTopColor: C.border };
-        const inner = <>
-          <Text style={{ width: '42%', color: C.textSoft, fontSize: T.small }}>{ASSESSMENT_FIELD_LABEL[f]}</Text>
-          <Text style={{ flex: 1, color: v ? C.text : saved ? C.textSoft : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? missing}</Text>
-        </>;
-        return onEdit
-          ? <Pressable key={f} onPress={() => onEdit(f)} accessibilityRole="button" accessibilityLabel={`${ASSESSMENT_FIELD_LABEL[f]}: ${v ?? 'chưa chọn'}. Sửa`}
-            style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>{inner}</Pressable>
-          : <View key={f} accessible accessibilityLabel={`${ASSESSMENT_FIELD_LABEL[f]}: ${v ?? missing}`} style={rowStyle}>{inner}</View>;
-      })}
     </Card>)}
+  </View>;
+}
+
+/** Kết quả đã lưu: bản ghi revPWAT hiện bằng đúng thành phần của màn Xem lại (chỉ xem); bản ghi danh mục cũ hiện bảng nhãn cũ, ghi rõ là danh mục cũ. */
+export function SavedAssessment({ labels, testID = 'ket-qua-danh-gia' }: { labels: AssessmentLabels; testID?: string }) {
+  if (isPwatLabels(labels)) return <AssessmentReview value={draftFromLabels(labels)} testID={testID} />;
+  return <View testID={testID} style={{ gap: 8 }}>
+    <View testID="danh-gia-thang-cu" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: 10, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
+      <Ionicons name="archive-outline" size={18} color={C.textSoft} />
+      <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>Đánh giá theo danh mục cũ (trước revPWAT). Không có điểm PWAT; dữ liệu giữ nguyên, không chuyển đổi.</Text>
+    </View>
+    <LabelTable labels={labels} />
   </View>;
 }
 

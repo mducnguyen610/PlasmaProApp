@@ -9,7 +9,12 @@
  * (không tính mức độ từ diện tích, không chẩn đoán nhiễm trùng, không suy nguyên nhân từ ảnh).
  */
 
-export const CATALOG_VERSION = 'dhyhn-demo-2026-12-01';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { buildPwat, PWAT_FIELDS, pwatItem, pwatLevel, pwatProblems, pwatTotalText, SKIN_EXCLUSIVE, SKIN_FACTORS, SKIN_NONE, SKIN_NOT_ASSESSED, skinFactorsText, type PwatAssessment, type PwatDirectField, type PwatField, type PwatScore, type SkinChoice } from './pwat.ts';
+
+/** 02/12/2026: nhóm Tình trạng vết thương thay bằng revPWAT 2013 (8 tiêu chí). Phiên bản cũ vẫn đọc được, không chuyển đổi. */
+export const CATALOG_VERSION = 'dhyhn-pwat-2026-12-02';
+export const LEGACY_CATALOG_VERSION = 'dhyhn-demo-2026-12-01';
 export const CATALOG_DISCLAIMER = 'Danh mục đề xuất để trao đổi, chưa được bệnh viện phê duyệt.';
 
 export interface Option<C extends string = string> { code: C; label: string }
@@ -156,11 +161,16 @@ export interface WoundCause {
 
 export interface AssessmentLabels {
   catalogVersion: string;
-  severity: SeverityCode;
-  tissue: TissueCode[];
+  /** 02/12/2026: kết quả revPWAT do bác sĩ chấm (bản ghi mới). Không có ở bản ghi theo danh mục cũ. */
+  pwat?: PwatAssessment;
+  /** Chỉ có ở bản ghi cũ (dhyhn-demo-2026-12-01): mức độ Nhẹ/Trung bình/Nặng. Bản ghi mới không ghi. */
+  severity?: SeverityCode;
+  /** Chỉ có ở bản ghi cũ: mô nền vết thương. */
+  tissue?: TissueCode[];
+  /** Chỉ có ở bản ghi cũ: bờ và da quanh vết thương. */
+  periwound?: PeriwoundCode[];
   exudate: ExudateCode;
   infection: InfectionCode[];
-  periwound: PeriwoundCode[];
   pain: PainValue;
   progress: ProgressCode;
   followUp: FollowUpCode;
@@ -169,18 +179,47 @@ export interface AssessmentLabels {
   visibleToPatient: boolean;
 }
 
+/** Bản ghi chấm theo revPWAT (mới) hay theo danh mục cũ. */
+export const isPwatLabels = (l: AssessmentLabels | undefined): l is AssessmentLabels & { pwat: PwatAssessment } => !!l?.pwat;
+
+/** Lựa chọn của một tiêu chí PWAT chấm trực tiếp: điểm 0..4, hoặc 'na' = chưa đủ thông tin để chấm (lưu null, không thành 0). */
+export type PwatPick = PwatScore | 'na';
+
+export type ClinicalField = 'exudate' | 'infection' | 'pain' | 'progress' | 'symptomSource';
+export type PlanField = 'followUp' | 'reviewDate' | 'visibleToPatient';
+export type AssessmentField = PwatField | ClinicalField | PlanField;
+
 /** Bản nháp trong biểu mẫu: mọi trường có thể chưa chọn. Không có giá trị mặc định nào được chọn sẵn thay bác sĩ. */
-export type AssessmentDraft = { [K in keyof Omit<AssessmentLabels, 'catalogVersion'>]?: AssessmentLabels[K] };
+export type AssessmentDraft = { [K in PwatDirectField]?: PwatPick } & {
+  periwoundSkinViability?: SkinChoice[];
+  exudate?: ExudateCode;
+  infection?: InfectionCode[];
+  pain?: PainValue;
+  progress?: ProgressCode;
+  symptomSource?: SymptomSourceCode;
+  followUp?: FollowUpCode;
+  reviewDate?: ReviewDate;
+  visibleToPatient?: boolean;
+};
 
 // ---- Nhãn loại trừ trong nhóm chọn nhiều ----
 // Nhãn loại trừ (Không xác định, Không ghi nhận, Chưa đánh giá, Bình thường) không đi cùng nhãn khác trong cùng nhóm.
 
-export const EXCLUSIVE: { tissue: readonly TissueCode[]; infection: readonly InfectionCode[]; periwound: readonly PeriwoundCode[] } = {
+export const EXCLUSIVE: { tissue: readonly TissueCode[]; infection: readonly InfectionCode[]; periwound: readonly PeriwoundCode[]; skin: readonly SkinChoice[] } = {
   tissue: ['tissue_unknown'],
   infection: ['none_observed', 'not_assessed'],
   // "Bình thường" mâu thuẫn với Đỏ, Ẩm ướt, Tổn thương da; "Không xác định" mâu thuẫn với mọi nhãn khác.
   periwound: ['normal', 'periwound_unknown'],
+  // revPWAT tiêu chí 8: "Không có bất thường" và "Chưa đủ thông tin để chấm" không đi cùng yếu tố nào.
+  skin: SKIN_EXCLUSIVE,
 };
+
+/** Lựa chọn của tiêu chí 8 (da quanh vết thương): 11 yếu tố và hai lựa chọn loại trừ. */
+export const SKIN_OPTIONS: readonly Option<SkinChoice>[] = [
+  { code: SKIN_NONE, label: 'Không có bất thường (đã đánh giá)' },
+  ...SKIN_FACTORS.map((f) => ({ code: f.code, label: f.label })),
+  { code: SKIN_NOT_ASSESSED, label: 'Chưa đủ thông tin để chấm' },
+];
 
 /** Bật hoặc tắt một nhãn trong nhóm chọn nhiều. Chọn nhãn loại trừ thì bỏ mọi nhãn khác; chọn nhãn thường thì bỏ nhãn loại trừ. */
 export function toggleMulti<C extends string>(selected: readonly C[], code: C, exclusive: readonly C[]): C[] {
@@ -197,49 +236,94 @@ export function hasConflict<C extends string>(selected: readonly C[], exclusive:
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const inList = (list: readonly Option[], v: unknown) => typeof v === 'string' && list.some((o) => o.code === v);
 
-export type AssessmentField = keyof Omit<AssessmentLabels, 'catalogVersion'>;
 export const ASSESSMENT_FIELD_LABEL: Record<AssessmentField, string> = {
-  severity: 'Mức độ', tissue: 'Mô nền vết thương', exudate: 'Dịch tiết', infection: 'Dấu hiệu nghi nhiễm trùng',
-  periwound: 'Bờ và da quanh vết thương', pain: 'Đau', progress: 'Tiến triển', followUp: 'Hướng theo dõi tiếp theo',
-  symptomSource: 'Nguồn thông tin triệu chứng', reviewDate: 'Ngày tái đánh giá', visibleToPatient: 'Hiển thị cho bệnh nhân',
+  ...(Object.fromEntries(PWAT_FIELDS.map((f) => [f, pwatItem(f).vi])) as Record<PwatField, string>),
+  exudate: 'Dịch tiết', infection: 'Dấu hiệu nghi nhiễm trùng', pain: 'Đau', progress: 'Tiến triển',
+  symptomSource: 'Nguồn thông tin triệu chứng', followUp: 'Hướng theo dõi tiếp theo', reviewDate: 'Ngày tái đánh giá', visibleToPatient: 'Hiển thị cho bệnh nhân',
 };
+const DIRECT_FIELDS = PWAT_FIELDS.filter((f): f is PwatDirectField => f !== 'periwoundSkinViability');
 
-/**
- * Kiểm bản nháp. Mọi trường bắt buộc chọn (mỗi trường đều có lựa chọn "chưa đánh giá/chưa xác định" nên không ép kết luận).
- * Trả về danh sách lỗi theo trường; rỗng là hợp lệ. today: yyyy-mm-dd, ngày tái đánh giá không được trước hôm nay.
- */
-export function assessmentProblems(d: AssessmentDraft, today: string, opts?: { hasPrevious?: boolean }): { field: AssessmentField; message: string }[] {
-  const out: { field: AssessmentField; message: string }[] = [];
+type Problem = { field: AssessmentField; message: string };
+
+/** Kiểm 8 trường ngoài PWAT (đánh giá lâm sàng bổ sung, kế hoạch theo dõi). Dùng chung cho bản nháp và bản ghi đã dựng. */
+function clinicalProblems(d: Pick<AssessmentDraft, ClinicalField | PlanField>, today: string, opts?: { hasPrevious?: boolean }): Problem[] {
+  const out: Problem[] = [];
   const need = (field: AssessmentField) => out.push({ field, message: `Chọn ${ASSESSMENT_FIELD_LABEL[field].toLowerCase()}.` });
-  if (!inList(SEVERITY_LEVELS, d.severity)) need('severity');
-  const multi = <C extends string>(field: 'tissue' | 'infection' | 'periwound', list: readonly Option<C>[], v: readonly C[] | undefined, ex: readonly C[]) => {
-    if (!v || v.length === 0) return need(field);
-    if (v.some((c) => !inList(list, c))) return out.push({ field, message: `${ASSESSMENT_FIELD_LABEL[field]} có mã không thuộc danh mục.` });
-    if (new Set(v).size !== v.length) return out.push({ field, message: `${ASSESSMENT_FIELD_LABEL[field]} có nhãn lặp.` });
-    if (hasConflict(v, ex)) out.push({ field, message: `${ASSESSMENT_FIELD_LABEL[field]}: nhãn "${list.find((o) => ex.includes(o.code) && v.includes(o.code))!.label}" không đi cùng nhãn khác.` });
-  };
-  multi('tissue', TISSUE_TYPES, d.tissue, EXCLUSIVE.tissue);
   if (!inList(EXUDATE_LEVELS, d.exudate)) need('exudate');
-  multi('infection', INFECTION_SIGNS, d.infection, EXCLUSIVE.infection);
-  multi('periwound', PERIWOUND_SIGNS, d.periwound, EXCLUSIVE.periwound);
+  const v = d.infection;
+  if (!v || v.length === 0) need('infection');
+  else if (v.some((c) => !inList(INFECTION_SIGNS, c))) out.push({ field: 'infection', message: 'Dấu hiệu nghi nhiễm trùng có mã không thuộc danh mục.' });
+  else if (new Set(v).size !== v.length) out.push({ field: 'infection', message: 'Dấu hiệu nghi nhiễm trùng có nhãn lặp.' });
+  else if (hasConflict(v, EXCLUSIVE.infection)) out.push({ field: 'infection', message: `Dấu hiệu nghi nhiễm trùng: nhãn "${INFECTION_SIGNS.find((o) => EXCLUSIVE.infection.includes(o.code) && v.includes(o.code))!.label}" không đi cùng nhãn khác.` });
   if (d.pain === undefined) need('pain');
   else if (d.pain !== 'not_assessable' && !(Number.isInteger(d.pain) && d.pain >= 0 && d.pain <= 10)) out.push({ field: 'pain', message: 'Đau là số nguyên từ 0 đến 10 hoặc "Không đánh giá được".' });
   if (!inList(PROGRESS_LEVELS, d.progress)) need('progress');
   // Không có dữ liệu so sánh thì không được kết luận cải thiện hay xấu đi.
   else if (opts?.hasPrevious === false && d.progress !== 'insufficient') out.push({ field: 'progress', message: 'Chưa có lần đánh giá trước để so sánh, tiến triển chỉ chọn được "Chưa đủ thông tin".' });
-  if (!inList(FOLLOW_UP_PLANS, d.followUp)) need('followUp');
   if (!inList(SYMPTOM_SOURCES, d.symptomSource)) need('symptomSource');
+  if (!inList(FOLLOW_UP_PLANS, d.followUp)) need('followUp');
   if (d.reviewDate === undefined) need('reviewDate');
   else if (d.reviewDate !== 'undetermined' && (!ISO_DAY.test(d.reviewDate) || d.reviewDate < today)) out.push({ field: 'reviewDate', message: 'Ngày tái đánh giá phải từ hôm nay trở đi, hoặc chọn "Chưa xác định".' });
   if (typeof d.visibleToPatient !== 'boolean') need('visibleToPatient');
   return out;
 }
 
-/** Bản nháp hợp lệ thành bộ nhãn để lưu. Ném lỗi nếu chưa hợp lệ (kho dữ liệu cũng kiểm lại). */
+/**
+ * Kiểm bản nháp. Mọi trường bắt buộc chọn; mỗi tiêu chí PWAT có lựa chọn "Chưa đủ thông tin để chấm" nên không ép chấm điểm.
+ * Trả về danh sách lỗi theo trường, theo đúng thứ tự wizard; rỗng là hợp lệ. today: yyyy-mm-dd.
+ */
+export function assessmentProblems(d: AssessmentDraft, today: string, opts?: { hasPrevious?: boolean }): Problem[] {
+  const out: Problem[] = [];
+  for (const f of DIRECT_FIELDS) {
+    const v = d[f];
+    if (v === undefined) out.push({ field: f, message: `Chọn mức điểm cho ${pwatItem(f).vi.toLowerCase()}.` });
+    else if (v !== 'na' && !pwatLevel(f, v)) out.push({ field: f, message: `${pwatItem(f).vi}: điểm phải là số nguyên 0 đến 4.` });
+  }
+  const skin = d.periwoundSkinViability;
+  if (!skin || skin.length === 0) out.push({ field: 'periwoundSkinViability', message: 'Chọn các yếu tố bất thường của da quanh vết thương, hoặc "Không có bất thường", hoặc "Chưa đủ thông tin để chấm".' });
+  else if (skin.some((c) => !inList(SKIN_OPTIONS, c))) out.push({ field: 'periwoundSkinViability', message: 'Da quanh vết thương có mã không thuộc danh mục.' });
+  else if (new Set(skin).size !== skin.length) out.push({ field: 'periwoundSkinViability', message: 'Da quanh vết thương có yếu tố lặp.' });
+  else if (hasConflict(skin, EXCLUSIVE.skin)) out.push({ field: 'periwoundSkinViability', message: `Da quanh vết thương: "${SKIN_OPTIONS.find((o) => EXCLUSIVE.skin.includes(o.code) && skin.includes(o.code))!.label}" không đi cùng lựa chọn khác.` });
+  return [...out, ...clinicalProblems(d, today, opts)];
+}
+
+/** Bản nháp hợp lệ thành bộ nhãn để lưu. Tổng PWAT tính lại từ 8 điểm thành phần. Ném lỗi nếu chưa hợp lệ (kho dữ liệu cũng kiểm lại). */
 export function toLabels(d: AssessmentDraft, today: string, opts?: { hasPrevious?: boolean }): AssessmentLabels {
   const problems = assessmentProblems(d, today, opts);
   if (problems.length) throw new Error(problems.map((p) => p.message).join(' '));
-  return { catalogVersion: CATALOG_VERSION, ...(d as Omit<AssessmentLabels, 'catalogVersion'>) };
+  const scores = Object.fromEntries(DIRECT_FIELDS.map((f) => [f, d[f] === 'na' ? null : d[f]])) as Record<PwatDirectField, PwatScore | null>;
+  return {
+    catalogVersion: CATALOG_VERSION,
+    pwat: buildPwat(scores, d.periwoundSkinViability!),
+    exudate: d.exudate!, infection: d.infection!, pain: d.pain!, progress: d.progress!, symptomSource: d.symptomSource!,
+    followUp: d.followUp!, reviewDate: d.reviewDate!, visibleToPatient: d.visibleToPatient!,
+  };
+}
+
+/** Bộ nhãn đã lưu trở lại dạng bản nháp (để hiển thị bằng cùng thành phần Xem lại). Chỉ dùng cho bản ghi revPWAT. */
+export function draftFromLabels(l: AssessmentLabels & { pwat: PwatAssessment }): AssessmentDraft {
+  const p = l.pwat;
+  const skin: SkinChoice[] = p.scores.periwoundSkinViability === null ? [SKIN_NOT_ASSESSED] : p.selectedSkinFactors.length ? [...p.selectedSkinFactors] : [SKIN_NONE];
+  return {
+    ...(Object.fromEntries(DIRECT_FIELDS.map((f) => [f, p.scores[f] ?? 'na'])) as { [K in PwatDirectField]: PwatPick }),
+    periwoundSkinViability: skin,
+    exudate: l.exudate, infection: l.infection, pain: l.pain, progress: l.progress, symptomSource: l.symptomSource,
+    followUp: l.followUp, reviewDate: l.reviewDate, visibleToPatient: l.visibleToPatient,
+  };
+}
+
+/**
+ * Kiểm ở tầng lưu (không tin giao diện): bản ghi mới phải theo danh mục hiện hành, có revPWAT hợp lệ
+ * (điểm nguyên 0..4 hoặc null, tổng khớp, yếu tố da khớp điểm) và đủ trường lâm sàng, kế hoạch.
+ */
+export function labelsProblems(l: AssessmentLabels | undefined, today: string, opts?: { hasPrevious?: boolean }): string[] {
+  if (!l) return ['Thiếu kết quả đánh giá.'];
+  const out: string[] = [];
+  if (l.catalogVersion !== CATALOG_VERSION) out.push('Đánh giá mới phải theo danh mục revPWAT hiện hành.');
+  if (l.severity !== undefined || l.tissue !== undefined || l.periwound !== undefined) out.push('Đánh giá mới không ghi mức độ, mô nền, da quanh theo danh mục cũ.');
+  out.push(...pwatProblems(l.pwat));
+  out.push(...clinicalProblems(l, today, opts).map((p) => p.message));
+  return out;
 }
 
 // ---- Vị trí ----
@@ -290,30 +374,61 @@ export function painText(p: PainValue | undefined): string {
   return p === undefined ? 'Không rõ' : p === 'not_assessable' ? PAIN_NOT_ASSESSABLE_LABEL : `${p}/10`;
 }
 
-/** Các dòng nhãn để hiển thị (bác sĩ). */
-export function labelRows(l: AssessmentLabels, fmtDay: (iso: string) => string): { label: string; value: string }[] {
+function clinicalRows(l: AssessmentLabels, fmtDay: (iso: string) => string): { label: string; value: string }[] {
   return [
-    { label: 'Mức độ', value: labelOf(SEVERITY_LEVELS, l.severity) },
-    { label: 'Mô nền vết thương', value: labelsOf(TISSUE_TYPES, l.tissue) },
     { label: 'Dịch tiết', value: labelOf(EXUDATE_LEVELS, l.exudate) },
     { label: 'Dấu hiệu nghi nhiễm trùng', value: labelsOf(INFECTION_SIGNS, l.infection) },
-    { label: 'Bờ và da quanh vết thương', value: labelsOf(PERIWOUND_SIGNS, l.periwound) },
     { label: 'Đau', value: painText(l.pain) },
     { label: 'Tiến triển', value: labelOf(PROGRESS_LEVELS, l.progress) },
-    { label: 'Theo dõi tiếp theo', value: labelOf(FOLLOW_UP_PLANS, l.followUp) },
     { label: 'Nguồn thông tin triệu chứng', value: labelOf(SYMPTOM_SOURCES, l.symptomSource) },
+    { label: 'Theo dõi tiếp theo', value: labelOf(FOLLOW_UP_PLANS, l.followUp) },
     { label: 'Ngày tái đánh giá', value: l.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDay(l.reviewDate) },
     { label: 'Hiển thị cho bệnh nhân', value: l.visibleToPatient ? 'Có' : 'Không' },
   ];
 }
 
+/** Giá trị hiển thị của một tiêu chí PWAT đã lưu: "2 · mô tả", hoặc "Chưa đủ thông tin để chấm". */
+export function pwatValueText(p: PwatAssessment, f: PwatField): string {
+  const s = p.scores[f];
+  if (s === null) return 'Chưa đủ thông tin để chấm';
+  if (f === 'periwoundSkinViability') return `${s} · ${p.selectedSkinFactors.length ? skinFactorsText(p.selectedSkinFactors) : 'Không có bất thường'}`;
+  return `${s} · ${pwatLevel(f, s)?.vi ?? ''}`;
+}
+
+/** Các dòng nhãn để hiển thị (bác sĩ). Bản ghi revPWAT: tổng điểm, 8 tiêu chí, rồi lâm sàng và kế hoạch. Bản ghi cũ: đúng các dòng cũ. */
+export function labelRows(l: AssessmentLabels, fmtDay: (iso: string) => string): { label: string; value: string }[] {
+  if (isPwatLabels(l)) {
+    return [
+      { label: 'Tổng điểm PWAT', value: pwatTotalText(l.pwat) },
+      ...PWAT_FIELDS.map((f) => ({ label: pwatItem(f).vi, value: pwatValueText(l.pwat, f) })),
+      ...clinicalRows(l, fmtDay),
+    ];
+  }
+  return [
+    { label: 'Thang đánh giá', value: 'Danh mục cũ (trước revPWAT)' },
+    { label: 'Mức độ', value: labelOf(SEVERITY_LEVELS, l.severity) },
+    { label: 'Mô nền vết thương', value: labelsOf(TISSUE_TYPES, l.tissue) },
+    { label: 'Bờ và da quanh vết thương', value: labelsOf(PERIWOUND_SIGNS, l.periwound) },
+    ...clinicalRows(l, fmtDay),
+  ];
+}
+
 /** Ánh xạ tin cậy một chiều sang trường cũ để các màn cũ (biểu đồ, bệnh nhân) đọc được. Không ánh xạ ngược từ chữ tự do cũ. */
 export const PROGRESS_TO_TREND = { improving: 'improving', little_change: 'stable', deteriorating: 'worsening', insufficient: 'insufficient' } as const;
-export function severityToLegacy(s: SeverityCode): 'mild' | 'moderate' | 'severe' | undefined {
-  return s === 'unclassified' ? undefined : s;
+/** Chỉ bản ghi cũ có mức độ; bản ghi revPWAT không suy mức độ từ điểm. */
+export function severityToLegacy(s: SeverityCode | undefined): 'mild' | 'moderate' | 'severe' | undefined {
+  return s === undefined || s === 'unclassified' ? undefined : s;
 }
 
 /** Một dòng tóm tắt nhãn (danh sách lịch sử). */
 export function evaluationLine(l: AssessmentLabels): string {
-  return [labelOf(SEVERITY_LEVELS, l.severity), labelOf(PROGRESS_LEVELS, l.progress), `Mô nền: ${labelsOf(TISSUE_TYPES, l.tissue)}`, `Theo dõi: ${labelOf(FOLLOW_UP_PLANS, l.followUp)}`].join(' · ');
+  if (isPwatLabels(l)) return [`PWAT ${pwatTotalText(l.pwat)}`, labelOf(PROGRESS_LEVELS, l.progress), `Theo dõi: ${labelOf(FOLLOW_UP_PLANS, l.followUp)}`].join(' · ');
+  return ['Danh mục cũ', labelOf(SEVERITY_LEVELS, l.severity), labelOf(PROGRESS_LEVELS, l.progress), `Mô nền: ${labelsOf(TISSUE_TYPES, l.tissue)}`, `Theo dõi: ${labelOf(FOLLOW_UP_PLANS, l.followUp)}`].join(' · ');
+}
+
+/** Nhãn ngắn của một bản ghi cho danh sách: "PWAT 12/32", mức độ cũ, hoặc chữ thay thế. */
+export function evaluationBadge(l: AssessmentLabels | undefined, legacySeverity: string | undefined): string {
+  if (isPwatLabels(l)) return `PWAT ${pwatTotalText(l.pwat)}`;
+  const sev = l?.severity ?? legacySeverity;
+  return sev ? `${labelOf(SEVERITY_LEVELS, sev)} (thang cũ)` : 'Chưa phân loại';
 }
