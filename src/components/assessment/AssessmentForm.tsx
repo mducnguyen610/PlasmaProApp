@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, InfoRow, Muted } from '@/components/ui';
+import { Card, InfoRow, Muted, SectionHeader } from '@/components/ui';
 import {
   ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_CONFIRMATIONS, CAUSE_GROUPS, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
   assessmentProblems, INFECTION_SIGNS, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PERIWOUND_SIGNS, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SYMPTOM_SOURCES,
@@ -341,19 +341,17 @@ export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }:
   const today = todayIso();
   const saved = !onEdit;
   return <View style={{ gap: 10 }} testID={testID}>
-    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`} style={{ gap: 0, paddingVertical: 6 }}>
+    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`} style={{ gap: 0, paddingVertical: onEdit ? 2 : 6 }}>
+      {/* 02/12/2026: màn Xem lại trước khi lưu (có onEdit) dùng SectionHeader; Chi tiết ảnh (chỉ xem) giữ tiêu đề như trước. */}
+      {onEdit ? <SectionHeader action="Sửa" actionLabel={`Sửa ${g.title.toLowerCase()}`} onAction={() => onEdit(g.fields[0])}>{g.title}</SectionHeader> : (
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: C.navy, fontWeight: '700', fontSize: T.small, letterSpacing: 0.4 }}>{g.title.toUpperCase()}</Text>
-        {onEdit ? <Pressable onPress={() => onEdit(g.fields[0])} accessibilityRole="button" accessibilityLabel={`Sửa ${g.title.toLowerCase()}`} hitSlop={8}
-          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>
-          <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>Sửa</Text>
-          <Ionicons name="chevron-forward" size={16} color={C.primary} />
-        </Pressable> : null}
       </View>
-      {g.fields.map((f) => {
+      )}
+      {g.fields.map((f, i) => {
         const v = reviewText(value, f, today, saved);
         const missing = saved ? 'Không có' : 'Chưa chọn';
-        const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border };
+        const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 44, paddingVertical: 6, borderTopWidth: onEdit && i === 0 ? 0 : 1, borderTopColor: C.border };
         const inner = <>
           <Text style={{ width: '42%', color: C.textSoft, fontSize: T.small }}>{ASSESSMENT_FIELD_LABEL[f]}</Text>
           <Text style={{ flex: 1, color: v ? C.text : saved ? C.textSoft : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? missing}</Text>

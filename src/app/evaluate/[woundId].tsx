@@ -7,7 +7,7 @@ import { AssessmentReview, AssessmentStep, previousOf, useAssessmentWizard } fro
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Disclosure, Header, Muted, Screen, WoundPhoto } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Header, Muted, Screen, SectionHeader, WoundPhoto } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { assessmentProblems, causeText, toLabels, type AssessmentDraft } from '@/lib/clinicalCatalog';
@@ -93,7 +93,7 @@ export default function Evaluate() {
         <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleL, fontWeight: '700' }}>Xem lại đánh giá</Text>
         {/* 02/12/2026: ảnh tham chiếu hiện ngay trên kết quả sẽ lưu (nếu có); đổi ảnh trong mục thu gọn bên dưới. */}
         <Card testID="anh-tham-chieu-xem-lai" style={{ gap: 8 }}>
-          <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.small, letterSpacing: 0.4 }}>ẢNH THAM CHIẾU</Text>
+          <SectionHeader icon="image-outline">Ảnh tham chiếu</SectionHeader>
           {chosen ? <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <WoundPhoto image={chosen} style={{ width: 120, height: 90, borderRadius: 10 }} />
             <View style={{ flex: 1, gap: 2 }}>
