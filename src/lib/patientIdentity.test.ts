@@ -2,7 +2,7 @@
 // Giai đoạn B (CN1 H1, H3, H5, H8; XN-11): ngày sinh, trùng hồ sơ, tìm theo mã, phân trang, nhật ký sửa.
 import assert from 'node:assert/strict';
 import {
-  birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, paginate, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
+  birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
 } from './patientIdentity.ts';
 
 const TODAY = '2026-11-23';
@@ -98,5 +98,24 @@ assert.equal(log[0].by, 'u-bs1');
 assert.equal(log[0].at, '2026-11-23T10:00:00Z');
 assert.deepEqual(patientEditEntries(legacy, { ...(legacy as object), birthDate: '1965-06-05' } as never, 'u', 't', String).map((x) => [x.from, x.to]), [['—', '05/06/1965']]);
 assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
+
+// 05/12/2026 (Quản lý bệnh nhân theo mã): giao diện bác sĩ chỉ hiện mã, kể cả hồ sơ cũ có họ tên; dữ liệu cũ không bị xóa.
+{
+  const old = P({ code: 'BN001' });
+  assert.equal(patientTitle(old), 'BN001', 'hồ sơ cũ: tiêu đề là mã, không là họ tên');
+  assert.equal(patientIdLine(old), 'Hồ sơ cũ', 'dòng phụ không có ngày sinh, giới');
+  assert.equal(ownName(old), 'Nguyễn Văn A', 'bệnh nhân tự xem vẫn thấy họ tên của mình');
+  assert.equal((old as { name?: string }).name, 'Nguyễn Văn A', 'không xóa họ tên đã lưu');
+  const coded = { id: 'p-2', code: 'BN-012', identity: 'code_only', doctorId: 'u-bs1', researchConsent: false } as never;
+  assert.equal(patientTitle(coded), 'BN-012');
+  assert.equal(patientIdLine(coded), 'Hồ sơ theo mã');
+  assert.equal(ownName(coded), 'BN-012');
+  // Tìm theo mã không phân biệt dấu gạch: "BN012", "bn-012", "012" đều khớp BN-012; mã cũ BN001 khớp "BN-001".
+  assert.equal(matchesCode(coded, 'BN012'), true);
+  assert.equal(matchesCode(coded, 'bn-012'), true);
+  assert.equal(matchesCode(coded, '012'), true);
+  assert.equal(matchesCode(old, 'BN-001'), true);
+  assert.equal(matchesCode(old, 'Nguyễn'), false, 'không tìm theo họ tên');
+}
 
 console.log('patientIdentity.test: đạt');

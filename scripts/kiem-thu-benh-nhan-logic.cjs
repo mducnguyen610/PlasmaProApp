@@ -163,10 +163,10 @@ const addD = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 8
   const vnTime = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600000).toISOString(); return `${d.slice(11, 16)} ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`; };
   await go(p, '/wound-history/w-B?tab=lich-su&loc=buoi');
   t = await body(p);
-  rec('BN-18', 'Bác sĩ: lịch sử VT02 có đúng 1 buổi (buổi vừa làm)', /Buổi điều trị \(1\)/.test(t), (/Buổi điều trị \(\d+\)/.exec(t) || [''])[0]);
+  rec('BN-18', 'Bác sĩ: lịch sử VT02 có đúng 1 buổi (buổi vừa làm)', /Buổi(?: điều trị)? \(1\)/.test(t), (/Buổi(?: điều trị)? \(\d+\)/.exec(t) || [''])[0]);
   await go(p, '/wound-history/w-1?tab=lich-su&loc=buoi');
   const tA = await body(p);
-  rec('BN-19', 'Bác sĩ: số buổi VT01 không đổi (phiên B không tính cho A)', new RegExp(`Buổi điều trị \\(${sessionsA0u}\\)`).test(tA) && !tA.includes(vnTime(ses.start)), (/Buổi điều trị \(\d+\)/.exec(tA) || [''])[0]);
+  rec('BN-19', 'Bác sĩ: số buổi VT01 không đổi (phiên B không tính cho A)', new RegExp(`Buổi(?: điều trị)? \\(${sessionsA0u}\\)`).test(tA) && !tA.includes(vnTime(ses.start)), (/Buổi(?: điều trị)? \(\d+\)/.exec(tA) || [''])[0]);
   await go(p, '/patients/p-1');
   t = await body(p);
   rec('BN-20', 'Bác sĩ phụ trách thấy khối báo cáo của bệnh nhân', !/chỉ bác sĩ phụ trách xem/.test(t));

@@ -15,6 +15,8 @@ import { canManagePatient } from './access.ts';
 import { causeProblem, labelsProblems, locationProblem, locationText, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { gateRecordValid } from './capture/gate.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
 import type { CaptureMetadata } from './capture/types.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { MEASURE_METHODS } from './measureMethod.ts';
@@ -119,7 +121,15 @@ export interface CaptureRecordInput {
   wound: WoundChoice;
   verification: VerificationInput;
   labels: AssessmentLabels;
+  /**
+   * 07/12/2026 (FR16, FR17): đường viền bác sĩ chỉnh hoặc khoanh tay ngay ở bước Kiểm chứng, tọa độ chuẩn hóa 0..1 theo ảnh gốc.
+   * start là hình lúc mở công cụ (viền AI rút gọn, hoặc viền mặc định khi khoanh tay) để lịch sử xem được trước và sau.
+   * Lưu vào nhãn ảnh (label.outline, chưa xác nhận); viền AI gốc giữ nguyên ở capture.wound.hull.
+   */
+  outline?: { points: Point[]; source: 'ai_edited' | 'manual'; start: Point[] | null } | null;
 }
+const validPoints = (pts: unknown): pts is Point[] => Array.isArray(pts) && pts.length >= 3
+  && pts.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1));
 export interface CaptureRecordIds { patientId: string; researchCode: string; woundId: string; imageId: string; evaluationId: string }
 export interface CaptureRecordResult { data: AppData; patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean }
 
@@ -146,6 +156,11 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
   const vErr = verificationProblem(input.verification, input.photo.capture);
   if (vErr) fail(vErr);
+  if (input.outline) {
+    if (!validPoints(input.outline.points)) fail('Đường viền cần ít nhất 3 điểm nằm trong ảnh.');
+    if (input.outline.start !== null && !validPoints(input.outline.start)) fail('Đường viền ban đầu không hợp lệ.');
+    if (input.outline.source === 'ai_edited' && !input.photo.capture.wound) fail('Ảnh không có viền AI nên chỉ khoanh thủ công được.');
+  }
 
   // Hồ sơ.
   let patient: Patient;
@@ -208,6 +223,16 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     captureDate: input.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor',
     areaCm2: ref, ...(ref !== null ? { measureMethod: input.verification.referenceMethod! } : {}),
     status: ref === null ? 'unlabeled' : 'labeled', history: [], capture, verification,
+    ...(input.outline ? (() => {
+      const o = input.outline!;
+      const label: ImageLabel = { outline: o.points.map(([x, y]) => [x, y] as Point), outlineSource: o.source, updatedAt: now, updatedBy: actor!.id };
+      const ev: LabelEvent = {
+        at: now, by: actor!.id, action: 'save',
+        detail: `Vùng vết: ${o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
+        outlineBefore: o.start, outlineAfter: label.outline!,
+      };
+      return { label, labelHistory: [ev] };
+    })() : {}),
   };
   const evaluation = evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today });
   const imageNumber = Number(ids.imageId.replace(/\D/g, '')) || 0;
@@ -253,36 +278,24 @@ export function applyWoundCause(d: AppData, woundId: string, cause: { group: Cau
   };
 }
 
-// ---- Trạng thái dữ liệu (màn Dữ liệu) ----
-
-export type DataStatus = 'excluded' | 'no_evaluation' | 'incomplete' | 'outline_rejected' | 'no_consent' | 'eligible';
-export const DATA_STATUS_LABEL: Record<DataStatus, string> = {
-  excluded: 'Đã loại',
-  no_evaluation: 'Chưa có đánh giá lâm sàng',
-  incomplete: 'Đánh giá chưa đầy đủ',
-  outline_rejected: 'Không chấp nhận kết quả tự động',
-  no_consent: 'Chưa có đồng ý nghiên cứu',
-  eligible: 'Đủ điều kiện nghiên cứu',
-};
+// ---- Trạng thái dữ liệu (màn Hình ảnh của bác sĩ) ----
 
 /**
- * Trạng thái một ảnh theo tiêu chí của bản demo (đề xuất, chờ ĐH Y Hà Nội xác nhận):
- * - excluded: bác sĩ đánh dấu Không sử dụng.
- * - no_evaluation: chưa có đánh giá theo danh mục gắn với ảnh.
- * - incomplete: có đánh giá nhưng chưa kiểm chứng kết quả nhận diện, hoặc ảnh không qua cổng điều kiện (ảnh cũ trước bản demo).
- * - outline_rejected: bác sĩ kiểm chứng vùng khoanh là Không phù hợp. Vùng khoanh tự động bị bác bỏ không bao giờ là nhãn đã xác nhận,
- *   nên ảnh không đủ điều kiện cho đến khi có quy tắc khác (chờ ĐH Y Hà Nội). Nhận định lâm sàng của bác sĩ vẫn lưu đầy đủ.
- * - no_consent: đủ dữ liệu nhưng bệnh nhân chưa đồng ý dùng dữ liệu cho nghiên cứu.
- * - eligible: đủ các điều kiện trên. Không tự xuất; quyền xuất giữ nguyên (researchAccess, màn xuất có sẵn).
+ * 07/12/2026 (FR15, FR16, FR18): trạng thái dữ liệu của ảnh dùng CHUNG quy tắc với màn xuất của quản trị và tệp xuất thực tế
+ * (imageLabel.exportBlockers, trainingEligible). Trước đây màn bác sĩ tính "Đủ điều kiện" theo đánh giá, kiểm chứng và cổng chụp,
+ * còn màn xuất chọn ảnh theo nhãn đã xác nhận, nên hai bên có thể lệch nhau. Nay "Đủ điều kiện xuất" khi và chỉ khi ảnh có trong tệp xuất
+ * (với tài khoản quản trị có quyền). Trạng thái là lý do đầu tiên còn chặn; mọi lý do lấy bằng exportReasons.
+ * Kiểm chứng "Không phù hợp" vẫn lưu gắn với dự đoán AI (verification) và lọc riêng ở bộ lọc Kiểm chứng; không còn tự chặn xuất:
+ * ảnh chỉ xuất khi bác sĩ đã xác nhận nhãn (gồm đường viền do bác sĩ chốt).
  */
-export function dataStatus(d: Pick<AppData, 'evaluations' | 'patients'>, im: WoundImage): DataStatus {
-  if (im.status === 'excluded') return 'excluded';
-  const labeled = d.evaluations.some((e) => e.imageId === im.id && !!e.labels);
-  if (!labeled) return 'no_evaluation';
-  if (!im.verification || !gateRecordValid(im.capture?.gate)) return 'incomplete';
-  if (im.verification.status === 'mismatch') return 'outline_rejected';
-  if (!d.patients.find((p) => p.id === im.patientId)?.researchConsent) return 'no_consent';
-  return 'eligible';
+export type DataStatus = ExportBlocker | 'eligible';
+export const DATA_STATUS_LABEL: Record<DataStatus, string> = { ...EXPORT_BLOCKER_LABEL, eligible: 'Đủ điều kiện xuất' };
+
+export function exportReasons(d: Pick<AppData, 'patients'>, im: WoundImage): ExportBlocker[] {
+  return exportBlockers(im, d.patients.find((p) => p.id === im.patientId));
+}
+export function dataStatus(d: Pick<AppData, 'patients'>, im: WoundImage): DataStatus {
+  return exportReasons(d, im)[0] ?? 'eligible';
 }
 
 export function datasetCounts(d: Pick<AppData, 'evaluations' | 'patients'>, images: WoundImage[]) {
@@ -291,9 +304,8 @@ export function datasetCounts(d: Pick<AppData, 'evaluations' | 'patients'>, imag
     total: images.length,
     withReference: images.filter((im) => (im.verification ? im.verification.referenceAreaCm2 !== null : im.areaCm2 !== null)).length,
     withEvaluation: images.filter((im) => d.evaluations.some((e) => e.imageId === im.id && !!e.labels)).length,
-    incomplete: st.filter((s) => s === 'incomplete' || s === 'no_evaluation').length,
     excluded: st.filter((s) => s === 'excluded').length,
-    outlineRejected: st.filter((s) => s === 'outline_rejected').length,
+    awaitingLabel: st.filter((s) => s === 'awaiting_label').length,
     eligible: st.filter((s) => s === 'eligible').length,
   };
 }

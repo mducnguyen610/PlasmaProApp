@@ -89,10 +89,10 @@ const rec = (id, name, pass, detail = '') => {
     const before = await store(p);
     // A01 Trang chủ: Chụp ảnh mới + 4 mục, không chú thích nhỏ.
     await go(p, '/doctor');
-    const tiles = await p.evaluate(() => ['patients', 'images', 'evaluations', 'account'].map((k) => document.querySelector(`[data-testid="o-${k}"]`)?.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim()));
+    const tiles = await p.evaluate(() => ['patients', 'images', 'evaluations', 'devices'].map((k) => document.querySelector(`[data-testid="o-${k}"]`)?.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim()));
     const primary = await p.locator('[data-testid="chup-anh-moi"]').count();
-    // 02/12/2026 (dashboard bác sĩ): ô thứ tư là Cài đặt thay Dữ liệu; ô Hồ sơ trùng tên với thanh dưới.
-    rec('A01', 'Trang chủ có "Chụp ảnh mới" và 4 mục Hồ sơ, Hình ảnh, Đánh giá, Cài đặt (chỉ tên)', primary === 1 && JSON.stringify(tiles) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Cài đặt']), JSON.stringify(tiles));
+    // 05/12/2026: bốn ô Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị; Cài đặt ở menu góc phải.
+    rec('A01', 'Trang chủ có "Chụp ảnh mới" và 4 mục Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị (chỉ tên)', primary === 1 && JSON.stringify(tiles) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']), JSON.stringify(tiles));
     await shot(p, 'A01-trang-chu');
     // A02 Màn chọn luồng.
     await click(p.locator('[data-testid="chup-anh-moi"]'), 1200);
@@ -316,12 +316,13 @@ const rec = (id, name, pass, detail = '') => {
     await go(p, `/evaluations/${oldEval.id}`);
     rec('G07', 'Đánh giá cũ (trước danh mục) vẫn mở được, ghi rõ không ánh xạ sang nhãn mới', await p.getByText(/Đánh giá cũ trước bản danh mục/).count() > 0);
     // G08 Số liệu dữ liệu (02/12/2026: gộp vào Hình ảnh, mục "Tổng quan dữ liệu"): đủ số liệu, không có nút xuất cho bác sĩ.
+    // 07/12/2026: trạng thái theo quy tắc điều kiện xuất chung với quản trị (imageLabel.exportBlockers).
     await go(p, '/doctor/dataset');
     await p.getByTestId('tong-quan-du-lieu').first().click(); await p.waitForTimeout(500);
     const stats = (await p.locator('[data-testid="so-lieu"]').innerText()) + ' ' + (await p.locator('[data-testid="so-trang-thai"]').innerText());
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();
     await shot(p, 'G08-du-lieu');
-    rec('G08', 'Dữ liệu (ở Hình ảnh): số liệu tổng và theo trạng thái, bộ lọc; không có nút xuất ở vai trò bác sĩ (quyền xuất giữ nguyên)', /\/doctor\/images/.test(p.url()) && ['Tổng số ảnh', 'Có diện tích tham chiếu', 'Có đánh giá lâm sàng', 'Đánh giá chưa đầy đủ', 'Đã loại', 'Đủ điều kiện nghiên cứu'].every((t) => stats.includes(t)) && exportBtn === 0, stats.replace(/\s+/g, ' '));
+    rec('G08', 'Dữ liệu (ở Hình ảnh): số liệu tổng và theo trạng thái, bộ lọc; không có nút xuất ở vai trò bác sĩ (quyền xuất giữ nguyên)', /\/doctor\/images/.test(p.url()) && ['Tổng số ảnh', 'Có diện tích tham chiếu', 'Có đánh giá lâm sàng', 'Ảnh không được phép sử dụng', 'Ảnh không đạt chất lượng', 'Chờ bác sĩ xác nhận nhãn', 'Chưa có đồng ý nghiên cứu', 'Đủ điều kiện xuất'].every((t) => stats.includes(t)) && exportBtn === 0, stats.replace(/\s+/g, ' '));
     // G10 Hình ảnh: lọc theo mã.
     await go(p, '/doctor/images');
     const total = await p.locator('[data-testid^="anh-IMG"]').count();
