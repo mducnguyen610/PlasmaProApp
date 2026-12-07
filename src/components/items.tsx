@@ -75,7 +75,7 @@ export function PatientCard({ patient, attention, readOnly }: { patient: Patient
   return (
     <Pressable onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 12, gap: space.s, opacity: pressed ? 0.7 : 1 })} accessibilityLabel={`${patientTitle(patient)}, ${idLine}${severity ? `, mức độ ${SEVERITY[severity].label}` : ''}${attention ? `, hôm nay ${TODAY_LABEL[attention.state]}` : ''}${reasons.length ? `, ${reasons.join(', ')}` : ''}${unlabeled ? `, ${unlabeled} ảnh chưa đo` : ''}${incText.length ? `, ${incText.join('; ')}` : ''}${lastEval ? `, đánh giá lần cuối ${fmtDate(lastEval)}${lastEvalWound ? ` (${lastEvalWound})` : ''}` : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-        <PatientAvatar name={patient.name ?? patient.code} muted={!!patient.archivedAt} />
+        <PatientAvatar name="" muted={!!patient.archivedAt} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: T.body, fontWeight: '700', color: C.text }}>{patientTitle(patient)}</Text>
           <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{idLine}</Text>
@@ -169,13 +169,13 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   const woundText = `${wounds.length} vết thương`;
   return (
     <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button"
-      accessibilityLabel={`${patientTitle(patient)}, ${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
+      accessibilityLabel={`${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
       style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
-      <PatientAvatar name={patient.name ?? patient.code} muted={!!patient.archivedAt} />
+      <PatientAvatar name="" muted={!!patient.archivedAt} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }}>{patientTitle(patient)}</Text>
-        {/* 02/12/2026 (tối ưu 22 màn, màn 02): mã và số vết thương một dòng chữ phụ, không còn nhãn nền màu cho mã. */}
-        <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}><Text testID="ma-bn" style={{ color: C.navy, fontWeight: '600', fontSize: T.small }}>{patient.code}</Text>{`  ·  ${woundText}`}</Text>
+        {/* 05/12/2026 (Quản lý bệnh nhân theo mã): mã hồ sơ là dòng chính; không hiện họ tên, kể cả hồ sơ cũ. */}
+        <Text testID="ma-bn" style={[{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }, numeric]}>{patient.code}</Text>
+        <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
         <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }}>{planLine}</Text>
         {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
       </View>

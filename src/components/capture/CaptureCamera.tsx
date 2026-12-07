@@ -52,7 +52,11 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * Nút chụp chỉ bật khi cổng điều kiện của đúng chế độ đạt; hàm chụp kiểm lại cổng ngay lúc bấm (guardedCapture).
  * Ảnh thư viện qua cổng ảnh tĩnh riêng và mang nhãn nguồn "Ảnh từ thư viện".
  */
-export function CaptureCamera({ onCaptured, onCapabilities }: { onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void }) {
+/**
+ * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
+ * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
+ */
+export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library' }) {
   const [permission, requestPermission] = useCameraPermissions();
   const focused = useIsFocused();
   const camera = useRef<CameraView>(null);
@@ -140,6 +144,14 @@ export function CaptureCamera({ onCaptured, onCapabilities }: { onCaptured: (pho
     } catch { setError('Chưa mở được camera. Hãy thử lại.'); }
   };
 
+  // Chụp lại sau ảnh mờ: mở camera ngay, một lần, khi quyền camera đã có (không tự hỏi quyền).
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (prefer !== 'camera' || autoStarted.current || !permission?.granted) return;
+    autoStarted.current = true;
+    void start();
+  }, [prefer, permission?.granted]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Đường chụp duy nhất. Không có tham số hay nút nào bỏ qua điều kiện.
   const take = async () => {
     if (busy) return;
@@ -214,10 +226,10 @@ export function CaptureCamera({ onCaptured, onCapabilities }: { onCaptured: (pho
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: C.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Button label="Chọn ảnh có sẵn" icon="images-outline" variant="secondary" disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
+      <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
       {live
         ? <Button label={gate.allowed ? 'Chụp ảnh' : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={!gate.allowed} onPress={() => void take()} style={{ flex: 1 }} />
-        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" loading={busy} onPress={start} style={{ flex: 1 }} />}
+        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant={prefer === 'library' ? 'secondary' : 'primary'} loading={busy} onPress={start} style={{ flex: 1 }} />}
     </View>
     {liveVisible && ready && <Card>
       <SectionTitle>Điều kiện chụp bắt buộc</SectionTitle>

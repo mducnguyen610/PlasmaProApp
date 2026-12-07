@@ -5,7 +5,7 @@ import { MONO, Text } from '@/components/Text';
 import { Button, Card, Chip, Choices, Disclosure, Empty, Header, Muted, Notice, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { buildCsv, exportDataset } from '@/lib/export';
-import { IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
+import { canExportResearch, eligibleImages, IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
 import { formatAreaDisplay } from '@/lib/naming';
 import { researchFilename, researchPhoto } from '@/lib/research';
 import { useStore } from '@/lib/store';
@@ -18,6 +18,10 @@ export default function TechnicalDataset() {
   // Chặn bấm đúp trước khi trạng thái busy kịp vẽ lại (Stage 6).
   const running = useRef(false);
   if (!me || me.role !== 'admin') return <NoAccess />;
+  // 07/12/2026 (FR15, FR18): số ảnh đủ điều kiện là điều kiện của ẢNH (cùng quy tắc với màn Hình ảnh của bác sĩ và tệp xuất);
+  // quyền xuất của TÀI KHOẢN xét riêng. Không có quyền thì vẫn thấy số ảnh đủ điều kiện nhưng không xem hay tải được ảnh.
+  const readyCount = eligibleImages(data).length;
+  const allowed = canExportResearch(me);
   const eligible = trainingImages(data, me);
   const subjects = [...new Set(eligible.map(im => data.patients.find(p => p.id === im.patientId)!.researchCode!))];
   const shown = eligible.filter(im => subject === 'all' || data.patients.find(p => p.id === im.patientId)?.researchCode === subject);
@@ -34,13 +38,15 @@ export default function TechnicalDataset() {
   return <Screen header={<Header home="/admin" title="Dữ liệu" />}>
     <Card hero>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <Text style={{ flex: 1, minWidth: 160, fontSize: typeScale.stat.size, fontWeight: '700', color: C.navy }}>{eligible.length} ảnh sẵn sàng</Text>
-        <Chip label={me.researchAccess ? 'Đã cấp quyền nghiên cứu' : 'Chưa có quyền nghiên cứu'} tone={me.researchAccess ? 'green' : 'amber'} />
+        <Text testID="so-anh-du-dieu-kien" style={{ flex: 1, minWidth: 160, fontSize: typeScale.stat.size, fontWeight: '700', color: C.navy }}>{readyCount} ảnh đủ điều kiện xuất</Text>
+        <Chip label={allowed ? 'Tài khoản có quyền xuất' : 'Tài khoản chưa có quyền xuất'} tone={allowed ? 'green' : 'amber'} />
       </View>
       <Text style={{ fontWeight: '700', color: C.text }}>Tải dữ liệu theo bộ lọc</Text>
       <Choices value={subject} onChange={setSubject} options={[{ value: 'all', label: 'Tất cả' }, ...subjects.map(value => ({ value, label: value }))]} />
-      <Button label={'Tải bộ dữ liệu (' + shown.length + ' ảnh)'} icon="download-outline" disabled={!shown.length || !me.researchAccess} loading={busy} onPress={download}
-        reason={!me.researchAccess ? "Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu." : "Không có ảnh nào khớp bộ lọc."} />
+      <Muted>Điều kiện của ảnh: đạt chất lượng, nhãn đã được bác sĩ xác nhận, ảnh được phép sử dụng, bệnh nhân còn đồng ý dùng dữ liệu nghiên cứu. Quyền xuất là quyền của tài khoản, xét riêng.</Muted>
+      <Button label={'Tải bộ dữ liệu (' + shown.length + ' ảnh)'} icon="download-outline" disabled={!shown.length || !allowed} loading={busy} onPress={download}
+        reason={!allowed ? "Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu." : "Không có ảnh nào khớp bộ lọc."} />
+      {!allowed && readyCount > 0 ? <Muted>{readyCount} ảnh đủ điều kiện xuất đang chờ tài khoản được cấp quyền.</Muted> : null}
       <Muted>ZIP gồm {shown.length} ảnh PNG, labels.csv và labels.json (viền vết, 5 tính chất, dự đoán AI gốc). Ảnh cùng một người được giữ trong cùng tập train/validation/test.</Muted>
       {/* Stage 6: bản xem trước là thông tin tham khảo nên thu gọn. */}
       <Disclosure icon="document-text-outline" title="Xem trước labels.csv" summary="4 dòng đầu">

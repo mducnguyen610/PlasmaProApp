@@ -55,7 +55,7 @@ export function findDuplicates(patients: Patient[], input: IdentityInput, except
 }
 
 /** Mã bệnh nhân dạng so khớp: bỏ khoảng trắng, chữ hoa. */
-const codeKey = (s: string) => s.replace(/\s/g, '').toUpperCase();
+const codeKey = (s: string) => s.replace(/[\s-]/g, '').toUpperCase();
 
 /** Tìm theo mã (một phần mã, không phân biệt hoa thường). Ô trống thì không lọc. Không tìm theo họ tên. */
 export function matchesCode(p: Pick<Patient, 'code'>, query: string): boolean {
@@ -164,12 +164,19 @@ export function birthShort(p: Pick<Patient, 'birthDate' | 'birthYear'>): string 
   return p.birthDate ? isoToVn(p.birthDate) : p.birthYear ? `${p.birthYear}, chưa đủ ngày sinh` : 'không thu thập';
 }
 
-/** 01/12/2026: tên hiển thị của hồ sơ. Hồ sơ theo mã không có họ tên nên hiện mã. */
+/**
+ * 05/12/2026 (Quản lý bệnh nhân theo mã): tên hiển thị của hồ sơ trên giao diện bác sĩ là mã hồ sơ, kể cả hồ sơ cũ có họ tên.
+ * Họ tên, ngày sinh, giới, số điện thoại của hồ sơ cũ vẫn lưu nguyên trong dữ liệu (không xóa), chỉ không hiển thị cho bác sĩ.
+ * Bệnh nhân xem hồ sơ của chính mình dùng ownName.
+ */
 export function patientTitle(p: Pick<Patient, 'code' | 'name'>): string {
+  return p.code;
+}
+/** Tên bệnh nhân tự xem trên màn của mình: họ tên nếu hồ sơ cũ có, không thì mã. */
+export function ownName(p: Pick<Patient, 'code' | 'name'>): string {
   return p.name?.trim() ? p.name : p.code;
 }
-/** Dòng định danh phụ: hồ sơ theo mã không có ngày sinh, giới. */
-export function patientIdLine(p: Pick<Patient, 'code' | 'identity' | 'birthDate' | 'birthYear' | 'sex'>): string {
-  if (p.identity === 'code_only') return `${p.code} · hồ sơ theo mã`;
-  return [p.code, `sinh ${birthShort(p)}`, p.sex].filter(Boolean).join(' · ');
+/** Dòng phụ của hồ sơ trên giao diện bác sĩ: chỉ cho biết kiểu hồ sơ, không hiện ngày sinh, giới (Quản lý bệnh nhân theo mã). */
+export function patientIdLine(p: Pick<Patient, 'code' | 'identity'>): string {
+  return p.identity === 'code_only' ? 'Hồ sơ theo mã' : 'Hồ sơ cũ';
 }

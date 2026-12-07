@@ -54,6 +54,8 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const saved = toDraft(im.label);
   const [draft, setDraft] = useState<Draft>(saved);
   const [editingOutline, setEditingOutline] = useState(false);
+  // 07/12/2026 (FR17): hình trước khi mở công cụ chỉnh viền, để "Hủy" khôi phục đúng hình đó.
+  const outlineBefore = useRef<{ outline?: Point[]; outlineSource?: ImageLabel['outlineSource'] } | null>(null);
   const busy = useRef(false);
   const [working, setWorking] = useState(false);
   const dirty = canEdit && !same(draft, saved);
@@ -93,7 +95,10 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
     () => run(async () => { if (!same(draft, saved)) await saveImageLabel(im.id, draft); await confirmImageLabel(im.id); }, 'Đã xác nhận nhãn'), 'Xác nhận nhãn');
 
   const outline = draft.outline ?? [];
+  const openOutline = () => { if (!editingOutline) outlineBefore.current = { outline: draft.outline, outlineSource: draft.outlineSource }; setEditingOutline(true); };
+  const cancelOutline = () => { const b = outlineBefore.current; if (b) set({ outline: b.outline, outlineSource: b.outlineSource }); outlineBefore.current = null; setEditingOutline(false); };
   const startOutline = (from: 'ai' | 'manual') => {
+    if (!editingOutline) outlineBefore.current = { outline: draft.outline, outlineSource: draft.outlineSource };
     set({ outline: from === 'ai' && aiHull?.length ? simplifyOutline(aiHull) : defaultOutline(), outlineSource: from });
     setEditingOutline(true);
   };
@@ -133,10 +138,11 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
       ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}
       {editable && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {outline.length >= 3 && !editingOutline && <Button label="Chỉnh viền" variant="secondary" icon="create-outline" onPress={() => setEditingOutline(true)} />}
+          {outline.length >= 3 && !editingOutline && <Button label="Chỉnh viền" variant="secondary" icon="create-outline" onPress={openOutline} />}
           {!!aiHull?.length && <Button label={outline.length ? 'Lấy lại viền AI' : 'Dùng viền AI'} variant="secondary" icon="scan-outline" onPress={() => startOutline('ai')} />}
           {!outline.length && <Button label="Khoanh từ viền mặc định" variant="secondary" icon="shapes-outline" onPress={() => startOutline('manual')} />}
-          {editingOutline && <Button label="Xong chỉnh viền" variant="ghost" onPress={() => setEditingOutline(false)} />}
+          {editingOutline && <Button label="Hủy chỉnh viền" variant="ghost" icon="close" onPress={cancelOutline} />}
+          {editingOutline && <Button label="Xong chỉnh viền" variant="secondary" icon="checkmark" onPress={() => { outlineBefore.current = null; setEditingOutline(false); }} />}
         </View>
       )}
       {draft.outlineSource && outline.length >= 3 && <Muted>{`Nguồn viền: ${draft.outlineSource === 'ai' ? 'viền AI giữ nguyên' : draft.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'bác sĩ khoanh'} · ${outline.length} điểm`}</Muted>}
@@ -235,6 +241,12 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           <View key={i} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(h.at)} · ${by(h.by)} · ${h.action === 'confirm' ? 'Xác nhận' : h.action === 'unconfirm' ? 'Bỏ xác nhận' : 'Lưu nhãn'}`}</Text>
             <Muted>{h.detail}</Muted>
+            {/* 07/12/2026 (FR17): lần đổi đường viền xem lại được hình trước và sau, kể cả khi chỉ dời một điểm. */}
+            {h.outlineAfter && h.outlineAfter.length >= 3 ? (
+              <Disclosure icon="git-compare-outline" title="Xem hình trước và sau" summary={`${h.outlineBefore?.length ?? 0} → ${h.outlineAfter.length} điểm`}>
+                <View testID="vien-truoc-sau"><OutlineEditor image={im} value={h.outlineAfter} before={h.outlineBefore ?? null} readOnly /></View>
+              </Disclosure>
+            ) : null}
           </View>
         ))}
       </Disclosure>

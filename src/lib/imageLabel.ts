@@ -69,8 +69,11 @@ export interface ImageLabel {
   updatedBy?: string;
 }
 
-/** Một lần thay đổi nhãn (N6). */
-export interface LabelEvent { at: string; by: string; action: 'save' | 'confirm' | 'unconfirm'; detail: string }
+/**
+ * Một lần thay đổi nhãn (N6). 07/12/2026 (FR16, FR17): lần đổi đường viền ghi kèm hình dạng trước và sau (tọa độ chuẩn hóa theo ảnh gốc),
+ * để xem lại được cả khi bác sĩ chỉ dời một điểm và số điểm không đổi. outlineBefore null là trước đó chưa có viền bác sĩ.
+ */
+export interface LabelEvent { at: string; by: string; action: 'save' | 'confirm' | 'unconfirm'; detail: string; outlineBefore?: Point[] | null; outlineAfter?: Point[] | null }
 
 /** S1: trạng thái ảnh trong kho. */
 export type LabelState = 'unlabeled' | 'draft' | 'complete' | 'confirmed' | 'rejected';
@@ -123,11 +126,37 @@ export function labelState(im: Img): LabelState {
 export const needsLabel = (im: Img) => ['unlabeled', 'draft'].includes(labelState(im));
 
 /**
+ * 07/12/2026 (FR15, FR16, FR18): MỘT quy tắc điều kiện xuất của ảnh, dùng chung cho màn Hình ảnh của bác sĩ, màn Dữ liệu của quản trị
+ * và tệp xuất thực tế (export.ts). Đây là điều kiện của ẢNH; quyền xuất của TÀI KHOẢN quản trị (researchAccess) xét riêng ở trainingImages.
+ * Thứ tự lý do theo việc cần làm trước: ảnh được phép dùng, ảnh đạt chất lượng, nhãn được xác nhận, bệnh nhân còn đồng ý.
+ */
+export type ExportBlocker = 'excluded' | 'quality_fail' | 'awaiting_label' | 'no_consent';
+export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
+  excluded: 'Ảnh không được phép sử dụng',
+  quality_fail: 'Ảnh không đạt chất lượng',
+  awaiting_label: 'Chờ bác sĩ xác nhận nhãn',
+  no_consent: 'Chưa có đồng ý nghiên cứu',
+};
+export function exportBlockers(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): ExportBlocker[] {
+  const out: ExportBlocker[] = [];
+  if (isUnused(im)) out.push('excluded');
+  if (im.label?.quality === 'fail') out.push('quality_fail');
+  else if (!im.label?.confirmedAt || im.label.quality !== 'pass') out.push('awaiting_label');
+  if (!patient || patient.id !== im.patientId || !patient.researchConsent) out.push('no_consent');
+  return out;
+}
+
+/**
  * N9, C1, C2: ảnh vào tập huấn luyện khi nhãn đã xác nhận, chất lượng Đạt, không bị đánh dấu không sử dụng, và bệnh nhân
  * đang đồng ý cho dùng dữ liệu (kiểm tại thời điểm dựng tập, nên ảnh chụp trước khi đồng ý chỉ vào sau khi đồng ý).
  */
 export function trainingEligible(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): boolean {
-  return !!patient && patient.id === im.patientId && !!patient.researchConsent && labelState(im) === 'confirmed' && im.label?.quality === 'pass';
+  return exportBlockers(im, patient).length === 0;
+}
+
+/** Ảnh đủ điều kiện xuất theo điều kiện của ảnh, không xét quyền tài khoản (để hiển thị số ảnh và lý do). */
+export function eligibleImages<T extends WoundImage & { label?: ImageLabel }>(data: { images: T[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] }): T[] {
+  return data.images.filter((im) => trainingEligible(im, data.patients.find((p) => p.id === im.patientId)));
 }
 
 /**
@@ -140,7 +169,8 @@ export function applyLabelPatch(prev: ImageLabel | undefined, patch: Omit<ImageL
   if (merged.quality !== 'fail') delete merged.qualityReason;
   const changed = labelDiff(base, merged);
   if (!changed.length) return { label: base, events: [] };
-  const events: LabelEvent[] = [{ at, by, action: 'save', detail: changed.join('; ') }];
+  const outlineChanged = JSON.stringify(base.outline ?? null) !== JSON.stringify(merged.outline ?? null);
+  const events: LabelEvent[] = [{ at, by, action: 'save', detail: changed.join('; '), ...(outlineChanged ? { outlineBefore: base.outline ?? null, outlineAfter: merged.outline ?? null } : {}) }];
   const label: ImageLabel = { ...merged, updatedAt: at, updatedBy: by };
   if (base.confirmedAt) {
     delete label.confirmedAt;
@@ -155,7 +185,12 @@ export function labelDiff(a: ImageLabel, b: ImageLabel): string[] {
   const out: string[] = [];
   const v = (x: unknown) => (x === undefined || x === null || x === '' ? '—' : String(x));
   if (a.imageType !== b.imageType) out.push(`Loại ảnh: ${a.imageType ? IMAGE_TYPE_LABEL[a.imageType] : '—'} → ${b.imageType ? IMAGE_TYPE_LABEL[b.imageType] : '—'}`);
-  if (JSON.stringify(a.outline ?? null) !== JSON.stringify(b.outline ?? null)) out.push(`Vùng vết: ${a.outline?.length ?? 0} → ${b.outline?.length ?? 0} điểm (${b.outlineSource === 'ai' ? 'viền AI' : b.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'khoanh tay'})`);
+  if (JSON.stringify(a.outline ?? null) !== JSON.stringify(b.outline ?? null)) {
+    const src = b.outlineSource === 'ai' ? 'viền AI' : b.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'khoanh tay';
+    const na = a.outline?.length ?? 0, nb = b.outline?.length ?? 0;
+    // Cùng số điểm vẫn ghi là đã đổi hình dạng (dời điểm), không để dòng lịch sử trông như không đổi gì.
+    out.push(na === nb ? `Vùng vết: chỉnh hình dạng, giữ ${nb} điểm (${src})` : `Vùng vết: ${na} → ${nb} điểm (${src})`);
+  }
   for (const t of TRAITS) {
     const x = a.traits?.[t.key], y = b.traits?.[t.key];
     if (x?.level !== y?.level) out.push(`${t.label}: ${x?.level ? TRAIT_LEVEL_LABEL[x.level] : '—'} → ${y?.level ? TRAIT_LEVEL_LABEL[y.level] : '—'}`);
@@ -211,6 +246,11 @@ export function trainingImages(
   data: { images: (WoundImage & { label?: ImageLabel })[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] },
   actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined,
 ): WoundImage[] {
-  if (!actor || actor.locked || actor.pendingApproval || actor.role !== 'admin' || !actor.researchAccess) return [];
-  return data.images.filter((im) => trainingEligible(im, data.patients.find((p) => p.id === im.patientId)));
+  if (!canExportResearch(actor)) return [];
+  return eligibleImages(data);
+}
+
+/** Quyền xuất của tài khoản (tách khỏi điều kiện của ảnh): quản trị viên đang hoạt động, được cấp quyền dữ liệu nghiên cứu. */
+export function canExportResearch(actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined): boolean {
+  return !!actor && !actor.locked && !actor.pendingApproval && actor.role === 'admin' && !!actor.researchAccess;
 }

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useState } from 'react';
 
@@ -22,7 +22,12 @@ const ORDER: Record<DeviceStatus, number> = { fault: 0, maintenance: 1, ready: 2
 export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
   const { data, me } = useStore();
   const { patient } = useLookups();
-  const [filter, setFilter] = useState<Filter>('all');
+  // 05/12/2026: menu Trang chủ "Máy báo lỗi" mở màn này với bộ lọc Lỗi (loc=fault).
+  const { loc } = useLocalSearchParams<{ loc?: string }>();
+  const [filter, setFilter] = useState<Filter>(loc === 'fault' ? 'fault' : 'all');
+  // Màn tab vẫn giữ trạng thái khi mở lại; tham số đổi thì áp lại bộ lọc (cập nhật trong lúc dựng, không dùng effect).
+  const [prevLoc, setPrevLoc] = useState(loc);
+  if (loc !== prevLoc) { setPrevLoc(loc); if (loc === 'fault') setFilter('fault'); }
   if (me?.role !== 'doctor') return <NoAccess />;
   const list = [...data.devices].sort((a, b) => ORDER[deviceStatus(a)] - ORDER[deviceStatus(b)] || a.code.localeCompare(b.code));
   const count = (s: DeviceStatus) => list.filter((d) => deviceStatus(d) === s).length;
@@ -50,7 +55,7 @@ export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
             // 30/11/2026: mã máy là dòng chính, trạng thái là nhãn bên phải (ánh xạ DEVICE_STATUS có sẵn); sê-ri và người đang giữ là dòng phụ.
             return (
               <Pressable key={d.id} testID={`may-${d.code}`} onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} accessibilityRole="button"
-                accessibilityLabel={`${d.code}, ${DEVICE_STATUS[st].label}${d.serial ? `, sê-ri ${d.serial}` : ''}${owner ? `, đang giữ ${owner.code} ${owner.name}` : ''}`}
+                accessibilityLabel={`${d.code}, ${DEVICE_STATUS[st].label}${d.serial ? `, sê-ri ${d.serial}` : ''}${owner ? `, đang giữ ${owner.code}` : ''}`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
                 <IconBadge icon={st === 'fault' ? 'warning-outline' : 'plug-zap'} tone={DEVICE_STATUS[st].tone} size={36} />
                 <View style={{ flex: 1, gap: 2 }}>
@@ -61,7 +66,7 @@ export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
                   {/* Một dòng phụ: người đang giữ (nếu có) rồi sê-ri, chữ nhạt hơn mã máy và trạng thái. */}
                   {/* Người giữ và số sê-ri là hai mục riêng: khi hẹp, xuống dòng giữa hai mục, không cắt giữa số sê-ri. */}
                   {owner || d.serial ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
-                    {owner ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${owner.name ? `${owner.name} · ` : ''}${owner.code}`}</Text> : null}
+                    {owner ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Bệnh nhân đang giữ máy: ${owner.code}`}</Text> : null}
                     {d.serial ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Sê-ri ${d.serial}`}</Text> : null}
                   </View> : null}
                   {d.fault ? <Text style={[{ color: C.red, fontSize: T.small }, numeric]}>{`Lỗi lúc ${fmtDateTime(d.fault.at)}`}</Text> : null}

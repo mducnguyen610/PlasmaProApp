@@ -57,7 +57,7 @@ const rec = (id, name, pass, detail = '') => {
     const d = await store(p);
     const cards = () => vis(p.locator('[data-testid^="the-bn-"]')).count();
     const total = await cards();
-    const sb = await vis(p.getByLabel('Tìm bệnh nhân theo tên hoặc mã')).first().boundingBox();
+    const sb = await vis(p.getByLabel('Tìm bệnh nhân theo mã')).first().boundingBox();
     const fb = await p.getByTestId('nut-loc').boundingBox();
     const firstCard = await vis(p.locator('[data-testid^="the-bn-"]')).first().boundingBox();
     await shot(p, 'F01-ho-so-mac-dinh');
@@ -106,7 +106,7 @@ const rec = (id, name, pass, detail = '') => {
     rec('F07', 'Đặt lại đưa mọi tiêu chí về Tất cả; Áp dụng thì bỏ hết lọc', /Tất cả/.test(resetRow) && (await btnLabel(p)) === 'Lọc' && (await chips(p)).length === 0 && (await cards()) === total, `${await btnLabel(p)} ${await cards()}/${total}`);
 
     await openF(p); await pick(p, 'plan', /^Có phác đồ hoạt động/); await apply(p);
-    await vis(p.getByLabel('Tìm bệnh nhân theo tên hoặc mã')).first().fill('BN003'); await p.waitForTimeout(500);
+    await vis(p.getByLabel('Tìm bệnh nhân theo mã')).first().fill('BN003'); await p.waitForTimeout(500);
     const both = await cards(); const resultText = await p.evaluate(() => document.body.innerText);
     const hasPlan3 = d.plans.some((x) => x.patientId === d.patients.find((y) => y.code === 'BN003')?.id && ['active', 'paused'].includes(x.status));
     await shot(p, 'F09-ho-so-khong-ket-qua');
@@ -151,11 +151,11 @@ const rec = (id, name, pass, detail = '') => {
     const cOpts = await vis(p.getByRole('radio')).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
     await shot(p, 'F12-hinh-anh-chon-nguyen-nhan');
     await closeSheet(p);
-    rec('F11', 'Bảng bộ lọc Hình ảnh: 5 hàng Ngày chụp, Vết thương, Nguyên nhân, Kiểm chứng, Dữ liệu; Vết thương chưa có bệnh nhân ghi "Chọn bệnh nhân trước"',
-      ['Ngày chụp', 'Vết thương', 'Nguyên nhân', 'Kiểm chứng', 'Dữ liệu', 'Mọi thời điểm'].every((t) => rowsText.includes(t)) && /Chọn bệnh nhân trước/.test(woundRow) && woundDisabled === 'true', woundRow.replace(/\s+/g, ' '));
-    rec('F12', 'Giữ đủ giá trị: Kiểm chứng 5 (không gộp "Đã kiểm chứng"), Dữ liệu 7, Nguyên nhân đủ danh mục + Chưa ghi',
+    rec('F11', 'Bảng bộ lọc Hình ảnh: 5 hàng Ngày chụp, Vết thương, Nguyên nhân, Kiểm chứng, Điều kiện xuất; Vết thương chưa có bệnh nhân ghi "Chọn bệnh nhân trước"',
+      ['Ngày chụp', 'Vết thương', 'Nguyên nhân', 'Kiểm chứng', 'Điều kiện xuất', 'Mọi thời điểm'].every((t) => rowsText.includes(t)) && /Chọn bệnh nhân trước/.test(woundRow) && woundDisabled === 'true', woundRow.replace(/\s+/g, ' '));
+    rec('F12', 'Giữ đủ giá trị: Kiểm chứng 5 (không gộp "Đã kiểm chứng"), Điều kiện xuất 6 (Tất cả + 4 lý do + Đủ điều kiện xuất), Nguyên nhân đủ danh mục + Chưa ghi',
       vOpts.length === 5 && ['Chưa kiểm chứng', 'Phù hợp', 'Không phù hợp', 'Không có kết quả để kiểm chứng'].every((t) => vOpts.includes(t)) && !vOpts.includes('Đã kiểm chứng')
-      && sOpts.length === 7 && ['Đã loại', 'Chưa có đánh giá lâm sàng', 'Đánh giá chưa đầy đủ', 'Không chấp nhận kết quả tự động', 'Chưa có đồng ý nghiên cứu', 'Đủ điều kiện nghiên cứu'].every((t) => sOpts.includes(t))
+      && sOpts.length === 6 && ['Ảnh không được phép sử dụng', 'Ảnh không đạt chất lượng', 'Chờ bác sĩ xác nhận nhãn', 'Chưa có đồng ý nghiên cứu', 'Đủ điều kiện xuất'].every((t) => sOpts.includes(t))
       && cOpts.includes('Chưa ghi nguyên nhân') && cOpts.length >= 9, `${vOpts.length} ${sOpts.length} ${cOpts.length}`);
 
     // F13 Đổi bệnh nhân: danh sách vết thương theo bệnh nhân; mã vết thương không thuộc bệnh nhân mới bị bỏ
@@ -176,11 +176,11 @@ const rec = (id, name, pass, detail = '') => {
     await search().fill(''); await p.waitForTimeout(400);
 
     // F14 Kết hợp nhiều tiêu chí: chip một hàng, số ảnh đúng
-    await openF(p); await pick(p, 'range', '90 ngày gần nhất'); await pick(p, 'verify', 'Chưa kiểm chứng'); await pick(p, 'status', 'Chưa có đánh giá lâm sàng'); await apply(p);
+    await openF(p); await pick(p, 'range', '90 ngày gần nhất'); await pick(p, 'verify', 'Chưa kiểm chứng'); await pick(p, 'status', 'Chờ bác sĩ xác nhận nhãn'); await apply(p);
     const today = new Date(); const since = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - 90 * 86400000).toISOString().slice(0, 10);
     const box = await p.getByTestId('loc-dang-dung').boundingBox();
     const c14 = await chips(p); const n14 = await tiles();
-    const exp14 = imgs.filter((im) => (im.capture?.capturedAt ?? im.captureDate).slice(0, 10) >= since && !im.verification && !d.evaluations.some((e) => e.imageId === im.id && e.labels) && im.status !== 'excluded').length;
+    const exp14 = imgs.filter((im) => (im.capture?.capturedAt ?? im.captureDate).slice(0, 10) >= since && !im.verification && im.status !== 'excluded' && im.label?.quality !== 'fail' && !(im.label?.confirmedAt && im.label?.quality === 'pass')).length;
     await p.screenshot({ path: path.join(OUT, 'F14-hinh-anh-dang-loc.png'), fullPage: true });
     rec('F14', 'Ba tiêu chí cùng lúc: Lọc (3), ba chip trong một hàng (không xuống dòng), số ảnh đúng', /3 tiêu chí/.test(await btnLabel(p)) && c14.length === 3 && box.height < 50 && n14 === exp14, `${c14.join(' | ')} h=${Math.round(box.height)} ${n14}/${exp14}`);
 
@@ -201,11 +201,11 @@ const rec = (id, name, pass, detail = '') => {
     await shot(p, 'F16-tong-quan-chi-tiet');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     rec('F16', 'Tổng quan dữ liệu: số không đổi khi lọc (phạm vi toàn bộ ảnh), bảng chi tiết ghi rõ phạm vi, đủ số liệu, tiêu chí, quyền xuất',
-      tqTong2 === imgs.length && /toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc/.test(detail) && /Có đánh giá lâm sàng/.test(detail) && /Tiêu chí đủ điều kiện/.test(detail) && /Xuất dữ liệu chỉ ở màn Dữ liệu của quản trị/.test(detail),
+      tqTong2 === imgs.length && /toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc/.test(detail) && /Có đánh giá lâm sàng/.test(detail) && /Đủ điều kiện xuất khi ảnh đạt chất lượng/.test(detail) && /Đây là điều kiện của ảnh/.test(detail),
       `${tqTong2}/${imgs.length}`);
 
     // F17 Không có ảnh phù hợp
-    await openF(p); await pick(p, 'status', 'Đủ điều kiện nghiên cứu'); await apply(p);
+    await openF(p); await pick(p, 'status', 'Đủ điều kiện xuất'); await apply(p);
     const empty = await p.evaluate(() => document.body.innerText);
     const nElig = imgs.filter(() => false).length;
     rec('F17', 'Không có ảnh phù hợp: báo "Không có ảnh phù hợp bộ lọc."', (await tiles()) > 0 || /Không có ảnh phù hợp bộ lọc/.test(empty), `${await tiles()} ${nElig}`);
