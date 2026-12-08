@@ -11,7 +11,8 @@ import { alignRotation } from '@/lib/photoMarks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
-import { useLookups } from '@/lib/store';
+import { useLookups, useStore } from '@/lib/store';
+import { visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -23,8 +24,9 @@ import { SOURCE } from '@/theme.status';
 // - Chỉ nhận ảnh của đúng woundId; id lạ hoặc của vết khác bị bỏ và báo rõ.
 // - 08/12/2026: chỉ xoay khi hiển thị theo hướng đầu bác sĩ xác nhận (alignRotation); không biến đổi ảnh gốc, không suy luận tiến triển từ ảnh. Chênh lệch chỉ là phép trừ hai số bác sĩ đã nhập (như trước).
 export default function Compare() {
-  const { woundId, truoc, sau, chon } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string }>();
+  const { woundId, truoc, sau, chon, kieu, lanKham } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string; kieu?: string; lanKham?: string }>();
   const { wound, patient, imagesOf, account } = useLookups();
+  const { data } = useStore();
   const { width } = useWindowDimensions();
   const [align, setAlign] = useState(true);
   const w = wound(woundId);
@@ -33,11 +35,23 @@ export default function Compare() {
   if (!w || !p) return <NoAccess notFound />;
   if (!canView) return <NoAccess />;
 
-  const images = imagesOf(w.id);
+  // 08/12/2026: hai kiểu so sánh. "lan-kham": hai lượt khác nhau của cùng vết (chọn theo mã lượt, ngày, giờ, rồi ảnh);
+  // "anh" kèm lanKham: hai ảnh (hai góc chụp) của cùng một lượt. Không có kiểu: như trước (mọi ảnh của vết).
+  const allImages = imagesOf(w.id);
+  const visits = woundVisits(w.id, allImages, data.evaluations, data.visits ?? []);
+  const visitOf = (id: string) => visits.find((v) => v.imageIds.includes(id));
+  const byVisit = kieu === 'lan-kham';
+  const oneVisit = kieu === 'anh' && lanKham ? visits.find((v) => v.key === lanKham) : undefined;
+  const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? allImages.filter((i) => visitOf(i.id)) : allImages;
+  const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.code && v.at ? `${v.code} · ${fmtDate(v.date).slice(0, 5)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
+  const title = byVisit ? 'So sánh hai lần khám' : oneVisit ? 'So sánh hai ảnh' : 'So sánh trước / sau';
+  const withVisit = visits.filter((v) => v.imageIds.length > 0);
+  const defTruoc = !truoc && byVisit && withVisit.length >= 2 ? withVisit[withVisit.length - 2].imageIds[0] : !truoc && oneVisit ? oneVisit.imageIds[0] : truoc;
+  const defSau = !sau && byVisit && withVisit.length >= 2 ? withVisit[withVisit.length - 1].imageIds[0] : !sau && oneVisit ? oneVisit.imageIds[1] : sau;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back title="So sánh trước / sau" />}>
+      <Screen header={<Header back title={title} />}>
         <ClinicalContext patient={p} wound={w} />
         <Empty icon="images-outline" text={images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
@@ -45,7 +59,7 @@ export default function Compare() {
     );
   }
 
-  const { A, B, issues } = resolvePair(images, w.id, truoc, sau);
+  const { A, B, issues } = resolvePair(images, w.id, defTruoc, defSau);
   if (!A || !B) return <NoAccess notFound />;
   const picking: 0 | 1 | null = chon === 'truoc' ? 0 : chon === 'sau' ? 1 : null;
   const pick = (side: 0 | 1, id: string) => router.setParams(side === 0 ? { truoc: id, sau: B.id, chon: undefined } : { truoc: A.id, sau: id, chon: undefined });
@@ -60,13 +74,15 @@ export default function Compare() {
     const tileW = Math.floor((content - 12 * (cols - 1)) / cols);
     return (
       <Screen
-        header={<Header back title={picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} subtitle={`Vết thương ${w.code}, mới trước`} />}
+        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn lần khám trước' : 'Chọn lần khám sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} subtitle={`Vết thương ${w.code}, mới trước`} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
         <Muted>{`Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
-        {groupImagesByDay(images, w.id).map((g) => (
-          <View key={g.key} style={{ gap: 8 }}>
-            <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }}>{g.date ? `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ'} · {g.images.length} ảnh</Text>
+        {/* 08/12/2026: so sánh lần khám nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
+        {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
+          : groupImagesByDay(images, w.id).map((g) => ({ key: g.key, label: g.date ? `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ', images: g.images }))).map((g) => (
+          <View key={g.key} testID={`nhom-chon-${g.key}`} style={{ gap: 8 }}>
+            <Text style={{ color: byVisit ? C.text : C.textSoft, fontWeight: '700', fontSize: byVisit ? T.body : T.small }}>{g.label} · {g.images.length} ảnh</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {g.images.map((im) => (
                 <HistoryPhotoTile key={im.id} image={im} width={tileW} selecting role="radio"
@@ -101,14 +117,14 @@ export default function Compare() {
 
   return (
     <Screen
-      header={<Header back title="So sánh trước / sau" />}
+      header={<Header back title={title} subtitle={oneVisit ? `${w.code} · ${vLabel(oneVisit.imageIds[0]) ?? ''}` : undefined} />}
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[A, B].map((im, i) => (
             <View key={i} style={{ flex: 1 }}>
               <Pressable onPress={() => router.setParams({ truoc: A.id, sau: B.id, chon: i === 0 ? 'truoc' : 'sau' })} accessibilityRole="button" accessibilityLabel={changeLabel(i as 0 | 1, im)}
                 style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.7 : 1 })}>
-                <Text style={{ color: C.primary, fontWeight: '700' }}>{`Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}</Text>
+                <Text style={{ color: C.primary, fontWeight: '700' }}>{byVisit ? `Đổi lần ${i === 0 ? 'trước' : 'sau'}` : `Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}</Text>
               </Pressable>
             </View>
           ))}
@@ -140,7 +156,7 @@ export default function Compare() {
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 }}>
               <Text style={{ fontWeight: '700', color: C.text }}>{i === 0 ? 'Trước' : 'Sau'}</Text>
               {/* Ngày chụp ngay trên ảnh để luôn thấy cùng ảnh. */}
-              <Text style={{ color: C.text, fontWeight: '600' }}>{dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'}</Text>
+              <Text style={{ color: C.text, fontWeight: '600' }}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
             {/* Chạm ảnh mở trình xem riêng (phóng to, ảnh gốc); quay lại vẫn giữ cặp. P1-04b: contain để không cắt mép ảnh gốc. */}
             <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Mở ảnh ${im.id}, ${dayText(im)}`}>

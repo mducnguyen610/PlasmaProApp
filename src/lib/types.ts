@@ -225,6 +225,8 @@ export interface EvaluationDraftRecord {
   createdAt: string;
   updatedAt: string;
   imageId?: string;
+  /** 08/12/2026: lượt khám của phiếu (mở từ một lượt hoặc ảnh); mở lại nháp khôi phục đúng lượt. */
+  visitId?: string;
   draft: AssessmentDraft;
   /** Phần điền sẵn từ phiếu trước (để ghi "Từ lần khám ngày …"); null là phiếu trống. */
   prefill: { fromEvaluationId: string; fromDate: string; fields: AssessmentField[] } | null;

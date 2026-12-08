@@ -326,7 +326,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
 }
 
 /** Đánh giá mới theo danh mục cho vết thương có sẵn (màn Đánh giá), có thể gắn một ảnh của chính vết đó. */
-export function applyLabeledEvaluation(d: AppData, input: { woundId: string; imageId?: string; labels: AssessmentLabels }, ctx: { actor: Account | null; now: string; today: string; id: string }): AppData {
+export function applyLabeledEvaluation(d: AppData, input: { woundId: string; imageId?: string; visitId?: string; labels: AssessmentLabels }, ctx: { actor: Account | null; now: string; today: string; id: string }): AppData {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
   const wound = d.wounds.find((w) => w.id === input.woundId) ?? fail('Không tìm thấy vết thương.');
   const patient = d.patients.find((p) => p.id === wound.patientId);
@@ -338,6 +338,8 @@ export function applyLabeledEvaluation(d: AppData, input: { woundId: string; ima
   if (problems.length) fail(problems.join(' '));
   const ev = evaluationFromLabels({ id: ctx.id, wound, image, labels: input.labels, doctorId: ctx.actor!.id, now: ctx.now, today: ctx.today });
   if (image?.visitId) ev.visitId = image.visitId; // 09/12/2026: đánh giá gắn ảnh thì cùng lượt khám với ảnh.
+  // 08/12/2026: phiếu mở từ một lượt khám mà không gắn ảnh có lượt: giữ lượt đã chọn (phải thuộc hồ sơ).
+  else if (input.visitId && (d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === wound.patientId)) ev.visitId = input.visitId;
   return { ...d, evaluations: [...d.evaluations, ev] };
 }
 
