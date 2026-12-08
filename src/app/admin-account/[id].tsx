@@ -26,6 +26,8 @@ export default function AdminAccountDetail() {
   const isMe = a.id === me.id;
   const managed = a.role === 'doctor' ? data.patients.filter((p) => p.doctorId === a.id).length : 0;
   const research = (a.role === 'doctor' || a.role === 'admin') && !a.pendingApproval;
+  // 08/12/2026 (mẫu theo khoa): khoa của bác sĩ và quyền sửa mẫu dùng chung (tách khỏi quyền dùng mẫu, có sẵn cho bác sĩ cùng khoa).
+  const deptName = a.departmentCode ? (data.departments ?? []).find((x) => x.code === a.departmentCode)?.name ?? a.departmentCode : null;
   const run = async (patch: Partial<Account>, message: string) => {
     try {
       await updateAccount(a.id, patch);
@@ -109,6 +111,14 @@ export default function AdminAccountDetail() {
         ) : (
           <Muted>{a.role === 'patient' ? 'Vai trò bệnh nhân không có quyền xuất dữ liệu.' : 'Duyệt tài khoản trước khi cấp quyền xuất dữ liệu.'}</Muted>
         )}
+        {a.role === 'doctor' ? <View testID="quyen-mau-khoa" style={{ gap: 8 }}>
+          <InfoRow label="Khoa" value={deptName ?? 'Chưa gắn khoa'} />
+          <InfoRow label="Sửa mẫu của khoa" value={<Chip label={a.templateEditor ? 'Được cấp' : 'Chưa cấp'} tone={a.templateEditor ? 'green' : 'gray'} />} />
+          {deptName && !a.pendingApproval ? (a.templateEditor
+            ? <Button label="Thu quyền sửa mẫu của khoa" variant="secondary" icon="remove-circle-outline" onPress={() => confirm(`Thu quyền sửa mẫu của ${a.name}?`, `${a.name} vẫn dùng được mẫu của ${deptName}, nhưng không tạo, sửa được nữa.`, () => run({ templateEditor: false }, 'Đã thu quyền sửa mẫu của khoa.'), 'Thu quyền')} />
+            : <Button label="Cấp quyền sửa mẫu của khoa" variant="secondary" icon="key-outline" onPress={() => confirm(`Cấp quyền sửa mẫu cho ${a.name}?`, `${a.name} sẽ tạo và sửa được mẫu dùng chung của ${deptName}.`, () => run({ templateEditor: true }, 'Đã cấp quyền sửa mẫu của khoa.'), 'Cấp quyền')} />)
+            : null}
+        </View> : null}
         <Disclosure title={`Quyền của vai trò ${ROLE_LABEL[a.role].toLowerCase()}`}>
           {ROLE_PERMISSIONS[a.role].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}
           <Muted>Vai trò gắn cố định với tài khoản; ứng dụng không có thao tác đổi vai trò.</Muted>

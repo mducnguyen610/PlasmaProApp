@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
+import { CustomResultView } from '@/components/assessment/DeptTemplate';
+import { customSummary } from '@/lib/deptTemplate';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
@@ -51,7 +53,8 @@ export default function EvaluationDetail() {
         </> : null}
       </Card> : null}
       {/* 02/12/2026 (revPWAT): kết quả dùng chung thành phần với màn Xem lại và Chi tiết ảnh (chỉ xem). Bản ghi cũ giữ bảng nhãn cũ. */}
-      {e.labels ? <View style={{ gap: 6 }} testID="nhan-danh-gia">
+      {e.custom ? <CustomResultView custom={e.custom} recorder={`${account(e.custom.recordedBy)?.name ?? e.custom.recordedBy} · ${fmtDateTime(e.custom.recordedAt)}`} />
+      : e.labels ? <View style={{ gap: 6 }} testID="nhan-danh-gia">
         <SavedAssessment labels={e.labels} testID="chi-tiet-danh-gia" />
         <Muted>{e.labels.pwat ? PWAT_NOTE : CATALOG_DISCLAIMER}</Muted>
       </View> : <Card>
@@ -72,7 +75,7 @@ export default function EvaluationDetail() {
           return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{fmtDate(x.date)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
-              {`${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
+              {x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>
           </View>;
         })}
