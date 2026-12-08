@@ -10,6 +10,8 @@ import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
+import { lastVisitDate, shortVisitDate } from '@/lib/visits';
+import { localDay } from '@/lib/course';
 import type { Patient, WoundImage } from '@/lib/types';
 import { bar, C, numeric, radius, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
@@ -167,15 +169,19 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   const updated = wounds.map((w) => woundUpdatedAt(w, data.images, data.plans, data.sessions)).concat(patient.createdAt ?? []).sort().pop();
   const planLine = activeProtocols ? `${activeProtocols} phác đồ đang hoạt động` : 'Chưa có phác đồ hoạt động';
   const woundText = `${wounds.length} vết thương`;
+  // 08/12/2026: ngày khám thực tế gần nhất (visits.ts): ảnh bác sĩ chụp hoặc phiếu chính thức; không tính sửa hành chính, ảnh bệnh nhân gửi, nháp.
+  const last = lastVisitDate(wounds.map((w) => w.id), data.images, data.evaluations);
+  const lastText = last ? `Khám gần nhất: ${shortVisitDate(last, localDay())}` : 'Chưa có lần khám';
   return (
     <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button"
-      accessibilityLabel={`${patient.code}, ${woundText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
+      accessibilityLabel={`${patient.code}, ${woundText}, ${lastText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
       style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
       <PatientAvatar name="" muted={!!patient.archivedAt} />
       <View style={{ flex: 1, gap: 2 }}>
         {/* 05/12/2026 (Quản lý bệnh nhân theo mã): mã hồ sơ là dòng chính; không hiện họ tên, kể cả hồ sơ cũ. */}
         <Text testID="ma-bn" style={[{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }, numeric]}>{patient.code}</Text>
         <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
+        <Text testID="kham-gan-nhat" style={[{ color: last ? C.textBody : C.textSoft, fontSize: T.small, fontWeight: last ? '600' : '400' }, numeric]}>{lastText}</Text>
         <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }}>{planLine}</Text>
         {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
       </View>

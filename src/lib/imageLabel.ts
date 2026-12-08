@@ -85,7 +85,7 @@ export const LABEL_STATE: Record<LabelState, { label: string; tone: 'gray' | 'am
   rejected: { label: 'Loại', tone: 'red' },
 };
 
-type Img = Pick<WoundImage, 'status'> & { label?: ImageLabel };
+type Img = Pick<WoundImage, 'status'> & { label?: ImageLabel; frameFit?: WoundImage['frameFit'] };
 
 /** A5: ảnh "Không sử dụng" (giữ ảnh, không tính cho phác đồ, biểu đồ, kho). Dùng lại trạng thái excluded và lý do excludeReason có sẵn. */
 export const isUnused = (im: Img) => im.status === 'excluded';
@@ -130,16 +130,19 @@ export const needsLabel = (im: Img) => ['unlabeled', 'draft'].includes(labelStat
  * và tệp xuất thực tế (export.ts). Đây là điều kiện của ẢNH; quyền xuất của TÀI KHOẢN quản trị (researchAccess) xét riêng ở trainingImages.
  * Thứ tự lý do theo việc cần làm trước: ảnh được phép dùng, ảnh đạt chất lượng, nhãn được xác nhận, bệnh nhân còn đồng ý.
  */
-export type ExportBlocker = 'excluded' | 'quality_fail' | 'awaiting_label' | 'no_consent';
+export type ExportBlocker = 'excluded' | 'quality_fail' | 'frame_partial' | 'awaiting_label' | 'no_consent';
 export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
   excluded: 'Ảnh không được phép sử dụng',
   quality_fail: 'Ảnh không đạt chất lượng',
+  frame_partial: 'Vết vượt khung ảnh',
   awaiting_label: 'Chờ bác sĩ xác nhận nhãn',
   no_consent: 'Chưa có đồng ý nghiên cứu',
 };
 export function exportBlockers(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): ExportBlocker[] {
   const out: ExportBlocker[] = [];
   if (isUnused(im)) out.push('excluded');
+  // 08/12/2026: vết vượt khung thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
+  if (im.frameFit === 'beyond') out.push('frame_partial');
   if (im.label?.quality === 'fail') out.push('quality_fail');
   else if (!im.label?.confirmedAt || im.label.quality !== 'pass') out.push('awaiting_label');
   if (!patient || patient.id !== im.patientId || !patient.researchConsent) out.push('no_consent');

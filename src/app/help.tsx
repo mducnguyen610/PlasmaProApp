@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { Card, Disclosure, Header, LinkRow, Muted, Screen } from '@/components/ui';
 import type { IconName } from '@/components/ui';
+import { DEVICE_THRESHOLDS } from '@/lib/deviceCheck';
+import { ISSUES } from '@/lib/errorCatalog';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { C, T } from '@/theme';
@@ -65,6 +67,21 @@ export default function Help() {
           ))}
         </Card>
       )}
+      {/* 08/12/2026: bảng tra cứu sự cố dùng chung (Sự cố / Ý nghĩa / Cách xử lý); màn gặp lỗi dùng đúng các thông điệp này. */}
+      {role ? <Card style={{ paddingVertical: 4 }}>
+        <Disclosure icon="build-outline" title="Tra cứu sự cố" summary="Camera, đo, pin, bộ nhớ, lưu, gửi ảnh">
+          <View testID="bang-su-co" style={{ gap: 12, paddingBottom: 10 }}>
+            {ISSUES.filter((x) => x.who === 'both' || (role === 'patient' ? x.who === 'patient' : x.who === 'doctor')).map((x) => (
+              <View key={x.code} testID={`su-co-tra-cuu-${x.code}`} style={{ gap: 2 }}>
+                <Text style={{ color: C.text, fontWeight: '700' }}>{x.problem}</Text>
+                <Text style={{ color: C.textBody, fontSize: T.small }}>{`Ý nghĩa: ${x.meaning}`}</Text>
+                <Text style={{ color: C.textBody, fontSize: T.small }}>{`Cách xử lý: ${x.fix}`}</Text>
+              </View>
+            ))}
+            <Muted>{`Ngưỡng cảnh báo: pin từ ${Math.round(DEVICE_THRESHOLDS.batteryLowFraction * 100)}% trở xuống, bộ nhớ trống dưới ${DEVICE_THRESHOLDS.storageLowBytes / (1024 * 1024)} MB.`}</Muted>
+          </View>
+        </Disclosure>
+      </Card> : null}
       <Muted>Điều khoản và căn cứ pháp lý: xem ở Cài đặt.</Muted>
     </Screen>
   );

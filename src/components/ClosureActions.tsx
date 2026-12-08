@@ -13,8 +13,11 @@ type Step = Parameters<ReturnType<typeof useStore>['recordClosure']>[1];
  * Kết thúc đợt khi liền thương thay vì theo ngày (S2k 2022: dừng khi biểu mô khép).
  * Liền được xác nhận ở hai lần khám cách nhau 2 tuần (FDA 2006), sau đó chuyển sang theo dõi.
  */
-export function ClosureActions({ woundId, status, check1, followUpFrom, today, hasPlan, onNewCourse, compact }: {
+export function ClosureActions({ woundId, status, check1, followUpFrom, today, hasPlan, onNewCourse, compact, onEndTracking, onReopen }: {
   woundId: string; status: WoundStatus; check1?: string; followUpFrom?: string; today: string; hasPlan: boolean; onNewCourse: () => void;
+  /** 08/12/2026: kết thúc theo dõi và mở lại đi qua bảng nhập lý do của màn cha (có hoàn tác); không truyền thì giữ cách cũ. */
+  onEndTracking?: () => void;
+  onReopen?: () => void;
   /** 30/11/2026 (trang vết thương bác sĩ): bỏ dòng giải thích lần 1/2 (hộp xác nhận đã nêu) và nút sang thẻ Phác đồ (thẻ đã ở ngay dưới). */
   compact?: boolean;
 }) {
@@ -59,9 +62,14 @@ export function ClosureActions({ woundId, status, check1, followUpFrom, today, h
         {followUpFrom && <Muted>Đã liền ngày {fmtDate(followUpFrom)}. Mốc kiểm tra: {followUpDates(followUpFrom).map((x) => `${fmtDate(x.date)} (${x.days} ngày)`).join(', ')}. Mốc là giá trị giả định, chờ bác sĩ chọn.</Muted>}
         <Button label="Vết thương mở lại: lập đợt mới" icon="add-circle-outline" variant="secondary"
           onPress={() => run('reopen', 'Mở đợt mới', 'Vết thương chuyển về đang điều trị. Lịch sử các đợt trước được giữ.', 'Mở đợt', onNewCourse)} />
-        <Button label="Kết thúc theo dõi" icon="archive-outline" variant="ghost" onPress={() => run('end_follow_up', 'Kết thúc theo dõi', 'Vết thương được đóng hồ sơ.', 'Kết thúc')} />
+        <Button label="Kết thúc theo dõi" icon="archive-outline" variant="ghost" onPress={onEndTracking ?? (() => run('end_follow_up', 'Kết thúc theo dõi', 'Vết thương được đóng hồ sơ.', 'Kết thúc'))} />
       </View>
     );
   }
-  return <Muted>{hasPlan ? 'Đã kết thúc theo dõi, hồ sơ vết thương đã đóng.' : 'Hồ sơ vết thương đã đóng.'}</Muted>;
+  return (
+    <View style={{ gap: 8 }}>
+      <Muted>{hasPlan ? 'Đã kết thúc theo dõi, hồ sơ vết thương đã đóng.' : 'Đã kết thúc theo dõi. Ảnh, số đo và lịch sử vẫn xem được; không nhận lần ghi nhận mới.'}</Muted>
+      {onReopen ? <Button label="Mở lại theo dõi" icon="arrow-undo-outline" variant="secondary" onPress={onReopen} /> : null}
+    </View>
+  );
 }

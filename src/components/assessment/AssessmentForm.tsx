@@ -383,12 +383,14 @@ function PwatGuide({ field }: { field: PwatField }) {
  * "Tiêu chí n/8" với thanh tiến độ của nhóm, rồi thẻ tiêu chí (tiêu đề nền #EAF3FB, mô tả, các mức điểm có ô số).
  * Không có lựa chọn nào được chọn sẵn, không tự chuyển bước; nút Quay lại, Tiếp do màn cha đặt ở chân màn.
  */
-export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous, photo, measurement }: {
+export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous, photo, measurement, prefillNote }: {
   wizard: AssessmentWizard; value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; hasPrevious: boolean; previous?: PreviousAssessment;
   /** Ảnh tham chiếu (phóng to được) hoặc ghi chú không có ảnh; hiện trên mọi tiêu chí. */
   photo?: ReactNode;
   /** Số đo của ảnh, chỉ hiện ở tiêu chí Kích thước. */
   measurement?: PwatMeasurement;
+  /** 08/12/2026: ghi chú "Từ lần khám ngày …" theo trường, khi giá trị của trường đang là phần điền sẵn. */
+  prefillNote?: (f: AssessmentField) => string | undefined;
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const f = wizard.field;
@@ -451,6 +453,10 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
         <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small, fontStyle: 'italic' }}>{`Lần trước: ${prev}`}</Text>
       </View> : null}
       {note ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{note}</Text> : null}
+      {prefillNote?.(f) ? <View testID="dien-san-truong" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: C.sectionHeaderBg }}>
+        <Ionicons name="return-down-forward-outline" size={14} color={C.primary} />
+        <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{prefillNote(f)}</Text>
+      </View> : null}
       {f === 'size' ? <MeasurementBox m={measurement} /> : null}
       {wizard.error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontSize: T.small, fontWeight: '700' }}>{wizard.error}</Text> : null}
       {control}
