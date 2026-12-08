@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError, TERMS_VERSION } from './access';
-import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingActivation, isRecordUsername, MAX_ACTIVATION_ATTEMPTS, normalizeUsername, verifyPassword } from './auth';
+import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingActivation, isSampleAccount, isRecordUsername, MAX_ACTIVATION_ATTEMPTS, normalizeUsername, verifyPassword } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPersistence } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
@@ -18,10 +18,11 @@ import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } 
 import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
-import { applyCaptureRecord, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { applyCaptureRecord, applyCustomEvaluation, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode } from './clinicalCatalog';
 import { createSeed } from './seed';
+import { applySaveTemplate, DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
 import { reportTarget, startBlocker } from './patientFlow';
 import { deviceHolderAt, resolveSessionLink, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
@@ -136,6 +137,10 @@ interface Store {
   saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean }>;
   /** Đánh giá theo danh mục cho vết có sẵn (màn Đánh giá). */
   addLabeledEvaluation: (input: { woundId: string; imageId?: string; labels: AssessmentLabels }) => Promise<void>;
+  /** 08/12/2026: tạo (không có id) hoặc sửa mẫu của khoa; sửa thì tăng phiên bản. Trả mã mẫu. */
+  saveDeptTemplate: (input: { id?: string; departmentCode: string; name: string; criteriaIds: string[] }) => Promise<string>;
+  /** 08/12/2026: lưu một lần đánh giá theo mẫu của khoa. Trả mã đánh giá. */
+  addCustomEvaluation: (input: { woundId: string; custom: Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> }) => Promise<string>;
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
@@ -271,6 +276,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const saved: AppData = { ...original };
           saved.sessionNotes ??= [];
           saved.deviceLinks ??= [];
+          // 08/12/2026 (mẫu theo khoa): dữ liệu cũ chưa có khoa, danh mục minh họa; thêm vào, không đổi bản ghi nào khác.
+          saved.departments ??= DEMO_DEPARTMENTS;
+          saved.deptCriteria ??= DEMO_CRITERIA;
+          saved.deptTemplates ??= [];
+          saved.accounts = saved.accounts.map((a) => (a.departmentCode === undefined && DEMO_ACCOUNT_DEPARTMENT[a.id] && isSampleAccount(a) ? { ...a, ...DEMO_ACCOUNT_DEPARTMENT[a.id] } : a));
           saved.patients = saved.patients.map(p => ({ ...p, researchCode: p.researchCode ?? 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() }));
           // Giai đoạn B (AU-05): gán vết thương và mã phác đồ cho phiên bản cũ (xác định, không xóa bản ghi).
           const plans = migratePlans(saved.plans, saved.wounds);
@@ -818,6 +828,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso(), today = todayIso();
     await commit((d) => applyLabeledEvaluation(d, input, { actor: actorNow(), now, today, id }));
   };
+  const saveDeptTemplate: Store['saveDeptTemplate'] = async (input) => {
+    const newId = 'tpl-' + Crypto.randomUUID();
+    const now = nowIso();
+    await commit((d) => applySaveTemplate(d, input, { actor: actorNow(), now, newId }));
+    return input.id ?? newId;
+  };
+  const addCustomEvaluation: Store['addCustomEvaluation'] = async (input) => {
+    const id = 'e-' + Crypto.randomUUID();
+    const now = nowIso(), today = todayIso();
+    await commit((d) => applyCustomEvaluation(d, input, { actor: actorNow(), now, today, id }));
+    return id;
+  };
   const setWoundCause: Store['setWoundCause'] = async (woundId, cause) => {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
@@ -1313,7 +1335,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const updateAccount: Store['updateAccount'] = async (id, patch) => {
     if (meRef.current?.role !== 'admin' || meRef.current.locked) throw new Error('Cần quyền quản trị.');
-    await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === id ? { ...a, locked: patch.locked ?? a.locked, pendingApproval: patch.pendingApproval ?? a.pendingApproval, researchAccess: patch.researchAccess ?? a.researchAccess } : a) }));
+    await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === id ? { ...a, locked: patch.locked ?? a.locked, pendingApproval: patch.pendingApproval ?? a.pendingApproval, researchAccess: patch.researchAccess ?? a.researchAccess, templateEditor: patch.templateEditor ?? a.templateEditor } : a) }));
   };
 
   const resolveSyncError: Store['resolveSyncError'] = async (id) => {
@@ -1449,7 +1471,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, addLabeledEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };

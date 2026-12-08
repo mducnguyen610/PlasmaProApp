@@ -1,3 +1,4 @@
+import type { CustomAssessment, Department, DeptCriterion, DeptTemplate } from './deptTemplate';
 import type { CaptureMetadata } from './capture/types';
 import type { SendResult } from './device/sender';
 import type { TransportKind } from './device/transport';
@@ -37,6 +38,10 @@ export interface Account {
   email?: string;
   /** Bác sĩ được cấp quyền xuất dữ liệu nghiên cứu (đặc tả mục 9). */
   researchAccess?: boolean;
+  /** 08/12/2026 (mẫu đánh giá theo khoa): mã khoa của bác sĩ. Trống là chưa gắn khoa, không dùng được mẫu của khoa. */
+  departmentCode?: string;
+  /** 08/12/2026: quản trị cấp quyền tạo, sửa mẫu dùng chung của khoa (khác quyền dùng mẫu). */
+  templateEditor?: boolean;
   /** Tài khoản bệnh nhân liên kết tới hồ sơ nào. */
   patientId?: string;
   /** Mã kích hoạt (đã băm) bác sĩ cấp khi tạo hồ sơ; bệnh nhân dùng một lần để tự đặt mật khẩu. */
@@ -234,6 +239,8 @@ export interface Evaluation {
   evaluatedAt?: string;
   /** Ảnh chụp tại thời điểm đánh giá: vị trí, nguyên nhân, kết quả nhận diện, diện tích AI/AR và tham chiếu, kiểm chứng. */
   snapshot?: EvaluationSnapshot;
+  /** 08/12/2026: đánh giá theo mẫu của khoa (mã, phiên bản mẫu, tiêu chí áp dụng, kết quả từng mục). Không có labels. */
+  custom?: CustomAssessment;
 }
 
 export interface EvaluationSnapshot {
@@ -492,5 +499,9 @@ export interface AppData {
   sessionChanges?: SessionChange[];
   /** M27: phiên đang chạy trên máy (mốc từ STA running). */
   liveSessions?: LiveSession[];
+  /** 08/12/2026: khoa, danh mục tiêu chí và mẫu đánh giá của khoa. Tùy chọn để dữ liệu cũ đọc được. */
+  departments?: Department[];
+  deptCriteria?: DeptCriterion[];
+  deptTemplates?: DeptTemplate[];
   counters: { image: number; patient: number };
 }

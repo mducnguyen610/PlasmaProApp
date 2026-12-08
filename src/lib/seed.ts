@@ -1,4 +1,5 @@
 // Dữ liệu MÔ PHỎNG cho bản demo. Không phải dữ liệu bệnh nhân thật (đặc tả mục 4.1, 7.2).
+import { DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS } from './deptTemplate';
 import { defaultOutline } from './imageLabel';
 import { buildFilename } from './naming';
 import { addDays, localDay, scheduledDays } from './course';
@@ -117,8 +118,8 @@ export function createSeed(): AppData {
 
   return {
     accounts: [
-      { id: DOCTOR, role: 'doctor', name: 'BS. Trần Minh An', username: 'bacsi', title: 'Da liễu', locked: false, researchAccess: true },
-      { id: 'u-bs2', role: 'doctor', name: 'BS. Lê Thu Hà', username: 'bacsi2', title: 'Ngoại khoa', locked: false, researchAccess: false },
+      { id: DOCTOR, role: 'doctor', name: 'BS. Trần Minh An', username: 'bacsi', title: 'Da liễu', locked: false, researchAccess: true, ...DEMO_ACCOUNT_DEPARTMENT['u-bs1'] },
+      { id: 'u-bs2', role: 'doctor', name: 'BS. Lê Thu Hà', username: 'bacsi2', title: 'Ngoại khoa', locked: false, researchAccess: false, ...DEMO_ACCOUNT_DEPARTMENT['u-bs2'] },
       { id: 'u-bn1', role: 'patient', name: 'Nguyễn Văn A', username: 'benhnhan', locked: false, patientId: 'p-1' },
       { id: 'u-bn2', role: 'patient', name: 'Phạm Thị B', username: 'benhnhan2', locked: false, patientId: 'p-2' },
       { id: 'u-qt', role: 'admin', name: 'Quản trị kỹ thuật', username: 'quantri', locked: false, researchAccess: true },
@@ -181,6 +182,8 @@ export function createSeed(): AppData {
       { id: 's-1', at: at(D(-17), '08:15'), deviceId: 'd-2', message: 'TB-002 mất kết nối một ngày, đã đồng bộ lại (mô phỏng).', resolved: true },
     ],
     deviceLinks: [],
+    // 08/12/2026: khoa và danh mục tiêu chí minh họa; chưa có mẫu nào, bác sĩ có quyền cấu hình tự tạo.
+    departments: DEMO_DEPARTMENTS, deptCriteria: DEMO_CRITERIA, deptTemplates: [],
     counters: { image: 6, patient: 3 },
   };
 }
