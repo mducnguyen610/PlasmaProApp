@@ -146,9 +146,9 @@ export const T = {
 } as const;
 
 /**
- * Hệ số cỡ chữ hiển thị (02/12/2026, tăng cỡ chữ toàn ứng dụng): hệ số 1,125 cho cả bác sĩ, bệnh nhân, quản trị và màn chưa đăng nhập,
+ * Hệ số cỡ chữ hiển thị (02/12/2026, tăng cỡ chữ toàn ứng dụng): hệ số 1,125 cho cả ba vai trò và màn chưa đăng nhập (bác sĩ 1,125 từ 05/12/2026, theo bố cục bản thuyết trình),
  * nhân một lần trong Text/TextInput (components/Text.tsx). Token T giữ nguyên làm cỡ thiết kế; cỡ hiển thị = T × 1,125 làm tròn:
- * caption 13→15, small 14→16, label 15→17, body 16→18, cardTitle 16→18, titleM 18→20, screenTitle 24→27. Trước đây bệnh nhân 17/16, bác sĩ và quản trị 1.
+ * caption 13→15, small 14→16, label 15→17, body 16→18, cardTitle 16→18, titleM 18→20, screenTitle 24→27. Trước đây bệnh nhân 17/16, quản trị 1, bác sĩ 1.
  */
 export const FONT_SCALE = 1.125;
 export const ROLE_SCALE = { patient: FONT_SCALE, doctor: FONT_SCALE, admin: FONT_SCALE } as const;

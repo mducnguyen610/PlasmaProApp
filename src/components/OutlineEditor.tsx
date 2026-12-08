@@ -14,8 +14,10 @@ import { C, T } from '@/theme';
  * Bác sĩ kéo từng điểm (hệ responder của View, chạy được cả cảm ứng và chuột trên web); chạm một điểm để chọn rồi xóa, hoặc thêm điểm giữa.
  * Khung giữ đúng tỉ lệ ảnh (lấy từ capture hoặc khi ảnh tải xong) để tọa độ khớp điểm ảnh. Không sửa ảnh gốc, không sửa viền AI.
  */
-export function OutlineEditor({ image, value, aiHull, onChange, readOnly }: {
+export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before }: {
   image: WoundImage; value: Point[]; aiHull?: Point[]; onChange?: (pts: Point[]) => void; readOnly?: boolean;
+  /** 07/12/2026 (FR17): hình trước khi sửa (xem lại lịch sử): vẽ viền xám nét đứt, hình sau là viền xanh. */
+  before?: Point[] | null;
 }) {
   const [ratio, setRatio] = useState(image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -32,6 +34,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly }: {
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
         <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {aiHull && aiHull.length >= 3 && <Polygon points={pts(aiHull)} fill="none" stroke={C.amber} strokeWidth={0.004} strokeDasharray="0.015,0.01" />}
+          {before && before.length >= 3 && <Polygon points={pts(before)} fill="none" stroke={C.textSoft} strokeWidth={0.005} strokeDasharray="0.012,0.008" />}
           {value.length >= 3 && <Polygon points={pts(value)} fill={C.primary + '33'} stroke={C.primary} strokeWidth={0.006} strokeLinejoin="round" />}
         </Svg>
         {!readOnly && size.w > 0 && value.map((p, i) => (
@@ -63,7 +66,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly }: {
         </View>
       )}
       <Text style={{ color: C.textSoft, fontSize: T.caption }}>
-        {readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt.' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
+        {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ' (trước đó chưa có viền)'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
       </Text>
     </View>
   );

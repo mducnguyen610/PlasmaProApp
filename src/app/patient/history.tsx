@@ -10,7 +10,7 @@ import { fmtDate, fmtDateTime, WOUND_STATUS } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import { sessionResultLabel, syncText } from '@/lib/patientSessions';
 import { C, T } from '@/theme';
-import { birthLabel, patientTitle } from '@/lib/patientIdentity';
+import { birthLabel, ownName } from '@/lib/patientIdentity';
 
 // 30/11/2026: tiêu đề và tên mục trên thanh dưới cùng là "Hồ sơ và lịch sử"; mở một vết thì xem ảnh, đánh giá, kết quả phiên của vết đó. Hồ sơ và lịch sử của bệnh nhân: thông tin cá nhân, bác sĩ phụ trách, vết thương, ảnh và nhận xét.
 export default function PatientHistory() {
@@ -27,7 +27,7 @@ export default function PatientHistory() {
   const recent = [...sessionsOfPatient(p.id)].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 5);
   const unnoted = recent.filter((s) => !data.sessionNotes.some((x) => x.sessionId === s.sessionId)).length;
   return (
-    <Screen header={<Header home="/patient" title="Hồ sơ và lịch sử" subtitle={`${patientTitle(p)} · ${p.code}`} />}>
+    <Screen header={<Header home="/patient" title="Hồ sơ và lịch sử" subtitle={`${ownName(p)} · ${p.code}`} />}>
       {/* P2-07a (R2-07): vết thương lên đầu (việc hay làm hơn), rồi buổi điều trị, thông tin cá nhân cuối. */}
       {/* Stage 9A (bố cục riêng N04): số vết và số buổi chưa ghi cảm giác ở cuối dòng tiêu đề mục; buổi chưa ghi chỉ hiện một nút
           "Ghi cảm giác" ở cuối dòng thay cho câu lặp lại ở mỗi dòng. Nhãn đọc màn hình, thứ tự mục và điều hướng giữ nguyên. */}
@@ -87,7 +87,7 @@ export default function PatientHistory() {
           Các dòng và câu bên trong giữ nguyên. */}
       <Card>
         <Disclosure icon="person-outline" title="Thông tin cá nhân" summary={`${account(p.doctorId)?.name ?? 'Chưa có bác sĩ phụ trách'} · ${p.researchConsent ? 'đồng ý dùng ảnh cho nghiên cứu' : 'không dùng ảnh cho nghiên cứu'}`}>
-          <InfoRow label="Họ tên" value={patientTitle(p)} />
+          <InfoRow label="Họ tên" value={ownName(p)} />
           <InfoRow label="Ngày sinh" value={birthLabel(p)} />
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Đồng ý dùng ảnh cho nghiên cứu" value={p.researchConsent ? `Có (${fmtDate(p.consentDate)})` : 'Không'} />

@@ -25,7 +25,7 @@ export function PwatChart({ evaluations, onSelect }: { evaluations: Evaluation[]
   const [w, setW] = useState(0);
   const { points, incomplete, legacy } = pwatSeries(evaluations);
   const skipped = [incomplete ? `${incomplete} đánh giá chưa đủ 8 tiêu chí` : null, legacy ? `${legacy} đánh giá theo danh mục cũ` : null].filter(Boolean).join(', ');
-  const note = skipped ? <Text testID="pwat-bi-loai" style={{ fontSize: T.caption, color: C.textSoft }}>{`Không đưa lên biểu đồ: ${skipped}.`}</Text> : null;
+  const note = skipped ? <Text testID="pwat-bi-loai" style={{ fontSize: T.caption, color: C.textSoft }}>{`Chưa đủ dữ liệu, không vẽ lên biểu đồ (không tính là 0): ${skipped}.`}</Text> : null;
   if (points.length === 0) return <View style={{ gap: 4 }}><Text testID="bieu-do-pwat-trong" style={{ color: C.textSoft }}>Chưa có đánh giá PWAT đủ 8 tiêu chí.</Text>{note}</View>;
   const last = points[points.length - 1], first = points[0], prev = points[points.length - 2];
   const d0 = dayNum(first.date);

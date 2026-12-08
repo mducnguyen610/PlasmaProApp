@@ -77,7 +77,7 @@ export default function DoctorImages() {
     { key: 'wound', label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: `${w.code}${w.location ? ` · ${w.location}` : ''}`, short: w.code }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
     { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
-    { key: 'status', label: 'Dữ liệu', options: [{ value: 'all', label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))] },
+    { key: 'status', label: 'Điều kiện xuất', options: [{ value: 'all', label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))] },
   ];
   const shown: FilterValues = { ...f, wound: wf };
   const setStatus = (v: DataStatus | 'all') => setF((x) => ({ ...x, status: v }));
@@ -124,21 +124,21 @@ export default function DoctorImages() {
     <FilterBar defs={defs} values={shown} onOpen={() => setSheet(true)} onClear={(k) => setF((x) => ({ ...x, [k]: filterDefaults(defs)[k] }))}
       search={<SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Tìm mã bệnh nhân" />} />
     <DataOverview title="Tổng quan dữ liệu" scope="Tính trên toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc."
-      items={[{ label: 'Tổng ảnh', value: counts.total, testID: 'tq-tong' }, { label: 'Tham chiếu', value: counts.withReference, testID: 'tq-tham-chieu' }, { label: 'Đủ điều kiện', value: counts.eligible, testID: 'tq-du-dieu-kien' }]}>
+      items={[{ label: 'Tổng ảnh', value: counts.total, testID: 'tq-tong' }, { label: 'Tham chiếu', value: counts.withReference, testID: 'tq-tham-chieu' }, { label: 'Đủ điều kiện xuất', value: counts.eligible, testID: 'tq-du-dieu-kien' }]}>
       {(close) => <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-lieu">
           {stat('Tổng số ảnh', counts.total, 'so-tong')}
           {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
           {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
         </View>
-        <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Theo trạng thái dữ liệu (chạm để lọc album)</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Theo điều kiện xuất (chạm để lọc album)</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
           {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber', close))}
         </View>
-        <Muted>Tiêu chí đủ điều kiện (đề xuất của bản demo): có đánh giá theo danh mục, đã kiểm chứng, ảnh qua điều kiện chụp, bệnh nhân đồng ý nghiên cứu, ảnh không bị loại.</Muted>
+        <Muted>Đủ điều kiện xuất khi ảnh đạt chất lượng, nhãn đã được bác sĩ xác nhận, ảnh được phép sử dụng và bệnh nhân còn đồng ý dùng dữ liệu nghiên cứu. Cùng quy tắc với tệp xuất của quản trị viên. Trạng thái hiện lý do đầu tiên còn thiếu.</Muted>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
-          <Muted style={{ flex: 1 }}>{`Xuất dữ liệu chỉ ở màn Dữ liệu của quản trị, với tài khoản được cấp quyền nghiên cứu. Tài khoản này: ${me?.researchAccess ? 'được cấp' : 'chưa cấp'}.`}</Muted>
+          <Muted style={{ flex: 1 }}>Đây là điều kiện của ảnh. Việc xuất là quyền của tài khoản quản trị viên được cấp quyền dữ liệu nghiên cứu, ở màn Dữ liệu của quản trị.</Muted>
         </View>
       </>}
     </DataOverview>

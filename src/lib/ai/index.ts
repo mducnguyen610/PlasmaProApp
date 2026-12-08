@@ -20,3 +20,15 @@ const colorRecognizer: WoundRecognizer = {
 export function getRecognizer(): WoundRecognizer {
   return colorRecognizer;
 }
+
+/**
+ * 07/12/2026 (FR9, kiểm thử): giả lập "AI không trả đường viền" cho ảnh vừa chụp trên bản web, để kiểm ca ảnh đủ nét mà không có viền
+ * (bộ dò màu thử nghiệm luôn khoanh được vết trên khung camera giả vì cổng chụp đòi có vết). Chỉ đọc khóa localStorage
+ * `plasmapro.test.aiOffAfterCapture` = '1' do kịch bản kiểm thử đặt; trên điện thoại không có localStorage nên không ảnh hưởng.
+ * Không đổi bộ dò trực tiếp ở cổng chụp.
+ */
+export function aiOffAfterCaptureForTest(): boolean {
+  try {
+    return typeof globalThis !== 'undefined' && (globalThis as { localStorage?: Storage }).localStorage?.getItem('plasmapro.test.aiOffAfterCapture') === '1';
+  } catch { return false; }
+}

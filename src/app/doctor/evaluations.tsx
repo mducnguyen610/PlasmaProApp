@@ -31,9 +31,9 @@ export default function DoctorEvaluations() {
     // Mỗi dòng: bệnh nhân · vết · ngày, rồi kết luận (mức độ · tiến triển). Hướng theo dõi, ảnh gắn xem ở chi tiết đánh giá.
     <Screen header={<Header home="/doctor" title="Đánh giá" subtitle={`${list.length} lần đánh giá`}
       right={<HeaderButton icon={pickOpen ? 'close' : 'add'} label="Đánh giá mới" onPress={() => setPickOpen(!pickOpen)} />} />}>
-      <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Ví dụ BN001" />
-      <Card style={{ paddingVertical: 4 }}>
-        <Disclosure title="Chọn vết thương cần đánh giá" icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
+      <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
+      <Card testID="them-danh-gia-moi" style={{ paddingVertical: 4 }}>
+        <Disclosure title="Thêm đánh giá mới" summary="Chọn hồ sơ và vết thương cần đánh giá" icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
           <View style={{ gap: 6, paddingBottom: 10 }} testID="chon-vet-danh-gia">
             {wounds.filter((w) => w.status !== 'closed').map((w) => (
               <Button key={w.id} variant="secondary" icon="clipboard-outline" label={`${codeOf(w.id)} · ${w.location}`}
@@ -50,7 +50,7 @@ export default function DoctorEvaluations() {
             const prog = e.labels ? labelOf(PROGRESS_LEVELS, e.labels.progress) : TREND[e.trend].label;
             return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon={e.labels ? 'clipboard-outline' : 'document-text-outline'} tone={e.labels ? 'blue' : 'gray'}
               title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`}
-              sub={`${sev} · ${prog}${e.labels ? (e.labels.pwat ? '' : ' · danh mục cũ') : ' · đánh giá cũ'}`}
+              sub={`${sev} · ${prog}${e.labels?.pwat ? '' : ' · Danh mục cũ'}`}
               onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
           })}
         </ListCard>

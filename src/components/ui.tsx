@@ -668,7 +668,7 @@ export function Disclosure({ title, summary, icon, children, initiallyOpen = fal
   const setOpen = (next: boolean) => { if (openProp === undefined) setOpenState(next); onToggle?.(next); };
   return (
     <View style={{ gap: 10 }}>
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={summary ? `${title}, ${summary}` : title}
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${title}, ${summary}` : title}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {icon ? <AppIcon name={icon} size={20} color={C.textSoft} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
@@ -800,12 +800,14 @@ export function NumberTile({ value, label, tone = 'blue', icon, onPress }: { val
  * Ký hiệu nhận diện bệnh nhân bằng chữ cái đầu của hai tiếng cuối trong họ tên (tên gọi tiếng Việt nằm cuối), Stage 9A.
  * Chỉ để nhận diện bằng mắt; trình đọc màn hình đọc họ tên ở phần chữ bên cạnh nên ký hiệu được ẩn.
  */
+/** name rỗng (giao diện bác sĩ, Quản lý bệnh nhân theo mã, 05/12/2026): hiện biểu tượng người thay chữ cái đầu của họ tên. */
 export function PatientAvatar({ name, size: d = 40, muted }: { name: string; size?: number; muted?: boolean }) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const initials = words.slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('');
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: muted ? C.neutralSoft : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: muted ? C.textSoft : C.navy, fontWeight: '700', fontSize: Math.max(T.min, Math.round(d * 0.36)) }}>{initials}</Text>
+      {initials ? <Text style={{ color: muted ? C.textSoft : C.navy, fontWeight: '700', fontSize: Math.max(T.min, Math.round(d * 0.36)) }}>{initials}</Text>
+        : <Ionicons name="person-outline" size={Math.round(d * 0.5)} color={muted ? C.textSoft : C.navy} />}
     </View>
   );
 }

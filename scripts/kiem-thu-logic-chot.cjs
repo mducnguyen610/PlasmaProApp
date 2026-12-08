@@ -95,7 +95,7 @@ const rec = (id, name, pass, detail = '') => {
     const p = await newPage(); await login(p, 'bacsi2');
     await go(p, '/doctor/patients');
     const emptyDefault = await p.locator('[data-testid^="the-bn-"]').count() === 0;
-    await p.getByLabel('Tìm bệnh nhân theo tên hoặc mã').fill('nguyen van'); await p.waitForTimeout(500);
+    await p.getByLabel('Tìm bệnh nhân theo mã').fill('nguyen van'); await p.waitForTimeout(500);
     const found = await p.getByTestId('the-bn-BN001').count() === 1 && await has(p, 'Bác sĩ khác phụ trách · chỉ xem');
     rec('LC-08', 'Mặc định chỉ hồ sơ mình phụ trách; tìm theo tên không dấu thấy hồ sơ bác sĩ khác, chỉ xem (M6, M8, H9)', emptyDefault && found);
     await p.context().close();
@@ -104,9 +104,9 @@ const rec = (id, name, pass, detail = '') => {
     // 30/11/2026 (giao diện bác sĩ): lần cập nhật không còn in trên thẻ, vẫn có trong nhãn đọc màn hình và vẫn dùng để xếp danh sách.
     const card = (await q.getByTestId('the-bn-BN001').textContent()) + ' ' + (await q.getByTestId('the-bn-BN001').getAttribute('aria-label'));
     rec('LC-09', 'Thẻ bệnh nhân: họ tên, mã, số vết, lần cập nhật, số phác đồ đang hoạt động (M2)', /Nguyễn Văn A/.test(card) && /BN001/.test(card) && /1 vết thương/.test(card) && /cập nhật/.test(card) && /1 phác đồ đang hoạt động/.test(card), card);
-    await q.getByLabel('Tìm bệnh nhân theo tên hoặc mã').fill('003'); await q.waitForTimeout(400);
+    await q.getByLabel('Tìm bệnh nhân theo mã').fill('003'); await q.waitForTimeout(400);
     const byCode = await q.getByTestId('the-bn-BN003').count() === 1 && await q.getByTestId('the-bn-BN001').count() === 0;
-    await q.getByLabel('Tìm bệnh nhân theo tên hoặc mã').fill(''); await q.waitForTimeout(300);
+    await q.getByLabel('Tìm bệnh nhân theo mã').fill(''); await q.waitForTimeout(300);
     // 02/12/2026 (bộ lọc thu gọn): Lọc -> Trạng thái (xem đủ 4 trạng thái H7) -> quay lại -> Phác đồ -> Chưa có -> Áp dụng.
     await q.getByTestId('nut-loc').click(); await q.waitForTimeout(400);
     await q.getByTestId('loc-care').click(); await q.waitForTimeout(300);

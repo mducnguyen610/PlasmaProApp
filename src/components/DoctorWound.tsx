@@ -236,7 +236,7 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
               </View>
             ) : (last.labels?.severity || last.severity || last.trend) ? (
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                <Chip label={last.labels ? 'Danh mục cũ' : 'Đánh giá cũ'} tone="gray" />
+                <Chip label="Danh mục cũ" tone="gray" />
                 {last.severity ? <Chip label={SEVERITY[last.severity].label} tone={SEVERITY[last.severity].tone} /> : null}
                 {last.trend ? <Chip label={TREND[last.trend].label} tone={TREND[last.trend].tone} /> : null}
               </View>

@@ -255,8 +255,8 @@ const rec = (id, name, pass, detail = '') => {
       `${before.wounds.length}->${after.wounds.length} ${im?.woundId} ${p.url()}`);
     // Trạng thái dữ liệu của ảnh bị bác bỏ (02/12/2026: màn Dữ liệu gộp vào Hình ảnh; ô ảnh ghi trạng thái trong nhãn đọc màn hình).
     await p.goto(BASE + '/doctor/images'); await p.waitForTimeout(1500);
-    const rowRejected = /không chấp nhận kết quả tự động/.test(await p.getByTestId(`anh-${im.id}`).first().getAttribute('aria-label').catch(() => '') || '') ? 1 : 0;
-    rec('T04b', 'Màn Dữ liệu xếp ảnh bị bác bỏ vùng khoanh là "Không chấp nhận kết quả tự động", không vào nhóm đủ điều kiện', rowRejected === 1, im.id);
+    const rowRejected = /chờ bác sĩ xác nhận nhãn/i.test(await p.getByTestId(`anh-${im.id}`).first().getAttribute('aria-label').catch(() => '') || '') ? 1 : 0;
+    rec('T04b', 'Ảnh bị bác bỏ vùng khoanh xếp "Chờ bác sĩ xác nhận nhãn" (quy tắc xuất 07/12/2026), không vào nhóm đủ điều kiện xuất', rowRejected === 1, im.id);
     rec('T-ERR', 'Không có lỗi JavaScript', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();
   }

@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { MONO, Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,7 +25,8 @@ import { useLookups, useStore } from '@/lib/store';
 import { C, T } from '@/theme';
 import { AI_CONFIDENCE, LABEL, SOURCE, aiConfidenceLevel } from '@/theme.status';
 import type { WoundImage } from '@/lib/types';
-import { VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { DATA_STATUS_LABEL, dataStatus, exportReasons, VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { EXPORT_BLOCKER_LABEL } from '@/lib/imageLabel';
 import { evaluationBadge } from '@/lib/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 
@@ -49,11 +50,11 @@ function editDefaults(images: WoundImage[], im: WoundImage, pCode: string, wCode
 export default function ImageDetail() {
   // P0: tuBenhNhan là bệnh nhân của ảnh trước trong chuỗi "Ảnh chưa đo tiếp theo" (ID-01);
   // nhapLai, phuongPhap, loi do B10 truyền khi ảnh đã lưu mà số đo chưa lưu được (SV-02).
-  const { id, tuBenhNhan, nhapLai, phuongPhap, loi } = useLocalSearchParams<{ id: string; tuBenhNhan?: string; nhapLai?: string; phuongPhap?: string; loi?: string }>();
-  return <ImageDetailInner key={id} id={id} fromPatient={tuBenhNhan} retry={nhapLai ? { areaText: nhapLai, method: phuongPhap ?? '', error: loi ?? '' } : undefined} />;
+  const { id, tuBenhNhan, nhapLai, phuongPhap, loi, nhan } = useLocalSearchParams<{ id: string; tuBenhNhan?: string; nhapLai?: string; phuongPhap?: string; loi?: string; nhan?: string }>();
+  return <ImageDetailInner key={id} id={id} fromPatient={tuBenhNhan} openLabel={nhan === '1'} retry={nhapLai ? { areaText: nhapLai, method: phuongPhap ?? '', error: loi ?? '' } : undefined} />;
 }
 
-function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?: string; retry?: { areaText: string; method: string; error: string } }) {
+function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; fromPatient?: string; retry?: { areaText: string; method: string; error: string }; openLabel?: boolean }) {
   const { data, me, labelImage, setExcluded, requestRetake, setImageSharedWithPatient } = useStore();
   const { patient, wound, account } = useLookups();
   const insets = useSafeAreaInsets();
@@ -63,7 +64,16 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
   const canView = useCanView(p);
 
   // UX-11: ảnh chưa có số đo thì biểu mẫu đo mở sẵn cho bác sĩ (ảnh đã loại thì không). Chỉ mở, không lưu gì.
-  const [auto] = useState(() => (im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded') ? editDefaults(data.images, im, p.code, w.code) : null);
+  // 07/12/2026: mở từ "Gán nhãn" (nhan=1) thì không mở sẵn biểu mẫu đo, cuộn thẳng tới thẻ Nhãn ảnh.
+  const [auto] = useState(() => (!openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded') ? editDefaults(data.images, im, p.code, w.code) : null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const labelY = useRef<number | null>(null);
+  const scrolledToLabel = useRef(false);
+  const goToLabel = (y?: number) => {
+    if (y !== undefined) labelY.current = y;
+    if (labelY.current === null) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, labelY.current - 8), animated: true });
+  };
   // Giai đoạn B (CN2): thẻ gán nhãn báo có thay đổi chưa lưu để chặn rời màn.
   const [labelDirty, setLabelDirty] = useState(false);
   const onLabelDirty = useCallback((v: boolean) => setLabelDirty(v), []);
@@ -223,7 +233,7 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
   // Ẩn tạm (không xóa) liên kết điều hướng và các mục phụ; nút Hủy, Lưu ở chân màn. Không đổi cách kiểm, cách lưu hay hàng đợi.
   const measuring = isDoctor && editing;
   return (
-    <Screen header={<Header back title={measuring ? `Đo ảnh ${im.id}` : `Ảnh ${im.id}`} />}
+    <Screen scrollRef={scrollRef} header={<Header back title={measuring ? `Đo ảnh ${im.id}` : `Ảnh ${im.id}`} />}
       footer={measuring ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button style={{ flex: 1 }} label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
@@ -395,11 +405,27 @@ function ImageDetailInner({ id, fromPatient, retry }: { id: string; fromPatient?
         )}
       </Card>
 
+      {/* 07/12/2026 (FR15, FR16, FR18): điều kiện xuất theo quy tắc chung với màn xuất của quản trị và tệp xuất thực tế.
+          Liệt kê đủ lý do còn thiếu; ảnh chờ xác nhận nhãn có lối mở thẳng phần gán nhãn ngay bên dưới. */}
+      {isDoctor && !measuring && (() => {
+        const st = dataStatus(data, im);
+        const reasons = exportReasons(data, im);
+        return <Card testID="dieu-kien-xuat" style={{ gap: 6 }}>
+          <SectionTitle icon="cloud-download-outline">Điều kiện xuất dữ liệu</SectionTitle>
+          <View style={{ flexDirection: 'row' }}><Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} /></View>
+          {reasons.length ? reasons.map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.</Muted>}
+          {reasons.includes('awaiting_label') && canEditImg && <Button label="Mở phần gán nhãn" icon="pricetags-outline" variant="secondary" onPress={() => goToLabel()} />}
+          <Muted>Đây là điều kiện của ảnh; quyền xuất thuộc tài khoản quản trị viên.</Muted>
+        </Card>;
+      })()}
       {/* Giai đoạn B (CN2): gán nhãn theo ảnh. Ẩn khi đang đo diện tích; bác sĩ khác xem, không sửa. */}
-      {isDoctor && !measuring && <Card testID="khoi-nhan-anh">
+      {isDoctor && !measuring && <View onLayout={(e) => {
+        labelY.current = e.nativeEvent.layout.y;
+        if (openLabel && !scrolledToLabel.current) { scrolledToLabel.current = true; setTimeout(() => goToLabel(), 300); }
+      }}><Card testID="khoi-nhan-anh">
         <ImageLabelCard im={im} patient={p} canEdit={canEditImg} onDirty={onLabelDirty} onEditArea={canEditImg ? () => startEdit() : undefined}
           onRetake={(reason) => confirm('Yêu cầu chụp lại', `Bệnh nhân sẽ thấy yêu cầu chụp lại ảnh ${im.id}${reason ? ` (${reason})` : ''}.`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Gửi yêu cầu')} />
-      </Card>}
+      </Card></View>}
 
       {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất có nhãn theo danh mục), trình bày bằng cùng thành phần với
           màn Xem lại trước khi lưu, ở chế độ chỉ xem. Không đổi dữ liệu; trạng thái xác nhận nhãn ảnh vẫn ở thẻ Nhãn ảnh phía trên. */}

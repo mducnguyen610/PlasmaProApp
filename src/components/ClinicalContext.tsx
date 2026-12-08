@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import type { Patient, Wound } from '@/lib/types';
 import { C, numeric, radius, semantic, space, T } from '@/theme';
-import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
+import { patientIdLine } from '@/lib/patientIdentity';
 
 /**
  * P0 G1 (ID-04, ID-07): thanh ngữ cảnh lâm sàng đặt đầu nội dung các màn thao tác lâm sàng.
@@ -23,8 +23,8 @@ export function ClinicalContext({ patient, wound, patientChanged, action }: { pa
   // 02/12/2026 (tối ưu 22 màn, mục 3.4): một kiểu thanh ngữ cảnh cho mọi màn con: dòng 1 "Họ tên · mã hồ sơ", dòng 2 "mã vết · vị trí".
   // Năm sinh và giới không lặp ở đây (đã có ở hồ sơ bệnh nhân), vẫn đọc cho trình đọc màn hình. Hai định danh (họ tên, mã) giữ nguyên.
   // compact: giữ để tương thích, nay cùng hình thức; action là thao tác nhỏ bên phải (Kiểm tra vị trí).
-  const title = patientTitle(patient);
-  const first = title !== patient.code ? `${title} · ${patient.code}` : patient.code;
+  // 05/12/2026 (Quản lý bệnh nhân theo mã): dòng 1 chỉ có mã hồ sơ, không hiện họ tên kể cả hồ sơ cũ.
+  const first = patient.code;
   return (
     <View testID="clinical-context" style={{ borderWidth: 1, borderColor: patientChanged ? warn.fg : C.border, borderRadius: radius.m, backgroundColor: C.card, overflow: 'hidden' }}>
       {patientChanged && (
@@ -35,7 +35,7 @@ export function ClinicalContext({ patient, wound, patientChanged, action }: { pa
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: 8 }}>
         <View accessible accessibilityRole="summary" style={{ flex: 1, gap: 2 }}
-          accessibilityLabel={`${patientChanged ? 'Đã chuyển sang bệnh nhân khác. ' : ''}Bệnh nhân ${title}, ${idLine}${wound !== undefined ? `. Vết thương ${woundLine}` : ''}`}>
+          accessibilityLabel={`${patientChanged ? 'Đã chuyển sang bệnh nhân khác. ' : ''}Bệnh nhân ${first}, ${idLine}${wound !== undefined ? `. Vết thương ${woundLine}` : ''}`}>
           <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{first}</Text>
           {wound !== undefined && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

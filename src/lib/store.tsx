@@ -1466,10 +1466,18 @@ export function useStore(): Store {
 export function useLookups() {
   const { data, me } = useStore();
   const viewerIsPatient = me?.role === 'patient';
+  const viewerIsDoctor = me?.role === 'doctor';
   return useMemo(() => {
     const patient = (id?: string) => data.patients.find((p) => p.id === id);
     const wound = (id?: string) => data.wounds.find((w) => w.id === id);
-    const account = (id?: string) => data.accounts.find((a) => a.id === id);
+    // 05/12/2026 (Quản lý bệnh nhân theo mã): với người xem là bác sĩ, tài khoản bệnh nhân hiện bằng mã hồ sơ thay cho họ tên
+    // (ví dụ "Người tải", "Người ghi"). Chỉ đổi giá trị trả về để hiển thị, dữ liệu tài khoản giữ nguyên.
+    const account = (id?: string) => {
+      const a = data.accounts.find((x) => x.id === id);
+      if (!a || !viewerIsDoctor || a.role !== 'patient') return a;
+      const code = data.patients.find((p) => p.id === a.patientId)?.code;
+      return code ? { ...a, name: code } : a;
+    };
     const device = (id?: string) => data.devices.find((x) => x.id === id);
     const woundsOf = (patientId: string) => data.wounds.filter((w) => w.patientId === patientId);
     // 27/11/2026 (FR14): bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt cho xem. Lọc ở đây để danh sách, ảnh gần nhất, số ảnh, so sánh và
@@ -1504,5 +1512,5 @@ export function useLookups() {
       return inEffectVersion(data.plans, w.patientId, woundId, opts);
     };
     return { patient, wound, account, device, woundsOf, imagesOf, activePlan, sessionsOf, sessionsOfPatient, ownerOf, coursePlan };
-  }, [data, viewerIsPatient]);
+  }, [data, viewerIsPatient, viewerIsDoctor]);
 }

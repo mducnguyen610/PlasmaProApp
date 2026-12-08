@@ -1,7 +1,8 @@
 // Chạy: node src/lib/captureRecord.test.ts
 // 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 8, 11, 13): lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
 import assert from 'node:assert/strict';
-import { applyCaptureRecord, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
+import { applyCaptureRecord, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, exportReasons, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
+import { trainingImages } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { toLabels, type AssessmentDraft } from './clinicalCatalog.ts';
 import type { CaptureMetadata } from './capture/types.ts';
@@ -214,38 +215,59 @@ t('REC-13 sửa nguyên nhân giữ lịch sử, đánh giá cũ giữ nguyên n
   assert.throws(() => applyWoundCause(d, r.woundId, { group: 'diabetic', subtype: 'venous', confirmation: 'confirmed' }, { actor: doctor, now: 'x' }));
   assert.throws(() => applyWoundCause(d, 'w-9', { group: 'unknown_cause', subtype: null, confirmation: 'insufficient' }, { actor: doctor, now: 'x' }));
 });
-t('REC-14 dữ liệu cũ (ảnh, đánh giá, hồ sơ có họ tên) vẫn đọc được và được xếp trạng thái', () => {
+t('REC-14 dữ liệu cũ (ảnh, đánh giá, hồ sơ có họ tên) vẫn đọc được và được xếp trạng thái theo điều kiện xuất', () => {
   const d = base();
-  assert.equal(dataStatus(d, oldImage), 'no_evaluation');
+  assert.equal(dataStatus(d, oldImage), 'awaiting_label');
+  assert.deepEqual(exportReasons(d, oldImage), ['awaiting_label']);
   const c = datasetCounts(d, d.images);
-  assert.deepEqual(c, { total: 1, withReference: 1, withEvaluation: 0, incomplete: 1, excluded: 0, outlineRejected: 0, eligible: 0 });
+  assert.deepEqual(c, { total: 1, withReference: 1, withEvaluation: 0, excluded: 0, awaitingLabel: 1, eligible: 0 });
   assert.equal(d.patients[0].name, 'Nguyễn Văn A');
 });
-t('REC-15 trạng thái dữ liệu: loại, thiếu đồng ý, đủ điều kiện', () => {
+// 07/12/2026 (FR15, FR16, FR18): cùng một ảnh qua ba thời điểm; trạng thái bên bác sĩ luôn khớp việc ảnh có trong tệp xuất.
+const confirmLabel = (d: AppData, id: string): AppData => ({ ...d, images: d.images.map((i) => i.id !== id ? i : { ...i, label: { ...i.label, imageType: 'follow_up', outline: i.label?.outline ?? [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: i.label?.outlineSource ?? 'manual', traits: { granulation: { level: 'medium' }, necrosis: { level: 'none' }, exudate: { level: 'low' }, periwound: { level: 'none' }, infection: { level: 'none' } }, confidence: 'certain', quality: 'pass', confirmedAt: 't', confirmedBy: 'u-bs' } }) });
+const admin: Account = { id: 'u-ad', role: 'admin', name: 'QT', username: 'quantri', locked: false, researchAccess: true };
+const inExport = (d: AppData, id: string) => trainingImages(d, admin).some((i) => i.id === id);
+t('REC-15 cùng một ảnh: trước xác nhận nhãn, sau xác nhận, sau khi bệnh nhân rút đồng ý; trạng thái khớp tệp xuất', () => {
   const r = applyCaptureRecord(base(), { ...flowB('CAP-S'), verification: { status: 'match', referenceAreaCm2: null, referenceMethod: null } }, ctx('3'));
-  const im = r.data.images.find((i) => i.id === r.imageId)!;
-  assert.equal(dataStatus(r.data, im), 'eligible');
-  const noConsent = { ...r.data, patients: r.data.patients.map((p) => ({ ...p, researchConsent: false })) };
-  assert.equal(dataStatus(noConsent, im), 'no_consent');
-  assert.equal(dataStatus(r.data, { ...im, status: 'excluded' }), 'excluded');
-  const a = applyCaptureRecord(base(), flowA('CAP-S2'), ctx('4'));
-  // Hồ sơ mới theo mã chưa có đồng ý nghiên cứu.
-  assert.equal(dataStatus(a.data, a.data.images.find((i) => i.id === a.imageId)!), 'no_consent');
+  const id = r.imageId;
+  const at = (d: AppData) => dataStatus(d, d.images.find((i) => i.id === id)!);
+  assert.equal(at(r.data), 'awaiting_label'); assert.equal(inExport(r.data, id), false);
+  const c = confirmLabel(r.data, id);
+  assert.equal(at(c), 'eligible'); assert.equal(inExport(c, id), true);
+  const w = { ...c, patients: c.patients.map((p) => ({ ...p, researchConsent: false })) };
+  assert.equal(at(w), 'no_consent'); assert.equal(inExport(w, id), false);
+  assert.equal(dataStatus(c, { ...c.images.find((i) => i.id === id)!, status: 'excluded' }), 'excluded');
+  // Số lượng: cùng phạm vi (mọi ảnh của dữ liệu) thì số "Đủ điều kiện xuất" bằng số ảnh trong tệp xuất.
+  for (const d of [r.data, c, w]) assert.equal(datasetCounts(d, d.images).eligible, trainingImages(d, admin).length);
+  // Quyền tài khoản tách riêng: không có quyền thì tệp xuất rỗng, ảnh vẫn "Đủ điều kiện xuất".
+  assert.equal(trainingImages(c, { ...admin, researchAccess: false }).length, 0);
+  assert.equal(at(c), 'eligible');
 });
 
-t('REC-16 vùng khoanh bị bác sĩ bác bỏ: lưu đúng trạng thái, không bao giờ đủ điều kiện làm nhãn; dữ liệu AI giữ nguyên', () => {
+t('REC-16 "Không phù hợp" gắn với dự đoán AI; viền bác sĩ chỉnh ở bước Kiểm chứng lưu riêng, chưa xác nhận nên chưa đủ điều kiện', () => {
   const input = flowB('CAP-MM');
-  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null } }, ctx('5'));
+  const start = [[0.2, 0.2], [0.6, 0.2], [0.6, 0.6], [0.2, 0.6]] as [number, number][];
+  const pts = [[0.2, 0.2], [0.65, 0.18], [0.6, 0.6], [0.2, 0.6]] as [number, number][];
+  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null }, outline: { points: pts, source: 'ai_edited', start } }, ctx('5'));
   const im = r.data.images.find((i) => i.id === r.imageId)!;
-  assert.equal(im.verification?.status, 'mismatch');
-  assert.equal(dataStatus(r.data, im), 'outline_rejected');
-  assert.deepEqual(im.capture?.wound, input.photo.capture.wound);
-  assert.equal(im.capture?.manualReference?.areaCm2 ?? null, null);
-  assert.equal(im.areaCm2, null);
-  assert.equal(datasetCounts(r.data, [im]).eligible, 0);
-  assert.equal(datasetCounts(r.data, [im]).outlineRejected, 1);
-  // Đánh giá lâm sàng vẫn lưu đủ dù kết quả tự động bị bác bỏ.
+  assert.equal(im.verification?.status, 'mismatch', 'kết quả kiểm chứng giữ nguyên');
+  assert.deepEqual(im.capture?.wound, input.photo.capture.wound, 'viền AI gốc giữ nguyên');
+  assert.deepEqual(im.label?.outline, pts);
+  assert.equal(im.label?.outlineSource, 'ai_edited');
+  assert.equal(im.label?.updatedBy, 'u-bs');
+  assert.equal(im.label?.confirmedAt, undefined, 'xong chỉnh viền không phải xác nhận nhãn');
+  assert.equal(im.labelHistory?.length, 1);
+  assert.deepEqual(im.labelHistory![0].outlineBefore, start);
+  assert.deepEqual(im.labelHistory![0].outlineAfter, pts, 'cùng 4 điểm, chỉ dời 1 điểm vẫn xem lại được hình');
+  assert.equal(dataStatus(r.data, im), 'awaiting_label');
   assert.ok(r.data.evaluations.find((e) => e.imageId === im.id)?.labels);
+  // Xác nhận nhãn rồi mới đủ điều kiện xuất, dù kiểm chứng AI là Không phù hợp.
+  const c = confirmLabel(r.data, im.id);
+  assert.equal(dataStatus(c, c.images.find((i) => i.id === im.id)!), 'eligible');
+  assert.equal(c.images.find((i) => i.id === im.id)!.verification?.status, 'mismatch');
+  // Viền không hợp lệ bị chặn ở kho.
+  assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-BAD'), verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null }, outline: { points: [[0, 0], [2, 0], [1, 1]], source: 'ai_edited', start: null } }, ctx('6')), /ít nhất 3 điểm/);
+  assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-BAD2'), verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null }, outline: { points: [[0, 0], [1, 0]], source: 'ai_edited', start: null } }, ctx('7')));
 });
 
 console.log(`captureRecord: ${n}/${n} đạt`);
