@@ -416,7 +416,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     rec('P2-02', 'Thiết bị: danh sách máy, chi tiết và lịch sử máy chỉ hiện mã hồ sơ, kể cả nhãn trình đọc màn hình (hồ sơ cũ có họ tên)',
       /BN001/.test(listTxt) && legacyIn(listTxt + listA11y + detTxt + detA11y).length === 0 && /Bệnh nhân BN001|BN001/.test(detTxt), legacyIn(listTxt + listA11y + detTxt + detA11y).join(',') || 'không rò');
     // Hồ sơ bệnh nhân: mục giao máy, hộp xác nhận thu hồi rồi giao lại.
-    await go(p, '/patients/p-1');
+    await go(p, '/patients/p-1?the=quan-ly');
     const profA11y = await p.evaluate(() => [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' | ')) + await body(p);
     await expand(p, 'Thiết bị và tài khoản', 'Thu hồi TB-001'); await expand(p, 'Giao máy', 'Thu hồi TB-001');
     p.dialogs = [];
@@ -424,7 +424,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await click(btn(p, 'Thu hồi TB-001'), 1500);
     const dTake = p.dialogs[0] || '';
     await go(p, '/devices/d-1'); await click(btn(p, 'Đã khử khuẩn'), 1500);
-    await go(p, '/patients/p-1');
+    await go(p, '/patients/p-1?the=quan-ly');
     await expand(p, 'Thiết bị và tài khoản', 'Giao TB-001'); await expand(p, 'Giao máy', 'Giao TB-001');
     p.dialogs = [];
     await click(btn(p, 'Giao TB-001'), 1500);

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { PlanCard } from '@/components/PlanCard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -91,6 +92,8 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
           accessibilityLabel={`Đợt điều trị. ${plan ? `${pr ? `Đã xong ${pr.done} trên ${pr.total} buổi, ` : ''}${PLAN_STATUS[plan.status].label}` : 'Chưa có đợt'}. Mở chi tiết`}
           onPress={() => router.push({ pathname: '/wound-history/[woundId]/dot-dieu-tri', params: { woundId: w.id } })} />
       </Card>
+      {/* 09/12/2026: thẻ phác đồ cùng cách trình bày với bác sĩ; bệnh nhân chỉ thấy phiên bản đã gửi, xác nhận đã đọc ở màn phác đồ. */}
+      <PlanCard patient={p} wound={w} />
 
       {/* C. Tiến triển diện tích (tóm tắt). Biểu đồ đầy đủ ở màn Lịch sử đo. */}
       <Card>

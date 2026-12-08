@@ -232,7 +232,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
   // ================= Giao, thu hồi, khử khuẩn: chỉ hiện mã =================
   {
     const p = await newPage(bWound); await login(p);
-    await go(p, '/patients/p-1');
+    await go(p, '/patients/p-1?the=quan-ly');
     await expand(p, 'Thiết bị và tài khoản', 'Thu hồi TB-001'); await expand(p, 'Giao máy', 'Thu hồi TB-001');
     p.dialogs = [];
     await click(btn(p, 'Thu hồi TB-001'), 1500);
@@ -240,7 +240,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await go(p, '/devices/d-1');
     const devBody1 = await body(p);
     await click(btn(p, 'Đã khử khuẩn'), 1500);
-    await go(p, '/patients/p-1');
+    await go(p, '/patients/p-1?the=quan-ly');
     await expand(p, 'Thiết bị và tài khoản', 'Giao TB-001'); await expand(p, 'Giao máy', 'Giao TB-001');
     await click(btn(p, 'Giao TB-001'), 1500);
     const s2 = await store(p);

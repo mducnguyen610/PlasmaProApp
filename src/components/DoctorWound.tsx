@@ -4,12 +4,13 @@
  * Phác đồ đưa lên ngay sau tổng quan. Nhóm vết, ngày ghi nhận và thông tin bổ sung chuyển vào "Chi tiết vết thương" trong menu ba chấm,
  * cùng các thao tác sửa vị trí, Cần tái khám, xóa vết nhập sai (quyền, điều kiện, hộp xác nhận giữ nguyên). ClosureActions giữ nguyên quy trình.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AreaChart } from '@/components/AreaChart';
+import { PlanCard } from '@/components/PlanCard';
+import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
+import { openVisit, visitTime } from '@/lib/visits';
 import { ClosureActions } from '@/components/ClosureActions';
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
@@ -59,10 +60,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
   const canEdit = p.doctorId === me?.id && !archived;
   const care = CARE_STATUS[woundCareStatus(w, data.plans)];
   const images = [...imagesOf(w.id)].sort(byCapture);
-  const points = chartPoints(images);
-  const first = points[0];
-  const latest = points[points.length - 1];
-  const pct = first && latest && first !== latest && first.areaCm2 ? Math.round(((latest.areaCm2! - first.areaCm2) / first.areaCm2) * 100) : null;
+  const { visits, loose } = useWoundVisits(w);
+  const openRec = openVisit(data.visits ?? [], p.id, localDay());
   const views = protocolsOfWound(data.plans, p.id, w.id);
   const open = views.find((v) => isOpenStatus(v.current.status));
   const deleteWhy = woundDeleteBlocker(w.id, data);
@@ -100,12 +99,10 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
       <Card testID="tong-quan-vet">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           {/* 02/12/2026 (tối ưu 22 màn, màn 05): tên vết ở thanh tiêu đề; khối này chỉ còn thanh ngữ cảnh "bệnh nhân · mã" và "mã vết · vị trí". */}
+          {/* 09/12/2026: dòng ngữ cảnh "BN · mã vết", vị trí là tiêu đề lớn của hồ sơ vết. */}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[{ color: C.text, fontSize: T.body, fontWeight: '700' }, numeric]}>{patientTitle(p) !== p.code ? `${patientTitle(p)} · ${p.code}` : p.code}</Text>
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <Ionicons name="bandage-outline" size={15} color={C.textSoft} />
-              <Text testID="vi-tri-vet" style={{ flex: 1, color: C.textBody, fontSize: T.small, lineHeight: 21 }}>{`${w.code} · ${w.location}`}</Text>
-            </View>
+            <Text style={[{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${patientTitle(p) !== p.code ? `${patientTitle(p)} · ${p.code}` : p.code} · ${w.code}`}</Text>
+            <Text testID="vi-tri-vet" accessibilityRole="header" style={{ color: C.text, fontSize: T.titleL, fontWeight: '700', lineHeight: 28 }}>{w.location}</Text>
           </View>
           <MoreMenu title="Vết thương" testID="menu-vet" items={menu}>
             {() => (
@@ -135,23 +132,6 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
             </Pressable>
           )}
         </View>
-        {/* M36: tóm tắt diện tích, không có biểu đồ nhỏ; chạm vào thì mở thẻ Đánh giá. */}
-        <Pressable testID="tom-tat-dien-tich" onPress={() => setTab('danh-gia')} accessibilityRole="button"
-          accessibilityLabel={latest ? `Diện tích mới nhất ${formatAreaDisplay(latest.areaCm2)}, đo ngày ${fmtDate(latest.captureDate)}${pct !== null ? `, ${pct <= 0 ? 'giảm' : 'tăng'} ${Math.abs(pct)}% so với lần đo đầu ${formatAreaDisplay(first!.areaCm2)}` : ''}. Mở thẻ Đánh giá` : 'Chưa có số đo. Mở thẻ Đánh giá'}
-          style={({ pressed }) => ({ borderRadius: radius.m, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted, padding: 12, gap: 2 })}>
-          <Text style={{ color: C.textSoft, fontWeight: '600', fontSize: T.small }}>Diện tích bác sĩ đo</Text>
-          {latest ? (
-            <>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <Text style={[{ fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.navy }, numeric]}>{formatAreaDisplay(latest.areaCm2)}</Text>
-                <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(latest.captureDate)}</Text>
-              </View>
-              {pct !== null
-                ? <Text style={[{ color: pct <= 0 ? C.green : C.amber, fontWeight: '600', fontSize: T.small }, numeric]}>{`${pct <= 0 ? '↓ Giảm' : '↑ Tăng'} ${Math.abs(pct)}% so với lần đo đầu · ${formatAreaDisplay(first!.areaCm2)}, ${fmtDate(first!.captureDate)}`}</Text>
-                : null}
-            </>
-          ) : <Text style={{ color: C.text, fontWeight: '600' }}>Chưa có số đo</Text>}
-        </Pressable>
         {canEdit && <ClosureActions woundId={w.id} status={w.status} check1={w.closureCheck1} followUpFrom={w.followUpFrom} today={today} hasPlan={!!open} onNewCourse={() => setTab('phac-do')} compact
           onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
         {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title={`Kết thúc theo dõi ${w.code}`} target={`${p.code} · ${w.code} · ${w.location}`}
@@ -163,6 +143,27 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
           confirmLabel="Mở lại theo dõi" onClose={() => setReopenOpen(false)} onConfirm={async (reason) => { await reopenWoundTracking({ woundId: w.id, reason }); }} />}
       </Card>
 
+      {/* 09/12/2026: phác đồ, diễn biến diện tích và lịch sử lần khám ngay dưới tổng quan. */}
+      <PlanCard patient={p} wound={w} />
+      <Card testID="dien-bien-dien-tich">
+        <View style={{ gap: 2 }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích</Text>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích (cm²) · Theo lần khám</Text>
+        </View>
+        <VisitAreaChart visits={visits} patientId={p.id} />
+      </Card>
+      <Card testID="the-lich-su-lan-kham">
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Lịch sử lần khám</Text>
+        <VisitHistory patient={p} wound={w} visits={visits} loose={loose} />
+        {canEdit && w.status !== 'closed' ? <View style={{ gap: 8 }}>
+          <Button label="Bắt đầu lần khám" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id } })} />
+          {openRec ? <Button label={`Thêm ảnh vào lần khám này (${openRec.code} · ${visitTime(openRec.startedAt)})`} icon="add-circle-outline" variant="secondary"
+            onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id } })} /> : null}
+        </View> : null}
+        {images.length >= 2 ? <Button label="So sánh hai lần khám" icon="git-compare-outline" variant="ghost" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })} /> : null}
+      </Card>
+
+      <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, marginTop: 4 }}>Điều trị và đánh giá</Text>
       <Segmented<WoundTab> value={tab} onChange={setTab} options={TABS.map((t) => (t.value === 'anh' ? { ...t, label: `Ảnh (${images.length})` } : t))} />
       {tab === 'anh' && <PhotoTab wound={w} images={images} canEdit={canEdit} />}
       {tab === 'danh-gia' && <EvalTab wound={w} images={images} canEdit={canEdit} archived={archived} />}
@@ -252,10 +253,6 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
       <Card testID="dien-bien-pwat">
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến điểm PWAT</Text>
         <PwatChart evaluations={evals} onSelect={openEval} />
-      </Card>
-      <Card>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích</Text>
-        <AreaChart images={images} onSelect={(im) => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
       </Card>
       {draft ? <Card testID="the-phieu-nhap" style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu nháp</Text>

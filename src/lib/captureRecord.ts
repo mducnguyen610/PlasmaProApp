@@ -12,7 +12,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { causeProblem, labelsProblems, locationProblem, locationText, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
+import { causeProblem, labelsProblems, locationProblem, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -26,7 +26,11 @@ import { MEASURE_METHODS } from './measureMethod.ts';
 import { buildFilename } from './naming.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { marksProblem, measurable, type FrameFit, type ManualDims, type Segment } from './photoMarks.ts';
-import type { Account, AppData, Evaluation, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, Wound, WoundImage } from './types.ts';
+import type { Account, AppData, Evaluation, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, VisitRecord, Wound, WoundImage } from './types.ts';
+// @ts-ignore TS5097
+import { nextVisitCode } from './visits.ts';
+// @ts-ignore TS5097
+import { woundLocationText } from './woundLocation.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
   match: 'Phù hợp',
@@ -116,7 +120,7 @@ export function verificationProblem(v: VerificationInput | undefined, capture: C
 export type PatientChoice = { kind: 'existing'; id: string } | { kind: 'new' };
 export type WoundChoice =
   | { kind: 'existing'; id: string }
-  | { kind: 'new'; locationCode: LocationCode; cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode } };
+  | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string; cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode } };
 
 export interface CaptureRecordInput {
   flow: 'new_wound' | 'existing_wound';
@@ -136,16 +140,10 @@ export interface CaptureRecordInput {
    * Bản lưu cũ (không có marks) vẫn hợp lệ.
    */
   marks?: { frameFit: FrameFit; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; lines: { length: Segment | null; width: Segment | null } | null; dims: ManualDims | null };
-  /** 08/12/2026: lần khám đang thao tác. Trống thì nhập vào lần khám hôm nay của vết (nếu có), không thì mở lần khám mới. */
+  /** 09/12/2026: lượt khám đang mở (Thêm ảnh vào lần khám này). Trống thì bắt đầu lượt mới. */
   visitId?: string;
 }
 
-/** Lần khám có mã của vết thương trong ngày (để ảnh chụp thêm cùng ngày vào đúng lần khám đó). */
-export function openVisitId(d: Pick<AppData, 'images' | 'evaluations'>, woundId: string, today: string): string | undefined {
-  const ev = d.evaluations.filter((e) => e.woundId === woundId && e.visitId && e.date === today).sort((a, b) => (b.evaluatedAt ?? '').localeCompare(a.evaluatedAt ?? ''))[0];
-  if (ev) return ev.visitId;
-  return d.images.find((i) => i.woundId === woundId && i.visitId && i.source !== 'patient' && i.captureDate === today)?.visitId;
-}
 const validPoints = (pts: unknown): pts is Point[] => Array.isArray(pts) && pts.length >= 3
   && pts.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1));
 export interface CaptureRecordIds { patientId: string; researchCode: string; woundId: string; imageId: string; evaluationId: string; visitId?: string }
@@ -220,7 +218,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     const cause: WoundCause = { ...input.wound.cause, at: now, by: actor!.id };
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
-      location: locationText(input.wound.locationCode), locationCode: input.wound.locationCode,
+      location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode,
       cause, startDate: today, status: 'active', updatedAt: now,
     };
     wound = newWound;
@@ -257,9 +255,20 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       return { label, labelHistory: [ev] };
     })() : {}),
   };
-  // 08/12/2026: lần khám và đánh dấu ảnh.
-  const visitId = (input.visitId && (d.evaluations.some((e) => e.woundId === wound.id && e.visitId === input.visitId) || d.images.some((i) => i.woundId === wound.id && i.visitId === input.visitId)) ? input.visitId : undefined)
-    ?? (newWound ? undefined : openVisitId(d, wound.id, today)) ?? ids.visitId ?? `V-${ids.evaluationId}`;
+  // 09/12/2026: lượt khám. Có visitId thì phải là lượt của chính hồ sơ này; không có thì bắt đầu lượt mới (không tự nhập vào lượt cũ).
+  const visitRecords = d.visits ?? [];
+  let newVisit: VisitRecord | undefined;
+  let visitId: string;
+  if (input.visitId) {
+    const ownVisit = visitRecords.some((v) => v.id === input.visitId && v.patientId === patient.id)
+      || d.images.some((i) => i.patientId === patient.id && i.visitId === input.visitId)
+      || d.evaluations.some((e) => e.visitId === input.visitId && d.wounds.some((w) => w.id === e.woundId && w.patientId === patient.id));
+    if (!ownVisit) fail('Lần khám không thuộc hồ sơ này.');
+    visitId = input.visitId;
+  } else {
+    visitId = ids.visitId ?? `V-${ids.evaluationId}`;
+    if (!visitRecords.some((v) => v.id === visitId)) newVisit = { id: visitId, patientId: patient.id, code: nextVisitCode(visitRecords, patient.id), startedAt: now, startedBy: actor!.id };
+  }
   image.visitId = visitId;
   if (input.marks) {
     const m = input.marks;
@@ -280,6 +289,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
       images: [...d.images, image],
       evaluations: [...d.evaluations, evaluation],
+      ...(newVisit ? { visits: [...visitRecords, newVisit] } : {}),
       counters: { ...d.counters, patient: patientCounter, image: Math.max(d.counters.image, imageNumber) },
     },
     patientId: patient.id, woundId: wound.id, imageId: image.id, evaluationId: evaluation.id, duplicate: false,
@@ -298,6 +308,7 @@ export function applyLabeledEvaluation(d: AppData, input: { woundId: string; ima
   const problems = labelsProblems(input.labels, ctx.today, { hasPrevious: d.evaluations.some((e) => e.woundId === wound.id) });
   if (problems.length) fail(problems.join(' '));
   const ev = evaluationFromLabels({ id: ctx.id, wound, image, labels: input.labels, doctorId: ctx.actor!.id, now: ctx.now, today: ctx.today });
+  if (image?.visitId) ev.visitId = image.visitId; // 09/12/2026: đánh giá gắn ảnh thì cùng lượt khám với ảnh.
   return { ...d, evaluations: [...d.evaluations, ev] };
 }
 
