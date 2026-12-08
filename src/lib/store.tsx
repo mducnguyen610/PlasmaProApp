@@ -20,12 +20,11 @@ import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } fr
 import { isPendingCapture } from './pendingCapture';
 import { applyCaptureRecord, applyCustomEvaluation, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
-import type { AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode } from './clinicalCatalog';
+import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode } from './clinicalCatalog';
 import { createSeed } from './seed';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
-import type { AssessmentDraft } from './clinicalCatalog';
 import { applySaveTemplate, DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
 import { reportTarget, startBlocker } from './patientFlow';
