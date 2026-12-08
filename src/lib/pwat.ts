@@ -247,7 +247,7 @@ export function skinFactorsText(codes: readonly string[]): string {
 
 /** Một điểm của biểu đồ diễn biến PWAT. */
 export interface PwatPoint { id: string; date: string; total: number }
-type EvalLike = { id: string; date: string; evaluatedAt?: string | null; labels?: { pwat?: PwatAssessment } };
+type EvalLike = { id: string; date: string; evaluatedAt?: string | null; labels?: { pwat?: PwatAssessment }; custom?: unknown };
 
 /**
  * Điểm biểu đồ PWAT: chỉ bản ghi revPWAT cùng phiên bản và đủ 8 tiêu chí (tổng không null); mỗi ngày một điểm (lần lưu sau cùng).
@@ -257,6 +257,8 @@ export function pwatSeries(evals: readonly EvalLike[]): { points: PwatPoint[]; i
   const byDay = new Map<string, { e: EvalLike; at: string }>();
   let incomplete = 0, legacy = 0;
   for (const e of evals) {
+    // 08/12/2026: đánh giá theo mẫu của khoa là thang khác, không tạo điểm PWAT và không tính là danh mục cũ.
+    if (e.custom) continue;
     const p = e.labels?.pwat;
     if (!p || p.version !== PWAT_VERSION) { legacy++; continue; }
     if (p.totalScore === null || pwatTotal(p.scores) !== p.totalScore) { incomplete++; continue; }

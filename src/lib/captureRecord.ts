@@ -16,6 +16,8 @@ import { causeProblem, labelsProblems, locationProblem, locationText, PROGRESS_T
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
 import type { CaptureMetadata } from './capture/types.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -261,6 +263,36 @@ export function applyLabeledEvaluation(d: AppData, input: { woundId: string; ima
   const problems = labelsProblems(input.labels, ctx.today, { hasPrevious: d.evaluations.some((e) => e.woundId === wound.id) });
   if (problems.length) fail(problems.join(' '));
   const ev = evaluationFromLabels({ id: ctx.id, wound, image, labels: input.labels, doctorId: ctx.actor!.id, now: ctx.now, today: ctx.today });
+  return { ...d, evaluations: [...d.evaluations, ev] };
+}
+
+/**
+ * 08/12/2026: lưu một lần đánh giá theo mẫu của khoa. Bản ghi giữ mã, phiên bản mẫu và tiêu chí áp dụng lúc mở phiếu (do phiếu gửi lên),
+ * không đọc lại mẫu hiện tại, nên mẫu đổi phiên bản giữa chừng không làm đổi phiếu đang nhập.
+ * Không có tổng điểm, không có mức độ: severity để trống, trend 'insufficient' (Chưa đủ thông tin) để màn cũ đọc được mà không suy diễn.
+ * Không hiện cho bệnh nhân (bệnh nhân chỉ thấy đánh giá bác sĩ chủ động chia sẻ qua revPWAT).
+ */
+export function applyCustomEvaluation(d: AppData, input: { woundId: string; custom: Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> }, ctx: { actor: Account | null; now: string; today: string; id: string }): AppData {
+  const fail = (m: string): never => { throw new TemplateError(m); };
+  const wound = d.wounds.find((w) => w.id === input.woundId) ?? fail('Không tìm thấy vết thương.');
+  const patient = d.patients.find((p) => p.id === wound.patientId);
+  if (!canManagePatient(ctx.actor, patient)) fail('Chỉ bác sĩ phụ trách được thêm đánh giá.');
+  if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
+  const c = input.custom;
+  if (!canUseTemplates(ctx.actor, c.departmentCode)) fail('Mẫu thuộc khoa khác, không dùng được.');
+  const tpl = (d.deptTemplates ?? []).find((t) => t.id === c.templateId) ?? fail('Không tìm thấy mẫu.');
+  const ver = tpl.history.find((h) => h.version === c.templateVersion) ?? fail('Không tìm thấy phiên bản mẫu.');
+  if (tpl.departmentCode !== c.departmentCode) fail('Mẫu thuộc khoa khác.');
+  if (ver.criteriaIds.length !== c.applied.length || ver.criteriaIds.some((id) => !c.applied.some((a) => a.id === id))) fail('Tiêu chí của phiếu không khớp phiên bản mẫu.');
+  const problems = customProblems({ ...c, recordedBy: '', recordedAt: '' }, (d.deptCriteria ?? []).filter((x) => x.departmentCode === c.departmentCode));
+  if (problems.length) fail(problems.join(' '));
+  const ev: Evaluation = {
+    id: ctx.id, woundId: wound.id, patientId: wound.patientId, date: ctx.today, evaluatedAt: ctx.now, capturedAt: null,
+    doctorId: ctx.actor!.id, areaCm2: null, characteristics: '', symptoms: '', symptomSource: 'Bác sĩ', instructions: '',
+    trend: 'insufficient', visibleToPatient: false,
+    custom: { ...c, recordedBy: ctx.actor!.id, recordedAt: ctx.now },
+    snapshot: snapshotOf(wound, undefined),
+  };
   return { ...d, evaluations: [...d.evaluations, ev] };
 }
 

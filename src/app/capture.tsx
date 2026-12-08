@@ -82,7 +82,8 @@ export default function PickExistingWound() {
             const lastArea = [...imgs].reverse().find((i) => (i.verification?.referenceAreaCm2 ?? i.areaCm2) !== null);
             const ev = data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
             // 02/12/2026 (revPWAT): bản ghi mới hiện tổng PWAT; bản ghi cũ hiện mức độ kèm "(thang cũ)".
-            const sev = ev ? evaluationBadge(ev.labels, ev.severity) : null;
+            // 08/12/2026: đánh giá theo mẫu của khoa hiện tên mẫu, không có mức độ.
+            const sev = ev ? (ev.custom ? ev.custom.templateName : evaluationBadge(ev.labels, ev.severity)) : null;
             return <Card key={w.id} onPress={() => setWid(w.id)} accessibilityLabel={`${w.code}, ${w.location}, nguyên nhân ${causeText(w.cause)}`} testID={`vet-${w.code}`}
               style={[{ paddingVertical: 12 }, on ? { borderColor: C.primary, borderWidth: 2 } : null]}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
