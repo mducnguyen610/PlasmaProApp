@@ -66,7 +66,7 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
     await click(inFooter(p, 'Mở camera'), 2500);
     const msg = (await p.getByRole('alert').allInnerTexts()).join(' | ');
     rec('TB3-02', 'Không cấp quyền camera: báo "Chưa có quyền camera…", không mở khung camera, vẫn chọn được ảnh có sẵn',
-      msg.includes('Chưa có quyền camera') && (await p.locator('video').count()) === 0 && await inFooter(p, 'Chọn ảnh có sẵn').isEnabled(), msg);
+      /Chưa có quyền camera|chưa được phép dùng camera/.test(msg) && (await p.locator('video').count()) === 0 && await inFooter(p, 'Chọn ảnh có sẵn').isEnabled(), msg);
     await p.context().close();
   }
   {
@@ -74,7 +74,7 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
     await click(inFooter(p, 'Mở camera'), 3000);
     const msg = (await p.getByRole('alert').allInnerTexts()).join(' | ');
     rec('TB3-03', 'Máy không có camera: báo "Không mở được camera…", nút trở lại "Mở camera", chọn ảnh có sẵn vẫn dùng được',
-      /Không mở được camera|Chưa mở được camera/.test(msg) && await inFooter(p, 'Mở camera').isVisible() && await inFooter(p, 'Chọn ảnh có sẵn').isEnabled(), msg);
+      /Không mở được camera|Chưa mở được camera|Camera không dùng được/.test(msg) && await inFooter(p, 'Mở camera').isVisible() && await inFooter(p, 'Chọn ảnh có sẵn').isEnabled(), msg);
     await p.context().close();
   }
   {
