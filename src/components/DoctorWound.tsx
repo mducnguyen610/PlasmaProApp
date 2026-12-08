@@ -16,6 +16,7 @@ import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, InfoRow, Muted, Notice, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
 import { PwatChart } from '@/components/PwatChart';
+import { customSummary, resultText } from '@/lib/deptTemplate';
 import { SEVERITY } from '@/lib/access';
 import { causeText, evaluationLine, EXUDATE_LEVELS, FOLLOW_UP_PLANS, INFECTION_SIGNS, labelOf, labelsOf, painText, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
 import { pwatTotalText } from '@/lib/pwat';
@@ -229,7 +230,13 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
         </View>
         {!last ? <Text style={{ color: C.textSoft }}>Chưa có đánh giá</Text> : (
           <>
-            {lp ? (
+            {last.custom ? (
+              <View testID="mau-khoa-gan-nhat" style={{ gap: 2 }}>
+                <Text style={{ color: C.navy, fontWeight: '700' }}>{last.custom.templateName}</Text>
+                <Muted>{customSummary(last.custom)}</Muted>
+                {last.custom.applied.map((a) => <InfoRow key={a.id} label={a.label} value={resultText(a, last.custom!.results[a.id])} />)}
+              </View>
+            ) : lp ? (
               <View testID="pwat-gan-nhat-the" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: C.sectionHeaderBg, borderWidth: 1, borderColor: C.sectionBorder }}>
                 <Text style={{ flex: 1, color: C.navy, fontWeight: '700' }}>Tổng điểm PWAT</Text>
                 <Text style={[{ color: C.navy, fontWeight: '700', fontSize: lp.totalScore !== null ? T.stat : T.small }, numeric]}>{pwatTotalText(lp)}</Text>
@@ -241,7 +248,7 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
                 {last.trend ? <Chip label={TREND[last.trend].label} tone={TREND[last.trend].tone} /> : null}
               </View>
             ) : null}
-            {last.labels ? (
+            {last.custom ? null : last.labels ? (
               <View testID="lam-sang-gan-nhat">
                 <InfoRow label="Dịch tiết" value={labelOf(EXUDATE_LEVELS, last.labels.exudate)} />
                 <InfoRow label="Nghi nhiễm trùng" value={labelsOf(INFECTION_SIGNS, last.labels.infection)} />
@@ -256,7 +263,7 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
         )}
       </Card>
       <Button label="Thêm đánh giá mới" icon="add" disabled={!canEdit} reason={canEdit ? undefined : blocked}
-        onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id } })} />
+        onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} />
       {evals.length > 0 && (
         <Card testID="lich-su-danh-gia" style={{ paddingVertical: 4 }}>
           <Disclosure title={`Lịch sử đánh giá (${evals.length})`}>
@@ -265,7 +272,7 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
                 <View key={e.id} style={{ gap: 2, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
                   <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`${fmtDate(e.date)} · ${tag(i)}`}</Text>
                   <Muted>{`${account(e.doctorId)?.name ?? 'Bác sĩ'}${e.areaCm2 != null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}`}</Muted>
-                  {e.labels ? <Text style={{ color: C.textBody }}>{evaluationLine(e.labels)}</Text> : e.characteristics ? <Text style={{ color: C.textBody }}>{`Đánh giá cũ · ${e.characteristics}`}</Text> : null}
+                  {e.custom ? <Text style={{ color: C.textBody }}>{customSummary(e.custom)}</Text> : e.labels ? <Text style={{ color: C.textBody }}>{evaluationLine(e.labels)}</Text> : e.characteristics ? <Text style={{ color: C.textBody }}>{`Đánh giá cũ · ${e.characteristics}`}</Text> : null}
                   <TextLink label="Chi tiết" onPress={() => openEval(e.id)} />
                 </View>
               ))}
