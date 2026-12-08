@@ -141,7 +141,9 @@ t('hướng đầu, đường đo, hiệu chuẩn, vết đã đóng', () => {
   assert.equal(calibrationOf(undefined), null);
   assert.equal(calibrationOf({ calibration: { cmPerUnitX: 10, cmPerUnitY: 10, validated: false } }), null, 'AR chưa kiểm chứng không phải hiệu chuẩn');
   assert.match(marksProblem({ frameFit: 'closed', refArea: 0 })!, /không tự ghi bằng 0/);
-  assert.equal(marksProblem({ frameFit: 'beyond', dims: { lengthCm: 3, widthCm: null } }), null);
+  // 09/12/2026: vượt khung là ảnh một phần, không ghi số đo toàn vết (trước đây cho nhập dài, rộng tay).
+  assert.match(marksProblem({ frameFit: 'beyond', dims: { lengthCm: 3, widthCm: null } })!, /Ảnh một phần/);
+  assert.equal(marksProblem({ frameFit: 'beyond', target: [0.4, 0.5] }), null);
   assert.ok(marksProblem({ frameFit: 'skipped', lines: { length: { a: [0.1, 0.1], b: [0.5, 0.5] }, width: null } }));
   assert.ok(marksProblem({ head: { deg: 400 } }));
 });

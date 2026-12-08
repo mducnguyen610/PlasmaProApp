@@ -15,19 +15,22 @@ export const FRAME_FIT_LABEL: Record<FrameFit, string> = {
   within: 'Nằm trọn trong khung',
   beyond: 'Vượt khung',
   closed: 'Vết đã đóng',
-  skipped: 'Bỏ qua đo (khó xác định viền)',
+  skipped: 'Chỉ ghi nhận ảnh',
 };
 export const FRAME_FIT_HINT: Record<FrameFit, string> = {
-  within: 'Toàn bộ bờ vết thấy trong ảnh. Xem viền AI, chỉnh viền rồi đo.',
-  beyond: 'Một phần vết nằm ngoài ảnh. Diện tích AI/AR bị ẩn; chụp lại hoặc giữ ảnh để theo dõi và nhập số đo thủ công nếu có.',
-  closed: 'Biểu mô đã phủ kín. Lưu ảnh và nhận xét; trạng thái theo dõi chỉ đổi khi bác sĩ xác nhận ở thao tác riêng.',
-  skipped: 'Ảnh vẫn lưu, không đo.',
+  within: 'Toàn bộ bờ vết thấy trong ảnh. Tiếp theo: chọn vết, hướng đầu, đường viền, đường đo.',
+  beyond: 'Một phần bờ vết nằm ngoài ảnh. Chụp lại, hoặc giữ làm ảnh một phần (không đo toàn vết).',
+  closed: 'Biểu mô đã phủ kín. Lưu ảnh, không đo, không tự ghi 0 cm² hay đổi trạng thái theo dõi.',
+  skipped: 'Lưu ảnh để theo dõi, không đánh dấu và không đo.',
 };
 export const isFrameFit = (v: unknown): v is FrameFit => v === 'within' || v === 'beyond' || v === 'closed' || v === 'skipped';
 /** Ảnh có được dùng số đo tự động AI/AR không. */
 export const showsAutoArea = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
-/** Có bước đo (viền, đường đo, diện tích) không. */
-export const measurable = (fit: FrameFit | undefined) => fit === undefined || fit === 'within' || fit === 'beyond';
+/**
+ * Có bước đo toàn vết (viền, đường đo, diện tích) không.
+ * 09/12/2026: vượt khung là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
+ */
+export const measurable = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 
 /** Góc hướng đầu, độ 0..359 theo ảnh gốc: 0 là phía trên ảnh, tăng theo chiều kim đồng hồ. */
 export interface HeadMark { deg: number; source: 'doctor' | 'previous_confirmed'; at: string; by: string }
@@ -73,25 +76,42 @@ export function segmentCm(s: Segment, cal: { cmPerUnitX: number; cmPerUnitY: num
 }
 export const NO_CALIBRATION_TEXT = 'Chưa có thước tham chiếu – chỉ nhập số đo thủ công';
 
-/** Số đo dài, rộng bác sĩ nhập tay (cm). Không suy diện tích từ dài × rộng. */
-export interface ManualDims { lengthCm: number | null; widthCm: number | null }
+/**
+ * Số đo dài, rộng bác sĩ nhập tay (cm). Không suy diện tích từ dài × rộng.
+ * 09/12/2026: method ghi phương pháp, nguồn đo (ví dụ thước đo trên vết thương), vì ứng dụng không sinh số đo theo nhãn.
+ */
+export interface ManualDims { lengthCm: number | null; widthCm: number | null; method?: string | null }
 export function dimsProblem(d: ManualDims | null | undefined): string | null {
   if (!d) return null;
   for (const [k, v] of [['Chiều dài', d.lengthCm], ['Chiều rộng', d.widthCm]] as const) {
     if (v !== null && (!Number.isFinite(v) || v <= 0 || v > 100)) return `${k} phải lớn hơn 0 và không quá 100 cm, hoặc để trống.`;
   }
+  if ((d.lengthCm !== null || d.widthCm !== null) && d.method !== undefined && !d.method?.trim()) return 'Chọn phương pháp đo cho số đo dài, rộng.';
   return null;
 }
 
+/**
+ * 09/12/2026: điểm bác sĩ chạm bên trong vết cần đánh giá (tọa độ 0..1 theo ảnh gốc). Chỉ xác định vùng mục tiêu trên ảnh,
+ * không tạo mã vết mới; mô-đun nhận diện hiện không dùng điểm này.
+ */
+export interface TargetMark { point: Point; at: string; by: string }
+export function targetProblem(p: unknown): string | null {
+  if (p === null || p === undefined) return null;
+  return okPt(p) ? null : 'Điểm chọn vết phải nằm trong ảnh.';
+}
+
 /** Kiểm dữ liệu đánh dấu ảnh ở tầng lưu. */
-export function marksProblem(m: { frameFit?: unknown; head?: { deg: unknown } | null; lines?: { length: Segment | null; width: Segment | null } | null; dims?: ManualDims | null; aiArea?: number | null; refArea?: number | null }): string | null {
+export function marksProblem(m: { frameFit?: unknown; target?: Point | null; head?: { deg: unknown } | null; lines?: { length: Segment | null; width: Segment | null } | null; dims?: ManualDims | null; aiArea?: number | null; refArea?: number | null }): string | null {
   if (m.frameFit !== undefined && !isFrameFit(m.frameFit)) return 'Chọn vết nằm trọn khung, vượt khung, vết đã đóng hoặc bỏ qua đo.';
+  const t = targetProblem(m.target); if (t) return t;
+  if (m.target && m.frameFit !== undefined && m.frameFit !== 'within' && m.frameFit !== 'beyond') return 'Vết đã đóng hoặc chỉ ghi nhận ảnh: không chọn vết trên ảnh.';
   if (m.head && !(typeof m.head.deg === 'number' && Number.isInteger(m.head.deg) && m.head.deg >= 0 && m.head.deg <= 359)) return 'Góc hướng đầu phải từ 0 đến 359 độ.';
   if (m.lines) { const e = segmentProblem(m.lines.length) ?? segmentProblem(m.lines.width); if (e) return e; }
   const e = dimsProblem(m.dims); if (e) return e;
   const fit = m.frameFit as FrameFit | undefined;
   if (fit && !measurable(fit) && (m.lines?.length || m.lines?.width || m.dims?.lengthCm != null || m.dims?.widthCm != null || m.refArea != null)) {
-    return fit === 'closed' ? 'Vết đã đóng: không ghi đường đo hay số đo (diện tích không tự ghi bằng 0).' : 'Đã chọn bỏ qua đo nên không ghi số đo.';
+    return fit === 'closed' ? 'Vết đã đóng: không ghi đường đo hay số đo (diện tích không tự ghi bằng 0).'
+      : fit === 'beyond' ? 'Ảnh một phần: chưa có số đo toàn vết, không ghi đường đo hay số đo.' : 'Chỉ ghi nhận ảnh nên không ghi số đo.';
   }
   return null;
 }

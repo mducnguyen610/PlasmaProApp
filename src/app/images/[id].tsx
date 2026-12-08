@@ -31,6 +31,7 @@ import { evaluationBadge } from '@/lib/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { MarksOverlay } from '@/components/capture/PhotoMarker';
 import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/photoMarks';
+import { photoMeasureText } from '@/lib/captureSteps';
 
 type Mode = 'area' | 'full';
 
@@ -67,7 +68,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
 
   // UX-11: ảnh chưa có số đo thì biểu mẫu đo mở sẵn cho bác sĩ (ảnh đã loại thì không). Chỉ mở, không lưu gì.
   // 07/12/2026: mở từ "Gán nhãn" (nhan=1) thì không mở sẵn biểu mẫu đo, cuộn thẳng tới thẻ Nhãn ảnh.
-  const [auto] = useState(() => (!openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded') ? editDefaults(data.images, im, p.code, w.code) : null);
+  const [auto] = useState(() => (!openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im, p.code, w.code) : null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const labelY = useRef<number | null>(null);
   const scrolledToLabel = useRef(false);
@@ -107,6 +108,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // 27/11/2026 (FR14, UR18): bệnh nhân chỉ mở được ảnh bác sĩ phụ trách đã duyệt cho xem, kể cả khi vào bằng đường dẫn trực tiếp.
   if (me?.role === 'patient' && !patientCanSeeImage(im)) return <NoAccess notFound />;
   const isDoctor = me?.role === 'doctor';
+  const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
   const canEditImg = isDoctor && p.doctorId === me?.id && !p.archivedAt;
   const expected = { patientCode: p.code, woundCode: w.code, imageId: im.id, ext: im.ext };
@@ -275,15 +277,21 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       </View>
       </>}
       {/* 08/12/2026: phân loại khung, hướng đầu, đường đo, số đo nhập tay (khi có). Vẽ trên ảnh đúng tỉ lệ gốc nên khớp vị trí đã đặt. */}
-      {(im.frameFit || im.head || im.lines || im.dims) ? <Card testID="danh-dau-da-luu" style={{ gap: 6 }}>
+      {(im.frameFit || im.head || im.lines || im.dims || im.target) ? <Card testID="danh-dau-da-luu" style={{ gap: 6 }}>
         <SectionTitle>Đánh dấu trên ảnh</SectionTitle>
-        {(im.head || im.lines) ? <View style={{ width: '100%', aspectRatio: im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3, borderRadius: 10, overflow: 'hidden' }}>
+        {(im.head || im.lines || im.target) ? <View style={{ width: '100%', aspectRatio: im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3, borderRadius: 10, overflow: 'hidden' }}>
           <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-          <MarksOverlay ratio={im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3} head={im.head} lines={im.lines ?? null} />
+          <MarksOverlay ratio={im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />
         </View> : null}
-        {im.frameFit ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL[im.frameFit]} /> : null}
+        {im.frameFit ? <InfoRow label="Phân loại" value={im.frameFit === 'beyond' ? 'Vượt khung · Ảnh một phần' : FRAME_FIT_LABEL[im.frameFit]} /> : null}
+        {photoMeasureText(im.frameFit) ? <InfoRow label="Số đo" value={photoMeasureText(im.frameFit)!} /> : null}
+        {im.independentArea ? <View testID="so-do-doc-lap" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <InfoRow label="Số đo độc lập" value={`${formatAreaDisplay(im.independentArea.areaCm2)} · ${im.independentArea.method}`} />
+          <TextLink label="Mở bản ghi đo" onPress={() => router.push({ pathname: '/measurements/[id]', params: { id: im.id } })} />
+        </View> : null}
+        {im.target ? <InfoRow label="Chọn vết" value={`Điểm bác sĩ chạm trong ${w.code}`} /> : null}
         <InfoRow label="Hướng đầu" value={im.head ? `${im.head.deg}°${im.head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước)' : ''}` : 'Chưa đặt'} />
-        {im.dims ? <InfoRow label="Dài × rộng (nhập tay)" value={`${im.dims.lengthCm ?? '?'} cm × ${im.dims.widthCm ?? '?'} cm`} /> : null}
+        {im.dims ? <InfoRow label="Dài × rộng (nhập tay)" value={`${im.dims.lengthCm ?? '?'} cm × ${im.dims.widthCm ?? '?'} cm${im.dims.method ? ` · ${im.dims.method}` : ''}`} /> : null}
         {im.lines ? <Muted>{NO_CALIBRATION_TEXT}</Muted> : null}
       </Card> : null}
 
@@ -337,7 +345,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {isDoctor && !editing && (
           <>
             {aiBlock}
-            {canEditImg && 
+            {/* 09/12/2026: ảnh một phần, vết đã đóng, chỉ ghi nhận ảnh không nhận diện tích toàn vết trên chính ảnh. */}
+            {canEditImg && partialPhoto ? <Muted>Ảnh này không dùng để đo diện tích toàn vết. Số đo độc lập (nếu có) ghi ở bước Kiểm chứng khi chụp.</Muted> : canEditImg &&
             <Button label={im.areaCm2 === null ? 'Nhập diện tích bác sĩ đã đo' : 'Sửa số đo'} icon="create-outline" onPress={() => startEdit('area')} />}
           </>
         )}

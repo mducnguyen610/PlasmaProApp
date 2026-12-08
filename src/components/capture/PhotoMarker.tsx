@@ -136,7 +136,7 @@ function EndHandle({ label, point, size, handle, color, onMove }: { label: strin
 }
 
 /** Xem lại trên ảnh đã lưu: vẽ hướng đầu và hai đường đo (chỉ đọc). */
-export function MarksOverlay({ ratio, head, lines }: { ratio: number; head?: { deg: number } | null; lines?: LinesDraft }) {
+export function MarksOverlay({ ratio, head, lines, target }: { ratio: number; head?: { deg: number } | null; lines?: LinesDraft; target?: Point | null }) {
   const a = head ? arrow(head.deg, ratio) : null;
   return <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
     {a ? <>
@@ -146,6 +146,7 @@ export function MarksOverlay({ ratio, head, lines }: { ratio: number; head?: { d
     </> : null}
     {lines?.length ? <Line x1={lines.length.a[0]} y1={lines.length.a[1]} x2={lines.length.b[0]} y2={lines.length.b[1]} stroke={C.primary} strokeWidth={0.008} /> : null}
     {lines?.width ? <Line x1={lines.width.a[0]} y1={lines.width.a[1]} x2={lines.width.b[0]} y2={lines.width.b[1]} stroke={C.green} strokeWidth={0.008} /> : null}
+    {target ? <Circle cx={target[0]} cy={target[1]} r={0.02} fill={C.red} stroke={C.onPrimary} strokeWidth={0.006} /> : null}
   </Svg>;
 }
 
