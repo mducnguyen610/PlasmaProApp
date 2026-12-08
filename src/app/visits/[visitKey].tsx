@@ -60,8 +60,8 @@ export default function VisitScreen() {
               <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Số đo đại diện</Text>
               <Text style={[{ color: C.navy, fontWeight: '700', fontSize: T.titleM }, numeric]}>{g.areaCm2 !== null ? formatAreaDisplay(g.areaCm2) : 'Chưa có số đo'}</Text>
               {src ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Muted>{src.kind === 'image' ? `Từ ảnh ${src.id}` : 'Từ phiếu đánh giá'}</Muted>
-                <TextLink label={src.kind === 'image' ? 'Mở ảnh gốc' : 'Mở phiếu'} onPress={() => router.push(src.kind === 'image' ? { pathname: '/images/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} />
+                <Muted>{src.kind === 'image' ? `Từ ảnh ${src.id}` : src.kind === 'measurement' ? 'Đo thủ công độc lập' : 'Từ phiếu đánh giá'}</Muted>
+                <TextLink label={src.kind === 'image' ? 'Mở ảnh gốc' : src.kind === 'measurement' ? 'Mở bản ghi đo' : 'Mở phiếu'} onPress={() => router.push(src.kind === 'image' ? { pathname: '/images/[id]', params: { id: src.id } } : src.kind === 'measurement' ? { pathname: '/measurements/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} />
               </View> : <Muted>Lần khám này chưa có diện tích bác sĩ xác nhận. Không tính là 0.</Muted>}
             </View>
             <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${g.imageIds.length} ảnh${g.evaluationIds.length ? ` · ${g.evaluationIds.length} phiếu` : ''}`}</Text>

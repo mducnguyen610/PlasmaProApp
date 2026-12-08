@@ -37,7 +37,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
   };
   const vis = (l) => l.locator('visible=true');
   // 09/12/2026 (luồng chụp từng bước): chụp xong là màn Phân loại; Chọn vết, Hướng đầu là màn riêng; bước Kiểm chứng cũ là màn Đường viền
-  // (Xác nhận đường viền, Khoanh lại, Khoanh thủ công); luồng B lưu ảnh trước, phiếu đánh giá mở sau. Trình trợ giúp bên dưới đi qua các màn mới.
+  // (Xác nhận đường viền, Khoanh lại, Khoanh thủ công); sau đó Kiểm chứng, Đánh giá, Xem lại, Lưu ảnh và đánh giá. Trình trợ giúp bên dưới đi qua các màn mới.
   const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); };
   const btn = (p, name) => vis(p.getByRole('button', { name, exact: true })).last();
   const radio = (p, name) => vis(p.getByRole('radio', { name, exact: true })).first();
@@ -109,9 +109,10 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await click(btn(p, 'Bỏ qua hướng đầu'), 500);
   };
   // Sau màn Đường viền: bỏ qua đường dài, đường rộng; luồng B lưu ảnh ngay (không có phiếu trong luồng chụp).
-  const skipLines = async (p) => { await click(btn(p, 'Bỏ qua đường dài'), 400); await click(btn(p, 'Bỏ qua đường rộng'), 500); };
-  const saveBtn = (p) => vis(p.getByRole('button', { name: /^Lưu vào / })).last();
-  const saveFlowB = async (p) => { await skipLines(p); await click(saveBtn(p), 2500); };
+  // Bỏ qua đường dài, đường rộng, rồi qua màn Kiểm chứng (chưa ghi số đo thủ công) sang Đánh giá.
+  const skipLines = async (p) => { await click(btn(p, 'Bỏ qua đường dài'), 400); await click(btn(p, 'Bỏ qua đường rộng'), 500); await next(p); };
+  const saveBtn = (p) => btn(p, 'Lưu ảnh và đánh giá');
+  const saveFlowB = async (p, progressLabel = 'Cải thiện') => { await skipLines(p); await fillAssessment(p, { progressLabel }); await next(p); await click(saveBtn(p), 2500); };
   const ctx = {};
 
   // ===================== (1) Ảnh mờ ngay sau khi chụp =====================
