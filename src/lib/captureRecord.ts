@@ -128,7 +128,11 @@ export interface CaptureRecordInput {
   patient: PatientChoice;
   wound: WoundChoice;
   verification: VerificationInput;
-  labels: AssessmentLabels;
+  /**
+   * 09/12/2026: luồng B (vết có sẵn) lưu ảnh trước, rồi mới mở phiếu đánh giá của đúng vết và lần khám (labels = null, không tạo đánh giá).
+   * Luồng A (vết mới) giữ cách làm hiện có: đánh giá bắt buộc.
+   */
+  labels: AssessmentLabels | null;
   /**
    * 07/12/2026 (FR16, FR17): đường viền bác sĩ chỉnh hoặc khoanh tay ngay ở bước Kiểm chứng, tọa độ chuẩn hóa 0..1 theo ảnh gốc.
    * start là hình lúc mở công cụ (viền AI rút gọn, hoặc viền mặc định khi khoanh tay) để lịch sử xem được trước và sau.
@@ -139,7 +143,7 @@ export interface CaptureRecordInput {
    * 08/12/2026: phân loại viền, hướng đầu, hai đường đo, số đo dài rộng nhập tay. Tọa độ 0..1 theo ảnh gốc.
    * Bản lưu cũ (không có marks) vẫn hợp lệ.
    */
-  marks?: { frameFit: FrameFit; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; lines: { length: Segment | null; width: Segment | null } | null; dims: ManualDims | null };
+  marks?: { frameFit: FrameFit; target?: Point | null; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; lines: { length: Segment | null; width: Segment | null } | null; dims: ManualDims | null };
   /** 09/12/2026: lượt khám đang mở (Thêm ảnh vào lần khám này). Trống thì bắt đầu lượt mới. */
   visitId?: string;
 }
@@ -180,7 +184,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (input.marks) {
     const mErr = marksProblem({ ...input.marks, refArea: input.verification.referenceAreaCm2 });
     if (mErr) fail(mErr);
-    if (!measurable(input.marks.frameFit) && input.outline) fail('Vết đã đóng hoặc bỏ qua đo: không lưu đường viền.');
+    if (!measurable(input.marks.frameFit) && input.outline) fail('Ảnh một phần, vết đã đóng hoặc chỉ ghi nhận ảnh: không lưu đường viền.');
   }
 
   // Hồ sơ.
@@ -225,8 +229,12 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   }
 
   const hasPrevious = d.evaluations.some((e) => e.woundId === wound.id);
-  const problems = labelsProblems(input.labels, today, { hasPrevious });
-  if (problems.length) fail(problems.join(' '));
+  if (input.labels === null) {
+    if (input.flow !== 'existing_wound') fail('Vết thương mới cần đánh giá ban đầu.');
+  } else {
+    const problems = labelsProblems(input.labels, today, { hasPrevious });
+    if (problems.length) fail(problems.join(' '));
+  }
   if (d.images.some((i) => i.id === ids.imageId)) fail('Mã ảnh đã được dùng, hãy lưu lại.');
 
   const ref = input.verification.referenceAreaCm2;
@@ -273,14 +281,17 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (input.marks) {
     const m = input.marks;
     image.frameFit = m.frameFit;
+    if (m.target) image.target = { point: [m.target[0], m.target[1]], at: now, by: actor!.id };
     if (m.head) image.head = { deg: m.head.deg, source: m.head.source, at: now, by: actor!.id };
     if (m.lines && (m.lines.length || m.lines.width)) image.lines = { length: m.lines.length, width: m.lines.width, at: now, by: actor!.id };
-    if (m.dims && (m.dims.lengthCm !== null || m.dims.widthCm !== null)) image.dims = { lengthCm: m.dims.lengthCm, widthCm: m.dims.widthCm };
+    if (m.dims && (m.dims.lengthCm !== null || m.dims.widthCm !== null)) image.dims = { lengthCm: m.dims.lengthCm, widthCm: m.dims.widthCm, ...(m.dims.method?.trim() ? { method: m.dims.method.trim() } : {}) };
   }
-  const evaluation = evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today });
-  evaluation.visitId = visitId;
-  // Vượt khung: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
-  if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
+  const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
+  if (evaluation) {
+    evaluation.visitId = visitId;
+    // Vượt khung: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
+    if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
+  }
   const imageNumber = Number(ids.imageId.replace(/\D/g, '')) || 0;
   return {
     data: {
@@ -288,11 +299,11 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       patients: newPatient ? [...d.patients, newPatient] : d.patients,
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
       images: [...d.images, image],
-      evaluations: [...d.evaluations, evaluation],
+      evaluations: evaluation ? [...d.evaluations, evaluation] : d.evaluations,
       ...(newVisit ? { visits: [...visitRecords, newVisit] } : {}),
       counters: { ...d.counters, patient: patientCounter, image: Math.max(d.counters.image, imageNumber) },
     },
-    patientId: patient.id, woundId: wound.id, imageId: image.id, evaluationId: evaluation.id, duplicate: false,
+    patientId: patient.id, woundId: wound.id, imageId: image.id, evaluationId: evaluation?.id ?? '', duplicate: false,
   };
 }
 

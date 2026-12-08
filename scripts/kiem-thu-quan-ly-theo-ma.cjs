@@ -35,15 +35,22 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     return p;
   };
   const vis = (l) => l.locator('visible=true');
-  // 08/12/2026: luồng chụp có thêm bước Phân loại (chọn "Nằm trọn trong khung") và Đánh dấu (không bắt buộc): đi qua để giữ kịch bản cũ.
-  const passFitMark = async (pg) => {
-    const fit = pg.locator('[data-testid="phan-loai-khung"]').locator('visible=true');
-    if (!(await fit.count()) || await pg.locator('[data-testid^="khung-"][aria-checked="true"]').count()) return;
-    await pg.locator('[data-testid="khung-within"]').locator('visible=true').first().click(); await pg.waitForTimeout(250);
-    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
-    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
+  // 09/12/2026 (luồng chụp từng bước): chụp xong là màn Phân loại; Chọn vết, Hướng đầu, Đường viền, Dài, Rộng là màn riêng;
+  // luồng B lưu ảnh trước, phiếu đánh giá mở sau. toOutline, skipLines đi qua các màn mới.
+  const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); };
+  const toOutline = async (p) => {
+    await click(vis(p.locator('[data-testid="khung-within"]')).first(), 300);
+    await click(vis(p.getByRole('button', { name: 'Tiếp', exact: true })).last(), 450);
+    const fb = await vis(p.locator('[data-testid="anh-chon-vet"]')).last().boundingBox();
+    await p.mouse.click(fb.x + fb.width * 0.47, fb.y + fb.height * 0.5); await p.waitForTimeout(300);
+    await click(vis(p.getByRole('button', { name: 'Tiếp', exact: true })).last(), 450);
+    await click(vis(p.getByRole('button', { name: 'Bỏ qua hướng đầu', exact: true })).last(), 500);
   };
-  const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); await passFitMark(l.page()); };
+  const skipLines = async (p) => {
+    await click(vis(p.getByRole('button', { name: 'Bỏ qua đường dài', exact: true })).last(), 400);
+    await click(vis(p.getByRole('button', { name: 'Bỏ qua đường rộng', exact: true })).last(), 500);
+  };
+  const saveBtnOf = (p) => vis(p.getByRole('button', { name: /^Lưu vào / })).last();
   const btn = (p, name) => vis(p.getByRole('button', { name, exact: true })).last();
   const radio = (p, name) => vis(p.getByRole('radio', { name, exact: true })).first();
   const check = (p, scope, name) => vis(p.locator(`[data-testid="${scope}"]`)).last().getByRole('checkbox', { name, exact: true }).first();
@@ -153,10 +160,10 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const okA = await openAndShoot(p);
     await p.waitForTimeout(2500);
     const resA = await text(p, 'ket-qua-phan-tich');
-    const detA = /Đã khoanh vùng/.test(resA);
-    await next(p);
-    await click(radio(p, detA ? 'Phù hợp' : 'Không có kết quả để kiểm chứng'));
-    await next(p);
+    const detA = /Viền gợi ý Có/.test(resA);
+    await toOutline(p);
+    await click(btn(p, detA ? 'Xác nhận đường viền' : 'Tiếp tục, chưa có đường viền'), 500);
+    await skipLines(p);
     await fillAssessment(p);
     await next(p);
     await click(p.getByTestId('tao-ho-so-moi'));
@@ -164,7 +171,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await click(radio(p, 'Chi dưới')); await click(radio(p, 'Gót chân')); await click(radio(p, 'Phải'));
     await click(radio(p, 'Tì đè')); await click(radio(p, 'Áp lực kéo dài')); await click(radio(p, 'Nghi ngờ'));
     await next(p);
-    await click(btn(p, 'Lưu ảnh và đánh giá'), 2500);
+    await click(saveBtnOf(p), 2500);
     const after = await store(p);
     const p2 = after.patients.find((x) => !mid.patients.some((y) => y.id === x.id));
     const codes = after.patients.map((x) => x.code);
@@ -266,9 +273,11 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await click(p.getByTestId('luong-a'), 1500);
     await openAndShoot(p);
     await p.waitForTimeout(2500);
-    await next(p);
-    await click(radio(p, created.detA ? 'Không phù hợp, cần chỉnh sửa' : 'Không có kết quả để kiểm chứng'));
-    await next(p);
+    await toOutline(p);
+    // Không phù hợp với viền gợi ý: "Khoanh lại" rồi lưu đường viền (giữ đầu ra AI riêng).
+    if (created.detA) { await click(btn(p, 'Khoanh lại'), 600); await click(btn(p, 'Lưu đường viền'), 500); await next(p); }
+    else await click(btn(p, 'Tiếp tục, chưa có đường viền'), 500);
+    await skipLines(p);
     await fillAssessment(p);
     await next(p);
     await p.getByLabel('Tìm hồ sơ có sẵn theo mã').locator('visible=true').first().fill(pt.code); await p.waitForTimeout(500);
@@ -278,7 +287,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await click(radio(p, 'Chi dưới')); await click(radio(p, 'Gót chân')); await click(radio(p, 'Trái'));
     await click(radio(p, 'Tì đè')); await click(radio(p, 'Áp lực kéo dài')); await click(radio(p, 'Nghi ngờ'));
     await next(p);
-    await click(btn(p, 'Lưu ảnh và đánh giá'), 2500);
+    await click(saveBtnOf(p), 2500);
     const mid = await store(p);
     const wA = mid.wounds.find((w) => w.patientId === pt.id && w.code === 'VT01');
     const wB = mid.wounds.find((w) => w.patientId === pt.id && w.code === 'VT02');
@@ -289,26 +298,26 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     // Luồng B từ hồ sơ vết thương VT01: chọn sẵn đúng bệnh nhân và vết, hiện ảnh lần trước của chính VT01.
     await go(p, `/wounds/${wA.id}`);
     await click(btn(p, 'Chụp ảnh mới'), 1500);
-    const ctx = await text(p, 'clinical-context');
+    { const c = vis(p.locator('[data-testid="lan-kham-moi"]')); if (await c.count()) await click(c.first(), 400); }
+    const ctx = await text(p, 'ngu-canh-chup');
     const prev = await text(p, 'anh-lan-truoc');
     await shot(p, 'M14-luong-b-anh-lan-truoc');
     rec('M14', 'Mở chụp từ hồ sơ vết thương: chọn sẵn đúng mã bệnh nhân và VT01; hiện ảnh lần trước của chính VT01',
-      ctx.includes(pt.code) && ctx.includes('VT01') && /Ảnh lần trước của VT01/.test(prev), `${ctx} | ${prev}`);
+      ctx.includes(pt.code) && ctx.includes('VT01') && /Ảnh trước của VT01/.test(prev), `${ctx} | ${prev}`);
     await openAndShoot(p);
     await p.waitForTimeout(2500);
-    await next(p);
-    await click(radio(p, created.detA ? 'Phù hợp' : 'Không có kết quả để kiểm chứng'));
-    await next(p);
-    await fillAssessment(p, { progressLabel: 'Cải thiện' });
-    await next(p);
-    const saveBtn = btn(p, 'Lưu ảnh và đánh giá');
+    await toOutline(p);
+    await click(btn(p, created.detA ? 'Xác nhận đường viền' : 'Tiếp tục, chưa có đường viền'), 500);
+    await skipLines(p);
+    const saveBtn = saveBtnOf(p);
     await Promise.all([saveBtn.click().catch(() => {}), saveBtn.click({ delay: 5 }).catch(() => {})]);
     await p.waitForTimeout(2500);
     const after = await store(p);
     const imgsA = after.images.filter((i) => i.woundId === wA.id).length, imgsB = after.images.filter((i) => i.woundId === wB.id).length;
     const evA = after.evaluations.filter((e) => e.woundId === wA.id).length, evB = after.evaluations.filter((e) => e.woundId === wB.id).length;
-    rec('M15', 'Bấm lưu hai lần ở luồng B: chỉ thêm 1 ảnh, 1 đánh giá vào VT01; VT02 không đổi (ảnh, đánh giá không lẫn)',
-      imgsA === 2 && imgsB === 1 && evA === 2 && evB === 1 && after.images.length === mid.images.length + 1, `VT01 ảnh ${imgsA} đánh giá ${evA}; VT02 ảnh ${imgsB} đánh giá ${evB}`);
+    // 09/12/2026: luồng B lưu ảnh trước, phiếu đánh giá mở sau (không tạo phiếu trong luồng chụp).
+    rec('M15', 'Bấm lưu hai lần ở luồng B: chỉ thêm 1 ảnh vào VT01, chưa thêm phiếu; VT02 không đổi (ảnh, đánh giá không lẫn)',
+      imgsA === 2 && imgsB === 1 && evA === 1 && evB === 1 && after.images.length === mid.images.length + 1, `VT01 ảnh ${imgsA} đánh giá ${evA}; VT02 ảnh ${imgsB} đánh giá ${evB}`);
     created.wA = wA; created.wB = wB; created.pt = pt;
     rec('M-ERR4', 'Không lỗi JavaScript ở hai vết thương', p.errors.length === 0, p.errors.join(' | '));
     await p.close();
@@ -328,8 +337,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     if (enabled) {
       await click(btn(p, 'Chụp ảnh'), 3500);
       atResult = true;
-      blurNote = await text(p, 'ket-qua-phan-tich');
-      nextDisabled = await btn(p, 'Tiếp').getAttribute('aria-disabled');
+      blurNote = await text(p, 'anh-mo');
+      nextDisabled = (await vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) === 0 ? 'true' : await btn(p, 'Tiếp').getAttribute('aria-disabled');
       await shot(p, 'M16-anh-mo');
       await click(btn(p, 'Chụp lại'), 800);
       backToCam = await vis(p.getByRole('button', { name: 'Mở camera', exact: true })).count() > 0 || await vis(p.getByRole('button', { name: /Chụp ảnh/ })).count() > 0;
@@ -341,8 +350,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }), btn(p, 'Chọn ảnh có sẵn').click()]);
     await fc.setFiles(path.join(MEDIA, 'blur.png')); await p.waitForTimeout(3500);
     const reject = await text(p, 'ly-do-chan');
-    const res = await text(p, 'ket-qua-phan-tich');
-    const nd = res ? await btn(p, 'Tiếp').getAttribute('aria-disabled') : null;
+    const res = await text(p, 'anh-mo');
+    const nd = res ? ((await vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) === 0 ? 'true' : await btn(p, 'Tiếp').getAttribute('aria-disabled')) : null;
     await shot(p, 'M17-anh-thu-vien-mo');
     const after = await store(p);
     rec('M17', 'Ảnh thư viện bị mờ: bị chặn hoặc hiện "Ảnh bị mờ" và khóa Tiếp; không có ảnh nào được lưu',

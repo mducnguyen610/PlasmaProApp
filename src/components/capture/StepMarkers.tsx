@@ -1,0 +1,107 @@
+import { Image } from 'expo-image';
+import { useRef, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+import Svg, { Circle, Line, Polygon } from 'react-native-svg';
+
+import { Text } from '@/components/Text';
+import { clamp01, type Point, type Segment } from '@/lib/photoMarks';
+import { C, T } from '@/theme';
+
+/** Đánh dấu hiện trên ảnh (tọa độ 0..1 theo ảnh gốc). */
+export interface PhotoMarks {
+  target?: Point | null;
+  targetLabel?: string;
+  head?: number | null;
+  outline?: Point[] | null;
+  aiHull?: Point[] | null;
+  length?: Segment | null;
+  width?: Segment | null;
+  /** Đường đang đặt (màn Chiều dài, Chiều rộng): vẽ đậm, có đầu mút. */
+  active?: 'length' | 'width' | null;
+}
+
+/** Mũi tên hướng đầu từ tâm ảnh theo góc deg (0 là phía trên ảnh gốc, chiều kim đồng hồ), có bù tỉ lệ khung. */
+export function headArrow(deg: number, ratio: number) {
+  const r = (deg * Math.PI) / 180;
+  const len = 0.32;
+  const tip: Point = [0.5 + (Math.sin(r) * len) / ratio, 0.5 - Math.cos(r) * len];
+  const back = (off: number): Point => { const a = r + Math.PI + off; return [tip[0] + (Math.sin(a) * 0.06) / ratio, tip[1] - Math.cos(a) * 0.06]; };
+  return { tip, left: back(0.45), right: back(-0.45) };
+}
+
+const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
+
+/**
+ * 09/12/2026: khung ảnh dùng chung cho các màn đánh dấu. Giữ đúng tỉ lệ ảnh gốc nên tọa độ chạm đổi thẳng sang 0..1 của ảnh gốc;
+ * mở lại hoặc xoay màn hình vẫn vẽ đúng chỗ. onTap nhận điểm chạm; children là các tay nắm (đầu mút đường đo).
+ */
+export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID, label }: {
+  uri: string; width: number; height: number; marks: PhotoMarks; onTap?: (p: Point) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
+}) {
+  const ratio = width && height ? width / height : 4 / 3;
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const m = marks;
+  const lineOf = (s: Segment | null | undefined, color: string, on: boolean) => s ? <>
+    <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={on ? 0.01 : 0.006} strokeDasharray={on ? undefined : '0.02,0.012'} />
+  </> : null;
+  return <View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    onStartShouldSetResponder={() => !!onTap}
+    onResponderRelease={(e) => { if (!onTap || !size.w) return; onTap([clamp01(e.nativeEvent.locationX / size.w), clamp01(e.nativeEvent.locationY / size.h)]); }}
+    style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+    <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" accessibilityLabel="Ảnh vừa chụp" />
+    <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
+      {m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={C.amber} strokeWidth={0.005} strokeDasharray="0.015,0.01" /> : null}
+      {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={C.primary + '33'} stroke={C.primary} strokeWidth={0.006} strokeLinejoin="round" /> : null}
+      {lineOf(m.length, C.primary, m.active === 'length')}
+      {lineOf(m.width, C.green, m.active === 'width')}
+      {m.head !== null && m.head !== undefined ? (() => { const a = headArrow(m.head, ratio); return <>
+        <Line x1={0.5} y1={0.5} x2={a.tip[0]} y2={a.tip[1]} stroke={C.amber} strokeWidth={0.012} />
+        <Polygon points={`${a.tip[0]},${a.tip[1]} ${a.left[0]},${a.left[1]} ${a.right[0]},${a.right[1]}`} fill={C.amber} />
+        <Circle cx={0.5} cy={0.5} r={0.01} fill={C.amber} />
+      </>; })() : null}
+    </Svg>
+    {/* Điểm chọn vết và nhãn chữ đặt bằng View để không bị kéo giãn theo tỉ lệ khung. */}
+    {m.target && size.w ? <View pointerEvents="none" testID="dau-chon-vet" style={{ position: 'absolute', left: m.target[0] * size.w - 14, top: m.target[1] * size.h - 14, width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: C.onPrimary, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.onPrimary }} />
+    </View> : null}
+    {m.target && m.targetLabel && size.w ? <Tag x={m.target[0] * size.w + 10} y={m.target[1] * size.h - 30} text={m.targetLabel} color={C.red} /> : null}
+    {m.head !== null && m.head !== undefined && size.w ? (() => { const a = headArrow(m.head, ratio); return <Tag x={a.tip[0] * size.w + 6} y={a.tip[1] * size.h - 22} text="Đầu" color={C.amber} />; })() : null}
+    {m.length && size.w ? <Tag x={m.length.b[0] * size.w + 6} y={m.length.b[1] * size.h - 22} text="Dài" color={C.primary} /> : null}
+    {m.width && size.w ? <Tag x={m.width.b[0] * size.w + 6} y={m.width.b[1] * size.h - 22} text="Rộng" color={C.green} /> : null}
+    {children && size.w ? children(size) : null}
+  </View>;
+}
+
+function Tag({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: color }}>
+    <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{text}</Text>
+  </View>;
+}
+
+/** Tay nắm đầu mút: kéo để chỉnh (hệ responder của View, chạy cả cảm ứng và chuột trên web). */
+export function EndHandle({ label, point, size, color, onMove, testID }: { label: string; point: Point; size: { w: number; h: number }; color: string; onMove: (p: Point) => void; testID?: string }) {
+  const start = useRef<{ pt: Point; x: number; y: number } | null>(null);
+  const handle = 40;
+  return <View accessibilityRole="adjustable" accessibilityLabel={label} testID={testID}
+    onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+    onResponderGrant={(e) => { start.current = { pt: point, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
+    onResponderMove={(e) => {
+      const st = start.current;
+      if (!st) return;
+      onMove([clamp01(st.pt[0] + (e.nativeEvent.pageX - st.x) / size.w), clamp01(st.pt[1] + (e.nativeEvent.pageY - st.y) / size.h)]);
+    }}
+    onResponderRelease={() => { start.current = null; }}
+    style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: color, borderWidth: 3, borderColor: C.onPrimary }} />
+  </View>;
+}
+
+/**
+ * Đặt một đường đo: chạm lần 1 đặt đầu mút 1, chạm lần 2 đặt đầu mút 2; sau đó chạm sẽ dời đầu mút gần nhất (hoặc kéo tay nắm).
+ */
+export function placeOnTap(cur: { a: Point | null; b: Point | null }, p: Point): { a: Point | null; b: Point | null } {
+  if (!cur.a) return { a: p, b: null };
+  if (!cur.b) return { a: cur.a, b: p };
+  const da = Math.hypot(cur.a[0] - p[0], cur.a[1] - p[1]), db = Math.hypot(cur.b[0] - p[0], cur.b[1] - p[1]);
+  return da <= db ? { a: p, b: cur.b } : { a: cur.a, b: p };
+}

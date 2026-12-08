@@ -31,6 +31,7 @@ import { evaluationBadge } from '@/lib/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { MarksOverlay } from '@/components/capture/PhotoMarker';
 import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/photoMarks';
+import { photoMeasureText } from '@/lib/captureSteps';
 
 type Mode = 'area' | 'full';
 
@@ -275,15 +276,17 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       </View>
       </>}
       {/* 08/12/2026: phân loại khung, hướng đầu, đường đo, số đo nhập tay (khi có). Vẽ trên ảnh đúng tỉ lệ gốc nên khớp vị trí đã đặt. */}
-      {(im.frameFit || im.head || im.lines || im.dims) ? <Card testID="danh-dau-da-luu" style={{ gap: 6 }}>
+      {(im.frameFit || im.head || im.lines || im.dims || im.target) ? <Card testID="danh-dau-da-luu" style={{ gap: 6 }}>
         <SectionTitle>Đánh dấu trên ảnh</SectionTitle>
-        {(im.head || im.lines) ? <View style={{ width: '100%', aspectRatio: im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3, borderRadius: 10, overflow: 'hidden' }}>
+        {(im.head || im.lines || im.target) ? <View style={{ width: '100%', aspectRatio: im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3, borderRadius: 10, overflow: 'hidden' }}>
           <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-          <MarksOverlay ratio={im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3} head={im.head} lines={im.lines ?? null} />
+          <MarksOverlay ratio={im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />
         </View> : null}
-        {im.frameFit ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL[im.frameFit]} /> : null}
+        {im.frameFit ? <InfoRow label="Phân loại" value={im.frameFit === 'beyond' ? 'Vượt khung · Ảnh một phần' : FRAME_FIT_LABEL[im.frameFit]} /> : null}
+        {photoMeasureText(im.frameFit) ? <InfoRow label="Số đo" value={photoMeasureText(im.frameFit)!} /> : null}
+        {im.target ? <InfoRow label="Chọn vết" value={`Điểm bác sĩ chạm trong ${w.code}`} /> : null}
         <InfoRow label="Hướng đầu" value={im.head ? `${im.head.deg}°${im.head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước)' : ''}` : 'Chưa đặt'} />
-        {im.dims ? <InfoRow label="Dài × rộng (nhập tay)" value={`${im.dims.lengthCm ?? '?'} cm × ${im.dims.widthCm ?? '?'} cm`} /> : null}
+        {im.dims ? <InfoRow label="Dài × rộng (nhập tay)" value={`${im.dims.lengthCm ?? '?'} cm × ${im.dims.widthCm ?? '?'} cm${im.dims.method ? ` · ${im.dims.method}` : ''}`} /> : null}
         {im.lines ? <Muted>{NO_CALIBRATION_TEXT}</Muted> : null}
       </Card> : null}
 
