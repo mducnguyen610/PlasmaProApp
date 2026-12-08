@@ -270,4 +270,20 @@ t('REC-16 "Không phù hợp" gắn với dự đoán AI; viền bác sĩ chỉn
   assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-BAD2'), verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null }, outline: { points: [[0, 0], [1, 0]], source: 'ai_edited', start: null } }, ctx('7')));
 });
 
+t('REC-17 (09/12/2026) lượt khám: lượt sáng, lượt chiều cùng ngày là hai lượt; thêm ảnh vào lượt sáng không tạo lượt thứ ba', () => {
+  const at = (k: string, now: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { ...ids(k), ...(visitId ? {} : { visitId: 'V-' + k }) } });
+  let d = applyCaptureRecord(base(), flowB('CAP-S1'), at('1', '2026-12-01T02:00:00Z')).data;
+  assert.equal(d.visits?.length, 1);
+  assert.equal(d.visits![0].code, 'LK01');
+  d = applyCaptureRecord(d, flowB('CAP-C1'), at('2', '2026-12-01T08:10:00Z')).data;
+  assert.equal(d.visits?.length, 2, 'lượt chiều không tự nhập vào lượt sáng');
+  assert.equal(d.visits![1].code, 'LK02');
+  d = applyCaptureRecord(d, { ...flowB('CAP-S2'), visitId: 'V-1' }, at('3', '2026-12-01T08:20:00Z', 'V-1')).data;
+  assert.equal(d.visits?.length, 2, 'thêm ảnh vào lượt sáng giữ mã lượt');
+  assert.equal(d.images.find((i) => i.id === 'IMG0005')?.visitId, 'V-1');
+  // Lượt của hồ sơ khác: từ chối.
+  const other = { ...d, visits: [...d.visits!, { id: 'V-x', patientId: 'p-9', code: 'LK01', startedAt: '2026-12-01T01:00:00Z', startedBy: 'u-bs2' }] };
+  assert.throws(() => applyCaptureRecord(other, { ...flowB('CAP-X'), visitId: 'V-x' }, at('4', '2026-12-01T09:00:00Z', 'V-x')), /không thuộc hồ sơ/);
+});
+
 console.log(`captureRecord: ${n}/${n} đạt`);

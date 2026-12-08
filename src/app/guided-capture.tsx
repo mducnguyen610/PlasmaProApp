@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
-import { AssessmentReview, AssessmentStep, CausePicker, FieldTitle, LocationPicker, OptionChip, previousOf, useAssessmentWizard, type CauseDraft } from '@/components/assessment/AssessmentForm';
+import { AssessmentReview, AssessmentStep, CausePicker, FieldTitle, OptionChip, previousOf, useAssessmentWizard, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { CaptureCamera, type CapturedPhoto } from '@/components/capture/CaptureCamera';
 import { FLOW_A_STEPS, FLOW_B_STEPS, FlowProgress } from '@/components/capture/FlowProgress';
 import { FrameFitCards } from '@/components/capture/FrameFitCards';
@@ -26,8 +26,12 @@ import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { DEFAULT_ROI, unknownQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
-import { nextPatientCode, nextWoundCode, openVisitId, verificationProblem } from '@/lib/captureRecord';
-import { assessmentProblems, causeProblem, causeText, locationProblem, locationText, toLabels, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
+import { nextPatientCode, nextWoundCode, verificationProblem } from '@/lib/captureRecord';
+import { nextVisitCode, visitTime } from '@/lib/visits';
+import { localDay } from '@/lib/course';
+import { BodyLocationPicker } from '@/components/BodyLocationPicker';
+import { sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
+import { assessmentProblems, causeProblem, causeText, locationProblem, toLabels, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
 import { deviceWarnings, readingText, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { confirm } from '@/lib/dialog';
@@ -66,7 +70,8 @@ function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | nul
  */
 export default function CaptureFlow() {
   // tu=ho-so: mở từ dải ảnh của hồ sơ (ô "+"): Hủy và lưu xong quay về đúng chỗ đó.
-  const { woundId, luong, bn, tu } = useLocalSearchParams<{ woundId?: string; luong?: string; bn?: string; tu?: string }>();
+  // visitId: 09/12/2026, "Thêm ảnh vào lần khám này" (giữ mã lượt); trống là bắt đầu lượt mới.
+  const { woundId, luong, bn, tu, visitId } = useLocalSearchParams<{ woundId?: string; luong?: string; bn?: string; tu?: string; visitId?: string }>();
   const flow: 'A' | 'B' = woundId ? 'B' : 'A';
   const { data, me, saveCaptureRecord } = useStore();
   const { wound, patient } = useLookups();
@@ -85,6 +90,7 @@ export default function CaptureFlow() {
   const [method, setMethod] = useState('');
   const [draft, setDraft] = useState<AssessmentDraft>({});
   const [loc, setLoc] = useState<Partial<LocationCode>>({});
+  const [locDetail, setLocDetail] = useState('');
   const [locationDoubt, setLocationDoubt] = useState(false);
   // Mở từ hồ sơ vừa tạo (bn): chọn sẵn đúng hồ sơ đó nếu bác sĩ phụ trách; bác sĩ vẫn đổi được ở bước Bệnh nhân.
   const [patientChoice, setPatientChoice] = useState<{ kind: 'existing'; id: string } | { kind: 'new' } | null>(() => (bn && data.patients.some((x) => x.id === bn && x.doctorId === me?.id && !x.archivedAt) ? { kind: 'existing', id: bn } : null));
@@ -166,6 +172,8 @@ export default function CaptureFlow() {
   const prevEval = flow === 'B' ? data.evaluations.filter((e) => e.woundId === w!.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0] : undefined;
   const myPatients = data.patients.filter((x) => x.doctorId === me.id && !x.archivedAt);
   const chosenPatient = patientChoice?.kind === 'existing' ? myPatients.find((x) => x.id === patientChoice.id) : undefined;
+  // 09/12/2026: vết mới cho hồ sơ có sẵn trùng vị trí với vết cũ: mở vết cũ, hoặc nhập mô tả để tạo mã vết mới.
+  const locDupes = flow === 'A' && chosenPatient && !locationProblem(loc) ? sameLocationWounds(data.wounds, chosenPatient.id, loc as LocationCode) : [];
   const newCode = nextPatientCode(data.patients, data.counters.patient).code;
   const newWoundCode = chosenPatient ? nextWoundCode(data.wounds, chosenPatient.id) : 'VT01';
   const today = todayIso();
@@ -176,8 +184,11 @@ export default function CaptureFlow() {
   // Gợi ý hướng đầu: ảnh gần nhất của cùng vết có hướng đầu đã lưu; chỉ dùng khi bác sĩ xác nhận.
   const headSrc = flow === 'B' ? data.images.filter((i) => i.woundId === w!.id && i.head).sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0] : undefined;
   const headSuggestion = headSrc?.head ? { deg: headSrc.head.deg, date: fmtDate(headSrc.captureDate) } : null;
-  const todayVisit = flow === 'B' ? openVisitId(data, w!.id, today) : undefined;
-  const visitLine = todayVisit ? 'Ảnh sẽ vào lần khám hôm nay của vết này (đã có ảnh hoặc phiếu hôm nay).' : 'Ảnh sẽ mở một lần khám mới cho vết này.';
+  const visitPatientId = flow === 'B' ? p!.id : bn;
+  const joinVisit = visitId ? (data.visits ?? []).find((v) => v.id === visitId && v.patientId === visitPatientId) : undefined;
+  const visitLine = joinVisit
+    ? `Ảnh sẽ vào lần khám ${joinVisit.code} (bắt đầu ${visitTime(joinVisit.startedAt)} ngày ${fmtDate(localDay(joinVisit.startedAt))}).`
+    : `Lưu xong sẽ bắt đầu lần khám mới ${visitPatientId ? nextVisitCode(data.visits ?? [], visitPatientId) : 'LK01'}.`;
   const onCaptured = (shot: CapturedPhoto) => {
     tempUris.current.push(shot.uri, ...(shot.ar?.depth ? [shot.ar.depth.uri, shot.ar.depth.confidenceUri] : []).filter(Boolean) as string[]);
     captureId.current = 'CAP-' + Crypto.randomUUID();
@@ -257,7 +268,7 @@ export default function CaptureFlow() {
     // 02/12/2026: luồng A chọn vị trí ở bước Vết thương (cùng nguyên nhân), vì bước Đánh giá chỉ còn một tiêu chí mỗi màn.
     if (n === 'wound') {
       const out: typeof errors = {};
-      const l = locationProblem(loc); if (l) out.location = l;
+      const l = woundLocationProblem(loc, locDetail, locDupes); if (l) out.location = l;
       const c = causeProblem(cause); if (c) out.cause = c;
       return out;
     }
@@ -308,7 +319,7 @@ export default function CaptureFlow() {
         flow: flow === 'A' ? 'new_wound' : 'existing_wound',
         photo: { uri: photo.uri, ext: photo.ext, captureDate: photo.captureDate, capture: metadata() },
         patient: flow === 'A' ? patientChoice! : { kind: 'existing', id: p!.id },
-        wound: flow === 'A' ? { kind: 'new', locationCode: loc as LocationCode, cause: { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! } } : { kind: 'existing', id: w!.id },
+        wound: flow === 'A' ? { kind: 'new', locationCode: loc as LocationCode, ...(locDetail.trim() ? { locationDetail: locDetail.trim() } : {}), cause: { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! } } : { kind: 'existing', id: w!.id },
         // Vết đã đóng, bỏ qua đo: không kiểm chứng, không diện tích (không tự ghi 0), không đường viền.
         verification: measuring
           ? { status: verify as VerificationStatus, referenceAreaCm2: a.ok ? a.value : null, referenceMethod: a.ok && a.value !== null ? method : null }
@@ -316,6 +327,7 @@ export default function CaptureFlow() {
         labels,
         outline: measuring ? keptOutline : null,
         marks: { frameFit: frameFit ?? 'within', head, lines: measuring ? lines : null, dims: measuring ? parsedDims() : null },
+        ...(joinVisit ? { visitId: joinVisit.id } : {}),
       });
       setSaved(true); allowLeave(); setSaveFailed(false);
       // Mở từ hồ sơ: quay về đúng hồ sơ (dải ảnh cập nhật ngay vì đọc cùng dữ liệu); không thì mở trang vết thương.
@@ -522,14 +534,14 @@ export default function CaptureFlow() {
             <InfoRow label="Hồ sơ" value={chosenPatient?.code ?? `${newCode} (tạo khi lưu)`} />
             <InfoRow label="Mã vết thương" value={`${newWoundCode} (tự sinh khi lưu)`} />
           </Card>
-          <Card><LocationPicker value={loc} onChange={setLoc} error={errors.location} /></Card>
+          <Card><BodyLocationPicker value={loc} onChange={setLoc} detail={locDetail} onDetail={setLocDetail} error={errors.location} duplicates={locDupes} /></Card>
           <Card><CausePicker value={cause} onChange={setCause} error={errors.cause} /></Card>
         </>;
       case 'review': {
         const l = (() => { try { return toLabels(draft, today, { hasPrevious }); } catch { return null; } })();
         const who = flow === 'B' ? patientTitle(p!) : chosenPatient ? chosenPatient.code : newCode;
         const code = flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : `${newCode} (hồ sơ mới theo mã)`;
-        const woundLine = flow === 'B' ? `${w!.code} · ${w!.location}` : `${newWoundCode} (mới) · ${locationProblem(loc) ? 'Chưa chọn vị trí' : locationText(loc as LocationCode)}`;
+        const woundLine = flow === 'B' ? `${w!.code} · ${w!.location}` : `${newWoundCode} (mới) · ${locationProblem(loc) ? 'Chưa chọn vị trí' : woundLocationText(loc as LocationCode, locDetail)}`;
         return <>
           {/* 02/12/2026 (tối ưu 22 màn, màn 13): ba nhóm, mỗi nhóm có tóm tắt và nút Sửa về đúng bước:
               (1) bệnh nhân và vết thương, (2) kiểm chứng và diện tích, (3) đánh giá. Dữ liệu chưa có ghi rõ "chưa có", số AI ghi "chưa kiểm chứng". */}
@@ -627,7 +639,7 @@ export default function CaptureFlow() {
         <IssueNotice code={c} />
         <Muted>{c === 'battery_low' ? `Pin hiện tại: ${readingText(device).battery}` : `Dung lượng trống: ${readingText(device).storage}`}</Muted>
       </View>) : null}
-      {flow === 'B' ? <Muted>{visitLine}</Muted> : null}
+      <Muted>{visitLine}</Muted>
     </View> : null}
     {body}
     {name === 'capture' ? <TextLink label={flow === 'B' ? `Hủy, quay lại ${w!.code}` : 'Hủy'} onPress={cancel} accessibilityLabel="Hủy lần chụp" /> : null}

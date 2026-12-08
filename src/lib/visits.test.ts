@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { compareArea, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -85,4 +85,35 @@ assert.equal(lastVisitDate(['wb'], data.images, [ev('e-n', '2026-12-05', null, {
 
 assert.equal(shortVisitDate('2026-11-20', '2026-12-08'), '20/11');
 assert.equal(shortVisitDate('2025-11-20', '2026-12-08'), '20/11/2025');
+// 09/12/2026: lượt có mã và giờ. Sáng và chiều cùng ngày là hai điểm; ảnh cũ cùng ngày không đoán được lượt thì chưa xác định.
+const recs = [
+  { id: 'VS', patientId: 'p', code: 'LK01', startedAt: '2026-12-08T02:00:00Z' },
+  { id: 'VC', patientId: 'p', code: 'LK02', startedAt: '2026-12-08T08:10:00Z' },
+];
+const day8 = [
+  img('A1', '2026-12-08', 8, { visitId: 'VS' }), img('A2', '2026-12-08', null, { visitId: 'VS' }), img('A3', '2026-12-08', 6, { visitId: 'VC' }),
+  img('B1', '2026-12-08', 4, { woundId: 'w2', visitId: 'VS' }),
+  img('OLD', '2026-12-08', null), img('NODATE', '2026-11-01', null, { capture: { sourceDateKnown: false } }), img('HOME', '2026-12-08', null, { source: 'patient' }),
+];
+const vv = woundVisits('w', day8, [], recs);
+assert.deepEqual(vv.map((v) => v.code), ['LK01', 'LK02']);
+assert.equal(vv[0].areaFrom?.id, 'A1', 'diện tích đại diện truy được về ảnh');
+assert.equal(visitLabel(vv[0], '2026-12-08'), 'LK01 · 09:00');
+assert.equal(visitLabel(vv[1], '2026-12-08'), 'LK02 · 15:10');
+const loose = woundLooseImages('w', day8, [], recs);
+assert.deepEqual(loose.unassigned.map((i) => i.id).sort(), ['NODATE', 'OLD']);
+assert.deepEqual(loose.patientSent.map((i) => i.id), ['HOME']);
+const pv = patientVisits(['w', 'w2'], day8, [], recs, 'p');
+assert.equal(pv.length, 2);
+assert.equal(pv[1].code, 'LK01');
+assert.deepEqual(pv[1].wounds.map((v) => v.woundId), ['w', 'w2'], 'lượt sáng gồm hai vết');
+assert.equal(nextVisitCode(recs, 'p'), 'LK03');
+assert.equal(nextVisitCode(recs, 'q'), 'LK01');
+assert.equal(openVisit(recs, 'p', '2026-12-08')?.id, 'VC');
+assert.equal(openVisit(recs, 'p', '2026-12-09'), undefined);
+// Lượt chưa đo: không có diện tích, không thành 0.
+assert.equal(woundVisits('w', [img('Z', '2026-12-08', null, { visitId: 'VC' })], [], recs)[0].areaCm2, null);
+// Ảnh cũ cùng ngày với đúng một lượt có mã: vẫn nhập vào lượt đó (như trước).
+assert.equal(woundVisits('w', [img('A1', '2026-12-08', 8, { visitId: 'VS' }), img('OLD', '2026-12-08', null)], [], recs).length, 1);
+
 console.log('visits.test: đạt');

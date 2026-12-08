@@ -20,9 +20,10 @@ import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } fr
 import { isPendingCapture } from './pendingCapture';
 import { applyCaptureRecord, applyCustomEvaluation, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
-import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode } from './clinicalCatalog';
+import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { createSeed } from './seed';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
+import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
 import { applySaveTemplate, DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
@@ -120,7 +121,8 @@ interface Store {
   updatePatient: (id: string, patch: Partial<Patient>) => Promise<void>;
   /** Lưu trữ (xóa mềm) hoặc khôi phục hồ sơ; chỉ bác sĩ phụ trách. Không xóa dữ liệu nào. */
   setPatientArchived: (id: string, archived: boolean) => Promise<void>;
-  addWound: (patientId: string, location: string, group?: string) => Promise<Wound>;
+  /** 09/12/2026: locationCode khi chọn bằng sơ đồ cơ thể, danh mục (location là câu đã ghép, kèm mô tả). */
+  addWound: (patientId: string, location: string, group?: string, locationCode?: LocationCode) => Promise<Wound>;
   /** Sửa vị trí (và nhóm tổn thương) của vết thương; giữ woundId, patientId, mã vết. Trạng thái chỉ đổi qua recordClosure. */
   updateWound: (id: string, patch: Partial<Wound>) => Promise<void>;
   deleteWound: (woundId: string) => Promise<void>;
@@ -146,6 +148,10 @@ interface Store {
   addCustomEvaluation: (input: { woundId: string; custom: Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> }) => Promise<string>;
   /** 08/12/2026: lưu phiếu nháp (cho phép thiếu trường). Có nháp của mình cho vết này thì cập nhật nháp đó. Trả mã nháp. */
   saveEvaluationDraft: (input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; prefill: Prefill | null }) => Promise<string>;
+  /** 09/12/2026: lưu nháp biểu mẫu phác đồ của một vết (không tạo phiên bản). Trả mã nháp. */
+  savePlanDraft: (input: { patientId: string; woundId: string; form: Record<string, unknown> }) => Promise<string>;
+  /** 09/12/2026: bỏ nháp phác đồ của mình cho một vết. */
+  discardPlanDraft: (woundId: string) => Promise<void>;
   /** 08/12/2026: bỏ nháp (giao diện hỏi xác nhận trước). */
   discardEvaluationDraft: (draftId: string) => Promise<void>;
   /** 08/12/2026: hoàn tất nháp thành đúng một phiếu chính thức (bấm lặp không tạo bản trùng). */
@@ -612,13 +618,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       : { ...p, archivedAt: undefined, archivedBy: undefined }) }));
   };
 
-  const addWound: Store['addWound'] = async (patientId, location, group) => {
+  const addWound: Store['addWound'] = async (patientId, location, group, locationCode) => {
     requireDoctor(patientId);
     // Giai đoạn B (CN1): mã nội bộ ổn định (UUID); mã VT lấy số lớn nhất đã dùng + 1 để vết đã xóa không làm trùng mã.
     const used = dataRef.current.wounds.filter((w) => w.patientId === patientId).map((w) => Number(w.code.replace(/\D/g, '')) || 0);
     const wound: Wound = {
       id: 'w-' + Crypto.randomUUID(), patientId, code: `VT${String(Math.max(0, ...used) + 1).padStart(2, '0')}`,
-      location, group, startDate: todayIso(), status: 'active',
+      location, group, startDate: todayIso(), status: 'active', ...(locationCode ? { locationCode } : {}),
     };
     await commit((d) => ({ ...d, wounds: [...d.wounds, wound] }));
     return wound;
@@ -650,7 +656,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const wound = dataRef.current.wounds.find(w => w.id === id);
     if (!wound) throw new Error('Không tìm thấy vết thương.');
     requireDoctor(wound.patientId);
-    const forbidden = Object.keys(patch).filter(k => k !== 'location' && k !== 'group');
+    const forbidden = Object.keys(patch).filter(k => k !== 'location' && k !== 'group' && k !== 'locationCode');
     // Trạng thái (kể cả đã lành) chỉ đổi qua recordClosure để giữ quy trình xác nhận hai lần; mã, bệnh nhân, ngày bắt đầu không đổi.
     if (forbidden.length) throw new Error(`Không sửa được ${forbidden.join(', ')} ở đây. Trạng thái vết thương đổi bằng các nút của đợt điều trị.`);
     let location = wound.location;
@@ -660,7 +666,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       location = r.value;
     }
     const at = nowIso();
-    await commit(d => ({ ...d, wounds: d.wounds.map(w => w.id === id ? { ...w, location, group: patch.group !== undefined ? (patch.group.trim() || undefined) : w.group, updatedAt: at } : w) }));
+    await commit(d => ({ ...d, wounds: d.wounds.map(w => w.id === id ? { ...w, location, group: patch.group !== undefined ? (patch.group.trim() || undefined) : w.group, ...(patch.locationCode ? { locationCode: patch.locationCode } : {}), updatedAt: at } : w) }));
   };
 
   const addImage: Store['addImage'] = async ({ woundId, uri, ext, captureDate, source, capture, sessionId }) => {
@@ -855,6 +861,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let draftId = ids.draftId;
     await commit((d) => { const r = applySaveDraft(d, input, { actor: actorNow(), now, ids }); draftId = r.draftId; return r.data; });
     return draftId;
+  };
+  const savePlanDraft: Store['savePlanDraft'] = async (input) => {
+    const id = 'pd-' + Crypto.randomUUID();
+    const now = nowIso();
+    let draftId = id;
+    await commit((d) => { const r = applySavePlanDraft(d, input, { actor: actorNow(), now, id }); draftId = r.draftId; return r.data; });
+    return draftId;
+  };
+  const discardPlanDraft: Store['discardPlanDraft'] = async (woundId) => {
+    await commit((d) => applyDiscardPlanDraft(d, woundId, actorNow()?.id));
   };
   const discardEvaluationDraft: Store['discardEvaluationDraft'] = async (draftId) => {
     await commit((d) => applyDiscardDraft(d, draftId, actorNow()));
@@ -1542,7 +1558,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
-    saveEvaluationDraft, discardEvaluationDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
+    saveEvaluationDraft, discardEvaluationDraft, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };

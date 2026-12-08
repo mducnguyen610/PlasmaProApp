@@ -83,12 +83,15 @@ const rec = (id, name, pass, detail = '') => {
   await go('/patients/p-3', 2000);
 
   // ===== F1: số lần khám, so sánh với lần trước và lần đầu =====
-  const f1 = async () => ({ n: await woundCard('VT01').locator('[data-testid="so-lan-kham"]').innerText().catch(() => ''), prev: await woundCard('VT01').locator('[data-testid="so-voi-lan-truoc"]').innerText().catch(() => ''), first: await woundCard('VT01').locator('[data-testid="so-voi-lan-dau"]').innerText().catch(() => '') });
+  const f1 = async () => ({ n: await woundCard('VT01').locator('[data-testid="so-lan-kham"]').innerText().catch(() => ''), prev: await woundCard('VT01').locator('[data-testid="so-voi-lan-truoc"]').innerText().catch(() => ''), first: (await woundCard('VT01').locator('[data-testid="so-voi-lan-truoc"]').innerText().catch(() => '')).split('lần đầu')[1] ?? '' });
   let r = await f1();
   rec('F1-01', '10, 8, 6 cm²: "Số lần khám: 3", so với lần trước giảm 25%, so với lần đầu giảm 40%', /Số lần khám: 3/.test(r.n) && /Chưa đo: 0/.test(r.n) && /Giảm 25%/.test(r.prev) && /Giảm 40%/.test(r.first), JSON.stringify(r));
   await shot('F1-01-the-vet-10-8-6');
-  const strip = await vis(p.locator('[data-testid^="o-anh-IMG900"]')).count();
-  rec('F1-02', 'Dải ảnh ngang có 3 ô ảnh, kèm ô "+" Thêm ảnh vết thương', strip === 3 && await woundCard('VT01').locator('[data-testid="o-them-anh"]').count() === 0 ? true : strip === 3, `ô ảnh ${strip}`);
+  // 09/12/2026: dải ảnh chuyển vào hồ sơ vết (lịch sử lần khám); thẻ vết có ảnh gần nhất và thẻ phác đồ.
+  await go('/wounds/w-3', 1800);
+  const strip = await vis(p.locator('[data-testid^="dong-lan-kham-"]')).count();
+  rec('F1-02', 'Hồ sơ vết: lịch sử 3 lần khám, có nút Bắt đầu lần khám', strip === 3 && await vis(p.getByRole('button', { name: 'Bắt đầu lần khám', exact: true })).count() > 0, `dòng lần khám ${strip}`);
+  await go('/patients/p-3', 1800);
   await patch(`d.images.find((i) => i.id === 'IMG9002').areaCm2 = null; return d;`);
   await go('/patients/p-3', 1800);
   r = await f1();
@@ -119,11 +122,12 @@ const rec = (id, name, pass, detail = '') => {
   rec('F5-03', 'Sau khi sửa thông tin vết: thứ tự và "Khám gần nhất" không đổi', JSON.stringify(await codes()) === JSON.stringify(o2), (await codes()).join(','));
 
   // ===== F2: chụp từ "+" của VT02, chụp lại, hướng đầu, hai đường đo, lưu, mở lại =====
-  await go('/patients/p-3', 1800);
-  await click(woundCard('VT02').locator('[data-testid="o-them-anh"]'), 1800);
+  // 09/12/2026: chụp từ hồ sơ vết VT02, nút "Bắt đầu lần khám" (ô "+" trên thẻ vết đã bỏ).
+  await go('/wounds/w-4', 1800);
+  await click(btn('Bắt đầu lần khám'), 1800);
   const url2 = p.url();
   const ctxText = await body();
-  rec('F2-01', 'Ô "+" của VT02 mở luồng chụp đúng vết (woundId=w-4), màn chụp hiện mã hồ sơ và vị trí vết trước khi chụp', /woundId=w-4/.test(url2) && /BN003/.test(ctxText) && /VT02/.test(ctxText) && /Mu bàn chân phải/.test(ctxText), url2);
+  rec('F2-01', '"Bắt đầu lần khám" của VT02 mở luồng chụp đúng vết (woundId=w-4), màn chụp hiện mã hồ sơ và vị trí vết trước khi chụp', /woundId=w-4/.test(url2) && /BN003/.test(ctxText) && /VT02/.test(ctxText) && /Mu bàn chân phải/.test(ctxText), url2);
   await shot('F2-01-man-chup-dung-vet', false);
   let ok = await shoot();
   await p.waitForTimeout(2500);
@@ -167,9 +171,11 @@ const rec = (id, name, pass, detail = '') => {
   const s2 = await store();
   const newImgs = s2.images.filter((i) => i.woundId === 'w-4');
   const im = newImgs[0] || {};
-  rec('F2-08', 'Lưu (bấm hai lần): đúng một ảnh mới, chỉ ở VT02; VT01 không thêm ảnh; quay về hồ sơ', s2.images.length === n0 + 1 && newImgs.length === 1 && s2.images.filter((i) => i.woundId === 'w-3').length === 4 && /\/patients\/p-3/.test(p.url()), `ảnh ${n0}→${s2.images.length}, url ${p.url()}`);
+  rec('F2-08', 'Lưu (bấm hai lần): đúng một ảnh mới, chỉ ở VT02; VT01 không thêm ảnh; quay về hồ sơ', s2.images.length === n0 + 1 && newImgs.length === 1 && s2.images.filter((i) => i.woundId === 'w-3').length === 4 && /\/wounds\/w-4|woundId=w-4/.test(p.url()), `ảnh ${n0}→${s2.images.length}, url ${p.url()}`);
   rec('F2-09', 'Ảnh lưu hướng đầu (0..359), hai đường đo tọa độ 0..1, dài rộng nhập tay, frameFit within, có visitId', im.frameFit === 'within' && Number.isInteger(im.head?.deg) && im.head.deg >= 0 && im.head.deg < 360 && im.lines?.length && im.lines?.width && im.dims?.lengthCm === 3.2 && im.dims?.widthCm === 2 && !!im.visitId, JSON.stringify({ fit: im.frameFit, head: im.head, lines: im.lines && 'có', dims: im.dims, visit: im.visitId }));
-  rec('F2-10', 'Dải ảnh VT02 cập nhật ngay với ảnh mới', await woundCard('VT02').locator(`[data-testid="o-anh-${im.id}"]`).count() === 1, im.id);
+  // Lần bấm thứ hai có thể rơi vào dòng lần khám của màn vừa mở (đã chuyển màn, không lưu thêm); mở lại hồ sơ vết.
+  await go('/wounds/w-4', 1600);
+  rec('F2-10', 'Hồ sơ vết VT02 cập nhật ngay: lịch sử có lần khám mới', await vis(p.locator('[data-testid^="dong-lan-kham-LK"]')).count() === 1, im.id);
   await shot('F2-10-ho-so-sau-luu');
   await go(`/images/${im.id}`, 2000);
   const marks = await text('danh-dau-da-luu');
@@ -182,8 +188,9 @@ const rec = (id, name, pass, detail = '') => {
   await p.setViewportSize({ width: 390, height: 844 });
 
   // Vượt khung và vết đã đóng.
-  await go('/guided-capture?woundId=w-4', 1600);
-  rec('F2-13', 'Bước Chụp báo lần khám: ảnh chụp thêm hôm nay vào lần khám hôm nay', /lần khám hôm nay/.test(await text('kiem-tra-may')), await text('kiem-tra-may'));
+  // 09/12/2026: thêm ảnh vào lượt đang mở là thao tác chủ động (kèm mã lượt), không tự nhập.
+  await go(`/guided-capture?woundId=w-4&visitId=${im.visitId}`, 1600);
+  rec('F2-13', 'Bước Chụp báo lần khám: "Thêm ảnh vào lần khám này" giữ mã lượt đang mở', /Ảnh sẽ vào lần khám LK/.test(await text('kiem-tra-may')), await text('kiem-tra-may'));
   await shoot(); await p.waitForTimeout(2500); await next();
   await click(tid('khung-beyond'), 400);
   const beyondHint = await body();
@@ -214,7 +221,7 @@ const rec = (id, name, pass, detail = '') => {
   // ===== F3: điền sẵn, lưu nháp, mở lại, hoàn tất một lần =====
   await go('/patients/p-3', 1800);
   const vBefore = await woundCard('VT02').locator('[data-testid="so-lan-kham"]').innerText().catch(() => '');
-  const lastBefore = await p.evaluate(() => document.body.innerText.match(/Lần gần nhất [^·\n]+/)?.[0] ?? '');
+  const lastBefore = await p.evaluate(() => document.body.innerText.match(/VT02 · Khám [^\n]+/)?.[0] ?? '');
   const evBefore = s4.evaluations.length;
   await go('/evaluate/w-4', 1800);
   const pre = await text('dien-san');
@@ -226,8 +233,8 @@ const rec = (id, name, pass, detail = '') => {
   rec('F3-02', 'Lưu nháp: có một nháp, chưa thêm phiếu chính thức', (s5.evaluationDrafts || []).length === 1 && s5.evaluations.length === evBefore && s5.evaluationDrafts[0].draft.size === 3, JSON.stringify((s5.evaluationDrafts || []).map((x) => x.draft.size)));
   await go('/patients/p-3', 1800);
   const vAfter = await woundCard('VT02').locator('[data-testid="so-lan-kham"]').innerText().catch(() => '');
-  const lastAfter = await p.evaluate(() => document.body.innerText.match(/Lần gần nhất [^·\n]+/)?.[0] ?? '');
-  rec('F3-03', 'Trước khi hoàn tất: số lần khám, lần khám gần nhất không đổi; có ô "Phiếu nháp" trước ô "+"', vBefore && vAfter === vBefore && lastAfter === lastBefore && await woundCard('VT02').locator('[data-testid="o-phieu-nhap"]').count() === 1, `${vBefore} / ${vAfter} | ${lastBefore} / ${lastAfter}`);
+  const lastAfter = await p.evaluate(() => document.body.innerText.match(/VT02 · Khám [^\n]+/)?.[0] ?? '');
+  rec('F3-03', 'Trước khi hoàn tất: số lần khám, lần khám gần nhất không đổi; thẻ vết có dòng "Phiếu đánh giá nháp"', vBefore && vAfter === vBefore && lastAfter === lastBefore && await woundCard('VT02').locator('[data-testid="o-phieu-nhap"]').count() === 1, `${vBefore} / ${vAfter} | ${lastBefore} / ${lastAfter}`);
   await shot('F3-03-o-phieu-nhap');
   // Đóng ứng dụng: trang mới cùng dữ liệu.
   await p.close();
@@ -236,8 +243,8 @@ const rec = (id, name, pass, detail = '') => {
   const P = p2;
   const tid2 = (id) => P.locator(`[data-testid="${id}"]`).locator('visible=true').last();
   await P.goto(BASE + '/patients/p-3'); await P.waitForTimeout(2000);
-  await P.locator('[data-testid="the-vet-VT02"] [data-testid="o-phieu-nhap"]').first().click(); await P.waitForTimeout(600);
-  await P.getByRole('button', { name: 'Tiếp tục nháp', exact: true }).locator('visible=true').last().click(); await P.waitForTimeout(1600);
+  // 09/12/2026: dòng "Phiếu đánh giá nháp" trên thẻ vết, nút Tiếp tục mở thẳng phiếu.
+  await P.locator('[data-testid="the-vet-VT02"] [data-testid="o-phieu-nhap"]').getByRole('button').first().click(); await P.waitForTimeout(1600);
   const kept = await P.getByRole('radio', { name: /^3 điểm:/ }).locator('visible=true').first().getAttribute('aria-checked');
   rec('F3-04', 'Mở lại ứng dụng, chạm "Phiếu nháp" → "Tiếp tục nháp": giá trị đã sửa còn nguyên', /nhap=/.test(P.url()) && kept === 'true', `${P.url()} aria-checked=${kept}`);
   await P.screenshot({ path: path.join(SHOTS, 'F3-04-tiep-tuc-nhap.png'), fullPage: true });
@@ -290,7 +297,7 @@ const rec = (id, name, pass, detail = '') => {
   await c(v(q.getByRole('button', { name: 'Kết thúc theo dõi', exact: true })).last(), 1500);
   const noAdd = await v(q.getByRole('button', { name: 'Chụp ảnh mới', exact: true })).count();
   rec('F4-03', 'Vết đã kết thúc: không còn "Chụp ảnh mới", dữ liệu vẫn xem được', noAdd === 0 && /VT02/.test(await q.locator('body').innerText()), `nút chụp ${noAdd}`);
-  await q.goto(BASE + '/patients/p-3'); await q.waitForTimeout(1800);
+  await q.goto(BASE + '/patients/p-3?the=quan-ly'); await q.waitForTimeout(1800);
   await c(v(q.getByRole('button', { name: 'Lưu trữ hồ sơ', exact: true })).last(), 900);
   const sheet = (await v(q.locator('[data-testid="hop-luu-tru"]')).last().innerText().catch(() => '')).replace(/\s+/g, ' ');
   await c(v(q.getByRole('button', { name: 'Lưu trữ hồ sơ', exact: true })).last(), 600);
