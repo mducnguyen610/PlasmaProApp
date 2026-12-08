@@ -14,8 +14,10 @@ import { C, T } from '@/theme';
  * Bác sĩ kéo từng điểm (hệ responder của View, chạy được cả cảm ứng và chuột trên web); chạm một điểm để chọn rồi xóa, hoặc thêm điểm giữa.
  * Khung giữ đúng tỉ lệ ảnh (lấy từ capture hoặc khi ảnh tải xong) để tọa độ khớp điểm ảnh. Không sửa ảnh gốc, không sửa viền AI.
  */
-export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before }: {
+export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before, onEditStart }: {
   image: WoundImage; value: Point[]; aiHull?: Point[]; onChange?: (pts: Point[]) => void; readOnly?: boolean;
+  /** 09/12/2026: gọi trước mỗi thao tác (kéo điểm, thêm, xóa điểm) để màn gọi giữ hình trước đó cho nút Hoàn tác. */
+  onEditStart?: () => void;
   /** 07/12/2026 (FR17): hình trước khi sửa (xem lại lịch sử): vẽ viền xám nét đứt, hình sau là viền xanh. */
   before?: Point[] | null;
 }) {
@@ -39,7 +41,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
         </Svg>
         {!readOnly && size.w > 0 && value.map((p, i) => (
           <DragHandle key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
-            onSelect={() => setSelected(i)}
+            onSelect={() => { onEditStart?.(); setSelected(i); }}
             onMove={(np) => onChange?.(value.map((q, j) => (j === i ? np : q)))} />
         ))}
       </View>
@@ -53,6 +55,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
               let best = 0;
               value.forEach((p, k) => { const q = value[(k + 1) % value.length]; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > best) { best = d; at = k; } });
             }
+            onEditStart?.();
             const a = value[at], b = value[(at + 1) % value.length];
             const mid: Point = [clamp01((a[0] + b[0]) / 2), clamp01((a[1] + b[1]) / 2)];
             onChange?.([...value.slice(0, at + 1), mid, ...value.slice(at + 1)]);
@@ -60,6 +63,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
           }} />
           <SmallAction label="Xóa điểm đang chọn" disabled={selected === null || value.length <= 3} onPress={() => {
             if (selected === null || value.length <= 3) return;
+            onEditStart?.();
             onChange?.(value.filter((_, k) => k !== selected));
             setSelected(null);
           }} />

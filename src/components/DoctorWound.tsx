@@ -156,7 +156,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab }: { patient: Pat
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Lịch sử lần khám</Text>
         <VisitHistory patient={p} wound={w} visits={visits} loose={loose} />
         {canEdit && w.status !== 'closed' ? <View style={{ gap: 8 }}>
-          <Button label="Bắt đầu lần khám" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id } })} />
+          <Button label="Bắt đầu lần khám" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, lanKham: 'moi' } })} />
           {openRec ? <Button label={`Thêm ảnh vào lần khám này (${openRec.code} · ${visitTime(openRec.startedAt)})`} icon="add-circle-outline" variant="secondary"
             onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id } })} /> : null}
         </View> : null}

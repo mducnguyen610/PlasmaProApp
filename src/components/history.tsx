@@ -8,6 +8,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import type { WoundImage } from '@/lib/types';
 import type { RecordKind, SaveState } from '@/lib/woundHistory';
 import { C, T, radius, type Tone } from '@/theme';
+import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -48,7 +49,7 @@ export function HistoryPhotoTile({ image, width, onPress, selecting, pick, disab
   title?: string; sub?: string; label?: string; testID?: string;
 }) {
   const day = photoDay(image);
-  const area = image.areaCm2 === null ? 'chưa đo' : formatAreaDisplay(image.areaCm2);
+  const area = image.areaCm2 === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : formatAreaDisplay(image.areaCm2);
   const checked = !!pick;
   const a11y = label ?? (role === 'button'
     ? `Xem ảnh ${image.id}, ${day}, ${area}`
@@ -58,7 +59,8 @@ export function HistoryPhotoTile({ image, width, onPress, selecting, pick, disab
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
         <WoundPhoto image={image} style={{ width: width - 6, height: (width - 6) * 0.75, borderRadius: radius.m - 2 }} />
         <View style={{ position: 'absolute', top: 6, left: 6 }}>
-          <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : 'Chưa đo'} tone={image.status === 'excluded' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
+          {/* 09/12/2026: ảnh một phần (vượt khung) ghi rõ, không dùng nhãn "Chưa đo" chung. */}
+          <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : photoKindText(image.frameFit) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
         </View>
         {selecting && (
           <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, height: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>

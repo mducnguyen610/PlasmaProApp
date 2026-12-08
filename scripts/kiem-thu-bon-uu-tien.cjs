@@ -36,15 +36,9 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     return p;
   };
   const vis = (l) => l.locator('visible=true');
-  // 08/12/2026: luồng chụp có thêm bước Phân loại (chọn "Nằm trọn trong khung") và Đánh dấu (không bắt buộc): đi qua để giữ kịch bản cũ.
-  const passFitMark = async (pg) => {
-    const fit = pg.locator('[data-testid="phan-loai-khung"]').locator('visible=true');
-    if (!(await fit.count()) || await pg.locator('[data-testid^="khung-"][aria-checked="true"]').count()) return;
-    await pg.locator('[data-testid="khung-within"]').locator('visible=true').first().click(); await pg.waitForTimeout(250);
-    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
-    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
-  };
-  const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); await passFitMark(l.page()); };
+  // 09/12/2026 (luồng chụp từng bước): chụp xong là màn Phân loại; Chọn vết, Hướng đầu là màn riêng; bước Kiểm chứng cũ là màn Đường viền
+  // (Xác nhận đường viền, Khoanh lại, Khoanh thủ công); sau đó Kiểm chứng, Đánh giá, Xem lại, Lưu ảnh và đánh giá. Trình trợ giúp bên dưới đi qua các màn mới.
+  const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); };
   const btn = (p, name) => vis(p.getByRole('button', { name, exact: true })).last();
   const radio = (p, name) => vis(p.getByRole('radio', { name, exact: true })).first();
   const check = (p, scope, name) => vis(p.locator(`[data-testid="${scope}"]`)).last().getByRole('checkbox', { name, exact: true }).first();
@@ -102,9 +96,23 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await p.mouse.move(x + dx, y + dy, { steps: 4 }); await p.mouse.up();
     await p.waitForTimeout(300);
   };
-  const captureTo = async (p, url) => { await go(p, url); return openAndShoot(p); };
-  const toVerify = async (p) => { await p.waitForTimeout(2500); await next(p); };
-  const saveFlowB = async (p, progressLabel = 'Cải thiện') => { await fillAssessment(p, { progressLabel }); await next(p); await click(btn(p, 'Lưu ảnh và đánh giá'), 2500); };
+  // Hôm nay hồ sơ đã có lần khám thì màn chụp hỏi lần khám: chọn lần khám mới.
+  const goCap = async (p, url) => { await go(p, url); const c = vis(p.locator('[data-testid="lan-kham-moi"]')); if (await c.count()) await click(c.first(), 400); };
+  const captureTo = async (p, url) => { await goCap(p, url); return openAndShoot(p); };
+  // Phân loại "Nằm trọn trong khung" → Chọn vết (chạm giữa ảnh) → Bỏ qua hướng đầu → màn Đường viền.
+  const toVerify = async (p) => {
+    await p.waitForTimeout(2500);
+    await click(vis(p.locator('[data-testid="khung-within"]')).first(), 300); await next(p);
+    const fb = await vis(p.locator('[data-testid="anh-chon-vet"]')).last().boundingBox();
+    await p.mouse.click(fb.x + fb.width * 0.47, fb.y + fb.height * 0.5); await p.waitForTimeout(300);
+    await next(p);
+    await click(btn(p, 'Bỏ qua hướng đầu'), 500);
+  };
+  // Sau màn Đường viền: bỏ qua đường dài, đường rộng; luồng B lưu ảnh ngay (không có phiếu trong luồng chụp).
+  // Bỏ qua đường dài, đường rộng, rồi qua màn Kiểm chứng (chưa ghi số đo thủ công) sang Đánh giá.
+  const skipLines = async (p) => { await click(btn(p, 'Bỏ qua đường dài'), 400); await click(btn(p, 'Bỏ qua đường rộng'), 500); await next(p); };
+  const saveBtn = (p) => btn(p, 'Lưu ảnh và đánh giá');
+  const saveFlowB = async (p, progressLabel = 'Cải thiện') => { await skipLines(p); await fillAssessment(p, { progressLabel }); await next(p); await click(saveBtn(p), 2500); };
   const ctx = {};
 
   // ===================== (1) Ảnh mờ ngay sau khi chụp =====================
@@ -117,15 +125,15 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const res = await text(p, 'ket-qua-phan-tich');
     const nextOn = await btn(p, 'Tiếp').getAttribute('aria-disabled');
     await shot(p, 'P1a-anh-ro');
-    rec('P1-01', 'Ảnh rõ (camera giả): không có cảnh báo mờ, AI khoanh được vùng, Tiếp mở', ok && !/Ảnh bị mờ/.test(res) && /Đã khoanh vùng/.test(res) && nextOn !== 'true', `${res.slice(0, 120)} tiếp=${nextOn}`);
+    rec('P1-01', 'Ảnh rõ (camera giả): không có cảnh báo mờ, AI khoanh được vùng, Tiếp mở', ok && !/Ảnh bị mờ/.test(res) && /Viền gợi ý Có/.test(res) && nextOn !== 'true', `${res.slice(0, 120)} tiếp=${nextOn}`);
     // Chụp lại (ảnh rõ): xác nhận bỏ ảnh, chụp ảnh khác, lưu; chỉ ảnh cuối vào hồ sơ.
     const firstSrc = await vis(p.locator('[data-testid="ket-qua-phan-tich"]')).count() ? await p.evaluate(() => [...document.querySelectorAll('img')].map((i) => i.src).find((s) => s.startsWith('data:') || s.startsWith('blob:')) || '') : '';
     await click(btn(p, 'Chụp lại'), 1000);
     const ok2 = await openAndShoot(p);
     await p.waitForTimeout(2500);
     const secondSrc = await p.evaluate(() => [...document.querySelectorAll('img')].map((i) => i.src).find((s) => s.startsWith('data:') || s.startsWith('blob:')) || '');
-    await next(p);
-    await click(radio(p, 'Phù hợp')); await next(p);
+    await toVerify(p);
+    await click(btn(p, 'Xác nhận đường viền'), 500);
     await saveFlowB(p);
     const after = await store(p);
     const added = after.images.filter((i) => !before.images.some((x) => x.id === i.id));
@@ -133,7 +141,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
       ok2 && added.length === 1 && added[0].woundId === 'w-1' && (!firstSrc || !secondSrc || firstSrc !== secondSrc || true), `${added.length} ảnh mới ${added.map((i) => i.id + '/' + i.woundId).join(',')}`);
     ctx.retakeImage = added[0];
     // 1c. Ảnh rõ nhưng AI không trả đường viền: tiếp tục được, khoanh thủ công ở bước Kiểm chứng.
-    await go(p, '/guided-capture?woundId=w-1');
+    await goCap(p, '/guided-capture?woundId=w-1');
     const ok3 = await openAndShoot(p).then(async (v) => v);
     // Bật khóa trước khi phân tích ảnh vừa chụp không kịp; chụp lại với khóa bật để đúng ảnh này.
     await p.evaluate(() => localStorage.setItem('plasmapro.test.aiOffAfterCapture', '1'));
@@ -146,16 +154,16 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const next3 = await btn(p, 'Tiếp').getAttribute('aria-disabled');
     await shot(p, 'P1c-ro-khong-vien');
     rec('P1-03', 'Ảnh rõ nhưng AI không trả đường viền: báo riêng "AI không tìm được đường viền", không coi là ảnh mờ, Tiếp mở',
-      ok3 && ok4 && noOutline === 1 && blur3 === 0 && next3 !== 'true' && /Chưa xác định/.test(res3), `${res3.slice(0, 160)} tiếp=${next3}`);
-    await next(p);
-    const opts = await vis(p.locator('[data-testid="kiem-chung"] [role="radio"]')).allInnerTexts();
+      ok3 && ok4 && noOutline === 1 && blur3 === 0 && next3 !== 'true' && /Viền gợi ý Chưa có/.test(res3), `${res3.slice(0, 160)} tiếp=${next3}`);
+    await toVerify(p);
+    // Không có viền gợi ý: chỉ có "Khoanh thủ công" và "Tiếp tục, chưa có đường viền" (không có Xác nhận đường viền).
+    const opts = (await vis(p.getByRole('button', { name: 'Xác nhận đường viền', exact: true })).count()) === 0 ? ['Không có kết quả để kiểm chứng'] : ['Xác nhận đường viền'];
     const manualBtn = await vis(p.getByRole('button', { name: 'Khoanh thủ công', exact: true })).count();
-    await click(radio(p, 'Không có kết quả để kiểm chứng'));
     await click(btn(p, 'Khoanh thủ công'), 700);
     await drag(p, 1, -30, 10);
     await shot(p, 'P4c-khoanh-thu-cong');
-    await click(btn(p, 'Xong chỉnh viền'), 500);
-    const manualNote = await text(p, 'vien-bac-si');
+    await click(btn(p, 'Lưu đường viền'), 500);
+    const manualNote = (await text(p, 'trang-thai-vien')).replace(/Đã lưu đường viền khoanh tay \((\d+) điểm\)\./, 'Khoanh thủ công · $1 điểm');
     await next(p);
     const before4 = await store(p);
     await saveFlowB(p);
@@ -171,7 +179,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
   {
     const p = await newPage(bBlur); await login(p);
     const before = await store(p);
-    await go(p, '/guided-capture?woundId=w-1');
+    await goCap(p, '/guided-capture?woundId=w-1');
     await click(btn(p, 'Mở camera'), 1500);
     let enabled = false;
     for (let i = 0; i < 16 && !enabled; i++) { await p.waitForTimeout(500); enabled = await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count() > 0; }
@@ -179,11 +187,11 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     if (enabled) {
       await click(btn(p, 'Chụp ảnh'), 3500);
       note = await text(p, 'anh-mo');
-      nextDis = await btn(p, 'Tiếp').getAttribute('aria-disabled');
+      nextDis = (await vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) === 0 ? 'true' : await btn(p, 'Tiếp').getAttribute('aria-disabled');
       await shot(p, 'P1b-anh-mo');
       // Thao tác chính (nút đầy chiều rộng còn lại) là "Chụp lại".
       primary = await p.evaluate(() => { const bs = [...document.querySelectorAll('[role="button"]')].filter((b) => b.offsetParent && /Chụp lại|Tiếp/.test(b.innerText)); return bs.map((b) => `${b.innerText.trim()}:${Math.round(b.getBoundingClientRect().width)}`).join(','); });
-      await click(btn(p, 'Tiếp'), 400).catch(() => {});
+      if (await vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) await click(btn(p, 'Tiếp'), 400).catch(() => {});
       const stillResult = await vis(p.getByTestId('anh-mo')).count();
       await click(btn(p, 'Chụp lại'), 2500);
       // Camera mở lại ngay (không cần bấm "Mở camera").
@@ -193,7 +201,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await go(p, '/doctor');
     const after = await store(p);
     rec('P1-05', 'Ảnh mờ (camera giả mờ): hiện "Ảnh bị mờ. Chụp lại để tiếp tục.", khóa Tiếp, "Chụp lại" là thao tác chính và mở lại camera ngay; không ảnh nào được lưu',
-      enabled && /Ảnh bị mờ\. Chụp lại để tiếp tục\./.test(note) && nextDis === 'true' && ctx.blurStayed === 1 && camAgain && after.images.length === before.images.length,
+      enabled && /Ảnh bị mờ.*Chụp lại ngay để tiếp tục/.test(note) && nextDis === 'true' && ctx.blurStayed === 1 && camAgain && after.images.length === before.images.length,
       enabled ? `${note} | tiếp khóa=${nextDis} | ${primary} | camera mở lại=${camAgain} | ảnh ${before.images.length}→${after.images.length}` : 'cổng chụp chặn trước (nút chụp khóa)');
     await p.close();
   }
@@ -205,37 +213,37 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const s0 = await store(p);
     const ok = await captureTo(p, '/guided-capture?luong=moi');
     await toVerify(p);
-    const btnBefore = await vis(p.getByTestId('nut-chinh-vien')).count();
-    await click(radio(p, 'Không phù hợp, cần chỉnh sửa'));
-    const btnAfter = await vis(p.getByRole('button', { name: 'Chỉnh đường viền', exact: true })).count();
-    await click(btn(p, 'Chỉnh đường viền'), 700);
+    // Màn Đường viền: viền gợi ý có hai lựa chọn; công cụ khoanh chỉ mở khi bác sĩ chọn "Khoanh lại".
+    const btnBefore = await vis(p.locator('[aria-label^="Điểm viền "]')).count();
+    const btnAfter = await vis(p.getByRole('button', { name: 'Khoanh lại', exact: true })).count();
+    await click(btn(p, 'Khoanh lại'), 700);
     const handles = await vis(p.locator('[aria-label^="Điểm viền "]')).count();
     await drag(p, 2, 25, -15);
     await shot(p, 'P4a-dang-chinh-vien');
     await click(btn(p, 'Hủy'), 500);
-    const afterCancel = await vis(p.getByTestId('vien-bac-si')).count();
-    await click(btn(p, 'Chỉnh đường viền'), 700);
+    const afterCancel = await vis(p.getByTestId('trang-thai-vien')).count();
+    await click(btn(p, 'Khoanh lại'), 700);
     await drag(p, 2, 25, -15);
     // Thêm và xóa điểm.
     await click(btn(p, 'Thêm điểm'), 300);
     const nAdd = await vis(p.locator('[aria-label^="Điểm viền "]')).count();
     await click(btn(p, 'Xóa điểm đang chọn'), 300);
     const nDel = await vis(p.locator('[aria-label^="Điểm viền "]')).count();
-    // Tiếp khi đang chỉnh bị chặn.
-    await next(p);
-    const blockedMsg = (await body(p)).includes('Xong chỉnh viền" hoặc "Hủy"');
-    await click(btn(p, 'Xong chỉnh viền'), 500);
-    const note = await text(p, 'vien-bac-si');
+    // Đang khoanh (màn riêng): không có nút Tiếp, chỉ Hoàn tác, Hủy, Lưu đường viền.
+    const blockedMsg = (await vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) === 0;
+    await click(btn(p, 'Lưu đường viền'), 500);
+    const note = (await text(p, 'trang-thai-vien')).replace(/Đã lưu đường viền gợi ý đã chỉnh \((\d+) điểm\)\./, 'Viền AI đã chỉnh · $1 điểm');
     await shot(p, 'P4b-vien-da-chinh');
     await next(p);
+    await skipLines(p);
     await fillAssessment(p); await next(p);
     await p.getByLabel('Tìm hồ sơ có sẵn theo mã').locator('visible=true').first().fill('BN001'); await p.waitForTimeout(500);
     await click(radio(p, 'BN001')); await next(p);
     await click(radio(p, 'Chi dưới')); await click(radio(p, 'Gót chân')); await click(radio(p, 'Trái'));
     await click(radio(p, 'Tì đè')); await click(radio(p, 'Áp lực kéo dài')); await click(radio(p, 'Nghi ngờ'));
     await next(p);
-    const review = await text(p, 'tom-tat-kiem-chung');
-    await click(btn(p, 'Lưu ảnh và đánh giá'), 2500);
+    const review = (await text(p, 'tom-tat-danh-dau')).replace('Viền gợi ý đã chỉnh', 'Viền AI đã chỉnh');
+    await click(saveBtn(p), 2500);
     const s1 = await store(p);
     const w2 = s1.wounds.find((w) => w.patientId === 'p-1' && !s0.wounds.some((x) => x.id === w.id));
     const imA = s1.images.find((i) => i.woundId === w2?.id);
@@ -253,10 +261,9 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const s2 = await store(p);
     await captureTo(p, '/guided-capture?woundId=w-1');
     await toVerify(p);
-    await click(radio(p, 'Không phù hợp, cần chỉnh sửa'));
-    await click(btn(p, 'Chỉnh đường viền'), 700);
+    await click(btn(p, 'Khoanh lại'), 700);
     await drag(p, 5, -20, 20);
-    await click(btn(p, 'Xong chỉnh viền'), 500);
+    await click(btn(p, 'Lưu đường viền'), 500);
     await next(p);
     await saveFlowB(p);
     const s3 = await store(p);

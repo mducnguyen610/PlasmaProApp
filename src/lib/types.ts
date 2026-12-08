@@ -6,7 +6,7 @@ import type { PatientEditEntry } from './patientIdentity';
 import type { ImageLabel, LabelEvent } from './imageLabel';
 import type { AssessmentDraft, AssessmentField, AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
 import type { PwatAiPrediction } from './pwat';
-import type { FrameFit, HeadMark, ManualDims, MeasureLines } from './photoMarks';
+import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -193,6 +193,14 @@ export interface WoundImage {
   visitId?: string;
   /** 08/12/2026: vết nằm trọn khung, vượt khung, đã đóng hoặc bỏ qua đo (photoMarks.ts). Vượt khung không vào tập huấn luyện. Ảnh cũ để trống. */
   frameFit?: FrameFit;
+  /** 09/12/2026: điểm bác sĩ chạm bên trong vết cần đánh giá (ảnh có hai vết gần nhau). Không tạo mã vết, mô-đun AI không dùng điểm này. */
+  target?: TargetMark;
+  /**
+   * 09/12/2026: số đo diện tích toàn vết bác sĩ đo độc lập (không tính từ ảnh), ghi kèm ảnh một phần ở bước Kiểm chứng.
+   * Ảnh vẫn là "Ảnh một phần" (areaCm2 null). Biểu đồ dùng số này khi lần khám không có ảnh toàn cảnh đã xác nhận, và chạm điểm
+   * mở bản ghi đo thủ công (/measurements/[id], id là mã ảnh) để xem phương pháp.
+   */
+  independentArea?: IndependentArea;
   /** 08/12/2026: hướng đầu bệnh nhân trên ảnh gốc (0..359 độ), do bác sĩ đặt hoặc xác nhận. */
   head?: HeadMark;
   /** 08/12/2026: hai đường đo dài, rộng trên ảnh gốc (tọa độ 0..1). Không đổi sang cm khi chưa có hiệu chuẩn hợp lệ. */
@@ -227,6 +235,9 @@ export interface EvaluationDraftRecord {
  * 09/12/2026: lượt khám có mã (LK01, LK02... theo hồ sơ). Một lượt có thể gồm nhiều vết thương; ảnh và đánh giá gắn lượt qua visitId.
  * Bác sĩ bắt đầu lượt mới hoặc thêm ảnh vào lượt đang mở; ứng dụng không tự nhập lượt chiều vào lượt sáng.
  */
+/** 09/12/2026: bản ghi đo thủ công độc lập (nguồn: bác sĩ đo trực tiếp, không từ ảnh). */
+export interface IndependentArea { areaCm2: number; method: string; source: 'independent'; confirmedBy: string; confirmedAt: string }
+
 export interface VisitRecord {
   id: string;
   patientId: string;

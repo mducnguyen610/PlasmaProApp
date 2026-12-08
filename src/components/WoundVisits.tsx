@@ -41,6 +41,7 @@ const areaText = (v: number) => formatAreaDisplay(v).replace(' cm²', '');
 /** Mở nguồn của số đo đại diện (ảnh gốc hoặc phiếu). Lần chưa đo: mở màn lần khám. */
 export function openVisitSource(v: Visit, patientId: string) {
   if (v.areaFrom?.kind === 'image') router.push({ pathname: '/images/[id]', params: { id: v.areaFrom.id } });
+  else if (v.areaFrom?.kind === 'measurement') router.push({ pathname: '/measurements/[id]', params: { id: v.areaFrom.id } });
   else if (v.areaFrom?.kind === 'evaluation') router.push({ pathname: '/evaluations/[id]', params: { id: v.areaFrom.id } });
   else router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId, woundId: v.woundId } });
 }
@@ -84,15 +85,15 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
         )}
         {w > 0 && pts.map((p) => (
           <Pressable key={`h${p.v.key}`} testID={`diem-dien-tich-${p.v.code ?? p.v.key}`} onPress={() => openVisitSource(p.v, patientId)} accessibilityRole="button"
-            accessibilityLabel={`${visitLabel(p.v, today)}, ${formatAreaDisplay(p.v.areaCm2)}. Mở ${p.v.areaFrom?.kind === 'evaluation' ? 'phiếu đánh giá' : 'ảnh gốc'}`}
+            accessibilityLabel={`${visitLabel(p.v, today)}, ${formatAreaDisplay(p.v.areaCm2)}. Mở ${p.v.areaFrom?.kind === 'evaluation' ? 'phiếu đánh giá' : p.v.areaFrom?.kind === 'measurement' ? 'bản ghi đo thủ công' : 'ảnh gốc'}`}
             style={{ position: 'absolute', left: x(p.i) - HIT / 2, top: y(p.v.areaCm2!) - HIT / 2, width: HIT, height: HIT, borderRadius: HIT / 2 }} />
         ))}
       </View>
-      <Text style={{ fontSize: T.caption, color: C.textSoft }}>Chọn lần đo để mở ảnh gốc. Chỉ số đo bác sĩ đã xác nhận, đơn vị cm².</Text>
+      <Text style={{ fontSize: T.caption, color: C.textSoft }}>Chọn lần đo để mở nguồn số đo (ảnh gốc hoặc bản ghi đo thủ công). Chỉ số đo bác sĩ đã xác nhận, đơn vị cm².</Text>
       <View testID="lien-ket-lan-do" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {visits.map((v) => (
           <Pressable key={v.key} testID={`lan-do-${v.code ?? v.key}`} onPress={() => openVisitSource(v, patientId)} accessibilityRole="link"
-            accessibilityLabel={`${visitLabel(v, today)}, ${v.areaCm2 !== null ? `${formatAreaDisplay(v.areaCm2)}, mở ${v.areaFrom?.kind === 'evaluation' ? 'phiếu' : 'ảnh gốc'}` : 'chưa có số đo, mở lần khám'}`}
+            accessibilityLabel={`${visitLabel(v, today)}, ${v.areaCm2 !== null ? `${formatAreaDisplay(v.areaCm2)}, mở ${v.areaFrom?.kind === 'evaluation' ? 'phiếu' : v.areaFrom?.kind === 'measurement' ? 'bản ghi đo thủ công' : 'ảnh gốc'}` : 'chưa có số đo, mở lần khám'}`}
             style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.s, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted })}>
             <Text style={[{ color: v.areaCm2 !== null ? C.primary : C.textSoft, fontWeight: '600', fontSize: T.small }, numeric]}>
               {`${v.code ? visitLabel(v, today) : fmtDate(v.date).slice(0, 5)}${v.areaCm2 === null ? ' · Chưa có số đo' : ''}`}
