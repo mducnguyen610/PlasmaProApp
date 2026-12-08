@@ -5,6 +5,7 @@ import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, useWindowDimensions, View } from 'react-native';
 
+import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild, type ARCameraHandle } from '@/components/ARCameraView';
 import { Text } from '@/components/Text';
 import { Button, Card, Muted, SectionTitle } from '@/components/ui';
@@ -72,6 +73,8 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptur
   const [busy, setBusy] = useState(false);
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [error, setError] = useState('');
+  // 08/12/2026: lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
+  const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | null>(null);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [cameraMode, setCameraMode] = useState<'ar' | 'standard'>('ar');
   const [tracking, setTracking] = useState<{ event: ARTrackingEvent; at: number } | null>(null);
@@ -131,17 +134,17 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptur
 
   const onCameraReady = useCallback(() => {
     const token = generation.current;
-    void waitForFrame().then(() => { if (mounted.current && token === generation.current) setReady(true); }).catch(() => { if (mounted.current && token === generation.current) { setLive(false); setReady(false); setError('Camera chưa có hình ảnh. Hãy mở lại camera.'); } });
+    void waitForFrame().then(() => { if (mounted.current && token === generation.current) setReady(true); }).catch(() => { if (mounted.current && token === generation.current) { setLive(false); setReady(false); setIssueCode('camera_unavailable'); } });
   }, []);
-  const onCameraError = useCallback(() => { setLive(false); setReady(false); setError('Không mở được camera. Hãy kiểm tra quyền camera.'); }, []);
+  const onCameraError = useCallback(() => { setLive(false); setReady(false); setIssueCode('camera_unavailable'); }, []);
 
   const start = async () => {
-    setError(''); setBlocked([]);
+    setError(''); setBlocked([]); setIssueCode(null);
     try {
       const perm = permission?.granted ? permission : await requestPermission();
-      if (!perm.granted) { setError('Chưa có quyền camera. Hãy bật quyền camera trong cài đặt, hoặc chọn ảnh có sẵn (ảnh phải qua kiểm tra ảnh tĩnh).'); return; }
+      if (!perm.granted) { setIssueCode('camera_denied'); return; }
       generation.current++; session.current = Crypto.randomUUID(); setReady(false); setTracking(null); setLive(true);
-    } catch { setError('Chưa mở được camera. Hãy thử lại.'); }
+    } catch { setIssueCode('camera_unavailable'); }
   };
 
   // Chụp lại sau ảnh mờ: mở camera ngay, một lần, khi quyền camera đã có (không tự hỏi quyền).
@@ -187,7 +190,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptur
 
   // Ảnh thư viện: kiểm tra riêng trên ảnh tĩnh; không đạt thì không nhận ảnh.
   const fromLibrary = async () => {
-    generation.current++; setLive(false); setReady(false); setError(''); setBlocked([]); setBusy(true);
+    generation.current++; setLive(false); setReady(false); setError(''); setBlocked([]); setIssueCode(null); setBusy(true);
     try {
       const picked = await pickPhoto('library');
       if (!picked || !mounted.current) return;
@@ -224,6 +227,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptur
     <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>
     {live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? C.amber : C.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
+    {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start(), pick_library: () => void fromLibrary() }} /> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: C.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />

@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
-import { Button, Card, Chip, Empty, Header, Muted, Notice, Screen, StatusChip, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, WoundPhoto } from '@/components/ui';
+import { alignRotation } from '@/lib/photoMarks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -19,11 +21,12 @@ import { SOURCE } from '@/theme.status';
 //   quay lại từ trình xem ảnh hoặc B11 vẫn giữ cặp, và Back hệ thống rời B08 về màn trước (không đi lùi qua từng lần đổi).
 // - Chọn ảnh: nội dung màn đổi thành danh sách ảnh của vết, nhóm theo ngày (không modal, không lớp chồng).
 // - Chỉ nhận ảnh của đúng woundId; id lạ hoặc của vết khác bị bỏ và báo rõ.
-// - Không căn chỉnh, không biến đổi ảnh, không suy luận tiến triển từ ảnh. Chênh lệch chỉ là phép trừ hai số bác sĩ đã nhập (như trước).
+// - 08/12/2026: chỉ xoay khi hiển thị theo hướng đầu bác sĩ xác nhận (alignRotation); không biến đổi ảnh gốc, không suy luận tiến triển từ ảnh. Chênh lệch chỉ là phép trừ hai số bác sĩ đã nhập (như trước).
 export default function Compare() {
   const { woundId, truoc, sau, chon } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string }>();
   const { wound, patient, imagesOf, account } = useLookups();
   const { width } = useWindowDimensions();
+  const [align, setAlign] = useState(true);
   const w = wound(woundId);
   const p = patient(w?.patientId);
   const canView = useCanView(p);
@@ -91,6 +94,9 @@ export default function Compare() {
     const src = measurementSource(i);
     return src ? `Nhập bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : 'Chưa có thông tin người nhập';
   };
+  // 08/12/2026: hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
+  const rot = !same ? alignRotation(A.head, B.head) : null;
+  const rotation = align && rot ? rot : 0;
   const invalid = issues.includes('truoc-khong-hop-le') || issues.includes('sau-khong-hop-le');
 
   return (
@@ -124,6 +130,10 @@ export default function Compare() {
         {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
         <Muted>Hệ thống không đánh giá tiến triển từ hình ảnh.</Muted>
       </Card>
+      {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
+        <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
+        <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
+      </View> : !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần cả hai ảnh có hướng đầu bác sĩ đã xác nhận.</Muted> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[A, B].map((im, i) => (
           <View key={i} style={{ flex: 1, gap: 6 }}>
@@ -134,7 +144,9 @@ export default function Compare() {
             </View>
             {/* Chạm ảnh mở trình xem riêng (phóng to, ảnh gốc); quay lại vẫn giữ cặp. P1-04b: contain để không cắt mép ảnh gốc. */}
             <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Mở ảnh ${im.id}, ${dayText(im)}`}>
-              <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 14 }} />
+              <View style={{ overflow: 'hidden', borderRadius: 14 }}>
+                <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 14, transform: [{ rotate: `${i === 1 ? rotation : 0}deg` }] }} />
+              </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text style={{ color: im.areaCm2 === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.body }}>{im.areaCm2 === null ? 'Chưa đo' : formatAreaDisplay(im.areaCm2)}</Text>

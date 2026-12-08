@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { C, T } from '@/theme';
 
-export const FLOW_A_STEPS = ['Chụp', 'Kết quả', 'Kiểm chứng', 'Đánh giá', 'Bệnh nhân', 'Vết thương', 'Lưu'];
-export const FLOW_B_STEPS = ['Bệnh nhân', 'Vết thương', 'Chụp', 'Kết quả', 'Kiểm chứng', 'Đánh giá', 'Lưu'];
+// 08/12/2026: thêm Phân loại (vết trong khung, vượt khung, đã đóng) và Đánh dấu (hướng đầu, đường đo) sau Kết quả.
+export const FLOW_A_STEPS = ['Chụp', 'Kết quả', 'Phân loại', 'Đánh dấu', 'Kiểm chứng', 'Đánh giá', 'Bệnh nhân', 'Vết thương', 'Lưu'];
+export const FLOW_B_STEPS = ['Bệnh nhân', 'Vết thương', 'Chụp', 'Kết quả', 'Phân loại', 'Đánh dấu', 'Kiểm chứng', 'Đánh giá', 'Lưu'];
 
 /** Thanh tiến trình của luồng chụp: số bước, tên bước hiện tại, thanh chia đoạn. current tính từ 0. */
 export function FlowProgress({ steps, current, flow }: { steps: string[]; current: number; flow: 'A' | 'B' }) {

@@ -27,7 +27,7 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
   };
   const shown = (actions ?? e.actions).filter((a) => a === 'open_settings' || onAction?.[a]);
   return (
-    <View testID={testID ?? `su-co-${code}`} style={{ gap: 8 }}>
+    <View testID={testID ?? `su-co-${code}`} accessibilityRole="alert" style={{ gap: 8 }}>
       <Notice tone={tone} icon="alert-circle-outline">
         <Text style={{ color: C.text, fontWeight: '700' }}>{e.problem}</Text>
         {'\n'}
