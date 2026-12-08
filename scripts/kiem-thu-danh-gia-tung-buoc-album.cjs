@@ -158,7 +158,7 @@ const rec = (id, name, pass, detail = '') => {
       /Chi tiết 8 tiêu chí PWAT/.test(rv2) && /Đánh giá lâm sàng bổ sung/.test(rv2) && /Kế hoạch theo dõi/.test(rv2) && /Đỏ tươi hoặc ban đỏ, Phù nề/.test(rv2) && /2,0 đến 10,0 cm²/.test(rv1)
       && /6\/10/.test(rv2) && /Chưa đánh giá/.test(rv2) && /Tiếp tục theo dõi/.test(rv2) && atExudate, `${rv2.slice(0, 160)}`);
     rec('E07', 'Chưa bấm Lưu thì không ghi đánh giá xuống kho', mid.evaluations.length === before.evaluations.length, `${before.evaluations.length} -> ${mid.evaluations.length}`);
-    await click(btn(p, 'Lưu đánh giá'), 2000);
+    await click(btn(p, 'Hoàn tất'), 2000); // 08/12/2026: nút đổi tên (phiếu nháp)
     const after = await store(p);
     const ev = after.evaluations.find((e) => !before.evaluations.some((x) => x.id === e.id));
     const pw = ev?.labels?.pwat;
