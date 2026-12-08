@@ -24,6 +24,7 @@ import { causeText, evaluationLine, EXUDATE_LEVELS, FOLLOW_UP_PLANS, INFECTION_S
 import { pwatTotalText } from '@/lib/pwat';
 import { localDay } from '@/lib/course';
 import { confirm, notify } from '@/lib/dialog';
+import { draftOf } from '@/lib/evaluationDraft';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, WOUND_STATUS } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
@@ -233,7 +234,7 @@ function PhotoTab({ wound: w, images, canEdit }: { wound: Wound; images: WoundIm
  * Lưu đánh giá không tạo điểm diện tích (biểu đồ diện tích lấy số đo của ảnh). Bản ghi cũ ghi rõ "danh mục cũ".
  */
 function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images: WoundImage[]; canEdit: boolean; archived: boolean }) {
-  const { data } = useStore();
+  const { data, me, discardEvaluationDraft } = useStore();
   const { account } = useLookups();
   const evals = data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => b.date.localeCompare(a.date) || data.evaluations.indexOf(b) - data.evaluations.indexOf(a));
   const last = evals[0];
@@ -241,6 +242,11 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
   const blocked = archived ? 'Hồ sơ đã lưu trữ, chỉ xem.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const lp = last?.labels?.pwat;
+  // 08/12/2026: phiếu nháp của chính bác sĩ cho vết này (không tính là lần khám).
+  const draft = draftOf(data, w.id, me?.id);
+  const dropDraft = () => draft && confirm('Bỏ phiếu nháp?', `Phiếu nháp của ${w.code} sẽ bị xóa. Không hoàn tác được.`, async () => {
+    try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được nháp', e instanceof Error ? e.message : String(e)); }
+  }, 'Bỏ nháp', 'Giữ nháp');
   return (
     <View testID="the-danh-gia" style={{ gap: 12 }}>
       <Card testID="dien-bien-pwat">
@@ -251,6 +257,14 @@ function EvalTab({ wound: w, images, canEdit, archived }: { wound: Wound; images
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích</Text>
         <AreaChart images={images} onSelect={(im) => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
       </Card>
+      {draft ? <Card testID="the-phieu-nhap" style={{ gap: 8 }}>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu nháp</Text>
+        <Muted>{`Lưu lần cuối ${fmtDateTime(draft.updatedAt)}. Chưa tính là lần khám cho tới khi bấm Hoàn tất.`}</Muted>
+        {canEdit ? <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button label="Tiếp tục nháp" icon="create-outline" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })} style={{ flex: 1 }} />
+          <Button label="Bỏ nháp" icon="trash-outline" variant="secondary" onPress={dropDraft} style={{ flex: 1 }} />
+        </View> : null}
+      </Card> : null}
       <Card testID="nhan-dinh-gan-nhat">
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đánh giá gần nhất</Text>
