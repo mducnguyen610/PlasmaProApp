@@ -11,9 +11,9 @@ export type StepName = 'capture' | 'fit' | 'target' | 'head' | 'outline' | 'leng
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
-  fit: 'Phân loại',
-  target: 'Chọn vết',
-  head: 'Hướng đầu',
+  fit: 'Kiểm tra ảnh',
+  target: 'Chọn điểm trên vết',
+  head: 'Xác định hướng đầu',
   outline: 'Đường viền',
   length: 'Chiều dài',
   width: 'Chiều rộng',

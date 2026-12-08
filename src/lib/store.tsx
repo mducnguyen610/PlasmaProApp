@@ -147,7 +147,7 @@ interface Store {
   /** 08/12/2026: lưu một lần đánh giá theo mẫu của khoa. Trả mã đánh giá. */
   addCustomEvaluation: (input: { woundId: string; custom: Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> }) => Promise<string>;
   /** 08/12/2026: lưu phiếu nháp (cho phép thiếu trường). Có nháp của mình cho vết này thì cập nhật nháp đó. Trả mã nháp. */
-  saveEvaluationDraft: (input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; prefill: Prefill | null }) => Promise<string>;
+  saveEvaluationDraft: (input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; visitId?: string | null; prefill: Prefill | null }) => Promise<string>;
   /** 09/12/2026: lưu nháp biểu mẫu phác đồ của một vết (không tạo phiên bản). Trả mã nháp. */
   savePlanDraft: (input: { patientId: string; woundId: string; form: Record<string, unknown> }) => Promise<string>;
   /** 09/12/2026: bỏ nháp phác đồ của mình cho một vết. */

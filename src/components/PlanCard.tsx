@@ -5,11 +5,11 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { woundSessions } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
-import { Button } from '@/components/ui';
+import { Button, Chip } from '@/components/ui';
 import { localDay } from '@/lib/course';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
 import { planCardAction, planCardState, type PlanCardState } from '@/lib/planCard';
@@ -85,6 +85,77 @@ export function PlanCard({ patient: p, wound: w, testID }: { patient: Patient; w
         </View>
       </View>
       {action ? <Button label={LABEL[action]} icon={ICON[action]} variant={action === 'view' ? 'secondary' : 'primary'} onPress={go} /> : null}
+    </View>
+  );
+}
+
+/**
+ * 08/12/2026 (chỉnh UI ba nhóm): mở phác đồ của đúng vết bằng một chạm. Dùng chung cho dòng phác đồ ở hồ sơ bệnh nhân và
+ * thẻ "Phác đồ hiện tại" ở hồ sơ vết; đích giống PlanCard (xem chi tiết, tạo đã chọn sẵn vết, tiếp tục nháp).
+ */
+function usePlanGo(p: Patient, w: Wound) {
+  const { state, action, viewer } = usePlanCard(p, w);
+  const go = () => {
+    if (action === 'view' && (state.kind === 'active' || state.kind === 'scheduled')) {
+      if (viewer === 'patient') router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } });
+      else router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: state.protocolId } });
+    } else router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } });
+  };
+  return { state, action, go };
+}
+
+/** Nhãn một dòng, phản ánh trạng thái và quyền: "Phác đồ đang áp dụng", "Tiếp tục phác đồ nháp", "Tạo phác đồ"... */
+export function planLinkLabel(s: PlanCardState, action: 'view' | 'create' | 'resume' | null): string {
+  if (s.kind === 'active') return s.status === 'paused' ? 'Phác đồ tạm dừng' : 'Phác đồ đang áp dụng';
+  if (s.kind === 'scheduled') return `Phác đồ chờ áp dụng từ ${ddmm(s.startsOn)}`;
+  if (s.kind === 'draft') return action === 'resume' ? 'Tiếp tục phác đồ nháp' : 'Phác đồ nháp, chưa gửi';
+  return action === 'create' ? 'Tạo phác đồ' : 'Chưa có phác đồ';
+}
+
+/** Dòng phác đồ trong hàng vết của hồ sơ bệnh nhân: vùng chạm riêng, tách khỏi ảnh và tên vết. */
+export function PlanLink({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
+  const { state, action, go } = usePlanGo(p, w);
+  const label = planLinkLabel(state, action);
+  if (!action) return <Text testID={`dong-phac-do-${w.code}`} style={{ color: C.textSoft, fontSize: T.small, paddingVertical: 10 }}>{label}</Text>;
+  return (
+    <Pressable testID={`dong-phac-do-${w.code}`} accessibilityRole="link" onPress={go} accessibilityLabel={`${label} của ${w.code}`}
+      style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+      <Text style={{ color: C.primary, fontWeight: '700' }}>{label}</Text>
+      <Ionicons name="chevron-forward" size={16} color={C.primary} />
+    </Pressable>
+  );
+}
+
+const STATE_CHIP: Record<PlanCardState['kind'], { tone: 'teal' | 'amber' | 'gray' | 'blue' }> = { active: { tone: 'teal' }, scheduled: { tone: 'blue' }, draft: { tone: 'amber' }, none: { tone: 'gray' } };
+
+/** Thẻ "Phác đồ hiện tại" ở đầu hồ sơ vết: tên, trạng thái, buổi kế tiếp và lối mở chi tiết (lịch sử phiên bản nằm trong chi tiết). */
+export function PlanSummary({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
+  const { state, action, go } = usePlanGo(p, w);
+  const chip = state.kind === 'active' ? (state.status === 'paused' ? 'Tạm dừng' : 'Đang áp dụng') : state.kind === 'scheduled' ? 'Chờ áp dụng' : state.kind === 'draft' ? 'Nháp' : 'Chưa có';
+  const sub = state.kind === 'active'
+    ? [state.title, state.next ? `Buổi kế tiếp ${ddmm(state.next.date)}${state.next.time ? ` lúc ${state.next.time}` : ''}` : `Đến ${fmtDate(state.endDate)}`].join(' · ')
+    : state.kind === 'scheduled' ? `${state.title} · Bắt đầu ${fmtDate(state.startsOn)}`
+    : state.kind === 'draft' ? `Lưu lúc ${fmtDateTime(state.updatedAt)} · Bệnh nhân chưa thấy`
+    : state.endedTitle ? `${state.endedTitle} đã kết thúc` : `Vết ${w.code} chưa có phác đồ`;
+  const link = action === 'view' ? 'Xem phác đồ' : action === 'resume' ? 'Tiếp tục nháp' : action === 'create' ? 'Tạo phác đồ' : null;
+  const warn = state.kind === 'active' && state.ackNeeded ? 'Bệnh nhân chưa xác nhận đã đọc' : state.kind === 'active' && state.pendingFrom ? `Phiên bản mới áp dụng từ ${fmtDate(state.pendingFrom)}` : null;
+  return (
+    <View testID={`the-phac-do-${w.code}`} style={{ borderRadius: radius.m, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card, padding: 12, gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phác đồ hiện tại</Text>
+          <View style={{ flexDirection: 'row' }}><Chip label={chip} tone={STATE_CHIP[state.kind].tone} /></View>
+        </View>
+        {link ? (
+          <Pressable testID="mo-phac-do" accessibilityRole="link" onPress={go} accessibilityLabel={`${link} của ${w.code}`} hitSlop={8}
+            style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: C.divider, opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: C.primary, fontWeight: '700' }}>{link}</Text>
+            <Ionicons name="chevron-forward" size={16} color={C.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+      <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{sub}</Text>
+      {warn ? <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{warn}</Text> : null}
     </View>
   );
 }
