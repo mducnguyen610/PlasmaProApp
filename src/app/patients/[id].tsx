@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { ActivationCode } from '@/components/ActivationCode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Divider, Field, Header, InfoRow, LinkRow, ListCard, Muted, Notice, PatientAvatar, Screen, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Divider, Header, InfoRow, LinkRow, ListCard, Muted, Notice, PatientAvatar, Screen, SectionTitle, Segmented, StatusChip, TextLink } from '@/components/ui';
 import { reportsVisibleTo } from '@/lib/access';
 import { unlinkedSessions } from '@/lib/patientSessions';
 import { isPendingActivation } from '@/lib/auth';
@@ -14,7 +15,8 @@ import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore, type Activation } from '@/lib/store';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, radius, T } from '@/theme';
+import { lastVisit, patientVisits, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
 import { patientTitle } from '@/lib/patientIdentity';
@@ -26,14 +28,18 @@ import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIN
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
+type RecordTab = 'vet' | 'lan-kham' | 'quan-ly';
+const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lần khám' }, { value: 'quan-ly', label: 'Quản lý' }];
 
 export default function PatientDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, me, archivePatient, restorePatient, addWound, setReportHandled, issueActivation, assignDevice, setLifecycle } = useStore();
-  const { patient, account, device, woundsOf, sessionsOfPatient } = useLookups();
+  // the: 09/12/2026, tab đang mở (vet, lan-kham, quan-ly), ghi lên đường dẫn để quay lại vẫn đúng tab.
+  const { id, the } = useLocalSearchParams<{ id: string; the?: string }>();
+  const { data, me, archivePatient, restorePatient, setReportHandled, issueActivation, assignDevice, setLifecycle } = useStore();
+  const { patient, account, device, woundsOf, sessionsOfPatient, imagesOf } = useLookups();
   const p = patient(id);
   const canView = useCanView(p);
-  const [newWound, setNewWound] = useState('');
+  const [tab, setTabState] = useState<RecordTab>(RECORD_TABS.some((t) => t.value === the) ? (the as RecordTab) : 'vet');
+  const setTab = (t: RecordTab) => { setTabState(t); router.setParams({ the: t }); };
   const [activation, setActivation] = useState<Activation | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -117,6 +123,11 @@ export default function PatientDetail() {
     finally { setArchiving(false); }
   };
   const history = trackingHistory(data.trackingEvents, p.id);
+  // 09/12/2026: lần khám gần nhất (ngày, giờ nếu lượt có mã) theo các vết người đang dùng được xem.
+  const woundImages = wounds.flatMap((w) => imagesOf(w.id));
+  const lastV = lastVisit(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? []);
+  const lastLine = lastV ? `Khám gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có lần khám';
+  const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
   const issue = async () => {
     setIssuing(true);
     try {
@@ -141,7 +152,7 @@ export default function PatientDetail() {
             <Text accessibilityRole="header" style={{ fontSize: T.titleL, lineHeight: 26, fontWeight: '700', color: C.text }}>{patientTitle(p)}</Text>
             {/* 05/12/2026 (Quản lý bệnh nhân theo mã): bác sĩ nhận biết hồ sơ bằng mã. Hồ sơ cũ vẫn lưu họ tên, ngày sinh, giới, số điện thoại
                 trong dữ liệu (không xóa) nhưng không hiện ở giao diện bác sĩ; vì vậy cũng không còn lối vào màn sửa các trường này. */}
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{p.identity === 'code_only' ? 'Hồ sơ theo mã, không thu thập định danh' : 'Hồ sơ cũ, thông tin định danh không hiển thị'}</Text>
+            <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{lastLine}</Text>
           </View>
         </View>
         <View testID="trang-thai-ho-so" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -162,35 +173,50 @@ export default function PatientDetail() {
         <Notice icon="archive-outline" tone="gray">{`Hồ sơ đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}${account(p.archivedBy ?? '')?.name ? ` bởi ${account(p.archivedBy ?? '')!.name}` : ''}${p.archiveReason ? `. Lý do: ${p.archiveReason}` : ''}${p.archiveEffectiveDate ? `. Hiệu lực từ ${fmtDate(p.archiveEffectiveDate)}` : ''}. Khôi phục hồ sơ để thêm hoặc sửa dữ liệu.`}</Notice>
       )}
 
-      <SectionTitle icon="bandage-outline">Vết thương đang quản lý</SectionTitle>
+      <Segmented<RecordTab> value={tab} onChange={setTab} options={RECORD_TABS} />
+      {isOwner && openReports.length > 0 && tab !== 'quan-ly' ? (
+        <Pressable testID="bao-cao-can-xem" accessibilityRole="button" onPress={() => setTab('quan-ly')}
+          accessibilityLabel={`${openReports.length} báo cáo của bệnh nhân cần xem. Mở mục Quản lý`}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.m, backgroundColor: pressed ? C.amberSoft : C.amberSoft, borderWidth: 1, borderColor: C.amber, opacity: pressed ? 0.8 : 1 })}>
+          <Ionicons name="alert-circle-outline" size={20} color={C.amber} />
+          <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{`${openReports.length} báo cáo của bệnh nhân cần xem`}</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.amber} />
+        </Pressable>
+      ) : null}
+
+      {tab === 'vet' && <>
+      <SectionTitle icon="bandage-outline">{`Vết thương (${wounds.length})`}</SectionTitle>
       <ListCard>
-      {/* 08/12/2026 (hồ sơ diễn tiến): mỗi vết là một thẻ có số lần khám, so sánh diện tích và dải ảnh theo thời gian (WoundRecordCard). */}
+      {/* 09/12/2026: mỗi vết là thẻ gọn (ảnh, vị trí, mã, lần khám gần nhất) kèm thẻ phác đồ có nút riêng (WoundRecordCard, PlanCard). */}
       {wounds.map((w, i) => (
         <View key={w.id} style={i ? { borderTopWidth: 1, borderTopColor: C.divider } : undefined}>
           <WoundRecordCard patient={p} wound={w} isDoctor={isDoctor} canEdit={canEdit} />
         </View>
       ))}
       {wounds.length === 0 && <Muted>Chưa có vết thương.</Muted>}
-      {canEdit && <View style={{ paddingVertical: 4 }}><Disclosure icon="add-circle-outline" title="Thêm vết thương">
-        <Field label="Vị trí vết thương" value={newWound} onChangeText={setNewWound} placeholder="Ví dụ: Gót chân phải" />
-        <Button
-          label="Thêm vết thương"
-          variant="secondary"
-          icon="add"
-          disabled={!newWound.trim()}
-          onPress={async () => {
-            try {
-              const w = await addWound(p.id, newWound.trim());
-              setNewWound('');
-              router.push({ pathname: '/wounds/[id]', params: { id: w.id } });
-            } catch (e) {
-              notify('Chưa thêm được vết thương', e instanceof Error ? e.message : String(e));
-            }
-          }}
-        />
-      </Disclosure></View>}
       </ListCard>
+      {canEdit && <Button label="Thêm vết thương" icon="add" variant="secondary" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
+      </>}
 
+      {tab === 'lan-kham' && <>
+      <SectionTitle icon="calendar-outline">{`Lần khám (${pVisits.length})`}</SectionTitle>
+      <ListCard>
+        {pVisits.length === 0 ? <Muted>Chưa có lần khám.</Muted> : pVisits.map((v, i) => (
+          <Pressable key={v.key} testID={`lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id } })}
+            accessibilityLabel={`Lần khám ${v.code ?? 'theo ngày chụp'} ngày ${fmtDate(v.date)}${v.at ? ` lúc ${visitTime(v.at)}` : ''}, ${v.wounds.map((x) => data.wounds.find((w) => w.id === x.woundId)?.code).join(', ')}`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${fmtDate(v.date)}${v.at ? ` · ${visitTime(v.at)}` : ''} · ${v.code ?? 'Theo ngày chụp'}`}</Text>
+              <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{v.wounds.length ? v.wounds.map((x) => `${data.wounds.find((w) => w.id === x.woundId)?.code ?? ''} (${x.imageIds.length} ảnh)`).join(' · ') : 'Chưa có ảnh'}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+          </Pressable>
+        ))}
+      </ListCard>
+      </>}
+
+      {tab === 'quan-ly' && <>
       <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle>
       {flaggedNotes.length > 0 && <Card>
         {flaggedNotes.map(({ s, n }) => (
@@ -275,6 +301,7 @@ export default function PatientDetail() {
           {/* 01/12/2026 (mục 8): hồ sơ theo mã không thu họ tên, ngày sinh, giới, số điện thoại; định danh hiện ở khối tóm tắt phía trên. */}
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
+          <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Hồ sơ theo mã, không thu thập định danh' : 'Hồ sơ cũ, thông tin định danh không hiển thị'} />
           {/* Giai đoạn B (CN1 H8): nhật ký sửa hồ sơ, mới trước. */}
           {isDoctor && (() => {
             const edits = (data.patientEdits ?? []).filter((x) => x.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at));
@@ -320,6 +347,7 @@ export default function PatientDetail() {
       {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ ${p.code}`} testID="hop-khoi-phuc" target={`${p.code} · ${woundsOf(p.id).length} vết thương`}
         consequence="Hồ sơ trở lại danh sách đang theo dõi và thêm được dữ liệu mới. Trạng thái từng vết giữ như trước khi lưu trữ. Không tự giao lại máy, không khởi động lại điều trị."
         confirmLabel="Khôi phục hồ sơ" onClose={() => setRestoreOpen(false)} onConfirm={async (reason) => { await restorePatient({ patientId: p.id, reason }); }} />}
+      </>}
     </Screen>
   );
 }

@@ -14,8 +14,10 @@
  * Mọi diện tích trong ứng dụng là cm² nên phép so sánh luôn cùng đơn vị.
  */
 
-type VImg = { id: string; woundId: string; source: string; status: string; areaCm2: number | null; captureDate: string; visitId?: string };
+type VImg = { id: string; woundId: string; source: string; status: string; areaCm2: number | null; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean } };
 type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string };
+/** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
+export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
 
 export interface Visit {
   /** Mã lần khám: visitId, hoặc "d:yyyy-mm-dd" với bản ghi cũ. */
@@ -28,9 +30,19 @@ export interface Visit {
   /** Diện tích bác sĩ đã xác nhận (cm²) hoặc null. */
   areaCm2: number | null;
   areaFrom: { kind: 'image' | 'evaluation'; id: string } | null;
+  /** 09/12/2026: mã lượt (LK01...) khi lượt có bản ghi; trống với bản ghi cũ. */
+  code?: string;
+  /** 09/12/2026: giờ bắt đầu lượt (ISO) khi có bản ghi lượt. */
+  at?: string;
+  /** 09/12/2026: lần khám suy từ ngày (bản ghi cũ không có mã lượt). */
+  inferred: boolean;
 }
 
 const day = (s: string) => s.slice(0, 10);
+/** Ngày giờ Việt Nam (UTC+7) của một thời điểm ISO, cùng quy ước với localDay và fmtDateTime. */
+const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString();
+/** Giờ HH:MM (giờ Việt Nam) của một thời điểm ISO. */
+export const visitTime = (iso: string) => vn(iso).slice(11, 16);
 
 /** Diện tích đã xác nhận của một ảnh: chỉ ảnh bác sĩ đã gán số đo. */
 export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2'>): number | null {
@@ -40,9 +52,26 @@ export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2'>): number | nu
 /** Ảnh có tạo lần khám không: ảnh bác sĩ chụp hoặc ảnh mô phỏng; ảnh bệnh nhân gửi thì không. */
 export const isVisitImage = (im: Pick<VImg, 'source'>) => im.source !== 'patient';
 
-export function woundVisits<I extends VImg, E extends VEv>(woundId: string, images: I[], evaluations: E[]): Visit[] {
-  const imgs = images.filter((i) => i.woundId === woundId && isVisitImage(i));
+interface Built<I> { visits: Visit[]; unassigned: I[]; patientSent: I[] }
+
+/**
+ * 09/12/2026: dựng lần khám kèm hai nhóm ảnh ngoài lần khám.
+ * - Ảnh bệnh nhân gửi: tách riêng (patientSent).
+ * - Ảnh cũ không có mã lượt: gom theo ngày. Cùng ngày với đúng một lượt có mã thì nhập vào lượt đó; cùng ngày với từ hai lượt
+ *   có mã trở lên thì không đoán được thuộc lượt nào nên vào "Chưa xác định lần khám" (unassigned). Ảnh cũ không rõ ngày chụp
+ *   (capture.sourceDateKnown false) cũng vào unassigned.
+ */
+function build<I extends VImg, E extends VEv>(woundId: string, images: I[], evaluations: E[], records: VRec[] = []): Built<I> {
+  const mine = images.filter((i) => i.woundId === woundId);
+  const patientSent = mine.filter((i) => !isVisitImage(i));
+  const unassigned: I[] = [];
+  const imgs = mine.filter((i) => {
+    if (!isVisitImage(i)) return false;
+    if (!i.visitId && i.capture?.sourceDateKnown === false && !evaluations.some((e) => e.imageId === i.id && e.visitId)) { unassigned.push(i); return false; }
+    return true;
+  });
   const evs = evaluations.filter((e) => e.woundId === woundId);
+  const recOf = new Map(records.map((r) => [r.id, r]));
   const groups = new Map<string, { imgs: I[]; evs: E[] }>();
   const add = (key: string) => { let g = groups.get(key); if (!g) { g = { imgs: [], evs: [] }; groups.set(key, g); } return g; };
   const imgKey = (im: I) => im.visitId ?? evs.find((e) => e.imageId === im.id && e.visitId)?.visitId ?? `d:${day(im.captureDate)}`;
@@ -51,29 +80,94 @@ export function woundVisits<I extends VImg, E extends VEv>(woundId: string, imag
     const linked = e.imageId ? imgs.find((i) => i.id === e.imageId) : undefined;
     add(e.visitId ?? (linked ? imgKey(linked) : `d:${day(e.date)}`)).evs.push(e);
   }
-  const dateOf = (g: { imgs: I[]; evs: E[] }) => {
+  const dateOf = (key: string, g: { imgs: I[]; evs: E[] }) => {
+    const r = recOf.get(key);
+    if (r) return day(vn(r.startedAt));
     const ds = g.evs.length ? g.evs.map((e) => day(e.date)) : g.imgs.map((i) => day(i.captureDate));
     return ds.sort()[0];
   };
-  // Bản ghi cũ (gom theo ngày) cùng ngày với một lần khám có mã: nhập vào lần khám đó (lần có mã đầu tiên theo thứ tự mã).
-  const explicit = [...groups.entries()].filter(([k]) => !k.startsWith('d:')).sort(([a], [b]) => a.localeCompare(b));
+  const explicit = [...groups.entries()].filter(([k]) => !k.startsWith('d:'));
   for (const [k, g] of [...groups.entries()]) {
     if (!k.startsWith('d:')) continue;
-    const target = explicit.find(([, eg]) => dateOf(eg) === k.slice(2));
-    if (target) { target[1].imgs.push(...g.imgs); target[1].evs.push(...g.evs); groups.delete(k); }
+    const same = explicit.filter(([ek, eg]) => dateOf(ek, eg) === k.slice(2));
+    if (same.length === 1) { same[0][1].imgs.push(...g.imgs); same[0][1].evs.push(...g.evs); groups.delete(k); }
+    else if (same.length > 1) { unassigned.push(...g.imgs); groups.delete(k); }
   }
   const out: Visit[] = [...groups.entries()].map(([key, g]) => {
     const measured = g.imgs.filter((i) => confirmedArea(i) !== null).sort((a, b) => a.id.localeCompare(b.id))[0];
     const evArea = [...g.evs].reverse().find((e) => e.areaCm2 !== null && Number.isFinite(e.areaCm2));
     const areaFrom = measured ? { kind: 'image' as const, id: measured.id } : evArea ? { kind: 'evaluation' as const, id: evArea.id } : null;
+    const r = recOf.get(key);
     return {
-      key, woundId, date: dateOf(g),
+      key, woundId, date: dateOf(key, g),
       imageIds: g.imgs.map((i) => i.id), evaluationIds: g.evs.map((e) => e.id),
       areaCm2: measured ? confirmedArea(measured) : evArea ? evArea.areaCm2 : null,
       areaFrom,
+      ...(r ? { code: r.code, at: r.startedAt } : {}),
+      inferred: key.startsWith('d:'),
     };
   });
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+  return { visits: out.sort(visitOrder), unassigned, patientSent };
+}
+
+/** Theo ngày, rồi giờ bắt đầu (lần suy theo ngày không có giờ nên đứng trước), rồi mã. */
+export const visitOrder = (a: Pick<Visit, 'date' | 'at' | 'key'>, b: Pick<Visit, 'date' | 'at' | 'key'>) =>
+  a.date.localeCompare(b.date) || (a.at ?? '').localeCompare(b.at ?? '') || a.key.localeCompare(b.key);
+
+export function woundVisits<I extends VImg, E extends VEv>(woundId: string, images: I[], evaluations: E[], records?: VRec[]): Visit[] {
+  return build(woundId, images, evaluations, records).visits;
+}
+
+/** 09/12/2026: ảnh của vết nằm ngoài lần khám: bệnh nhân gửi, và ảnh cũ chưa xác định lần khám. */
+export function woundLooseImages<I extends VImg, E extends VEv>(woundId: string, images: I[], evaluations: E[], records?: VRec[]): { patientSent: I[]; unassigned: I[] } {
+  const b = build(woundId, images, evaluations, records);
+  return { patientSent: b.patientSent, unassigned: b.unassigned };
+}
+
+/** Nhãn ngắn của lần khám: "LK02 · 08:30", hoặc ngày (dd/mm) với lần suy theo ngày. */
+export function visitLabel(v: Pick<Visit, 'code' | 'at' | 'date'>, today: string): string {
+  if (v.code && v.at) return `${v.code} · ${visitTime(v.at)}`;
+  return `${shortVisitDate(v.date, today)} · theo ngày chụp`;
+}
+
+/** 09/12/2026: một lượt khám của bệnh nhân, gom các vết thương có ảnh hoặc đánh giá trong lượt. */
+export interface PatientVisit {
+  key: string;
+  date: string;
+  code?: string;
+  at?: string;
+  inferred: boolean;
+  wounds: Visit[];
+}
+
+/** Lượt khám của bệnh nhân (qua các vết truyền vào), mới nhất trước. Lượt có bản ghi nhưng chưa có ảnh nào vẫn hiện. */
+export function patientVisits<I extends VImg, E extends VEv>(woundIds: string[], images: I[], evaluations: E[], records: (VRec & { patientId: string })[] = [], patientId?: string): PatientVisit[] {
+  const map = new Map<string, PatientVisit>();
+  for (const id of woundIds) {
+    for (const v of woundVisits(id, images, evaluations, records)) {
+      let pv = map.get(v.key);
+      if (!pv) { pv = { key: v.key, date: v.date, code: v.code, at: v.at, inferred: v.inferred, wounds: [] }; map.set(v.key, pv); }
+      pv.wounds.push(v);
+    }
+  }
+  for (const r of records) {
+    if (patientId && r.patientId === patientId && !map.has(r.id)) map.set(r.id, { key: r.id, date: day(vn(r.startedAt)), code: r.code, at: r.startedAt, inferred: false, wounds: [] });
+  }
+  return [...map.values()].sort((a, b) => -visitOrder(a, b));
+}
+
+/** Mã lượt kế tiếp của bệnh nhân: LK01, LK02... */
+export function nextVisitCode(records: { patientId: string; code: string }[], patientId: string): string {
+  const max = records.filter((r) => r.patientId === patientId).reduce((m, r) => Math.max(m, Number(r.code.replace(/\D/g, '')) || 0), 0);
+  return `LK${String(max + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Lượt đang mở của bệnh nhân để "Thêm ảnh vào lần khám này": lượt có mã bắt đầu gần nhất trong hôm nay (giờ Việt Nam).
+ * Lượt của ngày trước không còn mở. Không có thì bác sĩ bắt đầu lượt mới.
+ */
+export function openVisit<R extends VRec & { patientId: string }>(records: R[], patientId: string, today: string): R | undefined {
+  return records.filter((r) => r.patientId === patientId && day(vn(r.startedAt)) === today).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 }
 
 export type CompareLine =
@@ -133,11 +227,21 @@ export function visitOfImage(visits: Visit[], imageId: string): Visit | undefine
 }
 
 /** Ngày khám gần nhất của bệnh nhân, xét các vết thương truyền vào (người gọi lọc theo quyền xem). null là chưa có lần khám. */
-export function lastVisitDate<I extends VImg, E extends VEv>(woundIds: string[], images: I[], evaluations: E[]): string | null {
+export function lastVisitDate<I extends VImg, E extends VEv>(woundIds: string[], images: I[], evaluations: E[], records?: VRec[]): string | null {
   let best: string | null = null;
   for (const id of woundIds) {
-    const v = woundVisits(id, images, evaluations).at(-1);
+    const v = woundVisits(id, images, evaluations, records).at(-1);
     if (v && (best === null || v.date > best)) best = v.date;
+  }
+  return best;
+}
+
+/** 09/12/2026: lần khám gần nhất của bệnh nhân (ngày và giờ nếu có), cho dòng "Khám gần nhất". */
+export function lastVisit<I extends VImg, E extends VEv>(woundIds: string[], images: I[], evaluations: E[], records?: VRec[]): Visit | null {
+  let best: Visit | null = null;
+  for (const id of woundIds) {
+    const v = woundVisits(id, images, evaluations, records).at(-1);
+    if (v && (best === null || visitOrder(v, best) > 0)) best = v;
   }
   return best;
 }

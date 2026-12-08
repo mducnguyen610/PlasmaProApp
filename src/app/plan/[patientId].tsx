@@ -8,6 +8,7 @@ import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
 import { needsPatientAck, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
+import { planDraftOf } from '@/lib/planCard';
 import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
@@ -174,7 +175,7 @@ export default function Plan() {
 }
 
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
-  const { data, me, savePlan } = useStore();
+  const { data, me, savePlan, savePlanDraft, discardPlanDraft } = useStore();
   const { patient, account, woundsOf, imagesOf, device } = useLookups();
   const p = patient(patientId);
   // Mức và chế độ chọn trong năng lực của mẫu thiết bị gán cho người bệnh; ứng dụng không tự đặt giá trị.
@@ -192,27 +193,30 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // Phiên bản mới của phác đồ đang mở có ngày bắt đầu áp dụng (M24); tới ngày đó mới thay phiên bản cũ.
   const status: PlanStatus = 'active';
   const isNewAtOpen = !openProtocolId(data.plans, patientId, woundId);
+  // 09/12/2026: bản nháp biểu mẫu của chính bác sĩ cho vết này (chỉ khi lập phác đồ mới). Mở lại thì điền đúng các ô đã nhập.
+  const savedDraft = isNewAtOpen && me?.role === 'doctor' && p?.doctorId === me.id && !p?.archivedAt ? planDraftOf(data, woundId, me.id) : undefined;
+  const df = (savedDraft?.form ?? {}) as Record<string, any>;
   const todayVn = toVn(localDay());
-  const [title, setTitle] = useState(isNewAtOpen ? '' : latest?.title ?? '');
-  const [startVn, setStartVn] = useState(isNewAtOpen ? todayVn : toVn(latest?.startDate ?? ''));
-  const [endVn, setEndVn] = useState(isNewAtOpen ? (latest ? toVn(addDays(localDay(), dayDiff(latest.startDate, latest.endDate))) : '') : toVn(latest?.endDate ?? ''));
+  const [title, setTitle] = useState<string>(df.title ?? (isNewAtOpen ? '' : latest?.title ?? ''));
+  const [startVn, setStartVn] = useState<string>(df.startVn ?? (isNewAtOpen ? todayVn : toVn(latest?.startDate ?? '')));
+  const [endVn, setEndVn] = useState<string>(df.endVn ?? (isNewAtOpen ? (latest ? toVn(addDays(localDay(), dayDiff(latest.startDate, latest.endDate))) : '') : toVn(latest?.endDate ?? '')));
   const [effVn, setEffVn] = useState(todayVn);
-  const [tFrom, setTFrom] = useState(latest?.timeWindow?.from ?? '');
-  const [tTo, setTTo] = useState(latest?.timeWindow?.to ?? '');
+  const [tFrom, setTFrom] = useState<string>(df.tFrom ?? latest?.timeWindow?.from ?? '');
+  const [tTo, setTTo] = useState<string>(df.tTo ?? latest?.timeWindow?.to ?? '');
   const [phases, setPhases] = useState<PhaseDraft[]>(
-    latest?.phases?.length && !(isNewAtOpen && latest.phases.length > 1) ? latest.phases.map(toDraft) : [{ from: toVn(latest?.startDate ?? ''), to: toVn(latest?.endDate ?? ''), pattern: latest?.phases?.[0]?.pattern ?? 'daily', n: String(latest?.phases?.[0]?.n ?? 1) }],
+    Array.isArray(df.phases) ? df.phases : latest?.phases?.length && !(isNewAtOpen && latest.phases.length > 1) ? latest.phases.map(toDraft) : [{ from: toVn(latest?.startDate ?? ''), to: toVn(latest?.endDate ?? ''), pattern: latest?.phases?.[0]?.pattern ?? 'daily', n: String(latest?.phases?.[0]?.n ?? 1) }],
   );
-  const [perVisit, setPerVisit] = useState(latest?.sessionsPerDay?.toString() ?? '1');
-  const [gap, setGap] = useState(latest?.minIntervalMin?.toString() ?? '');
-  const [level, setLevel] = useState(
-    latest?.doseLevel != null && caps.energyLevels.includes(latest.doseLevel) ? latest.doseLevel.toString() : '',
+  const [perVisit, setPerVisit] = useState<string>(df.perVisit ?? latest?.sessionsPerDay?.toString() ?? '1');
+  const [gap, setGap] = useState<string>(df.gap ?? latest?.minIntervalMin?.toString() ?? '');
+  const [level, setLevel] = useState<string>(df.level ?? (
+    latest?.doseLevel != null && caps.energyLevels.includes(latest.doseLevel) ? latest.doseLevel.toString() : ''),
   );
-  const [mode, setMode] = useState(latest?.treatmentMode && caps.treatmentModes.some((m) => m.value === latest.treatmentMode) ? latest.treatmentMode : '');
-  const [duration, setDuration] = useState(latest?.durationSec?.toString() ?? '');
-  const [spc, setSpc] = useState(latest?.secondsPerCm2?.toString() ?? '');
-  const [reviewDay, setReviewDay] = useState(String(latest?.reviewAtDay ?? DEFAULT_REVIEW_DAY));
+  const [mode, setMode] = useState<string>(df.mode ?? (latest?.treatmentMode && caps.treatmentModes.some((m) => m.value === latest.treatmentMode) ? latest.treatmentMode : ''));
+  const [duration, setDuration] = useState<string>(df.duration ?? latest?.durationSec?.toString() ?? '');
+  const [spc, setSpc] = useState<string>(df.spc ?? latest?.secondsPerCm2?.toString() ?? '');
+  const [reviewDay, setReviewDay] = useState<string>(df.reviewDay ?? String(latest?.reviewAtDay ?? DEFAULT_REVIEW_DAY));
   const [review] = useState(latest?.reviewSchedule ?? '');
-  const [notes, setNotes] = useState(latest?.notes ?? '');
+  const [notes, setNotes] = useState<string>(df.notes ?? latest?.notes ?? '');
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   // UX-02 (Đợt 8): dấu xác nhận chỉ ứng với bộ lịch và liều lúc bác sĩ tích. Đổi một trường của bước Lịch hoặc Liều,
@@ -394,11 +398,23 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     } finally {
       saving.current = false;
     }
+    if (isNewProtocol) await discardPlanDraft(woundId).catch(() => undefined);
     setReason('');
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, review, notes, reason: '', confirmed: false }));
     notify(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
+  };
+
+  // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
+  const saveDraft = async () => {
+    try {
+      await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
+      setInitial(snapshot);
+      notify('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
+    } catch (e) {
+      setErr(`Chưa lưu được nháp: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
+    }
   };
 
   // Stage 9A (bố cục riêng B06): thứ tự theo việc của bác sĩ: ai, vết nào (ngữ cảnh), đang áp dụng gì (tóm tắt), lập phiên bản mới
@@ -409,6 +425,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       footer={
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
+        {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Muted style={{ flex: 1 }}>{savedDraft ? `Nháp lưu lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chưa lưu nháp'}</Muted>
+          <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w?.code ?? ''}`} />
+        </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {step > 0 && <View style={{ flex: 1 }}><Button label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} /></View>}

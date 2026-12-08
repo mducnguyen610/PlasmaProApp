@@ -170,11 +170,12 @@ const rec = (id, name, pass, detail = '') => {
     // E15: Thẻ Đánh giá: thứ tự PWAT, diện tích, gần nhất, nút, lịch sử; biểu đồ chỉ bản ghi đủ 8 tiêu chí
     await go(p, '/wounds/w-1?the=danh-gia', 2000);
     const tab = await text(p, 'the-danh-gia');
-    const order = ['Diễn biến điểm PWAT', 'Diễn biến diện tích', 'Đánh giá gần nhất', 'Thêm đánh giá mới', 'Lịch sử đánh giá'].map((s) => tab.indexOf(s));
+    // 09/12/2026: biểu đồ diện tích chuyển lên đầu hồ sơ vết (theo lần khám); thẻ Đánh giá còn PWAT, gần nhất, nút, lịch sử.
+    const order = ['Diễn biến điểm PWAT', 'Đánh giá gần nhất', 'Thêm đánh giá mới', 'Lịch sử đánh giá'].map((s) => tab.indexOf(s));
     const chartPts = await vis(p.locator('[data-testid^="diem-pwat-"]')).count();
     const areaChart = await vis(p.locator('[data-testid="bieu-do-dien-tich"]')).count();
     await shot(p, 'E15-the-danh-gia');
-    rec('E15', 'Thẻ Đánh giá: Diễn biến điểm PWAT, Diễn biến diện tích, Đánh giá gần nhất, Thêm đánh giá mới, Lịch sử theo đúng thứ tự; biểu đồ PWAT 1 điểm 11/32, ghi rõ bản ghi cũ không đưa lên; biểu đồ diện tích vẫn có',
+    rec('E15', 'Thẻ Đánh giá: Diễn biến điểm PWAT, Đánh giá gần nhất, Thêm đánh giá mới, Lịch sử theo đúng thứ tự; biểu đồ PWAT 1 điểm 11/32, ghi rõ bản ghi cũ không đưa lên; biểu đồ diện tích vẫn có',
       order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])) && chartPts === 1 && /11\/32/.test(await text(p, 'pwat-gan-nhat')) && /danh mục cũ|đánh giá theo danh mục cũ/.test(await text(p, 'pwat-bi-loai')) && areaChart === 1
       && /Tổng điểm PWAT 11\/32/.test(await text(p, 'pwat-gan-nhat-the')), `${order.join(',')} | điểm ${chartPts} | ${await text(p, 'pwat-bi-loai')}`);
     // E16: Chi tiết đánh giá dùng cùng thành phần; bản ghi cũ vẫn mở được
