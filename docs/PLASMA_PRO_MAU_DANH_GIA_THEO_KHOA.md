@@ -42,3 +42,13 @@ Không tìm thấy trong dự án (repo, tài liệu nguồn, báo cáo) căn c�
 - `npx tsc --noEmit`, `npx expo lint`, `npm test` (thêm `src/lib/deptTemplate.test.ts`, 13 ca) đều đạt.
 - `scripts/kiem-thu-mau-danh-gia-theo-khoa.cjs` (bản web, Playwright, 390x844): 28/28 đạt. Gồm tạo hai mẫu, mở lại sau khi đóng ứng dụng, dùng đúng mẫu cho đúng vết thương (BN001 và BN002), sửa mẫu 4 lên 5 tiêu chí và đối chiếu bản ghi cũ/mới, quyền dùng/sửa giữa hai khoa và khi quản trị thu quyền, revPWAT mở biểu mẫu cũ.
 - revPWAT đủ điểm và thiếu điểm: `scripts/kiem-thu-danh-gia-tung-buoc-album.cjs` (E14, E16) chạy lại trên bản mới.
+- Hồi quy, chạy cùng điều kiện trên bản master (trước) và bản nhánh (sau), camera giả dựng lại bằng ffmpeg từ `assets/demo/demo_3.png`:
+
+| Bộ | Master cda9d1d | Nhánh mới |
+|---|---|---|
+| kiem-thu-danh-gia-tung-buoc-album | 31/31 | 31/31 |
+| kiem-thu-demo-dhyhn | 39/39 | 39/39 |
+| kiem-thu-quan-ly-theo-ma | 31/31 | 31/31 |
+| kiem-thu-bon-uu-tien | dừng ở P1-03 (2 đạt, 1 lỗi) | dừng ở P1-03 (2 đạt, 1 lỗi), giống master |
+
+P1-03 lỗi như nhau trên cả hai bản, nghi do tệp camera giả dựng lại khác tệp gốc của đợt 07/12 (ca này cần ảnh rõ nhưng AI không trả viền); không do thay đổi của nhánh này, chưa xác minh thêm.
