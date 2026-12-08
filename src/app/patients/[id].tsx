@@ -1,43 +1,46 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { ActivationCode } from '@/components/ActivationCode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Divider, Field, Header, InfoRow, LinkRow, ListCard, Muted, Notice, PatientAvatar, Screen, SectionTitle, WoundPhoto, StatusChip, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Divider, Field, Header, InfoRow, LinkRow, ListCard, Muted, Notice, PatientAvatar, Screen, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { reportsVisibleTo } from '@/lib/access';
 import { unlinkedSessions } from '@/lib/patientSessions';
 import { isPendingActivation } from '@/lib/auth';
 import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
-import { formatAreaDisplay } from '@/lib/naming';
-import { archiveBlocker } from '@/lib/patientRecord';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
-import { woundSummary } from '@/lib/woundSummary';
 import { useLookups, useStore, type Activation } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
-import { CLOUD_LINK, WOUND, cloudState } from '@/theme.status';
+import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
 import { patientTitle } from '@/lib/patientIdentity';
-import { CARE_STATUS, patientCareStatus, woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
-import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
+import { CARE_STATUS, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
+import { protocolsOfWound } from '@/lib/planLifecycle';
+import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
+import { WoundRecordCard } from '@/components/WoundRecordCard';
+import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIND_LABEL, trackingHistory } from '@/lib/tracking';
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
 
 export default function PatientDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, me, setPatientArchived, addWound, setReportHandled, issueActivation, assignDevice, setLifecycle } = useStore();
-  const { patient, account, device, woundsOf, imagesOf, sessionsOfPatient } = useLookups();
+  const { data, me, archivePatient, restorePatient, addWound, setReportHandled, issueActivation, assignDevice, setLifecycle } = useStore();
+  const { patient, account, device, woundsOf, sessionsOfPatient } = useLookups();
   const p = patient(id);
   const canView = useCanView(p);
   const [newWound, setNewWound] = useState('');
   const [activation, setActivation] = useState<Activation | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  // Thông báo ngay sau lưu trữ, có nút Hoàn tác (khôi phục). Mất khi rời màn; sau đó khôi phục bằng nút Khôi phục hồ sơ.
+  const [undo, setUndo] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   if (!p) return <NoAccess notFound />;
   if (!canView) return <NoAccess />;
@@ -98,30 +101,22 @@ export default function PatientDetail() {
         notify('Chưa thu hồi được', e instanceof Error ? e.message : String(e));
       }
     }, 'Thu hồi');
-  const archiveWhy = archiveBlocker(p, data.devices);
-  const runArchive = async (next: boolean) => {
+  // 08/12/2026: lưu trữ có lý do, ngày hiệu lực, ô xác nhận hệ quả; khôi phục có lý do; cả hai ghi lịch sử (tracking.ts).
+  const archiveWhy = archiveBlockerOf(data, p.id);
+  const openPlans = openPlansOf(data, p.id).map((pl) => `${protocolsOfWound(data.plans, p.id, pl.woundId ?? '').find((x) => x.current.id === pl.id)?.title ?? 'Phác đồ'} (${PLAN_STATUS[pl.status].label})`);
+  const woundLines = woundsOf(p.id).map((w) => `${w.code} · ${w.location}: ${WOUND_STATUS[w.status].label}`);
+  const doArchive = async (input: { reason: string; effectiveDate: string; confirmed: boolean }) => {
+    await archivePatient({ patientId: p.id, ...input });
+    setUndo(`Đã lưu trữ hồ sơ ${p.code}.`);
+  };
+  const undoArchive = async () => {
     if (archiving) return;
     setArchiving(true);
-    try {
-      await setPatientArchived(p.id, next);
-      notify(next ? 'Đã lưu trữ hồ sơ' : 'Đã khôi phục hồ sơ', next
-        ? `${p.code} không còn trong danh sách đang theo dõi. Xem lại ở mục "Hồ sơ đã lưu trữ" của màn Bệnh nhân.`
-        : `${p.code} đã trở lại danh sách đang theo dõi.`);
-    } catch (e) {
-      notify(next ? 'Chưa lưu trữ được' : 'Chưa khôi phục được', e instanceof Error ? e.message : String(e));
-    } finally {
-      setArchiving(false);
-    }
+    try { await restorePatient({ patientId: p.id, reason: 'Hoàn tác ngay sau khi lưu trữ' }); setUndo(null); }
+    catch (e) { notify('Chưa hoàn tác được', e instanceof Error ? e.message : String(e)); }
+    finally { setArchiving(false); }
   };
-  const askArchive = () =>
-    confirm(
-      `Lưu trữ hồ sơ ${patientTitle(p)}?`,
-      `Hồ sơ ${p.code} sẽ được lưu trữ, không bị xóa. Hồ sơ rời danh sách đang theo dõi và chỉ xem được: không thêm ảnh, đánh giá, đợt điều trị, vết thương hay giao máy mới. Toàn bộ lịch sử lâm sàng (vết thương, ảnh, số đo, đánh giá, đợt và buổi điều trị) được giữ nguyên. Có thể khôi phục hồ sơ sau.`,
-      () => { void runArchive(true); },
-      'Lưu trữ hồ sơ',
-    );
-  const askRestore = () =>
-    confirm(`Khôi phục hồ sơ ${patientTitle(p)}?`, `Hồ sơ ${p.code} trở lại danh sách đang theo dõi và có thể thêm dữ liệu mới.`, () => { void runArchive(false); }, 'Khôi phục');
+  const history = trackingHistory(data.trackingEvents, p.id);
   const issue = async () => {
     setIssuing(true);
     try {
@@ -159,48 +154,22 @@ export default function PatientDetail() {
             label={`Cần xem: ${[openReports.length ? `${openReports.length} báo cáo` : '', flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : ''].filter(Boolean).join(', ')}`} />}
         </View>
       </Card>
+      {undo && archived ? <UndoNotice text={undo} busy={archiving} onUndo={() => void undoArchive()} onClose={() => setUndo(null)} /> : null}
       {isDoctor && !isOwner && (
         <Notice icon="eye-outline" tone="gray">{`Hồ sơ do ${account(p.doctorId)?.name ?? 'bác sĩ khác'} phụ trách. Chỉ xem.`}</Notice>
       )}
       {isDoctor && archived && (
-        <Notice icon="archive-outline" tone="gray">{`Hồ sơ đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}${account(p.archivedBy ?? '')?.name ? ` bởi ${account(p.archivedBy ?? '')!.name}` : ''}. Khôi phục hồ sơ để thêm hoặc sửa dữ liệu.`}</Notice>
+        <Notice icon="archive-outline" tone="gray">{`Hồ sơ đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}${account(p.archivedBy ?? '')?.name ? ` bởi ${account(p.archivedBy ?? '')!.name}` : ''}${p.archiveReason ? `. Lý do: ${p.archiveReason}` : ''}${p.archiveEffectiveDate ? `. Hiệu lực từ ${fmtDate(p.archiveEffectiveDate)}` : ''}. Khôi phục hồ sơ để thêm hoặc sửa dữ liệu.`}</Notice>
       )}
 
       <SectionTitle icon="bandage-outline">Vết thương đang quản lý</SectionTitle>
       <ListCard>
-      {wounds.map((w) => {
-        const imgs = imagesOf(w.id);
-        const sum = woundSummary(imgs, data.evaluations.filter((e) => isDoctor || e.visibleToPatient), w.id);
-        // Logic chốt 25/11/2026 (mục 3.3, M37): ảnh nhỏ khoảng 52 px lấy từ ảnh mới nhất của vết (mọi loại ảnh), kèm diện tích mới nhất và phác đồ đang hoạt động.
-        const last = [...imgs].sort((a, b) => (a.captureDate || a.uploadDate).localeCompare(b.captureDate || b.uploadDate)).pop();
-        const areaLine = sum.latest ? `Diện tích mới nhất ${formatAreaDisplay(sum.latest.areaCm2)} · ${fmtDate(sum.latest.captureDate)}` : 'Chưa có số đo';
-        const openProto = protocolsOfWound(data.plans, p.id, w.id).find((x) => isOpenStatus(x.current.status));
-        const planLine = openProto ? `${openProto.title} · ${PLAN_STATUS[openProto.current.status].label}` : 'Chưa có phác đồ hoạt động';
-        return (
-          <Pressable key={w.id} testID="dong-vet" accessibilityRole="button" accessibilityLabel={`${w.code}, ${w.location}, ${CARE_STATUS[woundCareStatus(w, data.plans)].label}. ${areaLine}. ${planLine}.${isDoctor && sum.newerUnmeasured.length ? ` Có ${sum.newerUnmeasured.length} ảnh mới chưa đo.` : ''}`}
-            onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} style={({ pressed }) => ({ paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              {last ? <WoundPhoto image={last} style={{ width: 52, height: 52, borderRadius: 8 }} /> : (
-                <View testID="chua-co-anh" style={{ width: 52, height: 52, borderRadius: 8, backgroundColor: C.photoPlaceholder, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: C.textSoft, fontSize: 11, textAlign: 'center' }}>Chưa có ảnh</Text>
-                </View>
-              )}
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ fontWeight: '700', color: C.text }}>{w.code} · {w.location}</Text>
-                {/* 02/12/2026 (tối ưu 22 màn, màn 04): trạng thái và diện tích một hàng; phác đồ một dòng; nguyên nhân xem ở trang vết thương. */}
-                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <Chip label={CARE_STATUS[woundCareStatus(w, data.plans)].label} tone={CARE_STATUS[woundCareStatus(w, data.plans)].tone} />
-                  {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
-                  <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{sum.latest ? `${formatAreaDisplay(sum.latest.areaCm2)} · ${fmtDate(sum.latest.captureDate)}` : 'Chưa có số đo'}</Text>
-                </View>
-                <Text style={{ color: openProto ? C.primary : C.textSoft, fontSize: T.small, fontWeight: openProto ? '600' : '400' }}>{planLine}</Text>
-                {isDoctor && sum.newerUnmeasured.length > 0 ? <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{`Có ${sum.newerUnmeasured.length} ảnh mới chưa đo`}</Text> : null}
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
-            </View>
-          </Pressable>
-        );
-      })}
+      {/* 08/12/2026 (hồ sơ diễn tiến): mỗi vết là một thẻ có số lần khám, so sánh diện tích và dải ảnh theo thời gian (WoundRecordCard). */}
+      {wounds.map((w, i) => (
+        <View key={w.id} style={i ? { borderTopWidth: 1, borderTopColor: C.divider } : undefined}>
+          <WoundRecordCard patient={p} wound={w} isDoctor={isDoctor} canEdit={canEdit} />
+        </View>
+      ))}
       {wounds.length === 0 && <Muted>Chưa có vết thương.</Muted>}
       {canEdit && <View style={{ paddingVertical: 4 }}><Disclosure icon="add-circle-outline" title="Thêm vết thương">
         <Field label="Vị trí vết thương" value={newWound} onChangeText={setNewWound} placeholder="Ví dụ: Gót chân phải" />
@@ -322,6 +291,20 @@ export default function PatientDetail() {
               </Disclosure>
             );
           })()}
+          {/* 08/12/2026: lịch sử kết thúc theo dõi, mở lại, lưu trữ, khôi phục (kể cả hoàn tác), mới trước. */}
+          {isDoctor && (
+            <Disclosure title="Lịch sử theo dõi và lưu trữ" summary={history.length ? `${history.length} thao tác` : 'Chưa có thao tác'}>
+              <View testID="lich-su-theo-doi">
+                {history.length === 0 && <Muted>Chưa có thao tác.</Muted>}
+                {history.map((x) => (
+                  <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                    <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${data.wounds.find((w) => w.id === x.woundId)?.code ?? ''}` : ''}`}</Text>
+                    <Muted>{`${account(x.by)?.name ?? x.by} · Lý do: ${x.reason}${x.note ? ` · Ghi chú: ${x.note}` : ''}${x.effectiveDate ? ` · Hiệu lực ${fmtDate(x.effectiveDate)}` : ''}`}</Muted>
+                  </View>
+                ))}
+              </View>
+            </Disclosure>
+          )}
           {/* Giai đoạn B (CN2 N10, C1): đồng ý dùng dữ liệu do bệnh nhân tự chọn (khi kích hoạt hoặc ở trang của bệnh nhân); bác sĩ chỉ xem. */}
           <InfoRow label="Đồng ý dùng dữ liệu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý: ảnh vẫn lưu, gán nhãn được, không vào tập huấn luyện'} />
         </Disclosure>
@@ -330,8 +313,13 @@ export default function PatientDetail() {
       {/* Giai đoạn B (XN-13): xuất báo cáo PDF ẩn khỏi bác sĩ ở đợt này; mã tạo báo cáo (src/lib/report.ts) và dữ liệu giữ nguyên. */}
       {/* Lưu trữ đặt cuối màn, tách khỏi việc lâm sàng hằng ngày; luôn hỏi xác nhận, không xóa dữ liệu. */}
       {isOwner && (archived
-        ? <Button label="Khôi phục hồ sơ" icon="arrow-undo-outline" variant="secondary" loading={archiving} onPress={askRestore} />
-        : <Button label="Lưu trữ hồ sơ" icon="archive-outline" variant="danger" loading={archiving} disabled={!!archiveWhy} reason={archiveWhy ?? undefined} onPress={askArchive} />)}
+        ? <Button label="Khôi phục hồ sơ" icon="arrow-undo-outline" variant="secondary" loading={archiving} onPress={() => setRestoreOpen(true)} />
+        : <Button label="Lưu trữ hồ sơ" icon="archive-outline" variant="danger" loading={archiving} disabled={!!archiveWhy} reason={archiveWhy ?? undefined} onPress={() => setArchiveOpen(true)} />)}
+      {isOwner && <ArchiveSheet visible={archiveOpen} code={p.code} today={localDay()} blocker={archiveWhy} openPlans={openPlans} woundLines={woundLines}
+        suggestions={ARCHIVE_REASON_SUGGESTIONS} onClose={() => setArchiveOpen(false)} onConfirm={doArchive} />}
+      {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ ${p.code}`} testID="hop-khoi-phuc" target={`${p.code} · ${woundsOf(p.id).length} vết thương`}
+        consequence="Hồ sơ trở lại danh sách đang theo dõi và thêm được dữ liệu mới. Trạng thái từng vết giữ như trước khi lưu trữ. Không tự giao lại máy, không khởi động lại điều trị."
+        confirmLabel="Khôi phục hồ sơ" onClose={() => setRestoreOpen(false)} onConfirm={async (reason) => { await restorePatient({ patientId: p.id, reason }); }} />}
     </Screen>
   );
 }
