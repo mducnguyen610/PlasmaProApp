@@ -57,14 +57,15 @@ const rec = (id, name, pass, detail = '') => {
     const grid = tiles.length === 4 && tiles[0].y === tiles[1].y && tiles[2].y === tiles[3].y && tiles[2].y > tiles[0].y && tiles[0].x === tiles[2].x;
     const homeBody = await p.evaluate(() => document.body.innerText);
     await shot(p, 'D01-trang-chu');
-    rec('D01', 'Trang chủ: một nút Chụp ảnh mới, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ, Hình ảnh, Đánh giá, Cài đặt; không có Dữ liệu',
-      primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Cài đặt']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
+    // 05/12/2026: ô thứ tư là Thiết bị (mở thẳng quản lý thiết bị); Cài đặt chuyển vào menu góc phải.
+    rec('D01', 'Trang chủ: một nút Chụp ảnh mới, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
+      primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
       JSON.stringify(tiles));
     const homeTabs = await tabs(p);
     rec('D02', 'Trang chủ không có thanh dưới (giữ như trước)', homeTabs.length === 0, JSON.stringify(homeTabs));
 
     // D03 Mỗi ô mở đúng màn, mục tương ứng trên thanh dưới đang chọn; quay lại về Trang chủ
-    const want = { 'Hồ sơ': '/doctor/patients', 'Hình ảnh': '/doctor/images', 'Đánh giá': '/doctor/evaluations', 'Cài đặt': '/doctor/account' };
+    const want = { 'Hồ sơ bệnh nhân': '/doctor/patients', 'Hình ảnh': '/doctor/images', 'Đánh giá': '/doctor/evaluations', 'Thiết bị': '/doctor/devices' };
     const got = [];
     for (const [name, url] of Object.entries(want)) {
       await go(p, '/doctor');
@@ -77,20 +78,20 @@ const rec = (id, name, pass, detail = '') => {
     }
     rec('D03', 'Chạm từng ô mở đúng màn; mục đó sáng trên thanh dưới; quay lại về Trang chủ',
       got.every((g) => g.at === want[g.name] && g.sel === g.name && g.back === '/doctor'), JSON.stringify(got));
-    rec('D04', 'Thanh dưới đúng 4 mục Hồ sơ | Hình ảnh | Đánh giá | Cài đặt, không có Dữ liệu, Thiết bị',
-      got.every((g) => g.tabs === 'Hồ sơ,Hình ảnh,Đánh giá,Cài đặt'), got[0]?.tabs);
+    rec('D04', 'Thanh dưới đúng 4 mục Hồ sơ bệnh nhân | Hình ảnh | Đánh giá | Thiết bị, không có Dữ liệu, Cài đặt',
+      got.every((g) => g.tabs === 'Hồ sơ bệnh nhân,Hình ảnh,Đánh giá,Thiết bị'), got[0]?.tabs);
 
     // D05 Chuyển giữa các mục bằng thanh dưới
     await go(p, '/doctor/patients');
-    await click(vis(p.getByRole('tab', { name: 'Cài đặt', exact: true })).first(), 1200);
+    await click(vis(p.getByRole('tab', { name: 'Thiết bị', exact: true })).first(), 1200);
     const atSettings = path_(p);
     const settingsSel = (await tabs(p)).find((x) => x.on)?.name;
-    const gearOn = await vis(p.getByRole('tab', { name: 'Cài đặt', exact: true })).first().innerHTML();
+    const gearOn = await vis(p.getByRole('tab', { name: 'Thiết bị', exact: true })).first().innerHTML();
     await shot(p, 'D05-cai-dat-thanh-duoi');
     await click(vis(p.getByRole('tab', { name: 'Hình ảnh', exact: true })).first(), 1200);
     const atImages = path_(p);
-    rec('D05', 'Thanh dưới: Cài đặt mở màn Cài đặt hiện có (/doctor/account), mục sáng rõ; chuyển sang Hình ảnh được',
-      atSettings === '/doctor/account' && settingsSel === 'Cài đặt' && atImages === '/doctor/images', `${atSettings} ${settingsSel} ${atImages} svg=${/svg/.test(gearOn)}`);
+    rec('D05', 'Thanh dưới: Thiết bị mở màn quản lý thiết bị hiện có (/doctor/devices), mục sáng rõ; chuyển sang Hình ảnh được',
+      atSettings === '/doctor/devices' && settingsSel === 'Thiết bị' && atImages === '/doctor/images', `${atSettings} ${settingsSel} ${atImages} svg=${/svg/.test(gearOn)}`);
 
     // D06 Chụp ảnh mới
     await go(p, '/doctor');
@@ -102,9 +103,10 @@ const rec = (id, name, pass, detail = '') => {
     await click(p.getByTestId('menu-trang-chu').first(), 600);
     const devItem = await vis(p.getByTestId('menu-thiet-bi')).count();
     const setItem = await vis(p.getByTestId('menu-cai-dat')).count();
-    await shot(p, 'D07-menu-thiet-bi');
-    await click(vis(p.getByTestId('menu-thiet-bi')).first(), 1200);
-    rec('D07', 'Menu góc phải còn Thiết bị và mở được /doctor/devices; Cài đặt không còn lặp trong menu', devItem === 1 && setItem === 0 && path_(p) === '/doctor/devices', `${devItem} ${setItem} ${path_(p)}`);
+    const faultItem = await vis(p.getByTestId('menu-may-loi')).count();
+    await shot(p, 'D07-menu-cai-dat');
+    await click(vis(p.getByTestId('menu-cai-dat')).first(), 1200);
+    rec('D07', 'Menu góc phải có Cài đặt (mở /doctor/account) và Máy báo lỗi; Thiết bị không lặp trong menu vì đã có ô riêng', devItem === 0 && setItem === 1 && faultItem === 1 && path_(p) === '/doctor/account', `${devItem} ${setItem} ${faultItem} ${path_(p)}`);
 
     // D08 Cài đặt giữ đủ chức năng
     await go(p, '/doctor/account');
@@ -133,7 +135,8 @@ const rec = (id, name, pass, detail = '') => {
     const total = await tileCount(p);
     await openF();
     const fBody = await vis(p.getByTestId('bang-loc')).first().innerText();
-    const groups = ['Ngày chụp', 'Vết thương', 'Nguyên nhân', 'Kiểm chứng', 'Dữ liệu'].filter((t) => fBody.includes(t));
+    // 07/12/2026: tiêu chí "Dữ liệu" đổi tên "Điều kiện xuất" (quy tắc chung với quản trị).
+    const groups = ['Ngày chụp', 'Vết thương', 'Nguyên nhân', 'Kiểm chứng', 'Điều kiện xuất'].filter((t) => fBody.includes(t));
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     rec('D10', 'Hình ảnh có đủ bộ lọc của màn Dữ liệu cũ: ngày, vết thương, nguyên nhân, kiểm chứng, trạng thái dữ liệu; một danh sách ảnh', groups.length === 5 && total === imgs.length && await vis(p.getByTestId('danh-sach-du-lieu')).count() === 0, `${groups.join(',')} | ${total}/${imgs.length}`);
 

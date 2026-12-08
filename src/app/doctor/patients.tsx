@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { FilterBar, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { Button, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { matchesNameOrCode, paginate } from '@/lib/patientIdentity';
+import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
 import { C, T } from '@/theme';
 
@@ -42,7 +42,7 @@ export default function PatientList() {
   const filtered = pool
     .filter((p) => care === 'all' || careOf(p.id) === care)
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
-    .filter((p) => matchesNameOrCode(p, q))
+    .filter((p) => matchesCode(p, q))
     // Hồ sơ của mình trước, rồi hồ sơ mới cập nhật trước.
     .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || updatedOf(b.id).localeCompare(updatedOf(a.id)) || a.code.localeCompare(b.code));
   const paged = paginate(filtered, page);
@@ -57,11 +57,11 @@ export default function PatientList() {
   ];
 
   if (showArchived) {
-    const found = archivedList.filter((p) => matchesNameOrCode(p, q));
+    const found = archivedList.filter((p) => matchesCode(p, q));
     return (
       <Screen header={<Header title="Hồ sơ đã lưu trữ" subtitle={`${archivedList.length} hồ sơ`} />}>
         <Button label="Về danh sách đang theo dõi" icon="arrow-back" variant="secondary" onPress={() => setShowArchived(false)} />
-        <SearchField label="Tìm hồ sơ đã lưu trữ theo tên hoặc mã" value={q} onChangeText={setQ} placeholder="Tên hoặc mã bệnh nhân" />
+        <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length === 0 && <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <ListCard>
@@ -74,7 +74,7 @@ export default function PatientList() {
   return (
     <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Tạo hồ sơ" onPress={() => router.push('/patients/new')} />} />}>
       <FilterBar defs={defs} values={f} onOpen={() => setSheet(true)} onClear={(k) => { setF((x) => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }}
-        search={<SearchField label="Tìm bệnh nhân theo tên hoặc mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tên hoặc mã bệnh nhân" />} />
+        search={<SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Ví dụ BN-001" />} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={(v) => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : 'Chưa có bệnh nhân nào phù hợp bộ lọc.'} />}
       {/* 02/12/2026 (tối ưu 22 màn, màn 02): số kết quả chỉ hiện khi đang tìm hoặc lọc; mặc định tiêu đề đã ghi số hồ sơ. */}

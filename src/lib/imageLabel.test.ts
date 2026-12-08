@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {
   applyLabelPatch, defaultOutline, isUnused, labelState, missingForConfirm, missingLabelParts, needsLabel, outlineAreaFraction,
-  simplifyOutline, suggestImageType, trainingEligible, type ImageLabel,
+  simplifyOutline, suggestImageType, trainingEligible, exportBlockers, eligibleImages, trainingImages, canExportResearch, labelDiff, type ImageLabel,
 } from './imageLabel.ts';
 
 const full: ImageLabel = {
@@ -84,5 +84,41 @@ const imgs = [{ id: 'A', captureDate: '2026-10-01' }, { id: 'B', captureDate: '2
 assert.equal(suggestImageType({ id: 'A', woundId: 'w', captureDate: '2026-10-01', source: 'doctor' }, imgs), 'baseline');
 assert.equal(suggestImageType({ id: 'B', woundId: 'w', captureDate: '2026-10-10', source: 'doctor' }, imgs), 'follow_up');
 assert.equal(suggestImageType({ id: 'C', woundId: 'w', captureDate: '2026-10-11', source: 'patient', sessionId: 's' }, imgs), 'post_session');
+
+// 07/12/2026 (FR17): lịch sử viền giữ hình trước và sau, kể cả khi chỉ dời một điểm (số điểm không đổi).
+{
+  const before: ImageLabel = { outline: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: 'ai_edited' };
+  const moved = applyLabelPatch(before, { outline: [[0.1, 0.1], [0.55, 0.12], [0.5, 0.5]], outlineSource: 'ai_edited' }, 'u-bs1', 't9');
+  assert.equal(moved.events.length, 1);
+  assert.deepEqual(moved.events[0].outlineBefore, before.outline);
+  assert.deepEqual(moved.events[0].outlineAfter, [[0.1, 0.1], [0.55, 0.12], [0.5, 0.5]]);
+  assert.ok(moved.events[0].detail.includes('chỉnh hình dạng, giữ 3 điểm'), moved.events[0].detail);
+  const first = applyLabelPatch(undefined, { outline: [[0, 0], [1, 0], [1, 1]], outlineSource: 'manual' }, 'u', 't');
+  assert.equal(first.events[0].outlineBefore, null, 'trước đó chưa có viền');
+  const other = applyLabelPatch(before, { note: 'x' }, 'u', 't');
+  assert.equal(other.events[0].outlineAfter, undefined, 'không đổi viền thì không ghi hình');
+  assert.deepEqual(labelDiff({ outline: [[0, 0], [1, 0], [1, 1]] }, { outline: [[0, 0], [1, 0], [1, 1], [0, 1]], outlineSource: 'manual' }), ['Vùng vết: 3 → 4 điểm (khoanh tay)']);
+}
+
+// 07/12/2026 (FR15, FR16, FR18): một quy tắc điều kiện xuất; quyền tài khoản xét riêng.
+{
+  const P = { id: 'p-1', researchConsent: true };
+  const ok = I({ status: 'labeled', label: { ...full, confirmedAt: 't', confirmedBy: 'u' } });
+  assert.deepEqual(exportBlockers(ok, P), []);
+  assert.deepEqual(exportBlockers(I({ label: full }), P), ['awaiting_label'], 'đủ nhãn nhưng chưa xác nhận');
+  assert.deepEqual(exportBlockers(I({ label: { ...full, quality: 'fail', qualityReason: 'Mờ' } }), P), ['quality_fail']);
+  assert.deepEqual(exportBlockers(ok, { id: 'p-1', researchConsent: false }), ['no_consent']);
+  assert.deepEqual(exportBlockers({ ...ok, status: 'excluded' } as never, P), ['excluded']);
+  assert.deepEqual(exportBlockers(I({}), { id: 'p-1', researchConsent: false }), ['awaiting_label', 'no_consent'], 'liệt kê đủ lý do');
+  assert.equal(trainingEligible(ok, P), true);
+  const data = { images: [ok, I({ id: 'IMG2', label: full })], patients: [P] };
+  assert.equal(eligibleImages(data).length, 1);
+  const admin = { role: 'admin', locked: false, researchAccess: true };
+  assert.equal(canExportResearch(admin), true);
+  assert.equal(canExportResearch({ ...admin, researchAccess: false }), false);
+  assert.equal(canExportResearch({ role: 'doctor', locked: false, researchAccess: true }), false);
+  assert.deepEqual(trainingImages(data as never, admin).map((x) => x.id), ['IMG1'], 'tệp xuất = ảnh đủ điều kiện');
+  assert.deepEqual(trainingImages(data as never, { ...admin, researchAccess: false }), [], 'không có quyền: rỗng, nhưng ảnh vẫn đủ điều kiện');
+}
 
 console.log('imageLabel.test: đạt');

@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { photoDay } from '@/components/history';
 import { Button, Chip, Header } from '@/components/ui';
+import { DATA_STATUS_LABEL, dataStatus } from '@/lib/captureRecord';
 import { neighbourImages } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
@@ -25,7 +26,7 @@ import { C, numeric, T } from '@/theme';
 // nên không có xung đột; phóng to vẫn là chụm hai ngón của ScrollView (iOS). Bệnh nhân không có màn chi tiết nên ảnh không chạm được.
 export default function PhotoViewer() {
   const { woundId, imageId } = useLocalSearchParams<{ woundId: string; imageId: string }>();
-  const { me } = useStore();
+  const { me, data } = useStore();
   const { wound, patient, imagesOf } = useLookups();
   const insets = useSafeAreaInsets();
   const navAt = useRef(false);
@@ -69,6 +70,15 @@ export default function PhotoViewer() {
           <Chip label={im.areaCm2 === null ? 'Chưa đo' : `Bác sĩ đo ${formatAreaDisplay(im.areaCm2)}`} tone={im.areaCm2 === null ? 'amber' : 'green'} />
           {im.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
         </View>
+        {/* 07/12/2026 (FR15, FR18): điều kiện xuất theo quy tắc chung; ảnh chờ xác nhận nhãn mở thẳng phần gán nhãn. */}
+        {isDoctor && (() => {
+          const st = dataStatus(data, im);
+          return <View testID="dieu-kien-xuat-xem" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} />
+            {st === 'awaiting_label' && <View style={{ flex: 1, minWidth: 140 }}><Button label="Gán nhãn" icon="pricetags-outline" variant="secondary"
+              onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id, nhan: '1' } })} /></View>}
+          </View>;
+        })()}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={!prev} onPress={() => prev && router.setParams({ imageId: prev.id })} />
