@@ -6,7 +6,7 @@ import type { PatientEditEntry } from './patientIdentity';
 import type { ImageLabel, LabelEvent } from './imageLabel';
 import type { AssessmentDraft, AssessmentField, AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
 import type { PwatAiPrediction } from './pwat';
-import type { FrameFit, HeadMark, ManualDims, MeasureLines } from './photoMarks';
+import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -193,6 +193,8 @@ export interface WoundImage {
   visitId?: string;
   /** 08/12/2026: vết nằm trọn khung, vượt khung, đã đóng hoặc bỏ qua đo (photoMarks.ts). Vượt khung không vào tập huấn luyện. Ảnh cũ để trống. */
   frameFit?: FrameFit;
+  /** 09/12/2026: điểm bác sĩ chạm bên trong vết cần đánh giá (ảnh có hai vết gần nhau). Không tạo mã vết, mô-đun AI không dùng điểm này. */
+  target?: TargetMark;
   /** 08/12/2026: hướng đầu bệnh nhân trên ảnh gốc (0..359 độ), do bác sĩ đặt hoặc xác nhận. */
   head?: HeadMark;
   /** 08/12/2026: hai đường đo dài, rộng trên ảnh gốc (tọa độ 0..1). Không đổi sang cm khi chưa có hiệu chuẩn hợp lệ. */

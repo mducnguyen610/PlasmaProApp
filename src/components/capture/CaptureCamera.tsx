@@ -57,7 +57,11 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
-export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library' }) {
+export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương' }: {
+  onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
+  /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
+  instruction?: string;
+}) {
   const [permission, requestPermission] = useCameraPermissions();
   const focused = useIsFocused();
   const camera = useRef<CameraView>(null);
@@ -212,10 +216,13 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer }: { onCaptur
         ? <ARCameraView ref={arCamera} style={{ flex: 1 }} focusPoint={focusPoint} onTracking={onTracking} onError={onARError} />
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
         : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
-          <Text style={{ color: C.onPrimary, fontSize: 23, fontWeight: '700', textAlign: 'center' }}>Hướng camera vào vết thương</Text>
+          <Text testID="huong-dan-chup" style={{ color: C.onPrimary, fontSize: 23, fontWeight: '700', textAlign: 'center' }}>{instruction}</Text>
           <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</Text>
         </View>}
       {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
+      {liveVisible && <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 58, alignItems: 'center' }}>
+        <Text testID="huong-dan-chup" style={{ color: C.onPrimary, fontWeight: '700', textAlign: 'center', backgroundColor: C.scrim, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: 'hidden' }}>{instruction}</Text>
+      </View>}
       {liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>

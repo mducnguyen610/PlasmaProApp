@@ -286,4 +286,40 @@ t('REC-17 (09/12/2026) lượt khám: lượt sáng, lượt chiều cùng ngày
   assert.throws(() => applyCaptureRecord(other, { ...flowB('CAP-X'), visitId: 'V-x' }, at('4', '2026-12-01T09:00:00Z', 'V-x')), /không thuộc hồ sơ/);
 });
 
+t('REC-18 (09/12/2026) luồng B lưu ảnh trước, chưa tạo phiếu; điểm chọn vết, hướng đầu, số đo có phương pháp lưu theo ảnh gốc', () => {
+  const at = { actor: doctor, now: '2026-12-01T08:10:00Z', today: '2026-12-01', ids: { ...ids('1'), visitId: 'V-T' } };
+  const input: CaptureRecordInput = { ...flowB('CAP-T'), labels: null, verification: { status: 'match', referenceAreaCm2: 6, referenceMethod: 'Thước đo trên vết thương' },
+    marks: { frameFit: 'within', target: [0.3, 0.3], head: { deg: 90, source: 'doctor' }, lines: { length: { a: [0.2, 0.3], b: [0.5, 0.3] }, width: null }, dims: { lengthCm: 3, widthCm: 2, method: 'Thước đo trên vết thương' } } };
+  const r = applyCaptureRecord(base(), input, at);
+  assert.equal(r.evaluationId, '');
+  assert.equal(r.data.evaluations.length, 1, 'không thêm phiếu');
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.deepEqual(im.target?.point, [0.3, 0.3]);
+  assert.equal(im.dims?.method, 'Thước đo trên vết thương');
+  assert.equal(im.areaCm2, 6);
+  assert.equal(im.visitId, 'V-T');
+  // Lưu lần hai (bấm hai lần hoặc gửi lại sau gián đoạn): không thêm ảnh, không thêm lần khám.
+  const r2 = applyCaptureRecord(r.data, input, { ...at, ids: { ...ids('2'), visitId: 'V-T2' } });
+  assert.equal(r2.duplicate, true);
+  assert.equal(r2.data.images.length, r.data.images.length);
+  assert.equal(r2.data.visits?.length, 1);
+  // Luồng A vẫn bắt buộc đánh giá ban đầu.
+  assert.throws(() => applyCaptureRecord(base(), { ...flowA('CAP-A0'), labels: null }, ctx('3')), /đánh giá ban đầu/);
+});
+t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ảnh toàn cảnh 6,0 cm² thêm ảnh cận cảnh vượt khung thì lần khám vẫn một số đo', () => {
+  const at = (k: string, visitId: string) => ({ actor: doctor, now: '2026-12-01T08:10:00Z', today: '2026-12-01', ids: { ...ids(k), visitId } });
+  const full: CaptureRecordInput = { ...flowB('CAP-F'), labels: null, verification: { status: 'match', referenceAreaCm2: 6, referenceMethod: 'Thước đo trên vết thương' }, marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } };
+  let d = applyCaptureRecord(base(), full, at('1', 'V-2')).data;
+  const partial: CaptureRecordInput = { ...flowB('CAP-P'), labels: null, visitId: 'V-2', verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: [0.6, 0.4], head: null, lines: null, dims: null } };
+  d = applyCaptureRecord(d, partial, at('2', 'V-2')).data;
+  const imgs = d.images.filter((i) => i.visitId === 'V-2');
+  assert.equal(imgs.length, 2);
+  assert.equal(imgs.find((i) => i.frameFit === 'beyond')!.areaCm2, null);
+  // Ảnh một phần không nhận số đo, đường đo hay đường viền.
+  assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P2') }, verification: { status: 'no_result', referenceAreaCm2: 2, referenceMethod: 'Thước đo trên vết thương' } }, at('3', 'V-3')), /Ảnh một phần/);
+  assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P3') }, outline: { points: [[0.1, 0.1], [0.4, 0.1], [0.3, 0.4]], source: 'manual', start: null } }, at('4', 'V-4')), /không lưu đường viền/);
+  // Vết đã đóng không có điểm chọn vết.
+  assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P4') }, marks: { frameFit: 'closed', target: [0.5, 0.5], head: null, lines: null, dims: null } }, at('5', 'V-5')), /không chọn vết/);
+});
+
 console.log(`captureRecord: ${n}/${n} đạt`);
