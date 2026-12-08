@@ -24,6 +24,8 @@ import type { CaptureMetadata } from './capture/types.ts';
 import { MEASURE_METHODS } from './measureMethod.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildFilename } from './naming.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { marksProblem, measurable, type FrameFit, type ManualDims, type Segment } from './photoMarks.ts';
 import type { Account, AppData, Evaluation, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, Wound, WoundImage } from './types.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
@@ -129,10 +131,24 @@ export interface CaptureRecordInput {
    * Lưu vào nhãn ảnh (label.outline, chưa xác nhận); viền AI gốc giữ nguyên ở capture.wound.hull.
    */
   outline?: { points: Point[]; source: 'ai_edited' | 'manual'; start: Point[] | null } | null;
+  /**
+   * 08/12/2026: phân loại viền, hướng đầu, hai đường đo, số đo dài rộng nhập tay. Tọa độ 0..1 theo ảnh gốc.
+   * Bản lưu cũ (không có marks) vẫn hợp lệ.
+   */
+  marks?: { frameFit: FrameFit; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; lines: { length: Segment | null; width: Segment | null } | null; dims: ManualDims | null };
+  /** 08/12/2026: lần khám đang thao tác. Trống thì nhập vào lần khám hôm nay của vết (nếu có), không thì mở lần khám mới. */
+  visitId?: string;
+}
+
+/** Lần khám có mã của vết thương trong ngày (để ảnh chụp thêm cùng ngày vào đúng lần khám đó). */
+export function openVisitId(d: Pick<AppData, 'images' | 'evaluations'>, woundId: string, today: string): string | undefined {
+  const ev = d.evaluations.filter((e) => e.woundId === woundId && e.visitId && e.date === today).sort((a, b) => (b.evaluatedAt ?? '').localeCompare(a.evaluatedAt ?? ''))[0];
+  if (ev) return ev.visitId;
+  return d.images.find((i) => i.woundId === woundId && i.visitId && i.source !== 'patient' && i.captureDate === today)?.visitId;
 }
 const validPoints = (pts: unknown): pts is Point[] => Array.isArray(pts) && pts.length >= 3
   && pts.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1));
-export interface CaptureRecordIds { patientId: string; researchCode: string; woundId: string; imageId: string; evaluationId: string }
+export interface CaptureRecordIds { patientId: string; researchCode: string; woundId: string; imageId: string; evaluationId: string; visitId?: string }
 export interface CaptureRecordResult { data: AppData; patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean }
 
 export class CaptureRecordError extends Error {}
@@ -162,6 +178,11 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (!validPoints(input.outline.points)) fail('Đường viền cần ít nhất 3 điểm nằm trong ảnh.');
     if (input.outline.start !== null && !validPoints(input.outline.start)) fail('Đường viền ban đầu không hợp lệ.');
     if (input.outline.source === 'ai_edited' && !input.photo.capture.wound) fail('Ảnh không có viền AI nên chỉ khoanh thủ công được.');
+  }
+  if (input.marks) {
+    const mErr = marksProblem({ ...input.marks, refArea: input.verification.referenceAreaCm2 });
+    if (mErr) fail(mErr);
+    if (!measurable(input.marks.frameFit) && input.outline) fail('Vết đã đóng hoặc bỏ qua đo: không lưu đường viền.');
   }
 
   // Hồ sơ.
@@ -236,7 +257,21 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       return { label, labelHistory: [ev] };
     })() : {}),
   };
+  // 08/12/2026: lần khám và đánh dấu ảnh.
+  const visitId = (input.visitId && (d.evaluations.some((e) => e.woundId === wound.id && e.visitId === input.visitId) || d.images.some((i) => i.woundId === wound.id && i.visitId === input.visitId)) ? input.visitId : undefined)
+    ?? (newWound ? undefined : openVisitId(d, wound.id, today)) ?? ids.visitId ?? `V-${ids.evaluationId}`;
+  image.visitId = visitId;
+  if (input.marks) {
+    const m = input.marks;
+    image.frameFit = m.frameFit;
+    if (m.head) image.head = { deg: m.head.deg, source: m.head.source, at: now, by: actor!.id };
+    if (m.lines && (m.lines.length || m.lines.width)) image.lines = { length: m.lines.length, width: m.lines.width, at: now, by: actor!.id };
+    if (m.dims && (m.dims.lengthCm !== null || m.dims.widthCm !== null)) image.dims = { lengthCm: m.dims.lengthCm, widthCm: m.dims.widthCm };
+  }
   const evaluation = evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today });
+  evaluation.visitId = visitId;
+  // Vượt khung: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
+  if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
   const imageNumber = Number(ids.imageId.replace(/\D/g, '')) || 0;
   return {
     data: {

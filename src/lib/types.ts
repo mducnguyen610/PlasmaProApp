@@ -6,6 +6,8 @@ import type { PatientEditEntry } from './patientIdentity';
 import type { ImageLabel, LabelEvent } from './imageLabel';
 import type { AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
 import type { PwatAiPrediction } from './pwat';
+import type { AssessmentDraft, AssessmentField } from './clinicalCatalog';
+import type { FrameFit, HeadMark, ManualDims, MeasureLines } from './photoMarks';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -87,6 +89,9 @@ export interface Patient {
   archivedAt?: string;
   /** Tài khoản đã lưu trữ hồ sơ. */
   archivedBy?: string;
+  /** 08/12/2026: lý do và ngày hiệu lực của lần lưu trữ đang áp dụng (lịch sử đầy đủ ở AppData.trackingEvents). */
+  archiveReason?: string;
+  archiveEffectiveDate?: string;
 }
 
 export interface Wound {
@@ -182,6 +187,58 @@ export interface WoundImage {
   sharedWithPatientBy?: string;
   /** 01/12/2026: kết quả kiểm chứng của bác sĩ. Dữ liệu AI trong capture giữ nguyên, không bị ghi đè. Ảnh cũ để trống. */
   verification?: ImageVerification;
+  /**
+   * 08/12/2026: lần khám (visits.ts). Ảnh và đánh giá lưu cùng một lần chụp có chung mã; ảnh thêm vào lần khám đang mở dùng lại mã đó.
+   * Ảnh cũ để trống (gom theo ngày chụp).
+   */
+  visitId?: string;
+  /** 08/12/2026: vết nằm trọn khung, vượt khung, đã đóng hoặc bỏ qua đo (photoMarks.ts). Vượt khung không vào tập huấn luyện. Ảnh cũ để trống. */
+  frameFit?: FrameFit;
+  /** 08/12/2026: hướng đầu bệnh nhân trên ảnh gốc (0..359 độ), do bác sĩ đặt hoặc xác nhận. */
+  head?: HeadMark;
+  /** 08/12/2026: hai đường đo dài, rộng trên ảnh gốc (tọa độ 0..1). Không đổi sang cm khi chưa có hiệu chuẩn hợp lệ. */
+  lines?: MeasureLines;
+  /** 08/12/2026: chiều dài, rộng bác sĩ nhập tay (cm). Không dùng để suy diện tích. */
+  dims?: ManualDims;
+  /**
+   * 08/12/2026: trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn lưu trên máy trước. 'sent' chỉ khi máy chủ xác nhận đã nhận
+   * (sentAt); dự án chưa có máy chủ nên ảnh dừng ở "Đã lưu trên máy" hoặc "Gửi thất bại" (photoSend.ts).
+   */
+  send?: { state: 'saved_local' | 'sending' | 'failed' | 'sent'; attempts: number; lastError?: string; lastTryAt?: string; sentAt?: string };
+}
+
+/** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */
+export interface EvaluationDraftRecord {
+  id: string;
+  /** Mã đánh giá chính thức cấp sẵn, dùng khi hoàn tất để bấm lặp không tạo bản trùng. */
+  evaluationId: string;
+  woundId: string;
+  patientId: string;
+  doctorId: string;
+  createdAt: string;
+  updatedAt: string;
+  imageId?: string;
+  draft: AssessmentDraft;
+  /** Phần điền sẵn từ phiếu trước (để ghi "Từ lần khám ngày …"); null là phiếu trống. */
+  prefill: { fromEvaluationId: string; fromDate: string; fields: AssessmentField[] } | null;
+  catalogVersion: string;
+}
+
+/** 08/12/2026: kết thúc, mở lại theo dõi vết; lưu trữ, khôi phục hồ sơ (tracking.ts). Chỉ thêm, không sửa. */
+export interface TrackingEvent {
+  id: string;
+  kind: 'wound_end' | 'wound_reopen' | 'patient_archive' | 'patient_restore';
+  patientId: string;
+  woundId?: string;
+  at: string;
+  by: string;
+  reason: string;
+  note?: string;
+  effectiveDate?: string;
+  /** Trạng thái ngay trước thao tác. */
+  before: { woundStatus?: WoundStatus; archived?: boolean; archivedAt?: string; archivedBy?: string };
+  /** Sự kiện bị thao tác này đảo lại (hoàn tác, mở lại, khôi phục). */
+  undoOf?: string;
 }
 
 export type Severity = 'mild' | 'moderate' | 'severe';
@@ -237,6 +294,8 @@ export interface Evaluation {
   /** Ảnh chụp lúc nào (ảnh gắn kèm); date là thời điểm đánh giá. */
   capturedAt?: string | null;
   evaluatedAt?: string;
+  /** 08/12/2026: lần khám (visits.ts); đánh giá cũ để trống. */
+  visitId?: string;
   /** Ảnh chụp tại thời điểm đánh giá: vị trí, nguyên nhân, kết quả nhận diện, diện tích AI/AR và tham chiếu, kiểm chứng. */
   snapshot?: EvaluationSnapshot;
   /** 08/12/2026: đánh giá theo mẫu của khoa (mã, phiên bản mẫu, tiêu chí áp dụng, kết quả từng mục). Không có labels. */
@@ -503,5 +562,9 @@ export interface AppData {
   departments?: Department[];
   deptCriteria?: DeptCriterion[];
   deptTemplates?: DeptTemplate[];
+  /** 08/12/2026: phiếu đánh giá nháp. Tùy chọn để dữ liệu cũ đọc được. */
+  evaluationDrafts?: EvaluationDraftRecord[];
+  /** 08/12/2026: lịch sử kết thúc theo dõi, lưu trữ và hoàn tác. Tùy chọn để dữ liệu cũ đọc được. */
+  trackingEvents?: TrackingEvent[];
   counters: { image: number; patient: number };
 }

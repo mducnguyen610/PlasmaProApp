@@ -22,6 +22,10 @@ import { applyCaptureRecord, applyCustomEvaluation, applyLabeledEvaluation, appl
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode } from './clinicalCatalog';
 import { createSeed } from './seed';
+import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
+import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
+import { afterSend, defaultTransport, type SendState } from './photoSend';
+import type { AssessmentDraft } from './clinicalCatalog';
 import { applySaveTemplate, DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
 import { reportTarget, startBlocker } from './patientFlow';
@@ -141,6 +145,22 @@ interface Store {
   saveDeptTemplate: (input: { id?: string; departmentCode: string; name: string; criteriaIds: string[] }) => Promise<string>;
   /** 08/12/2026: lưu một lần đánh giá theo mẫu của khoa. Trả mã đánh giá. */
   addCustomEvaluation: (input: { woundId: string; custom: Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> }) => Promise<string>;
+  /** 08/12/2026: lưu phiếu nháp (cho phép thiếu trường). Có nháp của mình cho vết này thì cập nhật nháp đó. Trả mã nháp. */
+  saveEvaluationDraft: (input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; prefill: Prefill | null }) => Promise<string>;
+  /** 08/12/2026: bỏ nháp (giao diện hỏi xác nhận trước). */
+  discardEvaluationDraft: (draftId: string) => Promise<void>;
+  /** 08/12/2026: hoàn tất nháp thành đúng một phiếu chính thức (bấm lặp không tạo bản trùng). */
+  finalizeEvaluationDraft: (draftId: string, input: { labels: AssessmentLabels; imageId?: string }) => Promise<{ evaluationId: string; duplicate: boolean }>;
+  /** 08/12/2026: kết thúc theo dõi một vết (lý do bắt buộc). Trả mã sự kiện để hoàn tác. */
+  endWoundTracking: (input: { woundId: string; reason: string; note?: string }) => Promise<string>;
+  /** 08/12/2026: mở lại theo dõi (cũng là hoàn tác): vết về đúng trạng thái trước khi kết thúc. */
+  reopenWoundTracking: (input: { woundId: string; reason: string }) => Promise<void>;
+  /** 08/12/2026: lưu trữ hồ sơ có lý do, ngày hiệu lực, xác nhận hệ quả. Trả mã sự kiện. */
+  archivePatient: (input: { patientId: string; reason: string; effectiveDate: string; confirmed: boolean }) => Promise<string>;
+  /** 08/12/2026: khôi phục hồ sơ (cũng là hoàn tác). Không giao lại máy, không khởi động lại điều trị. */
+  restorePatient: (input: { patientId: string; reason: string }) => Promise<void>;
+  /** 08/12/2026: gửi (hoặc gửi lại) ảnh bệnh nhân chụp tại nhà; trả trạng thái sau lần gửi. */
+  sendPatientImage: (imageId: string) => Promise<SendState>;
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
@@ -648,6 +668,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const d0 = dataRef.current;
     const wound = d0.wounds.find((w) => w.id === woundId);
     if (!wound) throw new Error('Không tìm thấy vết thương.');
+    // 08/12/2026: vết đã kết thúc theo dõi không nhận lần ghi nhận mới cho tới khi được mở lại.
+    if (wound.status === 'closed') throw new Error('Vết thương đã kết thúc theo dõi nên không nhận ảnh mới.');
     // Giai đoạn B (A9): bệnh nhân gửi ảnh sau điều trị cho vết của chính mình, gắn một phiên đã ghi của máy mình.
     const me0 = meRef.current;
     const byPatient = source === 'patient';
@@ -688,7 +710,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       captureDate, uploadDate: todayIso(), uploadedBy: meRef.current?.id ?? 'unknown', source,
       areaCm2: null, status: 'unlabeled', history: [], capture: storedCapture,
       // A9: ảnh bệnh nhân gửi gắn phiên và mang sẵn loại "Ảnh sau điều trị" (bác sĩ vẫn sửa được khi gán nhãn).
-      ...(byPatient ? { sessionId, label: { imageType: 'post_session' as const } } : {}),
+      ...(byPatient ? { sessionId, label: { imageType: 'post_session' as const }, send: { state: 'saved_local' as const, attempts: 0 } } : {}),
     };
     // Confirm persistence before leaving review; quota errors must keep the selected photo retryable.
     // Stage 9C (gói D, D-R1): ghi qua hàng commit như các thao tác lâm sàng khác, tính trên bản mới nhất nên không đè thay đổi chạy xen.
@@ -827,6 +849,55 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const id = 'e-' + Crypto.randomUUID();
     const now = nowIso(), today = todayIso();
     await commit((d) => applyLabeledEvaluation(d, input, { actor: actorNow(), now, today, id }));
+  };
+  const saveEvaluationDraft: Store['saveEvaluationDraft'] = async (input) => {
+    const ids = { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: 'e-' + Crypto.randomUUID() };
+    const now = nowIso();
+    let draftId = ids.draftId;
+    await commit((d) => { const r = applySaveDraft(d, input, { actor: actorNow(), now, ids }); draftId = r.draftId; return r.data; });
+    return draftId;
+  };
+  const discardEvaluationDraft: Store['discardEvaluationDraft'] = async (draftId) => {
+    await commit((d) => applyDiscardDraft(d, draftId, actorNow()));
+  };
+  const finalizeEvaluationDraft: Store['finalizeEvaluationDraft'] = async (draftId, input) => {
+    const now = nowIso(), today = todayIso();
+    let out = { evaluationId: '', duplicate: false };
+    await commit((d) => { const r = applyFinalizeDraft(d, draftId, input, { actor: actorNow(), now, today }); out = { evaluationId: r.evaluationId, duplicate: r.duplicate }; return r.data; });
+    return out;
+  };
+  const trackId = () => 'tk-' + Crypto.randomUUID();
+  const endWoundTracking: Store['endWoundTracking'] = async (input) => {
+    const id = trackId(), now = nowIso();
+    await commit((d) => applyEndWound(d, input, { actor: actorNow(), now, id }));
+    return id;
+  };
+  const reopenWoundTracking: Store['reopenWoundTracking'] = async (input) => {
+    const id = trackId(), now = nowIso();
+    await commit((d) => applyReopenWound(d, input, { actor: actorNow(), now, id }));
+  };
+  const archivePatient: Store['archivePatient'] = async (input) => {
+    const id = trackId(), now = nowIso(), today = todayIso();
+    await commit((d) => applyArchive(d, input, { actor: actorNow(), now, today, id }));
+    return id;
+  };
+  const restorePatient: Store['restorePatient'] = async (input) => {
+    const id = trackId(), now = nowIso();
+    await commit((d) => applyRestore(d, input, { actor: actorNow(), now, id }));
+  };
+  const sendPatientImage: Store['sendPatientImage'] = async (imageId) => {
+    const im = dataRef.current.images.find((i) => i.id === imageId);
+    const actor = actorNow();
+    if (!im || im.source !== 'patient') throw new Error('Không tìm thấy ảnh cần gửi.');
+    if (!actor || actor.role !== 'patient' || actor.patientId !== im.patientId) throw new Error('Chỉ bệnh nhân gửi ảnh của mình.');
+    if (im.send?.state === 'sent') return 'sent';
+    // Ghi "Đang gửi" trước (chỉ hiển thị), rồi ghi kết quả sau khi nơi nhận trả lời. "Đã gửi" chỉ khi nơi nhận xác nhận.
+    await commit((d) => ({ ...d, images: d.images.map((x) => (x.id === imageId ? { ...x, send: { ...(x.send ?? { attempts: 0 }), state: 'sending' as const } } : x)) }));
+    const r = await defaultTransport.send(im).catch(() => ({ ok: false as const, reason: 'offline' as const }));
+    const at = nowIso();
+    let state: SendState = 'failed';
+    await commit((d) => ({ ...d, images: d.images.map((x) => { if (x.id !== imageId) return x; const send = afterSend(im.send, r, at); state = send.state; return { ...x, send }; }) }));
+    return state;
   };
   const saveDeptTemplate: Store['saveDeptTemplate'] = async (input) => {
     const newId = 'tpl-' + Crypto.randomUUID();
@@ -1472,6 +1543,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    saveEvaluationDraft, discardEvaluationDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
