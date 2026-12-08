@@ -1,81 +1,71 @@
 # Chụp và đánh dấu từng bước (bác sĩ)
 
-Ngày 09/12/2026 (giờ VN). Nhánh `feat/scan-danh-dau-tung-buoc` từ master `ca470c5`. Chờ chủ dự án xác nhận OK rồi mới merge.
+Nhánh `feat/scan-danh-dau-tung-buoc` từ master `ca470c5`, PR 84. Bản 2 (08/12/2026 giờ VN) cập nhật theo quyết định đã chốt của chủ dự án: giữ nghiệp vụ luồng B của bản thuyết trình (nhánh `thuyet-trinh`, mục 4 `docs/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md`, ca B09 đến B12 `scripts/kiem-thu-demo-dhyhn.cjs`), chỉ tách phần đánh dấu thành từng màn. Chờ chủ dự án xác nhận OK rồi mới merge.
 
-"Quét" ở đây là chụp ảnh bằng camera hiện có. Không có sơ đồ cơ thể trong luồng, không quét video 3D, không thêm mô-đun AI. Mọi điểm chọn nằm trên ảnh vết thương.
+Phạm vi: luồng chụp và đánh dấu trên ảnh. "Quét" là chụp ảnh bằng camera hiện có. Không có sơ đồ cơ thể, không quét video 3D, không thêm mô-đun AI.
 
-## 1. Ngữ cảnh
+## 1. Luồng B (vết đã có hồ sơ)
 
-- `patientId`, `woundId`, `visitId` đi suốt luồng. Đầu mỗi màn có dòng ngữ cảnh (`ngu-canh-chup`), ví dụ `BN003 · VT01 · Chi trên · Bàn tay · Trái · mu bàn tay · LK02 · 15:10`.
-- Mở từ vết mà chưa có lần khám: nếu hôm nay đã có lần khám, bác sĩ phải chọn "Thêm vào lần khám đang có · LKxx" hoặc "Bắt đầu lần khám mới" trước khi camera hiện. Lần khám sáng và chiều cùng ngày là hai bản ghi riêng (`todayVisits` trong `src/lib/visits.ts`).
-- "Bắt đầu lần khám" trên hồ sơ vết mở thẳng lần khám mới (`lanKham=moi`). "Thêm ảnh vào lần khám này" giữ đúng lần khám, không hỏi lại.
-- Luồng A (vết mới, chụp trước khi gắn hồ sơ) giữ hành vi cũ; bệnh nhân, vết, lần khám được chọn ở các bước cuối, trước khi lưu chính thức.
+Chụp ảnh → Phân loại khung → Đánh dấu từng màn → Kiểm chứng → Đánh giá → Xem lại → **Lưu ảnh và đánh giá**.
 
-## 2. Các màn, mỗi màn một việc
+| Phân loại | Các màn (`captureSteps`, `src/lib/captureSteps.ts`) |
+|---|---|
+| Nằm trọn khung | Chụp, Phân loại, Chọn vết, Hướng đầu, Đường viền (khoanh lại là màn riêng), Chiều dài, Chiều rộng, Kiểm chứng, Đánh giá, Xem lại (10) |
+| Vượt khung, Giữ ảnh một phần, Tiếp tục | Chụp, Phân loại, Kiểm chứng, Đánh giá, Xem lại (5) |
+| Vượt khung, Giữ ảnh một phần, Đánh dấu trên ảnh | Chụp, Phân loại, Chọn vết, Hướng đầu, Kiểm chứng, Đánh giá, Xem lại (7) |
+| Vết đã đóng, Chỉ ghi nhận ảnh | Chụp, Phân loại, Đánh giá, Xem lại (4) |
 
-| Bước | Màn | Việc chính |
-|---|---|---|
-| 1 | Chụp | "Đưa trọn vết thương và nhãn đo vào khung hình" |
-| 2 | Phân loại | Kết quả phân tích (độ nét, viền gợi ý, nhãn đo) và 4 lựa chọn: Nằm trọn trong khung, Vượt khung, Vết đã đóng, Chỉ ghi nhận ảnh |
-| 3 | Chọn vết | "Chạm một điểm bên trong vết VT01"; chạm lại để dời dấu |
-| 4 | Hướng đầu | "Chạm về phía đầu người bệnh"; mũi tên, ±15°, Xóa, Bỏ qua; gợi ý từ ảnh trước phải bấm xác nhận |
-| 5 | Đường viền | Có viền gợi ý: "Xác nhận đường viền" hoặc "Khoanh lại". Không có: "Khoanh thủ công" hoặc "Tiếp tục, chưa có đường viền" |
-| 5a | Khoanh tay (màn riêng) | Hoàn tác, Hủy, Lưu đường viền |
-| 6 | Chiều dài | Đặt hai đầu mút, kéo chỉnh, xác nhận hoặc bỏ qua |
-| 7 | Chiều rộng | Như chiều dài |
-| 8 | Xem lại | "Ảnh gốc" / "Ảnh có đánh dấu", từng mục có "Sửa", nút lưu ghi đích "Lưu vào VT01 · LK02" |
+- Đầu mỗi màn có dòng ngữ cảnh `BN003 · VT01 · vị trí · LK02 · 15:10`. Hôm nay đã có lần khám thì phải chọn "Thêm vào lần khám đang có" hoặc "Bắt đầu lần khám mới" trước khi mở camera.
+- Bỏ qua được hướng đầu, đường dài, đường rộng.
+- Đánh giá: vị trí và nguyên nhân lấy từ hồ sơ vết đang mở (không chọn lại); "Kiểm tra vị trí" chỉ cảnh báo, không đổi vị trí hay mã vết; thẻ đánh giá trước hiện để đối chiếu.
+- Xem lại: "Ảnh gốc" / "Ảnh có đánh dấu", từng mục có "Sửa", dòng "Lưu vào VT01 · LK02", tóm tắt phiếu đánh giá.
+- Một lần "Lưu ảnh và đánh giá" tạo đúng một ảnh mới và một phiếu đánh giá có `imageId` trỏ tới ảnh đó, cùng bệnh nhân, vết, lần khám. Bấm lưu hai lần không tạo bản ghi trùng (khóa theo `captureId`). Lưu xong mở trang vết thương (B09).
+- Luồng A (vết mới) giữ nguyên, thêm màn Kiểm chứng trước Đánh giá.
 
-Sau khi lưu (luồng B): màn "Đã lưu ảnh" với "Tiếp tục phiếu đánh giá VT01 · LK02" (mở `/evaluate/[woundId]?imageId=...`, lần khám theo ảnh), "Chụp thêm ảnh cho lần khám này", "Mở hồ sơ VT01".
-
-Số bước hiển thị đổi theo lựa chọn phân loại (`captureSteps` trong `src/lib/captureSteps.ts`): trọn khung 8 bước; vượt khung giữ ảnh một phần 5 bước; vết đã đóng hoặc chỉ ghi nhận ảnh 3 bước.
-
-### Nhãn đo, tỷ lệ
-
-Ứng dụng chưa có mô-đun nhận diện nhãn đo, nên màn Phân loại luôn ghi "Nhãn đo, tỷ lệ: Chưa xác định" và không bao giờ hiện "Đã nhận diện nhãn" hay "Đã xác định tỷ lệ". Đường đo trên ảnh không đổi sang cm ("Chưa có thước tham chiếu"). Số đo thực tế bác sĩ nhập tay phải chọn phương pháp (thước giấy, thước dây, ...).
-
-### Hai vết gần nhau
-
-Điểm chọn chỉ xác định vùng cần đánh giá; ứng dụng không nói AI đã dùng điểm này. Nếu điểm chọn nằm ngoài viền gợi ý (`suggestionFit` = `other_region`), màn Đường viền báo viền gợi ý thuộc vùng khác và không cho "Xác nhận đường viền", chỉ cho khoanh tay hoặc tiếp tục không viền.
-
-### Ảnh mờ
-
-Ảnh mờ báo "Chụp lại ngay", không có lựa chọn phân loại và không có nút Tiếp; "Chụp lại" mở camera cùng vết, cùng lần khám.
-
-## 3. Vượt khung và thiếu dữ liệu
+## 2. Ảnh vượt khung
 
 - Chọn "Vượt khung": ảnh giữ trên màn, thông báo "Một phần bờ vết thương nằm ngoài ảnh. Chưa thể tính diện tích toàn vết từ ảnh này."
-- "Chụp lại" (chính): mở camera cùng bệnh nhân, vết, lần khám; xóa phân loại và dấu của ảnh cũ; ảnh cũ không lưu.
-- "Giữ ảnh một phần" (phụ): lưu với nhãn "Ảnh một phần", trạng thái "Chưa có số đo toàn vết"; bỏ đường viền, chiều dài, chiều rộng; vẫn giữ chọn vết và hướng đầu; ảnh mở được trong album.
-- Ca nghiệm thu: LK02 đã có ảnh toàn cảnh 6,0 cm² bác sĩ xác nhận; thêm ảnh cận cảnh vượt khung thì album có 2 ảnh, biểu đồ vẫn một điểm 6,0, chạm điểm mở ảnh toàn cảnh (VK-07..VK-09).
-- "Vết đã đóng", "Chỉ ghi nhận ảnh": đi thẳng tới Xem lại; không tự ghi 0 cm², không kết luận lành, không tự kết thúc theo dõi.
+- "Chụp lại": mở camera cho cùng bệnh nhân, vết, lần khám; xóa mọi dấu của ảnh cũ.
+- "Giữ ảnh một phần": gắn nhãn "Ảnh một phần", chưa lưu. Hai lựa chọn tiếp theo:
+  - "Tiếp tục" (chính): thẳng tới Kiểm chứng, không cần điểm chọn hay hướng đầu.
+  - "Đánh dấu trên ảnh": Chọn vết (có "Bỏ qua chọn vết"), Hướng đầu (có "Bỏ qua hướng đầu"), rồi Kiểm chứng.
+- Ảnh một phần không có khoanh viền, đường dài, đường rộng; không suy ra diện tích, không ghi 0 cm², không tạo điểm biểu đồ. Ảnh vẫn mở được trong album. Trang ảnh không mở sẵn ô nhập diện tích, và `labelImage` từ chối ghi diện tích lên ảnh vượt khung, đã đóng, chỉ ghi nhận.
 
-## 4. Dữ liệu
+## 3. Ghi số đo thủ công tại Kiểm chứng
 
-- `WoundImage.target?: TargetMark { point, at, by }` (mới). Điểm chọn, hướng đầu, đường viền, đầu mút lưu theo tọa độ ảnh gốc; ảnh gốc giữ nguyên.
-- `photoMarks.measurable` chỉ đúng với `within` hoặc chưa phân loại: ảnh vượt khung không còn đo được (thay đổi so với PR 82). `marksProblem` từ chối đường viền, số đo cho ảnh vượt khung, đã đóng, chỉ ghi nhận; từ chối điểm chọn cho ảnh đã đóng, chỉ ghi nhận.
-- `ManualDims.method`: có giá trị thì phải có phương pháp.
-- `captureRecord`: luồng B gửi `labels: null`, chỉ lưu ảnh, không tạo phiếu; phiếu mở sau khi lưu theo luồng hiện có. Luồng A vẫn bắt buộc đánh giá ban đầu.
-- Đổi điểm chọn sau khi đã xác nhận viền hoặc đường đo: các dấu phụ thuộc bị đánh dấu "Cần kiểm tra lại" (`staleMarks`); bấm Tiếp đi lần lượt qua các màn cần xác nhận lại rồi mới về Xem lại.
-- Quay lại bước trước giữ nguyên dấu trên cùng ảnh. Bấm lưu hai lần không tạo ảnh, lần khám trùng (khử trùng theo `captureId`).
-- Không tính diện tích bằng dài × rộng. Thiếu số đo hiển thị "Chưa có số đo".
+- Đã bỏ ô diện tích khỏi màn Đường viền. Màn Kiểm chứng có nút "Ghi số đo thủ công" (ảnh toàn cảnh và ảnh một phần), mở màn riêng nhập diện tích (cm²) và phương pháp đo, rồi về Kiểm chứng. Chưa đo vẫn sang Đánh giá với "Chưa có số đo".
+- Ảnh toàn cảnh: số đo ghi vào ảnh như trước (`areaCm2`, `measureMethod`, `manualReference`); điểm biểu đồ mở đúng ảnh toàn cảnh.
+- Ảnh một phần: chỉ ghi khi bác sĩ đánh dấu "Đây là kết quả đo độc lập toàn vết, không tính từ ảnh một phần này" và chọn phương pháp. Lưu thành `WoundImage.independentArea { areaCm2, method, source: 'independent', confirmedBy, confirmedAt }`; ảnh vẫn `areaCm2 = null`.
+- Biểu đồ (`src/lib/visits.ts`): lần khám có ảnh toàn cảnh đã xác nhận thì dùng ảnh đó; nếu không, dùng số đo độc lập (`areaFrom.kind = 'measurement'`), chạm điểm mở `/measurements/[id]` (giá trị, phương pháp, nguồn, người và thời điểm xác nhận, ảnh đi kèm); nếu không có cả hai thì "Chưa có số đo".
+- Không tính diện tích bằng dài × rộng.
+
+## 4. Dữ liệu và mã
+
+- `src/lib/captureSteps.ts`: bước `verify` (Kiểm chứng), tham số `partialMarking`.
+- `src/lib/captureRecord.ts`: `independentArea` trong đầu vào lưu, `independentAreaProblem` (chỉ ảnh vượt khung, > 0, phương pháp trong danh mục, đã xác nhận).
+- `src/lib/types.ts`: `IndependentArea`, `WoundImage.independentArea`.
+- `src/lib/visits.ts`: `indepArea`, nguồn `measurement`.
+- `src/app/guided-capture.tsx`: màn Kiểm chứng, màn Ghi số đo thủ công, nhánh ảnh một phần, Đánh giá trong luồng B, nút "Lưu ảnh và đánh giá".
+- `src/app/measurements/[id].tsx` (mới), `src/components/WoundVisits.tsx`, `src/app/visits/[visitKey].tsx`, `src/app/images/[id].tsx`, `src/lib/store.tsx`.
 
 ## 5. Kiểm thử
 
-Chỉ chạy trên web (Expo export web, Playwright, camera giả `.y4m`), 390 px và 360 px. Không chạy giả lập Android/iOS, không chạy máy thật.
+Chỉ chạy trên web (Expo export web, Playwright Chromium, camera giả `.y4m`), 390 px và 360 px. Không chạy giả lập Android/iOS, không chạy máy thật.
 
-- `npm test` đạt (thêm `captureSteps.test.ts` 8/8, `captureRecord.test.ts` 22/22 có REC-18, REC-19).
+- `npm test` đạt: `captureSteps` 8/8, `captureRecord` 23/23 (REC-20: một ảnh một phiếu trỏ đúng ảnh, lưu hai lần, số đo độc lập), `visits.test` (ảnh một phần chưa đo, có số đo độc lập, ưu tiên ảnh toàn cảnh).
 - `npx tsc --noEmit` đạt, `npx expo lint` đạt.
-- `scripts/kiem-thu-chup-danh-dau.cjs` 68/68: trọn khung, hai vết cạnh nhau, ảnh mờ, thiếu nhãn, vượt khung rồi chụp lại, giữ ảnh một phần, bỏ qua hướng đầu và đường đo, quay lại sửa, bấm lưu hai lần; bệnh nhân 2 vết, 2 lần khám cùng ngày.
-- Hồi quy: hồ sơ diễn tiến 45/45, bốn ưu tiên 23/23, quản lý theo mã 31/31, hồ sơ vết phác đồ 42/42, album 31/31, mẫu theo khoa 28/28 (kịch bản cũ đã chỉnh theo các bước mới).
-- Ảnh so sánh: `scripts/chup-so-sanh-chup-danh-dau.cjs <baseURL> <out> <truoc|sau> <width> <media>`.
-
-Chưa kiểm chứng: camera thật, cảm ứng thật (chạm, kéo đầu mút), AR, máy Android/iOS thật, mô-đun nhãn đo và hiệu chuẩn (chưa có trong ứng dụng).
+- `scripts/kiem-thu-chup-danh-dau.cjs` 93/93:
+  - A: trọn khung qua Kiểm chứng, Ghi số đo thủ công, Đánh giá (vị trí từ hồ sơ, kiểm tra vị trí, đánh giá trước), Xem lại; quay lại sửa điểm chọn; lưu hai lần: một ảnh, một phiếu trỏ đúng ảnh, đúng vết, đúng LK02, không thêm vết (đối chiếu B09 đến B12).
+  - B: vượt khung → Chụp lại → Giữ ảnh một phần → Tiếp tục → Kiểm chứng (không chọn điểm, hướng đầu); LK02 có ảnh toàn cảnh 6,0 cm² thêm ảnh một phần: album 2 ảnh, biểu đồ một điểm 6,0 mở IMG9103; lần khám LK03 chỉ có ảnh một phần, nhánh Đánh dấu trên ảnh, số đo độc lập 5,5 cm²: điểm 5,5 mở bản ghi đo thủ công có phương pháp; lần khám LK04 ảnh một phần chưa đo: không có điểm, "Chưa có số đo".
+  - C (360 px): chọn lần khám, vết đã đóng, chỉ ghi nhận ảnh, khoanh tay có hoàn tác, bỏ qua đường đo, quay lại từ Xem lại; hai vết và các lượt cùng ngày không lẫn ảnh, phiếu.
+  - D: hai vết cạnh nhau; E: ảnh mờ.
+- Hồi quy (kịch bản cũ chỉnh theo bước mới, giữ điều kiện nghiệp vụ): hồ sơ diễn tiến 45/45, bốn ưu tiên 23/23, quản lý theo mã 31/31 (M15 trở lại: 1 ảnh và 1 phiếu), hồ sơ vết phác đồ 42/42, album 31/31, mẫu theo khoa 28/28.
+- Chưa kiểm chứng: camera thật, cảm ứng thật, AR, máy Android/iOS thật, giả lập; mô-đun nhận diện nhãn đo và hiệu chuẩn chưa có trong ứng dụng. Kịch bản `kiem-thu-demo-dhyhn.cjs` của nhánh thuyết trình không chạy nguyên văn vì bố cục khác; các điều kiện B09 đến B12 được kiểm lại trong ca A.
 
 ## 6. Điểm chờ duyệt
 
-1. Luồng B bỏ bước Đánh giá trong luồng chụp; phiếu mở sau khi lưu ảnh.
-2. Ảnh vượt khung không còn đo được (PR 82 cho đo).
-3. Ảnh một phần vẫn giữ điểm chọn vết và hướng đầu.
-4. Nhập diện tích tay nằm trong mục thu gọn ở màn Đường viền.
+1. Phương pháp đo độc lập dùng danh mục hiện có (Thước đo trên vết thương, Phần mềm đo trên ảnh), kèm ô xác nhận "không tính từ ảnh một phần này". Chưa có danh mục riêng cho đo độc lập.
+2. Phiếu đánh giá của ảnh một phần không chép số đo độc lập vào `areaCm2` của phiếu; số đo chỉ nằm ở bản ghi đo thủ công.
+3. Vết đã đóng, Chỉ ghi nhận ảnh không có màn Kiểm chứng (không có gì để đo).
 
 Ảnh: `docs/chup-danh-dau-tung-buoc/so-sanh/` (trước | sau, 390 px), `docs/chup-danh-dau-tung-buoc/chuoi-man/` (chuỗi màn mới).

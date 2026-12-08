@@ -116,4 +116,17 @@ assert.equal(woundVisits('w', [img('Z', '2026-12-08', null, { visitId: 'VC' })],
 // Ảnh cũ cùng ngày với đúng một lượt có mã: vẫn nhập vào lượt đó (như trước).
 assert.equal(woundVisits('w', [img('A1', '2026-12-08', 8, { visitId: 'VS' }), img('OLD', '2026-12-08', null)], [], recs).length, 1);
 
+// 09/12/2026: lần khám chỉ có ảnh một phần. Chưa đo: không có điểm. Có số đo độc lập đã xác nhận: điểm lấy số đo đó, nguồn là bản ghi đo thủ công.
+const partNo = woundVisits('w', [img('P1', '2026-12-08', null, { visitId: 'VC', frameFit: 'beyond' })], [], recs);
+assert.equal(partNo[0].areaCm2, null, 'ảnh một phần không suy diện tích');
+assert.equal(partNo[0].areaFrom, null);
+const indep = { areaCm2: 5.5, method: 'Thước đo trên vết thương', source: 'independent', confirmedBy: 'u', confirmedAt: 'x' };
+const partYes = woundVisits('w', [img('P1', '2026-12-08', null, { visitId: 'VC', frameFit: 'beyond', independentArea: indep })], [], recs);
+assert.equal(partYes[0].areaCm2, 5.5);
+assert.deepEqual(partYes[0].areaFrom, { kind: 'measurement', id: 'P1' });
+// Có ảnh toàn cảnh đã xác nhận cùng lần: ảnh toàn cảnh được ưu tiên, chạm điểm mở ảnh đó.
+const both = woundVisits('w', [img('A9', '2026-12-08', 6, { visitId: 'VC' }), img('P2', '2026-12-08', null, { visitId: 'VC', frameFit: 'beyond', independentArea: indep })], [], recs);
+assert.equal(both[0].areaCm2, 6);
+assert.deepEqual(both[0].areaFrom, { kind: 'image', id: 'A9' });
+
 console.log('visits.test: đạt');

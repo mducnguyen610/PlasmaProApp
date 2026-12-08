@@ -322,4 +322,32 @@ t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ản
   assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P4') }, marks: { frameFit: 'closed', target: [0.5, 0.5], head: null, lines: null, dims: null } }, at('5', 'V-5')), /không chọn vết/);
 });
 
+t('REC-20 (09/12/2026) luồng B một lần hoàn tất: một ảnh, một phiếu trỏ đúng ảnh, cùng vết và lần khám; ảnh một phần nhận số đo độc lập có phương pháp', () => {
+  const at = (k: string) => ({ actor: doctor, now: '2026-12-01T08:10:00Z', today: '2026-12-01', ids: { ...ids(k), visitId: 'V-' + k } });
+  const b = base();
+  const r = applyCaptureRecord(b, { ...flowB('CAP-E'), marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } }, at('1'));
+  assert.equal(r.data.images.length, b.images.length + 1);
+  assert.equal(r.data.evaluations.length, b.evaluations.length + 1);
+  const ev = r.data.evaluations.find((e) => e.id === r.evaluationId)!;
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(ev.imageId, im.id); assert.equal(ev.woundId, 'w-1'); assert.equal(im.woundId, 'w-1'); assert.equal(ev.visitId, im.visitId);
+  // Bấm lưu lần hai: không thêm ảnh, phiếu.
+  const again = applyCaptureRecord(r.data, { ...flowB('CAP-E'), marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } }, at('9'));
+  assert.equal(again.duplicate, true); assert.equal(again.data.images.length, r.data.images.length); assert.equal(again.data.evaluations.length, r.data.evaluations.length);
+  // Ảnh một phần + số đo độc lập: ảnh vẫn không có diện tích; số đo lưu riêng kèm phương pháp và người xác nhận.
+  const part: CaptureRecordInput = { ...flowB('CAP-Q'), verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: null, head: null, lines: null, dims: null },
+    independentArea: { areaCm2: 5.5, method: 'Thước đo trên vết thương', confirmed: true } };
+  const q = applyCaptureRecord(base(), part, at('2'));
+  const qi = q.data.images.find((i) => i.id === q.imageId)!;
+  assert.equal(qi.areaCm2, null); assert.equal(qi.status, 'unlabeled');
+  assert.deepEqual({ a: qi.independentArea?.areaCm2, m: qi.independentArea?.method, s: qi.independentArea?.source, by: qi.independentArea?.confirmedBy }, { a: 5.5, m: 'Thước đo trên vết thương', s: 'independent', by: doctor.id });
+  assert.equal(q.data.evaluations.find((e) => e.id === q.evaluationId)!.imageId, qi.id);
+  // Thiếu phương pháp, chưa xác nhận, bằng 0, hoặc ảnh toàn cảnh: từ chối.
+  const bad = (x: Partial<NonNullable<CaptureRecordInput['independentArea']>>, fit: 'beyond' | 'within' = 'beyond', k = 'CAP-X') => () => applyCaptureRecord(base(), { ...part, photo: { ...part.photo, capture: capture(k) }, marks: { ...part.marks!, frameFit: fit }, independentArea: { areaCm2: 5.5, method: 'Thước đo trên vết thương', confirmed: true, ...x } }, at('3'));
+  assert.throws(bad({ method: '' }), /phương pháp/);
+  assert.throws(bad({ confirmed: false }), /độc lập/);
+  assert.throws(bad({ areaCm2: 0 }), /lớn hơn 0/);
+  assert.throws(bad({}, 'within'), /chỉ ghi kèm ảnh một phần/);
+});
+
 console.log(`captureRecord: ${n}/${n} đạt`);

@@ -130,7 +130,7 @@ const rec = (id, name, pass, detail = '') => {
   rec('F2-01', '"Bắt đầu lần khám" của VT02 mở luồng chụp đúng vết (woundId=w-4), màn chụp hiện mã hồ sơ và vị trí vết trước khi chụp', /woundId=w-4/.test(url2) && /BN003/.test(ctxText) && /VT02/.test(ctxText) && /Mu bàn chân phải/.test(ctxText), url2);
   await shot('F2-01-man-chup-dung-vet', false);
   // 09/12/2026 (luồng chụp từng bước): chụp xong sang thẳng Phân loại; mỗi dấu một màn (Chọn vết, Hướng đầu, Đường viền, Dài, Rộng);
-  // luồng B lưu ảnh trước rồi mở phiếu đánh giá của đúng vết, lần khám.
+  // sau đó Kiểm chứng, Đánh giá, Xem lại, Lưu ảnh và đánh giá (một ảnh, một phiếu).
   let ok = await shoot();
   await p.waitForTimeout(2500);
   rec('F2-02', 'Camera giả chụp được, sang bước Phân loại, ảnh vừa chụp hiện trên màn', ok && /Phân loại/.test(await text('tien-trinh')) && await vis(p.locator('[data-testid="anh-vua-chup"]')).count() > 0, await text('tien-trinh'));
@@ -161,25 +161,25 @@ const rec = (id, name, pass, detail = '') => {
   await tapAt('anh-duong-rong', 0.48, 0.35); await tapAt('anh-duong-rong', 0.5, 0.68);
   await p.getByLabel('Rộng đo thực tế (cm)').first().fill('2');
   await click(btn('Xác nhận đường rộng'), 600);
+  // 09/12/2026: Kiểm chứng (chưa ghi số đo thủ công) → Đánh giá → Xem lại.
+  await next();
+  await fillAssessment(); await next();
   await shot('F2-07-xem-lai');
   const reviewTxt = await body();
   rec('F2-07', 'Xem lại có ảnh gốc / ảnh có đánh dấu, phân loại, hướng đầu, dài, rộng nhập tay', /Ảnh gốc/.test(reviewTxt) && /Nằm trọn trong khung/.test(reviewTxt) && /Chiều dài Đã đặt trên ảnh · 3.2 cm/.test(reviewTxt) && /Chiều rộng Đã đặt trên ảnh · 2 cm/.test(reviewTxt), reviewTxt.slice(reviewTxt.indexOf('Phân loại'), reviewTxt.indexOf('Phân loại') + 200));
   const n0 = (await store()).images.length;
-  const saveB = vis(p.getByRole('button', { name: /^Lưu vào VT02 · / })).last();
+  const saveB = vis(p.getByRole('button', { name: 'Lưu ảnh và đánh giá', exact: true })).last();
   await Promise.all([saveB.click(), saveB.click().catch(() => {})]);
   await p.waitForTimeout(2500);
   const s2 = await store();
   const newImgs = s2.images.filter((i) => i.woundId === 'w-4');
   const im = newImgs[0] || {};
-  rec('F2-08', 'Lưu (bấm hai lần): đúng một ảnh mới, chỉ ở VT02; VT01 không thêm ảnh; màn "Đã lưu" mời mở phiếu đánh giá VT02', s2.images.length === n0 + 1 && newImgs.length === 1 && s2.images.filter((i) => i.woundId === 'w-3').length === 4 && /Tiếp tục phiếu đánh giá VT02/.test(await body()), `ảnh ${n0}→${s2.images.length}, url ${p.url()}`);
+  rec('F2-08', 'Lưu (bấm hai lần): đúng một ảnh mới, chỉ ở VT02; VT01 không thêm ảnh; lưu xong mở hồ sơ VT02', s2.images.length === n0 + 1 && newImgs.length === 1 && s2.images.filter((i) => i.woundId === 'w-3').length === 4 && /\/wounds\/w-4/.test(p.url()), `ảnh ${n0}→${s2.images.length}, url ${p.url()}`);
   rec('F2-09', 'Ảnh lưu hướng đầu (0..359), hai đường đo tọa độ 0..1, dài rộng nhập tay có phương pháp, frameFit within, có visitId', im.frameFit === 'within' && Number.isInteger(im.head?.deg) && im.head.deg >= 0 && im.head.deg < 360 && im.lines?.length && im.lines?.width && im.dims?.lengthCm === 3.2 && im.dims?.widthCm === 2 && !!im.dims?.method && !!im.visitId, JSON.stringify({ fit: im.frameFit, head: im.head, lines: im.lines && 'có', dims: im.dims, visit: im.visitId }));
-  // Phiếu đánh giá đầu tiên của VT02, mở từ màn "Đã lưu" (gắn đúng ảnh, đúng lần khám).
-  await click(vis(p.getByRole('button', { name: /^Tiếp tục phiếu đánh giá VT02/ })).last(), 1800);
-  await fillAssessment(); await next();
-  { const fin = vis(p.getByRole('button', { name: 'Hoàn tất', exact: true })).last(); if (await fin.count()) await click(fin, 2000); }
-  const s2b = await store();
-  const ev1 = s2b.evaluations.find((e) => e.woundId === 'w-4');
-  rec('F2-09b', 'Phiếu đánh giá mở sau khi lưu: gắn đúng ảnh vừa lưu và cùng lần khám', !!ev1 && ev1.imageId === im.id && ev1.visitId === im.visitId, JSON.stringify(ev1 && { img: ev1.imageId, v: ev1.visitId }));
+  // Phiếu đánh giá lưu cùng lần (Lưu ảnh và đánh giá): gắn đúng ảnh, đúng lần khám, chỉ một phiếu.
+  const ev1s = s2.evaluations.filter((e) => e.woundId === 'w-4');
+  const ev1 = ev1s[0];
+  rec('F2-09b', 'Phiếu đánh giá lưu cùng ảnh: đúng một phiếu, gắn đúng ảnh vừa lưu và cùng lần khám', ev1s.length === 1 && ev1.imageId === im.id && ev1.visitId === im.visitId, JSON.stringify(ev1 && { n: ev1s.length, img: ev1.imageId, v: ev1.visitId }));
   await go('/wounds/w-4', 1600);
   rec('F2-10', 'Hồ sơ vết VT02 cập nhật ngay: lịch sử có lần khám mới', await vis(p.locator('[data-testid^="dong-lan-kham-LK"]')).count() === 1, im.id);
   await shot('F2-10-ho-so-sau-luu');
@@ -200,12 +200,14 @@ const rec = (id, name, pass, detail = '') => {
   await click(tid('khung-beyond'), 400);
   const beyondHint = await body();
   await click(vis(p.getByRole('button', { name: 'Giữ ảnh một phần', exact: true })).last(), 300);
-  await next();
+  await click(btn('Đánh dấu trên ảnh'), 500);
   await tapAt('anh-chon-vet', 0.5, 0.5); await next();
   await click(btn('Bỏ qua hướng đầu'), 500);
+  await next();
+  await fillAssessment(); await next();
   const partTxt = await body();
   rec('F2-14', 'Vượt khung: Chụp lại hoặc Giữ ảnh một phần; giữ thì bỏ đo toàn vết, Xem lại ghi "Chưa có số đo toàn vết"', /Chưa thể tính diện tích toàn vết từ ảnh này/.test(beyondHint) && /Xem lại/.test(await text('tien-trinh')) && /Chưa có số đo toàn vết/.test(partTxt), await text('tien-trinh'));
-  await click(vis(p.getByRole('button', { name: /^Lưu vào VT02 · / })).last(), 2500);
+  await click(vis(p.getByRole('button', { name: 'Lưu ảnh và đánh giá', exact: true })).last(), 2500);
   const s3 = await store();
   const beyond = s3.images.filter((i) => i.woundId === 'w-4').find((i) => i.frameFit === 'beyond');
   await go('/patients/p-3', 1800);
@@ -220,10 +222,11 @@ const rec = (id, name, pass, detail = '') => {
   await shot('F2-16-vet-da-dong', false);
   await next();
   const stepTxt = await text('tien-trinh');
-  await click(vis(p.getByRole('button', { name: /^Lưu vào VT02 · / })).last(), 2500);
+  await fillAssessment(); await next();
+  await click(vis(p.getByRole('button', { name: 'Lưu ảnh và đánh giá', exact: true })).last(), 2500);
   const s4 = await store();
   const closed = s4.images.filter((i) => i.woundId === 'w-4').find((i) => i.frameFit === 'closed');
-  rec('F2-16', 'Vết đã đóng: bỏ đánh dấu và đo, đi thẳng Xem lại; không ghi diện tích 0; trạng thái vết không đổi; ảnh chưa xác định lần khám thì hỏi chọn lần khám', chooser > 0 && /Bước 3\/3 · Xem lại/.test(stepTxt) && !!closed && closed.areaCm2 === null && !closed.lines && closed.verification?.status === 'no_result' && s4.wounds.find((w) => w.id === 'w-4').status === 'active' && /Không tự ghi 0 cm²/.test(closedNote), JSON.stringify({ chooser, step: stepTxt, area: closed?.areaCm2, v: closed?.verification?.status, status: s4.wounds.find((w) => w.id === 'w-4').status }));
+  rec('F2-16', 'Vết đã đóng: bỏ đánh dấu, đo, Kiểm chứng, sang Đánh giá; không ghi diện tích 0; trạng thái vết không đổi; ảnh chưa xác định lần khám thì hỏi chọn lần khám', chooser > 0 && /Bước 3\/4 · Đánh giá/.test(stepTxt) && !!closed && closed.areaCm2 === null && !closed.lines && closed.verification?.status === 'no_result' && s4.wounds.find((w) => w.id === 'w-4').status === 'active' && /Không tự ghi 0 cm²/.test(closedNote), JSON.stringify({ chooser, step: stepTxt, area: closed?.areaCm2, v: closed?.verification?.status, status: s4.wounds.find((w) => w.id === 'w-4').status }));
 
   // ===== F3: điền sẵn, lưu nháp, mở lại, hoàn tất một lần =====
   await go('/patients/p-3', 1800);

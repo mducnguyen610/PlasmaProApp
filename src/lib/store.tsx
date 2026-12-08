@@ -731,6 +731,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         requireDoctor(im.patientId);
         if (area !== null && (!Number.isFinite(area) || area < 0)) throw new Error('Diện tích không hợp lệ.');
         if (im.capture && area !== null && !method?.trim()) throw new Error('Hãy ghi phương pháp đo để truy xuất số đo tham chiếu.');
+        // 09/12/2026: ảnh một phần, vết đã đóng, chỉ ghi nhận ảnh: không ghi diện tích toàn vết lên chính ảnh.
+        if (area !== null && im.frameFit && im.frameFit !== 'within') throw new Error('Ảnh này không dùng để đo diện tích toàn vết.');
         const wound = d.wounds.find((w) => w.id === im.woundId)!;
         const patient = d.patients.find((p) => p.id === im.patientId)!;
         const toName = buildFilename(patient.code, wound.code, im.id, area, im.ext);

@@ -146,6 +146,21 @@ export interface CaptureRecordInput {
   marks?: { frameFit: FrameFit; target?: Point | null; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; lines: { length: Segment | null; width: Segment | null } | null; dims: ManualDims | null };
   /** 09/12/2026: lượt khám đang mở (Thêm ảnh vào lần khám này). Trống thì bắt đầu lượt mới. */
   visitId?: string;
+  /**
+   * 09/12/2026: số đo toàn vết đo độc lập, chỉ cho ảnh một phần (vượt khung). Bác sĩ phải chọn phương pháp và xác nhận
+   * đây là kết quả đo độc lập; không suy từ ảnh, không ghi 0.
+   */
+  independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
+}
+
+/** Kiểm số đo độc lập kèm ảnh một phần. */
+export function independentAreaProblem(v: CaptureRecordInput['independentArea'], frameFit: FrameFit | undefined): string | null {
+  if (!v) return null;
+  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi kèm ảnh một phần; ảnh toàn cảnh ghi diện tích ở Kiểm chứng.';
+  if (!Number.isFinite(v.areaCm2) || v.areaCm2 <= 0) return 'Diện tích phải lớn hơn 0.';
+  if (!v.method || !(MEASURE_METHODS as readonly string[]).includes(v.method)) return 'Chọn phương pháp đo.';
+  if (!v.confirmed) return 'Xác nhận đây là kết quả đo độc lập toàn vết.';
+  return null;
 }
 
 const validPoints = (pts: unknown): pts is Point[] => Array.isArray(pts) && pts.length >= 3
@@ -186,6 +201,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (mErr) fail(mErr);
     if (!measurable(input.marks.frameFit) && input.outline) fail('Ảnh một phần, vết đã đóng hoặc chỉ ghi nhận ảnh: không lưu đường viền.');
   }
+  const iErr = independentAreaProblem(input.independentArea, input.marks?.frameFit);
+  if (iErr) fail(iErr);
 
   // Hồ sơ.
   let patient: Patient;
@@ -284,6 +301,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (m.target) image.target = { point: [m.target[0], m.target[1]], at: now, by: actor!.id };
     if (m.head) image.head = { deg: m.head.deg, source: m.head.source, at: now, by: actor!.id };
     if (m.lines && (m.lines.length || m.lines.width)) image.lines = { length: m.lines.length, width: m.lines.width, at: now, by: actor!.id };
+    if (input.independentArea) image.independentArea = { areaCm2: input.independentArea.areaCm2, method: input.independentArea.method, source: 'independent', confirmedBy: actor!.id, confirmedAt: now };
     if (m.dims && (m.dims.lengthCm !== null || m.dims.widthCm !== null)) image.dims = { lengthCm: m.dims.lengthCm, widthCm: m.dims.widthCm, ...(m.dims.method?.trim() ? { method: m.dims.method.trim() } : {}) };
   }
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;

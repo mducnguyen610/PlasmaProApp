@@ -35,6 +35,8 @@ const TODAY = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   await open();
   await shot('01-man-chup');
   await shoot();
+  // Cặp ảnh: 01 chụp, 02 sau khi chụp, 03 phân loại, 04 đánh dấu, 05 kiểm chứng viền, 06 số đo ở Kiểm chứng, 07 đánh giá,
+  // 08 vượt khung, 09 sau khi giữ ảnh một phần (bản trước: bước kế tiếp sau Vượt khung).
   if (BAN === 'truoc') {
     await shot('02-sau-khi-chup');
     await click(btn('Tiếp'), 600);
@@ -43,13 +45,17 @@ const TODAY = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     await tap('khung-danh-dau', 0.5, 0.08);
     await shot('04-danh-dau');
     await click(btn('Tiếp'), 600);
-    await shot('05-kiem-chung');
-    await click(vis(p.getByRole('radio', { name: 'Phù hợp', exact: true })).first(), 300); await click(btn('Tiếp'), 600);
-    await shot('06-buoc-sau-kiem-chung');
-    // Vượt khung trên bản trước.
+    await shot('05-kiem-chung-vien');
+    await click(vis(p.getByRole('radio', { name: 'Phù hợp', exact: true })).first(), 300);
+    await tid('dien-tich').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    await shot('06-kiem-chung-so-do');
+    await click(btn('Tiếp'), 600);
+    await shot('07-danh-gia');
     await open(); await shoot(); await click(btn('Tiếp'), 600);
     await click(tid('khung-beyond'), 500);
-    await shot('07-vuot-khung');
+    await shot('08-vuot-khung');
+    await click(btn('Tiếp'), 600);
+    await shot('09-giu-anh-mot-phan');
   } else {
     await shot('02-sau-khi-chup');
     await shot('03-phan-loai');
@@ -59,17 +65,22 @@ const TODAY = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     await tap('anh-huong-dau', 0.5, 0.08);
     await shot('04-danh-dau');
     await click(btn('Tiếp'), 600);
-    await shot('05-kiem-chung');
+    await shot('05-kiem-chung-vien');
     await click(btn('Xác nhận đường viền'), 600);
     await tap('anh-duong-dai', 0.33, 0.52); await tap('anh-duong-dai', 0.62, 0.52);
     await click(btn('Xác nhận đường dài'), 600);
     await tap('anh-duong-rong', 0.47, 0.38); await tap('anh-duong-rong', 0.47, 0.66);
     await click(btn('Xác nhận đường rộng'), 700);
-    await shot('06-buoc-sau-kiem-chung');
+    await shot('06-kiem-chung-so-do');
+    await click(btn('Tiếp'), 600);
+    await shot('07-danh-gia');
     await open(); await shoot();
     await click(tid('khung-beyond'), 500);
     await tid('nhanh-vuot-khung').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
-    await shot('07-vuot-khung');
+    await shot('08-vuot-khung');
+    await click(tid('nhanh-vuot-khung').getByRole('button', { name: 'Giữ ảnh một phần', exact: true }), 500);
+    await tid('nhanh-vuot-khung').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    await shot('09-giu-anh-mot-phan');
   }
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

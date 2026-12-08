@@ -164,15 +164,16 @@ const rec = (id, name, pass, detail = '') => {
   const before = await store();
   await click(btn('Thêm ảnh vào lần khám này'), 1800);
   rec('LK-03', 'Nút "Thêm ảnh vào lần khám này" mở luồng chụp kèm mã lượt, màn chụp báo đúng lượt LK01', /visitId=V-S/.test(path0()) && /LK01 · 09:00/.test(await text('ngu-canh-chup')), `${path0()} | ${await text('ngu-canh-chup')}`);
-  // 09/12/2026 (luồng chụp từng bước): chụp xong sang Phân loại; vết đã đóng đi thẳng tới Xem lại; phiếu đánh giá mở sau khi lưu.
+  // 09/12/2026 (luồng chụp từng bước): chụp xong sang Phân loại; vết đã đóng bỏ đánh dấu, đo; Đánh giá rồi Lưu ảnh và đánh giá.
   const on = await shoot(); await p.waitForTimeout(2500);
   await click(tid('khung-closed'), 400); await next();
-  await click(btn('Lưu vào VT01 · LK01'), 2800);
+  await fillAssessment(); await next();
+  await click(btn('Lưu ảnh và đánh giá'), 2800);
   const after = await store();
   const added = after.images.find((i) => !before.images.some((x) => x.id === i.id));
   rec('LK-04', 'Thêm ảnh vào lượt sáng: ảnh mới mang mã V-S, không tạo lượt thứ ba (vẫn 2 bản ghi lượt)', on && !!added && added.visitId === 'V-S' && added.woundId === 'w-3' && (after.visits || []).length === 2, JSON.stringify({ on, id: added?.id, visit: added?.visitId, visits: (after.visits || []).length }));
   await go('/wounds/w-3', 1800);
-  rec('LK-05', 'Số lần khám có mã của VT01 không tăng (LK01, LK02), LK01 vẫn lấy số đo 8,0 từ IMG9101', /LK01 · 09:00/.test(await text('lien-ket-lan-do')) && !/LK03/.test(await text('lien-ket-lan-do')) && /09:00 · LK01 2 ảnh/.test(await text('lich-su-lan-kham').then((x) => x.replace(' · 1 phiếu', ''))), await text('lich-su-lan-kham'));
+  rec('LK-05', 'Số lần khám có mã của VT01 không tăng (LK01, LK02), LK01 vẫn lấy số đo 8,0 từ IMG9101', /LK01 · 09:00/.test(await text('lien-ket-lan-do')) && !/LK03/.test(await text('lien-ket-lan-do')) && /09:00 · LK01 2 ảnh/.test(await text('lich-su-lan-kham').then((x) => x.replace(/ · \d phiếu/, ''))), await text('lich-su-lan-kham'));
   // Bắt đầu lần khám mới: luồng chụp báo lượt mới LK03.
   await click(btn('Bắt đầu lần khám'), 1600);
   rec('LK-06', '"Bắt đầu lần khám" mở luồng chụp không kèm mã lượt, báo sẽ bắt đầu lượt mới LK03', !/visitId/.test(path0()) && /LK03 \(lần khám mới\)/.test(await text('ngu-canh-chup')), await text('ngu-canh-chup'));
