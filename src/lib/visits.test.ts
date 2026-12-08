@@ -1,0 +1,88 @@
+// Chạy: node src/lib/visits.test.ts
+// 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
+import assert from 'node:assert/strict';
+import { compareArea, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+
+const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
+const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
+
+// F1: ba lần khám 10, 8, 6 cm².
+const three = [img('IMG1', '2026-11-01', 10, { visitId: 'V1' }), img('IMG2', '2026-11-08', 8, { visitId: 'V2' }), img('IMG3', '2026-11-15', 6, { visitId: 'V3' })];
+const evs = [ev('e1', '2026-11-01', 10, { visitId: 'V1', imageId: 'IMG1' }), ev('e2', '2026-11-08', 8, { visitId: 'V2', imageId: 'IMG2' }), ev('e3', '2026-11-15', 6, { visitId: 'V3', imageId: 'IMG3' })];
+let s = visitSummary(woundVisits('w', three, evs));
+assert.equal(s.count, 3);
+assert.equal(s.unmeasured, 0);
+assert.equal(compareText(s.previous), 'Giảm 25%');
+assert.equal(compareText(s.first), 'Giảm 40%');
+
+// Lần giữa thiếu số đo: dòng "lần trước" thiếu dữ liệu, dòng "lần đầu" vẫn giảm 40%.
+const midMissing = [three[0], img('IMG2', '2026-11-08', null, { visitId: 'V2' }), three[2]];
+s = visitSummary(woundVisits('w', midMissing, [evs[0], ev('e2', '2026-11-08', null, { visitId: 'V2', imageId: 'IMG2' }), evs[2]]));
+assert.equal(s.count, 3);
+assert.equal(s.unmeasured, 1);
+assert.equal(compareText(s.previous), 'Chưa đủ dữ liệu');
+assert.equal(compareText(s.first), 'Giảm 40%');
+
+// Thêm ảnh vào lần thứ ba: vẫn 3 lần khám.
+const more = [...three, img('IMG4', '2026-11-15', null, { visitId: 'V3' })];
+s = visitSummary(woundVisits('w', more, evs));
+assert.equal(s.count, 3);
+assert.equal(compareText(s.first), 'Giảm 40%', 'ảnh thêm chưa đo không đổi diện tích của lần khám');
+assert.equal(visitOfImage(woundVisits('w', more, evs), 'IMG4')?.key, 'V3');
+
+// Một lần khám: chưa có lần đối chiếu.
+s = visitSummary(woundVisits('w', [three[0]], [evs[0]]));
+assert.equal(s.count, 1);
+assert.equal(compareText(s.previous), 'Chưa có lần đối chiếu');
+assert.equal(compareText(s.first), 'Chưa có lần đối chiếu');
+// Không có lần khám.
+assert.equal(visitSummary([]).count, 0);
+
+// Mốc bằng 0 và các trường hợp làm tròn.
+assert.equal(compareArea(5, 0).kind, 'insufficient');
+assert.equal(compareText(compareArea(5, 5)), 'Không đổi');
+assert.equal(compareText(compareArea(12, 10)), 'Tăng 20%');
+assert.equal(compareText(compareArea(9.99, 10)), 'Giảm dưới 1%');
+assert.equal(compareText(compareArea(null, 10)), 'Chưa đủ dữ liệu');
+
+// Bản ghi cũ không có visitId: gom theo ngày; nhiều ảnh cùng ngày là một lần.
+const legacy = [img('IMG0001', '2026-10-01', 12.5, { source: 'demo' }), img('IMG0002', '2026-10-08', 10.2, { source: 'demo' }), img('IMG0005', '2026-10-08', 10.4, { source: 'demo' })];
+const lv = woundVisits('w', legacy, [ev('e-1', '2026-10-08', 10.2, { imageId: 'IMG0002' })]);
+assert.equal(lv.length, 2);
+assert.equal(lv[1].areaCm2, 10.2, 'ảnh mã nhỏ nhất của ngày');
+// Ảnh bệnh nhân gửi không tạo lần khám.
+assert.equal(woundVisits('w', [...legacy, img('IMG9', '2026-10-20', null, { source: 'patient' })], []).length, 2);
+// Đánh giá cũ không gắn ảnh cùng ngày với ảnh: một lần.
+assert.equal(woundVisits('w', [legacy[0]], [ev('e-x', '2026-10-01', null)]).length, 1);
+// Đánh giá không có ảnh có số đo: lấy diện tích trên đánh giá.
+assert.equal(woundVisits('w', [], [ev('e-y', '2026-10-03', 7)])[0].areaCm2, 7);
+// Ảnh đã đo nhưng bị đánh dấu không dùng: không phải diện tích đã xác nhận.
+assert.equal(woundVisits('w', [img('IMGx', '2026-10-01', 4, { status: 'excluded' })], [])[0].areaCm2, null);
+// Bản ghi cũ cùng ngày với lần khám có mã: nhập vào lần đó.
+assert.equal(woundVisits('w', [img('IMGa', '2026-11-01', null), img('IMGb', '2026-11-01', 5, { visitId: 'V9' })], []).length, 1);
+
+// F5: ngày khám gần nhất và sắp xếp.
+const data = {
+  images: [
+    { ...img('A1', '2026-11-20', 3, { woundId: 'wa' }) },
+    { ...img('B1', '2026-10-05', 3, { woundId: 'wb' }) },
+    { ...img('B2', '2026-12-01', null, { woundId: 'wb', source: 'patient' }) },
+    { ...img('D1', '2026-11-20', null, { woundId: 'wd' }) },
+  ],
+  evaluations: [] as ReturnType<typeof ev>[],
+};
+const woundsOf: Record<string, string[]> = { pa: ['wa'], pb: ['wb'], pc: [], pd: ['wd'] };
+const last = (p: { id: string }) => lastVisitDate(woundsOf[p.id], data.images, data.evaluations);
+assert.equal(last({ id: 'pb' }), '2026-10-05', 'ảnh bệnh nhân gửi không đổi ngày khám');
+assert.equal(last({ id: 'pc' }), null);
+const ps = [{ id: 'pc', code: 'BN-003' }, { id: 'pb', code: 'BN-002' }, { id: 'pd', code: 'BN-004' }, { id: 'pa', code: 'BN-001' }];
+assert.deepEqual(sortPatients(ps, 'recent', last).map((p) => p.id), ['pa', 'pd', 'pb', 'pc'], 'gần đây; trùng ngày theo mã; chưa khám cuối');
+assert.deepEqual(sortPatients(ps, 'oldest', last).map((p) => p.id), ['pb', 'pa', 'pd', 'pc'], 'lâu chưa khám; chưa khám vẫn cuối');
+assert.deepEqual(sortPatients(ps, 'code', last).map((p) => p.id), ['pa', 'pb', 'pc', 'pd']);
+assert.deepEqual(sortPatients(ps, 'default', last), ps, 'mặc định giữ thứ tự người gọi');
+// Phiếu nháp không nằm trong evaluations: không đổi ngày. Đánh giá chính thức mới: đổi.
+assert.equal(lastVisitDate(['wb'], data.images, [ev('e-n', '2026-12-05', null, { woundId: 'wb' })]), '2026-12-05');
+
+assert.equal(shortVisitDate('2026-11-20', '2026-12-08'), '20/11');
+assert.equal(shortVisitDate('2025-11-20', '2026-12-08'), '20/11/2025');
+console.log('visits.test: đạt');

@@ -36,7 +36,15 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     return p;
   };
   const vis = (l) => l.locator('visible=true');
-  const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); };
+  // 08/12/2026: luồng chụp có thêm bước Phân loại (chọn "Nằm trọn trong khung") và Đánh dấu (không bắt buộc): đi qua để giữ kịch bản cũ.
+  const passFitMark = async (pg) => {
+    const fit = pg.locator('[data-testid="phan-loai-khung"]').locator('visible=true');
+    if (!(await fit.count()) || await pg.locator('[data-testid^="khung-"][aria-checked="true"]').count()) return;
+    await pg.locator('[data-testid="khung-within"]').locator('visible=true').first().click(); await pg.waitForTimeout(250);
+    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
+    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
+  };
+  const click = async (l, t = 350) => { await l.click(); await l.page().waitForTimeout(t); await passFitMark(l.page()); };
   const btn = (p, name) => vis(p.getByRole('button', { name, exact: true })).last();
   const radio = (p, name) => vis(p.getByRole('radio', { name, exact: true })).first();
   const check = (p, scope, name) => vis(p.locator(`[data-testid="${scope}"]`)).last().getByRole('checkbox', { name, exact: true }).first();

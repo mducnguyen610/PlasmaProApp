@@ -44,7 +44,15 @@ const rec = (id, name, pass, detail = '') => {
   const btn = (p, name) => p.getByRole('button', { name, exact: true }).locator('visible=true').last();
   const radio = (p, name, scope) => (scope ? p.locator(`[data-testid="${scope}"]`) : p).getByRole('radio', { name, exact: true }).locator('visible=true').first();
   const check = (p, scope, name) => p.locator(`[data-testid="${scope}"]`).locator('visible=true').last().getByRole('checkbox', { name, exact: true }).first();
-  const click = async (loc, t = 350) => { await loc.click(); await loc.page().waitForTimeout(t); };
+  // 08/12/2026: luồng chụp có thêm bước Phân loại (chọn "Nằm trọn trong khung") và Đánh dấu (không bắt buộc): đi qua để giữ kịch bản cũ.
+  const passFitMark = async (pg) => {
+    const fit = pg.locator('[data-testid="phan-loai-khung"]').locator('visible=true');
+    if (!(await fit.count()) || await pg.locator('[data-testid^="khung-"][aria-checked="true"]').count()) return;
+    await pg.locator('[data-testid="khung-within"]').locator('visible=true').first().click(); await pg.waitForTimeout(250);
+    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
+    await pg.getByRole('button', { name: 'Tiếp', exact: true }).locator('visible=true').last().click(); await pg.waitForTimeout(400);
+  };
+  const click = async (loc, t = 350) => { await loc.click(); await loc.page().waitForTimeout(t); await passFitMark(loc.page()); };
   const progress = (p) => p.locator('[data-testid="tien-trinh"]').locator('visible=true').last().getAttribute('aria-label');
   const shot = async (p, name) => {
     const extra = await p.evaluate(() => { let m = 0; for (const el of document.querySelectorAll('div')) { const cs = getComputedStyle(el); if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 4) m = Math.max(m, el.scrollHeight - el.clientHeight); } return m; });

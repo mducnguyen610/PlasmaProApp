@@ -116,6 +116,11 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
       confidence: l.confidence ?? null,
       quality: l.quality ?? null,
       area_reference_cm2: im.areaCm2,
+      // 08/12/2026: phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
+      frame_fit: im.frameFit ?? null,
+      head_angle_deg: im.head?.deg ?? null,
+      measure_lines: im.lines ? { length: im.lines.length ? [[...im.lines.length.a], [...im.lines.length.b]] : null, width: im.lines.width ? [[...im.lines.width.a], [...im.lines.width.b]] : null } : null,
+      manual_dims_cm: im.dims ? { length: im.dims.lengthCm, width: im.dims.widthCm } : null,
       ai: im.capture?.wound ? {
         detector: im.capture.wound.detector,
         box: { ...im.capture.wound.box },

@@ -5,10 +5,12 @@ import { View } from 'react-native';
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
 import { FilterBar, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Button, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField } from '@/components/ui';
+import { Button, Choices, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
+import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
+import { Sheet } from '@/components/Sheet';
 import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
@@ -29,6 +31,9 @@ export default function PatientList() {
   const [page, setPage] = useState(1);
   const [showArchived, setShowArchived] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // 08/12/2026: sắp xếp theo ngày khám gần nhất hoặc mã hồ sơ; mặc định giữ thứ tự cũ. Áp dụng trên toàn bộ kết quả sau tìm và lọc, trước phân trang.
+  const [sort, setSort] = useState<PatientSort>('default');
+  const [sortOpen, setSortOpen] = useState(false);
   const all = data.patients.filter((p) => p.doctorId === me?.id);
   const mine = all.filter((p) => !p.archivedAt);
   const archivedList = all.filter((p) => !!p.archivedAt).sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''));
@@ -45,7 +50,9 @@ export default function PatientList() {
     .filter((p) => matchesCode(p, q))
     // Hồ sơ của mình trước, rồi hồ sơ mới cập nhật trước.
     .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || updatedOf(b.id).localeCompare(updatedOf(a.id)) || a.code.localeCompare(b.code));
-  const paged = paginate(filtered, page);
+  const lastOf = (p: { id: string }) => lastVisitDate(woundsOf(p.id).map((w) => w.id), data.images, data.evaluations);
+  const sorted = sortPatients(filtered, sort, lastOf);
+  const paged = paginate(sorted, page);
   const list = paged.items;
   const count = (f: (id: string) => boolean) => mine.filter((p) => f(p.id)).length;
   // Giá trị lấy từ CARE_STATUS (4 trạng thái H7); số trong ngoặc tính trên hồ sơ đang phụ trách như trước.
@@ -76,6 +83,12 @@ export default function PatientList() {
       <FilterBar defs={defs} values={f} onOpen={() => setSheet(true)} onClear={(k) => { setF((x) => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }}
         search={<SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Ví dụ BN-001" />} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={(v) => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
+      <ListCard><LinkRow icon="swap-vertical-outline" tone="gray" title={`Sắp xếp: ${sort === 'default' ? 'Mặc định' : PATIENT_SORT_LABEL[sort]}`} testID="nut-sap-xep" onPress={() => setSortOpen(true)} /></ListCard>
+      <Sheet visible={sortOpen} title="Sắp xếp danh sách" onClose={() => setSortOpen(false)} testID="bang-sap-xep">
+        <Choices value={sort} onChange={(v) => { setSort(v); setPage(1); setSortOpen(false); }}
+          options={(Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map((k) => ({ value: k, label: PATIENT_SORT_LABEL[k] }))} />
+        <Muted>Ngày khám là ngày bác sĩ chụp ảnh hoặc hoàn tất phiếu đánh giá. Bệnh nhân chưa có lần khám luôn ở cuối khi xếp theo ngày. Giao diện bác sĩ chỉ hiện mã hồ sơ nên xếp theo tên là xếp theo mã.</Muted>
+      </Sheet>
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : 'Chưa có bệnh nhân nào phù hợp bộ lọc.'} />}
       {/* 02/12/2026 (tối ưu 22 màn, màn 02): số kết quả chỉ hiện khi đang tìm hoặc lọc; mặc định tiêu đề đã ghi số hồ sơ. */}
       {list.length > 0 && (searching || care !== 'all' || planF !== 'all') && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{`${paged.total} kết quả`}</Text>}
