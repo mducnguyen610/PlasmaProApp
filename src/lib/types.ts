@@ -223,6 +223,30 @@ export interface EvaluationDraftRecord {
   catalogVersion: string;
 }
 
+/**
+ * 09/12/2026: lượt khám có mã (LK01, LK02... theo hồ sơ). Một lượt có thể gồm nhiều vết thương; ảnh và đánh giá gắn lượt qua visitId.
+ * Bác sĩ bắt đầu lượt mới hoặc thêm ảnh vào lượt đang mở; ứng dụng không tự nhập lượt chiều vào lượt sáng.
+ */
+export interface VisitRecord {
+  id: string;
+  patientId: string;
+  code: string;
+  startedAt: string;
+  startedBy: string;
+}
+
+/** 09/12/2026: bản nháp biểu mẫu phác đồ (chưa phải phiên bản phác đồ, không gửi bệnh nhân, không vào vòng đời). */
+export interface PlanDraftRecord {
+  id: string;
+  patientId: string;
+  woundId: string;
+  doctorId: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Giá trị các ô của biểu mẫu phác đồ, giữ nguyên dạng chuỗi như khi nhập. */
+  form: Record<string, unknown>;
+}
+
 /** 08/12/2026: kết thúc, mở lại theo dõi vết; lưu trữ, khôi phục hồ sơ (tracking.ts). Chỉ thêm, không sửa. */
 export interface TrackingEvent {
   id: string;
@@ -565,5 +589,9 @@ export interface AppData {
   evaluationDrafts?: EvaluationDraftRecord[];
   /** 08/12/2026: lịch sử kết thúc theo dõi, lưu trữ và hoàn tác. Tùy chọn để dữ liệu cũ đọc được. */
   trackingEvents?: TrackingEvent[];
+  /** 09/12/2026: lượt khám có mã và giờ bắt đầu. Tùy chọn để dữ liệu cũ đọc được. */
+  visits?: VisitRecord[];
+  /** 09/12/2026: bản nháp biểu mẫu phác đồ theo vết. Tùy chọn để dữ liệu cũ đọc được. */
+  planDrafts?: PlanDraftRecord[];
   counters: { image: number; patient: number };
 }
