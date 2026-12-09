@@ -7,12 +7,15 @@ import { NoAccess } from '@/components/Guard';
 import { Empty, Header, LinkRow, ListCard, Muted, Screen, SectionTitle } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
+import { reportTitle } from '@/lib/reportView';
+import { woundShortName } from '@/lib/woundLocation';
 import { useLookups, useStore } from '@/lib/store';
 import { C } from '@/theme';
 
 /**
  * Logic chốt 25/11/2026 (TC-7, TC-10): thông báo của bác sĩ, mở từ chuông ở Trang chủ. Bốn loại việc chờ, luôn hiện đủ, không
  * tùy chỉnh: ảnh chưa đủ nhãn, ảnh cần chụp lại, phác đồ chờ bệnh nhân xác nhận, máy báo lỗi. Chạm một dòng mở đúng nơi xử lý.
+ * 09/12/2026: thêm báo cáo bất thường (triệu chứng, sự cố máy) chưa xử lý, mở màn /reports/[id].
  */
 export default function Notifications() {
   const { data, me } = useStore();
@@ -27,6 +30,20 @@ export default function Notifications() {
           <LinkRow key={d.id} icon="warning-outline" tone="red" title={d.code} sub={`${d.fault!.message} · ${fmtDateTime(d.fault!.at)}${d.patientId ? ` · ${patient(d.patientId)?.code ?? ''}` : ''}`}
             onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} />
         ))}
+      </ListCard>
+    ) },
+    // 09/12/2026 (tab Quản lý): báo cáo bất thường chưa xử lý; chạm mở đúng báo cáo (mã bệnh nhân, vết hoặc máy liên quan).
+    { key: 'bao-cao', title: 'Báo cáo bất thường', n: t.reports.length, tone: 'amber', body: (
+      <ListCard>
+        {t.reports.map((r) => {
+          const w = r.woundId ? wound(r.woundId) : undefined;
+          const dev = r.deviceId ? data.devices.find((d) => d.id === r.deviceId) : undefined;
+          const where = [patient(r.patientId)?.code, w ? `${woundShortName(w)} · ${w.code}` : dev ? dev.code : null].filter(Boolean).join(' · ');
+          return (
+            <LinkRow key={r.id} testID={`tb-bao-cao-${r.id}`} icon={r.kind === 'device' ? 'plug-zap' : 'chatbubble-ellipses-outline'} tone="amber" title={reportTitle(r)}
+              sub={`${where}\n${fmtDateTime(r.date)}`} onPress={() => router.push({ pathname: '/reports/[id]', params: { id: r.id } })} />
+          );
+        })}
       </ListCard>
     ) },
     { key: 'chup-lai', title: 'Ảnh cần chụp lại', n: t.retakes.length, tone: 'amber', body: (
