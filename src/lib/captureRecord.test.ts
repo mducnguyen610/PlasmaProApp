@@ -1,7 +1,7 @@
 // Chạy: node src/lib/captureRecord.test.ts
 // 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 8, 11, 13): lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
 import assert from 'node:assert/strict';
-import { applyCaptureRecord, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, exportReasons, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
+import { applyCaptureRecord, applyImageMarks, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, exportReasons, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
 import { trainingImages } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { toLabels, type AssessmentDraft } from './clinicalCatalog.ts';
@@ -278,9 +278,13 @@ t('REC-17 (09/12/2026) lượt khám: lượt sáng, lượt chiều cùng ngày
   d = applyCaptureRecord(d, flowB('CAP-C1'), at('2', '2026-12-01T08:10:00Z')).data;
   assert.equal(d.visits?.length, 2, 'lượt chiều không tự nhập vào lượt sáng');
   assert.equal(d.visits![1].code, 'LK02');
-  d = applyCaptureRecord(d, { ...flowB('CAP-S2'), visitId: 'V-1' }, at('3', '2026-12-01T08:20:00Z', 'V-1')).data;
-  assert.equal(d.visits?.length, 2, 'thêm ảnh vào lượt sáng giữ mã lượt');
+  // 09/12/2026: lượt sáng đã có ảnh của w-1: ảnh thứ hai bị từ chối, chỉ "Chụp lại" (thay đúng ảnh đó) được lưu, vẫn giữ mã lượt.
+  assert.throws(() => applyCaptureRecord(d, { ...flowB('CAP-S2'), visitId: 'V-1' }, at('3', '2026-12-01T08:20:00Z', 'V-1')), /Chụp lại/);
+  d = applyCaptureRecord(d, { ...flowB('CAP-S2'), visitId: 'V-1', replaces: 'IMG0003' }, at('3', '2026-12-01T08:20:00Z', 'V-1')).data;
+  assert.equal(d.visits?.length, 2, 'chụp lại trong lượt sáng giữ mã lượt');
   assert.equal(d.images.find((i) => i.id === 'IMG0005')?.visitId, 'V-1');
+  const old = d.images.find((i) => i.id === 'IMG0003')!;
+  assert.equal(old.status, 'excluded'); assert.equal(old.replacedBy, 'IMG0005'); assert.equal(d.images.find((i) => i.id === 'IMG0005')?.replaces, 'IMG0003');
   // Lượt của hồ sơ khác: từ chối.
   const other = { ...d, visits: [...d.visits!, { id: 'V-x', patientId: 'p-9', code: 'LK01', startedAt: '2026-12-01T01:00:00Z', startedBy: 'u-bs2' }] };
   assert.throws(() => applyCaptureRecord(other, { ...flowB('CAP-X'), visitId: 'V-x' }, at('4', '2026-12-01T09:00:00Z', 'V-x')), /không thuộc hồ sơ/);
@@ -311,10 +315,14 @@ t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ản
   const full: CaptureRecordInput = { ...flowB('CAP-F'), labels: null, verification: { status: 'match', referenceAreaCm2: 6, referenceMethod: 'Thước đo trên vết thương' }, marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } };
   let d = applyCaptureRecord(base(), full, at('1', 'V-2')).data;
   const partial: CaptureRecordInput = { ...flowB('CAP-P'), labels: null, visitId: 'V-2', verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: [0.6, 0.4], head: null, lines: null, dims: null } };
-  d = applyCaptureRecord(d, partial, at('2', 'V-2')).data;
+  // 09/12/2026: mỗi vết một ảnh mới trong một lượt: ảnh cận cảnh thứ hai bị từ chối; lượt vẫn một số đo 6,0 cm².
+  assert.throws(() => applyCaptureRecord(d, partial, at('2', 'V-2')), /Chụp lại/);
   const imgs = d.images.filter((i) => i.visitId === 'V-2');
-  assert.equal(imgs.length, 2);
-  assert.equal(imgs.find((i) => i.frameFit === 'beyond')!.areaCm2, null);
+  assert.equal(imgs.length, 1);
+  assert.equal(imgs[0].areaCm2, 6);
+  // Ảnh một phần lưu ở lượt riêng: không có diện tích toàn vết.
+  const lone = applyCaptureRecord(base(), { ...partial, visitId: undefined }, at('2', 'V-9')).data;
+  assert.equal(lone.images.find((i) => i.frameFit === 'beyond')!.areaCm2, null);
   // Vết thương quá lớn không nhận số đo, đường đo hay đường viền.
   assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P2') }, verification: { status: 'no_result', referenceAreaCm2: 2, referenceMethod: 'Thước đo trên vết thương' } }, at('3', 'V-3')), /Vết thương quá lớn/);
   assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P3') }, outline: { points: [[0.1, 0.1], [0.4, 0.1], [0.3, 0.4]], source: 'manual', start: null } }, at('4', 'V-4')), /không lưu đường viền/);
@@ -348,6 +356,48 @@ t('REC-20 (09/12/2026) luồng B một lần hoàn tất: một ảnh, một phi
   assert.throws(bad({ confirmed: false }), /độc lập/);
   assert.throws(bad({ areaCm2: 0 }), /lớn hơn 0/);
   assert.throws(bad({}, 'within'), /chỉ ghi kèm ảnh của vết thương quá lớn/);
+});
+
+t('REC-VM (09/12/2026) vùng mô lưu theo ảnh khi chụp mới; ảnh một phần không nhận vùng; ảnh mới không thừa kế nhãn ảnh cũ', () => {
+  const sq = (x: number, y: number): [number, number][] => ([[x, y], [x + 0.1, y], [x + 0.1, y + 0.1], [x, y + 0.1]] as [number, number][]).map(([a, b]) => [Math.round(a * 1e4) / 1e4, Math.round(b * 1e4) / 1e4] as [number, number]);
+  const regions = [{ id: 'R1', tissue: 'granulation' as const, polygon: sq(0.2, 0.2) }, { id: 'R2', tissue: 'granulation' as const, polygon: sq(0.5, 0.2) }, { id: 'R3', tissue: 'necrotic' as const, polygon: sq(0.3, 0.5) }];
+  const at = (k: string) => ({ actor: doctor, now: '2026-12-01T08:10:00Z', today: '2026-12-01', ids: { ...ids(k), visitId: 'V-' + k } });
+  const r = applyCaptureRecord(base(), { ...flowB('CAP-VM'), marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null }, tissue: { regions, confirm: false } }, at('1'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(im.tissue?.regions.length, 3); assert.equal(im.tissue?.version, 1); assert.equal(im.tissue?.confirmedVersion, undefined);
+  assert.equal(im.capturedAt, '2026-12-01T01:00:00Z');
+  // Ảnh chụp lại thay ảnh này: không mang vùng mô, nhãn của ảnh cũ.
+  const r2 = applyCaptureRecord(r.data, { ...flowB('CAP-VM2'), visitId: 'V-1', replaces: r.imageId, marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } }, at('2'));
+  const im2 = r2.data.images.find((i) => i.id === r2.imageId)!;
+  assert.equal(im2.tissue, undefined); assert.equal(im2.label, undefined);
+  assert.equal(r2.data.images.find((i) => i.id === r.imageId)!.tissue?.regions.length, 3, 'ảnh cũ giữ nhãn');
+  assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-VM3'), verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: null, head: null, lines: null, dims: null }, tissue: { regions, confirm: false } }, at('3')), /nằm trọn khung/);
+});
+
+t('REC-SN (09/12/2026) gán nhãn ảnh bệnh nhân gửi: giữ mã, nguồn, thời điểm, liên kết; không tạo lượt khám hay phiếu; sửa sau xác nhận phải xác nhận lại', () => {
+  const home: WoundImage = { ...oldImage, id: 'IMG0099', source: 'patient', uploadedBy: 'u-bn', capturedAt: '2026-12-09T01:00:00Z', sessionId: 'S-1', areaCm2: null, status: 'unlabeled', filename: 'BN001_VT01_IMG0099.jpg' };
+  const d0: AppData = { ...base(), images: [oldImage, home], visits: [] };
+  const sq = (x: number, y: number): [number, number][] => ([[x, y], [x + 0.1, y], [x + 0.1, y + 0.1], [x, y + 0.1]] as [number, number][]).map(([a, b]) => [Math.round(a * 1e4) / 1e4, Math.round(b * 1e4) / 1e4] as [number, number]);
+  const regions = [{ id: 'R1', tissue: 'granulation' as const, polygon: sq(0.2, 0.2) }, { id: 'R2', tissue: 'granulation' as const, polygon: sq(0.5, 0.2) }, { id: 'R3', tissue: 'necrotic' as const, polygon: sq(0.3, 0.5) }];
+  const input = { imageId: 'IMG0099', frameFit: 'within' as const, target: [0.3, 0.3] as [number, number], head: null, outline: { points: [[0.15, 0.15], [0.7, 0.15], [0.7, 0.7], [0.15, 0.7]] as [number, number][], source: 'manual' as const },
+    verification: { status: 'no_result' as const, referenceAreaCm2: null, referenceMethod: null }, lines: null, dims: null, tissue: { regions, confirm: true } };
+  const d1 = applyImageMarks(d0, input, { actor: doctor, now: '2026-12-09T03:00:00Z' });
+  const a = d1.images.find((i) => i.id === 'IMG0099')!;
+  assert.deepEqual([a.id, a.source, a.uploadedBy, a.capturedAt, a.sessionId, a.visitId], ['IMG0099', 'patient', 'u-bn', '2026-12-09T01:00:00Z', 'S-1', undefined]);
+  assert.equal(d1.visits?.length, 0); assert.equal(d1.evaluations.length, d0.evaluations.length);
+  assert.equal(a.tissue?.confirmedVersion, 1); assert.equal(a.tissue?.updatedBy, 'u-bs'); assert.equal(a.label?.updatedBy, 'u-bs');
+  // Sửa một vùng: phiên bản 2, chưa xác nhận; hai vùng còn lại giữ nguyên.
+  const d2 = applyImageMarks(d1, { ...input, tissue: { regions: regions.map((r) => r.id === 'R2' ? { ...r, polygon: sq(0.55, 0.25) } : r), confirm: false } }, { actor: doctor, now: '2026-12-09T03:10:00Z' });
+  const b = d2.images.find((i) => i.id === 'IMG0099')!;
+  assert.equal(b.tissue?.version, 2); assert.notEqual(b.tissue?.confirmedVersion, 2);
+  assert.deepEqual(b.tissue?.regions.find((r) => r.id === 'R1')?.polygon, regions[0].polygon);
+  assert.deepEqual(b.tissue?.regions.find((r) => r.id === 'R3')?.polygon, regions[2].polygon);
+  // Bác sĩ không phụ trách, hoặc bệnh nhân: không được gán.
+  assert.throws(() => applyImageMarks(d0, input, { actor: doctor2, now: 'x' }), /bác sĩ phụ trách/);
+  assert.throws(() => applyImageMarks(d0, input, { actor: patientRole, now: 'x' }), /bác sĩ phụ trách/);
+  // Đổi sang ảnh một phần: bỏ vùng (phiên bản mới, trạng thái Chưa gán vùng mô), không lưu viền.
+  const d3 = applyImageMarks(d1, { ...input, frameFit: 'beyond', outline: null, verification: null, tissue: { regions: [], confirm: false } }, { actor: doctor, now: 'y' });
+  assert.equal(d3.images.find((i) => i.id === 'IMG0099')!.tissue?.regions.length, 0);
 });
 
 console.log(`captureRecord: ${n}/${n} đạt`);

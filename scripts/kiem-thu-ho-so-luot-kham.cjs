@@ -108,6 +108,7 @@ async function session(media) {
   t = await s.text('lich-su-lan-kham');
   await check('a-05 hồ sơ VT03 chỉ có LK03 và LK01 (LK02 chỉ khám VT02 nên bị loại)', t.includes('LK03') && t.includes('LK01') && !t.includes('LK02'), t.slice(0, 120));
   await check('a-06 cùng LK03, cấp VT03 hiện 1 ảnh', (await s.text('dong-lan-kham-LK03')).includes('08/12/2026 · 15:00') && (await s.text('dong-lan-kham-LK03')).includes('LK03 · 1 ảnh'), await s.text('dong-lan-kham-LK03'));
+  await s.go('/wounds/w-5?the=danh-gia', 1800); // 09/12/2026: biểu đồ ở tab Đánh giá
   await check('a-07 biểu đồ VT03 chỉ có LK01 và LK03', (await s.has('diem-dien-tich-LK01')) && (await s.has('diem-dien-tich-LK03')) && !(await s.has('diem-dien-tich-LK02')) && !(await s.has('moc-chua-do-LK02')));
 
   // ================= b) Chi tiết LK03: ba vùng chạm, hai đường vào, quay lại =================
@@ -162,16 +163,22 @@ async function session(media) {
   await s.go('/patients/p-3');
   await s.p.locator('[data-testid="dong-vet"]', { hasText: 'Cổ chân phải' }).first().click(); await s.p.waitForTimeout(1600);
   await check('c-04 chạm hàng "Cổ chân phải · VT03" mở hồ sơ VT03', /\/wounds\/w-5/.test(url()), url());
-  await check('c-05 hồ sơ vết thấy phác đồ và biểu đồ ngay, không có tab', (await s.has('the-phac-do-VT03')) && (await s.has('bieu-do-dien-tich')) && (await s.p.getByRole('tab').count()) === 0);
+  // 09/12/2026: hồ sơ vết ba tab Ảnh → Đánh giá → Phác đồ; phác đồ ở tab Phác đồ, biểu đồ ở tab Đánh giá.
+  await check('c-05 hồ sơ vết ba tab, mặc định Ảnh', (await s.has('tab-ho-so-vet')) && (await s.has('tab-anh')));
+  // 09/12/2026: thứ tự trong tab: Đánh giá có biểu đồ trên danh sách phiếu; Phác đồ có phác đồ hiện tại; lịch sử lần khám ở tab Ảnh.
+  await s.go('/wounds/w-4?the=danh-gia', 1800);
+  const c6a = ((await s.tid('bieu-do-dien-tich').boundingBox())?.y ?? 9e9) < ((await s.tid('danh-sach-phieu').boundingBox())?.y ?? 0);
+  await s.go('/wounds/w-4?the=phac-do', 1800);
+  const c6b = await s.has('the-phac-do-VT02');
   await s.go('/wounds/w-4', 1800);
-  await check('c-06 thứ tự Phác đồ hiện tại, Diễn biến diện tích, Lịch sử lần khám', ((await s.tid('the-phac-do-VT02').boundingBox())?.y ?? 9e9) < ((await s.tid('bieu-do-dien-tich').boundingBox())?.y ?? 0) && ((await s.tid('bieu-do-dien-tich').boundingBox())?.y ?? 9e9) < ((await s.tid('lich-su-lan-kham').boundingBox())?.y ?? 0));
+  await check('c-06 tab Đánh giá: biểu đồ trên danh sách phiếu; tab Phác đồ: phác đồ hiện tại; tab Ảnh: lịch sử lần khám', c6a && c6b && (await s.has('lich-su-lan-kham')));
 
   // ================= d) Biểu đồ ngắt ở lượt thiếu số đo; quyền phiếu nháp =================
   await s.patch(`d.visits.push({ id: 'V-4', patientId: 'p-3', code: 'LK04', startedAt: '2026-12-09T01:00:00.000Z', startedBy: 'u-bs1' }, { id: 'V-5', patientId: 'p-3', code: 'LK05', startedAt: '2026-12-09T03:00:00.000Z', startedBy: 'u-bs1' });
     const b = d.images.find((i) => i.id === 'IMG9303');
     d.images = d.images.map((i) => i.id === 'IMG9303' ? { ...i, areaCm2: null, status: 'unlabeled' } : i).concat([{ ...b, id: 'IMG9311', visitId: 'V-4', areaCm2: 3.0, status: 'labeled', captureDate: '2026-12-09', uploadDate: '2026-12-09' }, { ...b, id: 'IMG9312', visitId: 'V-5', areaCm2: 2.5, status: 'labeled', captureDate: '2026-12-09', uploadDate: '2026-12-09' }]);
     d.evaluations = d.evaluations.map((e) => e.id === 'e-lk-2' ? { ...e, areaCm2: null } : e); return d;`);
-  await s.go('/wounds/w-4', 1800);
+  await s.go('/wounds/w-4?the=danh-gia', 1800);
   const segs = await s.p.evaluate(() => { const g = document.querySelector('[data-testid="bieu-do-dien-tich"]'); return g ? [...g.querySelectorAll('polyline')].map((e) => (e.getAttribute('points') || '').trim().split(/\s+/).length) : null; });
   await check('d-01 LK03 thiếu số đo giữa LK02 và LK04: mốc "Chưa đo", không có điểm', (await s.has('moc-chua-do-LK03')) && !(await s.has('diem-dien-tich-LK03')) && (await s.has('diem-dien-tich-LK02')) && (await s.has('diem-dien-tich-LK04')));
   await check('d-02 đường ngắt tại LK03 (chỉ nối LK04 với LK05, LK02 đứng riêng)', JSON.stringify(segs) === '[2]', JSON.stringify(segs));

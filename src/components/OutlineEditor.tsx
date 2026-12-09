@@ -76,7 +76,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
   );
 }
 
-function DragHandle({ index, point, size, handle, selected, onSelect, onMove }: {
+export function DragHandle({ index, point, size, handle, selected, onSelect, onMove }: {
   index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onMove: (p: Point) => void;
 }) {
   // Dùng trực tiếp hệ responder của View: ghi vị trí lúc chạm, cộng độ dời theo kích thước khung.

@@ -19,7 +19,8 @@ import { Chip } from '@/components/ui';
 import { fmtDate, WOUND_STATUS } from '@/lib/format';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundDisplayName } from '@/lib/woundLocation';
+import { coverImage } from '@/lib/woundImages';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { visitTime, woundVisits } from '@/lib/visits';
 import { CARE_STATUS, woundCareStatus } from '@/lib/woundStatus';
@@ -48,7 +49,9 @@ export function WoundRecordCard({ patient: p, wound: w }: { patient: Patient; wo
   const visits = woundVisits(w.id, images, data.evaluations, data.visits ?? []);
   const latest = visits[visits.length - 1];
   const care = CARE_STATUS[woundCareStatus(w, data.plans)];
-  const name = woundShortName(w);
+  // 09/12/2026: tên trùng vị trí kèm mã vết; ảnh đại diện là ảnh bìa (ảnh mới nhất biết thời điểm chụp, kể cả ảnh bệnh nhân).
+  const name = woundDisplayName(w, data.wounds);
+  const cover = coverImage(images, w.id, data.visits ?? []);
   // 08/12/2026: dòng phụ "VT02 · Khám gần nhất 08/12 lúc 08:30"; tỷ lệ thay đổi diện tích và số lượt chưa đo chuyển vào hồ sơ vết.
   const lastText = latest ? `Khám gần nhất ${fmtDate(latest.date).slice(0, 5)}${latest.at ? ` lúc ${visitTime(latest.at)}` : ''}` : 'Chưa có lần khám';
   const openWound = () => router.push({ pathname: '/wounds/[id]', params: { id: w.id } });
@@ -56,7 +59,7 @@ export function WoundRecordCard({ patient: p, wound: w }: { patient: Patient; wo
   return (
     <View testID={`the-vet-${w.code}`} style={{ flexDirection: 'row', gap: 12, paddingVertical: 12 }}>
       <Pressable testID="anh-dai-dien-vet" accessibilityRole="button" onPress={openWound} accessibilityLabel={`Ảnh ${name}, ${w.code}. Mở hồ sơ vết thương`}>
-        <Thumb image={images[images.length - 1]} />
+        <Thumb image={cover} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <Pressable testID="dong-vet" accessibilityRole="button" onPress={openWound}

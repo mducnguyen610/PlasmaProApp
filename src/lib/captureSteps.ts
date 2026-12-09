@@ -7,7 +7,7 @@ import type { FrameFit } from './photoMarks.ts';
 
 export type Point = [number, number];
 
-export type StepName = 'capture' | 'fit' | 'target' | 'head' | 'outline' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
+export type StepName = 'capture' | 'fit' | 'target' | 'head' | 'outline' | 'tissue' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
@@ -15,6 +15,7 @@ export const STEP_LABEL: Record<StepName, string> = {
   target: 'Chọn điểm trên vết',
   head: 'Xác định hướng đầu',
   outline: 'Đường viền',
+  tissue: 'Gán vùng mô',
   length: 'Chiều dài',
   width: 'Chiều rộng',
   verify: 'Kiểm chứng',
@@ -26,7 +27,8 @@ export const STEP_LABEL: Record<StepName, string> = {
 
 /**
  * Các màn theo phân loại khung hình (09/12/2026, giữ nghiệp vụ luồng B của bản thuyết trình, tách đánh dấu thành từng màn).
- * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Chiều dài → Chiều rộng → Kiểm chứng.
+ * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Gán vùng mô (09/12/2026, bỏ qua được) → Chiều dài → Chiều rộng → Kiểm chứng.
+ *   Gán vùng mô chỉ có ở nhánh nằm trọn khung: ảnh một phần, đã đóng, chỉ ghi nhận không có vùng mô.
  * - Vết thương quá lớn, "Lưu ảnh": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
  *   Không có Đường viền, Chiều dài, Chiều rộng (không đo toàn vết từ ảnh này).
  * - Vết thương quá lớn chưa quyết định: dừng ở Phân loại (Chụp lại hoặc Lưu ảnh).
@@ -35,13 +37,22 @@ export const STEP_LABEL: Record<StepName, string> = {
  */
 export function captureSteps(flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
   const after: StepName[] = flow === 'A' ? ['assess', 'patient', 'wound', 'review'] : ['assess', 'review'];
-  const marks: StepName[] = ['target', 'head', 'outline', 'length', 'width'];
+  const marks: StepName[] = ['target', 'head', 'outline', 'tissue', 'length', 'width'];
   if (fit === null || fit === 'within') return ['capture', 'fit', ...marks, 'verify', ...after];
   if (fit === 'beyond') {
     if (!partialKept) return ['capture', 'fit', 'verify', ...after];
     return ['capture', 'fit', ...(partialMarking ? (['target', 'head'] as StepName[]) : []), 'verify', ...after];
   }
   return ['capture', 'fit', ...after];
+}
+
+/**
+ * 09/12/2026: gán hoặc chỉnh nhãn một ẢNH ĐÃ CÓ (mở từ tab Ảnh của hồ sơ vết, "Gán nhãn" hoặc "Chỉnh sửa nhãn").
+ * Cùng các bước đánh dấu với luồng chụp mới, bắt đầu ở Kiểm tra ảnh; không Chụp ảnh, không Đánh giá, không chọn Bệnh nhân hay Vết thương.
+ * Sau Kiểm chứng đi thẳng Xem lại (Lưu nhãn). Giữ nhánh vượt khung, đã đóng, chỉ ghi nhận ảnh của luồng chụp.
+ */
+export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
+  return captureSteps('B', fit, partialKept, partialMarking).filter((s) => s !== 'capture' && s !== 'assess');
 }
 
 /** Điểm nằm trong đa giác (tia ngang). Đa giác dưới 3 điểm: false. */
