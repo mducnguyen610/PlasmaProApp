@@ -22,6 +22,7 @@ import { areaWarning, previousArea } from '@/lib/plausibility';
 import { MEASURE_METHODS, previousMethod } from '@/lib/measureMethod';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
+import { woundLooseImages } from '@/lib/visits';
 import { C, T } from '@/theme';
 import { AI_CONFIDENCE, LABEL, SOURCE, aiConfidenceLevel } from '@/theme.status';
 import type { WoundImage } from '@/lib/types';
@@ -59,7 +60,7 @@ export default function ImageDetail() {
 
 function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; fromPatient?: string; retry?: { areaText: string; method: string; error: string }; openLabel?: boolean }) {
   const { data, me, labelImage, setExcluded, requestRetake, setImageSharedWithPatient } = useStore();
-  const { patient, wound, account } = useLookups();
+  const { patient, wound, account, imagesOf } = useLookups();
   const insets = useSafeAreaInsets();
   const im = data.images.find((x) => x.id === id);
   const p = patient(im?.patientId);
@@ -246,6 +247,9 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       ) : undefined}>
       {/* P0 G1, ID-01: bệnh nhân và vết thương của ảnh; báo rõ khi vừa chuyển sang bệnh nhân khác. */}
       <ClinicalContext patient={p} wound={w} patientChanged={patientChanged} />
+      {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
+      {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Bệnh nhân gửi từ nhà · không tính là lần khám" tone="violet" icon="home-outline" /></View>
+        : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa xác định lượt khám" tone="gray" icon="help-circle-outline" /></View> : null}
       {retry && editing && (
         <Notice icon="alert-circle-outline">{`Ảnh ${im.id} đã lưu nhưng số đo chưa lưu${retry.error ? `: ${retry.error}` : '.'} Số và phương pháp đang nhập được điền lại bên dưới; kiểm tra rồi bấm "Lưu diện tích".`}</Notice>
       )}

@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -130,3 +130,21 @@ assert.equal(both[0].areaCm2, 6);
 assert.deepEqual(both[0].areaFrom, { kind: 'image', id: 'A9' });
 
 console.log('visits.test: đạt');
+
+// 09/12/2026: tab "Lịch sử khám" nhóm theo ngày, mới nhất trước; hai lượt sáng, chiều cùng ngày là hai dòng trong một nhóm.
+{
+  const recs = [
+    { id: 'V-1', patientId: 'p', code: 'LK01', startedAt: '2026-12-01T02:10:00.000Z' },
+    { id: 'V-2', patientId: 'p', code: 'LK02', startedAt: '2026-12-08T01:30:00.000Z' },
+    { id: 'V-3', patientId: 'p', code: 'LK03', startedAt: '2026-12-08T08:00:00.000Z' },
+  ];
+  const ims = [
+    img('A', '2026-12-01', 3.2, { woundId: 'w3', visitId: 'V-1' }), img('B', '2026-12-08', 4.1, { woundId: 'w2', visitId: 'V-2' }),
+    img('C', '2026-12-08', 3.6, { woundId: 'w2', visitId: 'V-3' }), img('D', '2026-12-08', 2.8, { woundId: 'w3', visitId: 'V-3' }),
+  ];
+  const g = visitsByDay(patientVisits(['w2', 'w3'], ims, [], recs, 'p'));
+  assert.deepEqual(g.map((x) => [x.date, x.visits.map((v) => v.code)]), [['2026-12-08', ['LK03', 'LK02']], ['2026-12-01', ['LK01']]]);
+  // Hồ sơ một vết chỉ có lượt có ghi nhận vết đó.
+  assert.deepEqual(woundVisits('w3', ims, [], recs).map((v) => v.code), ['LK01', 'LK03']);
+  console.log('ok VIS-LS-01 nhóm lượt theo ngày, lượt cùng ngày tách dòng; lượt chỉ có vết khác không vào lịch sử vết');
+}
