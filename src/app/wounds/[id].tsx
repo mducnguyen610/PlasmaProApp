@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { DoctorWound, woundTitle } from '@/components/DoctorWound';
+import { DoctorWound } from '@/components/DoctorWound';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PatientWoundDashboard } from '@/components/PatientWoundDashboard';
 import { Header, Screen } from '@/components/ui';
@@ -8,7 +8,7 @@ import { useLookups, useStore } from '@/lib/store';
 
 // BS04 Chi tiết vết thương. Bệnh nhân: tổng quan theo tác vụ (N05). Bác sĩ: tổng quan và ba thẻ (logic chốt 25/11/2026).
 export default function WoundDetail() {
-  const { id, the } = useLocalSearchParams<{ id: string; the?: string }>();
+  const { id, the, anh, moi } = useLocalSearchParams<{ id: string; the?: string; anh?: string; moi?: string }>();
   const { me } = useStore();
   const { wound, patient } = useLookups();
   const w = wound(id);
@@ -29,8 +29,8 @@ export default function WoundDetail() {
   }
   // Logic chốt 25/11/2026 (mục 3.4): trang vết thương của bác sĩ gồm tổng quan và ba thẻ Ảnh, Đánh giá, Phác đồ (DoctorWound).
   return (
-    <Screen header={<Header back title={woundTitle(w.code)} />}>
-      <DoctorWound patient={p} wound={w} initialTab={the} />
+    <Screen header={<Header back title="Hồ sơ vết thương" />}>
+      <DoctorWound patient={p} wound={w} initialTab={the} initialImage={anh ?? moi} />
     </Screen>
   );
 }

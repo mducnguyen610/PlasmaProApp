@@ -57,3 +57,13 @@ export function woundShortName(w: { location: string; locationCode?: LocationCod
   const detail = w.location.startsWith(full) ? w.location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
   return detail ? `${base} · ${detail}` : base;
 }
+
+/**
+ * 09/12/2026: tên hiển thị của vết trong danh sách và đầu hồ sơ vết: "Gót chân trái"; khi cùng bệnh nhân có vết khác cùng vị trí và bên
+ * thì thêm mã vết: "Gót chân trái · VT02".
+ */
+export function woundDisplayName<T extends { id: string; patientId: string; code: string; location: string; locationCode?: LocationCode }>(w: T, wounds: T[]): string {
+  const name = woundShortName(w);
+  const dup = wounds.some((x) => x.id !== w.id && x.patientId === w.patientId && woundShortName(x) === name);
+  return dup ? `${name} · ${w.code}` : name;
+}

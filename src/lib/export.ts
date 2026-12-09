@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { Platform } from 'react-native';
 
 import { trainingImages } from './imageLabel';
-import { researchCaptureMetadata, researchCsv, researchFilename, researchLabels } from './research';
+import { imageSize, researchCaptureMetadata, researchCsv, researchFilename, researchLabels, TISSUE_CODES } from './research';
 import { DEMO_ASSETS } from './seed';
 import type { AppData, WoundImage } from './types';
 
@@ -50,12 +50,18 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
   images = images.map(im => allowed.get(im.id)!);
   const zip = new JSZip();
   const folder = zip.folder('images')!;
+  const sizes = new Map<string, { width: number; height: number } | null>();
   for (const im of images) {
     // Tệp trong ZIP mang tên đã sửa, không chỉ đổi tiêu đề hiển thị (đặc tả 4.4, 12).
-    folder.file(researchFilename(data, im), await strippedBytes(im));
+    const bytes = await strippedBytes(im);
+    sizes.set(im.id, imageSize(bytes));
+    folder.file(researchFilename(data, im), bytes);
   }
   zip.file('labels.csv', buildCsv(data, images));
-  zip.file('labels.json', JSON.stringify(researchLabels(data, images), null, 2));
+  // 09/12/2026: kích thước lấy từ chính tệp ảnh trong ZIP (ảnh giữ kích thước gốc), để dựng lại lớp vùng mô khớp điểm ảnh.
+  const labels = researchLabels(data, images).map((l) => { const s = sizes.get(l.image_id); return s ? { ...l, image_width: s.width, image_height: s.height } : l; });
+  zip.file('labels.json', JSON.stringify(labels, null, 2));
+  zip.file('tissue-codes.json', JSON.stringify(TISSUE_CODES, null, 2));
   zip.file('capture-quality.json', JSON.stringify(researchCaptureMetadata(images), null, 2));
   zip.file(
     'README.txt',
@@ -67,6 +73,10 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'CSV va labels.json khong co ho ten, dien thoai, nam sinh, ngay chup, ma ho so lam sang hay ghi chu tu do.',
       'labels.json: vien bac si chot (toa do 0..1), muc 5 tinh chat, du doan AI goc, so ngay tu ngay bat dau theo doi vet, thu tu chup, phien ban phac do neu anh chup sau phien.',
       'Cot split: chia train/val/test theo benh nhan.',
+      'Vung mo (09/12/2026): labels.json co image_width, image_height (diem anh cua tep PNG), tissue_state (none, draft, confirmed), tissue_label_version,',
+      'tissue_regions = [{region_id, tissue_code, polygon}] chi khi phien ban hien tai da duoc bac si xac nhan (null neu nhap hoac chua gan).',
+      'polygon la toa do 0..1 theo anh goc: x_px = x * image_width, y_px = y * image_height. Ve cac da giac theo thu tu de dung lai mat na (vung sau de vung truoc).',
+      'tissue-codes.json: bang ma mo. Dich tiet, dau hieu nhiem trung o phieu danh gia, khong phai vung.',
       'capture-quality.json: nguon anh, ROI, chat luong thu nghiem va so do tham chieu; khong co ID thiet bi/bac si, thoi gian hay ghi chu tu do.',
       'automatic_area_cm2: uoc luong AR (vung khoanh theo mau + khoang cach + noi tham so camera), CHUA KIEM CHUNG; null neu khong co AR. Nhan chuan la area_reference_cm2 do bac si xac nhan. Nhan synthetic_demo chi la du lieu mo phong.',
       `Xuat luc: ${new Date().toISOString()}`,

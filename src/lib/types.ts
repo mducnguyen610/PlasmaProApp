@@ -4,6 +4,7 @@ import type { SendResult } from './device/sender';
 import type { TransportKind } from './device/transport';
 import type { PatientEditEntry } from './patientIdentity';
 import type { ImageLabel, LabelEvent } from './imageLabel';
+import type { TissueLabel } from './tissueRegions';
 import type { AssessmentDraft, AssessmentField, AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
 import type { PwatAiPrediction } from './pwat';
 import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
@@ -212,6 +213,17 @@ export interface WoundImage {
    * (sentAt); dự án chưa có máy chủ nên ảnh dừng ở "Đã lưu trên máy" hoặc "Gửi thất bại" (photoSend.ts).
    */
   send?: { state: 'saved_local' | 'sending' | 'failed' | 'sent'; attempts: number; lastError?: string; lastTryAt?: string; sentAt?: string };
+  /**
+   * 09/12/2026: vùng mô bác sĩ gán trên ảnh (tissueRegions.ts): mỗi vùng có mã vùng, mã mô, đa giác chuẩn hóa theo ảnh gốc;
+   * kèm phiên bản, người sửa, thời điểm, phiên bản đã xác nhận. Ảnh cũ để trống ("Chưa gán vùng mô"); không tự tạo vùng.
+   */
+  tissue?: TissueLabel;
+  /** 09/12/2026: thời điểm chụp (ISO). Ảnh bác sĩ chụp lấy capture.capturedAt hoặc giờ lượt khám; ảnh cũ không có thì hiện "Gửi lúc". */
+  capturedAt?: string;
+  /** 09/12/2026: ảnh này đã được thay bằng ảnh chụp lại trong cùng lượt khám (ảnh cũ chuyển Không sử dụng, không xóa). */
+  replacedBy?: string;
+  /** 09/12/2026: ảnh này chụp lại thay cho ảnh khác cùng lượt khám. */
+  replaces?: string;
 }
 
 /** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */
@@ -606,5 +618,13 @@ export interface AppData {
   visits?: VisitRecord[];
   /** 09/12/2026: bản nháp biểu mẫu phác đồ theo vết. Tùy chọn để dữ liệu cũ đọc được. */
   planDrafts?: PlanDraftRecord[];
+  /**
+   * 09/12/2026: phần gán nhãn ảnh đã có đang làm dở (luồng dùng chung), để mở lại tiếp tục sau gián đoạn. Không phải nhãn: chưa vào ảnh,
+   * chưa vào tệp xuất. Hủy hoặc lưu nhãn thì xóa. Tùy chọn để dữ liệu cũ đọc được.
+   */
+  labelDrafts?: LabelEditDraft[];
   counters: { image: number; patient: number };
 }
+
+/** 09/12/2026: bản nháp luồng gán nhãn ảnh đã có. state là trạng thái các bước (JSON), chỉ màn gán nhãn đọc. */
+export interface LabelEditDraft { imageId: string; by: string; at: string; step: string; state: string }

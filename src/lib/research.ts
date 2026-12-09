@@ -1,6 +1,7 @@
 import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel';
 import { PWAT_FIELDS, type PwatAssessment } from './pwat';
 import { buildFilename, formatAreaForName, splitForPatient } from './naming';
+import { tissueExport, TISSUE_LABEL } from './tissueRegions';
 import type { AppData, WoundImage } from './types';
 
 /**
@@ -110,8 +111,13 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
       age_group: ageGroup(p, im.captureDate),
       image_type: l.imageType ?? null,
       image_type_label: l.imageType ? IMAGE_TYPE_LABEL[l.imageType] : null,
+      // 09/12/2026: kích thước ảnh gốc (điểm ảnh); mọi tọa độ là 0..1 theo ảnh này. exportDataset ghi lại theo tệp ảnh thật trong ZIP.
+      image_width: im.capture?.width ?? null,
+      image_height: im.capture?.height ?? null,
       outline: (l.outline ?? []).map(pt => [...pt]),
       outline_source: l.outlineSource ?? null,
+      // 09/12/2026: vùng mô theo ảnh. tissue_regions chỉ có khi phiên bản hiện tại đã xác nhận (tập phân đoạn); nháp, chưa gán: null.
+      ...tissueExport(im.tissue),
       traits: Object.fromEntries(TRAITS.map(tr => [tr.key, l.traits?.[tr.key]?.level ?? null])),
       confidence: l.confidence ?? null,
       quality: l.quality ?? null,
@@ -177,4 +183,26 @@ export function researchCaptureMetadata(images: WoundImage[]) {
       } : null,
     } : null,
   }));
+}
+
+/** 09/12/2026: bảng mã mô của tissue_regions (tissue_code → tên), ghi vào labels.json của tệp xuất. */
+export const TISSUE_CODES = TISSUE_LABEL;
+
+/** 09/12/2026: kích thước ảnh từ phần đầu tệp PNG hoặc JPEG; null nếu không đọc được. */
+export function imageSize(b: Uint8Array): { width: number; height: number } | null {
+  if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const v = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+    return { width: v(16), height: v(20) };
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      const len = (b[i + 2] << 8) + b[i + 3];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: (b[i + 5] << 8) + b[i + 6], width: (b[i + 7] << 8) + b[i + 8] };
+      i += 2 + len;
+    }
+  }
+  return null;
 }

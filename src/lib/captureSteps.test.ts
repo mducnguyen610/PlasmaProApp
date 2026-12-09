@@ -2,18 +2,18 @@
 // 09/12/2026: luồng chụp và đánh dấu từng bước (mỗi màn một nhiệm vụ).
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097
-import { captureSteps, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, staleMarks, suggestionFit } from './captureSteps.ts';
+import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, staleMarks, suggestionFit } from './captureSteps.ts';
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
 
 t('CS-01 nằm trọn khung (luồng B): đánh dấu từng màn → Kiểm chứng → Đánh giá → Xem lại', () => {
-  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'target', 'head', 'outline', 'length', 'width', 'verify', 'assess', 'review']);
+  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'target', 'head', 'outline', 'tissue', 'length', 'width', 'verify', 'assess', 'review']);
 });
 t('CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (chọn vết, hướng đầu), không đo toàn vết', () => {
   assert.deepEqual(captureSteps('B', 'beyond', true), ['capture', 'fit', 'verify', 'assess', 'review']);
   assert.deepEqual(captureSteps('B', 'beyond', true, true), ['capture', 'fit', 'target', 'head', 'verify', 'assess', 'review']);
-  assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'length' || s === 'width'));
+  assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'tissue' || s === 'length' || s === 'width'));
 });
 t('CS-03 vết đã đóng, chỉ ghi nhận ảnh: bỏ đánh dấu, đo, Kiểm chứng; vẫn Đánh giá trước Xem lại', () => {
   assert.deepEqual(captureSteps('B', 'closed', false), ['capture', 'fit', 'assess', 'review']);
@@ -44,6 +44,16 @@ t('CS-08 nhãn đích lưu và trạng thái ảnh', () => {
   assert.equal(photoKindText('beyond'), 'Vết thương quá lớn');
   assert.equal(photoMeasureText('beyond'), 'Chưa có số đo toàn vết');
   assert.equal(photoKindText('within'), null);
+});
+
+t('CS-VM gán vùng mô ngay sau Đường viền, chỉ ở nhánh nằm trọn khung; sửa nhãn ảnh đã có bắt đầu ở Kiểm tra ảnh', () => {
+  const a = captureSteps('A', 'within', false);
+  assert.equal(a[a.indexOf('outline') + 1], 'tissue');
+  assert.deepEqual(labelEditSteps('within', false), ['fit', 'target', 'head', 'outline', 'tissue', 'length', 'width', 'verify', 'review']);
+  assert.deepEqual(labelEditSteps('beyond', true), ['fit', 'verify', 'review']);
+  assert.deepEqual(labelEditSteps('beyond', true, true), ['fit', 'target', 'head', 'verify', 'review']);
+  assert.deepEqual(labelEditSteps('closed', false), ['fit', 'review']);
+  for (const f of ['beyond', 'closed', 'skipped'] as const) assert.ok(!captureSteps('B', f, true, true).includes('tissue'));
 });
 
 console.log(`captureSteps: ${n}/${n} đạt`);
