@@ -392,13 +392,53 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
   /** 08/12/2026: ghi chú "Từ lần khám ngày …" theo trường, khi giá trị của trường đang là phần điền sẵn. */
   prefillNote?: (f: AssessmentField) => string | undefined;
 }) {
-  const [helpOpen, setHelpOpen] = useState(false);
   const f = wizard.field;
   if (!f) return null;
-  const set = <K extends keyof AssessmentDraft>(k: K) => (v: AssessmentDraft[K]) => onChange({ ...value, [k]: v });
-  const today = todayIso();
   const group = ASSESSMENT_GROUPS.find((g) => g.key === groupOfField(f))!;
   const inGroup = group.fields.indexOf(f);
+  const pwat = isPwatField(f) ? pwatItem(f) : undefined;
+  const title = pwat ? pwat.vi : f === 'pain' ? 'Mức độ đau (0 đến 10)' : ASSESSMENT_FIELD_LABEL[f];
+  return <View style={{ gap: 12 }} testID="bieu-mau-danh-gia">
+    {photo}
+    <View testID="tien-do-danh-gia" accessible accessibilityRole="progressbar"
+      accessibilityLabel={`${group.title}, ${group.unit.toLowerCase()} ${inGroup + 1} trên ${group.fields.length}: ${title}. Bước ${wizard.index + 1} trên ${ASSESSMENT_STEPS.length}`}
+      accessibilityValue={{ min: 1, max: group.fields.length, now: inGroup + 1 }} style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <Text style={{ flex: 1, color: C.primary, fontWeight: '700' }} testID="nhom-danh-gia">{group.short}</Text>
+        <Text style={[{ color: C.navy, fontWeight: '700' }, numeric]} testID="so-tieu-chi">{`${group.unit} ${inGroup + 1}/${group.fields.length}`}</Text>
+      </View>
+      <WizardProgress index={inGroup} total={group.fields.length} />
+    </View>
+    <Card testID={`tieu-chi-${f}`}>
+      <AssessmentFieldBody field={f} value={value} onChange={onChange} hasPrevious={hasPrevious} previous={previous} measurement={measurement} prefillNote={prefillNote} error={wizard.error} />
+    </Card>
+    {/* Lần đánh giá trước (kể cả đánh giá cũ): một thẻ gọn dưới tiêu chí đầu, để thẻ tiêu chí nằm ngay dưới ảnh; các tiêu chí sau có dòng "Lần trước". */}
+    {previous && wizard.index === 0 ? <PreviousCard previous={previous} /> : null}
+  </View>;
+}
+
+/** Tên hiển thị của một tiêu chí (PWAT theo tên tiếng Việt). */
+export const fieldTitle = (f: AssessmentField) => { const pw = isPwatField(f) ? pwatItem(f) : undefined; return pw ? pw.vi : f === 'pain' ? 'Mức độ đau (0 đến 10)' : ASSESSMENT_FIELD_LABEL[f]; };
+/** 08/12/2026: giá trị đã chọn của một tiêu chí dạng chữ (màn Điền phiếu); chưa chọn thì undefined. */
+export const fieldValueText = (d: AssessmentDraft, f: AssessmentField) => {
+  const t = reviewText(d, f, todayIso());
+  if (t === undefined || !isPwatField(f)) return t;
+  const sc = draftPwatScore(d, f);
+  return sc === null || sc === undefined ? t : `${sc} điểm · ${t}`;
+};
+export const isSingleChoice = (f: AssessmentField) => f !== 'infection' && f !== 'periwoundSkinViability';
+
+/**
+ * Thân một tiêu chí: tiêu đề, mô tả, "Lần trước", điền sẵn, số đo (Kích thước), lỗi, các lựa chọn và hướng dẫn chấm.
+ * Dùng chung cho wizard (mỗi màn một tiêu chí) và màn Điền phiếu (08/12/2026: bảng chọn mở từ dòng tiêu chí).
+ */
+export function AssessmentFieldBody({ field: f, value, onChange, hasPrevious, previous, measurement, prefillNote, error }: {
+  field: AssessmentField; value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; hasPrevious: boolean; previous?: PreviousAssessment;
+  measurement?: PwatMeasurement; prefillNote?: (f: AssessmentField) => string | undefined; error?: string;
+}) {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const set = <K extends keyof AssessmentDraft>(k: K) => (v: AssessmentDraft[K]) => onChange({ ...value, [k]: v });
+  const today = todayIso();
   const prevDraft = previousDraft(previous?.labels);
   const prev = prevDraft && f !== 'reviewDate' && f !== 'visibleToPatient' ? fieldText(prevDraft, f, '0000-00-00') : undefined;
   const pwat = isPwatField(f) ? pwatItem(f) : undefined;
@@ -427,18 +467,7 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
       case 'visibleToPatient': return <RadioRows options={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }]} value={value.visibleToPatient === undefined ? undefined : value.visibleToPatient ? 'yes' : 'no'} onChange={(v) => set('visibleToPatient')(v === 'yes')} />;
     }
   })();
-  return <View style={{ gap: 12 }} testID="bieu-mau-danh-gia">
-    {photo}
-    <View testID="tien-do-danh-gia" accessible accessibilityRole="progressbar"
-      accessibilityLabel={`${group.title}, ${group.unit.toLowerCase()} ${inGroup + 1} trên ${group.fields.length}: ${title}. Bước ${wizard.index + 1} trên ${ASSESSMENT_STEPS.length}`}
-      accessibilityValue={{ min: 1, max: group.fields.length, now: inGroup + 1 }} style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <Text style={{ flex: 1, color: C.primary, fontWeight: '700' }} testID="nhom-danh-gia">{group.short}</Text>
-        <Text style={[{ color: C.navy, fontWeight: '700' }, numeric]} testID="so-tieu-chi">{`${group.unit} ${inGroup + 1}/${group.fields.length}`}</Text>
-      </View>
-      <WizardProgress index={inGroup} total={group.fields.length} />
-    </View>
-    <Card testID={`tieu-chi-${f}`}>
+  return <>
       <SectionHeader caption={pwat ? pwat.en : undefined}>{title}</SectionHeader>
       {pwat ? <Text style={{ color: C.textBody, fontSize: T.small }}>{pwat.hint}</Text> : null}
       {multi ? <Text style={{ color: C.textSoft, fontSize: T.small }}>Chọn một hoặc nhiều mục</Text> : null}
@@ -458,13 +487,10 @@ export function AssessmentStep({ wizard, value, onChange, hasPrevious, previous,
         <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{prefillNote(f)}</Text>
       </View> : null}
       {f === 'size' ? <MeasurementBox m={measurement} /> : null}
-      {wizard.error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontSize: T.small, fontWeight: '700' }}>{wizard.error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontSize: T.small, fontWeight: '700' }}>{error}</Text> : null}
       {control}
       {pwat ? <PwatGuide field={pwat.field} /> : null}
-    </Card>
-    {/* Lần đánh giá trước (kể cả đánh giá cũ): một thẻ gọn dưới tiêu chí đầu, để thẻ tiêu chí nằm ngay dưới ảnh; các tiêu chí sau có dòng "Lần trước". */}
-    {previous && wizard.index === 0 ? <PreviousCard previous={previous} /> : null}
-  </View>;
+  </>;
 }
 
 /** Thẻ tổng điểm PWAT: "n/32" khi đủ 8 tiêu chí; còn thiếu thì "Chưa đủ dữ liệu" và số tiêu chí đã chấm. Không kết luận lâm sàng. */

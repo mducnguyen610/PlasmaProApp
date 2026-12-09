@@ -241,7 +241,7 @@ async function session(media, width) {
   await s.click(s.tid('khung-beyond'), 500);
   t = await s.body();
   rec('VK-01', 'Chọn Vượt khung: giữ ảnh trên màn, báo "Một phần bờ vết thương nằm ngoài ảnh. Chưa thể tính diện tích toàn vết từ ảnh này."', await s.has('anh-vua-chup') && /Một phần bờ vết thương nằm ngoài ảnh\. Chưa thể tính diện tích toàn vết từ ảnh này\./.test(t), '');
-  rec('VK-02', 'Hai lựa chọn: "Chụp lại" (chính) và "Giữ ảnh một phần" (phụ); nút Tiếp ẩn', await s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Chụp lại', exact: true }).count() === 1 && await s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Giữ ảnh một phần', exact: true }).count() === 1 && (await s.vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) === 0, '');
+  rec('VK-02', 'Hai lựa chọn: "Chụp lại" (chính) và "Lưu ảnh" (phụ); nút Tiếp ẩn', await s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Chụp lại', exact: true }).count() === 1 && await s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Lưu ảnh', exact: true }).count() === 1 && (await s.vis(p.getByRole('button', { name: 'Tiếp', exact: true })).count()) === 0, '');
   await s.p.evaluate(() => window.scrollTo(0, 0));
   await s.shot('B01-vuot-khung-hai-lua-chon');
   await s.tid('nhanh-vuot-khung').scrollIntoViewIfNeeded();
@@ -253,9 +253,9 @@ async function session(media, width) {
   if (!camAgain) await s.shoot(); else await s.click(s.btn('Chụp ảnh'), 3500);
   rec('VK-04', 'Ảnh thay thế: phân loại và dấu của ảnh cũ đã xóa (chưa chọn loại)', /Phân loại/.test(await s.step()) && (await s.tid('khung-beyond').getAttribute('aria-checked')) !== 'true', await s.step());
   await s.click(s.tid('khung-beyond'), 400);
-  await s.click(s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Giữ ảnh một phần', exact: true }), 500);
+  await s.click(s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Lưu ảnh', exact: true }), 500);
   t = await s.body();
-  rec('VK-05', 'Giữ ảnh một phần: nhãn "Ảnh một phần", hai lựa chọn "Tiếp tục" (chính) và "Đánh dấu trên ảnh"; chưa lưu gì', await s.has('da-giu-anh-mot-phan') && /Ảnh một phần/.test(t) && (await s.btn('Tiếp tục').count()) === 1 && (await s.btn('Đánh dấu trên ảnh').count()) === 1 && (await s.store()).images.length === cap1, '');
+  rec('VK-05', 'Lưu ảnh: nhãn "Ảnh một phần", hai lựa chọn "Tiếp tục" (chính) và "Đánh dấu trên ảnh"; chưa lưu gì', await s.has('da-giu-anh-mot-phan') && /Ảnh một phần/.test(t) && (await s.btn('Tiếp tục').count()) === 1 && (await s.btn('Đánh dấu trên ảnh').count()) === 1 && (await s.store()).images.length === cap1, '');
   await s.tid('nhanh-vuot-khung').scrollIntoViewIfNeeded();
   await s.shot('B02-giu-anh-mot-phan');
   await s.click(s.btn('Tiếp tục'), 700);
@@ -292,7 +292,7 @@ async function session(media, width) {
   await s.click(s.btn('Bắt đầu lần khám'), 1500);
   await s.shoot();
   await s.click(s.tid('khung-beyond'), 400);
-  await s.click(s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Giữ ảnh một phần', exact: true }), 400);
+  await s.click(s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Lưu ảnh', exact: true }), 400);
   await s.click(s.btn('Đánh dấu trên ảnh'), 600);
   rec('DM-01', '"Đánh dấu trên ảnh": mở màn Chọn vết (Bước 3/7), có "Bỏ qua chọn vết"', /Bước 3\/7 · Chọn vết/.test(await s.step()) && (await s.btn('Bỏ qua chọn vết').count()) === 1, await s.step());
   await s.tap('anh-chon-vet', 0.47, 0.5);
@@ -341,7 +341,7 @@ async function session(media, width) {
   await s.click(s.btn('Bắt đầu lần khám'), 1500);
   await s.shoot();
   await s.click(s.tid('khung-beyond'), 400);
-  await s.click(s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Giữ ảnh một phần', exact: true }), 400);
+  await s.click(s.tid('nhanh-vuot-khung').getByRole('button', { name: 'Lưu ảnh', exact: true }), 400);
   await s.click(s.btn('Tiếp tục'), 600);
   await s.click(s.btn('Tiếp'), 600);
   await s.fillAssessment();

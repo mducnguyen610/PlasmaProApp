@@ -78,7 +78,7 @@ const TODAY = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     await click(tid('khung-beyond'), 500);
     await tid('nhanh-vuot-khung').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     await shot('08-vuot-khung');
-    await click(tid('nhanh-vuot-khung').getByRole('button', { name: 'Giữ ảnh một phần', exact: true }), 500);
+    await click(tid('nhanh-vuot-khung').getByRole('button', { name: 'Lưu ảnh', exact: true }), 500);
     await tid('nhanh-vuot-khung').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     await shot('09-giu-anh-mot-phan');
   }

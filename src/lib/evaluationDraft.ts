@@ -73,19 +73,23 @@ function guard(d: AppData, woundId: string, actor: Account | null) {
  * Lưu nháp (cho phép thiếu trường). Có nháp của bác sĩ cho vết này thì cập nhật đúng nháp đó (giữ mã, mã đánh giá, phần điền sẵn).
  * Chỉ lưu các trường của biểu mẫu; giá trị bác sĩ đã sửa không bị bước điền sẵn ghi đè vì điền sẵn chỉ chạy khi tạo nháp mới.
  */
-export function applySaveDraft(d: AppData, input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; prefill: Prefill | null },
+export function applySaveDraft(d: AppData, input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; visitId?: string | null; prefill: Prefill | null },
   ctx: { actor: Account | null; now: string; ids: { draftId: string; evaluationId: string } }): { data: AppData; draftId: string } {
   const { wound, patient } = guard(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new DraftError('Ảnh tham chiếu không thuộc vết thương này.');
+  // 08/12/2026: lượt khám của phiếu phải thuộc hồ sơ của vết; ảnh đã gắn lượt thì lượt của phiếu theo ảnh.
+  if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new DraftError('Lượt khám không thuộc hồ sơ này.');
   const prev = draftOf(d, wound.id, ctx.actor!.id);
   const rec: EvaluationDraftRecord = prev
-    ? { ...prev, draft: { ...input.draft }, updatedAt: ctx.now, ...(input.imageId !== undefined ? { imageId: input.imageId ?? undefined } : {}) }
+    ? { ...prev, draft: { ...input.draft }, updatedAt: ctx.now, ...(input.imageId !== undefined ? { imageId: input.imageId ?? undefined } : {}), ...(input.visitId !== undefined ? { visitId: input.visitId ?? undefined } : {}) }
     : {
       id: ctx.ids.draftId, evaluationId: ctx.ids.evaluationId, woundId: wound.id, patientId: patient.id, doctorId: ctx.actor!.id,
       createdAt: ctx.now, updatedAt: ctx.now, draft: { ...input.draft }, prefill: input.prefill, catalogVersion: CATALOG_VERSION,
       ...(input.imageId ? { imageId: input.imageId } : {}),
+      ...(input.visitId ? { visitId: input.visitId } : {}),
     };
   if (rec.imageId === undefined) delete rec.imageId;
+  if (rec.visitId === undefined) delete rec.visitId;
   const list = d.evaluationDrafts ?? [];
   return { data: { ...d, evaluationDrafts: prev ? list.map((x) => (x.id === prev.id ? rec : x)) : [...list, rec] }, draftId: rec.id };
 }
@@ -109,6 +113,6 @@ export function applyFinalizeDraft(d: AppData, draftId: string, input: { labels:
   const rest = (d.evaluationDrafts ?? []).filter((x) => x.id !== draftId);
   if (d.evaluations.some((e) => e.id === rec.evaluationId)) return { data: { ...d, evaluationDrafts: rest }, evaluationId: rec.evaluationId, duplicate: true };
   guard(d, rec.woundId, ctx.actor);
-  const next = applyLabeledEvaluation(d, { woundId: rec.woundId, ...(input.imageId ? { imageId: input.imageId } : {}), labels: input.labels }, { ...ctx, id: rec.evaluationId });
+  const next = applyLabeledEvaluation(d, { woundId: rec.woundId, ...(input.imageId ? { imageId: input.imageId } : {}), ...(rec.visitId ? { visitId: rec.visitId } : {}), labels: input.labels }, { ...ctx, id: rec.evaluationId });
   return { data: { ...next, evaluationDrafts: rest }, evaluationId: rec.evaluationId, duplicate: false };
 }

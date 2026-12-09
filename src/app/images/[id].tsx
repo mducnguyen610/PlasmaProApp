@@ -283,7 +283,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
           <MarksOverlay ratio={im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />
         </View> : null}
-        {im.frameFit ? <InfoRow label="Phân loại" value={im.frameFit === 'beyond' ? 'Vượt khung · Ảnh một phần' : FRAME_FIT_LABEL[im.frameFit]} /> : null}
+        {im.frameFit ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL[im.frameFit]} /> : null}
         {photoMeasureText(im.frameFit) ? <InfoRow label="Số đo" value={photoMeasureText(im.frameFit)!} /> : null}
         {im.independentArea ? <View testID="so-do-doc-lap" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <InfoRow label="Số đo độc lập" value={`${formatAreaDisplay(im.independentArea.areaCm2)} · ${im.independentArea.method}`} />

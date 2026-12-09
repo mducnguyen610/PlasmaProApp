@@ -5,7 +5,7 @@
  * - Trùng vị trí với vết có sẵn của cùng hồ sơ: bác sĩ mở vết cũ, hoặc tạo mã vết mới kèm mô tả phân biệt (bắt buộc khi trùng).
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { locationProblem, locationText, type LocationCode } from './clinicalCatalog.ts';
+import { locationProblem, locationText, regionOf, type LocationCode } from './clinicalCatalog.ts';
 
 type W = { id: string; patientId: string; code: string; location: string; status: string; locationCode?: LocationCode };
 
@@ -39,4 +39,21 @@ export function woundLocationProblem<T extends W>(loc: Partial<LocationCode>, de
     if (dupes.some((w) => norm(w.location) === text)) return 'Mô tả trùng với vết đã có. Nhập mô tả khác để phân biệt.';
   }
   return null;
+}
+
+/**
+ * 08/12/2026 (chỉnh UI ba nhóm): tên vị trí ngắn để nhận diện vết, ví dụ "Gót chân trái". Lấy từ vị trí đã lưu:
+ * có mã vị trí thì ghép vị trí cụ thể và bên (bỏ "Không áp dụng"), kèm mô tả phân biệt nếu có; vết cũ chỉ có chữ thì giữ nguyên câu đã lưu.
+ */
+export function woundShortName(w: { location: string; locationCode?: LocationCode }): string {
+  const loc = w.locationCode;
+  if (!loc) return w.location;
+  const r = regionOf(loc.region);
+  const s = r?.sites.find((x) => x.code === loc.site);
+  if (!r || !s) return w.location;
+  const side = loc.side === 'left' ? 'trái' : loc.side === 'right' ? 'phải' : loc.side === 'midline' ? 'đường giữa' : '';
+  const base = side ? `${s.label} ${side}` : s.label;
+  const full = locationText(loc);
+  const detail = w.location.startsWith(full) ? w.location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
+  return detail ? `${base} · ${detail}` : base;
 }

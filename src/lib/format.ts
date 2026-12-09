@@ -13,6 +13,13 @@ export function fmtDateTime(iso?: string | null): string {
   return `${vn.slice(11, 16)} ${fmtDate(vn.slice(0, 10))}`;
 }
 
+// "08/12 lúc 15:20" (giờ Việt Nam), cùng cách viết với "Khám gần nhất" ở hồ sơ.
+export function fmtShortAt(iso?: string | null): string {
+  if (!iso) return '—';
+  const vn = new Date(new Date(iso).getTime() + 420 * 60000).toISOString();
+  return `${fmtDate(vn.slice(0, 10)).slice(0, 5)} lúc ${vn.slice(11, 16)}`;
+}
+
 // Tông của các bảng dưới đây theo src/theme.status.ts (DESIGN_SYSTEM.md mục 6): đang diễn ra = teal (info), hoàn thành = green.
 export const WOUND_STATUS: Record<WoundStatus, { label: string; tone: 'green' | 'amber' | 'gray' | 'teal' }> = {
   active: { label: 'Đang điều trị', tone: 'teal' },

@@ -21,8 +21,8 @@ import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { visitLabel, visitTime, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
 import { bar, C, F, numeric, radius, T } from '@/theme';
 
-const H = 200;
-const PAD = { left: 38, right: 14, top: 26, bottom: 40 };
+const H = 220;
+const PAD = { left: 38, right: 14, top: 26, bottom: 56 };
 const HIT = 44;
 
 /** Lần khám và ảnh ngoài lần khám của một vết, theo quyền xem của người đang dùng (bệnh nhân chỉ ảnh được duyệt). */
@@ -64,6 +64,9 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
   const every = Math.max(1, Math.ceil(visits.length / Math.max(2, Math.floor(plotW / 56))));
   const labeled = (i: number) => i === 0 || i === visits.length - 1 || i % every === 0;
   const pts = visits.map((v, i) => ({ v, i })).filter((p) => p.v.areaCm2 !== null);
+  const segments: { v: Visit; i: number }[][] = [];
+  for (const p of pts) { const last = segments[segments.length - 1]; if (last && last[last.length - 1].i === p.i - 1) last.push(p); else segments.push([p]); }
+  const multi = segments.filter((g) => g.length > 1);
   const summary = visits.map((v) => `${visitLabel(v, today)}: ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`).join('; ');
   return (
     <View testID="bieu-do-dien-tich" style={{ gap: 8 }}>
@@ -75,11 +78,13 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
             {visits.map((v, i) => v.areaCm2 === null
               ? <Line key={`u${v.key}`} x1={x(i)} x2={x(i)} y1={PAD.top} y2={PAD.top + plotH} stroke={C.cardBorder} strokeWidth={1.5} strokeDasharray="4 4" />
               : null)}
-            {pts.length > 1 && <Polyline points={pts.map((p) => `${x(p.i)},${y(p.v.areaCm2!)}`).join(' ')} fill="none" stroke={bar.blue} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
+            {/* 08/12/2026: đường ngắt tại mốc chưa đo; chỉ nối các lượt đo liền nhau, không vượt qua mốc "Chưa đo", không quy thành 0. */}
+            {multi.map((seg) => <Polyline key={seg[0].v.key} points={seg.map((p) => `${x(p.i)},${y(p.v.areaCm2!)}`).join(' ')} fill="none" stroke={bar.blue} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
             {pts.map((p) => <Circle key={p.v.key} cx={x(p.i)} cy={y(p.v.areaCm2!)} r={5.5} fill={C.card} stroke={C.primary} strokeWidth={2.5} />)}
             {pts.map((p) => labeled(p.i) || pts.length <= 6 ? <SvgText key={`v${p.v.key}`} x={x(p.i)} y={y(p.v.areaCm2!) - 11} fontSize={strong} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{areaText(p.v.areaCm2!)}</SvgText> : null)}
             {visits.map((v, i) => v.areaCm2 === null ? <SvgText key={`n${v.key}`} x={x(i)} y={PAD.top + plotH / 2} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>Chưa đo</SvgText> : null)}
-            {visits.map((v, i) => labeled(i) ? <SvgText key={`d${v.key}`} x={x(i)} y={H - 22} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.bold}>{shortName(v)}</SvgText> : null)}
+            {visits.map((v, i) => labeled(i) ? <SvgText key={`d${v.key}`} x={x(i)} y={H - 38} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.bold}>{shortName(v)}</SvgText> : null)}
+            {visits.map((v, i) => labeled(i) && v.code ? <SvgText key={`n${v.key}d`} x={x(i)} y={H - 22} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{fmtDate(v.date).slice(0, 5)}</SvgText> : null)}
             {visits.map((v, i) => labeled(i) ? <SvgText key={`t${v.key}`} x={x(i)} y={H - 6} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{v.at ? visitTime(v.at) : ''}</SvgText> : null)}
           </Svg>
         )}
@@ -88,24 +93,19 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
             accessibilityLabel={`${visitLabel(p.v, today)}, ${formatAreaDisplay(p.v.areaCm2)}. Mở ${p.v.areaFrom?.kind === 'evaluation' ? 'phiếu đánh giá' : p.v.areaFrom?.kind === 'measurement' ? 'bản ghi đo thủ công' : 'ảnh gốc'}`}
             style={{ position: 'absolute', left: x(p.i) - HIT / 2, top: y(p.v.areaCm2!) - HIT / 2, width: HIT, height: HIT, borderRadius: HIT / 2 }} />
         ))}
+        {/* Mốc chưa đo: chạm mở chi tiết lượt khám. */}
+        {w > 0 && visits.map((v, i) => v.areaCm2 === null ? (
+          <Pressable key={`hu${v.key}`} testID={`moc-chua-do-${v.code ?? v.key}`} onPress={() => openVisitSource(v, patientId)} accessibilityRole="button"
+            accessibilityLabel={`${visitLabel(v, today)}, chưa đo. Mở chi tiết lần khám`}
+            style={{ position: 'absolute', left: x(i) - HIT / 2, top: PAD.top, width: HIT, height: plotH }} />
+        ) : null)}
       </View>
-      <Text style={{ fontSize: T.caption, color: C.textSoft }}>Chọn lần đo để mở nguồn số đo (ảnh gốc hoặc bản ghi đo thủ công). Chỉ số đo bác sĩ đã xác nhận, đơn vị cm².</Text>
-      <View testID="lien-ket-lan-do" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {visits.map((v) => (
-          <Pressable key={v.key} testID={`lan-do-${v.code ?? v.key}`} onPress={() => openVisitSource(v, patientId)} accessibilityRole="link"
-            accessibilityLabel={`${visitLabel(v, today)}, ${v.areaCm2 !== null ? `${formatAreaDisplay(v.areaCm2)}, mở ${v.areaFrom?.kind === 'evaluation' ? 'phiếu' : v.areaFrom?.kind === 'measurement' ? 'bản ghi đo thủ công' : 'ảnh gốc'}` : 'chưa có số đo, mở lần khám'}`}
-            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.s, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted })}>
-            <Text style={[{ color: v.areaCm2 !== null ? C.primary : C.textSoft, fontWeight: '600', fontSize: T.small }, numeric]}>
-              {`${v.code ? visitLabel(v, today) : fmtDate(v.date).slice(0, 5)}${v.areaCm2 === null ? ' · Chưa có số đo' : ''}`}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Text style={{ fontSize: T.caption, color: C.textSoft }}>Chạm điểm đo để mở ảnh hoặc phiếu nguồn; chạm mốc “Chưa đo” để mở lượt khám.</Text>
     </View>
   );
 }
 
-function DateBadge({ iso }: { iso: string }) {
+export function DateBadge({ iso }: { iso: string }) {
   const [, m, d] = iso.split('-');
   return (
     <View style={{ width: 48, paddingVertical: 4, borderRadius: radius.s, backgroundColor: C.primarySoft, alignItems: 'center' }}>
@@ -115,27 +115,43 @@ function DateBadge({ iso }: { iso: string }) {
   );
 }
 
-/** Lịch sử lần khám của một vết, mới trước. Mỗi dòng mở màn lần khám (chỉ ảnh, số đo của vết này). */
-export function VisitHistory({ patient: p, wound: w, visits, loose }: { patient: Patient; wound: Wound; visits: Visit[]; loose: { patientSent: WoundImage[]; unassigned: WoundImage[] } }) {
+/**
+ * Lịch sử lần khám của một vết, mới trước. 08/12/2026: mặc định ba lượt gần nhất (ngày, giờ, mã lượt, ảnh đại diện nếu có),
+ * còn lượt cũ hơn thì có "Xem tất cả". Mỗi dòng mở màn lần khám (chỉ ảnh, số đo của vết này). Ảnh ngoài lần khám nhóm riêng.
+ */
+export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }: { patient: Patient; wound: Wound; visits: Visit[]; loose: { patientSent: WoundImage[]; unassigned: WoundImage[] }; limit?: number }) {
+  const { imagesOf } = useLookups();
+  const [all, setAll] = useState(false);
   const today = localDay();
   const rows = [...visits].reverse();
+  const shown = all ? rows : rows.slice(0, limit);
+  const byId = new Map(imagesOf(w.id).map((i) => [i.id, i]));
   const looseCount = loose.patientSent.length + loose.unassigned.length;
   const open = (im: WoundImage) => router.push({ pathname: '/images/[id]', params: { id: im.id } });
   return (
     <View testID="lich-su-lan-kham" style={{ gap: 4 }}>
-      {rows.length === 0 ? <Muted>Chưa có lần khám.</Muted> : rows.map((v, i) => (
+      {rows.length === 0 ? <Muted>Chưa có lần khám.</Muted> : shown.map((v, i) => {
+        const cover = v.imageIds.map((id) => byId.get(id)).find(Boolean);
+        return (
         <Pressable key={v.key} testID={`dong-lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
           accessibilityLabel={`Lần khám ${visitLabel(v, today)} ngày ${fmtDate(v.date)}, ${v.imageIds.length} ảnh, ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}
           onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id, woundId: w.id } })}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
-          <DateBadge iso={v.date} />
+          {cover ? <WoundPhoto image={cover} style={{ width: 48, height: 48, borderRadius: radius.s }} /> : <DateBadge iso={v.date} />}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{v.code && v.at ? `${visitTime(v.at)} · ${v.code}` : `${fmtDate(v.date)} · Theo ngày chụp`}</Text>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${v.imageIds.length} ảnh${v.evaluationIds.length ? ` · ${v.evaluationIds.length} phiếu` : ''} · ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'Chưa có số đo'}`}</Text>
+            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{v.code && v.at ? `${v.code} · ${fmtDate(v.date).slice(0, 5)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · Theo ngày chụp`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${v.imageIds.length} ảnh${v.evaluationIds.length ? ` · ${v.evaluationIds.length} phiếu` : ''} · ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'Chưa đo'}`}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>
-      ))}
+        );
+      })}
+      {rows.length > limit ? <Pressable testID="xem-tat-ca-lan-kham" accessibilityRole="button" onPress={() => setAll(!all)}
+        accessibilityLabel={all ? 'Thu gọn lịch sử lần khám' : `Xem tất cả ${rows.length} lần khám`}
+        style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+        <Text style={{ color: C.primary, fontWeight: '700' }}>{all ? 'Thu gọn' : `Xem tất cả (${rows.length})`}</Text>
+        <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
+      </Pressable> : null}
       {looseCount > 0 && (
         <Disclosure title={`Ảnh ngoài lần khám (${looseCount})`} icon="images-outline">
           <View testID="anh-ngoai-lan-kham" style={{ gap: 10, paddingBottom: 8 }}>
