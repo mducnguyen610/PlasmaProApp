@@ -119,12 +119,12 @@ async function session(media) {
   await s.click(/^Thêm ảnh vào LK04 · 15:00$/, 1800);
   await check('K1-12 "Thêm ảnh vào LK04" mang đúng lượt vào luồng chụp', /guided-capture/.test(s.p.url()) && /visitId=V-4/.test(s.p.url()), s.p.url());
   await s.go('/patients/p-3?the=quan-ly');
-  // 09/12/2026 (tab Quản lý): nhóm báo cáo rời tab Quản lý; ba hàng Thiết bị, Tài khoản liên kết, Lưu trữ hồ sơ đứng đầu.
-  const yTb = (await s.has('hang-thiet-bi')) ? (await s.tid('hang-thiet-bi').boundingBox())?.y ?? 9999 : 9999;
-  const yLuu = (await s.has('hang-luu-tru')) ? (await s.tid('hang-luu-tru').boundingBox())?.y ?? 0 : 0;
-  await check('K1-13 tab Quản lý: ba hàng đứng đầu, không còn nhóm báo cáo', yTb < yLuu && !(await s.has('bao-cao-can-xu-ly')), `${yTb} < ${yLuu}`);
+  const yBao = (await s.tid('bao-cao-can-xu-ly').boundingBox())?.y ?? 9999;
+  const yLuu = (await s.has('muc-luu-tru')) ? (await s.tid('muc-luu-tru').boundingBox())?.y ?? 0 : 99999;
+  await check('K1-13 tab Quản lý: "Báo cáo cần xử lý" đứng đầu', yBao < yLuu, `${yBao} < ${yLuu}`);
   await s.go('/patients/p-3');
-  await check('K1-14 hồ sơ không còn dải báo cáo cần xử lý (báo cáo mở từ Thông báo)', !(await s.has('bao-cao-can-xem')));
+  await s.p.getByText('1 báo cáo cần xử lý').first().click(); await s.p.waitForTimeout(900);
+  await check('K1-14 thông báo đầu hồ sơ mở nhóm báo cáo', await s.has('bao-cao-can-xu-ly'));
 
   // ================= K2. Lần khám cùng ngày, từ hai lối vào; so sánh; biểu đồ đứt quãng =================
   await s.go('/patients/p-3?the=lan-kham');
