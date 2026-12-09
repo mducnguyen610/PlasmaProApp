@@ -134,14 +134,14 @@ export type ExportBlocker = 'excluded' | 'quality_fail' | 'frame_partial' | 'awa
 export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
   excluded: 'Ảnh không được phép sử dụng',
   quality_fail: 'Ảnh không đạt chất lượng',
-  frame_partial: 'Vết vượt khung ảnh',
+  frame_partial: 'Vết thương quá lớn',
   awaiting_label: 'Chờ bác sĩ xác nhận nhãn',
   no_consent: 'Chưa có đồng ý nghiên cứu',
 };
 export function exportBlockers(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): ExportBlocker[] {
   const out: ExportBlocker[] = [];
   if (isUnused(im)) out.push('excluded');
-  // 08/12/2026: vết vượt khung thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
+  // 08/12/2026: vết quá lớn thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
   if (im.frameFit === 'beyond') out.push('frame_partial');
   if (im.label?.quality === 'fail') out.push('quality_fail');
   else if (!im.label?.confirmedAt || im.label.quality !== 'pass') out.push('awaiting_label');

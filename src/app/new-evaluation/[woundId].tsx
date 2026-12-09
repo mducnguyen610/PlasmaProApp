@@ -12,7 +12,7 @@ import { useLookups, useStore } from '@/lib/store';
  * không chọn lại. revPWAT dùng lại biểu mẫu hiện có; Mẫu của khoa mở danh sách mẫu kèm đúng vết thương này.
  */
 export default function NewEvaluation() {
-  const { woundId } = useLocalSearchParams<{ woundId: string }>();
+  const { woundId, visitId, imageId } = useLocalSearchParams<{ woundId: string; visitId?: string; imageId?: string }>();
   const { me } = useStore();
   const { wound, patient } = useLookups();
   const w = wound(woundId);
@@ -27,7 +27,7 @@ export default function NewEvaluation() {
       <ScalePicker deptSub={dept.code ? `${dept.name} · ${dept.templates.length} mẫu` : 'Tài khoản chưa gắn khoa'}
         onPick={(s) => s === 'dept'
           ? router.push({ pathname: '/dept-templates', params: { woundId: w.id } })
-          : router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id } })} />
+          : router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, ...(visitId ? { visitId } : {}), ...(imageId ? { imageId } : {}) } })} />
     </Screen>
   );
 }

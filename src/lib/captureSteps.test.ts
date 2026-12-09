@@ -10,7 +10,7 @@ const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name)
 t('CS-01 nằm trọn khung (luồng B): đánh dấu từng màn → Kiểm chứng → Đánh giá → Xem lại', () => {
   assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'target', 'head', 'outline', 'length', 'width', 'verify', 'assess', 'review']);
 });
-t('CS-02 vượt khung: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (chọn vết, hướng đầu), không đo toàn vết', () => {
+t('CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (chọn vết, hướng đầu), không đo toàn vết', () => {
   assert.deepEqual(captureSteps('B', 'beyond', true), ['capture', 'fit', 'verify', 'assess', 'review']);
   assert.deepEqual(captureSteps('B', 'beyond', true, true), ['capture', 'fit', 'target', 'head', 'verify', 'assess', 'review']);
   assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'length' || s === 'width'));
@@ -41,7 +41,7 @@ t('CS-07 đổi điểm chọn sau khi đã xác nhận viền, đường đo: p
 });
 t('CS-08 nhãn đích lưu và trạng thái ảnh', () => {
   assert.equal(saveTargetLabel('VT01', 'LK02'), 'Lưu vào VT01 · LK02');
-  assert.equal(photoKindText('beyond'), 'Ảnh một phần');
+  assert.equal(photoKindText('beyond'), 'Vết thương quá lớn');
   assert.equal(photoMeasureText('beyond'), 'Chưa có số đo toàn vết');
   assert.equal(photoKindText('within'), null);
 });

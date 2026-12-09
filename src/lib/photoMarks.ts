@@ -6,20 +6,20 @@ export type Point = [number, number];
 
 /**
  * within: vết nằm trọn trong khung (đo theo luồng hiện hành).
- * beyond: vết vượt khung, ảnh chỉ chứa một phần: ẩn diện tích AI/AR, chỉ nhập số đo thủ công; không đưa vào tập huấn luyện phân vùng.
+ * beyond: vết quá lớn, ảnh chỉ chứa một phần: ẩn diện tích AI/AR, chỉ nhập số đo thủ công; không đưa vào tập huấn luyện phân vùng.
  * closed: vết đã đóng: lưu ảnh và nhận xét; không tự ghi diện tích 0, không tự chấm revPWAT, không tự đổi trạng thái theo dõi.
  * skipped: bỏ qua đo (ảnh khó xác định viền), để không phải chọn nhầm "Vết đã đóng".
  */
 export type FrameFit = 'within' | 'beyond' | 'closed' | 'skipped';
 export const FRAME_FIT_LABEL: Record<FrameFit, string> = {
   within: 'Nằm trọn trong khung',
-  beyond: 'Vượt khung',
+  beyond: 'Vết thương quá lớn',
   closed: 'Vết đã đóng',
   skipped: 'Chỉ ghi nhận ảnh',
 };
 export const FRAME_FIT_HINT: Record<FrameFit, string> = {
   within: 'Toàn bộ bờ vết thấy trong ảnh. Tiếp theo: chọn vết, hướng đầu, đường viền, đường đo.',
-  beyond: 'Một phần bờ vết nằm ngoài ảnh. Chụp lại, hoặc giữ làm ảnh một phần (không đo toàn vết).',
+  beyond: 'Vết thương quá lớn để chụp trọn trong một ảnh. Lưu ảnh vùng đang theo dõi.',
   closed: 'Biểu mô đã phủ kín. Lưu ảnh, không đo, không tự ghi 0 cm² hay đổi trạng thái theo dõi.',
   skipped: 'Lưu ảnh để theo dõi, không đánh dấu và không đo.',
 };
@@ -28,7 +28,7 @@ export const isFrameFit = (v: unknown): v is FrameFit => v === 'within' || v ===
 export const showsAutoArea = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 /**
  * Có bước đo toàn vết (viền, đường đo, diện tích) không.
- * 09/12/2026: vượt khung là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
+ * 09/12/2026: quá lớn là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
  */
 export const measurable = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 
@@ -102,7 +102,7 @@ export function targetProblem(p: unknown): string | null {
 
 /** Kiểm dữ liệu đánh dấu ảnh ở tầng lưu. */
 export function marksProblem(m: { frameFit?: unknown; target?: Point | null; head?: { deg: unknown } | null; lines?: { length: Segment | null; width: Segment | null } | null; dims?: ManualDims | null; aiArea?: number | null; refArea?: number | null }): string | null {
-  if (m.frameFit !== undefined && !isFrameFit(m.frameFit)) return 'Chọn vết nằm trọn khung, vượt khung, vết đã đóng hoặc bỏ qua đo.';
+  if (m.frameFit !== undefined && !isFrameFit(m.frameFit)) return 'Chọn vết nằm trọn khung, quá lớn, vết đã đóng hoặc bỏ qua đo.';
   const t = targetProblem(m.target); if (t) return t;
   if (m.target && m.frameFit !== undefined && m.frameFit !== 'within' && m.frameFit !== 'beyond') return 'Vết đã đóng hoặc chỉ ghi nhận ảnh: không chọn vết trên ảnh.';
   if (m.head && !(typeof m.head.deg === 'number' && Number.isInteger(m.head.deg) && m.head.deg >= 0 && m.head.deg <= 359)) return 'Góc hướng đầu phải từ 0 đến 359 độ.';
@@ -111,7 +111,7 @@ export function marksProblem(m: { frameFit?: unknown; target?: Point | null; hea
   const fit = m.frameFit as FrameFit | undefined;
   if (fit && !measurable(fit) && (m.lines?.length || m.lines?.width || m.dims?.lengthCm != null || m.dims?.widthCm != null || m.refArea != null)) {
     return fit === 'closed' ? 'Vết đã đóng: không ghi đường đo hay số đo (diện tích không tự ghi bằng 0).'
-      : fit === 'beyond' ? 'Ảnh một phần: chưa có số đo toàn vết, không ghi đường đo hay số đo.' : 'Chỉ ghi nhận ảnh nên không ghi số đo.';
+      : fit === 'beyond' ? 'Vết thương quá lớn: chưa có số đo toàn vết, không ghi đường đo hay số đo.' : 'Chỉ ghi nhận ảnh nên không ghi số đo.';
   }
   return null;
 }

@@ -44,9 +44,9 @@ export default function MeasurementRecord() {
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <WoundPhoto image={im} style={{ width: 72, height: 72, borderRadius: 10 }} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: C.text, fontWeight: '600' }}>{`${im.id} · Ảnh một phần`}</Text>
+            <Text style={{ color: C.text, fontWeight: '600' }}>{`${im.id} · Vết thương quá lớn`}</Text>
             <Muted>Ảnh chỉ chứa một phần vết. Diện tích không suy ra từ ảnh này.</Muted>
-            <TextLink label="Mở ảnh một phần" onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
+            <TextLink label="Mở ảnh" onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
           </View>
         </View>
       </Card>

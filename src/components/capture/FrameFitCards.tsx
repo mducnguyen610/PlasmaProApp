@@ -11,7 +11,7 @@ function Illustration({ fit }: { fit: FrameFit }) {
   return <Svg width={72} height={56} viewBox="0 0 72 56">
     <Rect x={8} y={6} width={56} height={44} rx={4} fill={C.surfaceMuted} stroke={C.textSoft} strokeWidth={1.5} strokeDasharray="4,3" />
     {fit === 'within' ? <Ellipse cx={36} cy={28} rx={14} ry={10} fill={C.red + '99'} stroke={C.red} strokeWidth={1.5} /> : null}
-    {fit === 'beyond' ? <Ellipse cx={58} cy={30} rx={20} ry={13} fill={C.red + '99'} stroke={C.red} strokeWidth={1.5} /> : null}
+    {fit === 'beyond' ? <Ellipse cx={36} cy={28} rx={19} ry={28} fill={C.red + '99'} stroke={C.red} strokeWidth={1.5} /> : null}
     {fit === 'closed' ? <Path d="M20 30 C 30 24, 42 34, 52 27" stroke={C.textSoft} strokeWidth={3} fill="none" strokeLinecap="round" /> : null}
   </Svg>;
 }
