@@ -8,6 +8,8 @@
 import type { AppData, Evaluation } from './types.ts';
 // @ts-ignore TS5097
 import { visitTime } from './visits.ts';
+// @ts-ignore TS5097
+import { EXUDATE_LEVELS, INFECTION_SIGNS, labelOf, PROGRESS_LEVELS } from './clinicalCatalog.ts';
 
 export type EvaluationScale = 'pwat' | 'dept' | 'legacy';
 
@@ -63,4 +65,30 @@ export function scoreSeries(list: Evaluation[]): { scale: 'pwat' | null; points:
   const scored = list.filter((e) => scaleOf(e) === 'pwat');
   if (!scored.length) return { scale: null, points: [] };
   return { scale: 'pwat', points: [...scored].reverse().map((e) => ({ e, total: totalOf(e) })) };
+}
+
+/**
+ * 09/12/2026 (tab Đánh giá của hồ sơ vết): nhãn lâm sàng ngắn của một phiếu, theo thứ tự diễn tiến, dịch tiết, dấu hiệu nghi nhiễm trùng.
+ * Bỏ giá trị "Không có", "Không ghi nhận", "Chưa đánh giá" (không phải dấu hiệu). Phiếu mẫu của khoa và danh mục cũ: không có nhãn.
+ */
+export function clinicalTags(e: Pick<Evaluation, 'labels'>): string[] {
+  const l = e.labels;
+  if (!l) return [];
+  const out: string[] = [];
+  if (l.progress && l.progress !== 'insufficient') out.push(labelOf(PROGRESS_LEVELS, l.progress));
+  if (l.exudate && l.exudate !== 'none' && l.exudate !== 'not_assessed') out.push(`Dịch tiết ${labelOf(EXUDATE_LEVELS, l.exudate).toLowerCase()}`);
+  for (const c of l.infection ?? []) if (c !== 'none_observed' && c !== 'not_assessed') out.push(labelOf(INFECTION_SIGNS, c));
+  return out;
+}
+
+/** Tối đa n nhãn, phần còn lại thành "+N". */
+export function tagsShown(tags: string[], n = 2): { shown: string[]; more: number } {
+  return { shown: tags.slice(0, n), more: Math.max(0, tags.length - n) };
+}
+
+/** Ngày giờ của phiếu: giờ lượt khám nếu có, không thì giờ đánh giá: "08/12/2026 · 15:00". */
+export function evaluationDateTime(d: Pick<AppData, 'visits'>, e: Pick<Evaluation, 'visitId' | 'date' | 'evaluatedAt'>): string {
+  const v = e.visitId ? (d.visits ?? []).find((x) => x.id === e.visitId) : undefined;
+  const at = v?.startedAt ?? e.evaluatedAt;
+  return at ? `${ddmmyyyy(e.date)} · ${visitTime(at)}` : ddmmyyyy(e.date);
 }

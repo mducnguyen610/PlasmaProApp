@@ -18,7 +18,9 @@ import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
+import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { applyTissue, regionProblems, type TissueRegion } from './tissueRegions.ts';
 import type { CaptureMetadata } from './capture/types.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { MEASURE_METHODS } from './measureMethod.ts';
@@ -151,6 +153,29 @@ export interface CaptureRecordInput {
    * đây là kết quả đo độc lập; không suy từ ảnh, không ghi 0.
    */
   independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
+  /**
+   * 09/12/2026: vùng mô bác sĩ gán ở bước "Gán vùng mô" (chỉ ảnh nằm trọn khung). Trống hoặc không có: "Chưa gán vùng mô".
+   * confirm: bác sĩ xác nhận vùng mô ở Xem lại (phiên bản này mới vào tập huấn luyện phân đoạn).
+   */
+  tissue?: { regions: TissueRegion[]; confirm: boolean } | null;
+  /**
+   * 09/12/2026: chụp lại thay ảnh cũ của cùng vết trong cùng lượt khám. Ảnh cũ chuyển "Không sử dụng" (không xóa), ghi replacedBy;
+   * nhãn của ảnh cũ ở lại với ảnh cũ, ảnh mới không thừa kế.
+   */
+  replaces?: string;
+}
+
+/** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
+export function visitWoundImage(images: Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status'>[], woundId: string, visitId: string | undefined | null) {
+  if (!visitId) return undefined;
+  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && i.status !== 'excluded').sort((a, b) => b.id.localeCompare(a.id))[0];
+}
+
+/** Kiểm vùng mô gửi kèm một ảnh: chỉ ảnh nằm trọn khung, đa giác hợp lệ. */
+export function tissueInputProblem(t: CaptureRecordInput['tissue'], frameFit: FrameFit | undefined): string | null {
+  if (!t || t.regions.length === 0) return null;
+  if (frameFit && frameFit !== 'within') return 'Chỉ ảnh vết nằm trọn khung mới gán vùng mô.';
+  return regionProblems(t.regions)[0] ?? null;
 }
 
 /** Kiểm số đo độc lập kèm ảnh một phần. */
@@ -203,6 +228,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   }
   const iErr = independentAreaProblem(input.independentArea, input.marks?.frameFit);
   if (iErr) fail(iErr);
+  const tErr = tissueInputProblem(input.tissue, input.marks?.frameFit);
+  if (tErr) fail(tErr);
 
   // Hồ sơ.
   let patient: Patient;
@@ -267,6 +294,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     id: ids.imageId, woundId: wound.id, patientId: patient.id, uri: input.photo.uri, ext: input.photo.ext,
     filename: buildFilename(patient.code, wound.code, ids.imageId, ref, input.photo.ext),
     captureDate: input.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor',
+    capturedAt: input.photo.capture.capturedAt ?? now,
     areaCm2: ref, ...(ref !== null ? { measureMethod: input.verification.referenceMethod! } : {}),
     status: ref === null ? 'unlabeled' : 'labeled', history: [], capture, verification,
     ...(input.outline ? (() => {
@@ -295,6 +323,19 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (!visitRecords.some((v) => v.id === visitId)) newVisit = { id: visitId, patientId: patient.id, code: nextVisitCode(visitRecords, patient.id), startedAt: now, startedBy: actor!.id };
   }
   image.visitId = visitId;
+  // 09/12/2026: một vết, một lượt khám, một ảnh mới. Đã có ảnh thì chỉ lưu khi là "Chụp lại" thay đúng ảnh đó.
+  const existing = visitWoundImage(d.images, wound.id, visitId);
+  let replaced: WoundImage | undefined;
+  if (input.replaces) {
+    replaced = d.images.find((i) => i.id === input.replaces) ?? fail('Không tìm thấy ảnh cần thay.');
+    if (replaced.woundId !== wound.id || replaced.visitId !== visitId) fail('Ảnh cần thay không thuộc vết và lần khám này.');
+    if (replaced.status === 'excluded') fail('Ảnh cần thay đã ở trạng thái Không sử dụng.');
+    image.replaces = replaced.id;
+  } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${wound.code}. Dùng Chụp lại để thay ảnh.`);
+  if (input.tissue && input.tissue.regions.length) {
+    const t = applyTissue(undefined, input.tissue.regions, actor!.id, now, input.tissue.confirm);
+    if (t) image.tissue = t;
+  }
   if (input.marks) {
     const m = input.marks;
     image.frameFit = m.frameFit;
@@ -316,13 +357,96 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       ...d,
       patients: newPatient ? [...d.patients, newPatient] : d.patients,
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
-      images: [...d.images, image],
+      images: [...d.images.map((i) => (replaced && i.id === replaced.id
+        ? { ...i, status: 'excluded' as const, excludeReason: `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false }
+        : i)), image],
       evaluations: evaluation ? [...d.evaluations, evaluation] : d.evaluations,
       ...(newVisit ? { visits: [...visitRecords, newVisit] } : {}),
       counters: { ...d.counters, patient: patientCounter, image: Math.max(d.counters.image, imageNumber) },
     },
     patientId: patient.id, woundId: wound.id, imageId: image.id, evaluationId: evaluation?.id ?? '', duplicate: false,
   };
+}
+
+/**
+ * 09/12/2026: lưu nhãn của MỘT ẢNH ĐÃ CÓ (ảnh lượt khám hoặc ảnh bệnh nhân gửi), mở từ tab Ảnh bằng "Gán nhãn" / "Chỉnh sửa nhãn".
+ * Cùng dữ liệu đánh dấu với luồng chụp mới: phân loại, điểm chọn vết, hướng đầu, đường viền, vùng mô, hai đường đo, số đo tay, kiểm chứng.
+ * Giữ mã ảnh, nguồn ảnh (bác sĩ hay bệnh nhân), người tải lên, thời điểm chụp, lượt khám, phiên điều trị; không tạo lượt khám,
+ * không tạo phiếu đánh giá. Người gán nhãn ghi riêng (label.updatedBy, tissue.updatedBy, verification.by), không đổi nguồn ảnh.
+ * Đường viền đổi thì nhãn đã xác nhận về Đang gán (applyLabelPatch); vùng mô đổi thì tăng phiên bản, phải xác nhận lại (applyTissue).
+ */
+export interface ImageMarksInput {
+  imageId: string;
+  frameFit: FrameFit;
+  target: Point | null;
+  head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
+  outline: { points: Point[]; source: 'ai_edited' | 'manual' } | null;
+  verification: { status: VerificationStatus; referenceAreaCm2: number | null; referenceMethod: string | null } | null;
+  lines: { length: Segment | null; width: Segment | null } | null;
+  dims: ManualDims | null;
+  independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
+  tissue: { regions: TissueRegion[]; confirm: boolean };
+}
+export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor: Account | null; now: string }): AppData {
+  const fail = (m: string): never => { throw new CaptureRecordError(m); };
+  const { actor, now } = ctx;
+  const im = d.images.find((i) => i.id === input.imageId) ?? fail('Không tìm thấy ảnh.');
+  const patient = d.patients.find((p) => p.id === im.patientId);
+  if (!actor || actor.role !== 'doctor' || !canManagePatient(actor, patient)) fail('Chỉ bác sĩ phụ trách được gán nhãn ảnh này.');
+  if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
+  if (im.status === 'excluded') fail('Ảnh đã đánh dấu Không sử dụng.');
+  const ref = input.verification?.referenceAreaCm2 ?? null;
+  const mErr = marksProblem({ frameFit: input.frameFit, target: input.target, head: input.head, lines: input.lines, dims: input.dims, refArea: ref });
+  if (mErr) fail(mErr);
+  if (input.outline) {
+    if (!measurable(input.frameFit)) fail('Vết thương quá lớn, vết đã đóng hoặc chỉ ghi nhận ảnh: không lưu đường viền.');
+    if (!validPoints(input.outline.points)) fail('Đường viền cần ít nhất 3 điểm nằm trong ảnh.');
+  }
+  if (ref !== null && (!Number.isFinite(ref) || ref <= 0 || !input.verification?.referenceMethod)) fail('Diện tích bác sĩ đo cần lớn hơn 0 và có phương pháp đo.');
+  if (ref !== null && input.frameFit !== 'within') fail('Ảnh này không dùng để đo diện tích toàn vết.');
+  const iErr = independentAreaProblem(input.independentArea, input.frameFit);
+  if (iErr) fail(iErr);
+  const tErr = tissueInputProblem(input.tissue, input.frameFit);
+  if (tErr) fail(tErr);
+
+  const by = actor!.id;
+  const next: WoundImage = { ...im, frameFit: input.frameFit };
+  const set = <K extends keyof WoundImage>(k: K, v: WoundImage[K] | undefined) => { if (v === undefined) delete next[k]; else next[k] = v; };
+  set('target', input.target ? (im.target && im.target.point[0] === input.target[0] && im.target.point[1] === input.target[1] ? im.target : { point: [input.target[0], input.target[1]], at: now, by }) : undefined);
+  set('head', input.head ? (im.head?.deg === input.head.deg && im.head.source === input.head.source ? im.head : { deg: input.head.deg, source: input.head.source, at: now, by }) : undefined);
+  const lines = input.lines && (input.lines.length || input.lines.width) ? input.lines : null;
+  set('lines', lines ? (JSON.stringify([im.lines?.length ?? null, im.lines?.width ?? null]) === JSON.stringify([lines.length, lines.width]) ? im.lines : { length: lines.length, width: lines.width, at: now, by }) : undefined);
+  set('dims', input.dims && (input.dims.lengthCm !== null || input.dims.widthCm !== null) ? { lengthCm: input.dims.lengthCm, widthCm: input.dims.widthCm, ...(input.dims.method?.trim() ? { method: input.dims.method.trim() } : {}) } : undefined);
+  set('independentArea', input.frameFit === 'beyond' && input.independentArea ? (im.independentArea?.areaCm2 === input.independentArea.areaCm2 && im.independentArea.method === input.independentArea.method ? im.independentArea : { areaCm2: input.independentArea.areaCm2, method: input.independentArea.method, source: 'independent', confirmedBy: by, confirmedAt: now }) : undefined);
+  if (input.verification) next.verification = { ...input.verification, by, at: now };
+
+  // Đường viền toàn vết: vào nhãn ảnh (các phần khác của nhãn giữ nguyên).
+  const outlinePatch: Omit<ImageLabel, 'confirmedAt' | 'confirmedBy' | 'updatedAt' | 'updatedBy'> = input.outline
+    ? { outline: input.outline.points.map(([x, y]) => [x, y] as Point), outlineSource: input.outline.source }
+    : { outline: undefined, outlineSource: undefined };
+  const { confirmedAt: _a, confirmedBy: _b, updatedAt: _c, updatedBy: _e, ...rest } = im.label ?? {};
+  const hadOutline = !!im.label?.outline;
+  if (input.outline || hadOutline) {
+    const { label, events } = applyLabelPatch(im.label, { ...rest, ...outlinePatch }, by, now);
+    if (events.length) { next.label = label; next.labelHistory = [...(im.labelHistory ?? []), ...events]; }
+  }
+
+  // Diện tích bác sĩ đo (chỉ ảnh nằm trọn khung): đổi thì đổi tên tệp và ghi lịch sử như màn ảnh.
+  if (input.frameFit === 'within' && input.verification && ref !== im.areaCm2) {
+    const wound = d.wounds.find((w) => w.id === im.woundId);
+    const toName = patient && wound ? buildFilename(patient.code, wound.code, im.id, ref, im.ext) : im.filename;
+    next.history = [...im.history, { at: now, by, fromName: im.filename, toName, fromArea: im.areaCm2, toArea: ref, note: 'Gán nhãn ảnh đã có' }];
+    next.filename = toName;
+    next.areaCm2 = ref;
+    set('measureMethod', ref === null ? undefined : input.verification.referenceMethod!);
+    next.status = ref === null ? 'unlabeled' : 'labeled';
+    if (im.capture) next.capture = { ...im.capture, manualReference: ref === null ? { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } : { areaCm2: ref, method: input.verification.referenceMethod, confirmedBy: by, confirmedAt: now } };
+  }
+
+  // Vùng mô: ảnh không nằm trọn khung thì bỏ vùng (ghi thành phiên bản mới, không xóa lịch sử).
+  const regions = input.frameFit === 'within' ? input.tissue.regions : [];
+  set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
+  return { ...d, images: d.images.map((i) => (i.id === im.id ? next : i)) };
 }
 
 /** Đánh giá mới theo danh mục cho vết thương có sẵn (màn Đánh giá), có thể gắn một ảnh của chính vết đó. */
