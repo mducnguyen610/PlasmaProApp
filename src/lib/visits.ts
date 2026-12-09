@@ -165,6 +165,16 @@ export function patientVisits<I extends VImg, E extends VEv>(woundIds: string[],
   return [...map.values()].sort((a, b) => -visitOrder(a, b));
 }
 
+/** 09/12/2026: nhóm lượt khám theo ngày, giữ thứ tự đã sắp (mới nhất trước). Hai lượt cùng ngày nằm chung một nhóm, mỗi lượt một dòng. */
+export function visitsByDay<V extends Pick<PatientVisit, 'date'>>(visits: V[]): { date: string; visits: V[] }[] {
+  const out: { date: string; visits: V[] }[] = [];
+  for (const v of visits) {
+    const last = out[out.length - 1];
+    if (last && last.date === v.date) last.visits.push(v); else out.push({ date: v.date, visits: [v] });
+  }
+  return out;
+}
+
 /** Mã lượt kế tiếp của bệnh nhân: LK01, LK02... */
 export function nextVisitCode(records: { patientId: string; code: string }[], patientId: string): string {
   const max = records.filter((r) => r.patientId === patientId).reduce((m, r) => Math.max(m, Number(r.code.replace(/\D/g, '')) || 0), 0);
