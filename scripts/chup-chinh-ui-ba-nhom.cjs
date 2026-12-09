@@ -102,7 +102,7 @@ async function session(media) {
   if (await s.has('khung-beyond')) { await s.tid('khung-beyond').click(); await s.p.waitForTimeout(500); }
   await s.shot('C6-vuot-khung');
   await s.scroll(1400); await s.shot('C6b-vuot-khung-lua-chon');
-  await s.tryClick(/^(Lưu ảnh một phần|Giữ ảnh một phần)$/, 900);
+  await s.tryClick(MODE === 'truoc' ? /^(Lưu ảnh một phần|Giữ ảnh một phần)$/ : /^Lưu ảnh$/, 900);
   await s.shot('C7-sau-khi-giu-anh-mot-phan');
   if (MODE === 'truoc') await s.tryClick(/^Đánh dấu trên ảnh$/, 900);
   await s.tap('anh-chon-vet', 0.55, 0.5); await s.shot('C8-anh-mot-phan-chon-diem');

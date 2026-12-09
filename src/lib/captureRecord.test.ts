@@ -306,7 +306,7 @@ t('REC-18 (09/12/2026) luồng B lưu ảnh trước, chưa tạo phiếu; đi�
   // Luồng A vẫn bắt buộc đánh giá ban đầu.
   assert.throws(() => applyCaptureRecord(base(), { ...flowA('CAP-A0'), labels: null }, ctx('3')), /đánh giá ban đầu/);
 });
-t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ảnh toàn cảnh 6,0 cm² thêm ảnh cận cảnh vượt khung thì lần khám vẫn một số đo', () => {
+t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ảnh toàn cảnh 6,0 cm² thêm ảnh cận cảnh quá lớn thì lần khám vẫn một số đo', () => {
   const at = (k: string, visitId: string) => ({ actor: doctor, now: '2026-12-01T08:10:00Z', today: '2026-12-01', ids: { ...ids(k), visitId } });
   const full: CaptureRecordInput = { ...flowB('CAP-F'), labels: null, verification: { status: 'match', referenceAreaCm2: 6, referenceMethod: 'Thước đo trên vết thương' }, marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } };
   let d = applyCaptureRecord(base(), full, at('1', 'V-2')).data;
@@ -315,8 +315,8 @@ t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ản
   const imgs = d.images.filter((i) => i.visitId === 'V-2');
   assert.equal(imgs.length, 2);
   assert.equal(imgs.find((i) => i.frameFit === 'beyond')!.areaCm2, null);
-  // Ảnh một phần không nhận số đo, đường đo hay đường viền.
-  assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P2') }, verification: { status: 'no_result', referenceAreaCm2: 2, referenceMethod: 'Thước đo trên vết thương' } }, at('3', 'V-3')), /Ảnh một phần/);
+  // Vết thương quá lớn không nhận số đo, đường đo hay đường viền.
+  assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P2') }, verification: { status: 'no_result', referenceAreaCm2: 2, referenceMethod: 'Thước đo trên vết thương' } }, at('3', 'V-3')), /Vết thương quá lớn/);
   assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P3') }, outline: { points: [[0.1, 0.1], [0.4, 0.1], [0.3, 0.4]], source: 'manual', start: null } }, at('4', 'V-4')), /không lưu đường viền/);
   // Vết đã đóng không có điểm chọn vết.
   assert.throws(() => applyCaptureRecord(base(), { ...partial, visitId: undefined, photo: { ...partial.photo, capture: capture('CAP-P4') }, marks: { frameFit: 'closed', target: [0.5, 0.5], head: null, lines: null, dims: null } }, at('5', 'V-5')), /không chọn vết/);
@@ -334,7 +334,7 @@ t('REC-20 (09/12/2026) luồng B một lần hoàn tất: một ảnh, một phi
   // Bấm lưu lần hai: không thêm ảnh, phiếu.
   const again = applyCaptureRecord(r.data, { ...flowB('CAP-E'), marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } }, at('9'));
   assert.equal(again.duplicate, true); assert.equal(again.data.images.length, r.data.images.length); assert.equal(again.data.evaluations.length, r.data.evaluations.length);
-  // Ảnh một phần + số đo độc lập: ảnh vẫn không có diện tích; số đo lưu riêng kèm phương pháp và người xác nhận.
+  // Vết thương quá lớn + số đo độc lập: ảnh vẫn không có diện tích; số đo lưu riêng kèm phương pháp và người xác nhận.
   const part: CaptureRecordInput = { ...flowB('CAP-Q'), verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: null, head: null, lines: null, dims: null },
     independentArea: { areaCm2: 5.5, method: 'Thước đo trên vết thương', confirmed: true } };
   const q = applyCaptureRecord(base(), part, at('2'));
@@ -347,7 +347,7 @@ t('REC-20 (09/12/2026) luồng B một lần hoàn tất: một ảnh, một phi
   assert.throws(bad({ method: '' }), /phương pháp/);
   assert.throws(bad({ confirmed: false }), /độc lập/);
   assert.throws(bad({ areaCm2: 0 }), /lớn hơn 0/);
-  assert.throws(bad({}, 'within'), /chỉ ghi kèm ảnh một phần/);
+  assert.throws(bad({}, 'within'), /chỉ ghi kèm ảnh của vết thương quá lớn/);
 });
 
 console.log(`captureRecord: ${n}/${n} đạt`);

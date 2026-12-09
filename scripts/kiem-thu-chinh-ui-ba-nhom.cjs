@@ -1,6 +1,6 @@
 // 08/12/2026: kiểm thử web cho "chỉnh UI/UX ba nhóm" (hồ sơ, chụp và đánh dấu, đánh giá), 390 x 844, Playwright Chromium, camera giả (y4m).
 // Dữ liệu: scripts/du-lieu-chinh-ui-ba-nhom.cjs (BN003, VT01..VT03, LK01..LK04; LK03 08:30 và LK04 15:00 cùng ngày; LK02 VT02 chưa đo).
-// Bốn kịch bản theo yêu cầu: K1 hồ sơ và phác đồ một chạm, K2 lần khám, so sánh, biểu đồ đứt quãng, K3 chụp (đạt, mờ, vượt khung, ảnh một phần), K4 Xem đánh giá và Điền phiếu (nháp, hoàn tất, quyền).
+// Bốn kịch bản theo yêu cầu: K1 hồ sơ và phác đồ một chạm, K2 lần khám, so sánh, biểu đồ đứt quãng, K3 chụp (đạt, mờ, quá lớn, ảnh một phần), K4 Xem đánh giá và Điền phiếu (nháp, hoàn tất, quyền).
 // node scripts/kiem-thu-chinh-ui-ba-nhom.cjs <baseURL> <thư mục kết quả> <thư mục media: wound.y4m, blur.y4m>
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const { chromium } = pw;
@@ -265,7 +265,7 @@ async function session(media) {
   await check('K3-10 ảnh mờ: chụp lại ngay, không có "Dùng ảnh này"', t.includes('Ảnh bị mờ') && (await s.hasBtn(/^Chụp lại$/)) && !(await s.hasBtn(/^Dùng ảnh này$/)));
   await s.b.close();
 
-  // ================= K3. Vượt khung, lưu ảnh một phần, không điểm diện tích =================
+  // ================= K3. Vết thương quá lớn, lưu ảnh một phần, không điểm diện tích =================
   s = await session('wound.y4m');
   await s.login();
   d = await s.store();
@@ -274,9 +274,9 @@ async function session(media) {
   await s.shoot(); await s.snap();
   await s.clickId('khung-beyond', 600);
   t = await s.body();
-  await check('K3-11 vượt khung: tiêu đề, giải thích, "Chụp lại để đo" chính, "Lưu ảnh một phần" phụ', t.includes('Vết thương vượt khung') && t.includes('chưa thể đo diện tích') && (await s.hasBtn(/^Chụp lại để đo$/)) && (await s.hasBtn(/^Lưu ảnh một phần$/)) && !(await s.hasBtn(/^Dùng ảnh này$/)));
-  await s.click(/^Lưu ảnh một phần$/, 900);
-  await check('K3-12 ảnh một phần vẫn chọn điểm, có nhãn "Ảnh một phần" và bước tiếp theo', (await s.text('ten-buoc')) === 'Chọn điểm trên vết' && (await s.has('chip-anh-mot-phan')) && (await s.text('buoc-tiep-theo')).includes('xác định hướng đầu'));
+  await check('K3-11 quá lớn: tiêu đề, giải thích, "Lưu ảnh" chính, "Chụp lại" phụ', t.includes('Vết thương quá lớn') && t.includes('quá lớn để chụp trọn') && (await s.hasBtn(/^Chụp lại$/)) && (await s.hasBtn(/^Lưu ảnh$/)) && !(await s.hasBtn(/^Dùng ảnh này$/)));
+  await s.click(/^Lưu ảnh$/, 900);
+  await check('K3-12 ảnh một phần vẫn chọn điểm, có nhãn "Vết thương quá lớn" và bước tiếp theo', (await s.text('ten-buoc')) === 'Chọn điểm trên vết' && (await s.text('chip-anh-mot-phan')).includes('Vết thương quá lớn') && (await s.text('buoc-tiep-theo')).includes('xác định hướng đầu'));
   await s.tap('anh-chon-vet', 0.55, 0.5);
   await s.click(/^Xác nhận điểm$/, 900);
   await check('K3-13 ảnh một phần: hướng đầu', (await s.text('ten-buoc')) === 'Xác định hướng đầu');
@@ -294,7 +294,7 @@ async function session(media) {
   d = await s.store();
   const imgs = d.images.filter((i) => i.woundId === 'w-4');
   const part = imgs.find((i) => i.frameFit === 'beyond');
-  await check('K3-15 lưu ảnh một phần: trạng thái "Ảnh một phần", không diện tích từ ảnh', imgs.length === nImg0 + 1 && part && !part.areaCm2 && !(part.measurement?.areaCm2) && part.visitId === 'V-4', part ? JSON.stringify({ fit: part.frameFit, a: part.areaCm2 ?? null, v: part.visitId }) : `ảnh ${imgs.length}/${nImg0}`);
+  await check('K3-15 lưu ảnh một phần: trạng thái "Vết thương quá lớn", không diện tích từ ảnh', imgs.length === nImg0 + 1 && part && !part.areaCm2 && !(part.measurement?.areaCm2) && part.visitId === 'V-4', part ? JSON.stringify({ fit: part.frameFit, a: part.areaCm2 ?? null, v: part.visitId }) : `ảnh ${imgs.length}/${nImg0}`);
   await s.go('/wounds/w-4', 1800);
   await check('K3-16 không thêm điểm diện tích cho ảnh một phần (LK04 vẫn 2,9)', (await s.text('lich-su-lan-kham')).includes('2,9 cm'), (await s.text('lich-su-lan-kham')).slice(0, 80));
   await s.b.close();

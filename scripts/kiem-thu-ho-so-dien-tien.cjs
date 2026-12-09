@@ -199,14 +199,14 @@ const rec = (id, name, pass, detail = '') => {
   await shoot(); await p.waitForTimeout(2500);
   await click(tid('khung-beyond'), 400);
   const beyondHint = await body();
-  await click(vis(p.getByRole('button', { name: 'Giữ ảnh một phần', exact: true })).last(), 300);
+  await click(vis(p.getByRole('button', { name: 'Lưu ảnh', exact: true })).last(), 300);
   await click(btn('Đánh dấu trên ảnh'), 500);
   await tapAt('anh-chon-vet', 0.5, 0.5); await next();
   await click(btn('Bỏ qua hướng đầu'), 500);
   await next();
   await fillAssessment(); await next();
   const partTxt = await body();
-  rec('F2-14', 'Vượt khung: Chụp lại hoặc Giữ ảnh một phần; giữ thì bỏ đo toàn vết, Xem lại ghi "Chưa có số đo toàn vết"', /Chưa thể tính diện tích toàn vết từ ảnh này/.test(beyondHint) && /Xem lại/.test(await text('tien-trinh')) && /Chưa có số đo toàn vết/.test(partTxt), await text('tien-trinh'));
+  rec('F2-14', 'Vượt khung: Chụp lại hoặc Lưu ảnh; giữ thì bỏ đo toàn vết, Xem lại ghi "Chưa có số đo toàn vết"', /Chưa thể tính diện tích toàn vết từ ảnh này/.test(beyondHint) && /Xem lại/.test(await text('tien-trinh')) && /Chưa có số đo toàn vết/.test(partTxt), await text('tien-trinh'));
   await click(vis(p.getByRole('button', { name: 'Lưu ảnh và đánh giá', exact: true })).last(), 2500);
   const s3 = await store();
   const beyond = s3.images.filter((i) => i.woundId === 'w-4').find((i) => i.frameFit === 'beyond');
