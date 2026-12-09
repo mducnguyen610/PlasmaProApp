@@ -137,10 +137,11 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
           accessibilityLabel={`Lần khám ${visitLabel(v, today)} ngày ${fmtDate(v.date)}, ${v.imageIds.length} ảnh, ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}
           onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id, woundId: w.id } })}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
-          {cover ? <WoundPhoto image={cover} style={{ width: 48, height: 48, borderRadius: radius.s }} /> : <DateBadge iso={v.date} />}
+          {cover ? <WoundPhoto image={cover} style={{ width: 64, height: 64, borderRadius: radius.s }} /> : <DateBadge iso={v.date} />}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{v.code && v.at ? `${v.code} · ${fmtDate(v.date).slice(0, 5)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · Theo ngày chụp`}</Text>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${v.imageIds.length} ảnh${v.evaluationIds.length ? ` · ${v.evaluationIds.length} phiếu` : ''} · ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'Chưa đo'}`}</Text>
+            {/* 09/12/2026: ngày, giờ nếu có; dòng phụ mã lượt và số ảnh của riêng vết này trong lượt. */}
+            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${fmtDate(v.date)}${v.at && !v.inferred ? ` · ${visitTime(v.at)}` : ''}`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${v.code ?? 'Theo ngày chụp'} · ${v.imageIds.length} ảnh`}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>

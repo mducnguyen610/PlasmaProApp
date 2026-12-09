@@ -16,7 +16,7 @@ import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore, type Activation } from '@/lib/store';
 import { C, numeric, radius, T } from '@/theme';
-import { lastVisit, patientVisits, visitTime } from '@/lib/visits';
+import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
 import { patientTitle } from '@/lib/patientIdentity';
@@ -24,14 +24,13 @@ import { CARE_STATUS, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatu
 import { protocolsOfWound } from '@/lib/planLifecycle';
 import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
-import { DateBadge } from '@/components/WoundVisits';
 import { woundShortName } from '@/lib/woundLocation';
 import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIND_LABEL, trackingHistory } from '@/lib/tracking';
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
 type RecordTab = 'vet' | 'lan-kham' | 'quan-ly';
-const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lần khám' }, { value: 'quan-ly', label: 'Quản lý' }];
+const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử khám' }, { value: 'quan-ly', label: 'Quản lý' }];
 
 export default function PatientDetail() {
   // the: 09/12/2026, tab đang mở (vet, lan-kham, quan-ly), ghi lên đường dẫn để quay lại vẫn đúng tab.
@@ -201,26 +200,37 @@ export default function PatientDetail() {
       </>}
 
       {tab === 'lan-kham' && <>
-      <SectionTitle icon="calendar-outline">{`Lần khám (${pVisits.length})`}</SectionTitle>
-      <ListCard>
-        {/* 08/12/2026: mỗi lượt ghi ngày, giờ, mã lượt và các vết đã ghi nhận; hai lượt cùng ngày phân biệt bằng giờ và mã. */}
-        {pVisits.length === 0 ? <Muted>Chưa có lần khám.</Muted> : pVisits.map((v, i) => {
-          const ws = v.wounds.map((x) => { const w = data.wounds.find((y) => y.id === x.woundId); return w ? `${woundShortName(w)} · ${w.code} (${x.imageIds.length} ảnh)` : ''; }).filter(Boolean);
-          return (
-          <Pressable key={v.key} testID={`lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id } })}
-            accessibilityLabel={`Lần khám ${v.code ?? 'theo ngày chụp'} ngày ${fmtDate(v.date)}${v.at ? ` lúc ${visitTime(v.at)}` : ''}, ${ws.join(', ') || 'chưa có ảnh'}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
-            <DateBadge iso={v.date} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{v.code && v.at ? `${visitTime(v.at)} · ${v.code}` : `${fmtDate(v.date)} · Theo ngày chụp`}</Text>
-              {ws.length ? ws.map((x) => <Text key={x} style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{x}</Text>) : <Text style={{ color: C.textSoft, fontSize: T.small }}>Chưa có ảnh</Text>}
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-          </Pressable>
-          );
-        })}
-      </ListCard>
+      {/* 09/12/2026: "Lịch sử khám" chỉ để ghi nhận và tra cứu: lượt nhóm theo ngày, mới nhất trước; mỗi lượt một dòng
+          (giờ nếu có, vị trí các vết đã ghi nhận, mã lượt, tổng số ảnh). Hai lượt sáng, chiều cùng ngày là hai dòng. Chạm dòng mở cả lượt. */}
+      <SectionTitle icon="calendar-outline">{`Các lượt đã khám (${pVisits.length})`}</SectionTitle>
+      {pVisits.length === 0 ? <Card><Muted>Chưa có lần khám.</Muted></Card> : visitsByDay(pVisits).map((g) => (
+        <View key={g.date} testID={`ngay-kham-${g.date}`} style={{ gap: 0 }}>
+          <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.s, backgroundColor: C.surfaceMuted }}>
+            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{fmtDate(g.date)}</Text>
+          </View>
+          {g.visits.map((v, i) => {
+            const names = v.wounds.map((x) => data.wounds.find((y) => y.id === x.woundId)).filter((w): w is NonNullable<typeof w> => !!w).map((w) => woundShortName(w));
+            const where = names.map((n, k) => (k ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ');
+            const nImg = v.wounds.reduce((n, x) => n + x.imageIds.length, 0);
+            const time = v.at && !v.inferred ? visitTime(v.at) : '';
+            const sub = [v.code ?? 'Theo ngày chụp', `${nImg} ảnh`].join(' · ');
+            return (
+              <Pressable key={v.key} testID={`lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id } })}
+                accessibilityLabel={`Lần khám ${v.code ?? 'theo ngày chụp'}, ngày ${fmtDate(v.date)}${time ? ` lúc ${time}` : ''}. ${where || 'Chưa có ảnh'}. ${nImg} ảnh`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 4, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+                <Text numberOfLines={1} style={[{ width: 64, color: C.textSoft }, numeric]}>{time || '—'}</Text>
+                <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: C.divider }} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>{where || 'Chưa có ảnh'}</Text>
+                  <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{sub}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
       </>}
 
       {tab === 'quan-ly' && <>
