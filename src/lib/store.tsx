@@ -18,7 +18,7 @@ import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } 
 import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
-import { applyCaptureRecord, applyCustomEvaluation, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { applyCaptureRecord, applyCustomEvaluation, applyImageMarks, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { createSeed } from './seed';
@@ -139,6 +139,10 @@ interface Store {
   requestRetake: (imageId: string, note: string | null) => Promise<void>;
   addEvaluation: (e: Omit<Evaluation, 'id' | 'doctorId'>) => Promise<void>;
   /** 01/12/2026 (demo ĐH Y Hà Nội): lưu ảnh đã qua cổng điều kiện cùng kiểm chứng và đánh giá theo danh mục, một lần ghi (captureRecord.ts). */
+  /** 09/12/2026: lưu nhãn của ảnh đã có (luồng gán nhãn dùng chung). Không tạo lượt khám, phiếu; giữ nguồn và thời điểm ảnh. */
+  saveImageMarks: (input: ImageMarksInput) => Promise<void>;
+  /** 09/12/2026: giữ hoặc xóa (null) phần gán nhãn đang làm dở của một ảnh. */
+  setLabelDraft: (imageId: string, draft: { step: string; state: string } | null) => Promise<void>;
   saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean }>;
   /** Đánh giá theo danh mục cho vết có sẵn (màn Đánh giá). */
   addLabeledEvaluation: (input: { woundId: string; imageId?: string; labels: AssessmentLabels }) => Promise<void>;
@@ -818,6 +822,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const actorNow = () => dataRef.current.accounts.find((a) => a.id === meRef.current?.id) ?? null;
+  const saveImageMarks: Store['saveImageMarks'] = async (input) => {
+    applyImageMarks(dataRef.current, input, { actor: actorNow(), now: nowIso() });
+    await commit((d) => {
+      const next = applyImageMarks(d, input, { actor: actorNow(), now: nowIso() });
+      return { ...next, labelDrafts: (next.labelDrafts ?? []).filter((x) => x.imageId !== input.imageId) };
+    });
+  };
+  const setLabelDraft: Store['setLabelDraft'] = async (imageId, draft) => {
+    const im = dataRef.current.images.find((i) => i.id === imageId);
+    if (!im) return;
+    const actor = requireDoctor(im.patientId);
+    await commit((d) => {
+      const rest = (d.labelDrafts ?? []).filter((x) => x.imageId !== imageId);
+      return { ...d, labelDrafts: draft ? [...rest, { imageId, by: actor.id, at: nowIso(), step: draft.step, state: draft.state }] : rest };
+    });
+  };
   const saveCaptureRecord: Store['saveCaptureRecord'] = async (input) => {
     const d0 = dataRef.current;
     const prior = d0.images.find((i) => i.capture?.captureId === input.photo.capture.captureId);
@@ -1559,7 +1579,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,

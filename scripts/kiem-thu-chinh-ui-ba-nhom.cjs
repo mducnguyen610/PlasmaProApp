@@ -109,15 +109,18 @@ async function session(media) {
   await check('K1-06 chạm tên vết mở hồ sơ vết (vùng chạm riêng)', /\/wounds\/w-/.test(s.p.url()), s.p.url());
   await s.go('/wounds/w-4', 1800);
   t = await s.body();
-  await check('K1-07 hồ sơ vết: vị trí, mã vết, mã BN ở đầu', (await s.text('vi-tri-vet')) === 'Gót chân trái' && t.includes('VT02 · BN003'));
-  const nut = await s.text('nut-lan-kham');
-  await check('K1-08 nút "Bắt đầu lần khám" và "Thêm ảnh vào LK04 · 15:00"', nut.includes('Bắt đầu lần khám') && nut.includes('Thêm ảnh vào LK04 · 15:00'), nut);
-  await check('K1-09 phác đồ hiện tại và biểu đồ hiện ngay, không qua tab', (await s.has('the-phac-do-VT02')) && (await s.has('bieu-do-dien-tich')) && (await s.p.getByRole('tab').count()) === 0);
-  await check('K1-10 tóm tắt diện tích: số lần khám, chưa đo, so với lần trước/đầu', /4 lần khám · Chưa đo: 1/.test(await s.text('tom-tat-dien-tich')) && /So với lần trước/.test(await s.text('tom-tat-dien-tich')), await s.text('tom-tat-dien-tich'));
-  await check('K1-11 lối vào đánh giá và phiếu nháp nằm ở hồ sơ vết', (await s.has('muc-danh-gia')) && (await s.text('o-phieu-nhap')).includes(`lưu ${DM} lúc 15:20`), await s.text('o-phieu-nhap'));
-  await s.clickId('nut-lan-kham', 0);
-  await s.click(/^Thêm ảnh vào LK04 · 15:00$/, 1800);
-  await check('K1-12 "Thêm ảnh vào LK04" mang đúng lượt vào luồng chụp', /guided-capture/.test(s.p.url()) && /visitId=V-4/.test(s.p.url()), s.p.url());
+  // 09/12/2026: hồ sơ vết ba tab (Ảnh, Đánh giá, Phác đồ); đầu màn "Gót chân trái" và "Bệnh nhân BN003", mã vết ở Chi tiết.
+  await check('K1-07 hồ sơ vết: vị trí, mã BN ở đầu', (await s.text('vi-tri-vet')) === 'Gót chân trái' && (await s.text('dong-benh-nhan')) === 'Bệnh nhân BN003');
+  const nut = await s.text('nut-chup-anh');
+  await check('K1-08 tab Ảnh: LK04 đã có ảnh VT02 nên nút là "Chụp lại · LK04"', nut.includes('Chụp lại · LK04') && nut.includes('Bắt đầu lần khám mới'), nut);
+  await s.go('/wounds/w-4?the=phac-do', 1800);
+  await check('K1-09 tab Phác đồ có phác đồ hiện tại; tab Đánh giá có biểu đồ', (await s.has('the-phac-do-VT02')) && (await s.has('tab-ho-so-vet')));
+  await s.go('/wounds/w-4?the=danh-gia', 1800);
+  await check('K1-10 tóm tắt diện tích: số lần khám, chưa đo, so với lần trước/đầu', /4 lần khám · Chưa đo: 1/.test(await s.text('tom-tat-dien-tich')) && /So với lần trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
+  await check('K1-11 phiếu nháp nằm ở tab Đánh giá của hồ sơ vết', (await s.text('dong-phieu-nhap')).includes(`Lưu ${DM} lúc 15:20`), await s.text('dong-phieu-nhap'));
+  await s.go('/wounds/w-4', 1800);
+  await s.click(/^Chụp lại · LK04$/, 1800);
+  await check('K1-12 "Chụp lại · LK04" mang đúng lượt và ảnh cần thay vào luồng chụp', /guided-capture/.test(s.p.url()) && /visitId=V-4/.test(s.p.url()) && /thay=IMG/.test(s.p.url()), s.p.url());
   await s.go('/patients/p-3?the=quan-ly');
   // 09/12/2026 (tab Quản lý): nhóm báo cáo rời tab Quản lý; ba hàng Thiết bị, Tài khoản liên kết, Lưu trữ hồ sơ đứng đầu.
   const yTb = (await s.has('hang-thiet-bi')) ? (await s.tid('hang-thiet-bi').boundingBox())?.y ?? 9999 : 9999;
@@ -151,13 +154,13 @@ async function session(media) {
   await s.clickId('so-sanh-hai-lan', 1500);
   t = await s.body();
   await check('K2-09 so sánh hai lần khám, chọn theo ngày/giờ/mã', /kieu=lan-kham/.test(s.p.url()) && t.includes('So sánh hai lần khám') && /LK0\d/.test(t), s.p.url());
-  await s.go('/wounds/w-4', 1800);
+  await s.go('/wounds/w-4?the=danh-gia', 1800);
   await check('K2-10 biểu đồ: LK02 là mốc "Chưa đo", không có điểm đo', (await s.has('moc-chua-do-LK02')) && !(await s.has('diem-dien-tich-LK02')) && (await s.has('diem-dien-tich-LK03')));
   const segs = await s.p.evaluate(() => { const g = document.querySelector('[data-testid="bieu-do-dien-tich"]'); return g ? [...g.querySelectorAll('polyline')].map((e) => (e.getAttribute('points') || '').trim().split(/\s+/).length) : null; });
   await check('K2-11 đường nối bị ngắt ở mốc chưa đo (chỉ nối LK03 với LK04, LK01 đứng riêng)', Array.isArray(segs) && segs.length === 1 && segs[0] === 2, JSON.stringify(segs));
   await s.clickId('moc-chua-do-LK02', 1500);
   await check('K2-12 chạm mốc chưa đo mở lượt khám', /\/visits\//.test(s.p.url()), s.p.url());
-  await s.go('/wounds/w-4', 1800);
+  await s.go('/wounds/w-4?the=danh-gia', 1800);
   await s.clickId('diem-dien-tich-LK04', 1500);
   await check('K2-13 chạm điểm đo mở ảnh hoặc phiếu nguồn', /\/(images|evaluations|visits)\//.test(s.p.url()), s.p.url());
   await s.go('/wounds/w-5', 1800);
@@ -271,7 +274,8 @@ async function session(media) {
   await s.login();
   d = await s.store();
   const nImg0 = d.images.filter((i) => i.woundId === 'w-4').length;
-  await s.go('/guided-capture?woundId=w-4&visitId=V-4', 2000);
+  // 09/12/2026: mỗi vết một ảnh mới trong một lượt; LK04 đã có ảnh VT02 nên ảnh một phần chụp ở lượt mới.
+  await s.go('/guided-capture?woundId=w-4&lanKham=moi', 2000);
   await s.shoot(); await s.snap();
   await s.clickId('khung-beyond', 600);
   t = await s.body();
@@ -295,8 +299,8 @@ async function session(media) {
   d = await s.store();
   const imgs = d.images.filter((i) => i.woundId === 'w-4');
   const part = imgs.find((i) => i.frameFit === 'beyond');
-  await check('K3-15 lưu ảnh một phần: trạng thái "Vết thương quá lớn", không diện tích từ ảnh', imgs.length === nImg0 + 1 && part && !part.areaCm2 && !(part.measurement?.areaCm2) && part.visitId === 'V-4', part ? JSON.stringify({ fit: part.frameFit, a: part.areaCm2 ?? null, v: part.visitId }) : `ảnh ${imgs.length}/${nImg0}`);
-  await s.go('/wounds/w-4', 1800);
+  await check('K3-15 lưu ảnh một phần: trạng thái "Vết thương quá lớn", không diện tích từ ảnh', imgs.length === nImg0 + 1 && part && !part.areaCm2 && !(part.measurement?.areaCm2) && !!part.visitId && part.visitId !== 'V-4', part ? JSON.stringify({ fit: part.frameFit, a: part.areaCm2 ?? null, v: part.visitId }) : `ảnh ${imgs.length}/${nImg0}`);
+  await s.go('/wounds/w-4?the=danh-gia', 1800);
   await check('K3-16 không thêm điểm diện tích cho ảnh một phần (LK04 vẫn 2,9)', (await s.text('bieu-do-dien-tich')).includes('2,9'), (await s.text('bieu-do-dien-tich')).slice(0, 80));
   await s.b.close();
 
