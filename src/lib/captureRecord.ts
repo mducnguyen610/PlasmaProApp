@@ -147,7 +147,7 @@ export interface CaptureRecordInput {
   /** 09/12/2026: lượt khám đang mở (Thêm ảnh vào lần khám này). Trống thì bắt đầu lượt mới. */
   visitId?: string;
   /**
-   * 09/12/2026: số đo toàn vết đo độc lập, chỉ cho ảnh một phần (vượt khung). Bác sĩ phải chọn phương pháp và xác nhận
+   * 09/12/2026: số đo toàn vết đo độc lập, chỉ cho ảnh một phần (quá lớn). Bác sĩ phải chọn phương pháp và xác nhận
    * đây là kết quả đo độc lập; không suy từ ảnh, không ghi 0.
    */
   independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
@@ -156,7 +156,7 @@ export interface CaptureRecordInput {
 /** Kiểm số đo độc lập kèm ảnh một phần. */
 export function independentAreaProblem(v: CaptureRecordInput['independentArea'], frameFit: FrameFit | undefined): string | null {
   if (!v) return null;
-  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi kèm ảnh một phần; ảnh toàn cảnh ghi diện tích ở Kiểm chứng.';
+  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi kèm ảnh của vết thương quá lớn; ảnh toàn cảnh ghi diện tích ở Kiểm chứng.';
   if (!Number.isFinite(v.areaCm2) || v.areaCm2 <= 0) return 'Diện tích phải lớn hơn 0.';
   if (!v.method || !(MEASURE_METHODS as readonly string[]).includes(v.method)) return 'Chọn phương pháp đo.';
   if (!v.confirmed) return 'Xác nhận đây là kết quả đo độc lập toàn vết.';
@@ -199,7 +199,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (input.marks) {
     const mErr = marksProblem({ ...input.marks, refArea: input.verification.referenceAreaCm2 });
     if (mErr) fail(mErr);
-    if (!measurable(input.marks.frameFit) && input.outline) fail('Ảnh một phần, vết đã đóng hoặc chỉ ghi nhận ảnh: không lưu đường viền.');
+    if (!measurable(input.marks.frameFit) && input.outline) fail('Vết thương quá lớn, vết đã đóng hoặc chỉ ghi nhận ảnh: không lưu đường viền.');
   }
   const iErr = independentAreaProblem(input.independentArea, input.marks?.frameFit);
   if (iErr) fail(iErr);
@@ -307,7 +307,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
   if (evaluation) {
     evaluation.visitId = visitId;
-    // Vượt khung: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
+    // Vết thương quá lớn: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
     if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
   }
   const imageNumber = Number(ids.imageId.replace(/\D/g, '')) || 0;

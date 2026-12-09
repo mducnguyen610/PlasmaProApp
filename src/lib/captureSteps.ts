@@ -27,9 +27,9 @@ export const STEP_LABEL: Record<StepName, string> = {
 /**
  * Các màn theo phân loại khung hình (09/12/2026, giữ nghiệp vụ luồng B của bản thuyết trình, tách đánh dấu thành từng màn).
  * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Chiều dài → Chiều rộng → Kiểm chứng.
- * - Vượt khung, "Giữ ảnh một phần": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
+ * - Vết thương quá lớn, "Lưu ảnh": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
  *   Không có Đường viền, Chiều dài, Chiều rộng (không đo toàn vết từ ảnh này).
- * - Vượt khung chưa quyết định: dừng ở Phân loại (Chụp lại hoặc Giữ ảnh một phần).
+ * - Vết thương quá lớn chưa quyết định: dừng ở Phân loại (Chụp lại hoặc Lưu ảnh).
  * - Vết đã đóng, Chỉ ghi nhận ảnh: bỏ đánh dấu, đo và Kiểm chứng.
  * Sau đó: luồng B Đánh giá → Xem lại (lưu ảnh và đánh giá một lần); luồng A Đánh giá → Bệnh nhân → Vết thương → Xem lại.
  */
@@ -86,7 +86,7 @@ export function saveTargetLabel(woundCode: string, visitCode: string | null): st
 
 /** Tên trạng thái ảnh theo phân loại, dùng chung ở Xem lại, trang ảnh và album. */
 export function photoKindText(fit: FrameFit | undefined): string | null {
-  if (fit === 'beyond') return 'Ảnh một phần';
+  if (fit === 'beyond') return 'Vết thương quá lớn';
   if (fit === 'closed') return 'Vết đã đóng';
   if (fit === 'skipped') return 'Chỉ ghi nhận ảnh';
   return null;

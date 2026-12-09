@@ -94,7 +94,7 @@ function WoundGroup({ wound: w, group: g, images, evaluations, canAdd, primaryAd
         </View> : null}
         {/* Số đo và phiếu của ảnh đang xem, đặt ngay dưới ảnh. */}
         <View testID={`so-do-anh-${w.code}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text style={[{ flex: 1, color: C.textBody }, numeric]}>{`${cur.id} · ${curArea ?? (cur.frameFit === 'beyond' ? 'Ảnh một phần, không đo từ ảnh' : 'Chưa đo')}`}</Text>
+          <Text style={[{ flex: 1, color: C.textBody }, numeric]}>{`${cur.id} · ${curArea ?? (cur.frameFit === 'beyond' ? 'Vết thương quá lớn, không đo từ ảnh' : 'Chưa đo')}`}</Text>
           {src?.kind === 'image' && src.id === cur.id ? <Chip label="Số đo đại diện" tone="blue" /> : null}
         </View>
         {evOfCur ? <LinkLine testID="xem-phieu-anh" label={`Xem phiếu đánh giá · ${evaluationHeadline(evOfCur)}`} onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: evOfCur.id } })} /> : null}
