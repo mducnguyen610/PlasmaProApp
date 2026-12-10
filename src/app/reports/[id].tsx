@@ -57,11 +57,11 @@ export default function ReportDetail() {
 
       <SectionTitle>Liên quan</SectionTitle>
       <ListCard>
-        {p ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title={`Hồ sơ ${p.code}`} sub="Mở hồ sơ bệnh nhân"
+        {p ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title={`Hồ sơ ${p.code}`}
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
-        {w ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={`${woundShortName(w)} · ${w.code}`} sub="Mở hồ sơ vết thương"
+        {w ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={`${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
-        {d ? <LinkRow testID="mo-thiet-bi" icon="plug-zap" tone="teal" title={d.code} sub="Mở thiết bị và lịch sử điều trị"
+        {d ? <LinkRow testID="mo-thiet-bi" icon="plug-zap" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}
       </ListCard>
 

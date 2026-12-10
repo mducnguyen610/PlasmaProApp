@@ -54,7 +54,7 @@ export default function Login() {
     <View style={{ paddingHorizontal: 16, marginTop: wide ? insets.top + 64 : -40, gap: 20, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
     {/* Đầu trang gọn (rà soát 11/11/2026): bỏ vòng trang trí và ba nhãn vai trò trông như nút, để ô đăng nhập lên cao hơn. */}
     <Card hero style={{ gap: 16, padding: 20 }}>
-      <View style={{ gap: 4 }}><Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: C.text }}>Chào mừng trở lại</Text><Muted>Đăng nhập để tiếp tục theo dõi và chăm sóc.</Muted></View>
+      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: C.text }}>Chào mừng trở lại</Text>
       <Field label="Tên đăng nhập" accessibilityLabel="Tên đăng nhập" value={username} onChangeText={(v) => { setUsername(v); setTermsNotice(''); setAgreed(false); }} autoCapitalize="none" autoCorrect={false} placeholder="Nhập tên đăng nhập" />
       {/* Lỗi đăng nhập hiện ngay dưới ô mật khẩu, viền ô đổi màu lỗi (A14). */}
       <Field label="Mật khẩu" accessibilityLabel="Mật khẩu" value={password} onChangeText={(v) => { setPassword(v); setError(''); }} secureTextEntry placeholder="Nhập mật khẩu" error={error || null} />
@@ -67,7 +67,7 @@ export default function Login() {
         <TermsLink />
       )}
       <Button label="Đăng nhập" icon="log-in-outline" loading={busy} disabled={!username.trim() || !password || (!!termsNotice && !agreed)} onPress={submit}
-        reason={(!username.trim() || !password) ? 'Nhập tên đăng nhập và mật khẩu để đăng nhập.' : 'Đánh dấu đồng ý điều khoản để tiếp tục.'} />
+        reason={(!username.trim() || !password) ? undefined : 'Đánh dấu đồng ý điều khoản để tiếp tục.'} />
       <Button label="Có mã kích hoạt từ bác sĩ? Kích hoạt tài khoản" variant="ghost" onPress={() => router.push('/activate')} />
       <Button label="Chưa có tài khoản? Đăng ký" variant="ghost" onPress={() => router.push('/register')} />
     </Card>

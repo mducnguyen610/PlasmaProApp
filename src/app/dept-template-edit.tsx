@@ -62,7 +62,7 @@ export default function DeptTemplateEdit() {
       </Card>
       <Muted>{cur
         ? `"Lưu mẫu" tạo phiên bản ${cur.version + 1} và áp dụng cho cả khoa từ lần đánh giá mới. Đánh giá đã lưu và phiếu đang nhập giữ phiên bản đã mở.`
-        : '"Lưu mẫu" thêm một mẫu mới vào danh sách của khoa, không ghi đè mẫu khác.'}</Muted>
+        : 'Lưu thành mẫu mới, không ghi đè mẫu khác.'}</Muted>
     </Screen>
   );
 }

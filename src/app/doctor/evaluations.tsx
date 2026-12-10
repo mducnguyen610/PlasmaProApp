@@ -49,7 +49,7 @@ export default function DoctorEvaluations() {
           onPress={() => router.push('/dept-templates')} />
       </ListCard>
       <Card testID="them-danh-gia-moi" style={{ paddingVertical: 4 }}>
-        <Disclosure title="Thêm đánh giá mới" summary={scale ? `Thang: ${SCALE_NAME[scale]} · chọn vết thương` : 'Chọn thang đánh giá, rồi chọn vết thương'} icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
+        <Disclosure title="Thêm đánh giá mới" summary={scale ? `Thang: ${SCALE_NAME[scale]} · chọn vết thương` : undefined} icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
           {!scale ? <View style={{ paddingBottom: 10 }}><ScalePicker deptSub={deptSub} onPick={setScale} /></View> : (
             <View style={{ gap: 6, paddingBottom: 10 }} testID="chon-vet-danh-gia">
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -22,7 +22,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
     return (
       <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
         <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
-        <Notice icon="camera-outline">Chưa đủ điều kiện tạo phác đồ mới: cần ít nhất một ảnh của vết chụp hôm nay, đã lưu, chất lượng Đạt và không đánh dấu Không sử dụng. Không cần kết quả AI.</Notice>
+        <Notice icon="camera-outline">Cần một ảnh của vết chụp hôm nay, đã lưu, chất lượng Đạt và không đánh dấu Không sử dụng (không cần kết quả AI).</Notice>
         <Button label="Chụp ảnh vết thương" icon="camera" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />
         <Muted>Sau khi chụp, mở ảnh và đánh giá chất lượng Đạt ở thẻ Nhãn ảnh.</Muted>
       </Card>
@@ -31,7 +31,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
   return (
     <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
       <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
-      <Muted>{`Đạt điều kiện: ${candidates.length} ảnh hợp lệ chụp hôm nay. Ảnh mới nhất được chọn làm ảnh căn cứ; bác sĩ đổi được.`}</Muted>
+      <Muted>{`Đạt điều kiện: ${candidates.length} ảnh hợp lệ hôm nay. Ảnh mới nhất làm ảnh căn cứ, đổi được.`}</Muted>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {candidates.map((im, i) => {
           const on = im.id === value;

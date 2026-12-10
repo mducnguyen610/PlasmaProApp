@@ -91,7 +91,7 @@ export function PatientSchedule() {
             {plan.status === 'active' && st ? <>
               <Text style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>{st.title}</Text>
               <Muted>{st.detail}</Muted>
-            </> : <Muted>Lịch dưới đây để xem lại.</Muted>}
+            </> : null}
           </View>
         </View>
         {/* Stage 9A (bố cục riêng N03): mốc dự kiến gần nhất hiện ngay trong thẻ đầu, không phải cuộn qua lịch tháng mới thấy.
@@ -146,7 +146,6 @@ export function PatientSchedule() {
               <Text style={{ flex: 1, color: C.text }}>{x.title}</Text>
             </View>
           ))}
-          <Muted>Ứng dụng chỉ ghi ngày dự kiến, không ghi đã khám hay chưa.</Muted>
         </Disclosure>
       </Card>
     )}

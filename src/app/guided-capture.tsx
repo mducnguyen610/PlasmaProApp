@@ -647,7 +647,6 @@ export default function CaptureFlow() {
       <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? C.primary : C.textSoft} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.text, fontWeight: '700' }}>{`Bắt đầu lần khám mới · ${newVisitCode}`}</Text>
-        <Muted>Ví dụ lượt chiều tách khỏi lượt sáng.</Muted>
       </View>
     </Pressable>; })()}
   </View>;
@@ -716,7 +715,7 @@ export default function CaptureFlow() {
         <Text style={{ color: C.text, fontWeight: '600' }}>Phương pháp đo</Text>
         <Choices value={manual.method} options={MEASURE_METHODS.map((m) => ({ value: m, label: m }))} onChange={(m) => setManual({ ...manual, method: m, error: '' })} />
         {partial ? <OptionChip kind="checkbox" on={manual.confirmed} label="Đây là kết quả đo độc lập toàn vết, không tính từ ảnh này" onPress={() => setManual({ ...manual, confirmed: !manual.confirmed, error: '' })} /> : null}
-        <Muted>Không tính diện tích bằng dài × rộng. Số đo lưu kèm phương pháp và người xác nhận để truy xuất.</Muted>
+        <Muted>Không tính diện tích bằng dài × rộng.</Muted>
       </Card>
       {manual.error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{manual.error}</Text> : null}
       <Button label="Lưu số đo" icon="checkmark" onPress={saveManual} />
@@ -849,7 +848,7 @@ export default function CaptureFlow() {
             <Button label="Hủy" icon="close" variant="secondary" onPress={cancelDraw} style={{ flex: 1 }} />
           </View>
           <Button label="Lưu đường viền" icon="checkmark" onPress={finishDraw} />
-          <Muted>Đường viền vào nhãn ảnh khi lưu cả lần chụp; ảnh chỉ đủ điều kiện xuất sau khi bác sĩ xác nhận nhãn.</Muted>
+          <Muted>Đường viền lưu vào nhãn ảnh khi lưu; cần xác nhận nhãn mới đủ điều kiện xuất.</Muted>
         </View>;
         return <>
           <MarkedPhoto testID="anh-duong-vien" uri={photo!.uri} width={photo!.width} height={photo!.height}
@@ -882,7 +881,7 @@ export default function CaptureFlow() {
         const wholeOutline = keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null);
         return <>
           {lead(`Gán vùng mô trong ${woundCode}`)}
-          <Muted>Chọn loại mô, bấm Thêm vùng rồi kéo các điểm vào đúng bờ vùng đó. Nhiều vùng rời cùng loại được. Dịch tiết, dấu hiệu nhiễm trùng ghi ở phiếu đánh giá, không vẽ vùng.</Muted>
+          <Muted>Chọn loại mô, bấm Thêm vùng, kéo điểm theo bờ vùng. Dịch tiết, nhiễm trùng ghi ở phiếu đánh giá.</Muted>
           <View testID="buoc-vung-mo">
             <TissueRegionEditor source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={wholeOutline} value={regions} near={target}
               onChange={(r) => { setRegions(r); setError(''); setErrors({}); }} />
@@ -920,7 +919,7 @@ export default function CaptureFlow() {
             <Text testID="trang-thai-so-do" style={[{ color: shown ? C.text : C.textSoft, fontWeight: '600' }, numeric]}>{shown ?? 'Chưa có số đo'}</Text>
             {errText}
             <Button label={shown ? 'Sửa số đo thủ công' : 'Ghi số đo thủ công'} icon="create-outline" variant="secondary" onPress={openManual} />
-            <Muted>{partial ? 'Ảnh này không cho biết diện tích toàn vết và không tạo điểm biểu đồ. Chưa đo vẫn tiếp tục sang Đánh giá.' : 'Không bắt buộc. Chưa đo vẫn tiếp tục sang Đánh giá. Không tính diện tích bằng dài × rộng.'}</Muted>
+            <Muted>{partial ? 'Ảnh một phần không tạo điểm biểu đồ. Chưa đo vẫn sang Đánh giá được.' : 'Không bắt buộc, chưa đo vẫn sang Đánh giá được. Không tính diện tích bằng dài × rộng.'}</Muted>
           </Card>
         </>;
       }
@@ -934,9 +933,9 @@ export default function CaptureFlow() {
               <Muted style={{ flex: 1 }}>{`Vị trí, nguyên nhân lấy từ hồ sơ ${w!.code}: ${w!.location} · ${causeText(w!.cause)}`}</Muted>
               <TextLink label="Kiểm tra vị trí" onPress={() => setLocationDoubt(!locationDoubt)} />
             </View>
-            {locationDoubt ? <Notice>{`Ứng dụng không đổi vị trí hay mã vết thương ở bước này. Nếu chụp nhầm vết, quay lại chọn đúng vết thương. Nếu vị trí của ${w!.code} ghi sai, lưu xong hãy sửa ở hồ sơ vết thương (Sửa thông tin vết thương).`}</Notice> : null}
+            {locationDoubt ? <Notice>{`Chụp nhầm vết: quay lại chọn đúng vết thương. Vị trí của ${w!.code} ghi sai: lưu xong sửa ở hồ sơ vết thương.`}</Notice> : null}
           </View> : null}
-          <ReferencePhoto uri={photo!.uri} caption="Ảnh vừa chụp (chưa lưu) · chạm để phóng to" />
+          <ReferencePhoto uri={photo!.uri} caption="Ảnh vừa chụp (chưa lưu)" />
           <AssessmentSheetForm value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prevEval)} measurement={measure} showProblems={assessShown} />
         </>;
       }
@@ -1045,14 +1044,14 @@ export default function CaptureFlow() {
                 ? <Text testID="vung-mo-da-xac-nhan" style={{ color: C.green, fontWeight: '600' }}>{`${TISSUE_STATE.confirmed.label} (phiên bản ${editIm!.tissue!.version}).`}</Text>
                 : <>
                   <OptionChip kind="checkbox" on={tissueConfirm} label="Xác nhận vùng mô cho tập huấn luyện" onPress={() => setTissueConfirm(!tissueConfirm)} />
-                  <Muted>{editIm?.tissue?.confirmedVersion ? `Vùng mô đã sửa sau khi xác nhận (phiên bản ${editIm.tissue.confirmedVersion}). Cần xác nhận lại để dùng phiên bản mới cho huấn luyện.` : 'Không xác nhận vẫn lưu được; vùng mô ở trạng thái chưa xác nhận và không vào tập huấn luyện phân đoạn.'}</Muted>
+                  <Muted>{editIm?.tissue?.confirmedVersion ? `Vùng mô đã sửa sau khi xác nhận (phiên bản ${editIm.tissue.confirmedVersion}). Cần xác nhận lại để dùng phiên bản mới cho huấn luyện.` : 'Chưa xác nhận vẫn lưu được, nhưng vùng mô không vào tập huấn luyện.'}</Muted>
                 </>;
             })()}
           </Card> : null}
           {editing ? <Card testID="nguon-anh-gan-nhan" style={{ gap: 2 }}>
             <InfoRow label="Nguồn ảnh" value={visitText} />
             <InfoRow label="Người gán nhãn" value={me?.name ?? ''} />
-            <Muted>Gán nhãn không đổi nguồn ảnh, thời điểm chụp, lượt khám; không tạo lượt khám hay phiếu đánh giá.</Muted>
+            <Muted>Không đổi nguồn ảnh, thời điểm chụp, lượt khám; không tạo lượt hay phiếu mới.</Muted>
           </Card> : null}
           {!editing ? <View testID="tom-tat-danh-gia" style={{ gap: 6 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đánh giá</Text>
@@ -1061,7 +1060,7 @@ export default function CaptureFlow() {
             <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : causeText(cause as never)} />
           </View> : null}
           {replaceTarget ? <View testID="thay-anh-cu"><Notice icon="swap-horizontal-outline">{`Chụp lại: ảnh mới thay ${replaceTarget.id} của ${w!.code} trong lần khám này. Ảnh cũ chuyển Không sử dụng, không bị xóa; nhãn cũ ở lại với ảnh cũ.`}</Notice></View> : null}
-          {flow === 'B' && !editing ? <Muted>{`Lưu một lần: một ảnh mới và một phiếu đánh giá trỏ tới ảnh đó, vào ${w!.code} · ${visitCode ?? 'lần khám đã chọn'}.`}</Muted> : null}
+          {flow === 'B' && !editing ? <Muted>{`Lưu ảnh và phiếu đánh giá vào ${w!.code} · ${visitCode ?? 'lần khám đã chọn'}.`}</Muted> : null}
         </>;
       }
     }

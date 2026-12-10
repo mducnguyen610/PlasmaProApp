@@ -66,7 +66,7 @@ export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {
                   {/* Một dòng phụ: người đang giữ (nếu có) rồi sê-ri, chữ nhạt hơn mã máy và trạng thái. */}
                   {/* Người giữ và số sê-ri là hai mục riêng: khi hẹp, xuống dòng giữa hai mục, không cắt giữa số sê-ri. */}
                   {owner || d.serial ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
-                    {owner ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Bệnh nhân đang giữ máy: ${owner.code}`}</Text> : null}
+                    {owner ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Đang giữ: ${owner.code}`}</Text> : null}
                     {d.serial ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Sê-ri ${d.serial}`}</Text> : null}
                   </View> : null}
                   {d.fault ? <Text style={[{ color: C.red, fontSize: T.small }, numeric]}>{`Lỗi lúc ${fmtDateTime(d.fault.at)}`}</Text> : null}

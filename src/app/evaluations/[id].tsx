@@ -17,7 +17,6 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
 import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/evaluationView';
-import { woundShortName } from '@/lib/woundLocation';
 
 /** 01/12/2026 (mục 12.3): chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
 export default function EvaluationDetail() {
@@ -34,7 +33,7 @@ export default function EvaluationDetail() {
   const newer = latestEvaluation(data, w.id);
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
   return (
-    <Screen header={<Header back title="Phiếu đánh giá" subtitle={`${woundShortName(w)} · ${w.code}`} />}>
+    <Screen header={<Header back title="Phiếu đánh giá" />}>
       {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
       <Card testID="phieu-dang-xem" style={{ gap: 4 }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{evaluationWhen(data, e)}</Text>
@@ -88,7 +87,7 @@ export default function EvaluationDetail() {
             </Text>
           </View>;
         })}
-        <Muted>Diện tích là số đo tham chiếu của bác sĩ. Tiến triển do bác sĩ chọn, ứng dụng không tự kết luận.</Muted>
+        <Muted>Tiến triển do bác sĩ chọn.</Muted>
       </Card>
     </Screen>
   );

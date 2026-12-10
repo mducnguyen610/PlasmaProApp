@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -147,4 +147,27 @@ console.log('visits.test: đạt');
   // Hồ sơ một vết chỉ có lượt có ghi nhận vết đó.
   assert.deepEqual(woundVisits('w3', ims, [], recs).map((v) => v.code), ['LK01', 'LK03']);
   console.log('ok VIS-LS-01 nhóm lượt theo ngày, lượt cùng ngày tách dòng; lượt chỉ có vết khác không vào lịch sử vết');
+}
+
+// 10/12/2026: mẫu nghiệm thu thẻ "Diễn biến diện tích".
+{
+  // LK02 4,1 cm² (hai ảnh cùng lượt), LK03 chưa đo: "Đã đo 1 trong 2 lần khám", không có dòng so sánh.
+  const a = [img('IMG21', '2026-12-08', 4.1, { visitId: 'LK02' }), img('IMG22', '2026-12-08', null, { visitId: 'LK02' }), img('IMG23', '2026-12-08', null, { visitId: 'LK03' })];
+  const t = areaTrend(woundVisits('w', a, []));
+  assert.equal(t.headline, 'Đã đo 1 trong 2 lần khám');
+  assert.deepEqual(t.lines, []);
+  // Hai lượt đều đo: lần trước cũng là lần đầu, chỉ một dòng.
+  const b = areaTrend(woundVisits('w', three.slice(0, 2), evs.slice(0, 2)));
+  assert.equal(b.headline, 'Đã đo 2 trong 2 lần khám');
+  assert.deepEqual(b.lines, [{ label: 'So với lần trước', text: 'Giảm 20%' }]);
+  // Ba lượt đo đủ: hai dòng.
+  const c = areaTrend(woundVisits('w', three, evs));
+  assert.deepEqual(c.lines.map((l) => l.text), ['Giảm 25%', 'Giảm 40%']);
+  // Lượt giữa chưa đo: chỉ so với lần đầu.
+  const d = areaTrend(woundVisits('w', midMissing, [evs[0], ev('e2', '2026-11-08', null, { visitId: 'V2', imageId: 'IMG2' }), evs[2]]));
+  assert.equal(d.headline, 'Đã đo 2 trong 3 lần khám');
+  assert.deepEqual(d.lines, [{ label: 'So với lần đầu', text: 'Giảm 40%' }]);
+  // Một lượt có số đo: không so sánh.
+  assert.deepEqual(areaTrend(woundVisits('w', [three[0]], [evs[0]])).lines, []);
+  console.log('visits areaTrend OK');
 }

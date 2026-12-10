@@ -26,7 +26,10 @@ export const C = {
   /** Viền và trạng thái nhấn rất nhẹ trên nền navy. */
   onNavyHairline: 'rgba(255,255,255,0.07)',
   periwinkle: '#2878B8',
-  bg: '#F5F8FB',
+  /** 10/12/2026 (nền trắng toàn ứng dụng): màn nội dung và thẻ cùng nền trắng; nhóm tách bằng khoảng cách, bóng nhẹ, viền rất mảnh. Trước đây #F5F8FB. */
+  bg: '#FFFFFF',
+  /** Viền rất mảnh của thẻ bao ngoài trên nền trắng (đi cùng bóng nhẹ). */
+  hairline: '#E8EDF3',
   card: '#FFFFFF',
   text: '#17324D',
   textBody: '#243447',
@@ -107,14 +110,20 @@ export const radius = { s: 6, m: 10, card: 12, sheet: 16 } as const;
 /** Hình dạng thẻ: bo đều bốn góc theo radius.card. */
 export const cardShape = () => ({ borderRadius: radius.card });
 
-/** Bóng rất nhẹ, chỉ cho khối chính của màn (Card hero). Stage 9A: viền mảnh là cách tách lớp chính, bóng là ngoại lệ. */
+/**
+ * Bóng nhẹ của thẻ bao ngoài. 10/12/2026 (nền trắng): mọi thẻ bao ngoài có bóng này cùng viền rất mảnh (C.hairline);
+ * thẻ lồng trong thẻ khác không đổ bóng. Bóng ngắn (bán kính 12, lệch 3) để lề 16 của màn không cắt bóng ở mép.
+ */
 export const shadow = {
   shadowColor: '#17324D',
-  shadowOpacity: 0.07,
-  shadowRadius: 8,
-  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.09,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 3 },
   elevation: 2,
 } as const;
+
+/** Kiểu thẻ bao ngoài (10/12/2026): viền rất mảnh cộng bóng nhẹ. Dùng cho khối tự vẽ đóng vai thẻ (ô Trang chủ, lựa chọn lớn); thẻ lồng không dùng. */
+export const raised = { borderWidth: 1, borderColor: C.hairline, ...shadow } as const;
 
 export const F = {
   regular: 'GoogleSansFlex-Regular',

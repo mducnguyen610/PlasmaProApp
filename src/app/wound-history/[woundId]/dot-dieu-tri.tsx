@@ -34,14 +34,15 @@ export default function WoundCourse() {
   const review = plan ? areaReview(imagesOf(w.id), plan, today) : null;
   const phaseCount = plan ? phasesOf(plan).length : 0;
   return (
-    <Screen header={<Header back title="Đợt điều trị" subtitle={`${w.code} · ${w.location}`} />}>
+    <Screen header={<Header back title="Đợt điều trị" />}>
       <ClinicalContext patient={p} wound={w} />
       {plan ? (
         <>
           <Card>
             <Text style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>{pr && pr.phaseIndex >= 0 ? `Giai đoạn ${pr.phaseIndex + 1} trên ${pr.phaseCount}` : `${phaseCount} giai đoạn`}</Text>
-            <Text style={{ color: C.text }}>{pr ? `Đã xong ${pr.done}/${pr.total} buổi${isDoctor && pr.missed > 0 ? `, bỏ lỡ ${pr.missed}` : ''}${pr.noData > 0 ? `, chưa đủ dữ liệu ${pr.noData}` : ''}${isDoctor && pr.extra > 0 ? `, ngoài lịch ${pr.extra}` : ''}, ${PLAN_STATUS[plan.status].label.toLowerCase()}` : PLAN_STATUS[plan.status].label}</Text>
-            <Muted>Phiên bản {plan.version}{plan.status === 'active' && pr?.next ? ` · buổi tiếp theo ${fmtDate(pr.next)}` : ''}</Muted>
+            {/* 10/12/2026: bác sĩ đã có bảng số buổi và buổi tiếp theo ngay dưới, dòng tóm tắt chỉ còn phiên bản và trạng thái. */}
+            {isDoctor ? <Text style={{ color: C.text }}>{`Phiên bản ${plan.version} · ${PLAN_STATUS[plan.status].label.toLowerCase()}`}</Text> : <Text style={{ color: C.text }}>{pr ? `Đã xong ${pr.done}/${pr.total} buổi${isDoctor && pr.missed > 0 ? `, bỏ lỡ ${pr.missed}` : ''}${pr.noData > 0 ? `, chưa đủ dữ liệu ${pr.noData}` : ''}${isDoctor && pr.extra > 0 ? `, ngoài lịch ${pr.extra}` : ''}, ${PLAN_STATUS[plan.status].label.toLowerCase()}` : PLAN_STATUS[plan.status].label}</Text>}
+            {isDoctor ? null : <Muted>Phiên bản {plan.version}{plan.status === 'active' && pr?.next ? ` · buổi tiếp theo ${fmtDate(pr.next)}` : ''}</Muted>}
             {review && <ReviewNote review={review} forPatient={!isDoctor} />}
             {pr && isDoctor && <ProgressRows pr={pr} />}
           </Card>

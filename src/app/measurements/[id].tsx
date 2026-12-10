@@ -28,7 +28,7 @@ export default function MeasurementRecord() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   const visit = im.visitId ? (data.visits ?? []).find((v) => v.id === im.visitId) : undefined;
   return (
-    <Screen header={<Header back title="Bản ghi đo thủ công" subtitle={`${w.code}${visit ? ` · ${visit.code}` : ''}`} />}>
+    <Screen header={<Header back title="Bản ghi đo thủ công" subtitle={visit ? `Lần khám ${visit.code}` : undefined} />}>
       <ClinicalContext patient={p} wound={w} />
       <Card testID="ban-ghi-do" style={{ gap: 6 }}>
         <SectionTitle>Số đo diện tích toàn vết</SectionTitle>
