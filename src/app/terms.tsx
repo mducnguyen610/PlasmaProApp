@@ -29,8 +29,6 @@ export default function Terms() {
           <Text style={{ color: C.textBody, lineHeight: 24 }}>{s.body}</Text>
         </View>
       ))}
-      <Divider />
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>Phiên bản: {TERMS_VERSION}</Text>
     </Card>
   </Screen>;
 }

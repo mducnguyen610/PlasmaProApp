@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ScalePicker, type Scale } from '@/components/assessment/DeptTemplate';
+import { deptTemplatesSub, ScalePicker, type Scale } from '@/components/assessment/DeptTemplate';
 import { useDept } from '@/components/assessment/useDept';
 import { Button, Card, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField, TextLink } from '@/components/ui';
 import { evaluationBadge, labelOf, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
@@ -22,7 +22,7 @@ export default function DoctorEvaluations() {
   // 08/12/2026 (mẫu theo khoa): "Thêm đánh giá mới" chọn thang trước (PUSH 3.0, revPWAT, Mẫu của khoa), rồi chọn vết thương.
   const [scale, setScale] = useState<Scale | null>(null);
   const dept = useDept();
-  const deptSub = dept.code ? `${dept.name} · ${dept.templates.length} mẫu` : 'Tài khoản chưa gắn khoa';
+  const deptSub = deptTemplatesSub(dept);
   const SCALE_NAME: Record<Scale, string> = { push: 'PUSH 3.0', pwat: 'revPWAT', dept: 'Mẫu của khoa' };
   const openWound = (woundId: string) => {
     if (scale === 'dept') router.push({ pathname: '/dept-templates', params: { woundId } });

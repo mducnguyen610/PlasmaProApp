@@ -124,7 +124,7 @@ async function session(media) {
   await s.clickId('anh-IMG9306', 1600);
   const fromPatient = await label('anh-dang-xem');
   await check('b-05 chạm ảnh VT03 mở lớn chính ảnh đó, đúng vết và lượt', /woundId=w-5/.test(url()) && /anh=IMG9306/.test(url()) && fromPatient.includes('IMG9306') && (await s.text('so-thu-tu-anh')) === 'Ảnh 1/1' && (await s.body()).includes('LK03 · 08/12/2026 · 15:00'), url());
-  await check('b-06 số đo và phiếu đặt gần ảnh', (await s.text('dien-tich-anh')).includes('2,8') && (await s.text('the-phieu-VT03')).includes('Đã hoàn tất') && (await s.text('the-phieu-VT03')).includes('VT03 · LK03'), await s.text('dien-tich-anh'));
+  await check('b-06 số đo và phiếu đặt gần ảnh', (await s.text('dien-tich-anh')).includes('2,8') && (await s.text('the-phieu-VT03')).includes('Đã hoàn tất') && (await s.text('the-phieu-VT03')).includes('revPWAT'), await s.text('dien-tich-anh'));
   await back();
   await check('b-07 quay lại từ ảnh về chi tiết LK03', /\/visits\/V-3/.test(url()) && !/woundId/.test(url()), url());
   await s.clickId('xem-phieu-VT03', 1600);

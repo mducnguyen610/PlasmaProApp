@@ -52,7 +52,7 @@ export default function PlanDetail() {
     <Screen header={<Header back title={view.title} subtitle={`${patientTitle(p)} · ${w.code} · ${w.location}`} />}
       footer={canChange ? <Button label="Đổi thông số" icon="create-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} /> : undefined}>
       <Card testID="nhom-1">
-        <SectionTitle>Phác đồ đang áp dụng</SectionTitle>
+        <SectionTitle>Hiệu lực</SectionTitle>
         <InfoRow label="Trạng thái" value={<Chip label={statusLabel} tone={cur.status === 'active' ? 'green' : cur.status === 'paused' || cur.status === 'expired' ? 'amber' : 'gray'} />} />
         <InfoRow label="Phiên bản" value={`${cur.version}${view.pending ? ` (phiên bản ${view.pending.version} chờ áp dụng từ ${fmtDate(view.pending.effectiveFrom)})` : ''}`} />
         <InfoRow label="Ngày bắt đầu" value={fmtDate(view.startDate)} />

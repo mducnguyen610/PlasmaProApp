@@ -204,7 +204,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu đánh giá</Text>
           {shownEvals.length ? <>
             <View style={{ alignSelf: 'flex-start' }}><Chip label="Đã hoàn tất" tone="green" /></View>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${w.code} · ${visit.code ?? fmtDate(visit.date)} · ${evaluationHeadline(shownEvals[0])}`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0])}</Text>
           </> : null}
         </View>
         <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={cur?.id} />
