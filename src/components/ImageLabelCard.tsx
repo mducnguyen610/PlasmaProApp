@@ -215,10 +215,9 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
         <View style={{ gap: 6 }}>
           <Divider />
           {step === 4 && missingLabelParts(draft).length > 0 && <Muted>{`Còn thiếu để đủ nhãn: ${missingLabelParts(draft).join('; ')}.`}</Muted>}
-          {step < 4 && !done[step] && <Muted>Hoàn tất bước này để sang bước sau.</Muted>}
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
             {step > 0 && <Button style={{ flex: 1, minWidth: 100 }} label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} />}
-            <Button style={{ flex: 1, minWidth: 120 }} label="Lưu nháp" variant="secondary" icon="save-outline" loading={working} disabled={!dirty} reason="Chưa có thay đổi để lưu." onPress={save} />
+            <Button style={{ flex: 1, minWidth: 120 }} label="Lưu nháp" variant="secondary" icon="save-outline" loading={working} disabled={!dirty} onPress={save} />
             {step < 4 && <Button style={{ flex: 1, minWidth: 100 }} label="Tiếp" icon="arrow-forward" disabled={!done[step]} onPress={() => setStep(step + 1)} />}
           </View>
           {step === 4 && <View style={{ flexDirection: 'row' }}>
@@ -226,14 +225,14 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
               disabled={draftMissing.length > 0 || (!!im.label?.confirmedAt && !dirty)}
               reason={draftMissing.length ? `Còn thiếu: ${draftMissing.join('; ')}.` : 'Nhãn đã xác nhận.'} onPress={doConfirm} />
           </View>}
-          {im.label?.confirmedAt && <Muted>Sửa nhãn đã xác nhận sẽ đưa nhãn về Đang gán; cần bấm Xác nhận nhãn lại.</Muted>}
+          {im.label?.confirmedAt && <Muted>Nhãn đã xác nhận, sửa thì cần xác nhận lại.</Muted>}
         </View>
       )}
 
       {canEdit && !editable && !unused && (
         <Button label="Sửa nhãn" variant="secondary" icon="create-outline" onPress={() => { setReopened(true); setStep(0); }} />
       )}
-      {canEdit && !editable && !unused && <Muted>Sửa nhãn đã xác nhận sẽ đưa nhãn về Đang gán; cần xác nhận lại.</Muted>}
+      {canEdit && !editable && !unused && <Muted>Sửa nhãn đã xác nhận thì cần xác nhận lại.</Muted>}
 
       <Disclosure icon="time-outline" title="Lịch sử nhãn" summary={history.length ? `${history.length} thay đổi` : 'Chưa có thay đổi'}>
         {history.length === 0 && <Muted>Chưa có thay đổi.</Muted>}

@@ -52,7 +52,7 @@ export default function DeptAssess() {
   };
   const newer = tpl && tpl.version !== form.templateVersion;
   return (
-    <Screen header={<Header back title="Đánh giá mới" subtitle={`${p.code} · ${w.code}`} />}
+    <Screen header={<Header back title="Đánh giá mới" />}
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu đánh giá" icon="save-outline" loading={busy} onPress={() => void save()} />

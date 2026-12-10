@@ -102,7 +102,7 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
       ) : (
         <>
           <ProgressRows pr={pr} />
-          <Muted>Chỉ số tuân thủ, không phải đánh giá vết thương. Ngày nghỉ không tính là bỏ lỡ.</Muted>
+          <Muted>Ngày nghỉ không tính là bỏ lỡ.</Muted>
         </>
       )}
     </Card>
@@ -228,7 +228,7 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
             ) : (
               <>
                 <ProgressRows pr={pr} />
-                <Muted>Chỉ số tuân thủ, không phải đánh giá vết thương. Ngày nghỉ không tính là bỏ lỡ.</Muted>
+                <Muted>Ngày nghỉ không tính là bỏ lỡ.</Muted>
               </>
             )}
           </View>

@@ -22,7 +22,7 @@ export default function NewEvaluation() {
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
   return (
-    <Screen header={<Header back title="Thêm đánh giá mới" subtitle={`${p.code} · ${w.code}`} />}>
+    <Screen header={<Header back title="Thêm đánh giá mới" />}>
       <ClinicalContext patient={p} wound={w} />
       <ScalePicker deptSub={dept.code ? `${dept.name} · ${dept.templates.length} mẫu` : 'Tài khoản chưa gắn khoa'}
         onPick={(s) => s === 'dept'

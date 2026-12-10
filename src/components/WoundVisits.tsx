@@ -21,8 +21,9 @@ import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { visitLabel, visitTime, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
 import { bar, C, F, numeric, radius, T } from '@/theme';
 
-const H = 220;
-const PAD = { left: 38, right: 14, top: 26, bottom: 56 };
+const H = 200;
+// 10/12/2026 (mẫu nghiệm thu): nhãn "Chưa đo" đặt trên đầu vạch đứt, trục ngang hai dòng (mã lượt, ngày).
+const PAD = { left: 38, right: 14, top: 30, bottom: 42 };
 const HIT = 44;
 
 /** Lần khám và ảnh ngoài lần khám của một vết, theo quyền xem của người đang dùng (bệnh nhân chỉ ảnh được duyệt). */
@@ -56,14 +57,17 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
   const step = max <= 2 ? 0.5 : max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : Math.ceil(max / 5 / 10) * 10;
   const top = Math.ceil((max * 1.1) / step) * step;
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => +(i * step).toFixed(2));
-  const plotW = Math.max(0, w - PAD.left - PAD.right);
-  const plotH = H - PAD.top - PAD.bottom;
-  const inset = Math.min(28, plotW / 6);
-  const x = (i: number) => PAD.left + inset + (visits.length === 1 ? (plotW - 2 * inset) / 2 : (i / (visits.length - 1)) * (plotW - 2 * inset));
-  const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
-  const every = Math.max(1, Math.ceil(visits.length / Math.max(2, Math.floor(plotW / 56))));
+  const every = Math.max(1, Math.ceil(visits.length / Math.max(2, Math.floor(Math.max(0, w - PAD.left - PAD.right) / 56))));
   const labeled = (i: number) => i === 0 || i === visits.length - 1 || i % every === 0;
   const pts = visits.map((v, i) => ({ v, i })).filter((p) => p.v.areaCm2 !== null);
+  // Mọi điểm đều ghi số: không cần thang dọc, trục ngang bắt đầu sát lề trái.
+  const allLabeled = pts.length <= 6 || pts.every((p) => labeled(p.i));
+  const left = allLabeled ? 8 : PAD.left;
+  const plotW = Math.max(0, w - left - PAD.right);
+  const plotH = H - PAD.top - PAD.bottom;
+  const inset = Math.min(56, plotW / 5);
+  const x = (i: number) => left + inset + (visits.length === 1 ? (plotW - 2 * inset) / 2 : (i / (visits.length - 1)) * (plotW - 2 * inset));
+  const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
   const segments: { v: Visit; i: number }[][] = [];
   for (const p of pts) { const last = segments[segments.length - 1]; if (last && last[last.length - 1].i === p.i - 1) last.push(p); else segments.push([p]); }
   const multi = segments.filter((g) => g.length > 1);
@@ -73,19 +77,21 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H }} accessibilityLabel={`Biểu đồ diện tích theo lần khám: ${summary}`}>
         {w > 0 && (
           <Svg width={w} height={H}>
-            {ticks.map((t) => <Line key={t} x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={C.divider} strokeWidth={1} />)}
-            {ticks.map((t) => <SvgText key={`l${t}`} x={PAD.left - 6} y={y(t) + 4} fontSize={small} fill={C.textSoft} textAnchor="end" fontFamily={F.regular}>{String(t).replace('.', ',')}</SvgText>)}
+            {/* 10/12/2026 (mẫu nghiệm thu): mọi điểm đã ghi số thì bỏ lưới và thang dọc, chỉ giữ trục ngang; còn điểm không ghi số thì giữ thang để đọc được giá trị. */}
+            {allLabeled ? null : ticks.map((t) => <Line key={t} x1={left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={C.divider} strokeWidth={1} />)}
+            {allLabeled ? null : ticks.map((t) => <SvgText key={`l${t}`} x={left - 6} y={y(t) + 4} fontSize={small} fill={C.textSoft} textAnchor="end" fontFamily={F.regular}>{String(t).replace('.', ',')}</SvgText>)}
+            <Line x1={left} x2={w - PAD.right} y1={PAD.top + plotH} y2={PAD.top + plotH} stroke={C.cardBorder} strokeWidth={1.5} />
             {visits.map((v, i) => v.areaCm2 === null
-              ? <Line key={`u${v.key}`} x1={x(i)} x2={x(i)} y1={PAD.top} y2={PAD.top + plotH} stroke={C.cardBorder} strokeWidth={1.5} strokeDasharray="4 4" />
+              ? <Line key={`u${v.key}`} x1={x(i)} x2={x(i)} y1={PAD.top + 8} y2={PAD.top + plotH} stroke={bar.gray} strokeWidth={1.5} strokeDasharray="4 4" />
               : null)}
             {/* 08/12/2026: đường ngắt tại mốc chưa đo; chỉ nối các lượt đo liền nhau, không vượt qua mốc "Chưa đo", không quy thành 0. */}
             {multi.map((seg) => <Polyline key={seg[0].v.key} points={seg.map((p) => `${x(p.i)},${y(p.v.areaCm2!)}`).join(' ')} fill="none" stroke={bar.blue} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
             {pts.map((p) => <Circle key={p.v.key} cx={x(p.i)} cy={y(p.v.areaCm2!)} r={5.5} fill={C.card} stroke={C.primary} strokeWidth={2.5} />)}
-            {pts.map((p) => labeled(p.i) || pts.length <= 6 ? <SvgText key={`v${p.v.key}`} x={x(p.i)} y={y(p.v.areaCm2!) - 11} fontSize={strong} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{areaText(p.v.areaCm2!)}</SvgText> : null)}
-            {visits.map((v, i) => v.areaCm2 === null ? <SvgText key={`n${v.key}`} x={x(i)} y={PAD.top + plotH / 2} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>Chưa đo</SvgText> : null)}
-            {visits.map((v, i) => labeled(i) ? <SvgText key={`d${v.key}`} x={x(i)} y={H - 38} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.bold}>{shortName(v)}</SvgText> : null)}
-            {visits.map((v, i) => labeled(i) && v.code ? <SvgText key={`n${v.key}d`} x={x(i)} y={H - 22} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{fmtDate(v.date).slice(0, 5)}</SvgText> : null)}
-            {visits.map((v, i) => labeled(i) ? <SvgText key={`t${v.key}`} x={x(i)} y={H - 6} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{v.at ? visitTime(v.at) : ''}</SvgText> : null)}
+            {pts.map((p) => allLabeled || labeled(p.i) ? <SvgText key={`v${p.v.key}`} x={x(p.i)} y={y(p.v.areaCm2!) - 11} fontSize={strong} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{areaText(p.v.areaCm2!)}</SvgText> : null)}
+            {visits.map((v, i) => v.areaCm2 === null ? <SvgText key={`n${v.key}`} x={x(i)} y={PAD.top} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.regular}>Chưa đo</SvgText> : null)}
+            {visits.map((v, i) => labeled(i) ? <SvgText key={`d${v.key}`} x={x(i)} y={H - 22} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.bold}>{shortName(v)}</SvgText> : null)}
+            {/* Ngày dưới mã lượt; giờ khám đọc ở nhãn trợ năng và lịch sử lần khám. */}
+            {visits.map((v, i) => labeled(i) && v.code ? <SvgText key={`n${v.key}d`} x={x(i)} y={H - 6} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{fmtDate(v.date).slice(0, 5)}</SvgText> : null)}
           </Svg>
         )}
         {w > 0 && pts.map((p) => (
@@ -100,7 +106,6 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
             style={{ position: 'absolute', left: x(i) - HIT / 2, top: PAD.top, width: HIT, height: plotH }} />
         ) : null)}
       </View>
-      <Text style={{ fontSize: T.caption, color: C.textSoft }}>Chạm điểm đo để mở ảnh hoặc phiếu nguồn; chạm mốc “Chưa đo” để mở lượt khám.</Text>
     </View>
   );
 }

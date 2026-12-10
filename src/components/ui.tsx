@@ -15,7 +15,7 @@ import { MONO, Text, TextInput } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { Role, WoundImage } from '@/lib/types';
-import { bar, C, cardShape, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, shadow, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
+import { bar, C, cardShape, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -192,12 +192,19 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
 }
 
 /**
- * Thẻ. Thứ bậc (rà soát thiết kế 12/11/2026): chỉ thẻ chính của màn (`hero`) có bóng; thẻ phụ phẳng, viền mảnh,
- * để thẻ quan trọng nhất nổi lên thay vì mọi khối trông ngang nhau.
+ * Thẻ. 10/12/2026 (nền trắng): mọi thẻ bao ngoài có bóng nhẹ và viền rất mảnh, thẻ lồng phẳng; `hero` giữ để mã cũ biên dịch, không còn khác biệt.
  */
-export function Card({ children, style, onPress, hero, accessibilityLabel, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string }) {
-  // Stage 9A: mọi khối có viền mảnh; khối chính thêm bóng rất nhẹ (elevation 1), không dùng bóng đậm để tách lớp.
-  const shape = [cardShape(), s.cardFlat, hero && shadow];
+export function Card(props: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string }) {
+  // 10/12/2026 (nền trắng): thẻ bao ngoài có bóng nhẹ và viền rất mảnh; thẻ nằm trong thẻ khác phẳng, chỉ viền mảnh, không đổ bóng.
+  const nested = useContext(CardDepthContext);
+  return <CardDepthContext.Provider value><CardInner {...props} nested={nested} /></CardDepthContext.Provider>;
+}
+
+/** true khi phần tử nằm trong một Card: thẻ lồng không đổ bóng. */
+const CardDepthContext = createContext(false);
+
+function CardInner({ children, style, onPress, accessibilityLabel, testID, nested }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string; nested: boolean }) {
+  const shape = [cardShape(), nested ? s.cardFlat : s.cardRaised];
   // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
   // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
   const items = Children.toArray(children);
@@ -842,6 +849,7 @@ export const s = StyleSheet.create({
   headerBtnText: { color: C.primary, fontWeight: '600', fontSize: T.small },
   card: { backgroundColor: C.card, padding: 16, gap: 10 },
   cardFlat: { borderWidth: 1, borderColor: C.border },
+  cardRaised: raised,
   cardFramed: { backgroundColor: C.card, overflow: 'hidden' },
   cardSection: { borderColor: C.sectionBorder },
   cardBody: { padding: 16, gap: 10 },

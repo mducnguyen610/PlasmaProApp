@@ -106,12 +106,11 @@ export default function PatientPhoto() {
       </View> : null}
       {photo
         ? <Image source={{ uri: photo.uri }} style={{ width: '100%', aspectRatio: photo.width && photo.height ? photo.width / photo.height : 4 / 3, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Ảnh vừa chọn" />
-        : <Notice tone="blue" icon="camera-outline">Chụp thẳng vết thương, đủ sáng, cách khoảng 30 cm. Ảnh được gửi kèm phiên điều trị này; bác sĩ xem và đánh giá.</Notice>}
+        : <Notice tone="blue" icon="camera-outline">Chụp thẳng vết thương, đủ sáng, cách khoảng 30 cm, lau sạch ống kính trước khi chụp.</Notice>}
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Card testID="huong-dan-tai-nha" style={{ gap: 4 }}>
         <Text style={{ color: C.text, fontWeight: '700' }}>Lưu ý khi chụp tại nhà</Text>
-        <Muted>• Chụp nơi đủ ánh sáng, lau sạch ống kính camera trước khi chụp.</Muted>
-        <Muted>• Sau khi bấm gửi, chờ đến khi màn hình báo “Đã gửi”. “Đã lưu trên máy” nghĩa là ảnh chưa tới bác sĩ.</Muted>
+        <Muted>• Chờ màn hình báo “Đã gửi”. “Đã lưu trên máy” là ảnh chưa tới bác sĩ.</Muted>
         <Muted>{`• Vết thương đau hơn, sưng đỏ, chảy dịch hay có mùi bất thường, hoặc không gửi được ảnh: liên hệ ${contact}.`}</Muted>
         <Muted>• Vẫn đi tái khám đúng hẹn; ảnh gửi qua ứng dụng không thay cho lần khám.</Muted>
       </Card>

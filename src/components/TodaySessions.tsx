@@ -63,7 +63,7 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
           </View>
         );
       })}
-      {tasks.length > 1 && <Muted>Thứ tự theo mã vết, không phải thứ tự ưu tiên điều trị. Chọn phiên của vết cần làm.</Muted>}
+      {tasks.length > 1 && <Muted>Xếp theo mã vết, không theo mức ưu tiên.</Muted>}
     </View>
   );
 }

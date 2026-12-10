@@ -116,7 +116,8 @@ async function session(media) {
   await s.go('/wounds/w-4?the=phac-do', 1800);
   await check('K1-09 tab Phác đồ có phác đồ hiện tại; tab Đánh giá có biểu đồ', (await s.has('the-phac-do-VT02')) && (await s.has('tab-ho-so-vet')));
   await s.go('/wounds/w-4?the=danh-gia', 1800);
-  await check('K1-10 tóm tắt diện tích: số lần khám, chưa đo, so với lần trước/đầu', /4 lần khám · Chưa đo: 1/.test(await s.text('tom-tat-dien-tich')) && /So với lần trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
+  // 10/12/2026 (nền trắng, rút gọn chữ): tóm tắt theo mẫu nghiệm thu "Đã đo X trong Y lần khám".
+  await check('K1-10 tóm tắt diện tích: đã đo X trong Y lần khám, so với lần trước/đầu khi đủ số đo', /Đã đo 3 trong 4 lần khám/.test(await s.text('tom-tat-dien-tich')) && /So với lần trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
   await check('K1-11 phiếu nháp nằm ở tab Đánh giá của hồ sơ vết', (await s.text('dong-phieu-nhap')).includes(`Lưu ${DM} lúc 15:20`), await s.text('dong-phieu-nhap'));
   await s.go('/wounds/w-4', 1800);
   await s.click(/^Chụp lại · LK04$/, 1800);

@@ -148,7 +148,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
           {selectedCell?.kind === 'none' && <Muted>Ngày có lịch nhưng thiết bị không ghi nhận phiên điều trị nào.</Muted>}
           {selectedCell?.kind === 'over' && <Muted>Có phiên điều trị ngoài lịch hoặc nhiều hơn số lần của buổi. Hãy báo bác sĩ phụ trách.</Muted>}
           {selectedCell?.kind === 'partial' && <Muted>Chưa điều trị đủ số lần của buổi.</Muted>}
-          {selectedCell?.kind === 'rest' && <Muted>Ngày nghỉ theo lịch của đợt. Thiết bị không phát vào ngày này.</Muted>}
+          {selectedCell?.kind === 'rest' && <Muted>Ngày nghỉ theo lịch, máy không phát.</Muted>}
           {selectedCell?.kind === 'planned' && <Muted>Có buổi điều trị theo lịch.</Muted>}
           {/* Hôm nay chưa có phiên: nói rõ là có buổi và dữ liệu có thể chưa về, không ghi "Không có phiên" (cùng ý với cảnh báo đồng bộ ở Trang chủ). */}
           {selectedCell?.kind === 'today' && daySessions.length === 0 && <Muted>{lastSyncDay !== today ? 'Hôm nay có buổi điều trị. Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.' : 'Hôm nay có buổi điều trị, thiết bị chưa ghi nhận lần điều trị nào.'}</Muted>}

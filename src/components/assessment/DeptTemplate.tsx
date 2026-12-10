@@ -8,7 +8,7 @@ import {
   criterionValues, ITEM_STATE_LABEL, itemState, resultText, type CustomAssessment, type DeptCriterion, type ItemResult,
 } from '@/lib/deptTemplate';
 import { PWAT_MAX } from '@/lib/pwat';
-import { C, T } from '@/theme';
+import { C, T, raised } from '@/theme';
 
 /**
  * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
@@ -27,7 +27,7 @@ function ScaleCard({ title, sub, onPress, disabled, chip, testID }: { title: str
   return (
     <Pressable testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled} accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }} accessibilityLabel={`${title}, ${sub}${chip ? `, ${chip}` : ''}`}
-      style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, backgroundColor: disabled ? C.surfaceMuted : C.card, opacity: pressed && !disabled ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, ...raised, backgroundColor: disabled ? C.surfaceMuted : C.card, opacity: pressed && !disabled ? 0.7 : 1 })}>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Text style={{ color: disabled ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>

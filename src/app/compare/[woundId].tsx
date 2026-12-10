@@ -142,14 +142,13 @@ export default function Compare() {
         <Text style={{ fontWeight: '700', color: same || diff === null ? C.text : C.navy, fontSize: same || diff === null ? T.body : T.titleM }}>
           {same ? 'Chọn hai ảnh khác nhau để xem chênh lệch.' : diff === null ? 'Chưa đủ số đo để so sánh diện tích.' : `Chênh lệch: ${diff > 0 ? '+' : ''}${formatAreaDisplay(Math.round(diff * 1000) / 1000)}`}
         </Text>
-        {gapDays !== null && <Text style={{ color: C.textBody }}>{`Hai ảnh chụp cách nhau ${gapDays} ngày.`}</Text>}
+        {gapDays !== null && <Text style={{ color: C.textBody }}>{`Cách nhau ${gapDays} ngày`}</Text>}
         {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
-        <Muted>Hệ thống không đánh giá tiến triển từ hình ảnh.</Muted>
       </Card>
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
-      </View> : !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần cả hai ảnh có hướng đầu bác sĩ đã xác nhận.</Muted> : null}
+      </View> : !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[A, B].map((im, i) => (
           <View key={i} style={{ flex: 1, gap: 6 }}>

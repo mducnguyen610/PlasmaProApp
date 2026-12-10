@@ -363,7 +363,6 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             </Text>
             {/* Giai đoạn 3: trạng thái rõ ràng; số chỉ thành số đo của ảnh khi bấm Lưu ở chân màn. */}
             <View style={{ flexDirection: 'row' }}><Chip label="Đang nhập, chưa lưu" tone="amber" icon="create-outline" /></View>
-            <Muted>Nhập số đo đã đo bên ngoài ứng dụng.</Muted>
             {mode === 'area' ? (
               <>
                 {/* Stage 9B (S8-B10): cùng nhãn với ô ở B10; đơn vị trong nhãn theo lựa chọn cm² hoặc mm² ngay dưới (mm² được quy đổi sang cm² khi lưu). */}
@@ -396,7 +395,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <Choices<string> value={methodChoice} onChange={(v) => { if (v === 'khac') { setOtherMethod(true); if ((MEASURE_METHODS as readonly string[]).includes(method.trim())) setMethod(''); } else { setOtherMethod(false); setMethod(v); } setMethodFrom(null); }}
               options={[...MEASURE_METHODS.map((m) => ({ value: m as string, label: m as string })), { value: 'khac', label: 'Khác (ghi rõ)' }]} />
             <Field label="Phương pháp đo" optional={!im.capture}
-              hint={methodFrom ? `Điền sẵn theo lần đo trước (${methodFrom.imageId}, ${fmtDate(methodFrom.captureDate)}). Sửa nếu lần này đo cách khác.` : im.capture ? undefined : "Nên ghi để so sánh được giữa các lần đo."}
+              hint={methodFrom ? `Điền sẵn theo lần đo trước (${methodFrom.imageId}, ${fmtDate(methodFrom.captureDate)})` : im.capture ? undefined : "Nên ghi để so sánh được giữa các lần đo."}
               value={method} onChangeText={(v) => { setMethod(v); setMethodFrom(null); }} placeholder="Ví dụ: thước giấy kẻ ô, phần mềm đo trên máy tính…" />
             <View style={{ gap: 4 }}>
               <Text style={{ color: C.textSoft, fontSize: T.caption }}>Xem trước tên sẽ lưu</Text>
@@ -412,7 +411,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               )}
             </View>
             {/* Hủy, Lưu chuyển xuống chân màn (giai đoạn 3); lý do nút Lưu đang khóa hiện ở đây. */}
-            {!preview ? <Muted>Nhập diện tích hợp lệ để có tên xem trước và bật nút Lưu.</Muted> : null}
+            {!preview ? <Muted>Nhập diện tích hợp lệ để bật nút Lưu.</Muted> : null}
             {im.areaCm2 !== null && (
               <Pressable
                 accessibilityRole="button"
@@ -440,9 +439,10 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         return <Card testID="dieu-kien-xuat" style={{ gap: 6 }}>
           <SectionTitle icon="cloud-download-outline">Điều kiện xuất dữ liệu</SectionTitle>
           <View style={{ flexDirection: 'row' }}><Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} /></View>
-          {reasons.length ? reasons.map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.</Muted>}
+          {/* 10/12/2026: lý do trùng chữ của nhãn trạng thái không lặp lại. */}
+          {reasons.length ? reasons.filter((r) => EXPORT_BLOCKER_LABEL[r] !== DATA_STATUS_LABEL[st]).map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.</Muted>}
           {reasons.includes('awaiting_label') && canEditImg && <Button label="Mở phần gán nhãn" icon="pricetags-outline" variant="secondary" onPress={() => goToLabel()} />}
-          <Muted>Đây là điều kiện của ảnh; quyền xuất thuộc tài khoản quản trị viên.</Muted>
+          <Muted>Quyền xuất thuộc tài khoản quản trị viên.</Muted>
         </Card>;
       })()}
       {/* Giai đoạn B (CN2): gán nhãn theo ảnh. Ẩn khi đang đo diện tích; bác sĩ khác xem, không sửa. */}
