@@ -56,7 +56,7 @@ export default function Activate() {
         <Field label="Nhập lại mật khẩu" accessibilityLabel="Nhập lại mật khẩu" value={repeat} onChangeText={setRepeat} secureTextEntry />
       </Card>
       <Card style={{ gap: 4 }}>
-        <Consent agreed={agreed} onChange={setAgreed} />
+        <Consent agreed={agreed} onChange={setAgreed} researchNote={false} />
       </Card>
       {/* Giai đoạn B (CN2 N10, C1): đồng ý dùng dữ liệu là lựa chọn riêng, không bắt buộc để kích hoạt. */}
       <Card style={{ gap: 4 }}>

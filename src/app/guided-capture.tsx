@@ -919,7 +919,7 @@ export default function CaptureFlow() {
             <Text testID="trang-thai-so-do" style={[{ color: shown ? C.text : C.textSoft, fontWeight: '600' }, numeric]}>{shown ?? 'Chưa có số đo'}</Text>
             {errText}
             <Button label={shown ? 'Sửa số đo thủ công' : 'Ghi số đo thủ công'} icon="create-outline" variant="secondary" onPress={openManual} />
-            <Muted>{partial ? 'Ảnh một phần không tạo điểm biểu đồ. Chưa đo vẫn sang Đánh giá được.' : 'Không bắt buộc, chưa đo vẫn sang Đánh giá được. Không tính diện tích bằng dài × rộng.'}</Muted>
+            <Muted>{partial ? 'Ảnh một phần không tạo điểm biểu đồ. Chưa đo vẫn sang Đánh giá được.' : 'Chưa đo vẫn sang Đánh giá được.'}</Muted>
           </Card>
         </>;
       }

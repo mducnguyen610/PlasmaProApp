@@ -17,13 +17,14 @@ export function TermsLink() {
     <Text style={{ color: C.primary, fontWeight: '500' }}>Điều khoản sử dụng và Chính sách quyền riêng tư</Text>
   </Pressable>;
 }
-export function Consent({ agreed, onChange }: { agreed: boolean; onChange: (value: boolean) => void }) {
+/** researchNote: false khi ngay dưới đã có ô đồng ý nghiên cứu ghi "(không bắt buộc)" (đăng ký, kích hoạt). */
+export function Consent({ agreed, onChange, researchNote = true }: { agreed: boolean; onChange: (value: boolean) => void; researchNote?: boolean }) {
   return <View style={{ gap: 4 }}>
     <CheckRow checked={agreed} onChange={onChange} label="Tôi đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư" />
     <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/terms')} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Text style={{ color: C.primary, fontWeight: '500' }}>Đọc điều khoản và chính sách</Text>
     </Pressable>
-    <Muted>Việc dùng ảnh để nghiên cứu cần sự đồng ý riêng, không bắt buộc để sử dụng ứng dụng.</Muted>
+    {researchNote ? <Muted>Việc dùng ảnh để nghiên cứu cần sự đồng ý riêng, không bắt buộc để sử dụng ứng dụng.</Muted> : null}
   </View>;
 }
 

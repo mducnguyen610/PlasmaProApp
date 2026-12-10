@@ -46,7 +46,8 @@ export default function EvaluationDetail() {
         <InfoRow label="Bác sĩ" value={account(e.doctorId)?.name ?? e.doctorId} />
         <InfoRow label="Thời điểm đánh giá" value={e.evaluatedAt ? fmtDateTime(e.evaluatedAt) : fmtDate(e.date)} />
         <InfoRow label="Thời điểm chụp" value={e.capturedAt ? fmtDateTime(e.capturedAt) : img ? fmtDate(img.captureDate) : 'Không gắn ảnh'} />
-        <InfoRow label="Vị trí lúc đánh giá" value={s?.location ?? w.location} />
+        {/* 10/12/2026: vị trí lúc đánh giá chỉ hiện khi khác vị trí hiện tại (đã có ở dòng ngữ cảnh phía trên). */}
+        {s?.location && s.location !== w.location ? <InfoRow label="Vị trí lúc đánh giá" value={s.location} /> : null}
         <InfoRow label="Nguyên nhân lúc đánh giá" value={causeText(s?.cause)} />
       </Card>
       {img ? <Card onPress={() => router.push({ pathname: '/images/[id]', params: { id: img.id } })} accessibilityLabel={`Ảnh tham chiếu ${img.id}`}>

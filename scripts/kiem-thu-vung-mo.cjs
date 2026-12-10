@@ -291,8 +291,8 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   // ================= V5. Chụp mới (có Gán vùng mô), Chụp lại, hủy thay thế =================
   await s.go('/wounds/w-4', 2000);
   const n0 = (await s.store()).images.filter((i) => i.woundId === 'w-4').length;
-  await check('V5-01 không có lượt mở: nút "Chụp ảnh"', /Chụp ảnh Bắt đầu một lần khám mới/.test(await s.text('nut-chup-anh')), await s.text('nut-chup-anh'));
-  await s.click(/^Chụp ảnh$/, 1800);
+  await check('V5-01 không có lượt mở: nút "Chụp ảnh lần khám mới", không còn dòng "Bắt đầu một lần khám mới"', (await s.text('nut-chup-anh')).trim().endsWith('Chụp ảnh lần khám mới') && !/Bắt đầu một lần khám mới/.test(await s.text('nut-chup-anh')), await s.text('nut-chup-anh'));
+  await s.click(/^Chụp ảnh lần khám mới$/, 1800);
   const ok = await s.shoot();
   const st2 = ok ? await s.marksToTissue() : '';
   await check('V5-02 chụp mới: Gán vùng mô sau Đường viền', st2 === 'Gán vùng mô', st2);
@@ -304,7 +304,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   const fresh = d.images.filter((i) => i.woundId === 'w-4' && !['IMG9301', 'IMG9303', 'IMG9309'].includes(i.id));
   await check('V5-03 lưu một ảnh mới có 1 vùng mô (chưa xác nhận), thời điểm chụp', rv2 === 'Xem lại' && fresh.length === 1 && fresh[0].tissue?.regions.length === 1 && !!fresh[0].capturedAt, `${rv2} ${fresh.length}`);
   await s.go('/wounds/w-4', 2000);
-  await check('V5-04 ảnh mới làm ảnh bìa, nút đổi thành "Chụp lại · LK.."', (await s.text('nguon-anh-dang-xem')).startsWith('Ảnh lần khám') && /Chụp lại · LK0\d .*đã có ảnh/.test(await s.text('nut-chup-anh')), `${await s.text('nguon-anh-dang-xem')} | ${await s.text('nut-chup-anh')}`);
+  await check('V5-04 ảnh mới làm ảnh bìa, nút đổi thành "Chụp lại · LK.."', (await s.text('nguon-anh-dang-xem')).startsWith('Ảnh lần khám') && /Chụp lại · LK0\d\s+LK0\d \(\d\d:\d\d\): thay ảnh IMG\d+/.test(await s.text('nut-chup-anh')), `${await s.text('nguon-anh-dang-xem')} | ${await s.text('nut-chup-anh')}`);
   await s.shot('V5-tab-anh-sau-chup');
   // Hủy thay thế.
   await s.click(/^Chụp lại · LK/, 1800);

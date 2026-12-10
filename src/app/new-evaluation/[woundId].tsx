@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { ScalePicker } from '@/components/assessment/DeptTemplate';
+import { deptTemplatesSub, ScalePicker } from '@/components/assessment/DeptTemplate';
 import { useDept } from '@/components/assessment/useDept';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
@@ -24,7 +24,7 @@ export default function NewEvaluation() {
   return (
     <Screen header={<Header back title="Thêm đánh giá mới" />}>
       <ClinicalContext patient={p} wound={w} />
-      <ScalePicker deptSub={dept.code ? `${dept.name} · ${dept.templates.length} mẫu` : 'Tài khoản chưa gắn khoa'}
+      <ScalePicker deptSub={deptTemplatesSub(dept)}
         onPick={(s) => s === 'dept'
           ? router.push({ pathname: '/dept-templates', params: { woundId: w.id } })
           : router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, ...(visitId ? { visitId } : {}), ...(imageId ? { imageId } : {}) } })} />
