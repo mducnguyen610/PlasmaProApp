@@ -43,7 +43,6 @@ export default function TechnicalDataset() {
       </View>
       <Text style={{ fontWeight: '700', color: C.text }}>Tải dữ liệu theo bộ lọc</Text>
       <Choices value={subject} onChange={setSubject} options={[{ value: 'all', label: 'Tất cả' }, ...subjects.map(value => ({ value, label: value }))]} />
-      <Muted>Điều kiện của ảnh: đạt chất lượng, nhãn đã được bác sĩ xác nhận, ảnh được phép sử dụng, bệnh nhân còn đồng ý dùng dữ liệu nghiên cứu. Quyền xuất là quyền của tài khoản, xét riêng.</Muted>
       <Button label={'Tải bộ dữ liệu (' + shown.length + ' ảnh)'} icon="download-outline" disabled={!shown.length || !allowed} loading={busy} onPress={download}
         reason={!allowed ? "Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu." : "Không có ảnh nào khớp bộ lọc."} />
       {!allowed && readyCount > 0 ? <Muted>{readyCount} ảnh đủ điều kiện xuất đang chờ tài khoản được cấp quyền.</Muted> : null}
@@ -56,7 +55,7 @@ export default function TechnicalDataset() {
         </ScrollView>
       </Disclosure>
     </Card>
-    <Notice tone="gray" icon="shield-checkmark-outline">{'Chỉ gồm ảnh bác sĩ đã xác nhận nhãn, chất lượng Đạt, không đánh dấu Không sử dụng, và bệnh nhân đồng ý dùng dữ liệu. Dùng mã nghiên cứu; không hiển thị họ tên, số điện thoại, năm sinh hay hồ sơ lâm sàng. Tuổi chỉ ghi theo nhóm 10 năm lúc chụp.\nẢnh trong tệp ZIP được vẽ lại để bỏ metadata. Ảnh gốc giữ nguyên trong ứng dụng.'}</Notice>
+    <Notice tone="gray" icon="shield-checkmark-outline">{'Chỉ gồm ảnh có nhãn đã xác nhận, chất lượng Đạt, không đánh dấu Không sử dụng và bệnh nhân đồng ý dùng dữ liệu. Dùng mã nghiên cứu, không có họ tên, số điện thoại, năm sinh, hồ sơ lâm sàng; tuổi theo nhóm 10 năm.\nẢnh trong ZIP đã bỏ metadata, ảnh gốc giữ nguyên.'}</Notice>
     <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Bộ ảnh đã xác nhận nhãn</SectionTitle>
     {shown.length === 0 && <Empty text={me.researchAccess ? 'Chưa có ảnh đủ điều kiện. Bác sĩ cần gán đủ nhãn và bấm Xác nhận nhãn.' : 'Quản trị cần cấp quyền nghiên cứu cho tài khoản này.'} />}
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}

@@ -40,10 +40,10 @@ export default function DeptTemplates() {
         <Card style={{ gap: 4 }} testID="thong-tin-khoa">
           <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{dept.name}</Text>
           <Muted>{`Mã khoa ${dept.code} · ${dept.templates.length} mẫu · danh mục ${dept.catalog.length} tiêu chí`}</Muted>
-          <Muted>{dept.canEdit ? 'Bạn có quyền tạo và chỉnh sửa mẫu dùng chung của khoa.' : 'Bạn dùng được mẫu của khoa. Quyền tạo, chỉnh sửa mẫu do quản trị cấp.'}</Muted>
+          {dept.canEdit ? null : <Muted>Quyền tạo, chỉnh sửa mẫu do quản trị cấp.</Muted>}
         </Card>
         {dept.canEdit ? <Button label="+ Tạo mẫu" onPress={() => router.push('/dept-template-edit')} /> : null}
-        {dept.templates.length === 0 ? <Card><Empty icon="albums-outline" text={dept.canEdit ? 'Khoa chưa có mẫu. Bấm "+ Tạo mẫu" để tạo mẫu đầu tiên.' : 'Khoa chưa có mẫu.'} /></Card> : null}
+        {dept.templates.length === 0 ? <Card><Empty icon="albums-outline" text="Khoa chưa có mẫu." /></Card> : null}
         {dept.templates.map((t) => (
           <Card key={t.id} testID={`mau-${t.name}`} style={{ gap: 6 }}>
             <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{t.name}</Text>

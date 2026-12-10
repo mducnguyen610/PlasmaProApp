@@ -20,7 +20,7 @@ import { SOURCE, TREND_ROLE } from '@/theme.status';
 // Khoảng và nút "Hiện cả phương pháp khác" giữ theo vết trong phiên dùng (đặc tả mục 5, 7.6), không lưu bền.
 const session = new Map<string, { range: RangeKey; others: boolean }>();
 const SHAPES: MarkShape[] = ['square', 'triangle'];
-const CAVEAT = 'Số đo cho biết kích thước vết thương. Việc vết thương hồi phục ra sao do bác sĩ đánh giá.';
+const CAVEAT = 'Mức hồi phục do bác sĩ đánh giá.';
 
 /**
  * P2-02c, P2-02d: thẻ "Tiến triển diện tích" dùng chung cho N05 (bệnh nhân) và B05 (bác sĩ, QĐ-P2-5).

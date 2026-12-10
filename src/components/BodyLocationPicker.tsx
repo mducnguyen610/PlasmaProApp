@@ -89,7 +89,7 @@ export function BodyLocationPicker({ value, onChange, detail, onDetail, error, d
     <View testID="chon-vi-tri-so-do" style={{ gap: 10 }}>
       <Segmented<'truoc' | 'sau'> value={side} onChange={setSide} options={[{ value: 'truoc', label: 'Mặt trước' }, { value: 'sau', label: 'Mặt sau' }]} />
       <BodyMap zones={side === 'truoc' ? FRONT : BACK} back={side === 'sau'} value={value} onPick={(zn) => onChange({ region: zn.region, site: zn.site, side: zn.side })} />
-      <Muted>{`Trái, phải tính theo người bệnh. ${side === 'truoc' ? 'Mặt trước: bên phải người bệnh (P) nằm bên trái màn hình.' : 'Mặt sau: bên trái người bệnh (T) nằm bên trái màn hình.'}`}</Muted>
+      <Muted>{side === 'truoc' ? 'Trái, phải theo bệnh nhân: P ở bên trái màn hình.' : 'Trái, phải theo bệnh nhân: T ở bên trái màn hình.'}</Muted>
       {complete ? <Text testID="vi-tri-da-chon" style={{ color: C.text, fontWeight: '700' }}>{`Đã chọn: ${locationText(value as LocationCode)}`}</Text> : null}
       <LocationPicker value={value} onChange={onChange} error={error} />
       {showDetail && onDetail ? <Field label="Mô tả thêm" optional value={detail ?? ''} onChangeText={onDetail} placeholder="Ví dụ: mu bàn tay, cách mắt cá 3 cm" maxLength={DETAIL_MAX} /> : null}

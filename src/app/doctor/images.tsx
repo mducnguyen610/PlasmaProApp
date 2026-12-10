@@ -135,10 +135,10 @@ export default function DoctorImages() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
           {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber', close))}
         </View>
-        <Muted>Đủ điều kiện xuất khi ảnh đạt chất lượng, nhãn đã được bác sĩ xác nhận, ảnh được phép sử dụng và bệnh nhân còn đồng ý dùng dữ liệu nghiên cứu. Cùng quy tắc với tệp xuất của quản trị viên. Trạng thái hiện lý do đầu tiên còn thiếu.</Muted>
+        <Muted>Đủ điều kiện xuất: chất lượng Đạt, nhãn đã xác nhận, ảnh được dùng, bệnh nhân đồng ý. Trạng thái ghi lý do đầu tiên còn thiếu.</Muted>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
-          <Muted style={{ flex: 1 }}>Đây là điều kiện của ảnh. Việc xuất là quyền của tài khoản quản trị viên được cấp quyền dữ liệu nghiên cứu, ở màn Dữ liệu của quản trị.</Muted>
+          <Muted style={{ flex: 1 }}>Quản trị viên được cấp quyền mới xuất được.</Muted>
         </View>
       </>}
     </DataOverview>

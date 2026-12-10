@@ -12,7 +12,6 @@ import { BodyLocationPicker } from '@/components/BodyLocationPicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
 import { sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
 import { useLookups, useStore } from '@/lib/store';
-import { patientTitle } from '@/lib/patientIdentity';
 
 // B05a – Chỉnh sửa vị trí vết thương (bác sĩ phụ trách). Sửa đúng vết đang mở: mã vết, bệnh nhân, ảnh, số đo, đánh giá, đợt và buổi điều trị giữ nguyên.
 // Vị trí là văn bản tự do như khi thêm vết (B04). Lưu cần xác nhận; quyền và kiểm tra nằm ở store (updateWound).
@@ -48,7 +47,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back title="Chỉnh sửa vị trí" subtitle={`${w.code} · ${patientTitle(p)}`} />}>
+      <Screen header={<Header back title="Chỉnh sửa vị trí" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>

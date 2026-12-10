@@ -56,7 +56,7 @@ export default function DoctorSettings() {
         <Divider />
         <Text style={{ color: C.text, fontWeight: '700' }}>Liên hệ</Text>
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="ten@benhvien.vn" optional />
-        <Button label="Lưu email" variant="secondary" icon="save-outline" loading={busy} disabled={email.trim() === (me.email ?? '')} reason="Chưa có thay đổi."
+        <Button label="Lưu email" variant="secondary" icon="save-outline" loading={busy} disabled={email.trim() === (me.email ?? '')}
           onPress={() => run(() => updateMyContact({ email }), 'Đã lưu email')} />
         <Divider />
         <Disclosure icon="key-outline" title="Đổi mật khẩu" summary="Chỉ trên máy này">

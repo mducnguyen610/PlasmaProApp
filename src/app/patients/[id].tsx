@@ -285,7 +285,7 @@ export default function PatientDetail() {
           {/* Chạm hàng chỉ mở chi tiết. Lưu trữ, khôi phục vẫn qua nút riêng và hộp xác nhận hiện có (lý do, ngày hiệu lực, ô xác nhận). */}
           <Disclosure icon="archive-outline" title="Lưu trữ hồ sơ" summary={archived ? `Đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}` : 'Hồ sơ đang theo dõi'}>
             <View testID="chi-tiet-luu-tru" style={{ gap: 6, paddingBottom: 10 }}>
-              <Muted>{archived ? 'Hồ sơ chỉ xem được. Khôi phục để thêm hoặc sửa dữ liệu.' : 'Lưu trữ không xóa dữ liệu. Hồ sơ rời danh sách đang theo dõi và chỉ xem được cho tới khi khôi phục.'}</Muted>
+              <Muted>{archived ? 'Hồ sơ chỉ xem được. Khôi phục để thêm hoặc sửa dữ liệu.' : 'Lưu trữ không xóa dữ liệu; hồ sơ chỉ xem được cho tới khi khôi phục.'}</Muted>
               {isOwner ? (archived
                 ? <Button label="Khôi phục hồ sơ" icon="arrow-undo-outline" variant="secondary" loading={archiving} onPress={() => setRestoreOpen(true)} />
                 : <Button label="Lưu trữ hồ sơ" icon="archive-outline" variant="danger" loading={archiving} disabled={!!archiveWhy} reason={archiveWhy ?? undefined} onPress={() => setArchiveOpen(true)} />)

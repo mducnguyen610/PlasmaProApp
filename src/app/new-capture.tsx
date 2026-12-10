@@ -6,12 +6,12 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Header, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, T, raised } from '@/theme';
 
 function Option({ testID, icon, title, onPress }: { testID: string; icon: keyof typeof Ionicons.glyphMap; title: string; onPress: () => void }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 88, borderRadius: 16, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.border, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 14 })}>
+      style={({ pressed }) => ({ minHeight: 88, borderRadius: 16, backgroundColor: pressed ? C.primarySoft : C.card, ...raised, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 14 })}>
       {/* 02/12/2026 (tối ưu 22 màn, màn 07): thẻ thấp hơn, viền mảnh thay bóng; biểu tượng và tiêu đề đủ nhận biết, không thêm mô tả. */}
       <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={26} color={C.primary} />
