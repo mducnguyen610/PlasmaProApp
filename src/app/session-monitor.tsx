@@ -278,7 +278,7 @@ export default function SessionMonitor() {
             <InfoRow label="Nhật ký ứng dụng" value={!saved ? 'Chưa ghi phiên này' : saved.kind === 'fail' ? 'Chưa ghi được' : saved.kind === 'done' ? 'Đã ghi (đủ thời gian)' : 'Đã ghi (gián đoạn)'} />
           </>
         )}
-        {!st && <Muted>Bắt đầu phiên trên máy; trạng thái hiện ở đây khi máy gửi về. Giữ màn này mở tới khi phiên xong để phiên được ghi vào nhật ký.</Muted>}
+        {!st && <Muted>Bắt đầu phiên trên máy. Giữ màn này mở tới khi xong để phiên được ghi lại.</Muted>}
         {/* Chỉ thiết bị giả lập có nút bắt đầu trên ứng dụng. Nút này ở thân màn, không ở chỗ nút Dừng (chân màn). */}
         {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã áp dụng phiên bản mới của đợt điều trị. Hãy đọc, xác nhận và nạp lại liệu trình trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}

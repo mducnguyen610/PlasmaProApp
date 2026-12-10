@@ -34,7 +34,7 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
 import { TISSUE_COLOR, TISSUE_STATE, tissueState, tissueSummary } from '@/lib/tissueRegions';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
-import { compareText, openVisit, visitSummary, visitTime } from '@/lib/visits';
+import { areaTrend, openVisit, visitTime } from '@/lib/visits';
 import { coverImage, imageSourceLine, woundImagesNewest } from '@/lib/woundImages';
 import { C, numeric, radius, T } from '@/theme';
 
@@ -160,7 +160,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
 export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Patient; wound: Wound; canEdit: boolean }) {
   const { data, me } = useStore();
   const { visits } = useWoundVisits(w);
-  const sum = visitSummary(visits);
+  const trend = areaTrend(visits);
   const list = evaluationsOf(data, w.id);
   const draft = canEdit ? draftOf(data, w.id, me?.id) : undefined;
   const records = data.visits ?? [];
@@ -169,14 +169,12 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
   return (
     <View style={{ gap: 12 }} testID="tab-danh-gia">
       <Card testID="dien-bien-dien-tich">
-        <View style={{ gap: 2 }}>
-          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>cm² · mỗi lần khám là một mốc</Text>
+        {/* 10/12/2026 (mẫu nghiệm thu): đơn vị trong tiêu đề, một dòng "Đã đo X trong Y lần khám"; so sánh chỉ khi hai lượt đều có số đo. */}
+        <View testID="tom-tat-dien-tich" style={{ gap: 2 }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích (cm²)</Text>
+          {trend.count > 0 ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{trend.headline}</Text> : null}
+          {trend.lines.map((l) => <Text key={l.label} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${l.label}: `}<Text style={{ fontWeight: '700', color: C.text }}>{l.text}</Text></Text>)}
         </View>
-        {sum.count > 0 ? <View testID="tom-tat-dien-tich" style={{ gap: 2 }}>
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${sum.count} lần khám · Chưa đo: ${sum.unmeasured}`}</Text>
-          {sum.count > 1 ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`So với lần trước: ${compareText(sum.previous)} · So với lần đầu: ${compareText(sum.first)}`}</Text> : null}
-        </View> : null}
         <VisitAreaChart visits={visits} patientId={p.id} />
       </Card>
       {canAdd ? <Button label="Thêm đánh giá mới" icon="add" onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}

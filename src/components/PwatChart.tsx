@@ -69,7 +69,7 @@ export function PwatChart({ evaluations, onSelect, compact }: { evaluations: Eva
             style={{ position: 'absolute', left: xi(idx.get(p.id)!) - HIT / 2, top: y(p.total) - HIT / 2, width: HIT, height: HIT, borderRadius: HIT / 2 }} />
         ))}
       </View>
-      <Text style={{ fontSize: T.caption, color: C.textSoft }}>{compact ? 'Thang revPWAT 0 đến 32, chỉ phiếu đủ 8 tiêu chí.' : 'Điểm 0 đến 32 · tổng 8 tiêu chí revPWAT do bác sĩ chấm. Ứng dụng không tự kết luận lành hay xấu đi.'}</Text>
+      <Text style={{ fontSize: T.caption, color: C.textSoft }}>{compact ? 'Chỉ tính phiếu đủ 8 tiêu chí.' : 'Tổng 8 tiêu chí revPWAT do bác sĩ chấm, ứng dụng không tự kết luận.'}</Text>
       {note}
     </View>
   );

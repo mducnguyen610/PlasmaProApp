@@ -12,7 +12,6 @@ import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Button, Card, Header, Notice, Screen } from '@/components/ui';
 import type { LocationCode } from '@/lib/clinicalCatalog';
 import { notify } from '@/lib/dialog';
-import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
 
@@ -47,7 +46,7 @@ export default function WoundNew() {
     } finally { saving.current = false; setBusy(false); }
   };
   return (
-    <Screen header={<Header back title="Thêm vết thương" subtitle={patientTitle(p)} />}
+    <Screen header={<Header back title="Thêm vết thương" />}
       footer={<Button label={dupes.length ? 'Tạo mã vết mới' : 'Thêm vết thương'} icon="add" loading={busy} onPress={() => void save()} />}>
       <ClinicalContext patient={p} wound={null} />
       <Card>

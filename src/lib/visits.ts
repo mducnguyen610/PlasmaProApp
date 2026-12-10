@@ -235,6 +235,25 @@ export function visitSummary(visits: Visit[]): VisitSummary {
   };
 }
 
+/**
+ * 10/12/2026 (mẫu nghiệm thu thẻ "Diễn biến diện tích"): dòng tóm tắt và các phép so sánh được phép hiện.
+ * - measured: số lần khám có số đo hợp lệ (mỗi lượt tính một lần dù có nhiều ảnh, vì Visit đã gộp theo lượt).
+ * - lines: chỉ so sánh khi cả hai lượt đều có số đo; lần trước cũng là lần đầu thì chỉ một dòng. Không có dòng "Chưa đủ dữ liệu".
+ */
+export function areaTrend(visits: Visit[]): { measured: number; count: number; headline: string; lines: { label: string; text: string }[] } {
+  const n = visits.length;
+  const ok = (v: Visit | undefined) => !!v && v.areaCm2 !== null && Number.isFinite(v.areaCm2) && v.areaCm2 > 0;
+  const measured = visits.filter((v) => v.areaCm2 !== null).length;
+  const lines: { label: string; text: string }[] = [];
+  const last = visits[n - 1];
+  if (n >= 2 && ok(last)) {
+    const prev = visits[n - 2];
+    if (ok(prev)) lines.push({ label: 'So với lần trước', text: compareText(compareArea(last.areaCm2, prev.areaCm2)) });
+    if (n >= 3 && ok(visits[0])) lines.push({ label: 'So với lần đầu', text: compareText(compareArea(last.areaCm2, visits[0].areaCm2)) });
+  }
+  return { measured, count: n, headline: `Đã đo ${measured} trong ${n} lần khám`, lines };
+}
+
 export function compareText(c: CompareLine): string {
   switch (c.kind) {
     case 'no_baseline': return 'Chưa có lần đối chiếu';

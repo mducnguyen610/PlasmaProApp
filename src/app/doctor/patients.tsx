@@ -87,7 +87,7 @@ export default function PatientList() {
       <Sheet visible={sortOpen} title="Sắp xếp danh sách" onClose={() => setSortOpen(false)} testID="bang-sap-xep">
         <Choices value={sort} onChange={(v) => { setSort(v); setPage(1); setSortOpen(false); }}
           options={(Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map((k) => ({ value: k, label: PATIENT_SORT_LABEL[k] }))} />
-        <Muted>Ngày khám là ngày bác sĩ chụp ảnh hoặc hoàn tất phiếu đánh giá. Bệnh nhân chưa có lần khám luôn ở cuối khi xếp theo ngày. Giao diện bác sĩ chỉ hiện mã hồ sơ nên xếp theo tên là xếp theo mã.</Muted>
+        <Muted>Ngày khám là ngày chụp ảnh hoặc hoàn tất phiếu. Hồ sơ chưa khám xếp cuối. Xếp theo tên là xếp theo mã.</Muted>
       </Sheet>
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : 'Chưa có bệnh nhân nào phù hợp bộ lọc.'} />}
       {/* 02/12/2026 (tối ưu 22 màn, màn 02): số kết quả chỉ hiện khi đang tìm hoặc lọc; mặc định tiêu đề đã ghi số hồ sơ. */}

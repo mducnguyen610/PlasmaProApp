@@ -266,7 +266,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = plans.filter((x) => x.status !== 'draft');
     const w0 = wounds.find((x) => x.id === woundId);
     return (
-      <Screen header={<Header back title="Đợt điều trị" subtitle={w0 ? `${w0.code}: ${w0.location}` : undefined} />}>
+      <Screen header={<Header back title="Đợt điều trị" />}>
         <ClinicalContext patient={p} wound={w0 ?? null} />
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: x.code }))} />}
@@ -421,7 +421,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
   return (
     <Screen
-      header={<Header back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} subtitle={w ? `${w.code} · ${w.location}` : undefined} />}
+      header={<Header back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} />}
       footer={
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}

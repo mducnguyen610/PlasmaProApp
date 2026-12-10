@@ -17,7 +17,7 @@ import { protocolsOfWound } from '@/lib/planLifecycle';
 import { protocolSlots } from '@/lib/sessionSchedule';
 import { useStore } from '@/lib/store';
 import type { AppData, Patient, Wound } from '@/lib/types';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, raised, T } from '@/theme';
 
 const ddmm = (iso: string) => fmtDate(iso).slice(0, 5);
 
@@ -140,7 +140,7 @@ export function PlanSummary({ patient: p, wound: w }: { patient: Patient; wound:
   const link = action === 'view' ? 'Xem phác đồ' : action === 'resume' ? 'Tiếp tục nháp' : action === 'create' ? 'Tạo phác đồ' : null;
   const warn = state.kind === 'active' && state.ackNeeded ? 'Bệnh nhân chưa xác nhận đã đọc' : state.kind === 'active' && state.pendingFrom ? `Phiên bản mới áp dụng từ ${fmtDate(state.pendingFrom)}` : null;
   return (
-    <View testID={`the-phac-do-${w.code}`} style={{ borderRadius: radius.m, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card, padding: 12, gap: 6 }}>
+    <View testID={`the-phac-do-${w.code}`} style={{ borderRadius: radius.card, ...raised, backgroundColor: C.card, padding: 16, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phác đồ hiện tại</Text>

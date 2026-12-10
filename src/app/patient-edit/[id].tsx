@@ -9,7 +9,7 @@ import { Button, Card, Field, Header, InfoRow, Muted, Notice, Screen, SectionTit
 import { localDay } from '@/lib/course';
 import { confirm, notify } from '@/lib/dialog';
 import { maskDateInput } from '@/lib/format';
-import { isoToVn, patientFormDirty, validatePatientEdit, type PatientFormErrors, patientTitle } from '@/lib/patientIdentity';
+import { isoToVn, patientFormDirty, validatePatientEdit, type PatientFormErrors } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 
 // B04a – Chỉnh sửa hồ sơ (bác sĩ phụ trách): họ tên, ngày sinh (Giai đoạn B, XN-11), số điện thoại. Mã hồ sơ, giới tính và bác sĩ phụ trách chỉ xem.
@@ -38,7 +38,7 @@ export default function PatientEdit() {
   if (!canView || me?.role !== 'doctor' || p.doctorId !== me.id) return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back title="Chỉnh sửa hồ sơ" subtitle={`${patientTitle(p)} · ${p.code}`} />}>
+      <Screen header={<Header back title="Chỉnh sửa hồ sơ" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ ở màn hồ sơ bệnh nhân trước khi sửa.</Notice>
         <Button label="Quay lại hồ sơ" variant="secondary" onPress={() => leave()} />
       </Screen>

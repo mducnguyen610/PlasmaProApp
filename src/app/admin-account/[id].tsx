@@ -125,7 +125,7 @@ export default function AdminAccountDetail() {
         </Disclosure>
       </Card>
 
-      <SectionTitle caption="Mọi thao tác ở đây đều hỏi xác nhận trước khi đổi.">Đăng nhập</SectionTitle>
+      <SectionTitle>Đăng nhập</SectionTitle>
       <Card>
         {isMe ? (
           <Muted>Tài khoản đang đăng nhập, không khóa được.</Muted>

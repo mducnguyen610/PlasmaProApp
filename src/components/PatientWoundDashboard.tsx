@@ -21,7 +21,7 @@ import { C, radius, T } from '@/theme';
 import { SEVERITY_ROLE, TREND_ROLE, WOUND } from '@/theme.status';
 import { ownName } from '@/lib/patientIdentity';
 
-const CAVEAT = 'Số đo cho biết kích thước vết thương. Việc vết thương hồi phục ra sao do bác sĩ đánh giá.';
+const CAVEAT = 'Mức hồi phục do bác sĩ đánh giá.';
 
 /**
  * N05, trang tổng quan vết thương phía bệnh nhân (giao diện theo tác vụ). Chỉ đọc, không ghi dữ liệu.

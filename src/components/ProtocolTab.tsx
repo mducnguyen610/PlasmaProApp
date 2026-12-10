@@ -141,7 +141,8 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
-              <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View>
+              {/* 10/12/2026: trạng thái và nút Xem phác đồ đã ở thẻ "Phác đồ hiện tại" ngay trên; chỉ giữ nhãn Hết hạn vì thẻ trên không ghi. */}
+              {expired ? <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View> : null}
             </View>
             <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
@@ -151,7 +152,6 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
-          <Button label="Xem phác đồ" icon="document-text-outline" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
           <Button label={showSlots ? 'Ẩn lịch điều trị' : 'Lịch điều trị'} icon="calendar-outline" variant="outline" onPress={() => setShowSlots(!showSlots)} />
         </Card>
       ) : (
