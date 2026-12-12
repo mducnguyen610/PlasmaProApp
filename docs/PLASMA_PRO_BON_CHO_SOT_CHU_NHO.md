@@ -39,3 +39,20 @@ Danh sách màn lấy từ đường dẫn thật (`scripts/chup-nen-trang.cjs`)
 - Chỉ xem mã, chưa chạy: bước số đo của luồng chụp (câu đã gộp), phiếu đánh giá có vị trí khác vị trí hiện tại. Chưa thử Android, iOS.
 
 Ảnh trước/sau: cùng dữ liệu, vai trò, khung, vị trí cuộn, giờ cố định 10/12/2026 09:00. Lưu ở `/mnt/project-files/datn/bon-cho-sot-chu-nho/`.
+
+## 4. Đợt 2 (12/12/2026): chạy bước đo trong luồng chụp và phiếu vị trí khác
+
+Kịch bản mới `scripts/chup-buoc-do.cjs` đi qua từng bước luồng chụp của bác sĩ trên bản web (camera giả, dữ liệu `du-lieu-ho-so-vet.cjs`, LK02 của BN003 · VT01): ảnh nằm trọn khung (16 màn: Chụp, Kiểm tra ảnh, Chọn vết, Hướng đầu, Đường viền, Gán vùng mô, Chiều dài, Chiều rộng, Kiểm chứng, Nhập diện tích thủ công, Kiểm chứng có số đo, Đánh giá, bảng chấm Kích thước, phiếu đã điền, Xem lại) và vết quá lớn (13 màn, số đo độc lập). Thêm phiếu đánh giá cùng vị trí và vị trí khác vị trí hiện tại (dữ liệu `du-lieu-vung-mo.cjs`). Mỗi màn chụp đầu màn, các lần cuộn và ghi chữ hiển thị; chạy cùng kịch bản trên master và nhánh.
+
+Đã sửa:
+- Kiểm chứng, Nhập diện tích thủ công, Gán vùng mô: bỏ dòng tiêu đề phụ lặp tên bước và mã vết ("Kiểm chứng kết quả trên ảnh VT01", "Kiểm chứng vết thương quá lớn VT01", "Ghi số đo thủ công VT01", "Gán vùng mô trong VT01"); tên bước và khối nhận diện đã có.
+- Kiểm chứng: "Chưa đo vẫn sang Đánh giá được." chỉ hiện khi chưa có số đo (trước đây hiện cả khi đã có 7,5 cm² hoặc số đo độc lập 5,5 cm²).
+- Gán vùng mô: "Chưa gán vùng mô. Có thể tiếp tục, ảnh ghi là “Chưa gán vùng mô”." thành "Chưa gán vùng mô." (nút đã ghi "Tiếp, chưa gán vùng mô"); câu hướng dẫn kéo điểm gộp với câu đầu màn.
+- Chiều dài, Chiều rộng: "Chưa có thước tham chiếu – chỉ nhập…" bỏ gạch ngang thành dấu hai chấm.
+- Kiểm tra ảnh: mô tả "Vết thương quá lớn" không lặp tên lựa chọn ("Không chụp trọn được trong một ảnh…").
+- Đánh giá: "Vị trí, nguyên nhân lấy từ hồ sơ VT01: Chi trên · Bàn tay · Trái · mu bàn tay · Chưa ghi nguyên nhân" thành "Vị trí, nguyên nhân theo hồ sơ VT01 · Chưa ghi nguyên nhân" (vị trí đã ở khối nhận diện).
+- Bảng chấm tiêu chí: bỏ tên tiêu chí tiếng Việt lặp dưới tiêu đề bảng, giữ tên gốc (Size…); bỏ hai lần nhắc "không tự chấm"/"Bác sĩ chọn mức điểm" đã có ở câu hướng dẫn.
+- Xem lại (luồng từ hồ sơ): thẻ tóm tắt bỏ mã BN · VT và vị trí (đã ở khối nhận diện); "Lưu vào" và "Lần khám" gộp thành "Lưu vào VT01 · LK02 · 15:10"; bỏ câu "Lưu ảnh và phiếu đánh giá vào …" cuối màn.
+- Phiếu đánh giá: đã chạy hai trường hợp. Cùng vị trí: không hiện dòng "Vị trí lúc đánh giá". Vị trí khác (vết sửa vị trí sau khi đánh giá): hiện "Vị trí lúc đánh giá · Chi dưới · Gót chân · Trái" dưới khối "VT02 · Chi dưới · Mắt cá · Trái". Phiếu không có ảnh chụp ngữ cảnh thì không hiện dòng này (trước đây hiện vị trí hiện tại dưới nhãn "lúc đánh giá").
+
+Kiểm thử đợt 2: tsc, lint, npm test đạt; vùng mô 54/54, bốn chỗ sót 17/17, mẫu khoa 28/28, lượt khám 37/37. `kiem-thu-danh-gia-tung-buoc-album.cjs` (E13 sửa theo câu mới) và `kiem-thu-ho-so-dien-tien.cjs` (F2-06 sửa theo dấu hai chấm) dừng sớm ở bước cũ, giống hệt trên master; `kiem-thu-chup-danh-dau.cjs` lỗi thời so với giao diện hiện tại (lỗi cả trên master), đổi lối vào sang URL luồng chụp nhưng chưa viết lại. Ảnh: `datn/bon-cho-sot-chu-nho/dot-2-buoc-do/`.

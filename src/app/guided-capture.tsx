@@ -42,7 +42,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
 import { defaultOutline, simplifyOutline, type Point } from '@/lib/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
-import { matchesCode, patientTitle } from '@/lib/patientIdentity';
+import { matchesCode } from '@/lib/patientIdentity';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { regionProblems, TISSUE_STATE, tissueState, tissueSummary, type TissueRegion } from '@/lib/tissueRegions';
@@ -301,7 +301,6 @@ export default function CaptureFlow() {
   const pickedVisit = fixedVisit ?? (visitChoice && visitChoice !== 'new' ? sameDay.find((v) => v.id === visitChoice) : undefined);
   const newVisitCode = visitPatientId ? nextVisitCode(records, visitPatientId) : 'LK01';
   const visitUndecided = needVisitChoice && visitChoice === null;
-  const visitCode = pickedVisit ? pickedVisit.code : visitUndecided ? null : `${newVisitCode} (mới)`;
   const editVisit = editIm?.visitId ? records.find((v) => v.id === editIm.visitId) : undefined;
   const visitText = editIm ? imageSourceLine(editIm, records)
     : pickedVisit ? `${pickedVisit.code} · ${visitTime(pickedVisit.startedAt)}` : visitUndecided ? 'Chưa chọn lần khám' : `${newVisitCode} (lần khám mới)`;
@@ -708,7 +707,6 @@ export default function CaptureFlow() {
     const clearManual = () => { if (partial) setIndep(null); else { setAreaText(''); setMethod(''); } setManual(null); setError(''); setErrors({}); };
     const had = partial ? !!indep : !!areaText.trim();
     return <View testID="man-so-do-thu-cong" style={{ gap: 12 }}>
-      {lead(`Ghi số đo thủ công ${woundCode}`)}
       {partial ? <Notice icon="crop-outline">Vết thương quá lớn: chỉ ghi khi đã đo toàn vết bằng phương pháp độc lập (không lấy từ ảnh này).</Notice> : null}
       <Card style={{ gap: 10 }}>
         <Field label="Diện tích toàn vết (cm²)" value={manual.areaText} onChangeText={(t) => setManual({ ...manual, areaText: t, error: '' })} keyboardType="decimal-pad" placeholder="Ví dụ 5,5" />
@@ -779,7 +777,7 @@ export default function CaptureFlow() {
               {frameFit === 'beyond' ? <Card testID="nhanh-vuot-khung" style={{ gap: 10 }}>
                 <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{FRAME_FIT_LABEL.beyond}</Text>
                 <TextLink label="Thay đổi phân loại" onPress={() => { setFrameFit(null); setPartialKept(false); setPartialMarking(false); }} />
-                <Text style={{ color: C.textBody }}>Vết thương quá lớn để chụp trọn trong một ảnh. Lưu ảnh để theo dõi vị trí đã chụp.</Text>
+                <Text style={{ color: C.textBody }}>Không chụp trọn được trong một ảnh. Lưu ảnh để theo dõi vị trí đã chụp.</Text>
                 <Button label="Lưu ảnh" onPress={() => { setPartialKept(true); setPartialMarking(true); setError(''); setErrors({}); setFromReview(false); setName('target'); }} />
                 {!editing ? <Button label="Chụp lại" variant="secondary" icon="camera-outline" onPress={retakeNow} /> : null}
               </Card> : null}
@@ -880,13 +878,12 @@ export default function CaptureFlow() {
       case 'tissue': {
         const wholeOutline = keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null);
         return <>
-          {lead(`Gán vùng mô trong ${woundCode}`)}
           <Muted>Chọn loại mô, bấm Thêm vùng, kéo điểm theo bờ vùng. Dịch tiết, nhiễm trùng ghi ở phiếu đánh giá.</Muted>
           <View testID="buoc-vung-mo">
             <TissueRegionEditor source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={wholeOutline} value={regions} near={target}
               onChange={(r) => { setRegions(r); setError(''); setErrors({}); }} />
           </View>
-          <Text testID="trang-thai-vung-mo" style={{ color: C.textBody, fontSize: T.small }}>{regions.length ? `${regions.length} vùng: ${tissueSummary(regions)}. Chưa xác nhận cho huấn luyện; xác nhận ở Xem lại.` : 'Chưa gán vùng mô. Có thể tiếp tục, ảnh ghi là “Chưa gán vùng mô”.'}</Text>
+          <Text testID="trang-thai-vung-mo" style={{ color: C.textBody, fontSize: T.small }}>{regions.length ? `${regions.length} vùng: ${tissueSummary(regions)}. Chưa xác nhận cho huấn luyện; xác nhận ở Xem lại.` : 'Chưa gán vùng mô.'}</Text>
           {errText}
           <Muted>Mô-đun AI chỉ gợi ý đường viền toàn vết; vùng mô do bác sĩ khoanh.</Muted>
         </>;
@@ -903,7 +900,6 @@ export default function CaptureFlow() {
           ? { areaText: indep ? String(indep.areaCm2).replace('.', ',') : '', method: indep?.method ?? '', confirmed: !!indep, error: '' }
           : { areaText, method, confirmed: false, error: '' });
         return <>
-          {lead(partial ? `Kiểm chứng vết thương quá lớn ${woundCode}` : `Kiểm chứng kết quả trên ảnh ${woundCode}`)}
           <MarkedPhoto testID="anh-kiem-chung" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={marksFor('verify')} />
           <Card testID="kiem-chung" style={{ gap: 2 }}>
             {partial
@@ -919,7 +915,8 @@ export default function CaptureFlow() {
             <Text testID="trang-thai-so-do" style={[{ color: shown ? C.text : C.textSoft, fontWeight: '600' }, numeric]}>{shown ?? 'Chưa có số đo'}</Text>
             {errText}
             <Button label={shown ? 'Sửa số đo thủ công' : 'Ghi số đo thủ công'} icon="create-outline" variant="secondary" onPress={openManual} />
-            <Muted>{partial ? 'Ảnh một phần không tạo điểm biểu đồ. Chưa đo vẫn sang Đánh giá được.' : 'Chưa đo vẫn sang Đánh giá được.'}</Muted>
+            {/* 12/12/2026: "Chưa đo vẫn sang Đánh giá được" chỉ hiện khi chưa có số đo. */}
+            {partial || !shown ? <Muted>{partial ? `Ảnh một phần không tạo điểm biểu đồ.${shown ? '' : ' Chưa đo vẫn sang Đánh giá được.'}` : 'Chưa đo vẫn sang Đánh giá được.'}</Muted> : null}
           </Card>
         </>;
       }
@@ -930,7 +927,7 @@ export default function CaptureFlow() {
         return <>
           {flow === 'B' ? <View testID="tu-ho-so-vet" style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Muted style={{ flex: 1 }}>{`Vị trí, nguyên nhân lấy từ hồ sơ ${w!.code}: ${w!.location} · ${causeText(w!.cause)}`}</Muted>
+              <Muted style={{ flex: 1 }}>{`Vị trí, nguyên nhân theo hồ sơ ${w!.code} · ${causeText(w!.cause)}`}</Muted>
               <TextLink label="Kiểm tra vị trí" onPress={() => setLocationDoubt(!locationDoubt)} />
             </View>
             {locationDoubt ? <Notice>{`Chụp nhầm vết: quay lại chọn đúng vết thương. Vị trí của ${w!.code} ghi sai: lưu xong sửa ở hồ sơ vết thương.`}</Notice> : null}
@@ -997,8 +994,9 @@ export default function CaptureFlow() {
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               {thumb(64)}
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{flow === 'B' ? `${patientTitle(p!) !== p!.code ? `${patientTitle(p!)} · ` : ''}${p!.code} · ${w!.code}` : `${chosenPatient ? chosenPatient.code : `${newCode} (mới)`} · ${newWoundCode} (mới)`}</Text>
-                <Text style={{ color: C.textBody, fontSize: T.small }}>{flow === 'B' ? w!.location : locationProblem(loc) ? 'Chưa chọn vị trí' : woundLocationText(loc as LocationCode, locDetail)}</Text>
+                {/* 12/12/2026: luồng B đã có khối nhận diện (vị trí · mã vết, lượt · bệnh nhân) ở đầu màn; không lặp ở thẻ Xem lại. */}
+                {flow === 'B' ? null : <><Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${chosenPatient ? chosenPatient.code : `${newCode} (mới)`} · ${newWoundCode} (mới)`}</Text>
+<Text style={{ color: C.textBody, fontSize: T.small }}>{locationProblem(loc) ? 'Chưa chọn vị trí' : woundLocationText(loc as LocationCode, locDetail)}</Text></>}
                 <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeText}</Text>
               </View>
             </View>
@@ -1008,8 +1006,7 @@ export default function CaptureFlow() {
               {photoMeasureText(frameFit ?? undefined) ? <Chip label={photoMeasureText(frameFit ?? undefined)!} tone="gray" /> : null}
             </View>
             {flow === 'B' && !editing ? <View testID="dich-luu-lan-kham" style={{ gap: 6 }}>
-              {row('Lưu vào', `${w!.code} · ${visitCode ?? 'chưa chọn lần khám'}`, null, 'dich-luu')}
-              {row('Lần khám', visitText, null)}
+              {row('Lưu vào', `${w!.code} · ${visitUndecided ? 'chưa chọn lần khám' : visitText}`, null, 'dich-luu')}
               {needVisitChoice ? (changingVisit ? visitOptions : <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} />) : null}
             </View> : null}
           </Card>
@@ -1060,7 +1057,6 @@ export default function CaptureFlow() {
             <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : causeText(cause as never)} />
           </View> : null}
           {replaceTarget ? <View testID="thay-anh-cu"><Notice icon="swap-horizontal-outline">{`Chụp lại: ảnh mới thay ${replaceTarget.id} của ${w!.code} trong lần khám này. Ảnh cũ chuyển Không sử dụng, không bị xóa; nhãn cũ ở lại với ảnh cũ.`}</Notice></View> : null}
-          {flow === 'B' && !editing ? <Muted>{`Lưu ảnh và phiếu đánh giá vào ${w!.code} · ${visitCode ?? 'lần khám đã chọn'}.`}</Muted> : null}
         </>;
       }
     }

@@ -106,8 +106,8 @@ async function session(media, width) {
   // ================= A. Ảnh trọn khung, đủ các bước, quay lại sửa, lưu hai lần (390 px) =================
   s = await session('wound.y4m', 390); p = s.p;
   await s.login(); await s.reseed();
-  await s.go('/wounds/w-3', 1800);
-  await s.click(s.btnRe(/^Thêm ảnh vào lần khám này \(LK02/), 1500);
+  // 12/12/2026: nút "Thêm ảnh vào lần khám này" nay ở màn chi tiết lượt (không còn mã lượt trong tên nút); mở luồng chụp với LK02 như nút đó.
+  await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 1800);
   rec('NG-01', 'Mở từ "Thêm ảnh vào lần khám này": đầu màn ghi BN003 · VT01 · vị trí · LK02 · 15:10, không hỏi lại lần khám',
     /BN003 · VT01 · .*mu bàn tay · LK02 · 15:10/.test(await s.text('ngu-canh-chup')) && !(await s.has('the-chon-lan-kham')), await s.text('ngu-canh-chup'));
   rec('CH-01', 'Màn chụp có một hướng dẫn chính "Đưa trọn vết thương và nhãn đo vào khung hình"', /Đưa trọn vết thương và nhãn đo vào khung hình/.test(await s.text('huong-dan-chup')), await s.text('huong-dan-chup'));
@@ -234,8 +234,8 @@ async function session(media, width) {
   // ================= B. Vượt khung: chụp lại, rồi giữ ảnh một phần; biểu đồ vẫn một điểm 6,0 cm² (390 px) =================
   s = await session('wound.y4m', 390); p = s.p;
   await s.login(); await s.reseed();
-  await s.go('/wounds/w-3', 1800);
-  await s.click(s.btnRe(/^Thêm ảnh vào lần khám này \(LK02/), 1500);
+  // 12/12/2026: nút "Thêm ảnh vào lần khám này" nay ở màn chi tiết lượt (không còn mã lượt trong tên nút); mở luồng chụp với LK02 như nút đó.
+  await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 1800);
   await s.shoot();
   const cap1 = (await s.store()).images.length;
   await s.click(s.tid('khung-beyond'), 500);
@@ -389,7 +389,7 @@ async function session(media, width) {
   const closedEv = d.evaluations.find((e) => !b0.evaluations.some((o) => o.id === e.id));
   rec('DG-03', 'Lưu: lần khám LK03 mới (tách khỏi LK01, LK02), ảnh VT02 frameFit closed, diện tích trống, một phiếu trỏ ảnh; vết không tự kết thúc theo dõi',
     !!lk3 && closedImg?.visitId === lk3.id && closedImg.woundId === 'w-4' && closedImg.frameFit === 'closed' && closedImg.areaCm2 === null && closedEv?.imageId === closedImg.id && closedEv?.visitId === lk3.id && d.wounds.find((w) => w.id === 'w-4').status === 'active', JSON.stringify({ lk3: lk3?.id, img: closedImg?.visitId, ev: closedEv?.imageId, st: d.wounds.find((w) => w.id === 'w-4').status }));
-  await s.click(s.btnRe(/^Thêm ảnh vào lần khám này \(LK03/), 1500);
+  await s.go(`/guided-capture?woundId=w-4&visitId=${lk3.id}&tu=ho-so`, 1800);
   rec('DG-04', '"Thêm ảnh vào lần khám này" (LK03): giữ LK03, không hỏi lại', /LK03 · \d\d:\d\d/.test(await s.text('ngu-canh-chup')) && !(await s.has('the-chon-lan-kham')), await s.text('ngu-canh-chup'));
   await s.shoot();
   await s.click(s.tid('khung-skipped'), 400); await s.click(s.btn('Tiếp'), 600);
