@@ -406,7 +406,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               {warning && <Text accessibilityLiveRegion="polite" style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{warning}</Text>}
               {replacing && (
                 <Text accessibilityLiveRegion="polite" style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>
-                  {`Số hiện tại ${formatAreaDisplay(im.areaCm2)}${enteredBy?.at ? ` (nhập ${fmtDate(enteredBy.at)})` : ''} sẽ được thay bằng ${formatAreaDisplay(newArea)}. Số cũ vẫn ở Lịch sử sửa nhãn.`}
+                  {`Số hiện tại ${formatAreaDisplay(im.areaCm2)}${enteredBy?.at ? ` (nhập ${fmtDate(enteredBy.at)})` : ''} sẽ được thay bằng ${formatAreaDisplay(newArea)}. Số cũ vẫn ở Lịch sử sửa diện tích.`}
                 </Text>
               )}
             </View>
@@ -555,7 +555,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {isDoctor && (
           <>
             <Divider />
-            <Disclosure icon="time-outline" title="Lịch sử sửa nhãn" summary={im.history.length === 0 ? 'Chưa có thay đổi' : `${im.history.length} thay đổi`}>
+            <Disclosure icon="time-outline" title="Lịch sử sửa diện tích" summary={im.history.length === 0 ? 'Chưa có thay đổi' : `${im.history.length} thay đổi`}>
               {im.history.length === 0 && <Muted>Chưa có thay đổi.</Muted>}
               {[...im.history].reverse().map((h, i) => (
                 <View key={i} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>

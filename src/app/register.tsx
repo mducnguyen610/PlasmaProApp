@@ -86,7 +86,7 @@ export default function Register() {
 
     <SectionTitle>4. Đồng ý</SectionTitle>
     <Card style={{ gap: 4 }}>
-      <Consent agreed={agreed} onChange={setAgreed} />
+      <Consent agreed={agreed} onChange={setAgreed} researchNote={false} />
       {role === 'patient' && <CheckRow checked={research} onChange={setResearch} label="Đồng ý dùng ảnh đã bỏ thông tin cá nhân để nghiên cứu (không bắt buộc)" />}
     </Card>
   </Screen>;

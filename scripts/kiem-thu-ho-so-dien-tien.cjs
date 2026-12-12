@@ -153,7 +153,7 @@ const rec = (id, name, pass, detail = '') => {
   if (await btn('Xác nhận đường viền').count()) await click(btn('Xác nhận đường viền'), 500); else await click(btn('Tiếp tục, chưa có đường viền'), 500);
   await tapAt('anh-duong-dai', 0.3, 0.5); await tapAt('anh-duong-dai', 0.66, 0.55);
   const noCal = await text('chua-hieu-chuan');
-  rec('F2-06', 'Không có hiệu chuẩn: hiện "Chưa có thước tham chiếu – chỉ nhập số đo thủ công"', /Chưa có thước tham chiếu – chỉ nhập số đo thủ công/.test(noCal), noCal);
+  rec('F2-06', 'Không có hiệu chuẩn: hiện "Chưa có thước tham chiếu: chỉ nhập số đo thủ công"', /Chưa có thước tham chiếu: chỉ nhập số đo thủ công/.test(noCal), noCal);
   await p.getByLabel('Dài đo thực tế (cm)').first().fill('3,2');
   await click(vis(p.getByRole('radio', { name: 'Thước đo trên vết thương' })).first(), 250);
   await shot('F2-06-danh-dau-duong-dai');

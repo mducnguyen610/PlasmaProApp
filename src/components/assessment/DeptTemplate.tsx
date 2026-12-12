@@ -21,33 +21,64 @@ export type Scale = 'push' | 'pwat' | 'dept';
  * PUSH 3.0: dự án chưa có căn cứ về quyền tích hợp biểu mẫu chính thức và bản tiếng Việt đã kiểm định, nên lựa chọn chỉ hiện
  * với trạng thái "Chưa khả dụng", không có phiếu chấm.
  */
-export const PUSH_UNAVAILABLE = 'Chưa khả dụng: chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
+export const PUSH_UNAVAILABLE = 'Chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
 
-function ScaleCard({ title, sub, onPress, disabled, chip, testID }: { title: string; sub: string; onPress?: () => void; disabled?: boolean; chip?: string; testID: string }) {
+const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, ...raised } as const;
+
+function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string; onPress: () => void; testID: string }) {
   return (
-    <Pressable testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled} accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }} accessibilityLabel={`${title}, ${sub}${chip ? `, ${chip}` : ''}`}
-      style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, ...raised, backgroundColor: disabled ? C.surfaceMuted : C.card, opacity: pressed && !disabled ? 0.7 : 1 })}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`}
+      style={({ pressed }) => ({ ...cardStyle, backgroundColor: C.card, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text style={{ color: disabled ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
-          {chip ? <Chip label={chip} tone="gray" /> : null}
-        </View>
+        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
       </View>
-      {disabled ? null : <Ionicons name="chevron-forward" size={20} color={C.textSoft} />}
+      <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
     </Pressable>
   );
+}
+
+/**
+ * 10/12/2026: thẻ thang chưa dùng được. Thẻ không bấm được (aria-disabled), nhưng nút (i) cạnh nhãn "Chưa khả dụng" vẫn bấm được
+ * để mở lý do ngay trong thẻ; thay cho dòng giải thích lặp ở cuối màn.
+ */
+function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; sub: string; reason: string; testID: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View testID={`${testID}-the`} style={{ ...cardStyle, alignItems: 'stretch', flexDirection: 'column', gap: 4, backgroundColor: C.surfaceMuted }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {/* Nhóm tên + nhãn mang trạng thái vô hiệu; nút (i) đứng ngoài nhóm để vẫn bấm được (aria-disabled lan xuống phần tử con). */}
+        <View testID={testID} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} aria-disabled
+          accessibilityLabel={`${title}, ${sub}, Chưa khả dụng`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
+          <Chip label="Chưa khả dụng" tone="gray" />
+        </View>
+        <Pressable testID={`${testID}-ly-do`} onPress={() => setOpen((v) => !v)} hitSlop={10}
+          accessibilityRole="button" accessibilityLabel={`Lý do ${title} chưa khả dụng`} accessibilityState={{ expanded: open }} aria-expanded={open}
+          style={({ pressed }) => ({ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, opacity: pressed ? 0.6 : 1 })}>
+          <Ionicons name={open ? 'information-circle' : 'information-circle-outline'} size={22} color={C.primary} />
+        </Pressable>
+      </View>
+      <Text aria-hidden importantForAccessibility="no" style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
+      {open ? <Text testID={`${testID}-ly-do-chu`} style={{ color: C.text, fontSize: T.small, marginTop: 4 }}>{reason}</Text> : null}
+    </View>
+  );
+}
+
+/** "[Tên khoa] · N mẫu" hoặc "[Tên khoa] · Chưa có mẫu"; tài khoản chưa gắn khoa có trạng thái riêng. */
+export function deptTemplatesSub(dept: { code?: string; name: string; templates: readonly unknown[] }): string {
+  if (!dept.code) return 'Tài khoản chưa gắn khoa';
+  const n = dept.templates.length;
+  return `${dept.name} · ${n ? `${n} mẫu` : 'Chưa có mẫu'}`;
 }
 
 /** Ba lựa chọn thang khi bấm "Thêm đánh giá mới". */
 export function ScalePicker({ onPick, deptSub }: { onPick: (s: Scale) => void; deptSub: string }) {
   return (
     <View style={{ gap: 10 }} testID="chon-thang">
-      <ScaleCard testID="thang-push" title="PUSH 3.0" sub="Theo dõi loét do tì đè" chip="Chưa khả dụng" disabled />
-      <ScaleCard testID="thang-pwat" title="revPWAT" sub={`8 tiêu chí · tổng ${PWAT_MAX} khi đủ 8 tiêu chí`} onPress={() => onPick('pwat')} />
+      <UnavailableScaleCard testID="thang-push" title="PUSH 3.0" sub="Theo dõi loét do tì đè" reason={PUSH_UNAVAILABLE} />
+      <ScaleCard testID="thang-pwat" title="revPWAT" sub={`8 tiêu chí · tối đa ${PWAT_MAX} điểm`} onPress={() => onPick('pwat')} />
       <ScaleCard testID="thang-mau-khoa" title="Mẫu của khoa" sub={deptSub} onPress={() => onPick('dept')} />
-      <Muted>{PUSH_UNAVAILABLE}</Muted>
     </View>
   );
 }

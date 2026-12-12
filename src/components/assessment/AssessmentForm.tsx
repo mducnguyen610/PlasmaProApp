@@ -334,11 +334,11 @@ function MeasurementBox({ m }: { m?: PwatMeasurement }) {
   const ref = m?.referenceAreaCm2 ?? null;
   const onBoundary = ref !== null && (ref === 2 || ref === 10);
   return <View testID="so-do-kich-thuoc" style={{ gap: 2, padding: 10, borderRadius: 10, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
-    <Text style={{ color: C.text, fontWeight: '700', fontSize: T.small }}>Số đo hiện có (không tự chấm điểm)</Text>
+    <Text style={{ color: C.text, fontWeight: '700', fontSize: T.small }}>Số đo hiện có</Text>
     <InfoRow label="Bác sĩ đo" value={ref !== null ? `${formatAreaDisplay(ref)}${m?.referenceMethod ? ` · ${m.referenceMethod}` : ''}` : 'Không đo'} />
     <InfoRow label="AI/AR" value={m?.aiAreaCm2 != null ? `${formatAreaDisplay(m.aiAreaCm2)} · ${m.aiNote ?? 'chưa kiểm chứng'}` : 'Chưa có số đo tự động'} />
     {onBoundary ? <Text accessibilityRole="alert" style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{`Số đo đúng ${formatAreaDisplay(ref)} nằm ở biên hai mức của bảng gốc; quy tắc chọn mức tại biên chưa được nhóm chuyên môn thống nhất.`}</Text> : null}
-    <Muted>Số đo AI là vùng phân đoạn trên ảnh, không mặc định tương đương cách đo của revPWAT. Bác sĩ chọn mức điểm.</Muted>
+    <Muted>Số đo AI là vùng phân đoạn trên ảnh, không mặc định tương đương cách đo của revPWAT.</Muted>
   </View>;
 }
 
@@ -432,9 +432,11 @@ export const isSingleChoice = (f: AssessmentField) => f !== 'infection' && f !==
  * Thân một tiêu chí: tiêu đề, mô tả, "Lần trước", điền sẵn, số đo (Kích thước), lỗi, các lựa chọn và hướng dẫn chấm.
  * Dùng chung cho wizard (mỗi màn một tiêu chí) và màn Điền phiếu (08/12/2026: bảng chọn mở từ dòng tiêu chí).
  */
-export function AssessmentFieldBody({ field: f, value, onChange, hasPrevious, previous, measurement, prefillNote, error }: {
+export function AssessmentFieldBody({ field: f, value, onChange, hasPrevious, previous, measurement, prefillNote, error, titleShown }: {
   field: AssessmentField; value: AssessmentDraft; onChange: (v: AssessmentDraft) => void; hasPrevious: boolean; previous?: PreviousAssessment;
   measurement?: PwatMeasurement; prefillNote?: (f: AssessmentField) => string | undefined; error?: string;
+  /** 12/12/2026: bảng chọn đã ghi tên tiêu chí ở đầu: chỉ hiện tên gốc tiếng Anh, không lặp tên tiếng Việt. */
+  titleShown?: boolean;
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const set = <K extends keyof AssessmentDraft>(k: K) => (v: AssessmentDraft[K]) => onChange({ ...value, [k]: v });
@@ -468,7 +470,7 @@ export function AssessmentFieldBody({ field: f, value, onChange, hasPrevious, pr
     }
   })();
   return <>
-      <SectionHeader caption={pwat ? pwat.en : undefined}>{title}</SectionHeader>
+      {titleShown ? (pwat ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{pwat.en}</Text> : null) : <SectionHeader caption={pwat ? pwat.en : undefined}>{title}</SectionHeader>}
       {pwat ? <Text style={{ color: C.textBody, fontSize: T.small }}>{pwat.hint}</Text> : null}
       {multi ? <Text style={{ color: C.textSoft, fontSize: T.small }}>Chọn một hoặc nhiều mục</Text> : null}
       {help ? <Pressable onPress={() => setHelpOpen(!helpOpen)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} aria-expanded={helpOpen} accessibilityLabel={`Giải thích ${title}`} hitSlop={10}
