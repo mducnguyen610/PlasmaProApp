@@ -2,7 +2,7 @@
  * 09/12/2026: ba tab của hồ sơ vết phía bác sĩ, thứ tự cố định Ảnh → Đánh giá → Phác đồ (DoctorWound).
  * - Ảnh: ảnh lớn vuốt được, dòng nguồn và thời gian, dải ảnh mới nhất trước; mọi thứ đổi theo mã ảnh đang xem (ảnh, thời gian, nguồn,
  *   viền chọn, vùng mô). Ảnh mặc định là ảnh bìa (woundImages.coverImage); vuốt chỉ đổi ảnh đang xem, không đổi ảnh bìa.
- *   "Chụp ảnh": mỗi vết một ảnh mới trong một lượt khám; lượt đang mở đã có ảnh của vết thì là "Chụp lại" (có xác nhận, hủy giữ ảnh cũ).
+ *   "Chụp ảnh" (không có lượt mở: "Chụp ảnh lần khám mới"): mỗi vết một ảnh mới trong một lượt khám; lượt đang mở đã có ảnh của vết thì là "Chụp lại" (có xác nhận, hủy giữ ảnh cũ).
  *   Trạng thái nhãn của ảnh đang xem, bật tắt lớp viền và vùng mô, "Gán nhãn" / "Chỉnh sửa nhãn" mở luồng gán nhãn dùng chung.
  * - Đánh giá: biểu đồ diện tích theo lượt khám (thiếu số đo không vẽ thành 0), "Thêm đánh giá mới", danh sách phiếu mới nhất trước.
  *   Vùng mô thuộc ảnh, điểm thuộc phiếu; nối nhau qua mã ảnh, vết, lượt khám.
@@ -105,8 +105,8 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
   return (
     <View style={{ gap: 12 }} testID="tab-anh">
       {canCapture ? <View testID="nut-chup-anh" style={{ gap: 4 }}>
-        <Button label={inOpen ? `Chụp lại · ${openRec!.code}` : 'Chụp ảnh'} icon={inOpen ? 'camera-reverse-outline' : 'camera-outline'} onPress={capture} />
-        <Muted>{inOpen ? `${openRec!.code} (${visitTime(openRec!.startedAt)}) đã có ảnh ${inOpen.id}. Mỗi vết một ảnh mới trong một lần khám.` : openRec ? `Ảnh vào ${openRec.code} · ${visitTime(openRec.startedAt)} đang mở.` : 'Bắt đầu một lần khám mới.'}</Muted>
+        <Button label={inOpen ? `Chụp lại · ${openRec!.code}` : openRec ? 'Chụp ảnh' : 'Chụp ảnh lần khám mới'} icon={inOpen ? 'camera-reverse-outline' : 'camera-outline'} onPress={capture} />
+        {openRec ? <Muted>{inOpen ? `${openRec.code} (${visitTime(openRec.startedAt)}): thay ảnh ${inOpen.id}.` : `Ảnh vào ${openRec.code} · ${visitTime(openRec.startedAt)} đang mở.`}</Muted> : null}
         {openRec ? <TextLink label="Bắt đầu lần khám mới" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, lanKham: 'moi', tu: 'ho-so' } })} /> : null}
       </View> : null}
 

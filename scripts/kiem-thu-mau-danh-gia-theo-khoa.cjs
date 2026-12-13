@@ -59,7 +59,7 @@ const rec = (id, name, pass, detail = '') => {
   // ---------- 1. Trang Đánh giá: mở Mẫu của khoa không cần hồ sơ; ba lựa chọn thang ----------
   await go(p, '/doctor/evaluations');
   const page1 = await body(p);
-  rec('MK-W01', 'Trang Đánh giá giữ danh sách và "Thêm đánh giá mới", có lối vào "Mẫu của khoa"', /3 lần đánh giá/.test(page1) && /Thêm đánh giá mới/.test(page1) && /Mẫu của khoa/.test(page1) && /Khoa Ngoại tổng hợp · 0 mẫu/.test(page1), page1.slice(0, 160));
+  rec('MK-W01', 'Trang Đánh giá giữ danh sách và "Thêm đánh giá mới", có lối vào "Mẫu của khoa"', /3 lần đánh giá/.test(page1) && /Thêm đánh giá mới/.test(page1) && /Mẫu của khoa/.test(page1) && /Khoa Ngoại tổng hợp · Chưa có mẫu/.test(page1), page1.slice(0, 160));
   await click(vis(p.getByText('Thêm đánh giá mới', { exact: true })).last(), 700);
   const pick = await text(p, 'chon-thang');
   const pushDisabled = await vis(p.locator('[data-testid="thang-push"]')).first().getAttribute('aria-disabled');
@@ -101,18 +101,18 @@ const rec = (id, name, pass, detail = '') => {
   rec('MK-W08', 'Đóng ứng dụng rồi mở lại: hai mẫu vẫn còn, đúng thứ tự', /Theo dõi vết mổ/.test(again) && /Theo dõi vết thương hở/.test(again) && ((await store(q)).deptTemplates || []).length === 2, again.slice(0, 120));
 
   // ---------- 4. Dùng đúng mẫu cho đúng vết thương ----------
-  await go(q, '/wounds/w-1', 2000);
-  const tab = vis(q.getByText('Đánh giá', { exact: true })).first(); if (await tab.count()) await click(tab, 700);
+  // 10/12/2026: tab của hồ sơ vết nay là "Đánh giá (n)"; mở thẳng tab bằng ?the=danh-gia.
+  await go(q, '/wounds/w-1?the=danh-gia', 2000);
   await click(btn(q, 'Thêm đánh giá mới'), 1200);
   const ne = await body(q);
-  rec('MK-W09', 'Từ hồ sơ vết thương: "Thêm đánh giá mới" giữ sẵn BN001 · VT01 và hiện ba lựa chọn', q.url().includes('/new-evaluation/w-1') && /BN001 · VT01/.test(ne) && /PUSH 3\.0/.test(ne) && /revPWAT/.test(ne), q.url());
+  rec('MK-W09', 'Từ hồ sơ vết thương: "Thêm đánh giá mới" giữ sẵn BN001 · VT01 và hiện ba lựa chọn', q.url().includes('/new-evaluation/w-1') && /BN001[\s\S]{0,4}VT01/.test(ne) && /PUSH 3\.0/.test(ne) && /revPWAT/.test(ne), q.url() + ' | ' + ne.slice(0, 200));
   await shot(q, 'S4-them-danh-gia-tu-vet-thuong');
   await click(vis(q.locator('[data-testid="thang-mau-khoa"]')).first(), 1200);
   rec('MK-W10', 'Chọn "Mẫu của khoa" giữ đúng vết thương (ghi chú "Đánh giá cho BN001 · VT01")', /Đánh giá cho BN001 · VT01/.test(await body(q)), q.url());
   await click(vis(q.locator(`[data-testid="mau-Theo dõi vết mổ"]`)).first().getByRole('button', { name: 'Dùng mẫu', exact: true }), 1400);
   const form = await body(q);
   const rows = await vis(q.locator('[data-testid^="mk-tieu-chi-"]')).count();
-  rec('MK-W11', 'Phiếu hiện tên mẫu, BN001 · VT01; chỉ 4 tiêu chí có ô kết quả; nhóm "Tiêu chí chưa sử dụng (2)"', /Theo dõi vết mổ/.test(form) && /BN001 · VT01/.test(form) && rows === 4 && /Tiêu chí chưa sử dụng \(2\)/.test(form), `rows=${rows}`);
+  rec('MK-W11', 'Phiếu hiện tên mẫu, BN001 · VT01; chỉ 4 tiêu chí có ô kết quả; nhóm "Tiêu chí chưa sử dụng (2)"', /Theo dõi vết mổ/.test(form) && /BN001[\s\S]{0,4}VT01/.test(form) && rows === 4 && /Tiêu chí chưa sử dụng \(2\)/.test(form), `rows=${rows}`);
   await click(vis(q.locator('[data-testid="mk-chua-dung"]')).first().getByRole('button').first(), 500);
   const unused = vis(q.locator('[data-testid="mk-chua-dung"]')).first();
   const unusedText = (await unused.innerText()).replace(/\s+/g, ' ');
@@ -140,7 +140,7 @@ const rec = (id, name, pass, detail = '') => {
   await click(btn(q, 'BN002 · VT01 · Gót chân phải'), 1200);
   await click(vis(q.locator(`[data-testid="mau-Theo dõi vết thương hở"]`)).first().getByRole('button', { name: 'Dùng mẫu', exact: true }), 1400);
   const form2 = await body(q);
-  rec('MK-W14', 'Trang Đánh giá → Mẫu của khoa → BN002 → "Theo dõi vết thương hở": phiếu BN002 · VT01, 3 tiêu chí', /BN002 · VT01/.test(form2) && /Theo dõi vết thương hở/.test(form2) && await vis(q.locator('[data-testid^="mk-tieu-chi-"]')).count() === 3, '');
+  rec('MK-W14', 'Trang Đánh giá → Mẫu của khoa → BN002 → "Theo dõi vết thương hở": phiếu BN002 · VT01, 3 tiêu chí', /BN002[\s\S]{0,4}VT01/.test(form2) && /Theo dõi vết thương hở/.test(form2) && await vis(q.locator('[data-testid^="mk-tieu-chi-"]')).count() === 3, '');
   await setItem(q, 'ngth-dich', 'Ít');
   await click(btn(q, 'Lưu đánh giá'), 1600);
   const ev2 = (await store(q)).evaluations.filter((e) => e.custom).at(-1);

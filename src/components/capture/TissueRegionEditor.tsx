@@ -169,7 +169,7 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
         })}
       </View> : null}
       <Text style={{ color: C.textSoft, fontSize: T.caption }}>
-        {readOnly ? 'Vùng tô màu là vùng mô bác sĩ đã gán; nét đứt trắng là đường viền toàn vết.' : 'Chạm một vùng để chọn, kéo các điểm tròn vào đúng bờ vùng mô. Nét đứt trắng là đường viền toàn vết, chỉ để đối chiếu.'}
+        {readOnly ? 'Vùng tô màu là vùng mô bác sĩ đã gán; nét đứt trắng là đường viền toàn vết.' : 'Chạm một vùng để chọn và chỉnh. Nét đứt trắng là đường viền toàn vết, chỉ để đối chiếu.'}
       </Text>
     </View>
   );

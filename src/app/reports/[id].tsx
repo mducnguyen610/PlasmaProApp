@@ -43,7 +43,6 @@ export default function ReportDetail() {
       <Card testID={`bao-cao-${r.id}`} style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label={r.kind === 'device' ? 'Sự cố thiết bị' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
-          {r.painLevel !== undefined && <Chip label={`Mức đau ${r.painLevel}/10`} tone="gray" />}
           <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'amber'} icon={r.handled ? 'checkmark' : 'time-outline'} />
         </View>
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{reportTitle(r)}</Text>
