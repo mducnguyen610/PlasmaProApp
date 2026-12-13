@@ -34,12 +34,12 @@ export default function DeptTemplates() {
   };
   const catalogLabel = (id: string) => dept.catalog.find((c) => c.id === id)?.label ?? id;
   return (
-    <Screen header={<Header back title="Mẫu của khoa" subtitle={dept.code ? dept.name : 'Chưa gắn khoa'} />}>
+    <Screen header={<Header back title="Mẫu của khoa" />}>
       {!dept.code ? <Notice icon="information-circle-outline">Tài khoản chưa gắn mã khoa nên chưa dùng được mẫu của khoa. Quản trị gắn khoa cho tài khoản.</Notice> : <>
         {w && p ? <Notice tone="blue" icon="clipboard-outline">{`Đánh giá cho ${p.code} · ${w.code} · ${w.location}`}</Notice> : null}
         <Card style={{ gap: 4 }} testID="thong-tin-khoa">
           <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{dept.name}</Text>
-          <Muted>{`Mã khoa ${dept.code} · ${dept.templates.length} mẫu · danh mục ${dept.catalog.length} tiêu chí`}</Muted>
+          <Muted>{`Mã khoa ${dept.code}${dept.templates.length ? ` · ${dept.templates.length} mẫu` : ''} · danh mục ${dept.catalog.length} tiêu chí`}</Muted>
           {dept.canEdit ? null : <Muted>Quyền tạo, chỉnh sửa mẫu do quản trị cấp.</Muted>}
         </Card>
         {dept.canEdit ? <Button label="+ Tạo mẫu" onPress={() => router.push('/dept-template-edit')} /> : null}

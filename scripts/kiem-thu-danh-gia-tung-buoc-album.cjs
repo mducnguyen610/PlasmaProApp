@@ -75,8 +75,8 @@ const rec = (id, name, pass, detail = '') => {
     const sizeBox = await text(p, 'so-do-kich-thuoc');
     await shot(p, 'E01-pwat-tieu-chi-1-kich-thuoc');
     await click(score(p, 2));
-    rec('E13', 'Tiêu chí Kích thước hiện số đo bác sĩ và AI kèm "không tự chấm điểm"; chọn mức không tự chuyển bước',
-      /không tự chấm điểm/.test(sizeBox) && /Bác sĩ đo/.test(sizeBox) && /AI\/AR/.test(sizeBox) && (await crit(p)) === 'size' && await checked(score(p, 2)), sizeBox.slice(0, 120));
+    rec('E13', 'Tiêu chí Kích thước hiện số đo bác sĩ và AI kèm câu số đo AI không tương đương cách đo revPWAT; chọn mức không tự chuyển bước',
+      /không mặc định tương đương cách đo của revPWAT/.test(sizeBox) && /Bác sĩ đo/.test(sizeBox) && /AI\/AR/.test(sizeBox) && (await crit(p)) === 'size' && await checked(score(p, 2)), sizeBox.slice(0, 120));
     await next(p);
     await look(); await click(radio(p, NA)); await shot(p, 'E02-pwat-tieu-chi-2-do-sau'); await next(p);
     await look(); await click(score(p, 1)); await next(p);

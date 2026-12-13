@@ -54,7 +54,7 @@ export function AssessmentSheetForm({ value, onChange, hasPrevious, previous, me
       ))}
       <Sheet visible={!!open} title={open ? fieldTitle(open) : ''} testID="bang-chon-tieu-chi" onClose={() => setOpen(null)}
         footer={<Button label="Xong" icon="checkmark" onPress={() => setOpen(null)} />}>
-        {open ? <AssessmentFieldBody field={open} value={value} hasPrevious={hasPrevious} previous={previous} measurement={measurement} prefillNote={prefillNote} error={problemOf(open)}
+        {open ? <AssessmentFieldBody field={open} value={value} hasPrevious={hasPrevious} previous={previous} measurement={measurement} prefillNote={prefillNote} error={problemOf(open)} titleShown
           onChange={(v) => { onChange(v); if (isSingleChoice(open)) setOpen(null); }} /> : null}
       </Sheet>
     </View>

@@ -19,7 +19,7 @@ export const FRAME_FIT_LABEL: Record<FrameFit, string> = {
 };
 export const FRAME_FIT_HINT: Record<FrameFit, string> = {
   within: 'Toàn bộ bờ vết thấy trong ảnh. Tiếp theo: chọn vết, hướng đầu, đường viền, đường đo.',
-  beyond: 'Vết thương quá lớn để chụp trọn trong một ảnh. Lưu ảnh vùng đang theo dõi.',
+  beyond: 'Không chụp trọn được trong một ảnh. Lưu ảnh vùng đang theo dõi.',
   closed: 'Biểu mô đã phủ kín. Lưu ảnh, không đo, không tự ghi 0 cm² hay đổi trạng thái theo dõi.',
   skipped: 'Lưu ảnh để theo dõi, không đánh dấu và không đo.',
 };
@@ -65,7 +65,7 @@ export function defaultLines(): { length: Segment; width: Segment } {
 /**
  * Căn cứ hiệu chuẩn để đổi độ dài trên ảnh sang cm. Hiện chưa có căn cứ hợp lệ nào: phép đo AR trong ứng dụng là ước lượng
  * chưa kiểm chứng (estimated_unvalidated) và chưa có thước tham chiếu. Vì vậy hàm luôn trả null và giao diện hiện
- * "Chưa có thước tham chiếu – chỉ nhập số đo thủ công". Khi có hồ sơ hiệu chuẩn đã kiểm chứng, đặt calibration.validated = true.
+ * "Chưa có thước tham chiếu: chỉ nhập số đo thủ công". Khi có hồ sơ hiệu chuẩn đã kiểm chứng, đặt calibration.validated = true.
  */
 export function calibrationOf(capture: { calibration?: { cmPerUnitX: number; cmPerUnitY: number; validated: boolean } } | undefined): { cmPerUnitX: number; cmPerUnitY: number } | null {
   const c = capture?.calibration;
@@ -74,7 +74,7 @@ export function calibrationOf(capture: { calibration?: { cmPerUnitX: number; cmP
 export function segmentCm(s: Segment, cal: { cmPerUnitX: number; cmPerUnitY: number }): number {
   return Math.hypot((s.a[0] - s.b[0]) * cal.cmPerUnitX, (s.a[1] - s.b[1]) * cal.cmPerUnitY);
 }
-export const NO_CALIBRATION_TEXT = 'Chưa có thước tham chiếu – chỉ nhập số đo thủ công';
+export const NO_CALIBRATION_TEXT = 'Chưa có thước tham chiếu: chỉ nhập số đo thủ công';
 
 /**
  * Số đo dài, rộng bác sĩ nhập tay (cm). Không suy diện tích từ dài × rộng.
