@@ -273,9 +273,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   }
 
   const hasPrevious = d.evaluations.some((e) => e.woundId === wound.id);
-  if (input.labels === null) {
-    if (input.flow !== 'existing_wound') fail('Vết thương mới cần đánh giá ban đầu.');
-  } else {
+  // 14/12/2026: cả hai luồng lưu ảnh trước rồi mở phiếu đánh giá 6 bước (labels = null); vẫn nhận labels cũ cho dữ liệu, kiểm thử cũ.
+  if (input.labels !== null) {
     const problems = labelsProblems(input.labels, today, { hasPrevious });
     if (problems.length) fail(problems.join(' '));
   }

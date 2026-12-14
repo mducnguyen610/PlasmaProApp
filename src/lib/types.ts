@@ -7,6 +7,8 @@ import type { ImageLabel, LabelEvent } from './imageLabel';
 import type { TissueLabel } from './tissueRegions';
 import type { AssessmentDraft, AssessmentField, AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
 import type { PwatAiPrediction } from './pwat';
+import type { CriteriaAssessment, CriteriaDraft } from './criteriaAssessment';
+import type { CriteriaCatalog } from './criteriaCatalog';
 import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
@@ -243,6 +245,8 @@ export interface EvaluationDraftRecord {
   /** Phần điền sẵn từ phiếu trước (để ghi "Từ lần khám ngày …"); null là phiếu trống. */
   prefill: { fromEvaluationId: string; fromDate: string; fields: AssessmentField[] } | null;
   catalogVersion: string;
+  /** 14/12/2026: phiếu 6 bước theo danh mục tiêu chí dùng chung (criteriaAssessment.ts). Nháp cũ không có. */
+  criteria?: CriteriaDraft;
 }
 
 /**
@@ -348,6 +352,8 @@ export interface Evaluation {
   snapshot?: EvaluationSnapshot;
   /** 08/12/2026: đánh giá theo mẫu của khoa (mã, phiên bản mẫu, tiêu chí áp dụng, kết quả từng mục). Không có labels. */
   custom?: CustomAssessment;
+  /** 14/12/2026: phiếu theo danh mục tiêu chí dùng chung, giữ phiên bản danh mục và kết quả từng tiêu chí. Không có labels, custom. */
+  criteria?: CriteriaAssessment;
 }
 
 export interface EvaluationSnapshot {
@@ -623,6 +629,8 @@ export interface AppData {
    * chưa vào tệp xuất. Hủy hoặc lưu nhãn thì xóa. Tùy chọn để dữ liệu cũ đọc được.
    */
   labelDrafts?: LabelEditDraft[];
+  /** 14/12/2026: mọi phiên bản danh mục tiêu chí đánh giá (criteriaCatalog.ts). Trống: dùng danh mục mặc định phiên bản 1. */
+  criteriaCatalogs?: CriteriaCatalog[];
   counters: { image: number; patient: number };
 }
 

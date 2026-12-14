@@ -91,6 +91,9 @@ export const DEMO_CRITERIA: DeptCriterion[] = [
 ];
 export const DEMO_NOTE = 'Danh mục và mẫu của Khoa Ngoại tổng hợp là dữ liệu minh họa, không phải quy định lâm sàng mặc định.';
 
+/** 14/12/2026: thông báo khi gọi chức năng mẫu của khoa đã bỏ. */
+export const DEPT_TEMPLATES_RETIRED = 'Chức năng mẫu của khoa đã bỏ: phiếu mới dùng danh mục tiêu chí chung do quản trị viên cấu hình. Phiếu cũ vẫn đọc được.';
+
 // ---- Quyền ----
 const activeDoctor = (a: Account | null | undefined): a is Account => !!a && !a.locked && !a.pendingApproval && a.role === 'doctor';
 export function canUseTemplates(actor: Account | null | undefined, departmentCode: string): boolean {

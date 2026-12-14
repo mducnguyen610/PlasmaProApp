@@ -1,0 +1,431 @@
+/**
+ * 14/12/2026: phiếu đánh giá vết thương 6 bước theo danh mục tiêu chí dùng chung (criteriaCatalog.ts), đồng bộ với Scan & Marking.
+ * Hàm thuần, chạy được bằng node (src/lib/criteriaAssessment.test.ts).
+ *
+ * Một nguồn dữ liệu duy nhất:
+ * - Chiều dài, chiều rộng, diện tích đọc từ ảnh (số đo bác sĩ đã xác nhận ở Scan & Marking). Phiếu không có ô nhập lại diện tích;
+ *   muốn sửa thì mở lại công cụ vùng đo. Không quy đổi điểm ảnh sang cm khi chưa có hiệu chuẩn hợp lệ (calibrationOf).
+ * - Tỷ lệ mô = diện tích HỢP các vùng của loại mô đó, chỉ phần nằm TRONG đường bao, chia diện tích trong đường bao, nhân 100.
+ *   Phần chồng lấn trong cùng loại không cộng trùng. Vùng chưa gán không coi là 0%, không chuẩn hóa tổng về 100%.
+ *   Tỷ lệ là tỷ số hai diện tích trên cùng mặt phẳng ảnh nên không cần hiệu chuẩn cm.
+ * - Loại mô chưa có vùng: "Chưa gán", khác với bác sĩ xác nhận "Không có" (no_sign) hay nhập ước lượng (estimate, không biến thành vùng).
+ * - Sửa đường bao hoặc vùng mô sau khi đã xem: giá trị tự tính lại, phiếu yêu cầu bác sĩ xác nhận lại số đo mới (ack).
+ *
+ * AI chỉ đề xuất diện tích vết thương (capture.automaticMeasurement, hiển thị là "AI đề xuất, chưa xác nhận"); không có AI cho mô,
+ * dịch tiết, da, đau, nhiễm trùng, liền thương, tiến triển hay mức độ.
+ */
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { canManagePatient } from './access.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { snapshotOf } from './captureRecord.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { FOLLOW_UP_PLANS, PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { activeOptions, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { calibrationOf, segmentCm } from './photoMarks.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { REGION_TISSUES, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
+import type { Account, AppData, Evaluation, EvaluationDraftRecord, WoundImage } from './types.ts';
+
+type Point = [number, number];
+
+// ---- Trạng thái và nguồn ----
+export type ResultStatus = 'assessed' | 'no_sign' | 'not_applicable' | 'unable' | 'empty';
+export const STATUS_LABEL: Record<ResultStatus, string> = {
+  assessed: 'Đã đánh giá', no_sign: 'Không ghi nhận dấu hiệu', not_applicable: 'Không áp dụng', unable: 'Chưa đánh giá được', empty: 'Chưa nhập',
+};
+export type ValueSource = 'ai_suggested' | 'measure_confirmed' | 'geometry' | 'manual' | 'estimate' | 'patient' | 'tissue_label';
+export const SOURCE_LABEL: Record<ValueSource, string> = {
+  ai_suggested: 'AI đề xuất', measure_confirmed: 'Đo đã xác nhận', geometry: 'Tính hình học', manual: 'Nhập tay',
+  estimate: 'Ước lượng', patient: 'Bệnh nhân cung cấp', tissue_label: 'Gán nhãn vùng mô',
+};
+export type CriterionValue = number | string | string[] | boolean | null;
+
+/** Một mục trong nháp (bác sĩ nhập). Tiêu chí liên kết có giá trị từ Scan & Marking thì không đọc mục nháp. */
+export interface DraftEntry { status: ResultStatus; value: CriterionValue; source?: ValueSource }
+export interface CriteriaDraft {
+  /** Phiên bản danh mục lúc mở phiếu; giữ nguyên tới khi lưu. */
+  version: number;
+  /** Bước đang làm (0..5) hoặc 6 = Xem lại. Mở lại nháp tiếp tục đúng bước. */
+  step: number;
+  entries: Record<string, DraftEntry>;
+  /** Phiên bản số đo, vùng mô bác sĩ đã xem ở bước 1, bước 2. Khác phiên bản hiện tại: phải xác nhận lại. */
+  ack?: { measure: string | null; tissue: number | null };
+  symptomSource?: SymptomSourceCode;
+  followUp?: FollowUpCode;
+  /** yyyy-mm-dd hoặc 'undetermined'. */
+  reviewDate?: string;
+  visibleToPatient?: boolean;
+}
+export interface CriterionResult {
+  criterionId: string;
+  catalogVersion: number;
+  /** Tên lúc lưu (đọc lại đúng nghĩa dù danh mục đổi tên sau đó). */
+  name: string;
+  value: CriterionValue;
+  unit: string | null;
+  source: ValueSource | null;
+  status: ResultStatus;
+  confirmedBy: string;
+  confirmedAt: string;
+  imageId: string | null;
+  measureVersion: string | null;
+  tissueVersion: number | null;
+}
+/** Phiếu theo danh mục (Evaluation.criteria). */
+export interface CriteriaAssessment {
+  kind: 'criteria';
+  catalogVersion: number;
+  results: CriterionResult[];
+  imageId: string | null;
+  measureVersion: string | null;
+  tissueVersion: number | null;
+  /** Phần trăm diện tích vết đã gán vùng mô lúc lưu; null khi chưa có đường bao. */
+  tissueCoverage: number | null;
+  symptomSource: SymptomSourceCode | null;
+  followUp: FollowUpCode;
+  reviewDate: string;
+  visibleToPatient: boolean;
+  confirmedBy: string;
+  confirmedAt: string;
+}
+
+// ---- Hình học vùng mô ----
+function inside(p: Point, poly: readonly Point[]): boolean {
+  let r = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) r = !r;
+  }
+  return r;
+}
+export interface TissueComposition {
+  /** Tỷ lệ (%) theo loại mô; null = loại đó chưa có vùng nào (chưa gán), khác 0. */
+  pct: Record<RegionTissue, number | null>;
+  /** Phần trăm diện tích trong đường bao đã có ít nhất một vùng. */
+  coverage: number;
+  /** Phần trăm diện tích trong đường bao có từ hai loại mô trở lên chồng nhau. */
+  overlap: number;
+  /** Phần trăm diện tích các vùng nằm ngoài đường bao (không tính), so với tổng diện tích vùng. */
+  outside: number;
+}
+const r1 = (x: number) => Math.round(x * 10) / 10;
+/**
+ * Tính tỷ lệ mô bằng lưới điểm trên khung bao của đường bao (res x res ô). Đếm ô có tâm nằm trong đường bao; một ô thuộc loại mô
+ * khi nằm trong ít nhất một vùng của loại đó (phép hợp, không cộng trùng). Ô ngoài đường bao không tính.
+ */
+export function tissueComposition(outline: readonly Point[], regions: readonly TissueRegion[], res = 240): TissueComposition | null {
+  if (!outline || outline.length < 3) return null;
+  const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (x1 - x0 <= 0 || y1 - y0 <= 0) return null;
+  const codes = REGION_TISSUES.map((t) => t.code);
+  const hit: Record<string, number> = Object.fromEntries(codes.map((c) => [c, 0]));
+  let total = 0, labeled = 0, overlap = 0;
+  for (let j = 0; j < res; j++) {
+    const y = y0 + ((j + 0.5) / res) * (y1 - y0);
+    for (let i = 0; i < res; i++) {
+      const x = x0 + ((i + 0.5) / res) * (x1 - x0);
+      if (!inside([x, y], outline)) continue;
+      total++;
+      let kinds = 0;
+      for (const c of codes) {
+        if (regions.some((r) => r.tissue === c && inside([x, y], r.polygon))) { hit[c]++; kinds++; }
+      }
+      if (kinds) labeled++;
+      if (kinds > 1) overlap++;
+    }
+  }
+  if (!total) return null;
+  // Phần vùng nằm ngoài đường bao: lưới trên khung bao của các vùng.
+  let regionCells = 0, outsideCells = 0;
+  if (regions.length) {
+    const rx = regions.flatMap((r) => r.polygon.map((p) => p[0])), ry = regions.flatMap((r) => r.polygon.map((p) => p[1]));
+    const a0 = Math.min(...rx), a1 = Math.max(...rx), b0 = Math.min(...ry), b1 = Math.max(...ry);
+    const n = 120;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const p: Point = [a0 + ((i + 0.5) / n) * (a1 - a0), b0 + ((j + 0.5) / n) * (b1 - b0)];
+      if (!regions.some((r) => inside(p, r.polygon))) continue;
+      regionCells++;
+      if (!inside(p, outline)) outsideCells++;
+    }
+  }
+  const pct = Object.fromEntries(codes.map((c) => [c, regions.some((r) => r.tissue === c) ? r1((hit[c] / total) * 100) : null])) as Record<RegionTissue, number | null>;
+  return { pct, coverage: r1((labeled / total) * 100), overlap: r1((overlap / total) * 100), outside: regionCells ? r1((outsideCells / regionCells) * 100) : 0 };
+}
+
+// ---- Liên kết với Scan & Marking ----
+/** Chuỗi ngắn ổn định đại diện cho dữ liệu đo của ảnh (đường bao, diện tích xác nhận, dài rộng, số đo độc lập). */
+export function measureVersionOf(im: WoundImage | undefined): string | null {
+  if (!im) return null;
+  const src = JSON.stringify([im.label?.outline ?? null, im.verification?.referenceAreaCm2 ?? im.areaCm2 ?? null, im.dims ?? null, im.independentArea?.areaCm2 ?? null, im.frameFit ?? null]);
+  let h = 5381;
+  for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
+  return `m${(h >>> 0).toString(36)}`;
+}
+export const tissueVersionOf = (im: WoundImage | undefined): number | null => (im?.tissue ? im.tissue.version : null);
+
+export interface LinkedValue { value: number | null; unit: string; source: ValueSource | null; note: string }
+/** Diện tích đã xác nhận của ảnh (một nguồn): diện tích bác sĩ kiểm chứng; ảnh một phần dùng số đo độc lập toàn vết. */
+export function confirmedArea(im: WoundImage | undefined): { value: number | null; note: string } {
+  if (!im) return { value: null, note: 'Chưa có ảnh đánh giá' };
+  if (im.frameFit === 'beyond') return im.independentArea ? { value: im.independentArea.areaCm2, note: `Đo độc lập toàn vết · ${im.independentArea.method}` } : { value: null, note: 'Ảnh một phần: chưa có số đo toàn vết' };
+  if (im.frameFit === 'closed' || im.frameFit === 'skipped') return { value: null, note: 'Ảnh không dùng để đo' };
+  const v = im.verification ? im.verification.referenceAreaCm2 : im.areaCm2;
+  const m = im.verification ? im.verification.referenceMethod : im.measureMethod;
+  return v !== null && v !== undefined ? { value: v, note: m ?? 'Bác sĩ xác nhận' } : { value: null, note: 'Chưa xác nhận diện tích' };
+}
+/** Diện tích AI đề xuất (chỉ để xem, không phải kết quả đo). */
+export function aiArea(im: WoundImage | undefined): number | null {
+  return im?.frameFit && im.frameFit !== 'within' ? null : im?.capture?.automaticMeasurement.areaCm2 ?? null;
+}
+export function compositionOf(im: WoundImage | undefined): TissueComposition | null {
+  if (!im?.label?.outline || im.frameFit && im.frameFit !== 'within') return null;
+  return tissueComposition(im.label.outline as Point[], im.tissue?.regions ?? []);
+}
+export function linkedValue(link: LinkKey, im: WoundImage | undefined, comp?: TissueComposition | null): LinkedValue {
+  if (link === 'measure.area') { const a = confirmedArea(im); return { value: a.value, unit: 'cm²', source: a.value !== null ? 'measure_confirmed' : null, note: a.note }; }
+  if (link === 'measure.length' || link === 'measure.width') {
+    const k = link === 'measure.length' ? 'lengthCm' : 'widthCm';
+    const v = im?.dims?.[k] ?? null;
+    if (v !== null) return { value: v, unit: 'cm', source: 'measure_confirmed', note: im?.dims?.method ?? 'Bác sĩ đo' };
+    const seg = link === 'measure.length' ? im?.lines?.length : im?.lines?.width;
+    const cal = calibrationOf(im?.capture as never);
+    if (seg && cal) return { value: Math.round(segmentCm(seg, cal) * 10) / 10, unit: 'cm', source: 'geometry', note: 'Tính từ đường đo đã hiệu chuẩn' };
+    return { value: null, unit: 'cm', source: null, note: !im ? 'Chưa có ảnh đánh giá' : seg ? 'Đã kẻ đường đo nhưng chưa hiệu chuẩn: không quy đổi sang cm' : 'Chưa có số đo' };
+  }
+  const code = link.slice('tissue.'.length) as RegionTissue;
+  const c = comp === undefined ? compositionOf(im) : comp;
+  if (!im) return { value: null, unit: '%', source: null, note: 'Chưa có ảnh đánh giá' };
+  if (!c) return { value: null, unit: '%', source: null, note: im.frameFit && im.frameFit !== 'within' ? 'Ảnh không nằm trọn khung: không tính tỷ lệ mô' : 'Chưa có đường bao vết' };
+  const v = c.pct[code];
+  return v === null ? { value: null, unit: '%', source: null, note: 'Chưa gán vùng loại mô này' } : { value: v, unit: '%', source: 'tissue_label', note: 'Tính từ vùng mô trong đường bao' };
+}
+
+// ---- Giá trị hiệu lực của từng tiêu chí ----
+export interface EvalContext { image: WoundImage | undefined; hasPrevious: boolean; comp?: TissueComposition | null }
+export interface Effective { status: ResultStatus; value: CriterionValue; source: ValueSource | null; unit: string | null; auto: 'linked' | 'condition' | 'first' | null }
+
+export function conditionMet(c: CatalogCriterion, entries: Record<string, DraftEntry>): boolean {
+  if (!c.applyIf) return true;
+  const e = entries[c.applyIf.criterionId];
+  // Tiêu chí điều kiện chưa nhập: vẫn hiện để bác sĩ nhập (không tự bỏ).
+  if (!e || e.status === 'empty') return true;
+  return e.status === 'assessed' || e.status === 'no_sign' ? typeof e.value === 'string' && c.applyIf.values.includes(e.value) : false;
+}
+
+export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entries'>, ctx: EvalContext): Effective {
+  const unit = c.unit ?? null;
+  if (!conditionMet(c, draft.entries)) return { status: 'not_applicable', value: null, source: null, unit, auto: 'condition' };
+  if (c.kind === 'linked' && c.link) {
+    const lv = linkedValue(c.link, ctx.image, ctx.comp);
+    if (lv.value !== null) return { status: 'assessed', value: lv.value, source: lv.source, unit: lv.unit, auto: 'linked' };
+    const e = draft.entries[c.id];
+    // Không có số đo: đo lường chỉ có "Chưa đánh giá được"; tỷ lệ mô cho phép "Không có" hoặc ước lượng tay.
+    if (e && (e.status === 'unable' || (c.link.startsWith('tissue.') && (e.status === 'no_sign' || (e.status === 'assessed' && e.source === 'estimate'))))) {
+      return { status: e.status, value: e.status === 'assessed' ? e.value : null, source: e.status === 'assessed' ? 'estimate' : e.status === 'no_sign' ? 'manual' : null, unit: lv.unit, auto: null };
+    }
+    return { status: 'empty', value: null, source: null, unit: lv.unit, auto: null };
+  }
+  if (c.firstVisit && !ctx.hasPrevious) return { status: 'assessed', value: c.firstVisit, source: 'manual', unit, auto: 'first' };
+  const e = draft.entries[c.id];
+  if (!e) return { status: 'empty', value: null, source: null, unit, auto: null };
+  return { status: e.status, value: e.status === 'assessed' || e.status === 'no_sign' ? e.value : null, source: e.source ?? (e.status === 'assessed' || e.status === 'no_sign' ? 'manual' : null), unit, auto: null };
+}
+
+/** Giá trị nhập hợp lệ theo kiểu dữ liệu; null nếu hợp lệ. */
+export function valueProblem(c: CatalogCriterion, e: Pick<DraftEntry, 'status' | 'value'>): string | null {
+  if (e.status === 'empty' || e.status === 'unable') return null;
+  if (e.status === 'not_applicable') return c.allowNA ? null : 'Tiêu chí này không có lựa chọn "Không áp dụng".';
+  const v = e.value;
+  const codes = (c.options ?? []).map((o) => o.code);
+  switch (c.kind) {
+    case 'number': case 'percent': case 'linked': {
+      if (e.status === 'no_sign') return c.kind === 'linked' ? null : 'Nhập số.';
+      if (typeof v !== 'number' || !Number.isFinite(v)) return 'Nhập số hợp lệ.';
+      const min = c.kind === 'number' ? c.min ?? 0 : 0, max = c.kind === 'number' ? c.max ?? Infinity : 100;
+      return v < min || v > max ? `Giá trị phải từ ${min} đến ${max === Infinity ? 'không giới hạn' : max}.` : null;
+    }
+    case 'scale': return typeof v === 'number' && Number.isInteger(v) && v >= (c.min ?? 0) && v <= (c.max ?? 10) ? null : `Chọn từ ${c.min ?? 0} đến ${c.max ?? 10}.`;
+    case 'yes_no': return typeof v === 'boolean' ? (e.status === 'no_sign' && v ? 'Có dấu hiệu thì không là "Không ghi nhận".' : null) : 'Chọn Có hoặc Không.';
+    case 'single': return typeof v === 'string' && codes.includes(v) ? null : 'Chọn một lựa chọn.';
+    case 'multi': {
+      if (!Array.isArray(v) || !v.length || v.some((x) => !codes.includes(x))) return 'Chọn ít nhất một lựa chọn.';
+      const ns = v.filter((x) => c.options!.find((o) => o.code === x)?.noSign);
+      return ns.length && v.length > 1 ? `"${c.options!.find((o) => o.code === ns[0])!.label}" không chọn cùng lựa chọn khác.` : null;
+    }
+  }
+  return null;
+}
+
+/** Mục nháp từ một lựa chọn của bác sĩ (giữ phân biệt Không = no_sign, false, 0). */
+export function entryFor(c: CatalogCriterion, value: CriterionValue): DraftEntry {
+  if (c.kind === 'yes_no') return { status: value === false ? 'no_sign' : 'assessed', value, source: 'manual' };
+  if (c.kind === 'single') return { status: c.options?.find((o) => o.code === value)?.noSign ? 'no_sign' : 'assessed', value, source: 'manual' };
+  if (c.kind === 'multi') {
+    const arr = Array.isArray(value) ? value : [];
+    return { status: arr.length === 1 && c.options?.find((o) => o.code === arr[0])?.noSign ? 'no_sign' : 'assessed', value: arr, source: 'manual' };
+  }
+  if (c.kind === 'linked') return { status: 'assessed', value, source: 'estimate' };
+  return { status: 'assessed', value, source: 'manual' };
+}
+/** Chọn nhiều: bật, tắt một lựa chọn; lựa chọn "không ghi nhận" loại trừ các lựa chọn khác. */
+export function toggleOption(c: CatalogCriterion, cur: CriterionValue, code: string): string[] {
+  const arr = Array.isArray(cur) ? cur : [];
+  if (arr.includes(code)) return arr.filter((x) => x !== code);
+  const ns = c.options?.find((o) => o.code === code)?.noSign;
+  return ns ? [code] : [...arr.filter((x) => !c.options?.find((o) => o.code === x)?.noSign), code];
+}
+
+export interface Problem { criterionId: string | null; group: GroupCode | 'review'; message: string }
+/** Mục còn thiếu hoặc sai trước khi xác nhận cuối. Chuyển bước không cần đủ; chỉ lần lưu cuối kiểm. */
+export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext & { today: string; measureNow: string | null; tissueNow: number | null }): Problem[] {
+  const out: Problem[] = [];
+  for (const c of cat.criteria.filter((x) => x.active)) {
+    const ef = effective(c, draft, ctx);
+    if (ef.status === 'empty') { if (c.required) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: chưa nhập.` }); continue; }
+    if (ef.auto) continue;
+    const p = valueProblem(c, { status: ef.status, value: ef.value });
+    if (p) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: ${p}` });
+  }
+  const symptomAssessed = cat.criteria.some((c) => c.active && c.group === 'symptom' && !effective(c, draft, ctx).auto && ['assessed', 'no_sign'].includes(effective(c, draft, ctx).status));
+  if (symptomAssessed && !draft.symptomSource) out.push({ criterionId: null, group: 'symptom', message: 'Chọn nguồn thông tin triệu chứng.' });
+  if (ctx.image) {
+    if (draft.ack && draft.ack.measure !== null && draft.ack.measure !== ctx.measureNow) out.push({ criterionId: null, group: 'size', message: 'Số đo đã thay đổi sau khi xem: xác nhận lại kết quả đo.' });
+    if (draft.ack && draft.ack.tissue !== ctx.tissueNow && draft.ack.tissue !== null) out.push({ criterionId: null, group: 'bed', message: 'Vùng mô hoặc đường bao đã thay đổi: xác nhận lại tỷ lệ mô.' });
+  }
+  if (!draft.followUp || !FOLLOW_UP_PLANS.some((f) => f.code === draft.followUp)) out.push({ criterionId: null, group: 'review', message: 'Chọn hướng theo dõi.' });
+  if (!draft.reviewDate) out.push({ criterionId: null, group: 'review', message: 'Chọn ngày tái đánh giá hoặc "Chưa xác định".' });
+  else if (draft.reviewDate !== 'undetermined' && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.reviewDate) || draft.reviewDate < ctx.today)) out.push({ criterionId: null, group: 'review', message: 'Ngày tái đánh giá không được trước hôm nay.' });
+  if (typeof draft.visibleToPatient !== 'boolean') out.push({ criterionId: null, group: 'review', message: 'Chọn có cho bệnh nhân xem hay không.' });
+  return out;
+}
+
+/** Số tiêu chí đã có kết quả (không tính "Chưa nhập") của một nhóm, để hiện trên thanh tiến trình. */
+export function groupProgress(cat: CriteriaCatalog, group: GroupCode, draft: CriteriaDraft, ctx: EvalContext): { done: number; total: number; missingRequired: number } {
+  const list = cat.criteria.filter((c) => c.active && c.group === group);
+  let done = 0, miss = 0;
+  for (const c of list) { const s = effective(c, draft, ctx).status; if (s !== 'empty') done++; else if (c.required) miss++; }
+  return { done, total: list.length, missingRequired: miss };
+}
+
+export function newCriteriaDraft(cat: CriteriaCatalog): CriteriaDraft { return { version: cat.version, step: 0, entries: {} }; }
+
+// ---- Lưu nháp và lưu chính thức ----
+export class CriteriaError extends Error {}
+function guardWound(d: AppData, woundId: string, actor: Account | null) {
+  const fail = (m: string): never => { throw new CriteriaError(m); };
+  const wound = d.wounds.find((w) => w.id === woundId) ?? fail('Không tìm thấy vết thương.');
+  const patient = d.patients.find((p) => p.id === wound.patientId);
+  if (!canManagePatient(actor, patient)) fail('Chỉ bác sĩ phụ trách được lưu phiếu đánh giá.');
+  if (patient!.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
+  if (wound.status === 'closed') fail('Vết thương đã kết thúc theo dõi. Mở lại theo dõi trước khi ghi phiếu mới.');
+  return { wound, patient: patient! };
+}
+
+/**
+ * Lưu nháp phiếu 6 bước. Mỗi bác sĩ một nháp cho một vết: có nháp thì cập nhật đúng nháp đó (giữ mã, mã đánh giá cấp sẵn, phiên bản danh mục).
+ * Nháp cũ theo mẫu revPWAT (trường draft) giữ nguyên, không bị ghi đè.
+ */
+export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null },
+  ctx: { actor: Account | null; now: string; ids: { draftId: string; evaluationId: string } }): { data: AppData; draftId: string } {
+  const { wound, patient } = guardWound(d, input.woundId, ctx.actor);
+  if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new CriteriaError('Ảnh không thuộc vết thương này.');
+  if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new CriteriaError('Lượt khám không thuộc hồ sơ này.');
+  const list = d.evaluationDrafts ?? [];
+  const prev = list.find((x) => x.woundId === wound.id && x.doctorId === ctx.actor!.id);
+  // Giữ phiên bản danh mục của nháp đã có (không đổi nghĩa khi danh mục có phiên bản mới).
+  const criteria: CriteriaDraft = prev?.criteria ? { ...input.criteria, version: prev.criteria.version } : input.criteria;
+  if (!catalogAt(d, criteria.version)) throw new CriteriaError('Không tìm thấy phiên bản danh mục của phiếu.');
+  const rec: EvaluationDraftRecord = prev
+    ? { ...prev, criteria, updatedAt: ctx.now }
+    : { id: ctx.ids.draftId, evaluationId: ctx.ids.evaluationId, woundId: wound.id, patientId: patient.id, doctorId: ctx.actor!.id, createdAt: ctx.now, updatedAt: ctx.now, draft: {}, prefill: null, catalogVersion: `tieu-chi-v${criteria.version}`, criteria };
+  if (input.imageId) rec.imageId = input.imageId; else delete rec.imageId;
+  if (input.visitId) rec.visitId = input.visitId; else if (!prev) delete rec.visitId;
+  return { data: { ...d, evaluationDrafts: prev ? list.map((x) => (x.id === prev.id ? rec : x)) : [...list, rec] }, draftId: rec.id };
+}
+
+/**
+ * Xác nhận và lưu: kiểm lại mọi mục (không tin giao diện), dựng kết quả từng tiêu chí với giá trị liên kết đọc lại từ ảnh hiện tại,
+ * tạo đúng một phiếu với mã cấp sẵn, xóa nháp trong cùng lần ghi. Đã có phiếu cùng mã: chỉ xóa nháp còn sót (chống lưu trùng).
+ * Không sửa ảnh, đường bao, vùng mô hay dữ liệu xuất huấn luyện.
+ */
+export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor: Account | null; now: string; today: string }): { data: AppData; evaluationId: string; duplicate: boolean } {
+  const fail = (m: string): never => { throw new CriteriaError(m); };
+  const rec = (d.evaluationDrafts ?? []).find((x) => x.id === draftId) ?? fail('Không tìm thấy phiếu nháp.');
+  if (!ctx.actor || rec.doctorId !== ctx.actor.id) fail('Chỉ bác sĩ tạo nháp được xác nhận phiếu.');
+  const rest = (d.evaluationDrafts ?? []).filter((x) => x.id !== draftId);
+  if (d.evaluations.some((e) => e.id === rec.evaluationId)) return { data: { ...d, evaluationDrafts: rest }, evaluationId: rec.evaluationId, duplicate: true };
+  const { wound } = guardWound(d, rec.woundId, ctx.actor);
+  const draft = rec.criteria ?? fail('Nháp không phải phiếu 6 bước.');
+  const cat = catalogAt(d, draft.version) ?? fail('Không tìm thấy phiên bản danh mục của phiếu.');
+  const image = rec.imageId ? d.images.find((i) => i.id === rec.imageId) : undefined;
+  if (rec.imageId && image?.woundId !== wound.id) fail('Ảnh không thuộc vết thương này.');
+  const hasPrevious = d.evaluations.some((e) => e.woundId === wound.id);
+  const comp = compositionOf(image);
+  const ectx = { image, hasPrevious, comp, today: ctx.today, measureNow: measureVersionOf(image), tissueNow: tissueVersionOf(image) };
+  const problems = draftProblems(cat, draft, ectx);
+  if (problems.length) fail(problems.map((p) => p.message).join(' '));
+  const mv = measureVersionOf(image), tv = tissueVersionOf(image);
+  const by = ctx.actor!.id;
+  const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
+  const results: CriterionResult[] = cat.criteria.filter((c) => c.active).map((c) => {
+    const ef = effective(c, draft, { image, hasPrevious, comp });
+    const linked = c.kind === 'linked';
+    const source = ef.source && c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source;
+    return {
+      criterionId: c.id, catalogVersion: cat.version, name: c.name, value: ef.status === 'not_applicable' || ef.status === 'unable' || ef.status === 'empty' ? null : ef.value,
+      unit: ef.unit, source, status: ef.status, confirmedBy: by, confirmedAt: ctx.now, imageId: image?.id ?? null,
+      measureVersion: linked && c.link?.startsWith('measure.') ? mv : null, tissueVersion: linked && c.link?.startsWith('tissue.') ? tv : null,
+    };
+  });
+  const progress = results.find((r) => r.criterionId === 'course-progress');
+  const pv = typeof progress?.value === 'string' && progress.value in PROGRESS_TO_TREND ? progress.value as keyof typeof PROGRESS_TO_TREND : 'insufficient';
+  const area = confirmedArea(image).value;
+  const criteria: CriteriaAssessment = {
+    kind: 'criteria', catalogVersion: cat.version, results, imageId: image?.id ?? null, measureVersion: mv, tissueVersion: tv,
+    tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null, followUp: draft.followUp!, reviewDate: draft.reviewDate!,
+    visibleToPatient: draft.visibleToPatient!, confirmedBy: by, confirmedAt: ctx.now,
+  };
+  const ev: Evaluation = {
+    id: rec.evaluationId, woundId: wound.id, patientId: wound.patientId, ...(image ? { imageId: image.id } : {}),
+    date: ctx.today, evaluatedAt: ctx.now, capturedAt: image?.capture?.capturedAt ?? image?.capturedAt ?? null, doctorId: by,
+    areaCm2: area, characteristics: '', symptoms: '', instructions: '',
+    symptomSource: draft.symptomSource ? SYMPTOM_SOURCES.find((s) => s.code === draft.symptomSource)!.label : 'Không ghi',
+    // Ánh xạ một chiều để màn cũ (danh sách, bệnh nhân) đọc được; không suy mức độ.
+    trend: PROGRESS_TO_TREND[pv],
+    ...(draft.reviewDate !== 'undetermined' ? { nextReview: draft.reviewDate } : {}),
+    visibleToPatient: draft.visibleToPatient!, criteria, snapshot: snapshotOf(wound, image),
+  };
+  if (image?.visitId) ev.visitId = image.visitId;
+  else if (rec.visitId) ev.visitId = rec.visitId;
+  return { data: { ...d, evaluations: [...d.evaluations, ev], evaluationDrafts: rest }, evaluationId: ev.id, duplicate: false };
+}
+
+// ---- Đọc phiếu đã lưu ----
+/** Chữ hiển thị một giá trị. Tiêu chí lấy theo đúng phiên bản của phiếu. */
+export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>, c: CatalogCriterion | undefined): string {
+  if (r.status !== 'assessed' && r.status !== 'no_sign') return STATUS_LABEL[r.status];
+  const v = r.value;
+  if (v === null) return STATUS_LABEL[r.status];
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (Array.isArray(v)) return v.map((x) => c?.options?.find((o) => o.code === x)?.label ?? x).join(', ');
+  if (typeof v === 'string') return c?.options?.find((o) => o.code === v)?.label ?? v;
+  const n = String(v).replace('.', ',');
+  if (c?.kind === 'scale') return `${n}/${c.max ?? 10}`;
+  return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
+}
+/** Kết quả nhóm theo 6 nhóm, theo đúng phiên bản danh mục của phiếu. */
+export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: CriteriaAssessment) {
+  const cat = catalogAt(d, a.catalogVersion);
+  return CRITERIA_GROUPS.map((g) => ({
+    group: g, rows: a.results.map((r) => ({ r, c: cat?.criteria.find((x) => x.id === r.criterionId) })).filter((x) => (x.c?.group ?? null) === g.code),
+  }));
+}
+/** Một dòng tóm tắt cho danh sách: "Danh mục chung v1 · 22/25 tiêu chí có kết quả". */
+export function criteriaSummary(a: CriteriaAssessment): string {
+  const n = a.results.filter((r) => r.status !== 'empty').length;
+  return `Danh mục chung (phiên bản ${a.catalogVersion}) · ${n}/${a.results.length} tiêu chí có kết quả`;
+}
+export { activeOptions, currentCatalog };

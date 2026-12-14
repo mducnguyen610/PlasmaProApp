@@ -7,21 +7,21 @@ import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInP
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
 
-t('CS-01 nằm trọn khung (luồng B): đánh dấu từng màn → Kiểm chứng → Đánh giá → Xem lại', () => {
-  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'target', 'head', 'outline', 'tissue', 'length', 'width', 'verify', 'assess', 'review']);
+t('CS-01 nằm trọn khung (luồng B): đánh dấu từng màn → Kiểm chứng → Xem lại (phiếu đánh giá mở sau khi lưu ảnh)', () => {
+  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'target', 'head', 'outline', 'tissue', 'length', 'width', 'verify', 'review']);
 });
 t('CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (chọn vết, hướng đầu), không đo toàn vết', () => {
-  assert.deepEqual(captureSteps('B', 'beyond', true), ['capture', 'fit', 'verify', 'assess', 'review']);
-  assert.deepEqual(captureSteps('B', 'beyond', true, true), ['capture', 'fit', 'target', 'head', 'verify', 'assess', 'review']);
+  assert.deepEqual(captureSteps('B', 'beyond', true), ['capture', 'fit', 'verify', 'review']);
+  assert.deepEqual(captureSteps('B', 'beyond', true, true), ['capture', 'fit', 'target', 'head', 'verify', 'review']);
   assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'tissue' || s === 'length' || s === 'width'));
 });
-t('CS-03 vết đã đóng, chỉ ghi nhận ảnh: bỏ đánh dấu, đo, Kiểm chứng; vẫn Đánh giá trước Xem lại', () => {
-  assert.deepEqual(captureSteps('B', 'closed', false), ['capture', 'fit', 'assess', 'review']);
-  assert.deepEqual(captureSteps('B', 'skipped', false), ['capture', 'fit', 'assess', 'review']);
+t('CS-03 vết đã đóng, chỉ ghi nhận ảnh: bỏ đánh dấu, đo, Kiểm chứng; đi thẳng Xem lại', () => {
+  assert.deepEqual(captureSteps('B', 'closed', false), ['capture', 'fit', 'review']);
+  assert.deepEqual(captureSteps('B', 'skipped', false), ['capture', 'fit', 'review']);
 });
-t('CS-04 luồng A giữ Đánh giá, Bệnh nhân, Vết thương trước Xem lại', () => {
-  assert.deepEqual(captureSteps('A', 'within', false).slice(-5), ['verify', 'assess', 'patient', 'wound', 'review']);
-  assert.deepEqual(captureSteps('A', 'closed', false), ['capture', 'fit', 'assess', 'patient', 'wound', 'review']);
+t('CS-04 luồng A Bệnh nhân, Vết thương trước Xem lại (không còn bước Đánh giá trong luồng chụp)', () => {
+  assert.deepEqual(captureSteps('A', 'within', false).slice(-5), ['width', 'verify', 'patient', 'wound', 'review']);
+  assert.deepEqual(captureSteps('A', 'closed', false), ['capture', 'fit', 'patient', 'wound', 'review']);
 });
 t('CS-05 điểm trong đa giác', () => {
   const sq: [number, number][] = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.4], [0.1, 0.4]];

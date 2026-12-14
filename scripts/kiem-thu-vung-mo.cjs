@@ -306,7 +306,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.clickId('loai-mo-granulation', 300); await s.click(/^Thêm vùng mô hạt$/, 400);
   await s.shot('V5-chup-moi-vung-mo');
   const rv2 = await s.tissueToReview(() => fillAll(s));
-  await s.click(/^Lưu ảnh và đánh giá$/, 3000);
+  await s.click(/^Lưu ảnh, đánh giá tiếp$/, 3000);
   d = await s.store();
   const fresh = d.images.filter((i) => i.woundId === 'w-4' && !['IMG9301', 'IMG9303', 'IMG9309'].includes(i.id));
   await check('V5-03 lưu một ảnh mới có 1 vùng mô (chưa xác nhận), thời điểm chụp', rv2 === 'Xem lại' && fresh.length === 1 && fresh[0].tissue?.regions.length === 1 && !!fresh[0].capturedAt, `${rv2} ${fresh.length}`);
@@ -324,7 +324,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.click(/^Chụp lại · LK/, 1800);
   if (await s.shoot()) { await s.marksToTissue(); await s.tissueToReview(() => fillAll(s)); }
   await check('V5-07 Xem lại báo thay ảnh cũ', await s.has('thay-anh-cu'), await s.text('thay-anh-cu'));
-  await s.click(/^Lưu ảnh chụp lại và đánh giá$/, 3000);
+  await s.click(/^Lưu ảnh chụp lại, đánh giá tiếp$/, 3000);
   d = await s.store();
   const old = d.images.find((i) => i.id === fresh[0].id);
   const nw = d.images.find((i) => i.replaces === fresh[0].id);

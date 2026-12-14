@@ -18,15 +18,17 @@ import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } 
 import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
-import { applyCaptureRecord, applyCustomEvaluation, applyImageMarks, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { applyCaptureRecord, applyImageMarks, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { createSeed } from './seed';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
+import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
+import { applyCatalogEdit, type CatalogEdit } from './criteriaCatalog';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
-import { applySaveTemplate, DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
+import { DEMO_ACCOUNT_DEPARTMENT, DEPT_TEMPLATES_RETIRED, TemplateError, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
 import { reportTarget, startBlocker } from './patientFlow';
 import { deviceHolderAt, resolveSessionLink, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
@@ -160,6 +162,11 @@ interface Store {
   discardEvaluationDraft: (draftId: string) => Promise<void>;
   /** 08/12/2026: hoàn tất nháp thành đúng một phiếu chính thức (bấm lặp không tạo bản trùng). */
   finalizeEvaluationDraft: (draftId: string, input: { labels: AssessmentLabels; imageId?: string }) => Promise<{ evaluationId: string; duplicate: boolean }>;
+  /** 14/12/2026: phiếu 6 bước theo danh mục tiêu chí dùng chung. */
+  saveCriteriaDraft: (input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null }) => Promise<string>;
+  finalizeCriteria: (draftId: string) => Promise<{ evaluationId: string; duplicate: boolean }>;
+  /** 14/12/2026: quản trị viên đổi danh mục tiêu chí (mỗi lần một phiên bản). Trả số phiên bản hiện hành. */
+  editCriteriaCatalog: (edit: CatalogEdit) => Promise<number>;
   /** 08/12/2026: kết thúc theo dõi một vết (lý do bắt buộc). Trả mã sự kiện để hoàn tác. */
   endWoundTracking: (input: { woundId: string; reason: string; note?: string }) => Promise<string>;
   /** 08/12/2026: mở lại theo dõi (cũng là hoàn tác): vết về đúng trạng thái trước khi kết thúc. */
@@ -884,6 +891,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await commit((d) => { const r = applySaveDraft(d, input, { actor: actorNow(), now, ids }); draftId = r.draftId; return r.data; });
     return draftId;
   };
+  const saveCriteriaDraft: Store['saveCriteriaDraft'] = async (input) => {
+    const ids = { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: 'e-' + Crypto.randomUUID() };
+    const now = nowIso();
+    let draftId = ids.draftId;
+    await commit((d) => { const r = applySaveCriteriaDraft(d, input, { actor: actorNow(), now, ids }); draftId = r.draftId; return r.data; });
+    return draftId;
+  };
+  const finalizeCriteria: Store['finalizeCriteria'] = async (draftId) => {
+    const now = nowIso(), today = todayIso();
+    let out = { evaluationId: '', duplicate: false };
+    await commit((d) => { const r = applyFinalizeCriteria(d, draftId, { actor: actorNow(), now, today }); out = { evaluationId: r.evaluationId, duplicate: r.duplicate }; return r.data; });
+    return out;
+  };
+  const editCriteriaCatalog: Store['editCriteriaCatalog'] = async (edit) => {
+    const now = nowIso();
+    let version = 0;
+    await commit((d) => { const r = applyCatalogEdit(d, edit, { actor: actorNow(), now }); version = r.version; return r.data; });
+    return version;
+  };
   const savePlanDraft: Store['savePlanDraft'] = async (input) => {
     const id = 'pd-' + Crypto.randomUUID();
     const now = nowIso();
@@ -936,18 +962,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await commit((d) => ({ ...d, images: d.images.map((x) => { if (x.id !== imageId) return x; const send = afterSend(im.send, r, at); state = send.state; return { ...x, send }; }) }));
     return state;
   };
-  const saveDeptTemplate: Store['saveDeptTemplate'] = async (input) => {
-    const newId = 'tpl-' + Crypto.randomUUID();
-    const now = nowIso();
-    await commit((d) => applySaveTemplate(d, input, { actor: actorNow(), now, newId }));
-    return input.id ?? newId;
-  };
-  const addCustomEvaluation: Store['addCustomEvaluation'] = async (input) => {
-    const id = 'e-' + Crypto.randomUUID();
-    const now = nowIso(), today = todayIso();
-    await commit((d) => applyCustomEvaluation(d, input, { actor: actorNow(), now, today, id }));
-    return id;
-  };
+  // 14/12/2026: bỏ tạo, sửa mẫu của khoa và ghi phiếu mới theo mẫu (kể cả bác sĩ có cờ templateEditor). Phiếu cũ vẫn đọc được.
+  // Từ chối ở tầng dữ liệu, không chỉ ẩn nút. Hàm thuần applySaveTemplate, applyCustomEvaluation giữ lại để đọc, kiểm thử dữ liệu cũ.
+  const saveDeptTemplate: Store['saveDeptTemplate'] = async () => { throw new TemplateError(DEPT_TEMPLATES_RETIRED); };
+  const addCustomEvaluation: Store['addCustomEvaluation'] = async () => { throw new TemplateError(DEPT_TEMPLATES_RETIRED); };
   const setWoundCause: Store['setWoundCause'] = async (woundId, cause) => {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
@@ -1580,7 +1598,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
-    saveEvaluationDraft, discardEvaluationDraft, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
+    saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
