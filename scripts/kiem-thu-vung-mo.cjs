@@ -3,6 +3,7 @@
 // VT01 có hai ảnh cùng lượt LK01 là dữ liệu lịch sử).
 // Kịch bản: V1 tab Ảnh và ảnh bìa; V2 gán 2 mô hạt + 1 mô hoại tử trên ảnh bệnh nhân gửi, mở lại, sửa một vùng; V3 xuất dữ liệu và dựng lại lớp vùng;
 // V4 nhãn cũ chỉ có viền, nháp làm dở, quyền xuất; V5 chụp mới, chụp lại, hủy thay thế, lượt lịch sử nhiều ảnh; V6 tab Đánh giá, Phác đồ.
+// 14/12/2026: cập nhật theo ba trạng thái Gán vùng mô (Thêm vùng ... → Xong vùng này → Thêm vùng khác).
 // node scripts/kiem-thu-vung-mo.cjs <baseURL> <thư mục kết quả> <thư mục media: wound.y4m>
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const { chromium } = pw;
@@ -77,6 +78,8 @@ async function session() {
   };
   /** Từ Gán vùng mô tới Xem lại (bỏ qua dài, rộng; Kiểm chứng Tiếp). */
   const tissueToReview = async (assess) => {
+    // 14/12/2026: Gán vùng mô ba trạng thái: đang khoanh thì bấm "Xong vùng này" trước khi sang bước sau.
+    await click(/^Xong vùng này$/, 400);
     await click(/^Tiếp/, 900);
     if ((await step()) === 'Chiều dài') await click(/^Bỏ qua đường dài$/, 800);
     if ((await step()) === 'Chiều rộng') await click(/^Bỏ qua đường rộng$/, 800);
@@ -84,15 +87,19 @@ async function session() {
     if ((await step()) === 'Đánh giá' && assess) { await assess(); await click(/^Tiếp$/, 900); }
     return step();
   };
-  const addRegions = async () => {
-    await clickId('loai-mo-granulation', 300);
-    await clickId('them-vung', 400);
-    await clickId('them-vung', 400);
-    await clickId('vung-R2', 300); // bỏ chọn R2 rồi chọn loại cho vùng mới
-    await clickId('loai-mo-necrotic', 300);
-    await clickId('them-vung', 500);
+  // 14/12/2026: mỗi vùng: chọn loại mô → "Thêm vùng ..." → "Xong vùng này"; vùng sau bắt đầu bằng "Thêm vùng khác".
+  const addOne = async (code, word) => {
+    await clickId('them-vung-khac', 300);
+    await clickId(`loai-mo-${code}`, 300);
+    await click(new RegExp(`^Thêm vùng ${word}$`), 400);
+    await click(/^Xong vùng này$/, 400);
   };
-  const s = { b, p, go, tid, has, text, body, btn, click, clickId, tap, shot, store, patch, login, shoot, step, marksToTissue, tissueToReview, addRegions };
+  const addRegions = async () => {
+    await addOne('granulation', 'mô hạt');
+    await addOne('granulation', 'mô hạt');
+    await addOne('necrotic', 'mô hoại tử');
+  };
+  const s = { b, p, go, tid, has, text, body, btn, click, clickId, tap, shot, store, patch, login, shoot, step, marksToTissue, tissueToReview, addRegions, addOne };
   cur = s;
   return s;
 }
@@ -166,7 +173,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.addRegions();
   await s.shot('V2-gan-ba-vung');
   t = await s.text('trang-thai-vung-mo');
-  await check('V2-05 ba vùng: 2 Mô hạt · 1 Mô hoại tử, vùng đang chọn có tên', t.includes('3 vùng: 2 Mô hạt · 1 Mô hoại tử') && (await s.text('ten-vung-dang-chon')) === 'Mô hoại tử', `${t} | ${await s.text('ten-vung-dang-chon')}`);
+  await check('V2-05 ba vùng: 2 Mô hạt · 1 Mô hoại tử, vùng đang chọn có tên', t.includes('3 vùng: 2 Mô hạt · 1 Mô hoại tử') && (await s.text('ten-vung-dang-chon')) === 'Vùng 3 · Mô hoại tử', `${t} | ${await s.text('ten-vung-dang-chon')}`);
   await s.clickId('phong-to', 600);
   const z = await s.tid('khung-vung-mo').boundingBox();
   await s.shot('V2-phong-to');
@@ -176,7 +183,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await check('V2-07 Hoàn tác bỏ thao tác vừa làm', (await s.text('trang-thai-vung-mo')).includes('2 vùng'), await s.text('trang-thai-vung-mo'));
   await s.clickId('vung-R2', 200); await s.clickId('vung-R2', 200);
   await s.clickId('loai-mo-granulation', 200);
-  if ((await s.text('trang-thai-vung-mo')).includes('2 vùng')) { await s.clickId('vung-R2', 200); await s.clickId('loai-mo-necrotic', 200); await s.clickId('them-vung', 400); }
+  if ((await s.text('trang-thai-vung-mo')).includes('2 vùng')) { await s.click(/^Xong vùng này$/, 300); await s.addOne('necrotic', 'mô hoại tử'); }
   await check('V2-08 thêm lại vùng hoại tử', (await s.text('trang-thai-vung-mo')).includes('3 vùng: 2 Mô hạt · 1 Mô hoại tử'), await s.text('trang-thai-vung-mo'));
   const rv = await s.tissueToReview();
   await check('V2-09 sau Kiểm chứng đi thẳng Xem lại, không có Đánh giá', rv === 'Xem lại' && !(await s.has('tom-tat-danh-gia')), rv);
@@ -198,7 +205,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await check('V2-15 mở lại: ba vùng nạp đúng', (await s.text('trang-thai-vung-mo')).includes('3 vùng'), await s.text('trang-thai-vung-mo'));
   await s.clickId('vung-R2', 400);
   await s.tid('khung-vung-mo').scrollIntoViewIfNeeded(); await s.p.waitForTimeout(400);
-  const h = s.p.getByLabel('Điểm viền 1').locator('visible=true').last();
+  const h = s.p.getByLabel(/^Vùng 2 · .*, điểm 1/).locator('visible=true').last();
   const hb = await h.boundingBox();
   if (hb) { await s.p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await s.p.mouse.down(); await s.p.mouse.move(hb.x + hb.width / 2 + 25, hb.y + hb.height / 2 + 10, { steps: 6 }); await s.p.mouse.up(); await s.p.waitForTimeout(400); }
   await s.shot('V2-sua-mot-vung');
@@ -265,7 +272,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.click(/^Chỉnh sửa nhãn$/, 2200);
   await s.marksToTissue();
   await check('V4-02 mở luồng: viền cũ nạp sẵn, vùng mô trống', (await s.text('trang-thai-vung-mo')).includes('Chưa gán vùng mô'), await s.text('trang-thai-vung-mo'));
-  await s.clickId('them-vung', 400);
+  await s.click(/^Thêm vùng mô hạt$/, 400); await s.click(/^Xong vùng này$/, 400);
   await s.click(/^Tiếp/, 900); // sang Chiều dài: nháp được giữ
   await s.go('/wounds/w-4', 1500); // gián đoạn: rời màn
   await s.go('/guided-capture?woundId=w-4&anh=IMG9303', 2200);
@@ -283,7 +290,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.go('/wounds/w-4?anh=IMG9303', 1800);
   await s.click(/^Chỉnh sửa nhãn$/, 2000);
   await s.marksToTissue();
-  await s.clickId('them-vung', 400);
+  await s.click(/^Thêm vùng mô hạt$/, 400);
   await s.click(/^Hủy chỉnh nhãn$/, 1500);
   d = await s.store();
   await check('V4-07 Hủy chỉnh nhãn: nhãn đã lưu giữ nguyên', d.images.find((i) => i.id === 'IMG9303').tissue.regions.length === 1 && d.images.find((i) => i.id === 'IMG9303').tissue.version === 1);
@@ -296,7 +303,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   const ok = await s.shoot();
   const st2 = ok ? await s.marksToTissue() : '';
   await check('V5-02 chụp mới: Gán vùng mô sau Đường viền', st2 === 'Gán vùng mô', st2);
-  await s.clickId('loai-mo-granulation', 300); await s.clickId('them-vung', 400);
+  await s.clickId('loai-mo-granulation', 300); await s.click(/^Thêm vùng mô hạt$/, 400);
   await s.shot('V5-chup-moi-vung-mo');
   const rv2 = await s.tissueToReview(() => fillAll(s));
   await s.click(/^Lưu ảnh và đánh giá$/, 3000);
