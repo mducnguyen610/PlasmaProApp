@@ -213,10 +213,10 @@ const shiftDays = soNgayToiNgayCoLich();
     await p.waitForTimeout(5000);
     rec('S8-W5-03', 'QĐ-6', 'Sau khi máy nhận, chờ 5 giây vẫn ở T01 (không tự chuyển T02)', p.url().includes('/connect-device'), p.url().replace(BASE, ''));
     await click(inFooter(p, 'Theo dõi phiên điều trị'), 1500);
-    rec('S8-W5-04', 'Workflow 5', 'Mở T02 không tự bắt đầu phiên', !(await has(p, /Đang điều trị, còn lại/, false)), '');
+    rec('S8-W5-04', 'Workflow 5', 'Mở T02 không tự bắt đầu phiên', !(await has(p, /^Còn lại$/, false)), '');
     const s0 = (await store(p)).sessions.length;
     await click(btn(p, 'Bắt đầu điều trị'), 2200);
-    rec('S8-W5-05', 'Workflow 5', 'Đang điều trị: nút "Dừng điều trị" ở chân màn', (await inFooter(p, 'Dừng điều trị').count()) > 0, await bar(p));
+    rec('S8-W5-05', 'Workflow 5', 'Đang điều trị: nút "Dừng phiên" ở chân màn', (await inFooter(p, 'Dừng phiên').count()) > 0, await bar(p));
     // Tải lại trang giữa phiên: không tự bắt đầu, không gửi lại lệnh, không báo trạng thái sai.
     const l0 = ((await store(p)).deviceLinks || []).length;
     await p.reload(); await p.waitForTimeout(2500);
@@ -224,7 +224,7 @@ const shiftDays = soNgayToiNgayCoLich();
     const afterReload = await bar(p);
     const tr = await bodyText(p);
     rec('S8-NV-01', 'Điều hướng, trạng thái', 'Tải lại trang T02 giữa phiên: không tự kết nối, không tự bắt đầu, không nạp lại; thanh trạng thái không báo "Đang điều trị" hay "Máy đang bận"',
-      l1 === l0 && !/Đang điều trị, còn lại/.test(tr) && !afterReload.includes('Máy đang bận') && !afterReload.includes('Đã kết nối'), `nạp ${l0}→${l1}; thanh: ${afterReload}`);
+      l1 === l0 && !/^Còn lại$/.test(tr) && !afterReload.includes('Máy đang bận') && !afterReload.includes('Đã kết nối'), `nạp ${l0}→${l1}; thanh: ${afterReload}`);
     const s1 = (await store(p)).sessions.length;
     rec('S8-NV-02', 'Điều hướng, trạng thái', 'Tải lại giữa phiên không ghi phiên giả (phiên dở bị bỏ, không ghi hoàn tất)', s1 === s0, `${s0}→${s1}`);
     // Sau tải lại: URL giữ patientId, woundId; kết nối lại bằng tay, giả lập khởi động lại ở trạng thái rảnh.
@@ -237,13 +237,13 @@ const shiftDays = soNgayToiNgayCoLich();
     // Stage 9B (S8-B07, simStartGate): máy giả lập chưa có liệu trình thì nút "Bắt đầu điều trị" ẩn và có câu giải thích,
     // nên kịch bản không bấm nút này nữa mà kiểm nút đã ẩn và phiên không chạy.
     const startHidden = (await btn(p, 'Bắt đầu điều trị').count()) === 0;
-    const startNoCfg = await has(p, /Đang điều trị, còn lại/, false);
+    const startNoCfg = await has(p, /^Còn lại$/, false);
     rec('S8-T-01b', 'Thiết bị', 'Sau tải lại, máy giả lập chưa có liệu trình: nút "Bắt đầu điều trị" ẩn, phiên không chạy (giả lập không tự nạp lại)', startHidden && !startNoCfg, startHidden ? 'nút ẩn (S8-B07)' : 'nút vẫn hiện');
     await go(p, '/connect-device'); await click(inFooter(p, 'Kết nối'), 1500); await click(inFooter(p, 'Nạp liệu trình vào máy'), 2500);
     await click(inFooter(p, 'Theo dõi phiên điều trị'), 1500);
     await click(btn(p, 'Bắt đầu điều trị'), 2200);
     const s2 = (await store(p)).sessions.length;
-    await click(inFooter(p, 'Dừng điều trị'), 300);
+    await click(inFooter(p, 'Dừng phiên'), 300);
     const waiting = await has(p, /Đang chờ máy xác nhận|Máy đã xác nhận/, false);
     await p.waitForTimeout(1500);
     const ok = await has(p, /^Máy đã xác nhận: Đã dừng/, false);
@@ -267,7 +267,7 @@ const shiftDays = soNgayToiNgayCoLich();
     await click(btn(p, 'Theo dõi phiên điều trị'), 1500);
     const noWound = await has(p, 'Chưa chọn vết thương', false);
     if (await inFooter(p, 'Kết nối').count()) await click(inFooter(p, 'Kết nối'), 2000);
-    await click(btn(p, 'Bắt đầu điều trị'), 2200); await click(inFooter(p, 'Dừng điều trị'), 2000);
+    await click(btn(p, 'Bắt đầu điều trị'), 2200); await click(inFooter(p, 'Dừng phiên'), 2000);
     const s4 = (await store(p)).sessions; const last4 = s4[s4.length - 1];
     await go(p, '/wounds/w-1');
     const histAfter = /Lịch sử \((\d+)\)/.exec(await bodyText(p))?.[1];
@@ -413,12 +413,12 @@ const shiftDays = soNgayToiNgayCoLich();
       const p = await newPage(w, h); await login(p, 'benhnhan'); await go(p, '/connect-device');
       await click(inFooter(p, 'Kết nối'), 1500); await click(inFooter(p, 'Nạp liệu trình vào máy'), 2500);
       await click(inFooter(p, 'Theo dõi phiên điều trị'), 1500); await click(btn(p, 'Bắt đầu điều trị'), 2200);
-      const bb = await inFooter(p, 'Dừng điều trị').boundingBox();
+      const bb = await inFooter(p, 'Dừng phiên').boundingBox();
       const top = bb ? await p.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e?.closest('[role="button"]')?.getAttribute('aria-label') || ''; }, { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }) : '';
-      out.push(`${w}x${h}:${bb && bb.y + bb.height <= h && top === 'Dừng điều trị' ? 'thấy' : 'LỖI'}`);
+      out.push(`${w}x${h}:${bb && bb.y + bb.height <= h && top === 'Dừng phiên' ? 'thấy' : 'LỖI'}`);
       await p.context().close();
     }
-    rec('S8-RS-04', 'Responsive', 'Nút "Dừng điều trị" thấy ngay, không bị che ở 1024 và 1280 px', out.every((x) => x.endsWith('thấy')), out.join(', '));
+    rec('S8-RS-04', 'Responsive', 'Nút "Dừng phiên" thấy ngay, không bị che ở 1024 và 1280 px', out.every((x) => x.endsWith('thấy')), out.join(', '));
   }
 
   const consoleAll = [];

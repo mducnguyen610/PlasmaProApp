@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { useConnectionLog } from '@/components/useConnectionLog';
@@ -9,6 +10,7 @@ import { needsPatientAck } from '@/lib/planVersion';
 import { Text } from '@/components/Text';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { DeviceStatusBar } from '@/components/DeviceStatus';
+import { LiveHeader, LiveParams, LiveStatus, SessionOrb, StopPill } from '@/components/LiveSession';
 import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
 import { modeLabel } from '@/lib/device/capabilities';
@@ -17,10 +19,12 @@ import { stopRequestView } from '@/lib/device/stopRequest';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
 import { deviceStatusView } from '@/lib/deviceStatusView';
 import { fmtDateTime } from '@/lib/format';
+import { clampOrb, liveSessionView, mmss, orbSize } from '@/lib/liveSessionView';
 import { sessionDisplay } from '@/lib/sessionDisplay';
 import { simStartGate } from '@/lib/simStartGate';
 import { useLookups, useStore } from '@/lib/store';
-import { C, semantic, T, typeScale } from '@/theme';
+import { C, semantic, space, T, typeScale } from '@/theme';
+import { woundShortName } from '@/lib/woundLocation';
 
 /**
  * Theo dõi phiên điều trị qua bản tin trạng thái máy phát mỗi giây.
@@ -132,6 +136,17 @@ export default function SessionMonitor() {
   // Yêu cầu dừng: ghi thời điểm bấm để phân biệt "đã gửi yêu cầu" với "máy đã xác nhận dừng". Không đổi cách dừng.
   const [stopAt, setStopAt] = useState<number | null>(null);
   const stopAtRef = useRef<number | null>(null);
+  // 14/12/2026 (màn "Đang điều trị"): số giây còn lại lớn nhất đã thấy, dùng làm thời lượng của cung tiến độ khi đợt chưa có thời lượng.
+  const remainingNow = link.lastStatus?.state === 'running' ? link.lastStatus.remainingSec ?? null : null;
+  const [maxRemaining, setMaxRemaining] = useState(0);
+  // Cập nhật trong lúc vẽ (mẫu "trạng thái suy ra" của React), không dùng hiệu ứng.
+  if (remainingNow != null && remainingNow > maxRemaining) setMaxRemaining(remainingNow);
+  // Đo đầu màn, chân màn và phần dưới vòng tròn để co vòng tròn trên màn thấp: nút Dừng phiên luôn thấy mà không cần cuộn.
+  const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [liveHeaderH, setLiveHeaderH] = useState(0);
+  const [liveFooterH, setLiveFooterH] = useState(0);
+  const [liveRestH, setLiveRestH] = useState(0);
 
   // Giai đoạn B (AU-03): chỉ bệnh nhân kết nối máy, nạp liệu trình và theo dõi phiên. Bác sĩ xem lịch sử phiên ở hồ sơ và thiết bị.
   if (!p || !canView || me?.role !== 'patient') return <NoAccess />;
@@ -180,11 +195,7 @@ export default function SessionMonitor() {
   };
   const askOpen = leaveAsk && running && !leaving;
 
-  // Chân màn cố định: nút Dừng điều trị luôn ở đây khi máy đang điều trị, không phải cuộn, không bị hộp thoại che.
-  // Nút Bắt đầu (giả lập) nằm trong thân màn, khác chỗ nút Dừng, để bấm hai lần vào Dừng không bắt đầu phiên mới.
-  const footer = (
-    <View style={{ gap: 8 }}>
-      {askOpen && (
+  const leaveAskBox = askOpen && (
         <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Rời màn theo dõi?</Text>
           <Text style={{ color: C.text }}>{linkLost
@@ -198,16 +209,75 @@ export default function SessionMonitor() {
             <Button label="Vẫn rời màn" variant="ghost" onPress={() => { setLeaveAsk(false); setLeaving(true); }} style={{ flex: 1 }} />
           </View>
         </View>
-      )}
+      );
+  // Phản hồi yêu cầu dừng giữ nguyên câu chữ; dùng chung cho hai bố cục.
+  const stopWaitNotice = stopWaitSec !== null && (
+        stopWaitSec <= STALE_AFTER_SEC
+          ? <Notice tone={semantic.info.tone} icon="hourglass-outline">Đã gửi yêu cầu dừng. Đang chờ máy xác nhận…</Notice>
+          : <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{`Chưa nhận xác nhận dừng từ máy sau ${stopWaitSec} giây. Chưa coi là đã dừng. Kiểm tra máy trực tiếp.`}</Notice>
+      );
+
+  // Không có lệnh dừng qua cáp trong giao thức hiện tại (chỉ giả lập có): nói rõ, không tự tạo cơ chế thay thế.
+  const noStopNotice = running && !canStop ? (
+    <Notice tone={semantic.danger.tone} icon="hand-left-outline">{linkLost
+      ? 'Mất kết nối nên ứng dụng không gửi được yêu cầu dừng. Muốn dừng ngay, dùng nút dừng trên máy.'
+      : 'Ứng dụng chưa có lệnh dừng máy qua cáp USB. Muốn dừng, dùng nút dừng trên máy.'}</Notice>
+  ) : null;
+  const connectButton = linkLost ? <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} variant={running ? 'secondary' : 'primary'} /> : null;
+
+  // 14/12/2026 (ảnh mẫu Plasma Pro): bệnh nhân thấy màn "Đang điều trị" khi bản tin cuối của máy là running
+  // (kể cả bản tin đã cũ hoặc mất kết nối giữa phiên: dòng trạng thái đổi theo). Máy báo kết thúc thì về bố cục kết quả bên dưới.
+  // Chỉ đổi cách trình bày: cùng bản tin, cùng hàm dừng, cùng hỏi lại khi rời màn, cùng phản hồi yêu cầu dừng.
+  const live = liveSessionView({ state: st?.state ?? null, view: shown.view, remainingSec: st?.remainingSec ?? null, totalSec: plan?.durationSec ?? (maxRemaining || null), stopWaitSec, stopWarnAfterSec: STALE_AFTER_SEC, ageSec: shown.ageSec ?? null });
+  if (isPatient && live.show) {
+    const woundOk = w && w.patientId === p.id ? w : null;
+    const lastSeen = st?.remainingSec != null ? `Lần cuối còn ${mmss(st.remainingSec)}${link.lastStatusAt ? ` lúc ${new Date(link.lastStatusAt).toLocaleTimeString('vi-VN')}` : ''}.` : '';
+    const hint = live.tone === 'lost' ? `Hãy cắm lại cáp. ${lastSeen}`.trim() : live.tone === 'stale' ? `Kiểm tra cáp còn cắm chặt. ${lastSeen}`.trim() : null;
+    // Vòng tròn lấy phần chiều cao còn lại (đo thật sau lần vẽ đầu); trước khi đo dùng ước lượng theo cửa sổ.
+    const measured = liveHeaderH > 0 && liveFooterH > 0 && liveRestH > 0;
+    const avail = win.height - liveHeaderH - (liveFooterH + 25 + insets.bottom) - liveRestH - space.l * 5; // đệm trên, đệm dưới và ba khoảng cách của thân màn (hai ô đệm, vòng, phần dưới)
+    const size = measured ? clampOrb(avail, win.width) : orbSize(win.height, win.width);
+    // Màn cao còn thừa chỗ: chia đều khoảng trống trên vòng, giữa vòng và trạng thái (như ảnh mẫu), tối đa 40 mỗi chỗ.
+    const spare = measured ? Math.max(0, Math.min(40, Math.floor((avail - size) / 2))) : 0;
+    const liveFooter = (
+      // key riêng: react-native-web chỉ theo dõi onLayout nếu View có onLayout ngay lúc gắn; không có key, View chân màn cũ được dùng lại và không bao giờ đo.
+      <View key="chan-man-dang-dieu-tri" style={{ gap: 8 }} onLayout={(e) => setLiveFooterH(Math.round(e.nativeEvent.layout.height))}>
+        {leaveAskBox}
+        {/* Đã gửi yêu cầu: nút khóa, ghi "Đang yêu cầu dừng"; quá ngưỡng chưa có xác nhận thì giữ cảnh báo cũ. */}
+        {canStop ? <StopPill busy={live.stopLocked} onPress={requestStop} /> : noStopNotice}
+        {connectButton}
+        {stopWaitSec !== null && stopWaitSec > STALE_AFTER_SEC ? stopWaitNotice : null}
+      </View>
+    );
+    return (
+      <Screen header={<View onLayout={(e) => setLiveHeaderH(Math.round(e.nativeEvent.layout.height))}><LiveHeader woundText={woundOk ? `${woundShortName(woundOk)} · ${woundOk.code}` : null} /></View>} footer={liveFooter}>
+        <View style={{ height: spare }} />
+        <SessionOrb size={size} caption={live.caption} clock={live.clock} progress={live.progress}
+          label={live.clock === '--:--' ? `${live.status}. Không rõ thời gian còn lại` : `Còn lại ${live.clock}`} />
+        <View style={{ height: spare }} />
+        <View style={{ gap: space.l }} onLayout={(e) => setLiveRestH(Math.round(e.nativeEvent.layout.height))}>
+          <LiveStatus tone={live.tone} status={live.status} hint={hint} />
+          <LiveParams items={[
+            { label: 'Chế độ', value: plan?.treatmentMode ? modeLabel(plan.treatmentMode) : '–' },
+            { label: 'Mức', value: plan?.doseLevel != null ? String(plan.doseLevel) : '–' },
+            { label: 'Thời lượng', value: plan?.durationSec != null ? fmtDuration(plan.durationSec) : '–' },
+          ]} />
+          {saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
+          {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Buổi điều trị chưa đủ thời gian. ${saved.text}`}</Notice>}
+        </View>
+      </Screen>
+    );
+  }
+
+  // Chân màn cố định: nút Dừng điều trị luôn ở đây khi máy đang điều trị, không phải cuộn, không bị hộp thoại che.
+  // Nút Bắt đầu (giả lập) nằm trong thân màn, khác chỗ nút Dừng, để bấm hai lần vào Dừng không bắt đầu phiên mới.
+  const footer = (
+    <View style={{ gap: 8 }}>
+      {leaveAskBox}
       {canStop ? (
         <Button label="Dừng điều trị" variant="dangerSolid" icon="stop-circle-outline" onPress={requestStop} />
-      ) : running ? (
-        // Không có lệnh dừng qua cáp trong giao thức hiện tại (chỉ giả lập có): nói rõ, không tự tạo cơ chế thay thế.
-        <Notice tone={semantic.danger.tone} icon="hand-left-outline">{linkLost
-          ? 'Mất kết nối nên ứng dụng không gửi được yêu cầu dừng. Muốn dừng ngay, dùng nút dừng trên máy.'
-          : 'Ứng dụng chưa có lệnh dừng máy qua cáp USB. Muốn dừng, dùng nút dừng trên máy.'}</Notice>
-      ) : null}
-      {linkLost && <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} variant={running ? 'secondary' : 'primary'} />}
+      ) : noStopNotice}
+      {connectButton}
       {!running && !linkLost && st?.state === 'done' && isPatient && (
         // Đợt 11 (UX-19): mở thẳng biểu mẫu ghi cảm giác của phiên vừa ghi; không tìm được phiên thì mở Lịch trình như trước.
         <Button label="Ghi cảm giác sau khi điều trị" icon="create-outline" onPress={() => router.push(justRecorded ? { pathname: '/patient/schedule', params: { sessionId: justRecorded.sessionId } } : '/schedule')} />
@@ -220,11 +290,7 @@ export default function SessionMonitor() {
       {!running && st?.state === 'error' && isPatient && <Button label="Báo sự cố thiết bị" variant="secondary" icon="construct-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />}
       {/* Phản hồi yêu cầu dừng đặt cuối chân màn: nút Dừng biến mất khi máy xác nhận, chỗ đó thành dòng thông báo,
           nên bấm thêm một lần vào chỗ cũ không mở màn khác hay bắt đầu phiên mới. */}
-      {stopWaitSec !== null && (
-        stopWaitSec <= STALE_AFTER_SEC
-          ? <Notice tone={semantic.info.tone} icon="hourglass-outline">Đã gửi yêu cầu dừng. Đang chờ máy xác nhận…</Notice>
-          : <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{`Chưa nhận xác nhận dừng từ máy sau ${stopWaitSec} giây. Chưa coi là đã dừng. Kiểm tra máy trực tiếp.`}</Notice>
-      )}
+      {stopWaitNotice}
       {stopConfirmed && st && <Notice tone={semantic[st.state === 'error' ? 'danger' : st.state === 'done' ? 'success' : 'warning'].tone} icon="checkmark-done-outline">{`Máy đã xác nhận: ${SESSION_LABEL[st.state]}${link.lastStatusAt ? ` (lúc ${new Date(link.lastStatusAt).toLocaleTimeString('vi-VN')})` : ''}.`}</Notice>}
     </View>
   );
