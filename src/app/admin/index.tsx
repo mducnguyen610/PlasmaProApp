@@ -12,6 +12,8 @@ const TILES: HomeTile[] = [
   { key: 'accounts', title: 'Tài khoản', icon: 'people-outline', href: '/admin/accounts' },
   { key: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', href: '/admin/dataset' },
   { key: 'devices', title: 'Thiết bị', icon: 'plug-zap', href: '/admin/devices' },
+  // 14/12/2026: danh mục tiêu chí đánh giá dùng chung (màn ngoài thanh dưới, mở từ Trang chủ).
+  { key: 'criteria', title: 'Tiêu chí đánh giá', icon: 'clipboard-outline', href: '/admin-criteria' },
   { key: 'logs', title: 'Lỗi đồng bộ', icon: 'warning-outline', href: '/admin/logs' },
   { key: 'settings', title: 'Cài đặt', icon: 'settings-outline', href: '/admin/account' },
 ];

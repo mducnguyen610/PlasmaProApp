@@ -307,8 +307,10 @@ t('REC-18 (09/12/2026) luồng B lưu ảnh trước, chưa tạo phiếu; đi�
   assert.equal(r2.duplicate, true);
   assert.equal(r2.data.images.length, r.data.images.length);
   assert.equal(r2.data.visits?.length, 1);
-  // Luồng A vẫn bắt buộc đánh giá ban đầu.
-  assert.throws(() => applyCaptureRecord(base(), { ...flowA('CAP-A0'), labels: null }, ctx('3')), /đánh giá ban đầu/);
+  // 14/12/2026: luồng A cũng lưu ảnh trước, phiếu đánh giá 6 bước mở sau: không tạo phiếu, không tạo số giả.
+  const ra = applyCaptureRecord(base(), { ...flowA('CAP-A0'), labels: null }, ctx('3'));
+  assert.equal(ra.evaluationId, '');
+  assert.equal(ra.data.evaluations.length, base().evaluations.length);
 });
 t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ảnh toàn cảnh 6,0 cm² thêm ảnh cận cảnh quá lớn thì lần khám vẫn một số đo', () => {
   const at = (k: string, visitId: string) => ({ actor: doctor, now: '2026-12-01T08:10:00Z', today: '2026-12-01', ids: { ...ids(k), visitId } });

@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, Chip, Choices, Muted } from '@/components/ui';
+import { Button, Card, Chip, Choices, Header, Muted, Screen } from '@/components/ui';
 import {
   criterionValues, ITEM_STATE_LABEL, itemState, resultText, type CustomAssessment, type DeptCriterion, type ItemResult,
 } from '@/lib/deptTemplate';
@@ -172,4 +173,19 @@ export function CustomResultView({ custom, recorder }: { custom: CustomAssessmen
       <UnusedGroup names={custom.notInTemplate.map((n) => n.label)} title="Không thuộc mẫu" testID="khong-thuoc-mau" />
     </View>
   );
+}
+
+/**
+ * 14/12/2026: màn mẫu của khoa đã bỏ (danh mục tiêu chí dùng chung, chỉ quản trị viên cấu hình). Đường dẫn cũ mở màn này
+ * thay vì tạo, sửa mẫu hay ghi phiếu mới; phiếu cũ theo mẫu của khoa vẫn đọc được ở lịch sử đánh giá.
+ */
+export function DeptTemplatesRetired() {
+  return <Screen header={<Header back title="Mẫu của khoa" />}>
+    <Card testID="mau-khoa-da-bo" style={{ gap: 8 }}>
+      <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đã chuyển sang danh mục tiêu chí dùng chung</Text>
+      <Text style={{ color: C.textBody }}>Phiếu đánh giá mới dùng một danh mục chung cho mọi khoa. Bác sĩ không tạo, sửa mẫu; quản trị viên cấu hình danh mục ở mục Tiêu chí đánh giá.</Text>
+      <Text style={{ color: C.textBody }}>Phiếu đã lưu theo mẫu của khoa vẫn giữ nguyên và xem được ở lịch sử đánh giá của từng vết.</Text>
+    </Card>
+    <Button label="Quay lại" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+  </Screen>;
 }
