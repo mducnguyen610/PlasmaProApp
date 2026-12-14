@@ -24,7 +24,7 @@ import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/Wound
 import { visitWoundImage } from '@/lib/captureRecord';
 import { localDay } from '@/lib/course';
 import { confirm } from '@/lib/dialog';
-import { draftOf } from '@/lib/evaluationDraft';
+import { draftsOf } from '@/lib/evaluationDraft';
 import { clinicalTags, evaluationDateTime, evaluationsOf, scaleName, scaleOf, tagsShown, totalOf } from '@/lib/evaluationView';
 import { fmtShortAt } from '@/lib/format';
 import { LABEL_STATE, labelState, type Point } from '@/lib/imageLabel';
@@ -162,7 +162,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
   const { visits } = useWoundVisits(w);
   const trend = areaTrend(visits);
   const list = evaluationsOf(data, w.id);
-  const draft = canEdit ? draftOf(data, w.id, me?.id) : undefined;
+  const drafts = canEdit ? draftsOf(data, w.id, me?.id) : [];
   const records = data.visits ?? [];
   const canAdd = canEdit && w.status !== 'closed';
   const pwat = list.some((e) => scaleOf(e) === 'pwat');
@@ -180,16 +180,16 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
       {canAdd ? <Button label="Thêm đánh giá mới" icon="add" onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}
 
       <Card testID="danh-sach-phieu" style={{ gap: 0 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, paddingBottom: 4 }}>{`Phiếu đánh giá (${list.length + (draft ? 1 : 0)})`}</Text>
-        {draft ? <Pressable testID="dong-phieu-nhap" accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })}
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, paddingBottom: 4 }}>{`Phiếu đánh giá (${list.length + drafts.length})`}</Text>
+        {drafts.map((draft) => <Pressable key={draft.id} testID="dong-phieu-nhap" accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, opacity: pressed ? 0.7 : 1 })}>
           <Ionicons name="document-outline" size={20} color={C.amber} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${records.find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}`}</Text>
+            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${records.find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
             <View style={{ flexDirection: 'row' }}><Chip label="Nháp · chạm để tiếp tục" tone="amber" /></View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-        </Pressable> : null}
+        </Pressable>)}
         {list.map((e, i) => {
           const t = totalOf(e);
           const v = e.visitId ? records.find((x) => x.id === e.visitId) : undefined;
@@ -197,7 +197,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
           return (
             <Pressable key={e.id} testID={`dong-danh-gia-${e.id}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })}
               accessibilityLabel={`${evaluationDateTime(data, e)}${v ? `, ${v.code}` : ''}, ${scaleName(e)}${t !== null ? `, ${t} điểm` : ''}, đã hoàn tất. Mở phiếu`}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderTopWidth: i || draft ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderTopWidth: i || drafts.length ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name="document-text-outline" size={20} color={C.primary} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${evaluationDateTime(data, e)}${v ? ` · ${v.code}` : ''}`}</Text>
@@ -211,7 +211,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
             </Pressable>
           );
         })}
-        {!list.length && !draft ? <Muted>Chưa có phiếu đánh giá.</Muted> : null}
+        {!list.length && !drafts.length ? <Muted>Chưa có phiếu đánh giá.</Muted> : null}
       </Card>
       {pwat ? <TextLink label="Xem diễn biến điểm revPWAT" onPress={() => router.push({ pathname: '/wound-assessments/[woundId]', params: { woundId: w.id } })} /> : null}
     </View>
