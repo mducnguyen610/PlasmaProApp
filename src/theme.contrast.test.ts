@@ -2,7 +2,7 @@
 // Kiểm tra tỉ lệ tương phản của các cặp màu chữ/nền trong theme theo công thức WCAG 2.2
 // (relative luminance, SC 1.4.3 Contrast (Minimum): chữ thường cần tối thiểu 4,5:1).
 import assert from 'node:assert/strict';
-import { C, G, orb } from './theme.ts';
+import { C, G, orb, stage, STAGE_C } from './theme.ts';
 
 function lum(hex: string): number {
   const h = hex.replace('#', '');
@@ -72,3 +72,16 @@ for (const [name, stops] of Object.entries(G)) {
 for (const stop of [orb.mid, orb.deep]) assert.ok(contrast(C.onPrimary, stop) >= AA, `orb ${stop}: ${contrast(C.onPrimary, stop).toFixed(2)}:1`);
 assert.ok(contrast(C.onPrimary, orb.light) >= 3, `orb light: ${contrast(C.onPrimary, orb.light).toFixed(2)}:1`);
 console.log('theme: mọi cặp màu chữ/nền đạt WCAG AA (4,5:1)');
+
+// 14/12/2026: nền tối buồng chụp (stage). Chữ trắng, chữ thân, chữ phụ, màu nhấn và tông trạng thái trên nền và khối tối.
+{
+  const dark: [string, string, string][] = [];
+  for (const [bgName, bgc] of [['bg', stage.bg], ['surface', stage.surface], ['surfaceHi', stage.surfaceHi]] as const) {
+    for (const k of ['text', 'textBody', 'textSoft', 'accent', 'green', 'amber', 'red'] as const) dark.push([`stage ${k}/${bgName}`, stage[k], bgc]);
+  }
+  for (const [n, fg, bg] of [['green/greenSoft', stage.green, stage.greenSoft], ['amber/amberSoft', stage.amber, stage.amberSoft], ['red/redSoft', stage.red, stage.redSoft], ['accent/accentSoft', stage.accent, stage.accentSoft], ['text/accentSoft', stage.text, stage.accentSoft]] as const) dark.push([`stage ${n}`, fg, bg]);
+  for (const [name, fg, bg] of dark) assert.ok(contrast(fg, bg) >= AA, `${name}: ${contrast(fg, bg).toFixed(2)}:1`);
+  // Nút chính trong buồng chụp vẫn nền C.primary chữ trắng; viền khối điều khiển (3:1 cho thành phần đồ họa) không áp cho viền trang trí.
+  assert.equal(STAGE_C.onPrimary, C.onPrimary);
+  console.log(`theme.contrast (stage): ${dark.length} cặp đạt 4,5:1`);
+}
