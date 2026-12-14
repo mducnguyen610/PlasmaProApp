@@ -171,14 +171,14 @@ const rec = (id, name, pass, detail = '') => {
     const pos = [];
     for (const [w, h] of [[320, 640], [360, 740], [390, 844]]) {
       await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
-      const loc = p.getByText('Dừng điều trị', { exact: true }).last();
+      const loc = p.getByText('Dừng phiên', { exact: true }).last();
       const bb = await loc.boundingBox();
       const vh = h;
-      const ok = !!bb && bb.y >= 0 && bb.y + bb.height <= vh && await p.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); const b = e && e.closest('[role="button"]'); return !!b && b.getAttribute('aria-label') === 'Dừng điều trị'; }, bb ? { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 } : { x: 0, y: 0 });
+      const ok = !!bb && bb.y >= 0 && bb.y + bb.height <= vh && await p.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); const b = e && e.closest('[role="button"]'); return !!b && b.getAttribute('aria-label') === 'Dừng phiên'; }, bb ? { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 } : { x: 0, y: 0 });
       pos.push(`${w}x${h}:${ok ? 'thấy' : 'LỖI'}`);
     }
     const bannerOn = (await banner(p).count()) > 0;
-    rec('9C-C-02', 'T02 đang điều trị, có thông báo lưu trữ: "Dừng điều trị" vẫn trong màn đầu, không bị che', bannerOn && pos.every((x) => x.includes('thấy')), `thông báo ${bannerOn}, ${pos.join(', ')}`);
+    rec('9C-C-02', 'T02 đang điều trị, có thông báo lưu trữ: "Dừng phiên" vẫn trong màn đầu, không bị che', bannerOn && pos.every((x) => x.includes('thấy')), `thông báo ${bannerOn}, ${pos.join(', ')}`);
     rec('9C-C-03', 'Không có lỗi JS', p.errors.length === 0, p.errors.join(' | ').slice(0, 160));
     await p.context().close();
   }

@@ -2,7 +2,7 @@
 // Kiểm tra tỉ lệ tương phản của các cặp màu chữ/nền trong theme theo công thức WCAG 2.2
 // (relative luminance, SC 1.4.3 Contrast (Minimum): chữ thường cần tối thiểu 4,5:1).
 import assert from 'node:assert/strict';
-import { C, G } from './theme.ts';
+import { C, G, orb } from './theme.ts';
 
 function lum(hex: string): number {
   const h = hex.replace('#', '');
@@ -68,4 +68,7 @@ for (const [name, stops] of Object.entries(G)) {
     assert.ok(r >= AA, `gradient ${name} ${stop}: ${r.toFixed(2)}:1 < ${AA}:1`);
   }
 }
+// 14/12/2026: vòng đếm ngược "Đang điều trị": chữ trắng ở giữa (mid, deep) đạt 4,5:1; rìa sáng (light) chỉ có chữ số cỡ lớn, cần 3:1.
+for (const stop of [orb.mid, orb.deep]) assert.ok(contrast(C.onPrimary, stop) >= AA, `orb ${stop}: ${contrast(C.onPrimary, stop).toFixed(2)}:1`);
+assert.ok(contrast(C.onPrimary, orb.light) >= 3, `orb light: ${contrast(C.onPrimary, orb.light).toFixed(2)}:1`);
 console.log('theme: mọi cặp màu chữ/nền đạt WCAG AA (4,5:1)');

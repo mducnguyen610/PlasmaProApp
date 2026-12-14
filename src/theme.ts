@@ -86,6 +86,26 @@ export const bar = {
 } as const;
 
 /**
+ * 14/12/2026: vòng đếm ngược ở màn "Đang điều trị" của bệnh nhân (ảnh mẫu Plasma Pro). Chỉ dùng cho vòng này.
+ * Chữ trắng đặt ở giữa vòng (điểm dừng mid): 4,5:1 trở lên; điểm dừng light ở rìa trên trái chỉ có cung tiến độ và chữ số cỡ lớn (3:1).
+ * Kiểm ở src/theme.contrast.test.ts.
+ */
+export const orb = {
+  light: '#1A86E8',
+  mid: '#0B6CD2',
+  deep: '#0846B0',
+  /** Quầng sáng quanh vòng (vẽ với độ mờ thấp). */
+  glow: '#4DA3FF',
+  /** Ánh sáng góc trên trái của vòng; chỉ là vệt sáng ở mép, không có chữ đặt lên. */
+  highlight: '#3CC3F7',
+  /** Viền sáng mảnh ngay ngoài vòng. */
+  rim: '#9CCBFF',
+  /** Cung tiến độ và rãnh của cung. */
+  arc: '#FFFFFF',
+  track: 'rgba(255,255,255,0.22)',
+} as const;
+
+/**
  * Stage 9A bỏ gradient trang trí (đặc tả 2.4). Giữ khóa G để mã cũ biên dịch được; mỗi cặp là hai điểm dừng cùng màu,
  * nên LinearGradient còn lại vẽ thành nền đặc. Chữ trắng đạt tối thiểu 4,5:1 trên mọi điểm dừng.
  */

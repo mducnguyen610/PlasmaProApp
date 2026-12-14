@@ -37,6 +37,9 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
   const bar = async (p) => { const l = p.locator('[data-testid="device-status-bar"]:visible'); return ((await l.count()) ? await l.last().getAttribute('aria-label') : '') || ''; };
   const footer = (p) => p.locator('[data-testid="screen-footer"]:visible').last();
   const inFooter = async (p, t) => (await footer(p).getByText(t, { exact: true }).count()) > 0;
+  // 14/12/2026: khi máy đang chạy, bệnh nhân thấy màn "Đang điều trị" (vòng đếm ngược, dòng trạng thái, nút "Dừng phiên"); thanh trạng thái chỉ còn ở các trạng thái khác.
+  const liveStatus = async (p) => { const l = p.locator('[data-testid="trang-thai-phien"]:visible'); return ((await l.count()) ? await l.last().getAttribute('aria-label') : '') || ''; };
+  const liveRunning = async (p) => (await p.locator('[data-testid="vong-dem-nguoc"]:visible').count()) > 0 && (await liveStatus(p)).startsWith('Đang điều trị');
   const back = async (p) => { await p.locator('[aria-label="Quay lại"]:visible').first().click(); await p.waitForTimeout(800); };
   // Nút nằm trọn trong màn đầu và điểm giữa nút không bị phần tử khác che.
   const visibleNoCover = async (p, t) => {
@@ -76,32 +79,32 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
     await footer(p).getByText('Theo dõi phiên điều trị', { exact: true }).click(); await p.waitForTimeout(1200);
     const b3 = await bar(p);
     rec('TB7-09', 'T02 mở từ T01: thanh trạng thái có, không hiện "Sẵn sàng" (T02 không xét điều kiện nạp); có thiết bị và liệu trình', (await p.getByTestId('device-status-bar').count()) > 0 && !b3.includes('Sẵn sàng') && await has(p, 'Thiết bị và liệu trình') && await has(p, 'Mức năng lượng'), b3);
-    rec('TB7-10', 'Mở T02 không tự bắt đầu phiên (không có "Đang điều trị" khi chưa bấm)', !(await has(p, 'Đang điều trị, còn lại')), '');
+    rec('TB7-10', 'Mở T02 không tự bắt đầu phiên (không có "Đang điều trị" khi chưa bấm)', !(await liveRunning(p)), '');
     await p.getByText('Bắt đầu điều trị', { exact: true }).click(); await p.waitForTimeout(2200);
-    const b4 = await bar(p);
+    const b4 = await liveStatus(p);
     const stopPos = [];
-    for (const [w, h] of [[320, 640], [360, 740], [390, 844], [768, 1024]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Dừng điều trị'); stopPos.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
+    for (const [w, h] of [[320, 640], [360, 740], [390, 844], [768, 1024]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Dừng phiên'); stopPos.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
     await p.setViewportSize({ width: 360, height: 740 });
-    rec('TB7-11', 'Đang điều trị: thanh "Máy đang bận"; "Dừng điều trị" ở chân màn, thấy ngay, không bị che ở 4 khổ', b4.includes('Máy đang bận') && await inFooter(p, 'Dừng điều trị') && stopPos.every((x) => x.includes('thấy')), `${b4} | ${stopPos.join(', ')}`);
+    rec('TB7-11', 'Đang điều trị (bố cục 14/12): dòng trạng thái "Đang điều trị"; "Dừng phiên" ở chân màn, thấy ngay, không bị che ở 4 khổ', b4.includes('Đang điều trị') && await inFooter(p, 'Dừng phiên') && stopPos.every((x) => x.includes('thấy')), `${b4} | ${stopPos.join(', ')}`);
     rec('TB7-12', '"Bắt đầu điều trị" không nằm ở chân màn (khác chỗ nút Dừng)', !(await inFooter(p, 'Bắt đầu điều trị')), '');
     // Rời màn khi đang chạy: hỏi ngay trong chân màn, không có hộp thoại; nút Dừng vẫn thấy và không bị che.
     const d0 = p.dialogs.length;
     await back(p);
     const askShown = (await p.getByTestId('leave-ask').count()) > 0 && await has(p, 'Rời màn theo dõi?');
     const stopAfterAsk = [];
-    for (const [w, h] of [[320, 640], [360, 740], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Dừng điều trị'); stopAfterAsk.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
+    for (const [w, h] of [[320, 640], [360, 740], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Dừng phiên'); stopAfterAsk.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
     await p.setViewportSize({ width: 360, height: 740 });
     rec('TB7-13', 'Bấm quay lại khi đang điều trị: câu hỏi "Rời màn theo dõi?" hiện trong chân màn, không có hộp thoại; nút Dừng vẫn thấy, không bị che', askShown && p.dialogs.length === d0 && stopAfterAsk.every((x) => x.includes('thấy')), stopAfterAsk.join(', '));
     await p.getByText('Ở lại màn theo dõi', { exact: true }).click(); await p.waitForTimeout(500);
-    rec('TB7-14', 'Chọn "Ở lại": câu hỏi đóng, vẫn ở T02, đồng hồ vẫn chạy', (await p.getByTestId('leave-ask').count()) === 0 && await has(p, 'Đang điều trị, còn lại'), '');
+    rec('TB7-14', 'Chọn "Ở lại": câu hỏi đóng, vẫn ở T02, đồng hồ vẫn chạy', (await p.getByTestId('leave-ask').count()) === 0 && await liveRunning(p), '');
     // Dừng: phản hồi chỉ theo bản tin máy gửi về.
-    const stopBox = await p.getByText('Dừng điều trị', { exact: true }).last().boundingBox();
-    await p.getByText('Dừng điều trị', { exact: true }).last().click(); await p.waitForTimeout(400);
+    const stopBox = await p.getByText('Dừng phiên', { exact: true }).last().boundingBox();
+    await p.getByText('Dừng phiên', { exact: true }).last().click(); await p.waitForTimeout(400);
     const confirmed = await has(p, /^Máy đã xác nhận: Đã dừng/, false);
     // Bấm lần hai đúng chỗ cũ (thao tác nhầm): không được bắt đầu phiên mới.
     await p.mouse.click(stopBox.x + stopBox.width / 2, stopBox.y + stopBox.height / 2); await p.waitForTimeout(1500);
     rec('TB7-15', 'Bấm Dừng: "Máy đã xác nhận: Đã dừng" chỉ sau khi máy gửi STA stopped; "Máy báo: Đã dừng"', confirmed && await has(p, 'Máy báo') && await has(p, 'Đã ghi (gián đoạn)'), '');
-    rec('TB7-16', 'Bấm thêm một lần vào chỗ nút Dừng cũ: không bắt đầu phiên mới, không rời T02', !(await has(p, 'Đang điều trị, còn lại')) && await p.getByText('Nhận lần cuối').last().isVisible(), '');
+    rec('TB7-16', 'Bấm thêm một lần vào chỗ nút Dừng cũ: không bắt đầu phiên mới, không rời T02', !(await liveRunning(p)) && await p.getByText('Nhận lần cuối').last().isVisible(), '');
     const s1 = (await store(p)).sessions.length;
     rec('TB7-17', 'Một phiên dừng giữa chừng ghi đúng một bản ghi (không trùng)', s1 === s0 + 1, `${s0}→${s1}`);
     const b5 = await bar(p);
@@ -114,10 +117,10 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
     rec('TB7-19', 'Chọn "Vẫn rời màn": rời T02 một lần, không hỏi lần hai, không hộp thoại', !(await has(p, 'Nhận lần cuối')) && p.dialogs.length === d1, '');
     // Mở lại màn phiên khi máy (giả lập) vẫn chạy: hiện lại trạng thái từ bản tin mới, không tự bắt đầu, không tạo phiên trùng.
     await footer(p).getByText('Theo dõi phiên điều trị', { exact: true }).click(); await p.waitForTimeout(2200);
-    const reopenRunning = await has(p, 'Đang điều trị, còn lại');
-    rec('TB7-20', 'Quay lại màn phiên: hiện trạng thái theo bản tin máy gửi, có nút Dừng ở chân màn', reopenRunning && await inFooter(p, 'Dừng điều trị'), '');
+    const reopenRunning = await liveRunning(p);
+    rec('TB7-20', 'Quay lại màn phiên: hiện trạng thái theo bản tin máy gửi, có nút Dừng ở chân màn', reopenRunning && await inFooter(p, 'Dừng phiên'), '');
     const s2 = (await store(p)).sessions.length;
-    await p.getByText('Dừng điều trị', { exact: true }).last().click(); await p.waitForTimeout(1200);
+    await p.getByText('Dừng phiên', { exact: true }).last().click(); await p.waitForTimeout(1200);
     const s3 = (await store(p)).sessions.length;
     rec('TB7-21', 'Dừng sau khi mở lại: ghi đúng một bản ghi cho phiên này', s3 === s2 + 1, `${s2}→${s3}`);
     rec('TB7-z1', 'Không có lỗi JS (bệnh nhân)', p.errors.length === 0, p.errors.join(' | ').slice(0, 160));
