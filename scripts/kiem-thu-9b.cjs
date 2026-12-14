@@ -65,7 +65,7 @@ const { ganNgayCoLich } = require('./ngay-co-lich.cjs');
     const noStart = (await btn(p, 'Bắt đầu điều trị').count()) === 0;
     const reason = await has(p, /^Máy giả lập chưa có liệu trình nên chưa bắt đầu được\./, false);
     rec('9B-B07-01', 'T02 sau khi tải lại (giả lập chưa có liệu trình): không có nút "Bắt đầu điều trị", có câu giải thích', noStart && reason, `không nút ${noStart}, câu ${reason}`);
-    const stopShown = (await inFooter(p, 'Dừng điều trị').count()) > 0;
+    const stopShown = (await inFooter(p, 'Dừng phiên').count()) > 0;
     rec('9B-B07-02', 'Chưa chạy phiên thì không có nút Dừng (không giả lập phiên)', !stopShown, '');
 
     // Điều hướng trong ứng dụng để giả lập giữ liệu trình: N07 → T01 nạp → quay lại N07 → T02.
@@ -82,7 +82,7 @@ const { ganNgayCoLich } = require('./ngay-co-lich.cjs');
     rec('9B-B07-03', 'Đã nạp liệu trình: nút "Bắt đầu điều trị" (giả lập) hiện lại, không còn câu chưa có liệu trình', acked && startNow && reasonGone, `ACK ${acked}`);
     const s0 = (await store(p)).sessions.length;
     await click(btn(p, 'Bắt đầu điều trị'), 2200);
-    await click(inFooter(p, 'Dừng điều trị'), 2500);
+    await click(inFooter(p, 'Dừng phiên'), 2500);
     const ses = (await store(p)).sessions;
     const last = ses[ses.length - 1];
     rec('9B-B04-02', 'Phiên mới từ N07 giữ đúng thiết bị của bệnh nhân (d-1) và vết thương w-1', ses.length === s0 + 1 && last?.deviceId === 'd-1' && last?.woundId === 'w-1', JSON.stringify(last).slice(0, 160));
