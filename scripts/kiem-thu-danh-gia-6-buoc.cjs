@@ -1,5 +1,7 @@
 // 14/12/2026: kiểm thử web phiếu đánh giá 6 bước theo danh mục chung, đồng bộ Scan & Marking, quản trị "Tiêu chí đánh giá".
-// 22 ca bắt buộc (DG-01..DG-22). Chạy trên bản web tĩnh; dữ liệu du-lieu-danh-gia-6-buoc.cjs; camera giả wound.y4m.
+// 22 ca bắt buộc (DG-01..DG-22).
+// 14/12/2026 (nhánh fix/wound-assessment-ux-and-sync): cập nhật theo giao diện mới (nguồn thông tin dạng danh sách thả, Xem lại dạng thu gọn,
+// ảnh không hiện mã), và theo quy tắc mới: vùng mô chưa xác nhận chỉ là tạm tính; "lần trước" là phiếu trước mốc ảnh, khác lần khám. Chạy trên bản web tĩnh; dữ liệu du-lieu-danh-gia-6-buoc.cjs; camera giả wound.y4m.
 // node scripts/kiem-thu-danh-gia-6-buoc.cjs <baseURL> <thư mục kết quả> <thư mục media có wound.y4m>
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const { chromium } = pw;
@@ -59,6 +61,8 @@ async function session(extra = '') {
   cur = s;
   return s;
 }
+// Vùng mô IMG9303 đã được bác sĩ xác nhận (dùng cho ca cần lưu phiếu có tỷ lệ mô từ gán nhãn).
+const CONF = `d.images = d.images.map((i) => i.id !== 'IMG9303' ? i : { ...i, tissue: { ...i.tissue, confirmedVersion: i.tissue.version } });`;
 const ev = (d) => d.evaluations.filter((e) => e.criteria);
 const resOf = (e, id) => e.criteria.results.find((r) => r.criterionId === id);
 
@@ -83,7 +87,8 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.clickId('tc-peri-erythema-no', 200); await s.clickId('tc-peri-edema-no', 200);
   await s.click(/^Tiếp tục$/, 900);
   // 5/6
-  await s.clickId('nguon-doctor_exam', 200); await s.clickId('tc-sym-pain-3', 200);
+  if (await s.has('nguon-mo-bang')) await s.clickId('nguon-mo-bang', 400);
+  await s.clickId('nguon-doctor_exam', 300); await s.clickId('tc-sym-pain-3', 200);
   await s.clickId('tc-sym-infection-mo-bang', 400); await s.clickId('tc-sym-infection-none_observed', 300); await s.click(/^Xong$/, 400);
   await s.click(/^Tiếp tục$/, 900);
   // 6/6
@@ -120,7 +125,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.click(/^Lưu ảnh, đánh giá tiếp$/, 2500);
   d = await s.store();
   const newImg = d.images.find((i) => !before1.images.some((x) => x.id === i.id));
-  await check('DG-01b lưu ảnh mở phiếu 6 bước của đúng ảnh, chưa tạo phiếu', !!newImg && /\/evaluate\/w-4/.test(s.p.url()) && (await s.stepNo()) === '1/6' && d.evaluations.length === before1.evaluations.length && (await s.text('anh-danh-gia')).includes(newImg.id), s.p.url());
+  await check('DG-01b lưu ảnh mở phiếu 6 bước của đúng ảnh, chưa tạo phiếu', !!newImg && /\/evaluate\/w-4/.test(s.p.url()) && (await s.stepNo()) === '1/6' && d.evaluations.length === before1.evaluations.length && s.p.url().includes(`imageId=${newImg.id}`) && (await s.has('anh-danh-gia')), s.p.url());
   await fillAll(s);
   await s.click(/^Xác nhận và lưu$/, 1800);
   d = await s.store();
@@ -144,13 +149,13 @@ async function fillAll(s, { estimateGran = false } = {}) {
   if (!(await s.has('anh-danh-gia')) || !(await s.text('anh-danh-gia')).includes('IMG9303')) { await s.click(/^(Đổi ảnh|Chọn ảnh đã có)$/, 600); await s.clickId('chon-anh-IMG9303', 900); }
   const t1 = await s.text('ket-qua-do');
   await check('DG-06 đã đo: hiện 2,6 cm, 1,9 cm, 3,6 cm² "Đo đã xác nhận", không có ô nhập lại diện tích, có "Chỉnh sửa vùng đo"',
-    /2,6 cm/.test(t1) && /1,9 cm/.test(t1) && /3,6 cm²/.test(t1) && /Đo đã xác nhận/.test(t1) && !(await s.has('tc-size-area-o-so')) && (await s.btn(/^Chỉnh sửa vùng đo$/).count()) > 0, t1);
+    /2,6 cm/.test(t1) && /1,9 cm/.test(t1) && /3,6 cm²/.test(t1) && /Đã xác nhận/.test(t1) && !(await s.has('tc-size-area-o-so')) && (await s.btn(/^Chỉnh sửa vùng đo$/).count()) > 0, t1);
   await s.click(/^Tiếp tục$/, 900);
   const t2 = await s.text('thanh-phan-nen');
-  await check('DG-07 đã gán nhãn: tỷ lệ mô hạt, giả mạc tính từ vùng (nguồn "Gán nhãn vùng mô"), không có ô ước lượng cho hai loại này',
-    /Gán nhãn vùng mô/.test(await s.text('tc-bed-gran-pct-nguon')) && /%/.test(await s.text('tc-bed-gran-pct-gia-tri')) && !(await s.has('tc-bed-gran-pct-estimate')) && !(await s.has('tc-bed-slough-pct-estimate')), `${await s.text('tc-bed-gran-pct-gia-tri')} ${await s.text('tc-bed-slough-pct-gia-tri')}`);
-  await check('DG-08 gán nhãn chưa đủ: báo phần chưa gán, mô hoại tử "Chưa gán" (không phải 0%), có lựa chọn Không có / Ước lượng',
-    (await s.has('gan-nhan-chua-du')) && /Chưa gán vùng mô hoại tử/.test(await s.text('tc-bed-necrotic-pct-nguon')) && (await s.text('tc-bed-necrotic-pct-gia-tri')) === '–' && (await s.has('tc-bed-necrotic-pct-none')), await s.text('gan-nhan-chua-du'));
+  await check('DG-07 gán nhãn chưa xác nhận: tỷ lệ mô hạt, giả mạc hiện "Tạm tính · chưa xác nhận", không có ô nhập tay cho hai loại này',
+    /Tạm tính/.test(await s.text('tc-bed-gran-pct-nguon')) && /%/.test(await s.text('tc-bed-gran-pct-gia-tri')) && !(await s.has('tc-bed-gran-pct-estimate')) && !(await s.has('tc-bed-slough-pct-estimate')), `${await s.text('tc-bed-gran-pct-gia-tri')} ${await s.text('tc-bed-slough-pct-gia-tri')}`);
+  await check('DG-08 gán nhãn chưa đủ: báo phần chưa gán, mô hoại tử "Chưa gán" (không phải 0%), có lựa chọn Không ghi nhận / Ước lượng / Chưa đánh giá được',
+    (await s.has('gan-nhan-chua-du')) && (await s.text('tc-bed-necrotic-pct-gia-tri')) === 'Chưa gán' && (await s.has('tc-bed-necrotic-pct-none')) && (await s.has('tc-bed-necrotic-pct-estimate')) && (await s.has('tc-bed-necrotic-pct-unable')), `${await s.text('gan-nhan-chua-du')} | ${await s.text('tc-bed-necrotic-pct-gia-tri')}`);
   await check('DG-09 chồng lấn và ngoài đường bao: có thông báo, phần ngoài không tính', (await s.has('vung-chong-lan')) && (await s.has('vung-ngoai-bao')) && /Vùng mô chưa xác nhận/.test(t2), `${await s.text('vung-chong-lan')} | ${await s.text('vung-ngoai-bao')}`);
   // Ước lượng tay cho biểu mô: nguồn "Ước lượng", thanh trượt.
   await s.clickId('tc-bed-epi-pct-estimate', 300);
@@ -159,10 +164,13 @@ async function fillAll(s, { estimateGran = false } = {}) {
   const epiVal = await s.tid('tc-bed-epi-pct-uoc-luong-o-so').inputValue();
   await check('DG-08b ước lượng bằng thanh trượt 0..100%: ô số cập nhật theo vị trí chạm', Math.abs(Number(epiVal) - 20) <= 3, epiVal);
   await s.click(/^Lưu nháp$/, 900);
+  // Bác sĩ xác nhận vùng mô (giả lập bằng dữ liệu) rồi mở lại nháp: tỷ lệ mô hạt thành kết quả chính thức.
+  await s.patch(CONF); await s.p.reload(); await s.p.waitForTimeout(2000);
   await s.go('/wound-assessments/w-4', 1500); await s.click(/^Tiếp tục phiếu đánh giá nháp$/, 2000);
   if ((await s.stepNo()) !== '1/6') await s.clickId('doan-1', 900);
   const imgBefore = JSON.stringify((await s.store()).images);
   await fillAll(s);
+  for (const n of [1, 2]) if (!/Diện tích|Tỷ lệ/.test(await s.text(`xem-lai-nhom-${n}`))) await s.clickId(`mo-nhom-${n}`, 400);
   await check('DG-02b Xem lại: thông tin bệnh nhân, vết, ảnh, kết quả đo, 6 nhóm có "Chỉnh sửa", nguồn dữ liệu',
     (await s.has('xem-lai-thong-tin')) && [1, 2, 3, 4, 5, 6].every(() => true) && (await s.vis(s.p.locator('[data-testid^="sua-nhom-"]')).count()) === 6 && /Đo đã xác nhận/.test(await s.text('xem-lai-nhom-1')) && /Gán nhãn vùng mô/.test(await s.text('xem-lai-nhom-2')) && /Ước lượng/.test(await s.text('xem-lai-nhom-2')), (await s.text('xem-lai-nhom-2')).slice(0, 200));
   // Chỉnh sửa nhóm từ Xem lại: về đúng nhóm, nút "Về Xem lại".
@@ -183,17 +191,21 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await check('DG-21 lưu phiếu không đổi ảnh gốc, đường bao, vùng mô (dữ liệu xuất huấn luyện giữ nguyên)', JSON.stringify(d.images) === imgBefore);
   await check('DG-04a có kết quả AI thì chỉ hiện "AI đề xuất ... chưa xác nhận", diện tích lưu là số bác sĩ xác nhận', !e || resOf(e, 'size-area').value === 3.6);
   // DG-15 có lần trước: phiếu mới hiện "Lần trước" theo danh mục và so sánh ảnh, diện tích.
-  await s.go('/evaluate/w-4?imageId=IMG9303', 2200);
+  // Lần trước của ảnh 09/12 (IMG9309) là phiếu vừa lưu cho ảnh 08/12 15:00 (IMG9303).
+  await s.go('/evaluate/w-4?imageId=IMG9309', 2200);
   await check('DG-15a có lần trước: tiêu chí hiện "Lần trước: ..." (chỉ để xem, không tự điền)', /Lần trước: Bờ dính/.test(await s.text('tieu-chi-size-edge')) && !(await s.body()).includes('Bờ dính, phẳng với nền, đang chọn'), await s.text('tieu-chi-size-edge'));
+  // Phiếu của chính ảnh IMG9303 không phải "lần trước" của nó: so với phiếu lần khám 08:30 (IMG9301, 4,1 cm²).
+  await s.go('/evaluate/w-4?imageId=IMG9303', 2200);
+  if (await s.has('chon-tao-moi')) await s.clickId('chon-tao-moi', 900);
   for (let i = 0; i < 5; i++) await s.click(/^Tiếp tục$/, 700);
   await check('DG-15b 6/6 Diễn biến: ảnh trước và nay, diện tích trước, nay, thay đổi; tiến triển chưa chọn sẵn',
-    (await s.stepNo()) === '6/6' && (await s.has('so-sanh-dien-bien')) && /Thay đổi:/.test(await s.text('thay-doi-dien-tich')) && !(await s.has('lan-dau')) && !/đang chọn/.test(await s.text('tieu-chi-course-progress')), await s.text('so-sanh-dien-bien'));
+    (await s.stepNo()) === '6/6' && (await s.has('so-sanh-dien-bien')) && /4,1 cm²/.test(await s.text('so-sanh-truoc')) && /Diện tích giảm 12,2%/.test(await s.text('thay-doi-dien-tich')) && !(await s.has('lan-dau')) && !/đang chọn/.test(await s.text('tieu-chi-course-progress')), await s.text('so-sanh-dien-bien'));
   await s.b.close();
 
   // ===== DG-03 Ảnh bệnh nhân gửi =====
   s = await session();
   await s.go('/evaluate/w-4?imageId=IMG9309', 2200);
-  await check('DG-03a ảnh bệnh nhân gửi làm ảnh đánh giá: ghi nguồn bệnh nhân', /Bệnh nhân/.test(await s.text('anh-danh-gia')) && /IMG9309/.test(await s.text('anh-danh-gia')), await s.text('anh-danh-gia'));
+  await check('DG-03a ảnh bệnh nhân gửi làm ảnh đánh giá: ghi nguồn bệnh nhân', /Bệnh nhân/.test(await s.text('anh-danh-gia')) && /imageId=IMG9309/.test(s.p.url()), await s.text('anh-danh-gia'));
   const pBefore = JSON.stringify((await s.store()).images.find((i) => i.id === 'IMG9309'));
   await fillAll(s, { estimateGran: true });
   await s.click(/^Xác nhận và lưu$/, 1800);
@@ -207,7 +219,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.go('/evaluate/w-4?imageId=IMG9303', 2200);
   const t4 = await s.text('ket-qua-do');
   await check('DG-04 không có kết quả AI: vẫn đánh giá, diện tích 3,6 cm² từ bác sĩ, không có dòng AI đề xuất', /3,6 cm²/.test(t4) && !(await s.has('ai-de-xuat')), t4);
-  await check('DG-05 chưa hiệu chuẩn: có đường đo nhưng không quy đổi sang cm, không hiện số dài', /chưa hiệu chuẩn: không quy đổi sang cm/.test(await s.text('do-length')) && !/\d cm\b/.test(await s.text('do-length')), await s.text('do-length'));
+  await check('DG-05 chưa hiệu chuẩn: có đường đo nhưng không quy đổi sang cm, không hiện số dài', /chưa hiệu chuẩn/.test(await s.text('ket-qua-do')) && !/\d cm\b/.test(await s.text('do-length')), await s.text('do-length'));
   await s.b.close();
 
   // ===== DG-10 Sửa đường bao sau khi đã nhập; DG-11 Sửa vùng mô từ bước 2; DG-12 quay lại; DG-13 nháp sau khi đóng =====
@@ -245,7 +257,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.clickId('doan-2', 900);
   const tv0 = (await s.store()).images.find((i) => i.id === 'IMG9303').tissue.version;
   await s.clickId('doan-3', 700); await s.clickId('doan-2', 900); // đi qua 2/6 để ghi nhận đã xem vùng mô
-  await s.click(/^Chỉnh sửa vùng mô$/, 2200);
+  await s.click(/^(Chỉnh sửa vùng mô|Kiểm tra và xác nhận vùng mô|Gán nhãn vùng mô)$/, 2200);
   const inTissue = (await s.text('ten-buoc')) === 'Gán vùng mô';
   await s.click(/^Thêm vùng mô hạt$/i, 700);
   await s.click(/^Xong vùng này$/, 700);
@@ -256,7 +268,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await check('DG-11a "Chỉnh sửa vùng mô" từ 2/6 mở Gán vùng mô của đúng ảnh; lưu xong về 2/6, phiên bản vùng mô tăng',
     inTissue && (await s.stepNo()) === '2/6' && tv1 === tv0 + 1, `${inTissue} ${await s.stepNo()} v${tv0}->v${tv1}`);
   await check('DG-11b sau khi sửa vùng mô: tỷ lệ tính lại, yêu cầu xác nhận lại tỷ lệ mô, mục đã nhập giữ nguyên',
-    (await s.has('xac-nhan-lai-tissue')) && (await s.p.locator('[aria-label="Không có, đang chọn"]').count()) >= 1, await s.text('xac-nhan-lai-tissue'));
+    (await s.has('xac-nhan-lai-tissue')) && (await s.text('tc-bed-necrotic-pct-gia-tri')) === 'Không ghi nhận', await s.text('xac-nhan-lai-tissue'));
   // DG-13 Lưu nháp ở 4/6, đóng (tải lại trang), mở lại đúng bước.
   await s.clickId('doan-4', 900);
   await s.clickId('tc-peri-erythema-yes', 200);
@@ -269,7 +281,8 @@ async function fillAll(s, { estimateGran = false } = {}) {
     /bước 4\/6/.test(draftCard) && (await s.stepNo()) === '4/6' && (await s.p.locator('[aria-label="Có, đang chọn"]').count()) >= 1, draftCard);
   // Chưa xác nhận lại vùng mô thì không lưu được.
   await s.clickId('doan-6', 700); await s.click(/^Xem lại$/, 900);
-  await check('DG-10d Xem lại liệt kê "xác nhận lại tỷ lệ mô" là mục còn thiếu', /xác nhận lại tỷ lệ mô/.test(await s.text('con-thieu')), await s.text('con-thieu'));
+  await s.clickId('mo-con-thieu', 600);
+  await check('DG-10d Xem lại liệt kê "xác nhận lại tỷ lệ mô" là mục còn thiếu', /xác nhận lại tỷ lệ mô/.test(await s.text('bang-con-thieu')), await s.text('bang-con-thieu'));
   // DG-18 phần 1: nháp giữ phiên bản danh mục khi quản trị đổi danh mục.
   await s.b.close();
 
@@ -283,7 +296,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.b.close();
 
   // ===== DG-16 bác sĩ không cấu hình; DG-17 quản trị cập nhật; DG-18 phiếu cũ không đổi; DG-19 đọc revPWAT, mẫu khoa =====
-  s = await session();
+  s = await session(CONF);
   await s.go('/evaluate/w-4?imageId=IMG9303', 2200);
   await fillAll(s); await s.click(/^Xác nhận và lưu$/, 1800);
   const savedId = ev(await s.store())[0]?.id;

@@ -1,15 +1,15 @@
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
- * - StepBar: thanh tiến trình 6 đoạn, chạm một đoạn để chuyển nhóm; đoạn có dấu khác nhau (không chỉ màu): xong, đang làm, còn thiếu.
- * - AssessPhoto: ảnh đánh giá kèm đường bao và vùng mô (tọa độ 0..1 theo ảnh gốc), thu gọn và phóng to được.
- * - CriterionField: một tiêu chí theo kiểu dữ liệu. Ít lựa chọn hiện trực tiếp; nhiều lựa chọn mở bảng chọn dưới đáy màn.
- * - PercentInput: ô số và thanh trượt 0..100% cho ước lượng tay.
- * Lựa chọn đang chọn có dấu tích và chữ đậm, không chỉ dựa vào màu. Nút cao tối thiểu 48.
+ * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, Có / Không / Chưa đánh giá được trên một hàng,
+ * thang 0..10 chia hai hàng đều khi hẹp, ô chọn dạng danh sách thả (bảng chọn dưới đáy), mô tả tiêu chí vào nút (i).
+ * - StepBar: 6 đoạn. Chưa làm: xám; đang làm: xanh dương; đã có kết quả: xanh lá kèm dấu tích; còn thiếu: cam (chỉ khi màn yêu cầu hiện).
+ * - AssessPhoto: ảnh kèm đường bao, vùng mô (tọa độ 0..1 theo ảnh gốc); khung ảnh đúng tỷ lệ ảnh nên lớp phủ trùng ảnh; thu gọn, phóng to.
+ * Lựa chọn đang chọn có dấu tích và chữ đậm, không chỉ dựa vào màu. Vùng chạm tối thiểu 48.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 
@@ -33,23 +33,37 @@ export function StepBar({ current, marks, onJump }: { current: number; marks: St
     {CRITERIA_GROUPS.map((g, i) => {
       const on = i === current;
       const m = marks[i];
-      const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã có kết quả' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
+      const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã hoàn thành' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
+      const color = on ? C.primary : m === 'missing' ? C.amber : m === 'done' ? C.green : C.border;
       return <Pressable key={g.code} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
-        style={{ flex: 1, minHeight: 32, justifyContent: 'center' }}>
-        <View style={{ height: on ? 8 : 6, borderRadius: 4, backgroundColor: on ? C.primary : m === 'done' ? C.accent : C.border, borderWidth: m === 'missing' && !on ? 1.5 : 0, borderColor: C.amber }} />
-        {m === 'done' && !on ? <Ionicons name="checkmark" size={12} color={C.accent} style={{ alignSelf: 'center', marginTop: 1 }} /> : m === 'missing' && !on ? <Text style={{ alignSelf: 'center', color: C.amber, fontSize: T.min, fontWeight: '700', lineHeight: 13 }}>!</Text> : <View style={{ height: 13 }} />}
+        style={{ flex: 1, minHeight: 28, justifyContent: 'center', alignItems: 'center' }}>
+        <View style={{ alignSelf: 'stretch', height: on ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
+        {/* Dấu bằng hình (không chỉ màu): tích = xong, chấm than = còn thiếu. */}
+        {!on && m === 'done' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="checkmark" size={11} color={C.onPrimary} />
+        </View> : null}
+        {!on && m === 'missing' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.amber, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: C.onPrimary, fontSize: 11, fontWeight: '700', lineHeight: 13 }}>!</Text>
+        </View> : null}
       </Pressable>;
     })}
   </View>;
 }
 
 // ---- Ảnh đánh giá ----
-export function AssessPhoto({ image, showOutline = true, showRegions, testID = 'anh-danh-gia', caption, right }: {
-  image: WoundImage; showOutline?: boolean; showRegions?: boolean; testID?: string; caption?: string; right?: ReactNode;
+/** Chiều cao ảnh theo màn: khoảng 160..200. */
+export function usePhotoHeight() {
+  const { height } = useWindowDimensions();
+  return Math.round(Math.max(160, Math.min(200, height * 0.22)));
+}
+export function AssessPhoto({ image, showOutline = true, showRegions, testID = 'anh-danh-gia', caption, right, initiallyCollapsed = false, maxHeight }: {
+  image: WoundImage; showOutline?: boolean; showRegions?: boolean; testID?: string; caption?: string; right?: ReactNode; initiallyCollapsed?: boolean; maxHeight?: number;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [zoom, setZoom] = useState(false);
+  const [boxW, setBoxW] = useState(0);
   const insets = useSafeAreaInsets();
+  const auto = usePhotoHeight();
   const ratio = image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const outline = showOutline && image.label?.outline && image.label.outline.length >= 3 ? image.label.outline : null;
@@ -58,25 +72,36 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
     {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '66'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004 * sw} />)}
     {outline ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.006 * sw} strokeDasharray="0.016,0.01" /> : null}
   </Svg> : null;
+  // Khung ảnh giữ đúng tỷ lệ ảnh gốc (không kéo giãn, không cắt): cao tối đa maxHeight, rộng theo tỷ lệ, căn giữa.
+  const h = collapsed ? 56 : Math.min(maxHeight ?? auto, boxW ? boxW / ratio : maxHeight ?? auto);
+  const toggle = <Pressable testID={`${testID}-thu-gon`} accessibilityRole="button" accessibilityLabel={collapsed ? 'Mở rộng ảnh' : 'Thu gọn ảnh'} onPress={() => setCollapsed(!collapsed)}
+    style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+    <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={20} color={C.primary} />
+  </Pressable>;
+  const photo = <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${caption ?? image.id}`}
+    style={{ width: h * ratio, height: h, borderRadius: collapsed ? 8 : 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder, alignSelf: collapsed ? 'flex-start' : 'center' }}>
+    <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
+    {layer(collapsed ? 2 : 1)}
+    {!collapsed ? <View style={{ position: 'absolute', right: 6, bottom: 6, backgroundColor: C.scrim, borderRadius: 8, padding: 6 }}>
+      <Ionicons name="expand" size={16} color={C.onPrimary} />
+    </View> : null}
+  </Pressable>;
   return <View testID={testID} style={{ gap: 6 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]} numberOfLines={2}>{caption ?? image.id}</Text>
-      {right}
-      <Pressable testID={`${testID}-thu-gon`} accessibilityRole="button" accessibilityLabel={collapsed ? 'Mở rộng ảnh' : 'Thu gọn ảnh'} onPress={() => setCollapsed(!collapsed)}
-        style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6 }}>
-        <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={18} color={C.primary} />
-        <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{collapsed ? 'Mở rộng' : 'Thu gọn'}</Text>
-      </Pressable>
-    </View>
-    <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${image.id}`}
-      style={{ width: collapsed ? 96 : '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
-      <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-      {layer(collapsed ? 2 : 1)}
-      {!collapsed ? <View style={{ position: 'absolute', right: 8, bottom: 8, backgroundColor: C.scrim, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-        <Ionicons name="expand" size={14} color={C.onPrimary} />
-        <Text style={{ color: C.onPrimary, fontSize: T.caption }}>Phóng to</Text>
-      </View> : null}
-    </Pressable>
+    {collapsed
+      ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {photo}
+        <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>
+        {right}
+        {toggle}
+      </View>
+      : <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>
+          {right}
+          {toggle}
+        </View>
+        <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>{photo}</View>
+      </>}
     <Modal visible={zoom} animationType="fade" onRequestClose={() => setZoom(false)}>
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         <ScrollView maximumZoomScale={5} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
@@ -84,6 +109,7 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
             <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
             {layer(1)}
           </View>
+          <Text style={[{ color: C.onPrimary, textAlign: 'center', padding: 12 }, numeric]}>{`${image.id}${caption ? ` · ${caption}` : ''}`}</Text>
         </ScrollView>
         <Pressable onPress={() => setZoom(false)} style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 24, padding: 10 }} accessibilityRole="button" accessibilityLabel="Đóng ảnh phóng to">
           <Ionicons name="close" size={24} color={C.onPrimary} />
@@ -94,22 +120,47 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
 }
 
 // ---- Lựa chọn ----
-function Pill({ label, on, onPress, role = 'radio', testID }: { label: string; on: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; testID?: string }) {
+function Pill({ label, on, onPress, role = 'radio', testID, center }: { label: string; on: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; testID?: string; center?: boolean }) {
   return <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityLabel={`${label}${on ? ', đang chọn' : ''}`} accessibilityState={{ checked: on }} aria-checked={on}
-    style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on ? C.primarySoft : C.card, opacity: pressed ? 0.8 : 1 })}>
-    <Ionicons name={on ? (role === 'checkbox' ? 'checkbox' : 'radio-button-on') : (role === 'checkbox' ? 'square-outline' : 'radio-button-off')} size={20} color={on ? C.primary : C.textSoft} />
-    <Text style={{ flexShrink: 1, color: C.text, fontWeight: on ? '700' : '500' }}>{label}</Text>
+    style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 8, paddingHorizontal: center ? 8 : 14, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on ? C.primarySoft : C.card, opacity: pressed ? 0.8 : 1 })}>
+    {center
+      ? (on ? <Ionicons name="checkmark" size={18} color={C.primary} /> : null)
+      : <Ionicons name={on ? (role === 'checkbox' ? 'checkbox' : 'radio-button-on') : (role === 'checkbox' ? 'square-outline' : 'radio-button-off')} size={20} color={on ? C.primary : C.textSoft} />}
+    <Text style={{ flexShrink: 1, color: C.text, fontWeight: on ? '700' : '500', textAlign: center ? 'center' : 'left' }}>{label}</Text>
   </Pressable>;
 }
-/** Hai lựa chọn trên một hàng (Có/Không, trạng thái phụ); còn lại xếp dọc. */
-export function Options({ items, value, onPick, multi, testID }: { items: { code: string; label: string }[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean; testID?: string }) {
+/**
+ * Lựa chọn tại chỗ. Hai, ba lựa chọn (nhãn tới 18 ký tự): một hàng. Bốn lựa chọn (nhãn tới 16 ký tự, hoặc columns=2): lưới 2 cột. Còn lại xếp dọc.
+ * columns=3: ép một hàng (ví dụ ba lựa chọn nhập tay của vùng mô).
+ * weights: độ rộng tương đối từng ô trên một hàng (ô chữ dài rộng hơn).
+ */
+export function Options({ items, value, onPick, multi, testID, columns, weights }: { items: { code: string; label: string }[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean; testID?: string; columns?: 1 | 2 | 3; weights?: number[] }) {
   const sel = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
-  const row = items.length <= 3 && items.every((o) => o.label.length <= 14);
-  return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={row ? { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } : { gap: 8 }}>
-    {items.map((o) => <View key={o.code} style={row ? { flexGrow: 1, flexBasis: 90 } : undefined}>
-      <Pill label={o.label} on={sel(o.code)} onPress={() => onPick(o.code)} role={multi ? 'checkbox' : 'radio'} testID={testID ? `${testID}-${o.code}` : undefined} />
-    </View>)}
+  const fits = (n: number) => items.every((o) => o.label.length <= n);
+  const cols = columns ?? (items.length <= 3 && (weights || fits(18)) ? 3 : items.length === 4 && fits(16) ? 2 : 1);
+  // Không truyền weights: ô chữ dài (ví dụ "Chưa đủ dữ liệu") rộng hơn ô "Có", "Không".
+  const wOf = (i: number) => weights?.[i] ?? Math.max(1, items[i].label.length / 7);
+  const pill = (o: { code: string; label: string }) => <Pill label={o.label} on={sel(o.code)} onPress={() => onPick(o.code)} role={multi ? 'checkbox' : 'radio'} testID={testID ? `${testID}-${o.code}` : undefined} center={cols > 1} />;
+  if (cols === 1) return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ gap: 8 }}>{items.map((o) => <View key={o.code}>{pill(o)}</View>)}</View>;
+  return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    {items.map((o, i) => <View key={o.code} style={cols === 2 ? { flexBasis: '47%', flexGrow: 1 } : { flexGrow: wOf(i), flexBasis: 60 * wOf(i) }}>{pill(o)}</View>)}
   </View>;
+}
+
+/** Ô chọn dạng danh sách thả: hiện giá trị đang chọn, chạm mở bảng chọn dưới đáy màn. */
+export function SelectField({ label, items, value, onPick, testID, placeholder = 'Chọn', error }: { label: string; items: { code: string; label: string }[]; value: string | null; onPick: (code: string) => void; testID: string; placeholder?: string; error?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const shown = items.find((o) => o.code === value)?.label ?? null;
+  return <>
+    <Pressable testID={`${testID}-mo-bang`} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? 'chưa chọn'}. Chạm để chọn`} onPress={() => setOpen(true)}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: error ? 2 : 1, borderColor: error ? C.red : C.cardBorder, backgroundColor: C.card, opacity: pressed ? 0.8 : 1 })}>
+      <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }}>{shown ?? placeholder}</Text>
+      <Ionicons name="chevron-down" size={18} color={C.textSoft} />
+    </Pressable>
+    <Sheet visible={open} title={label} testID={`bang-chon-${testID}`} onClose={() => setOpen(false)}>
+      <Options testID={testID} columns={1} items={items} value={value} onPick={(k) => { onPick(k); setOpen(false); }} />
+    </Sheet>
+  </>;
 }
 
 // ---- Phần trăm: ô số và thanh trượt ----
@@ -120,11 +171,11 @@ export function PercentInput({ value, onChange, label, testID = 'uoc-luong' }: {
   if (value !== last) { setLast(value); setText(value === null ? '' : String(value)); }
   const setFromX = (x: number) => { if (!w) return; const v = Math.round(Math.max(0, Math.min(1, x / w)) * 100); onChange(v); };
   const v = value ?? 0;
-  return <View style={{ gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <TextInput testID={`${testID}-o-so`} accessibilityLabel={`${label}, phần trăm`} keyboardType="number-pad" value={text} placeholder="0–100" placeholderTextColor={C.textFaint}
         onChangeText={(t) => { const c = t.replace(/[^0-9]/g, '').slice(0, 3); setText(c); if (c === '') onChange(null); else onChange(Math.min(100, Number(c))); }}
-        style={[{ width: 96, minHeight: 48, borderWidth: 1, borderColor: C.cardBorder, borderRadius: radius.s, paddingHorizontal: 12, fontSize: T.body, color: C.text }, numeric]} />
+        style={[{ width: 76, minHeight: 48, borderWidth: 1, borderColor: C.cardBorder, borderRadius: radius.s, paddingHorizontal: 10, fontSize: T.body, color: C.text }, numeric]} />
       <Text style={{ color: C.textBody, fontWeight: '600' }}>%</Text>
     </View>
     <View testID={`${testID}-thanh-truot`} accessibilityRole="adjustable" accessibilityLabel={`${label}: ${value === null ? 'chưa nhập' : `${value}%`}`}
@@ -133,12 +184,30 @@ export function PercentInput({ value, onChange, label, testID = 'uoc-luong' }: {
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}
       onResponderGrant={(e) => setFromX(e.nativeEvent.locationX)} onResponderMove={(e) => setFromX(e.nativeEvent.locationX)}
-      style={{ height: 44, justifyContent: 'center' }}>
+      style={{ flex: 1, height: 48, justifyContent: 'center' }}>
       <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: C.border }}>
         <View style={{ width: `${v}%`, height: 6, borderRadius: 3, backgroundColor: value === null ? C.border : C.primary }} />
       </View>
       {value !== null && w ? <View pointerEvents="none" style={{ position: 'absolute', left: (v / 100) * w - 12, width: 24, height: 24, borderRadius: 12, backgroundColor: C.card, borderWidth: 3, borderColor: C.primary }} /> : null}
     </View>
+  </View>;
+}
+
+// ---- Thang điểm 0..10 ----
+function ScalePicker({ c, value, onPick }: { c: CatalogCriterion; value: number | null; onPick: (n: number) => void }) {
+  const [w, setW] = useState(0);
+  const nums = Array.from({ length: (c.max ?? 10) - (c.min ?? 0) + 1 }, (_, i) => (c.min ?? 0) + i);
+  // Một hàng khi mỗi ô rộng được từ 44; hẹp hơn thì hai hàng cân đối (0..5 và 6..10), ô đều nhau, không thu nhỏ vùng chạm.
+  const perRow = w && (w - 4 * (nums.length - 1)) / nums.length >= 44 ? nums.length : Math.ceil(nums.length / 2);
+  const rows = [nums.slice(0, perRow), nums.slice(perRow)].filter((r) => r.length);
+  const cell = w ? (w - 6 * (perRow - 1)) / perRow : 48;
+  return <View accessibilityRole="radiogroup" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
+    {rows.map((r, ri) => <View key={ri} style={{ flexDirection: 'row', gap: 6 }}>
+      {r.map((n) => { const on = value === n; return <Pressable key={n} testID={`tc-${c.id}-${n}`} onPress={() => onPick(n)} accessibilityRole="radio" accessibilityLabel={`${n}${on ? ', đang chọn' : ''}`} accessibilityState={{ checked: on }}
+        style={{ width: cell, height: 48, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on ? C.primary : C.card }}>
+        <Text style={[{ color: on ? C.onPrimary : C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{n}</Text>
+      </Pressable>; })}
+    </View>)}
   </View>;
 }
 
@@ -153,12 +222,26 @@ export function valueLabel(c: CatalogCriterion, v: CriterionValue): string | nul
   return String(v);
 }
 
-export function CriterionField({ c, ef, onChange, error, previous, locked, lockedNote }: {
+/** Nút (i): mở mô tả, hướng dẫn của tiêu chí trong bảng dưới đáy (không chiếm chỗ trên màn nhập). */
+export function InfoButton({ title, text, testID }: { title: string; text: string; testID?: string }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`Hướng dẫn: ${title}`} onPress={() => setOpen(true)} hitSlop={6}
+      style={{ minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name="information-circle-outline" size={20} color={C.textSoft} />
+    </Pressable>
+    <Sheet visible={open} title={title} onClose={() => setOpen(false)}><Text style={{ color: C.textBody }}>{text}</Text></Sheet>
+  </>;
+}
+
+export function CriterionField({ c, ef, onChange, error, previous, locked, lockedNote, extraNote }: {
   c: CatalogCriterion; ef: Effective; onChange: (e: DraftEntry | null) => void; error?: string;
   /** Kết quả lần trước (chỉ để xem, không tự điền). */
   previous?: string | null;
   /** Lần đầu: tiêu chí so sánh chỉ có "Chưa đủ dữ liệu". */
   locked?: boolean; lockedNote?: string;
+  /** Dòng tham khảo ngắn dưới tên (ví dụ dấu hiệu đã ghi ở bước trước). */
+  extraNote?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const status = ef.status;
@@ -174,13 +257,17 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
   const opts = activeOptions(c).concat((c.options ?? []).filter((o) => o.inactive && (Array.isArray(value) ? value.includes(o.code) : value === o.code)));
   const extra: { code: ResultStatusExtra; label: string }[] = [...(c.allowNA ? [{ code: 'not_applicable' as const, label: STATUS_LABEL.not_applicable }] : []), { code: 'unable', label: STATUS_LABEL.unable }];
   const extraOn = status === 'not_applicable' || status === 'unable' ? status : null;
+  // Có/Không: "Chưa đánh giá được" là ô thứ ba trên cùng hàng, không phải liên kết riêng.
+  const yesNoRow = c.kind === 'yes_no' && !locked;
   const body = () => {
     if (locked) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: C.surfaceMuted }}>
       <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} />
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{valueLabel(c, ef.value) ?? ''}</Text>
     </View>;
     switch (c.kind) {
-      case 'yes_no': return <Options testID={`tc-${c.id}`} items={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }]} value={value === true ? 'yes' : value === false ? 'no' : null} onPick={(k) => pick(k === 'yes')} />;
+      case 'yes_no': return <Options testID={`tc-${c.id}`} items={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }, { code: 'unable', label: STATUS_LABEL.unable }]} weights={[1, 1, 2]}
+        value={status === 'unable' ? 'unable' : value === true ? 'yes' : value === false ? 'no' : null}
+        onPick={(k) => (k === 'unable' ? onChange(status === 'unable' ? null : { status: 'unable', value: null }) : pick(k === 'yes'))} />;
       case 'single': case 'multi': {
         const multi = c.kind === 'multi';
         const choose = (k: string) => pick(multi ? toggleOption(c, value, k) : k);
@@ -188,46 +275,41 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
         const shown = valueLabel(c, value);
         return <>
           <Pressable testID={`tc-${c.id}-mo-bang`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${shown ?? 'chưa chọn'}. Chạm để chọn`} onPress={() => setOpen(true)}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: 1, borderColor: error ? C.red : C.cardBorder, backgroundColor: C.card, opacity: pressed ? 0.8 : 1 })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: error ? 2 : 1, borderColor: error ? C.red : C.cardBorder, backgroundColor: C.card, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }} numberOfLines={3}>{shown ?? (multi ? 'Chọn một hoặc nhiều' : 'Chọn một')}</Text>
             <Ionicons name="chevron-down" size={18} color={C.textSoft} />
           </Pressable>
           <Sheet visible={open} title={c.name} testID={`bang-chon-${c.id}`} onClose={() => setOpen(false)} footer={multi ? <Button label="Xong" icon="checkmark" onPress={() => setOpen(false)} /> : undefined}>
             {c.description ? <Text style={{ color: C.textBody }}>{c.description}</Text> : null}
-            <Options testID={`tc-${c.id}`} items={opts} value={value} multi={multi} onPick={(k) => { choose(k); if (!multi) setOpen(false); }} />
+            <Options testID={`tc-${c.id}`} columns={1} items={opts} value={value} multi={multi} onPick={(k) => { choose(k); if (!multi) setOpen(false); }} />
           </Sheet>
         </>;
       }
-      case 'scale': {
-        const nums = Array.from({ length: (c.max ?? 10) - (c.min ?? 0) + 1 }, (_, i) => (c.min ?? 0) + i);
-        return <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {nums.map((n) => { const on = value === n; return <Pressable key={n} testID={`tc-${c.id}-${n}`} onPress={() => pick(n)} accessibilityRole="radio" accessibilityLabel={`${n}${on ? ', đang chọn' : ''}`} accessibilityState={{ checked: on }}
-            style={{ width: 48, height: 48, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on ? C.primary : C.card }}>
-            <Text style={[{ color: on ? C.onPrimary : C.text, fontWeight: '700' }, numeric]}>{n}</Text>
-          </Pressable>; })}
-        </View>;
-      }
+      case 'scale': return <ScalePicker c={c} value={typeof value === 'number' ? value : null} onPick={(n) => pick(n)} />;
       case 'percent': return <PercentInput label={c.name} testID={`tc-${c.id}`} value={typeof value === 'number' ? value : null} onChange={(v) => pick(v)} />;
       case 'number': return <NumberInput c={c} value={typeof value === 'number' ? value : null} onChange={(v) => pick(v)} error={!!error} />;
       default: return null;
     }
   };
-  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 8, paddingVertical: 10 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+  const showLinks = !locked && !extraOn && !yesNoRow;
+  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 8, paddingVertical: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
       <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> (không bắt buộc)</Text>}</Text>
+      {/* Mô tả tiêu chí (hướng dẫn đo, phạm vi) vào nút (i); chọn trong bảng chọn thì mô tả đã ở đầu bảng. */}
+      {c.description && c.kind !== 'yes_no' && !(c.kind === 'single' || c.kind === 'multi') ? <InfoButton testID={`tc-${c.id}-huong-dan`} title={c.name} text={c.description} /> : null}
     </View>
-    {c.description && !(c.kind === 'single' || c.kind === 'multi') ? <Text style={{ color: C.textBody, fontSize: T.small }}>{c.description}</Text> : null}
     {lockedNote ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lockedNote}</Text> : null}
-    {extraOn ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: C.surfaceMuted }}>
+    {extraNote ? <Text testID={`tc-${c.id}-tham-khao`} style={{ color: C.textBody, fontSize: T.small }}>{extraNote}</Text> : null}
+    {extraOn && !yesNoRow ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: C.surfaceMuted }}>
       <Ionicons name="remove-circle-outline" size={18} color={C.textSoft} />
       <Text testID={`tc-${c.id}-trang-thai`} style={{ flex: 1, color: C.text, fontWeight: '600' }}>{STATUS_LABEL[extraOn]}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Bỏ "${STATUS_LABEL[extraOn]}" của ${c.name}`} onPress={() => onChange(null)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}>
         <Text style={{ color: C.primary, fontWeight: '600' }}>Nhập giá trị</Text>
       </Pressable>
     </View> : body()}
-    {!locked && !extraOn ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+    {showLinks ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4 }}>
       {extra.map((x) => <Pressable key={x.code} testID={`tc-${c.id}-${x.code}`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${x.label}`} onPress={() => onChange({ status: x.code, value: null })}
-        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+        style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 }}>
         <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{x.label}</Text>
       </Pressable>)}
     </View> : null}
