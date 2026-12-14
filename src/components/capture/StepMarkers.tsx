@@ -3,9 +3,10 @@ import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Polygon } from 'react-native-svg';
 
+import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point, type Segment } from '@/lib/photoMarks';
-import { C, T } from '@/theme';
+import { C, stage, T } from '@/theme';
 
 /** Đánh dấu hiện trên ảnh (tọa độ 0..1 theo ảnh gốc). */
 export interface PhotoMarks {
@@ -44,6 +45,17 @@ export function headArrow(deg: number, ratio: number, origin: Point = [0.5, 0.5]
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 /**
+ * 14/12/2026: màu nét vẽ trên ảnh. Buồng chụp nền tối dùng màu sáng hơn và nét lót tối bên dưới, để viền gợi ý (nét đứt cam),
+ * viền đã chỉnh (nét liền xanh) và điểm đang chọn (vòng cam) phân biệt được trên cả ảnh sáng lẫn ảnh tối.
+ */
+export function useMarkInk() {
+  const onStage = useSurface() === 'stage';
+  return onStage
+    ? { outline: '#5DB4F5', suggestion: stage.amber, length: '#5DB4F5', width: stage.green, head: stage.amber, underlay: stage.underlay, bg: stage.bg, lined: true }
+    : { outline: C.primary, suggestion: C.amber, length: C.primary, width: C.green, head: C.amber, underlay: 'transparent', bg: C.photoPlaceholder, lined: false };
+}
+
+/**
  * 09/12/2026: khung ảnh dùng chung cho các màn đánh dấu. Giữ đúng tỉ lệ ảnh gốc nên tọa độ chạm đổi thẳng sang 0..1 của ảnh gốc;
  * mở lại hoặc xoay màn hình vẫn vẽ đúng chỗ. onTap nhận điểm chạm; children là các tay nắm (đầu mút đường đo).
  */
@@ -53,25 +65,30 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
   const ratio = width && height ? width / height : 4 / 3;
   const [size, setSize] = useState({ w: 0, h: 0 });
   const m = marks;
+  const k = useMarkInk();
   const origin: Point = m.headFromTarget && m.target ? m.target : [0.5, 0.5];
   const lineOf = (s: Segment | null | undefined, color: string, on: boolean) => s ? <>
+    {k.lined ? <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={k.underlay} strokeWidth={on ? 0.018 : 0.012} /> : null}
     <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={on ? 0.01 : 0.006} strokeDasharray={on ? undefined : '0.02,0.012'} />
   </> : null;
   return <View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     onStartShouldSetResponder={() => !!onTap}
     onResponderRelease={(e) => { if (!onTap || !size.w) return; onTap([clamp01(e.nativeEvent.locationX / size.w), clamp01(e.nativeEvent.locationY / size.h)]); }}
-    style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+    style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
     <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" accessibilityLabel="Ảnh vừa chụp" />
     <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-      {m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={C.amber} strokeWidth={0.005} strokeDasharray="0.015,0.01" /> : null}
-      {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={m.regions?.length ? 'none' : C.primary + '33'} stroke={C.primary} strokeWidth={0.006} strokeLinejoin="round" /> : null}
-      {m.regions?.map((r) => r.polygon.length >= 3 ? <Polygon key={r.id} points={pts(r.polygon)} fill={r.color + '66'} stroke={r.color} strokeWidth={0.004} strokeLinejoin="round" /> : null)}
-      {lineOf(m.length, C.primary, m.active === 'length')}
-      {lineOf(m.width, C.green, m.active === 'width')}
+      {k.lined && m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.01} /> : null}
+      {m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.suggestion} strokeWidth={0.005} strokeDasharray="0.015,0.01" /> : null}
+      {k.lined && m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill="none" stroke={k.underlay} strokeWidth={0.012} strokeLinejoin="round" /> : null}
+      {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={m.regions?.length ? 'none' : k.outline + '33'} stroke={k.outline} strokeWidth={0.006} strokeLinejoin="round" /> : null}
+      {m.regions?.map((r) => r.polygon.length >= 3 ? <Polygon key={r.id} points={pts(r.polygon)} fill={r.color + '66'} stroke={k.lined ? '#FFFFFF' : r.color} strokeWidth={0.004} strokeLinejoin="round" /> : null)}
+      {lineOf(m.length, k.length, m.active === 'length')}
+      {lineOf(m.width, k.width, m.active === 'width')}
       {m.head !== null && m.head !== undefined ? (() => { const a = headArrow(m.head, ratio, origin); return <>
-        <Line x1={a.origin[0]} y1={a.origin[1]} x2={a.tip[0]} y2={a.tip[1]} stroke={C.amber} strokeWidth={0.012} />
-        <Polygon points={`${a.tip[0]},${a.tip[1]} ${a.left[0]},${a.left[1]} ${a.right[0]},${a.right[1]}`} fill={C.amber} />
-        {m.headFromTarget && m.target ? null : <Circle cx={a.origin[0]} cy={a.origin[1]} r={0.01} fill={C.amber} />}
+        {k.lined ? <Line x1={a.origin[0]} y1={a.origin[1]} x2={a.tip[0]} y2={a.tip[1]} stroke={k.underlay} strokeWidth={0.02} /> : null}
+        <Line x1={a.origin[0]} y1={a.origin[1]} x2={a.tip[0]} y2={a.tip[1]} stroke={k.head} strokeWidth={0.012} />
+        <Polygon points={`${a.tip[0]},${a.tip[1]} ${a.left[0]},${a.left[1]} ${a.right[0]},${a.right[1]}`} fill={k.head} stroke={k.lined ? k.underlay : 'none'} strokeWidth={0.004} />
+        {m.headFromTarget && m.target ? null : <Circle cx={a.origin[0]} cy={a.origin[1]} r={0.01} fill={k.head} />}
       </>; })() : null}
     </Svg>
     {m.target && m.targetFresh && size.w ? <View pointerEvents="none" testID="vong-sang-chon-vet" style={{ position: 'absolute', left: m.target[0] * size.w - 26, top: m.target[1] * size.h - 26, width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: C.onPrimary, backgroundColor: C.onPrimary + '40' }} /> : null}
@@ -112,7 +129,10 @@ export function EndHandle({ label, point, size, color, onMove, testID, active, o
     onResponderRelease={() => { start.current = null; }}
     style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
     {active ? <View style={{ position: 'absolute', width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: C.amber, backgroundColor: C.onPrimary + '33' }} /> : null}
-    <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color, borderWidth: 3, borderColor: C.onPrimary }} />
+    {/* Vòng lót tối mảnh quanh điểm: nhìn rõ trên vùng da sáng. */}
+    <View style={{ width: dot + 4, height: dot + 4, borderRadius: (dot + 4) / 2, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color, borderWidth: 3, borderColor: C.onPrimary }} />
+    </View>
   </View>;
 }
 

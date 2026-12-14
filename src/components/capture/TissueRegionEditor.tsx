@@ -6,11 +6,12 @@ import Svg, { Polygon } from 'react-native-svg';
 
 import { DragHint, StepPrompt } from '@/components/capture/StepPrompt';
 import { DragHandle } from '@/components/OutlineEditor';
+import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { pointInPolygon } from '@/lib/captureSteps';
 import { clamp01, type Point } from '@/lib/imageLabel';
 import { centroid, newRegionId, polygonProblem, REGION_TISSUES, starterPolygon, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
-import { C, radius, T } from '@/theme';
+import { C as LIGHT, radius, stage, T } from '@/theme';
 
 const OFFSETS: Point[] = [[0, 0], [0.2, 0], [0, 0.2], [0.2, 0.2], [-0.2, 0], [0, -0.2]];
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -30,8 +31,9 @@ export const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
  *   Không có vùng nào đang sửa nên chọn loại mô KHÔNG đổi loại của vùng đã khoanh.
  * - edit (chỉnh vùng): câu nhắc "Kéo các điểm sát bờ mô", ghi rõ "Vùng 1 · Mô hạt". Phóng to, kéo, thêm/xóa điểm, đổi loại mô,
  *   xóa vùng, hoàn tác. Nút chính ở chân màn là "Xong vùng này" (màn gọi finish qua control).
- * - done (khoanh xong): "Đã ghi nhận vùng 1", thu các điểm kéo; "Thêm vùng khác" thoát chế độ sửa rồi mới cho chọn loại mô; "Tiếp tục" ở chân màn.
- *   Chạm vùng cũ (trên ảnh hoặc trong danh sách) để sửa lại.
+ * - done (khoanh xong): "Đã ghi nhận vùng 1", thu các điểm kéo; "Thêm vùng khác" (nút phụ) thoát chế độ sửa rồi mới cho chọn loại mô;
+ *   "Tiếp tục" là nút chính ở chân màn. Hướng dẫn sửa lại: "Chạm vào vùng để sửa" (trên ảnh hoặc trong danh sách).
+ * 14/12/2026 (nền tối buồng chụp): câu nhắc đặt ngay dưới ảnh; tên vùng chỉ hiện trên ảnh, không lặp một dòng cùng tên bên dưới.
  * Dấu ✓ chỉ là "đã khoanh xong vùng"; lưu nhãn ảnh và xác nhận cho tập huấn luyện là hai việc khác, xác nhận ở Xem lại.
  * Đa giác vẽ theo tọa độ 0..1 của ảnh gốc nên khớp ảnh ở mọi mức phóng, cỡ màn và khi mở lại. Đường viền toàn vết (nét đứt trắng) chỉ để đối chiếu.
  */
@@ -48,6 +50,8 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
   onContinue?: () => void;
 }) {
   const ratio = width && height ? width / height : 4 / 3;
+  const C = useInk();
+  const onStage = useSurface() === 'stage';
   const [box, setBox] = useState(0);
   const [zoom, setZoom] = useState<1 | 2 | 3>(1);
   const [phaseRaw, setPhase] = useState<TissuePhase>('pick');
@@ -147,10 +151,11 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
       {box > 0 ? <View testID="khung-vung-mo" accessibilityLabel={`Ảnh gán vùng mô, phóng ${zoom} lần`}
         onStartShouldSetResponder={() => !readOnly}
         onResponderRelease={(e) => { if (!w) return; tapAt([clamp01(e.nativeEvent.locationX / w), clamp01(e.nativeEvent.locationY / h)]); }}
-        style={{ width: w, height: h, backgroundColor: C.photoPlaceholder, borderRadius: 12, overflow: 'hidden' }}>
+        style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: 12, overflow: 'hidden' }}>
         <Image source={source} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh vết thương" />
         <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {outline && outline.length >= 3 ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.004} strokeDasharray="0.014,0.01" /> : null}
+          {onStage ? value.map((r) => <Polygon key={`lot-${r.id}`} points={pts(r.polygon)} fill="none" stroke={stage.underlay} strokeWidth={r.id === selected && phase !== 'pick' ? 0.014 : 0.009} strokeLinejoin="round" />) : null}
           {value.map((r) => {
             const on = r.id === selected && phase !== 'pick';
             return <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + (on ? '80' : '4D')} stroke={on ? '#FFFFFF' : TISSUE_COLOR[r.tissue]} strokeWidth={on ? 0.008 : 0.004} strokeLinejoin="round" />;
@@ -165,7 +170,7 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
           const tagTop = on ? (topY - 42 >= 2 ? topY - 42 : Math.max(...r.polygon.map((q) => q[1])) * h + 20) : cy * h - 11;
           const tagLeft = on ? Math.min(Math.max(cx * w - tagW / 2, 2), w - tagW - 2) : cx * w - 11;
           return <View key={r.id} pointerEvents="none" testID={on ? 'ten-vung-dang-chon' : `nhan-vung-${r.id}`}
-            style={{ position: 'absolute', left: tagLeft, top: tagTop, minWidth: on ? tagW : 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.text : TISSUE_COLOR[r.tissue], borderWidth: 1, borderColor: '#FFFFFF' }}>
+            style={{ position: 'absolute', left: tagLeft, top: tagTop, minWidth: on ? tagW : 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? LIGHT.text : TISSUE_COLOR[r.tissue], borderWidth: 1, borderColor: '#FFFFFF' }}>
             <Text style={{ color: '#FFFFFF', fontSize: T.caption, fontWeight: '700' }} numberOfLines={1}>{on ? name(r) : String(i + 1)}</Text>
           </View>;
         })}
@@ -186,15 +191,15 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
 
   return (
     <View style={{ gap: 10 }}>
-      {/* Câu nhắc ngay trên ảnh; ảnh giữ vị trí ổn định ở cả ba trạng thái (điều khiển nằm dưới ảnh). */}
-      <StepPrompt testID="cau-nhac-vung-mo" text={prompt.text} tone={prompt.tone} />
+      {/* 14/12/2026: ảnh ở trên, câu nhắc ngay dưới ảnh; ảnh giữ vị trí ổn định ở cả ba trạng thái (điều khiển nằm dưới câu nhắc).
+          Tên vùng đang thao tác chỉ hiện trên ảnh (ten-vung-dang-chon), không lặp dòng "Đang khoanh: ..." bên dưới. */}
       {frame}
+      <StepPrompt testID="cau-nhac-vung-mo" text={prompt.text} tone={prompt.tone} />
       <Legend />
 
-      {editing && sel ? <Text testID="vung-dang-sua" style={{ color: C.text, fontWeight: '700' }}>{`Đang khoanh: ${name(sel)}`}</Text> : null}
       {phase === 'done' && sel ? <View testID="da-ghi-nhan-vung" style={{ gap: 8 }}>
-        <Text style={{ color: C.textBody, fontSize: T.small }}>{`${name(sel)} đã khoanh xong. Thêm vùng khác, hoặc chạm một vùng để sửa lại.`}</Text>
-        <Act testID="them-vung-khac" icon="add-circle-outline" label="Thêm vùng khác" onPress={addAnother} primary />
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Chạm vào vùng để sửa</Text>
+        <Act testID="them-vung-khac" icon="add-circle-outline" label="Thêm vùng khác" onPress={addAnother} />
       </View> : null}
 
       {showChips ? <View style={{ gap: 6 }}>
@@ -204,7 +209,7 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
             const on = (editing && sel ? sel.tissue : tissue) === t.code;
             return <Pressable key={t.code} testID={`loai-mo-${t.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t.label} onPress={() => pickTissue(t.code)}
               style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 22, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : C.card }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TISSUE_COLOR[t.code] }} />
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TISSUE_COLOR[t.code], borderWidth: onStage ? 1 : 0, borderColor: stage.textSoft }} />
               <Text style={{ color: C.text, fontWeight: on ? '700' : '500', fontSize: T.small }}>{t.label}</Text>
               {on ? <Ionicons name="checkmark" size={16} color={C.primary} /> : null}
             </Pressable>;
@@ -231,7 +236,7 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
           return <Pressable key={r.id} testID={`vung-${r.id}`} accessibilityRole="button" accessibilityState={{ selected: on }}
             accessibilityLabel={`${name(r)}. ${done ? 'Đã khoanh xong' : 'Đang khoanh'}. Chạm để sửa`} onPress={() => edit(r.id)}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : C.card }}>
-            <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: TISSUE_COLOR[r.tissue] }} />
+            <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: TISSUE_COLOR[r.tissue], borderWidth: onStage ? 1 : 0, borderColor: stage.textSoft }} />
             <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '500' }}>{name(r)}</Text>
             {done
               ? <View testID={`da-khoanh-${r.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="checkmark-circle" size={16} color={C.green} /><Text style={{ color: C.green, fontSize: T.small, fontWeight: '600' }}>Đã khoanh</Text></View>
@@ -246,6 +251,7 @@ export function TissueRegionEditor({ source, width, height, outline, value, onCh
 
 /** Chú giải: phân biệt đường viền toàn vết (nét đứt) và đường bao từng vùng mô (vùng tô màu), bằng hình chứ không chỉ màu. */
 function Legend() {
+  const C = useInk();
   return <View testID="chu-giai-vung-mo" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: 22, height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: C.textSoft }} />
@@ -259,11 +265,13 @@ function Legend() {
 }
 
 function Act({ label, icon, onPress, disabled, primary, testID }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; disabled?: boolean; primary?: boolean; testID?: string }) {
+  const C = useInk();
+  const onStage = useSurface() === 'stage';
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: primary ? C.primary : C.cardBorder, backgroundColor: primary ? C.primary : C.card, opacity: disabled ? 0.5 : 1 }}>
-      <Ionicons name={icon} size={18} color={primary ? C.onPrimary : C.primary} />
-      <Text style={{ color: primary ? C.onPrimary : C.primary, fontWeight: '600', fontSize: T.small }}>{label}</Text>
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: primary ? LIGHT.primary : C.cardBorder, backgroundColor: primary ? LIGHT.primary : onStage ? 'transparent' : C.card, opacity: disabled ? 0.5 : 1 }}>
+      <Ionicons name={icon} size={18} color={primary ? C.onPrimary : onStage ? stage.textBody : C.primary} />
+      <Text style={{ color: primary ? C.onPrimary : onStage ? stage.text : C.primary, fontWeight: '600', fontSize: T.small }}>{label}</Text>
     </Pressable>
   );
 }
