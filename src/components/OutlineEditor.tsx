@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { DragHint } from '@/components/capture/StepPrompt';
 import { Text } from '@/components/Text';
 import { clamp01, type Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
@@ -24,6 +25,9 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
   const [ratio, setRatio] = useState(image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [selected, setSelected] = useState<number | null>(null);
+  // 14/12/2026: mũi tên minh họa kéo hiện một lần, ẩn sau lần kéo đầu tiên. Lý do không xóa được điểm hiện khi bác sĩ thử xóa.
+  const [dragged, setDragged] = useState(false);
+  const [minWarn, setMinWarn] = useState(false);
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
   const handle = 36;
@@ -41,9 +45,10 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
         </Svg>
         {!readOnly && size.w > 0 && value.map((p, i) => (
           <DragHandle key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
-            onSelect={() => { onEditStart?.(); setSelected(i); }}
-            onMove={(np) => onChange?.(value.map((q, j) => (j === i ? np : q)))} />
+            onSelect={() => { onEditStart?.(); setSelected(i); setMinWarn(false); }}
+            onMove={(np) => { setDragged(true); onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
         ))}
+        {!readOnly && !dragged && size.w > 0 && value.length ? <DragHint x={value[selected ?? 0][0] * size.w} y={value[selected ?? 0][1] * size.h} /> : null}
       </View>
       {!readOnly && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -55,20 +60,22 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
               let best = 0;
               value.forEach((p, k) => { const q = value[(k + 1) % value.length]; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > best) { best = d; at = k; } });
             }
-            onEditStart?.();
+            onEditStart?.(); setMinWarn(false);
             const a = value[at], b = value[(at + 1) % value.length];
             const mid: Point = [clamp01((a[0] + b[0]) / 2), clamp01((a[1] + b[1]) / 2)];
             onChange?.([...value.slice(0, at + 1), mid, ...value.slice(at + 1)]);
             setSelected(at + 1);
           }} />
-          <SmallAction label="Xóa điểm đang chọn" disabled={selected === null || value.length <= 3} onPress={() => {
-            if (selected === null || value.length <= 3) return;
+          <SmallAction label="Xóa điểm đang chọn" disabled={selected === null} onPress={() => {
+            if (selected === null) return;
+            if (value.length <= 3) { setMinWarn(true); return; }
             onEditStart?.();
             onChange?.(value.filter((_, k) => k !== selected));
             setSelected(null);
           }} />
         </View>
       )}
+      {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Đường bao cần ít nhất 3 điểm</Text> : null}
       <Text style={{ color: C.textSoft, fontSize: T.caption }}>
         {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ' (trước đó chưa có viền)'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
       </Text>
@@ -76,13 +83,14 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
   );
 }
 
-export function DragHandle({ index, point, size, handle, selected, onSelect, onMove }: {
-  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onMove: (p: Point) => void;
+/** Điểm kéo của đường bao. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
+export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, label, color = C.primary }: {
+  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {
   // Dùng trực tiếp hệ responder của View: ghi vị trí lúc chạm, cộng độ dời theo kích thước khung.
   const start = useRef<{ pt: Point; x: number; y: number } | null>(null);
   return (
-    <View accessibilityRole="adjustable" accessibilityLabel={`Điểm viền ${index + 1}`}
+    <View accessibilityRole="adjustable" accessibilityLabel={`${label ?? `Điểm viền ${index + 1}`}${selected ? ', đang chọn' : ''}`} accessibilityState={{ selected }}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
@@ -94,7 +102,8 @@ export function DragHandle({ index, point, size, handle, selected, onSelect, onM
       }}
       onResponderRelease={() => { start.current = null; }}
       style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: selected ? 20 : 16, height: selected ? 20 : 16, borderRadius: 10, backgroundColor: selected ? C.amber : C.primary, borderWidth: 2, borderColor: C.onPrimary }} />
+      {selected ? <View style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: C.amber, backgroundColor: C.onPrimary + '33' }} /> : null}
+      <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: 11, backgroundColor: selected ? C.amber : color, borderWidth: 2, borderColor: C.onPrimary }} />
     </View>
   );
 }

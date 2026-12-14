@@ -36,9 +36,10 @@ export const measurable = (fit: FrameFit | undefined) => fit === undefined || fi
 export interface HeadMark { deg: number; source: 'doctor' | 'previous_confirmed'; at: string; by: string }
 export const normDeg = (d: number) => ((Math.round(d) % 360) + 360) % 360;
 /** Góc từ tâm ảnh tới điểm chạm (tọa độ chuẩn hóa, nhân tỉ lệ khung để góc đúng trên ảnh không vuông). */
-export function angleFromPoint(p: Point, ratio: number): number {
-  const dx = (p[0] - 0.5) * ratio;
-  const dy = p[1] - 0.5;
+export function angleFromPoint(p: Point, ratio: number, origin: Point = [0.5, 0.5]): number {
+  // 14/12/2026: góc tính từ gốc mũi tên (mặc định tâm ảnh; luồng chụp dùng điểm chọn vết). Góc vẫn so với ảnh gốc nên ý nghĩa lưu không đổi.
+  const dx = (p[0] - origin[0]) * ratio;
+  const dy = p[1] - origin[1];
   return normDeg((Math.atan2(dx, -dy) * 180) / Math.PI);
 }
 /** Góc xoay để ảnh B cùng chiều với ảnh A (cả hai đã có hướng đầu bác sĩ xác nhận). null khi thiếu. */
