@@ -112,7 +112,8 @@ export function regionProblems(regions: TissueRegion[]): string[] {
 }
 
 const normRegions = (rs: TissueRegion[]) => rs.map((r) => ({ id: r.id, tissue: r.tissue, polygon: r.polygon.map(([x, y]) => [round4(x), round4(y)] as Point) }));
-const sameRegions = (a: TissueRegion[], b: TissueRegion[]) => JSON.stringify(normRegions(a)) === JSON.stringify(normRegions(b));
+/** Hai danh sách vùng giống nhau sau khi làm tròn tọa độ (mở lại rồi không đổi gì thì không coi là thay đổi). */
+export const sameRegions = (a: TissueRegion[], b: TissueRegion[]) => JSON.stringify(normRegions(a)) === JSON.stringify(normRegions(b));
 
 /**
  * Áp danh sách vùng mới lên nhãn cũ. Không đổi gì thì trả lại nhãn cũ (không tăng phiên bản).
