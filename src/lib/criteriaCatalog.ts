@@ -1,0 +1,318 @@
+/**
+ * 14/12/2026: danh mục tiêu chí đánh giá vết thương DÙNG CHUNG cho mọi khoa, có phiên bản, chỉ quản trị viên cấu hình.
+ * Hàm thuần, không phụ thuộc React, chạy được bằng node (src/lib/criteriaCatalog.test.ts).
+ *
+ * - Danh mục mặc định (phiên bản 1): 25 tiêu chí trong 6 nhóm, mỗi nhóm là một màn của phiếu đánh giá từng bước.
+ * - Mỗi lần quản trị viên đổi danh mục tạo một phiên bản mới (applyCatalogEdit). Phiên bản cũ giữ nguyên trong AppData.criteriaCatalogs.
+ *   Phiếu đã lưu và phiếu nháp ghi số phiên bản lúc mở phiếu, nên đổi danh mục không làm đổi nghĩa phiếu cũ hay nháp đang nhập.
+ *   Phiếu mới dùng phiên bản hiện hành.
+ * - Tiêu chí liên kết (link) lấy giá trị từ Scan & Marking (số đo đã xác nhận, gán nhãn vùng mô). Liên kết kỹ thuật này bị khóa:
+ *   quản trị viên đổi được tên, mô tả, bắt buộc, thứ tự; không đổi được kiểu dữ liệu, đơn vị, nguồn liên kết, không xóa được.
+ * - Không xóa vĩnh viễn tiêu chí đã có dữ liệu (phiếu đã lưu hoặc nháp): chỉ ngừng sử dụng. Không bỏ lựa chọn đã có dữ liệu: chỉ ngừng.
+ * - Không tính tổng điểm, không tự phân loại nhẹ, trung bình, nặng.
+ * - Quyền kiểm ở tầng dữ liệu (canConfigureCatalog). Dữ liệu nằm trên từng máy (chưa có máy chủ), nên danh mục chưa đồng bộ giữa các máy.
+ *
+ * Lựa chọn của các tiêu chí danh mục (tình trạng bờ, loại mô hoại tử, tính chất dịch...) là DANH MỤC CẤU HÌNH chờ nhóm chuyên môn thống nhất,
+ * ưu tiên dùng lại mã đã có trong clinicalCatalog.ts (lượng dịch tiết, tiến triển, nguồn triệu chứng).
+ */
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import type { Account } from './types.ts';
+
+export type GroupCode = 'size' | 'bed' | 'exudate' | 'periwound' | 'symptom' | 'course';
+export const CRITERIA_GROUPS: readonly { code: GroupCode; title: string }[] = [
+  { code: 'size', title: 'Kích thước và hình thái' },
+  { code: 'bed', title: 'Thành phần nền vết thương' },
+  { code: 'exudate', title: 'Dịch tiết' },
+  { code: 'periwound', title: 'Da và mô xung quanh' },
+  { code: 'symptom', title: 'Triệu chứng' },
+  { code: 'course', title: 'Diễn biến' },
+];
+export const GROUP_TITLE = Object.fromEntries(CRITERIA_GROUPS.map((g) => [g.code, g.title])) as Record<GroupCode, string>;
+
+/** Kiểu dữ liệu: số, phần trăm, Có/Không, chọn một, chọn nhiều, thang điểm, liên kết với kết quả đo hoặc gán nhãn. */
+export type CriterionKind = 'number' | 'percent' | 'yes_no' | 'single' | 'multi' | 'scale' | 'linked';
+export const KIND_LABEL: Record<CriterionKind, string> = {
+  number: 'Số', percent: 'Phần trăm', yes_no: 'Có/Không', single: 'Chọn một', multi: 'Chọn nhiều', scale: 'Thang điểm', linked: 'Liên kết Scan & Marking',
+};
+/** Nguồn liên kết với Scan & Marking. */
+export type LinkKey = 'measure.length' | 'measure.width' | 'measure.area' | 'tissue.necrotic' | 'tissue.granulation' | 'tissue.epithelial' | 'tissue.slough';
+export const LINK_LABEL: Record<LinkKey, string> = {
+  'measure.length': 'Chiều dài đã đo', 'measure.width': 'Chiều rộng đã đo', 'measure.area': 'Diện tích đã xác nhận',
+  'tissue.necrotic': 'Vùng Mô hoại tử', 'tissue.granulation': 'Vùng Mô hạt', 'tissue.epithelial': 'Vùng Biểu mô mới', 'tissue.slough': 'Vùng Giả mạc',
+};
+export const LINK_UNIT: Record<LinkKey, string> = {
+  'measure.length': 'cm', 'measure.width': 'cm', 'measure.area': 'cm²', 'tissue.necrotic': '%', 'tissue.granulation': '%', 'tissue.epithelial': '%', 'tissue.slough': '%',
+};
+
+export interface CriterionOption {
+  code: string;
+  label: string;
+  /** Chọn lựa chọn này nghĩa là "Không ghi nhận dấu hiệu" (ví dụ dịch tiết "Không"). */
+  noSign?: boolean;
+  /** Lựa chọn ngừng sử dụng: không hiện ở phiếu mới, phiếu cũ vẫn đọc được. Mặc định đang dùng. */
+  inactive?: boolean;
+}
+export interface CatalogCriterion {
+  id: string;
+  group: GroupCode;
+  name: string;
+  description?: string;
+  kind: CriterionKind;
+  unit?: string | null;
+  options?: CriterionOption[];
+  /** Thang điểm (kind scale) hoặc giới hạn số (number, percent). */
+  min?: number;
+  max?: number;
+  required: boolean;
+  /** Cho phép chọn "Không áp dụng". */
+  allowNA: boolean;
+  /** Chỉ áp dụng khi tiêu chí khác (chọn một) có một trong các giá trị này; không thỏa thì tự là "Không áp dụng". */
+  applyIf?: { criterionId: string; values: string[] };
+  link?: LinkKey;
+  /** Lần đánh giá đầu tiên của vết: chỉ còn lựa chọn này (ví dụ "Chưa đủ dữ liệu"), không so sánh được. */
+  firstVisit?: string;
+  active: boolean;
+}
+export interface CatalogChange { at: string; by: string; note: string }
+export interface CriteriaCatalog {
+  version: number;
+  publishedAt: string;
+  publishedBy: string;
+  note: string;
+  criteria: CatalogCriterion[];
+}
+
+const opts = (pairs: [string, string, boolean?][]): CriterionOption[] => pairs.map(([code, label, noSign]) => (noSign ? { code, label, noSign } : { code, label }));
+const YES_NO_NOTE = 'Có hoặc Không. Không suy luận từ ảnh.';
+
+/** Danh mục mặc định, phiên bản 1: 25 tiêu chí, 6 nhóm. */
+export const DEFAULT_CATALOG: CriteriaCatalog = {
+  version: 1,
+  publishedAt: '2026-12-14T00:00:00.000Z',
+  publishedBy: 'he-thong',
+  note: 'Danh mục mặc định: 25 tiêu chí, 6 nhóm.',
+  criteria: [
+    // 1/6 Kích thước và hình thái
+    { id: 'size-length', group: 'size', name: 'Chiều dài', description: 'Lấy từ số đo đã xác nhận ở Scan & Marking.', kind: 'linked', link: 'measure.length', unit: 'cm', required: true, allowNA: false, active: true },
+    { id: 'size-width', group: 'size', name: 'Chiều rộng', description: 'Lấy từ số đo đã xác nhận ở Scan & Marking.', kind: 'linked', link: 'measure.width', unit: 'cm', required: true, allowNA: false, active: true },
+    { id: 'size-area', group: 'size', name: 'Diện tích', description: 'Diện tích bác sĩ đã xác nhận. Sửa bằng công cụ vùng đo, không nhập lại.', kind: 'linked', link: 'measure.area', unit: 'cm²', required: true, allowNA: false, active: true },
+    { id: 'size-depth', group: 'size', name: 'Độ sâu', description: 'Đo bằng que thăm vô khuẩn tại điểm sâu nhất.', kind: 'number', unit: 'cm', min: 0, max: 30, required: false, allowNA: false, active: true },
+    { id: 'size-edge', group: 'size', name: 'Tình trạng bờ', kind: 'single', required: true, allowNA: false, active: true,
+      options: opts([['attached', 'Bờ dính, phẳng với nền'], ['unattached', 'Bờ không dính'], ['rolled', 'Bờ cuộn, dày'], ['undermined', 'Có hốc dưới bờ'], ['indistinct', 'Bờ mờ, không rõ']]) },
+    { id: 'size-closure', group: 'size', name: 'Khép mép vết mổ', description: 'Chỉ dùng cho vết mổ; vết khác chọn "Không áp dụng".', kind: 'single', required: false, allowNA: true, active: true,
+      options: opts([['closed', 'Khép kín'], ['partial', 'Hở một phần'], ['open', 'Hở hoàn toàn']]) },
+    // 2/6 Thành phần nền
+    { id: 'bed-necrotic-type', group: 'bed', name: 'Loại mô hoại tử', kind: 'single', required: false, allowNA: true, active: true,
+      options: opts([['none', 'Không có mô hoại tử', true], ['soft_slough', 'Mô mềm vàng, xám'], ['soft_eschar', 'Mảng đen, mềm'], ['hard_eschar', 'Mảng đen, cứng, khô']]) },
+    { id: 'bed-necrotic-pct', group: 'bed', name: 'Tỷ lệ mô hoại tử', kind: 'linked', link: 'tissue.necrotic', unit: '%', required: true, allowNA: false, active: true },
+    { id: 'bed-gran-quality', group: 'bed', name: 'Chất lượng mô hạt', kind: 'single', required: false, allowNA: true, active: true,
+      options: opts([['healthy', 'Đỏ tươi, ẩm, hạt đều'], ['pale', 'Nhạt màu, kém'], ['friable', 'Dễ chảy máu'], ['hyper', 'Mô hạt quá phát']]) },
+    { id: 'bed-gran-pct', group: 'bed', name: 'Tỷ lệ mô hạt', kind: 'linked', link: 'tissue.granulation', unit: '%', required: true, allowNA: false, active: true },
+    { id: 'bed-epi-pct', group: 'bed', name: 'Tỷ lệ biểu mô hóa', kind: 'linked', link: 'tissue.epithelial', unit: '%', required: false, allowNA: false, active: true },
+    { id: 'bed-slough-pct', group: 'bed', name: 'Tỷ lệ giả mạc', kind: 'linked', link: 'tissue.slough', unit: '%', required: false, allowNA: false, active: true },
+    // 3/6 Dịch tiết (mã lượng dùng lại EXUDATE_LEVELS)
+    { id: 'exu-amount', group: 'exudate', name: 'Lượng dịch tiết', kind: 'single', required: true, allowNA: false, active: true,
+      options: opts([['none', 'Không', true], ['low', 'Ít'], ['medium', 'Vừa'], ['high', 'Nhiều']]) },
+    { id: 'exu-type', group: 'exudate', name: 'Tính chất dịch', kind: 'single', required: true, allowNA: false, active: true,
+      applyIf: { criterionId: 'exu-amount', values: ['low', 'medium', 'high'] },
+      options: opts([['serous', 'Thanh dịch, trong'], ['serosanguineous', 'Thanh dịch lẫn máu'], ['sanguineous', 'Máu'], ['seropurulent', 'Thanh dịch lẫn mủ'], ['purulent', 'Mủ']]) },
+    { id: 'exu-odor', group: 'exudate', name: 'Mùi bất thường', description: YES_NO_NOTE, kind: 'yes_no', required: false, allowNA: false, active: true,
+      applyIf: { criterionId: 'exu-amount', values: ['low', 'medium', 'high'] } },
+    // 4/6 Da và mô xung quanh (đỏ, sưng, nóng, mềm nhũn hỏi riêng, không lặp trong danh sách tình trạng da)
+    { id: 'peri-skin', group: 'periwound', name: 'Tình trạng da quanh vết', kind: 'multi', required: true, allowNA: false, active: true,
+      options: opts([['intact', 'Da lành, bình thường', true], ['dry', 'Khô, bong vảy'], ['callus', 'Chai'], ['pigment', 'Thay đổi sắc tố'], ['dermatitis', 'Viêm da, trợt'], ['induration', 'Cứng, chắc']]) },
+    { id: 'peri-erythema', group: 'periwound', name: 'Đỏ da', description: YES_NO_NOTE, kind: 'yes_no', required: true, allowNA: false, active: true },
+    { id: 'peri-edema', group: 'periwound', name: 'Sưng nề', description: YES_NO_NOTE, kind: 'yes_no', required: true, allowNA: false, active: true },
+    { id: 'peri-warmth', group: 'periwound', name: 'Tăng nhiệt', description: YES_NO_NOTE, kind: 'yes_no', required: false, allowNA: false, active: true },
+    { id: 'peri-maceration', group: 'periwound', name: 'Mềm nhũn do ẩm', description: YES_NO_NOTE, kind: 'yes_no', required: false, allowNA: false, active: true },
+    // 5/6 Triệu chứng (ghi nhận, không chẩn đoán)
+    { id: 'sym-pain', group: 'symptom', name: 'Mức đau (NRS)', description: '0 là không đau, 10 là đau nhất có thể.', kind: 'scale', min: 0, max: 10, required: true, allowNA: false, active: true },
+    { id: 'sym-pain-up', group: 'symptom', name: 'Đau tăng so với lần trước', kind: 'single', required: false, allowNA: false, active: true, firstVisit: 'insufficient',
+      options: opts([['yes', 'Có'], ['no', 'Không', true], ['insufficient', 'Chưa đủ dữ liệu']]) },
+    { id: 'sym-infection', group: 'symptom', name: 'Dấu hiệu nghi nhiễm trùng', description: 'Chỉ ghi nhận dấu hiệu, không phải chẩn đoán.', kind: 'multi', required: true, allowNA: false, active: true,
+      options: opts([['none_observed', 'Không ghi nhận', true], ['purulent', 'Chảy mủ'], ['spreading', 'Đỏ lan rộng quanh vết'], ['fever', 'Sốt'], ['friable', 'Mô hạt dễ chảy máu'], ['breakdown', 'Vết loét lan rộng, bục vết']]) },
+    // 6/6 Diễn biến (mã tiến triển dùng lại PROGRESS_LEVELS)
+    { id: 'course-progress', group: 'course', name: 'Tiến triển', description: 'Bác sĩ chọn sau khi xem ảnh và số đo hai lần. Ứng dụng không tự suy luận.', kind: 'single', required: true, allowNA: false, active: true, firstVisit: 'insufficient',
+      options: opts([['improving', 'Cải thiện'], ['little_change', 'Ổn định'], ['deteriorating', 'Xấu đi'], ['insufficient', 'Chưa đủ dữ liệu']]) },
+    { id: 'course-healing', group: 'course', name: 'Tình trạng liền thương', kind: 'single', required: false, allowNA: false, active: true,
+      options: opts([['progressing', 'Đang liền theo dự kiến'], ['delayed', 'Chậm liền'], ['stalled', 'Không tiến triển'], ['healed', 'Đã liền kín']]) },
+  ],
+};
+
+// ---- Đọc danh mục ----
+type CData = { criteriaCatalogs?: CriteriaCatalog[] };
+export function catalogList(d: CData): CriteriaCatalog[] {
+  return d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : [DEFAULT_CATALOG];
+}
+export function currentCatalog(d: CData): CriteriaCatalog {
+  return catalogList(d).reduce((a, b) => (b.version > a.version ? b : a));
+}
+/** Phiên bản đúng của một phiếu đã lưu hoặc nháp. Không có thì null (không thay bằng phiên bản khác để tránh đổi nghĩa). */
+export function catalogAt(d: CData, version: number): CriteriaCatalog | null {
+  return catalogList(d).find((c) => c.version === version) ?? null;
+}
+/** Tiêu chí đang dùng của một nhóm, theo thứ tự danh mục. */
+export function groupCriteria(c: CriteriaCatalog, group: GroupCode, includeInactive = false): CatalogCriterion[] {
+  return c.criteria.filter((x) => x.group === group && (includeInactive || x.active));
+}
+export const activeOptions = (c: CatalogCriterion) => (c.options ?? []).filter((o) => !o.inactive);
+export const optionLabel = (c: CatalogCriterion, code: string) => c.options?.find((o) => o.code === code)?.label ?? code;
+
+// ---- Quyền ----
+/** Chỉ quản trị viên đang hoạt động được cấu hình danh mục. Bác sĩ (kể cả có cờ templateEditor cũ) không được. */
+export function canConfigureCatalog(actor: Account | null | undefined): boolean {
+  return !!actor && !actor.locked && !actor.pendingApproval && actor.role === 'admin';
+}
+
+// ---- Kiểm tra danh mục ----
+export function criterionProblems(c: CatalogCriterion, all: CatalogCriterion[]): string[] {
+  const out: string[] = [];
+  const name = c.name.trim();
+  if (!name) out.push('Nhập tên tiêu chí.');
+  if (!CRITERIA_GROUPS.some((g) => g.code === c.group)) out.push('Chọn nhóm.');
+  if (all.some((x) => x.id !== c.id && x.group === c.group && x.name.trim().toLowerCase() === name.toLowerCase())) out.push('Nhóm đã có tiêu chí cùng tên.');
+  if (c.kind === 'single' || c.kind === 'multi') {
+    const list = c.options ?? [];
+    if (list.filter((o) => !o.inactive).length < 2) out.push('Cần ít nhất 2 lựa chọn đang dùng.');
+    if (list.some((o) => !o.label.trim())) out.push('Lựa chọn không được để trống.');
+    if (new Set(list.map((o) => o.code)).size !== list.length) out.push('Mã lựa chọn bị lặp.');
+    if (new Set(list.map((o) => o.label.trim().toLowerCase())).size !== list.length) out.push('Tên lựa chọn bị lặp.');
+  }
+  if (c.kind === 'scale') {
+    if (!Number.isInteger(c.min) || !Number.isInteger(c.max) || (c.min as number) >= (c.max as number)) out.push('Thang điểm cần số nguyên, nhỏ nhất bé hơn lớn nhất.');
+  }
+  if ((c.kind === 'number' || c.kind === 'percent') && c.min !== undefined && c.max !== undefined && c.min >= c.max) out.push('Giới hạn nhỏ nhất phải bé hơn lớn nhất.');
+  if (c.kind === 'linked' && (!c.link || !(c.link in LINK_LABEL))) out.push('Tiêu chí liên kết cần nguồn Scan & Marking.');
+  if (c.kind !== 'linked' && c.link) out.push('Chỉ tiêu chí liên kết mới có nguồn Scan & Marking.');
+  if (c.applyIf) {
+    const src = all.find((x) => x.id === c.applyIf!.criterionId);
+    if (!src || src.kind !== 'single' || src.id === c.id) out.push('Điều kiện áp dụng phải dựa trên một tiêu chí chọn một khác.');
+    else if (!c.applyIf.values.length || c.applyIf.values.some((v) => !src.options?.some((o) => o.code === v))) out.push('Điều kiện áp dụng có giá trị không thuộc danh mục.');
+  }
+  if (c.firstVisit && !(c.options ?? []).some((o) => o.code === c.firstVisit)) out.push('Lựa chọn cho lần đầu không thuộc danh mục.');
+  return out;
+}
+export function catalogProblems(cat: Pick<CriteriaCatalog, 'criteria'>): string[] {
+  const out: string[] = [];
+  if (new Set(cat.criteria.map((c) => c.id)).size !== cat.criteria.length) out.push('Mã tiêu chí bị lặp.');
+  for (const g of CRITERIA_GROUPS) if (!cat.criteria.some((c) => c.group === g.code && c.active)) out.push(`Nhóm "${g.title}" cần ít nhất một tiêu chí đang dùng.`);
+  for (const c of cat.criteria) for (const p of criterionProblems(c, cat.criteria)) out.push(`${c.name || c.id}: ${p}`);
+  return [...new Set(out)];
+}
+
+// ---- Dữ liệu đã dùng ----
+/** Mã tiêu chí và mã lựa chọn đã có dữ liệu (phiếu đã lưu hoặc nháp). Dùng để chặn xóa, chặn đổi kiểu dữ liệu. */
+export interface UsageData {
+  evaluations: { criteria?: { results: { criterionId: string; value: unknown }[] } }[];
+  evaluationDrafts?: { criteria?: { entries: Record<string, { value: unknown }> } }[];
+}
+export function usedCriteria(d: UsageData): Map<string, Set<string>> {
+  const m = new Map<string, Set<string>>();
+  const add = (id: string, v: unknown) => {
+    const s = m.get(id) ?? new Set<string>();
+    for (const x of Array.isArray(v) ? v : [v]) if (typeof x === 'string') s.add(x);
+    m.set(id, s);
+  };
+  for (const e of d.evaluations) for (const r of e.criteria?.results ?? []) add(r.criterionId, r.value);
+  for (const x of d.evaluationDrafts ?? []) for (const [id, en] of Object.entries(x.criteria?.entries ?? {})) add(id, en.value);
+  return m;
+}
+
+// ---- Thay đổi danh mục (mỗi lần một phiên bản mới) ----
+export type CatalogEdit =
+  | { type: 'add'; criterion: Omit<CatalogCriterion, 'id' | 'active'> & { id?: string } }
+  | { type: 'update'; id: string; patch: Partial<Omit<CatalogCriterion, 'id'>> }
+  | { type: 'move'; id: string; dir: -1 | 1 }
+  | { type: 'setActive'; id: string; active: boolean }
+  | { type: 'delete'; id: string };
+
+export class CatalogError extends Error {}
+const fail = (m: string): never => { throw new CatalogError(m); };
+
+/** Mã mới không trùng mọi phiên bản (mã đã dùng ở phiên bản cũ không cấp lại cho tiêu chí khác nghĩa). */
+export function newCriterionId(d: CData, group: GroupCode): string {
+  const used = new Set(catalogList(d).flatMap((c) => c.criteria.map((x) => x.id)));
+  let n = 1;
+  while (used.has(`${group}-tc${n}`)) n++;
+  return `${group}-tc${n}`;
+}
+
+/** Áp một thay đổi của quản trị viên. Không đổi gì thì trả lại dữ liệu cũ (không tăng phiên bản). */
+export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: CatalogEdit, ctx: { actor: Account | null; now: string }): { data: D; version: number } {
+  if (!canConfigureCatalog(ctx.actor)) fail('Chỉ quản trị viên được cấu hình danh mục tiêu chí đánh giá.');
+  const cur = currentCatalog(d);
+  const list = cur.criteria.map((c) => ({ ...c }));
+  const used = usedCriteria(d);
+  const find = (id: string) => list.find((c) => c.id === id) ?? fail('Không tìm thấy tiêu chí.');
+  let note = '';
+  if (edit.type === 'add') {
+    const c = edit.criterion;
+    if (c.kind === 'linked' || c.link) fail('Tiêu chí liên kết Scan & Marking là liên kết kỹ thuật có sẵn, không thêm mới được.');
+    const id = c.id && !catalogList(d).some((k) => k.criteria.some((x) => x.id === c.id)) ? c.id : newCriterionId(d, c.group);
+    const item: CatalogCriterion = { ...c, id, name: c.name.trim(), active: true } as CatalogCriterion;
+    if (item.description !== undefined && !item.description.trim()) delete item.description;
+    // Thêm vào cuối nhóm.
+    const lastIdx = list.map((x) => x.group).lastIndexOf(item.group);
+    list.splice(lastIdx < 0 ? list.length : lastIdx + 1, 0, item);
+    note = `Thêm "${item.name}" (${GROUP_TITLE[item.group]})`;
+  } else if (edit.type === 'update') {
+    const c = find(edit.id);
+    const p = edit.patch;
+    if (c.link) {
+      if ((p.kind !== undefined && p.kind !== c.kind) || (p.link !== undefined && p.link !== c.link) || (p.unit !== undefined && p.unit !== c.unit) || (p.group !== undefined && p.group !== c.group)) {
+        fail('Tiêu chí liên kết với Scan & Marking bị khóa kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết.');
+      }
+    }
+    if (p.link !== undefined && p.link !== c.link) fail('Không đổi được nguồn liên kết.');
+    const u = used.get(c.id);
+    if (u && p.kind !== undefined && p.kind !== c.kind) fail('Tiêu chí đã có dữ liệu nên không đổi được kiểu dữ liệu. Thêm tiêu chí mới và ngừng tiêu chí này.');
+    if (u && p.unit !== undefined && (p.unit ?? null) !== (c.unit ?? null)) fail('Tiêu chí đã có dữ liệu nên không đổi được đơn vị. Thêm tiêu chí mới và ngừng tiêu chí này.');
+    if (p.options) {
+      const gone = (c.options ?? []).filter((o) => !p.options!.some((n) => n.code === o.code));
+      const goneUsed = gone.filter((o) => u?.has(o.code));
+      if (goneUsed.length) fail(`Lựa chọn "${goneUsed[0].label}" đã có dữ liệu: chỉ ngừng sử dụng, không xóa.`);
+      // Lựa chọn từng có ở phiên bản cũ cũng giữ (tránh đổi nghĩa mã).
+      for (const o of p.options) {
+        const before = (c.options ?? []).find((x) => x.code === o.code);
+        if (before && u?.has(o.code) && before.label !== o.label && before.noSign !== o.noSign) fail(`Lựa chọn "${before.label}" đã có dữ liệu: không đổi nghĩa.`);
+      }
+    }
+    const next: CatalogCriterion = { ...c, ...p, id: c.id };
+    if (typeof next.name === 'string') next.name = next.name.trim();
+    if (next.description !== undefined && !next.description.trim()) delete next.description;
+    if (!next.applyIf) delete next.applyIf;
+    if (JSON.stringify(next) === JSON.stringify(c)) return { data: d, version: cur.version };
+    list[list.indexOf(c)] = next;
+    note = `Sửa "${next.name}"`;
+  } else if (edit.type === 'move') {
+    const c = find(edit.id);
+    const same = list.filter((x) => x.group === c.group);
+    const i = same.indexOf(c);
+    const j = i + edit.dir;
+    if (j < 0 || j >= same.length) return { data: d, version: cur.version };
+    const a = list.indexOf(same[i]), b = list.indexOf(same[j]);
+    [list[a], list[b]] = [list[b], list[a]];
+    note = `Đổi thứ tự "${c.name}"`;
+  } else if (edit.type === 'setActive') {
+    const c = find(edit.id);
+    if (c.active === edit.active) return { data: d, version: cur.version };
+    if (!edit.active && list.some((x) => x.active && x.applyIf?.criterionId === c.id)) fail('Tiêu chí khác đang dùng tiêu chí này làm điều kiện áp dụng.');
+    c.active = edit.active;
+    note = `${edit.active ? 'Dùng lại' : 'Ngừng sử dụng'} "${c.name}"`;
+  } else {
+    const c = find(edit.id);
+    if (c.link) fail('Tiêu chí liên kết với Scan & Marking không xóa được.');
+    if (used.has(c.id) || catalogList(d).some((k) => k.version !== cur.version && k.criteria.some((x) => x.id === c.id))) {
+      fail('Tiêu chí đã có dữ liệu hoặc thuộc phiên bản đã phát hành: không xóa vĩnh viễn, chỉ ngừng sử dụng.');
+    }
+    if (list.some((x) => x.applyIf?.criterionId === c.id)) fail('Tiêu chí khác đang dùng tiêu chí này làm điều kiện áp dụng.');
+    list.splice(list.indexOf(c), 1);
+    note = `Xóa "${c.name}" (chưa có dữ liệu)`;
+  }
+  const problems = catalogProblems({ criteria: list });
+  if (problems.length) fail(problems[0]);
+  const version = cur.version + 1;
+  const next: CriteriaCatalog = { version, publishedAt: ctx.now, publishedBy: ctx.actor!.id, note, criteria: list };
+  const all = d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : [DEFAULT_CATALOG];
+  return { data: { ...d, criteriaCatalogs: [...all, next] }, version };
+}
