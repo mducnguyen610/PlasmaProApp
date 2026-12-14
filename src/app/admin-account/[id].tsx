@@ -113,11 +113,8 @@ export default function AdminAccountDetail() {
         )}
         {a.role === 'doctor' ? <View testID="quyen-mau-khoa" style={{ gap: 8 }}>
           <InfoRow label="Khoa" value={deptName ?? 'Chưa gắn khoa'} />
-          <InfoRow label="Sửa mẫu của khoa" value={<Chip label={a.templateEditor ? 'Được cấp' : 'Chưa cấp'} tone={a.templateEditor ? 'green' : 'gray'} />} />
-          {deptName && !a.pendingApproval ? (a.templateEditor
-            ? <Button label="Thu quyền sửa mẫu của khoa" variant="secondary" icon="remove-circle-outline" onPress={() => confirm(`Thu quyền sửa mẫu của ${a.name}?`, `${a.name} vẫn dùng được mẫu của ${deptName}, nhưng không tạo, sửa được nữa.`, () => run({ templateEditor: false }, 'Đã thu quyền sửa mẫu của khoa.'), 'Thu quyền')} />
-            : <Button label="Cấp quyền sửa mẫu của khoa" variant="secondary" icon="key-outline" onPress={() => confirm(`Cấp quyền sửa mẫu cho ${a.name}?`, `${a.name} sẽ tạo và sửa được mẫu dùng chung của ${deptName}.`, () => run({ templateEditor: true }, 'Đã cấp quyền sửa mẫu của khoa.'), 'Cấp quyền')} />)
-            : null}
+          {/* 14/12/2026: bỏ quyền sửa mẫu của khoa; danh mục tiêu chí dùng chung do quản trị viên cấu hình. */}
+          <Muted>Bác sĩ không tạo, sửa mẫu đánh giá. Danh mục tiêu chí dùng chung cấu hình ở mục Tiêu chí đánh giá.</Muted>
         </View> : null}
         <Disclosure title={`Quyền của vai trò ${ROLE_LABEL[a.role].toLowerCase()}`}>
           {ROLE_PERMISSIONS[a.role].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}

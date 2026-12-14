@@ -11,27 +11,29 @@ import { visitTime } from './visits.ts';
 // @ts-ignore TS5097
 import { EXUDATE_LEVELS, INFECTION_SIGNS, labelOf, PROGRESS_LEVELS } from './clinicalCatalog.ts';
 
-export type EvaluationScale = 'pwat' | 'dept' | 'legacy';
+export type EvaluationScale = 'pwat' | 'dept' | 'criteria' | 'legacy';
 
-export function scaleOf(e: Pick<Evaluation, 'labels' | 'custom'>): EvaluationScale {
+export function scaleOf(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): EvaluationScale {
+  if (e.criteria) return 'criteria';
   if (e.custom) return 'dept';
   if (e.labels?.pwat) return 'pwat';
   return 'legacy';
 }
 
 /** Tên thang hoặc mẫu, ghi rõ trên phiếu và biểu đồ. */
-export function scaleName(e: Pick<Evaluation, 'labels' | 'custom'>): string {
+export function scaleName(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): string {
   const k = scaleOf(e);
+  if (k === 'criteria') return `Danh mục chung (phiên bản ${e.criteria!.catalogVersion})`;
   return k === 'dept' ? e.custom!.templateName : k === 'pwat' ? 'revPWAT' : 'Danh mục cũ';
 }
 
 /** Tổng điểm nếu mẫu có tính điểm và phiếu đủ tiêu chí; còn lại null (không quy thành 0). */
-export function totalOf(e: Pick<Evaluation, 'labels' | 'custom'>): number | null {
+export function totalOf(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): number | null {
   return scaleOf(e) === 'pwat' ? e.labels!.pwat!.totalScore ?? null : null;
 }
 
 /** Một dòng tóm tắt: "revPWAT 8/32", "revPWAT · chưa đủ tiêu chí", tên mẫu của khoa, hoặc "Danh mục cũ". */
-export function evaluationHeadline(e: Pick<Evaluation, 'labels' | 'custom'>): string {
+export function evaluationHeadline(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): string {
   const k = scaleOf(e);
   if (k === 'pwat') { const t = totalOf(e); return t !== null ? `revPWAT ${t}/32` : 'revPWAT · chưa đủ tiêu chí'; }
   return scaleName(e);
@@ -71,7 +73,19 @@ export function scoreSeries(list: Evaluation[]): { scale: 'pwat' | null; points:
  * 09/12/2026 (tab Đánh giá của hồ sơ vết): nhãn lâm sàng ngắn của một phiếu, theo thứ tự diễn tiến, dịch tiết, dấu hiệu nghi nhiễm trùng.
  * Bỏ giá trị "Không có", "Không ghi nhận", "Chưa đánh giá" (không phải dấu hiệu). Phiếu mẫu của khoa và danh mục cũ: không có nhãn.
  */
-export function clinicalTags(e: Pick<Evaluation, 'labels'>): string[] {
+export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evaluation['criteria'] }): string[] {
+  // 14/12/2026: phiếu theo danh mục chung: tiến triển, lượng dịch tiết, dấu hiệu nghi nhiễm trùng, đọc theo tên đã lưu cùng phiếu.
+  if (e.criteria) {
+    const r = (id: string) => e.criteria!.results.find((x) => x.criterionId === id && x.status === 'assessed');
+    const out: string[] = [];
+    const pr = r('course-progress');
+    if (typeof pr?.value === 'string' && pr.value !== 'insufficient') out.push(({ improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi' } as Record<string, string>)[pr.value] ?? pr.value);
+    const ex = r('exu-amount');
+    if (typeof ex?.value === 'string') out.push(`Dịch tiết ${(({ low: 'ít', medium: 'vừa', high: 'nhiều' } as Record<string, string>)[ex.value] ?? ex.value)}`);
+    const inf = r('sym-infection');
+    if (Array.isArray(inf?.value)) out.push(...inf.value.map((c) => ({ purulent: 'Chảy mủ', spreading: 'Đỏ lan rộng', fever: 'Sốt', friable: 'Mô hạt dễ chảy máu', breakdown: 'Bục vết' } as Record<string, string>)[c] ?? c));
+    return out;
+  }
   const l = e.labels;
   if (!l) return [];
   const out: string[] = [];

@@ -14,6 +14,7 @@ import { PwatChart } from '@/components/PwatChart';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
+import { criteriaSummary } from '@/lib/criteriaAssessment';
 import { confirm, notify } from '@/lib/dialog';
 import { draftOf } from '@/lib/evaluationDraft';
 import { evaluationsOf, evaluationWhen, scaleName, scaleOf, totalOf } from '@/lib/evaluationView';
@@ -60,7 +61,7 @@ export default function WoundAssessments() {
             <Text style={{ color: C.textSoft }}>{scaleName(last)}</Text>
           </View> : <View style={{ gap: 2 }}>
             <Text style={{ color: C.navy, fontWeight: '700' }}>{scaleName(last)}</Text>
-            {last.custom ? <Muted>{customSummary(last.custom)}</Muted> : <Muted>Phiếu theo danh mục cũ, không có tổng điểm.</Muted>}
+            {last.criteria ? <Muted>{criteriaSummary(last.criteria)}</Muted> : last.custom ? <Muted>{customSummary(last.custom)}</Muted> : <Muted>Phiếu theo danh mục cũ, không có tổng điểm.</Muted>}
           </View>}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 32 }}>
             <Text style={{ color: C.primary, fontWeight: '700' }}>Xem phiếu đã hoàn tất</Text>
@@ -81,7 +82,8 @@ export default function WoundAssessments() {
       {draft ? (
         <Card testID="the-phieu-nhap" style={{ gap: 8, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>Phiếu đánh giá nháp</Text>
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${(data.visits ?? []).find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}. Chưa tính là lần khám cho tới khi hoàn tất.`}</Text>
+          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${(data.visits ?? []).find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.criteria ? ` · ${draft.criteria.step >= 6 ? 'đang ở Xem lại' : `đang ở bước ${draft.criteria.step + 1}/6`}` : ''}. Chưa tính là lần khám cho tới khi hoàn tất.`}</Text>
+          {!draft.criteria ? <Muted>Nháp theo mẫu revPWAT cũ: dữ liệu giữ nguyên. Tiếp tục sẽ mở phiếu theo danh mục chung.</Muted> : null}
           {canEdit ? <Button label="Tiếp tục phiếu đánh giá nháp" icon="create-outline" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })} /> : null}
           {canEdit ? <View style={{ flexDirection: 'row' }}><TextLink label="Bỏ phiếu nháp" tone={C.red} onPress={dropDraft} /></View> : null}
         </Card>

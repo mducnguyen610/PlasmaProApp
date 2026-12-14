@@ -293,7 +293,7 @@ async function session(media) {
     const name = await s.text('ten-buoc'); seen.push(name);
     if (name === 'Đường viền' || name === 'Chiều dài') break;
     if (name === 'Đánh giá') { await s.fillAll('Không'); await s.click(/^(Tiếp|Xem lại)$/, 1000); continue; }
-    if (name === 'Xem lại') { await s.click(/^Lưu ảnh và đánh giá$/, 2500); break; }
+    if (name === 'Xem lại') { await s.click(/^Lưu ảnh, đánh giá tiếp$/, 2500); break; }
     if (!(await s.click(/^(Tiếp|Tiếp tục|Xác nhận.*)$/, 1000))) break;
   }
   await check('K3-14 ảnh một phần bỏ qua viền, dài, rộng', !seen.includes('Đường viền') && !seen.includes('Chiều dài'), seen.join(' > '));

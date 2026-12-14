@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { deptTemplatesSub, ScalePicker, type Scale } from '@/components/assessment/DeptTemplate';
-import { useDept } from '@/components/assessment/useDept';
-import { Button, Card, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField, TextLink } from '@/components/ui';
+import { Button, Card, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField } from '@/components/ui';
+import { criteriaSummary } from '@/lib/criteriaAssessment';
 import { evaluationBadge, labelOf, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
 import { customSummary } from '@/lib/deptTemplate';
 import { fmtDate, TREND } from '@/lib/format';
@@ -19,15 +18,8 @@ export default function DoctorEvaluations() {
   const { data, me } = useStore();
   const [q, setQ] = useState('');
   const [pickOpen, setPickOpen] = useState(false);
-  // 08/12/2026 (mẫu theo khoa): "Thêm đánh giá mới" chọn thang trước (PUSH 3.0, revPWAT, Mẫu của khoa), rồi chọn vết thương.
-  const [scale, setScale] = useState<Scale | null>(null);
-  const dept = useDept();
-  const deptSub = deptTemplatesSub(dept);
-  const SCALE_NAME: Record<Scale, string> = { push: 'PUSH 3.0', pwat: 'revPWAT', dept: 'Mẫu của khoa' };
-  const openWound = (woundId: string) => {
-    if (scale === 'dept') router.push({ pathname: '/dept-templates', params: { woundId } });
-    else router.push({ pathname: '/evaluate/[woundId]', params: { woundId } });
-  };
+  // 14/12/2026: bỏ bước chọn thang. "Thêm đánh giá mới" chọn vết thương rồi mở phiếu 6 bước theo danh mục chung.
+  const openWound = (woundId: string) => router.push({ pathname: '/evaluate/[woundId]', params: { woundId } });
   const mine = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt).filter((p) => matchesCode(p, q));
   const ids = new Set(mine.map((p) => p.id));
   const wounds = data.wounds.filter((w) => ids.has(w.patientId));
@@ -44,18 +36,10 @@ export default function DoctorEvaluations() {
     <Screen header={<Header home="/doctor" title="Đánh giá" subtitle={`${list.length} lần đánh giá`}
       right={<HeaderButton icon={pickOpen ? 'close' : 'add'} label="Đánh giá mới" onPress={() => setPickOpen(!pickOpen)} />} />}>
       <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
-      <ListCard>
-        <LinkRow testID="mo-mau-cua-khoa" icon="albums-outline" tone="blue" title="Mẫu của khoa" sub={deptSub}
-          onPress={() => router.push('/dept-templates')} />
-      </ListCard>
       <Card testID="them-danh-gia-moi" style={{ paddingVertical: 4 }}>
-        <Disclosure title="Thêm đánh giá mới" summary={scale ? `Thang: ${SCALE_NAME[scale]} · chọn vết thương` : undefined} icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
-          {!scale ? <View style={{ paddingBottom: 10 }}><ScalePicker deptSub={deptSub} onPick={setScale} /></View> : (
+        <Disclosure title="Thêm đánh giá mới" summary="Chọn vết thương · danh mục chung" icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
+          {(
             <View style={{ gap: 6, paddingBottom: 10 }} testID="chon-vet-danh-gia">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Muted style={{ flex: 1 }}>{`Thang đã chọn: ${SCALE_NAME[scale]}`}</Muted>
-                <TextLink label="Đổi thang" onPress={() => setScale(null)} />
-              </View>
               {wounds.filter((w) => w.status !== 'closed').map((w) => (
                 <Button key={w.id} variant="secondary" icon="clipboard-outline" label={`${codeOf(w.id)} · ${w.location}`}
                   onPress={() => openWound(w.id)} />
@@ -68,6 +52,11 @@ export default function DoctorEvaluations() {
       {list.length === 0 ? <Card><Empty icon="clipboard-outline" text="Chưa có đánh giá phù hợp." /></Card> : (
         <ListCard>
           {list.map((e) => {
+            if (e.criteria) {
+              return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon="clipboard-outline" tone="blue"
+                title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`} sub={criteriaSummary(e.criteria)}
+                onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
+            }
             if (e.custom) {
               return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon="list-outline" tone="blue"
                 title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`} sub={customSummary(e.custom)}
