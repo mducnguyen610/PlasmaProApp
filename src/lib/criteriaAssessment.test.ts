@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG } from './criteriaCatalog.ts';
 import {
-  applyFinalizeCriteria, applySaveCriteriaDraft, compositionOf, confirmedArea, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
-  newCriteriaDraft, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
+  applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
+  newCriteriaDraft, previousOf, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
 } from './criteriaAssessment.ts';
 import type { AppData, WoundImage } from './types.ts';
 
@@ -48,7 +48,7 @@ const img = (over: Partial<WoundImage> = {}): WoundImage => ({
   verification: { status: 'match', referenceAreaCm2: 4.2, referenceMethod: 'Thước giấy', by: 'u-bs1', at: '2026-12-14T01:00:00.000Z' },
   label: { outline, outlineSource: 'manual' }, dims: { lengthCm: 3, widthCm: 2, method: 'Thước giấy' },
   capture: { automaticMeasurement: { areaCm2: 5.1, status: 'estimated_unvalidated' } } as never,
-  tissue: { regions: [{ id: 'R1', tissue: 'granulation', polygon: [[0.2, 0.2], [0.4, 0.2], [0.4, 0.6], [0.2, 0.6]] }], version: 1, updatedAt: '', updatedBy: 'u-bs1' },
+  tissue: { regions: [{ id: 'R1', tissue: 'granulation', polygon: [[0.2, 0.2], [0.4, 0.2], [0.4, 0.6], [0.2, 0.6]] }], version: 1, confirmedVersion: 1, updatedAt: '', updatedBy: 'u-bs1' },
   ...over,
 });
 const im = img();
@@ -69,6 +69,13 @@ assert.equal(linkedValue('measure.area', img({ capture: undefined })).value, 4.2
 // Tỷ lệ mô: mô hạt 50% từ vùng; mô hoại tử chưa gán.
 near(linkedValue('tissue.granulation', im).value, 50);
 assert.equal(linkedValue('tissue.necrotic', im).value, null);
+// 15/12/2026: vùng mô chưa xác nhận chỉ cho tỷ lệ tạm tính, không phải kết quả; tiêu chí vẫn "Chưa nhập".
+const draftTissue = img({ tissue: { ...im.tissue!, confirmedVersion: undefined } });
+assert.equal(linkedValue('tissue.granulation', draftTissue).value, null);
+near(linkedValue('tissue.granulation', draftTissue).provisional ?? null, 50);
+assert.equal(effective(DEFAULT_CATALOG.criteria.find((x) => x.id === 'bed-gran-pct')!, newCriteriaDraft(DEFAULT_CATALOG), { image: draftTissue, hasPrevious: false }).status, 'empty');
+// Sửa vùng sau khi đã xác nhận (phiên bản 2, xác nhận phiên bản 1): lại là tạm tính.
+assert.equal(linkedValue('tissue.granulation', img({ tissue: { ...im.tissue!, version: 2, confirmedVersion: 1 } })).value, null);
 
 // ---- Giá trị hiệu lực và trạng thái ----
 const cat = DEFAULT_CATALOG;
@@ -129,15 +136,25 @@ const full: CriteriaDraft = {
 let r = applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: { ...full, step: 2 }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
 assert.equal(r.data.evaluationDrafts![0].criteria!.step, 2, 'mở lại nháp tiếp tục đúng bước');
 assert.equal(r.data.evaluations.length, 0, 'nháp không phải lần khám');
-// Lưu lại: cập nhật đúng nháp (không tạo nháp thứ hai).
-r = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: full, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D2', evaluationId: 'E2' } });
+// Lưu lại theo mã nháp: cập nhật đúng nháp (không tạo nháp thứ hai).
+r = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: full, imageId: 'IMG1', visitId: 'V-1', draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'D2', evaluationId: 'E2' } });
 assert.equal(r.data.evaluationDrafts!.length, 1);
 assert.equal(r.draftId, 'D1');
+// 15/12/2026: không có mã nháp (đánh giá ảnh khác): tạo nháp mới, nháp cũ giữ nguyên ảnh và lần khám.
+const two = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: d0, imageId: null, visitId: null }, { actor: doctor, now: '2026-12-14T04:00:00.000Z', ids: { draftId: 'D5', evaluationId: 'E5' } });
+assert.equal(two.data.evaluationDrafts!.length, 2);
+assert.deepEqual([two.data.evaluationDrafts![0].imageId, two.data.evaluationDrafts![0].visitId], ['IMG1', 'V-1']);
+assert.deepEqual(criteriaDraftsOf(two.data, 'w-1', 'u-bs1').map((x) => x.id), ['D5', 'D1'], 'nháp mới nhất trước');
+// Đổi sang ảnh không thuộc lần khám: bỏ lần khám cũ (không giữ visitId cũ).
+const noVisit = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: full, imageId: 'IMG1', visitId: null, draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'X', evaluationId: 'X' } });
+assert.equal(noVisit.data.evaluationDrafts![0].visitId, undefined);
+// Mã nháp của bác sĩ khác hoặc vết khác: từ chối.
+assert.throws(() => applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: full, imageId: 'IMG1', visitId: 'V-1', draftId: 'KHONG-CO' }, { actor: doctor, now, ids: { draftId: 'X', evaluationId: 'X' } }), /Không tìm thấy phiếu nháp/);
 // Nháp giữ phiên bản danh mục lúc mở dù quản trị viên đã phát hành phiên bản mới.
 const admin = { id: 'u-qt', role: 'admin', locked: false } as never;
 const bumped = applyCatalogEdit(r.data, { type: 'update', id: 'size-depth', patch: { name: 'Độ sâu (cm)' } }, { actor: admin, now }).data;
 assert.equal(currentCatalog(bumped).version, 2);
-const r2 = applySaveCriteriaDraft(bumped, { woundId: 'w-1', criteria: { ...full, version: 2 }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D9', evaluationId: 'E9' } });
+const r2 = applySaveCriteriaDraft(bumped, { woundId: 'w-1', criteria: { ...full, version: 2 }, imageId: 'IMG1', visitId: 'V-1', draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'D9', evaluationId: 'E9' } });
 assert.equal(r2.data.evaluationDrafts![0].criteria!.version, 1);
 
 // Sửa đường bao sau khi đã nhập: tỷ lệ tự tính lại và phải xác nhận lại.
@@ -148,7 +165,7 @@ near(linkedValue('tissue.granulation', moved.images[0]).value, 100);
 assert.throws(() => applyFinalizeCriteria(moved, 'D1', { actor: doctor, now, today }), /xác nhận lại/);
 
 // Thiếu tiêu chí bắt buộc: không lưu, nháp còn nguyên.
-const missing = applySaveCriteriaDraft(r2.data, { woundId: 'w-1', criteria: { ...full, entries: { ...full.entries, 'sym-pain': { status: 'empty', value: null } } }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } }).data;
+const missing = applySaveCriteriaDraft(r2.data, { woundId: 'w-1', criteria: { ...full, entries: { ...full.entries, 'sym-pain': { status: 'empty', value: null } } }, imageId: 'IMG1', visitId: 'V-1', draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } }).data;
 assert.throws(() => applyFinalizeCriteria(missing, 'D1', { actor: doctor, now, today }), /Mức đau/);
 
 // Lưu chính thức: đúng một phiếu, kết quả từng tiêu chí có phiên bản, nguồn, trạng thái, người xác nhận, ảnh, phiên bản đo.
@@ -189,5 +206,46 @@ const pr = applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: { ...full, s
 const pf = applyFinalizeCriteria(pr.data, 'D3', { actor: doctor, now, today });
 assert.equal(pf.data.evaluations[0].criteria!.results.find((x) => x.criterionId === 'sym-pain')!.source, 'patient');
 assert.equal(pf.data.evaluations[0].criteria!.results.find((x) => x.criterionId === 'size-edge')!.source, 'manual');
+
+// Vùng mô chưa xác nhận lúc lưu: tỷ lệ mô hạt (bắt buộc) chưa có kết quả, không lưu.
+const unconf = { ...r2.data, images: [img({ tissue: { ...im.tissue!, confirmedVersion: undefined } })] };
+assert.throws(() => applyFinalizeCriteria(unconf, 'D1', { actor: doctor, now, today }), /Tỷ lệ mô hạt: vùng mô chưa xác nhận/);
+
+// ---- 14/12/2026: mốc lần trước theo thời điểm ảnh ----
+const at = (d: string) => `${d}T03:00:00.000Z`;
+const pic = (id: string, day: string, visitId: string | undefined, area: number) => img({ id, captureDate: day, capturedAt: at(day), visitId, areaCm2: area, verification: { status: 'match', referenceAreaCm2: area, referenceMethod: 'Thước giấy', by: 'u-bs1', at: at(day) } });
+const ev0 = (id: string, imageId: string, day: string, area: number, visitId?: string) => ({ id, woundId: 'w-1', patientId: 'p-1', imageId, visitId, date: day, evaluatedAt: at(day), capturedAt: at(day), areaCm2: area } as never);
+const hist = {
+  images: [pic('A', '2026-12-01', 'V-A', 4.1), pic('B', '2026-12-08', 'V-B', 3.6), pic('B2', '2026-12-08', 'V-B', 3.5), pic('C', '2026-12-12', 'V-C', 3.0)],
+  evaluations: [ev0('EA', 'A', '2026-12-01', 4.1, 'V-A'), ev0('EC', 'C', '2026-12-12', 3.0, 'V-C')],
+  visits: [],
+} as unknown as AppData;
+const img_ = (id: string) => hist.images.find((x) => x.id === id)!;
+// Đánh giá ảnh B (08/12): lần trước là phiếu 01/12 (ảnh A), không lấy phiếu 12/12 mới hơn.
+let pv = previousOf(hist, 'w-1', img_('B'), '2026-12-14T09:00:00.000Z');
+assert.deepEqual([pv.evaluation?.id, pv.image?.id, pv.area], ['EA', 'A', 4.1]);
+assert.deepEqual(areaChange(pv, 3.6, at('2026-12-08')), { kind: 'down', pct: 12 });
+// Ảnh B2 cùng lần khám V-B: không lấy ảnh B (cùng lần khám) làm lần trước.
+pv = previousOf({ ...hist, evaluations: [ev0('EB', 'B', '2026-12-08', 3.6, 'V-B')] } as AppData, 'w-1', img_('B2'), '2026-12-14T09:00:00.000Z');
+assert.equal(pv.evaluation, undefined);
+assert.equal(pv.image?.id, 'A', 'không có phiếu trước: ảnh lần khám trước có diện tích đã xác nhận');
+// Phiếu cũ không ghi diện tích: lấy diện tích đã xác nhận của ảnh phiếu đó.
+pv = previousOf({ ...hist, evaluations: [{ ...(ev0('EA', 'A', '2026-12-01', 4.1, 'V-A') as object), areaCm2: undefined } as never] } as AppData, 'w-1', img_('B'), '2026-12-14T09:00:00.000Z');
+assert.deepEqual([pv.evaluation?.id, pv.area], ['EA', 4.1]);
+// Phiếu ảnh 08/12 lưu muộn (13/12, không ghi giờ chụp) vẫn là lần trước của ảnh 12/12: mốc phiếu theo thời điểm ảnh.
+pv = previousOf({ ...hist, evaluations: [{ ...(ev0('EB', 'B', '2026-12-13', 3.6, 'V-B') as object), capturedAt: null } as never] } as AppData, 'w-1', img_('C'), '2026-12-14T09:00:00.000Z');
+assert.deepEqual([pv.evaluation?.id, pv.image?.id], ['EB', 'B']);
+// Hai phiếu cùng một ảnh trước đó: lấy phiếu lưu sau cùng.
+pv = previousOf({ ...hist, evaluations: [ev0('EB1', 'B', '2026-12-08', 3.6, 'V-B'), { ...(ev0('EB2', 'B', '2026-12-08', 3.6, 'V-B') as object), evaluatedAt: '2026-12-13T03:00:00.000Z' } as never] } as AppData, 'w-1', img_('C'), '2026-12-14T09:00:00.000Z');
+assert.equal(pv.evaluation?.id, 'EB2');
+// Ảnh đầu tiên: không có lần trước, không tính thay đổi.
+pv = previousOf(hist, 'w-1', img_('A'), '2026-12-14T09:00:00.000Z');
+assert.deepEqual([pv.evaluation, pv.image, pv.area], [undefined, undefined, null]);
+assert.deepEqual(areaChange(pv, 4.1, at('2026-12-01')), { kind: 'insufficient' });
+// Đánh giá lại chính ảnh C: không so với chính nó; lần trước là phiếu 01/12.
+pv = previousOf(hist, 'w-1', img_('C'), '2026-12-14T09:00:00.000Z');
+assert.equal(pv.evaluation?.id, 'EA');
+// Lưu chính thức dùng cùng mốc: ảnh lịch sử A không bị coi là có lần trước nhờ phiếu mới hơn.
+assert.equal(effective(DEFAULT_CATALOG.criteria.find((x) => x.id === 'course-progress')!, d0, { image: img_('A'), hasPrevious: !!previousOf(hist, 'w-1', img_('A'), now).evaluation }).value, 'insufficient');
 
 console.log('criteriaAssessment: đạt');

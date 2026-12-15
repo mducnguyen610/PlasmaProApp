@@ -163,7 +163,7 @@ interface Store {
   /** 08/12/2026: hoàn tất nháp thành đúng một phiếu chính thức (bấm lặp không tạo bản trùng). */
   finalizeEvaluationDraft: (draftId: string, input: { labels: AssessmentLabels; imageId?: string }) => Promise<{ evaluationId: string; duplicate: boolean }>;
   /** 14/12/2026: phiếu 6 bước theo danh mục tiêu chí dùng chung. */
-  saveCriteriaDraft: (input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null }) => Promise<string>;
+  saveCriteriaDraft: (input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null; draftId?: string | null }) => Promise<string>;
   finalizeCriteria: (draftId: string) => Promise<{ evaluationId: string; duplicate: boolean }>;
   /** 14/12/2026: quản trị viên đổi danh mục tiêu chí (mỗi lần một phiên bản). Trả số phiên bản hiện hành. */
   editCriteriaCatalog: (edit: CatalogEdit) => Promise<number>;
