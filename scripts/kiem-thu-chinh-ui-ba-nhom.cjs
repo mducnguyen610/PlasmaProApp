@@ -282,7 +282,7 @@ async function session(media) {
   t = await s.body();
   await check('K3-11 quá lớn: tiêu đề, giải thích, "Lưu ảnh" chính, "Chụp lại" phụ', t.includes('Vết thương quá lớn') && t.includes('quá lớn để chụp trọn') && (await s.hasBtn(/^Chụp lại$/)) && (await s.hasBtn(/^Lưu ảnh$/)) && !(await s.hasBtn(/^Dùng ảnh này$/)));
   await s.click(/^Lưu ảnh$/, 900);
-  await check('K3-12 ảnh một phần vẫn chọn điểm, có nhãn "Vết thương quá lớn" và bước tiếp theo', (await s.text('ten-buoc')) === 'Chọn điểm trên vết' && (await s.text('chip-anh-mot-phan')).includes('Vết thương quá lớn') && (await s.text('buoc-tiep-theo')).includes('xác định hướng đầu'));
+  await check('K3-12 ảnh một phần vẫn chọn điểm, có nhãn "Vết thương quá lớn", không còn dòng "Bước tiếp theo" (14/12/2026)', (await s.text('ten-buoc')) === 'Chọn điểm trên vết' && (await s.text('chip-anh-mot-phan')).includes('Vết thương quá lớn') && !(await s.has('buoc-tiep-theo')));
   await s.tap('anh-chon-vet', 0.55, 0.5);
   await s.click(/^Xác nhận điểm$/, 900);
   await check('K3-13 ảnh một phần: hướng đầu', (await s.text('ten-buoc')) === 'Xác định hướng đầu');
