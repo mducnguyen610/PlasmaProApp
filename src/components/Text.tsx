@@ -2,7 +2,8 @@ import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput, type Te
 
 import { createContext, useContext } from 'react';
 
-import { C, F, FONT_SCALE, MIN_DISPLAY_FONT, T } from '@/theme';
+import { useInk } from '@/components/surface';
+import { F, FONT_SCALE, MIN_DISPLAY_FONT, T } from '@/theme';
 
 /** Font đơn cách: Menlo chỉ có trên iOS; Android dùng họ 'monospace' của hệ thống. */
 export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -38,7 +39,9 @@ function scaled(style: TextStyle, k: number): TextStyle {
 
 export function Text({ style, ...props }: TextProps) {
   const k = useContext(FontScaleContext);
-  return <RNText {...props} style={scaled(withGoogleSansFlex(style, { color: C.textBody }), k)} />;
+  // 14/12/2026: màu chữ mặc định theo bề mặt (chữ sáng trong buồng chụp nền tối).
+  const ink = useInk();
+  return <RNText {...props} style={scaled(withGoogleSansFlex(style, { color: ink.textBody }), k)} />;
 }
 
 export function TextInput({ style, ...props }: TextInputProps) {

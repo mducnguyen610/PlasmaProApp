@@ -1,4 +1,4 @@
-// 14/12/2026: kiểm thử web cho hướng dẫn từng thao tác khi đánh dấu ảnh (câu nhắc ngay trên ảnh, chỉ dẫn tại chỗ, ba trạng thái Gán vùng mô),
+// 14/12/2026: kiểm thử web cho hướng dẫn từng thao tác khi đánh dấu ảnh (câu nhắc ngay dưới ảnh từ bản nền tối, chỉ dẫn tại chỗ, ba trạng thái Gán vùng mô),
 // 390 x 844, Playwright Chromium, camera giả (y4m), qua giao diện ứng dụng đang chạy.
 // Dữ liệu: scripts/du-lieu-vung-mo.cjs (BN003 · VT02, ảnh bệnh nhân tự chụp IMG9309) cho đường vào "mở ảnh đã có";
 // scripts/du-lieu-ho-so-vet.cjs (BN003 · VT01, lượt LK02) cho đường vào "chụp ảnh mới".
@@ -104,8 +104,9 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
   await s.click(/^Chụp ảnh$/, 3500);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
-  const promptAbove = async (imgId) => { const a = await s.tid('cau-nhac').boundingBox(); const b = await s.tid(imgId).boundingBox(); return a && b && a.y + a.height <= b.y + 1 && b.y - (a.y + a.height) < 24; };
-  await check('H1-01 Chọn vết: "Chạm một điểm bên trong vết thương" ngay trên ảnh', (await s.prompt()) === 'Chạm một điểm bên trong vết thương' && await promptAbove('anh-chon-vet'), await s.prompt());
+  // 14/12/2026 (nền tối buồng chụp): câu nhắc đặt ngay DƯỚI ảnh.
+  const promptBelow = async (imgId) => { const a = await s.tid('cau-nhac').boundingBox(); const b = await s.tid(imgId).boundingBox(); return a && b && a.y >= b.y + b.height - 1 && a.y - (b.y + b.height) < 24; };
+  await check('H1-01 Chọn vết: "Chạm một điểm bên trong vết thương" ngay dưới ảnh', (await s.prompt()) === 'Chạm một điểm bên trong vết thương' && await promptBelow('anh-chon-vet'), await s.prompt());
   const y0 = (await s.tid('anh-chon-vet').boundingBox()).y;
   await s.tap('anh-chon-vet', 0.47, 0.52);
   await check('H1-02 sau khi chạm: "Đã chọn vết. Chạm vị trí khác để chỉnh", dấu và vòng sáng tại điểm chạm, ảnh không dời',
@@ -168,10 +169,10 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   await s.clickId('loai-mo-granulation', 300);
   await check('H2-02 chọn Mô hạt: nút chính "Thêm vùng mô hạt"', (await s.btn(/^Thêm vùng mô hạt$/).count()) > 0);
   await s.click(/^Thêm vùng mô hạt$/, 500);
-  await check('H2-03 sau khi thêm: "Kéo các điểm sát bờ mô", "Vùng 1 · Mô hạt", nút chính "Xong vùng này", có công cụ',
-    (await s.tissuePrompt()) === 'Kéo các điểm sát bờ mô' && (await s.text('vung-dang-sua')) === 'Đang khoanh: Vùng 1 · Mô hạt' && (await s.text('ten-vung-dang-chon')) === 'Vùng 1 · Mô hạt'
+  await check('H2-03 sau khi thêm: "Kéo các điểm sát bờ mô", tên "Vùng 1 · Mô hạt" trên ảnh (không lặp dòng bên dưới), nút chính "Xong vùng này", có công cụ',
+    (await s.tissuePrompt()) === 'Kéo các điểm sát bờ mô' && !(await s.has('vung-dang-sua')) && (await s.text('ten-vung-dang-chon')) === 'Vùng 1 · Mô hạt'
     && (await s.btn(/^Xong vùng này$/).count()) > 0 && (await s.has('them-diem-vung')) && (await s.has('xoa-diem-vung')) && (await s.has('xoa-vung')) && (await s.has('phong-to')) && (await s.has('hoan-tac-vung')),
-    `${await s.tissuePrompt()} | ${await s.text('vung-dang-sua')}`);
+    `${await s.tissuePrompt()} | ${await s.text('ten-vung-dang-chon')}`);
   await check('H2-04 ảnh giữ vị trí khi đổi trạng thái', Math.abs((await imgY()) - yPick) < 1);
   await s.drag(s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm 1"]')).first(), 12, 6);
   await s.click(/^Xong vùng này$/, 500);
@@ -225,7 +226,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   await s.drag(s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm 2"]')).first(), 20, 0);
   const undoOn = await s.tid('hoan-tac-vung').isEnabled();
   await s.clickId('hoan-tac-vung', 300);
-  await check('H3-01 kéo rồi Hoàn tác: vẫn đang sửa vùng 1', (await s.tissuePrompt()) === 'Kéo các điểm sát bờ mô' && (await s.text('vung-dang-sua')) === 'Đang khoanh: Vùng 1 · Mô hạt');
+  await check('H3-01 kéo rồi Hoàn tác: vẫn đang sửa vùng 1', (await s.tissuePrompt()) === 'Kéo các điểm sát bờ mô' && (await s.text('ten-vung-dang-chon')) === 'Vùng 1 · Mô hạt');
   await s.click(/^Xong vùng này$/, 300); await s.clickId('them-vung-khac', 300);
   await s.clickId('loai-mo-necrotic', 200); await s.click(/^Thêm vùng mô hoại tử$/, 400);
   await s.clickId('hoan-tac-vung', 400);

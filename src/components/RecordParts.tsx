@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
+import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { Button, Field, Muted, Notice } from '@/components/ui';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
@@ -26,14 +27,15 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
     onAction?.[a]?.();
   };
   const shown = (actions ?? e.actions).filter((a) => a === 'open_settings' || onAction?.[a]);
+  const K = useInk();
   return (
     <View testID={testID ?? `su-co-${code}`} accessibilityRole="alert" style={{ gap: 8 }}>
       <Notice tone={tone} icon="alert-circle-outline">
-        <Text style={{ color: C.text, fontWeight: '700' }}>{e.problem}</Text>
+        <Text style={{ color: K.text, fontWeight: '700' }}>{e.problem}</Text>
         {'\n'}
-        <Text style={{ color: C.textBody }}>{e.meaning}</Text>
+        <Text style={{ color: K.textBody }}>{e.meaning}</Text>
         {'\n'}
-        <Text style={{ color: C.textBody }}>{`Cách xử lý: ${e.fix}`}</Text>
+        <Text style={{ color: K.textBody }}>{`Cách xử lý: ${e.fix}`}</Text>
       </Notice>
       {shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
