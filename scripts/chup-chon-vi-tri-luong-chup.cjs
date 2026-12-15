@@ -8,6 +8,7 @@ const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const BASE = process.argv[2] || 'http://localhost:8090';
 const OUT = process.argv[3] || './anh-vi-tri';
 const MEDIA = process.argv[4] || '/tmp/media';
@@ -85,6 +86,11 @@ const EXTRA = `
         await click(tid('khung-within'), 400);
         await shot(`${pre}-03-kiem-tra-anh`);
         if (!(await clickBtn('Dùng ảnh này', 900))) await clickBtn('Tiếp tục', 900);
+        continue;
+      }
+      if (/Hiệu chuẩn/.test(t)) {
+        await shot(`${pre}-03b-hieu-chuan`);
+        await quaHieuChuan(p, 900);
         continue;
       }
       if (/Chọn (điểm|vết)/i.test(t)) {

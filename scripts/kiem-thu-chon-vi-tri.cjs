@@ -6,6 +6,7 @@ const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const BASE = process.argv[2] || 'http://localhost:8090';
 const OUT = process.argv[3] || './kq-chon-vi-tri';
 const MEDIA = process.argv[4] || '.';
@@ -64,6 +65,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
       if (await has('the-chon-lan-kham')) { if (await has('lan-kham-LK02')) await click(tid('lan-kham-LK02'), 500); else await click(tid('lan-kham-moi'), 500); continue; }
       if (/Chụp ảnh/.test(t)) { await clickBtn('Mở camera', 1500); for (let i = 0; i < 30 && !(await hasBtn('Chụp ảnh')); i++) await p.waitForTimeout(400); await clickBtn('Chụp ảnh', 3500); continue; }
       if (/Kiểm tra ảnh/.test(t)) { await click(tid('khung-within'), 300); await clickBtn('Dùng ảnh này', 800); continue; }
+      if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
       if (/Chọn điểm/.test(t)) { await tap('anh-chon-vet', 0.47, 0.52); await clickBtn('Xác nhận điểm', 700); continue; }
       if (/hướng/i.test(t)) { await tap('anh-huong-dau', 0.5, 0.08); await clickBtn('Xác nhận hướng đầu', 700); continue; }
       if (/viền/i.test(t)) {
@@ -201,6 +203,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
     if (await has('the-chon-lan-kham')) { await click(tid('lan-kham-LK02'), 500); continue; }
     if (/Chụp ảnh/.test(t)) { await clickBtn('Mở camera', 1500); for (let i = 0; i < 30 && !(await hasBtn('Chụp ảnh')); i++) await p.waitForTimeout(400); await clickBtn('Chụp ảnh', 3500); continue; }
     if (/Kiểm tra ảnh/.test(t)) { await click(tid('khung-within'), 300); await clickBtn('Dùng ảnh này', 800); continue; }
+    if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
     if (/Chọn điểm/.test(t)) { await tap('anh-chon-vet', 0.47, 0.52); await clickBtn('Xác nhận điểm', 700); continue; }
     if (/hướng/i.test(t)) { await clickBtn('Bỏ qua hướng đầu', 700); continue; }
     if (/viền/i.test(t)) { if (!(await clickBtn('Xác nhận đường viền', 800))) { await clickBtn('Tiếp tục, chưa có đường viền', 800); } continue; }
