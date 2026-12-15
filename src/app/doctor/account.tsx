@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
@@ -32,7 +32,8 @@ function Row({ icon, title, value, onPress, last }: { icon: IconName; title: str
  * 02/12/2026: Cài đặt là mục thứ tư của Trang chủ và thanh dưới (thay Dữ liệu); thêm dòng Phiên bản trong Thông tin ứng dụng.
  */
 export default function DoctorSettings() {
-  const { me, logout, changePassword, updateMyContact } = useStore();
+  const { me, logout, changePassword, updateMyContact, syncResearch: sync } = useStore();
+  const [code, setCode] = useState('');
   const [email, setEmail] = useState(me?.email ?? '');
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -69,6 +70,32 @@ export default function DoctorSettings() {
           </View>
         </Disclosure>
       </Card>
+
+      {Platform.OS !== 'web' && (
+        <Card>
+          <Disclosure title="Đồng bộ ảnh nghiên cứu" summary={sync.connected ? (sync.sending ? 'Đang gửi' : `${sync.pending} chờ gửi · ${sync.sent} đã gửi`) : 'Chưa kết nối'}>
+            <View style={{ gap: 12 }}>
+              <Muted>Mã tài khoản để cấp quyền</Muted>
+              <Text selectable>{me.id}</Text>
+              {!sync.configured ? <Muted>Bản ứng dụng này chưa cấu hình kho nghiên cứu.</Muted> : <>
+                <Muted>Khi bật, ứng dụng tự gửi cả ảnh cũ và mới đủ điều kiện kèm nhãn đã xác nhận khi ứng dụng đang mở. Ảnh gốc vẫn lưu trên máy.</Muted>
+                {sync.withdrawals > 0 && <Muted>Còn {sync.withdrawals} yêu cầu rút dữ liệu chờ gửi.</Muted>}
+                {sync.error ? <Muted>{sync.error}</Muted> : null}
+                {sync.connected ? <>
+                  <Button label="Thử gửi lại" disabled={sync.sending || busy} onPress={sync.retry} />
+                  <Button label="Ngắt kết nối" variant="secondary" disabled={busy || sync.sending}
+                    onPress={() => run(() => sync.configure(''), 'Đã ngắt kết nối')} />
+                </> : <>
+                  <Field label="Mã kết nối do nhóm nghiên cứu cấp" autoCapitalize="none" autoCorrect={false}
+                    secureTextEntry value={code} onChangeText={setCode} />
+                  <Button label="Kết nối và bật tự động gửi" loading={busy} disabled={!code.trim()}
+                    onPress={() => run(() => sync.configure(code.trim()), 'Đã bật tự động gửi', () => setCode(''))} />
+                </>}
+              </>}
+            </View>
+          </Disclosure>
+        </Card>
+      )}
 
       <SectionTitle>Ứng dụng</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>

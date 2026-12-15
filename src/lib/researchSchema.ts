@@ -122,3 +122,19 @@ FROM eligible_versions v JOIN uploads u ON u.label_id=v.label_id
 WHERE u.state='complete';
 PRAGMA user_version = 1;
 `;
+
+// Giữ yêu cầu rút riêng kể cả khi mất phản hồi của lần gửi hoặc bác sĩ xác nhận lại.
+export const schemaV2 = `
+CREATE TABLE upload_withdrawals (
+  upload_id TEXT PRIMARY KEY NOT NULL,
+  actor_id TEXT NOT NULL,
+  next_retry_at TEXT
+);
+CREATE TRIGGER withdraw_upload AFTER UPDATE OF state ON uploads
+WHEN NEW.state='blocked' AND OLD.state<>'blocked' AND OLD.attempt_count>0
+BEGIN
+  INSERT OR IGNORE INTO upload_withdrawals(upload_id,actor_id)
+  SELECT OLD.upload_id,confirmed_by FROM labels WHERE label_id=OLD.label_id;
+END;
+PRAGMA user_version = 2;
+`;
