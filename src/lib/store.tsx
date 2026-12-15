@@ -3,6 +3,9 @@ import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError, TERMS_VERSION } from './access';
 import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingActivation, isSampleAccount, isRecordUsername, MAX_ACTIVATION_ATTEMPTS, normalizeUsername, verifyPassword } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useResearchSync } from './useResearchSync';
+import type { Database } from './researchStorage';
+import { appStorage } from './appStorage';
 import { createPersistence } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -42,7 +45,15 @@ import type {
 
 // v2: dữ liệu demo theo đợt điều trị (ngày tính từ hôm nay); bản v1 cũ không được đọc lại.
 // Stage 9C (gói B, D): đọc ghi bền qua tầng hạ tầng src/lib/persistence.ts (một hàng ghi, giữ bản sao khi dữ liệu hỏng).
-const persistence = createPersistence<AppData>(AsyncStorage);
+const local = appStorage(AsyncStorage);
+const persistence = createPersistence<AppData>(local.storage);
+function queueAccess<T>(work: (db: Database) => Promise<T>) {
+  return persistence.enqueue(async () => {
+    const db = await local.database();
+    if (!db) throw new Error('SQLite chỉ khả dụng trên điện thoại.');
+    return work(db);
+  });
+}
 
 export const nowIso = () => new Date().toISOString();
 export const todayIso = () => localDay();
@@ -100,6 +111,7 @@ export class PhoneDuplicateWarning extends Error {
 }
 
 interface Store {
+  syncResearch: ReturnType<typeof useResearchSync>;
   ready: boolean;
   data: AppData;
   me: Account | null;
@@ -337,7 +349,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setData(saved);
           dataRef.current = saved;
           // Vừa đọc từ bộ nhớ máy: không cần ghi lại, trừ khi vừa chuyển đổi (đã sao lưu) thì để hiệu ứng ghi nền ghi bản mới.
-          persistedRef.current = migrated && backedUp ? null : saved;
+          persistedRef.current = (migrated && backedUp) || local.needsImport() ? null : saved;
         }
         if (sess) setMeId(sess);
         // Giai đoạn B (CN2 A1, XN-10): bỏ luồng "chụp trước, tạo hồ sơ sau", không còn ảnh chưa liên kết.
@@ -353,7 +365,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           await persistence.clearPending().catch(() => {});
         }
       } catch {
-        // Bộ nhớ không đọc được: dùng dữ liệu mô phỏng mặc định.
+        // Chặn ghi dữ liệu mẫu nếu chuẩn hóa dữ liệu cũ thất bại.
+        readFailedRef.current = true;
+        setPersistIssue({ kind: 'read_failed' });
       }
       setReady(true);
     })();
@@ -415,6 +429,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     meRef.current = me;
   }, [me]);
 
+  const currentData = useCallback(() => dataRef.current === data && meRef.current === me &&
+    !readFailedRef.current && persistedRef.current === data, [data, me]);
+  const syncResearch = useResearchSync(ready ? me : null, data, queueAccess, currentData);
+
   const login = useCallback((id: string) => {
     setMeId(id);
     persistence.saveSession(id).catch(() => {});
@@ -431,7 +449,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const resetDemo = () => {
     if (meRef.current?.role !== 'admin') throw new Error('Cần quyền quản trị.');
-    update(() => createSeed()); logout();
+    update(() => ({ ...createSeed(), resetId: Crypto.randomUUID() })); logout();
   };
   // Chỉ hỏi đồng ý điều khoản khi tài khoản chưa đồng ý phiên bản hiện hành (đề xuất 4, rủi ro R8).
   const authenticate: Store['authenticate'] = async (username, password, agreed) => {
@@ -1596,7 +1614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
   const value: Store = {
-    ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
+    syncResearch, ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,

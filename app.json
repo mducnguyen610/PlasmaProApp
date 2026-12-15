@@ -37,6 +37,7 @@
         }
       ],
       "expo-sharing",
+      "expo-sqlite",
       [
         "expo-image-picker",
         {
@@ -58,7 +59,8 @@
         {
           "motionPermission": "Plasma Pro dùng cảm biến chuyển động để nhắc giữ máy yên trước khi tự chụp ảnh vết thương."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
