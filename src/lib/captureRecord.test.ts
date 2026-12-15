@@ -427,4 +427,51 @@ t('REC-VT (15/12/2026) vị trí chọn trước khi chụp: vết mới không 
   assert.throws(() => applyCaptureRecord(d2, noCause('cap-vt5', { wound: { kind: 'new', locationCode: loc, cause: { group: 'pressure', subtype: null, confirmation: 'suspected' } } }), ctx('5')));
 });
 
+t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng, không ghi đè số đo; sửa tem tính lại; thay ảnh vô hiệu tem cũ', () => {
+  const at = (k: string) => ({ actor: doctor, now: '2026-12-15T05:00:00Z', today: '2026-12-15', ids: { ...ids(k), visitId: 'V-' + k } });
+  // Ảnh 1000×800 px, tem 20×20 mm thẳng: 200 px = 20 mm (10 px/mm).
+  const corners: [number, number][] = [[0.3, 0.375], [0.1, 0.125], [0.3, 0.125], [0.1, 0.375]]; // chạm thứ tự bất kỳ
+  const stamp = { kind: 'stamp' as const, corners, size: { kind: '20x20' as const, widthMm: 20, heightMm: 20 }, imageWidth: 1000, imageHeight: 800 };
+  const lines = { length: { a: [0.5, 0.5] as [number, number], b: [0.7, 0.5] as [number, number] }, width: { a: [0.5, 0.5] as [number, number], b: [0.5, 0.625] as [number, number] } };
+  const outline = { points: [[0.4, 0.5], [0.6, 0.5], [0.6, 0.7], [0.4, 0.7]] as [number, number][], source: 'manual' as const, start: null };
+  const dims = { lengthCm: 2.5, widthCm: 1.4, method: 'Thước giấy' };
+  const r = applyCaptureRecord(base(), { ...flowB('CAP-TEM'), outline, marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims }, stamp }, at('1'));
+  const im = r.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(im.stamp?.status, 'stamp_unvalidated'); assert.equal(im.stamp?.methodValidated, false); assert.equal(im.stamp?.method, 'manual');
+  assert.deepEqual(im.stamp?.corners, [[0.1, 0.125], [0.3, 0.125], [0.3, 0.375], [0.1, 0.375]], 'góc sắp thứ tự chuẩn');
+  assert.deepEqual([im.stampEstimate?.lengthCm, im.stampEstimate?.widthCm, im.stampEstimate?.areaCm2, im.stampEstimate?.validated], [2, 1, 3.2, false]);
+  assert.equal(im.areaCm2, null, 'ước tính không vào areaCm2 (biểu đồ chính thức)');
+  assert.deepEqual([im.dims?.lengthCm, im.dims?.widthCm], [2.5, 1.4], 'số đo tay giữ riêng');
+  // Không có tem: không quy đổi, không ghi 0, vẫn lưu đường đo và số đo tay.
+  const r0 = applyCaptureRecord(base(), { ...flowB('CAP-NOTEM'), outline, marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims }, stamp: { kind: 'none', reason: 'no_stamp', imageWidth: 1000, imageHeight: 800 } }, at('2'));
+  const im0 = r0.data.images.find((i) => i.id === r0.imageId)!;
+  assert.equal(im0.stamp?.status, 'none'); assert.equal(im0.stamp?.noStampReason, 'no_stamp'); assert.equal(im0.stampEstimate, undefined);
+  assert.ok(im0.lines?.length && im0.dims?.lengthCm === 2.5);
+  // Tem không hợp lệ (ba góc thẳng hàng): từ chối lưu kèm lý do.
+  assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-BADTEM'), marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims: null }, stamp: { ...stamp, corners: [[0.1, 0.1], [0.2, 0.1], [0.3, 0.1], [0.2, 0.3]] } }, at('3')), /thẳng hàng|lồi/);
+  assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-NOSIZE'), marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims: null }, stamp: { ...stamp, size: null } }, at('4')), /kích thước/i);
+  // Sửa góc tem sau khi đã đánh dấu vết (tem 10×10 mm cùng vị trí): ước tính tính lại, gấp đôi nhỏ hơn.
+  const base2 = { imageId: r.imageId, frameFit: 'within' as const, target: [0.5, 0.6] as [number, number], head: null, outline: { points: outline.points, source: 'manual' as const }, verification: null, lines, dims, tissue: { regions: [], confirm: false } };
+  const d1 = applyImageMarks(r.data, { ...base2, stamp: { ...stamp, size: { kind: '10x10', widthMm: 10, heightMm: 10 } } }, { actor: doctor, now: '2026-12-15T06:00:00Z' });
+  const e1 = d1.images.find((i) => i.id === r.imageId)!;
+  assert.deepEqual([e1.stampEstimate?.lengthCm, e1.stampEstimate?.widthCm, e1.stampEstimate?.areaCm2], [1, 0.5, 0.8]);
+  assert.equal(e1.stamp?.confirmedAt, '2026-12-15T06:00:00Z');
+  // Không gửi tem (undefined): giữ bản ghi, chỉ tính lại theo đường đo mới.
+  const d2 = applyImageMarks(d1, { ...base2, lines: { length: lines.length, width: null } }, { actor: doctor, now: '2026-12-15T06:10:00Z' });
+  const e2 = d2.images.find((i) => i.id === r.imageId)!;
+  assert.equal(e2.stamp?.confirmedAt, '2026-12-15T06:00:00Z'); assert.equal(e2.stampEstimate?.widthCm, null, 'thiếu đường rộng: null, không phải 0');
+  // Gửi lại đúng tem cũ: không đổi người và thời điểm xác nhận.
+  const d3 = applyImageMarks(d2, { ...base2, stamp: { ...stamp, size: { kind: '10x10', widthMm: 10, heightMm: 10 } } }, { actor: doctor, now: '2026-12-15T07:00:00Z' });
+  assert.equal(d3.images.find((i) => i.id === r.imageId)!.stamp?.confirmedAt, '2026-12-15T06:00:00Z');
+  // Chụp lại thay ảnh: tem ảnh cũ vô hiệu, bỏ ước tính; ảnh mới không thừa kế tem.
+  const r2 = applyCaptureRecord(d3, { ...flowB('CAP-TEM2'), visitId: 'V-1', replaces: r.imageId, marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims: null } }, at('5'));
+  const old = r2.data.images.find((i) => i.id === r.imageId)!;
+  assert.equal(old.stamp?.invalidatedReason, 'replaced'); assert.equal(old.stampEstimate, undefined);
+  const im2 = r2.data.images.find((i) => i.id === r2.imageId)!;
+  assert.equal(im2.stamp, undefined); assert.equal(im2.stampEstimate, undefined);
+  // Ảnh một phần: không ước tính dù có tem.
+  const d4 = applyImageMarks(d3, { ...base2, frameFit: 'beyond', outline: null, lines: null, dims: null, verification: null }, { actor: doctor, now: 'z' });
+  assert.equal(d4.images.find((i) => i.id === r.imageId)!.stampEstimate, undefined);
+});
+
 console.log(`captureRecord: ${n}/${n} đạt`);

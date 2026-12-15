@@ -19,8 +19,7 @@ import { WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/Wound
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { Text } from '@/components/Text';
-import { Card, Chip, Disclosure, InfoRow, Notice, Segmented, StatusChip } from '@/components/ui';
+import { Chip, Disclosure, Header, InfoRow, Notice, Screen, Segmented, StatusChip } from '@/components/ui';
 import { causeText } from '@/lib/clinicalCatalog';
 import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
@@ -28,9 +27,7 @@ import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
-import { C, numeric, T } from '@/theme';
 import { WOUND } from '@/theme.status';
-import { patientTitle } from '@/lib/patientIdentity';
 
 
 /** "VT01" thành "Vết thương 01". */
@@ -90,55 +87,50 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const imgCount = images.filter((i) => i.status !== 'excluded').length;
   const title = woundDisplayName(w, data.wounds);
 
+  const details = () => (
+    <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
+      <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
+        <InfoRow label="Mã vết" value={w.code} />
+        <InfoRow label="Mã bệnh nhân" value={p.code} />
+        <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
+        <InfoRow label="Vị trí" value={w.location} />
+        <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
+        {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
+        <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
+        <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />
+        {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
+        <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa gán'} />
+      </View>
+    </Disclosure>
+  );
+  const showChips = careKey !== 'treating' || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
+
+  // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
+  // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
   return (
-    <View style={{ gap: 12 }}>
+    <Screen header={<Header back title={title} titleTestID="vi-tri-vet" subtitle={`${p.code} · ${w.code}`} subtitleTestID="dong-benh-nhan" rightInline
+      right={<MoreMenu title="Vết thương" testID="menu-vet" items={menu}>{details}</MoreMenu>} />}>
+    <View style={{ gap: 16 }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
       {undo && w.status === 'closed' ? <UndoNotice text={`Đã kết thúc theo dõi ${w.code}.`} busy={undoBusy} onUndo={() => void undoEnd()} onClose={() => setUndo(false)} /> : null}
       {ended ? <View testID="da-ket-thuc-theo-doi"><Notice tone="gray" icon="archive-outline">{`Kết thúc theo dõi ${fmtDateTime(ended.at)} bởi ${account(ended.by)?.name ?? ended.by}. Lý do: ${ended.reason}${ended.note ? `. Ghi chú: ${ended.note}` : ''}.`}</Notice></View> : null}
-      <Card testID="tong-quan-vet">
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          {/* 09/12/2026: tiêu đề là vị trí và bên ("Gót chân trái"; trùng vị trí thì kèm mã vết), dòng dưới "Bệnh nhân BN003". */}
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text testID="vi-tri-vet" accessibilityRole="header" style={{ color: C.text, fontSize: T.titleL, fontWeight: '700', lineHeight: 28 }}>{title}</Text>
-            <Text testID="dong-benh-nhan" style={[{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`Bệnh nhân ${patientTitle(p) !== p.code ? `${patientTitle(p)} · ${p.code}` : p.code}`}</Text>
-          </View>
-          <MoreMenu title="Vết thương" testID="menu-vet" items={menu}>
-            {() => (
-              <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
-                <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
-                  <InfoRow label="Mã vết" value={w.code} />
-                  <InfoRow label="Mã bệnh nhân" value={p.code} />
-                  <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
-                  <InfoRow label="Vị trí" value={w.location} />
-                  <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
-                  {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
-                  <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
-                  <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />
-                  {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
-                  <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa gán'} />
-                </View>
-              </Disclosure>
-            )}
-          </MoreMenu>
-        </View>
-        {careKey !== 'treating' || w.status === 'awaiting_closure' || w.revisitAt || retakes.length > 0 ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Chip label={care.label} tone={care.tone} icon="medkit-outline" />
-          {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
-          {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
-          {retakes.length > 0 && (
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => notify(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${im.id}: ${im.retakeRequested}`).join('\n'))}>
-              <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
-            </Pressable>
-          )}
-        </View> : null}
-        {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title={`Kết thúc theo dõi ${w.code}`} target={`${p.code} · ${w.code} · ${w.location}`}
-          consequence={`Chỉ vết ${w.code} ngừng nhận ảnh và phiếu mới cho tới khi mở lại. Ảnh, số đo và lịch sử vẫn xem được. Các vết khác của ${p.code} giữ trạng thái riêng.`}
-          suggestions={END_REASON_SUGGESTIONS} withNote confirmLabel="Kết thúc theo dõi" onClose={() => setEndOpen(false)}
-          onConfirm={async (reason, note) => { await endWoundTracking({ woundId: w.id, reason, ...(note ? { note } : {}) }); setUndo(true); }} />}
-        {canEdit && <ReasonSheet visible={reopenOpen} testID="hop-mo-lai-theo-doi" title={`Mở lại theo dõi ${w.code}`} target={`${p.code} · ${w.code} · ${w.location}`}
-          consequence="Vết trở về đúng trạng thái trước khi kết thúc và nhận lại ảnh, phiếu mới. Thao tác được ghi lịch sử."
-          confirmLabel="Mở lại theo dõi" onClose={() => setReopenOpen(false)} onConfirm={async (reason) => { await reopenWoundTracking({ woundId: w.id, reason }); }} />}
-      </Card>
+      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <Chip label={care.label} tone={care.tone} icon="medkit-outline" />
+        {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
+        {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
+        {retakes.length > 0 && (
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => notify(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${im.id}: ${im.retakeRequested}`).join('\n'))}>
+            <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
+          </Pressable>
+        )}
+      </View> : null}
+      {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title={`Kết thúc theo dõi ${w.code}`} target={`${p.code} · ${w.code} · ${w.location}`}
+        consequence={`Chỉ vết ${w.code} ngừng nhận ảnh và phiếu mới cho tới khi mở lại. Ảnh, số đo và lịch sử vẫn xem được. Các vết khác của ${p.code} giữ trạng thái riêng.`}
+        suggestions={END_REASON_SUGGESTIONS} withNote confirmLabel="Kết thúc theo dõi" onClose={() => setEndOpen(false)}
+        onConfirm={async (reason, note) => { await endWoundTracking({ woundId: w.id, reason, ...(note ? { note } : {}) }); setUndo(true); }} />}
+      {canEdit && <ReasonSheet visible={reopenOpen} testID="hop-mo-lai-theo-doi" title={`Mở lại theo dõi ${w.code}`} target={`${p.code} · ${w.code} · ${w.location}`}
+        consequence="Vết trở về đúng trạng thái trước khi kết thúc và nhận lại ảnh, phiếu mới. Thao tác được ghi lịch sử."
+        confirmLabel="Mở lại theo dõi" onClose={() => setReopenOpen(false)} onConfirm={async (reason) => { await reopenWoundTracking({ woundId: w.id, reason }); }} />}
 
       {/* 09/12/2026: ba tab cố định Ảnh → Đánh giá → Phác đồ, cùng kiểu Segmented với hồ sơ bệnh nhân; tab ghi lên đường dẫn (?the=). */}
       <View testID="tab-ho-so-vet">
@@ -150,5 +142,6 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         : tabNow === 'danh-gia' ? <WoundAssessTab patient={p} wound={w} canEdit={canEdit} />
         : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
     </View>
+    </Screen>
   );
 }
