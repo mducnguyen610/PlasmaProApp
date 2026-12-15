@@ -44,16 +44,19 @@ export function HomeGreeting({ hello, name }: { hello: string; name: string }) {
 /** 02/12/2026 (tối ưu 22 màn, màn 01): ô chức năng thấp hơn (156 → 120), viền mảnh thay bóng, để bốn ô và nút chính nằm gọn một màn. */
 const TILE_H = 120;
 
-export type HomeTile = { key: string; title: string; icon: AppIconName; href: string };
+export type HomeTile = { key: string; title: string; icon: AppIconName; href: string; /** 15/12/2026: số việc chờ thực tế của chức năng; 0 hoặc thiếu thì không hiện. */ badge?: number; badgeLabel?: string };
 
 export function HomeTiles({ tiles }: { tiles: HomeTile[] }) {
   return (
-    <View testID="o-chuc-nang" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+    <View testID="o-chuc-nang" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
       {tiles.map((t) => (
-        <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={t.title.replace('\n', ' ')} onPress={() => router.navigate(t.href as never)}
+        <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={`${t.title.replace('\n', ' ')}${t.badge ? `, ${t.badge} ${t.badgeLabel ?? 'việc chờ'}` : ''}`} onPress={() => router.navigate(t.href as never)}
           style={(st) => ({ flexGrow: 1, flexBasis: '40%', height: TILE_H, borderRadius: 16, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, ...raised, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12 })}>
           <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <AppIcon name={t.icon} size={24} color={C.primary} />
+            {t.badge ? <View testID={`huy-hieu-${t.key}`} style={{ position: 'absolute', top: -8, right: -12, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: C.red, borderWidth: 2, borderColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700', lineHeight: 16 }}>{t.badge > 99 ? '99+' : String(t.badge)}</Text>
+            </View> : null}
           </View>
           <Text style={{ color: C.text, fontWeight: '600', fontSize: T.body, lineHeight: 21, textAlign: 'center' }}>{t.title}</Text>
         </Pressable>

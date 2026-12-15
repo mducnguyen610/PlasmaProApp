@@ -10,6 +10,7 @@ import type { PwatAiPrediction } from './pwat';
 import type { CriteriaAssessment, CriteriaDraft } from './criteriaAssessment';
 import type { CriteriaCatalog } from './criteriaCatalog';
 import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
+import type { StampCalibration, StampEstimate } from './stampCalibration';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -210,6 +211,16 @@ export interface WoundImage {
   lines?: MeasureLines;
   /** 08/12/2026: chiều dài, rộng bác sĩ nhập tay (cm). Không dùng để suy diện tích. */
   dims?: ManualDims;
+  /**
+   * 15/12/2026 (PR 98, mục 6): hiệu chuẩn bằng tem tham chiếu của ảnh này (stampCalibration.ts). Ảnh cũ để trống ("Chưa hiệu chuẩn").
+   * Thay ảnh thì bản ghi của ảnh cũ bị vô hiệu (invalidatedAt), ảnh mới có bản ghi riêng.
+   */
+  stamp?: StampCalibration;
+  /**
+   * 15/12/2026: số đo ƯỚC TÍNH từ tem (chưa kiểm chứng), lưu riêng: không ghi vào areaCm2, dims, verification hay số đo AR trong capture,
+   * không vào biểu đồ diễn tiến chính thức. Tính lại mỗi khi tem, đường đo hoặc đường viền đổi.
+   */
+  stampEstimate?: StampEstimate;
   /**
    * 08/12/2026: trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn lưu trên máy trước. 'sent' chỉ khi máy chủ xác nhận đã nhận
    * (sentAt); dự án chưa có máy chủ nên ảnh dừng ở "Đã lưu trên máy" hoặc "Gửi thất bại" (photoSend.ts).

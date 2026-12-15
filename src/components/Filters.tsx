@@ -57,9 +57,9 @@ export function FilterButton({ count, onPress, testID = 'nut-loc' }: { count: nu
   );
 }
 
-export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung' }: { defs: FilterDef[]; values: FilterValues; onClear: (key: string) => void; testID?: string }) {
+export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung', extra = [] }: { defs: FilterDef[]; values: FilterValues; onClear: (key: string) => void; testID?: string; extra?: ExtraChip[] }) {
   const active = defs.filter((d) => isFilterActive(d, values[d.key]));
-  if (!active.length) return null;
+  if (!active.length && !extra.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID} contentContainerStyle={{ gap: 8, paddingVertical: 2 }} keyboardShouldPersistTaps="handled">
       {active.map((d) => {
@@ -72,20 +72,47 @@ export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung' 
           </Pressable>
         );
       })}
+      {extra.map((c) => (
+        <Pressable key={c.key} testID={`loc-chip-${c.key}`} onPress={c.onClear} hitSlop={6} accessibilityRole="button" accessibilityLabel={c.a11y}
+          style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
+          <Ionicons name="swap-vertical" size={14} color={C.primary} />
+          <Text numberOfLines={1} style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{c.label}</Text>
+          <Ionicons name="close" size={16} color={C.primary} />
+        </Pressable>
+      ))}
     </ScrollView>
   );
 }
 
 /** Ô tìm, nút Lọc và hàng chip đang áp dụng. search là ô tìm của màn (giữ nhãn đọc màn hình và placeholder riêng). */
-export function FilterBar({ search, defs, values, onOpen, onClear }: { search: ReactNode; defs: FilterDef[]; values: FilterValues; onOpen: () => void; onClear: (key: string) => void }) {
+/** Chip phụ do màn truyền vào (ví dụ thứ tự sắp xếp đang dùng), cùng hàng với chip bộ lọc; chạm để bỏ. */
+export type ExtraChip = { key: string; label: string; a11y: string; onClear: () => void };
+
+/**
+ * 15/12/2026: extra là nút đặt cạnh nút Lọc (ví dụ nút Sắp xếp), chips là chip phụ hiện cùng hàng chip bộ lọc,
+ * để tìm, lọc, sắp xếp nằm chung một khu vực.
+ */
+export function FilterBar({ search, defs, values, onOpen, onClear, extra, chips = [] }: { search: ReactNode; defs: FilterDef[]; values: FilterValues; onOpen: () => void; onClear: (key: string) => void; extra?: ReactNode; chips?: ExtraChip[] }) {
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>{search}</View>
         <FilterButton count={activeFilterCount(defs, values)} onPress={onOpen} />
+        {extra}
       </View>
-      <ActiveFilters defs={defs} values={values} onClear={onClear} />
+      <ActiveFilters defs={defs} values={values} onClear={onClear} extra={chips} />
     </View>
+  );
+}
+
+/** Nút Sắp xếp biểu tượng 48 × 48 cạnh nút Lọc; đang dùng thứ tự khác mặc định thì tô màu chính. */
+export function SortButton({ active, onPress, testID = 'nut-sap-xep' }: { active: boolean; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={active ? 'Sắp xếp, đang dùng thứ tự khác mặc định' : 'Sắp xếp'}
+      style={({ pressed }) => ({ minHeight: 48, minWidth: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: active ? C.primary : pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: active ? C.primary : C.border })}>
+      <Ionicons name="swap-vertical" size={20} color={active ? C.onPrimary : C.primary} />
+    </Pressable>
   );
 }
 

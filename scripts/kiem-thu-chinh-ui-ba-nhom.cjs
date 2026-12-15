@@ -6,6 +6,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-chinh-ui-ba-nhom.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu';
@@ -95,7 +96,7 @@ async function session(media) {
   await s.login();
   await s.go('/patients/p-3');
   t = await s.body();
-  await check('K1-01 dòng vết: tên vị trí và mã, khám gần nhất có giờ', /Gót chân trái/.test(t) && new RegExp(`VT02 · Khám gần nhất ${DM} lúc 15:00`).test(t), '');
+  await check('K1-01 thẻ vết: tên vị trí và mã, ngày đo hoặc ngày khám gần nhất (15/12/2026: ngày theo nguồn số đo)', /Gót chân trái/.test(t) && /VT02 · (Đo ngày|Khám gần nhất) \d\d\/\d\d\/\d{4}/.test(t), '');
   await check('K1-02 không có sơ đồ cơ thể ở hồ sơ BN', !(await s.has('so-do-co-the')) && !(await s.has('body-map')));
   await check('K1-03 nhãn phác đồ theo trạng thái', (await s.text('dong-phac-do-VT02')).includes('Phác đồ đang áp dụng') && (await s.text('dong-phac-do-VT01')).includes('Tiếp tục phác đồ nháp') && (await s.text('dong-phac-do-VT03')).includes('Tạo phác đồ'),
     `${await s.text('dong-phac-do-VT02')} | ${await s.text('dong-phac-do-VT01')} | ${await s.text('dong-phac-do-VT03')}`);
@@ -110,14 +111,14 @@ async function session(media) {
   await s.go('/wounds/w-4', 1800);
   t = await s.body();
   // 09/12/2026: hồ sơ vết ba tab (Ảnh, Đánh giá, Phác đồ); đầu màn "Gót chân trái" và "Bệnh nhân BN003", mã vết ở Chi tiết.
-  await check('K1-07 hồ sơ vết: vị trí, mã BN ở đầu', (await s.text('vi-tri-vet')) === 'Gót chân trái' && (await s.text('dong-benh-nhan')) === 'Bệnh nhân BN003');
+  await check('K1-07 hồ sơ vết: vị trí, mã BN ở đầu', (await s.text('vi-tri-vet')) === 'Gót chân trái' && /^BN003 · VT\d\d$/.test(await s.text('dong-benh-nhan')));
   const nut = await s.text('nut-chup-anh');
   await check('K1-08 tab Ảnh: LK04 đã có ảnh VT02 nên nút là "Chụp lại · LK04"', nut.includes('Chụp lại · LK04') && nut.includes('Bắt đầu lần khám mới'), nut);
   await s.go('/wounds/w-4?the=phac-do', 1800);
   await check('K1-09 tab Phác đồ có phác đồ hiện tại; tab Đánh giá có biểu đồ', (await s.has('the-phac-do-VT02')) && (await s.has('tab-ho-so-vet')));
   await s.go('/wounds/w-4?the=danh-gia', 1800);
   // 10/12/2026 (nền trắng, rút gọn chữ): tóm tắt theo mẫu nghiệm thu "Đã đo X trong Y lần khám".
-  await check('K1-10 tóm tắt diện tích: đã đo X trong Y lần khám, so với lần trước/đầu khi đủ số đo', /Đã đo 3 trong 4 lần khám/.test(await s.text('tom-tat-dien-tich')) && /So với lần trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
+  await check('K1-10 tóm tắt diện tích: đã đo X trong Y lần khám, so với lần trước/đầu khi đủ số đo', /Đã đo 3 trong 4 lần khám/.test(await s.text('tom-tat-dien-tich')) && /So với lần (đo )?trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
   await check('K1-11 phiếu nháp nằm ở tab Đánh giá của hồ sơ vết', (await s.text('dong-phieu-nhap')).includes(`Lưu ${DM} lúc 15:20`), await s.text('dong-phieu-nhap'));
   await s.go('/wounds/w-4', 1800);
   await s.click(/^Chụp lại · LK04$/, 1800);
@@ -240,12 +241,13 @@ async function session(media) {
   await s.go('/guided-capture?woundId=w-4&visitId=V-4', 2000);
   await check('K3-01 dòng ngữ cảnh: vị trí, mã vết, lượt, giờ', (await s.text('ngu-canh-chup')).includes('Gót chân trái · VT02') && (await s.text('ngu-canh-chup')).includes('LK04 · 15:00'), await s.text('ngu-canh-chup'));
   const on = await s.shoot();
-  await check('K3-02 hướng dẫn chụp nằm ngoài khung camera', on && (await s.text('huong-dan-chup')) === 'Lấy trọn vết thương và nhãn dán trong ảnh' && (await s.has('trang-thai-dieu-kien')));
+  await check('K3-02 hướng dẫn chụp nằm ngoài khung camera', on && /^(Lấy trọn vết thương và nhãn dán trong ảnh|Đặt vết thương và nhãn dán vào giữa khung)$/.test(await s.text('huong-dan-chup')) && (await s.has('trang-thai-dieu-kien')));
   await s.snap();
   await check('K3-03 Kiểm tra ảnh: lời nhắc nhãn dán', (await s.text('ten-buoc')) === 'Kiểm tra ảnh' && (await s.has('kiem-tra-nhan')));
   if (await s.has('khung-within')) await s.clickId('khung-within', 500);
   await check('K3-04 ảnh đạt: nút "Dùng ảnh này"', await s.hasBtn(/^Dùng ảnh này$/));
   await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   await check('K3-05 màn "Chọn điểm trên vết"', (await s.text('ten-buoc')) === 'Chọn điểm trên vết' && (await s.hasBtn(/^Xác nhận điểm$/)));
   const box1 = await s.tid('anh-chon-vet').boundingBox();
   await s.tap('anh-chon-vet', 0.55, 0.5);

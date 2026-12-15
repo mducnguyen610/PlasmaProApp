@@ -28,9 +28,6 @@ export default function WoundDetail() {
     );
   }
   // Logic chốt 25/11/2026 (mục 3.4): trang vết thương của bác sĩ gồm tổng quan và ba thẻ Ảnh, Đánh giá, Phác đồ (DoctorWound).
-  return (
-    <Screen header={<Header back title="Hồ sơ vết thương" />}>
-      <DoctorWound patient={p} wound={w} initialTab={the} initialImage={anh ?? moi} />
-    </Screen>
-  );
+  // 15/12/2026: DoctorWound tự dựng thanh tiêu đề (vị trí vết, "BN003 · VT02", menu ba chấm).
+  return <DoctorWound patient={p} wound={w} initialTab={the} initialImage={anh ?? moi} />;
 }

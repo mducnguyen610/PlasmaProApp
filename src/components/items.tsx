@@ -13,11 +13,11 @@ import { useLookups, useStore } from '@/lib/store';
 import { lastVisitDate, shortVisitDate } from '@/lib/visits';
 import { localDay } from '@/lib/course';
 import type { Patient, WoundImage } from '@/lib/types';
-import { bar, C, numeric, radius, T, space } from '@/theme';
+import { bar, C, numeric, radius, raised, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
 import { TODAY_LABEL, type Attention, type TodayState } from '@/lib/attention';
 import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
-import { woundUpdatedAt } from '@/lib/woundStatus';
+import { CARE_STATUS, patientCareStatus, woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 
 /** Một lịch hẹn: vạch màu, ngày (đỏ nếu hôm nay), tiêu đề đậm, mô tả. Dùng chung cho Trang chủ và Lịch trình. */
 /** Ô ngày làm điểm neo: số ngày lớn, tháng nhỏ; nền đỏ nhạt nếu là hôm nay. */
@@ -168,24 +168,40 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   const activeProtocols = new Set(plans.filter((p) => p.status === 'active' || p.status === 'paused').map((p) => p.protocolId ?? p.id)).size;
   const updated = wounds.map((w) => woundUpdatedAt(w, data.images, data.plans, data.sessions)).concat(patient.createdAt ?? []).sort().pop();
   const planLine = activeProtocols ? `${activeProtocols} phác đồ đang hoạt động` : 'Chưa có phác đồ hoạt động';
-  const woundText = `${wounds.length} vết thương`;
+  // 15/12/2026: số vết đang theo dõi (chưa kết thúc theo dõi, chưa lành); vết đã kết thúc không tính.
+  const tracked = wounds.filter((w) => woundCareStatus(w, data.plans) !== 'ended').length;
+  const woundText = `${tracked} vết thương đang theo dõi`;
+  const care = CARE_STATUS[patientCareStatus(wounds, data.plans)];
   // 08/12/2026: ngày khám thực tế gần nhất (visits.ts): ảnh bác sĩ chụp hoặc phiếu chính thức; không tính sửa hành chính, ảnh bệnh nhân gửi, nháp.
   const last = lastVisitDate(wounds.map((w) => w.id), data.images, data.evaluations);
   const lastText = last ? `Khám gần nhất: ${shortVisitDate(last, localDay())}` : 'Chưa có lần khám';
+  // 15/12/2026: mỗi bệnh nhân một thẻ trắng có bóng nhẹ; mã hồ sơ nổi bật nhất, trạng thái là huy hiệu, dưới là ngày khám gần nhất và số vết.
+  // Không hiện họ tên hay thông tin định danh khác (quản lý theo mã, 05/12/2026).
   return (
     <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })} accessibilityRole="button"
-      accessibilityLabel={`${patient.code}, ${woundText}, ${lastText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
-      style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
-      <PatientAvatar name="" muted={!!patient.archivedAt} />
-      <View style={{ flex: 1, gap: 2 }}>
-        {/* 05/12/2026 (Quản lý bệnh nhân theo mã): mã hồ sơ là dòng chính; không hiện họ tên, kể cả hồ sơ cũ. */}
-        <Text testID="ma-bn" style={[{ fontSize: T.titleM, lineHeight: 24, fontWeight: '600', color: C.text }, numeric]}>{patient.code}</Text>
-        <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{woundText}</Text>
-        <Text testID="kham-gan-nhat" style={[{ color: last ? C.textBody : C.textSoft, fontSize: T.small, fontWeight: last ? '600' : '400' }, numeric]}>{lastText}</Text>
-        <Text style={{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }}>{planLine}</Text>
-        {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
+      accessibilityLabel={`${patient.code}, ${care.label}, ${woundText}, ${lastText}${updated ? `, cập nhật ${fmtDate(updated)}` : ''}, ${planLine}${readOnly ? ', bác sĩ khác phụ trách, chỉ xem' : ''}`}
+      style={({ pressed }) => ({ padding: space.l, borderRadius: radius.card, backgroundColor: pressed ? C.primarySoft : C.card, ...raised, gap: 10 })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <PatientAvatar name="" muted={!!patient.archivedAt} />
+        <Text testID="ma-bn" style={[{ flex: 1, fontSize: T.titleM, lineHeight: 24, fontWeight: '700', color: C.text }, numeric]}>{patient.code}</Text>
+        <Chip label={patient.archivedAt ? 'Đã lưu trữ' : care.label} tone={patient.archivedAt ? 'gray' : care.tone} />
+        <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
       </View>
-      <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="calendar-outline" size={16} color={C.textSoft} />
+          <Text testID="kham-gan-nhat" style={[{ color: last ? C.textBody : C.textSoft, fontSize: T.small, fontWeight: last ? '600' : '400' }, numeric]}>{lastText}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="bandage-outline" size={16} color={C.textSoft} />
+          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{woundText}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="medkit-outline" size={16} color={activeProtocols ? C.primary : C.textSoft} />
+          <Text testID="phac-do-bn" style={[{ color: activeProtocols ? C.primary : C.textSoft, fontSize: T.small, fontWeight: activeProtocols ? '600' : '400' }, numeric]}>{planLine}</Text>
+        </View>
+      </View>
+      {readOnly ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text> : null}
     </Pressable>
   );
 }

@@ -27,7 +27,7 @@ export function useScaledSize(size: number): number {
 }
 
 /**
- * Nhân hệ số, làm tròn số nguyên (với 1,125: 13→15, 14→16, 15→17, 16→18, 18→20, 24→27), chặn dưới MIN_DISPLAY_FONT khi hệ số đạt FONT_SCALE;
+ * Nhân hệ số, làm tròn số nguyên (hệ số hiện 1,0: cỡ hiển thị = token), chặn dưới MIN_DISPLAY_FONT khi hệ số đạt FONT_SCALE;
  * lineHeight nhân theo để chữ tiếng Việt có dấu không chồng dòng. Không tắt allowFontScaling: cỡ chữ trợ năng của máy vẫn nhân thêm.
  */
 function scaled(style: TextStyle, k: number): TextStyle {

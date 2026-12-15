@@ -5,10 +5,12 @@ import { Pressable, View } from 'react-native';
 import { HomeBar, HomeGreeting, HomeTiles, type HomeTile } from '@/components/HomeShell';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
-import { Screen } from '@/components/ui';
+import { Chip, Screen } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
+import { doctorInProgress } from '@/lib/inProgress';
+import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, shadow, T } from '@/theme';
+import { C, numeric, radius, raised, shadow, T } from '@/theme';
 
 /**
  * Trang chủ bác sĩ. Thao tác chính "Chụp ảnh mới" nổi bật, mở màn chọn luồng A (vết thương mới) hoặc B (vết thương đang theo dõi).
@@ -16,16 +18,23 @@ import { C, shadow, T } from '@/theme';
  * Ô Thiết bị (phích cắm) mở thẳng màn quản lý thiết bị (giao máy, thu hồi, khử khuẩn, ghi xử lý lỗi, lịch sử máy).
  * Cài đặt nằm trong menu góc phải; chuông thông báo giữ nguyên (có nhóm Máy báo lỗi), menu có thêm lối vào danh sách máy báo lỗi.
  */
-const TILES: HomeTile[] = [
-  { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
-  { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
-  { key: 'evaluations', title: 'Đánh giá', icon: 'clipboard-outline', href: '/doctor/evaluations' },
-  { key: 'devices', title: 'Thiết bị', icon: 'plug-zap', href: '/doctor/devices' },
+/**
+ * 15/12/2026: huy hiệu số việc chờ thực tế trên ô tương ứng (cùng nguồn với chuông, doctorTasks): Hồ sơ = báo cáo bất thường chưa xử lý,
+ * Hình ảnh = ảnh chưa đủ nhãn và ảnh cần chụp lại, Đánh giá = phiếu nháp của bác sĩ, Thiết bị = máy báo lỗi. Không có việc thì không hiện.
+ * Mục "Đang thực hiện" (lib/inProgress.ts) chỉ hiện khi có phiếu nháp, gán nhãn dở hoặc lần khám hôm nay còn mở.
+ */
+const tilesFor = (t: { reports: number; images: number; drafts: number; faults: number }): HomeTile[] => [
+  { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients', badge: t.reports, badgeLabel: 'báo cáo chưa xử lý' },
+  { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images', badge: t.images, badgeLabel: 'ảnh cần xử lý' },
+  { key: 'evaluations', title: 'Đánh giá', icon: 'clipboard-outline', href: '/doctor/evaluations', badge: t.drafts, badgeLabel: 'phiếu nháp' },
+  { key: 'devices', title: 'Thiết bị', icon: 'plug-zap', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
 ];
 
 export default function DoctorHome() {
   const { data, me } = useStore();
   const tasks = doctorTasks(data, me?.id);
+  const doing = doctorInProgress(data, me?.id, localDay());
+  const tiles = tilesFor({ reports: tasks.reports.length, images: tasks.unlabeled.length + tasks.retakes.length, drafts: doing.filter((d) => d.kind === 'evaluation_draft').length, faults: tasks.faults.length });
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   const barButton = { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
@@ -60,7 +69,25 @@ export default function DoctorHome() {
         </View>
         <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Chụp ảnh mới</Text>
       </Pressable>
-      <HomeTiles tiles={TILES} />
+      <HomeTiles tiles={tiles} />
+      {doing.length ? <View testID="dang-thuc-hien" style={{ gap: 12 }}>
+        <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
+        {doing.slice(0, 4).map((d) => (
+          <Pressable key={d.key} testID={`dang-lam-${d.key}`} accessibilityRole="button" accessibilityLabel={`${d.title}. ${d.context}${d.step ? `. ${d.step}` : ''}. Chạm để tiếp tục`}
+            onPress={() => router.push(d.href as never)}
+            style={({ pressed }) => ({ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.card, backgroundColor: pressed ? C.primarySoft : C.card, ...raised })}>
+            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={d.kind === 'evaluation_draft' ? 'clipboard-outline' : d.kind === 'label_draft' ? 'pricetags-outline' : 'time-outline'} size={22} color={C.primary} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body }}>{d.title}</Text>
+              <Text numberOfLines={2} style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{d.context}</Text>
+            </View>
+            {d.step ? <Chip label={d.step} tone="blue" /> : null}
+            <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
+          </Pressable>
+        ))}
+      </View> : null}
     </Screen>
   );
 }
