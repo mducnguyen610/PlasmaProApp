@@ -589,6 +589,8 @@ export interface DeviceLinkLog {
 }
 
 export interface AppData {
+  /** Đổi khi quản trị viên chủ động khôi phục dữ liệu mô phỏng. */
+  resetId?: string;
   accounts: Account[];
   patients: Patient[];
   wounds: Wound[];
