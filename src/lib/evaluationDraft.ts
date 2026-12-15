@@ -56,7 +56,12 @@ export function prefillFrom(evaluations: Evaluation[], woundId: string): { draft
 
 /** Nháp hiện có của bác sĩ cho vết thương. */
 export function draftOf(d: Pick<AppData, 'evaluationDrafts'>, woundId: string, doctorId: string | undefined): EvaluationDraftRecord | undefined {
-  return (d.evaluationDrafts ?? []).find((x) => x.woundId === woundId && x.doctorId === doctorId);
+  // 15/12/2026: một vết có thể có nhiều nháp (mỗi nháp một ảnh, một lần khám): lấy nháp mới nhất.
+  return draftsOf(d, woundId, doctorId)[0];
+}
+/** Mọi nháp của một bác sĩ cho một vết, mới nhất trước. */
+export function draftsOf(d: Pick<AppData, 'evaluationDrafts'>, woundId: string, doctorId: string | undefined): EvaluationDraftRecord[] {
+  return (d.evaluationDrafts ?? []).filter((x) => x.woundId === woundId && x.doctorId === doctorId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 function guard(d: AppData, woundId: string, actor: Account | null) {

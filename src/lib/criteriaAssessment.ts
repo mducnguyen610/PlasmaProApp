@@ -25,7 +25,11 @@ import { activeOptions, catalogAt, CRITERIA_GROUPS, currentCatalog, type Catalog
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { calibrationOf, segmentCm } from './photoMarks.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { REGION_TISSUES, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
+import { REGION_TISSUES, tissueState, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { compareArea } from './visits.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, WoundImage } from './types.ts';
 
 type Point = [number, number];
@@ -166,7 +170,11 @@ export function measureVersionOf(im: WoundImage | undefined): string | null {
 }
 export const tissueVersionOf = (im: WoundImage | undefined): number | null => (im?.tissue ? im.tissue.version : null);
 
-export interface LinkedValue { value: number | null; unit: string; source: ValueSource | null; note: string }
+/**
+ * provisional (15/12/2026): tỷ lệ tính tạm từ vùng mô CHƯA xác nhận, chỉ để bác sĩ tham khảo ("Tạm tính"). Không phải kết quả:
+ * value vẫn null, tiêu chí vẫn "Chưa nhập" cho tới khi bác sĩ xác nhận vùng mô (ở công cụ Gán vùng mô) hoặc tự chọn Không ghi nhận / Ước lượng.
+ */
+export interface LinkedValue { value: number | null; unit: string; source: ValueSource | null; note: string; provisional?: number | null }
 /** Diện tích đã xác nhận của ảnh (một nguồn): diện tích bác sĩ kiểm chứng; ảnh một phần dùng số đo độc lập toàn vết. */
 export function confirmedArea(im: WoundImage | undefined): { value: number | null; note: string } {
   if (!im) return { value: null, note: 'Chưa có ảnh đánh giá' };
@@ -200,7 +208,10 @@ export function linkedValue(link: LinkKey, im: WoundImage | undefined, comp?: Ti
   if (!im) return { value: null, unit: '%', source: null, note: 'Chưa có ảnh đánh giá' };
   if (!c) return { value: null, unit: '%', source: null, note: im.frameFit && im.frameFit !== 'within' ? 'Ảnh không nằm trọn khung: không tính tỷ lệ mô' : 'Chưa có đường bao vết' };
   const v = c.pct[code];
-  return v === null ? { value: null, unit: '%', source: null, note: 'Chưa gán vùng loại mô này' } : { value: v, unit: '%', source: 'tissue_label', note: 'Tính từ vùng mô trong đường bao' };
+  if (v === null) return { value: null, unit: '%', source: null, note: 'Chưa gán vùng loại mô này' };
+  // Vùng mô chưa xác nhận: chỉ tạm tính, không dùng làm kết quả chính thức.
+  if (tissueState(im.tissue) !== 'confirmed') return { value: null, unit: '%', source: null, note: 'Vùng mô chưa xác nhận', provisional: v };
+  return { value: v, unit: '%', source: 'tissue_label', note: 'Tính từ vùng mô đã xác nhận trong đường bao' };
 }
 
 // ---- Giá trị hiệu lực của từng tiêu chí ----
@@ -284,7 +295,11 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
   const out: Problem[] = [];
   for (const c of cat.criteria.filter((x) => x.active)) {
     const ef = effective(c, draft, ctx);
-    if (ef.status === 'empty') { if (c.required) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: chưa nhập.` }); continue; }
+    if (ef.status === 'empty') {
+      const unconfirmed = c.link?.startsWith('tissue.') && linkedValue(c.link, ctx.image, ctx.comp).provisional != null;
+      if (c.required) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: ${unconfirmed ? 'vùng mô chưa xác nhận.' : 'chưa nhập.'}` });
+      continue;
+    }
     if (ef.auto) continue;
     const p = valueProblem(c, { status: ef.status, value: ef.value });
     if (p) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: ${p}` });
@@ -325,16 +340,18 @@ function guardWound(d: AppData, woundId: string, actor: Account | null) {
 }
 
 /**
- * Lưu nháp phiếu 6 bước. Mỗi bác sĩ một nháp cho một vết: có nháp thì cập nhật đúng nháp đó (giữ mã, mã đánh giá cấp sẵn, phiên bản danh mục).
- * Nháp cũ theo mẫu revPWAT (trường draft) giữ nguyên, không bị ghi đè.
+ * Lưu nháp phiếu 6 bước. Có draftId thì cập nhật đúng nháp đó (giữ mã, mã đánh giá cấp sẵn, phiên bản danh mục); không có thì tạo nháp mới.
+ * Một bác sĩ có thể có nhiều nháp cho một vết (mỗi nháp gắn một ảnh, một lần khám). Nháp cũ theo mẫu revPWAT (trường draft) giữ nguyên.
  */
-export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null },
+export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null; draftId?: string | null },
   ctx: { actor: Account | null; now: string; ids: { draftId: string; evaluationId: string } }): { data: AppData; draftId: string } {
   const { wound, patient } = guardWound(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new CriteriaError('Ảnh không thuộc vết thương này.');
   if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new CriteriaError('Lượt khám không thuộc hồ sơ này.');
   const list = d.evaluationDrafts ?? [];
-  const prev = list.find((x) => x.woundId === wound.id && x.doctorId === ctx.actor!.id);
+  // 15/12/2026: nháp xác định theo mã. Không có mã: tạo nháp mới (không ghi đè nháp của ảnh hoặc lần khám khác).
+  const prev = input.draftId ? list.find((x) => x.id === input.draftId) : undefined;
+  if (input.draftId && (!prev || prev.woundId !== wound.id || prev.doctorId !== ctx.actor!.id)) throw new CriteriaError('Không tìm thấy phiếu nháp của vết này.');
   // Giữ phiên bản danh mục của nháp đã có (không đổi nghĩa khi danh mục có phiên bản mới).
   const criteria: CriteriaDraft = prev?.criteria ? { ...input.criteria, version: prev.criteria.version } : input.criteria;
   if (!catalogAt(d, criteria.version)) throw new CriteriaError('Không tìm thấy phiên bản danh mục của phiếu.');
@@ -342,7 +359,8 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
     ? { ...prev, criteria, updatedAt: ctx.now }
     : { id: ctx.ids.draftId, evaluationId: ctx.ids.evaluationId, woundId: wound.id, patientId: patient.id, doctorId: ctx.actor!.id, createdAt: ctx.now, updatedAt: ctx.now, draft: {}, prefill: null, catalogVersion: `tieu-chi-v${criteria.version}`, criteria };
   if (input.imageId) rec.imageId = input.imageId; else delete rec.imageId;
-  if (input.visitId) rec.visitId = input.visitId; else if (!prev) delete rec.visitId;
+  // Lần khám đi theo ảnh đang đánh giá: không giữ lần khám cũ khi đổi sang ảnh không thuộc lần khám đó.
+  if (input.visitId) rec.visitId = input.visitId; else delete rec.visitId;
   return { data: { ...d, evaluationDrafts: prev ? list.map((x) => (x.id === prev.id ? rec : x)) : [...list, rec] }, draftId: rec.id };
 }
 
@@ -362,7 +380,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const cat = catalogAt(d, draft.version) ?? fail('Không tìm thấy phiên bản danh mục của phiếu.');
   const image = rec.imageId ? d.images.find((i) => i.id === rec.imageId) : undefined;
   if (rec.imageId && image?.woundId !== wound.id) fail('Ảnh không thuộc vết thương này.');
-  const hasPrevious = d.evaluations.some((e) => e.woundId === wound.id);
+  const hasPrevious = !!previousOf(d, wound.id, image, ctx.now).evaluation;
   const comp = compositionOf(image);
   const ectx = { image, hasPrevious, comp, today: ctx.today, measureNow: measureVersionOf(image), tissueNow: tissueVersionOf(image) };
   const problems = draftProblems(cat, draft, ectx);
@@ -401,6 +419,62 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   if (image?.visitId) ev.visitId = image.visitId;
   else if (rec.visitId) ev.visitId = rec.visitId;
   return { data: { ...d, evaluations: [...d.evaluations, ev], evaluationDrafts: rest }, evaluationId: ev.id, duplicate: false };
+}
+
+// ---- Nháp và mốc lần trước ----
+/** Các nháp phiếu 6 bước của một bác sĩ cho một vết, mới nhất trước. */
+export function criteriaDraftsOf(d: Pick<AppData, 'evaluationDrafts'>, woundId: string, doctorId: string | undefined): EvaluationDraftRecord[] {
+  return (d.evaluationDrafts ?? []).filter((x) => x.woundId === woundId && x.doctorId === doctorId && !!x.criteria)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+type Visits = { id: string; code: string; startedAt: string }[];
+/** Thời điểm của ảnh (chụp, hoặc giờ lần khám, hoặc ngày); null khi không biết. */
+export function imageAt(im: WoundImage | undefined, visits: Visits): string | null {
+  if (!im) return null;
+  const w = imageWhen(im as never, visits);
+  return w.iso ?? (w.date ? `${w.date}T12:00:00.000Z` : null);
+}
+const evaluationAt = (e: Evaluation) => e.capturedAt ?? e.evaluatedAt ?? `${e.date}T12:00:00.000Z`;
+
+export interface PreviousBaseline {
+  /** Phiếu đã xác nhận gần nhất TRƯỚC mốc ảnh đang đánh giá (khác ảnh, khác lần khám). */
+  evaluation: Evaluation | undefined;
+  /** Ảnh và diện tích lần trước, cùng một nguồn: ảnh và diện tích lưu trong phiếu đó; không có phiếu kèm ảnh thì ảnh cũ hơn (lần khám trước) có diện tích đã xác nhận. */
+  image: WoundImage | undefined;
+  area: number | null;
+  at: string | null;
+}
+/**
+ * 15/12/2026: mốc "lần trước" cho phiếu đang đánh giá ảnh `image` (ảnh mới hay ảnh lịch sử).
+ * Chỉ lấy dữ liệu cùng vết, có thời điểm TRƯỚC ảnh đang đánh giá; bỏ cùng ảnh và ảnh khác trong cùng lần khám; không dùng kết quả mới hơn.
+ * Không có ảnh: mốc là thời điểm hiện tại.
+ */
+export function previousOf(d: Pick<AppData, 'evaluations' | 'images' | 'visits'>, woundId: string, image: WoundImage | undefined, now: string): PreviousBaseline {
+  const visits = (d.visits ?? []) as Visits;
+  const anchor = image ? imageAt(image, visits) ?? now : now;
+  const visit = image?.visitId;
+  const imgOf = (id?: string) => (id ? d.images.find((i) => i.id === id && i.woundId === woundId) : undefined);
+  const otherVisit = (vid?: string) => !visit || !vid || vid !== visit;
+  // Mốc của một phiếu là thời điểm ảnh của phiếu (ảnh lần khám thường không có capturedAt); phiếu không ảnh thì giờ chụp hoặc giờ đánh giá.
+  const atOf = (e: Evaluation) => { const im = imgOf(e.imageId); return (im ? imageAt(im, visits) : null) ?? evaluationAt(e); };
+  const evs = d.evaluations.filter((e) => e.woundId === woundId && atOf(e) < anchor && e.imageId !== image?.id && otherVisit(e.visitId) && otherVisit(imgOf(e.imageId)?.visitId))
+    // Cùng mốc ảnh (ví dụ đánh giá lại cùng một ảnh): phiếu lưu sau cùng đứng trước.
+    .sort((a, b) => atOf(b).localeCompare(atOf(a)) || (b.evaluatedAt ?? '').localeCompare(a.evaluatedAt ?? ''));
+  const evaluation = evs[0];
+  const withImg = evs.find((e) => imgOf(e.imageId));
+  if (withImg) {
+    const im = imgOf(withImg.imageId)!;
+    // Diện tích ghi trên phiếu trước; phiếu cũ không ghi thì lấy diện tích đã xác nhận của chính ảnh đó (đo cùng lượt).
+    return { evaluation, image: im, area: withImg.areaCm2 ?? confirmedArea(im).value, at: imageAt(im, visits) ?? evaluationAt(withImg) };
+  }
+  const older = d.images.filter((i) => i.woundId === woundId && i.status !== 'excluded' && i.id !== image?.id && otherVisit(i.visitId) && confirmedArea(i).value !== null)
+    .map((i) => ({ i, at: imageAt(i, visits) })).filter((x) => x.at !== null && x.at < anchor).sort((a, b) => b.at!.localeCompare(a.at!))[0];
+  return older ? { evaluation, image: older.i, area: confirmedArea(older.i).value, at: older.at } : { evaluation, image: undefined, area: null, at: null };
+}
+/** Thay đổi diện tích so với lần trước: chỉ khi hai diện tích hợp lệ, diện tích trước lớn hơn 0 và biết hai thời điểm. */
+export function areaChange(prev: PreviousBaseline, now: number | null, nowAt: string | null) {
+  return prev.at && nowAt ? compareArea(now, prev.area) : compareArea(null, null);
 }
 
 // ---- Đọc phiếu đã lưu ----
