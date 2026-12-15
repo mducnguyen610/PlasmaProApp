@@ -1,0 +1,157 @@
+/**
+ * 15/12/2026 (chọn vị trí trước khi chụp): danh mục hiển thị cho màn "Vị trí vết thương" hai bước
+ * (Bước 1 chọn vùng cơ thể, Bước 2 chọn vị trí cụ thể và bên). Hàm thuần, chạy được bằng node.
+ *
+ * ĐÂY LÀ DANH MỤC MINH HỌA ĐỂ TRAO ĐỔI, CHƯA ĐƯỢC BÁC SĨ HAY BỆNH VIỆN PHÊ DUYỆT. Sửa, thêm vị trí ở một chỗ duy nhất là BODY_AREAS;
+ * màn hình không giữ danh sách riêng.
+ * - Mã lưu trữ vẫn là LocationCode (vùng, vị trí, bên) của clinicalCatalog.ts: dữ liệu cũ (kể cả vị trí chọn từ sơ đồ cơ thể trước đây)
+ *   đọc, hiển thị và sửa được, không chuyển đổi.
+ * - Mỗi vị trí cụ thể thuộc đúng MỘT nhóm hiển thị, nên Chi trên không lặp vị trí của Bàn tay, Chi dưới không lặp vị trí của Bàn chân.
+ * - Quy tắc bên theo vị trí: 'lr' Trái/Phải; 'lrm' thêm Đường giữa; 'midline' vị trí nằm trên đường giữa, không hỏi bên;
+ *   'any' (vị trí nhập tay) Trái, Phải, Đường giữa hoặc Không phân bên. Không chọn sẵn bên nào.
+ * - "Khác" trong mỗi nhóm: nhập tên vị trí (lưu vào mô tả; mã "Vị trí khác" của vùng tương ứng, ví dụ lower_limb_other; nhóm Khác dùng other_site).
+ */
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { BODY_REGIONS, regionOf, type LocationCode, type RegionCode, type SideCode, type SiteCode } from './clinicalCatalog.ts';
+
+export type SideRule = 'lr' | 'lrm' | 'midline' | 'any';
+export interface AreaSite { site: SiteCode; /** Nhãn nút trong nhóm, khi khác nhãn lưu trữ (ví dụ "Bờ trong" thay "Bờ trong bàn chân"). */ label?: string; sides: SideRule }
+export interface BodyArea { code: string; label: string; region: RegionCode; sites: readonly AreaSite[] }
+
+export const OTHER_TEXT_MAX = 60;
+
+/** Thứ tự là thứ tự lưới 2 cột ở Bước 1; "Khác" luôn cuối, chiếm cả hàng. */
+export const BODY_AREAS: readonly BodyArea[] = [
+  { code: 'dau_co', label: 'Đầu và cổ', region: 'head_neck', sites: [
+    { site: 'head', sides: 'lrm' }, { site: 'face', sides: 'lrm' }, { site: 'neck', sides: 'lrm' }, { site: 'head_neck_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'nguc_bung', label: 'Ngực và bụng', region: 'trunk', sites: [
+    { site: 'chest', sides: 'lrm' }, { site: 'abdomen', sides: 'lrm' }, { site: 'trunk_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'lung', label: 'Lưng', region: 'trunk', sites: [
+    { site: 'back', sides: 'lrm' }, { site: 'scapula', sides: 'lr' }, { site: 'lumbar', sides: 'lrm' }, { site: 'trunk_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'mong_cung_cut', label: 'Mông và vùng cùng cụt', region: 'trunk', sites: [
+    { site: 'buttock', sides: 'lr' }, { site: 'sacrococcygeal', sides: 'midline' }, { site: 'ischial', sides: 'lr' }, { site: 'trunk_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'chi_tren', label: 'Chi trên', region: 'upper_limb', sites: [
+    { site: 'shoulder', sides: 'lr' }, { site: 'upper_arm', sides: 'lr' }, { site: 'elbow', sides: 'lr' }, { site: 'forearm', sides: 'lr' },
+    { site: 'wrist', sides: 'lr' }, { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'chi_duoi', label: 'Chi dưới', region: 'lower_limb', sites: [
+    { site: 'thigh', sides: 'lr' }, { site: 'knee', sides: 'lr' }, { site: 'lower_leg', sides: 'lr' }, { site: 'ankle', sides: 'lr' },
+    { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'ban_tay', label: 'Bàn tay', region: 'upper_limb', sites: [
+    { site: 'hand_dorsum', sides: 'lr' }, { site: 'palm', sides: 'lr' }, { site: 'finger', sides: 'lr' }, { site: 'finger_web', sides: 'lr' },
+    { site: 'hand', label: 'Cả bàn tay', sides: 'lr' }, { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'ban_chan', label: 'Bàn chân', region: 'lower_limb', sites: [
+    { site: 'heel', sides: 'lr' }, { site: 'foot_dorsum', sides: 'lr' }, { site: 'sole', sides: 'lr' }, { site: 'toe', sides: 'lr' },
+    { site: 'foot_medial', label: 'Bờ trong', sides: 'lr' }, { site: 'foot_lateral', label: 'Bờ ngoài', sides: 'lr' }, { site: 'toe_web', sides: 'lr' },
+    { site: 'foot', label: 'Cả bàn chân', sides: 'lr' }, { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
+  ] },
+  { code: 'khac', label: 'Khác', region: 'other', sites: [{ site: 'other_site', label: 'Nhập vị trí', sides: 'any' }, { site: 'unknown_site', sides: 'any' }] },
+];
+
+export const SIDE_CHOICES: Record<SideRule, readonly SideCode[]> = {
+  lr: ['left', 'right'], lrm: ['left', 'right', 'midline'], midline: [], any: ['left', 'right', 'midline', 'not_applicable'],
+};
+export const SIDE_BUTTON: Record<SideCode, string> = { left: 'Trái', right: 'Phải', midline: 'Đường giữa', not_applicable: 'Không phân bên' };
+
+export function areaByCode(code: string | undefined): BodyArea | undefined { return BODY_AREAS.find((a) => a.code === code); }
+
+/** Tên lưu trữ của vị trí (theo clinicalCatalog). */
+export function siteLabel(region: RegionCode, site: SiteCode): string {
+  return regionOf(region)?.sites.find((s) => s.code === site)?.label ?? site;
+}
+/** Nhãn nút của vị trí trong một nhóm. */
+export function siteButtonLabel(area: BodyArea, s: AreaSite): string { return s.label ?? siteLabel(area.region, s.site); }
+
+/** Nhóm hiển thị của một vị trí đã lưu: theo area đã lưu, không có thì nhóm đầu tiên chứa (vùng, vị trí). */
+export function areaOf(loc: Partial<LocationCode> | undefined): BodyArea | undefined {
+  if (!loc?.region || !loc.site) return undefined;
+  const saved = areaByCode(loc.area);
+  if (saved && saved.region === loc.region && saved.sites.some((s) => s.site === loc.site)) return saved;
+  return BODY_AREAS.find((a) => a.region === loc.region && a.sites.some((s) => s.site === loc.site));
+}
+export function sideRuleOf(area: BodyArea | undefined, site: SiteCode | undefined): SideRule | null {
+  return area?.sites.find((s) => s.site === site)?.sides ?? null;
+}
+
+/** Lựa chọn đang làm ở Bước 2. other: tên vị trí nhập tay khi chọn "Khác". */
+export interface SiteDraft { area?: string; site?: SiteCode; side?: SideCode; other?: string }
+
+const clean = (s: string | undefined) => (s ?? '').trim().replace(/\s+/g, ' ');
+const capFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('vi') + s.slice(1) : s);
+/** Vị trí nhập tay: 'other_site' (nhóm Khác) và mã 'Vị trí khác' của từng vùng (head_neck_other...). */
+export const isOtherSite = (site: string | undefined) => site === 'other_site' || !!site?.endsWith('_other');
+const needsText = isOtherSite;
+
+/** Lỗi của lựa chọn ở Bước 2 (null là hợp lệ, cho phép Xác nhận). */
+export function siteDraftProblem(d: SiteDraft): string | null {
+  const area = areaByCode(d.area);
+  if (!area) return 'Chọn vùng cơ thể.';
+  const rule = sideRuleOf(area, d.site);
+  if (!d.site || !rule) return 'Chọn vị trí cụ thể.';
+  if (needsText(d.site)) {
+    const t = clean(d.other);
+    if (!t) return 'Nhập tên vị trí.';
+    if (t.length > OTHER_TEXT_MAX) return `Tên vị trí tối đa ${OTHER_TEXT_MAX} ký tự.`;
+  }
+  if (rule !== 'midline' && (!d.side || !SIDE_CHOICES[rule].includes(d.side))) return 'Chọn bên cơ thể.';
+  return null;
+}
+
+/** Lựa chọn hợp lệ thành mã vị trí lưu trữ và mô tả (tên nhập tay khi chọn "Khác"). */
+export function draftToLocation(d: SiteDraft): { loc: LocationCode; detail: string } | null {
+  if (siteDraftProblem(d)) return null;
+  const area = areaByCode(d.area)!;
+  const rule = sideRuleOf(area, d.site)!;
+  return { loc: { region: area.region, site: d.site!, side: rule === 'midline' ? 'midline' : d.side!, area: area.code }, detail: needsText(d.site) ? clean(d.other) : '' };
+}
+
+/** Lựa chọn của vị trí đã lưu (mở lại để sửa). Tên nhập tay lấy từ câu vị trí đã lưu. */
+export function locationToDraft(loc: LocationCode | undefined, detail = ''): SiteDraft {
+  const area = areaOf(loc);
+  if (!loc || !area) return {};
+  return { area: area.code, site: loc.site, side: sideRuleOf(area, loc.site) === 'midline' ? undefined : loc.side, other: needsText(loc.site) ? detail : '' };
+}
+
+/**
+ * Tên vị trí bằng tiếng Việt tự nhiên: "Gót chân trái", "Vùng cùng cụt", "Ngực (đường giữa)", "Mỏm khuỷu phải".
+ * Vị trí "Khác" dùng tên bác sĩ nhập. Bên "Không áp dụng" và vị trí nằm trên đường giữa không ghi bên.
+ */
+export function naturalLocation(loc: Pick<LocationCode, 'region' | 'site' | 'side'> & { area?: string }, other = ''): string {
+  const base = needsText(loc.site) && clean(other) ? capFirst(clean(other)) : siteLabel(loc.region, loc.site);
+  const rule = sideRuleOf(areaOf(loc as LocationCode), loc.site);
+  if (rule === 'midline' || loc.side === 'not_applicable') return base;
+  if (loc.side === 'left') return `${base} trái`;
+  if (loc.side === 'right') return `${base} phải`;
+  if (loc.side === 'midline') return `${base} (đường giữa)`;
+  return base;
+}
+
+/** Tên tổng hợp đang chọn ở Bước 2 (chưa đủ thì null). */
+export function draftSummary(d: SiteDraft): string | null {
+  const r = draftToLocation(d);
+  return r ? naturalLocation(r.loc, r.detail) : null;
+}
+
+/** Kiểm tính nhất quán của danh mục (dùng trong kiểm thử): mỗi (vùng, vị trí) thuộc đúng một nhóm, trừ "Vị trí khác". */
+export function catalogProblems(): string[] {
+  const out: string[] = [];
+  const seen = new Map<string, string>();
+  for (const a of BODY_AREAS) {
+    const r = BODY_REGIONS.find((x) => x.code === a.region);
+    if (!r) { out.push(`${a.code}: vùng ${a.region} không có trong danh mục`); continue; }
+    for (const s of a.sites) {
+      if (!r.sites.some((x) => x.code === s.site)) out.push(`${a.code}: ${s.site} không thuộc ${a.region}`);
+      if (isOtherSite(s.site)) continue;
+      const k = `${a.region}/${s.site}`;
+      if (seen.has(k)) out.push(`${k} lặp ở ${seen.get(k)} và ${a.code}`);
+      seen.set(k, a.code);
+    }
+  }
+  return out;
+}

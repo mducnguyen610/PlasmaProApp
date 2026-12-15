@@ -239,9 +239,9 @@ async function session(media) {
   s = await session('wound.y4m');
   await s.login();
   await s.go('/guided-capture?woundId=w-4&visitId=V-4', 2000);
-  await check('K3-01 dòng ngữ cảnh: vị trí, mã vết, lượt, giờ', (await s.text('ngu-canh-chup')).includes('Gót chân trái · VT02') && (await s.text('ngu-canh-chup')).includes('LK04 · 15:00'), await s.text('ngu-canh-chup'));
+  await check('K3-01 khối nhận diện: vị trí, mã BN · mã vết (15/12: lần khám ghi ở Xem lại)', (await s.text('ngu-canh-chup')).includes('Gót chân trái') && (await s.text('ngu-canh-chup')).includes('BN003 · VT02'), await s.text('ngu-canh-chup'));
   const on = await s.shoot();
-  await check('K3-02 hướng dẫn chụp nằm ngoài khung camera', on && /^(Lấy trọn vết thương và nhãn dán trong ảnh|Đặt vết thương và nhãn dán vào giữa khung)$/.test(await s.text('huong-dan-chup')) && (await s.has('trang-thai-dieu-kien')));
+  await check('K3-02 hướng dẫn chụp nằm ngoài khung camera', on && /^(Lấy trọn vết thương và nhãn dán trong ảnh|Đặt vết thương và nhãn dán vào giữa khung|Đặt vết thương và tem chuẩn vào khung)$/.test(await s.text('huong-dan-chup')) && (await s.has('trang-thai-dieu-kien')));
   await s.snap();
   await check('K3-03 Kiểm tra ảnh: lời nhắc nhãn dán', (await s.text('ten-buoc')) === 'Kiểm tra ảnh' && (await s.has('kiem-tra-nhan')));
   if (await s.has('khung-within')) await s.clickId('khung-within', 500);
@@ -295,7 +295,7 @@ async function session(media) {
     const name = await s.text('ten-buoc'); seen.push(name);
     if (name === 'Đường viền' || name === 'Chiều dài') break;
     if (name === 'Đánh giá') { await s.fillAll('Không'); await s.click(/^(Tiếp|Xem lại)$/, 1000); continue; }
-    if (name === 'Xem lại') { await s.click(/^Lưu ảnh, đánh giá tiếp$/, 2500); break; }
+    if (name === 'Xem lại') { await s.click(/^Lưu và đánh giá$/, 2500); break; }
     if (!(await s.click(/^(Tiếp|Tiếp tục|Xác nhận.*)$/, 1000))) break;
   }
   await check('K3-14 ảnh một phần bỏ qua viền, dài, rộng', !seen.includes('Đường viền') && !seen.includes('Chiều dài'), seen.join(' > '));

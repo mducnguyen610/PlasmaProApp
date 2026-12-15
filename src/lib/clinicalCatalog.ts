@@ -21,19 +21,28 @@ export interface Option<C extends string = string> { code: C; label: string }
 
 // ---- 9.1 Vị trí giải phẫu: vùng lớn, vị trí cụ thể, bên ----
 
+// 15/12/2026 (chọn vị trí trước khi chụp): chỉ THÊM mã vị trí (bàn tay, bàn chân, lưng, mông, "Vị trí khác" từng vùng *_other); không xóa, không đổi nghĩa mã cũ.
+// Cách nhóm để hiển thị (Đầu và cổ, Bàn tay, Bàn chân...) nằm ở woundSites.ts; danh mục này giữ mã lưu trữ.
 export const BODY_REGIONS = [
-  { code: 'head_neck', label: 'Đầu và cổ', sites: [{ code: 'head', label: 'Đầu' }, { code: 'face', label: 'Mặt' }, { code: 'neck', label: 'Cổ' }] },
+  { code: 'head_neck', label: 'Đầu và cổ', sites: [{ code: 'head', label: 'Đầu' }, { code: 'face', label: 'Mặt' }, { code: 'neck', label: 'Cổ' }, { code: 'head_neck_other', label: 'Vị trí khác' }] },
   { code: 'trunk', label: 'Thân mình', sites: [
     { code: 'chest', label: 'Ngực' }, { code: 'abdomen', label: 'Bụng' }, { code: 'back', label: 'Lưng' },
     { code: 'buttock', label: 'Mông' }, { code: 'sacrococcygeal', label: 'Vùng cùng cụt' },
+    { code: 'scapula', label: 'Vùng bả vai' }, { code: 'lumbar', label: 'Vùng thắt lưng' }, { code: 'ischial', label: 'Vùng ụ ngồi' },
+    { code: 'trunk_other', label: 'Vị trí khác' },
   ] },
   { code: 'upper_limb', label: 'Chi trên', sites: [
     { code: 'shoulder', label: 'Vai' }, { code: 'upper_arm', label: 'Cánh tay' }, { code: 'elbow', label: 'Khuỷu tay' },
     { code: 'forearm', label: 'Cẳng tay' }, { code: 'wrist', label: 'Cổ tay' }, { code: 'hand', label: 'Bàn tay' }, { code: 'finger', label: 'Ngón tay' },
+    { code: 'hand_dorsum', label: 'Mu bàn tay' }, { code: 'palm', label: 'Lòng bàn tay' }, { code: 'finger_web', label: 'Kẽ ngón tay' },
+    { code: 'upper_limb_other', label: 'Vị trí khác' },
   ] },
   { code: 'lower_limb', label: 'Chi dưới', sites: [
     { code: 'thigh', label: 'Đùi' }, { code: 'knee', label: 'Đầu gối' }, { code: 'lower_leg', label: 'Cẳng chân' },
     { code: 'ankle', label: 'Mắt cá' }, { code: 'heel', label: 'Gót chân' }, { code: 'foot', label: 'Bàn chân' }, { code: 'toe', label: 'Ngón chân' },
+    { code: 'foot_dorsum', label: 'Mu bàn chân' }, { code: 'sole', label: 'Lòng bàn chân' }, { code: 'foot_medial', label: 'Bờ trong bàn chân' },
+    { code: 'foot_lateral', label: 'Bờ ngoài bàn chân' }, { code: 'toe_web', label: 'Kẽ ngón chân' },
+    { code: 'lower_limb_other', label: 'Vị trí khác' },
   ] },
   { code: 'other', label: 'Khác', sites: [{ code: 'other_site', label: 'Vị trí khác' }, { code: 'unknown_site', label: 'Chưa xác định' }] },
 ] as const;
@@ -47,7 +56,11 @@ export const SIDES = [
 ] as const;
 export type SideCode = (typeof SIDES)[number]['code'];
 
-export interface LocationCode { region: RegionCode; site: SiteCode; side: SideCode }
+export interface LocationCode {
+  region: RegionCode; site: SiteCode; side: SideCode;
+  /** 15/12/2026: nhóm hiển thị đã chọn ở màn "Chọn vùng cơ thể" (woundSites.ts, ví dụ 'ban_chan'). Vết cũ để trống, suy từ vị trí. */
+  area?: string;
+}
 
 // ---- 9.2 Mức độ (chọn một). Không tính tự động từ diện tích. ----
 export const SEVERITY_LEVELS = [

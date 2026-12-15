@@ -1,30 +1,32 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { FLOW_B_STEPS, FlowProgress } from '@/components/capture/FlowProgress';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, ListCard, Muted, Screen, SearchField, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
-import { VERIFICATION_LABEL } from '@/lib/captureRecord';
-import { causeText, evaluationBadge } from '@/lib/clinicalCatalog';
+import { nextPatientCode } from '@/lib/captureRecord';
 import { fmtDate } from '@/lib/format';
-import { formatAreaDisplay } from '@/lib/naming';
 import { matchesCode, patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { woundDisplayName } from '@/lib/woundLocation';
+import { C, raised, T } from '@/theme';
 
 /**
- * 01/12/2026 (demo ĐH Y Hà Nội, luồng B, bước B1, B2): chọn bệnh nhân theo mã (chỉ hồ sơ bác sĩ đang phụ trách, chưa lưu trữ),
- * rồi chọn đúng woundId. Mỗi vết hiện mã, vị trí, nguyên nhân, ngày bắt đầu, ảnh gần nhất, diện tích gần nhất, đánh giá gần nhất.
- * Không chọn sẵn khi có từ 2 hồ sơ hoặc 2 vết, để tránh chụp nhầm. Vết thương mới đi theo luồng A.
+ * "Chụp ảnh mới" (15/12/2026, chọn vị trí trước khi chụp): một màn chung cho mọi đường vào chụp ảnh của bác sĩ.
+ * 1. Bệnh nhân: chỉ hồ sơ bác sĩ đang phụ trách, chưa lưu trữ; ?bn= (từ Hồ sơ bệnh nhân hoặc "Chụp vết thương khác") chọn sẵn, không tìm lại.
+ *    Có lối "Tạo hồ sơ mới theo mã" (hồ sơ tạo khi lưu ảnh, như luồng vết mới trước đây).
+ * 2. Vết thương: chọn vết đang theo dõi (luồng B: mở camera, không chọn lại vị trí) hoặc "Thêm vết thương mới" (luồng A: chọn vị trí rồi mở camera).
+ * ?visitId=: giữ lần khám đang mở khi chụp tiếp vết khác trong cùng lần khám.
+ * Không chọn sẵn vết khi có từ 2 vết, để tránh chụp nhầm.
  */
-export default function PickExistingWound() {
+export default function PickCaptureTarget() {
+  const { bn, visitId } = useLocalSearchParams<{ bn?: string; visitId?: string }>();
   const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const patients = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt);
-  const [pid, setPid] = useState(patients.length === 1 ? patients[0].id : '');
+  const [pid, setPid] = useState(bn && patients.some((p) => p.id === bn) ? bn : patients.length === 1 ? patients[0].id : '');
   const [wid, setWid] = useState('');
   const [q, setQ] = useState('');
   if (me?.role !== 'doctor') return <NoAccess />;
@@ -32,14 +34,13 @@ export default function PickExistingWound() {
   const wounds = pid ? data.wounds.filter((w) => w.patientId === pid && w.status !== 'closed') : [];
   const woundId = wounds.some((w) => w.id === wid) ? wid : wounds.length === 1 ? wounds[0].id : '';
   const chosen = patients.find((x) => x.id === pid);
-  const step = !pid ? 0 : 1;
+  const visit = visitId && (data.visits ?? []).find((v) => v.id === visitId && v.patientId === pid);
+  const keepVisit = visit ? { visitId: visit.id } : {};
+  const addNew = () => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: pid, chup: '1', ...keepVisit } });
   return (
-    <Screen header={<Header back title="Theo dõi vết thương cũ" />}
-      footer={<Button label="Tiếp: chụp ảnh" icon="camera" disabled={!woundId} reason={pid ? 'Chọn vết thương trước.' : 'Chọn bệnh nhân và vết thương trước.'}
-        onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />}>
-      <FlowProgress steps={FLOW_B_STEPS} current={step} flow="B" />
-      {/* 02/12/2026 (tối ưu 22 màn, màn 08): hai phần tách rõ. Chưa chọn bệnh nhân: ô tìm và danh sách mã. Đã chọn: một dòng bệnh nhân đã chọn
-          (có nút Đổi) rồi mới hiện danh sách vết thương của đúng hồ sơ đó. Không có lối tạo vết mới ở luồng này. */}
+    <Screen header={<Header back title="Chụp ảnh mới" />}
+      footer={pid && wounds.length ? <Button label="Chụp vết thương này" icon="camera" disabled={!woundId} reason="Chọn vết thương, hoặc thêm vết thương mới."
+        onPress={() => router.push({ pathname: '/guided-capture', params: { woundId, ...keepVisit } })} /> : undefined}>
       <SectionTitle>1. Bệnh nhân</SectionTitle>
       {chosen ? (
         <Card testID="bn-da-chon" style={{ borderColor: C.primary, borderWidth: 1.5, paddingVertical: 10 }}>
@@ -47,7 +48,7 @@ export default function PickExistingWound() {
             <Ionicons name="checkmark-circle" size={22} color={C.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '700', color: C.text }}>{patientTitle(chosen) !== chosen.code ? `${patientTitle(chosen)} · ${chosen.code}` : chosen.code}</Text>
-              <Muted>{`${wounds.length} vết thương đang theo dõi`}</Muted>
+              <Muted>{visit ? `Lần khám ${visit.code} đang mở` : `${wounds.length} vết thương đang theo dõi`}</Muted>
             </View>
             {patients.length > 1 ? <TextLink label="Đổi" accessibilityLabel="Đổi bệnh nhân" onPress={() => { setPid(''); setWid(''); }} /> : null}
           </View>
@@ -71,35 +72,40 @@ export default function PickExistingWound() {
           </ListCard>
         </View>
         {found.length === 0 && <Muted>{patients.length ? 'Không có hồ sơ phù hợp.' : 'Chưa có hồ sơ được phân công.'}</Muted>}
+        <TextLink label={`Tạo hồ sơ mới theo mã (${nextPatientCode(data.patients, data.counters.patient).code})`} accessibilityLabel="Tạo hồ sơ mới theo mã"
+          onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: 'moi', chup: '1' } })} />
       </>}
-      {pid ? <SectionTitle>2. Vết thương</SectionTitle> : null}
-      {!pid ? null : wounds.length === 0 ? <Muted>Hồ sơ chưa có vết thương đang theo dõi. Dùng luồng “Vết thương mới”.</Muted> : (
-        <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-          {wounds.map((w) => {
-            const on = w.id === woundId;
-            const imgs = imagesOf(w.id);
-            const last = imgs.at(-1);
-            const lastArea = [...imgs].reverse().find((i) => (i.verification?.referenceAreaCm2 ?? i.areaCm2) !== null);
-            const ev = data.evaluations.filter((e) => e.woundId === w.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
-            // 02/12/2026 (revPWAT): bản ghi mới hiện tổng PWAT; bản ghi cũ hiện mức độ kèm "(thang cũ)".
-            // 08/12/2026: đánh giá theo mẫu của khoa hiện tên mẫu, không có mức độ.
-            const sev = ev ? (ev.custom ? ev.custom.templateName : evaluationBadge(ev.labels, ev.severity)) : null;
-            return <Card key={w.id} onPress={() => setWid(w.id)} accessibilityLabel={`${w.code}, ${w.location}, nguyên nhân ${causeText(w.cause)}`} testID={`vet-${w.code}`}
-              style={[{ paddingVertical: 12 }, on ? { borderColor: C.primary, borderWidth: 2 } : null]}>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? C.primary : C.textSoft} />
-                {last ? <WoundPhoto image={last} style={{ width: 64, height: 56, borderRadius: 8 }} /> : null}
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: C.text, fontWeight: '700' }}>{`${w.code} · ${w.location}`}</Text>
-                  <Muted>{`Nguyên nhân: ${causeText(w.cause)} · Bắt đầu ${fmtDate(w.startDate)}`}</Muted>
-                  <Muted>{`Ảnh ${last ? fmtDate(last.captureDate) : 'chưa có'} · ${lastArea ? `${formatAreaDisplay((lastArea.verification?.referenceAreaCm2 ?? lastArea.areaCm2)!)} bác sĩ đo` : 'chưa có số đo'}`}</Muted>
-                  <Muted>{`Đánh giá ${ev ? `${fmtDate(ev.date)}${sev ? ` · ${sev}` : ''}` : 'chưa có'}${last?.verification ? ` · ${VERIFICATION_LABEL[last.verification.status]}` : ''}`}</Muted>
+      {pid ? <>
+        <SectionTitle>2. Vết thương</SectionTitle>
+        {wounds.length === 0 ? <Muted>Hồ sơ chưa có vết thương đang theo dõi.</Muted> : (
+          <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+            {wounds.map((w) => {
+              const on = w.id === woundId;
+              const last = imagesOf(w.id).filter((i) => i.status !== 'excluded').sort((a, b) => a.captureDate.localeCompare(b.captureDate)).at(-1);
+              const name = woundDisplayName(w, data.wounds);
+              return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${w.code}, ${name}`}
+                onPress={() => setWid(w.id)}
+                style={({ pressed }) => ({ borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : raised), opacity: pressed ? 0.85 : 1 })}>
+                <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                  {last ? <WoundPhoto image={last} style={{ width: 64, height: 64, borderRadius: 12 }} />
+                    : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{name}</Text>
+                    <Text style={{ color: C.textBody }}>{w.code}</Text>
+                    <Muted>{last ? `Ghi nhận gần nhất ${fmtDate(last.captureDate)}` : 'Chưa có ảnh'}</Muted>
+                  </View>
+                  {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
                 </View>
-              </View>
-            </Card>;
-          })}
-        </View>
-      )}
+              </Pressable>;
+            })}
+          </View>
+        )}
+        <Pressable testID="them-vet-moi" accessibilityRole="button" accessibilityLabel="Thêm vết thương mới" onPress={addNew}
+          style={({ pressed }) => ({ minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderColor: C.primary, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: pressed ? C.primarySoft : C.card })}>
+          <Ionicons name="add" size={22} color={C.primary} />
+          <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.cardTitle }}>Thêm vết thương mới</Text>
+        </Pressable>
+      </> : null}
     </Screen>
   );
 }

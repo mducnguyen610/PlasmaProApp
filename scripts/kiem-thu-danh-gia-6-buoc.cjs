@@ -121,10 +121,10 @@ async function fillAll(s, { estimateGran = false } = {}) {
     else break;
   }
   const reviewText = await s.body();
-  await check('DG-01a luồng chụp không còn bước Đánh giá; Xem lại có "Lưu ảnh, đánh giá tiếp" và "Chỉ lưu ảnh"',
-    (await s.text('ten-buoc')) === 'Xem lại' && (await s.btn(/^Lưu ảnh, đánh giá tiếp$/).count()) > 0 && (await s.btn(/^Chỉ lưu ảnh$/).count()) > 0 && !/Mức độ|revPWAT/.test(reviewText), await s.text('ten-buoc'));
+  await check('DG-01a luồng chụp không còn bước Đánh giá; Xem lại có "Lưu và đánh giá" và "Chỉ lưu ảnh"',
+    (await s.text('ten-buoc')) === 'Xem lại' && (await s.btn(/^Lưu và đánh giá$/).count()) > 0 && (await s.btn(/^Chỉ lưu ảnh$/).count()) > 0 && !/Mức độ|revPWAT/.test(reviewText), await s.text('ten-buoc'));
   const before1 = await s.store();
-  await s.click(/^Lưu ảnh, đánh giá tiếp$/, 2500);
+  await s.click(/^Lưu và đánh giá$/, 2500);
   d = await s.store();
   const newImg = d.images.find((i) => !before1.images.some((x) => x.id === i.id));
   await check('DG-01b lưu ảnh mở phiếu 6 bước của đúng ảnh, chưa tạo phiếu', !!newImg && /\/evaluate\/w-4/.test(s.p.url()) && (await s.stepNo()) === '1/6' && d.evaluations.length === before1.evaluations.length && s.p.url().includes(`imageId=${newImg.id}`) && (await s.has('anh-danh-gia')), s.p.url());

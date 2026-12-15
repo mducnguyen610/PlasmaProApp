@@ -402,6 +402,31 @@ t('REC-SN (09/12/2026) gán nhãn ảnh bệnh nhân gửi: giữ mã, nguồn, 
   assert.equal(d3.images.find((i) => i.id === 'IMG0099')!.tissue?.regions.length, 0);
 });
 
+t('REC-VT (15/12/2026) vị trí chọn trước khi chụp: vết mới không cần nguyên nhân; hai vết cùng vị trí có mã riêng; vị trí "Khác" phải có tên; lần khám đang mở giữ cho vết khác', () => {
+  const loc = { region: 'lower_limb' as const, site: 'heel' as const, side: 'left' as const, area: 'ban_chan' };
+  const noCause = (cap: string, extra: Partial<CaptureRecordInput> = {}): CaptureRecordInput => ({ ...flowA(cap, { kind: 'existing', id: 'p-1' }), wound: { kind: 'new', locationCode: loc }, labels: null, ...extra });
+  const d1 = applyCaptureRecord(base(), noCause('cap-vt1'), ctx('1')).data;
+  const w1 = d1.wounds.find((w) => w.id === 'w-new-1')!;
+  assert.equal(w1.cause, undefined);
+  assert.equal(w1.code, 'VT02');
+  assert.deepEqual(w1.locationCode, loc);
+  // Cùng vị trí lần nữa (bác sĩ chọn "Tạo vết thương mới"): vết mới, mã mới, không gộp; cùng lần khám đang mở.
+  const visit = d1.images.find((i) => i.woundId === 'w-new-1')!.visitId!;
+  const d2 = applyCaptureRecord(d1, noCause('cap-vt2', { visitId: visit }), ctx('2')).data;
+  const w2 = d2.wounds.find((w) => w.id === 'w-new-2')!;
+  assert.equal(w2.code, 'VT03');
+  assert.equal(w2.location, w1.location);
+  assert.equal(d2.images.find((i) => i.woundId === 'w-new-2')!.visitId, visit);
+  assert.equal((d2.visits ?? []).filter((v) => v.patientId === 'p-1').length, 1);
+  // Vị trí "Khác" thiếu tên: không lưu, không để lại vết rỗng.
+  const other = { region: 'lower_limb' as const, site: 'lower_limb_other' as const, side: 'right' as const };
+  assert.throws(() => applyCaptureRecord(d2, noCause('cap-vt3', { wound: { kind: 'new', locationCode: other } }), ctx('3')), /Nhập tên vị trí/);
+  const d3 = applyCaptureRecord(d2, noCause('cap-vt4', { wound: { kind: 'new', locationCode: other, locationDetail: 'Mắt cá trong' } }), ctx('4')).data;
+  assert.match(d3.wounds.find((w) => w.id === 'w-new-4')!.location, /Mắt cá trong/);
+  // Nguyên nhân có nhưng sai vẫn bị chặn.
+  assert.throws(() => applyCaptureRecord(d2, noCause('cap-vt5', { wound: { kind: 'new', locationCode: loc, cause: { group: 'pressure', subtype: null, confirmation: 'suspected' } } }), ctx('5')));
+});
+
 t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng, không ghi đè số đo; sửa tem tính lại; thay ảnh vô hiệu tem cũ', () => {
   const at = (k: string) => ({ actor: doctor, now: '2026-12-15T05:00:00Z', today: '2026-12-15', ids: { ...ids(k), visitId: 'V-' + k } });
   // Ảnh 1000×800 px, tem 20×20 mm thẳng: 200 px = 20 mm (10 px/mm).

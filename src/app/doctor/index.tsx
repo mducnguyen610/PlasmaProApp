@@ -62,7 +62,7 @@ export default function DoctorHome() {
       } />
     }>
       <HomeGreeting hello="Xin chào, bác sĩ" name={name || 'Bác sĩ'} />
-      <Pressable testID="chup-anh-moi" accessibilityRole="button" accessibilityLabel="Chụp ảnh mới" onPress={() => router.push('/new-capture')}
+      <Pressable testID="chup-anh-moi" accessibilityRole="button" accessibilityLabel="Chụp ảnh mới" onPress={() => router.push('/capture')}
         style={({ pressed }) => ({ minHeight: 76, borderRadius: 16, backgroundColor: pressed ? C.navy : C.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 20, ...shadow })}>
         <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="camera" size={28} color={C.onPrimary} />
