@@ -8,9 +8,10 @@ import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { validateWoundLocation } from '@/lib/patientRecord';
-import { BodyLocationPicker } from '@/components/BodyLocationPicker';
+import { AreaGrid, SitePanel } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
 import { sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
+import { draftToLocation, isOtherSite, locationToDraft, type SiteDraft } from '@/lib/woundSites';
 import { useLookups, useStore } from '@/lib/store';
 
 // B05a – Chỉnh sửa vị trí vết thương (bác sĩ phụ trách). Sửa đúng vết đang mở: mã vết, bệnh nhân, ảnh, số đo, đánh giá, đợt và buổi điều trị giữ nguyên.
@@ -25,17 +26,24 @@ export default function WoundEdit() {
   const canView = useCanManage(p);
   // 09/12/2026: vị trí chọn bằng sơ đồ cơ thể và danh mục (cùng bộ chọn với tạo vết), thêm mô tả phân biệt. Vết cũ chỉ có chữ thì chọn lại.
   const baseText = w?.locationCode ? locationText(w.locationCode) : '';
-  const [loc, setLoc] = useState<Partial<LocationCode>>(w?.locationCode ?? {});
-  const [detail, setDetail] = useState(w?.locationCode && w.location.startsWith(`${baseText} · `) ? w.location.slice(baseText.length + 3) : '');
+  // 15/12/2026: bỏ sơ đồ cơ thể; chọn nhóm vùng rồi vị trí cụ thể và bên (cùng danh mục với màn "Vị trí vết thương").
+  // Mô tả cũ (vết lưu kèm mô tả phân biệt) giữ nguyên khi chỉ đổi vị trí; vị trí "Khác" dùng tên nhập tay.
+  const savedDetail = w?.locationCode && w.location.startsWith(`${baseText} · `) ? w.location.slice(baseText.length + 3) : '';
+  const [draft, setDraft] = useState<SiteDraft>(() => locationToDraft(w?.locationCode, savedDetail));
+  const picked = draftToLocation(draft);
+  const loc: Partial<LocationCode> = picked?.loc ?? {};
+  const detail = picked ? (isOtherSite(picked.loc.site) ? picked.detail : isOtherSite(w?.locationCode?.site) ? '' : savedDetail) : '';
+  const setLoc = (d: SiteDraft) => { setDraft(d); setError(null); };
   const complete = !locationProblem(loc);
   const location = complete ? woundLocationText(loc as LocationCode, detail) : (w?.location ?? '');
-  const dupes = w && complete ? sameLocationWounds(data.wounds, w.patientId, loc as LocationCode, w.id) : [];
+  const dupes = w && complete ? sameLocationWounds(data.wounds, w.patientId, loc as LocationCode, w.id, detail) : [];
   const [group, setGroup] = useState(w?.group ?? '');
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
-  const codeChanged = !!w && complete && JSON.stringify(loc) !== JSON.stringify(w.locationCode ?? null);
+  const sameCode = (a: Partial<LocationCode>, b?: LocationCode) => !!b && a.region === b.region && a.site === b.site && a.side === b.side;
+  const codeChanged = !!w && complete && !sameCode(loc, w.locationCode);
   const locationChanged = !!w && complete && (location !== w.location || codeChanged);
   const groupChanged = !!w && group.trim() !== (w.group ?? '');
   const dirty = locationChanged || groupChanged;
@@ -112,7 +120,9 @@ export default function WoundEdit() {
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
       <Card style={{ gap: 14 }}>
         <InfoRow label="Vị trí đang lưu" value={w.location} />
-        <BodyLocationPicker value={loc} onChange={(v) => { setLoc(v); setError(null); }} detail={detail} onDetail={(v) => { setDetail(v); setError(null); }} error={error ?? undefined} duplicates={dupes} />
+        <AreaGrid value={draft.area} onPick={(a) => setLoc(a === draft.area ? draft : { area: a })} />
+        {draft.area ? <SitePanel draft={draft} onChange={setLoc} /> : null}
+        {dupes.length ? <Notice icon="copy-outline">{`Vị trí này đã có ${dupes.map((x) => x.code).join(', ')}. Vẫn lưu được; mỗi vết giữ mã riêng.`}</Notice> : null}
         {error ? <Notice>{error}</Notice> : null}
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />
       </Card>

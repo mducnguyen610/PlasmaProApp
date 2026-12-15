@@ -180,7 +180,12 @@ export default function PatientDetail() {
       {/* 15/12/2026: mỗi vết là một thẻ riêng (ảnh lớn, vị trí, diện tích, thay đổi, ngày đo) kèm dòng phác đồ có nút riêng (WoundRecordCard). */}
       {wounds.map((w) => <WoundRecordCard key={w.id} patient={p} wound={w} isDoctor={isDoctor} canEdit={canEdit} />)}
       {wounds.length === 0 && <Card><Muted>Chưa có vết thương.</Muted></Card>}
-      {canEdit && <Button label="Thêm vết thương" icon="add" variant="secondary" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
+      {/* 15/12/2026 (chọn vị trí trước khi chụp): "Chụp ảnh" kế thừa bệnh nhân đang xem (chọn vết có sẵn hoặc thêm vết mới);
+          "Thêm vết thương" mở thẳng màn chọn vùng cơ thể. */}
+      {canEdit && <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button label="Thêm vết thương" icon="add" variant="secondary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />
+        {wounds.some((w) => w.status !== 'closed') ? <Button label="Chụp ảnh" icon="camera-outline" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} /> : null}
+      </View>}
       </>}
 
       {tab === 'lan-kham' && <>

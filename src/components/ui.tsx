@@ -30,10 +30,11 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 2, titleTestID, subtitleTestID, rightInline,
+  title, subtitle, back, home, right, children, titleLines = 2, titleTestID, subtitleTestID, rightInline, onBack,
 }: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
   /** 15/12/2026: testID cho tiêu đề và dòng phụ (màn dùng tiêu đề làm thông tin chính, ví dụ vị trí vết). */ titleTestID?: string; subtitleTestID?: string;
-  /** 15/12/2026: nút bên phải chỉ là biểu tượng (ví dụ ⋯): giữ cùng hàng tiêu đề cả trên điện thoại. */ rightInline?: boolean }) {
+  /** 15/12/2026: nút bên phải chỉ là biểu tượng (ví dụ ⋯): giữ cùng hàng tiêu đề cả trên điện thoại. */ rightInline?: boolean;
+  /** 15/12/2026: màn có bước nội bộ (chọn vị trí) tự xử lý nút quay lại. */ onBack?: () => void }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
   const hub = !back;
@@ -60,7 +61,7 @@ export function Header({
         ) : null}
         <View style={s.headerRow}>
           {back && (
-            <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Quay lại">
+            <Pressable hitSlop={12} onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/'))} style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Quay lại">
               <Ionicons name="chevron-back" size={22} color={onStage ? stage.text : C.text} />
             </Pressable>
           )}
