@@ -7,6 +7,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-danh-gia';
@@ -106,6 +107,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   for (let k = 0; k < 30 && !(await s.btn(/^Chụp ảnh$/).count()); k++) await s.p.waitForTimeout(500);
   await s.click(/^Chụp ảnh$/, 3500);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   for (let i = 0; i < 12; i++) {
     const st = await s.text('ten-buoc');
     if (st === 'Xem lại' || !st) break;

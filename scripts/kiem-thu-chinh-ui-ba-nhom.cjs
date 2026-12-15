@@ -6,6 +6,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-chinh-ui-ba-nhom.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu';
@@ -117,7 +118,7 @@ async function session(media) {
   await check('K1-09 tab Phác đồ có phác đồ hiện tại; tab Đánh giá có biểu đồ', (await s.has('the-phac-do-VT02')) && (await s.has('tab-ho-so-vet')));
   await s.go('/wounds/w-4?the=danh-gia', 1800);
   // 10/12/2026 (nền trắng, rút gọn chữ): tóm tắt theo mẫu nghiệm thu "Đã đo X trong Y lần khám".
-  await check('K1-10 tóm tắt diện tích: đã đo X trong Y lần khám, so với lần trước/đầu khi đủ số đo', /Đã đo 3 trong 4 lần khám/.test(await s.text('tom-tat-dien-tich')) && /So với lần trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
+  await check('K1-10 tóm tắt diện tích: đã đo X trong Y lần khám, so với lần trước/đầu khi đủ số đo', /Đã đo 3 trong 4 lần khám/.test(await s.text('tom-tat-dien-tich')) && /So với lần (đo )?trước/.test(await s.text('tom-tat-dien-tich')) && (await s.has('bieu-do-dien-tich')), await s.text('tom-tat-dien-tich'));
   await check('K1-11 phiếu nháp nằm ở tab Đánh giá của hồ sơ vết', (await s.text('dong-phieu-nhap')).includes(`Lưu ${DM} lúc 15:20`), await s.text('dong-phieu-nhap'));
   await s.go('/wounds/w-4', 1800);
   await s.click(/^Chụp lại · LK04$/, 1800);
@@ -246,6 +247,7 @@ async function session(media) {
   if (await s.has('khung-within')) await s.clickId('khung-within', 500);
   await check('K3-04 ảnh đạt: nút "Dùng ảnh này"', await s.hasBtn(/^Dùng ảnh này$/));
   await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   await check('K3-05 màn "Chọn điểm trên vết"', (await s.text('ten-buoc')) === 'Chọn điểm trên vết' && (await s.hasBtn(/^Xác nhận điểm$/)));
   const box1 = await s.tid('anh-chon-vet').boundingBox();
   await s.tap('anh-chon-vet', 0.55, 0.5);

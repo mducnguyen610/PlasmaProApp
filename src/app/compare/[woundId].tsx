@@ -170,8 +170,8 @@ export default function Compare() {
               <Text numberOfLines={1} style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
             <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
-              <View style={{ overflow: 'hidden', borderRadius: 14, transform: [{ rotate: `${i === 1 ? rotation : 0}deg` }] }}>
-                <OverlayPhoto im={im} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={overlay} />
+              <View style={{ overflow: 'hidden', borderRadius: 14 }}>
+                <OverlayPhoto im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={overlay} rotate={i === 1 ? rotation : 0} />
               </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>

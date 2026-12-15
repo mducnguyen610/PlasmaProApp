@@ -178,10 +178,15 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
         <VisitAreaChart visits={visits} patientId={p.id} />
         <View testID="tom-tat-dien-tich" style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Metric testID="chi-so-hien-tai" label="Hiện tại" value={stats.current ? formatAreaDisplay(stats.current.areaCm2!) : '—'} sub={stats.current ? fmtDate(stats.current.date).slice(0, 5) : 'Chưa đo'} />
-            <Metric testID="chi-so-lan-truoc" label="So với lần trước" change={stats.previous} />
-            <Metric testID="chi-so-lan-dau" label="So với lần đầu" change={stats.first} />
+            <Metric testID="chi-so-hien-tai" label="Lần đo gần nhất" value={stats.current ? formatAreaDisplay(stats.current.areaCm2!) : '—'} sub={stats.current ? `${fmtDate(stats.current.date)}${stats.current.code ? ` · ${stats.current.code}` : ''}` : 'Chưa có số đo'} />
+            <Metric testID="chi-so-lan-truoc" label="So với lần đo trước" change={stats.previous} />
+            <Metric testID="chi-so-lan-dau" label="So với lần đo đầu" change={stats.first} />
           </View>
+          {/* 15/12/2026: lần khám mới nhất chưa có số đo thì ghi rõ, để số đo cũ không bị hiểu là của lần khám hiện tại. */}
+          {stats.unmeasuredLatest ? <View testID="kham-moi-chua-do" style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+            <Ionicons name="information-circle-outline" size={18} color={C.amber} />
+            <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{`Lần khám ${stats.unmeasuredLatest.code ?? ''} ngày ${fmtDate(stats.unmeasuredLatest.date)} chưa có số đo.${stats.current ? ` Số liệu trên là lần đo ngày ${fmtDate(stats.current.date)}.` : ''}`.replace('Lần khám  ngày', 'Lần khám ngày')}</Text>
+          </View> : null}
           {trend.count > 0 ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{trend.headline}</Text> : null}
         </View>
       </Card>
@@ -260,7 +265,8 @@ function Metric({ label, value, sub, change, testID }: { label: string; value?: 
         {arrow ? <Ionicons name={arrow} size={18} color={C.text} /> : null}
         <Text numberOfLines={1} adjustsFontSizeToFit style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{shown}</Text>
       </View>
-      {sub ? <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{sub}</Text> : null}
+      {sub ? <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{sub}</Text>
+        : !value && (!c || c.kind === 'insufficient' || c.kind === 'no_baseline') ? <Text style={{ color: C.textSoft, fontSize: T.caption }}>Chưa đủ dữ liệu</Text> : null}
     </View>
   );
 }

@@ -9,6 +9,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-nen-toi';
@@ -109,6 +110,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   r = await s.box('anh-chon-vet');
   await check('N3-02 Chọn vết: khung ảnh đúng tỷ lệ gốc, ảnh ở giữa', near(r.width / r.height, 640 / 480, 0.01) && near(r.x, 390 - r.x - r.width, 1), `${(r.width / r.height).toFixed(3)} x=${r.x}`);
   // N4: câu nhắc dưới ảnh, đổi theo thao tác, ảnh không dời
@@ -126,9 +128,13 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.p.setViewportSize({ width: 390, height: 844 }); await s.p.waitForTimeout(700);
   await s.tap('anh-chon-vet', 0.47, 0.52);
   // N9: Bước trước giữ dấu
+  // 15/12/2026 (PR 98, mục 6.1): bước Hiệu chuẩn nằm giữa Kiểm tra ảnh và Chọn vết, nên lùi hai lần mới về Kiểm tra ảnh.
   await s.click(/^Bước trước$/, 700);
-  await check('N9-01 Bước trước về Kiểm tra ảnh, vẫn nền tối', (await s.step()) === 'Kiểm tra ảnh' && (await s.bgOf('ten-buoc')) === DARK);
+  const backTo = await s.step();
+  await s.click(/^Bước trước$/, 700);
+  await check('N9-01 Bước trước về Hiệu chuẩn rồi Kiểm tra ảnh, vẫn nền tối', backTo === 'Hiệu chuẩn' && (await s.step()) === 'Kiểm tra ảnh' && (await s.bgOf('ten-buoc')) === DARK, backTo);
   await s.click(/^Dùng ảnh này$/, 800);
+  await quaHieuChuan(s.p);
   await check('N9-02 đi lại: dấu chọn vết còn nguyên', (await s.step()) === 'Chọn điểm trên vết' && (await s.has('dau-chon-vet')));
   await s.click(/^Xác nhận điểm$/, 800);
   await check('N4-04 Hướng đầu: "Chỉ hướng về phía đầu bệnh nhân" dưới ảnh, có xác nhận và bỏ qua', (await s.prompt()) === 'Chỉ hướng về phía đầu bệnh nhân' && (await s.inFooter(/^Xác nhận hướng đầu$/)) && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
@@ -206,6 +212,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   for (let i = 0; i < 6 && (await s.step()) !== 'Gán vùng mô'; i++) {
     const st = await s.step();
     if (st === 'Kiểm tra ảnh') await s.click(/^Dùng ảnh này$/, 800);
+    else if (st === 'Hiệu chuẩn') await quaHieuChuan(s.p);
     else if (st === 'Chọn điểm trên vết') await s.click(/^Xác nhận điểm$/, 800);
     else if (st === 'Xác định hướng đầu') await s.click(/^Xác nhận hướng đầu$/, 800);
     else if (st === 'Đường viền') { if (!(await s.click(/^Tiếp$/, 800))) await s.click(/^Xác nhận đường viền$/, 800); }
@@ -237,6 +244,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.go('/guided-capture?woundId=w-3&anh=IMG9105&tu=ho-so', 2200);
   await check('N1-06 ảnh bệnh nhân gửi, chỉnh nhãn: nền tối, dòng nhận diện ghi "Bệnh nhân gửi" và mã BN', (await s.bgOf('ten-buoc')) === DARK && /Bệnh nhân gửi/.test(await s.text('ngu-canh-chup')) && /BN003/.test(await s.text('ngu-canh-chup')), await s.text('ngu-canh-chup'));
   await s.clickId('khung-within', 300); await s.click(/^Dùng ảnh này$/, 800);
+  await quaHieuChuan(s.p);
   await s.tap('anh-chon-vet', 0.5, 0.5);
   await s.click(/^Hủy chỉnh nhãn$/, 1500);
   t = s.p.url();
