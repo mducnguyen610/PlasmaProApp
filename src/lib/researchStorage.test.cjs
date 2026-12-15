@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const { deliverNext, queueFor } = require('./researchDelivery.ts');
+const fakeGoogle = require('../../backend/apps-script/fakeGoogle.cjs');
 const { DatabaseSync } = require('node:sqlite');
 const { randomUUID } = require('node:crypto');
 const { createResearchStorage } = require('./researchStorage.ts');
@@ -11,6 +13,7 @@ const sql = new DatabaseSync(':memory:');
 const db = {
   execAsync: async statement => sql.exec(statement),
   runAsync: async (statement, ...params) => sql.prepare(statement).run(...params),
+  getAllAsync: async (statement, ...params) => sql.prepare(statement).all(...params),
   getFirstAsync: async (statement, ...params) => sql.prepare(statement).get(...params) ?? null,
   async withTransactionAsync(work) {
     sql.exec('BEGIN');
@@ -110,6 +113,52 @@ async function main() {
   assert.notEqual(rows("SELECT image_id FROM images WHERE source='doctor'")[0].image_id, imageId);
   assert.equal(rows('SELECT * FROM consents').length, 0);
   assert.equal(rows('SELECT * FROM uploads').length, 0);
+  const google = fakeGoogle();
+  const actor = { id:'doctor', role:'doctor' };
+  imported.patients[0].doctorId = actor.id;
+  imported.patients[0].researchConsent = true;
+  imported.images[0].label.note = 'Private note';
+  await reopened.saveData(imported);
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a20AAAAASUVORK5CYII=';
+  const worker = {
+    data:imported, actor, access:fn => fn(db), current:() => true,
+    prepare:async () => ({png,width:1,height:1}), send:google.send,
+  };
+  assert.equal(google.send({action:'check',code:'no'}).error,'auth');
+  assert.equal(google.send({action:'check'}).ok,true);
+  assert.equal((await queueFor(db,{...actor,id:'another'},imported)).length,0);
+  assert.equal(await deliverNext({...worker,current:()=>false}),false);
+  await assert.rejects(deliverNext(worker),/storage/);
+  assert.equal(google.files.size,1);
+  assert.equal(rows('SELECT state FROM uploads')[0].state,'retry');
+  assert.equal(rows('SELECT * FROM ready_dataset').length,0);
+  let body;
+  await assert.rejects(deliverNext({...worker,send:payload=>{
+    body = payload;
+    assert.equal(google.send({...body,consent:false}).error,'invalid');
+    assert.equal(google.send({...body,png:'AA=='}).error,'invalid');
+    assert.equal(google.send(payload).ok,true);
+    return {ok:true};
+  }},true),/receipt/);
+  assert.equal(google.files.size,2);
+  assert.equal(google.rows.length,2);
+  assert.equal(rows('SELECT * FROM ready_dataset').length,0);
+  await deliverNext(worker,true);
+  assert.equal(rows('SELECT * FROM ready_dataset').length,1);
+  assert.equal(google.files.size,2);
+  assert.equal(JSON.stringify(body).includes('Private note'),false);
+  assert.equal(JSON.stringify(body).includes('file:///'),false);
+  assert.equal(body.label.tissue_regions.length,1);
+  assert.equal(body.label.criteria.version,1);
+  assert.equal(body.label.automatic_area_cm2,9);
+  assert.equal(google.send({...body,label:{...body.label,area_reference_cm2:12}}).error,'conflict');
+  imported.patients[0].researchConsent = false;
+  await reopened.saveData(imported);
+  assert.equal(rows('SELECT * FROM upload_withdrawals').length,1);
+  await deliverNext(worker);
+  assert.equal(google.rows[1][6],'withdrawn');
+  assert.equal(google.send(body).error,'withdrawn');
+  assert.equal(rows('SELECT * FROM upload_withdrawals').length,0);
   assert.deepEqual(rows('PRAGMA foreign_key_check'), []);
   sql.close();
   console.log('SQLite: chuyển dữ liệu, ảnh, nhãn, phiếu, quyền, hàng đợi và khôi phục đạt.');

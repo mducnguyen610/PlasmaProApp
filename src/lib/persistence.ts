@@ -42,6 +42,7 @@ export function createPersistence<T>(kv: KeyValueStore, now: () => number = Date
   };
 
   return {
+    enqueue,
     async load(): Promise<LoadResult<T>> {
       let raw: string | null;
       let session: string | null;

@@ -3,11 +3,11 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { measureVersionOf, tissueVersionOf } from './criteriaAssessment.ts';
 import { missingForConfirm, trainingEligible } from './imageLabel.ts';
 import { STORAGE_KEY, type KeyValueStore } from './persistence.ts';
-import { schemaV1 } from './researchSchema.ts';
+import { schemaV1, schemaV2 } from './researchSchema.ts';
 import { tissueState } from './tissueRegions.ts';
 import type { AppData, Evaluation, WoundImage } from './types.ts';
 
-type Database = Pick<SQLiteDatabase, 'getFirstAsync' | 'runAsync' | 'execAsync' | 'withTransactionAsync'>;
+export type Database = Pick<SQLiteDatabase, 'getAllAsync' | 'getFirstAsync' | 'runAsync' | 'execAsync' | 'withTransactionAsync'>;
 type NewId = () => string;
 
 async function initialize(db: Database) {
@@ -15,8 +15,11 @@ async function initialize(db: Database) {
   const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   if (version?.user_version === 0) {
     await db.withTransactionAsync(async () => { await db.execAsync(schemaV1); });
-  } else if (version?.user_version !== 1) {
+  } else if (version?.user_version !== 1 && version?.user_version !== 2) {
     throw new Error('Phiên bản dữ liệu mới hơn ứng dụng. Cần cập nhật ứng dụng.');
+  }
+  if (version.user_version < 2) {
+    await db.withTransactionAsync(async () => { await db.execAsync(schemaV2); });
   }
   return db;
 }
@@ -58,7 +61,7 @@ export function createResearchStorage(legacy: KeyValueStore, open: () => Promise
       return legacy.removeItem(key);
     },
   };
-  return { storage, needsImport: () => importing };
+  return { storage, database, needsImport: () => importing };
 }
 
 function byId<T extends { id: string }>(rows: T[] = []) {
@@ -80,7 +83,7 @@ async function syncResearch(db: Database, data: AppData, previous: AppData | und
     if (images.get(im.id)?.uri && patients.has(im.patientId)) continue;
     if (!im.uri) continue;
     await db.runAsync('UPDATE images SET excluded=1 WHERE local_code=? AND wound_id=?', im.id, im.woundId);
-    await db.runAsync(`UPDATE uploads SET state='blocked' WHERE state IN ('pending','sending','retry')
+    await db.runAsync(`UPDATE uploads SET state='blocked' WHERE state IN ('pending','sending','retry','complete')
       AND label_id IN (SELECT label_id FROM labels JOIN images USING(image_id) WHERE local_code=? AND wound_id=?)`, im.id, im.woundId);
   }
   const oldPatients = byId(previous?.patients);
@@ -187,10 +190,13 @@ async function saveImage(db: Database, im: WoundImage, forms: Evaluation[], elig
     }
   }
   const queue = eligible && confirmed && im.source === 'doctor';
-  await db.runAsync(`UPDATE uploads SET state='blocked' WHERE state IN ('pending','retry','sending')
+  await db.runAsync(`UPDATE uploads SET state='blocked' WHERE state IN ('pending','retry','sending','complete')
     AND label_id IN (SELECT label_id FROM labels WHERE image_id=?) AND label_id<>?`,id, queue ? labelId : '');
   if (queue) {
     await db.runAsync(`INSERT INTO uploads(upload_id,label_id,state) VALUES(?,?,'pending')
-      ON CONFLICT(label_id) DO UPDATE SET state='pending' WHERE uploads.state='blocked'`, newId(), labelId);
+      ON CONFLICT(label_id) DO UPDATE SET state='pending',
+      upload_id=CASE WHEN uploads.attempt_count>0 THEN excluded.upload_id ELSE uploads.upload_id END,
+      attempt_count=0, next_retry_at=NULL, last_error=NULL, received_at=NULL, png_file_id=NULL, json_file_id=NULL
+      WHERE uploads.state='blocked'`, newId(), labelId);
   }
 }

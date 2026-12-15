@@ -3,6 +3,8 @@ import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError, TERMS_VERSION } from './access';
 import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingActivation, isSampleAccount, isRecordUsername, MAX_ACTIVATION_ATTEMPTS, normalizeUsername, verifyPassword } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useResearchSync } from './useResearchSync';
+import type { Database } from './researchStorage';
 import { appStorage } from './appStorage';
 import { createPersistence } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
@@ -45,6 +47,13 @@ import type {
 // Stage 9C (gói B, D): đọc ghi bền qua tầng hạ tầng src/lib/persistence.ts (một hàng ghi, giữ bản sao khi dữ liệu hỏng).
 const local = appStorage(AsyncStorage);
 const persistence = createPersistence<AppData>(local.storage);
+function queueAccess<T>(work: (db: Database) => Promise<T>) {
+  return persistence.enqueue(async () => {
+    const db = await local.database();
+    if (!db) throw new Error('SQLite chỉ khả dụng trên điện thoại.');
+    return work(db);
+  });
+}
 
 export const nowIso = () => new Date().toISOString();
 export const todayIso = () => localDay();
@@ -102,6 +111,7 @@ export class PhoneDuplicateWarning extends Error {
 }
 
 interface Store {
+  syncResearch: ReturnType<typeof useResearchSync>;
   ready: boolean;
   data: AppData;
   me: Account | null;
@@ -418,6 +428,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     meRef.current = me;
   }, [me]);
+
+  const currentData = useCallback(() => dataRef.current === data && meRef.current === me &&
+    !readFailedRef.current && persistedRef.current === data, [data, me]);
+  const syncResearch = useResearchSync(ready ? me : null, data, queueAccess, currentData);
 
   const login = useCallback((id: string) => {
     setMeId(id);
@@ -1600,7 +1614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
   const value: Store = {
-    ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
+    syncResearch, ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
