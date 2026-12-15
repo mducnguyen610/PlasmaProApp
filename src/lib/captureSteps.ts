@@ -7,11 +7,12 @@ import type { FrameFit } from './photoMarks.ts';
 
 export type Point = [number, number];
 
-export type StepName = 'capture' | 'fit' | 'target' | 'head' | 'outline' | 'tissue' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
+export type StepName = 'capture' | 'fit' | 'calib' | 'target' | 'head' | 'outline' | 'tissue' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
   fit: 'Kiểm tra ảnh',
+  calib: 'Hiệu chuẩn',
   target: 'Chọn điểm trên vết',
   head: 'Xác định hướng đầu',
   outline: 'Đường viền',
@@ -27,6 +28,8 @@ export const STEP_LABEL: Record<StepName, string> = {
 
 /**
  * Các màn theo phân loại khung hình (09/12/2026, giữ nghiệp vụ luồng B của bản thuyết trình, tách đánh dấu thành từng màn).
+ * - 15/12/2026 (PR 98, mục 6.1): Hiệu chuẩn (bốn góc tem tham chiếu, stampCalibration.ts) sau Kiểm tra ảnh, trước Chọn vết, chỉ ở nhánh
+ *   nằm trọn khung (nhánh có đo từ ảnh). Bỏ qua được bằng "Không có tem / Không sử dụng được".
  * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Gán vùng mô (09/12/2026, bỏ qua được) → Chiều dài → Chiều rộng → Kiểm chứng.
  *   Gán vùng mô chỉ có ở nhánh nằm trọn khung: ảnh một phần, đã đóng, chỉ ghi nhận không có vùng mô.
  * - Vết thương quá lớn, "Lưu ảnh": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
@@ -40,7 +43,7 @@ export function captureSteps(flow: 'A' | 'B', fit: FrameFit | null, partialKept:
   // 14/12/2026: phiếu đánh giá tách khỏi luồng chụp: lưu ảnh và dấu xong mới mở phiếu 6 bước của đúng ảnh (evaluate/[woundId]).
   const after: StepName[] = flow === 'A' ? ['patient', 'wound', 'review'] : ['review'];
   const marks: StepName[] = ['target', 'head', 'outline', 'tissue', 'length', 'width'];
-  if (fit === null || fit === 'within') return ['capture', 'fit', ...marks, 'verify', ...after];
+  if (fit === null || fit === 'within') return ['capture', 'fit', 'calib', ...marks, 'verify', ...after];
   if (fit === 'beyond') {
     if (!partialKept) return ['capture', 'fit', 'verify', ...after];
     return ['capture', 'fit', ...(partialMarking ? (['target', 'head'] as StepName[]) : []), 'verify', ...after];
