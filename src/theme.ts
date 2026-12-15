@@ -175,7 +175,8 @@ export const gradient = G.fab;
  * nhìn trên iPhone thành các thẻ cạnh nhau không đều).
  * s: chip nhỏ, ô tích; m: khối trong thẻ, ô nhập, ảnh; card: mọi thẻ; sheet: thanh tiêu đề và thanh tab.
  */
-export const radius = { s: 6, m: 10, card: 12, sheet: 16 } as const;
+// 15/12/2026 (cải thiện giao diện bác sĩ): thẻ bo 16 (trước 12) theo nguyên tắc thiết kế chung; áp dụng cho mọi thẻ dùng radius.card.
+export const radius = { s: 6, m: 10, card: 16, sheet: 16 } as const;
 
 /** Hình dạng thẻ: bo đều bốn góc theo radius.card. */
 export const cardShape = () => ({ borderRadius: radius.card });
@@ -186,14 +187,15 @@ export const cardShape = () => ({ borderRadius: radius.card });
  */
 export const shadow = {
   shadowColor: '#17324D',
-  shadowOpacity: 0.09,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 3 },
-  elevation: 2,
+  shadowOpacity: 0.1,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 3,
 } as const;
 
 /** Kiểu thẻ bao ngoài (10/12/2026): viền rất mảnh cộng bóng nhẹ. Dùng cho khối tự vẽ đóng vai thẻ (ô Trang chủ, lựa chọn lớn); thẻ lồng không dùng. */
-export const raised = { borderWidth: 1, borderColor: C.hairline, ...shadow } as const;
+// 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
+export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
 export const F = {
   regular: 'GoogleSansFlex-Regular',
@@ -225,14 +227,14 @@ export const T = {
 } as const;
 
 /**
- * Hệ số cỡ chữ hiển thị (02/12/2026, tăng cỡ chữ toàn ứng dụng): hệ số 1,125 cho cả ba vai trò và màn chưa đăng nhập (bác sĩ 1,125 từ 05/12/2026, theo bố cục bản thuyết trình),
- * nhân một lần trong Text/TextInput (components/Text.tsx). Token T giữ nguyên làm cỡ thiết kế; cỡ hiển thị = T × 1,125 làm tròn:
- * caption 13→15, small 14→16, label 15→17, body 16→18, cardTitle 16→18, titleM 18→20, screenTitle 24→27. Trước đây bệnh nhân 17/16, quản trị 1, bác sĩ 1.
+ * Hệ số cỡ chữ hiển thị. 15/12/2026 (chủ dự án chốt khi duyệt PR 98): đưa từ 1,125 về 1,0 cho cả ba vai trò và màn chưa đăng nhập,
+ * cỡ hiển thị = token T (body 16, small 14, caption 13, titleM 18, titleL 20, screenTitle 24). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
+ * (Text không tắt allowFontScaling). Trước đó (02/12..15/12/2026) là 1,125: body hiển thị 18.
  */
-export const FONT_SCALE = 1.125;
+export const FONT_SCALE = 1;
 export const ROLE_SCALE = { patient: FONT_SCALE, doctor: FONT_SCALE, admin: FONT_SCALE } as const;
-/** Cỡ chữ hiển thị nhỏ nhất sau khi nhân hệ số (trước đây T.min 12). T.min vẫn là token thiết kế cho chữ nhỏ nhất (12 × 1,125 → 14). */
-export const MIN_DISPLAY_FONT = 14;
+/** Cỡ chữ hiển thị nhỏ nhất (15/12/2026: 13, bằng caption, để chú thích vẫn nhỏ hơn chữ phụ 14; T.min 12 hiển thị 13). Trước đây 14 khi hệ số 1,125. */
+export const MIN_DISPLAY_FONT = 13;
 
 // ---------------------------------------------------------------------------
 // Design system (DESIGN_SYSTEM.md). Các token dưới đây chỉ THÊM, không đổi giá trị nào ở trên,
@@ -265,7 +267,7 @@ export const semantic: Record<Semantic, { fg: string; bg: string; solid: string 
 export const space = { xxs: 2, xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
 
 /** Bán kính bổ sung cho radius ở trên: pill cho chip và nút. */
-export const radiusExtra = { pill: 999, button: 10, input: radius.m } as const;
+export const radiusExtra = { pill: 999, button: 14, input: radius.m } as const;
 
 /**
  * Bậc chữ đích (pt trước hệ số ROLE_SCALE). size/line/weight. Các bậc trùng T giữ nguyên giá trị T;
@@ -298,7 +300,8 @@ export type TypeStep = keyof typeof typeScale;
 export const size = {
   touch: 44,
   input: 48,
-  button: 48,
+  /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
+  button: 52,
   buttonDanger: 56,
   icon: { s: 16, m: 20, l: 24 },
   avatar: 40,

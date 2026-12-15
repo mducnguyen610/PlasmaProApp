@@ -9,6 +9,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const JSZip = require('jszip');
 const seed = require('./du-lieu-vung-mo.cjs');
 const BASE = process.argv[2] || 'http://localhost:8092';
@@ -67,6 +68,7 @@ async function session() {
   const marksToTissue = async () => {
     if (await has('khung-within')) await clickId('khung-within', 500);
     await click(/^Dùng ảnh này$/, 900);
+    await quaHieuChuan(p);
     if ((await step()) === 'Chọn điểm trên vết') { await tap('anh-chon-vet', 0.5, 0.5); await click(/^Xác nhận điểm$/, 800); }
     if ((await step()) === 'Xác định hướng đầu') await click(/^Bỏ qua hướng đầu$/, 800);
     if ((await step()) === 'Đường viền') {
@@ -139,7 +141,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   const cover0 = await coverSrc();
   await s.go('/wounds/w-4', 2200);
   await check('V1-01 tab mặc định là Ảnh, thứ tự Ảnh → Đánh giá → Phác đồ', (await s.has('tab-anh')) && /Ảnh \(3\).*Đánh giá \(2\).*Phác đồ/.test(await s.text('tab-ho-so-vet')), await s.text('tab-ho-so-vet'));
-  await check('V1-02 đầu màn: "Gót chân trái", "Bệnh nhân BN003"', (await s.text('vi-tri-vet')) === 'Gót chân trái' && (await s.text('dong-benh-nhan')) === 'Bệnh nhân BN003', `${await s.text('vi-tri-vet')} | ${await s.text('dong-benh-nhan')}`);
+  await check('V1-02 đầu màn: "Gót chân trái", "Bệnh nhân BN003"', (await s.text('vi-tri-vet')) === 'Gót chân trái' && /^BN003 · VT\d\d$/.test(await s.text('dong-benh-nhan')), `${await s.text('vi-tri-vet')} | ${await s.text('dong-benh-nhan')}`);
   await check('V1-03 ảnh mặc định là ảnh bìa: bệnh nhân tự chụp 09/12/2026 08:00', (await s.text('nguon-anh-dang-xem')) === 'Bệnh nhân tự chụp · 09/12/2026 · 08:00', await s.text('nguon-anh-dang-xem'));
   await check('V1-04 không còn thẻ "Ảnh ngoài lần khám" và "Tất cả ảnh"', !(await s.body()).includes('Ảnh ngoài lần khám') && !(await s.body()).includes('Tất cả ảnh ('));
   // Vuốt: cuộn ngang khung ảnh lớn một trang mỗi lần.
@@ -290,6 +292,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.go('/wounds/w-4?anh=IMG9303', 1800);
   await s.click(/^Chỉnh sửa nhãn$/, 2000);
   await s.marksToTissue();
+  await s.clickId('them-vung-khac', 300); // 15/12/2026: mở lại ảnh có vùng ở trạng thái xem và chỉnh
   await s.click(/^Thêm vùng mô hạt$/, 400);
   await s.click(/^Hủy chỉnh nhãn$/, 1500);
   d = await s.store();

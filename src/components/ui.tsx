@@ -30,8 +30,11 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 2, onBack,
-}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number; /** 15/12/2026: màn có bước nội bộ (chọn vị trí) tự xử lý nút quay lại. */ onBack?: () => void }) {
+  title, subtitle, back, home, right, children, titleLines = 2, titleTestID, subtitleTestID, rightInline, onBack,
+}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
+  /** 15/12/2026: testID cho tiêu đề và dòng phụ (màn dùng tiêu đề làm thông tin chính, ví dụ vị trí vết). */ titleTestID?: string; subtitleTestID?: string;
+  /** 15/12/2026: nút bên phải chỉ là biểu tượng (ví dụ ⋯): giữ cùng hàng tiêu đề cả trên điện thoại. */ rightInline?: boolean;
+  /** 15/12/2026: màn có bước nội bộ (chọn vị trí) tự xử lý nút quay lại. */ onBack?: () => void }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
   const hub = !back;
@@ -43,7 +46,7 @@ export function Header({
   // Máy rất hẹp (dưới 360, ví dụ 320): bỏ ô vai trò ở thanh nhận diện (dòng thương hiệu đã ghi vai trò) và giảm tiêu đề còn 22 để không bị cắt.
   const winW = useWindowDimensions().width;
   const tiny = winW < 360;
-  const stackRight = winW < 480;
+  const stackRight = winW < 480 && !rightInline;
   return (
     <HeaderToneContext.Provider value={tone}>
       <View style={[hub ? s.headerHub : s.header, onStage && s.headerStage, { paddingTop: insets.top + (hub ? 12 : 8) }]}>
@@ -78,12 +81,12 @@ export function Header({
           {me && !back && !home && !tiny ? <RoleAvatar role={me.role} /> : null}
           <View style={{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }}>
             {/* titleLines (PP-15, tùy chọn, mặc định 1): màn có tiêu đề dài cho xuống dòng thay vì cắt. */}
-            <Text style={[hub ? s.headerTitleHub : s.headerTitle, onStage && { color: stage.text }, tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
+            <Text testID={titleTestID} style={[hub ? s.headerTitleHub : s.headerTitle, onStage && { color: stage.text }, tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
               accessibilityLabel={me && back ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : undefined}>{title}</Text>
             {/* 02/12/2026 (tối ưu 22 màn, mục 3.3): màn con không lặp tên vai trò dưới tiêu đề nữa (vai trò đã ở Trang chủ và thanh nhận diện);
                 trình đọc màn hình vẫn nghe vai trò qua nhãn của tiêu đề. Chỉ hiện dòng phụ khi màn truyền subtitle. */}
             {subtitle ? (
-              <Text style={[hub ? s.headerSubHub : s.headerSub, onStage && { color: stage.textSoft }, { flexShrink: 1 }]} numberOfLines={2}>{subtitle}</Text>
+              <Text testID={subtitleTestID} style={[hub ? s.headerSubHub : s.headerSub, onStage && { color: stage.textSoft }, { flexShrink: 1 }]} numberOfLines={2}>{subtitle}</Text>
             ) : null}
           </View>
           {right && !stackRight ? right : null}

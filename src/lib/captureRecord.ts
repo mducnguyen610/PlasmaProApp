@@ -31,6 +31,8 @@ import { marksProblem, measurable, type FrameFit, type ManualDims, type Segment 
 import type { Account, AppData, Evaluation, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, VisitRecord, Wound, WoundImage } from './types.ts';
 // @ts-ignore TS5097
 import { nextVisitCode } from './visits.ts';
+// @ts-ignore TS5097: chạy bằng node cần phần mở rộng .ts
+import { invalidateStamp, stampEstimate, stampFromInput, type StampInput } from './stampCalibration.ts';
 // @ts-ignore TS5097
 import { woundLocationText } from './woundLocation.ts';
 // @ts-ignore TS5097
@@ -167,6 +169,8 @@ export interface CaptureRecordInput {
    * nhãn của ảnh cũ ở lại với ảnh cũ, ảnh mới không thừa kế.
    */
   replaces?: string;
+  /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
+  stamp?: StampInput;
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
@@ -348,6 +352,9 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (input.independentArea) image.independentArea = { areaCm2: input.independentArea.areaCm2, method: input.independentArea.method, source: 'independent', confirmedBy: actor!.id, confirmedAt: now };
     if (m.dims && (m.dims.lengthCm !== null || m.dims.widthCm !== null)) image.dims = { lengthCm: m.dims.lengthCm, widthCm: m.dims.widthCm, ...(m.dims.method?.trim() ? { method: m.dims.method.trim() } : {}) };
   }
+  const stamped = applyStamp(image, input.stamp, actor!.id, now, fail);
+  Object.assign(image, stamped);
+  if (!stamped.stampEstimate) delete image.stampEstimate;
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
   if (evaluation) {
     evaluation.visitId = visitId;
@@ -361,7 +368,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       patients: newPatient ? [...d.patients, newPatient] : d.patients,
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
       images: [...d.images.map((i) => (replaced && i.id === replaced.id
-        ? { ...i, status: 'excluded' as const, excludeReason: `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false }
+        ? (({ stampEstimate: _se, ...old }) => ({ ...old, status: 'excluded' as const, excludeReason: `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false, ...(i.stamp ? { stamp: invalidateStamp(i.stamp, now) } : {}) }))(i)
         : i)), image],
       evaluations: evaluation ? [...d.evaluations, evaluation] : d.evaluations,
       ...(newVisit ? { visits: [...visitRecords, newVisit] } : {}),
@@ -369,6 +376,23 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     },
     patientId: patient.id, woundId: wound.id, imageId: image.id, evaluationId: evaluation?.id ?? '', duplicate: false,
   };
+}
+
+/**
+ * 15/12/2026: gắn bản ghi tem và tính lại số đo ước tính từ tem theo dấu hiện tại của ảnh (đường đo, đường viền đã chỉnh, hoặc viền AI
+ * bác sĩ đã xác nhận đúng).
+ * Ước tính lưu riêng ở stampEstimate; không chạm areaCm2, dims, verification, capture. Không có tem dùng được: bỏ ước tính (không ghi 0).
+ */
+function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, now: string, fail: (m: string) => never): WoundImage {
+  const next: WoundImage = { ...im };
+  if (input) {
+    try { next.stamp = stampFromInput(im.id, input, by, now, im.stamp); } catch (e) { fail(e instanceof Error ? e.message : String(e)); }
+  }
+  const measurableFit = !next.frameFit || next.frameFit === 'within';
+  const est = measurableFit ? stampEstimate(next.stamp, { length: next.lines?.length ?? null, width: next.lines?.width ?? null, outline: next.label?.outline ?? (next.verification?.status === 'match' && next.capture?.wound?.hull && next.capture.wound.hull.length >= 3 ? next.capture.wound.hull as Point[] : null) }, now) : null;
+  const same = est && im.stampEstimate && JSON.stringify([est.lengthCm, est.widthCm, est.areaCm2, est.algoVersion]) === JSON.stringify([im.stampEstimate.lengthCm, im.stampEstimate.widthCm, im.stampEstimate.areaCm2, im.stampEstimate.algoVersion]);
+  if (est) next.stampEstimate = same ? im.stampEstimate : est; else delete next.stampEstimate;
+  return next;
 }
 
 /**
@@ -389,6 +413,8 @@ export interface ImageMarksInput {
   dims: ManualDims | null;
   independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
   tissue: { regions: TissueRegion[]; confirm: boolean };
+  /** 15/12/2026: kết quả bước Hiệu chuẩn. undefined: giữ bản ghi tem hiện có (chỉ tính lại ước tính theo dấu mới). */
+  stamp?: StampInput;
 }
 export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor: Account | null; now: string }): AppData {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
@@ -449,7 +475,9 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
   // Vùng mô: ảnh không nằm trọn khung thì bỏ vùng (ghi thành phiên bản mới, không xóa lịch sử).
   const regions = input.frameFit === 'within' ? input.tissue.regions : [];
   set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
-  return { ...d, images: d.images.map((i) => (i.id === im.id ? next : i)) };
+  // 15/12/2026: tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
+  const stamped = applyStamp(next, input.stamp, by, now, fail);
+  return { ...d, images: d.images.map((i) => (i.id === im.id ? stamped : i)) };
 }
 
 /** Đánh giá mới theo danh mục cho vết thương có sẵn (màn Đánh giá), có thể gắn một ảnh của chính vết đó. */

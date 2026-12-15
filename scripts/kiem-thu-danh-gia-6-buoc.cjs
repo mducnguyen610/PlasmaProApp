@@ -7,6 +7,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-danh-gia';
@@ -106,6 +107,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   for (let k = 0; k < 30 && !(await s.btn(/^Chụp ảnh$/).count()); k++) await s.p.waitForTimeout(500);
   await s.click(/^Chụp ảnh$/, 3500);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   for (let i = 0; i < 12; i++) {
     const st = await s.text('ten-buoc');
     if (st === 'Xem lại' || !st) break;
@@ -144,7 +146,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.click(/^Đánh giá mới$/, 700);
   await check('DG-16a danh sách Đánh giá không còn chọn thang PUSH/revPWAT/Mẫu của khoa', !/PUSH 3\.0|Mẫu của khoa/.test(await s.body()) && (await s.has('chon-vet-danh-gia')), listText.slice(0, 120));
   await s.go('/wound-assessments/w-4', 1500);
-  await s.click(/^Thêm đánh giá mới$/, 2200);
+  await s.click(/^(Thêm đánh giá mới|Đánh giá mới)$/, 2200);
   await check('DG-02a "Thêm đánh giá mới" mở thẳng phiếu 6 bước (không chọn thang)', /\/evaluate\/w-4/.test(s.p.url()) && (await s.stepNo()) === '1/6' && (await s.text('ten-nhom')) === 'Kích thước và hình thái', s.p.url());
   if (!(await s.has('anh-danh-gia')) || !(await s.text('anh-danh-gia')).includes('IMG9303')) { await s.click(/^(Đổi ảnh|Chọn ảnh đã có)$/, 600); await s.clickId('chon-anh-IMG9303', 900); }
   const t1 = await s.text('ket-qua-do');
@@ -259,6 +261,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.clickId('doan-3', 700); await s.clickId('doan-2', 900); // đi qua 2/6 để ghi nhận đã xem vùng mô
   await s.click(/^(Chỉnh sửa vùng mô|Kiểm tra và xác nhận vùng mô|Gán nhãn vùng mô)$/, 2200);
   const inTissue = (await s.text('ten-buoc')) === 'Gán vùng mô';
+  if (await s.has('them-vung-khac')) await s.clickId('them-vung-khac', 400); // 15/12/2026: ảnh có vùng mở ở trạng thái xem và chỉnh
   await s.click(/^Thêm vùng mô hạt$/i, 700);
   await s.click(/^Xong vùng này$/, 700);
   for (let i = 0; i < 4 && (await s.text('ten-buoc')) !== 'Xem lại'; i++) { if (!(await s.click(/^(Tiếp tục|Xong, về Xem lại|Tiếp: kiểm tra lại|Tiếp)$/, 900))) break; }

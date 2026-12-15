@@ -9,6 +9,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-nen-toi';
@@ -109,6 +110,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   r = await s.box('anh-chon-vet');
   await check('N3-02 Chọn vết: khung ảnh đúng tỷ lệ gốc, ảnh ở giữa', near(r.width / r.height, 640 / 480, 0.01) && near(r.x, 390 - r.x - r.width, 1), `${(r.width / r.height).toFixed(3)} x=${r.x}`);
   // N4: câu nhắc dưới ảnh, đổi theo thao tác, ảnh không dời
@@ -126,9 +128,13 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.p.setViewportSize({ width: 390, height: 844 }); await s.p.waitForTimeout(700);
   await s.tap('anh-chon-vet', 0.47, 0.52);
   // N9: Bước trước giữ dấu
+  // 15/12/2026 (PR 98, mục 6.1): bước Hiệu chuẩn nằm giữa Kiểm tra ảnh và Chọn vết, nên lùi hai lần mới về Kiểm tra ảnh.
   await s.click(/^Bước trước$/, 700);
-  await check('N9-01 Bước trước về Kiểm tra ảnh, vẫn nền tối', (await s.step()) === 'Kiểm tra ảnh' && (await s.bgOf('ten-buoc')) === DARK);
+  const backTo = await s.step();
+  await s.click(/^Bước trước$/, 700);
+  await check('N9-01 Bước trước về Hiệu chuẩn rồi Kiểm tra ảnh, vẫn nền tối', backTo === 'Hiệu chuẩn' && (await s.step()) === 'Kiểm tra ảnh' && (await s.bgOf('ten-buoc')) === DARK, backTo);
   await s.click(/^Dùng ảnh này$/, 800);
+  await quaHieuChuan(s.p);
   await check('N9-02 đi lại: dấu chọn vết còn nguyên', (await s.step()) === 'Chọn điểm trên vết' && (await s.has('dau-chon-vet')));
   await s.click(/^Xác nhận điểm$/, 800);
   await check('N4-04 Hướng đầu: "Chỉ hướng về phía đầu bệnh nhân" dưới ảnh, có xác nhận và bỏ qua', (await s.prompt()) === 'Chỉ hướng về phía đầu bệnh nhân' && (await s.inFooter(/^Xác nhận hướng đầu$/)) && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
@@ -140,7 +146,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Hủy$/, 600);
   await s.click(/^Xác nhận đường viền$/, 900);
   // ================= N5, N6: Gán vùng mô =================
-  await check('N5-01 Gán vùng mô: "Chọn loại mô cho vùng mới" dưới ảnh', (await s.tissuePrompt()) === 'Chọn loại mô cho vùng mới' && (await s.box('cau-nhac-vung-mo')).y >= (await s.box('khung-vung-mo')).y + (await s.box('khung-vung-mo')).height - 1);
+  await check('N5-01 Gán vùng mô: "Chọn loại mô và khoanh vùng" dưới ảnh', (await s.tissuePrompt()) === 'Chọn loại mô và khoanh vùng' && (await s.box('cau-nhac-vung-mo')).y >= (await s.box('khung-vung-mo')).y + (await s.box('khung-vung-mo')).height - 1);
   const fy = (await s.box('khung-vung-mo')).y;
   await s.clickId('loai-mo-granulation', 300);
   await s.click(/^Thêm vùng mô hạt$/, 500);
@@ -163,10 +169,10 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.drag(s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm 1"]')).first(), 10, 6);
   await s.click(/^Xong vùng này$/, 500);
   const themBg = await s.p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="them-vung-khac"]')].pop(); return e ? getComputedStyle(e).backgroundColor : ''; });
-  await check('N5-04 Xong vùng này: "Đã ghi nhận vùng 1", thu điểm kéo, "Chạm vào vùng để sửa"', (await s.tissuePrompt()) === 'Đã ghi nhận vùng 1' && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0 && (await s.text('da-ghi-nhan-vung')).startsWith('Chạm vào vùng để sửa'));
-  await check('N5-05 "Tiếp tục" là nút chính ở chân màn, "Thêm vùng khác" là nút phụ (không nền đặc)', (await s.inFooter(/^Tiếp tục$/)) && (themBg === 'rgba(0, 0, 0, 0)' || themBg === 'transparent'), themBg);
+  await check('N5-04 Xong vùng này: "Đã ghi nhận vùng 1", thu điểm kéo, có Hoàn tác, Làm lại, Thêm vùng', (await s.tissuePrompt()) === 'Đã ghi nhận vùng 1' && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0 && (await s.has('hoan-tac-vung')) && (await s.has('lam-lai-vung')) && (await s.text('them-vung-khac')).endsWith('Thêm vùng'));
+  await check('N5-05 "Tiếp tục" là nút chính ở chân màn, "Thêm vùng" là nút phụ (không nền đặc)', (await s.inFooter(/^Tiếp tục$/)) && (themBg === 'rgba(0, 0, 0, 0)' || themBg === 'transparent'), themBg);
   await s.clickId('them-vung-khac', 400);
-  await check('N5-06 Thêm vùng khác: thoát sửa vùng 1 trước khi chọn loại mô mới', (await s.tissuePrompt()) === 'Chọn loại mô cho vùng mới' && !(await s.has('ten-vung-dang-chon')));
+  await check('N5-06 Thêm vùng: thoát sửa vùng 1 trước khi chọn loại mô mới', (await s.tissuePrompt()) === 'Chọn loại mô và khoanh vùng' && !(await s.has('ten-vung-dang-chon')));
   await s.clickId('loai-mo-slough', 300);
   await check('N5-07 chọn Giả mạc không đổi loại vùng 1', (await s.text('vung-R1')).startsWith('Vùng 1 · Mô hạt') && (await s.btn(/^Thêm vùng giả mạc$/).count()) > 0, await s.text('vung-R1'));
   await s.click(/^Thêm vùng giả mạc$/, 500);
@@ -209,6 +215,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   for (let i = 0; i < 6 && (await s.step()) !== 'Gán vùng mô'; i++) {
     const st = await s.step();
     if (st === 'Kiểm tra ảnh') await s.click(/^Dùng ảnh này$/, 800);
+    else if (st === 'Hiệu chuẩn') await quaHieuChuan(s.p);
     else if (st === 'Chọn điểm trên vết') await s.click(/^Xác nhận điểm$/, 800);
     else if (st === 'Xác định hướng đầu') await s.click(/^Xác nhận hướng đầu$/, 800);
     else if (st === 'Đường viền') { if (!(await s.click(/^Tiếp$/, 800))) await s.click(/^Xác nhận đường viền$/, 800); }
@@ -223,9 +230,9 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   }
   await check('N5-10 mở lại: hai vùng hiện đúng vị trí trên ảnh (nhãn số ở tâm đường bao đã lưu, lệch ≤ 3 px)', (await s.step()) === 'Gán vùng mô' && pos.length === 2 && pos.every((x) => x <= 3), pos.map((x) => x.toFixed(1)).join(', '));
   await check('N5-11 mở lại: danh sách Vùng 1 · Mô hạt, Vùng 2 · Giả mạc', (await s.text(`vung-${regs[0].id}`)).startsWith('Vùng 1 · Mô hạt') && (await s.text(`vung-${regs[1].id}`)).startsWith('Vùng 2 · Giả mạc'));
-  // Mở lại giữ trạng thái tạo vùng mới như PR 94 (đã duyệt): sang bước sau bằng nút phụ "Tiếp tục, không thêm vùng".
-  await check('N5-13 mở lại ảnh đã có vùng: "Chọn loại mô cho vùng mới", có nút phụ "Tiếp tục, không thêm vùng"', (await s.tissuePrompt()) === 'Chọn loại mô cho vùng mới' && (await s.text('tiep-vung-mo')).endsWith('Tiếp tục, không thêm vùng'), await s.tissuePrompt());
-  await s.clickId('tiep-vung-mo', 900);
+  // 15/12/2026: mở lại ảnh đã có vùng ở trạng thái xem và chỉnh (không tự sang tạo vùng mới); "Tiếp tục" là nút chính ở chân màn.
+  await check('N5-13 mở lại ảnh đã có vùng: "Chạm vào vùng để chỉnh sửa", nút chính "Tiếp tục", có "Thêm vùng", không hiện chọn loại mô', (await s.tissuePrompt()) === 'Chạm vào vùng để chỉnh sửa' && (await s.inFooter(/^Tiếp tục$/)) && (await s.has('them-vung-khac')) && !(await s.has('loai-mo-granulation')) && !(await s.has('tiep-vung-mo')), await s.tissuePrompt());
+  await s.click(/^Tiếp tục$/, 900);
   for (let i = 0; i < 4 && (await s.step()) !== 'Xem lại'; i++) { if (!(await s.click(/^(Tiếp|Bỏ qua đường dài|Bỏ qua đường rộng)$/, 800))) break; }
   await check('N8-03 Xem lại (chỉnh nhãn): nút chân màn "Lưu nhãn", không có "Chỉ lưu ảnh"', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu nhãn$/)) && !(await s.inFooter(/^Chỉ lưu ảnh$/)), await s.step());
   await s.click(/^Lưu nhãn$/, 1500);
@@ -240,6 +247,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.go('/guided-capture?woundId=w-3&anh=IMG9105&tu=ho-so', 2200);
   await check('N1-06 ảnh bệnh nhân gửi, chỉnh nhãn: nền tối, dòng nhận diện ghi "Bệnh nhân gửi" và mã BN', (await s.bgOf('ten-buoc')) === DARK && /Bệnh nhân gửi/.test(await s.text('ngu-canh-chup')) && /BN003/.test(await s.text('ngu-canh-chup')), await s.text('ngu-canh-chup'));
   await s.clickId('khung-within', 300); await s.click(/^Dùng ảnh này$/, 800);
+  await quaHieuChuan(s.p);
   await s.tap('anh-chon-vet', 0.5, 0.5);
   await s.click(/^Hủy chỉnh nhãn$/, 1500);
   t = s.p.url();
