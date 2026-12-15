@@ -30,8 +30,8 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 2,
-}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number }) {
+  title, subtitle, back, home, right, children, titleLines = 2, onBack,
+}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number; /** 15/12/2026: màn có bước nội bộ (chọn vị trí) tự xử lý nút quay lại. */ onBack?: () => void }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
   const hub = !back;
@@ -58,7 +58,7 @@ export function Header({
         ) : null}
         <View style={s.headerRow}>
           {back && (
-            <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Quay lại">
+            <Pressable hitSlop={12} onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/'))} style={s.roundBtn} accessibilityRole="button" accessibilityLabel="Quay lại">
               <Ionicons name="chevron-back" size={22} color={onStage ? stage.text : C.text} />
             </Pressable>
           )}

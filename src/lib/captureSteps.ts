@@ -33,12 +33,14 @@ export const STEP_LABEL: Record<StepName, string> = {
  *   Không có Đường viền, Chiều dài, Chiều rộng (không đo toàn vết từ ảnh này).
  * - Vết thương quá lớn chưa quyết định: dừng ở Phân loại (Chụp lại hoặc Lưu ảnh).
  * - Vết đã đóng, Chỉ ghi nhận ảnh: bỏ đánh dấu, đo và Kiểm chứng.
- * Sau đó: luồng B Xem lại; luồng A Bệnh nhân → Vết thương → Xem lại. Lưu ảnh xong mở phiếu đánh giá 6 bước (14/12/2026),
+ * Sau đó: Xem lại (15/12/2026: luồng A không còn bước Bệnh nhân, Vết thương sau khi chụp). Lưu ảnh xong mở phiếu đánh giá 6 bước (14/12/2026),
  * hoặc chỉ lưu ảnh.
  */
 export function captureSteps(flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
   // 14/12/2026: phiếu đánh giá tách khỏi luồng chụp: lưu ảnh và dấu xong mới mở phiếu 6 bước của đúng ảnh (evaluate/[woundId]).
-  const after: StepName[] = flow === 'A' ? ['patient', 'wound', 'review'] : ['review'];
+  // 15/12/2026 (chọn vị trí trước khi chụp): luồng A đã chọn bệnh nhân và vị trí trước khi mở camera, nên hai luồng dùng chung một chuỗi bước
+  // từ Chụp ảnh tới Xem lại. Tham số flow giữ để tương thích nơi gọi.
+  const after: StepName[] = flow === 'A' ? ['review'] : ['review'];
   const marks: StepName[] = ['target', 'head', 'outline', 'tissue', 'length', 'width'];
   if (fit === null || fit === 'within') return ['capture', 'fit', ...marks, 'verify', ...after];
   if (fit === 'beyond') {

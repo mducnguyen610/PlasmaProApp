@@ -2,11 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Image as RNImage, Pressable, View, type ScrollViewInstance } from 'react-native';
 
-import { CausePicker, FieldTitle, previousOf, type CauseDraft } from '@/components/assessment/AssessmentForm';
+import { previousOf } from '@/components/assessment/AssessmentForm';
 import { AssessmentSheetForm } from '@/components/assessment/AssessmentSheetForm';
 import { CaptureCamera, type CapturedPhoto } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
@@ -21,7 +21,7 @@ import { OutlineEditor } from '@/components/OutlineEditor';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, ListCard, Muted, Notice, Screen, SearchField, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, type RecognitionResult } from '@/lib/ai';
@@ -34,9 +34,9 @@ import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, STEP_LABEL, staleMarks, suggestionFit, type StepName } from '@/lib/captureSteps';
 import { nextVisitCode, todayVisits, visitTime } from '@/lib/visits';
-import { BodyLocationPicker } from '@/components/BodyLocationPicker';
-import { sameLocationWounds, woundLocationProblem, woundLocationText, woundShortName } from '@/lib/woundLocation';
-import { assessmentProblems, causeProblem, causeText, locationProblem, type AssessmentDraft, type AssessmentField, type LocationCode } from '@/lib/clinicalCatalog';
+import { woundLocationProblem, woundShortName } from '@/lib/woundLocation';
+import { naturalLocation } from '@/lib/woundSites';
+import { assessmentProblems, causeText, locationProblem, type AssessmentDraft, type AssessmentField, type LocationCode, type RegionCode, type SideCode, type SiteCode } from '@/lib/clinicalCatalog';
 import { deviceWarnings, readingText, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { confirm } from '@/lib/dialog';
@@ -45,7 +45,6 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
 import { defaultOutline, simplifyOutline, type Point } from '@/lib/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
-import { matchesCode } from '@/lib/patientIdentity';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, TISSUE_STATE, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
@@ -141,11 +140,14 @@ export default function CaptureFlow() {
   // tu=ho-so: mở từ hồ sơ: Hủy quay về đúng chỗ đó. visitId: "Thêm ảnh vào lần khám này" (giữ mã lượt).
   // lanKham=moi: mở từ "Bắt đầu lần khám" (đã chọn lần khám mới).
   // 14/12/2026: buoc=outline|tissue mở thẳng công cụ vùng đo hoặc vùng mô của ảnh đã có (từ phiếu đánh giá), lưu nhãn xong quay về phiếu.
-  const { woundId, luong, bn, tu, visitId, lanKham, anh, thay, buoc } = useLocalSearchParams<{ woundId?: string; luong?: string; bn?: string; tu?: string; visitId?: string; lanKham?: string; anh?: string; thay?: string; buoc?: string }>();
+  // 15/12/2026 (chọn vị trí trước khi chụp): luồng A nhận vị trí đã xác nhận ở màn "Vị trí vết thương": vung (nhóm), kv (vùng), vt (vị trí),
+  // ben (bên), mt (tên vị trí nhập tay); bn là hồ sơ có sẵn hoặc 'moi' (hồ sơ mới theo mã, tạo khi lưu). Vết thương chỉ tạo khi lưu ảnh.
+  const { woundId, luong, bn, visitId, lanKham, anh, thay, buoc, vung, kv, vt, ben, mt } = useLocalSearchParams<{ woundId?: string; luong?: string; bn?: string; tu?: string; visitId?: string; lanKham?: string; anh?: string; thay?: string; buoc?: string; vung?: string; kv?: string; vt?: string; ben?: string; mt?: string }>();
   const flow: 'A' | 'B' = woundId ? 'B' : 'A';
   // 14/12/2026: buồng chụp nền tối cho "Chụp và đánh dấu" (luồng B, mở từ hồ sơ vết) và chỉnh nhãn ảnh đã có (?anh=), từ camera tới hết Xem lại.
   // Luồng A (vết thương mới, có màn chọn hồ sơ và vị trí) giữ nền trắng. Lưu xong sang phiếu đánh giá hoặc thoát về hồ sơ: nền trắng như cũ.
-  const dark = flow === 'B' || !!anh;
+  // 15/12/2026: luồng A (vị trí đã chọn trước) cũng vào buồng chụp nền tối; hai luồng dùng chung các bước từ camera tới Xem lại.
+  const dark = true;
   const K = inkFor(dark ? 'stage' : 'light');
   const { data, me, saveCaptureRecord, saveImageMarks, setLabelDraft } = useStore();
   // 09/12/2026: ảnh đã có cần gán nhãn (đúng vết). Nạp một lần lúc mở; bản nháp làm dở hỏi trước khi dùng.
@@ -170,15 +172,13 @@ export default function CaptureFlow() {
   const [areaText, setAreaText] = useState(seed?.areaText ?? '');
   const [method, setMethod] = useState(seed?.method ?? '');
   const [draft, setDraft] = useState<AssessmentDraft>({});
-  const [loc, setLoc] = useState<Partial<LocationCode>>({});
-  const [locDetail, setLocDetail] = useState('');
-  const [patientChoice, setPatientChoice] = useState<{ kind: 'existing'; id: string } | { kind: 'new' } | null>(() => (bn && data.patients.some((x) => x.id === bn && x.doctorId === me?.id && !x.archivedAt) ? { kind: 'existing', id: bn } : null));
-  const [q, setQ] = useState('');
-  const [cause, setCause] = useState<CauseDraft>({});
+  const [loc] = useState<Partial<LocationCode>>(() => (flow === 'A' && kv && vt && ben ? { region: kv as RegionCode, site: vt as SiteCode, side: ben as SideCode, ...(vung ? { area: vung } : {}) } : {}));
+  const [locDetail] = useState(mt ?? '');
+  const [patientChoice] = useState<{ kind: 'existing'; id: string } | { kind: 'new' } | null>(() => (bn === 'moi' ? { kind: 'new' } : bn && data.patients.some((x) => x.id === bn && x.doctorId === me?.id && !x.archivedAt) ? { kind: 'existing', id: bn } : null));
   const [errors, setErrors] = useState<Partial<Record<AssessmentField | 'location' | 'cause' | 'verify' | 'patient', string>>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<{ imageId: string; woundId: string; visitCode: string | null; visitId: string | null } | null>(null);
+  const [saved, setSaved] = useState<{ imageId: string; woundId: string; visitCode: string | null; visitId: string | null; photoOnly?: boolean } | null>(null);
   const [retakeFrom, setRetakeFrom] = useState<'camera' | 'library' | undefined>(undefined);
   const [cameraKey, setCameraKey] = useState(0);
   // Lần khám: visitId truyền vào thì cố định; không có thì chọn (khi hôm nay đã có lần khám) hoặc bắt đầu lần mới.
@@ -284,6 +284,10 @@ export default function CaptureFlow() {
   if (editing && (!editIm || editIm.status === 'excluded')) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || (flow === 'B' && !canManage)) return <NoAccess />;
   if (flow === 'A' && luong !== 'moi') return <NoAccess notFound />;
+  // 15/12/2026: luồng A thiếu vị trí hoặc hồ sơ (liên kết cũ "?luong=moi") thì mở màn chọn vị trí trước, không chụp khi chưa xác định vết.
+  if (flow === 'A' && (!patientChoice || woundLocationProblem(loc, locDetail))) {
+    return <Redirect href={patientChoice ? { pathname: '/wound-new/[patientId]', params: { patientId: patientChoice.kind === 'new' ? 'moi' : patientChoice.id, chup: '1' } } : '/capture'} />;
+  }
 
   const local = editing ? labelEditSteps(frameFit, partialKept, partialMarking) : captureSteps(flow, frameFit, partialKept, partialMarking);
   const idx = Math.max(0, local.indexOf(name));
@@ -299,7 +303,6 @@ export default function CaptureFlow() {
   const prevEval = flow === 'B' ? data.evaluations.filter((e) => e.woundId === w!.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0] : undefined;
   const myPatients = data.patients.filter((x) => x.doctorId === me.id && !x.archivedAt);
   const chosenPatient = patientChoice?.kind === 'existing' ? myPatients.find((x) => x.id === patientChoice.id) : undefined;
-  const locDupes = flow === 'A' && chosenPatient && !locationProblem(loc) ? sameLocationWounds(data.wounds, chosenPatient.id, loc as LocationCode) : [];
   const newCode = nextPatientCode(data.patients, data.counters.patient).code;
   const newWoundCode = chosenPatient ? nextWoundCode(data.wounds, chosenPatient.id) : 'VT01';
   const woundCode = flow === 'B' ? w!.code : newWoundCode;
@@ -314,7 +317,8 @@ export default function CaptureFlow() {
   const visitPatientId = flow === 'B' ? p!.id : chosenPatient?.id ?? bn;
   const records = data.visits ?? [];
   const fixedVisit = visitId ? records.find((v) => v.id === visitId && v.patientId === visitPatientId) : undefined;
-  const sameDay = flow === 'B' && !fixedVisit ? todayVisits(records, p!.id, today) : [];
+  // 15/12/2026: luồng A với hồ sơ có sẵn cũng hỏi lần khám khi hôm nay đã có lần khám (chụp nhiều vết trong cùng lần khám).
+  const sameDay = !fixedVisit && (flow === 'B' || chosenPatient) ? todayVisits(records, flow === 'B' ? p!.id : chosenPatient!.id, today) : [];
   const needVisitChoice = sameDay.length > 0;
   const pickedVisit = fixedVisit ?? (visitChoice && visitChoice !== 'new' ? sameDay.find((v) => v.id === visitChoice) : undefined);
   const newVisitCode = visitPatientId ? nextVisitCode(records, visitPatientId) : 'LK01';
@@ -324,9 +328,10 @@ export default function CaptureFlow() {
     : pickedVisit ? `${pickedVisit.code} · ${visitTime(pickedVisit.startedAt)}` : visitUndecided ? 'Chưa chọn lần khám' : `${newVisitCode} (lần khám mới)`;
   // 09/12/2026: mỗi vết một ảnh mới trong một lượt khám. Lượt đã có ảnh của vết: lưu là Chụp lại, thay đúng ảnh đó.
   const replaceTarget = !editing && flow === 'B' ? (thay ? data.images.find((i) => i.id === thay && i.woundId === w!.id && i.status !== 'excluded') : pickedVisit ? visitWoundImage(data.images, w!.id, pickedVisit.id) : undefined) : undefined;
-  const contextLine = flow === 'B'
-    ? `${p!.code} · ${w!.code} · ${w!.location} · ${visitText}`
-    : `${chosenPatient ? chosenPatient.code : patientChoice?.kind === 'new' ? `${newCode} (mới)` : 'Chưa gắn hồ sơ'} · ${newWoundCode} (vết mới)${locationProblem(loc) ? '' : ` · ${woundLocationText(loc as LocationCode, locDetail)}`} · ${visitText}`;
+  // 15/12/2026: khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003 · VT02" (mã thật của hồ sơ; vết mới ghi mã sẽ cấp khi lưu).
+  const placeName = flow === 'B' ? woundShortName(w!) : locationProblem(loc) ? 'Chưa chọn vị trí' : naturalLocation(loc as LocationCode, locDetail);
+  const patientCode = flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : newCode;
+  const idLine = `${patientCode} · ${woundCode}${flow === 'A' ? ' (vết mới)' : ''}`;
 
   const resetMarks = () => {
     setFrameFit(null); setPartialKept(false); setPartialMarking(false); setTargetSkipped(false); setIndep(null); setManual(null); setTarget(null); setTargetVersion(0); setHead(null); setHeadDecision(null);
@@ -438,13 +443,6 @@ export default function CaptureFlow() {
       return e ? { verify: e } : {};
     }
     if (n === 'assess') return Object.fromEntries(assessmentProblems(draft, today, { hasPrevious }).map((x) => [x.field, x.message]));
-    if (n === 'patient') return patientChoice ? {} : { patient: 'Chọn hồ sơ có sẵn hoặc tạo hồ sơ mới theo mã.' };
-    if (n === 'wound') {
-      const out: typeof errors = {};
-      const l = woundLocationProblem(loc, locDetail, locDupes); if (l) out.location = l;
-      const c = causeProblem(cause); if (c) out.cause = c;
-      return out;
-    }
     return {};
   };
   const goNext = (from: StepName = name) => {
@@ -587,7 +585,8 @@ export default function CaptureFlow() {
         flow: flow === 'A' ? 'new_wound' : 'existing_wound',
         photo: { uri: photo.uri, ext: photo.ext, captureDate: photo.captureDate, capture: metadata() },
         patient: flow === 'A' ? patientChoice! : { kind: 'existing', id: p!.id },
-        wound: flow === 'A' ? { kind: 'new', locationCode: loc as LocationCode, ...(locDetail.trim() ? { locationDetail: locDetail.trim() } : {}), cause: { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! } } : { kind: 'existing', id: w!.id },
+        // 15/12/2026: vị trí đã xác nhận trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (không hỏi trong buồng chụp).
+        wound: flow === 'A' ? { kind: 'new', locationCode: loc as LocationCode, ...(locDetail.trim() ? { locationDetail: locDetail.trim() } : {}) } : { kind: 'existing', id: w!.id },
         // Vết thương quá lớn, vết đã đóng, chỉ ghi nhận ảnh: không kiểm chứng viền, không diện tích (không tự ghi 0), không đường viền.
         verification: measuring
           ? { status: verify as VerificationStatus, referenceAreaCm2: a.ok ? a.value : null, referenceMethod: a.ok && a.value !== null ? method : null }
@@ -610,11 +609,10 @@ export default function CaptureFlow() {
         ...(pickedVisit ? { visitId: pickedVisit.id } : replaceTarget?.visitId ? { visitId: replaceTarget.visitId } : {}),
       });
       allowLeave(); setSaveFailed(false);
-      setSaved({ imageId: r.imageId, woundId: r.woundId, visitCode: pickedVisit?.code ?? null, visitId: pickedVisit?.id ?? null });
-      // 14/12/2026: lưu xong mở phiếu đánh giá 6 bước của đúng ảnh và lượt khám; "Chỉ lưu ảnh" mở trang vết thương như trước.
+      setSaved({ imageId: r.imageId, woundId: r.woundId, visitCode: pickedVisit?.code ?? null, visitId: pickedVisit?.id ?? null, photoOnly });
+      // 14/12/2026: lưu xong mở phiếu đánh giá 6 bước của đúng ảnh và lượt khám.
+      // 15/12/2026: "Chỉ lưu ảnh" ở lại màn với hai lựa chọn: chụp vết khác trong cùng lần khám, hoặc về hồ sơ vết thương.
       if (!photoOnly) router.replace({ pathname: '/evaluate/[woundId]', params: { woundId: r.woundId, imageId: r.imageId } });
-      else if (tu === 'ho-so' && router.canGoBack()) router.back();
-      else router.replace({ pathname: '/wounds/[id]', params: { id: r.woundId, moi: r.imageId } });
     } catch (e) {
       setSaveFailed(true);
       setError(`Chưa lưu được${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}. Ảnh và các dấu vẫn giữ; bấm lưu để thử lại.`);
@@ -673,7 +671,7 @@ export default function CaptureFlow() {
     if (outlineFor !== null) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền quanh vết', tone: 'todo' };
     if (sFit === 'other_region') return { text: 'Viền gợi ý thuộc vết khác. Khoanh thủ công quanh vết', tone: 'warn' };
-    return { text: 'Chưa có viền gợi ý. Khoanh thủ công quanh vết', tone: 'todo' };
+    return { text: 'Chưa có viền gợi ý. Vẽ theo mép vết thương', tone: 'todo' };
   };
   const visitOptions = <View accessibilityRole="radiogroup" testID="chon-lan-kham" style={{ gap: 8 }}>
     {sameDay.map((v) => {
@@ -683,7 +681,7 @@ export default function CaptureFlow() {
         <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? K.primary : K.textSoft} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: K.text, fontWeight: '700' }}>{`Thêm vào lần khám đang có · ${v.code}`}</Text>
-          <Muted>{(() => { const has = visitWoundImage(data.images, w!.id, v.id); return has ? `Bắt đầu ${visitTime(v.startedAt)} hôm nay. Đã có ảnh ${has.id} của ${w!.code}: lưu sẽ là Chụp lại, thay ảnh đó.` : `Bắt đầu ${visitTime(v.startedAt)} hôm nay`; })()}</Muted>
+          <Muted>{(() => { const has = w ? visitWoundImage(data.images, w.id, v.id) : undefined; return has ? `Bắt đầu ${visitTime(v.startedAt)} hôm nay. Đã có ảnh ${has.id} của ${w!.code}: lưu sẽ là Chụp lại, thay ảnh đó.` : `Bắt đầu ${visitTime(v.startedAt)} hôm nay`; })()}</Muted>
         </View>
       </Pressable>;
     })}
@@ -785,7 +783,7 @@ export default function CaptureFlow() {
       case 'capture':
         return <>
           {needVisitChoice && (visitChoice === null || changingVisit) ? <Card testID="the-chon-lan-kham" style={{ gap: 8 }}>
-            <SectionTitle>{`Ảnh của ${w!.code} vào lần khám nào?`}</SectionTitle>
+            <SectionTitle>{`Ảnh của ${woundCode} vào lần khám nào?`}</SectionTitle>
             {errText}
             {visitOptions}
           </Card> : null}
@@ -800,14 +798,14 @@ export default function CaptureFlow() {
             </View>) : null}
             {needVisitChoice ? <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} /> : null}
           </View> : null}
-          {!visitUndecided ? <CaptureCamera key={cameraKey} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={retakeFrom} instruction="Lấy trọn vết thương và nhãn dán trong ảnh" /> : null}
+          {!visitUndecided ? <CaptureCamera key={cameraKey} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={retakeFrom} instruction="Đặt vết thương và tem chuẩn vào khung" /> : null}
         </>;
       case 'fit':
         return <>
           <PhotoWithOutline testID="anh-vua-chup" uri={photo!.uri} width={photo!.width} height={photo!.height} hull={detected && !blurry ? photoWound!.hull : null} />
           {dark ? <StepPrompt {...(analyzing ? { text: 'Đang kiểm tra ảnh', tone: 'todo' as const } : blurry ? { text: 'Ảnh bị mờ. Chụp lại để tiếp tục', tone: 'warn' as const }
             : frameFit === 'beyond' ? { text: partialKept ? 'Đã lưu ảnh một phần' : 'Vết thương quá lớn. Chụp lại hoặc lưu ảnh', tone: partialKept ? 'done' as const : 'warn' as const }
-            : frameFit ? { text: 'Đã phân loại ảnh. Chọn lại nếu cần', tone: 'done' as const } : { text: 'Vết thương trong ảnh thế nào?', tone: 'todo' as const })} /> : null}
+            : frameFit ? { text: 'Đã phân loại ảnh. Chọn lại nếu cần', tone: 'done' as const } : { text: 'Kiểm tra độ rõ và vùng chụp', tone: 'todo' as const })} /> : null}
           {analyzing ? <Card testID="ket-qua-phan-tich"><Muted>Đang kiểm tra ảnh…</Muted></Card>
             : blurry ? <View testID="anh-mo"><Notice tone="red" icon="eye-off-outline">Ảnh bị mờ nên không dùng được. Chụp lại ngay để tiếp tục.</Notice></View>
             : <>
@@ -862,7 +860,7 @@ export default function CaptureFlow() {
           {/* 14/12/2026: ảnh ở giữa, câu nhắc ngay dưới ảnh, đổi theo thao tác vừa làm; ảnh giữ vị trí ổn định, chữ không đè lên ảnh. */}
           <MarkedPhoto testID="anh-chon-vet" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={{ target, targetLabel: woundCode, targetFresh: !!target }} onTap={moveTarget}
             label={target ? `Đã chọn vết ${woundCode}. Chạm vị trí khác để chỉnh` : `Chạm một điểm bên trong vết ${woundCode}`} />
-          <StepPrompt text={target ? 'Đã chọn vết. Chạm vị trí khác để chỉnh' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'} tone={target ? 'done' : 'todo'} />
+          <StepPrompt text={target ? 'Đã chọn vết. Chạm vị trí khác để chỉnh' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm vào vết thương cần đánh dấu'} tone={target ? 'done' : 'todo'} />
           {stale.length ? <View testID="can-kiem-lai"><Notice icon="refresh-outline">{`Đã đổi điểm chọn vết. Cần kiểm tra lại: ${stale.map((s) => (s === 'outline' ? 'đường viền' : s === 'length' ? 'đường dài' : 'đường rộng')).join(', ')}.`}</Notice></View> : null}
           {errText}
           {frameFit === 'beyond' ? <Button label="Bỏ qua chọn vết" icon="play-skip-forward-outline" variant="ghost" onPress={() => { setTarget(null); setTargetSkipped(true); setError(''); setErrors({}); goNext('target'); }} /> : null}
@@ -874,7 +872,7 @@ export default function CaptureFlow() {
           <MarkedPhoto testID="anh-huong-dau" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={{ target, targetLabel: woundCode, head: head?.deg ?? null, headFromTarget: true }}
             label={head ? `Hướng đầu ${head.deg}°. Chạm chỗ khác để chỉnh` : 'Chạm về phía đầu bệnh nhân'}
             onTap={(pt) => { setHead({ deg: angleFromPoint(pt, ratio, target ?? undefined), source: 'doctor' }); setHeadDecision('set'); setError(''); }} />
-          <StepPrompt text={head ? 'Đã chọn hướng đầu. Chạm chỗ khác để chỉnh' : headDecision === 'skipped' ? 'Đã bỏ qua hướng đầu' : 'Chạm về phía đầu bệnh nhân'} tone={head || headDecision === 'skipped' ? 'done' : 'todo'} />
+          <StepPrompt text={head ? 'Đã chọn hướng đầu. Chạm chỗ khác để chỉnh' : headDecision === 'skipped' ? 'Đã bỏ qua hướng đầu' : 'Chỉ hướng về phía đầu bệnh nhân'} tone={head || headDecision === 'skipped' ? 'done' : 'todo'} />
           <Text testID="goc-huong-dau" style={{ color: K.textBody, fontSize: T.small }}>
             {head ? `Mũi tên từ vết chỉ hướng đầu: ${head.deg}° so với ảnh gốc${head.source === 'previous_confirmed' ? ' (theo ảnh trước, bác sĩ đã xác nhận)' : ''}.` : headDecision === 'skipped' ? 'Đã bỏ qua hướng đầu.' : 'Chưa đặt hướng đầu.'}
           </Text>
@@ -896,7 +894,7 @@ export default function CaptureFlow() {
         // 14/12/2026: nút chính "Lưu đường viền" và "Hủy" cố định ở chân màn; "Hoàn tác" là thao tác phụ cạnh ảnh.
         if (drawing && outline && editorImage) return <View testID="man-khoanh-tay" style={{ gap: 10 }}>
           <OutlineEditor image={editorImage} value={outline.points} aiHull={sFit === 'contains_target' ? aiHull ?? undefined : undefined}
-            below={<StepPrompt text="Kéo các điểm sát bờ vết" />}
+            below={<StepPrompt text="Kéo các điểm theo mép vết thương" />}
             onEditStart={() => setDrawing((d) => (d ? { ...d, history: [...d.history.slice(-30), outline.points] } : d))}
             onChange={(pts) => setOutline({ ...outline, points: pts })} />
           <Button label="Hoàn tác" icon="arrow-undo-outline" variant="ghost" disabled={drawing.history.length === 0}
@@ -967,7 +965,7 @@ export default function CaptureFlow() {
           : { areaText, method, confirmed: false, error: '' });
         return <>
           <MarkedPhoto testID="anh-kiem-chung" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={marksFor('verify')} label="Ảnh có các dấu đã đặt" />
-          <StepPrompt text="Kiểm tra các dấu trên ảnh. Chạm một mục để sửa" tone="todo" />
+          <StepPrompt text="Kiểm tra và xác nhận kết quả" tone="todo" />
           {/* 14/12/2026: các dấu đã đặt trên ảnh; chạm một mục để quay về đúng bước sửa. */}
           {(['target', 'head', 'outline', 'tissue', 'length', 'width'] as StepName[]).some((st) => local.includes(st)) ? <Card testID="dau-da-dat" style={{ gap: 0, paddingVertical: 4 }}>
             <SectionTitle>Dấu đã đặt trên ảnh</SectionTitle>
@@ -1010,48 +1008,6 @@ export default function CaptureFlow() {
           <AssessmentSheetForm value={draft} onChange={setDraft} hasPrevious={hasPrevious} previous={previousOf(prevEval)} measurement={measure} showProblems={assessShown} />
         </>;
       }
-      case 'patient': {
-        const list = myPatients.filter((x) => matchesCode(x, q));
-        const newOn = patientChoice?.kind === 'new';
-        return <>
-          <Card>
-            <FieldTitle error={errors.patient}>Chọn hồ sơ bệnh nhân</FieldTitle>
-            <Pressable testID="tao-ho-so-moi" accessibilityRole="radio" accessibilityState={{ checked: newOn }} onPress={() => setPatientChoice({ kind: 'new' })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: newOn ? K.primary : K.border, backgroundColor: newOn ? K.primarySoft : K.card }}>
-              <Ionicons name={newOn ? 'radio-button-on' : 'radio-button-off'} size={22} color={newOn ? K.primary : K.textSoft} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: K.text, fontWeight: '700' }}>Tạo hồ sơ mới theo mã</Text>
-                <Muted>{`Mã cấp khi lưu: ${newCode}. Không nhập họ tên, ngày sinh, điện thoại.`}</Muted>
-              </View>
-            </Pressable>
-            <SearchField label="Tìm hồ sơ có sẵn theo mã" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
-          </Card>
-          <ListCard>
-            {list.map((x) => {
-              const on = patientChoice?.kind === 'existing' && patientChoice.id === x.id;
-              return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x.code} onPress={() => setPatientChoice({ kind: 'existing', id: x.id })}
-                style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? K.primary : K.textSoft} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '700', color: K.text }}>{x.code}</Text>
-                  <Muted>{`${data.wounds.filter((v) => v.patientId === x.id).length} vết thương`}</Muted>
-                </View>
-              </Pressable>;
-            })}
-          </ListCard>
-          {list.length === 0 ? <Muted>Không có hồ sơ phù hợp.</Muted> : null}
-        </>;
-      }
-      case 'wound':
-        return <>
-          <Card testID="vet-thuong-moi">
-            <SectionTitle>Vết thương mới</SectionTitle>
-            <InfoRow label="Hồ sơ" value={chosenPatient?.code ?? `${newCode} (tạo khi lưu)`} />
-            <InfoRow label="Mã vết thương" value={`${newWoundCode} (tự sinh khi lưu)`} />
-          </Card>
-          <Card><BodyLocationPicker value={loc} onChange={setLoc} detail={locDetail} onDetail={setLocDetail} error={errors.location} duplicates={locDupes} /></Card>
-          <Card><CausePicker value={cause} onChange={setCause} error={errors.cause} /></Card>
-        </>;
       case 'review': {
         const marks = marksFor('review');
         const kind = photoKindText(frameFit ?? undefined);
@@ -1072,9 +1028,9 @@ export default function CaptureFlow() {
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               {thumb(64)}
               <View style={{ flex: 1, gap: 2 }}>
-                {/* 12/12/2026: luồng B đã có khối nhận diện (vị trí · mã vết, lượt · bệnh nhân) ở đầu màn; không lặp ở thẻ Xem lại. */}
-                {flow === 'B' ? null : <><Text style={[{ color: K.text, fontWeight: '700' }, numeric]}>{`${chosenPatient ? chosenPatient.code : `${newCode} (mới)`} · ${newWoundCode} (mới)`}</Text>
-<Text style={{ color: K.textBody, fontSize: T.small }}>{locationProblem(loc) ? 'Chưa chọn vị trí' : woundLocationText(loc as LocationCode, locDetail)}</Text></>}
+                {/* 15/12/2026: Xem lại ghi đủ bệnh nhân, mã vết, vị trí giải phẫu, lần khám (cả hai luồng). */}
+                <Text style={[{ color: K.text, fontWeight: '700' }, numeric]}>{placeName}</Text>
+                <Text style={[{ color: K.textBody, fontSize: T.small }, numeric]}>{idLine}</Text>
                 <Text style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{timeText}</Text>
               </View>
             </View>
@@ -1083,8 +1039,8 @@ export default function CaptureFlow() {
               {kind ? <Chip label={kind} tone="gray" /> : null}
               {photoMeasureText(frameFit ?? undefined) ? <Chip label={photoMeasureText(frameFit ?? undefined)!} tone="gray" /> : null}
             </View>
-            {flow === 'B' && !editing ? <View testID="dich-luu-lan-kham" style={{ gap: 6 }}>
-              {row('Lưu vào', `${w!.code} · ${visitUndecided ? 'chưa chọn lần khám' : visitText}`, null, 'dich-luu')}
+            {!editing ? <View testID="dich-luu-lan-kham" style={{ gap: 6 }}>
+              {row('Lần khám', visitUndecided ? 'Chưa chọn lần khám' : visitText, null, 'dich-luu')}
               {needVisitChoice ? (changingVisit ? visitOptions : <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} />) : null}
             </View> : null}
           </Card>
@@ -1130,8 +1086,8 @@ export default function CaptureFlow() {
             <Muted>Không đổi nguồn ảnh, thời điểm chụp, lượt khám; không tạo lượt hay phiếu mới.</Muted>
           </Card> : null}
           {!editing ? <View testID="tom-tat-danh-gia" style={{ gap: 6 }}>
-            <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : causeText(cause as never)} />
-            <Muted>Lưu ảnh xong, phiếu đánh giá 6 bước mở ngay với số đo và vùng mô vừa đánh dấu. Chọn “Chỉ lưu ảnh” để đánh giá sau.</Muted>
+            <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : 'Chưa ghi, bổ sung ở hồ sơ vết'} />
+            <Muted>“Lưu và đánh giá” lưu ảnh và nhãn trước, rồi mở phiếu đánh giá 6 bước với số đo, vùng mô đã xác nhận. “Chỉ lưu ảnh” để đánh giá sau.</Muted>
           </View> : null}
           {replaceTarget ? <View testID="thay-anh-cu"><Notice icon="swap-horizontal-outline">{`Chụp lại: ảnh mới thay ${replaceTarget.id} của ${w!.code} trong lần khám này. Ảnh cũ chuyển Không sử dụng, không bị xóa; nhãn cũ ở lại với ảnh cũ.`}</Notice></View> : null}
         </>;
@@ -1157,13 +1113,11 @@ export default function CaptureFlow() {
     width: widthDecision === 'set' && !stale.includes('width') ? { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next } : { label: 'Xác nhận đường rộng', onPress: () => confirmLine('width') },
     verify: { label: 'Tiếp', onPress: next },
     assess: { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next },
-    patient: { label: 'Tiếp', onPress: next },
-    wound: { label: 'Tiếp', onPress: next },
   };
   const pendingAfter = local.slice(idx + 1).some((n) => (n === 'outline' || n === 'length' || n === 'width') && stale.includes(n));
   if (fromReview && primaryFor[name] && name !== 'length' && name !== 'width' && name !== 'assess' && name !== 'target' && name !== 'head' && name !== 'fit' && !(name === 'tissue' && tissuePhase !== 'done')) primaryFor[name] = { ...primaryFor[name]!, label: pendingAfter ? 'Tiếp: kiểm tra lại' : 'Xong, về Xem lại' };
   // Nút cuối: "Lưu ảnh và đánh giá" (một ảnh, một phiếu); đích lưu ghi ngay trên màn Xem lại.
-  const saveLabel = editing ? 'Lưu nhãn' : replaceTarget ? 'Lưu ảnh chụp lại, đánh giá tiếp' : 'Lưu ảnh, đánh giá tiếp';
+  const saveLabel = editing ? 'Lưu nhãn' : replaceTarget ? 'Lưu ảnh chụp lại và đánh giá' : 'Lưu và đánh giá';
   const drawingNow = name === 'outline' && !!drawing;
   const manualNow = (name === 'verify' || name === 'outline') && !!manual;
   // Vết thương quá lớn: các lựa chọn (Chụp lại, Lưu ảnh, Tiếp tục, Đánh dấu trên ảnh) nằm trong màn, không lặp ở chân màn.
@@ -1196,22 +1150,45 @@ export default function CaptureFlow() {
     </View>
   </View>;
 
+  // 15/12/2026: sau "Chỉ lưu ảnh": chụp vết khác trong cùng lần khám (giữ bệnh nhân, lần khám đang mở; thêm được vết mới), hoặc về hồ sơ vết.
+  // Không tự kết thúc lần khám.
+  if (saved?.photoOnly) {
+    const savedIm = data.images.find((i) => i.id === saved.imageId);
+    const savedW = data.wounds.find((x) => x.id === saved.woundId);
+    const savedP = savedW ? data.patients.find((x) => x.id === savedW.patientId) : undefined;
+    const L = inkFor('light');
+    const savedVisit = savedIm?.visitId ? records.find((v) => v.id === savedIm.visitId) : undefined;
+    return <SurfaceContext.Provider value="light"><Screen header={<Header back title="Đã lưu ảnh" onBack={() => router.replace({ pathname: '/wounds/[id]', params: { id: saved.woundId, moi: saved.imageId } })} />}
+      footer={<View style={{ gap: 10 }}>
+        <Button label="Chụp vết thương khác" icon="camera-outline" onPress={() => router.replace({ pathname: '/capture', params: { ...(savedP ? { bn: savedP.id } : {}), ...(savedVisit ? { visitId: savedVisit.id } : {}) } })} />
+        <Button label="Về hồ sơ vết thương" icon="document-text-outline" variant="secondary" onPress={() => router.replace({ pathname: '/wounds/[id]', params: { id: saved.woundId, moi: saved.imageId } })} />
+      </View>}>
+      <View testID="da-luu-anh" style={{ alignItems: 'center', gap: 10, paddingTop: 12 }}>
+        <Ionicons name="checkmark-circle" size={56} color={L.green} />
+        <Text accessibilityRole="header" style={{ color: L.text, fontWeight: '700', fontSize: T.titleL, textAlign: 'center' }}>{savedW ? `${woundShortName(savedW)}` : 'Đã lưu ảnh'}</Text>
+        <Text style={[{ color: L.textBody, textAlign: 'center' }, numeric]}>{`${savedP?.code ?? ''} · ${savedW?.code ?? ''} · ${saved.imageId}`}</Text>
+        {savedVisit ? <Text style={[{ color: L.textSoft, fontSize: T.small, textAlign: 'center' }, numeric]}>{`Lần khám ${savedVisit.code} vẫn mở. Chụp vết khác sẽ lưu vào cùng lần khám.`}</Text> : null}
+        <Muted>Có thể đánh giá vết thương sau ở hồ sơ vết.</Muted>
+      </View>
+    </Screen></SurfaceContext.Provider>;
+  }
+
   return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}><Screen scrollRef={scrollRef} footer={footer} header={<Header back title={editing ? (editIm?.label || editIm?.tissue ? 'Chỉnh sửa nhãn' : 'Gán nhãn') : flow === 'A' ? 'Vết thương mới' : 'Chụp và đánh dấu'} />}>
     <FlowProgress nameShown steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} />
     {/* 08/12/2026: tên thao tác của màn là tiêu đề lớn; khối nhận diện ngắn (vị trí · mã vết, mã lượt · giờ) giữ suốt luồng. */}
     <Text testID="ten-buoc" accessibilityRole="header" style={{ color: K.text, fontWeight: '700', fontSize: dark ? T.titleM : T.titleL }}>{drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
     {/* 14/12/2026: phần nhận diện thu gọn còn hai dòng ngắn (vết thương, lượt khám) ngay dưới tên bước, không khung nền. */}
-    {flow === 'B'
-      ? <View testID="ngu-canh-chup" accessible accessibilityLabel={`${woundShortName(w!)} · ${w!.code}. ${visitText}. ${p!.code}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6 }}>
-        <Ionicons name="location" size={18} color={K.primary} />
-        <View style={{ flex: 1, gap: 0 }}>
-          <Text numberOfLines={1} style={{ color: K.text, fontWeight: '700', fontSize: T.small }}>{`${woundShortName(w!)} · ${w!.code}`}</Text>
-          <Text numberOfLines={2} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{`${visitText} · ${p!.code}`}</Text>
-        </View>
-        {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
+    {/* 15/12/2026: khối nhận diện hai dòng ở đầu vùng thao tác (cả hai luồng): vị trí giải phẫu, rồi mã bệnh nhân · mã vết; lần khám ghi ở Xem lại. Chỉnh nhãn ảnh đã có: thêm dòng nguồn ảnh (bác sĩ chụp, bệnh nhân gửi). */}
+    <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6 }}>
+      <Ionicons name="location" size={18} color={K.primary} />
+      <View style={{ flex: 1, gap: 0 }}>
+        <Text numberOfLines={1} style={{ color: K.text, fontWeight: '700', fontSize: T.small }}>{placeName}</Text>
+        <Text numberOfLines={1} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{idLine}</Text>
+        {editIm ? <Text testID="nguon-anh-dang-sua" numberOfLines={1} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{visitText}</Text> : null}
       </View>
-      : <Text testID="ngu-canh-chup" style={[{ color: K.textBody, fontSize: T.small, fontWeight: '600' }, numeric]}>{contextLine}</Text>}
+      {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
+    </View>
     {editing && resumeDraft ? <Card testID="tiep-tuc-nhap" style={{ gap: 8 }}>
       <Text style={{ color: K.text, fontWeight: '700' }}>{`Có phần gán nhãn chưa lưu lúc ${fmtDateTime(resumeDraft.at)}`}</Text>
       <Muted>{`Dừng ở bước ${STEP_LABEL[resumeDraft.step as StepName] ?? resumeDraft.step}. Tiếp tục để làm nốt, hoặc bắt đầu lại từ nhãn đã lưu.`}</Muted>

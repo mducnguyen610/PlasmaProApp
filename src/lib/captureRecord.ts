@@ -33,6 +33,8 @@ import type { Account, AppData, Evaluation, EvaluationSnapshot, ImageVerificatio
 import { nextVisitCode } from './visits.ts';
 // @ts-ignore TS5097
 import { woundLocationText } from './woundLocation.ts';
+// @ts-ignore TS5097
+import { isOtherSite } from './woundSites.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
   match: 'Phù hợp',
@@ -122,7 +124,9 @@ export function verificationProblem(v: VerificationInput | undefined, capture: C
 export type PatientChoice = { kind: 'existing'; id: string } | { kind: 'new' };
 export type WoundChoice =
   | { kind: 'existing'; id: string }
-  | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string; cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode } };
+  | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string;
+      /** 15/12/2026: không bắt buộc. Vị trí chọn trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (như "Thêm vết thương"). Có thì phải hợp lệ. */
+      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode } };
 
 export interface CaptureRecordInput {
   flow: 'new_wound' | 'existing_wound';
@@ -261,13 +265,13 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (input.flow !== 'new_wound') fail('Luồng vết thương cũ không tạo vết thương mới.');
     const lErr = locationProblem(input.wound.locationCode);
     if (lErr) fail(lErr);
-    const cErr = causeProblem(input.wound.cause);
-    if (cErr) fail(cErr);
-    const cause: WoundCause = { ...input.wound.cause, at: now, by: actor!.id };
+    if (isOtherSite(input.wound.locationCode.site) && !input.wound.locationDetail?.trim()) fail('Nhập tên vị trí.');
+    if (input.wound.cause) { const cErr = causeProblem(input.wound.cause); if (cErr) fail(cErr); }
+    const cause: WoundCause | undefined = input.wound.cause ? { ...input.wound.cause, at: now, by: actor!.id } : undefined;
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
       location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode,
-      cause, startDate: today, status: 'active', updatedAt: now,
+      ...(cause ? { cause } : {}), startDate: today, status: 'active', updatedAt: now,
     };
     wound = newWound;
   }
