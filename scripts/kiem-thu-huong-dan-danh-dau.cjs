@@ -10,6 +10,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seedVm = require('./du-lieu-vung-mo.cjs');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
@@ -72,6 +73,7 @@ async function openToTissue(s, url = '/guided-capture?woundId=w-4&anh=IMG9309') 
   if (await s.has('tiep-tuc-nhap')) await s.click(/^Bắt đầu lại$/, 600);
   if (await s.has('khung-within')) await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   for (let i = 0; i < 6 && (await s.step()) !== 'Gán vùng mô'; i++) {
     const st = await s.step();
     if (st === 'Chọn điểm trên vết') { await s.tap('anh-chon-vet', 0.5, 0.5); await s.click(/^Xác nhận điểm$/, 800); }
@@ -104,6 +106,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
   await s.click(/^Chụp ảnh$/, 3500);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
+  await quaHieuChuan(s.p);
   // 14/12/2026 (nền tối buồng chụp): câu nhắc đặt ngay DƯỚI ảnh.
   const promptBelow = async (imgId) => { const a = await s.tid('cau-nhac').boundingBox(); const b = await s.tid(imgId).boundingBox(); return a && b && a.y >= b.y + b.height - 1 && a.y - (b.y + b.height) < 24; };
   await check('H1-01 Chọn vết: "Chạm vào vết thương cần đánh dấu" ngay dưới ảnh', (await s.prompt()) === 'Chạm vào vết thương cần đánh dấu' && await promptBelow('anh-chon-vet'), await s.prompt());
@@ -138,7 +141,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   // Gán vùng mô: bỏ qua ở đường vào chụp mới (H4 kiểm bỏ qua kỹ hơn).
   await check('H1-10 Gán vùng mô: "Chọn loại mô và khoanh vùng", nút chính "Thêm vùng mô hạt"', (await s.tissuePrompt()) === 'Chọn loại mô và khoanh vùng' && (await s.btn(/^Thêm vùng mô hạt$/).count()) > 0, await s.tissuePrompt());
   await s.clickId('tiep-vung-mo', 900);
-  await check('H1-11 Chiều dài: "Chạm hai đầu chiều dài của vết"', (await s.step()) === 'Chiều dài' && (await s.prompt()) === 'Chạm hai đầu chiều dài của vết', `${await s.step()} | ${await s.prompt()}`);
+  await check('H1-11 Chiều dài: "Chạm vào hai đầu chiều dài của vết thương"', (await s.step()) === 'Chiều dài' && (await s.prompt()) === 'Chạm vào hai đầu chiều dài của vết thương', `${await s.step()} | ${await s.prompt()}`);
   await s.tap('anh-duong-dai', 0.33, 0.52);
   await check('H1-12 sau đầu thứ nhất: "Chạm đầu còn lại", đầu mút 1 nổi', (await s.prompt()) === 'Chạm đầu còn lại' && (await s.p.locator('[data-testid="dau-mut-length-1"][aria-label$="đang chỉnh"]').count()) === 1, await s.prompt());
   await s.tap('anh-duong-dai', 0.62, 0.52);
@@ -147,7 +150,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   await s.drag(s.tid('dau-mut-length-1'), -10, 0);
   await check('H1-14 kéo đầu mút 1: đầu mút 1 nổi, mũi tên minh họa ẩn', (await s.p.locator('[data-testid="dau-mut-length-1"][aria-label$="đang chỉnh"]').count()) === 1 && !(await s.has('goi-y-keo')));
   await s.click(/^Xác nhận đường dài$/, 800);
-  await check('H1-15 Chiều rộng không hiện tay nắm của đường dài', (await s.step()) === 'Chiều rộng' && !(await s.has('dau-mut-length-1')) && (await s.prompt()) === 'Chạm hai đầu chiều rộng của vết');
+  await check('H1-15 Chiều rộng không hiện tay nắm của đường dài', (await s.step()) === 'Chiều rộng' && !(await s.has('dau-mut-length-1')) && (await s.prompt()) === 'Chạm vào hai đầu chiều rộng của vết thương');
   await s.click(/^Bỏ qua đường rộng$/, 800);
   // ================= H7. Kiểm chứng: dấu đã đặt, chạm để quay về đúng bước =================
   await check('H7-01 Kiểm chứng liệt kê dấu đã đặt', (await s.step()) === 'Kiểm chứng' && (await s.has('dau-da-dat')) && /Chọn điểm trên vết.*Xác định hướng đầu.*Đường viền.*Gán vùng mô.*Chiều dài.*Chiều rộng/.test(await s.text('dau-da-dat')), await s.text('dau-da-dat'));

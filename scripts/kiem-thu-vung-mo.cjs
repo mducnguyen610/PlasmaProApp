@@ -9,6 +9,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const JSZip = require('jszip');
 const seed = require('./du-lieu-vung-mo.cjs');
 const BASE = process.argv[2] || 'http://localhost:8092';
@@ -67,6 +68,7 @@ async function session() {
   const marksToTissue = async () => {
     if (await has('khung-within')) await clickId('khung-within', 500);
     await click(/^Dùng ảnh này$/, 900);
+    await quaHieuChuan(p);
     if ((await step()) === 'Chọn điểm trên vết') { await tap('anh-chon-vet', 0.5, 0.5); await click(/^Xác nhận điểm$/, 800); }
     if ((await step()) === 'Xác định hướng đầu') await click(/^Bỏ qua hướng đầu$/, 800);
     if ((await step()) === 'Đường viền') {

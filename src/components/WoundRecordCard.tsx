@@ -25,26 +25,33 @@ import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { cardArea, compareText, visitTime, woundVisits } from '@/lib/visits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { CARE_STATUS, woundCareStatus } from '@/lib/woundStatus';
-import { C, numeric, radius, raised, T } from '@/theme';
+import { C, numeric, radius, raised, stage, T } from '@/theme';
 
 const byTime = (a: WoundImage, b: WoundImage) => (a.captureDate || a.uploadDate).localeCompare(b.captureDate || b.uploadDate) || a.id.localeCompare(b.id);
-/** Ảnh đại diện lớn ở đầu thẻ: tỷ lệ khung 16:10, ảnh phủ khung (ảnh gốc giữ nguyên, xem đủ khung ở hồ sơ vết). */
+/**
+ * Ảnh đại diện lớn ở đầu thẻ: khung 16:10 để thẻ đồng nhất; ảnh hiện đủ (contain), không cắt vết hay tem, không kéo giãn,
+ * phần thừa là nền tối trung tính (15/12/2026, chủ dự án chốt khi duyệt PR 98). Nguồn và ngày ảnh ghi ngay dưới khung, không đè lên ảnh.
+ */
 const COVER_RATIO = 16 / 10;
 
 function Cover({ image, label }: { image?: WoundImage; label: string | null }) {
   const [failed, setFailed] = useState(false);
   const source = image?.uri ? { uri: image.uri } : image?.demoAsset ? DEMO_ASSETS[image.demoAsset] : null;
+  const shown = !!source && !failed;
   return (
-    <View style={{ width: '100%', aspectRatio: COVER_RATIO, borderRadius: radius.m + 2, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
-      {source && !failed
-        ? <Image source={source} onError={() => setFailed(true)} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={120} accessibilityIgnoresInvertColors />
+    <View style={{ gap: 6 }}>
+    <View testID="khung-anh-dai-dien" style={{ width: '100%', aspectRatio: COVER_RATIO, borderRadius: radius.m + 2, overflow: 'hidden', backgroundColor: shown ? stage.bg : C.photoPlaceholder }}>
+      {shown
+        ? <Image source={source} onError={() => setFailed(true)} style={{ width: '100%', height: '100%' }} contentFit="contain" transition={120} accessibilityIgnoresInvertColors />
         : <View testID="anh-thieu" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Ionicons name="image-outline" size={28} color={C.textSoft} />
           <Text style={{ color: C.textSoft, fontSize: T.small }}>Chưa có ảnh</Text>
         </View>}
-      {/* Nguồn và ngày của chính ảnh đại diện, để không nhầm với ngày của số đo bên dưới. */}
-      {source && !failed && label ? <View testID="nguon-anh-dai-dien" style={{ position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: C.scrim }}>
-        <Text style={[{ color: C.onPrimary, fontSize: T.caption, fontWeight: '600' }, numeric]}>{label}</Text>
+    </View>
+      {/* Nguồn và ngày của chính ảnh đại diện, để không nhầm với ngày của số đo bên dưới; nằm ngoài khung ảnh nên không che nội dung ảnh. */}
+      {shown && label ? <View testID="nguon-anh-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 }}>
+        <Ionicons name="camera-outline" size={16} color={C.textSoft} />
+        <Text style={[{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }, numeric]}>{label}</Text>
       </View> : null}
     </View>
   );
@@ -52,7 +59,7 @@ function Cover({ image, label }: { image?: WoundImage; label: string | null }) {
 
 /**
  * 15/12/2026 (cải thiện giao diện bác sĩ, theo màn mẫu bên trái): mỗi vết một thẻ trắng có bóng nhẹ. Ảnh đại diện lớn phía trên (kèm nguồn,
- * ngày của ảnh), tên vị trí, trạng thái khi cần, hai số liệu lớn "Diện tích" và "So với lần trước", ngày đo; dòng phác đồ là vùng chạm riêng.
+ * ngày của ảnh), tên vị trí, trạng thái khi cần, hai số liệu lớn "Diện tích" và "So với lần đo trước", ngày đo; dòng phác đồ là vùng chạm riêng.
  * Số đo là diện tích bác sĩ đã xác nhận của lần đo gần nhất (cardArea, visits.ts); phần trăm chỉ khi có hai số đo hợp lệ ở hai lần khám khác nhau.
  * Thiếu dữ liệu ghi "—", không coi là 0. Mũi tên chỉ chiều thay đổi diện tích, màu trung tính: không tự kết luận hồi phục hay nặng hơn.
  */
@@ -71,7 +78,7 @@ export function WoundRecordCard({ patient: p, wound: w }: { patient: Patient; wo
   const ch = a.change;
   const changeText = !ch || ch.kind === 'insufficient' || ch.kind === 'no_baseline' ? '—' : ch.kind === 'same' ? 'Không đổi' : ch.under1 ? '< 1%' : `${ch.pct}%`;
   const arrow = ch && (ch.kind === 'down' || ch.kind === 'up') ? (ch.kind === 'down' ? 'arrow-down' : 'arrow-up') : null;
-  const changeLabel = a.latest && a.previous && !a.adjacent ? 'So với lần đo trước' : 'So với lần trước';
+  const changeLabel = 'So với lần đo trước';
   const changeA11y = ch ? compareText(ch) : 'Chưa đủ hai số đo';
   // Ngày dưới số liệu: ngày của lần đo (nguồn số đo); chưa đo thì ngày khám gần nhất.
   const dateLine = a.latest ? `Đo ngày ${fmtDate(a.latest.date)}${a.latest.code ? ` · ${a.latest.code}` : ''}`

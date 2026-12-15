@@ -6,6 +6,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-giao-dien-bac-si-tong-the';
@@ -77,7 +78,7 @@ async function session(W = 390, H = 844) {
   await check('T2-02 thẻ VT02: diện tích 3,6 cm², giảm 12% so với lần trước, ngày đo theo nguồn số đo (LK03)', /3,6 cm²/.test(await s.text('the-vet-VT02')) && /12%/.test(await s.text('the-vet-VT02')) && /Đo ngày 08\/12\/2026 · LK03/.test(await s.text('the-vet-VT02')), await s.text('the-vet-VT02'));
   await check('T2-03 ảnh bìa ghi nguồn và ngày riêng ("Bệnh nhân gửi · 09/12"), không trộn với ngày đo', /Bệnh nhân gửi · 09\/12/.test(await s.text('the-vet-VT02')), '');
   const vt01 = await s.text('the-vet-VT01') || (await s.body());
-  await check('T2-04 vết chưa có số đo: hiện "—", không ghi 0, ghi "chưa có số đo"', /Cẳng chân phải[\s\S]*Diện tích —[\s\S]*So với lần trước —[\s\S]*chưa có số đo/.test((await s.body()).replace(/\s+/g, ' ')) && !/0 cm²|0%/.test(vt01), '');
+  await check('T2-04 vết chưa có số đo: hiện "—", không ghi 0, ghi "chưa có số đo"', /Cẳng chân phải[\s\S]*Diện tích —[\s\S]*So với lần đo trước —[\s\S]*chưa có số đo/.test((await s.body()).replace(/\s+/g, ' ')) && !/0 cm²|0%/.test(vt01), '');
   await check('T2-05 không kết luận lành/xấu từ diện tích (không có chữ "cải thiện", "xấu đi" trên thẻ vết)', !/cải thiện|xấu đi|đang lành/i.test(await s.text('the-vet-VT02')));
   await s.go('/patients/p-3?the=lan-kham');
   await check('T2-06 Lịch sử khám: thẻ theo lần khám có giờ, mã lượt, ảnh thu nhỏ, kết quả', /15:00/.test(await s.text('lan-kham-LK03')) && /LK03 · \d+ ảnh/.test(await s.text('lan-kham-LK03')) && /cm²/.test(await s.text('lan-kham-LK03')), await s.text('lan-kham-LK03'));
@@ -109,6 +110,7 @@ async function session(W = 390, H = 844) {
   for (let i = 0; i < 6 && (await s.text('ten-buoc')) !== 'Gán vùng mô'; i++) {
     const st = await s.text('ten-buoc');
     if (st === 'Kiểm tra ảnh') await s.click(/^Dùng ảnh này$/, 800);
+    else if (st === 'Hiệu chuẩn') await quaHieuChuan(s.p);
     else if (st === 'Chọn điểm trên vết') await s.click(/^Xác nhận điểm$/, 800);
     else if (st === 'Xác định hướng đầu') { if (!(await s.click(/^Xác nhận hướng đầu$/, 800)) || (await s.text('ten-buoc')) === st) await s.click(/^Bỏ qua hướng đầu$/, 800); }
     else if (st === 'Đường viền') { if (!(await s.click(/^Tiếp$/, 800))) await s.click(/^Xác nhận đường viền$/, 800); }

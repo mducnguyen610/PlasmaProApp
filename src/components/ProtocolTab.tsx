@@ -4,6 +4,7 @@
  * (phiên dự kiến với 9 trạng thái, hoãn hoặc hủy phiên chưa diễn ra), lịch sử phác đồ (chỉ xem), nút "+ Tạo phác đồ mới".
  * Không gửi lệnh nào xuống thiết bị (kết thúc, tạm dừng, hoãn, hủy chỉ đổi dữ liệu trong ứng dụng).
  */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -271,6 +272,26 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
 }
 
 const WEEKDAY = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+type SlotState = Slot['status'];
+/** Thứ tự chú giải. */
+const SLOT_ORDER: SlotState[] = ['completed', 'running', 'due_today', 'upcoming', 'postponed', 'cancelled', 'missed', 'interrupted', 'failed', 'no_data'];
+/** 15/12/2026: biểu tượng và màu riêng cho từng trạng thái buổi (hình khác nhau, không chỉ dựa vào màu). */
+const SLOT_MARK: Record<SlotState, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
+  completed: { icon: 'checkmark-circle', color: bar.green },
+  running: { icon: 'play-circle', color: bar.teal },
+  due_today: { icon: 'radio-button-on', color: bar.blue },
+  upcoming: { icon: 'ellipse-outline', color: bar.blue },
+  postponed: { icon: 'arrow-redo-circle-outline', color: bar.violet },
+  cancelled: { icon: 'close-circle-outline', color: C.textSoft },
+  missed: { icon: 'remove-circle', color: bar.amber },
+  interrupted: { icon: 'pause-circle', color: bar.amber },
+  failed: { icon: 'alert-circle', color: bar.red },
+  no_data: { icon: 'help-circle-outline', color: C.textSoft },
+};
+function SlotIcon({ status }: { status: SlotState }) {
+  const m = SLOT_MARK[status];
+  return <Ionicons name={m.icon} size={16} color={m.color} />;
+}
 const addDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 /**
@@ -284,9 +305,10 @@ function PlanProgress({ slots, today }: { slots: Slot[]; today: string }) {
   const monday = addDays(today, -dow);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const pct = sum.planned ? Math.round((sum.completed / sum.planned) * 100) : 0;
-  // Màu chấm theo trạng thái buổi: hoàn thành xanh lá, lỡ hoặc lỗi cam, chưa đủ dữ liệu hoặc hủy xám, hôm nay xanh đặc, sắp tới vòng xanh rỗng.
-  const tone = (st: Slot['status'] | undefined) => !st ? null : st === 'completed' ? bar.green : st === 'missed' || st === 'failed' || st === 'interrupted' ? bar.amber : st === 'cancelled' || st === 'no_data' || st === 'postponed' ? bar.gray : st === 'upcoming' ? 'ring' : bar.blue;
-  const Dot = ({ c }: { c: string | null }) => <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c && c !== 'ring' ? c : 'transparent', borderWidth: c && c !== 'ring' ? 0 : 1.5, borderColor: c === 'ring' ? bar.blue : C.border }} />;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [fullLegend, setFullLegend] = useState(false);
+  const weekStatuses = SLOT_ORDER.filter((st) => days.some((d) => slots.find((x) => x.date === d && !x.extra)?.status === st));
+  const pickedSlot = picked ? slots.find((x) => x.date === picked && !x.extra) : undefined;
   return (
     <View testID="tien-do-phac-do" style={{ gap: 10, paddingTop: 4 }}>
       {sum.planned ? <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi hoàn thành`}
@@ -299,25 +321,34 @@ function PlanProgress({ slots, today }: { slots: Slot[]; today: string }) {
           <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: bar.green }} />
         </View>
       </View> : null}
+      {/* 15/12/2026 (duyệt PR 98): mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}
       <View testID="lich-tuan" style={{ gap: 6 }}>
-        <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này · chạm ngày để xem</Text>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {days.map((d, i) => {
             const sl = slots.find((x) => x.date === d && !x.extra);
-            const c = tone(sl?.status);
             const isToday = d === today;
-            return <View key={d} accessible accessibilityLabel={`${WEEKDAY[i]} ${d.slice(8, 10)}/${d.slice(5, 7)}: ${sl ? SLOT_STATUS[sl.status].label : 'không có buổi'}`}
-              style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, borderRadius: radius.s + 2, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
+            const on = picked === d;
+            return <Pressable key={d} testID={`ngay-lich-${d}`} accessibilityRole="button" accessibilityState={{ selected: on }}
+              accessibilityLabel={`${WEEKDAY[i]} ${d.slice(8, 10)}/${d.slice(5, 7)}: ${sl ? SLOT_STATUS[sl.status].label : 'không có buổi'}`}
+              onPress={() => setPicked(on ? null : d)}
+              style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, minHeight: 44, borderRadius: radius.s + 2, borderWidth: on ? 1.5 : 0, borderColor: C.primary, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
               <Text style={{ color: isToday ? C.primary : C.textSoft, fontSize: T.caption, fontWeight: isToday ? '700' : '500' }}>{WEEKDAY[i]}</Text>
               <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{d.slice(8, 10)}</Text>
-              <Dot c={c} />
-            </View>;
+              {sl ? <SlotIcon status={sl.status} /> : <View style={{ width: 16, height: 16 }} />}
+            </Pressable>;
           })}
         </View>
-        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
-          {([[bar.green, 'Hoàn thành'], [bar.amber, 'Lỡ, lỗi'], [bar.gray, 'Chưa đủ dữ liệu'], ['ring', 'Sắp tới']] as const).map(([c, l]) =>
-            <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Dot c={c} /><Text style={{ color: C.textSoft, fontSize: T.caption }}>{l}</Text></View>)}
+        {picked ? <View testID="chi-tiet-ngay" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
+          {pickedSlot ? <SlotIcon status={pickedSlot.status} /> : null}
+          <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDate(picked)}: ${pickedSlot ? SLOT_STATUS[pickedSlot.status].label : 'Không có buổi theo lịch'}${pickedSlot?.originDate ? ` (hoãn từ ${fmtDate(pickedSlot.originDate)})` : ''}${pickedSlot?.sessions.length ? ` · ${pickedSlot.sessions.length} phiên máy báo về` : ''}${pickedSlot?.change?.reason ? ` · Lý do: ${pickedSlot.change.reason}` : ''}`}</Text>
+        </View> : null}
+        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 }}>
+          {(fullLegend ? SLOT_ORDER : weekStatuses).map((st) => <View key={st} testID={`chu-giai-${st}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <SlotIcon status={st} /><Text style={{ color: C.textSoft, fontSize: T.caption }}>{SLOT_STATUS[st].label}</Text>
+          </View>)}
         </View>
+        <TextLink label={fullLegend ? 'Thu gọn chú giải' : 'Xem đủ chú giải'} onPress={() => setFullLegend(!fullLegend)} />
       </View>
     </View>
   );

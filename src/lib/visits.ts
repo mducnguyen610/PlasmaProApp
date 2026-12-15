@@ -351,9 +351,12 @@ export function cardArea(visits: Visit[]): CardArea {
  * 15/12/2026 (tab Đánh giá của hồ sơ vết): ba chỉ số. current là lần đo gần nhất; previous so với lần đo hợp lệ liền trước (cardArea);
  * first so với lần đo hợp lệ đầu tiên, chỉ khi lần đầu khác lần gần nhất. Thiếu số đo: null (màn ghi "—").
  */
-export function areaStats(visits: Visit[]): { current: Visit | null; previous: CompareLine | null; first: CompareLine | null } {
+export function areaStats(visits: Visit[]): { current: Visit | null; previous: CompareLine | null; first: CompareLine | null; unmeasuredLatest: Visit | null } {
   const c = cardArea(visits);
   const firstMeasured = visits.find((v) => v.areaCm2 !== null && Number.isFinite(v.areaCm2) && v.areaCm2 > 0) ?? null;
   const first = c.latest && firstMeasured && firstMeasured.key !== c.latest.key ? compareArea(c.latest.areaCm2, firstMeasured.areaCm2) : null;
-  return { current: c.latest, previous: c.change, first };
+  // 15/12/2026: lần khám mới nhất chưa có số đo (khác lần đo gần nhất): giao diện phải tách số đo cũ khỏi lần khám hiện tại.
+  const last = visits.length ? visits[visits.length - 1] : null;
+  const unmeasuredLatest = last && (!c.latest || last.key !== c.latest.key) && last.areaCm2 === null ? last : null;
+  return { current: c.latest, previous: c.change, first, unmeasuredLatest };
 }

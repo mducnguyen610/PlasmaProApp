@@ -36,3 +36,37 @@ Component mới: `InfoTip` (nút (i) 44×44 mở bảng giải thích), `Overlay
 ## 4. Kiểm thử
 
 `scripts/kiem-thu-giao-dien-bac-si-tong-the.cjs` (35 ca). Ảnh: `scripts/chup-giao-dien-bac-si.cjs <base> <out> <media> [kích thước] [lọc]`.
+
+## Cập nhật 15/12/2026 (chiều) theo yêu cầu 12:01 và 12:03 của chủ dự án
+Cập nhật trực tiếp PR này, không mở PR mới. **Không tự merge, không bật auto-merge; chỉ merge khi chủ dự án xác nhận "OK merge".**
+
+### Thay đổi
+1. **Cỡ chữ.** `FONT_SCALE` 1,125 → 1,0 (chữ thân 16), giữ thang cấp chữ; `MIN_DISPLAY_FONT` 13 để chữ chú thích vẫn nhỏ hơn chữ phụ 14. Không tắt `allowFontScaling`: cỡ chữ hệ điều hành vẫn áp.
+2. **Thẻ, bóng, nút** chung cho ba vai trò như đã duyệt (bo thẻ 16, bo nút 14, cao 52); không đổi logic hay quyền bệnh nhân, quản trị. Chụp lại ba vai trò ở ba cỡ màn.
+3. **Tab Đánh giá.** Nhãn "Lần đo gần nhất" (kèm ngày đo và mã lần khám), "So với lần đo trước", "So với lần đo đầu"; mũi tên và % màu trung tính, chỉ dùng số đo đã xác nhận. Lần khám mới nhất chưa đo: dòng "Lần khám LKxx ngày … chưa có số đo. Số liệu trên là lần đo ngày …". Thiếu dữ liệu: "—" kèm "Chưa đủ dữ liệu", không ghi 0.
+4. **Ảnh bìa thẻ vết.** Giữ khung 16:10 nhưng `contentFit="contain"` trên nền tối trung tính: trọn ảnh gốc, không méo; nguồn và ngày chuyển xuống dưới khung nên không đè ảnh.
+5. **Thêm vùng** giữ nguyên thêm, sửa, xóa, hoàn tác, làm lại; mở lại ở chế độ xem và chỉnh.
+6. **Hiệu chuẩn bằng tem** (thay mục 6 cũ):
+   - Bước **"Hiệu chuẩn"** sau Kiểm tra ảnh, trước Chọn vết (nhánh ảnh nằm trọn khung, nơi có đo từ ảnh). Thanh tiến trình, số bước, Bước trước, nháp, Tiếp tục, Xem lại (dòng "Hiệu chuẩn", sửa được) đã cập nhật.
+   - Màn nền tối: ảnh gốc đúng tỷ lệ, phóng 1×..3× và kéo ngang; chạm 4 góc, đường nối và vùng tem bán trong suốt, kéo góc; Hoàn tác, Làm lại, Đặt lại; đếm 0/4..4/4. Kích thước 20 × 20 mm, 10 × 10 mm hoặc Khác (dài, rộng mm); **không mặc định**. Nút "Xác nhận tem", "Không có tem / Không sử dụng được" (chọn lý do), "Chụp lại" (chụp mới).
+   - Logic (`src/lib/stampCalibration.ts`): góc chuẩn hóa 0..1 theo ảnh gốc; kiểm đủ 4 điểm, trùng, thẳng hàng, tự cắt, tứ giác lồi, kích thước > 0; chuẩn hóa thứ tự góc; **phép biến đổi phối cảnh (homography)** sang mm, không dùng một hệ số px/cm. `calibrationOf()`/`segmentCm()` trong `photoMarks.ts` là thước theo px/cm cần `validated: true`, không phù hợp ảnh nghiêng nên không dùng lại; giữ nguyên cho dữ liệu cũ.
+   - Ba trạng thái: (1) chưa hiệu chuẩn, (2) đã xác định tem, quy đổi **chưa kiểm chứng**, (3) phương pháp đã kiểm chứng: **chỉ làm 1 và 2**. Bác sĩ xác nhận vị trí tem không làm phương pháp thành đã kiểm chứng (`methodValidated: false` cố định).
+   - Bước đo: có tem thì dài, rộng thử từ đường 2 điểm và **diện tích thử từ đa giác đường viền trong tọa độ thật** (không dài × rộng), ghi "Ước tính từ tem, chưa kiểm chứng"; vẫn nhập tay độc lập; ước tính không vào `areaCm2`, không vào biểu đồ diễn tiến. Không có tem hoặc tem không hợp lệ: vẫn tiếp tục, khoanh viền, gán vùng mô, nhập tay; không tự quy đổi; không ghi 0.
+   - Lưu theo ảnh: `WoundImage.stamp` (mã ảnh, loại tem, dài, rộng mm, 4 góc, kích thước ảnh px, phương pháp manual/ai/ai_edited, người và thời điểm xác nhận vị trí, ma trận, phiên bản thuật toán, lý do không hiệu chuẩn) và `WoundImage.stampEstimate` riêng; số đo tay (`dims`, `areaCm2`) và AR (`capture`) không bị ghi đè. Thay ảnh (Chụp lại): tem ảnh cũ bị vô hiệu (`invalidatedAt`), ảnh mới không thừa kế. Sửa góc hoặc kích thước tem, hoặc đường đo, đường viền: tính lại ước tính.
+   - Sẵn cho AI: kiểu `StampDetection` (loại tem, góc, độ tin cậy, phiên bản mô hình); lưu đề xuất AI gốc (`aiProposal`) tách kết quả bác sĩ sửa (`method: 'ai_edited'`). Không phát triển mô hình, không giả lập kết quả AI.
+   - Ảnh đã có mở để sửa viền hoặc vùng mô (từ phiếu đánh giá): chưa quyết định tem được coi là trạng thái 1, không chặn lưu nhãn.
+7. **Lịch phác đồ:** 10 trạng thái (hoàn thành, đang chạy, hôm nay, sắp tới, hoãn, hủy, bỏ lỡ, gián đoạn, thất bại, chưa đủ dữ liệu), mỗi trạng thái một biểu tượng và màu; chú giải các trạng thái trong tuần, "Xem đủ chú giải" hiện đủ 10; chạm ngày xem chi tiết. **So sánh ảnh:** xoay 90°, 180°, 270° tính lại khung bao sau xoay, ảnh và lớp phủ xoay cùng nhau, không tràn, không cắt (bản trước tràn ra ngoài thẻ, xem ảnh).
+
+### Kiểm thử (bản web tĩnh, Chromium)
+- `npx tsc --noEmit`, `npx expo lint`, `npm test`: đạt. Thêm `stampCalibration.test.ts` (tem 20 × 20, 10 × 10, xoay 30°, nghiêng phối cảnh với ma trận biết trước, chạm thứ tự bất kỳ, trùng, thẳng hàng, tự cắt, kích thước, tem chữ nhật đặt ngang và dọc, không tem, diện tích từ đa giác, vô hiệu khi thay ảnh, tính lại khi đổi kích thước, AI và AI đã sửa); `captureRecord` REC-TEM; `captureSteps` CS-TEM; `visits` (lần mới nhất chưa đo, hai số đo cách nhau bởi lần chưa đo).
+- Kịch bản mới `scripts/kiem-thu-hieu-chuan-tem.cjs`: **46/46** (màn Hiệu chuẩn 22 ca trên ảnh dựng sẵn 1600 × 900 có tem 200 px xoay 20° sát mép, đoạn 40 mm đo ra 4 cm; không tem 5; Đánh giá 3; ảnh bìa ngang, dọc, vuông 3; lịch 1; xoay 3; ba vai trò × 360/390/430 9).
+- Hồi quy: giao diện bác sĩ tổng thể 35/35, nền tối 47/47, vùng mô 54/54, đánh giá 6 bước 42/42, tối ưu 37/37, lượt khám 37/37, tab Quản lý 31/31, hướng dẫn đánh dấu 47/48, chinh-ui-ba-nhom 52/63.
+- **12 ca lỗi chạy trực tiếp trên master `bdaa434` (cổng 8090) cho kết quả giống hệt**: K4-06..K4-16 (kịch bản còn kiểm phiếu PUSH/revPWAT/Mẫu khoa đã bỏ ở PR 95), K3-11 (kiểm câu chữ cũ "quá lớn để chụp trọn"), H1-07 (mũi tên minh họa sau lần kéo đầu, lỗi cả master, chưa xác định nguyên nhân). Không phải lỗi mới; không sửa hay bỏ điều kiện của các ca này.
+- Kịch bản cũ chỉ đổi phần đi qua bước mới (`scripts/lib-hieu-chuan.cjs`: chọn "Không có tem") và N9-01 (Bước trước từ Chọn vết về Hiệu chuẩn rồi Kiểm tra ảnh); nhãn K1-10, T2-04, H1-11, H1-15 theo câu chữ chủ dự án yêu cầu.
+
+### Chưa kiểm được
+- Android, iOS (giả lập, máy thật): chưa chạy. Cỡ chữ hệ thống phóng to: bản web không giả lập được `fontScale` của Android/iOS; chỉ kiểm không tràn ở 360/390/430 với cỡ mặc định.
+- Độ chính xác hiệu chuẩn trên **ảnh thật**: chưa kiểm chứng (mới kiểm thuật toán trên hình học biết trước). Giả định tem cùng mặt phẳng với vết; da cong (gót, ngón) sai số lớn hơn.
+- Tem chữ nhật "Khác": cạnh dài (mm) gán cho cặp cạnh dài hơn trên ảnh; ảnh nghiêng mạnh có thể gán sai.
+
+Ảnh: `docs/giao-dien-bac-si/cap-nhat-15-12/` (so-sanh/, hieu-chuan/). Chụp lại: `node scripts/chup-cap-nhat-pr98.cjs <base> <out>`; ảnh kiểm thử: `python3 scripts/tao-anh-kiem-thu-tem.py <bản web>/kt-anh`.
