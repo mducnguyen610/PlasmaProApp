@@ -5,19 +5,46 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BYTES = 12 * 1024 * 1024;
 const properties = () => PropertiesService.getScriptProperties();
 
+function restricted_(folder) {
+  if (folder.isTrashed() || folder.getSharingAccess() !== DriveApp.Access.PRIVATE)
+    throw Error('Cần thư mục đang hoạt động có quyền truy cập chung Hạn chế.');
+  return folder;
+}
+
+function child_(root,name,id) {
+  const matches = root.getFoldersByName(name);
+  const target = matches.hasNext() ? matches.next() : null;
+  if (matches.hasNext() || (id && (!target || target.getId() !== id)))
+    throw Error('Kiểm tra thư mục bị trùng, đổi tên hoặc di chuyển: ' + name);
+  return restricted_(target || root.createFolder(name));
+}
+
 function setupResearch() {
+  const ui = SpreadsheetApp.getUi();
+  const input = ui.prompt('Dán liên kết thư mục Google Drive của nhóm',ui.ButtonSet.OK_CANCEL);
+  if (input.getSelectedButton() !== ui.Button.OK) return;
+  const match = input.getResponseText().trim().match(/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/);
+  if (!match) throw Error('Liên kết thư mục không hợp lệ');
+  const root = restricted_(DriveApp.getFolderById(match[1]));
   const book = SpreadsheetApp.getActiveSpreadsheet();
-  const index = book.getSheetByName('dataset_index') || book.insertSheet('dataset_index');
-  if (!index.getLastRow()) index.appendRow(HEADER);
-  if (index.getRange(1,1,1,HEADER.length).getValues()[0].join() !== HEADER.join()) throw Error('Sai tiêu đề dataset_index');
-  index.setFrozenRows(1);
   const props = properties();
-  if (!props.getProperty('ROOT')) {
-    const root = DriveApp.createFolder('PlasmaPro_Dataset');
-    props.setProperties({ROOT:root.getId(), IMAGES:root.createFolder('images').getId(),
-      LABELS:root.createFolder('labels').getId(), BOOK:book.getId()});
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if ((props.getProperty('ROOT') && props.getProperty('ROOT') !== root.getId()) ||
+        (props.getProperty('BOOK') && props.getProperty('BOOK') !== book.getId()))
+      throw Error('Dự án đã gắn với kho khác. Hãy dùng bảng tính mới.');
+    const index = book.getSheetByName('dataset_index') || book.insertSheet('dataset_index');
+    if (!index.getLastRow()) index.appendRow(HEADER);
+    if (index.getRange(1,1,1,HEADER.length).getValues()[0].join() !== HEADER.join()) throw Error('Sai tiêu đề dataset_index');
+    index.setFrozenRows(1);
+    const images = child_(root,'images',props.getProperty('IMAGES'));
+    const labels = child_(root,'labels',props.getProperty('LABELS'));
+    props.setProperties({ROOT:root.getId(), IMAGES:images.getId(), LABELS:labels.getId(), BOOK:book.getId()});
+  } finally {
+    lock.releaseLock();
   }
-  SpreadsheetApp.getUi().alert('Thư mục riêng của nhóm: ' + DriveApp.getFolderById(props.getProperty('ROOT')).getUrl());
+  ui.alert('Thư mục đã kết nối: ' + root.getUrl());
 }
 
 function doctorKey_() {
@@ -136,7 +163,11 @@ function validPng_(bytes,l) {
 
 // Tên chỉ do máy chủ tạo. Một lần gửi lại sau lỗi ghi giữa chừng sử dụng lại tệp đã có.
 function file_(key,name,content,mime) {
-  const folder = DriveApp.getFolderById(properties().getProperty(key));
+  const props = properties();
+  const root = restricted_(DriveApp.getFolderById(props.getProperty('ROOT')));
+  const folder = restricted_(DriveApp.getFolderById(props.getProperty(key)));
+  const parents = folder.getParents();
+  if (!parents.hasNext() || parents.next().getId() !== root.getId()) throw Error('Sai thư mục lưu trữ');
   const files = folder.getFilesByName(name);
   if (files.hasNext()) return files.next().getId();
   return folder.createFile(Utilities.newBlob(content,mime,name)).getId();
