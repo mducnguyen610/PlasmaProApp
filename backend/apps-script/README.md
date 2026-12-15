@@ -5,7 +5,7 @@ Bản thử nghiệm cho Android và iOS. Bác sĩ đăng nhập Plasma Pro, k�
 ## Cài đặt kho thử nghiệm
 
 1. Dùng tài khoản quản lý kho tạo **một Google Sheet riêng, trống**. Chỉ cấp quyền chỉnh sửa Sheet cho người quản trị tin cậy vì họ cũng có thể sửa Apps Script gắn với bảng.
-2. Mở **Extensions → Apps Script**. Chép nội dung [Code.gs](Code.gs) vào trình soạn thảo, lưu và chạy `setupResearch`. Cấp quyền cho script. Quay lại Sheet để xem thông báo đường dẫn thư mục. Hàm tạo trang `dataset_index` cùng hai thư mục `images`, `labels` trong `PlasmaPro_Dataset`. Gọi lại trên cùng dự án sẽ sử dụng kho cũ.
+2. Mở **Extensions → Apps Script**. Chép nội dung [Code.gs](Code.gs) vào trình soạn thảo, lưu và chạy `setupResearch`. Cấp quyền cho script. Quay lại Sheet, dán URL thư mục Drive đích. Tài khoản triển khai cần quyền tạo tệp ở đó. Đặt quyền truy cập chung là **Hạn chế** và kiểm tra từng người có quyền truy cập. Hàm tạo trang `dataset_index` trong Sheet riêng, tạo hoặc dùng lại hai thư mục `images`, `labels` ngay trong thư mục đã chọn. Gọi lại trên cùng dự án sẽ sử dụng kho cũ.
 3. Chọn **Deploy → New deployment → Web app**. Đặt **Execute as → Me**. Với kho thử nghiệm cho bác sĩ không đăng nhập Google, chọn **Who has access → Anyone** nếu tài khoản cho phép. Địa chỉ này nhận yêu cầu từ Internet. Mỗi lần ghi cần có mã riêng của bác sĩ. Nếu tổ chức chặn truy cập ẩn danh, phương án này cần thay đổi cơ chế đăng nhập.
 4. Sao chép phần ID giữa `/s/` và `/exec` trong URL triển khai. Đặt vào `.env.local` ở gốc ứng dụng, hoặc trong cấu hình bản dựng di động.
 
