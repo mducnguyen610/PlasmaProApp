@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { WoundOutline } from '@/components/WoundOverlay';
 import { bar, C, radius, T } from '@/theme';
@@ -16,8 +17,10 @@ export function PhotoWithOutline({ uri, width, height, hull, testID }: {
 }) {
   const [show, setShow] = useState(true);
   const hasOutline = !!hull && hull.length >= 3;
+  const onStage = useSurface() === 'stage';
+  // contentFit contain: hiện trọn ảnh gốc theo tỷ lệ gốc, không cắt, không đổi màu hay hướng.
   return (
-    <View testID={testID} style={{ width: '100%', aspectRatio: width / height, alignSelf: 'center', backgroundColor: C.text, borderRadius: radius.card, overflow: 'hidden' }}>
+    <View testID={testID} style={{ width: '100%', aspectRatio: width / height, alignSelf: 'center', backgroundColor: onStage ? '#000000' : C.text, borderRadius: radius.card, overflow: 'hidden' }}>
       <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel="Ảnh vết thương vừa chụp" />
       {hasOutline && show ? <WoundOutline hull={hull!} color={bar.green} /> : null}
       {hasOutline ? (
