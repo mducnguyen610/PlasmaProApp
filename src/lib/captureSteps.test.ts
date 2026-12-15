@@ -19,9 +19,11 @@ t('CS-03 vết đã đóng, chỉ ghi nhận ảnh: bỏ đánh dấu, đo, Ki�
   assert.deepEqual(captureSteps('B', 'closed', false), ['capture', 'fit', 'review']);
   assert.deepEqual(captureSteps('B', 'skipped', false), ['capture', 'fit', 'review']);
 });
-t('CS-04 luồng A Bệnh nhân, Vết thương trước Xem lại (không còn bước Đánh giá trong luồng chụp)', () => {
-  assert.deepEqual(captureSteps('A', 'within', false).slice(-5), ['width', 'verify', 'patient', 'wound', 'review']);
-  assert.deepEqual(captureSteps('A', 'closed', false), ['capture', 'fit', 'patient', 'wound', 'review']);
+t('CS-04 (15/12/2026) luồng A chọn bệnh nhân, vị trí trước khi chụp: cùng chuỗi bước với luồng B, không còn Bệnh nhân, Vết thương sau khi chụp', () => {
+  assert.deepEqual(captureSteps('A', 'within', false), captureSteps('B', 'within', false));
+  assert.deepEqual(captureSteps('A', 'within', false).slice(-3), ['width', 'verify', 'review']);
+  assert.deepEqual(captureSteps('A', 'closed', false), ['capture', 'fit', 'review']);
+  assert.ok(!captureSteps('A', 'beyond', true, true).some((s) => s === 'patient' || s === 'wound'));
 });
 t('CS-05 điểm trong đa giác', () => {
   const sq: [number, number][] = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.4], [0.1, 0.4]];

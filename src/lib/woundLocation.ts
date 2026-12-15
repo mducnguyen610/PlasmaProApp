@@ -2,10 +2,12 @@
  * 09/12/2026 (chọn vị trí thống nhất): vị trí vết dùng chung cho tạo vết, sửa vị trí và luồng chụp vết mới. Hàm thuần, chạy được bằng node.
  * - Danh mục giải phẫu là BODY_REGIONS, SIDES (clinicalCatalog.ts). Trái, phải luôn tính theo người bệnh.
  * - Mô tả thêm (không bắt buộc) để phân biệt hai vết cùng vị trí, ví dụ "mu bàn tay", "cách mắt cá 3 cm".
- * - Trùng vị trí với vết có sẵn của cùng hồ sơ: bác sĩ mở vết cũ, hoặc tạo mã vết mới kèm mô tả phân biệt (bắt buộc khi trùng).
+ * - Trùng vị trí với vết có sẵn của cùng hồ sơ: bác sĩ mở vết cũ, hoặc tạo mã vết mới (15/12/2026: không bắt buộc mô tả phân biệt).
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { locationProblem, locationText, regionOf, type LocationCode } from './clinicalCatalog.ts';
+// @ts-ignore TS5097
+import { isOtherSite, naturalLocation } from './woundSites.ts';
 
 type W = { id: string; patientId: string; code: string; location: string; status: string; locationCode?: LocationCode };
 
@@ -19,25 +21,35 @@ export function woundLocationText(loc: LocationCode, detail?: string): string {
 
 const norm = (s: string) => s.trim().toLocaleLowerCase('vi').replace(/\s+/g, ' ');
 
-/** Vết của cùng hồ sơ trùng vùng, vị trí và bên (theo mã vị trí; vết cũ chỉ có chữ thì so câu vị trí theo danh mục). */
-export function sameLocationWounds<T extends W>(wounds: T[], patientId: string, loc: LocationCode, excludeId?: string): T[] {
+/**
+ * Vết của cùng hồ sơ trùng vùng, vị trí và bên (theo mã vị trí; vết cũ chỉ có chữ thì so câu vị trí theo danh mục).
+ * 15/12/2026: vị trí "Khác" (nhập tay) chỉ trùng khi cùng tên vị trí; mã vị trí không phải khóa định danh: trùng chỉ để cảnh báo.
+ */
+export function sameLocationWounds<T extends W>(wounds: T[], patientId: string, loc: LocationCode, excludeId?: string, detail?: string): T[] {
   const text = norm(locationText(loc));
-  return wounds.filter((w) => w.patientId === patientId && w.id !== excludeId && (w.locationCode
+  const full = norm(woundLocationText(loc, detail));
+  return wounds.filter((w) => w.patientId === patientId && w.id !== excludeId && (isOtherSite(loc.site)
+    ? norm(w.location) === full
+    : w.locationCode
     ? w.locationCode.region === loc.region && w.locationCode.site === loc.site && w.locationCode.side === loc.side
     : norm(w.location).startsWith(text)));
 }
 
-/** Lỗi của lựa chọn vị trí trước khi lưu; trùng vị trí thì cần mô tả phân biệt khác mô tả của vết trùng. */
-export function woundLocationProblem<T extends W>(loc: Partial<LocationCode>, detail: string, dupes: T[]): string | null {
+/** 15/12/2026: vết ĐANG THEO DÕI trùng vị trí (cảnh báo khi xác nhận vị trí vết mới); vết đã kết thúc theo dõi không tính. */
+export function trackedSameLocation<T extends W>(wounds: T[], patientId: string, loc: LocationCode, detail?: string): T[] {
+  return sameLocationWounds(wounds, patientId, loc, undefined, detail).filter((w) => w.status !== 'closed');
+}
+
+/**
+ * Lỗi của lựa chọn vị trí trước khi lưu.
+ * 15/12/2026: trùng vị trí với vết có sẵn KHÔNG chặn tạo vết mới (mỗi vết có mã riêng VT01, VT02...); bác sĩ quyết định ở bảng cảnh báo.
+ * dupes giữ trong chữ ký để tương thích nơi gọi cũ.
+ */
+export function woundLocationProblem<T extends W>(loc: Partial<LocationCode>, detail: string, _dupes?: T[]): string | null {
   const p = locationProblem(loc);
   if (p) return p;
-  const d = detail.trim();
-  if (d.length > DETAIL_MAX) return `Mô tả tối đa ${DETAIL_MAX} ký tự.`;
-  if (dupes.length) {
-    if (!d) return `Vị trí này đã có ${dupes.map((w) => w.code).join(', ')}. Mở vết cũ, hoặc nhập mô tả để phân biệt vết mới.`;
-    const text = norm(woundLocationText(loc as LocationCode, d));
-    if (dupes.some((w) => norm(w.location) === text)) return 'Mô tả trùng với vết đã có. Nhập mô tả khác để phân biệt.';
-  }
+  if (isOtherSite(loc.site) && !detail.trim()) return 'Nhập tên vị trí.';
+  if (detail.trim().length > DETAIL_MAX) return `Mô tả tối đa ${DETAIL_MAX} ký tự.`;
   return null;
 }
 
@@ -51,10 +63,11 @@ export function woundShortName(w: { location: string; locationCode?: LocationCod
   const r = regionOf(loc.region);
   const s = r?.sites.find((x) => x.code === loc.site);
   if (!r || !s) return w.location;
-  const side = loc.side === 'left' ? 'trái' : loc.side === 'right' ? 'phải' : loc.side === 'midline' ? 'đường giữa' : '';
-  const base = side ? `${s.label} ${side}` : s.label;
   const full = locationText(loc);
   const detail = w.location.startsWith(full) ? w.location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
+  // 15/12/2026: tên tự nhiên dùng chung với màn chọn vị trí (woundSites.naturalLocation); vị trí "Khác" lấy tên đã nhập.
+  if (isOtherSite(loc.site)) return naturalLocation(loc, detail || s.label);
+  const base = naturalLocation(loc);
   return detail ? `${base} · ${detail}` : base;
 }
 

@@ -37,7 +37,7 @@ export default function NewPatient() {
     return (
       <Screen header={<Header back title="Đã tạo hồ sơ" />}
         footer={<View style={{ gap: 10 }}>
-          <Button label="Chụp ảnh vết thương mới cho hồ sơ này" icon="camera" onPress={() => router.replace({ pathname: '/guided-capture', params: { luong: 'moi', bn: created.id } })} />
+          <Button label="Chụp ảnh vết thương mới cho hồ sơ này" icon="camera" onPress={() => router.replace({ pathname: '/wound-new/[patientId]', params: { patientId: created.id, chup: '1' } })} />
           <Button label="Mở hồ sơ" variant="secondary" onPress={() => router.replace({ pathname: '/patients/[id]', params: { id: created.id } })} />
         </View>}>
         <Card testID="ho-so-vua-tao">

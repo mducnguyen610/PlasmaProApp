@@ -94,7 +94,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 2000);
   await check('N1-01 mở "Chụp và đánh dấu": thanh tiêu đề, vùng quanh nội dung nền #121417', (await s.bgAt(195, 30)) === DARK && (await s.bgOf('ten-buoc')) === DARK, `${await s.bgAt(195, 30)} | ${await s.bgOf('ten-buoc')}`);
   await check('N1-02 tên bước và câu hướng dẫn chữ trắng', (await s.colorOf('ten-buoc')) === 'rgb(255, 255, 255)' && (await s.colorOf('huong-dan-chup')) === 'rgb(255, 255, 255)', await s.colorOf('huong-dan-chup'));
-  await check('N1-03 thanh tiến trình giữ nguyên, phần nhận diện thu gọn vẫn có vết và lượt khám', (await s.has('tien-trinh')) && /VT01/.test(await s.text('ngu-canh-chup')) && /LK02/.test(await s.text('ngu-canh-chup')) && (await s.box('ngu-canh-chup')).height <= 52, `${await s.text('ngu-canh-chup')} · cao ${(await s.box('ngu-canh-chup')).height}`);
+  await check('N1-03 thanh tiến trình giữ nguyên, khối nhận diện hai dòng: vị trí và mã BN · mã vết (15/12: lượt khám ở Xem lại)', (await s.has('tien-trinh')) && /VT01/.test(await s.text('ngu-canh-chup')) && (await s.box('ngu-canh-chup')).height <= 52, `${await s.text('ngu-canh-chup')} · cao ${(await s.box('ngu-canh-chup')).height}`);
   const mo = await s.box('huong-dan-chup');
   const openBtn = s.btn(/^Mở camera$/);
   const ob = await openBtn.boundingBox();
@@ -113,7 +113,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-02 Chọn vết: khung ảnh đúng tỷ lệ gốc, ảnh ở giữa', near(r.width / r.height, 640 / 480, 0.01) && near(r.x, 390 - r.x - r.width, 1), `${(r.width / r.height).toFixed(3)} x=${r.x}`);
   // N4: câu nhắc dưới ảnh, đổi theo thao tác, ảnh không dời
   const pb = await s.box('cau-nhac');
-  await check('N4-01 câu nhắc chính chữ trắng ngay dưới ảnh', (await s.prompt()) === 'Chạm một điểm bên trong vết thương' && pb.y >= r.y + r.height - 1 && pb.y - (r.y + r.height) < 24 && (await s.colorOf('cau-nhac-todo')) === 'rgb(255, 255, 255)', await s.prompt());
+  await check('N4-01 câu nhắc chính chữ trắng ngay dưới ảnh', (await s.prompt()) === 'Chạm vào vết thương cần đánh dấu' && pb.y >= r.y + r.height - 1 && pb.y - (r.y + r.height) < 24 && (await s.colorOf('cau-nhac-todo')) === 'rgb(255, 255, 255)', await s.prompt());
   await check('N4-02 không còn dòng "Bước tiếp theo: xác định hướng đầu"', !(await s.has('buoc-tiep-theo')) && !(await s.body()).includes('Bước tiếp theo'));
   await s.tap('anh-chon-vet', 0.985, 0.02);
   let dot = await s.box('dau-chon-vet');
@@ -131,12 +131,12 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Dùng ảnh này$/, 800);
   await check('N9-02 đi lại: dấu chọn vết còn nguyên', (await s.step()) === 'Chọn điểm trên vết' && (await s.has('dau-chon-vet')));
   await s.click(/^Xác nhận điểm$/, 800);
-  await check('N4-04 Hướng đầu: "Chạm về phía đầu bệnh nhân" dưới ảnh, có xác nhận và bỏ qua', (await s.prompt()) === 'Chạm về phía đầu bệnh nhân' && (await s.inFooter(/^Xác nhận hướng đầu$/)) && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
+  await check('N4-04 Hướng đầu: "Chỉ hướng về phía đầu bệnh nhân" dưới ảnh, có xác nhận và bỏ qua', (await s.prompt()) === 'Chỉ hướng về phía đầu bệnh nhân' && (await s.inFooter(/^Xác nhận hướng đầu$/)) && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
   await s.tap('anh-huong-dau', 0.5, 0.08);
   await s.click(/^Xác nhận hướng đầu$/, 800);
   await check('N4-05 Đường viền: nút chính "Xác nhận đường viền" cố định ở chân màn, "Khoanh lại" là nút phụ trong màn', (await s.inFooter(/^Xác nhận đường viền$/)) && !(await s.inFooter(/^Khoanh lại$/)) && (await s.btn(/^Khoanh lại$/).count()) > 0);
   await s.click(/^Khoanh lại$/, 800);
-  await check('N4-06 Khoanh bờ vết: "Lưu đường viền" ở chân màn, câu nhắc dưới ảnh', (await s.inFooter(/^Lưu đường viền$/)) && (await s.prompt()) === 'Kéo các điểm sát bờ vết' && (await s.box('cau-nhac')).y >= (await s.box('khung-vien')).y + (await s.box('khung-vien')).height - 1);
+  await check('N4-06 Khoanh bờ vết: "Lưu đường viền" ở chân màn, câu nhắc dưới ảnh', (await s.inFooter(/^Lưu đường viền$/)) && (await s.prompt()) === 'Kéo các điểm theo mép vết thương' && (await s.box('cau-nhac')).y >= (await s.box('khung-vien')).y + (await s.box('khung-vien')).height - 1);
   await s.click(/^Hủy$/, 600);
   await s.click(/^Xác nhận đường viền$/, 900);
   // ================= N5, N6: Gán vùng mô =================
@@ -186,7 +186,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N7-03 đã có số đo: không còn câu "Chưa có số đo. Có thể tiếp tục."', /6,5 cm²/.test(await s.text('trang-thai-so-do')) && !(await s.body()).includes('Có thể tiếp tục'), await s.text('trang-thai-so-do'));
   await s.click(/^Tiếp$/, 900);
   // ================= N8: Xem lại, chân màn =================
-  await check('N8-01 Xem lại (chụp mới): "Lưu ảnh ... đánh giá tiếp" và "Chỉ lưu ảnh" ở chân màn, vẫn nền tối', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu ảnh( chụp lại)?, đánh giá tiếp$/)) && (await s.inFooter(/^Chỉ lưu ảnh$/)) && (await s.bgOf('ten-buoc')) === DARK);
+  await check('N8-01 Xem lại (chụp mới): "Lưu và đánh giá" và "Chỉ lưu ảnh" ở chân màn, vẫn nền tối', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu (ảnh chụp lại )?và đánh giá$/)) && (await s.inFooter(/^Chỉ lưu ảnh$/)) && (await s.bgOf('ten-buoc')) === DARK);
   const last = (await s.has('thay-anh-cu')) ? 'thay-anh-cu' : 'tom-tat-danh-gia';
   await s.tid(last).scrollIntoViewIfNeeded(); await s.p.waitForTimeout(300);
   const lb = await s.box(last); const fb = await s.box('screen-footer');
@@ -199,7 +199,10 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   const saved = d.images.find((i) => !before.has(i.id));
   const regs = saved?.tissue?.regions ?? [];
   await check('N5-09 lưu: hai vùng đúng loại mô (Mô hạt, Giả mạc), hai đường bao khác nhau', regs.length === 2 && regs[0].tissue === 'granulation' && regs[1].tissue === 'slough' && JSON.stringify(regs[0].polygon) !== JSON.stringify(regs[1].polygon), JSON.stringify(regs.map((x) => x.tissue)));
-  await check('N1-04 "Chỉ lưu ảnh" thoát về hồ sơ vết: nền trắng như cũ', /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
+  // 15/12/2026: "Chỉ lưu ảnh" mở màn "Đã lưu ảnh" nền trắng (Chụp vết thương khác / Về hồ sơ vết thương).
+  const doneOk = (await s.has('da-luu-anh')) && (await s.pageBg()) === WHITE;
+  await s.click(/^Về hồ sơ vết thương$/, 1500);
+  await check('N1-04 "Chỉ lưu ảnh": màn Đã lưu ảnh nền trắng, rồi về hồ sơ vết', doneOk && /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
   // Mở lại ảnh vừa lưu để chỉnh nhãn: hai vùng giữ đúng loại, đường bao và vị trí.
   await s.go(`/guided-capture?woundId=w-3&anh=${saved.id}`, 2200);
   await check('N1-05 mở ảnh đã có để chỉnh nhãn: nền tối', (await s.bgOf('ten-buoc')) === DARK && (await s.step()) === 'Kiểm tra ảnh');
@@ -253,10 +256,12 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Bỏ qua hướng đầu$/, 800);
   await check('N7-04 ảnh một phần: giữ cảnh báo riêng, kèm "Chưa có số đo. Có thể tiếp tục."', (await s.step()) === 'Kiểm chứng' && (await s.has('canh-bao-anh-mot-phan')) && (await s.text('trang-thai-so-do')) === 'Chưa có số đo. Có thể tiếp tục.', await s.text('trang-thai-so-do'));
   await s.click(/^Tiếp$/, 900);
-  await s.click(/^Lưu ảnh( chụp lại)?, đánh giá tiếp$/, 2200);
-  await check('N1-07 "Lưu ảnh, đánh giá tiếp" mở phiếu đánh giá sáu bước nền trắng', /\/evaluate\//.test(s.p.url()) && (await s.pageBg()) === WHITE && (await s.bgAt(195, 30)) !== DARK, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
-  await s.go('/guided-capture?luong=moi', 2000);
-  await check('N1-08 luồng A (vết thương mới) giữ nền trắng', (await s.bgOf('ten-buoc')) === WHITE, await s.bgOf('ten-buoc'));
+  await s.click(/^Lưu (ảnh chụp lại )?và đánh giá$/, 2200);
+  await check('N1-07 "Lưu và đánh giá" mở phiếu đánh giá sáu bước nền trắng', /\/evaluate\//.test(s.p.url()) && (await s.pageBg()) === WHITE && (await s.bgAt(195, 30)) !== DARK, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
+  // 15/12/2026: luồng A vào buồng chụp sau khi đã chọn vị trí, dùng chung nền tối với luồng B.
+  const pidA = (await s.store()).wounds.find((x) => x.id === 'w-3').patientId;
+  await s.go(`/guided-capture?luong=moi&bn=${pidA}&vung=ban_chan&kv=lower_limb&vt=heel&ben=left`, 2000);
+  await check('N1-08 luồng A (vết thương mới) dùng chung nền tối buồng chụp', (await s.bgOf('ten-buoc')) === DARK, await s.bgOf('ten-buoc'));
   await s.b.close();
 
   const ok = results.filter((x) => x.ok).length;

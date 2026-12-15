@@ -106,13 +106,13 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
   // 14/12/2026 (nền tối buồng chụp): câu nhắc đặt ngay DƯỚI ảnh.
   const promptBelow = async (imgId) => { const a = await s.tid('cau-nhac').boundingBox(); const b = await s.tid(imgId).boundingBox(); return a && b && a.y >= b.y + b.height - 1 && a.y - (b.y + b.height) < 24; };
-  await check('H1-01 Chọn vết: "Chạm một điểm bên trong vết thương" ngay dưới ảnh', (await s.prompt()) === 'Chạm một điểm bên trong vết thương' && await promptBelow('anh-chon-vet'), await s.prompt());
+  await check('H1-01 Chọn vết: "Chạm vào vết thương cần đánh dấu" ngay dưới ảnh', (await s.prompt()) === 'Chạm vào vết thương cần đánh dấu' && await promptBelow('anh-chon-vet'), await s.prompt());
   const y0 = (await s.tid('anh-chon-vet').boundingBox()).y;
   await s.tap('anh-chon-vet', 0.47, 0.52);
   await check('H1-02 sau khi chạm: "Đã chọn vết. Chạm vị trí khác để chỉnh", dấu và vòng sáng tại điểm chạm, ảnh không dời',
     (await s.prompt()) === 'Đã chọn vết. Chạm vị trí khác để chỉnh' && (await s.has('dau-chon-vet')) && (await s.has('vong-sang-chon-vet')) && (await s.has('cau-nhac-done')) && Math.abs((await s.tid('anh-chon-vet').boundingBox()).y - y0) < 1, await s.prompt());
   await s.click(/^Xác nhận điểm$/, 800);
-  await check('H1-03 Hướng đầu: "Chạm về phía đầu bệnh nhân", còn nút xác nhận và bỏ qua', (await s.prompt()) === 'Chạm về phía đầu bệnh nhân' && (await s.btn(/^Xác nhận hướng đầu$/).count()) > 0 && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
+  await check('H1-03 Hướng đầu: "Chỉ hướng về phía đầu bệnh nhân", còn nút xác nhận và bỏ qua', (await s.prompt()) === 'Chỉ hướng về phía đầu bệnh nhân' && (await s.btn(/^Xác nhận hướng đầu$/).count()) > 0 && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
   await s.tap('anh-huong-dau', 0.9, 0.52);
   t = await s.text('goc-huong-dau');
   await check('H1-04 chạm bên phải vết: mũi tên từ vết, khoảng 90°', (await s.prompt()).startsWith('Đã chọn hướng đầu') && /: (8\d|9\d)° /.test(t), t);
@@ -120,7 +120,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   t = await s.prompt();
   await check('H1-05 Đường viền có gợi ý phù hợp: "Kiểm tra đường viền quanh vết" + Xác nhận đường viền, Khoanh lại', t === 'Kiểm tra đường viền quanh vết' && (await s.btn(/^Xác nhận đường viền$/).count()) > 0 && (await s.btn(/^Khoanh lại$/).count()) > 0, t);
   await s.click(/^Khoanh lại$/, 800);
-  await check('H1-06 Khoanh lại: "Kéo các điểm sát bờ vết", có mũi tên minh họa kéo', (await s.prompt()) === 'Kéo các điểm sát bờ vết' && (await s.has('goi-y-keo')), await s.prompt());
+  await check('H1-06 Khoanh lại: "Kéo các điểm theo mép vết thương", có mũi tên minh họa kéo', (await s.prompt()) === 'Kéo các điểm theo mép vết thương' && (await s.has('goi-y-keo')), await s.prompt());
   await s.drag(s.vis(s.p.locator('[aria-label^="Điểm viền 1"]')).first(), 15, 0);
   await check('H1-07 sau lần kéo đầu tiên: mũi tên minh họa ẩn, điểm đang kéo được chọn', !(await s.has('goi-y-keo')) && (await s.p.locator('[aria-label="Điểm viền 1, đang chọn"]').count()) === 1);
   for (let k = 0; k < 14; k++) {
