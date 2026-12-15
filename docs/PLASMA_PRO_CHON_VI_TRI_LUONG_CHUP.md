@@ -1,6 +1,6 @@
 # Chọn vị trí vết thương trước khi chụp và luồng chụp, đánh dấu, gán nhãn của bác sĩ
 
-Ngày 15/12/2026. Nhánh `feat/chon-vi-tri-truoc-khi-chup` từ master `bdaa434`. Ảnh so sánh ở `docs/chon-vi-tri-luong-chup/` (cỡ 390×844, thu nhỏ 50%); bộ đủ 3 cỡ 360×800, 390×844, 430×932 nằm ở thư mục tài liệu dự án `datn/chon-vi-tri-truoc-khi-chup/`.
+Ngày 15/12/2026. Nhánh `feat/chon-vi-tri-truoc-khi-chup` từ master `bdaa434`, đã gộp master `63e17c5` (sau PR 98, có bước Hiệu chuẩn). Ảnh TRƯỚC chụp trên master `63e17c5`. Ảnh so sánh ở `docs/chon-vi-tri-luong-chup/` (cỡ 390×844, thu nhỏ 50%); bộ đủ 3 cỡ 360×800, 390×844, 430×932 nằm ở thư mục tài liệu dự án `datn/chon-vi-tri-truoc-khi-chup/`.
 
 ## 1. Luồng trước và sau
 
@@ -12,7 +12,7 @@ Trước (master):
 - "Chỉ lưu ảnh" quay thẳng về hồ sơ vết.
 
 Sau:
-- Luồng A: Chụp ảnh mới → Chọn bệnh nhân → Thêm vết thương mới → Bước 1/2 Chọn vùng cơ thể → Bước 2/2 Vị trí cụ thể và bên → Xác nhận → (nếu trùng vị trí: bảng chọn) → camera → Kiểm tra ảnh → Chọn vết → Hướng đầu → Đường viền, đo → Gán vùng mô → Kiểm chứng → Xem lại → Lưu và đánh giá hoặc Chỉ lưu ảnh.
+- Luồng A: Chụp ảnh mới → Chọn bệnh nhân → Thêm vết thương mới → Bước 1/2 Chọn vùng cơ thể → Bước 2/2 Vị trí cụ thể và bên → Xác nhận → (nếu trùng vị trí: bảng chọn) → camera → Kiểm tra ảnh → Hiệu chuẩn (tem) → Chọn vết → Hướng đầu → Đường viền, đo → Gán vùng mô → Kiểm chứng → Xem lại → Lưu và đánh giá hoặc Chỉ lưu ảnh.
 - Luồng B: Chụp ảnh mới → Chọn bệnh nhân → Chọn vết đang theo dõi → camera → các bước như luồng A. Không chọn lại vị trí.
 - Hai luồng dùng chung buồng chụp nền tối #121417 và cùng các bước gán nhãn.
 
@@ -56,10 +56,12 @@ Mới: `src/lib/woundSites.ts` (cấu trúc dữ liệu vùng → vị trí → 
 
 - `npx tsc --noEmit`: đạt. `npx expo lint`: 0 lỗi, 0 cảnh báo. `npm test`: đạt (woundSites 7/7 mới; captureRecord thêm REC-VT; captureSteps CS-04, clinicalCatalog CAT-02 cập nhật).
 - Web (Playwright, bản xuất tĩnh, camera giả): `scripts/kiem-thu-chon-vi-tri.cjs` 39/39, phủ kịch bản 01..21 trừ các mục ghi ở mục 7.
-- Hồi quy so với master cùng máy:
+- Hồi quy so với master `63e17c5` (sau PR 98), cùng máy, mỗi bên chạy kịch bản của chính mình:
 
-| Kịch bản | master | nhánh |
+| Kịch bản | master 63e17c5 | nhánh |
 |---|---|---|
+| hiệu chuẩn tem (PR 98) | 46/46 | 46/46 |
+| giao diện bác sĩ tổng thể (PR 98) | 35/35 | 35/35 |
 | nền tối buồng chụp | 47/47 | 47/47 |
 | đánh giá 6 bước | 42/42 | 42/42 |
 | vùng mô | 54/54 | 54/54 |
@@ -67,9 +69,7 @@ Mới: `src/lib/woundSites.ts` (cấu trúc dữ liệu vùng → vị trí → 
 | tab Quản lý | 31/31 | 31/31 |
 | hướng dẫn đánh dấu | 47/48 | 47/48 (H1-07 lỗi cả master) |
 | tối ưu đánh giá | 37/37 | 37/37 |
-| hồ sơ vết, phác đồ | lỗi giống nhau | lỗi giống nhau |
-| chụp và đánh dấu (cũ) | lỗi CH-02 | lỗi CH-02 |
-| chỉnh UI ba nhóm | 51..52/63 | 52/63 (K4 chưa viết lại từ PR 95) |
+| chỉnh UI ba nhóm | 52/63 | 52/63 (K4 chưa viết lại từ PR 95) |
 
 Các kịch bản cũ được cập nhật chỉ ở câu chữ, nhãn nút và hành vi đã đổi có chủ đích (câu nhắc, "Lưu và đánh giá", màn "Đã lưu ảnh", khối nhận diện, luồng A nền tối).
 
@@ -84,11 +84,11 @@ Các kịch bản cũ được cập nhật chỉ ở câu chữ, nhãn nút và
 1. Danh mục vị trí (nhóm, tên, thứ tự, quy tắc bên) là mẫu, cần người có chuyên môn duyệt.
 2. Bỏ hỏi nguyên nhân trong luồng chụp vết mới.
 3. Giữ "Chọn vết" là bước riêng trước "Đường viền". Phương án gộp: chạm vết thành điểm khởi đầu cho viền gợi ý ngay trong bước Đường viền, bớt một bước nhưng mất trạng thái "Bỏ qua chọn vết" riêng.
-4. Bước hiệu chuẩn bằng tem thuộc PR 98; PR nào merge sau phải thêm bước `calibrate` vào `captureSteps` của cả hai luồng.
+4. Bước Hiệu chuẩn bằng tem (PR 98) đã có trong chuỗi bước chung của cả hai luồng, sau Kiểm tra ảnh.
 5. Hiển thị vết cũ ở đường giữa: "Cổ (đường giữa)".
 6. "Chỉ lưu ảnh" nay mở màn "Đã lưu ảnh" thay vì về thẳng hồ sơ vết.
 7. Khối nhận diện buồng chụp không còn mã lần khám (ghi ở Xem lại).
 
-## 9. Trùng tệp với PR 98
+## 9. Gộp với PR 98
 
-`guided-capture.tsx`, `ui.tsx`, `doctor/index.tsx`, `patients/[id].tsx`. Câu nhắc chọn vết, hướng đầu, đường viền viết giống PR 98 để giảm xung đột.
+Đã gộp master `63e17c5` vào nhánh (commit gộp). Xung đột ở `guided-capture.tsx` (câu nhắc camera, Kiểm chứng, khối nhận diện: giữ bản PR 100), `ui.tsx` (Header giữ cả `titleTestID`, `subtitleTestID`, `rightInline` của PR 98 và `onBack`), `patients/[id].tsx` (thẻ vết của PR 98, thêm hàng nút Thêm vết thương, Chụp ảnh), `captureRecord.test.ts` (giữ cả REC-VT và REC-TEM), `package.json`, kịch bản `chinh-ui-ba-nhom`. Kịch bản PR 100 đi qua bước Hiệu chuẩn bằng `scripts/lib-hieu-chuan.cjs`.
