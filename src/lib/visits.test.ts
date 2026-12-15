@@ -171,3 +171,41 @@ console.log('visits.test: đạt');
   assert.deepEqual(areaTrend(woundVisits('w', [three[0]], [evs[0]])).lines, []);
   console.log('visits areaTrend OK');
 }
+
+// 15/12/2026: cardArea, thẻ vết ở hồ sơ bệnh nhân.
+{
+  const { cardArea } = await import('./visits.ts');
+  const v3 = woundVisits('w', three, evs);
+  let c = cardArea(v3);
+  assert.equal(c.latest?.areaCm2, 6);
+  assert.equal(compareText(c.change!), 'Giảm 25%');
+  assert.equal(c.adjacent, true);
+  // Lần khám mới nhất chưa đo: số đo gần nhất vẫn là lần đo trước đó, so với lần đo trước nữa; không liền kề.
+  const gap = [...three, img('IMG4', '2026-11-22', null, { visitId: 'V4' })];
+  c = cardArea(woundVisits('w', gap, evs));
+  assert.equal(c.latest?.key, 'V3');
+  assert.equal(c.adjacent, true);
+  const hole = [img('A', '2026-11-01', 10, { visitId: 'V1' }), img('B', '2026-11-08', null, { visitId: 'V2' }), img('C', '2026-11-15', 12, { visitId: 'V3' })];
+  c = cardArea(woundVisits('w', hole, []));
+  assert.equal(compareText(c.change!), 'Tăng 20%');
+  assert.equal(c.adjacent, false);
+  // Một lần đo: không có phần trăm. Chưa đo: không có gì, không coi là 0.
+  c = cardArea(woundVisits('w', [img('A', '2026-11-01', 10, { visitId: 'V1' })], []));
+  assert.equal(c.change, null);
+  c = cardArea(woundVisits('w', [img('A', '2026-11-01', null, { visitId: 'V1' })], []));
+  assert.equal(c.latest, null);
+  assert.equal(c.change, null);
+}
+
+// 15/12/2026: areaStats, ba chỉ số tab Đánh giá.
+{
+  const { areaStats } = await import('./visits.ts');
+  const st = areaStats(woundVisits('w', three, evs));
+  assert.equal(st.current?.areaCm2, 6);
+  assert.equal(compareText(st.previous!), 'Giảm 25%');
+  assert.equal(compareText(st.first!), 'Giảm 40%');
+  const one = areaStats(woundVisits('w', [img('A', '2026-11-01', 10, { visitId: 'V1' })], []));
+  assert.equal(one.previous, null);
+  assert.equal(one.first, null);
+}
+console.log('visits: đạt');

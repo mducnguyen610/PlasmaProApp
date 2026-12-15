@@ -59,8 +59,10 @@ async function session(user) {
   for (const r of rows) ys.push((await s.tid(r).boundingBox())?.y ?? -1);
   await check('A-01 ba hàng đúng thứ tự Thiết bị, Tài khoản liên kết, Lưu trữ hồ sơ', ys.every((y) => y > 0) && ys[0] < ys[1] && ys[1] < ys[2], ys.join(','));
   const seg = await s.p.getByRole('tab', { name: 'Quản lý' }).or(s.p.getByRole('button', { name: 'Quản lý' })).last().boundingBox().catch(() => null);
-  const gap = seg ? ys[0] - (seg.y + seg.height) : -1;
-  await check('A-02 hàng đầu nằm ngay dưới thanh tab (không có khối nào xen giữa)', gap >= 0 && gap < 60 && !(await s.has('bao-cao-can-xem')), `khoảng cách ${Math.round(gap)} px`);
+  // 15/12/2026: thẻ "Thông tin bệnh nhân" là thẻ đầu tiên của tab Quản lý (theo mẫu), ba hàng chức năng nằm sau.
+  const yInfo = (await s.tid('the-thong-tin-bn').boundingBox())?.y ?? -1;
+  const gap = seg ? yInfo - (seg.y + seg.height) : -1;
+  await check('A-02 thẻ đầu (Thông tin bệnh nhân) nằm ngay dưới thanh tab, trước ba hàng (không có khối nào xen giữa)', gap >= 0 && gap < 60 && yInfo < ys[0] && !(await s.has('bao-cao-can-xem')), `khoảng cách ${Math.round(gap)} px`);
   await check('A-03 dòng trạng thái lấy đúng dữ liệu BN003', /1 thiết bị liên kết/.test(await s.text('hang-thiet-bi')) && /Đã liên kết tài khoản bệnh nhân/.test(await s.text('hang-tai-khoan')) && /Hồ sơ đang theo dõi/.test(await s.text('hang-luu-tru')));
   await check('A-04 mặc định thu gọn cả ba hàng', !(await s.expanded('hang-thiet-bi')) && !(await s.expanded('hang-tai-khoan')) && !(await s.expanded('hang-luu-tru')) && !(await s.has('chi-tiet-thiet-bi')));
   await check('A-05 không còn nhóm "Báo cáo cần xử lý" và dòng "Không có báo cáo"', !(await s.hasText('Báo cáo cần xử lý')) && !(await s.hasText('Không có báo cáo')) && !(await s.has('bao-cao-chua-xu-ly')) && !(await s.has('bao-cao-can-xu-ly')));
