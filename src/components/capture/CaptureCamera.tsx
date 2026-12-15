@@ -7,6 +7,7 @@ import { AppState, Platform, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild, type ARCameraHandle } from '@/components/ARCameraView';
+import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { Button, Card, Disclosure, Muted } from '@/components/ui';
 import { WoundOverlay } from '@/components/WoundOverlay';
@@ -22,7 +23,7 @@ import { waitForFrame } from '@/lib/capture/waitForFrame';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { localDay } from '@/lib/course';
 import { pickPhoto, type PickedPhoto } from '@/lib/photos';
-import { C } from '@/theme';
+import { C, stage, type Ink } from '@/theme';
 
 /** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
 export type CapturedPhoto = PickedPhoto & {
@@ -33,9 +34,35 @@ export type CapturedPhoto = PickedPhoto & {
   gate: GateRecord;
 };
 
-const TONE_COLOR: Record<ARTone, string> = { green: C.green, amber: C.amber, red: C.red, gray: C.textSoft };
+const toneColor = (K: Ink): Record<ARTone, string> => ({ green: K.green, amber: K.amber, red: K.red, gray: K.textSoft });
+
+/**
+ * 14/12/2026: khung ngắm kiểu Face ID trên màn camera của buồng chụp nền tối: bốn góc sáng nhẹ và làm tối phần ngoài khung.
+ * Chỉ là lớp phủ hướng dẫn trên màn hình (pointerEvents none); ảnh chụp lấy từ camera nên không chứa lớp phủ này.
+ */
+export function Viewfinder({ testID = 'khung-ngam' }: { testID?: string }) {
+  const inset = { x: '9%', y: '11%' } as const;
+  const arm = 30, thick = 3;
+  const corner = (pos: 'tl' | 'tr' | 'bl' | 'br') => {
+    const top = pos[0] === 't', left = pos[1] === 'l';
+    return <View key={pos} style={{ position: 'absolute', width: arm, height: arm, [top ? 'top' : 'bottom']: -thick, [left ? 'left' : 'right']: -thick,
+      [top ? 'borderTopWidth' : 'borderBottomWidth']: thick, [left ? 'borderLeftWidth' : 'borderRightWidth']: thick, borderColor: stage.corner,
+      [`border${top ? 'Top' : 'Bottom'}${left ? 'Left' : 'Right'}Radius`]: 10, opacity: 0.92 }} />;
+  };
+  return <View pointerEvents="none" testID={testID} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: inset.y, backgroundColor: stage.dim }} />
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: inset.y, backgroundColor: stage.dim }} />
+    <View style={{ position: 'absolute', left: 0, top: inset.y, bottom: inset.y, width: inset.x, backgroundColor: stage.dim }} />
+    <View style={{ position: 'absolute', right: 0, top: inset.y, bottom: inset.y, width: inset.x, backgroundColor: stage.dim }} />
+    <View style={{ position: 'absolute', left: inset.x, right: inset.x, top: inset.y, bottom: inset.y }}>
+      {(['tl', 'tr', 'bl', 'br'] as const).map(corner)}
+    </View>
+  </View>;
+}
 
 function GateList({ checks }: { checks: GateCheck[] }) {
+  const C = useInk();
+  const TONE_COLOR = toneColor(C);
   return <View style={{ gap: 8 }} testID="dieu-kien-chup">
     {checks.map((c) => {
       const color = c.ok === true ? TONE_COLOR.green : c.ok === false ? TONE_COLOR.amber : TONE_COLOR.gray;
@@ -85,7 +112,9 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const [now, setNow] = useState(() => Date.now());
   const [view, setView] = useState({ width: 0, height: 0 });
   const { height: winH } = useWindowDimensions();
-  const cameraH = Math.max(280, Math.min(440, Math.round(winH * 0.5)));
+  const onStage = useSurface() === 'stage';
+  // 14/12/2026: nền tối: khung ngắm thấp hơn một chút để nút Mở camera, Chụp ảnh nằm trong màn hình 390 × 844 không cần cuộn.
+  const cameraH = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
@@ -208,12 +237,25 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     finally { if (mounted.current) setBusy(false); }
   };
 
+  const K = useInk();
+  const TONE_COLOR = toneColor(K);
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
   const firstBlock = gate.checks.find((c) => (c.required && c.ok !== true) || c.ok === false);
   const statusText = !ready ? 'Đang mở camera…' : gate.allowed ? 'Đạt yêu cầu · có thể chụp' : firstBlock?.detail ?? readiness.headline;
+  // Nút Chọn ảnh, Mở camera, Chụp ảnh: nền tối đặt ngay dưới câu hướng dẫn (trong tầm tay), nền trắng giữ vị trí cũ.
+  const shootRow = (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
+      {live
+        ? <Button label={gate.allowed ? 'Chụp ảnh' : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={!gate.allowed} onPress={() => void take()} style={{ flex: 1 }} />
+        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant={prefer === 'library' ? 'secondary' : 'primary'} loading={busy} onPress={start} style={{ flex: 1 }} />}
+    </View>
+  );
+  const instructionText = <Text testID="huong-dan-chup" style={{ fontSize: 18, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>;
   return <View style={{ gap: 12 }}>
-    <Text testID="huong-dan-chup" style={{ fontSize: 18, fontWeight: '700', textAlign: 'center', color: C.text }}>{instruction}</Text>
-    <View onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ height: cameraH, backgroundColor: C.text, borderRadius: 24, overflow: 'hidden' }}>
+    {/* 14/12/2026: nền tối: câu hướng dẫn chính đặt ngay dưới khung ngắm; nền trắng giữ như cũ (trên khung). */}
+    {onStage ? null : instructionText}
+    <View onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ height: cameraH, backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? 12 : 24, overflow: 'hidden' }}>
       {liveVisible ? useAr
         ? <ARCameraView ref={arCamera} style={{ flex: 1 }} focusPoint={focusPoint} onTracking={onTracking} onError={onARError} />
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
@@ -221,24 +263,22 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
           <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
           <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</Text>
         </View>}
+      {liveVisible && onStage ? <Viewfinder /> : null}
       {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
       {liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
     </View>
-    {liveVisible ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? C.green : C.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
+    {onStage ? instructionText : null}
+    {liveVisible ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
+    {onStage ? shootRow : null}
     <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>
-    {live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? C.amber : C.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
-    {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
+    {live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
+    {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start(), pick_library: () => void fromLibrary() }} /> : null}
-    {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: C.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
-      {live
-        ? <Button label={gate.allowed ? 'Chụp ảnh' : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={!gate.allowed} onPress={() => void take()} style={{ flex: 1 }} />
-        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant={prefer === 'library' ? 'secondary' : 'primary'} loading={busy} onPress={start} style={{ flex: 1 }} />}
-    </View>
+    {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
+    {onStage ? null : shootRow}
     {liveVisible && ready && <Card>
       <Disclosure title="Điều kiện chụp bắt buộc" summary={`${gate.checks.filter((c) => c.ok === true).length}/${gate.checks.length} đạt`} icon="checkmark-done-outline">
         <GateList checks={gate.checks} />

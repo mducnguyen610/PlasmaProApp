@@ -106,6 +106,56 @@ export const orb = {
 } as const;
 
 /**
+ * 14/12/2026: nền tối của buồng chụp bác sĩ (từ "Chụp và đánh dấu" tới hết "Xem lại", kiểu màn Face ID).
+ * Chỉ dùng qua SurfaceContext = 'stage' (src/components/surface.ts); các màn khác giữ nền trắng.
+ * Chữ trên bg và surface kiểm ở src/theme.contrast.test.ts (4,5:1 trở lên).
+ */
+export const stage = {
+  /** Nền gần đen cho thanh tiêu đề, vùng quanh ảnh và chân màn hình. */
+  bg: '#121417',
+  /** Khối điều khiển, thẻ trong buồng chụp. */
+  surface: '#1C1F24',
+  /** Nền nhấn, mục đang chọn. */
+  surfaceHi: '#262B33',
+  border: '#3A414B',
+  hairline: '#2A3038',
+  text: '#FFFFFF',
+  textBody: '#E3E8EE',
+  textSoft: '#AEB8C4',
+  /** Liên kết, biểu tượng, mục đang chọn trên nền tối (không làm nền cho chữ trắng). */
+  accent: '#8CC4F2',
+  accentSoft: '#1D3346',
+  green: '#7AD6A6',
+  greenSoft: '#173226',
+  amber: '#F5C77E',
+  amberSoft: '#3A2D17',
+  red: '#FF9AA5',
+  redSoft: '#3C1E23',
+  /** Bốn góc khung ngắm và lớp tối ngoài khung (chỉ vẽ trên màn hình, không ghi vào ảnh). */
+  corner: '#FFFFFF',
+  dim: 'rgba(0,0,0,0.55)',
+  /** Nét lót tối dưới đường vẽ trên ảnh: viền và điểm nhìn rõ trên cả ảnh sáng lẫn ảnh tối. */
+  underlay: 'rgba(0,0,0,0.6)',
+} as const;
+
+/**
+ * Bảng màu chữ và khối theo bề mặt. 'light' là C (không đổi gì); 'stage' thay các khóa chữ, khối, viền, tông trạng thái
+ * bằng màu nền tối. Nút chính vẫn dùng C.primary làm nền (chữ trắng 5,3:1), không lấy primary của bảng này.
+ */
+export const STAGE_C = {
+  ...C,
+  bg: stage.bg, card: stage.surface, surfaceMuted: stage.surfaceHi, neutralSoft: stage.surfaceHi, sectionHeaderBg: stage.surfaceHi,
+  text: stage.text, textBody: stage.textBody, textSoft: stage.textSoft, textFaint: stage.textSoft, grey: stage.textSoft,
+  border: stage.border, cardBorder: stage.border, hairline: stage.hairline, divider: stage.hairline, sectionBorder: stage.border,
+  primary: stage.accent, primarySoft: stage.accentSoft, teal: stage.accent, tealSoft: stage.accentSoft,
+  green: stage.green, greenSoft: stage.greenSoft, amber: stage.amber, amberSoft: stage.amberSoft, red: stage.red, redSoft: stage.redSoft,
+  photoPlaceholder: stage.bg,
+} as const;
+export type Ink = { [K in keyof typeof C]: string };
+export type Surface = 'light' | 'stage';
+export const inkFor = (surface: Surface): Ink => (surface === 'stage' ? STAGE_C : C);
+
+/**
  * Stage 9A bỏ gradient trang trí (đặc tả 2.4). Giữ khóa G để mã cũ biên dịch được; mỗi cặp là hai điểm dừng cùng màu,
  * nên LinearGradient còn lại vẽ thành nền đặc. Chữ trắng đạt tối thiểu 4,5:1 trên mọi điểm dừng.
  */

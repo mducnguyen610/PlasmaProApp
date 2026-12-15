@@ -1,27 +1,33 @@
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { DragHint } from '@/components/capture/StepPrompt';
+import { useMarkInk } from '@/components/capture/StepMarkers';
+import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
 import type { WoundImage } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C as LIGHT, T } from '@/theme';
 
 /**
  * Giai đoạn B (CN2 XN-08): khung chỉnh viền vết trên ảnh. Viền là đa giác tọa độ chuẩn hóa 0..1 trên ảnh đã lưu.
  * Bác sĩ kéo từng điểm (hệ responder của View, chạy được cả cảm ứng và chuột trên web); chạm một điểm để chọn rồi xóa, hoặc thêm điểm giữa.
  * Khung giữ đúng tỉ lệ ảnh (lấy từ capture hoặc khi ảnh tải xong) để tọa độ khớp điểm ảnh. Không sửa ảnh gốc, không sửa viền AI.
  */
-export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before, onEditStart }: {
+export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before, onEditStart, below }: {
   image: WoundImage; value: Point[]; aiHull?: Point[]; onChange?: (pts: Point[]) => void; readOnly?: boolean;
   /** 09/12/2026: gọi trước mỗi thao tác (kéo điểm, thêm, xóa điểm) để màn gọi giữ hình trước đó cho nút Hoàn tác. */
   onEditStart?: () => void;
   /** 07/12/2026 (FR17): hình trước khi sửa (xem lại lịch sử): vẽ viền xám nét đứt, hình sau là viền xanh. */
   before?: Point[] | null;
+  /** 14/12/2026: phần đặt ngay dưới ảnh (câu nhắc của buồng chụp nền tối), trước các nút thao tác. */
+  below?: ReactNode;
 }) {
+  const C = useInk();
+  const k = useMarkInk();
   const [ratio, setRatio] = useState(image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [selected, setSelected] = useState<number | null>(null);
@@ -35,13 +41,15 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
   return (
     <View style={{ gap: 8 }}>
       <View testID="khung-vien" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-        style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+        style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
         <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-          {aiHull && aiHull.length >= 3 && <Polygon points={pts(aiHull)} fill="none" stroke={C.amber} strokeWidth={0.004} strokeDasharray="0.015,0.01" />}
+          {k.lined && aiHull && aiHull.length >= 3 ? <Polygon points={pts(aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.009} /> : null}
+          {aiHull && aiHull.length >= 3 && <Polygon points={pts(aiHull)} fill="none" stroke={k.suggestion} strokeWidth={0.004} strokeDasharray="0.015,0.01" />}
           {before && before.length >= 3 && <Polygon points={pts(before)} fill="none" stroke={C.textSoft} strokeWidth={0.005} strokeDasharray="0.012,0.008" />}
-          {value.length >= 3 && <Polygon points={pts(value)} fill={C.primary + '33'} stroke={C.primary} strokeWidth={0.006} strokeLinejoin="round" />}
+          {k.lined && value.length >= 3 ? <Polygon points={pts(value)} fill="none" stroke={k.underlay} strokeWidth={0.012} strokeLinejoin="round" /> : null}
+          {value.length >= 3 && <Polygon points={pts(value)} fill={k.outline + '33'} stroke={k.outline} strokeWidth={0.006} strokeLinejoin="round" />}
         </Svg>
         {!readOnly && size.w > 0 && value.map((p, i) => (
           <DragHandle key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
@@ -50,6 +58,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
         ))}
         {!readOnly && !dragged && size.w > 0 && value.length ? <DragHint x={value[selected ?? 0][0] * size.w} y={value[selected ?? 0][1] * size.h} /> : null}
       </View>
+      {below}
       {!readOnly && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <SmallAction label="Thêm điểm" onPress={() => {
@@ -84,7 +93,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
 }
 
 /** Điểm kéo của đường bao. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
-export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, label, color = C.primary }: {
+export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, label, color = LIGHT.primary }: {
   index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {
   // Dùng trực tiếp hệ responder của View: ghi vị trí lúc chạm, cộng độ dời theo kích thước khung.
@@ -102,13 +111,14 @@ export function DragHandle({ index, point, size, handle, selected, onSelect, onM
       }}
       onResponderRelease={() => { start.current = null; }}
       style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
-      {selected ? <View style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: C.amber, backgroundColor: C.onPrimary + '33' }} /> : null}
-      <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: 11, backgroundColor: selected ? C.amber : color, borderWidth: 2, borderColor: C.onPrimary }} />
+      {selected ? <View style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: LIGHT.amber, backgroundColor: LIGHT.onPrimary + '33' }} /> : null}
+      <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: 11, backgroundColor: selected ? LIGHT.amber : color, borderWidth: 2, borderColor: LIGHT.onPrimary }} />
     </View>
   );
 }
 
 function SmallAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const C = useInk();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>

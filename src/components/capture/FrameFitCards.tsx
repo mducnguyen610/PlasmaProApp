@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 
+import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { FRAME_FIT_HINT, FRAME_FIT_LABEL, type FrameFit } from '@/lib/photoMarks';
-import { C, T } from '@/theme';
+import { T } from '@/theme';
 
 /** Hình minh họa nhỏ: khung ảnh (chữ nhật nét đứt) và vết thương. */
 function Illustration({ fit }: { fit: FrameFit }) {
+  const C = useInk();
   return <Svg width={72} height={56} viewBox="0 0 72 56">
     <Rect x={8} y={6} width={56} height={44} rx={4} fill={C.surfaceMuted} stroke={C.textSoft} strokeWidth={1.5} strokeDasharray="4,3" />
     {fit === 'within' ? <Ellipse cx={36} cy={28} rx={14} ry={10} fill={C.red + '99'} stroke={C.red} strokeWidth={1.5} /> : null}
@@ -21,6 +23,8 @@ function Illustration({ fit }: { fit: FrameFit }) {
  * cho ảnh khó xác định viền. Không có lựa chọn nào được chọn sẵn.
  */
 export function FrameFitCards({ value, onChange, error }: { value: FrameFit | null; onChange: (v: FrameFit) => void; error?: string }) {
+  // 14/12/2026: màu theo bề mặt (thẻ tối trong buồng chụp nền tối).
+  const C = useInk();
   return <View accessibilityRole="radiogroup" style={{ gap: 10 }} testID="phan-loai-khung">
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{error}</Text> : null}
     {(['within', 'beyond', 'closed'] as const).map((f) => {
