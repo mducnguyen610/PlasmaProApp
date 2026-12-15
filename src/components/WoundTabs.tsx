@@ -12,55 +12,32 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { ClosureActions } from '@/components/ClosureActions';
+import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { PlanSummary } from '@/components/PlanCard';
 import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Muted, SwitchRow, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Muted, TextLink } from '@/components/ui';
 import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
 import { visitWoundImage } from '@/lib/captureRecord';
 import { localDay } from '@/lib/course';
 import { confirm } from '@/lib/dialog';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { clinicalTags, evaluationDateTime, evaluationsOf, scaleName, scaleOf, tagsShown, totalOf } from '@/lib/evaluationView';
-import { fmtShortAt } from '@/lib/format';
-import { LABEL_STATE, labelState, type Point } from '@/lib/imageLabel';
+import { fmtDate, fmtShortAt } from '@/lib/format';
+import { LABEL_STATE, labelState } from '@/lib/imageLabel';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { PWAT_MAX } from '@/lib/pwat';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
-import { TISSUE_COLOR, TISSUE_STATE, tissueState, tissueSummary } from '@/lib/tissueRegions';
-import type { Patient, Wound, WoundImage } from '@/lib/types';
-import { areaTrend, openVisit, visitTime } from '@/lib/visits';
+import { TISSUE_STATE, tissueState, tissueSummary } from '@/lib/tissueRegions';
+import type { Patient, Wound } from '@/lib/types';
+import { areaStats, areaTrend, openVisit, visitTime, type CompareLine } from '@/lib/visits';
+import { formatAreaDisplay } from '@/lib/naming';
 import { coverImage, imageSourceLine, woundImagesNewest } from '@/lib/woundImages';
 import { C, numeric, radius, T } from '@/theme';
-
-const pts = (arr: readonly (readonly [number, number])[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
-
-/** Một trang ảnh lớn: giữ đúng tỉ lệ ảnh gốc nên lớp viền và vùng mô (tọa độ 0..1) khớp ảnh. */
-function PhotoPage({ im, width, overlay }: { im: WoundImage; width: number; overlay: boolean }) {
-  const [ratio, setRatio] = useState(im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3);
-  const source = im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1];
-  const h = Math.min(width / ratio, 420);
-  const w = h * ratio;
-  const outline = im.label?.outline && im.label.outline.length >= 3 ? im.label.outline : null;
-  const regions = im.tissue?.regions ?? [];
-  return (
-    <View style={{ width, height: h, alignItems: 'center', justifyContent: 'center', backgroundColor: C.text }}>
-      <View testID={`anh-lon-${im.id}`} style={{ width: w, height: h }}>
-        <Image source={source} style={{ width: w, height: h }} contentFit="fill" accessibilityLabel={`Ảnh ${im.id}`}
-          onLoad={(e) => { if (!im.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
-        {overlay && (outline || regions.length) ? <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-          {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '59'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004} />)}
-          {outline ? <Polygon points={pts(outline as Point[])} fill="none" stroke="#FFFFFF" strokeWidth={0.005} strokeDasharray="0.014,0.01" /> : null}
-        </Svg> : null}
-      </View>
-    </View>
-  );
-}
 
 export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: { patient: Patient; wound: Wound; canEdit: boolean; initialImage?: string }) {
   const { data } = useStore();
@@ -101,53 +78,78 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
   const editable = canEdit && !!im && im.status !== 'excluded';
   const { visits } = useWoundVisits(w);
   const comparable = visits.filter((v) => v.imageIds.length > 0).length >= 2;
+  const winH = useWindowDimensions().height;
 
+  // 15/12/2026 (theo màn mẫu ở giữa): ảnh chính chiếm khoảng 48% chiều cao màn (giữ tỉ lệ gốc), nút phóng to và bật tắt lớp nhãn đặt trên ảnh;
+  // dưới ảnh là ngày và nguồn ảnh, dải ảnh thu nhỏ (ảnh đang xem viền màu chính), "So sánh ảnh"; cuối là "Chỉnh sửa nhãn"/"Gán nhãn" và
+  // "Chụp ảnh"/"Chụp lại". Mã ảnh và thông tin kỹ thuật ở "Chi tiết ảnh". Logic lần khám đang mở, chụp lại, thay ảnh, xác nhận giữ nguyên.
+  const maxH = Math.max(240, Math.round(winH * 0.48));
+  const overlayable = !!im && hasOverlay(im);
+  const prevOf = im ? list[idx + 1] : undefined;
+  const compareParams = im ? { woundId: w.id, ...(prevOf ? { truoc: prevOf.id, sau: im.id } : {}) } : { woundId: w.id };
+  const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' } as const;
   return (
-    <View style={{ gap: 12 }} testID="tab-anh">
+    <View style={{ gap: 16 }} testID="tab-anh">
+      {!im ? <Card><Muted>Chưa có ảnh của vết này.</Muted></Card> : <>
+        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)} style={{ borderRadius: radius.card, overflow: 'hidden' }}>
+          {pageW > 0 ? <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={64} testID="vuot-anh"
+            accessibilityLabel={`Ảnh ${idx + 1} trên ${list.length}, vuốt ngang để chuyển ảnh`}
+            onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== selId) select(t.id); }}>
+            {list.map((x) => <OverlayPhoto key={x.id} testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} />)}
+          </ScrollView> : null}
+          <View style={{ position: 'absolute', top: 10, right: 10, gap: 8 }}>
+            <Pressable testID="phong-to-anh" accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}`} style={roundBtn}
+              onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })}>
+              <Ionicons name="expand-outline" size={22} color={C.text} />
+            </Pressable>
+            {overlayable ? <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }} aria-checked={overlay}
+              accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(!overlay)} style={[roundBtn, overlay ? { backgroundColor: C.primary } : null]}>
+              <Ionicons name="layers-outline" size={22} color={overlay ? C.onPrimary : C.text} />
+            </Pressable> : null}
+          </View>
+          {list.length > 1 ? <View style={{ position: 'absolute', left: 10, top: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: C.scrim }}>
+            <Text style={[{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }, numeric]}>{`${idx + 1}/${list.length}`}</Text>
+          </View> : null}
+        </View>
+        <View testID="dong-nguon-anh" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name="calendar-outline" size={18} color={C.textSoft} />
+          <Text testID="nguon-anh-dang-xem" style={[{ flex: 1, color: C.text, fontWeight: '600' }, numeric]}>{imageSourceLine(im, records)}</Text>
+        </View>
+        <View testID="nhan-anh-dang-xem" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <View testID="trang-thai-nhan-anh"><Chip label={LABEL_STATE[lState].label} tone={LABEL_STATE[lState].tone} icon="pricetag-outline" /></View>
+          <View testID="trang-thai-vung-mo-anh"><Chip label={TISSUE_STATE[tState].label} tone={TISSUE_STATE[tState].tone} icon="color-palette-outline" /></View>
+          {cover?.id === im.id && list.length > 1 ? <Chip label="Ảnh bìa" tone="gray" /> : null}
+          {im.status === 'excluded' ? <Chip label="Không sử dụng" tone="gray" /> : null}
+        </View>
+        {im.tissue?.regions.length ? <Text testID="tom-tat-vung-mo" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${tissueSummary(im.tissue.regions)} · phiên bản ${im.tissue.version}`}</Text> : null}
+        {list.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="dai-anh" contentContainerStyle={{ gap: 10, paddingVertical: 2 }}>
+          {list.map((x) => {
+            const on = x.id === im.id;
+            return <Pressable key={x.id} testID={`thumb-${x.id}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${imageSourceLine(x, records)}${on ? ', đang xem' : ''}`}
+              onPress={() => select(x.id)} style={{ borderRadius: 12, borderWidth: 3, borderColor: on ? C.primary : 'transparent' }}>
+              <Image source={x.uri ? { uri: x.uri } : DEMO_ASSETS[x.demoAsset ?? 1]} style={{ width: 92, height: 72, borderRadius: 9, backgroundColor: C.photoPlaceholder }} contentFit="cover" />
+            </Pressable>;
+          })}
+        </ScrollView> : null}
+        {all.length >= 2 ? <Pressable testID="so-sanh-anh" accessibilityRole="button" accessibilityLabel="So sánh ảnh: chọn hai ảnh của vết này"
+          onPress={() => router.push({ pathname: '/compare/[woundId]', params: compareParams })}
+          style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12, backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+          <Ionicons name="images-outline" size={20} color={C.primary} />
+          <Text style={{ color: C.primary, fontWeight: '700' }}>So sánh ảnh</Text>
+        </Pressable> : null}
+        <View testID="lien-ket-anh" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+          <TextLink label="Chi tiết ảnh" onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
+          {visitOf ? <TextLink label={`Xem lần khám ${visitOf.code}`} onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visitOf.id, patientId: p.id, woundId: w.id } })} /> : null}
+          {comparable ? <TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham' } })} /> : null}
+        </View>
+        {editable ? <Button label={hasMarks ? 'Chỉnh sửa nhãn' : 'Gán nhãn'} icon="create-outline" variant="secondary"
+          onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: im.id } })} /> : null}
+      </>}
       {canCapture ? <View testID="nut-chup-anh" style={{ gap: 4 }}>
         <Button label={inOpen ? `Chụp lại · ${openRec!.code}` : openRec ? 'Chụp ảnh' : 'Chụp ảnh lần khám mới'} icon={inOpen ? 'camera-reverse-outline' : 'camera-outline'} onPress={capture} />
         {openRec ? <Muted>{inOpen ? `${openRec.code} (${visitTime(openRec.startedAt)}): thay ảnh ${inOpen.id}.` : `Ảnh vào ${openRec.code} · ${visitTime(openRec.startedAt)} đang mở.`}</Muted> : null}
         {openRec ? <TextLink label="Bắt đầu lần khám mới" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, lanKham: 'moi', tu: 'ho-so' } })} /> : null}
       </View> : null}
-
-      {!im ? <Card><Muted>Chưa có ảnh của vết này.</Muted></Card> : <>
-        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)} style={{ borderRadius: radius.card, overflow: 'hidden' }}>
-          {pageW > 0 ? <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={64} testID="vuot-anh"
-            onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== selId) select(t.id); }}>
-            {list.map((x) => <PhotoPage key={x.id} im={x} width={pageW} overlay={overlay} />)}
-          </ScrollView> : null}
-        </View>
-        <View testID="dong-nguon-anh" style={{ gap: 2 }}>
-          <Text testID="nguon-anh-dang-xem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{imageSourceLine(im, records)}</Text>
-          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${im.id}${list.length > 1 ? ` · ảnh ${idx + 1}/${list.length}` : ''}${cover?.id === im.id ? ' · ảnh bìa' : ''}`}</Text>
-        </View>
-        {list.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="dai-anh" contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
-          {list.map((x) => {
-            const on = x.id === im.id;
-            return <Pressable key={x.id} testID={`thumb-${x.id}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${imageSourceLine(x, records)}${on ? ', đang xem' : ''}`}
-              onPress={() => select(x.id)} style={{ borderRadius: 10, borderWidth: 3, borderColor: on ? C.primary : 'transparent' }}>
-              <Image source={x.uri ? { uri: x.uri } : DEMO_ASSETS[x.demoAsset ?? 1]} style={{ width: 64, height: 64, borderRadius: 7, backgroundColor: C.photoPlaceholder }} contentFit="cover" />
-            </Pressable>;
-          })}
-        </ScrollView> : null}
-
-        <Card testID="nhan-anh-dang-xem" style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <View testID="trang-thai-nhan-anh"><Chip label={LABEL_STATE[lState].label} tone={LABEL_STATE[lState].tone} icon="pricetag-outline" /></View>
-            <View testID="trang-thai-vung-mo-anh"><Chip label={TISSUE_STATE[tState].label} tone={TISSUE_STATE[tState].tone} icon="color-palette-outline" /></View>
-          </View>
-          {im.tissue?.regions.length ? <Text testID="tom-tat-vung-mo" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${tissueSummary(im.tissue.regions)} · phiên bản ${im.tissue.version}`}</Text> : null}
-          {im.label?.outline || im.tissue?.regions.length ? <SwitchRow label="Hiện đường viền và vùng mô" value={overlay} onChange={setOverlay} /> : null}
-          {editable ? <Button label={hasMarks ? 'Chỉnh sửa nhãn' : 'Gán nhãn'} icon="create-outline" variant="secondary"
-            onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: im.id } })} /> : null}
-          {im.status === 'excluded' ? <Muted>Ảnh đã đánh dấu Không sử dụng.</Muted> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
-            <TextLink label="Chi tiết ảnh" onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
-            {visitOf ? <TextLink label={`Xem lần khám ${visitOf.code}`} onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visitOf.id, patientId: p.id, woundId: w.id } })} /> : null}
-            {comparable ? <TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham' } })} /> : null}
-          </View>
-        </Card>
-      </>}
       {/* Lịch sử lần khám (PR 86) giữ ở tab Ảnh; ảnh bệnh nhân gửi nay nằm ngay trong dải ảnh nên bỏ thẻ "Ảnh ngoài lần khám". */}
       {visits.length ? <Card testID="the-lich-su-lan-kham">
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Lịch sử lần khám</Text>
@@ -161,6 +163,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
   const { data, me } = useStore();
   const { visits } = useWoundVisits(w);
   const trend = areaTrend(visits);
+  const stats = areaStats(visits);
   const list = evaluationsOf(data, w.id);
   const drafts = canEdit ? draftsOf(data, w.id, me?.id) : [];
   const records = data.visits ?? [];
@@ -168,16 +171,21 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
   const pwat = list.some((e) => scaleOf(e) === 'pwat');
   return (
     <View style={{ gap: 12 }} testID="tab-danh-gia">
+      {/* 15/12/2026: biểu đồ diễn biến diện tích ở trên cùng; ba ô số liệu (hiện tại, so với lần trước, so với lần đầu) thay đoạn chữ nhỏ.
+          Chỉ dùng diện tích đã xác nhận; thiếu số đo ghi "—"; mũi tên chỉ chiều thay đổi, màu trung tính (không kết luận hồi phục). */}
       <Card testID="dien-bien-dien-tich">
-        {/* 10/12/2026 (mẫu nghiệm thu): đơn vị trong tiêu đề, một dòng "Đã đo X trong Y lần khám"; so sánh chỉ khi hai lượt đều có số đo. */}
-        <View testID="tom-tat-dien-tich" style={{ gap: 2 }}>
-          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích (cm²)</Text>
-          {trend.count > 0 ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{trend.headline}</Text> : null}
-          {trend.lines.map((l) => <Text key={l.label} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${l.label}: `}<Text style={{ fontWeight: '700', color: C.text }}>{l.text}</Text></Text>)}
-        </View>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích (cm²)</Text>
         <VisitAreaChart visits={visits} patientId={p.id} />
+        <View testID="tom-tat-dien-tich" style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Metric testID="chi-so-hien-tai" label="Hiện tại" value={stats.current ? formatAreaDisplay(stats.current.areaCm2!) : '—'} sub={stats.current ? fmtDate(stats.current.date).slice(0, 5) : 'Chưa đo'} />
+            <Metric testID="chi-so-lan-truoc" label="So với lần trước" change={stats.previous} />
+            <Metric testID="chi-so-lan-dau" label="So với lần đầu" change={stats.first} />
+          </View>
+          {trend.count > 0 ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{trend.headline}</Text> : null}
+        </View>
       </Card>
-      {canAdd ? <Button label="Thêm đánh giá mới" icon="add" onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}
+      {canAdd ? <Button label="Đánh giá mới" icon="add" onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}
 
       <Card testID="danh-sach-phieu" style={{ gap: 0 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, paddingBottom: 4 }}>{`Phiếu đánh giá (${list.length + drafts.length})`}</Text>
@@ -235,6 +243,24 @@ export function WoundPlanTab({ patient: p, wound: w, canEdit, onEndTracking, onR
         <ClosureActions woundId={w.id} status={w.status} check1={w.closureCheck1} followUpFrom={w.followUpFrom} today={localDay()} hasPlan={!!open} onNewCourse={newPlan} compact
           onEndTracking={onEndTracking} onReopen={onReopen} />
       </Card> : null}
+    </View>
+  );
+}
+
+/** Ô số liệu của tab Đánh giá: nhãn nhỏ, số lớn; ô thay đổi có mũi tên chiều tăng giảm (màu trung tính) hoặc "—" khi thiếu số đo. */
+function Metric({ label, value, sub, change, testID }: { label: string; value?: string; sub?: string; change?: CompareLine | null; testID?: string }) {
+  const c = change;
+  const shown = value ?? (!c || c.kind === 'insufficient' || c.kind === 'no_baseline' ? '—' : c.kind === 'same' ? '0%' : c.under1 ? '< 1%' : `${c.pct}%`);
+  const arrow = c && (c.kind === 'down' || c.kind === 'up') ? (c.kind === 'down' ? 'arrow-down' : 'arrow-up') : null;
+  const a11y = value ? `${label}: ${value}${sub ? `, ${sub}` : ''}` : `${label}: ${!c || c.kind === 'insufficient' || c.kind === 'no_baseline' ? 'chưa đủ hai số đo' : c.kind === 'same' ? 'không đổi' : `${c.kind === 'down' ? 'giảm' : 'tăng'} ${c.under1 ? 'dưới 1' : c.pct}%`}`;
+  return (
+    <View testID={testID} accessible accessibilityLabel={a11y} style={{ flex: 1, minWidth: 0, padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted, gap: 2 }}>
+      <Text numberOfLines={2} style={{ color: C.textSoft, fontSize: T.caption }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        {arrow ? <Ionicons name={arrow} size={18} color={C.text} /> : null}
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{shown}</Text>
+      </View>
+      {sub ? <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{sub}</Text> : null}
     </View>
   );
 }

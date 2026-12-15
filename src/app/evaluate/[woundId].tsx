@@ -574,7 +574,7 @@ export default function Evaluate() {
       {step === REVIEW ? review() : stepBody()}
       {step < REVIEW && group && problems.some((x) => x.group === group.code) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
-        <Button label="Lưu nháp" icon="save-outline" variant="secondary" onPress={() => { setMenu(false); void saveDraftOnly(); }} />
+        {/* 15/12/2026: bỏ "Lưu nháp" trong menu vì chân màn đã có nút này. */}
         {image ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>
       </Sheet>

@@ -17,6 +17,7 @@ import { EndHandle, MarkedPhoto, placeOnTap } from '@/components/capture/StepMar
 import { DragHint, StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
 import { lowerFirst, TissueRegionEditor, type TissueEditorControl, type TissuePhase } from '@/components/capture/TissueRegionEditor';
 import { IssueNotice } from '@/components/RecordParts';
+import { InfoTip } from '@/components/InfoTip';
 import { OutlineEditor } from '@/components/OutlineEditor';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
@@ -673,7 +674,7 @@ export default function CaptureFlow() {
     if (outlineFor !== null) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền quanh vết', tone: 'todo' };
     if (sFit === 'other_region') return { text: 'Viền gợi ý thuộc vết khác. Khoanh thủ công quanh vết', tone: 'warn' };
-    return { text: 'Chưa có viền gợi ý. Khoanh thủ công quanh vết', tone: 'todo' };
+    return { text: 'Chưa có viền gợi ý. Vẽ theo mép vết thương', tone: 'todo' };
   };
   const visitOptions = <View accessibilityRole="radiogroup" testID="chon-lan-kham" style={{ gap: 8 }}>
     {sameDay.map((v) => {
@@ -710,7 +711,7 @@ export default function CaptureFlow() {
     const base = marksFor(k === 'length' ? 'outline' : 'length');
     const marks = { ...base, [k]: fullLine(l), active: k };
     // 14/12/2026: câu nhắc lần lượt "Chạm đầu thứ nhất" → "Chạm đầu còn lại" → "Kéo đầu mút để chỉnh"; chỉ đầu mút vừa đặt hoặc đang kéo được làm nổi.
-    const prompt: { text: string; tone: PromptTone } = !l.a ? { text: 'Chạm đầu thứ nhất', tone: 'todo' } : !l.b ? { text: 'Chạm đầu còn lại', tone: 'todo' }
+    const prompt: { text: string; tone: PromptTone } = !l.a ? { text: `Chạm hai đầu chiều ${word} của vết`, tone: 'todo' } : !l.b ? { text: 'Chạm đầu còn lại', tone: 'todo' }
       : dec === 'set' && !stale.includes(k) ? { text: `Đã ghi nhận đường ${word}. Kéo đầu mút để chỉnh`, tone: 'done' } : { text: 'Kéo đầu mút để chỉnh', tone: 'todo' };
     const tapLine = (pt: Point) => {
       const nl = placeOnTap(l, pt);
@@ -800,7 +801,7 @@ export default function CaptureFlow() {
             </View>) : null}
             {needVisitChoice ? <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} /> : null}
           </View> : null}
-          {!visitUndecided ? <CaptureCamera key={cameraKey} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={retakeFrom} instruction="Lấy trọn vết thương và nhãn dán trong ảnh" /> : null}
+          {!visitUndecided ? <CaptureCamera key={cameraKey} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={retakeFrom} instruction={dark ? "Đặt vết thương và nhãn dán vào giữa khung" : "Lấy trọn vết thương và nhãn dán trong ảnh"} /> : null}
         </>;
       case 'fit':
         return <>
@@ -862,7 +863,7 @@ export default function CaptureFlow() {
           {/* 14/12/2026: ảnh ở giữa, câu nhắc ngay dưới ảnh, đổi theo thao tác vừa làm; ảnh giữ vị trí ổn định, chữ không đè lên ảnh. */}
           <MarkedPhoto testID="anh-chon-vet" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={{ target, targetLabel: woundCode, targetFresh: !!target }} onTap={moveTarget}
             label={target ? `Đã chọn vết ${woundCode}. Chạm vị trí khác để chỉnh` : `Chạm một điểm bên trong vết ${woundCode}`} />
-          <StepPrompt text={target ? 'Đã chọn vết. Chạm vị trí khác để chỉnh' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'} tone={target ? 'done' : 'todo'} />
+          <StepPrompt text={target ? 'Đã chọn vết. Chạm vị trí khác để chỉnh' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm vào vết thương cần đánh dấu'} tone={target ? 'done' : 'todo'} />
           {stale.length ? <View testID="can-kiem-lai"><Notice icon="refresh-outline">{`Đã đổi điểm chọn vết. Cần kiểm tra lại: ${stale.map((s) => (s === 'outline' ? 'đường viền' : s === 'length' ? 'đường dài' : 'đường rộng')).join(', ')}.`}</Notice></View> : null}
           {errText}
           {frameFit === 'beyond' ? <Button label="Bỏ qua chọn vết" icon="play-skip-forward-outline" variant="ghost" onPress={() => { setTarget(null); setTargetSkipped(true); setError(''); setErrors({}); goNext('target'); }} /> : null}
@@ -874,7 +875,7 @@ export default function CaptureFlow() {
           <MarkedPhoto testID="anh-huong-dau" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={{ target, targetLabel: woundCode, head: head?.deg ?? null, headFromTarget: true }}
             label={head ? `Hướng đầu ${head.deg}°. Chạm chỗ khác để chỉnh` : 'Chạm về phía đầu bệnh nhân'}
             onTap={(pt) => { setHead({ deg: angleFromPoint(pt, ratio, target ?? undefined), source: 'doctor' }); setHeadDecision('set'); setError(''); }} />
-          <StepPrompt text={head ? 'Đã chọn hướng đầu. Chạm chỗ khác để chỉnh' : headDecision === 'skipped' ? 'Đã bỏ qua hướng đầu' : 'Chạm về phía đầu bệnh nhân'} tone={head || headDecision === 'skipped' ? 'done' : 'todo'} />
+          <StepPrompt text={head ? 'Đã chọn hướng đầu. Chạm chỗ khác để chỉnh' : headDecision === 'skipped' ? 'Đã bỏ qua hướng đầu' : 'Chỉ hướng về phía đầu bệnh nhân'} tone={head || headDecision === 'skipped' ? 'done' : 'todo'} />
           <Text testID="goc-huong-dau" style={{ color: K.textBody, fontSize: T.small }}>
             {head ? `Mũi tên từ vết chỉ hướng đầu: ${head.deg}° so với ảnh gốc${head.source === 'previous_confirmed' ? ' (theo ảnh trước, bác sĩ đã xác nhận)' : ''}.` : headDecision === 'skipped' ? 'Đã bỏ qua hướng đầu.' : 'Chưa đặt hướng đầu.'}
           </Text>
@@ -896,7 +897,7 @@ export default function CaptureFlow() {
         // 14/12/2026: nút chính "Lưu đường viền" và "Hủy" cố định ở chân màn; "Hoàn tác" là thao tác phụ cạnh ảnh.
         if (drawing && outline && editorImage) return <View testID="man-khoanh-tay" style={{ gap: 10 }}>
           <OutlineEditor image={editorImage} value={outline.points} aiHull={sFit === 'contains_target' ? aiHull ?? undefined : undefined}
-            below={<StepPrompt text="Kéo các điểm sát bờ vết" />}
+            below={<StepPrompt text="Kéo các điểm theo mép vết thương" />}
             onEditStart={() => setDrawing((d) => (d ? { ...d, history: [...d.history.slice(-30), outline.points] } : d))}
             onChange={(pts) => setOutline({ ...outline, points: pts })} />
           <Button label="Hoàn tác" icon="arrow-undo-outline" variant="ghost" disabled={drawing.history.length === 0}
@@ -947,11 +948,14 @@ export default function CaptureFlow() {
               onPhase={(phase, tissue) => setTissueUi({ phase, tissue })} control={tissueCtl} onContinue={next}
               onChange={(r) => { setRegions(r); setError(''); setErrors({}); }} />
           </View>
-          <Text testID="trang-thai-vung-mo" style={{ color: K.textBody, fontSize: T.small }}>{regions.length
-            ? `${regions.length} vùng: ${tissueSummary(regions)}. ${tissueStateNow === 'confirmed' ? 'Đã xác nhận cho huấn luyện.' : tissueReconfirm ? 'Đã sửa sau lần xác nhận trước; xác nhận lại ở Xem lại.' : 'Chưa xác nhận cho huấn luyện; xác nhận ở Xem lại.'}`
-            : 'Chưa gán vùng mô.'}</Text>
+          {/* 15/12/2026: một dòng trạng thái ngắn (giữ trạng thái xác nhận cho tập huấn luyện); giải thích AI chỉ gợi ý viền chuyển vào nút thông tin. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text testID="trang-thai-vung-mo" style={{ flex: 1, color: K.textSoft, fontSize: T.small }}>{regions.length
+              ? `${regions.length} vùng: ${tissueSummary(regions)} · ${tissueStateNow === 'confirmed' ? 'đã xác nhận cho huấn luyện' : tissueReconfirm ? 'đã sửa, cần xác nhận lại ở Xem lại' : 'xác nhận ở Xem lại'}`
+              : 'Chưa gán vùng mô'}</Text>
+            <InfoTip testID="giai-thich-vung-mo" title="Gán vùng mô" text="Vùng mô do bác sĩ khoanh; AI chỉ gợi ý đường viền toàn vết. Dịch tiết, nhiễm trùng ghi ở phiếu đánh giá. Xác nhận vùng mô cho tập huấn luyện ở bước Xem lại." />
+          </View>
           {errText}
-          <Muted>Dịch tiết, nhiễm trùng ghi ở phiếu đánh giá. Mô-đun AI chỉ gợi ý đường viền toàn vết; vùng mô do bác sĩ khoanh.</Muted>
         </>;
       }
       case 'length':
@@ -967,7 +971,7 @@ export default function CaptureFlow() {
           : { areaText, method, confirmed: false, error: '' });
         return <>
           <MarkedPhoto testID="anh-kiem-chung" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={marksFor('verify')} label="Ảnh có các dấu đã đặt" />
-          <StepPrompt text="Kiểm tra các dấu trên ảnh. Chạm một mục để sửa" tone="todo" />
+          <StepPrompt text="Kiểm tra và xác nhận số đo" tone="todo" />
           {/* 14/12/2026: các dấu đã đặt trên ảnh; chạm một mục để quay về đúng bước sửa. */}
           {(['target', 'head', 'outline', 'tissue', 'length', 'width'] as StepName[]).some((st) => local.includes(st)) ? <Card testID="dau-da-dat" style={{ gap: 0, paddingVertical: 4 }}>
             <SectionTitle>Dấu đã đặt trên ảnh</SectionTitle>
@@ -1197,17 +1201,22 @@ export default function CaptureFlow() {
   </View>;
 
   return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}><Screen scrollRef={scrollRef} footer={footer} header={<Header back title={editing ? (editIm?.label || editIm?.tissue ? 'Chỉnh sửa nhãn' : 'Gán nhãn') : flow === 'A' ? 'Vết thương mới' : 'Chụp và đánh dấu'} />}>
-    <FlowProgress nameShown steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} />
+    {/* 15/12/2026 (nền tối): tên bước và số bước một hàng, thanh chia đoạn ngay dưới, để dành chỗ cho ảnh. Nền trắng giữ như cũ. */}
+    {dark ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text testID="ten-buoc" accessibilityRole="header" style={{ flex: 1, color: K.text, fontWeight: '700', fontSize: T.titleM }}>{drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
+      <Text style={[{ color: K.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${idx + 1}/${local.length}`}</Text>
+    </View> : null}
+    <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} />
     {/* 08/12/2026: tên thao tác của màn là tiêu đề lớn; khối nhận diện ngắn (vị trí · mã vết, mã lượt · giờ) giữ suốt luồng. */}
-    <Text testID="ten-buoc" accessibilityRole="header" style={{ color: K.text, fontWeight: '700', fontSize: dark ? T.titleM : T.titleL }}>{drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
+    {dark ? null : <Text testID="ten-buoc" accessibilityRole="header" style={{ color: K.text, fontWeight: '700', fontSize: T.titleL }}>{drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>}
     {/* 14/12/2026: phần nhận diện thu gọn còn hai dòng ngắn (vết thương, lượt khám) ngay dưới tên bước, không khung nền. */}
     {flow === 'B'
       ? <View testID="ngu-canh-chup" accessible accessibilityLabel={`${woundShortName(w!)} · ${w!.code}. ${visitText}. ${p!.code}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: dark ? -4 : -6 }}>
         <Ionicons name="location" size={18} color={K.primary} />
         <View style={{ flex: 1, gap: 0 }}>
           <Text numberOfLines={1} style={{ color: K.text, fontWeight: '700', fontSize: T.small }}>{`${woundShortName(w!)} · ${w!.code}`}</Text>
-          <Text numberOfLines={2} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{`${visitText} · ${p!.code}`}</Text>
+          <Text numberOfLines={dark ? 1 : 2} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{`${visitText} · ${p!.code}`}</Text>
         </View>
         {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
       </View>

@@ -319,3 +319,41 @@ export function sortPatients<P extends { id: string; code: string }>(list: P[], 
     return c || tie(a.p, b.p);
   }).map((x) => x.p);
 }
+
+export interface CardArea {
+  /** Lần khám đo gần nhất (diện tích đã xác nhận) hoặc null khi chưa lần nào có số đo. */
+  latest: Visit | null;
+  /** Lần đo hợp lệ liền trước lần đo gần nhất (khác lần khám) hoặc null. */
+  previous: Visit | null;
+  /** Thay đổi (%) giữa hai số đo; null khi thiếu một trong hai. */
+  change: CompareLine | null;
+  /** true: lần đo trước cũng là lần khám liền trước (không bỏ qua lần khám thiếu số đo). */
+  adjacent: boolean;
+}
+
+/**
+ * 15/12/2026 (thẻ vết ở hồ sơ bệnh nhân): diện tích gần nhất và thay đổi so với lần đo trước.
+ * - Chỉ dùng diện tích bác sĩ đã xác nhận (Visit.areaCm2, đã lọc trong build); thiếu số đo không bao giờ coi là 0.
+ * - Phần trăm chỉ tính khi có hai số đo hợp lệ (> 0) của cùng vết, ở hai lần khám khác nhau.
+ * - Lần khám gần nhất chưa đo thì vẫn hiện số đo gần nhất kèm ngày của chính lần đo đó (màn gọi ghi ngày), không gán cho lần khám mới.
+ */
+export function cardArea(visits: Visit[]): CardArea {
+  const ok = (v: Visit) => v.areaCm2 !== null && Number.isFinite(v.areaCm2) && v.areaCm2 > 0;
+  const measured = visits.filter(ok);
+  const latest = measured[measured.length - 1] ?? null;
+  const previous = measured.length >= 2 ? measured[measured.length - 2] : null;
+  const change = latest && previous && latest.key !== previous.key ? compareArea(latest.areaCm2, previous.areaCm2) : null;
+  const adjacent = !!latest && !!previous && visits.indexOf(latest) - visits.indexOf(previous) === 1;
+  return { latest, previous, change, adjacent };
+}
+
+/**
+ * 15/12/2026 (tab Đánh giá của hồ sơ vết): ba chỉ số. current là lần đo gần nhất; previous so với lần đo hợp lệ liền trước (cardArea);
+ * first so với lần đo hợp lệ đầu tiên, chỉ khi lần đầu khác lần gần nhất. Thiếu số đo: null (màn ghi "—").
+ */
+export function areaStats(visits: Visit[]): { current: Visit | null; previous: CompareLine | null; first: CompareLine | null } {
+  const c = cardArea(visits);
+  const firstMeasured = visits.find((v) => v.areaCm2 !== null && Number.isFinite(v.areaCm2) && v.areaCm2 > 0) ?? null;
+  const first = c.latest && firstMeasured && firstMeasured.key !== c.latest.key ? compareArea(c.latest.areaCm2, firstMeasured.areaCm2) : null;
+  return { current: c.latest, previous: c.change, first };
+}

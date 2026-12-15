@@ -18,10 +18,10 @@ import { modeLabel } from '@/lib/device/capabilities';
 import { notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { extendBlocker, isOpenStatus, protocolsOfWound, versionStatusLabel, type ProtocolView } from '@/lib/planLifecycle';
-import { protocolSlots, slotChangeBlocker, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
+import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device, DeviceEvent, DeviceSession, Patient, TreatmentPlan, Wound } from '@/lib/types';
-import { C, numeric, T } from '@/theme';
+import { bar, C, numeric, radius, T } from '@/theme';
 
 export const fromVnDate = (s: string) => {
   const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -150,6 +150,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <InfoRow label="Thời gian" value={`${fmtDate(openView.startDate)} đến ${fmtDate(cur.endDate)}`} />
           <InfoRow label="Lịch áp dụng" value={sched} />
           <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
+          <PlanProgress slots={slots} today={today} />
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
           <Button label={showSlots ? 'Ẩn lịch điều trị' : 'Lịch điều trị'} icon="calendar-outline" variant="outline" onPress={() => setShowSlots(!showSlots)} />
@@ -265,6 +266,59 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
         );
       })}
       {slots.length > shown.length && <TextLink label={`Xem tất cả ${slots.length} phiên`} onPress={() => setAll(true)} />}
+    </View>
+  );
+}
+
+const WEEKDAY = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const addDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/**
+ * 15/12/2026: tiến độ phác đồ đang áp dụng (thanh tiến trình: buổi hoàn thành trên tổng buổi dự kiến, cùng cách đếm với slotSummary)
+ * và lịch tuần này (Thứ Hai đến Chủ nhật, mỗi ngày một ô có trạng thái buổi). Chưa có buổi dự kiến nào thì không vẽ thanh.
+ * Chỉ đọc dữ liệu đã có (phiên máy báo về, lịch dự kiến); không suy ra kết quả điều trị.
+ */
+function PlanProgress({ slots, today }: { slots: Slot[]; today: string }) {
+  const sum = slotSummary(slots);
+  const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const monday = addDays(today, -dow);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const pct = sum.planned ? Math.round((sum.completed / sum.planned) * 100) : 0;
+  // Màu chấm theo trạng thái buổi: hoàn thành xanh lá, lỡ hoặc lỗi cam, chưa đủ dữ liệu hoặc hủy xám, hôm nay xanh đặc, sắp tới vòng xanh rỗng.
+  const tone = (st: Slot['status'] | undefined) => !st ? null : st === 'completed' ? bar.green : st === 'missed' || st === 'failed' || st === 'interrupted' ? bar.amber : st === 'cancelled' || st === 'no_data' || st === 'postponed' ? bar.gray : st === 'upcoming' ? 'ring' : bar.blue;
+  const Dot = ({ c }: { c: string | null }) => <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c && c !== 'ring' ? c : 'transparent', borderWidth: c && c !== 'ring' ? 0 : 1.5, borderColor: c === 'ring' ? bar.blue : C.border }} />;
+  return (
+    <View testID="tien-do-phac-do" style={{ gap: 10, paddingTop: 4 }}>
+      {sum.planned ? <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi hoàn thành`}
+        accessibilityValue={{ min: 0, max: sum.planned, now: sum.completed }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+          <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>Tiến độ</Text>
+          <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${sum.completed}/${sum.planned} buổi`}</Text>
+        </View>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: C.neutralSoft, overflow: 'hidden' }}>
+          <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: bar.green }} />
+        </View>
+      </View> : null}
+      <View testID="lich-tuan" style={{ gap: 6 }}>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này</Text>
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {days.map((d, i) => {
+            const sl = slots.find((x) => x.date === d && !x.extra);
+            const c = tone(sl?.status);
+            const isToday = d === today;
+            return <View key={d} accessible accessibilityLabel={`${WEEKDAY[i]} ${d.slice(8, 10)}/${d.slice(5, 7)}: ${sl ? SLOT_STATUS[sl.status].label : 'không có buổi'}`}
+              style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, borderRadius: radius.s + 2, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
+              <Text style={{ color: isToday ? C.primary : C.textSoft, fontSize: T.caption, fontWeight: isToday ? '700' : '500' }}>{WEEKDAY[i]}</Text>
+              <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{d.slice(8, 10)}</Text>
+              <Dot c={c} />
+            </View>;
+          })}
+        </View>
+        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
+          {([[bar.green, 'Hoàn thành'], [bar.amber, 'Lỡ, lỗi'], [bar.gray, 'Chưa đủ dữ liệu'], ['ring', 'Sắp tới']] as const).map(([c, l]) =>
+            <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Dot c={c} /><Text style={{ color: C.textSoft, fontSize: T.caption }}>{l}</Text></View>)}
+        </View>
+      </View>
     </View>
   );
 }
