@@ -1029,7 +1029,7 @@ export default function CaptureFlow() {
               <Button label="Xóa" icon="trash-outline" variant="ghost" onPress={() => askRemove(pickedShot)} style={{ flex: 1 }} />
             </View>
           </Card> : null}
-          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey) ? retakeFrom ?? 'camera' : retakeFrom}
+          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey) ? retakeFrom ?? 'camera' : retakeFrom}
             instruction={setMode ? (shots.length ? 'Đổi góc chụp, giữ vết thương và tem trong khung' : 'Đặt vết thương và tem chuẩn vào khung') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
           {setMode && shots.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text testID="trang-thai-nhap" accessibilityLiveRegion="polite" style={{ flex: 1, color: draftSave === 'error' ? K.red : K.textSoft, fontSize: T.small, fontWeight: '600' }}>
