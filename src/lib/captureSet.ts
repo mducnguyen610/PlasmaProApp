@@ -176,15 +176,18 @@ export const hasConfirmedMeasure = (im: WoundImage | undefined) => !!im && (conf
 
 /**
  * 16/12/2026 (review PR 101, P0-01): những gì còn phải xác nhận lại sau khi đổi ảnh đại diện.
- * - 'measure': ảnh đại diện trước đó có số đo hợp lệ mà ảnh đại diện hiện hành chưa có (tem, đường viền, hướng ảnh chưa đủ).
+ * - 'measure': ảnh đại diện trước đó có số đo hợp lệ mà ảnh đại diện hiện hành chưa có (tem, đường viền, hướng ảnh chưa đủ);
+ *   hoặc ảnh trước đó đã đánh dấu (đường viền, vùng mô, chưa có số đo) mà ảnh hiện hành chưa đánh dấu.
  * - 'assessment': bộ có phiếu chính thức mà phiếu còn gắn ảnh khác ảnh đại diện hiện hành.
  * Rỗng là đã xác nhận đủ.
  */
 export function reconfirmReasons(d: Pick<AppData, 'images' | 'evaluations'>, set: CaptureSet): ('measure' | 'assessment')[] {
   const out: ('measure' | 'assessment')[] = [];
   const rep = d.images.find((i) => i.id === set.representativeImageId);
-  const wasMeasured = (set.repHistory ?? []).some((h) => hasConfirmedMeasure(d.images.find((i) => i.id === h.from)));
-  if (wasMeasured && !hasConfirmedMeasure(rep)) out.push('measure');
+  // Ảnh đại diện trước có số đo hợp lệ: ảnh hiện hành phải có số đo hợp lệ. Ảnh trước chỉ có đường viền, vùng mô (chưa có số đo):
+  // ảnh hiện hành phải được đánh dấu lại (có đường viền hoặc vùng mô).
+  const prev = (set.repHistory ?? []).map((h) => d.images.find((i) => i.id === h.from));
+  if (prev.some(hasConfirmedMeasure) ? !hasConfirmedMeasure(rep) : prev.some((i) => !!i && hasGeometry(i)) && !(rep && hasGeometry(rep))) out.push('measure');
   if (set.assessmentId) {
     const ev = d.evaluations.find((e) => e.id === set.assessmentId);
     if (!ev || ev.imageId !== set.representativeImageId) out.push('assessment');
