@@ -128,7 +128,9 @@ export type WoundChoice =
   | { kind: 'existing'; id: string }
   | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string;
       /** 15/12/2026: không bắt buộc. Vị trí chọn trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (như "Thêm vết thương"). Có thì phải hợp lệ. */
-      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode } };
+      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode };
+      /** 16/12/2026: thời điểm khởi phát nếu biết (yyyy-mm-dd hoặc yyyy-mm). */
+      onsetDate?: string };
 
 export interface CaptureRecordInput {
   flow: 'new_wound' | 'existing_wound';
@@ -279,11 +281,12 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (lErr) fail(lErr);
     if (isOtherSite(input.wound.locationCode.site) && !input.wound.locationDetail?.trim()) fail('Nhập tên vị trí.');
     if (input.wound.cause) { const cErr = causeProblem(input.wound.cause); if (cErr) fail(cErr); }
+    if (input.wound.onsetDate && (!/^\d{4}-\d{2}(-\d{2})?$/.test(input.wound.onsetDate) || input.wound.onsetDate > today)) fail('Thời điểm khởi phát không hợp lệ.');
     const cause: WoundCause | undefined = input.wound.cause ? { ...input.wound.cause, at: now, by: actor!.id } : undefined;
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
       location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode,
-      ...(cause ? { cause } : {}), startDate: today, status: 'active', updatedAt: now,
+      ...(cause ? { cause } : {}), ...(input.wound.onsetDate ? { onsetDate: input.wound.onsetDate } : {}), startDate: today, status: 'active', updatedAt: now,
     };
     wound = newWound;
   }

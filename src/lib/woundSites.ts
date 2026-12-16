@@ -155,3 +155,30 @@ export function catalogProblems(): string[] {
   }
   return out;
 }
+
+// ---- 16/12/2026: thời điểm khởi phát (không bắt buộc) khi khai báo vết thương mới ----
+/**
+ * Nhận "dd/mm/yyyy" hoặc "mm/yyyy" (bác sĩ thường chỉ biết tháng). Trống là "Chưa rõ" (không ghi, không đoán).
+ * Trả giá trị lưu yyyy-mm-dd hoặc yyyy-mm; không nhận ngày sau hôm nay.
+ */
+export function parseOnset(text: string, today: string): { value: string | null; error: string | null } {
+  const s = text.trim();
+  if (!s) return { value: null, error: null };
+  const m = /^(?:(\d{1,2})\/)?(\d{1,2})\/(\d{4})$/.exec(s);
+  if (!m) return { value: null, error: 'Nhập theo dạng ngày/tháng/năm hoặc tháng/năm, ví dụ 03/12/2026 hoặc 12/2026.' };
+  const [, dd, mm, yyyy] = m;
+  const mo = Number(mm), y = Number(yyyy);
+  if (mo < 1 || mo > 12 || y < 1900) return { value: null, error: 'Tháng hoặc năm không hợp lệ.' };
+  const ym = `${yyyy}-${String(mo).padStart(2, '0')}`;
+  if (dd === undefined) return ym > today.slice(0, 7) ? { value: null, error: 'Thời điểm khởi phát không được sau hôm nay.' } : { value: ym, error: null };
+  const day = Number(dd);
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  if (day < 1 || day > last) return { value: null, error: 'Ngày không hợp lệ.' };
+  const v = `${ym}-${String(day).padStart(2, '0')}`;
+  return v > today ? { value: null, error: 'Thời điểm khởi phát không được sau hôm nay.' } : { value: v, error: null };
+}
+/** "03/12/2026", "Tháng 12/2026" hoặc "Chưa rõ". */
+export function onsetText(v: string | undefined | null): string {
+  if (!v) return 'Chưa rõ';
+  return v.length === 7 ? `Tháng ${v.slice(5, 7)}/${v.slice(0, 4)}` : `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
+}
