@@ -285,7 +285,7 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/admin', 1200);
   check('C-UI-17', 'Trang chủ quản trị có ô "Khảo sát tiêu chí"', /Khảo sát tiêu chí/.test(await s.p.locator('body').innerText()));
   await s.go('/admin-survey', 1500);
-  check('C-UI-18', 'Đợt khảo sát: 1 bác sĩ đủ điều kiện, 1 đã gửi, tỷ lệ phản hồi 100%', /1\//.test(await s.text(`dot-${camp.id}-du-dk`)) && /1/.test(await s.text(`dot-${camp.id}-da-gui`)) && /100%/.test(await s.text(`dot-${camp.id}-ty-le`)),
+  check('C-UI-18', 'Đợt khảo sát: 1 bác sĩ đủ điều kiện, 1 đã gửi, tỷ lệ phản hồi "1/1 (100%)" (tử số, mẫu số, phần trăm)', /\b1\b/.test(await s.text(`dot-${camp.id}-du-dk`)) && /1/.test(await s.text(`dot-${camp.id}-da-gui`)) && /1\/1 \(100%\)/.test(await s.text(`dot-${camp.id}-ty-le`)),
     `${await s.text(`dot-${camp.id}-du-dk`)} · ${await s.text(`dot-${camp.id}-ty-le`)}`);
   await s.click(s.p.getByText('Kết quả', { exact: true }).last(), 900);
   await s.full('17-quan-tri-ket-qua-khao-sat');
