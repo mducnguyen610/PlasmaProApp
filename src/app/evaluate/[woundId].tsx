@@ -528,11 +528,11 @@ export default function Evaluate() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
           accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, mở ảnh`} onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })}
-          style={{ width: 64, gap: 2 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 8, overflow: 'hidden', borderWidth: representative ? 3 : 1, borderColor: representative ? C.primary : C.border, backgroundColor: C.photoPlaceholder }}>
+          style={{ width: 76, gap: 2 }}>
+          <View style={{ width: 76, height: 64, borderRadius: 8, overflow: 'hidden', borderWidth: representative ? 3 : 1, borderColor: representative ? C.primary : C.border, backgroundColor: C.photoPlaceholder }}>
             <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
           </View>
-          <Text style={[{ color: representative ? C.primary : C.textBody, fontSize: T.caption, fontWeight: representative ? '700' : '400' }, numeric]}>{representative ? `${seq} · Đại diện` : `${seq} · Hỗ trợ`}</Text>
+          <Text style={[{ color: representative ? C.primary : C.textBody, fontSize: T.caption, fontWeight: representative ? '700' : '400' }, numeric]}>{representative ? `${seq} Đại diện` : `${seq} Hỗ trợ`}</Text>
         </Pressable>)}
       </View>
       <Muted>Số đo và vùng mô lấy từ ảnh đại diện. Ảnh hỗ trợ dùng để quan sát, không đo.</Muted>

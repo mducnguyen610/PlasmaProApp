@@ -21,7 +21,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
 
 async function session(b, video = 'wound.y4m') {
   const browser = b ?? await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(MEDIA, video)}`] });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'vi-VN', permissions: ['camera'] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'vi-VN', permissions: ['camera'] });
   const p = await ctx.newPage();
   await p.clock.setFixedTime(new Date('2026-12-10T09:30:00.000Z'));
   p.on('dialog', (d) => d.accept());
