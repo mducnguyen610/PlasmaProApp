@@ -129,9 +129,12 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   // 12 hủy khi chưa chụp.
   await click(vis(p.getByLabel('Hủy lần chụp')).first(), 1000);
   const d12 = await data();
-  check('12', 'Hủy sau khi xác nhận vị trí, chưa chụp: về màn vị trí, không tạo bản ghi', (await has('chon-vi-tri-cu-the')) && d12.wounds.length === n0.wounds.length && d12.images.length === n0.images.length);
+  // 16/12/2026: sau vị trí có Bước 3/3 Nguyên nhân, hủy có thể về Bước 3 hoặc Bước 2.
+  const ve12 = (await has('chon-vi-tri-cu-the')) || (await has('chon-nguyen-nhan'));
+  check('12', 'Hủy sau khi xác nhận vị trí, chưa chụp: về màn khai báo vết (vị trí hoặc nguyên nhân), không tạo bản ghi', ve12 && d12.wounds.length === n0.wounds.length && d12.images.length === n0.images.length);
 
   // 03 không phân bên.
+  if (await has('chon-nguyen-nhan')) await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   await toStep2('mong_cung_cut', 'sacrococcygeal');
   check('03', 'Vùng cùng cụt: không hỏi bên, xác nhận được, tên "Vùng cùng cụt"', !(await has('chon-ben')) && (await has('khong-phan-ben')) && (await text('ten-vi-tri')) === 'Vùng cùng cụt' && (await enabled('Xác nhận vị trí')));
@@ -183,9 +186,11 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   const d17 = await data();
   const newW = d17.wounds.find((w) => !before17.wounds.some((x) => x.id === w.id));
   check('17', 'Lưu và đánh giá: lưu ảnh, nhãn trước rồi mở phiếu đánh giá đúng ảnh', p.url().includes('/evaluate/') && p.url().includes('imageId=') && !!newW && d17.images.some((i) => i.woundId === newW.id && i.tissue && i.tissue.regions.length === 1));
-  check('21', 'Bấm lưu hai lần liên tiếp: một vết, một ảnh', d17.wounds.length === before17.wounds.length + 1 && d17.images.length === before17.images.length + 1);
-  check('8a', 'Vết mới lưu mã vị trí và nhóm hiển thị, không tự gán nguyên nhân, vào lần khám đang mở (không tạo lần khám mới)',
-    !!newW && newW.locationCode.site === 'foot_dorsum' && newW.locationCode.area === 'ban_chan' && !newW.cause && (d17.visits || []).length === (before17.visits || []).length);
+  // 16/12/2026: một bộ 3-5 ảnh, đếm ảnh không phải ảnh hỗ trợ (một ảnh đại diện).
+  const chinh = (d) => d.images.filter((i) => i.setRole !== 'supporting').length;
+  check('21', 'Bấm lưu hai lần liên tiếp: một vết, một ảnh đại diện', d17.wounds.length === before17.wounds.length + 1 && chinh(d17) === chinh(before17) + 1);
+  check('8a', 'Vết mới lưu mã vị trí và nhóm hiển thị, nguyên nhân đúng như khai báo (Chưa xác định), vào lần khám đang mở (không tạo lần khám mới)',
+    !!newW && newW.locationCode.site === 'foot_dorsum' && newW.locationCode.area === 'ban_chan' && JSON.stringify(newW.cause || {}).includes('unknown') && (d17.visits || []).length === (before17.visits || []).length);
 
   // 09, 10, 11, 18 luồng B từ hồ sơ vết, lần khám LK02: chụp lại, chỉ lưu ảnh, chụp vết khác.
   await go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 1800);
