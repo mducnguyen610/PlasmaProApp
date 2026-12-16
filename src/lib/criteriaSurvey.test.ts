@@ -1,7 +1,7 @@
 // Chạy: node src/lib/criteriaSurvey.test.ts
 // 16/12/2026 (mục VI, VII, VIII, XIII C01..C14): bộ tiêu chí V1.0 (12 cốt lõi, 13 bổ sung), phiên bản, khảo sát bác sĩ, thống kê mô tả.
 import assert from 'node:assert/strict';
-import { applyCatalogEdit, applyPublishPrepared, catalogList, CORE_IDS, currentCatalog, DEFAULT_CATALOG, ensureTrialCatalog, EXTRA_IDS, preparedCatalog, TRIAL_CATALOG, TRIAL_LABEL } from './criteriaCatalog.ts';
+import { applyCatalogEdit, applyPublishPrepared, assessmentPages, catalogList, tierCriteria, CORE_IDS, currentCatalog, DEFAULT_CATALOG, ensureTrialCatalog, EXTRA_IDS, preparedCatalog, TRIAL_CATALOG, TRIAL_LABEL } from './criteriaCatalog.ts';
 import {
   applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applySaveResponse, applySubmitResponse, doctorSurveyState, ensureDefaultCampaign, likertResults,
   lockedVersions, newResponse, pct, placementResults, quantiles, responseProblems, submittedResponses, surveyCriteria, surveyCsv, surveyReminder, usageStats,
@@ -76,6 +76,16 @@ t('B05 tiêu chí mới thêm vào danh mục phân tầng: thuộc nhóm bổ s
   const r = applyCatalogEdit({ criteriaCatalogs: catalogList({}), evaluations: [] }, { type: 'add', criterion: { group: 'symptom', name: 'Ngứa', kind: 'yes_no', required: true, allowNA: false } as never }, { actor: admin, now });
   const c = currentCatalog(r.data).criteria.find((x) => x.name === 'Ngứa')!;
   assert.equal(c.tier, 'extra'); assert.equal(c.required, false);
+});
+
+t('B06 phiếu V1.0: 3 màn gộp nhóm, mỗi nhóm tách cốt lõi và bổ sung; danh mục cũ giữ 6 màn', () => {
+  const pages = assessmentPages(TRIAL_CATALOG);
+  assert.equal(pages.length, 3);
+  assert.deepEqual(pages.flatMap((p) => p.groups), ['size', 'bed', 'exudate', 'periwound', 'symptom', 'course']);
+  assert.equal(assessmentPages(DEFAULT_CATALOG).length, 6);
+  assert.deepEqual(tierCriteria(TRIAL_CATALOG, 'periwound', 'core').map((c) => c.id), ['peri-skin']);
+  assert.deepEqual(tierCriteria(TRIAL_CATALOG, 'periwound', 'extra').map((c) => c.id), ['peri-erythema', 'peri-edema', 'peri-warmth', 'peri-maceration']);
+  assert.equal(tierCriteria(DEFAULT_CATALOG, 'periwound', 'extra').length, 0);
 });
 
 // ---- Khảo sát ----

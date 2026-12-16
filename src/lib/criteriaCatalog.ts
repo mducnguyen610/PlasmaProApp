@@ -197,6 +197,20 @@ export function ensureTrialCatalog<D extends CData>(d: D, now: string): D {
 export const catalogName = (c: Pick<CriteriaCatalog, 'version' | 'label'>) => (c.label ? `${c.label}` : `Phiên bản ${c.version}`);
 export const isTiered = (c: CriteriaCatalog) => c.criteria.some((x) => x.tier);
 export const tierOf = (c: CatalogCriterion): 'core' | 'extra' => c.tier ?? 'core';
+/**
+ * 16/12/2026: các màn của phiếu đánh giá. Danh mục có phân tầng (V1.0): 3 màn gộp nhóm (ít chuyển màn hơn), mỗi màn hiện tiêu chí cốt lõi,
+ * tiêu chí bổ sung nằm trong "Đánh giá bổ sung" thu gọn theo nhóm. Danh mục cũ: 6 màn, mỗi màn một nhóm (giữ nguyên).
+ */
+export function assessmentPages(c: CriteriaCatalog): { title: string; groups: GroupCode[] }[] {
+  if (!isTiered(c)) return CRITERIA_GROUPS.map((g) => ({ title: g.title, groups: [g.code] }));
+  return [
+    { title: 'Kích thước và nền vết thương', groups: ['size', 'bed'] },
+    { title: 'Dịch tiết và da quanh vết thương', groups: ['exudate', 'periwound'] },
+    { title: 'Triệu chứng và diễn biến', groups: ['symptom', 'course'] },
+  ];
+}
+/** Tiêu chí đang dùng của nhóm theo tầng (danh mục cũ: mọi tiêu chí là cốt lõi). */
+export const tierCriteria = (c: CriteriaCatalog, group: GroupCode, tier: 'core' | 'extra') => groupCriteria(c, group).filter((x) => tierOf(x) === tier);
 
 // ---- Đọc danh mục ----
 type CData = { criteriaCatalogs?: CriteriaCatalog[] };
