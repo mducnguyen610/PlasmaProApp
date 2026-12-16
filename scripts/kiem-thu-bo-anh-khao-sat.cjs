@@ -180,6 +180,11 @@ async function session(b, video = 'wound.y4m') {
   await s.go(`/wounds/${w?.id}`, 2000);
   check('H-UI-01', 'Hồ sơ vết: thẻ "Bộ ảnh theo lần khám" với "4 ảnh", ảnh bìa là ảnh đại diện', (await s.has('bo-anh-theo-lan-kham')) && /4 ảnh/.test(await s.text(`bo-${set?.id}-tom-tat`)), await s.text(`bo-${set?.id}-tom-tat`));
   await s.clickId(`mo-bo-${set?.id}`, 600);
+  const restored = await s.p.evaluate(() => [...document.querySelectorAll('[data-testid^="bo-anh-"] img')]
+    .filter(i => i.closest('[data-testid^="bo-anh-"]')?.getAttribute('data-testid')?.match(/^bo-anh-[1-5]$/))
+    .filter(i => i.complete && i.naturalWidth > 0).length);
+  check('H-UI-06', 'Tải lại hồ sơ: đủ 4 ảnh chính thức từ IndexedDB, không nhúng nội dung vào localStorage',
+    imgs.length === 4 && imgs.every(i => i.uri?.startsWith('idb:bo-anh-')) && restored >= 4, String(restored));
   await s.full('09-ho-so-vet-theo-bo-anh');
   check('H-UI-02', 'Mở bộ: 4 ảnh, phân biệt "Ảnh đại diện" và "Ảnh hỗ trợ"', (await s.has('bo-anh-4')) && /Ảnh đại diện/.test(await s.text('bo-anh-2')) && /Ảnh hỗ trợ/.test(await s.text('bo-anh-1')));
   await s.clickId('dat-dai-dien-3', 1200);

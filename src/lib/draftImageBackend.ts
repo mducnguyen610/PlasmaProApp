@@ -88,3 +88,17 @@ const native: DraftImageBackend = {
 };
 
 export const draftImageBackend: DraftImageBackend = Platform.OS === 'web' ? web : native;
+
+// Ảnh chính thức dùng khóa idb:bo-anh- riêng, độc lập với vòng đời ảnh nháp idb:nhap-.
+export const webSetImages = {
+  async getItem(key: string) {
+    const uri = await tx<string | undefined>('readonly', s => s.get(key));
+    return uri ?? null;
+  },
+  async setItem(key: string, uri: string) {
+    await tx('readwrite', s => s.add(uri, key));
+  },
+  async removeItem(key: string) {
+    await tx('readwrite', s => s.delete(key));
+  },
+};
