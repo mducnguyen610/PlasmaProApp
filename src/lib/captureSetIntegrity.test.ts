@@ -249,6 +249,15 @@ t('P0-03g chỉnh sửa phiếu theo danh mục: giữ mục bác sĩ tự nhậ
   const f = CA.applyFinalizeCriteria(s.data, s.draftId, { actor: doctor, now: '2026-12-16T04:00:00.000Z', today });
   assert.equal(f.evaluationId, 'E-1'); assert.equal((f.data.evaluations[0] as Evaluation & { revision?: number }).revision, 2);
 });
+t('P0-01h ảnh đại diện cũ chỉ có đường viền, vùng mô (chưa có số đo), chưa có phiếu: đổi sang ảnh chưa đánh dấu vẫn cần xác nhận lại', () => {
+  const d0 = base();
+  d0.images = d0.images.map((i) => (i.id === 'IMG-A' ? { ...i, areaCm2: null, verification: undefined, dims: undefined } : i));
+  const d = change(d0, 'IMG-B');
+  assert.equal(set(d).needsReconfirm, true);
+  const d2 = measure(d, 'IMG-B', null);
+  assert.deepEqual(fn<(d: AppData, s: CaptureSet) => string[]>(CS, 'reconfirmReasons')(d2, set(d2)), []);
+  assert.ok(!set(d2).needsReconfirm, 'đánh dấu ảnh mới thì hết');
+});
 t('P0-03e đổi ảnh đại diện khi đã có phiếu: phiếu giữ mã, bộ cần xác nhận lại; nháp mới là chỉnh sửa phiếu cũ', () => {
   let d = change(assess(base(), 'IMG-A', '1').data, 'IMG-B');
   assert.equal(set(d).assessmentId, 'E-1'); assert.equal(set(d).needsReconfirm, true);
