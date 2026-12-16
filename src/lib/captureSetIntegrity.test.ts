@@ -272,5 +272,22 @@ t('VII-b chỉ phiếu hoàn thành mới tính; nháp không tính vào điều
   assert.equal(completedWithVersion(d, 'u-bs1', DEFAULT_CATALOG.version).length, 0);
 });
 
+t('VII-c nháp bộ ảnh: bác sĩ khác hoặc tài khoản khóa không lưu, không bỏ được', () => {
+  const dr = { id: 'nd-1', by: 'u-bs1', scope: 's', params: {}, patientId: 'p-1', woundId: 'w-1', visitId: 'V-1', shots: [{ key: 'S1', uri: 'idb:nhap-S1', ext: 'jpg', takenAt: now, width: 1, height: 1, capture: {} as never }], representativeKey: null, history: [], createdAt: now, updatedAt: now };
+  const d = CS.applySaveCaptureDraft(base(), dr, doctor);
+  assert.throws(() => CS.applySaveCaptureDraft(base(), dr, { ...doctor, locked: true }));
+  assert.throws(() => CS.applyDropCaptureDraft(d, 'nd-1', other));
+  assert.equal(CS.applyDropCaptureDraft(d, 'nd-1', doctor).captureDrafts!.length, 0);
+});
+t('VII-d sửa phiếu không làm đổi thống kê sử dụng của lần hoàn thành đầu', () => {
+  const s = CA.applySaveCriteriaDraft(base(), { woundId: 'w-1', criteria: { ...fullDraft(img(base(), 'IMG-A')), usage: { shown: ['size-edge'], extrasOpened: 1, activeMs: 60000 } }, imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+  let d = CA.applyFinalizeCriteria(s.data, 'D1', { actor: doctor, now, today }).data;
+  const cd = CA.draftFromAssessment(d.evaluations[0].criteria!);
+  const s2 = CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: { ...cd, usage: { shown: ['size-edge', 'sym-pain'], extrasOpened: 3, activeMs: 5000 } }, imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D2', evaluationId: 'E2' } });
+  d = CA.applyFinalizeCriteria(s2.data, s2.draftId, { actor: doctor, now, today }).data;
+  assert.deepEqual(d.evaluations[0].criteria!.usage, { shown: ['size-edge'], extrasOpened: 1, activeMs: 60000 });
+  assert.equal(usageStats(d, DEFAULT_CATALOG.version).forms, 1);
+});
+
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);
 if (fails.length) { console.log('Ca lỗi:', fails.join('; ')); process.exit(1); }
