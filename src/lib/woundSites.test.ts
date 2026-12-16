@@ -82,3 +82,18 @@ t('WS-07 dữ liệu cũ: chỉ có chữ, có mô tả phân biệt, mã cũ kh
 });
 
 console.log(`woundSites: ${n}/${n} đạt`);
+
+// 16/12/2026: thời điểm khởi phát.
+{
+  const { parseOnset, onsetText } = await import('./woundSites.ts');
+  const today = '2026-12-16';
+  assert.deepEqual(parseOnset('', today), { value: null, error: null });
+  assert.deepEqual(parseOnset('03/12/2026', today), { value: '2026-12-03', error: null });
+  assert.deepEqual(parseOnset('12/2026', today), { value: '2026-12', error: null });
+  assert.match(parseOnset('17/12/2026', today).error!, /sau hôm nay/);
+  assert.match(parseOnset('01/2027', today).error!, /sau hôm nay/);
+  assert.match(parseOnset('31/02/2026', today).error!, /Ngày không hợp lệ/);
+  assert.match(parseOnset('hôm qua', today).error!, /dạng/);
+  assert.equal(onsetText('2026-12'), 'Tháng 12/2026'); assert.equal(onsetText('2026-12-03'), '03/12/2026'); assert.equal(onsetText(undefined), 'Chưa rõ');
+  console.log('woundSites: thời điểm khởi phát đạt');
+}

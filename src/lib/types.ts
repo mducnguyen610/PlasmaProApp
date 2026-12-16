@@ -302,7 +302,7 @@ export interface CaptureSetDraft {
 /** 16/12/2026: một thao tác trên bộ ảnh đang chụp. replace giữ uri ảnh cũ để truy vết; ảnh cũ không còn trong bộ. */
 export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative'; key: string; oldKey?: string; oldUri?: string }
 /** 16/12/2026: một ảnh hợp lệ trong bộ ảnh đang chụp (đã qua kiểm tra chất lượng). */
-export interface CaptureShot { key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata }
+export interface CaptureShot { key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string }
 
 /** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */
 export interface EvaluationDraftRecord {
