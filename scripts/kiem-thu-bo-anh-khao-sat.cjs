@@ -120,6 +120,16 @@ async function session(b, video = 'wound.y4m') {
   check('A-UI-07', 'Rời màn rồi mở lại: thông báo tiếp tục bộ ảnh nháp, vẫn 2/5 ảnh, không tạo nháp trùng', (await s.has('mo-lai-bo-anh')) && (await s.count()) === 2 && ((await s.data()).captureDrafts ?? []).length === 1, await s.text('dem-anh'));
   await s.snap();
   await s.shot('04-buong-chup-3-tren-5');
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    await s.p.setViewportSize({ width, height });
+    await s.p.waitForTimeout(500);
+    const [strip, shutter, next, hint] = await Promise.all(['dai-anh', 'nut-chup-bo', 'tiep-bo-anh', 'huong-dan-chup'].map(id => s.tid(id).boundingBox({ timeout: 3000 })));
+    check('A-UI-08-' + width, 'Hướng dẫn nằm trên dải ảnh, nút chụp ở giữa và Tiếp bên phải',
+      strip && shutter && next && hint && hint.y + hint.height <= strip.y && strip.y + strip.height <= shutter.y &&
+      Math.abs(shutter.x + shutter.width / 2 - width / 2) < 2 && shutter.y + shutter.height <= height &&
+      shutter.x + shutter.width <= next.x && next.x + next.width <= width && next.y + next.height <= height,
+      JSON.stringify({ strip, shutter, next, hint }));
+  }
   check('A-UI-08', 'Đủ 3 ảnh: "3/5 ảnh", có "Chụp thêm" và "Hoàn tất chụp"', (await s.count()) === 3 && (await s.enabled('Hoàn tất chụp')) && (await s.hasBtn('Chụp thêm')), await s.text('dem-anh'));
   await s.snap();
   check('A-UI-09', 'Ảnh thứ 4: "4/5 ảnh", vẫn ở buồng chụp', (await s.count()) === 4 && /Chụp/.test(await s.title()));
