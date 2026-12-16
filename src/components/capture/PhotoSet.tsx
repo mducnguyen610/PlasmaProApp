@@ -38,7 +38,7 @@ export function ShotStrip({ shots, activeKey, checking, selectedKey, onPress }: 
         return <Pressable key={s?.key ?? `trong-${i}`} testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s}
           accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
           onPress={() => s && onPress(s.key)}
-          style={{ flex: 1, aspectRatio: 1, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ flex: 1, aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           {s ? <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={`Ảnh ${i + 1}`} />
             : active && checking ? <ActivityIndicator color={K.primary} />
             : <Text style={[{ color: active ? K.primary : K.textSoft, fontWeight: '700' }, numeric]}>{i + 1}</Text>}

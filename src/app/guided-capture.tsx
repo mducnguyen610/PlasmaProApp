@@ -215,6 +215,7 @@ export default function CaptureFlow() {
   // Lần khám: visitId truyền vào thì cố định; không có thì chọn (khi hôm nay đã có lần khám) hoặc bắt đầu lần mới.
   const [visitChoice, setVisitChoice] = useState<string | null>(lanKham === 'moi' ? 'new' : null);
   const [changingVisit, setChangingVisit] = useState(false);
+  const [visitRestored, setVisitRestored] = useState(false);
   // Đánh dấu trên ảnh (xóa hết khi chụp lại).
   const [frameFit, setFrameFit] = useState<FrameFit | null>(seed?.frameFit ?? null);
   const [partialKept, setPartialKept] = useState(seed?.partialKept ?? false);
@@ -373,6 +374,9 @@ export default function CaptureFlow() {
   // 15/12/2026: luồng A với hồ sơ có sẵn cũng hỏi lần khám khi hôm nay đã có lần khám (chụp nhiều vết trong cùng lần khám).
   const sameDay = !fixedVisit && (flow === 'B' || chosenPatient) ? todayVisits(records, flow === 'B' ? p!.id : chosenPatient!.id, today) : [];
   const needVisitChoice = sameDay.length > 0;
+  // 16/12/2026: mở lại bộ ảnh nháp: lần khám đã chọn lúc chụp được giữ trong nháp, không hỏi lại (lần khám đó vẫn còn trong ngày).
+  const draftVisit = shotSet?.params.lkChon ?? null;
+  if (!visitRestored && visitChoice === null && draftVisit && (draftVisit === 'new' || sameDay.some((v) => v.id === draftVisit))) { setVisitRestored(true); setVisitChoice(draftVisit); }
   const pickedVisit = fixedVisit ?? (visitChoice && visitChoice !== 'new' ? sameDay.find((v) => v.id === visitChoice) : undefined);
   const newVisitCode = visitPatientId ? nextVisitCode(records, visitPatientId) : 'LK01';
   const visitUndecided = needVisitChoice && visitChoice === null;
@@ -401,7 +405,8 @@ export default function CaptureFlow() {
   const shots = shotSet?.shots ?? [];
   const seqText = (key: string) => `ảnh ${shots.findIndex((x) => x.key === key) + 1}`;
   /** Áp thay đổi lên bộ ảnh rồi tự lưu nháp (chép ảnh vào bộ nhớ ứng dụng để mở lại được). */
-  const applySet = (next: CaptureSetDraft) => {
+  const applySet = (next0: CaptureSetDraft) => {
+    const next = visitChoice && next0.params.lkChon !== visitChoice ? { ...next0, params: { ...next0.params, lkChon: visitChoice } } : next0;
     shotRef.current = next; setShotSet(next); setDraftSave('saving');
     void saveCaptureDraft(next).then((savedDraft) => {
       // Chỉ nhận bản đã lưu nếu chưa có thay đổi mới hơn trong lúc lưu.
@@ -1399,8 +1404,8 @@ export default function CaptureFlow() {
       <Button label="Hủy" icon="close" variant={dark ? 'ghost' : 'secondary'} onPress={subFooter.cancel} style={{ flexShrink: 0 }} />
       <Button label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
     </View>
-  </View> : setMode && name === 'capture' && !visitUndecided ? <View style={{ gap: 8 }}>
-    {/* 16/12/2026: 0 đến 2 ảnh: chỉ lưu nháp; 3 đến 4: Chụp thêm hoặc Hoàn tất chụp; 5: tự sang Xem lại bộ ảnh. */}
+  </View> : setMode && name === 'capture' && !visitUndecided && shots.length > 0 ? <View style={{ gap: 8 }}>
+    {/* 16/12/2026: chưa có ảnh: không có chân màn (nút Mở camera nằm trong màn hình nhỏ); 1 đến 2 ảnh: chỉ lưu nháp; 3 đến 4: Chụp thêm hoặc Hoàn tất chụp; 5: tự sang Xem lại bộ ảnh. */}
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {shots.length >= SET_MIN && shots.length < SET_MAX && !retakeKey
         ? <Button label="Chụp thêm" icon="camera-outline" variant="secondary" onPress={() => { setShotMsg({ text: `Chụp ảnh ${shots.length + 1} ở góc khác.`, tone: 'todo' }); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} style={{ flexShrink: 0 }} />

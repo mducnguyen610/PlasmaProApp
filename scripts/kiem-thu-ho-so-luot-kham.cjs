@@ -5,6 +5,7 @@
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const { chromium } = pw;
 const fs = require('fs');
+const { quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const path = require('path');
 const seed = require('./du-lieu-ho-so-luot-kham.cjs');
 const BASE = process.argv[2] || 'http://localhost:8094';
@@ -55,7 +56,7 @@ async function session(media) {
     for (let i = 0; i < 30 && !on; i++) { await p.waitForTimeout(500); on = (await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()) > 0; }
     return on;
   };
-  const snap = async () => { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); };
+  const snap = async () => { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); await quaBoAnh(p); };
   /** Mở một tiêu chí trên phiếu (bảng chọn), chọn mục theo tên, đóng bằng "Xong" nếu bảng còn mở. */
   const pick = async (field, name, kind = 'radio') => {
     if (!(await clickId(`dong-tieu-chi-${field}`, 500))) return false;
