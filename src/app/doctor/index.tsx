@@ -6,6 +6,7 @@ import { HomeBar, HomeGreeting, HomeTiles, type HomeTile } from '@/components/Ho
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
 import { Chip, Screen } from '@/components/ui';
+import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
@@ -35,6 +36,7 @@ export default function DoctorHome() {
   const tasks = doctorTasks(data, me?.id);
   const doing = doctorInProgress(data, me?.id, localDay());
   const tiles = tilesFor({ reports: tasks.reports.length, images: tasks.unlabeled.length + tasks.retakes.length, drafts: doing.filter((d) => d.kind === 'evaluation_draft').length, faults: tasks.faults.length });
+  const survey = me ? doctorSurveyState(data, me.id) : null;
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   const barButton = { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
@@ -70,6 +72,17 @@ export default function DoctorHome() {
         <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Chụp ảnh mới</Text>
       </Pressable>
       <HomeTiles tiles={tiles} />
+      {/* 16/12/2026: nhắc khảo sát bộ tiêu chí khi đã đủ điều kiện mà chưa gửi; không chặn công việc. */}
+      {survey && surveyReminder(survey) ? <Pressable testID="nhac-khao-sat" accessibilityRole="button" accessibilityLabel="Khảo sát bộ tiêu chí. Mời bác sĩ cho ý kiến. Chạm để mở"
+        onPress={() => router.push('/criteria-survey')}
+        style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, ...raised, backgroundColor: pressed ? C.primarySoft : C.amberSoft })}>
+        <Ionicons name="chatbox-ellipses-outline" size={22} color={C.amber} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: C.text, fontWeight: '700' }}>Khảo sát bộ tiêu chí</Text>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{survey.status === 'in_progress' ? 'Đang trả lời dở. Chạm để tiếp tục.' : 'Bác sĩ đã dùng bộ tiêu chí. Mời cho ý kiến (10 đến 15 phút).'}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
+      </Pressable> : null}
       {doing.length ? <View testID="dang-thuc-hien" style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
         {doing.slice(0, 4).map((d) => (

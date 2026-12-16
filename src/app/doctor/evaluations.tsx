@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField } from '@/components/ui';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
+import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationBadge, labelOf, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
 import { customSummary } from '@/lib/deptTemplate';
 import { fmtDate, TREND } from '@/lib/format';
@@ -18,6 +19,7 @@ export default function DoctorEvaluations() {
   const { data, me } = useStore();
   const [q, setQ] = useState('');
   const [pickOpen, setPickOpen] = useState(false);
+  const survey = me ? doctorSurveyState(data, me.id) : null;
   // 14/12/2026: bỏ bước chọn thang. "Thêm đánh giá mới" chọn vết thương rồi mở phiếu 6 bước theo danh mục chung.
   const openWound = (woundId: string) => router.push({ pathname: '/evaluate/[woundId]', params: { woundId } });
   const mine = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt).filter((p) => matchesCode(p, q));
@@ -36,6 +38,13 @@ export default function DoctorEvaluations() {
     <Screen header={<Header home="/doctor" title="Đánh giá" subtitle={`${list.length} lần đánh giá`}
       right={<HeaderButton icon={pickOpen ? 'close' : 'add'} label="Đánh giá mới" onPress={() => setPickOpen(!pickOpen)} />} />}>
       <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
+      {/* 16/12/2026: khảo sát bộ tiêu chí (mục VII biên bản 15/12/2026) nằm trong khu vực Đánh giá. */}
+      {survey && survey.status !== 'none' ? <Card testID="the-khao-sat" style={{ paddingVertical: 4 }}>
+        <LinkRow icon="chatbox-ellipses-outline" tone={surveyReminder(survey) ? 'amber' : 'blue'} title="Khảo sát bộ tiêu chí"
+          sub={survey.status === 'not_eligible' ? `Hoàn thành ${survey.completed}/${survey.needed} phiếu đánh giá để mở khảo sát` : surveyReminder(survey) ? 'Mời bác sĩ cho ý kiến về bộ tiêu chí đã dùng' : survey.campaign?.name}
+          right={<Chip label={SURVEY_STATUS_LABEL[survey.status]} tone={survey.status === 'submitted' ? 'green' : surveyReminder(survey) ? 'amber' : 'gray'} />}
+          onPress={() => router.push('/criteria-survey')} />
+      </Card> : null}
       <Card testID="them-danh-gia-moi" style={{ paddingVertical: 4 }}>
         <Disclosure title="Thêm đánh giá mới" summary="Chọn vết thương · danh mục chung" icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
           {(

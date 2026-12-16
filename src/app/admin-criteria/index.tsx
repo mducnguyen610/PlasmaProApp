@@ -6,9 +6,10 @@ import { Pressable, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
-import { canConfigureCatalog, catalogList, CRITERIA_GROUPS, currentCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
+import { canConfigureCatalog, catalogList, catalogName, CRITERIA_GROUPS, currentCatalog, preparedCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
+import { lockedVersions } from '@/lib/criteriaSurvey';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, radius, T } from '@/theme';
 
@@ -18,11 +19,15 @@ import { C, numeric, radius, T } from '@/theme';
  * Chỉ quản trị viên (kiểm lại ở tầng dữ liệu, applyCatalogEdit). Danh mục lưu trên máy này, chưa đồng bộ giữa các máy.
  */
 export default function AdminCriteria() {
-  const { data, me, editCriteriaCatalog } = useStore();
+  const { data, me, editCriteriaCatalog, publishPreparedCatalog } = useStore();
   const { account } = useLookups();
   const [view, setView] = useState<'list' | 'preview' | 'versions'>('list');
   if (!canConfigureCatalog(me)) return <NoAccess />;
-  const cat = currentCatalog(data);
+  const live = currentCatalog(data);
+  // 16/12/2026: phiên bản hiện hành đang được khảo sát: danh sách hiện bản chuẩn bị (nơi các thay đổi được lưu), chưa áp dụng cho phiếu mới.
+  const prep = preparedCatalog(data);
+  const cat = prep ?? live;
+  const locked = lockedVersions(data).includes(live.version);
   const versions = [...catalogList(data)].sort((a, b) => b.version - a.version);
   const run = async (f: () => Promise<number>, ok: string) => {
     try { const v = await f(); notify(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
@@ -49,7 +54,12 @@ export default function AdminCriteria() {
     </View>
   );
   return (
-    <Screen header={<Header back title="Tiêu chí đánh giá" subtitle={`Danh mục chung · phiên bản ${cat.version}`} />}>
+    <Screen header={<Header back title="Tiêu chí đánh giá" subtitle={`Danh mục chung · ${catalogName(live)}${prep ? ` · đang chuẩn bị phiên bản ${prep.version}` : ''}`} />}>
+      {locked || prep ? <View testID="ban-chuan-bi"><Notice icon="lock-closed-outline">
+        {prep
+          ? `Đang sửa bản chuẩn bị (phiên bản ${prep.version}). Phiếu mới vẫn dùng ${catalogName(live)}${locked ? ' vì phiên bản này đang được khảo sát. Đóng đợt khảo sát rồi phát hành.' : '. Phát hành để áp dụng cho phiếu mới.'}`
+          : `${catalogName(live)} đang được khảo sát. Thay đổi sẽ lưu vào bản chuẩn bị, không đổi phiên bản đang khảo sát.`}
+      </Notice>{prep && !locked ? <Button label="Phát hành bản chuẩn bị" icon="checkmark-done-outline" onPress={() => void run(() => publishPreparedCatalog(), 'Đã phát hành')} /> : null}</View> : null}
       <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'Tiêu chí' }, { value: 'preview', label: 'Xem trước' }, { value: 'versions', label: 'Phiên bản' }]} />
       {view === 'list' ? <>
         <Notice icon="information-circle-outline" tone="gray">{'Mỗi lần lưu thay đổi tạo một phiên bản mới. Phiếu đã lưu và phiếu nháp giữ phiên bản lúc mở; phiếu mới dùng phiên bản hiện hành. Dữ liệu lưu trên máy này, chưa đồng bộ sang máy khác.'}</Notice>
@@ -89,8 +99,8 @@ export default function AdminCriteria() {
       </> : <>
         {versions.map((v) => <Card key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[{ flex: 1, color: C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.version}`}</Text>
-            {v.version === cat.version ? <Chip label="Hiện hành" tone="green" /> : null}
+            <Text style={[{ flex: 1, color: C.text, fontWeight: '700' }, numeric]}>{v.label ? `${v.label} (phiên bản ${v.version})` : `Phiên bản ${v.version}`}</Text>
+            {v.version === live.version ? <Chip label="Hiện hành" tone="green" /> : v.prepared ? <Chip label="Đang chuẩn bị" tone="amber" /> : null}
           </View>
           <Text style={{ color: C.textBody }}>{v.note}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.publishedAt)} · ${v.publishedBy === 'he-thong' ? 'Mặc định' : account(v.publishedBy)?.name ?? v.publishedBy} · ${v.criteria.filter((c) => c.active).length} tiêu chí đang dùng`}</Text>

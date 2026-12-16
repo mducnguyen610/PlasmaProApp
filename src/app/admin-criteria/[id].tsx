@@ -7,7 +7,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Choices, Field, Header, Muted, Notice, Screen, SwitchRow } from '@/components/ui';
 import {
-  canConfigureCatalog, criterionProblems, CRITERIA_GROUPS, currentCatalog, GROUP_TITLE, KIND_LABEL, LINK_LABEL, usedCriteria,
+  canConfigureCatalog, criterionProblems, CRITERIA_GROUPS, currentCatalog, preparedCatalog, GROUP_TITLE, KIND_LABEL, LINK_LABEL, usedCriteria,
   type CatalogCriterion, type CriterionKind, type CriterionOption, type GroupCode,
 } from '@/lib/criteriaCatalog';
 import { confirm, notify } from '@/lib/dialog';
@@ -24,7 +24,8 @@ const KINDS: CriterionKind[] = ['single', 'multi', 'yes_no', 'number', 'percent'
 export default function AdminCriterion() {
   const { id, nhom } = useLocalSearchParams<{ id: string; nhom?: string }>();
   const { data, me, editCriteriaCatalog } = useStore();
-  const cat = currentCatalog(data);
+  // 16/12/2026: có bản chuẩn bị (phiên bản hiện hành đang khảo sát) thì sửa trên bản chuẩn bị.
+  const cat = preparedCatalog(data) ?? currentCatalog(data);
   const isNew = id === 'moi';
   const orig = isNew ? undefined : cat.criteria.find((c) => c.id === id);
   const used = usedCriteria(data);
