@@ -18,12 +18,12 @@ export interface ShotView { key: string; uri: string }
 const MAX = 5, MIN = 3;
 
 /** Dải 5 ô dưới camera. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, activeKey, checking, selectedKey, onPress }: {
-  shots: ShotView[]; activeKey: string | null; checking: boolean; selectedKey: string | null; onPress: (key: string) => void;
+export function ShotStrip({ shots, activeKey, checking, locked = false, selectedKey, onPress }: {
+  shots: ShotView[]; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
   const n = shots.length;
-  const hint = n < MIN ? `Chụp tối thiểu ${MIN} ảnh` : n < MAX ? 'Đủ số ảnh tối thiểu. Chụp thêm hoặc hoàn tất' : `Đã đủ ${MAX} ảnh`;
+  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n < MIN ? `Chụp tối thiểu ${MIN} ảnh` : n < MAX ? 'Chụp thêm hoặc nhấn Tiếp' : `Đã đủ ${MAX} ảnh`;
   return <View testID="dai-anh" style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${n}/${MAX} ảnh`}</Text>
@@ -35,7 +35,7 @@ export function ShotStrip({ shots, activeKey, checking, selectedKey, onPress }: 
         const active = activeKey ? s?.key === activeKey : i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
-        return <Pressable key={s?.key ?? `trong-${i}`} testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s}
+        return <Pressable key={s?.key ?? `trong-${i}`} testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
           accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
           onPress={() => s && onPress(s.key)}
           style={{ flex: 1, aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
