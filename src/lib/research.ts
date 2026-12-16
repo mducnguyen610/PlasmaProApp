@@ -69,7 +69,9 @@ const csvCell = (v: string | number | null | undefined) => {
 export function researchCsv(data: AppData, images: WoundImage[]) {
   const head = ['image_id', 'filename', 'subject_code', 'wound_code', 'split', 'age_group', 'image_type', 'label_state', 'confidence', 'quality',
     ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
-    'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors'];
+    'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
+    // 16/12/2026: liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
+    'capture_set_id', 'set_seq', 'image_role', 'criteria_version'];
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -80,9 +82,19 @@ export function researchCsv(data: AppData, images: WoundImage[]) {
       im.label?.confidence ?? '', im.label?.quality ?? '', ...TRAITS.map(tr => im.label?.traits?.[tr.key]?.level ?? ''),
       im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? formatAreaForName(im.areaCm2) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
       // Ô trống là chưa chấm hoặc không có; không bao giờ thành 0.
-      pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? ''];
+      pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? '',
+      im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im)];
   });
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
+}
+
+/** Phiên bản danh mục tiêu chí của phiếu đánh giá mới nhất gắn ảnh (hoặc bộ ảnh của ảnh); trống khi chưa có phiếu 6 bước. */
+function criteriaVersionOf(data: AppData, im: WoundImage): string {
+  const ev = data.evaluations.filter((e) => e.criteria && (e.imageId === im.id || (!!im.captureSetId && e.criteria.captureSetId === im.captureSetId)))
+    .sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date)).at(-1);
+  if (!ev?.criteria) return '';
+  const cat = (data.criteriaCatalogs ?? []).find((c) => c.version === ev.criteria!.catalogVersion);
+  return cat?.label ?? String(ev.criteria.catalogVersion);
 }
 
 /** Ảnh hiển thị ở kho kỹ thuật: bản nghiên cứu đã bỏ metadata nếu có, nếu không thì ảnh demo. */
@@ -112,6 +124,11 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
       image_type: l.imageType ?? null,
       image_type_label: l.imageType ? IMAGE_TYPE_LABEL[l.imageType] : null,
       // 09/12/2026: kích thước ảnh gốc (điểm ảnh); mọi tọa độ là 0..1 theo ảnh này. exportDataset ghi lại theo tệp ảnh thật trong ZIP.
+      // 16/12/2026: bộ ảnh. Nhãn chỉ thuộc ảnh được gán (ảnh đại diện); ảnh hỗ trợ không vào tập có nhãn.
+      capture_set_id: im.captureSetId ?? null,
+      set_seq: im.setSeq ?? null,
+      image_role: im.setRole ?? null,
+      criteria_version: criteriaVersionOf(data, im) || null,
       image_width: im.capture?.width ?? null,
       image_height: im.capture?.height ?? null,
       outline: (l.outline ?? []).map(pt => [...pt]),

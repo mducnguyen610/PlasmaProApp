@@ -28,7 +28,7 @@ import { MEASURE_METHODS } from './measureMethod.ts';
 import { buildFilename } from './naming.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { marksProblem, measurable, type FrameFit, type ManualDims, type Segment } from './photoMarks.ts';
-import type { Account, AppData, Evaluation, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, VisitRecord, Wound, WoundImage } from './types.ts';
+import type { Account, AppData, CaptureSet, Evaluation, ShotEvent, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, VisitRecord, Wound, WoundImage } from './types.ts';
 // @ts-ignore TS5097
 import { nextVisitCode } from './visits.ts';
 // @ts-ignore TS5097: chạy bằng node cần phần mở rộng .ts
@@ -171,12 +171,18 @@ export interface CaptureRecordInput {
   replaces?: string;
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
+  /**
+   * 16/12/2026: bộ ảnh 3 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
+   * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
+   */
+  set?: { id: string; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
-export function visitWoundImage(images: Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status'>[], woundId: string, visitId: string | undefined | null) {
+export function visitWoundImage<I extends Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status' | 'setRole'>>(images: I[], woundId: string, visitId: string | undefined | null): I | undefined {
   if (!visitId) return undefined;
-  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && i.status !== 'excluded').sort((a, b) => b.id.localeCompare(a.id))[0];
+  // 16/12/2026: bộ ảnh đại diện bằng ảnh đại diện; ảnh hỗ trợ không đại diện cho lần khám.
+  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && i.status !== 'excluded' && i.setRole !== 'supporting').sort((a, b) => b.id.localeCompare(a.id))[0];
 }
 
 /** Kiểm vùng mô gửi kèm một ảnh: chỉ ảnh nằm trọn khung, đa giác hợp lệ. */
@@ -238,6 +244,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (iErr) fail(iErr);
   const tErr = tissueInputProblem(input.tissue, input.marks?.frameFit);
   if (tErr) fail(tErr);
+  const sErr = setInputProblem(d, input, ids.imageId);
+  if (sErr) fail(sErr);
 
   // Hồ sơ.
   let patient: Patient;
@@ -339,6 +347,28 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (replaced.status === 'excluded') fail('Ảnh cần thay đã ở trạng thái Không sử dụng.');
     image.replaces = replaced.id;
   } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${wound.code}. Dùng Chụp lại để thay ảnh.`);
+  // 16/12/2026: thay một ảnh thuộc bộ là thay cả bộ (mỗi vết mỗi lần khám một bộ đang dùng); ảnh cũ giữ, chuyển Không sử dụng.
+  const oldSet = replaced?.captureSetId ? (d.captureSets ?? []).find((x) => x.id === replaced!.captureSetId && x.status === 'complete') : undefined;
+  const replacedIds = new Set<string>(replaced ? [replaced.id, ...(oldSet ? oldSet.imageIds : [])] : []);
+  let supporting: WoundImage[] = [];
+  let newSet: CaptureSet | null = null;
+  if (input.set) {
+    const st = input.set;
+    image.captureSetId = st.id; image.setSeq = st.repSeq; image.setRole = 'representative';
+    supporting = st.supporting.map((sp) => ({
+      id: sp.id, woundId: wound.id, patientId: patient.id, uri: sp.photo.uri, ext: sp.photo.ext,
+      filename: buildFilename(patient.code, wound.code, sp.id, null, sp.photo.ext),
+      captureDate: sp.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor' as const,
+      capturedAt: sp.photo.capture.capturedAt ?? now, areaCm2: null, status: 'unlabeled' as const, history: [],
+      capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
+      visitId, captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
+    }));
+    const ordered = [{ id: image.id, seq: st.repSeq }, ...st.supporting.map((x) => ({ id: x.id, seq: x.seq }))].sort((a, b) => a.seq - b.seq);
+    newSet = {
+      id: st.id, patientId: patient.id, woundId: wound.id, visitId, doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
+      representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
+    };
+  }
   if (input.tissue && input.tissue.regions.length) {
     const t = applyTissue(undefined, input.tissue.regions, actor!.id, now, input.tissue.confirm);
     if (t) image.tissue = t;
@@ -361,21 +391,41 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     // Vết thương quá lớn: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
     if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
   }
-  const imageNumber = Number(ids.imageId.replace(/\D/g, '')) || 0;
+  const imageNumber = Math.max(0, ...[ids.imageId, ...supporting.map((x) => x.id)].map((x) => Number(x.replace(/\D/g, '')) || 0));
   return {
     data: {
       ...d,
       patients: newPatient ? [...d.patients, newPatient] : d.patients,
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
-      images: [...d.images.map((i) => (replaced && i.id === replaced.id
+      images: [...d.images.map((i) => (replacedIds.has(i.id) && i.status !== 'excluded'
         ? (({ stampEstimate: _se, ...old }) => ({ ...old, status: 'excluded' as const, excludeReason: `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false, ...(i.stamp ? { stamp: invalidateStamp(i.stamp, now) } : {}) }))(i)
-        : i)), image],
+        : i)), image, ...supporting],
+      ...(newSet || oldSet ? { captureSets: [...(d.captureSets ?? []).map((x) => (oldSet && x.id === oldSet.id ? { ...x, status: 'replaced' as const, replacedBy: newSet?.id ?? image.id, updatedAt: now } : x)), ...(newSet ? [newSet] : [])] } : {}),
       evaluations: evaluation ? [...d.evaluations, evaluation] : d.evaluations,
       ...(newVisit ? { visits: [...visitRecords, newVisit] } : {}),
       counters: { ...d.counters, patient: patientCounter, image: Math.max(d.counters.image, imageNumber) },
     },
     patientId: patient.id, woundId: wound.id, imageId: image.id, evaluationId: evaluation?.id ?? '', duplicate: false,
   };
+}
+
+/** 16/12/2026: kiểm bộ ảnh gửi kèm: 3 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
+export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string): string | null {
+  const st = input.set;
+  if (!st) return null;
+  const n = 1 + st.supporting.length;
+  if (n < 3) return `Bộ ảnh cần tối thiểu 3 ảnh hợp lệ (hiện có ${n}).`;
+  if (n > 5) return 'Bộ ảnh tối đa 5 ảnh.';
+  if ((d.captureSets ?? []).some((x) => x.id === st.id)) return 'Mã bộ ảnh đã được dùng, hãy lưu lại.';
+  const seqs = [st.repSeq, ...st.supporting.map((x) => x.seq)];
+  if (seqs.some((q) => !Number.isInteger(q) || q < 1 || q > 5) || new Set(seqs).size !== seqs.length) return 'Thứ tự ảnh trong bộ không hợp lệ.';
+  const ids = [repId, ...st.supporting.map((x) => x.id)];
+  if (new Set(ids).size !== ids.length || st.supporting.some((x) => d.images.some((i) => i.id === x.id))) return 'Mã ảnh đã được dùng, hãy lưu lại.';
+  const caps = [input.photo.capture?.captureId, ...st.supporting.map((x) => x.photo.capture?.captureId)];
+  if (caps.some((c) => !c) || new Set(caps).size !== caps.length) return 'Mỗi ảnh trong bộ cần mã lần chụp riêng.';
+  if (st.supporting.some((x) => d.images.some((i) => i.capture?.captureId === x.photo.capture.captureId))) return 'Ảnh hỗ trợ đã được lưu trước đó.';
+  if (st.supporting.some((x) => !gateRecordValid(x.photo.capture.gate))) return 'Có ảnh hỗ trợ chưa qua kiểm tra chất lượng nên không lưu được.';
+  return null;
 }
 
 /**
