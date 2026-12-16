@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { CustomResultView } from '@/components/assessment/DeptTemplate';
 import { CriteriaResultView } from '@/components/assessment/CriteriaResultView';
+import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
 import { customSummary } from '@/lib/deptTemplate';
 import { ClinicalContext } from '@/components/ClinicalContext';
@@ -87,7 +88,7 @@ export default function EvaluationDetail() {
           return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{fmtDate(x.date)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
-              {x.criteria ? `${criteriaSummary(x.criteria)} · ${x.areaCm2 != null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
+              {x.criteria ? `${criteriaSummary(x.criteria, catalogAt(data, x.criteria.catalogVersion)?.label)} · ${x.areaCm2 != null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>
           </View>;
         })}

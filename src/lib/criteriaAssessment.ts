@@ -510,8 +510,9 @@ export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: CriteriaAss
   }));
 }
 /** Một dòng tóm tắt cho danh sách: "Danh mục chung v1 · 22/25 tiêu chí có kết quả". */
-export function criteriaSummary(a: CriteriaAssessment): string {
+export function criteriaSummary(a: CriteriaAssessment, label?: string): string {
   const n = a.results.filter((r) => r.status !== 'empty').length;
-  return `Danh mục chung (phiên bản ${a.catalogVersion}) · ${n}/${a.results.length} tiêu chí có kết quả`;
+  // 16/12/2026: phiên bản có tên hiển thị (V1.0) thì ghi tên; phiếu gắn bộ ảnh của lần khám thì ghi "theo bộ ảnh".
+  return `${label ? `Bộ tiêu chí ${label}` : `Danh mục chung (phiên bản ${a.catalogVersion})`} · ${n}/${a.results.length} tiêu chí có kết quả${a.captureSetId ? ' · theo bộ ảnh' : ''}`;
 }
 export { activeOptions, currentCatalog };
