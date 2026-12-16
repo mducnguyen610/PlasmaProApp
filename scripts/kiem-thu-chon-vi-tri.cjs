@@ -57,6 +57,18 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
     if (site) await click(tid(`vi-tri-${site}`), 300);
     if (side) await click(tid(`ben-${side}`), 300);
   };
+  // 16/12/2026: sau vị trí là Bước 3/3 "Nguyên nhân vết thương" (chọn "Chưa xác định": tự ghi "Chưa đủ thông tin"), rồi đi tiếp.
+  const xacNhanViTri = async (t = 1500) => {
+    await clickBtn('Xác nhận vị trí', 900);
+    if (await hasBtn('Tạo vết thương mới')) return;
+    await causeStep(t);
+  };
+  const causeStep = async (t = 1500) => {
+    if (!(await has('chon-nguyen-nhan'))) return false;
+    await click(vis(p.getByRole('radio', { name: 'Chưa xác định', exact: true })).last(), 300);
+    if (!(await clickBtn('Tiếp tục chụp ảnh', t))) await clickBtn('Tạo vết thương', t);
+    return true;
+  };
   /** Camera tới Xem lại, nhanh (gán một vùng mô). */
   const walk = async () => {
     for (let k = 0; k < 30; k++) {
@@ -93,26 +105,26 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
 
   // 01 vết mới: chọn vị trí trước khi chụp; chưa tạo vết thương.
   await click(tid('them-vet-moi'), 1200);
-  check('01a', 'Thêm vết thương mới mở Bước 1/2 "Chọn vùng cơ thể", không có nút Tiếp tục, không có sơ đồ cơ thể',
-    (await has('chon-vung-co-the')) && /Bước 1\/2/.test(await text('tien-trinh-vi-tri')) && !(await hasBtn('Tiếp tục')) && !(await has('chon-vi-tri-so-do')));
+  check('01a', 'Thêm vết thương mới mở Bước 1/3 "Chọn vùng cơ thể", không có nút Tiếp tục, không có sơ đồ cơ thể',
+    (await has('chon-vung-co-the')) && /Bước 1\/3/.test(await text('tien-trinh-vi-tri')) && !(await hasBtn('Tiếp tục')) && !(await has('chon-vi-tri-so-do')));
   check('01b', 'Bước 1 lưới đủ 9 vùng theo mẫu', (await vis(p.locator('[data-testid^="vung-"]')).count()) >= 9 && (await has('vung-khac')));
   await toStep2('ban_chan');
-  check('01c', 'Chọn vùng tự sang Bước 2/2, ghi tên vùng "Bàn chân", danh sách vị trí theo vùng', /Bước 2\/2/.test(await text('tien-trinh-vi-tri')) && (await text('vung-da-chon')) === 'Bàn chân' && (await has('vi-tri-heel')) && (await has('vi-tri-toe_web')) && !(await has('vi-tri-thigh')));
-  check('01d', 'Chưa chọn vị trí, bên: Xác nhận bị khóa; không chọn sẵn bên', !(await enabled('Xác nhận')));
+  check('01c', 'Chọn vùng tự sang Bước 2/3, ghi tên vùng "Bàn chân", danh sách vị trí theo vùng', /Bước 2\/3/.test(await text('tien-trinh-vi-tri')) && (await text('vung-da-chon')) === 'Bàn chân' && (await has('vi-tri-heel')) && (await has('vi-tri-toe_web')) && !(await has('vi-tri-thigh')));
+  check('01d', 'Chưa chọn vị trí, bên: Xác nhận bị khóa; không chọn sẵn bên', !(await enabled('Xác nhận vị trí')));
   await click(tid('vi-tri-heel'), 300);
-  check('01e', 'Chọn vị trí chi: hiện Trái/Phải, không chọn sẵn bên, chưa xác nhận được', (await has('ben-left')) && (await has('ben-right')) && !(await has('ben-midline')) && !(await checked('ben-left')) && !(await checked('ben-right')) && !(await enabled('Xác nhận')));
+  check('01e', 'Chọn vị trí chi: hiện Trái/Phải, không chọn sẵn bên, chưa xác nhận được', (await has('ben-left')) && (await has('ben-right')) && !(await has('ben-midline')) && !(await checked('ben-left')) && !(await checked('ben-right')) && !(await enabled('Xác nhận vị trí')));
   await click(tid('ben-right'), 300);
-  check('01f', 'Tên tổng hợp "Gót chân phải", Xác nhận mở', (await text('ten-vi-tri')) === 'Gót chân phải' && (await enabled('Xác nhận')));
+  check('01f', 'Tên tổng hợp "Gót chân phải", Xác nhận mở', (await text('ten-vi-tri')) === 'Gót chân phải' && (await enabled('Xác nhận vị trí')));
   // 02 quay lại thay đổi vùng.
   await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   check('02a', 'Quay lại từ Bước 2 về Bước 1, vùng đã chọn còn đánh dấu', (await has('chon-vung-co-the')) && (await checked('vung-ban_chan')));
   await toStep2('ban_tay');
-  check('02b', 'Đổi sang Bàn tay: danh sách đổi theo vùng, vị trí cũ bị bỏ', (await has('vi-tri-hand_dorsum')) && !(await has('vi-tri-heel')) && !(await enabled('Xác nhận')));
+  check('02b', 'Đổi sang Bàn tay: danh sách đổi theo vùng, vị trí cũ bị bỏ', (await has('vi-tri-hand_dorsum')) && !(await has('vi-tri-heel')) && !(await enabled('Xác nhận vị trí')));
   await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   await toStep2('ban_chan', 'heel', 'right');
-  await clickBtn('Xác nhận', 1500);
+  await xacNhanViTri(1500);
   const d1 = await data();
-  check('01g', 'Xác nhận mở thẳng camera (luồng A), chưa tạo vết thương', p.url().includes('/guided-capture') && /Chụp ảnh/.test(await title()) && d1.wounds.length === n0.wounds.length);
+  check('01g', 'Xác nhận vị trí, khai báo nguyên nhân rồi mở thẳng camera (luồng A), chưa tạo vết thương', p.url().includes('/guided-capture') && /Chụp ảnh/.test(await title()) && d1.wounds.length === n0.wounds.length);
   check('01h', 'Đầu buồng chụp ghi "Gót chân phải" và "BN003 · VT04"', /Gót chân phải/.test(await text('ngu-canh-chup')) && /BN003 · VT04/.test(await text('ngu-canh-chup')));
   // 12 hủy khi chưa chụp.
   await click(vis(p.getByLabel('Hủy lần chụp')).first(), 1000);
@@ -122,19 +134,19 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   // 03 không phân bên.
   await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   await toStep2('mong_cung_cut', 'sacrococcygeal');
-  check('03', 'Vùng cùng cụt: không hỏi bên, xác nhận được, tên "Vùng cùng cụt"', !(await has('chon-ben')) && (await has('khong-phan-ben')) && (await text('ten-vi-tri')) === 'Vùng cùng cụt' && (await enabled('Xác nhận')));
+  check('03', 'Vùng cùng cụt: không hỏi bên, xác nhận được, tên "Vùng cùng cụt"', !(await has('chon-ben')) && (await has('khong-phan-ben')) && (await text('ten-vi-tri')) === 'Vùng cùng cụt' && (await enabled('Xác nhận vị trí')));
   // 04 Khác.
   await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   await toStep2('khac', 'other_site');
-  check('04a', 'Khác: có ô nhập tên vị trí; chưa nhập thì không xác nhận', (await has('o-vi-tri-khac')) && !(await enabled('Xác nhận')));
+  check('04a', 'Khác: có ô nhập tên vị trí; chưa nhập thì không xác nhận', (await has('o-vi-tri-khac')) && !(await enabled('Xác nhận vị trí')));
   await tid('o-vi-tri-khac').fill('mỏm khuỷu sau mổ'); await click(tid('ben-not_applicable'), 300);
-  check('04b', 'Nhập tên và chọn "Không phân bên": tên "Mỏm khuỷu sau mổ", xác nhận được', (await text('ten-vi-tri')) === 'Mỏm khuỷu sau mổ' && (await enabled('Xác nhận')));
+  check('04b', 'Nhập tên và chọn "Không phân bên": tên "Mỏm khuỷu sau mổ", xác nhận được', (await text('ten-vi-tri')) === 'Mỏm khuỷu sau mổ' && (await enabled('Xác nhận vị trí')));
   check('VS', 'Màn chọn vị trí không tràn ngang ở 390', !(await wide()));
 
   // 06 trùng vị trí trong luồng chụp: tiếp tục vết hiện có.
   await click(vis(p.getByRole('button', { name: 'Quay lại' })).first(), 700);
   await toStep2('ban_chan', 'heel', 'left');
-  await clickBtn('Xác nhận', 1000);
+  await xacNhanViTri(1000);
   check('06a', 'Trùng vị trí: bảng "Đã có vết thương tại vị trí này" có ảnh, mã VT03, ngày ghi nhận', (await has('bang-trung-vi-tri')) && (await has('trung-VT03')) && /05\/12\/2026/.test(await text('trung-VT03')));
   check('06b', 'Bảng có Tiếp tục theo dõi, Tạo vết thương mới, Quay lại', (await hasBtn('Tiếp tục theo dõi vết thương hiện có')) && (await hasBtn('Tạo vết thương mới')) && (await hasBtn('Quay lại')));
   await clickBtn('Tiếp tục theo dõi vết thương hiện có', 1500);
@@ -145,8 +157,8 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   await clickBtn('Thêm vết thương', 1200);
   check('4.3', 'Hồ sơ bệnh nhân → Thêm vết thương mở thẳng màn chọn vùng cơ thể', await has('chon-vung-co-the'));
   await toStep2('ban_chan', 'heel', 'left');
-  await clickBtn('Xác nhận', 1000);
-  await clickBtn('Tạo vết thương mới', 1500);
+  await xacNhanViTri(1000);
+  await clickBtn('Tạo vết thương mới', 900); await causeStep(1500);
   const d5 = await data();
   const heelL = d5.wounds.filter((w) => w.patientId === 'p-3' && w.locationCode && w.locationCode.site === 'heel' && w.locationCode.side === 'left');
   check('05', 'Tạo vết mới cùng vị trí: hai vết riêng mã (VT03, VT04), không gộp', heelL.length === 2 && new Set(heelL.map((w) => w.code)).size === 2 && p.url().includes('/wounds/'));
@@ -160,7 +172,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   await go('/capture?bn=p-3', 1400);
   await click(tid('them-vet-moi'), 1100);
   await toStep2('ban_chan', 'foot_dorsum', 'right');
-  await clickBtn('Xác nhận', 1500);
+  await xacNhanViTri(1500);
   const okA = await walk();
   check('A', 'Luồng A: camera → Kiểm tra ảnh → đánh dấu → Gán vùng mô → Kiểm chứng → Xem lại, không có bước Bệnh nhân, Vết thương', okA && !/Bệnh nhân|Vết thương/.test(await title()));
   check('6a', 'Xem lại có vị trí, mã bệnh nhân · mã vết, lần khám, hai nút Lưu và đánh giá / Chỉ lưu ảnh',
@@ -196,7 +208,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   await go('/capture?bn=p-3', 1400);
   await click(tid('them-vet-moi'), 1100);
   await toStep2('chi_duoi', 'knee', 'left');
-  await clickBtn('Xác nhận', 1500);
+  await xacNhanViTri(1500);
   const before13 = await data();
   for (let k = 0; k < 12 && !/vùng mô/i.test(await title()); k++) {
     const t = await title();
@@ -229,7 +241,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
     const w1 = await wide();
     await toStep2('mong_cung_cut', 'buttock', 'right');
     const w2 = await wide();
-    check(`VS-${w}`, `Màn chọn vị trí ${w}×${h}: không tràn ngang, nút Xác nhận nhìn thấy`, !w1 && !w2 && (await hasBtn('Xác nhận')));
+    check(`VS-${w}`, `Màn chọn vị trí ${w}×${h}: không tràn ngang, nút Xác nhận nhìn thấy`, !w1 && !w2 && (await hasBtn('Xác nhận vị trí')));
   }
 
   const pass = results.filter((r) => r.ok).length;

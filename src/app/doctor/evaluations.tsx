@@ -43,7 +43,7 @@ export default function DoctorEvaluations() {
       {survey && survey.status !== 'none' ? <Card testID="the-khao-sat" style={{ paddingVertical: 4 }}>
         <LinkRow icon="chatbox-ellipses-outline" tone={surveyReminder(survey) ? 'amber' : 'blue'} title="Khảo sát bộ tiêu chí"
           sub={survey.status === 'not_eligible' ? `Hoàn thành ${survey.completed}/${survey.needed} phiếu đánh giá để mở khảo sát` : surveyReminder(survey) ? 'Mời bác sĩ cho ý kiến về bộ tiêu chí đã dùng' : survey.campaign?.name}
-          right={<Chip label={SURVEY_STATUS_LABEL[survey.status]} tone={survey.status === 'submitted' ? 'green' : surveyReminder(survey) ? 'amber' : 'gray'} />}
+          below={<Chip label={SURVEY_STATUS_LABEL[survey.status]} tone={survey.status === 'submitted' ? 'green' : surveyReminder(survey) ? 'amber' : 'gray'} />}
           onPress={() => router.push('/criteria-survey')} />
       </Card> : null}
       <Card testID="them-danh-gia-moi" style={{ paddingVertical: 4 }}>
