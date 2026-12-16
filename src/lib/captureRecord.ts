@@ -12,6 +12,8 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { causeProblem, labelsProblems, locationProblem, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { gateRecordValid } from './capture/gate.ts';
@@ -477,6 +479,9 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
   if (!actor || actor.role !== 'doctor' || !canManagePatient(actor, patient)) fail('Chỉ bác sĩ phụ trách được gán nhãn ảnh này.');
   if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
   if (im.status === 'excluded') fail('Ảnh đã đánh dấu Không sử dụng.');
+  // 16/12/2026 (review PR 101, P0-02): chỉ ảnh đại diện hiện hành của bộ được đo, hiệu chuẩn, gán nhãn (không chỉ lọc ở giao diện).
+  const srcErr = markSourceProblem(d, im.id);
+  if (srcErr) fail(srcErr);
   const ref = input.verification?.referenceAreaCm2 ?? null;
   const mErr = marksProblem({ frameFit: input.frameFit, target: input.target, head: input.head, lines: input.lines, dims: input.dims, refArea: ref });
   if (mErr) fail(mErr);
@@ -530,7 +535,9 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
   set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
   // 15/12/2026: tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
   const stamped = applyStamp(next, input.stamp, by, now, fail);
-  return { ...d, images: d.images.map((i) => (i.id === im.id ? stamped : i)) };
+  const out = { ...d, images: d.images.map((i) => (i.id === im.id ? stamped : i)) };
+  // Ảnh đại diện mới vừa có số đo: tính lại những gì còn cần xác nhận lại (không tự xóa cờ chỉ vì có hình học).
+  return im.captureSetId ? applyRefreshReconfirm(out, im.captureSetId, now) : out;
 }
 
 /** Đánh giá mới theo danh mục cho vết thương có sẵn (màn Đánh giá), có thể gắn một ảnh của chính vết đó. */
@@ -542,6 +549,9 @@ export function applyLabeledEvaluation(d: AppData, input: { woundId: string; ima
   if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
   const image = input.imageId ? d.images.find((i) => i.id === input.imageId) : undefined;
   if (input.imageId && image?.woundId !== wound.id) fail('Ảnh được chọn không thuộc vết thương này.');
+  // 16/12/2026 (review PR 101, P0-02): kiểm tra nguồn ảnh tập trung (ảnh bổ sung, ảnh đại diện cũ không làm nguồn đánh giá).
+  const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId, visitId: input.visitId }) : null;
+  if (srcErr) fail(srcErr);
   const problems = labelsProblems(input.labels, ctx.today, { hasPrevious: d.evaluations.some((e) => e.woundId === wound.id) });
   if (problems.length) fail(problems.join(' '));
   const ev = evaluationFromLabels({ id: ctx.id, wound, image, labels: input.labels, doctorId: ctx.actor!.id, now: ctx.now, today: ctx.today });
