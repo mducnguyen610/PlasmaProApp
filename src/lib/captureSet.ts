@@ -89,15 +89,18 @@ export const draftsBy = (d: Pick<AppData, 'captureDrafts'>, by: string | undefin
 
 /** Tự lưu nháp: thay nháp cùng ngữ cảnh (không tạo bản trùng). Nháp rỗng thì xóa. */
 export function applySaveCaptureDraft(d: AppData, dr: CaptureSetDraft, actor: Account | null): AppData {
-  if (!actor || actor.role !== 'doctor' || actor.id !== dr.by) fail('Chỉ bác sĩ đang chụp được lưu nháp bộ ảnh.');
+  if (!actor || actor.role !== 'doctor' || actor.id !== dr.by || actor.locked || actor.pendingApproval) fail('Chỉ bác sĩ đang chụp được lưu nháp bộ ảnh.');
   const rest = (d.captureDrafts ?? []).filter((x) => x.id !== dr.id && x.scope !== dr.scope);
   return { ...d, captureDrafts: dr.shots.length ? [...rest, dr] : rest };
 }
 
 /** Bỏ nháp (sau khi bác sĩ xác nhận, hoặc sau khi lưu bộ ảnh). */
-export function applyDropCaptureDraft(d: AppData, id: string): AppData {
+export function applyDropCaptureDraft(d: AppData, id: string, actor?: Account | null): AppData {
   const list = d.captureDrafts ?? [];
-  if (!list.some((x) => x.id === id)) return d;
+  const dr = list.find((x) => x.id === id);
+  if (!dr) return d;
+  // 16/12/2026 (review PR 101, VII): chỉ bác sĩ tạo nháp được bỏ nháp (khi có người thực hiện; dọn sau khi lưu bộ ảnh do chính luồng chụp gọi).
+  if (actor !== undefined && (!actor || actor.id !== dr.by || actor.locked)) fail('Chỉ bác sĩ tạo nháp được bỏ nháp bộ ảnh này.');
   return { ...d, captureDrafts: list.filter((x) => x.id !== id) };
 }
 

@@ -989,7 +989,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const officialUris = () => new Set(dataRef.current.images.map((i) => i.uri).filter((u): u is string => !!u));
   const dropCaptureDraft: Store['dropCaptureDraft'] = async (id) => {
     const dr = (dataRef.current.captureDrafts ?? []).find((x) => x.id === id);
-    await commit((d) => applyDropCaptureDraft(d, id));
+    await commit((d) => applyDropCaptureDraft(d, id, actorNow()));
     for (const u of draftFiles(dr, officialUris())) void draftImageBackend.remove(u).catch(() => undefined);
   };
   const changeRepresentative: Store['changeRepresentative'] = async (setId, imageId) => {

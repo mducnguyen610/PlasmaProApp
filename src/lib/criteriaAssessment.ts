@@ -465,6 +465,8 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   if (active) {
     const r0 = active.revision ?? 1;
     const old: EvaluationRevision = { ...active, revisionId: `${active.id}@${r0}`, supersededAt: ctx.now, supersededBy: by };
+    // Thống kê sử dụng giữ của lần hoàn thành đầu tiên: sửa phiếu không làm đổi thời gian hoàn thành, không đếm lại tiêu chí đã hiện.
+    if (active.criteria?.usage && ev.criteria) ev.criteria = { ...ev.criteria, usage: active.criteria.usage };
     const next: Evaluation = {
       ...ev, id: active.id, date: active.date, doctorId: active.doctorId, revision: r0 + 1, previousRevisionId: old.revisionId,
       createdAt: active.createdAt ?? active.evaluatedAt ?? active.date, updatedAt: ctx.now, updatedBy: by,
