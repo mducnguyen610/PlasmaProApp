@@ -12,10 +12,10 @@ import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
-  aiArea, compositionOf, criteriaDraftsOf, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
+  aiArea, compositionOf, criteriaDraftsOf, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
   resultText, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
-import { setImages, setOf } from '@/lib/captureSet';
+import { assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
 import {
   assessmentPages, catalogAt, catalogName, CRITERIA_GROUPS, currentCatalog, GROUP_TITLE, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode, type LinkKey,
 } from '@/lib/criteriaCatalog';
@@ -57,19 +57,40 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 }
 
 export default function Evaluate() {
-  const { woundId, imageId, visitId, nhap } = useLocalSearchParams<{ woundId: string; imageId?: string; nhap?: string; visitId?: string }>();
+  const { woundId, imageId: imageParam, visitId, nhap, sua } = useLocalSearchParams<{ woundId: string; imageId?: string; nhap?: string; visitId?: string; sua?: string }>();
   const { data, me, saveCriteriaDraft, finalizeCriteria, discardEvaluationDraft } = useStore();
   const { wound, patient, imagesOf } = useLookups();
   const w = wound(woundId);
   const p = patient(w?.patientId);
   const canManage = useCanManage(p);
   const records = data.visits ?? [];
-  const images = w ? woundImagesNewest(imagesOf(w.id), w.id, records) : [];
+  // 16/12/2026 (review PR 101, P0-02): ảnh bổ sung của bộ chỉ để xem tham khảo, không vào danh sách chọn nguồn đánh giá.
+  const images = w ? woundImagesNewest(imagesOf(w.id), w.id, records).filter((i) => i.setRole !== 'supporting' && i.status !== 'excluded') : [];
+  // Mở bằng ảnh bổ sung (đường dẫn cũ): dùng ảnh đại diện hiện hành của bộ đó.
+  const imageId = (() => {
+    const im = imageParam ? data.images.find((i) => i.id === imageParam) : undefined;
+    const st = im?.setRole === 'supporting' ? setOf(data, im.captureSetId) : undefined;
+    return st ? st.representativeImageId : imageParam;
+  })();
   const fromDraft = (r: EvaluationDraftRecord) => ({ draftId: r.id as string | null, cd: r.criteria ? stripUsage(r.criteria) : newCriteriaDraft(currentCatalog(data)), usage: r.criteria?.usage ?? null, img: r.imageId ?? null, visit: r.visitId ?? null, savedAt: r.criteria ? r.updatedAt as string | null : null });
   const [init] = useState(() => {
     const mine = criteriaDraftsOf(data, woundId, me?.id);
     const byId = nhap ? (data.evaluationDrafts ?? []).find((x) => x.id === nhap && x.woundId === woundId && x.doctorId === me?.id) : undefined;
     if (byId) return { ...fromDraft(byId), conflict: null as EvaluationDraftRecord | null };
+    // 16/12/2026 (review PR 101, P0-03): bộ ảnh đã có phiếu chính thức: mở phiếu đó để chỉnh sửa (một phiếu có hiệu lực), không tạo phiếu độc lập.
+    const editEv = sua ? data.evaluations.find((e) => e.id === sua && e.woundId === woundId && !!e.criteria) : undefined;
+    const askedIm = imageId ? data.images.find((i) => i.id === imageId) : undefined;
+    const st = setOf(data, editEv ? data.images.find((i) => i.id === editEv.imageId)?.captureSetId ?? editEv.criteria?.captureSetId : askedIm?.captureSetId);
+    const setActive = st?.assessmentId ? data.evaluations.find((e) => e.id === st.assessmentId) : undefined;
+    const target = editEv ?? setActive;
+    if (st) {
+      const dr = setDraft(data, st);
+      if (dr && dr.doctorId === me?.id) return { ...fromDraft(dr), conflict: null };
+    }
+    if (target?.criteria) {
+      const repId = st ? st.representativeImageId : target.imageId ?? null;
+      return { draftId: null as string | null, cd: draftFromAssessment(target.criteria, catalogAt(data, target.criteria.catalogVersion) ?? undefined), usage: null as FormUsage | null, img: repId, visit: st?.visitId ?? target.visitId ?? null, savedAt: null as string | null, conflict: null };
+    }
     const asked = imageId && images.some((i) => i.id === imageId) ? imageId : null;
     const fresh = (img: string | null) => {
       const im = images.find((i) => i.id === img);
@@ -104,6 +125,8 @@ export default function Evaluate() {
   const [usage] = useState(() => ({ clock: usageStart(init.usage) }));
   const [showRegions, setShowRegions] = useState(true);
   const [error, setError] = useState('');
+  const [viewer, setViewer] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -115,6 +138,11 @@ export default function Evaluate() {
   const dirty = JSON.stringify([cd, imgId, visit]) !== savedSnap;
   const image: WoundImage | undefined = imgId ? data.images.find((i) => i.id === imgId) : undefined;
   const comp = useMemo(() => compositionOf(image), [image]);
+  // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
+  const imgSet = setOf(data, image?.captureSetId);
+  const editing = imgSet?.assessmentId ? data.evaluations.find((e) => e.id === imgSet.assessmentId) : undefined;
+  const srcProblem = image && w ? assessmentSourceProblem(data, { woundId: w.id, imageId: image.id, visitId: visit }) : null;
+  const currentRep = imgSet ? representativeOf(data, imgSet) : undefined;
   const cat = catalogAt(data, cd.version) ?? currentCatalog(data);
   const newerCatalog = currentCatalog(data).version !== cd.version;
   const pages = assessmentPages(cat);
@@ -527,7 +555,7 @@ export default function Evaluate() {
       <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Bộ ảnh của lần khám · ${list.length} ảnh`}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
-          accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, mở ảnh`} onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })}
+          accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, xem ảnh tham khảo`} onPress={() => setViewer(list.findIndex((x) => x.image.id === im.id))}
           style={{ width: 76, gap: 2 }}>
           <View style={{ width: 76, height: 64, borderRadius: 8, overflow: 'hidden', borderWidth: representative ? 3 : 1, borderColor: representative ? C.primary : C.border, backgroundColor: C.photoPlaceholder }}>
             <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
@@ -535,8 +563,21 @@ export default function Evaluate() {
           <Text style={[{ color: representative ? C.primary : C.textBody, fontSize: T.caption, fontWeight: representative ? '700' : '400' }, numeric]}>{representative ? `${seq} Đại diện` : `${seq} Hỗ trợ`}</Text>
         </Pressable>)}
       </View>
-      <Muted>Số đo và vùng mô lấy từ ảnh đại diện. Ảnh hỗ trợ dùng để quan sát, không đo.</Muted>
+      <Muted>Số đo và vùng mô lấy từ ảnh đại diện. Chạm ảnh để xem tham khảo; xem ảnh bổ sung không đổi nguồn đánh giá.</Muted>
       {set.needsReconfirm ? <Notice icon="alert-circle-outline">Ảnh đại diện vừa được đổi. Kiểm tra lại số đo và vùng mô trước khi lưu.</Notice> : null}
+      <Sheet visible={viewer !== null} title={viewer !== null && list[viewer] ? `Ảnh ${list[viewer].seq} · ${list[viewer].representative ? 'Ảnh đại diện' : 'Ảnh bổ sung, chỉ xem'}` : 'Ảnh tham khảo'} testID="xem-anh-tham-khao" onClose={() => { setViewer(null); setZoom(false); }}>
+        {viewer !== null && list[viewer] ? <View style={{ gap: 10 }}>
+          <Pressable testID="anh-tham-khao" accessibilityRole="imagebutton" accessibilityLabel={zoom ? 'Thu nhỏ ảnh' : 'Phóng to ảnh'} onPress={() => setZoom(!zoom)}
+            style={{ height: 320, borderRadius: radius.m, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+            <Image source={list[viewer].image.uri ? { uri: list[viewer].image.uri! } : DEMO_ASSETS[list[viewer].image.demoAsset ?? 1]} style={{ width: '100%', height: '100%', transform: [{ scale: zoom ? 2 : 1 }] }} contentFit="contain" />
+          </Pressable>
+          <Muted>{zoom ? 'Chạm ảnh để thu nhỏ.' : 'Chạm ảnh để phóng to.'} Ảnh này chỉ để tham khảo: không đổi ảnh đại diện, số đo hay mục đang nhập.</Muted>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); setZoom(false); }} /></View>
+            <View testID="anh-tham-khao-sau" style={{ flex: 1 }}><Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={viewer >= list.length - 1} onPress={() => { setViewer(viewer + 1); setZoom(false); }} /></View>
+          </View>
+        </View> : null}
+      </Sheet>
     </Card>;
   };
 
@@ -666,6 +707,11 @@ export default function Evaluate() {
           <Button key={`${step}-${fromReview}`} label={primary.label} icon={primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flex: 1, paddingHorizontal: 10 }} />
         </View>
       </View>}>
+      {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Đang chỉnh sửa phiếu đã lưu (phiên bản ${editing.revision ?? 1}). Lưu sẽ tạo phiên bản ${(editing.revision ?? 1) + 1}, phiên bản cũ giữ trong lịch sử.`}</Notice></View> : null}
+      {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: 8 }}>
+        <Notice icon="alert-circle-outline">{srcProblem}</Notice>
+        {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
+      </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === REVIEW ? review() : stepBody()}
       {page && problems.some((x) => x.group !== 'review' && page.groups.includes(x.group)) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
@@ -693,7 +739,7 @@ export default function Evaluate() {
             <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{im.id}</Text>
           </View>
         </Pressable>)}
-        <Button label="Không gắn ảnh" variant="secondary" onPress={() => changeImage(null)} />
+        {imgSet ? null : <Button label="Không gắn ảnh" variant="secondary" onPress={() => changeImage(null)} />}
       </Sheet>
     </Screen>
   );

@@ -36,7 +36,7 @@ import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, STEP_LABEL, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
-import { addShot, chooseRepresentative, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
+import { addShot, chooseRepresentative, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
 import { nextVisitCode, todayVisits, visitTime } from '@/lib/visits';
 import { woundLocationProblem, woundShortName } from '@/lib/woundLocation';
 import { naturalLocation, onsetText } from '@/lib/woundSites';
@@ -184,6 +184,7 @@ export default function CaptureFlow() {
   // 09/12/2026: ảnh đã có cần gán nhãn (đúng vết). Nạp một lần lúc mở; bản nháp làm dở hỏi trước khi dùng.
   const editIm = anh ? data.images.find((i) => i.id === anh && i.woundId === woundId) : undefined;
   const editing = !!anh;
+  const editSrcProblem = editIm ? markSourceProblem(data, editIm.id) : null;
   const [seed] = useState<EditSeed | null>(() => (editIm ? seedFromImage(editIm) : null));
   const [resumeDraft, setResumeDraft] = useState(() => (editIm ? (data.labelDrafts ?? []).find((x) => x.imageId === editIm.id && x.by === me?.id) ?? null : null));
   const { wound, patient } = useLookups();
@@ -336,6 +337,8 @@ export default function CaptureFlow() {
 
   if (flow === 'B' && (!w || !p)) return <NoAccess notFound />;
   if (editing && (!editIm || editIm.status === 'excluded')) return <NoAccess notFound />;
+  // 16/12/2026 (review PR 101, P0-02): đường dẫn gán nhãn chỉ mở cho ảnh đại diện hiện hành của bộ ảnh (ảnh cũ chưa có bộ như trước).
+  if (editing && editSrcProblem) return <NoAccess reason={editSrcProblem} />;
   if (me?.role !== 'doctor' || (flow === 'B' && !canManage)) return <NoAccess />;
   if (flow === 'A' && luong !== 'moi') return <NoAccess notFound />;
   // 15/12/2026: luồng A thiếu vị trí hoặc hồ sơ (liên kết cũ "?luong=moi") thì mở màn chọn vị trí trước, không chụp khi chưa xác định vết.

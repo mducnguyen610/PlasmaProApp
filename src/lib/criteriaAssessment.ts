@@ -17,6 +17,8 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { applyRefreshReconfirm, assessmentSourceProblem, setOf } from './captureSet.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { snapshotOf } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { FOLLOW_UP_PLANS, PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
@@ -30,7 +32,7 @@ import { REGION_TISSUES, tissueState, type RegionTissue, type TissueRegion } fro
 import { compareArea } from './visits.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { imageWhen } from './woundImages.ts';
-import type { Account, AppData, Evaluation, EvaluationDraftRecord, WoundImage } from './types.ts';
+import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
 
 type Point = [number, number];
 
@@ -358,10 +360,22 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   const { wound, patient } = guardWound(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new CriteriaError('Ảnh không thuộc vết thương này.');
   if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new CriteriaError('Lượt khám không thuộc hồ sơ này.');
+  // 16/12/2026 (review PR 101, P0-02): nguồn ảnh kiểm tra tập trung ở tầng dữ liệu (không chỉ lọc ở giao diện).
+  const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId, visitId: input.visitId }) : null;
+  if (srcErr) throw new CriteriaError(srcErr);
   const list = d.evaluationDrafts ?? [];
   // 15/12/2026: nháp xác định theo mã. Không có mã: tạo nháp mới (không ghi đè nháp của ảnh hoặc lần khám khác).
-  const prev = input.draftId ? list.find((x) => x.id === input.draftId) : undefined;
+  let prev = input.draftId ? list.find((x) => x.id === input.draftId) : undefined;
   if (input.draftId && (!prev || prev.woundId !== wound.id || prev.doctorId !== ctx.actor!.id)) throw new CriteriaError('Không tìm thấy phiếu nháp của vết này.');
+  // 16/12/2026 (review PR 101, P0-03): mỗi bộ ảnh tối đa một nháp đang tiếp tục; mở từ đường dẫn khác thì dùng lại nháp đó.
+  const set = setOf(d, d.images.find((i) => i.id === input.imageId)?.captureSetId);
+  if (!prev && set) {
+    const same = list.find((x) => !!x.criteria && (x.captureSetId === set.id || (!!x.imageId && set.imageIds.includes(x.imageId))));
+    if (same && same.doctorId !== ctx.actor!.id) throw new CriteriaError('Bác sĩ khác đang có phiếu nháp cho bộ ảnh này.');
+    prev = same;
+  }
+  if (prev?.captureSetId && !input.imageId) throw new CriteriaError('Phiếu thuộc bộ ảnh: không bỏ liên kết ảnh. Muốn đổi nguồn, đổi ảnh đại diện của bộ ảnh.');
+  if (prev?.captureSetId && set && prev.captureSetId !== set.id) throw new CriteriaError('Phiếu nháp thuộc bộ ảnh khác.');
   // Giữ phiên bản danh mục của nháp đã có (không đổi nghĩa khi danh mục có phiên bản mới).
   const criteria: CriteriaDraft = prev?.criteria ? { ...input.criteria, version: prev.criteria.version } : input.criteria;
   if (!catalogAt(d, criteria.version)) throw new CriteriaError('Không tìm thấy phiên bản danh mục của phiếu.');
@@ -371,6 +385,12 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   if (input.imageId) rec.imageId = input.imageId; else delete rec.imageId;
   // Lần khám đi theo ảnh đang đánh giá: không giữ lần khám cũ khi đổi sang ảnh không thuộc lần khám đó.
   if (input.visitId) rec.visitId = input.visitId; else delete rec.visitId;
+  if (set) {
+    rec.captureSetId = set.id;
+    // Bộ đã có phiếu chính thức: nháp là chỉnh sửa phiếu đó (cùng mã phiếu), không phải phiếu độc lập.
+    const active = set.assessmentId ? d.evaluations.find((e) => e.id === set.assessmentId) : undefined;
+    if (active && rec.revisionOf?.evaluationId !== active.id) { rec.revisionOf = { evaluationId: active.id, revision: active.revision ?? 1 }; rec.evaluationId = active.id; }
+  }
   return { data: { ...d, evaluationDrafts: prev ? list.map((x) => (x.id === prev.id ? rec : x)) : [...list, rec] }, draftId: rec.id };
 }
 
@@ -384,12 +404,18 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const rec = (d.evaluationDrafts ?? []).find((x) => x.id === draftId) ?? fail('Không tìm thấy phiếu nháp.');
   if (!ctx.actor || rec.doctorId !== ctx.actor.id) fail('Chỉ bác sĩ tạo nháp được xác nhận phiếu.');
   const rest = (d.evaluationDrafts ?? []).filter((x) => x.id !== draftId);
-  if (d.evaluations.some((e) => e.id === rec.evaluationId)) return { data: { ...d, evaluationDrafts: rest }, evaluationId: rec.evaluationId, duplicate: true };
+  // Chống lưu trùng: phiếu mới đã có cùng mã, hoặc bản chỉnh sửa đã được lưu (phiên bản hiện tại khác phiên bản lúc mở nháp).
+  const cur = d.evaluations.find((e) => e.id === rec.evaluationId);
+  if (cur && (!rec.revisionOf || (cur.revision ?? 1) !== rec.revisionOf.revision)) return { data: { ...d, evaluationDrafts: rest }, evaluationId: rec.evaluationId, duplicate: true };
   const { wound } = guardWound(d, rec.woundId, ctx.actor);
   const draft = rec.criteria ?? fail('Nháp không phải phiếu 6 bước.');
   const cat = catalogAt(d, draft.version) ?? fail('Không tìm thấy phiên bản danh mục của phiếu.');
   const image = rec.imageId ? d.images.find((i) => i.id === rec.imageId) : undefined;
   if (rec.imageId && image?.woundId !== wound.id) fail('Ảnh không thuộc vết thương này.');
+  // 16/12/2026 (review PR 101, P0-02): nháp tạo trước khi đổi ảnh đại diện bị phát hiện ở đây; phải cập nhật nguồn ảnh trước khi hoàn tất.
+  const srcErr = rec.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: rec.imageId, visitId: rec.visitId }) : null;
+  if (srcErr) fail(srcErr);
+  if (rec.captureSetId && !rec.imageId) fail('Phiếu thuộc bộ ảnh nhưng chưa có ảnh đại diện làm nguồn.');
   const hasPrevious = !!previousOf(d, wound.id, image, ctx.now).evaluation;
   const comp = compositionOf(image);
   const ectx = { image, hasPrevious, comp, today: ctx.today, measureNow: measureVersionOf(image), tissueNow: tissueVersionOf(image) };
@@ -430,7 +456,57 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   };
   if (image?.visitId) ev.visitId = image.visitId;
   else if (rec.visitId) ev.visitId = rec.visitId;
-  return { data: { ...d, evaluations: [...d.evaluations, ev], evaluationDrafts: rest }, evaluationId: ev.id, duplicate: false };
+  // 16/12/2026 (review PR 101, P0-03): bộ ảnh có tối đa một phiếu chính thức đang hiệu lực. Đã có thì bản này là phiên bản mới của
+  // phiếu đó (giữ mã, ngày khám, người tạo); bản trước vào lịch sử. Lưu phiếu và gắn bộ ảnh trong cùng một lần ghi.
+  const set = setOf(d, image?.captureSetId);
+  const active = set?.assessmentId ? d.evaluations.find((e) => e.id === set.assessmentId) : rec.revisionOf ? cur : undefined;
+  let evaluations: Evaluation[];
+  let revisions = d.evaluationRevisions ?? [];
+  if (active) {
+    const r0 = active.revision ?? 1;
+    const old: EvaluationRevision = { ...active, revisionId: `${active.id}@${r0}`, supersededAt: ctx.now, supersededBy: by };
+    const next: Evaluation = {
+      ...ev, id: active.id, date: active.date, doctorId: active.doctorId, revision: r0 + 1, previousRevisionId: old.revisionId,
+      createdAt: active.createdAt ?? active.evaluatedAt ?? active.date, updatedAt: ctx.now, updatedBy: by,
+    };
+    evaluations = d.evaluations.map((e) => (e.id === active.id ? next : e));
+    revisions = [...revisions, old];
+    ev.id = active.id;
+  } else {
+    evaluations = [...d.evaluations, { ...ev, revision: 1, createdAt: ctx.now, updatedAt: ctx.now, updatedBy: by }];
+  }
+  let data: AppData = { ...d, evaluations, evaluationDrafts: rest, ...(revisions.length ? { evaluationRevisions: revisions } : {}) };
+  if (set) {
+    data = { ...data, captureSets: (data.captureSets ?? []).map((s) => (s.id === set.id ? { ...s, assessmentId: ev.id, updatedAt: ctx.now } : s)) };
+    data = applyRefreshReconfirm(data, set.id, ctx.now);
+  }
+  return { data, evaluationId: ev.id, duplicate: false };
+}
+
+/**
+ * 16/12/2026 (review PR 101, P0-03): mở phiếu chính thức để chỉnh sửa. Mục bác sĩ nhập (không liên kết ảnh) chép lại vào nháp;
+ * giá trị liên kết (số đo, tỷ lệ mô) luôn đọc lại từ ảnh đại diện hiện hành. Dấu đã xem số đo, vùng mô giữ phiên bản lúc lưu:
+ * ảnh đổi thì phiếu yêu cầu xác nhận lại.
+ */
+export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog): CriteriaDraft {
+  const entries: Record<string, DraftEntry> = {};
+  for (const r of a.results) {
+    if (r.status === 'empty') continue;
+    const c = cat?.criteria.find((x) => x.id === r.criterionId);
+    if (c?.kind === 'linked' || r.source === 'measure_confirmed' || r.source === 'tissue_label' || r.source === 'geometry') continue;
+    entries[r.criterionId] = { status: r.status, value: r.value, ...(r.source && r.source !== 'patient' ? { source: r.source } : {}) };
+  }
+  return {
+    version: a.catalogVersion, step: 0, entries, ack: { measure: a.measureVersion, tissue: a.tissueVersion },
+    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), followUp: a.followUp, reviewDate: a.reviewDate, visibleToPatient: a.visibleToPatient,
+  };
+}
+
+/** Các phiên bản của một phiếu (cũ trước), gồm bản đang hiệu lực ở cuối. */
+export function revisionsOf(d: Pick<AppData, 'evaluations' | 'evaluationRevisions'>, evaluationId: string): Evaluation[] {
+  const cur = d.evaluations.find((e) => e.id === evaluationId);
+  const old = (d.evaluationRevisions ?? []).filter((e) => e.id === evaluationId).sort((a, b) => (a.revision ?? 1) - (b.revision ?? 1));
+  return cur ? [...old, cur] : old;
 }
 
 // ---- Nháp và mốc lần trước ----
