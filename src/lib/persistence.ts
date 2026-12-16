@@ -102,3 +102,66 @@ export function createPersistence<T>(kv: KeyValueStore, now: () => number = Date
 }
 
 export type Persistence<T> = ReturnType<typeof createPersistence<T>>;
+
+/**
+ * Web: tách nội dung ảnh chính thức khỏi JSON hồ sơ để bộ 3–5 ảnh không làm đầy localStorage.
+ * Chạy bên trong hàng ghi của createPersistence. Lưu ảnh trước, đổi tham chiếu sau khi ghi thành công.
+ * Ảnh cũ dạng data URL vẫn đọc được. Không thay đổi dữ liệu hiển thị hoặc dữ liệu xuất.
+ */
+export function withSetImages(kv: KeyValueStore, files: KeyValueStore, uuid: () => string): KeyValueStore {
+  type Photo = { id: string; captureSetId?: string; uri?: string };
+  type Entry = { ref: string; uri: string };
+  let saved = new Map<string, Entry>();
+  const prefix = 'idb:bo-anh-';
+  const clean = async (refs: string[]) => {
+    for (const ref of refs) await files.removeItem(ref).catch(() => undefined);
+  };
+  return {
+    async getItem(key) {
+      const raw = await kv.getItem(key);
+      if (key !== STORAGE_KEY || !raw?.includes(prefix)) return raw;
+      let data: { images?: Photo[] };
+      try { data = JSON.parse(raw); } catch { return raw; } // Để createPersistence sao lưu JSON hỏng.
+      const loaded = new Map<string, Entry>();
+      for (const im of data.images ?? []) {
+        const ref = im.uri;
+        if (!ref?.startsWith(prefix)) continue;
+        const uri = await files.getItem(ref);
+        if (!uri) throw new Error('Không đọc được ảnh đã lưu của bộ ảnh.');
+        loaded.set(im.id, { ref, uri });
+        im.uri = uri;
+      }
+      saved = loaded;
+      return JSON.stringify(data);
+    },
+    async setItem(key, value) {
+      if (key !== STORAGE_KEY || (!saved.size && !value.includes('data:image/'))) return kv.setItem(key, value);
+      const data: { images?: Photo[] } = JSON.parse(value);
+      const next = new Map<string, Entry>();
+      const added: string[] = [];
+      try {
+        for (const im of data.images ?? []) {
+          const uri = im.uri;
+          if (!im.captureSetId || !uri?.startsWith('data:image/')) continue;
+          let entry = saved.get(im.id);
+          if (entry?.uri !== uri) {
+            const ref = prefix + uuid();
+            await files.setItem(ref, uri);
+            added.push(ref);
+            entry = { ref, uri };
+          }
+          next.set(im.id, entry);
+          im.uri = entry.ref;
+        }
+        await kv.setItem(key, JSON.stringify(data));
+      } catch (err) {
+        await clean(added);
+        throw err;
+      }
+      const stale = [...saved].filter(([id, e]) => next.get(id)?.ref !== e.ref).map(([, e]) => e.ref);
+      saved = next;
+      await clean(stale);
+    },
+    removeItem: key => kv.removeItem(key),
+  };
+}
