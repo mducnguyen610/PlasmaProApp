@@ -263,11 +263,16 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         </View>
         {im.source === 'demo' && (
           <View style={{ position: 'absolute', left: 10, bottom: 10 }}>
-            <Chip label="Ảnh mô phỏng" tone="amber" />
+            <Chip label={im.demoAsset && im.demoAsset > 6 ? 'Ảnh công khai' : 'Ảnh mẫu cũ'} tone="amber" />
           </View>
         )}
       </Pressable>
 
+      {im.source === 'demo' && im.demoAsset && im.demoAsset > 6 ? (
+        <Text selectable style={{ color: C.textSoft, fontSize: T.small }}>
+          {`Md Masudul Islam · Mendeley Data V3 · CC BY 4.0\nhttps://doi.org/10.17632/hsj38fwnvr.3`}
+        </Text>
+      ) : null}
       {/* P1-06b: đi giữa các ảnh của cùng vết; luôn ghi mã vết để không nhầm với hàng đợi "Ảnh chưa đo tiếp theo". Ẩn khi đang đo. */}
       {!measuring && <>
       {/* 02/12/2026 (tối ưu 22 màn, màn 15): điều hướng ảnh gọn hai dòng; nhãn trình đọc màn hình giữ đầy đủ mã vết và ngày. */}
@@ -528,7 +533,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <InfoRow label="Đánh giá gắn ảnh" value={String(data.evaluations.filter((e) => e.imageId === im.id).length)} />
           </> : null}
           <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />
-          <InfoRow label="Người tải" value={im.source === 'demo' ? 'Dữ liệu mô phỏng' : account(im.uploadedBy)?.name ?? '—'} />
+          <InfoRow label="Người tải" value={im.source === 'demo' ? 'Dữ liệu mẫu' : account(im.uploadedBy)?.name ?? '—'} />
           {im.capture && <>
             <InfoRow label="Cách lấy ảnh" value={im.capture.imageSource === 'gallery' ? 'Thư viện ảnh' : 'Camera có hướng dẫn'} />
             <InfoRow label="Cách chụp" value={im.capture.shutter?.trigger === 'steady_auto' ? 'Tự chụp sau khi giữ yên 3 giây' : im.capture.imageSource === 'gallery' ? 'Chọn ảnh có sẵn' : 'Bác sĩ bấm chụp'} />

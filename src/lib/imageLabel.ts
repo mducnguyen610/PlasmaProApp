@@ -85,7 +85,7 @@ export const LABEL_STATE: Record<LabelState, { label: string; tone: 'gray' | 'am
   rejected: { label: 'Loại', tone: 'red' },
 };
 
-type Img = Pick<WoundImage, 'status'> & { label?: ImageLabel; frameFit?: WoundImage['frameFit']; setRole?: WoundImage['setRole'] };
+type Img = Pick<WoundImage, 'status'> & { demoAsset?: number; label?: ImageLabel; frameFit?: WoundImage['frameFit']; setRole?: WoundImage['setRole'] };
 
 /** A5: ảnh "Không sử dụng" (giữ ảnh, không tính cho phác đồ, biểu đồ, kho). Dùng lại trạng thái excluded và lý do excludeReason có sẵn. */
 export const isUnused = (im: Img) => im.status === 'excluded';
@@ -141,7 +141,7 @@ export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
 };
 export function exportBlockers(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): ExportBlocker[] {
   const out: ExportBlocker[] = [];
-  if (isUnused(im)) out.push('excluded');
+  if (im.demoAsset != null || isUnused(im)) out.push('excluded');
   // 16/12/2026: ảnh hỗ trợ (kể cả ảnh đại diện cũ sau khi đổi) không vào tập có nhãn và không được coi là mẫu âm.
   if (im.setRole === 'supporting') out.push('supporting');
   // 08/12/2026: vết quá lớn thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
