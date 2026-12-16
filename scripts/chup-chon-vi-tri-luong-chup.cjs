@@ -60,7 +60,7 @@ const EXTRA = `
     console.log('ảnh', name);
   };
   const title = async () => ((await has('ten-buoc')) ? (await tid('ten-buoc').innerText()).trim() : '');
-  const addRegion = () => click(vis(p.getByRole('button', { name: /^Thêm vùng (mô hạt|giả mạc)$/i })).last(), 500);
+  const addRegion = () => click(vis(p.getByRole('button', { name: /^Khoanh vùng (mô hạt|giả mạc)$/i })).last(), 500);
 
   /** Đi hết buồng chụp tới Xem lại, chụp ảnh từng màn (tiền tố pre). */
   const walk = async (pre) => {
@@ -116,11 +116,11 @@ const EXTRA = `
         }
         continue;
       }
-      if (/vùng mô/i.test(t)) {
+      if (/vùng mô|Chọn mô cho vùng/i.test(t)) {
         await shot(`${pre}-07a-vung-mo`);
         await click(tid('loai-mo-granulation'), 300);
         await addRegion();
-        await clickBtn('Xong vùng này', 500);
+        await clickBtn('Xác nhận vùng 1', 500);
         await shot(`${pre}-07b-vung-mo-da-ghi-nhan`);
         if (!(await clickBtn('Tiếp tục', 900))) await clickBtn('Tiếp', 900);
         continue;
