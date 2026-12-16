@@ -495,7 +495,10 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
   for (const r of a.results) {
     if (r.status === 'empty') continue;
     const c = cat?.criteria.find((x) => x.id === r.criterionId);
-    if (c?.kind === 'linked' || r.source === 'measure_confirmed' || r.source === 'tissue_label' || r.source === 'geometry') continue;
+    // Giá trị lấy từ số đo, vùng mô của ảnh được tính lại theo ảnh nguồn hiện tại. Ở tiêu chí liên kết, mục bác sĩ tự ghi
+    // (ví dụ "Không thấy" mô hoại tử, "Không đánh giá được") vẫn giữ để lưu được phiên bản mới mà không phải nhập lại.
+    if (r.source === 'measure_confirmed' || r.source === 'tissue_label' || r.source === 'geometry') continue;
+    if (c?.kind === 'linked' && r.source !== 'manual' && r.status !== 'unable') continue;
     entries[r.criterionId] = { status: r.status, value: r.value, ...(r.source && r.source !== 'patient' ? { source: r.source } : {}) };
   }
   return {
