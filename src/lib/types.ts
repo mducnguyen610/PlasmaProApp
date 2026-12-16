@@ -323,6 +323,10 @@ export interface EvaluationDraftRecord {
   catalogVersion: string;
   /** 14/12/2026: phiếu 6 bước theo danh mục tiêu chí dùng chung (criteriaAssessment.ts). Nháp cũ không có. */
   criteria?: CriteriaDraft;
+  /** 16/12/2026 (review PR 101): bộ ảnh của nháp; mỗi bộ tối đa một nháp đang tiếp tục. Không bỏ liên kết ảnh khi đã thuộc bộ. */
+  captureSetId?: string;
+  /** 16/12/2026: nháp là chỉnh sửa phiếu chính thức đang có hiệu lực (mã phiếu, phiên bản lúc mở). */
+  revisionOf?: { evaluationId: string; revision: number };
 }
 
 /**
@@ -430,7 +434,20 @@ export interface Evaluation {
   custom?: CustomAssessment;
   /** 14/12/2026: phiếu theo danh mục tiêu chí dùng chung, giữ phiên bản danh mục và kết quả từng tiêu chí. Không có labels, custom. */
   criteria?: CriteriaAssessment;
+  /**
+   * 16/12/2026 (review PR 101, P0-03): phiếu của bộ ảnh có một bản đang hiệu lực, giữ mã; mỗi lần chỉnh sửa tăng revision (bắt đầu 1),
+   * bản trước chuyển vào AppData.evaluationRevisions (không là lần khám mới, không đếm trùng).
+   */
+  revision?: number;
+  /** Mã bản trước: "<mã phiếu>@<revision>". */
+  previousRevisionId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
+
+/** 16/12/2026: bản cũ của phiếu đã được chỉnh sửa (chỉ đọc, lịch sử). */
+export type EvaluationRevision = Evaluation & { revisionId: string; supersededAt: string; supersededBy: string };
 
 export interface EvaluationSnapshot {
   location: string;
@@ -694,6 +711,8 @@ export interface AppData {
   deptTemplates?: DeptTemplate[];
   /** 08/12/2026: phiếu đánh giá nháp. Tùy chọn để dữ liệu cũ đọc được. */
   evaluationDrafts?: EvaluationDraftRecord[];
+  /** 16/12/2026 (review PR 101): bản cũ của phiếu đã chỉnh sửa. */
+  evaluationRevisions?: EvaluationRevision[];
   /** 08/12/2026: lịch sử kết thúc theo dõi, lưu trữ và hoàn tác. Tùy chọn để dữ liệu cũ đọc được. */
   trackingEvents?: TrackingEvent[];
   /** 09/12/2026: lượt khám có mã và giờ bắt đầu. Tùy chọn để dữ liệu cũ đọc được. */
