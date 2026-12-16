@@ -3,7 +3,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Platform, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild, type ARCameraHandle } from '@/components/ARCameraView';
@@ -23,7 +23,7 @@ import { waitForFrame } from '@/lib/capture/waitForFrame';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { localDay } from '@/lib/course';
 import { pickPhoto, type PickedPhoto } from '@/lib/photos';
-import { C, stage, type Ink } from '@/theme';
+import { C, stage, T, type Ink } from '@/theme';
 
 /** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
 export type CapturedPhoto = PickedPhoto & {
@@ -85,7 +85,7 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
 export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
-  onControls?: (controls: ReactNode) => void;
+  onControls?: (controls: SetControls | null) => void;
   onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   instruction?: string;
@@ -118,7 +118,9 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   // 14/12/2026: nền tối: khung ngắm thấp hơn một chút để nút Mở camera, Chụp ảnh nằm trong màn hình 390 × 844 không cần cuộn.
-  const cameraH = Math.max(280, Math.min(440, Math.round(winH * (onStage ? (compact ? 0.36 : 0.42) : 0.5))));
+  const cameraH = compact && onStage
+    ? Math.max(178, Math.min(440, Math.round(winH * 0.4), winH - 395))
+    : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
@@ -252,8 +254,24 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const allowed = gate.allowed;
   useLayoutEffect(() => {
     if (!onControls) return;
-    onControls(<CameraActions {...{ live, allowed, busy, useAr, prefer, adding }}
-      start={() => actions.current.start()} take={() => actions.current.take()} fromLibrary={() => actions.current.fromLibrary()} />);
+    onControls({
+      busy,
+      library: <Pressable accessibilityRole="button" accessibilityLabel={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'}
+        disabled={busy} onPress={() => actions.current.fromLibrary()} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
+        <Ionicons name="images-outline" size={26} color={stage.text} />
+        <Text style={{ color: stage.textSoft, fontSize: T.small }}>Thư viện</Text>
+      </Pressable>,
+      shutter: <Pressable testID="nut-chup-bo" accessibilityRole="button"
+        accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
+        accessibilityState={{ disabled: busy || (live && !allowed), busy }}
+        disabled={busy || (live && !allowed)} onPress={() => live ? actions.current.take() : actions.current.start()}
+        style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: stage.text,
+          opacity: pressed || busy || (live && !allowed) ? 0.5 : 1, alignItems: 'center', justifyContent: 'center' })}>
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
+          {!live ? <Ionicons name="camera" size={28} color={stage.bg} /> : null}
+        </View>
+      </Pressable>,
+    });
     return () => onControls(null);
   }, [onControls, live, allowed, busy, useAr, prefer, adding]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }} />;
@@ -267,7 +285,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
         : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
           <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
-          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</Text>
+          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{compact ? 'Nhấn nút máy ảnh để mở camera. Tránh chụp khuôn mặt và thông tin cá nhân.' : <>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</>}</Text>
         </View>}
       {liveVisible && onStage ? <Viewfinder /> : null}
       {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
@@ -275,8 +293,9 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
+      {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 10, alignSelf: 'center', backgroundColor: C.scrim, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>{instructionText}</View> : null}
     </View>
-    {onStage ? instructionText : null}
+    {onStage && !(compact && liveVisible) ? instructionText : null}
     {liveVisible ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
     {onStage ? shootRow : null}
     <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>
@@ -293,6 +312,8 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     {arAvailable && <Button label={useAr ? 'Dùng camera thường (không có AR)' : 'Dùng camera AR'} icon="swap-horizontal" variant="ghost" disabled={busy} onPress={() => { generation.current++; setLive(false); setReady(false); setTracking(null); setCameraMode(useAr ? 'standard' : 'ar'); }} />}
   </View>;
 }
+
+export type SetControls = { busy: boolean; library: ReactNode; shutter: ReactNode };
 
 function CameraActions({ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }: {
   live: boolean; allowed: boolean; busy: boolean; useAr: boolean; prefer?: 'camera' | 'library'; adding: boolean;
