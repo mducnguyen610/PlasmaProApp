@@ -28,14 +28,14 @@ const pts = (arr: Pt) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 // ---- Thanh tiến trình ----
 export type StepMark = 'done' | 'missing' | 'todo';
-export function StepBar({ current, marks, onJump }: { current: number; marks: StepMark[]; onJump: (i: number) => void }) {
+export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS }: { current: number; marks: StepMark[]; onJump: (i: number) => void; items?: readonly { code?: string; title: string }[] }) {
   return <View testID="thanh-tien-trinh" style={{ flexDirection: 'row', gap: 4 }}>
-    {CRITERIA_GROUPS.map((g, i) => {
+    {items.map((g, i) => {
       const on = i === current;
       const m = marks[i];
       const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã hoàn thành' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
       const color = on ? C.primary : m === 'missing' ? C.amber : m === 'done' ? C.green : C.border;
-      return <Pressable key={g.code} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
+      return <Pressable key={g.code ?? g.title} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
         style={{ flex: 1, minHeight: 28, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ alignSelf: 'stretch', height: on ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
         {/* Dấu bằng hình (không chỉ màu): tích = xong, chấm than = còn thiếu. */}
