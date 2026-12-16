@@ -269,7 +269,8 @@ async function session(media) {
   await s.go('/guided-capture?woundId=w-4&visitId=V-4', 2000);
   await s.shoot(); await s.snap();
   t = await s.body();
-  await check('K3-10 ảnh mờ: chụp lại ngay, không có "Dùng ảnh này"', t.includes('Ảnh bị mờ') && (await s.hasBtn(/^Chụp lại$/)) && !(await s.hasBtn(/^Dùng ảnh này$/)));
+  // 16/12/2026 (bộ ảnh): ảnh mờ bị từ chối ngay trong buồng chụp, không vào bộ, camera mở lại để chụp lại; không có "Dùng ảnh này".
+  await check('K3-10 ảnh mờ: chụp lại ngay, không có "Dùng ảnh này"', /bị mờ/.test(t) && /0\/5 ảnh/.test(t) && !(await s.hasBtn(/^Dùng ảnh này$/)));
   await s.b.close();
 
   // ================= K3. Vết thương quá lớn, lưu ảnh một phần, không điểm diện tích =================
@@ -300,7 +301,8 @@ async function session(media) {
   }
   await check('K3-14 ảnh một phần bỏ qua viền, dài, rộng', !seen.includes('Đường viền') && !seen.includes('Chiều dài'), seen.join(' > '));
   d = await s.store();
-  const imgs = d.images.filter((i) => i.woundId === 'w-4');
+  // 16/12/2026: chụp mới lưu một bộ 3 ảnh; chỉ đếm ảnh không phải ảnh hỗ trợ.
+  const imgs = d.images.filter((i) => i.woundId === 'w-4' && i.setRole !== 'supporting');
   const part = imgs.find((i) => i.frameFit === 'beyond');
   await check('K3-15 lưu ảnh một phần: trạng thái "Vết thương quá lớn", không diện tích từ ảnh', imgs.length === nImg0 + 1 && part && !part.areaCm2 && !(part.measurement?.areaCm2) && !!part.visitId && part.visitId !== 'V-4', part ? JSON.stringify({ fit: part.frameFit, a: part.areaCm2 ?? null, v: part.visitId }) : `ảnh ${imgs.length}/${nImg0}`);
   await s.go('/wounds/w-4?the=danh-gia', 1800);
