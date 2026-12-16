@@ -13,6 +13,8 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { assessmentSourceProblem } from './captureSet.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyLabeledEvaluation } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { CATALOG_VERSION, FOLLOW_UP_PLANS, isPwatLabels, SYMPTOM_SOURCES, type AssessmentDraft, type AssessmentField, type AssessmentLabels } from './clinicalCatalog.ts';
@@ -82,6 +84,9 @@ export function applySaveDraft(d: AppData, input: { woundId: string; draft: Asse
   ctx: { actor: Account | null; now: string; ids: { draftId: string; evaluationId: string } }): { data: AppData; draftId: string } {
   const { wound, patient } = guard(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new DraftError('Ảnh tham chiếu không thuộc vết thương này.');
+  // 16/12/2026 (review PR 101, P0-02): ảnh bổ sung của bộ ảnh không làm nguồn đánh giá.
+  const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId }) : null;
+  if (srcErr) throw new DraftError(srcErr);
   // 08/12/2026: lượt khám của phiếu phải thuộc hồ sơ của vết; ảnh đã gắn lượt thì lượt của phiếu theo ảnh.
   if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new DraftError('Lượt khám không thuộc hồ sơ này.');
   const prev = draftOf(d, wound.id, ctx.actor!.id);
