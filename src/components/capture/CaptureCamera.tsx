@@ -288,7 +288,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
           <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{compact ? 'Nhấn nút máy ảnh để mở camera. Tránh chụp khuôn mặt và thông tin cá nhân.' : <>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</>}</Text>
         </View>}
       {liveVisible && onStage ? <Viewfinder /> : null}
-      {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
+      {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={compact ? undefined : gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
       {liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
