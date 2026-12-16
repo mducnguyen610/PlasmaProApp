@@ -12,7 +12,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
 import { canManagePatient } from '@/lib/access';
-import { setOf } from '@/lib/captureSet';
+import { reconfirmReasons, setOf } from '@/lib/captureSet';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { CATALOG_DISCLAIMER, causeText, evaluationBadge, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
@@ -49,7 +49,9 @@ export default function EvaluationDetail() {
         <Text style={{ color: C.textBody }}>{evaluationHeadline(e)}</Text>
         {newer && newer.id !== e.id ? <Text testID="co-phieu-moi-hon" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Đã có phiếu mới hơn: ${evaluationWhen(data, newer)}`}</Text> : null}
       </Card>
-      {canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
+      {canEdit && set?.needsReconfirm && reconfirmReasons(data, set).includes('measure')
+        ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
+        : canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, sua: e.id, imageId: set!.representativeImageId, visitId: set!.visitId } })} /></View> : null}
       {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: 2 }}>
         <SectionTitle>{`Lịch sử phiên bản · ${versions.length} phiên bản`}</SectionTitle>

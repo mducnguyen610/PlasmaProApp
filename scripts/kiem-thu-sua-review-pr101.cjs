@@ -119,6 +119,7 @@ const visitArea = (d, woundId, visitId) => {
   await s.clickId('mo-bo-CS-R1', 700);
   await s.el('bo-anh-theo-lan-kham', '01-bo-anh-dai-dien-da-do');
   check('R-01', 'Bộ ảnh CS-R1: 3 ảnh, ảnh đại diện đã đo 8 cm²', /3 ảnh/.test(await s.text('bo-CS-R1-tom-tat')) && /8/.test(await s.text('bo-CS-R1-tom-tat')), await s.text('bo-CS-R1-tom-tat'));
+  check('UI-02', 'Chụp lại cả bộ có tên và số lượng rõ ràng', /Chụp lại cả bộ/.test(await s.body()) && /Thay toàn bộ 3 ảnh/.test(await s.body()));
   await s.clickId('dat-dai-dien-2', 1400);
   d = await s.data();
   const set1 = d.captureSets.find((x) => x.id === 'CS-R1');
@@ -126,11 +127,12 @@ const visitArea = (d, woundId, visitId) => {
   await s.el('bo-anh-theo-lan-kham', '02-doi-anh-dai-dien-co-phieu');
   const sum = await s.text('bo-CS-R1-tom-tat');
   check('P0-01-UI-a', 'Tóm tắt bộ ảnh sau khi đổi: không còn 8 cm² của ảnh cũ ("Chưa có số đo" hoặc "Cần xác nhận lại số đo")', !/8(,0)? ?cm/.test(sum) && /Chưa có số đo|Cần xác nhận lại/.test(sum), sum);
-  check('P0-03-UI-a', 'Bộ có phiếu và đã đổi đại diện: hiện trạng thái "Cần xác nhận lại" và nút "Xác nhận lại đánh giá"', /Cần xác nhận lại/.test(await s.text('bo-CS-R1-trang-thai')) && (await s.has('sua-danh-gia-CS-R1')), await s.text('bo-CS-R1-trang-thai'));
+  check('P0-03-UI-a', 'Bộ có phiếu và đã đổi đại diện: hiện trạng thái "Cần xác nhận lại" và ưu tiên đo lại trước khi xác nhận', /Cần xác nhận lại/.test(await s.text('bo-CS-R1-trang-thai')) && (await s.has('do-lai-CS-R1')) && !(await s.has('sua-danh-gia-CS-R1')), await s.text('bo-CS-R1-trang-thai'));
   await s.el('bo-CS-R1', '03-can-xac-nhan-lai');
   // Biểu đồ và lần khám khi ảnh đại diện mới chưa đo.
   await s.go('/wounds/w-4?the=danh-gia', 2200);
   const body4 = await s.body();
+  check('UI-03a', 'Tab đánh giá yêu cầu đo lại', await s.has('pending-CS-R1') && await s.hasBtn('Đo lại ảnh đại diện') && !body4.includes('Đã hoàn tất'));
   await s.el('bieu-do-dien-tich', '04-bieu-do-dai-dien-moi-chua-do');
   check('P0-01-UI-b', 'Tab Đánh giá: không có số đo 8 cm² hay 0 cm² cho lần khám LK03 (ảnh đại diện mới chưa đo)', !/8,0 cm²|8 cm²|0 cm²/.test(body4.replace(/10(,0)? cm²/g, '')), (body4.match(/[\d,]+ cm²/g) || []).join(' '));
   d = await s.data();
@@ -150,6 +152,10 @@ const visitArea = (d, woundId, visitId) => {
   check('R-04', 'Ảnh đại diện mới có số đo do bác sĩ ghi (6 cm²)', im2?.areaCm2 === 6, String(im2?.areaCm2));
   await s.go('/wounds/w-4?the=danh-gia', 2200);
   const body5 = await s.body();
+  check('UI-03b', 'Đã đo lại, cần xác nhận phiếu', await s.hasBtn('Xác nhận lại đánh giá'));
+  await s.go('/wounds/w-4?the=phac-do', 1500);
+  check('UI-03c', 'Phác đồ đồng bộ trạng thái', await s.has('pending-CS-R1') && await s.hasBtn('Xác nhận lại đánh giá'));
+  await s.go('/wounds/w-4?the=danh-gia', 1500);
   await s.el('bieu-do-dien-tich', '05-bieu-do-sau-khi-do-anh-moi');
   check('P0-01-UI-c', 'Sau khi đo ảnh mới: tab Đánh giá có 6 cm² cho lần khám, không còn 8 cm²', /6(,0)? cm²/.test(body5) && !/(^|[^\d,])8(,0)? cm²/.test(body5), (body5.match(/[\d,]+ cm²/g) || []).join(' '));
   // P0-02: xem ảnh bổ sung trong phiếu không đổi nguồn.
@@ -157,6 +163,7 @@ const visitArea = (d, woundId, visitId) => {
   await s.clickId('mo-bo-CS-R1', 700);
   const hadEdit = await s.clickId('sua-danh-gia-CS-R1', 2200);
   if (!hadEdit) await s.go('/evaluate/w-4?lan=V-N', 2200);
+  check('UI-04', 'Phiếu theo bộ không cho đổi ảnh trực tiếp', hadEdit && !await s.hasBtn('Đổi ảnh') && !await s.hasBtn('Đổi ảnh đánh giá'));
   const before06 = await s.data();
   const opened = await s.clickId('bo-anh-phieu-1', 1200);
   await s.shot('06-xem-anh-bo-sung-khong-doi-nguon');
@@ -264,6 +271,14 @@ const visitArea = (d, woundId, visitId) => {
   check('R-08', 'Chụp 2 ảnh vào bộ', (await s.count()) === 2, await s.text('dem-anh'));
   await s.p.waitForTimeout(1500);
   await s.p.reload(); await s.p.waitForTimeout(3500);
+  for (const [width, height] of [[390,844], [320,568]]) {
+    await s.p.setViewportSize({ width, height });
+    await s.p.waitForTimeout(400);
+    const box = await s.tid('camera-actions').boundingBox();
+    check('UI-01-' + width, 'Nút camera trong vùng nhìn thấy', !!box && box.y >= 0 && box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width + 1, JSON.stringify(box));
+  }
+  await s.p.setViewportSize({width:390,height:844});
+  await s.p.waitForTimeout(500);
   await s.shot('14-khoi-phuc-nhap-sau-tai-lai');
   const loaded = await s.p.evaluate(() => [...document.querySelectorAll('img')].filter((i) => i.closest('[data-testid^="o-anh-"]')).map((i) => ({ ok: i.complete && i.naturalWidth > 0, src: i.src.slice(0, 20) })));
   d = await s.data();

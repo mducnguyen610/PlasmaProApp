@@ -189,5 +189,29 @@ t('P1-02j phản hồi nháp, phiếu mẫu (ảnh mô phỏng) không tính', (
   assert.deepEqual([r.numerator, r.denominator], [0, 1]);
 });
 
+
+t('P1-04 giữ thống kê từng tiêu chí và từng khoa khi sửa phiếu sau đóng đợt', () => {
+  const { d } = five();
+  const form = d.evaluations[0].criteria!;
+  form.usage = { shown: ['peri-edema'], extrasOpened: 1, activeMs: 4000 };
+  form.results = [{ criterionId: 'peri-edema', status: 'assessed', value: true, source: 'manual' } as never];
+  const closed = S.applyCampaignStatus(d, S.DEFAULT_CAMPAIGN_ID, 'closed', { actor: admin, now: later });
+  const c = closed.surveyCampaigns![0];
+  const before = S.usageStats(closed, V, { until: later });
+  const changed = JSON.parse(JSON.stringify(closed));
+  changed.evaluations[0].criteria.results = [];
+  changed.accounts[1].departmentCode = 'B';
+  assert.deepEqual(S.campaignUsage(changed, c), before);
+  assert.equal(S.campaignUsage(changed, c, 'A').forms, 3);
+  assert.equal(S.campaignUsage(changed, c, 'B').forms, 2);
+  assert.equal(S.campaignUsage(changed, c, 'C').forms, 0);
+});
+t('P1-05 CSV của đợt đã đóng giữ số phiếu ở thời điểm đóng', () => {
+  const closed = S.applyCampaignStatus(five().d, S.DEFAULT_CAMPAIGN_ID, 'closed', { actor: admin, now: later });
+  const answers = S.submittedResponses(closed);
+  const grown = { ...closed, evaluations: [...closed.evaluations, ev('moi', answers[0].respondentId, '2026-12-22T01:00:00.000Z')] };
+  assert.equal(S.surveyCsv(grown, answers), S.surveyCsv(closed, answers));
+});
+
 console.log(`surveyIntegrity: đạt ${pass}/${pass + fails.length} ca`);
 if (fails.length) { console.log('Ca lỗi:', fails.join('; ')); process.exit(1); }

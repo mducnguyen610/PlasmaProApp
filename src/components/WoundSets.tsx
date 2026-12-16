@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Muted, Notice } from '@/components/ui';
-import { activeAssessment, hasConfirmedMeasure, hasGeometry, setAssessmentState, setDraft, setImages, woundSets, type SetAssessmentState } from '@/lib/captureSet';
+import { reconfirmReasons, activeAssessment, hasConfirmedMeasure, hasGeometry, setAssessmentState, setDraft, setImages, woundSets, type SetAssessmentState } from '@/lib/captureSet';
 import { confirm } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -49,6 +49,9 @@ export function WoundSetsCard({ wound: w, canEdit, onOpenImage }: { wound: Wound
     if (st === 'none') return <View testID={`danh-gia-${s.id}`}><Button label="Đánh giá vết thương" icon="clipboard-outline" onPress={() => open({})} /></View>;
     if (st === 'draft') { const dr = setDraft(data, s); return <>{view}<View testID={`tiep-tuc-danh-gia-${s.id}`}><Button label="Tiếp tục đánh giá" icon="play-outline" onPress={() => open(dr ? { nhap: dr.id } : {})} /></View></>; }
     if (!ev) return null;
+    if (st === 'reconfirm' && rep && reconfirmReasons(data, s).includes('measure'))
+      return <>{view}<View testID={`do-lai-${s.id}`}><Button label="Đo và gán nhãn ảnh đại diện" icon="create-outline"
+        onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: rep.id } })} /></View></>;
     return <>{view}<View testID={`sua-danh-gia-${s.id}`}><Button label={st === 'reconfirm' ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={st === 'reconfirm' ? 'primary' : 'secondary'} onPress={() => open({ sua: ev.id })} /></View></>;
   };
   const swap = (s: CaptureSet, im: WoundImage) => {
@@ -99,7 +102,7 @@ export function WoundSetsCard({ wound: w, canEdit, onOpenImage }: { wound: Wound
             </View>)}
           </View>
           <Muted>Số đo, vùng mô và biểu đồ diện tích chỉ lấy từ ảnh đại diện. Ảnh hỗ trợ không cần gán nhãn.</Muted>
-          {canEdit && rep && (s.needsReconfirm || !hasConfirmedMeasure(rep)) ? <Button label="Đo và gán nhãn ảnh đại diện" icon="create-outline" variant="secondary"
+          {canEdit && rep && st !== 'reconfirm' && (s.needsReconfirm || !hasConfirmedMeasure(rep)) ? <Button label="Đo và gán nhãn ảnh đại diện" icon="create-outline" variant="secondary"
             onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: rep.id } })} /> : null}
         </View> : null}
       </View>;

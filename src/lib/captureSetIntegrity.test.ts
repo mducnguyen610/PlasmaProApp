@@ -308,5 +308,25 @@ t('VII-d sửa phiếu không làm đổi thống kê sử dụng của lần ho
   assert.equal(usageStats(d, DEFAULT_CATALOG.version).forms, 1);
 });
 
+
+const saveSource = (d: AppData, imageId: string, id: string, draftId?: string) =>
+  CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: fullDraft(img(d, imageId)), imageId, visitId: img(d, imageId).visitId ?? null, draftId },
+    { actor: doctor, now, ids: { draftId: id, evaluationId: 'E-' + id } }).data;
+t('P0-04a nháp của bộ ảnh không chuyển sang ảnh lịch sử cùng vết', () => {
+  const d = saveSource(assess(base(), 'IMG-A', '0').data, 'IMG-A', 'D1');
+  assert.throws(() => saveSource(d, 'IMG-OLD', 'D2', 'D1'), /bộ ảnh/);
+  assert.equal(d.evaluationDrafts![0].imageId, 'IMG-A');
+});
+t('P0-04b từ chối hoàn tất nháp cũ bị lệch bộ ảnh dù ảnh lịch sử hợp lệ', () => {
+  const d = saveSource(assess(base(), 'IMG-A', '0').data, 'IMG-A', 'D1');
+  Object.assign(d.evaluationDrafts![0], { imageId: 'IMG-OLD', visitId: undefined, criteria: fullDraft(img(d, 'IMG-OLD')) });
+  assert.throws(() => CA.applyFinalizeCriteria(d, 'D1', { actor: doctor, now, today }), /bộ ảnh/);
+});
+t('P0-05 nháp ảnh cũ không được chiếm bộ đã có nháp khác', () => {
+  const d = saveSource(saveSource(base(), 'IMG-A', 'D1'), 'IMG-OLD', 'D2');
+  assert.throws(() => saveSource(d, 'IMG-A', 'D3', 'D2'), /nháp/);
+  assert.equal(d.evaluationDrafts!.filter(r => r.captureSetId === 'cs-1').length, 1);
+});
+
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);
 if (fails.length) { console.log('Ca lỗi:', fails.join('; ')); process.exit(1); }

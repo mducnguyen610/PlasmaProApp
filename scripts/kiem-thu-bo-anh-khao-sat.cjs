@@ -59,8 +59,9 @@ async function session(b, video = 'wound.y4m') {
   /** Chụp một ảnh (mở camera nếu cần), chờ kết quả kiểm tra ảnh. */
   s.snap = async (wait = 3500) => {
     if (await s.hasBtn('Mở camera')) await s.clickBtn('Mở camera', 1500);
-    for (let k = 0; k < 30 && !(await s.hasBtn('Chụp ảnh')); k++) await p.waitForTimeout(400);
-    await s.clickBtn('Chụp ảnh', wait);
+    const shutter = (await s.count()) >= 3 ? 'Chụp thêm' : 'Chụp ảnh';
+    for (let k = 0; k < 30 && !(await s.hasBtn(shutter)); k++) await p.waitForTimeout(400);
+    await s.clickBtn(shutter, wait);
   };
   /** Từ Kiểm tra ảnh tới Xem lại (đánh dấu nhanh, một vùng mô hạt). */
   s.walk = async (onStep) => {

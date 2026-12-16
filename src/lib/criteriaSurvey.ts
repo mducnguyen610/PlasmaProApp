@@ -35,7 +35,7 @@ export interface SurveyCampaign {
    * 16/12/2026 (review PR 101, P1-02): ảnh chụp tập bác sĩ của đợt lúc đóng (đủ điều kiện, đã gửi, khoa), để kết quả lịch sử
    * không đổi theo phiếu, tài khoản, khoa phát sinh sau đó. Mở lại đợt thì bỏ ảnh chụp, tính lại theo dữ liệu hiện tại.
    */
-  snapshot?: { at: string; rows: RateRow[] };
+  snapshot?: { at: string; rows: RateRow[]; usage?: UsageStats; byDepartment?: { code: string; usage: UsageStats }[] };
 }
 /** Một bác sĩ trong phạm vi tính tỷ lệ phản hồi. */
 export interface RateRow { doctorId: string; departmentId: string | null; completed: number; eligible: boolean; submitted: boolean }
@@ -179,7 +179,17 @@ export function applyCampaignStatus<D extends SData>(d: D, id: string, status: '
     history: [...(c.history ?? []), { at: ctx.now, by: ctx.actor!.id, action: status === 'open' ? 'open' : 'close' }],
   };
   if (status === 'open') { delete next.closedAt; delete next.closedBy; delete next.snapshot; }
-  else next.snapshot = { at: ctx.now, rows: rateRows(d, { ...c, status: 'open' }, ctx.now) };
+  else {
+    // Phiếu có thể được chỉnh sửa tại chỗ sau ngày đóng. Chỉ lưu số liệu tổng hợp.
+    const rows = rateRows(d, c, ctx.now);
+    const codes = new Set(rows.flatMap(r => r.departmentId ? [r.departmentId] : []));
+    next.snapshot = {
+      at: ctx.now, rows, usage: usageStats(d, c.catalogVersion, { until: ctx.now }),
+      byDepartment: [...codes].map(code => ({ code, usage: usageStats(d, c.catalogVersion, {
+        until: ctx.now, doctorIds: new Set(rows.filter(r => r.departmentId === code).map(r => r.doctorId)),
+      }) })),
+    };
+  }
   return { ...d, surveyCampaigns: campaignsOf(d).map((x) => (x.id === id ? next : x)) };
 }
 /**
@@ -393,6 +403,22 @@ export function usageStats(d: SData, version: number, filter?: { doctorIds?: Set
   };
 }
 
+/** Đợt cũ chưa lưu thống kê dùng mốc đóng và danh sách bác sĩ nếu có. */
+export function campaignUsage(d: SData, c: SurveyCampaign, department?: string): UsageStats {
+  const closed = c.status === 'closed';
+  const snapshot = closed ? c.snapshot : undefined;
+  if (snapshot?.usage && snapshot.byDepartment) {
+    if (!department) return snapshot.usage;
+    return snapshot.byDepartment.find(x => x.code === department)?.usage
+      ?? usageStats({ ...d, evaluations: [] }, c.catalogVersion);
+  }
+  const rows = department ? snapshot?.rows ?? rateRows(d, c) : [];
+  return usageStats(d, c.catalogVersion, {
+    until: closed ? c.closedAt : undefined,
+    doctorIds: department ? new Set(rows.filter(r => r.departmentId === department).map(r => r.doctorId)) : undefined,
+  });
+}
+
 // ---- Kết quả khảo sát ----
 export interface ResultFilter { campaignId?: string; departmentId?: string; catalogVersion?: number }
 export function submittedResponses(d: SData, f: ResultFilter = {}): SurveyResponse[] {
@@ -483,7 +509,11 @@ export function surveyCsv(d: SData, responses: SurveyResponse[]): string {
     rows.push([...base, 'A', 'department', 'Khoa công tác', r.partA.departmentId ?? '', '']);
     rows.push([...base, 'A', 'wound_groups', 'Nhóm vết thương thường gặp', r.partA.woundGroups.join('|'), '']);
     rows.push([...base, 'A', 'local_scale', 'Thang điểm đang dùng tại khoa', r.partA.localScale ?? '', r.partA.localScaleOther ?? '']);
-    rows.push([...base, 'A', 'completed_forms', 'Số phiếu đã hoàn thành bằng phiên bản', completedWithVersion(d, r.respondentId, r.catalogVersion).length, '']);
+    const campaign = campaignsOf(d).find(c => c.id === r.campaignId);
+    const closed = campaign?.status === 'closed' ? campaign : undefined;
+    const count = closed?.snapshot?.rows.find(x => x.doctorId === r.respondentId)?.completed
+      ?? completedWithVersion(d, r.respondentId, r.catalogVersion, closed?.closedAt).length;
+    rows.push([...base, 'A', 'completed_forms', 'Số phiếu đã hoàn thành bằng phiên bản', count, '']);
     for (const tier of ['core', 'extra'] as const) {
       for (const c of cat ? surveyCriteria(cat, tier) : []) {
         const a = r.criteria[c.id];
