@@ -31,7 +31,14 @@ export interface SurveyCampaign {
   closedBy?: string;
   /** Lịch sử mở, đóng (chỉ thêm). */
   history?: { at: string; by: string; action: 'create' | 'open' | 'close' | 'set_min'; note?: string }[];
+  /**
+   * 16/12/2026 (review PR 101, P1-02): ảnh chụp tập bác sĩ của đợt lúc đóng (đủ điều kiện, đã gửi, khoa), để kết quả lịch sử
+   * không đổi theo phiếu, tài khoản, khoa phát sinh sau đó. Mở lại đợt thì bỏ ảnh chụp, tính lại theo dữ liệu hiện tại.
+   */
+  snapshot?: { at: string; rows: RateRow[] };
 }
+/** Một bác sĩ trong phạm vi tính tỷ lệ phản hồi. */
+export interface RateRow { doctorId: string; departmentId: string | null; completed: number; eligible: boolean; submitted: boolean }
 
 export type CorePlacement = 'keep_core' | 'to_extra' | 'remove' | 'no_basis';
 export type ExtraPlacement = 'to_core' | 'keep_extra' | 'remove' | 'no_basis';
@@ -109,6 +116,22 @@ export interface SurveyResponse {
   firstSubmittedAt?: string;
   submittedAt?: string;
   revision: number;
+  /**
+   * 16/12/2026 (review PR 101, P1-01): bản đang chỉnh sửa sau khi đã gửi. Tự lưu vào đây; bản chính thức (các trường trên), revision,
+   * submittedAt, thống kê và CSV chỉ đổi khi bác sĩ bấm "Gửi lại khảo sát" thành công. Hủy thay đổi thì bỏ bản này.
+   */
+  edit?: ResponseBody & { startedAt: string; updatedAt: string };
+  /** Các bản chính thức trước (mỗi lần gửi lại thêm một bản). */
+  history?: (ResponseBody & { revision: number; submittedAt?: string })[];
+}
+/** Phần nội dung bác sĩ trả lời (không gồm mã, trạng thái, thời điểm). */
+export type ResponseBody = Pick<SurveyResponse, 'departmentId' | 'section' | 'partA' | 'criteria' | 'likert' | 'open' | 'suggestions'>;
+const bodyOf = (r: ResponseBody): ResponseBody => ({ departmentId: r.departmentId, section: r.section, partA: r.partA, criteria: r.criteria, likert: r.likert, open: r.open, suggestions: r.suggestions });
+/** Nội dung hiện lên biểu mẫu: bản đang sửa nếu có, nếu không là bản đã lưu. */
+export function responseForm(r: SurveyResponse): SurveyResponse {
+  if (!r.edit) return r;
+  const { startedAt: _s, updatedAt: _u, ...body } = r.edit;
+  return { ...r, ...body };
 }
 
 export type SurveyStatus = 'none' | 'not_eligible' | 'not_started' | 'in_progress' | 'submitted' | 'closed';
@@ -117,7 +140,7 @@ export const SURVEY_STATUS_LABEL: Record<SurveyStatus, string> = {
   submitted: 'Đã hoàn thành', closed: 'Đã đóng khảo sát',
 };
 
-type SData = Pick<AppData, 'evaluations' | 'criteriaCatalogs'> & { surveyCampaigns?: SurveyCampaign[]; surveyResponses?: SurveyResponse[] };
+type SData = Pick<AppData, 'evaluations' | 'criteriaCatalogs'> & { surveyCampaigns?: SurveyCampaign[]; surveyResponses?: SurveyResponse[]; accounts?: Account[]; images?: { id: string; source: string }[] };
 
 export class SurveyError extends Error {}
 const fail = (m: string): never => { throw new SurveyError(m); };
@@ -155,13 +178,25 @@ export function applyCampaignStatus<D extends SData>(d: D, id: string, status: '
     ...c, status, ...(status === 'closed' ? { closedAt: ctx.now, closedBy: ctx.actor!.id } : {}),
     history: [...(c.history ?? []), { at: ctx.now, by: ctx.actor!.id, action: status === 'open' ? 'open' : 'close' }],
   };
-  if (status === 'open') { delete next.closedAt; delete next.closedBy; }
+  if (status === 'open') { delete next.closedAt; delete next.closedBy; delete next.snapshot; }
+  else next.snapshot = { at: ctx.now, rows: rateRows(d, { ...c, status: 'open' }, ctx.now) };
   return { ...d, surveyCampaigns: campaignsOf(d).map((x) => (x.id === id ? next : x)) };
+}
+/**
+ * 16/12/2026 (review PR 101, P1-02): điều kiện tối thiểu khóa khi đợt đã đóng hoặc đã có phản hồi chính thức đầu tiên
+ * (đổi lúc đó làm tử số, mẫu số không cùng quy tắc). Muốn đổi điều kiện thì tạo đợt khảo sát mới. null là còn sửa được.
+ */
+export function minLockReason(d: Pick<SData, 'surveyResponses'>, c: SurveyCampaign): string | null {
+  if (c.status === 'closed') return 'Đợt khảo sát đã đóng: không sửa điều kiện.';
+  if ((d.surveyResponses ?? []).some((r) => r.campaignId === c.id && r.revision > 0)) return 'Đợt đã có phản hồi chính thức nên điều kiện tối thiểu đã khóa. Muốn đổi điều kiện, tạo đợt khảo sát mới.';
+  return null;
 }
 export function applyCampaignMin<D extends SData>(d: D, id: string, minEvaluations: number, ctx: { actor: Account | null; now: string }): D {
   if (!isAdmin(ctx.actor)) fail('Chỉ quản trị viên được đặt số phiếu tối thiểu.');
   if (!Number.isInteger(minEvaluations) || minEvaluations < 1 || minEvaluations > 100) fail('Số phiếu tối thiểu từ 1 đến 100.');
   const c = campaignsOf(d).find((x) => x.id === id) ?? fail('Không tìm thấy đợt khảo sát.');
+  const locked = minLockReason(d, c);
+  if (locked) fail(locked);
   if (c.minEvaluations === minEvaluations) return d;
   return { ...d, surveyCampaigns: campaignsOf(d).map((x) => (x.id === id ? { ...x, minEvaluations, history: [...(x.history ?? []), { at: ctx.now, by: ctx.actor!.id, action: 'set_min' as const, note: `${c.minEvaluations} → ${minEvaluations}` }] } : x)) };
 }
@@ -184,23 +219,25 @@ export function ensureDefaultCampaign<D extends SData>(d: D, now: string): D {
 
 // ---- Điều kiện và trạng thái của bác sĩ ----
 /** Phiếu đánh giá đã HOÀN THÀNH của bác sĩ bằng đúng phiên bản (phiếu nháp không nằm trong evaluations). */
-export function completedWithVersion(d: Pick<SData, 'evaluations'>, doctorId: string, version: number) {
-  return d.evaluations.filter((e) => e.doctorId === doctorId && e.criteria?.catalogVersion === version);
+export function completedWithVersion(d: Pick<SData, 'evaluations' | 'images'>, doctorId: string, version: number, asOf?: string) {
+  return d.evaluations.filter((e) => e.doctorId === doctorId && e.criteria?.catalogVersion === version && !isSample(d, e) && (!asOf || (e.createdAt ?? e.criteria.confirmedAt ?? e.evaluatedAt ?? e.date) <= asOf));
 }
+/** 16/12/2026 (review PR 101): phiếu trên ảnh mô phỏng (dữ liệu mẫu) không tính vào điều kiện, tỷ lệ, thống kê sử dụng thực tế. */
+const isSample = (d: Pick<SData, 'images'>, e: { imageId?: string }) => !!e.imageId && (d.images ?? []).some((i) => i.id === e.imageId && i.source === 'demo');
 export function responseOf(d: Pick<SData, 'surveyResponses'>, campaignId: string, doctorId: string): SurveyResponse | undefined {
   return (d.surveyResponses ?? []).find((r) => r.campaignId === campaignId && r.respondentId === doctorId);
 }
-export interface DoctorSurveyState { campaign: SurveyCampaign | undefined; status: SurveyStatus; completed: number; needed: number; response?: SurveyResponse; startedAt: string | null }
+export interface DoctorSurveyState { campaign: SurveyCampaign | undefined; status: SurveyStatus; completed: number; needed: number; response?: SurveyResponse; startedAt: string | null; editing: boolean }
 export function doctorSurveyState(d: SData, doctorId: string): DoctorSurveyState {
   const open = openCampaign(d);
   // Không có đợt mở: hiện đợt gần nhất (đã đóng) nếu bác sĩ có phản hồi.
   const last = campaignsOf(d).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const c = open ?? last;
-  if (!c) return { campaign: undefined, status: 'none', completed: 0, needed: 0, startedAt: null };
+  if (!c) return { campaign: undefined, status: 'none', completed: 0, needed: 0, startedAt: null, editing: false };
   const done = completedWithVersion(d, doctorId, c.catalogVersion);
   const startedAt = done.map((e) => e.evaluatedAt ?? e.date).sort()[0] ?? null;
   const response = responseOf(d, c.id, doctorId);
-  const base = { campaign: c, completed: done.length, needed: c.minEvaluations, response, startedAt };
+  const base = { campaign: c, completed: done.length, needed: c.minEvaluations, response, startedAt, editing: response?.status === 'submitted' && !!response.edit };
   if (c.status === 'closed') return { ...base, status: 'closed' };
   if (response?.status === 'submitted') return { ...base, status: 'submitted' };
   if (done.length < c.minEvaluations) return { ...base, status: 'not_eligible' };
@@ -263,9 +300,24 @@ export function applySaveResponse<D extends SData>(d: D, r: SurveyResponse, ctx:
   const list = d.surveyResponses ?? [];
   const existing = responseOf(d, r.campaignId, r.respondentId);
   if (existing && existing.id !== r.id) fail('Bác sĩ đã có phản hồi cho đợt này.');
-  const next: SurveyResponse = { ...clean(r), status: existing?.status === 'submitted' ? 'submitted' : 'draft', updatedAt: ctx.now, departmentId: r.partA.departmentId ?? r.departmentId };
+  const body = bodyOf({ ...clean(r), departmentId: r.partA.departmentId ?? r.departmentId });
+  // 16/12/2026 (review PR 101, P1-01): đã gửi thì tự lưu vào bản đang sửa; bản chính thức, revision, submittedAt giữ nguyên.
+  if (existing?.status === 'submitted') {
+    const edit = { ...body, startedAt: existing.edit?.startedAt ?? ctx.now, updatedAt: ctx.now };
+    return { ...d, surveyResponses: list.map((x) => (x.id === existing.id ? { ...existing, edit } : x)) };
+  }
+  const next: SurveyResponse = { ...clean(r), ...body, status: 'draft', updatedAt: ctx.now };
+  delete next.edit; delete next.history;
   if (existing) { next.createdAt = existing.createdAt; next.revision = existing.revision; next.firstSubmittedAt = existing.firstSubmittedAt; next.submittedAt = existing.submittedAt; }
   return { ...d, surveyResponses: existing ? list.map((x) => (x.id === existing.id ? next : x)) : [...list, next] };
+}
+/** Hủy thay đổi chưa gửi: bỏ bản đang sửa, bản đã gửi giữ nguyên. */
+export function applyDiscardResponseEdit<D extends SData>(d: D, campaignId: string, ctx: { actor: Account | null; now: string }): D {
+  if (!isDoctor(ctx.actor)) fail('Chỉ bác sĩ được trả lời khảo sát.');
+  const existing = responseOf(d, campaignId, ctx.actor!.id);
+  if (!existing?.edit) return d;
+  const { edit: _e, ...rest } = existing;
+  return { ...d, surveyResponses: (d.surveyResponses ?? []).map((x) => (x.id === existing.id ? rest : x)) };
 }
 /** Gửi (hoặc gửi lại sau khi sửa): đủ điều kiện, đủ câu trả lời. Không tạo bản ghi mới. */
 export function applySubmitResponse<D extends SData>(d: D, r: SurveyResponse, ctx: { actor: Account | null; now: string }): D {
@@ -273,13 +325,19 @@ export function applySubmitResponse<D extends SData>(d: D, r: SurveyResponse, ct
   if (completedWithVersion(d, ctx.actor!.id, c.catalogVersion).length < c.minEvaluations) fail(`Cần hoàn thành tối thiểu ${c.minEvaluations} phiếu đánh giá bằng ${catalogName(surveyCatalog(d, r))} trước khi gửi khảo sát.`);
   const probs = responseProblems(surveyCatalog(d, r), r);
   if (probs.length) fail(probs[0].message);
-  const saved = applySaveResponse(d, r, ctx);
-  return {
-    ...saved,
-    surveyResponses: (saved.surveyResponses ?? []).map((x) => (x.campaignId === r.campaignId && x.respondentId === r.respondentId
-      ? { ...x, status: 'submitted' as const, section: 'review' as const, submittedAt: ctx.now, firstSubmittedAt: x.firstSubmittedAt ?? ctx.now, revision: x.revision + 1 }
-      : x)),
+  const existing = responseOf(d, r.campaignId, r.respondentId);
+  if (existing && existing.id !== r.id) fail('Bác sĩ đã có phản hồi cho đợt này.');
+  const body = bodyOf({ ...clean(r), departmentId: r.partA.departmentId ?? r.departmentId });
+  // Gửi lại: bản chính thức trước vào lịch sử; giữ lần gửi đầu; revision tăng đúng một; bản đang sửa được bỏ.
+  const prevOfficial = existing?.status === 'submitted' ? [...(existing.history ?? []), { ...bodyOf(existing), revision: existing.revision, submittedAt: existing.submittedAt }] : existing?.history;
+  const next: SurveyResponse = {
+    ...(existing ?? r), ...body, status: 'submitted', section: 'review', updatedAt: ctx.now, submittedAt: ctx.now,
+    firstSubmittedAt: existing?.firstSubmittedAt ?? ctx.now, revision: (existing?.revision ?? 0) + 1, createdAt: existing?.createdAt ?? r.createdAt,
+    ...(prevOfficial?.length ? { history: prevOfficial } : {}),
   };
+  delete next.edit;
+  const list = d.surveyResponses ?? [];
+  return { ...d, surveyResponses: existing ? list.map((x) => (x.id === existing.id ? next : x)) : [...list, next] };
 }
 
 // ---- Thống kê sử dụng thực tế (từ phiếu đánh giá đã hoàn thành) ----
@@ -298,9 +356,11 @@ export function quantiles(xs: number[]): { median: number | null; q1: number | n
   };
   return { median: s.length >= 1 ? q(0.5) : null, q1: s.length >= 4 ? q(0.25) : null, q3: s.length >= 4 ? q(0.75) : null };
 }
-export function usageStats(d: SData, version: number, filter?: { doctorIds?: Set<string> }): UsageStats {
+export function usageStats(d: SData, version: number, filter?: { doctorIds?: Set<string>; until?: string }): UsageStats {
   const cat = catalogAt(d, version);
-  const evs = d.evaluations.filter((e) => e.criteria?.catalogVersion === version && (!filter?.doctorIds || filter.doctorIds.has(e.doctorId)));
+  // Phiếu nháp không nằm trong evaluations; bản đã chỉnh sửa thay tại chỗ (bản cũ ở evaluationRevisions) nên mỗi phiếu đếm một lần.
+  const evs = d.evaluations.filter((e) => e.criteria?.catalogVersion === version && !isSample(d, e) && (!filter?.doctorIds || filter.doctorIds.has(e.doctorId))
+    && (!filter?.until || (e.createdAt ?? e.criteria.confirmedAt ?? e.evaluatedAt ?? e.date) <= filter.until));
   const crit = cat ? CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && c.active)) : [];
   const rows: UsageRow[] = crit.map((c) => {
     const row: UsageRow = { criterionId: c.id, name: c.name, tier: tierOf(c), group: c.group, forms: evs.length, shown: 0, notShown: 0, recorded: 0, notApplicable: 0, unable: 0, blankShown: 0, fromImage: 0, manual: 0 };
@@ -378,6 +438,32 @@ export function likertResults(responses: SurveyResponse[]): LikertRow[] {
   });
 }
 export const pct = (num: number, den: number) => (den > 0 ? Math.round((num / den) * 1000) / 10 : null);
+
+// ---- Tỷ lệ phản hồi ----
+/**
+ * 16/12/2026 (review PR 101, P1-02): tập bác sĩ của đợt. Mỗi bác sĩ một dòng. Đã gửi phản hồi chính thức: luôn trong mẫu số, khoa là khoa
+ * lúc gửi. Chưa gửi: trong mẫu số khi tài khoản còn hoạt động và đủ số phiếu tối thiểu bằng đúng phiên bản (phiếu mẫu, nháp không tính);
+ * khoa là khoa hiện tại. Nhờ vậy tử số luôn là tập con của mẫu số.
+ */
+export function rateRows(d: SData, c: SurveyCampaign, asOf?: string): RateRow[] {
+  const resp = (d.surveyResponses ?? []).filter((r) => r.campaignId === c.id && r.catalogVersion === c.catalogVersion && r.revision > 0 && (!asOf || (r.firstSubmittedAt ?? '') <= asOf));
+  const doctors = (d.accounts ?? []).filter((a) => a.role === 'doctor');
+  const ids = new Set([...doctors.map((a) => a.id), ...resp.map((r) => r.respondentId)]);
+  return [...ids].map((id) => {
+    const a = doctors.find((x) => x.id === id);
+    const r = resp.find((x) => x.respondentId === id);
+    const completed = completedWithVersion(d, id, c.catalogVersion, asOf).length;
+    const active = !!a && !a.locked && !a.pendingApproval;
+    return { doctorId: id, departmentId: r ? r.departmentId : a?.departmentCode ?? null, completed, submitted: !!r, eligible: !!r || (active && completed >= c.minEvaluations) };
+  });
+}
+export interface ResponseRate { numerator: number; denominator: number; pct: number | null; asOf: string | null }
+/** Tỷ lệ = bác sĩ đủ điều kiện đã gửi / bác sĩ đủ điều kiện, cùng đợt, phiên bản, phạm vi thiết bị và khoa. Mẫu số 0: pct null ("Chưa có dữ liệu"). */
+export function responseRate(d: SData, c: SurveyCampaign, f: { departmentId?: string } = {}): ResponseRate {
+  const rows = (c.status === 'closed' && c.snapshot ? c.snapshot.rows : rateRows(d, c)).filter((r) => r.eligible && (!f.departmentId || r.departmentId === f.departmentId));
+  const numerator = rows.filter((r) => r.submitted).length;
+  return { numerator, denominator: rows.length, pct: pct(numerator, rows.length), asOf: c.status === 'closed' ? c.snapshot?.at ?? c.closedAt ?? null : null };
+}
 
 // ---- Xuất CSV ----
 const csvCell = (v: unknown) => {
