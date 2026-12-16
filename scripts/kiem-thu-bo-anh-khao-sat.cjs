@@ -110,12 +110,17 @@ async function session(b, video = 'wound.y4m') {
   await s.snap();
   await s.snap();
   await s.shot('03-buong-chup-2-tren-5');
-  check('A-UI-05', 'Sau 2 ảnh: "2/5 ảnh", ô 1 và 2 có ảnh, vẫn chưa hoàn tất được; có "Lưu nháp và thoát"', (await s.count()) === 2 && (await s.has('o-anh-1')) && (await s.has('o-anh-2')) && !(await s.enabled('Hoàn tất chụp')) && (await s.hasBtn('Lưu nháp và thoát')), await s.text('dem-anh'));
+  check('A-UI-05a', 'Thanh nhận diện và menu hiện, thao tác nháp ẩn', await s.has('ngu-canh-chup') && await s.has('menu-bo-anh') && !(await s.hasBtn('Bỏ bộ ảnh nháp')) && !(await s.hasBtn('Lưu nháp và thoát')));
+  await s.clickId('menu-bo-anh');
+  check('A-UI-05', 'Sau 2 ảnh: "2/5 ảnh", ô 1 và 2 có ảnh, vẫn chưa hoàn tất được; có "Lưu nháp và thoát"', (await s.count()) === 2 && (await s.has('o-anh-1')) && (await s.has('o-anh-2')) && !(await s.enabled('Hoàn tất chụp')) && (await s.enabled('Lưu nháp và thoát')) && await s.hasBtn('Bỏ bộ ảnh nháp'), await s.text('dem-anh'));
+  await s.clickBtn('Đóng');
   d = await s.data();
   check('A-UI-06', 'Bộ ảnh dở dang được tự lưu nháp (2 ảnh)', (d.captureDrafts ?? []).length === 1 && d.captureDrafts[0].shots.length === 2);
   // Mở lại: tiếp tục đúng bộ ảnh nháp.
   const url = s.p.url();
-  await s.go('/doctor', 1000);
+  await s.clickId('menu-bo-anh');
+  await s.clickBtn('Lưu nháp và thoát', 1200);
+  check('A-UI-06a', 'Lưu nháp và thoát rời buồng chụp', !(await s.has('dai-anh')));
   await s.p.goto(url); await s.p.waitForTimeout(2200);
   check('A-UI-07', 'Rời màn rồi mở lại: thông báo tiếp tục bộ ảnh nháp, vẫn 2/5 ảnh, không tạo nháp trùng', (await s.has('mo-lai-bo-anh')) && (await s.count()) === 2 && ((await s.data()).captureDrafts ?? []).length === 1, await s.text('dem-anh'));
   await s.snap();
@@ -123,16 +128,17 @@ async function session(b, video = 'wound.y4m') {
   for (const [width, height] of [[320, 568], [390, 844]]) {
     await s.p.setViewportSize({ width, height });
     await s.p.waitForTimeout(500);
-    const [strip, shutter, next, hint] = await Promise.all(['dai-anh', 'nut-chup-bo', 'tiep-bo-anh', 'huong-dan-chup'].map(id => s.tid(id).boundingBox({ timeout: 3000 })));
-    check('A-UI-08-' + width, 'Hướng dẫn nằm trên dải ảnh, nút chụp ở giữa và Tiếp bên phải',
-      strip && shutter && next && hint && hint.y + hint.height <= strip.y && strip.y + strip.height <= shutter.y &&
+    const [library, strip, shutter, next, hint] = await Promise.all(['vung-thu-vien', 'dai-anh', 'nut-chup-bo', 'tiep-bo-anh', 'huong-dan-chup'].map(id => s.tid(id).boundingBox({ timeout: 3000 })));
+    check('A-UI-08-' + width, 'Dải ảnh trên khung ngắm, nút chụp cách hai nút bên ít nhất 24 px',
+      library && strip && shutter && next && hint && strip.y + strip.height <= hint.y && hint.y + hint.height + 24 <= shutter.y &&
+      library.x + library.width + 24 <= shutter.x && library.width >= 48 && next.width >= 48 &&
       Math.abs(shutter.x + shutter.width / 2 - width / 2) < 2 && shutter.y + shutter.height <= height &&
-      shutter.x + shutter.width <= next.x && next.x + next.width <= width && next.y + next.height <= height,
-      JSON.stringify({ strip, shutter, next, hint }));
+      shutter.x + shutter.width + 24 <= next.x && next.x + next.width <= width && next.y + next.height <= height,
+      JSON.stringify({ library, strip, shutter, next, hint }));
   }
   check('A-UI-08', 'Đủ 3 ảnh: "3/5 ảnh", có "Chụp thêm" và "Hoàn tất chụp"', (await s.count()) === 3 && (await s.enabled('Hoàn tất chụp')) && (await s.hasBtn('Chụp thêm')), await s.text('dem-anh'));
   await s.snap();
-  check('A-UI-09', 'Ảnh thứ 4: "4/5 ảnh", vẫn ở buồng chụp', (await s.count()) === 4 && /Chụp/.test(await s.title()));
+  check('A-UI-09', 'Ảnh thứ 4: "4/5 ảnh", vẫn ở buồng chụp', (await s.count()) === 4 && (await s.has('nut-chup-bo')));
   await s.snap();
   t = await s.title();
   await s.full('05-xem-lai-bo-anh-5-anh');
