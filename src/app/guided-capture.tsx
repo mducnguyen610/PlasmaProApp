@@ -3,7 +3,7 @@ import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Image as RNImage, Pressable, View, type ScrollViewInstance } from 'react-native';
 
 import { previousOf } from '@/components/assessment/AssessmentForm';
@@ -269,6 +269,7 @@ export default function CaptureFlow() {
   // 16/12/2026 (bộ ảnh 3 đến 5 ảnh): chụp nhiều ảnh, mỗi ảnh kiểm chất lượng ngay; chỉ ảnh hợp lệ vào bộ. Nháp tự lưu sau mỗi thay đổi,
   // mở lại đúng ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám). Luồng chỉnh nhãn ảnh đã có không dùng bộ ảnh.
   const setMode = !editing;
+  const [cameraActions, setCameraActions] = useState<ReactNode>(null);
   const scope = draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mt, lk: visitId, thay });
   const [shotSet, setShotSet] = useState<CaptureSetDraft | null>(() => (setMode && me ? draftOf(data, scope) ?? null : null));
   const shotRef = useRef<CaptureSetDraft | null>(shotSet);
@@ -1053,7 +1054,7 @@ export default function CaptureFlow() {
               <Button label="Xóa" icon="trash-outline" variant="ghost" onPress={() => askRemove(pickedShot)} style={{ flex: 1 }} />
             </View>
           </Card> : null}
-          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey) ? retakeFrom ?? 'camera' : retakeFrom}
+          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey) ? retakeFrom ?? 'camera' : retakeFrom}
             instruction={setMode ? (shots.length ? 'Đổi góc chụp, giữ vết thương và tem trong khung' : 'Đặt vết thương và tem chuẩn vào khung') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
           {setMode && shots.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text testID="trang-thai-nhap" accessibilityLiveRegion="polite" style={{ flex: 1, color: draftSave === 'error' ? K.red : K.textSoft, fontSize: T.small, fontWeight: '600' }}>
@@ -1385,7 +1386,7 @@ export default function CaptureFlow() {
             {flow === 'A' ? <InfoRow label="Thời điểm xuất hiện" value={onsetText(kp)} /> : null}
             <Muted>“Lưu và đánh giá” lưu ảnh và nhãn trước, rồi mở phiếu đánh giá 6 bước với số đo, vùng mô đã xác nhận. “Chỉ lưu ảnh” để đánh giá sau.</Muted>
           </View> : null}
-          {replaceTarget ? <View testID="thay-anh-cu"><Notice icon="swap-horizontal-outline">{`Chụp lại: ảnh mới thay ${replaceTarget.id} của ${w!.code} trong lần khám này. Ảnh cũ chuyển Không sử dụng, không bị xóa; nhãn cũ ở lại với ảnh cũ.`}</Notice></View> : null}
+          {replaceTarget ? <View testID="thay-anh-cu"><Notice icon="swap-horizontal-outline">{replaceTarget.captureSetId ? 'Khi lưu, bộ ảnh mới sẽ thay toàn bộ ảnh của lần khám này. Bộ cũ và các nhãn được giữ trong lịch sử.' : `Chụp lại: ảnh mới thay ${replaceTarget.id} của ${w!.code} trong lần khám này. Ảnh cũ chuyển Không sử dụng, không bị xóa; nhãn cũ ở lại với ảnh cũ.`}</Notice></View> : null}
         </>;
       }
     }
@@ -1414,7 +1415,7 @@ export default function CaptureFlow() {
   const pendingAfter = local.slice(idx + 1).some((n) => (n === 'outline' || n === 'length' || n === 'width') && stale.includes(n));
   if (fromReview && primaryFor[name] && name !== 'length' && name !== 'width' && name !== 'assess' && name !== 'target' && name !== 'head' && name !== 'fit' && !(name === 'tissue' && tissuePhase !== 'done')) primaryFor[name] = { ...primaryFor[name]!, label: pendingAfter ? 'Tiếp: kiểm tra lại' : 'Xong, về Xem lại' };
   // Nút cuối: "Lưu ảnh và đánh giá" (một ảnh, một phiếu); đích lưu ghi ngay trên màn Xem lại.
-  const saveLabel = editing ? 'Lưu nhãn' : replaceTarget ? 'Lưu ảnh chụp lại và đánh giá' : 'Lưu và đánh giá';
+  const saveLabel = editing ? 'Lưu nhãn' : replaceTarget?.captureSetId ? 'Lưu bộ ảnh mới và đánh giá' : replaceTarget ? 'Lưu ảnh chụp lại và đánh giá' : 'Lưu và đánh giá';
   const drawingNow = name === 'outline' && !!drawing;
   const manualNow = (name === 'verify' || name === 'outline') && !!manual;
   // Vết thương quá lớn: các lựa chọn (Chụp lại, Lưu ảnh, Tiếp tục, Đánh dấu trên ảnh) nằm trong màn, không lặp ở chân màn.
@@ -1428,14 +1429,12 @@ export default function CaptureFlow() {
       <Button label="Hủy" icon="close" variant={dark ? 'ghost' : 'secondary'} onPress={subFooter.cancel} style={{ flexShrink: 0 }} />
       <Button label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
     </View>
-  </View> : setMode && name === 'capture' && !visitUndecided && shots.length > 0 ? <View style={{ gap: 8 }}>
-    {/* 16/12/2026: chưa có ảnh: không có chân màn (nút Mở camera nằm trong màn hình nhỏ); 1 đến 2 ảnh: chỉ lưu nháp; 3 đến 4: Chụp thêm hoặc Hoàn tất chụp; 5: tự sang Xem lại bộ ảnh. */}
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {shots.length >= SET_MIN && shots.length < SET_MAX && !retakeKey
-        ? <Button label="Chụp thêm" icon="camera-outline" variant="secondary" onPress={() => { setShotMsg({ text: `Chụp ảnh ${shots.length + 1} ở góc khác.`, tone: 'todo' }); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} style={{ flexShrink: 0 }} />
-        : shots.length > 0 && shots.length < SET_MIN ? <Button label="Lưu nháp và thoát" icon="exit-outline" variant="secondary" onPress={cancel} style={{ flexShrink: 0 }} /> : null}
-      <Button label="Hoàn tất chụp" icon="checkmark-done-outline" disabled={shots.length < SET_MIN || checking} reason={shots.length < SET_MIN ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ` : undefined} onPress={finishShooting} style={{ flex: 1 }} />
-    </View>
+  </View> : setMode && name === 'capture' && !visitUndecided ? <View style={{ gap: 8 }}>
+    {!restoring && !checking ? cameraActions : <Muted>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Muted>}
+    {shots.length > 0 ? <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Button label="Lưu nháp và thoát" icon="exit-outline" variant="secondary" disabled={checking || restoring} onPress={cancel} style={{ flex: 1 }} />
+      <Button label="Hoàn tất chụp" icon="checkmark-done-outline" disabled={shots.length < SET_MIN || checking || restoring} onPress={finishShooting} style={{ flex: 1 }} />
+    </View> : null}
   </View> : setMode && name === 'set' ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     <Button label="Đo và gán nhãn" icon="scan-outline" disabled={!!(shotSet ? measureBlocker(shotSet) : 'x')} reason={shotSet ? measureBlocker(shotSet) ?? undefined : `Cần tối thiểu ${SET_MIN} ảnh hợp lệ`} onPress={measureRep} />
@@ -1487,9 +1486,9 @@ export default function CaptureFlow() {
     {/* 15/12/2026 (nền tối): tên bước và số bước một hàng, thanh chia đoạn ngay dưới, để dành chỗ cho ảnh. Nền trắng giữ như cũ. */}
     {dark ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text testID="ten-buoc" accessibilityRole="header" style={{ flex: 1, color: K.text, fontWeight: '700', fontSize: T.titleM }}>{drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
-      <Text style={[{ color: K.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${idx + 1}/${local.length}`}</Text>
+      {name !== 'capture' ? <Text style={[{ color: K.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${idx + 1}/${local.length}`}</Text> : null}
     </View> : null}
-    <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} />
+    {name !== 'capture' ? <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} /> : null}
     {/* 08/12/2026: tên thao tác của màn là tiêu đề lớn; khối nhận diện ngắn (vị trí · mã vết, mã lượt · giờ) giữ suốt luồng. */}
     {dark ? null : <Text testID="ten-buoc" accessibilityRole="header" style={{ color: K.text, fontWeight: '700', fontSize: T.titleL }}>{drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>}
     {/* 14/12/2026: phần nhận diện thu gọn còn hai dòng ngắn (vết thương, lượt khám) ngay dưới tên bước, không khung nền. */}

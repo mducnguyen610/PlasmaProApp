@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
@@ -84,12 +84,14 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
-export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false }: {
+export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
+  onControls?: (controls: ReactNode) => void;
   onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   instruction?: string;
   /** 16/12/2026: buồng chụp bộ ảnh có thêm dải 5 ô: khung camera thấp hơn để nút Mở camera nằm trong màn 844 không cần cuộn. */
   compact?: boolean;
+  adding?: boolean;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
   const focused = useIsFocused();
@@ -244,15 +246,17 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
   const firstBlock = gate.checks.find((c) => (c.required && c.ok !== true) || c.ok === false);
   const statusText = !ready ? 'Đang mở camera…' : gate.allowed ? 'Đạt yêu cầu · có thể chụp' : firstBlock?.detail ?? readiness.headline;
-  // Nút Chọn ảnh, Mở camera, Chụp ảnh: nền tối đặt ngay dưới câu hướng dẫn (trong tầm tay), nền trắng giữ vị trí cũ.
-  const shootRow = (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
-      {live
-        ? <Button label={gate.allowed ? 'Chụp ảnh' : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={!gate.allowed} onPress={() => void take()} style={{ flex: 1 }} />
-        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant={prefer === 'library' ? 'secondary' : 'primary'} loading={busy} onPress={start} style={{ flex: 1 }} />}
-    </View>
-  );
+  // Giữ các thao tác ở chân màn, không chuyển camera hoặc bộ kiểm tra chất lượng ra ngoài.
+  const actions = useRef({ start, take, fromLibrary });
+  useLayoutEffect(() => { actions.current = { start, take, fromLibrary }; });
+  const allowed = gate.allowed;
+  useLayoutEffect(() => {
+    if (!onControls) return;
+    onControls(<CameraActions {...{ live, allowed, busy, useAr, prefer, adding }}
+      start={() => actions.current.start()} take={() => actions.current.take()} fromLibrary={() => actions.current.fromLibrary()} />);
+    return () => onControls(null);
+  }, [onControls, live, allowed, busy, useAr, prefer, adding]);
+  const shootRow = onControls ? null : <CameraActions {...{ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }} />;
   const instructionText = <Text testID="huong-dan-chup" style={{ fontSize: 18, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>;
   return <View style={{ gap: 12 }}>
     {/* 14/12/2026: nền tối: câu hướng dẫn chính đặt ngay dưới khung ngắm; nền trắng giữ như cũ (trên khung). */}
@@ -288,4 +292,18 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     </Card>}
     {arAvailable && <Button label={useAr ? 'Dùng camera thường (không có AR)' : 'Dùng camera AR'} icon="swap-horizontal" variant="ghost" disabled={busy} onPress={() => { generation.current++; setLive(false); setReady(false); setTracking(null); setCameraMode(useAr ? 'standard' : 'ar'); }} />}
   </View>;
+}
+
+function CameraActions({ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }: {
+  live: boolean; allowed: boolean; busy: boolean; useAr: boolean; prefer?: 'camera' | 'library'; adding: boolean;
+  start: () => void; take: () => void; fromLibrary: () => void;
+}) {
+  return (
+    <View testID="camera-actions" style={{ flexDirection: 'row', gap: 10 }}>
+      <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
+      {live
+        ? <Button label={allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={!allowed} onPress={() => void take()} style={{ flex: 1 }} />
+        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant={prefer === 'library' ? 'secondary' : 'primary'} loading={busy} onPress={start} style={{ flex: 1 }} />}
+    </View>
+  );
 }

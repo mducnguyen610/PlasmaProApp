@@ -139,9 +139,10 @@ export default function Evaluate() {
   const image: WoundImage | undefined = imgId ? data.images.find((i) => i.id === imgId) : undefined;
   const comp = useMemo(() => compositionOf(image), [image]);
   // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
-  const imgSet = setOf(data, image?.captureSetId);
+  const boundSetId = data.evaluationDrafts?.find(r => r.id === draftId)?.captureSetId ?? image?.captureSetId;
+  const imgSet = setOf(data, boundSetId);
   const editing = imgSet?.assessmentId ? data.evaluations.find((e) => e.id === imgSet.assessmentId) : undefined;
-  const srcProblem = image && w ? assessmentSourceProblem(data, { woundId: w.id, imageId: image.id, visitId: visit }) : null;
+  const srcProblem = boundSetId && image?.captureSetId !== boundSetId ? 'Ảnh đã chọn không thuộc bộ ảnh của phiếu.' : image && w ? assessmentSourceProblem(data, { woundId: w.id, imageId: image.id, visitId: visit }) : null;
   const currentRep = imgSet ? representativeOf(data, imgSet) : undefined;
   const cat = catalogAt(data, cd.version) ?? currentCatalog(data);
   const newerCatalog = currentCatalog(data).version !== cd.version;
@@ -221,7 +222,7 @@ export default function Evaluate() {
   };
   const changeImage = (id: string | null) => {
     setPickImage(false);
-    if (id === imgId) return;
+    if (id === imgId || (boundSetId && id !== currentRep?.id)) return;
     const im = data.images.find((i) => i.id === id);
     // Lần khám đi theo ảnh: ảnh không thuộc lần khám nào thì bỏ lần khám cũ. Không ảnh: giữ ngữ cảnh lần khám đang mở.
     const nextVisit = im ? im.visitId ?? null : visit;
@@ -358,7 +359,7 @@ export default function Evaluate() {
 
   const photoCaption = (im: WoundImage) => compactCaption(im, records);
   const photo = (regions: boolean, collapsed = false) => image ? <AssessPhoto image={image} showRegions={regions && showRegions} caption={photoCaption(image)} initiallyCollapsed={collapsed}
-    right={<TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
+    right={boundSetId ? undefined : <TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
 
   // ---- 1/6: số đo ba cột, nguồn chung một dòng ----
   const measureBlock = () => {
@@ -717,7 +718,7 @@ export default function Evaluate() {
       {page && problems.some((x) => x.group !== 'review' && page.groups.includes(x.group)) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
         {/* 15/12/2026: bỏ "Lưu nháp" trong menu vì chân màn đã có nút này. */}
-        {image ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
+        {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>
       </Sheet>
       <Sheet visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
@@ -730,7 +731,7 @@ export default function Evaluate() {
           </Pressable>)}
         </View>)}
       </Sheet>
-      <Sheet visible={pickImage} title="Chọn ảnh đánh giá" testID="bang-chon-anh" onClose={() => setPickImage(false)}>
+      <Sheet visible={pickImage && !boundSetId} title="Chọn ảnh đánh giá" testID="bang-chon-anh" onClose={() => setPickImage(false)}>
         {images.slice(0, 12).map((im) => <Pressable key={im.id} testID={`chon-anh-${im.id}`} accessibilityRole="radio" accessibilityState={{ checked: im.id === imgId }} accessibilityLabel={`${im.id}, ${imageSourceLine(im, records)}${im.id === imgId ? ', đang chọn' : ''}`}
           onPress={() => changeImage(im.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.divider }}>
           <Ionicons name={im.id === imgId ? 'radio-button-on' : 'radio-button-off'} size={20} color={im.id === imgId ? C.primary : C.textSoft} />

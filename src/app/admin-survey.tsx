@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { catalogAt, catalogList, catalogName, currentCatalog } from '@/lib/criteriaCatalog';
 import {
-  campaignsOf, canManageSurvey, likertResults, minLockReason, responseRate, LIKERT_LEVELS, OPEN_FIELDS, pct, placementResults, submittedResponses, surveyCsv, usageStats,
+  campaignsOf, canManageSurvey, likertResults, minLockReason, responseRate, LIKERT_LEVELS, OPEN_FIELDS, pct, placementResults, submittedResponses, surveyCsv, campaignUsage,
   WOUND_GROUPS, type SurveyCampaign,
 } from '@/lib/criteriaSurvey';
 import { exportTextFile } from '@/lib/export';
@@ -40,7 +40,6 @@ export default function AdminSurvey() {
   const [err, setErr] = useState('');
   if (!canManageSurvey(me)) return <NoAccess />;
 
-  const doctors = data.accounts.filter((a) => a.role === 'doctor');
   const deps = data.departments ?? [];
   const run = async (f: () => Promise<unknown>, ok: string) => {
     setErr(''); setMsg('');
@@ -58,7 +57,6 @@ export default function AdminSurvey() {
   const campaign = campaigns.find((c) => c.id === campaignId) ?? null;
   const cat = campaign ? catalogAt(data, campaign.catalogVersion) : null;
   const responses = campaign ? submittedResponses(data, { campaignId: campaign.id, ...(dept !== 'all' ? { departmentId: dept } : {}) }) : [];
-  const deptDoctors = dept === 'all' ? undefined : new Set(doctors.filter((d) => d.departmentCode === dept).map((d) => d.id));
 
   const filters = campaigns.length ? <Card style={{ gap: 8 }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Đợt khảo sát</Text>
@@ -179,7 +177,7 @@ export default function AdminSurvey() {
   const usageView = (() => {
     if (!campaign || !cat) return <Card><Muted>Chưa có đợt khảo sát.</Muted></Card>;
     // Đợt đã đóng: chỉ phiếu hoàn thành tới lúc đóng (phiếu làm sau không đổi kết quả lịch sử).
-    const u = usageStats(data, campaign.catalogVersion, { ...(deptDoctors ? { doctorIds: deptDoctors } : {}), ...(campaign.status === 'closed' && campaign.closedAt ? { until: campaign.closedAt } : {}) });
+    const u = campaignUsage(data, campaign, dept === 'all' ? undefined : dept);
     return <>
       <Card testID="su-dung-tong" style={{ gap: 6 }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${u.forms} phiếu đánh giá bằng ${catalogName(cat)}`}</Text>
