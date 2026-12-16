@@ -34,11 +34,11 @@ const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace('.', '
 
 /** Lần đo gần nhất trước ngày chụp của ảnh đang sửa, cùng vết thương, đã có diện tích. */
 export function previousArea(
-  images: { id: string; woundId: string; areaCm2: number | null; captureDate: string; status: string }[],
+  images: { id: string; woundId: string; areaCm2: number | null; captureDate: string; status: string; setRole?: 'representative' | 'supporting' }[],
   current: { id: string; woundId: string; captureDate: string },
 ): AreaReference | null {
   const prev = images
-    .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.captureDate <= current.captureDate)
+    .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting' && i.captureDate <= current.captureDate)
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0];
   return prev ? { areaCm2: prev.areaCm2!, captureDate: prev.captureDate } : null;
 }
