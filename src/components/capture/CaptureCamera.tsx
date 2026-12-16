@@ -84,10 +84,12 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
-export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương' }: {
+export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false }: {
   onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   instruction?: string;
+  /** 16/12/2026: buồng chụp bộ ảnh có thêm dải 5 ô: khung camera thấp hơn để nút Mở camera nằm trong màn 844 không cần cuộn. */
+  compact?: boolean;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
   const focused = useIsFocused();
@@ -114,7 +116,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   // 14/12/2026: nền tối: khung ngắm thấp hơn một chút để nút Mở camera, Chụp ảnh nằm trong màn hình 390 × 844 không cần cuộn.
-  const cameraH = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
+  const cameraH = Math.max(280, Math.min(440, Math.round(winH * (onStage ? (compact ? 0.36 : 0.42) : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
