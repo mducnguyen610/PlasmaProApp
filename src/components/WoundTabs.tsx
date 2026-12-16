@@ -20,6 +20,7 @@ import { PlanSummary } from '@/components/PlanCard';
 import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Muted, TextLink } from '@/components/ui';
+import { WoundSetsCard } from '@/components/WoundSets';
 import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
 import { visitWoundImage } from '@/lib/captureRecord';
 import { localDay } from '@/lib/course';
@@ -75,7 +76,9 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
   const lState = im ? labelState(im) : 'unlabeled';
   const tState = im ? tissueState(im.tissue) : 'none';
   const hasMarks = !!im && (!!im.label?.outline || !!im.tissue?.regions.length || !!im.frameFit);
-  const editable = canEdit && !!im && im.status !== 'excluded';
+  // 16/12/2026: ảnh hỗ trợ của bộ ảnh không gán nhãn (chỉ ảnh đại diện được đo, gán nhãn).
+  const supporting = im?.setRole === 'supporting';
+  const editable = canEdit && !!im && im.status !== 'excluded' && !supporting;
   const { visits } = useWoundVisits(w);
   const comparable = visits.filter((v) => v.imageIds.length > 0).length >= 2;
   const winH = useWindowDimensions().height;
@@ -116,10 +119,13 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
           <Text testID="nguon-anh-dang-xem" style={[{ flex: 1, color: C.text, fontWeight: '600' }, numeric]}>{imageSourceLine(im, records)}</Text>
         </View>
         <View testID="nhan-anh-dang-xem" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <View testID="trang-thai-nhan-anh"><Chip label={LABEL_STATE[lState].label} tone={LABEL_STATE[lState].tone} icon="pricetag-outline" /></View>
-          <View testID="trang-thai-vung-mo-anh"><Chip label={TISSUE_STATE[tState].label} tone={TISSUE_STATE[tState].tone} icon="color-palette-outline" /></View>
+          {!supporting ? <>
+            <View testID="trang-thai-nhan-anh"><Chip label={LABEL_STATE[lState].label} tone={LABEL_STATE[lState].tone} icon="pricetag-outline" /></View>
+            <View testID="trang-thai-vung-mo-anh"><Chip label={TISSUE_STATE[tState].label} tone={TISSUE_STATE[tState].tone} icon="color-palette-outline" /></View>
+          </> : null}
           {cover?.id === im.id && list.length > 1 ? <Chip label="Ảnh bìa" tone="gray" /> : null}
           {im.status === 'excluded' ? <Chip label="Không sử dụng" tone="gray" /> : null}
+          {im.setRole ? <View testID="vai-tro-anh"><Chip label={supporting ? 'Ảnh hỗ trợ · không gán nhãn' : 'Ảnh đại diện'} tone={supporting ? 'gray' : 'blue'} icon={supporting ? 'images-outline' : 'star-outline'} /></View> : null}
         </View>
         {im.tissue?.regions.length ? <Text testID="tom-tat-vung-mo" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${tissueSummary(im.tissue.regions)} · phiên bản ${im.tissue.version}`}</Text> : null}
         {list.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="dai-anh" contentContainerStyle={{ gap: 10, paddingVertical: 2 }}>
@@ -150,6 +156,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
         {openRec ? <Muted>{inOpen ? `${openRec.code} (${visitTime(openRec.startedAt)}): thay ảnh ${inOpen.id}.` : `Ảnh vào ${openRec.code} · ${visitTime(openRec.startedAt)} đang mở.`}</Muted> : null}
         {openRec ? <TextLink label="Bắt đầu lần khám mới" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, lanKham: 'moi', tu: 'ho-so' } })} /> : null}
       </View> : null}
+      <WoundSetsCard wound={w} canEdit={canEdit} onOpenImage={select} />
       {/* Lịch sử lần khám (PR 86) giữ ở tab Ảnh; ảnh bệnh nhân gửi nay nằm ngay trong dải ảnh nên bỏ thẻ "Ảnh ngoài lần khám". */}
       {visits.length ? <Card testID="the-lich-su-lan-kham">
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Lịch sử lần khám</Text>

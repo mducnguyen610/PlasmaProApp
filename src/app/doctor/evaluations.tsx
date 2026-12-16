@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Chip, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField } from '@/components/ui';
+import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationBadge, labelOf, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
@@ -63,7 +64,7 @@ export default function DoctorEvaluations() {
           {list.map((e) => {
             if (e.criteria) {
               return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon="clipboard-outline" tone="blue"
-                title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`} sub={criteriaSummary(e.criteria)}
+                title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`} sub={criteriaSummary(e.criteria, catalogAt(data, e.criteria.catalogVersion)?.label)}
                 onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
             }
             if (e.custom) {

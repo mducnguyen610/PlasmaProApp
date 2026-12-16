@@ -27,7 +27,7 @@ import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } f
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
-import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft } from './captureSet';
+import { applyChangeRepresentative, applyDropCaptureDraft, applyLinkAssessment, applyReconfirmSet, applySaveCaptureDraft, hasGeometry, setOfImage } from './captureSet';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
@@ -859,7 +859,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveImageMarks: Store['saveImageMarks'] = async (input) => {
     applyImageMarks(dataRef.current, input, { actor: actorNow(), now: nowIso() });
     await commit((d) => {
-      const next = applyImageMarks(d, input, { actor: actorNow(), now: nowIso() });
+      let next = applyImageMarks(d, input, { actor: actorNow(), now: nowIso() });
+      // 16/12/2026: ảnh đại diện mới đã được đo, gán nhãn: bộ chưa có phiếu đánh giá thì không còn cần xác nhận lại.
+      const set = setOfImage(next, input.imageId);
+      if (set?.needsReconfirm && set.representativeImageId === input.imageId && !set.assessmentId) next = applyReconfirmSet(next, set.id, nowIso());
       return { ...next, labelDrafts: (next.labelDrafts ?? []).filter((x) => x.imageId !== input.imageId) };
     });
   };
@@ -935,7 +938,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const finalizeCriteria: Store['finalizeCriteria'] = async (draftId) => {
     const now = nowIso(), today = todayIso();
     let out = { evaluationId: '', duplicate: false };
-    await commit((d) => { const r = applyFinalizeCriteria(d, draftId, { actor: actorNow(), now, today }); out = { evaluationId: r.evaluationId, duplicate: r.duplicate }; return r.data; });
+    await commit((d) => {
+      const r = applyFinalizeCriteria(d, draftId, { actor: actorNow(), now, today });
+      out = { evaluationId: r.evaluationId, duplicate: r.duplicate };
+      // 16/12/2026: gắn phiếu vào bộ ảnh của lần khám; ảnh đại diện đã có số đo thì bộ không còn cần xác nhận lại.
+      const setId = r.data.evaluations.find((e) => e.id === r.evaluationId)?.criteria?.captureSetId;
+      let next = applyLinkAssessment(r.data, setId, r.evaluationId, now);
+      const set = setId ? (next.captureSets ?? []).find((x) => x.id === setId) : undefined;
+      const rep = set ? next.images.find((i) => i.id === set.representativeImageId) : undefined;
+      if (set?.needsReconfirm && rep && hasGeometry(rep)) next = applyReconfirmSet(next, set.id, now);
+      return next;
+    });
     return out;
   };
   const editCriteriaCatalog: Store['editCriteriaCatalog'] = async (edit) => {
