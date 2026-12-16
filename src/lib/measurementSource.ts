@@ -29,10 +29,10 @@ export function daysBetween(a: string, b: string): number {
  * P1-06a: ảnh có số đo gần nhất trước ảnh đang mở, cùng vết. Cùng bộ lọc và thứ tự với previousArea (plausibility.ts, không sửa),
  * nên số hiển thị trùng số mà cảnh báo bất thường dùng để so. Unit test so với previousArea.
  */
-type Prev = { id: string; woundId: string; areaCm2: number | null; captureDate: string; status: string };
+type Prev = { id: string; woundId: string; areaCm2: number | null; captureDate: string; status: string; setRole?: 'representative' | 'supporting' };
 export function previousMeasuredImage<T extends Prev>(images: T[], current: { id: string; woundId: string; captureDate: string }): T | null {
   return images
-    .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.captureDate <= current.captureDate)
+    .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting' && i.captureDate <= current.captureDate)
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0] ?? null;
 }
 

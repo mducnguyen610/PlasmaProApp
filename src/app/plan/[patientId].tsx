@@ -187,7 +187,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // Giai đoạn B (AU-05): phiên bản cũ đã được gán vết thương khi đọc dữ liệu (migratePlans), không còn suy theo vị trí trong mảng.
   const plans = data.plans.filter((x) => x.patientId === patientId && x.woundId === woundId).sort((a, b) => b.version - a.version);
   const latest = plans[0];
-  const lastArea = woundId ? [...imagesOf(woundId)].reverse().find((i) => i.areaCm2 !== null && i.status === 'labeled') : undefined;
+  const lastArea = woundId ? [...imagesOf(woundId)].reverse().find((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting') : undefined;
 
   // Logic chốt 25/11/2026 (mục 4.3, P4, M33): biểu mẫu 4 bước, lưu luôn là Đang áp dụng và đã xác nhận (bỏ chọn trạng thái).
   // Phiên bản mới của phác đồ đang mở có ngày bắt đầu áp dụng (M24); tới ngày đó mới thay phiên bản cũ.

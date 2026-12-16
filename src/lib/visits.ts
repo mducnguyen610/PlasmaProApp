@@ -108,7 +108,9 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
       : g.imgs.filter((i) => i.setRole !== 'supporting' && confirmedArea(i) !== null).sort((a, b) => a.id.localeCompare(b.id))[0];
     // 09/12/2026: không có ảnh toàn cảnh đã xác nhận thì dùng số đo độc lập (ảnh một phần chỉ là ảnh đi kèm, không suy diện tích).
     const independent = measured ? undefined : g.imgs.filter((i) => indepArea(i) !== null && i.setRole !== 'supporting' && (!rep || i.id === rep.id)).sort((a, b) => a.id.localeCompare(b.id))[0];
-    const evArea = [...g.evs].reverse().find((e) => e.areaCm2 !== null && Number.isFinite(e.areaCm2));
+    // 16/12/2026 (review PR 101, P0-01): lần khám có ảnh đại diện chỉ lấy diện tích phiếu khi phiếu gắn đúng ảnh đại diện hiện hành.
+    // Phiếu cũ còn gắn ảnh đại diện trước (đã đổi) không là nguồn số đo; ảnh đại diện mới chưa đo thì lần khám chưa có số đo.
+    const evArea = [...g.evs].reverse().find((e) => e.areaCm2 !== null && Number.isFinite(e.areaCm2) && (!rep || e.imageId === rep.id));
     const areaFrom = measured ? { kind: 'image' as const, id: measured.id } : independent ? { kind: 'measurement' as const, id: independent.id } : evArea ? { kind: 'evaluation' as const, id: evArea.id } : null;
     const r = recOf.get(key);
     return {

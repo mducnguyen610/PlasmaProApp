@@ -9,6 +9,7 @@
 type Img = {
   id: string; woundId: string; status: string; areaCm2: number | null; captureDate: string; source: 'doctor' | 'patient' | 'demo';
   measureMethod?: string;
+  setRole?: 'representative' | 'supporting';
   history: { at: string; by: string; toArea: number | null }[];
   capture?: { sourceDateKnown?: boolean; manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } };
 };
@@ -52,6 +53,8 @@ export function progressInput<T extends Img>(images: T[], woundId: string, today
   for (const im of images) {
     if (im.woundId !== woundId) continue; // V1
     if (im.status === 'excluded') { excluded.rejected++; continue; }
+    // 16/12/2026 (review PR 101, P0-01): ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
+    if (im.setRole === 'supporting') continue;
     if (im.status !== 'labeled' || im.areaCm2 === null) { // V2
       excluded.unmeasured++;
       if (im.capture?.sourceDateKnown !== false && validDay(im.captureDate) && im.captureDate <= today) unmeasuredDates.add(im.captureDate);
