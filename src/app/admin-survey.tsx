@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { catalogAt, catalogList, catalogName, currentCatalog } from '@/lib/criteriaCatalog';
 import {
-  campaignsOf, canManageSurvey, completedWithVersion, likertResults, LIKERT_LEVELS, OPEN_FIELDS, pct, placementResults, submittedResponses, surveyCsv, usageStats,
+  campaignsOf, canManageSurvey, likertResults, minLockReason, responseRate, LIKERT_LEVELS, OPEN_FIELDS, pct, placementResults, submittedResponses, surveyCsv, usageStats,
   WOUND_GROUPS, type SurveyCampaign,
 } from '@/lib/criteriaSurvey';
 import { exportTextFile } from '@/lib/export';
@@ -46,12 +46,14 @@ export default function AdminSurvey() {
     setErr(''); setMsg('');
     try { await f(); setMsg(ok); } catch (e) { setErr(e instanceof Error ? e.message : 'Chưa thực hiện được.'); }
   };
+  // 16/12/2026 (review PR 101, P1-02): tử số, mẫu số trên cùng một tập bác sĩ (responseRate); đợt đã đóng đọc ảnh chụp lúc đóng.
   const stats = (c: SurveyCampaign) => {
-    const eligible = doctors.filter((d) => completedWithVersion(data, d.id, c.catalogVersion).length >= c.minEvaluations);
-    const sub = submittedResponses(data, { campaignId: c.id });
-    const drafts = (data.surveyResponses ?? []).filter((r) => r.campaignId === c.id && r.status === 'draft').length;
-    return { eligible: eligible.length, submitted: sub.length, drafts };
+    const r = responseRate(data, c);
+    const drafts = (data.surveyResponses ?? []).filter((x) => x.campaignId === c.id && x.status === 'draft').length;
+    const editing = (data.surveyResponses ?? []).filter((x) => x.campaignId === c.id && x.status === 'submitted' && !!x.edit).length;
+    return { ...r, drafts, editing };
   };
+  const rateText = (r: { numerator: number; denominator: number; pct: number | null }) => (r.pct === null ? 'Chưa có dữ liệu' : `${r.numerator}/${r.denominator} (${String(r.pct).replace('.', ',')}%)`);
 
   const campaign = campaigns.find((c) => c.id === campaignId) ?? null;
   const cat = campaign ? catalogAt(data, campaign.catalogVersion) : null;
@@ -78,19 +80,27 @@ export default function AdminSurvey() {
         <Text style={[{ color: C.textBody }, numeric]}>{`Bộ tiêu chí ${cc ? catalogName(cc) : c.catalogVersion} · phiên bản kỹ thuật ${c.catalogVersion} · khảo sát ${c.surveyVersion}`}</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`Tạo ${fmtDate(c.createdAt.slice(0, 10))}${c.closedAt ? ` · đóng ${fmtDate(c.closedAt.slice(0, 10))}` : ''}`}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Stat testID={`dot-${c.id}-du-dk`} label="Bác sĩ đủ điều kiện" value={`${s.eligible}/${doctors.length}`} />
-          <Stat testID={`dot-${c.id}-da-gui`} label="Đã gửi" value={String(s.submitted)} />
-          <Stat testID={`dot-${c.id}-ty-le`} label="Tỷ lệ phản hồi" value={fmtPct(s.submitted, s.eligible)} />
+          <Stat testID={`dot-${c.id}-du-dk`} label="Bác sĩ đủ điều kiện (mẫu số)" value={String(s.denominator)} />
+          <Stat testID={`dot-${c.id}-da-gui`} label="Đã gửi (tử số)" value={String(s.numerator)} />
+          <Stat testID={`dot-${c.id}-ty-le`} label="Tỷ lệ phản hồi" value={rateText(s)} />
           <Stat label="Đang trả lời" value={String(s.drafts)} />
         </View>
-        <Muted>Tỷ lệ phản hồi = đã gửi / bác sĩ đủ điều kiện.</Muted>
+        {deps.length ? <View testID={`dot-${c.id}-theo-khoa`} style={{ gap: 2 }}>
+          <Text style={{ color: C.text, fontWeight: '700' }}>Tỷ lệ phản hồi theo khoa</Text>
+          {deps.map((dp) => { const r = responseRate(data, c, { departmentId: dp.code }); return <View key={dp.code} testID={`ty-le-khoa-${dp.code}`} style={{ flexDirection: 'row', gap: 8 }}>
+            <Text style={{ flex: 1, color: C.textBody }}>{dp.name}</Text>
+            <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{rateText(r)}</Text>
+          </View>; })}
+        </View> : null}
+        <Muted>{`Tỷ lệ phản hồi = bác sĩ đủ điều kiện đã gửi phản hồi chính thức / bác sĩ đủ điều kiện, cùng đợt, phiên bản và khoa. Mỗi bác sĩ tính một lần; bác sĩ đã gửi tính theo khoa lúc gửi; tài khoản bị khóa chưa gửi không vào mẫu số.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Text style={[{ flex: 1, minWidth: 160, color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
-          {c.status === 'open' ? <>
+          {c.status === 'open' && !minLockReason(data, c) ? <>
             <Button label="Giảm" icon="remove" variant="secondary" disabled={c.minEvaluations <= 1} onPress={() => void run(() => setSurveyCampaignMin(c.id, c.minEvaluations - 1), 'Đã cập nhật số phiếu tối thiểu.')} style={{ paddingHorizontal: 12 }} />
             <Button label="Tăng" icon="add" variant="secondary" onPress={() => void run(() => setSurveyCampaignMin(c.id, c.minEvaluations + 1), 'Đã cập nhật số phiếu tối thiểu.')} style={{ paddingHorizontal: 12 }} />
           </> : null}
         </View>
+        {minLockReason(data, c) ? <View testID={`dot-${c.id}-khoa-dieu-kien`}><Notice icon="lock-closed-outline" tone="gray">{minLockReason(data, c)!}</Notice></View> : null}
         {c.status === 'open'
           ? <View testID={`dong-${c.id}`}><Button label="Đóng khảo sát" icon="lock-closed-outline" variant="secondary" onPress={() => void run(() => setSurveyCampaignStatus(c.id, 'closed'), 'Đã đóng khảo sát.')} /></View>
           : <View testID={`mo-${c.id}`}><Button label="Mở lại khảo sát" icon="lock-open-outline" variant="secondary" onPress={() => void run(() => setSurveyCampaignStatus(c.id, 'open'), 'Đã mở lại khảo sát.')} /></View>}
@@ -168,7 +178,8 @@ export default function AdminSurvey() {
   // ---- Thống kê sử dụng ----
   const usageView = (() => {
     if (!campaign || !cat) return <Card><Muted>Chưa có đợt khảo sát.</Muted></Card>;
-    const u = usageStats(data, campaign.catalogVersion, deptDoctors ? { doctorIds: deptDoctors } : undefined);
+    // Đợt đã đóng: chỉ phiếu hoàn thành tới lúc đóng (phiếu làm sau không đổi kết quả lịch sử).
+    const u = usageStats(data, campaign.catalogVersion, { ...(deptDoctors ? { doctorIds: deptDoctors } : {}), ...(campaign.status === 'closed' && campaign.closedAt ? { until: campaign.closedAt } : {}) });
     return <>
       <Card testID="su-dung-tong" style={{ gap: 6 }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${u.forms} phiếu đánh giá bằng ${catalogName(cat)}`}</Text>
