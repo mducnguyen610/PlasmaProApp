@@ -12,7 +12,7 @@ import { visitTime } from './visits.ts';
 
 type WImg = {
   id: string; woundId: string; source: string; status: string; visitId?: string; captureDate: string; uploadDate: string;
-  capturedAt?: string; capture?: { capturedAt: string | null; sourceDateKnown?: boolean }; send?: { lastTryAt?: string; sentAt?: string };
+  capturedAt?: string; setRole?: 'representative' | 'supporting'; capture?: { capturedAt: string | null; sourceDateKnown?: boolean }; send?: { lastTryAt?: string; sentAt?: string };
 };
 type WVisit = { id: string; code: string; startedAt: string };
 
@@ -42,7 +42,8 @@ export function woundImagesNewest<I extends WImg>(images: I[], woundId: string, 
 
 /** Ảnh bìa của vết. */
 export function coverImage<I extends WImg>(images: I[], woundId: string, visits: WVisit[] = []): I | undefined {
-  const list = woundImagesNewest(images, woundId, visits);
+  // 16/12/2026: ảnh hỗ trợ của bộ ảnh không làm bìa; bìa của lần khám có bộ ảnh là ảnh đại diện.
+  const list = woundImagesNewest(images, woundId, visits).filter((i) => i.setRole !== 'supporting');
   return list.find((i) => imageWhen(i, visits).kind === 'captured') ?? list[0];
 }
 
