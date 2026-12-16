@@ -3,12 +3,12 @@ import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Image as RNImage, Pressable, View, type ScrollViewInstance } from 'react-native';
 
 import { previousOf } from '@/components/assessment/AssessmentForm';
 import { AssessmentSheetForm } from '@/components/assessment/AssessmentSheetForm';
-import { CaptureCamera, type CapturedPhoto } from '@/components/capture/CaptureCamera';
+import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
 import { FlowProgress } from '@/components/capture/FlowProgress';
 import { FrameFitCards } from '@/components/capture/FrameFitCards';
@@ -269,7 +269,7 @@ export default function CaptureFlow() {
   // 16/12/2026 (bộ ảnh 3 đến 5 ảnh): chụp nhiều ảnh, mỗi ảnh kiểm chất lượng ngay; chỉ ảnh hợp lệ vào bộ. Nháp tự lưu sau mỗi thay đổi,
   // mở lại đúng ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám). Luồng chỉnh nhãn ảnh đã có không dùng bộ ảnh.
   const setMode = !editing;
-  const [cameraActions, setCameraActions] = useState<ReactNode>(null);
+  const [cameraActions, setCameraActions] = useState<SetControls | null>(null);
   const scope = draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mt, lk: visitId, thay });
   const [shotSet, setShotSet] = useState<CaptureSetDraft | null>(() => (setMode && me ? draftOf(data, scope) ?? null : null));
   const shotRef = useRef<CaptureSetDraft | null>(shotSet);
@@ -1038,27 +1038,20 @@ export default function CaptureFlow() {
             {needVisitChoice ? <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} /> : null}
           </View> : null}
           {setMode && resumedAt && restoring ? <View testID="dang-mo-lai-bo-anh"><Notice tone="gray" icon="hourglass-outline">Đang mở lại bộ ảnh nháp…</Notice></View> : null}
-          {setMode && resumedAt && !restoring && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
           {setMode && retakeKey ? <View testID="dang-chup-lai" style={{ gap: 4 }}>
             <Notice icon="camera-reverse-outline">{`Đang chụp lại ${seqText(retakeKey)}. Ảnh cũ chỉ được thay khi ảnh mới đạt chất lượng.`}</Notice>
             <TextLink label="Hủy chụp lại" onPress={() => { setRetakeKey(null); if (retakeReturn.current) { retakeReturn.current = false; setName('set'); } }} />
           </View> : null}
           {setMode && !visitUndecided && shots.length >= SET_MAX && !retakeKey ? <View testID="du-5-anh"><Notice tone="blue" icon="checkmark-done-outline">{`Đã đủ ${SET_MAX} ảnh. Chạm một ảnh để chụp lại hoặc xóa.`}</Notice></View> : null}
-          {setMode && !visitUndecided ? <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} selectedKey={pickedShot} onPress={(k) => setPickedShot(pickedShot === k ? null : k)} /> : null}
-          {setMode && checking ? <StepPrompt testID="dang-kiem-anh" text="Đang kiểm tra chất lượng ảnh" tone="todo" /> : setMode && shotMsg ? <StepPrompt testID="ket-qua-anh" text={shotMsg.text} tone={shotMsg.tone} /> : null}
-          {setMode && pickedShot && shots.some((x) => x.key === pickedShot) ? <Card testID="thao-tac-anh" style={{ gap: 6 }}>
-            <Text style={{ color: K.text, fontWeight: '700' }}>{`${seqText(pickedShot).replace(/^ả/, 'Ả')}`}</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label="Xem" icon="expand-outline" variant="ghost" onPress={() => setZoomKey(pickedShot)} style={{ flex: 1 }} />
-              <Button label="Chụp lại" icon="camera-reverse-outline" variant="ghost" onPress={() => startRetake(pickedShot, false)} style={{ flex: 1 }} />
-              <Button label="Xóa" icon="trash-outline" variant="ghost" onPress={() => askRemove(pickedShot)} style={{ flex: 1 }} />
-            </View>
-          </Card> : null}
-          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey) ? retakeFrom ?? 'camera' : retakeFrom}
-            instruction={setMode ? (shots.length ? 'Đổi góc chụp, giữ vết thương và tem trong khung' : 'Đặt vết thương và tem chuẩn vào khung') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
+          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
+            instruction={setMode ? (retakeKey ? 'Chụp lại, giữ tem trong khung' : shots.length ? 'Đổi góc, giữ tem trong khung' : 'Đặt vết thương và tem vào khung') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
+          {setMode && resumedAt && !restoring && !shotMsg && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
           {setMode && shots.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text testID="trang-thai-nhap" accessibilityLiveRegion="polite" style={{ flex: 1, color: draftSave === 'error' ? K.red : K.textSoft, fontSize: T.small, fontWeight: '600' }}>
               {draftSave === 'saving' ? 'Đang lưu nháp…' : draftSave === 'error' ? 'Chưa lưu được nháp bộ ảnh. Ảnh vẫn còn trên màn này.' : 'Đã lưu nháp bộ ảnh'}</Text>
+            {!checking && !restoring && !cameraActions?.busy ? <TextLink label="Lưu nháp và thoát" onPress={cancel} /> : null}
+          </View> : null}
+          {setMode && shots.length > 0 && !checking && !restoring && !cameraActions?.busy ? <View>
             <TextLink label="Bỏ bộ ảnh nháp" onPress={discardSet} />
           </View> : null}
         </>;
@@ -1423,6 +1416,7 @@ export default function CaptureFlow() {
   // 14/12/2026: màn phụ Khoanh tay và Ghi số đo thủ công cũng cố định nút chính ở chân màn (Hủy ít nổi hơn).
   const subFooter = drawingNow ? { label: 'Lưu đường viền', onPress: finishDraw, cancel: cancelDraw, err: error }
     : manualNow ? { label: 'Lưu số đo', onPress: saveManual, cancel: () => { setManual(null); setError(''); }, err: '' } : null;
+  const canReview = shots.length >= SET_MIN && !cameraActions?.busy && !retakeKey && !checking && !restoring;
   const footer = subFooter ? <View style={{ gap: 8 }}>
     {subFooter.err ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{subFooter.err}</Text> : null}
     <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -1430,11 +1424,30 @@ export default function CaptureFlow() {
       <Button label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
     </View>
   </View> : setMode && name === 'capture' && !visitUndecided ? <View style={{ gap: 8 }}>
-    {!restoring && !checking ? cameraActions : <Muted>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Muted>}
-    {shots.length > 0 ? <View style={{ flexDirection: 'row', gap: 8 }}>
-      <Button label="Lưu nháp và thoát" icon="exit-outline" variant="secondary" disabled={checking || restoring} onPress={cancel} style={{ flex: 1 }} />
-      <Button label="Hoàn tất chụp" icon="checkmark-done-outline" disabled={shots.length < SET_MIN || checking || restoring} onPress={finishShooting} style={{ flex: 1 }} />
-    </View> : null}
+    {!checking && !cameraActions?.busy && pickedShot && shots.some((x) => x.key === pickedShot) ? <Card testID="thao-tac-anh" style={{ gap: 6 }}>
+      <Text style={{ color: K.text, fontWeight: '700' }}>{`${seqText(pickedShot).replace(/^ả/, 'Ả')}`}</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button label="Xem" icon="expand-outline" variant="ghost" onPress={() => setZoomKey(pickedShot)} style={{ flex: 1 }} />
+        <Button label="Chụp lại" icon="camera-reverse-outline" variant="ghost" onPress={() => startRetake(pickedShot, false)} style={{ flex: 1 }} />
+        <Button label="Xóa" icon="trash-outline" variant="ghost" onPress={() => askRemove(pickedShot)} style={{ flex: 1 }} />
+      </View>
+    </Card> : null}
+    {shotMsg?.tone === 'warn' ? <Text testID="ket-qua-anh" accessibilityRole="alert" style={{ color: K.amber, fontWeight: '700' }}>{shotMsg.text}</Text> : null}
+    <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={pickedShot} onPress={(k) => setPickedShot(pickedShot === k ? null : k)} />
+    {restoring || checking ? <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Text> :
+      <View testID="camera-actions" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>{cameraActions?.library}</View>
+        {cameraActions?.shutter}
+        <View style={{ flex: 1 }}>
+          <Pressable testID="tiep-bo-anh" accessibilityRole="button" accessibilityLabel="Hoàn tất chụp"
+            accessibilityHint="Xem bộ ảnh và chọn ảnh đại diện" disabled={!canReview}
+            accessibilityState={{ disabled: !canReview }}
+            onPress={finishShooting} style={{ minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: !canReview ? K.surfaceMuted : K.primary }}>
+            <Text style={{ color: !canReview ? K.textSoft : K.bg, fontWeight: '700' }}>Tiếp</Text>
+          </Pressable>
+        </View>
+      </View>}
   </View> : setMode && name === 'set' ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     <Button label="Đo và gán nhãn" icon="scan-outline" disabled={!!(shotSet ? measureBlocker(shotSet) : 'x')} reason={shotSet ? measureBlocker(shotSet) ?? undefined : `Cần tối thiểu ${SET_MIN} ảnh hợp lệ`} onPress={measureRep} />
