@@ -93,9 +93,9 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   // ================= N1, N2: phạm vi nền tối, màn camera =================
   s = await session();
   await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 2000);
-  await check('N1-01 mở "Chụp và đánh dấu": thanh tiêu đề, vùng quanh nội dung nền #121417', (await s.bgAt(195, 30)) === DARK && (await s.bgOf('ten-buoc')) === DARK, `${await s.bgAt(195, 30)} | ${await s.bgOf('ten-buoc')}`);
-  await check('N1-02 tên bước và câu hướng dẫn chữ trắng', (await s.colorOf('ten-buoc')) === 'rgb(255, 255, 255)' && (await s.colorOf('huong-dan-chup')) === 'rgb(255, 255, 255)', await s.colorOf('huong-dan-chup'));
-  await check('N1-03 thanh tiến trình giữ nguyên, khối nhận diện hai dòng: vị trí và mã BN · mã vết (15/12: lượt khám ở Xem lại)', (await s.has('tien-trinh')) && /VT01/.test(await s.text('ngu-canh-chup')) && (await s.box('ngu-canh-chup')).height <= 52, `${await s.text('ngu-canh-chup')} · cao ${(await s.box('ngu-canh-chup')).height}`);
+  await check('N1-01 mở buồng chụp: thanh tiêu đề, vùng quanh nội dung nền #121417', (await s.bgAt(195, 30)) === DARK && (await s.bgOf('ngu-canh-chup')) === DARK, `${await s.bgAt(195, 30)} | ${await s.bgOf('ngu-canh-chup')}`);
+  await check('N1-02 vị trí và câu hướng dẫn chữ trắng', (await s.p.locator('[data-testid="ngu-canh-chup"]').last().evaluate(e => getComputedStyle(e.firstElementChild).color)) === 'rgb(255, 255, 255)' && (await s.colorOf('huong-dan-chup')) === 'rgb(255, 255, 255)', await s.colorOf('huong-dan-chup'));
+  await check('N1-03 dải ảnh thay thanh tiến trình, khối nhận diện hai dòng: vị trí và mã BN · mã vết (15/12: lượt khám ở Xem lại)', (await s.has('dai-anh')) && /VT01/.test(await s.text('ngu-canh-chup')) && (await s.box('ngu-canh-chup')).height <= 52, `${await s.text('ngu-canh-chup')} · cao ${(await s.box('ngu-canh-chup')).height}`);
   const mo = await s.box('huong-dan-chup');
   const openBtn = s.btn(/^Mở camera$/);
   const ob = await openBtn.boundingBox();
