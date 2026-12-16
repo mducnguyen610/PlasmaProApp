@@ -2,11 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { BackHandler, Platform, Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { previousOf } from '@/components/assessment/AssessmentForm';
 import { AssessmentSheetForm } from '@/components/assessment/AssessmentSheetForm';
@@ -83,6 +83,10 @@ const fullLine = (l: HalfLine): Segment | null => (l.a && l.b ? { a: l.a, b: l.b
 
 /** 09/12/2026: trạng thái các bước của luồng gán nhãn ảnh đã có, nạp từ ảnh (hoặc từ bản nháp làm dở). */
 interface EditSeed {
+  step?: StepName;
+  targetVersion?: number; lengthFor?: number | null; widthFor?: number | null;
+  drawing?: { before: DraftOutline | null };
+  manual?: { areaText: string; method: string; confirmed: boolean; error: string };
   frameFit: FrameFit | null; partialKept: boolean; partialMarking: boolean; targetSkipped: boolean;
   target: Point | null; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; headDecision: Decision;
   outline: DraftOutline | null; outlineFor: number | null; verify: VerificationStatus | '';
@@ -328,10 +332,13 @@ export default function CaptureFlow() {
   // Luồng gán nhãn ảnh đã có: chỉ hỏi khi có thay đổi so với lúc mở.
   const snapshot = JSON.stringify({ frameFit, partialKept, partialMarking, target, head, headDecision, outline: outline?.points ?? null, verify, lengthLine, widthLine, lengthDecision, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueConfirm, stampCorners, stampSize, stampDecision, stampReason });
   const [openedAs] = useState(snapshot);
-  const editDirty = editing && (snapshot !== openedAs || (name === 'tissue' && tissuePhase === 'edit'));
+  const editDirty = editing && (snapshot !== openedAs || manualOpen || drawingOpen || (name === 'tissue' && tissuePhase === 'edit'));
   const allowLeave = useDiscardGuard(editing ? editDirty && !saved : photo !== null && !saved);
   // Luồng gán nhãn ảnh đã có: mỗi lần đổi bước, giữ phần đang gán làm nháp (mở lại tiếp tục được sau gián đoạn).
-  const draftState = () => JSON.stringify({ working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor: outlineFor === null ? null : 0, verify, lengthLine, lengthDecision, widthLine, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueDone, tissueConfirm, stampCorners, stampSize, stampDecision, stampReason } satisfies EditSeed);
+  const draftState = (step: StepName = name) => JSON.stringify({
+    step, targetVersion, lengthFor, widthFor,
+    drawing: drawing ? { before: drawing.before } : undefined, manual: manual ?? undefined,
+    working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, lengthLine, lengthDecision, widthLine, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueDone, tissueConfirm, stampCorners, stampSize, stampDecision, stampReason } satisfies EditSeed);
   useEffect(() => {
     if (!editIm || resumeDraft || saved || !editDirty) return;
     void setLabelDraft(editIm.id, { step: name, state: draftState() }).catch(() => undefined);
@@ -529,7 +536,7 @@ export default function CaptureFlow() {
         setAnalyzing(true); setPhotoWound(null); setQuality(unknownQuality());
         setPhoto(shotPhoto(rep)); setMeasuredKey(rep.key);
         const dr = shotSet?.annotation;
-        if (dr && dr.captureId === rep.capture.captureId && restoreMarks(dr.state, 'tissue')) {
+        if (dr && dr.captureId === rep.capture.captureId && restoreMarks(dr.state)) {
           setError(''); return;
         }
       }
@@ -563,7 +570,7 @@ export default function CaptureFlow() {
     if (old) void discardTempPhoto([old.uri]);
   };
   const retakeNow = () => (setMode && measuredKey ? startRetake(measuredKey, true) : dropPhoto(photo?.imageSource === 'gallery' ? 'library' : 'camera'));
-  const retake = () => blurry || frameFit === 'beyond' ? retakeNow()
+  const retake = () => setMode || blurry || frameFit === 'beyond' ? retakeNow()
     : confirm('Bỏ ảnh vừa chụp?', 'Ảnh này chưa được lưu và sẽ bị xóa cùng các dấu đã đặt.', () => dropPhoto(undefined), 'Bỏ và chụp lại', 'Ở lại');
   const leave = () => {
     allowLeave();
@@ -696,19 +703,25 @@ export default function CaptureFlow() {
   const back = () => {
     setError(''); setErrors({});
     const prev = local[idx - 1];
-    if (!prev || prev === 'capture') return;
+    if (!prev) return;
     setName(prev);
   };
   const goTo = (n: StepName) => { setError(''); setErrors({}); setFromReview(true); setName(n); };
   // Luồng gán nhãn ảnh đã có: mỗi lần đổi bước, giữ phần đang gán làm nháp (mở lại tiếp tục được sau gián đoạn).
-  const restoreMarks = (state: string, step: StepName) => {
+  const restoreMarks = (state: string, savedStep?: StepName) => {
     try {
       const st = JSON.parse(state) as EditSeed;
+      // Nháp bộ ảnh cũ chỉ lưu được ở bước gán vùng mô.
+      const steps = labelEditSteps(st.frameFit, st.partialKept, st.partialMarking);
+      const requested = savedStep ?? st.step ?? 'tissue';
+      const step = steps.includes(requested) ? requested : 'fit';
+      setDrawing(step === 'outline' && st.drawing ? { ...st.drawing, history: [] } : null);
+      setManual(step === 'verify' || step === 'outline' ? st.manual ?? null : null);
       setInitialRegion(st.working ?? null); setEditorKey((k) => k + 1);
       setFrameFit(st.frameFit); setPartialKept(st.partialKept); setPartialMarking(st.partialMarking); setTargetSkipped(st.targetSkipped);
-      setTarget(st.target); setTargetVersion(0); setHead(st.head); setHeadDecision(st.headDecision); setOutline(st.outline); setOutlineFor(st.outlineFor);
-      setVerify(st.verify); setLengthLine(st.lengthLine); setLengthDecision(st.lengthDecision); setLengthFor(st.lengthDecision === 'set' ? 0 : null);
-      setWidthLine(st.widthLine); setWidthDecision(st.widthDecision); setWidthFor(st.widthDecision === 'set' ? 0 : null);
+      setTarget(st.target); setTargetVersion(st.targetVersion ?? 0); setHead(st.head); setHeadDecision(st.headDecision); setOutline(st.outline); setOutlineFor(st.outlineFor);
+      setVerify(st.verify); setLengthLine(st.lengthLine); setLengthDecision(st.lengthDecision); setLengthFor(st.lengthFor === undefined ? (st.lengthDecision === 'set' ? 0 : null) : st.lengthFor);
+      setWidthLine(st.widthLine); setWidthDecision(st.widthDecision); setWidthFor(st.widthFor === undefined ? (st.widthDecision === 'set' ? 0 : null) : st.widthFor);
       setDimL(st.dimL); setDimW(st.dimW); setDimMethod(st.dimMethod); setAreaText(st.areaText); setMethod(st.method); setIndep(st.indep);
       setRegions(st.regions); setTissueDone(st.tissueDone); setTissueConfirm(st.tissueConfirm);
       setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize ?? EMPTY_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
@@ -1050,7 +1063,7 @@ export default function CaptureFlow() {
         <Muted>Không tính diện tích bằng dài × rộng.</Muted>
       </Card>
       {manual.error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{manual.error}</Text> : null}
-      {/* 14/12/2026: "Lưu số đo" và "Hủy" cố định ở chân màn; "Xóa số đo" là thao tác phụ trong màn. */}
+      {/* 14/12/2026: "Lưu số đo" và "Bước trước" cố định ở chân màn; "Xóa số đo" là thao tác phụ trong màn. */}
       {had ? <Button label="Xóa số đo" icon="trash-outline" variant="ghost" onPress={clearManual} /> : null}
     </View>;
   };
@@ -1200,7 +1213,7 @@ export default function CaptureFlow() {
       }
       case 'outline':
         if (manual) return manualScreen();
-        // 14/12/2026: nút chính "Lưu đường viền" và "Hủy" cố định ở chân màn; "Hoàn tác" là thao tác phụ cạnh ảnh.
+        // 14/12/2026: nút chính "Lưu đường viền" và "Bước trước" cố định ở chân màn; "Hoàn tác" là thao tác phụ cạnh ảnh.
         if (drawing && outline && editorImage) return <View testID="man-khoanh-tay" style={{ gap: 10 }}>
           <OutlineEditor image={editorImage} value={outline.points} aiHull={sFit === 'contains_target' ? aiHull ?? undefined : undefined}
             below={<StepPrompt text="Kéo các điểm theo mép vết thương" />}
@@ -1438,13 +1451,12 @@ export default function CaptureFlow() {
   const manualNow = (name === 'verify' || name === 'outline') && !!manual;
   // Vết thương quá lớn: các lựa chọn (Chụp lại, Lưu ảnh, Tiếp tục, Đánh dấu trên ảnh) nằm trong màn, không lặp ở chân màn.
   const beyondOpen = name === 'fit' && frameFit === 'beyond' && !blurry;
-  // 14/12/2026: màn phụ Khoanh tay và Ghi số đo thủ công cũng cố định nút chính ở chân màn (Hủy ít nổi hơn).
+  // Màn phụ dùng cùng thao tác lùi với bước chính.
   const annotating = name === 'tissue';
   const compactCapture = setMode && name === 'capture';
   const tissueTitle = tissuePhase === 'edit' ? `Khoanh vùng ${tissueUi.index}`
     : tissuePhase === 'done' ? `Xem lại ${regions.length} vùng mô` : `Chọn mô cho vùng ${regions.length + 1}`;
   const backTissue = () => {
-    if (resumeDraft) return back();
     if (tissueCtl.current?.back()) return;
     if (tissuePhase === 'edit') {
       confirm('Bỏ thay đổi ở vùng này?', 'Các vùng đã xác nhận vẫn được giữ lại.', () => {
@@ -1454,11 +1466,52 @@ export default function CaptureFlow() {
   };
   const subFooter = drawingNow ? { label: 'Lưu đường viền', onPress: finishDraw, cancel: cancelDraw, err: error }
     : manualNow ? { label: 'Lưu số đo', onPress: saveManual, cancel: () => { setManual(null); setError(''); }, err: '' } : null;
-  const canReview = shots.length >= SET_MIN && !cameraActions?.busy && !retakeKey && !checking && !restoring;
+  const pending = busy || checking || restoring || !!cameraActions?.busy || draftSave === 'saving';
+  const choosingSet = compactCapture || name === 'set';
+  const sameRepresentative = () => !!measuredKey && shotSet?.representativeKey === measuredKey &&
+    shots.some((x) => x.key === measuredKey && x.capture.captureId === captureId.current);
+  const exitFlow = () => {
+    if (pending) return;
+    if (choosingSet && draftSave === 'error' && shots.length) { setDraftMenu(true); return; }
+    if (resumeDraft || (editing && !editDirty)) { leave(); return; }
+    if (editing) {
+      confirm('Thoát gán nhãn?', 'Các thay đổi chưa lưu sẽ mất. Dùng menu ⋯ để lưu nháp trước khi thoát.', leave, 'Thoát', 'Ở lại');
+      return;
+    }
+    cancel();
+  };
+  // Hai cách lùi dùng chung thứ tự ưu tiên, từ thao tác con tới bước chính.
+  const previousStep = () => {
+    if (pending) return;
+    if (draftMenu) return setDraftMenu(false);
+    if (zoomKey) return setZoomKey(null);
+    if (resumeDraft) return leave();
+    if (changingVisit) return setChangingVisit(false);
+    if (compactCapture) {
+      if (pickedShot) return setPickedShot(null);
+      if (retakeKey) {
+        setRetakeKey(null);
+        if (retakeReturn.current) { retakeReturn.current = false; setName('set'); }
+        return;
+      }
+      return exitFlow();
+    }
+    if (subFooter) {
+      confirm('Bỏ thay đổi ở bước này?', 'Phần đang chỉnh chưa lưu sẽ bị bỏ.', subFooter.cancel, 'Bỏ thay đổi', 'Ở lại');
+      return;
+    }
+    if (name === 'calib' && noStampOpen) return setNoStampOpen(false);
+    if (annotating) return backTissue();
+    if (idx === 0) return exitFlow();
+    back();
+  };
+  const previousButton = <Button label="Bước trước" icon="chevron-back" variant="ghost"
+    disabled={pending} onPress={previousStep} style={{ maxWidth: '44%' }} />;
+  const canReview = shots.length >= SET_MIN && !pending && !retakeKey;
   const footer = subFooter ? <View style={{ gap: 8 }}>
     {subFooter.err ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{subFooter.err}</Text> : null}
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Button label="Hủy" icon="close" variant={dark ? 'ghost' : 'secondary'} onPress={subFooter.cancel} style={{ flexShrink: 0 }} />
+      {previousButton}
       <Button label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
     </View>
   </View> : setMode && name === 'capture' && !visitUndecided ? <View style={{ gap: 8 }}>
@@ -1470,6 +1523,7 @@ export default function CaptureFlow() {
         <Button label="Xóa" icon="trash-outline" variant="ghost" onPress={() => askRemove(pickedShot)} style={{ flex: 1 }} />
       </View>
     </Card> : null}
+    {error ? <Text accessibilityRole="alert" style={{ color: K.red }}>{error}</Text> : null}
     {draftSave === 'error' && shots.length > 0 ? <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được bộ ảnh. Mở menu để thử lại.</Text> : null}
     {shotMsg?.tone === 'warn' ? <Text testID="ket-qua-anh" accessibilityRole="alert" style={{ color: K.amber, fontWeight: '700' }}>{shotMsg.text}</Text> : null}
     {restoring || checking ? <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Text> :
@@ -1488,25 +1542,21 @@ export default function CaptureFlow() {
       </View>}
   </View> : setMode && name === 'set' ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
-    <Button label="Đo và gán nhãn" icon="scan-outline" disabled={!!(shotSet ? measureBlocker(shotSet) : 'x')} reason={shotSet ? measureBlocker(shotSet) ?? undefined : `Cần tối thiểu ${SET_MIN} ảnh hợp lệ`} onPress={measureRep} />
-  </View> : name === 'capture' || beyondOpen ? null : <View style={{ gap: 8 }}>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {previousButton}
+      <Button label="Đo và gán nhãn" disabled={pending || !shotSet || !!measureBlocker(shotSet)} onPress={measureRep} style={{ flex: 1 }} />
+    </View>
+  </View> : name === 'capture' ? null : <View style={{ gap: 8 }}>
     {saveFailed && name === 'review' ? <IssueNotice code="save_failed" tone="red" onAction={{ retry_save: () => void save() }} /> : null}
     {error && !(name === 'fit' && blurry) ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
-    <View style={{ flexDirection: name === 'review' ? 'column-reverse' : 'row', gap: 10 }}>
-      {name === 'fit' && editing
-        ? <Button label="Hủy" icon="close" variant="secondary" disabled={busy} onPress={cancel} style={{ flexShrink: 0 }} />
-        : name === 'fit' && setMode
-        ? <Button label="Bộ ảnh" icon="albums-outline" variant="secondary" disabled={busy} onPress={() => { setError(''); setName('set'); }} style={{ flexShrink: 0 }} />
-        : name === 'fit'
-        ? <Button label={photo?.imageSource === 'gallery' ? 'Chọn ảnh khác' : 'Chụp lại'} icon={photo?.imageSource === 'gallery' ? 'images-outline' : 'camera-reverse-outline'} variant={blurry ? 'primary' : 'secondary'} disabled={busy} onPress={retake} style={blurry ? { flex: 1 } : { flexShrink: 0 }} />
-        : <Button label="Bước trước" icon="chevron-back" variant={dark ? 'ghost' : 'secondary'} disabled={busy} onPress={annotating ? backTissue : back} style={annotating ? { maxWidth: '44%' } : { flexShrink: 0 }} />}
+    {name === 'review' && !editing ? <Button label="Chỉ lưu ảnh" variant="secondary" icon="image-outline" disabled={busy || !capabilities} onPress={() => void save(true)} /> : null}
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {idx > 0 ? previousButton : null}
       {name === 'review'
-        ? <>
-          {!editing ? <Button label="Chỉ lưu ảnh" variant="secondary" icon="image-outline" disabled={busy || !capabilities} onPress={() => void save(true)} /> : null}
-          <Button label={busy ? 'Đang lưu…' : saveLabel} icon="save-outline" loading={busy} disabled={!editing && !capabilities} onPress={() => void save()} />
-        </>
-        : name === 'fit' && (blurry || (frameFit === 'beyond' && !partialKept)) ? null
-        : primaryFor[name] ? <Button label={primaryFor[name]!.label} icon={annotating && shortFooter ? undefined : primaryFor[name]!.icon ?? 'chevron-forward'} disabled={busy || (name === 'tissue' && !!resumeDraft) || primaryFor[name]!.disabled} onPress={primaryFor[name]!.onPress} style={{ flex: 1 }} /> : null}
+        ? <Button label={busy ? 'Đang lưu…' : saveLabel} icon={shortFooter ? undefined : 'save-outline'} loading={busy} disabled={!editing && !capabilities} onPress={() => void save()} style={{ flex: 1 }} />
+        : name === 'fit' && blurry ? <Button label="Chụp lại" icon="camera-reverse-outline" onPress={retakeNow} style={{ flex: 1 }} />
+        : beyondOpen ? null
+        : primaryFor[name] ? <Button label={primaryFor[name]!.label} icon={shortFooter ? undefined : primaryFor[name]!.icon ?? 'chevron-forward'} disabled={busy || primaryFor[name]!.disabled} onPress={primaryFor[name]!.onPress} style={{ flex: 1 }} /> : null}
     </View>
   </View>;
 
@@ -1536,9 +1586,10 @@ export default function CaptureFlow() {
   const saveAndLeave = async () => {
     setDraftMenu(false); setBusy(true);
     try {
-      const state = draftState();
-      if (editIm) await setLabelDraft(editIm.id, { step: 'tissue', state });
-      else if (shotRef.current && captureId.current) {
+      // Khi lùi về bộ ảnh, chỉ giữ các dấu thuộc đúng ảnh đại diện đang chọn.
+      const state = draftState(choosingSet ? 'fit' : name);
+      if (editIm) await setLabelDraft(editIm.id, { step: name, state });
+      else if (shotRef.current && captureId.current && sameRepresentative()) {
         await saveCaptureDraft({ ...shotRef.current, annotation: { captureId: captureId.current, state }, updatedAt: new Date().toISOString() });
       } else throw new Error();
       leave();
@@ -1558,20 +1609,19 @@ export default function CaptureFlow() {
       }
     }, 'Làm lại');
   };
-  const pending = busy || checking || restoring || !!cameraActions?.busy || draftSave === 'saving';
   const identity = <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s, paddingTop: insets.top + space.s, paddingBottom: space.s, gap: space.xs }}>
     <StatusBar style="light" />
-    <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" disabled={pending}
-      onPress={annotating ? backTissue : () => draftSave === 'error' && shots.length ? setDraftMenu(true) : cancel()}
-      style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
-      <Ionicons name="chevron-back" color={K.text} size={26} />
+    <Pressable testID="thoat-quy-trinh" accessibilityRole="button" accessibilityLabel="Thoát quy trình" disabled={pending}
+      onPress={exitFlow} style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
+      <Ionicons name="close" color={pending ? K.textSoft : K.text} size={26} />
     </Pressable>
     <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`} style={{ flex: 1 }}>
       <Text style={{ fontWeight: '700', color: K.text, fontSize: T.body }}>{placeName}</Text>
       <Text style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{idLine}</Text>
-      {annotating && editIm?.demoAsset ? <Text style={{ color: K.textSoft, fontSize: T.caption }}>{visitText}</Text> : null}
+      {editIm ? <Text testID="nguon-anh-dang-sua" style={{ color: K.textSoft, fontSize: T.caption }}>{visitText}</Text> : null}
     </View>
-    {(annotating && !resumeDraft) || shots.length > 0 ? <Pressable testID={annotating ? 'menu-gan-nhan' : 'menu-bo-anh'} accessibilityRole="button" accessibilityLabel={annotating ? 'Tùy chọn gán nhãn' : 'Tùy chọn bộ ảnh'}
+    {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
+    {!resumeDraft && (!choosingSet || shots.length > 0) ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
       accessibilityState={{ expanded: draftMenu, disabled: pending }} disabled={pending} onPress={() => setDraftMenu(true)}
       style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
       <Ionicons name="ellipsis-horizontal" color={pending ? K.textSoft : K.text} size={24} />
@@ -1580,14 +1630,14 @@ export default function CaptureFlow() {
       <View style={{ flex: 1, backgroundColor: K.scrim, paddingTop: insets.top + space.l, paddingHorizontal: space.l, paddingBottom: insets.bottom + space.l }}>
         <Pressable accessibilityLabel="Đóng menu" accessibilityRole="button" style={{ position: 'absolute', inset: 0 }} onPress={() => setDraftMenu(false)} />
         <ScrollView style={{ flexGrow: 0, backgroundColor: K.card, borderRadius: 16 }} contentContainerStyle={{ padding: space.l, gap: space.s }}>
-          {annotating ? <>
-            {tissuePhase === 'edit' ? <>
+          {!choosingSet ? <>
+            {annotating && tissuePhase === 'edit' ? <>
               <Button label="Đổi loại mô" variant="ghost" icon="swap-horizontal" onPress={() => { setDraftMenu(false); tissueCtl.current?.changeType(); }} />
               <Button label="Xóa vùng" variant="ghost" icon="trash-outline" onPress={() => {
                 setDraftMenu(false);
                 confirm(`Xóa vùng ${tissueUi.index}?`, 'Các vùng còn lại được giữ nguyên.', () => tissueCtl.current?.remove(), 'Xóa vùng');
               }} />
-            </> : !regions.length ? <Button label="Tiếp, chưa gán vùng mô" variant="ghost" onPress={() => { setDraftMenu(false); next(); }} /> : null}
+            </> : annotating && !regions.length ? <Button label="Tiếp, chưa gán vùng mô" variant="ghost" onPress={() => { setDraftMenu(false); next(); }} /> : null}
             <Button label="Làm lại từ đầu" icon="refresh-outline" variant="secondary" onPress={startOver} />
             <Button label="Lưu nháp và thoát" icon="save-outline" disabled={pending || !!resumeDraft} onPress={() => void saveAndLeave()} />
             <Button label={editing ? 'Hủy chỉnh nhãn' : 'Hủy lần ghi nhận'} variant="ghost" icon="close" onPress={() => {
@@ -1603,8 +1653,11 @@ export default function CaptureFlow() {
             {draftSave === 'error' ? 'Chưa lưu được nháp bộ ảnh' : draftSave === 'saving' ? 'Đang lưu nháp…' : 'Đã lưu nháp bộ ảnh'}
           </Text>
           {draftSave === 'error' ? <Button label="Thử lưu lại" icon="refresh-outline" disabled={pending} onPress={() => { if (shotRef.current) applySet(shotRef.current); }} />
-            : <Button label="Lưu nháp và thoát" icon="exit-outline" disabled={pending || draftSave !== 'saved'} onPress={() => { setDraftMenu(false); cancel(); }} />}
-          {needVisitChoice ? <Button label="Đổi lần khám" icon="calendar-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); setChangingVisit(true); scrollRef.current?.scrollTo({ y: 0 }); }} /> : null}
+            : <Button label="Lưu nháp và thoát" icon="exit-outline" disabled={pending || draftSave !== 'saved'} onPress={() => {
+                if (sameRepresentative()) void saveAndLeave();
+                else { setDraftMenu(false); leave(); }
+              }} />}
+          {compactCapture && needVisitChoice ? <Button label="Đổi lần khám" icon="calendar-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); setChangingVisit(true); scrollRef.current?.scrollTo({ y: 0 }); }} /> : null}
           <Button label="Bỏ bộ ảnh nháp" icon="trash-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); discardSet(); }} />
           </>}
           <Button label="Đóng" variant="ghost" onPress={() => setDraftMenu(false)} />
@@ -1612,27 +1665,15 @@ export default function CaptureFlow() {
       </View>
     </Modal>
   </View>;
-  return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}><Screen scrollRef={scrollRef} footer={annotating && resumeDraft ? null : footer} header={compactCapture || annotating ? identity : <Header back title={editing ? (editIm?.label || editIm?.tissue ? 'Chỉnh sửa nhãn' : 'Gán nhãn') : flow === 'A' ? 'Vết thương mới' : 'Chụp và đánh dấu'} />}>
+  return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
+    <CaptureBack onBack={previousStep} />
+    <Screen scrollRef={scrollRef} footer={resumeDraft ? null : footer} header={identity}>
     {/* 15/12/2026 (nền tối): tên bước và số bước một hàng, thanh chia đoạn ngay dưới, để dành chỗ cho ảnh. Nền trắng giữ như cũ. */}
     {dark && !compactCapture ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text testID="ten-buoc" accessibilityRole="header" style={{ flex: 1, color: K.text, fontWeight: '700', fontSize: T.titleM }}>{annotating ? tissueTitle : drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
       {name !== 'capture' ? <Text style={[{ color: K.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${idx + 1}/${local.length}`}</Text> : null}
     </View> : null}
     {!annotating && name !== 'capture' ? <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} /> : null}
-    {/* 08/12/2026: tên thao tác của màn là tiêu đề lớn; khối nhận diện ngắn (vị trí · mã vết, mã lượt · giờ) giữ suốt luồng. */}
-    {dark ? null : <Text testID="ten-buoc" accessibilityRole="header" style={{ color: K.text, fontWeight: '700', fontSize: T.titleL }}>{annotating ? tissueTitle : drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>}
-    {/* 14/12/2026: phần nhận diện thu gọn còn hai dòng ngắn (vết thương, lượt khám) ngay dưới tên bước, không khung nền. */}
-    {/* 15/12/2026: khối nhận diện hai dòng ở đầu vùng thao tác (cả hai luồng): vị trí giải phẫu, rồi mã bệnh nhân · mã vết; lần khám ghi ở Xem lại. Chỉnh nhãn ảnh đã có: thêm dòng nguồn ảnh (bác sĩ chụp, bệnh nhân gửi). */}
-    {!annotating && !compactCapture && <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: dark ? -4 : -6 }}>
-      <Ionicons name="location" size={18} color={K.primary} />
-      <View style={{ flex: 1, gap: 0 }}>
-        <Text numberOfLines={1} style={{ color: K.text, fontWeight: '700', fontSize: T.small }}>{placeName}</Text>
-        <Text numberOfLines={1} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{idLine}</Text>
-        {editIm ? <Text testID="nguon-anh-dang-sua" numberOfLines={1} style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{visitText}</Text> : null}
-      </View>
-      {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
-    </View>}
     {editing && resumeDraft ? <Card testID="tiep-tuc-nhap" style={{ gap: 8 }}>
       <Text style={{ color: K.text, fontWeight: '700' }}>{`Có phần gán nhãn chưa lưu lúc ${fmtDateTime(resumeDraft.at)}`}</Text>
       <Muted>{`Dừng ở bước ${STEP_LABEL[resumeDraft.step as StepName] ?? resumeDraft.step}. Tiếp tục để làm nốt, hoặc bắt đầu lại từ nhãn đã lưu.`}</Muted>
@@ -1642,11 +1683,22 @@ export default function CaptureFlow() {
       </View>
     </Card> : null}
     {setMode && name === 'capture' && !visitUndecided ? <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={pickedShot} onPress={(k) => setPickedShot(pickedShot === k ? null : k)} /> : null}
-    {annotating && resumeDraft ? null : body}
-    {editing && !annotating && name !== 'review' ? <TextLink label="Hủy chỉnh nhãn" onPress={cancel} accessibilityLabel="Hủy chỉnh nhãn" /> : null}
-    {name === 'capture' && !compactCapture ? <TextLink label={flow === 'B' ? `Hủy, quay lại ${w!.code}` : 'Hủy'} onPress={cancel} accessibilityLabel="Hủy lần chụp" /> : null}
+    {resumeDraft ? null : body}
     <PhotoZoom uri={zoomKey ? shots.find((x) => x.key === zoomKey)?.uri ?? null : null} title={zoomKey ? seqText(zoomKey).replace(/^ả/, 'Ả') : ''} onClose={() => setZoomKey(null)} />
   </Screen></SurfaceContext.Provider>;
+}
+
+// Chỉ nhận Back trên màn đang mở. Modal tự xử lý onRequestClose.
+function CaptureBack({ onBack }: { onBack: () => void }) {
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onBack]));
+  return null;
 }
 
 /** 14/12/2026: một dấu đã đặt trên ảnh (Kiểm chứng): biểu tượng hình dạng dấu, tên bước, giá trị; chạm để quay về đúng bước sửa. */
