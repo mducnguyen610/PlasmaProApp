@@ -7,7 +7,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh, danhMuc6Buoc } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-danh-gia';
@@ -56,7 +56,7 @@ async function session(extra = '') {
   };
   await go('/', 800); await p.evaluate(() => localStorage.clear());
   await login('bacsi');
-  await patch(seed().replace(/return d;\s*$/, `${extra}\n return d;`));
+  await patch(seed().replace(/return d;\s*$/, `${extra}\n${danhMuc6Buoc()}\n return d;`));
   const stepNo = async () => text('so-buoc');
   const s = { b, p, vis, go, tid, has, text, body, btn, click, clickId, tap, drag, store, patch, login, stepNo };
   cur = s;
@@ -105,7 +105,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.go('/guided-capture?woundId=w-4&lanKham=moi&tu=ho-so', 2000);
   await s.click(/^Mở camera$/, 1500);
   for (let k = 0; k < 30 && !(await s.btn(/^Chụp ảnh$/).count()); k++) await s.p.waitForTimeout(500);
-  await s.click(/^Chụp ảnh$/, 3500);
+  await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
   await quaHieuChuan(s.p);
   for (let i = 0; i < 12; i++) {

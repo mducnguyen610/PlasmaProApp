@@ -8,6 +8,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
+const { danhMuc6Buoc } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8092';
 const OUT = process.argv[3] || './kiem-thu-danh-gia-toi-uu';
@@ -49,7 +50,7 @@ async function session(extra = '', W = 390, H = 844) {
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   await login('bacsi');
-  await patch(seed().replace(/return d;\s*$/, `${extra}\n return d;`));
+  await patch(seed().replace(/return d;\s*$/, `${extra}\n${danhMuc6Buoc()}\n return d;`));
   await go('/', 1000);
   const stepNo = async () => (await has('so-buoc')) ? text('so-buoc') : (await text('ten-nhom'));
   const back = async (t = 1000) => { await vis(p.getByRole('button', { name: /^Quay lại$/ })).first().click(); await p.waitForTimeout(t); };

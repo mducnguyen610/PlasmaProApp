@@ -6,7 +6,7 @@ const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const BASE = process.argv[2] || 'http://localhost:8090';
 const OUT = process.argv[3] || './kq-chon-vi-tri';
 const MEDIA = process.argv[4] || '.';
@@ -63,7 +63,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
       const t = await title();
       if (/Xem lại/.test(t)) return true;
       if (await has('the-chon-lan-kham')) { if (await has('lan-kham-LK02')) await click(tid('lan-kham-LK02'), 500); else await click(tid('lan-kham-moi'), 500); continue; }
-      if (/Chụp ảnh/.test(t)) { await clickBtn('Mở camera', 1500); for (let i = 0; i < 30 && !(await hasBtn('Chụp ảnh')); i++) await p.waitForTimeout(400); await clickBtn('Chụp ảnh', 3500); continue; }
+      if (/Chụp ảnh/.test(t)) { await clickBtn('Mở camera', 1500); for (let i = 0; i < 30 && !(await hasBtn('Chụp ảnh')); i++) await p.waitForTimeout(400); await clickBtn('Chụp ảnh', 3500); await quaBoAnh(p); continue; }
       if (/Kiểm tra ảnh/.test(t)) { await click(tid('khung-within'), 300); await clickBtn('Dùng ảnh này', 800); continue; }
       if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
       if (/Chọn điểm/.test(t)) { await tap('anh-chon-vet', 0.47, 0.52); await clickBtn('Xác nhận điểm', 700); continue; }
@@ -201,7 +201,7 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   for (let k = 0; k < 12 && !/vùng mô/i.test(await title()); k++) {
     const t = await title();
     if (await has('the-chon-lan-kham')) { await click(tid('lan-kham-LK02'), 500); continue; }
-    if (/Chụp ảnh/.test(t)) { await clickBtn('Mở camera', 1500); for (let i = 0; i < 30 && !(await hasBtn('Chụp ảnh')); i++) await p.waitForTimeout(400); await clickBtn('Chụp ảnh', 3500); continue; }
+    if (/Chụp ảnh/.test(t)) { await clickBtn('Mở camera', 1500); for (let i = 0; i < 30 && !(await hasBtn('Chụp ảnh')); i++) await p.waitForTimeout(400); await clickBtn('Chụp ảnh', 3500); await quaBoAnh(p); continue; }
     if (/Kiểm tra ảnh/.test(t)) { await click(tid('khung-within'), 300); await clickBtn('Dùng ảnh này', 800); continue; }
     if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
     if (/Chọn điểm/.test(t)) { await tap('anh-chon-vet', 0.47, 0.52); await clickBtn('Xác nhận điểm', 700); continue; }

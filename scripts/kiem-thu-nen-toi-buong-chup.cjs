@@ -9,7 +9,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-nen-toi';
@@ -81,7 +81,7 @@ async function captureNew(s, fit = 'khung-within') {
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
   await s.p.waitForTimeout(500);
   const live = await s.has('khung-ngam');
-  await s.click(/^Chụp ảnh$/, 3500);
+  await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p);
   await s.clickId(fit, 400);
   return live;
 }
@@ -103,7 +103,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Mở camera$/, 1500);
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
   await check('N2-02 camera đang ngắm: có khung bốn góc và lớp tối ngoài khung (chỉ trên màn hình, không nhận chạm)', (await s.has('khung-ngam')) && (await s.p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="khung-ngam"]')].pop(); return e ? getComputedStyle(e).pointerEvents : ''; })) === 'none');
-  await s.click(/^Chụp ảnh$/, 3500);
+  await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p);
   await check('N2-03 ảnh đã chụp không chứa lớp phủ: màn Kiểm tra ảnh không còn khung ngắm', (await s.step()) === 'Kiểm tra ảnh' && !(await s.has('khung-ngam')));
   // ================= N3: ảnh gốc, tỷ lệ, tọa độ ở mép, đổi khổ =================
   r = await s.box('anh-vua-chup');

@@ -10,6 +10,7 @@
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const { chromium } = pw;
 const fs = require('fs');
+const { quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const path = require('path');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
@@ -198,7 +199,7 @@ const corner = (i) => GEO.corners[i];
     await s.click(/^Mở camera$/, 1500);
     let on = false;
     for (let i = 0; i < 30 && !on; i++) { await s.p.waitForTimeout(500); on = (await s.btn(/^Chụp ảnh$/).count()) > 0; }
-    if (on) { await s.click(/^Chụp ảnh$/, 3500); }
+    if (on) { await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p); }
     await walkTo(s, 'Hiệu chuẩn');
     await check('NS-01 chụp mới: Hiệu chuẩn có "Không có tem / Không sử dụng được" và "Chụp lại"', (await s.step()) === 'Hiệu chuẩn' && (await s.has('khong-co-tem')) && (await s.has('chup-lai-tem')));
     await s.click(/^Không có tem \/ Không sử dụng được$/, 400);
