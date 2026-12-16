@@ -36,6 +36,7 @@ import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, STEP_LABEL, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
+import { missingText } from '@/lib/draftImages';
 import { addShot, chooseRepresentative, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
 import { nextVisitCode, todayVisits, visitTime } from '@/lib/visits';
 import { woundLocationProblem, woundShortName } from '@/lib/woundLocation';
@@ -180,7 +181,7 @@ export default function CaptureFlow() {
   // 15/12/2026: luồng A (vị trí đã chọn trước) cũng vào buồng chụp nền tối; hai luồng dùng chung các bước từ camera tới Xem lại.
   const dark = true;
   const K = inkFor(dark ? 'stage' : 'light');
-  const { data, me, saveCaptureRecord, saveImageMarks, setLabelDraft, saveCaptureDraft, dropCaptureDraft } = useStore();
+  const { data, me, saveCaptureRecord, saveImageMarks, setLabelDraft, saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft } = useStore();
   // 09/12/2026: ảnh đã có cần gán nhãn (đúng vết). Nạp một lần lúc mở; bản nháp làm dở hỏi trước khi dùng.
   const editIm = anh ? data.images.find((i) => i.id === anh && i.woundId === woundId) : undefined;
   const editing = !!anh;
@@ -282,6 +283,25 @@ export default function CaptureFlow() {
   const [measuredKey, setMeasuredKey] = useState<string | null>(null);
   const [draftSave, setDraftSave] = useState<'idle' | 'saving' | 'saved' | 'error'>(shotSet ? 'saved' : 'idle');
   useEffect(() => { let alive = true; void readDevice().then((r) => { if (alive) setDevice(r); }); return () => { alive = false; }; }, []);
+  // 16/12/2026 (review PR 101, P1-03): mở lại nháp đã lưu (sau khi đóng ứng dụng, tải lại trang): lấy ảnh từ nơi lưu bền, kiểm tra từng tệp.
+  // Ảnh mất (dữ liệu trình duyệt bị xóa, tệp bị xóa) được bỏ khỏi bộ và báo chụp lại; thứ tự, ảnh đại diện còn lại giữ nguyên.
+  const [restoring, setRestoring] = useState(() => !!shotSet);
+  useEffect(() => {
+    const stored = shotRef.current;
+    if (!stored) return;
+    let alive = true;
+    void restoreCaptureDraft(stored).then(async ({ draft, missing }) => {
+      if (!alive) return;
+      shotRef.current = draft; setShotSet(draft); setRestoring(false);
+      if (missing.length) {
+        setShotMsg({ text: missingText(missing), tone: 'warn' });
+        try { const saved = await saveCaptureDraft(draft); if (alive && shotRef.current?.updatedAt === draft.updatedAt) { shotRef.current = saved; setShotSet(saved); } } catch { if (alive) setDraftSave('error'); }
+      }
+    }).catch(() => { if (alive) { setRestoring(false); setDraftSave('error'); } });
+    return () => { alive = false; };
+    // Chỉ chạy một lần khi mở màn với nháp đã lưu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const saveLock = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const hasPrevious = flow === 'B' && !!w && data.evaluations.some((e) => e.woundId === w.id);
@@ -1016,7 +1036,8 @@ export default function CaptureFlow() {
             </View>) : null}
             {needVisitChoice ? <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} /> : null}
           </View> : null}
-          {setMode && resumedAt && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
+          {setMode && resumedAt && restoring ? <View testID="dang-mo-lai-bo-anh"><Notice tone="gray" icon="hourglass-outline">Đang mở lại bộ ảnh nháp…</Notice></View> : null}
+          {setMode && resumedAt && !restoring && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
           {setMode && retakeKey ? <View testID="dang-chup-lai" style={{ gap: 4 }}>
             <Notice icon="camera-reverse-outline">{`Đang chụp lại ${seqText(retakeKey)}. Ảnh cũ chỉ được thay khi ảnh mới đạt chất lượng.`}</Notice>
             <TextLink label="Hủy chụp lại" onPress={() => { setRetakeKey(null); if (retakeReturn.current) { retakeReturn.current = false; setName('set'); } }} />

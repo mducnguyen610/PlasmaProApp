@@ -300,9 +300,16 @@ export interface CaptureSetDraft {
   updatedAt: string;
 }
 /** 16/12/2026: một thao tác trên bộ ảnh đang chụp. replace giữ uri ảnh cũ để truy vết; ảnh cũ không còn trong bộ. */
-export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative'; key: string; oldKey?: string; oldUri?: string }
+export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative' | 'missing'; key: string; oldKey?: string; oldUri?: string }
 /** 16/12/2026: một ảnh hợp lệ trong bộ ảnh đang chụp (đã qua kiểm tra chất lượng). */
-export interface CaptureShot { key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string }
+export interface CaptureShot {
+  key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string;
+  /**
+   * 16/12/2026 (review PR 101, P1-03): nơi lưu bền của ảnh nháp: "idb:nhap-<key>" (IndexedDB trên web) hoặc tệp trong bộ nhớ ứng dụng
+   * (wound-images/nhap-<key>.<ext>). Không có là ảnh vừa chụp, chưa lưu nháp (uri tạm của camera).
+   */
+  storedUri?: string;
+}
 
 /** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */
 export interface EvaluationDraftRecord {

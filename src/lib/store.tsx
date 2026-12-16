@@ -28,6 +28,8 @@ import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } fro
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscardResponseEdit, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
 import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, assessmentSourceProblem } from './captureSet';
+import { draftImageBackend } from './draftImageBackend';
+import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
@@ -53,6 +55,12 @@ export const todayIso = () => localDay();
 async function persistImageFile(uri: string, imageId: string, ext: string): Promise<string> {
   if (Platform.OS === 'web') {
     if (uri.startsWith('data:')) return uri;
+    // 16/12/2026: ảnh nháp lưu trong IndexedDB (idb:nhap-...): đọc lại để chép thành ảnh chính thức.
+    if (uri.startsWith('idb:')) {
+      const shown = await draftImageBackend.get(uri);
+      if (!shown) throw new Error('Không còn ảnh nháp trên trình duyệt. Chụp lại ảnh này.');
+      uri = shown;
+    }
     const response = await fetch(uri);
     if (!response.ok) throw new Error('Không đọc được tệp ảnh.');
     const blob = await response.blob();
@@ -153,6 +161,7 @@ interface Store {
   saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean; captureSetId?: string }>;
   /** 16/12/2026: tự lưu nháp bộ ảnh sau mỗi ảnh hợp lệ (chép tệp ảnh vào bộ nhớ ứng dụng để mở lại được). Trả nháp đã lưu. */
   saveCaptureDraft: (draft: CaptureSetDraft) => Promise<CaptureSetDraft>;
+  restoreCaptureDraft: (draft: CaptureSetDraft) => Promise<{ draft: CaptureSetDraft; missing: number[] }>;
   /** 16/12/2026: bỏ nháp bộ ảnh (giao diện hỏi xác nhận trước). */
   dropCaptureDraft: (id: string) => Promise<void>;
   /** 16/12/2026: đổi ảnh đại diện của bộ đã lưu (kết quả cũ ở lại với ảnh cũ). */
@@ -963,16 +972,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveCaptureDraft: Store['saveCaptureDraft'] = async (draft) => {
     const actor = actorNow();
     if (!actor || actor.role !== 'doctor') throw new Error('Chỉ bác sĩ được lưu nháp bộ ảnh.');
-    // Chép tệp của ảnh mới vào bộ nhớ ứng dụng (tệp tạm của máy ảnh có thể bị xóa khi đóng ứng dụng).
-    const shots = await Promise.all(draft.shots.map(async (sh) => (sh.uri.startsWith('data:') || sh.uri.includes('/wound-images/') ? sh : { ...sh, uri: await persistImageFile(sh.uri, `nhap-${sh.key}`, sh.ext) })));
-    const next = { ...draft, shots };
-    await commit((d) => applySaveCaptureDraft(d, next, actor));
-    return next;
+    // 16/12/2026 (review PR 101, P1-03): chép ảnh mới vào nơi lưu bền (IndexedDB trên web, tệp trong bộ nhớ ứng dụng trên máy),
+    // ghi nháp chỉ với đường dẫn bền; tệp cũ (ảnh bị thay, bị xóa) chỉ bỏ sau khi ghi nháp thành công.
+    const prev = (dataRef.current.captureDrafts ?? []).find((x) => x.id === draft.id || x.scope === draft.scope);
+    const r = await persistDraftShots(draftImageBackend, draft);
+    try { await commit((d) => applySaveCaptureDraft(d, r.persisted, actor)); }
+    catch (e) {
+      for (const u of staleDraftFiles(r.persisted, prev)) await draftImageBackend.remove(u).catch(() => undefined);
+      throw e;
+    }
+    for (const u of staleDraftFiles(prev, r.persisted, officialUris())) void draftImageBackend.remove(u).catch(() => undefined);
+    return r.display;
   };
+  /** Mở lại nháp: đường dẫn hiển thị cho từng ảnh; ảnh mất bị bỏ khỏi bộ (lịch sử ghi lại) và báo thứ tự ảnh mất. */
+  const restoreCaptureDraft: Store['restoreCaptureDraft'] = async (draft) => restoreDraft(draftImageBackend, draft, nowIso());
+  const officialUris = () => new Set(dataRef.current.images.map((i) => i.uri).filter((u): u is string => !!u));
   const dropCaptureDraft: Store['dropCaptureDraft'] = async (id) => {
     const dr = (dataRef.current.captureDrafts ?? []).find((x) => x.id === id);
     await commit((d) => applyDropCaptureDraft(d, id));
-    if (dr && Platform.OS !== 'web') for (const sh of dr.shots) if (sh.uri.includes('/wound-images/nhap-')) void removeImageFile(sh.uri);
+    for (const u of draftFiles(dr, officialUris())) void draftImageBackend.remove(u).catch(() => undefined);
   };
   const changeRepresentative: Store['changeRepresentative'] = async (setId, imageId) => {
     const now = nowIso();
@@ -1678,7 +1696,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
-    saveCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
+    saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
