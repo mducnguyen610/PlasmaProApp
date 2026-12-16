@@ -239,6 +239,16 @@ t('P0-03d chỉnh sửa phiếu đã hoàn thành nhiều lần: một phiếu, 
   assert.equal(usageStats(d, DEFAULT_CATALOG.version).forms, 1, 'thống kê sử dụng');
   assert.equal(visitV1(d).evaluationIds.length, 1, 'biểu đồ, lần khám');
 });
+t('P0-03g chỉnh sửa phiếu theo danh mục: giữ mục bác sĩ tự nhập ở tiêu chí liên kết (không thấy mô hoại tử), bỏ giá trị lấy từ ảnh; lưu được phiên bản 2', () => {
+  const d = assess(base(), 'IMG-A', '1').data;
+  const cd = CA.draftFromAssessment(d.evaluations[0].criteria!, DEFAULT_CATALOG);
+  assert.deepEqual(cd.entries['bed-necrotic-pct'], { status: 'no_sign', value: null, source: 'manual' }, 'mục bác sĩ tự ghi giữ lại');
+  assert.equal(cd.entries['bed-gran-pct'], undefined, 'tỷ lệ mô hạt lấy lại từ vùng mô của ảnh');
+  assert.equal(cd.entries['size-length'], undefined, 'chiều dài lấy lại từ số đo của ảnh');
+  const s = CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: cd, imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D-g', evaluationId: 'E-g' } });
+  const f = CA.applyFinalizeCriteria(s.data, s.draftId, { actor: doctor, now: '2026-12-16T04:00:00.000Z', today });
+  assert.equal(f.evaluationId, 'E-1'); assert.equal((f.data.evaluations[0] as Evaluation & { revision?: number }).revision, 2);
+});
 t('P0-03e đổi ảnh đại diện khi đã có phiếu: phiếu giữ mã, bộ cần xác nhận lại; nháp mới là chỉnh sửa phiếu cũ', () => {
   let d = change(assess(base(), 'IMG-A', '1').data, 'IMG-B');
   assert.equal(set(d).assessmentId, 'E-1'); assert.equal(set(d).needsReconfirm, true);
