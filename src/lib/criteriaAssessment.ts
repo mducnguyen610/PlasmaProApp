@@ -37,7 +37,7 @@ type Point = [number, number];
 // ---- Trạng thái và nguồn ----
 export type ResultStatus = 'assessed' | 'no_sign' | 'not_applicable' | 'unable' | 'empty';
 export const STATUS_LABEL: Record<ResultStatus, string> = {
-  assessed: 'Đã đánh giá', no_sign: 'Không ghi nhận dấu hiệu', not_applicable: 'Không áp dụng', unable: 'Chưa đánh giá được', empty: 'Chưa nhập',
+  assessed: 'Đã đánh giá', no_sign: 'Không ghi nhận dấu hiệu', not_applicable: 'Không áp dụng', unable: 'Không thể đánh giá', empty: 'Chưa nhập',
 };
 export type ValueSource = 'ai_suggested' | 'measure_confirmed' | 'geometry' | 'manual' | 'estimate' | 'patient' | 'tissue_label';
 export const SOURCE_LABEL: Record<ValueSource, string> = {
@@ -61,6 +61,8 @@ export interface CriteriaDraft {
   /** yyyy-mm-dd hoặc 'undetermined'. */
   reviewDate?: string;
   visibleToPatient?: boolean;
+  /** 16/12/2026: thống kê sử dụng đang tích lũy (chuyển vào phiếu khi hoàn tất). */
+  usage?: FormUsage;
 }
 export interface CriterionResult {
   criterionId: string;
@@ -93,7 +95,15 @@ export interface CriteriaAssessment {
   visibleToPatient: boolean;
   confirmedBy: string;
   confirmedAt: string;
+  /**
+   * 16/12/2026: thống kê sử dụng thực tế (khảo sát bộ tiêu chí): tiêu chí đã hiện trên màn, số lần mở phần Đánh giá bổ sung,
+   * thời gian thao tác khi ứng dụng ở tiền cảnh (không tính lúc chạy nền). Phiếu cũ không có.
+   */
+  usage?: FormUsage;
+  /** 16/12/2026: bộ ảnh của phiếu (phiếu thuộc vết thương trong lần khám; ảnh đại diện là nguồn đo và gán nhãn). */
+  captureSetId?: string | null;
 }
+export interface FormUsage { shown: string[]; extrasOpened: number; activeMs: number }
 
 // ---- Hình học vùng mô ----
 function inside(p: Point, poly: readonly Point[]): boolean {
@@ -405,6 +415,8 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
     kind: 'criteria', catalogVersion: cat.version, results, imageId: image?.id ?? null, measureVersion: mv, tissueVersion: tv,
     tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null, followUp: draft.followUp!, reviewDate: draft.reviewDate!,
     visibleToPatient: draft.visibleToPatient!, confirmedBy: by, confirmedAt: ctx.now,
+    ...(draft.usage ? { usage: draft.usage } : {}),
+    ...(image?.captureSetId ? { captureSetId: image.captureSetId } : {}),
   };
   const ev: Evaluation = {
     id: rec.evaluationId, woundId: wound.id, patientId: wound.patientId, ...(image ? { imageId: image.id } : {}),

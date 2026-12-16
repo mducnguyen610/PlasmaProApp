@@ -12,7 +12,8 @@ const doctorEditor = { id: 'u-bs1', role: 'doctor', locked: false, templateEdito
 const lockedAdmin = { id: 'u-qt2', role: 'admin', locked: true } as never;
 const now = '2026-12-14T03:00:00.000Z';
 type D = { criteriaCatalogs?: CriteriaCatalog[]; evaluations: { criteria?: { results: { criterionId: string; value: unknown }[] } }[]; evaluationDrafts?: { criteria?: { entries: Record<string, { value: unknown }> } }[] };
-const empty: D = { evaluations: [], evaluationDrafts: [] };
+// 16/12/2026: dữ liệu đã lưu chỉ có phiên bản 1 (trước bộ V1.0) để giữ nguyên các kiểm tra đánh số phiên bản bên dưới.
+const empty: D = { criteriaCatalogs: [DEFAULT_CATALOG], evaluations: [], evaluationDrafts: [] };
 
 // Danh mục mặc định: 25 tiêu chí, 6 nhóm theo đúng số lượng từng màn.
 assert.equal(DEFAULT_CATALOG.criteria.length, 25);

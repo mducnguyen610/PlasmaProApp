@@ -7,7 +7,7 @@ const ts = require('typescript');
 const cache = {};
 function load(file) {
   if (/\.(png|jpe?g)$/.test(file)) return 1; // ảnh mẫu: số hiệu tài nguyên giả
-  const full = path.resolve(__dirname, file + '.ts');
+  const full = path.resolve(__dirname, /\.ts$/.test(file) ? file : file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;

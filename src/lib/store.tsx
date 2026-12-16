@@ -24,7 +24,9 @@ import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGro
 import { createSeed } from './seed';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
-import { applyCatalogEdit, type CatalogEdit } from './criteriaCatalog';
+import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
+import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
+import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft } from './captureSet';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
@@ -37,7 +39,7 @@ import { applyExtension, extendBlocker, isOpenStatus, pendingExtension, protocol
 import { protocolSlots, slotChangeBlocker } from './sessionSchedule';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor } from './device/capabilities';
 import type {
-  Account, AppData, AuditEntry, Device, DeviceEvent, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, Patient, SessionNote, SymptomReport, TreatmentPlan, Wound, WoundImage,
+  Account, AppData, AuditEntry, CaptureSetDraft, Device, DeviceEvent, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, Patient, SessionNote, SymptomReport, TreatmentPlan, Wound, WoundImage,
 } from './types';
 
 // v2: dữ liệu demo theo đợt điều trị (ngày tính từ hôm nay); bản v1 cũ không được đọc lại.
@@ -145,7 +147,22 @@ interface Store {
   saveImageMarks: (input: ImageMarksInput) => Promise<void>;
   /** 09/12/2026: giữ hoặc xóa (null) phần gán nhãn đang làm dở của một ảnh. */
   setLabelDraft: (imageId: string, draft: { step: string; state: string } | null) => Promise<void>;
-  saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean }>;
+  /** 16/12/2026: input.set (nếu có) để mã bộ, mã ảnh hỗ trợ trống: kho cấp mã. */
+  saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean; captureSetId?: string }>;
+  /** 16/12/2026: tự lưu nháp bộ ảnh sau mỗi ảnh hợp lệ (chép tệp ảnh vào bộ nhớ ứng dụng để mở lại được). Trả nháp đã lưu. */
+  saveCaptureDraft: (draft: CaptureSetDraft) => Promise<CaptureSetDraft>;
+  /** 16/12/2026: bỏ nháp bộ ảnh (giao diện hỏi xác nhận trước). */
+  dropCaptureDraft: (id: string) => Promise<void>;
+  /** 16/12/2026: đổi ảnh đại diện của bộ đã lưu (kết quả cũ ở lại với ảnh cũ). */
+  changeRepresentative: (setId: string, imageId: string) => Promise<void>;
+  /** 16/12/2026: khảo sát bộ tiêu chí. */
+  saveSurveyResponse: (r: SurveyResponse) => Promise<void>;
+  submitSurveyResponse: (r: SurveyResponse) => Promise<void>;
+  createSurveyCampaign: (input: { name: string; catalogVersion: number; minEvaluations: number }) => Promise<string>;
+  setSurveyCampaignStatus: (id: string, status: 'open' | 'closed') => Promise<void>;
+  setSurveyCampaignMin: (id: string, min: number) => Promise<void>;
+  /** 16/12/2026: phát hành phiên bản danh mục đang chuẩn bị (bị chặn khi phiên bản hiện hành đang được khảo sát). */
+  publishPreparedCatalog: () => Promise<number>;
   /** Đánh giá theo danh mục cho vết có sẵn (màn Đánh giá). */
   addLabeledEvaluation: (input: { woundId: string; imageId?: string; labels: AssessmentLabels }) => Promise<void>;
   /** 08/12/2026: tạo (không có id) hoặc sửa mẫu của khoa; sửa thì tăng phiên bản. Trả mã mẫu. */
@@ -316,6 +333,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           saved.departments ??= DEMO_DEPARTMENTS;
           saved.deptCriteria ??= DEMO_CRITERIA;
           saved.deptTemplates ??= [];
+          // 16/12/2026: bộ ảnh, nháp bộ ảnh, khảo sát; thêm bộ tiêu chí thử nghiệm V1.0 thành phiên bản kỹ thuật mới (phiếu cũ giữ phiên bản),
+          // đợt khảo sát mặc định chỉ tạo khi dữ liệu chưa từng có danh sách đợt. Không đổi bản ghi cũ.
+          saved.captureSets ??= [];
+          saved.captureDrafts ??= [];
+          saved.surveyResponses ??= [];
+          Object.assign(saved, ensureDefaultCampaign(ensureTrialCatalog(saved, new Date().toISOString()), new Date().toISOString()));
           saved.accounts = saved.accounts.map((a) => (a.departmentCode === undefined && DEMO_ACCOUNT_DEPARTMENT[a.id] && isSampleAccount(a) ? { ...a, ...DEMO_ACCOUNT_DEPARTMENT[a.id] } : a));
           saved.patients = saved.patients.map(p => ({ ...p, researchCode: p.researchCode ?? 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() }));
           // Giai đoạn B (AU-05): gán vết thương và mã phác đồ cho phiên bản cũ (xác định, không xóa bản ghi).
@@ -853,10 +876,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };
     const n = Math.max(d0.counters.image, ...d0.images.map((i) => Number(i.id.replace(/\D/g, '')) || 0)) + 1;
     ids.imageId = `IMG${String(n).padStart(4, '0')}`;
+    // 16/12/2026: bộ ảnh: kho cấp mã bộ và mã ảnh hỗ trợ kế tiếp ảnh đại diện.
+    const setIn = input.set ? { ...input.set, id: 'cs-' + Crypto.randomUUID(), supporting: input.set.supporting.map((sp, k) => ({ ...sp, id: `IMG${String(n + k + 1).padStart(4, '0')}` })) } : undefined;
+    const last = n + (setIn?.supporting.length ?? 0);
     const now = nowIso(), today = todayIso();
-    applyCaptureRecord(d0, { ...input, photo: { ...input.photo, uri: 'pending' } }, { actor: actorNow(), now, today, ids });
-    update(d => ({ ...d, counters: { ...d.counters, image: Math.max(d.counters.image, n) } }));
+    applyCaptureRecord(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor: actorNow(), now, today, ids });
+    update(d => ({ ...d, counters: { ...d.counters, image: Math.max(d.counters.image, last) } }));
     const stored = await persistImageFile(input.photo.uri, ids.imageId, input.photo.ext);
+    const supStored: string[] = [];
+    if (setIn) for (const sp of setIn.supporting) supStored.push(await persistImageFile(sp.photo.uri, sp.id, sp.photo.ext));
+    const setFinal = setIn ? { ...setIn, supporting: setIn.supporting.map((sp, k) => ({ ...sp, photo: { ...sp.photo, uri: supStored[k] } })) } : undefined;
     let capture = input.photo.capture;
     if (capture.ar?.depth && Platform.OS !== 'web') {
       const depth = capture.ar.depth;
@@ -867,17 +896,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let result: ReturnType<typeof applyCaptureRecord> | null = null;
     try {
       await commit((d) => {
-        result = applyCaptureRecord(d, { ...input, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids });
+        result = applyCaptureRecord(d, { ...input, set: setFinal, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids });
         return result.data;
       });
     } catch (e) {
       // Ghi lỗi: bỏ tệp vừa chép để không còn ảnh tạm không ai quản lý. Ảnh vẫn ở màn để thử lại.
       if (stored !== input.photo.uri) await removeImageFile(stored);
+      if (setIn) for (const [k, u] of supStored.entries()) if (u !== setIn.supporting[k].photo.uri) await removeImageFile(u);
       throw e;
     }
     const r = result!;
     if (r.duplicate && stored !== input.photo.uri) await removeImageFile(stored);
-    return { patientId: r.patientId, woundId: r.woundId, imageId: r.imageId, evaluationId: r.evaluationId, duplicate: r.duplicate };
+    return { patientId: r.patientId, woundId: r.woundId, imageId: r.imageId, evaluationId: r.evaluationId, duplicate: r.duplicate, ...(setIn && !r.duplicate ? { captureSetId: setIn.id } : {}) };
   };
   const addLabeledEvaluation: Store['addLabeledEvaluation'] = async (input) => {
     const id = 'e-' + Crypto.randomUUID();
@@ -907,9 +937,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const editCriteriaCatalog: Store['editCriteriaCatalog'] = async (edit) => {
     const now = nowIso();
     let version = 0;
-    await commit((d) => { const r = applyCatalogEdit(d, edit, { actor: actorNow(), now }); version = r.version; return r.data; });
+    await commit((d) => { const r = applyCatalogEdit(d, edit, { actor: actorNow(), now, lockedVersions: lockedVersions(d) }); version = r.version; return r.data; });
     return version;
   };
+  const publishPreparedCatalog: Store['publishPreparedCatalog'] = async () => {
+    const now = nowIso();
+    let version = 0;
+    await commit((d) => { const r = applyPublishPrepared(d, { actor: actorNow(), now, lockedVersions: lockedVersions(d) }); version = currentCatalog(r).version; return r; });
+    return version;
+  };
+  const saveCaptureDraft: Store['saveCaptureDraft'] = async (draft) => {
+    const actor = actorNow();
+    if (!actor || actor.role !== 'doctor') throw new Error('Chỉ bác sĩ được lưu nháp bộ ảnh.');
+    // Chép tệp của ảnh mới vào bộ nhớ ứng dụng (tệp tạm của máy ảnh có thể bị xóa khi đóng ứng dụng).
+    const shots = await Promise.all(draft.shots.map(async (sh) => (sh.uri.startsWith('data:') || sh.uri.includes('/wound-images/') ? sh : { ...sh, uri: await persistImageFile(sh.uri, `nhap-${sh.key}`, sh.ext) })));
+    const next = { ...draft, shots };
+    await commit((d) => applySaveCaptureDraft(d, next, actor));
+    return next;
+  };
+  const dropCaptureDraft: Store['dropCaptureDraft'] = async (id) => {
+    const dr = (dataRef.current.captureDrafts ?? []).find((x) => x.id === id);
+    await commit((d) => applyDropCaptureDraft(d, id));
+    if (dr && Platform.OS !== 'web') for (const sh of dr.shots) if (sh.uri.includes('/wound-images/nhap-')) void removeImageFile(sh.uri);
+  };
+  const changeRepresentative: Store['changeRepresentative'] = async (setId, imageId) => {
+    const now = nowIso();
+    await commit((d) => applyChangeRepresentative(d, setId, imageId, { actor: actorNow(), now }));
+  };
+  const saveSurveyResponse: Store['saveSurveyResponse'] = async (r) => { const now = nowIso(); await commit((d) => applySaveResponse(d, r, { actor: actorNow(), now })); };
+  const submitSurveyResponse: Store['submitSurveyResponse'] = async (r) => { const now = nowIso(); await commit((d) => applySubmitResponse(d, r, { actor: actorNow(), now })); };
+  const createSurveyCampaign: Store['createSurveyCampaign'] = async (input) => {
+    const id = 'ks-' + Crypto.randomUUID().slice(0, 8);
+    const now = nowIso();
+    await commit((d) => applyCreateCampaign(d, { id, ...input }, { actor: actorNow(), now }));
+    return id;
+  };
+  const setSurveyCampaignStatus: Store['setSurveyCampaignStatus'] = async (id, status) => { const now = nowIso(); await commit((d) => applyCampaignStatus(d, id, status, { actor: actorNow(), now })); };
+  const setSurveyCampaignMin: Store['setSurveyCampaignMin'] = async (id, min) => { const now = nowIso(); await commit((d) => applyCampaignMin(d, id, min, { actor: actorNow(), now })); };
   const savePlanDraft: Store['savePlanDraft'] = async (input) => {
     const id = 'pd-' + Crypto.randomUUID();
     const now = nowIso();
@@ -1598,7 +1662,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
-    saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
+    saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
+    saveCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
