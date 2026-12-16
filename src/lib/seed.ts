@@ -1,5 +1,6 @@
 // Dữ liệu MÔ PHỎNG cho bản demo. Không phải dữ liệu bệnh nhân thật (đặc tả mục 4.1, 7.2).
 import { DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS } from './deptTemplate';
+import { ensureDefaultCampaign } from './criteriaSurvey';
 import { defaultOutline } from './imageLabel';
 import { buildFilename } from './naming';
 import { addDays, localDay, scheduledDays } from './course';
@@ -184,6 +185,9 @@ export function createSeed(): AppData {
     deviceLinks: [],
     // 08/12/2026: khoa và danh mục tiêu chí minh họa; chưa có mẫu nào, bác sĩ có quyền cấu hình tự tạo.
     departments: DEMO_DEPARTMENTS, deptCriteria: DEMO_CRITERIA, deptTemplates: [],
+    // 16/12/2026: bộ ảnh, nháp bộ ảnh; đợt khảo sát bộ tiêu chí V1.0 mặc định (mở, tối thiểu 1 phiếu).
+    captureSets: [], captureDrafts: [], surveyResponses: [],
+    surveyCampaigns: ensureDefaultCampaign({ evaluations: [] } as Pick<AppData, 'evaluations' | 'surveyCampaigns'>, `${T}T00:00:00.000Z`).surveyCampaigns,
     counters: { image: 6, patient: 3 },
   };
 }
