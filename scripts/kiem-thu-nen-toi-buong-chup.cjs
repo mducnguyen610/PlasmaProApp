@@ -255,7 +255,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   const im05 = d.images.find((i) => i.id === 'IMG9105');
   await check('N9-03 Hủy chỉnh nhãn: về hồ sơ vết nền trắng, nhãn ảnh không đổi', /\/wounds\//.test(t) && (await s.pageBg()) === WHITE && JSON.stringify(im05) === JSON.stringify(im05Before), `${t.replace(BASE, '')} ${await s.pageBg()}`);
   await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 2000);
-  await s.click(/^Hủy lần chụp$/, 1500);
+  await s.click(/^Quay lại$/, 1500);
   await check('N9-04 thoát buồng chụp chưa chụp: về hồ sơ vết nền trắng', /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, s.p.url().replace(BASE, ''));
   // Ảnh chỉ chụp được một phần vết: cảnh báo riêng ở Kiểm chứng.
   await captureNew(s, 'khung-beyond');
@@ -269,7 +269,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   // 15/12/2026: luồng A vào buồng chụp sau khi đã chọn vị trí, dùng chung nền tối với luồng B.
   const pidA = (await s.store()).wounds.find((x) => x.id === 'w-3').patientId;
   await s.go(`/guided-capture?luong=moi&bn=${pidA}&vung=ban_chan&kv=lower_limb&vt=heel&ben=left`, 2000);
-  await check('N1-08 luồng A (vết thương mới) dùng chung nền tối buồng chụp', (await s.bgOf('ten-buoc')) === DARK, await s.bgOf('ten-buoc'));
+  await check('N1-08 luồng A (vết thương mới) dùng chung nền tối buồng chụp', (await s.bgOf('ngu-canh-chup')) === DARK, await s.bgOf('ngu-canh-chup'));
   await s.b.close();
 
   const ok = results.filter((x) => x.ok).length;
