@@ -3,6 +3,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppState, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
@@ -115,11 +116,11 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const [tracking, setTracking] = useState<{ event: ARTrackingEvent; at: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [view, setView] = useState({ width: 0, height: 0 });
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
-  // 14/12/2026: nền tối: khung ngắm thấp hơn một chút để nút Mở camera, Chụp ảnh nằm trong màn hình 390 × 844 không cần cuộn.
+  const insets = useSafeAreaInsets();
   const cameraH = compact && onStage
-    ? Math.max(178, Math.min(440, Math.round(winH * 0.4), winH - 395))
+    ? Math.max(178, Math.min((winW - 32) * 1.17, winH - insets.top - insets.bottom - 300))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
@@ -296,15 +297,15 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
       {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 10, alignSelf: 'center', backgroundColor: C.scrim, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>{instructionText}</View> : null}
     </View>
     {onStage && !(compact && liveVisible) ? instructionText : null}
-    {liveVisible ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
+    {liveVisible && (!compact || !gate.allowed) ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
     {onStage ? shootRow : null}
-    <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>
+    {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>}
     {live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start(), pick_library: () => void fromLibrary() }} /> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     {onStage ? null : shootRow}
-    {liveVisible && ready && <Card>
+    {liveVisible && ready && (!compact || !gate.allowed) && <Card>
       <Disclosure title="Điều kiện chụp bắt buộc" summary={`${gate.checks.filter((c) => c.ok === true).length}/${gate.checks.length} đạt`} icon="checkmark-done-outline">
         <GateList checks={gate.checks} />
       </Disclosure>
