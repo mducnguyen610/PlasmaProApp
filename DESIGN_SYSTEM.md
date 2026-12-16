@@ -1,6 +1,6 @@
 # Design System Plasma Pro
 
-Bản 1, ngày 12/11/2026. Dựa trên báo cáo đánh giá UI/UX cùng ngày (32 vấn đề, mã V01 đến V32) và mã nguồn nhánh `ui/sua-theo-luong-demo`.
+Cập nhật ngày 16/12/2026. Bản đầu ngày 12/11/2026. Dựa trên báo cáo đánh giá UI/UX cùng ngày (32 vấn đề, mã V01 đến V32) và mã nguồn nhánh `ui/sua-theo-luong-demo`.
 
 Tài liệu này là chuẩn cho mọi màn của ứng dụng (Expo SDK 58, React Native 0.88, Expo Router, không dùng thư viện UI ngoài). Token nằm trong mã:
 
@@ -11,7 +11,7 @@ Tài liệu này là chuẩn cho mọi màn của ứng dụng (Expo SDK 58, Rea
 | `src/theme.contrast.test.ts`, `src/theme.status.test.ts` | Kiểm tra tương phản WCAG 2.2, tên biểu tượng, các quy tắc nghĩa màu. Chạy trong `npm test`. |
 | `src/components/ui.tsx` | Component dùng chung. Design system không thêm component mới; mục 4 nói component nào đảm nhận vai trò nào. |
 
-Giai đoạn này chưa đổi giao diện màn nào: các giá trị cũ giữ nguyên, ảnh chụp 43 màn trước và sau khi thêm token trùng khớp từng điểm ảnh (trừ đồng hồ thời gian thực ở T02). Việc chuyển màn theo mục 7.
+Mục 1 quy định cách tổ chức nội dung cho mọi vai trò. Mục 7 ghi lại lộ trình triển khai ban đầu.
 
 ## 1. Nguyên tắc
 
@@ -21,6 +21,31 @@ Giai đoạn này chưa đổi giao diện màn nào: các giá trị cũ giữ 
 4. **Đọc nhanh.** Số quan trọng to, nhãn ngắn, cặp nhãn và giá trị thẳng hàng; thuật ngữ tiếng Việt, mã kỹ thuật vào "Chi tiết kỹ thuật" (V16, V29, V30).
 5. **Hai kênh thiết bị, hai từ.** Cáp USB/UART dùng "kết nối"; đồng bộ máy chủ qua Wi-Fi dùng "trực tuyến/ngoại tuyến" (V02).
 6. **Dùng lại trước khi thêm.** Thêm giá trị mới vào `theme.ts` một lần rồi gọi theo tên; không viết mã màu, cỡ chữ trực tiếp trong màn.
+
+### 1.1 Bố cục ưu tiên thao tác
+
+Khi mở màn hình, người dùng cần nhận ra ngay đối tượng đang xử lý, việc cần làm và cách chuyển sang bước tiếp theo. Áp dụng nguyên tắc này cho bác sĩ, bệnh nhân và quản trị viên trên cả nền sáng và nền tối.
+
+- **Một nhiệm vụ chính cho mỗi màn hình.** Dành phần lớn diện tích cho ảnh, biểu mẫu hoặc kết quả đang xem. Làm nổi bật một hành động chính theo trạng thái. Giữ các công cụ phục vụ trực tiếp nhiệm vụ ở gần nội dung.
+- **Tạo khoảng trống có chủ đích.** Đặt nhãn sát giá trị tương ứng. Dùng khoảng cách giữa các nhóm lớn hơn khoảng cách trong nhóm theo mục 3.2. Ưu tiên khoảng trống và căn hàng trước khi thêm thẻ, đường viền hoặc bóng. Tránh lồng nhiều lớp thẻ.
+- **Giảm chữ trùng lặp.** Bỏ tiêu đề lặp lại nhiệm vụ đã rõ, lời giải thích cho nút có nhãn dễ hiểu và thông báo thành công trùng với trạng thái hiện có. Chỉ dùng thanh tiến trình khi nó giúp người dùng xác định bước hiện tại hoặc phần còn lại.
+- **Hiện thông tin đúng lúc.** Đặt hướng dẫn ngắn ngay tại nơi thao tác. Đưa thông số kỹ thuật và tùy chọn ít dùng vào mục mở rộng hoặc menu. Giữ thông tin nhận diện cần thiết, cảnh báo, lỗi lưu, lý do chặn và cách khắc phục ở nơi dễ thấy. Luôn ưu tiên thao tác dừng khi thiết bị đang chạy.
+- **Phân biệt các vùng bấm.** Dùng động từ cụ thể và nhãn trợ năng cho nút biểu tượng. Giữ vị trí nút ổn định khi trạng thái thay đổi. Kiểm tra cả vùng nhận chạm mở rộng để tránh bấm nhầm. Tách hành động xóa khỏi nút chính và yêu cầu xác nhận theo mục 4.
+- **Hạn chế cuộn khi thao tác.** Ưu tiên giữ nội dung đang xử lý và nút chính trong tầm nhìn. Chia biểu mẫu dài theo nhóm công việc, giữ dữ liệu khi quay lại. Cho phép cuộn khi màn hình nhỏ, chữ lớn hoặc bàn phím mở. Không thu nhỏ chữ hay vùng chạm để ép nội dung vừa màn hình.
+
+### 1.2 Áp dụng cho quy trình ghi nhận vết thương
+
+Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm. Các màn khác chọn nền và công cụ phù hợp với nhiệm vụ.
+
+| Nhiệm vụ | Nội dung ưu tiên | Cách bố trí |
+| --- | --- | --- |
+| Chụp ảnh | Vị trí, mã bệnh nhân, mã vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
+| Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng lần khám | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
+| Hiệu chuẩn, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
+| Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
+| Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
+
+Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và Tiếp bên phải. Chừa ít nhất `space.xl` (24) giữa vùng bấm của nút chụp và từng nút bên. Mở Tiếp khi có ít nhất 3 ảnh hợp lệ và đã xử lý xong. Khóa Tiếp khi chụp lại. Đủ 5 ảnh thì chuyển sang chọn ảnh đại diện. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ## 2. Màu sắc
 
@@ -189,7 +214,7 @@ Không dựng bảng nhiều cột trên điện thoại; báo cáo PDF (`src/li
 
 ### Dialog (`confirm`, `notify` trong `src/lib/dialog.ts`)
 
-Dùng hộp thoại hệ điều hành (`Alert` trên máy, `window.confirm`/`alert` trên web). Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Thành công thông thường hiện bằng `Notice` ngay trên màn thay vì hộp thoại.
+Dùng hộp thoại hệ điều hành (`Alert` trên máy, `window.confirm`/`alert` trên web). Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Nếu kết quả chưa rõ từ trạng thái trên màn hình, dùng một `Notice` ngắn để báo thành công.
 
 Cần bổ sung: tham số `destructive` cho `confirm` để nút xác nhận dùng kiểu `destructive` của `Alert`.
 
@@ -214,7 +239,7 @@ Viên tròn `radiusExtra.pill`, chữ `caption`, biểu tượng 12 đến 16. T
 | Selected | Nền `primary`, chữ trắng (`Choices`, `Segmented`) | `interaction.selected` |
 | Disabled | Nền `neutralSoft`, chữ `textSoft` 6,58:1, không bóng, kèm một dòng lý do. `accessibilityState.disabled` | `interaction.disabled` |
 | Loading | Nút giữ nhãn, thay biểu tượng bằng `ActivityIndicator`, `busy: true` (đã có). Danh sách và thẻ: khối giữ chỗ cùng kích thước nội dung, không dùng vòng quay toàn màn | |
-| Success | `Notice` vai trò `success` một dòng: việc đã xong + bước tiếp theo nếu có ("Máy đã nhận cấu hình. Bấm Theo dõi phiên để bắt đầu.") | `semantic.success` |
+| Success | Nếu cần phản hồi riêng, dùng `Notice` vai trò `success` một dòng ghi việc đã xong + bước tiếp theo nếu có ("Máy đã nhận cấu hình. Bấm Theo dõi phiên để bắt đầu.") | `semantic.success` |
 | Error | Lỗi ô nhập: dưới ô. Lỗi thao tác: `Notice` `danger` gồm nguyên nhân bằng lời thường + việc người dùng làm được + mã gốc trong ngoặc (mẫu `sendResultLabel`, `nakHint`) | `semantic.danger` |
 | Warning | `Notice` `warning`, như Error nhưng việc vẫn tiếp tục được | `semantic.warning` |
 | Empty | `Empty`: biểu tượng + một câu nói vì sao trống + hành động kế tiếp nếu có ("Chưa có ảnh. Chụp ảnh có hướng dẫn") | `neutral` |
@@ -281,6 +306,10 @@ Chuyển theo đợt ưu tiên của báo cáo đánh giá. Mỗi đợt một P
 Các bảng tông hiện có sẽ được thay khi chuyển màn: `SEVERITY` (`src/lib/access.ts`, Nhẹ đang green), `WOUND_STATUS`, `PLAN_STATUS` (Đang áp dụng green, Kết thúc red), `LABEL_STATUS`, `TREND` (`src/lib/format.ts`). Nhãn chữ trong các bảng đó giữ nguyên; chỉ phần `tone` chuyển sang đọc từ `theme.status.ts`.
 
 ## 8. Kiểm tra
+
+Khi thay đổi giao diện, đối chiếu bản trước và sau ở 320 × 568 và 390 × 844. Thử thêm cỡ chữ lớn và bàn phím mở nếu có ô nhập. Kiểm tra các trạng thái liên quan gồm chưa có dữ liệu, đang xử lý, đủ điều kiện, bị chặn và lỗi. Xác nhận nút chính dễ tìm, vùng bấm tách biệt, thanh cố định không che nội dung và người dùng biết cách khắc phục khi bị chặn.
+
+Khi sửa buồng chụp, dùng thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` và `scripts/kiem-thu-nen-toi-buong-chup.cjs`. Kiểm tra cả lúc mở menu, chụp lại, khôi phục nháp và chuyển sang chọn ảnh đại diện.
 
 - `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong Ionicons, các quy tắc 6.2 và 6.3).
 - `scripts/kiem-thu-giao-dien.cjs`: 41 trường hợp, gồm TC13 lề tab ở 320 px.
