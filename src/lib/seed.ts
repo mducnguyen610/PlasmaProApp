@@ -1,64 +1,22 @@
-// Dữ liệu MÔ PHỎNG cho bản demo. Không phải dữ liệu bệnh nhân thật (đặc tả mục 4.1, 7.2).
+// Hồ sơ mô phỏng. Ảnh lâm sàng công khai có nguồn và giấy phép trong assets/public-wounds/README.md.
 import { DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS } from './deptTemplate';
 import { ensureDefaultCampaign } from './criteriaSurvey';
-import { defaultOutline } from './imageLabel';
 import { buildFilename } from './naming';
 import { addDays, localDay, scheduledDays } from './course';
 import type { AppData, DeviceSession, TreatmentPlan, WoundImage } from './types';
 
 const DOCTOR = 'u-bs1';
 
-function img(
-  n: number,
-  woundId: string,
-  patientId: string,
-  pCode: string,
-  wCode: string,
-  date: string,
-  area: number | null,
-  demoAsset: number,
-): WoundImage {
-  const id = `IMG${String(n).padStart(4, '0')}`;
-  return {
-    id,
-    woundId,
-    patientId,
-    uri: null,
-    demoAsset,
-    ext: 'png',
-    filename: buildFilename(pCode, wCode, id, area, 'png'),
-    captureDate: date,
-    uploadDate: date,
-    uploadedBy: DOCTOR,
-    source: 'demo',
-    areaCm2: area,
-    measureMethod: area !== null ? 'Thước giấy kẻ ô vô trùng (mô phỏng)' : undefined,
-    status: area !== null ? 'labeled' : 'unlabeled',
-    researchReady: area !== null,
-    researchUri: area !== null ? 'demo' : undefined,
-    researchReviewedBy: DOCTOR,
-    // 27/11/2026 (FR14): ảnh mô phỏng coi như bác sĩ đã duyệt cho bệnh nhân xem, để màn bệnh nhân giữ nguyên như trước.
-    sharedWithPatientAt: at(date, '10:10'), sharedWithPatientBy: DOCTOR,
-    // Giai đoạn B (CN2): ảnh mô phỏng đã đo có nhãn mô phỏng đã xác nhận (thay cho cờ chia sẻ cũ), để kho dữ liệu của quản trị có ví dụ.
-    ...(area !== null ? {
-      label: {
-        imageType: n === 1 || n === 5 ? 'baseline' as const : 'follow_up' as const,
-        outline: defaultOutline(8, 0.5, 0.5, 0.18), outlineSource: 'manual' as const,
-        traits: { granulation: { level: 'medium' as const }, necrosis: { level: 'none' as const }, exudate: { level: 'low' as const }, periwound: { level: 'none' as const }, infection: { level: 'none' as const } },
-        note: 'Nhãn mô phỏng', confidence: 'certain' as const, quality: 'pass' as const,
-        updatedAt: at(date, '10:05'), updatedBy: DOCTOR, confirmedAt: at(date, '10:06'), confirmedBy: DOCTOR,
-      },
-      labelHistory: [
-        { at: at(date, '10:05'), by: DOCTOR, action: 'save' as const, detail: 'Nhãn mô phỏng' },
-        { at: at(date, '10:06'), by: DOCTOR, action: 'confirm' as const, detail: 'Bác sĩ xác nhận nhãn.' },
-      ],
-    } : {}),
-    history:
-      area !== null
-        ? [{ at: at(date, '10:00'), by: DOCTOR, fromName: buildFilename(pCode, wCode, id, null, 'png'), toName: buildFilename(pCode, wCode, id, area, 'png'), fromArea: null, toArea: area }]
-        : [],
-  };
-}
+// Mỗi ảnh là một ví dụ độc lập. Ngày nhập mẫu không phải ngày chụp lâm sàng.
+const PUBLIC_ASSETS: Record<number, number> = {
+  1177: require('../../assets/public-wounds/wound_main-1177.jpg'),
+  1219: require('../../assets/public-wounds/wound_main-1219.jpg'),
+  1597: require('../../assets/public-wounds/wound_main-1597.jpg'),
+  1639: require('../../assets/public-wounds/wound_main-1639.jpg'),
+  1723: require('../../assets/public-wounds/wound_main-1723.jpg'),
+  1765: require('../../assets/public-wounds/wound_main-1765.jpg'),
+};
+const examples = Object.keys(PUBLIC_ASSETS).map(Number);
 
 /** Phiên mô phỏng vào các ngày có lịch của đợt, trừ những ngày bỏ lỡ; giờ chiếu 08:00, 3 phút. */
 function courseSessions(deviceId: string, patientId: string, woundId: string, plan: Pick<TreatmentPlan, 'phases' | 'startDate' | 'endDate'>, until: string, skip: string[] = []): DeviceSession[] {
@@ -88,14 +46,15 @@ const at = (day: string, hm: string) => new Date(`${day}T${hm}:00`).toISOString(
 export function createSeed(): AppData {
   const T = localDay();
   const D = (n: number) => addDays(T, n);
-  const images: WoundImage[] = [
-    img(1, 'w-1', 'p-1', 'BN001', 'VT01', D(-30), 12.5, 1),
-    img(2, 'w-1', 'p-1', 'BN001', 'VT01', D(-23), 10.2, 2),
-    img(3, 'w-1', 'p-1', 'BN001', 'VT01', D(-16), 8.4, 3),
-    img(4, 'w-1', 'p-1', 'BN001', 'VT01', D(-2), null, 5),
-    img(5, 'w-2', 'p-2', 'BN002', 'VT01', D(-36), 8.0, 4),
-    img(6, 'w-2', 'p-2', 'BN002', 'VT01', D(-15), null, 6),
-  ];
+  const images: WoundImage[] = examples.map((key, i) => {
+    const id = 'IMG' + String(i + 1).padStart(4, '0');
+    return {
+      id, woundId: 'w-md-' + key, patientId: 'p-md-' + key, uri: null, demoAsset: key,
+      ext: 'jpg', filename: buildFilename('MD' + key, 'VT01', id, null, 'jpg'),
+      captureDate: T, uploadDate: T, uploadedBy: DOCTOR, source: 'demo', areaCm2: null,
+      status: 'unlabeled', researchReady: false, history: [],
+    };
+  });
   const plan1: Pick<TreatmentPlan, 'phases' | 'startDate' | 'endDate'> = {
     startDate: D(-30), endDate: D(13),
     phases: [
@@ -129,21 +88,29 @@ export function createSeed(): AppData {
       { id: 'p-1', code: 'BN001', researchCode: 'RS-DEMO001', name: 'Nguyễn Văn A', birthYear: 1958, sex: 'Nam', phone: '09xx xxx 001', doctorId: DOCTOR, deviceId: 'd-1', researchConsent: true, consentDate: D(-31), createdAt: D(-31) },
       { id: 'p-2', code: 'BN002', researchCode: 'RS-DEMO002', name: 'Phạm Thị B', birthYear: 1965, sex: 'Nữ', phone: '09xx xxx 002', doctorId: DOCTOR, deviceId: 'd-2', researchConsent: true, consentDate: D(-37), createdAt: D(-37) },
       { id: 'p-3', code: 'BN003', researchCode: 'RS-DEMO003', name: 'Trần Văn M', birthYear: 1972, sex: 'Nam', phone: '09xx xxx 003', doctorId: DOCTOR, researchConsent: false, createdAt: D(-26) },
+      ...examples.map(key => ({
+        id: 'p-md-' + key, code: 'MD' + key, identity: 'code_only' as const,
+        doctorId: DOCTOR, researchConsent: false, createdAt: T,
+      })),
     ],
     wounds: [
       { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Cẳng chân trái, mặt trước', group: 'Loét tĩnh mạch chân', startDate: D(-31), status: 'active' },
       { id: 'w-2', patientId: 'p-2', code: 'VT01', location: 'Gót chân phải', group: 'Loét bàn chân đái tháo đường', startDate: D(-37), status: 'awaiting_closure', closureCheck1: D(-15) },
       { id: 'w-3', patientId: 'p-3', code: 'VT01', location: 'Mu bàn tay trái', startDate: D(-26), status: 'paused' },
+      ...examples.map(key => ({
+        id: 'w-md-' + key, patientId: 'p-md-' + key, code: 'VT01',
+        location: 'Ảnh mẫu · Mendeley ' + key, startDate: T, status: 'active' as const,
+      })),
     ],
     images,
     evaluations: [
       {
-        id: 'e-1', woundId: 'w-1', imageId: 'IMG0003', date: D(-16), doctorId: DOCTOR, areaCm2: 8.4,
+        id: 'e-1', woundId: 'w-1', date: D(-16), doctorId: DOCTOR, areaCm2: 8.4,
         characteristics: 'Nền đỏ hồng, có mô hạt; bờ đều; da xung quanh không sưng (mô phỏng).',
         symptoms: 'Đau nhẹ khi thay băng.', symptomSource: 'Bệnh nhân báo qua app',
         severity: 'mild', trend: 'improving', instructions: 'Chuyển sang 3 buổi mỗi tuần theo giai đoạn 2, tái khám để bác sĩ chụp ảnh và đánh giá.', nextReview: D(5), visibleToPatient: true,
       },
-      { id: 'e-demo2', woundId: 'w-2', imageId: 'IMG0006', date: D(-15), doctorId: DOCTOR, areaCm2: null, severity: 'mild', trend: 'improving', characteristics: 'Biểu mô phủ kín, không còn dịch (mô phỏng).', symptoms: '', symptomSource: 'Bác sĩ', instructions: 'Dừng điều trị plasma. Giữ vùng da khô sạch, tái khám sau 2 tuần để xác nhận đã liền.', nextReview: D(0), visibleToPatient: true },
+      { id: 'e-demo2', woundId: 'w-2', date: D(-15), doctorId: DOCTOR, areaCm2: null, severity: 'mild', trend: 'improving', characteristics: 'Biểu mô phủ kín, không còn dịch (mô phỏng).', symptoms: '', symptomSource: 'Bác sĩ', instructions: 'Dừng điều trị plasma. Giữ vùng da khô sạch, tái khám sau 2 tuần để xác nhận đã liền.', nextReview: D(0), visibleToPatient: true },
       { id: 'e-demo3', woundId: 'w-3', date: D(-24), doctorId: DOCTOR, areaCm2: null, severity: 'severe', trend: 'worsening', characteristics: 'Đánh giá mô phỏng.', symptoms: '', symptomSource: 'Bác sĩ', instructions: 'Liên hệ bác sĩ phụ trách để được đánh giá trực tiếp.', visibleToPatient: true },
     ],
     plans: [
@@ -192,11 +159,8 @@ export function createSeed(): AppData {
   };
 }
 
+// Không gắn ảnh mới vào nhãn, số đo hoặc hồ sơ đã lưu với chỉ số cũ.
+const retired = require('../../assets/public-wounds/retired.png');
 export const DEMO_ASSETS: Record<number, number> = {
-  1: require('../../assets/demo/demo_1.png'),
-  2: require('../../assets/demo/demo_2.png'),
-  3: require('../../assets/demo/demo_3.png'),
-  4: require('../../assets/demo/demo_4.png'),
-  5: require('../../assets/demo/demo_5.png'),
-  6: require('../../assets/demo/demo_6.png'),
+  1: retired, 2: retired, 3: retired, 4: retired, 5: retired, 6: retired, ...PUBLIC_ASSETS,
 };

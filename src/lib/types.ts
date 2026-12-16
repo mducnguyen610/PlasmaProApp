@@ -161,9 +161,9 @@ export interface WoundImage {
   pwatAi?: PwatAiPrediction[];
   woundId: string;
   patientId: string;
-  /** Đường dẫn tệp trên máy; null nếu là ảnh mô phỏng đóng gói sẵn. */
+  /** Đường dẫn tệp trên máy; null nếu là ảnh mẫu đóng gói sẵn. */
   uri: string | null;
-  /** Chỉ số ảnh mô phỏng trong assets/demo. */
+  /** Mã ảnh trong assets/public-wounds. Các mã 1 đến 6 là ảnh mẫu đã ngừng sử dụng. */
   demoAsset?: number;
   ext: 'jpg' | 'jpeg' | 'png' | 'heic' | 'webp';
   filename: string;

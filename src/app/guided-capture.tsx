@@ -138,12 +138,16 @@ function savedRecognition(im: WoundImage | undefined): RecognitionResult | null 
   if (!wd) return null;
   return { found: true, box: wd.box, hull: wd.hull as [number, number][], center: { x: wd.box.x + wd.box.width / 2, y: wd.box.y + wd.box.height / 2 }, areaFraction: wd.areaFraction, areaCm2: wd.areaCm2, contrast: wd.contrast ?? null, confidence: wd.confidence, modelId: wd.detector, modelVersion: wd.modelVersion } as RecognitionResult;
 }
-const photoOf = (im: WoundImage): CapturedPhoto => ({
-  uri: im.uri ?? Asset.fromModule(DEMO_ASSETS[im.demoAsset ?? 1]).uri,
-  width: im.capture?.width ?? 480, height: im.capture?.height ?? 360, ext: im.ext, captureDate: im.captureDate,
-  imageSource: im.capture?.imageSource ?? 'gallery', takenAt: im.capturedAt ?? im.capture?.capturedAt ?? null, sessionId: im.capture?.sessionId ?? '',
-  sourceDateKnown: true, gate: im.capture?.gate,
-} as unknown as CapturedPhoto);
+const photoOf = (im: WoundImage): CapturedPhoto => {
+  const asset = im.uri ? null : Asset.fromModule(DEMO_ASSETS[im.demoAsset ?? 1]);
+  return {
+    uri: im.uri ?? asset!.uri,
+    width: im.capture?.width ?? asset?.width ?? 480, height: im.capture?.height ?? asset?.height ?? 360,
+    ext: im.ext, captureDate: im.captureDate,
+    imageSource: im.capture?.imageSource ?? 'gallery', takenAt: im.capturedAt ?? im.capture?.capturedAt ?? null,
+    sessionId: im.capture?.sessionId ?? '', sourceDateKnown: im.source !== 'demo', gate: im.capture?.gate,
+  } as unknown as CapturedPhoto;
+};
 /** 16/12/2026: ảnh của bộ (đã qua kiểm tra chất lượng) thành ảnh làm việc của các bước đánh dấu. */
 const shotPhoto = (s: CaptureShot): CapturedPhoto => ({
   uri: s.uri, width: s.width, height: s.height, ext: s.ext, captureDate: s.captureDate ?? s.takenAt.slice(0, 10), sourceDateKnown: s.capture.sourceDateKnown !== false,
