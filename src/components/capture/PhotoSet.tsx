@@ -8,7 +8,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, type GestureResponderEvent, Pressable, View } from 'react-native';
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
@@ -17,26 +18,27 @@ import { C, numeric, T } from '@/theme';
 export interface ShotView { key: string; uri: string }
 const MAX = 5, MIN = 3;
 
-/** Dải 5 ô dưới camera. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
+/** Dải 5 ô phía trên ảnh. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
 export function ShotStrip({ shots, activeKey, checking, locked = false, selectedKey, onPress }: {
   shots: ShotView[]; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
   const n = shots.length;
+  const index = shots.findIndex((s) => s.key === selectedKey);
   const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n < MIN ? `Chụp tối thiểu ${MIN} ảnh` : n < MAX ? 'Chụp thêm hoặc nhấn Tiếp' : `Đã đủ ${MAX} ảnh`;
   return <View testID="dai-anh" style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${n}/${MAX} ảnh`}</Text>
-      <Text testID="goi-y-bo-anh" style={{ flex: 1, color: n < MIN ? K.amber : K.textSoft, fontSize: T.small, fontWeight: '600' }}>{hint}</Text>
+      <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{index >= 0 ? `Ảnh ${index + 1} / ${n}` : `${n}/${MAX} ảnh`}</Text>
+      {index < 0 ? <Text testID="goi-y-bo-anh" style={{ flex: 1, color: n < MIN ? K.amber : K.textSoft, fontSize: T.small, fontWeight: '600' }}>{hint}</Text> : null}
     </View>
     <View style={{ flexDirection: 'row', gap: 6 }}>
       {Array.from({ length: MAX }, (_, i) => {
         const s = shots[i];
-        const active = activeKey ? s?.key === activeKey : i === n && n < MAX;
+        const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
         return <Pressable key={s?.key ?? `trong-${i}`} testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
-          accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
+          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
           onPress={() => s && onPress(s.key)}
           style={{ flex: 1, aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           {s ? <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={`Ảnh ${i + 1}`} />
@@ -105,4 +107,54 @@ export function PhotoZoom({ uri, title, onClose }: { uri: string | null; title: 
       {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel={title} /> : null}
     </View>
   </Modal>;
+}
+
+
+/** Một ảnh mỗi lần. Gắn key theo ảnh để đặt lại mức zoom khi đổi ảnh. */
+export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: string; onSwipe?: (step: number) => void }) {
+  const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  const bounds = useRef({ width: 0, height: 0 });
+  const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
+  const move = (event: GestureResponderEvent, begin = false) => {
+    const [a, b] = event.nativeEvent.touches;
+    if (!a) return;
+    const distance = b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
+    const base = start.current;
+    if (begin || !!distance !== !!base.distance) {
+      start.current = { ...view, px: a.pageX, py: a.pageY, distance, pinch: !!distance || (!begin && base.pinch) };
+      return;
+    }
+    const scale = distance ? Math.max(1, Math.min(4, base.scale * distance / base.distance)) : base.scale;
+    const clamp = (offset: number, size: number) => {
+      const max = size * (scale - 1) / 2;
+      return Math.max(-max, Math.min(max, offset));
+    };
+    if (distance || scale > 1) setView({
+      scale, x: clamp(base.x + (distance ? 0 : a.pageX - base.px), bounds.current.width),
+      y: clamp(base.y + (distance ? 0 : a.pageY - base.py), bounds.current.height),
+    });
+  };
+  return <View testID="xem-anh-chup" style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}
+    onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}
+    onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
+    onResponderMove={(e) => move(e)} onResponderRelease={(e) => {
+      const base = start.current;
+      const dx = e.nativeEvent.pageX - base.px;
+      const dy = e.nativeEvent.pageY - base.py;
+      if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) onSwipe?.(dx < 0 ? 1 : -1);
+    }}>
+    <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title}
+      style={{ flex: 1, width: '100%', transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }} />
+  </View>;
+}
+
+export function ReviewActions({ onDelete, onRetake, onClose }: { onDelete: () => void; onRetake: () => void; onClose: () => void }) {
+  const K = useInk();
+  return <View testID="review-actions" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+    <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />
+    <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
+    <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: K.primary }}>
+      <Text style={{ color: K.bg, fontWeight: '700' }}>Xong</Text>
+    </Pressable>
+  </View>;
 }
