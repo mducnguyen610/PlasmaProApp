@@ -4,11 +4,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
+import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
+import { Sheet } from '@/components/Sheet';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { ActivationCode } from '@/components/ActivationCode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, PatientAvatar, Screen, SectionTitle, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
 import { formatAreaDisplay } from '@/lib/naming';
 import { unlinkedSessions } from '@/lib/patientSessions';
 import { isPendingActivation } from '@/lib/auth';
@@ -16,7 +18,7 @@ import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore, type Activation } from '@/lib/store';
-import { C, numeric, radius, raised, T } from '@/theme';
+import { C, numeric, radius, raised, space, T } from '@/theme';
 import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
@@ -30,11 +32,11 @@ import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIN
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
-type RecordTab = 'vet' | 'lan-kham' | 'quan-ly';
-const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử khám' }, { value: 'quan-ly', label: 'Quản lý' }];
+type RecordTab = 'vet' | 'lan-kham';
+type Panel = 'Thông tin hồ sơ' | 'Ảnh mã vạch bệnh viện' | 'Thiết bị' | 'Lưu trữ hồ sơ';
+const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử khám' }];
 
 export default function PatientDetail() {
-  // the: 09/12/2026, tab đang mở (vet, lan-kham, quan-ly), ghi lên đường dẫn để quay lại vẫn đúng tab.
   const { id, the } = useLocalSearchParams<{ id: string; the?: string }>();
   const { data, me, archivePatient, restorePatient, issueActivation, assignDevice, setLifecycle } = useStore();
   const { patient, account, device, woundsOf, sessionsOfPatient, imagesOf } = useLookups();
@@ -42,6 +44,8 @@ export default function PatientDetail() {
   const canView = useCanView(p);
   const [tab, setTabState] = useState<RecordTab>(RECORD_TABS.some((t) => t.value === the) ? (the as RecordTab) : 'vet');
   const setTab = (t: RecordTab) => { setTabState(t); router.setParams({ the: t }); };
+  const [panel, setPanel] = useState<Panel | null>(the === 'quan-ly' ? 'Thông tin hồ sơ' : null);
+  const closePanel = () => setPanel(null);
   const [activation, setActivation] = useState<Activation | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -139,32 +143,20 @@ export default function PatientDetail() {
     }
   };
 
+  const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
+  const menu = [
+    entry('Thông tin hồ sơ', 'document-text-outline'),
+    ...(isOwner ? [entry('Ảnh mã vạch bệnh viện', 'barcode-outline')] : []),
+    entry('Thiết bị', 'hardware-chip-outline'),
+    entry('Lưu trữ hồ sơ', 'archive-outline'),
+  ];
   return (
-    <Screen header={<Header back title="Hồ sơ bệnh nhân" />}>
-      {/* P1-02a: thứ tự theo việc lâm sàng: định danh, vết thương, cần xử lý, đợt điều trị, rồi thiết bị và tài khoản, thông tin hồ sơ. */}
-      {/* Stage 9A: khối định danh là khối chính của màn (hero): ký hiệu chữ cái đầu, họ tên lớn, dòng mã, rồi trạng thái. */}
-      {/* 02/12/2026 (tối ưu 22 màn, màn 04): tầng 1 là khối tóm tắt: họ tên, một dòng mã và định danh ngắn, trạng thái và cảnh báo.
-          Ngày sinh, giới, số điện thoại gộp thành hai dòng có nhãn (logic chốt 3.3). Cảnh báo giữ máy, máy lỗi, việc chờ không bị ẩn. */}
-      <Card hero style={{ gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <PatientAvatar name="" size={48} muted={archived} />
-          <View style={{ flex: 1 }} testID="thong-tin-ca-nhan">
-            <Text accessibilityRole="header" style={{ fontSize: T.titleL, lineHeight: 26, fontWeight: '700', color: C.text }}>{patientTitle(p)}</Text>
-            {/* 05/12/2026 (Quản lý bệnh nhân theo mã): bác sĩ nhận biết hồ sơ bằng mã. Hồ sơ cũ vẫn lưu họ tên, ngày sinh, giới, số điện thoại
-                trong dữ liệu (không xóa) nhưng không hiện ở giao diện bác sĩ; vì vậy cũng không còn lối vào màn sửa các trường này. */}
-            <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{lastLine}</Text>
-          </View>
-        </View>
-        <View testID="trang-thai-ho-so" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {isDoctor && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
-          {isDoctor && archived && <Chip label={`Đã lưu trữ ${fmtDate(localDay(p.archivedAt!))}`} tone="gray" icon="archive-outline" />}
-          {/* Bệnh nhân đang giữ máy: luôn thấy ở khối tóm tắt (liên quan thu hồi, lưu trữ). Máy báo lỗi tô đỏ. */}
-          {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'hardware-chip-outline'} />}
-          {isOwner && pending && <StatusChip status={{ role: 'warning', icon: 'time-outline' }} label={codeLive ? 'Chờ kích hoạt' : 'Chưa kích hoạt'} />}
-          {/* 09/12/2026: số báo cáo không còn ở hồ sơ (người dùng bỏ "báo cáo cần xử lý"); báo cáo nằm ở Thông báo. Ghi chú cần chú ý giữ. */}
-          {flaggedNotes.length > 0 && <Chip tone="amber" icon="alert-circle-outline" label={`Cần xem: ${flaggedNotes.length} ghi chú`} />}
-        </View>
-      </Card>
+    <Screen header={<Header back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan" subtitle={lastLine} subtitleTestID="kham-gan-nhat"
+      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
+      {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'hardware-chip-outline'} />}
+      {(flaggedNotes.length > 0 || unlinked.length > 0) && <TextLink
+        label={[`Cần xem`, flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : '', unlinked.length ? `${unlinked.length} phiên chưa gắn vết` : ''].filter(Boolean).join(' · ')}
+        onPress={() => setPanel('Thông tin hồ sơ')} />}
       {undo && archived ? <UndoNotice text={undo} busy={archiving} onUndo={() => void undoArchive()} onClose={() => setUndo(null)} /> : null}
       {isDoctor && !isOwner && (
         <Notice icon="eye-outline" tone="gray">{`Hồ sơ do ${account(p.doctorId)?.name ?? 'bác sĩ khác'} phụ trách. Chỉ xem.`}</Notice>
@@ -177,16 +169,14 @@ export default function PatientDetail() {
       {/* 09/12/2026: bỏ dải "báo cáo cần xử lý" ở mọi tab (người dùng yêu cầu); bác sĩ mở báo cáo từ Thông báo (màn /reports/[id]). */}
 
       {tab === 'vet' && <>
-      <SectionTitle icon="bandage-outline">{`Vết thương (${wounds.length})`}</SectionTitle>
-      {/* 15/12/2026: mỗi vết là một thẻ riêng (ảnh lớn, vị trí, diện tích, thay đổi, ngày đo) kèm dòng phác đồ có nút riêng (WoundRecordCard). */}
-      {wounds.map((w) => <WoundRecordCard key={w.id} patient={p} wound={w} isDoctor={isDoctor} canEdit={canEdit} />)}
-      {wounds.length === 0 && <Card><Muted>Chưa có vết thương.</Muted></Card>}
-      {/* 15/12/2026 (chọn vị trí trước khi chụp): "Chụp ảnh" kế thừa bệnh nhân đang xem (chọn vết có sẵn hoặc thêm vết mới);
-          "Thêm vết thương" mở thẳng màn chọn vùng cơ thể. */}
-      {canEdit && <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button label="Thêm vết thương" icon="add" variant="secondary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />
-        {wounds.some((w) => w.status !== 'closed') ? <Button label="Chụp ảnh" icon="camera-outline" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} /> : null}
-      </View>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Danh sách ({wounds.length})</Text>
+        {canEdit && <TextLink label="+ Thêm vết" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
+      </View>
+      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} />)}
+      {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
+      {canEdit && wounds.some((w) => w.status !== 'closed') && <Button label="Chụp ảnh" icon="camera-outline"
+        onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} />}
       </>}
 
       {tab === 'lan-kham' && <>
@@ -237,140 +227,121 @@ export default function PatientDetail() {
       ))}
       </>}
 
-      {tab === 'quan-ly' && <>
-      {/* 09/12/2026 (tab Quản lý): ba hàng Thiết bị, Tài khoản liên kết, Lưu trữ hồ sơ ngay dưới thanh tab, mặc định thu gọn; chạm hàng để mở,
-          chạm lại để thu gọn. Mở hàng chỉ hiện thông tin; mọi thao tác ghi (giao máy, cấp mã, lưu trữ) là nút riêng và chỉ có ở bác sĩ phụ trách.
-          Báo cáo triệu chứng và sự cố không còn ở hồ sơ: bác sĩ mở từ Thông báo (màn /reports/[id]). */}
-      {/* 15/12/2026: mỗi nhóm chức năng một thẻ riêng (Thông tin bệnh nhân, Thiết bị, Quyền truy cập, Lưu trữ); hành vi mở/thu gọn và nghiệp vụ giữ nguyên. */}
-      <View testID="ba-hang-quan-ly" style={{ gap: 16 }}>
-      <Card testID="the-thong-tin-bn" style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Thông tin bệnh nhân</Text>
-        <InfoRow label="Mã hồ sơ" value={p.code} mono />
-        <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
-        <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
-        <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
-      </Card>
-      {isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} />}
-      <Card style={{ paddingVertical: 4 }}>
-        <View testID="hang-thiet-bi">
-          <Disclosure icon="plug-zap" title="Thiết bị" summary={dev ? '1 thiết bị liên kết' : 'Chưa liên kết thiết bị'}>
-            <View testID="chi-tiet-thiet-bi" style={{ gap: 6, paddingBottom: 10 }}>
-              {dev ? <>
-                <InfoRow label="Mã máy" value={dev.code} mono />
-                {cloud ? <InfoRow label="Kết nối" value={cloud.label} /> : null}
-                {dev.fault ? <Notice icon="warning-outline" tone="red">{`Máy báo lỗi: ${dev.fault.message}`}</Notice> : null}
-                <LinkRow icon="time-outline" tone="teal" title="Lịch sử điều trị" testID="lich-su-dieu-tri"
-                  onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })} />
-              </> : <Muted>Bệnh nhân chưa giữ máy nào.</Muted>}
-              {/* Giao máy, thu hồi thuộc bác sĩ phụ trách (UR11); logic giao máy giữ nguyên. */}
-              {canEdit ? (
-                dev ? (
-                  <Button label={`Thu hồi ${dev.code}`} variant="secondary" icon="return-down-back-outline" onPress={takeBack} />
-                ) : noActivePlan ? (
-                  <Muted>Lập và xác nhận phác đồ đang hoạt động trước khi giao máy.</Muted>
-                ) : freeDevices.length === 0 ? (
-                  <>
-                    <Muted>Chưa có máy Sẵn sàng. Máy đã thu hồi cần được đánh dấu Đã khử khuẩn ở danh sách thiết bị.</Muted>
-                    <TextLink label="Mở danh sách thiết bị" onPress={() => router.push('/devices')} />
-                  </>
-                ) : (
-                  freeDevices.map((d) => <Button key={d.id} label={`Giao ${d.code}`} variant="secondary" icon="arrow-forward-circle-outline" onPress={() => giveDevice(d.id, d.code)} />)
-                )
-              ) : <Muted>{isOwner ? 'Hồ sơ đã lưu trữ: không giao hoặc thu hồi máy.' : 'Chỉ bác sĩ phụ trách giao hoặc thu hồi máy.'}</Muted>}
-            </View>
-          </Disclosure>
-        </View>
-      </Card>
-      <Card style={{ paddingVertical: 4 }}>
-        <View testID="hang-tai-khoan">
-          <Disclosure icon="person-outline" title="Quyền truy cập" summary={accountLine}>
-            <View testID="chi-tiet-tai-khoan" style={{ gap: 6, paddingBottom: 10 }}>
-              {isOwner ? <>
-                <LinkRow icon="key-outline" tone={pending ? 'amber' : 'green'} title="Tài khoản" sub={login ? `@${login.username}` : 'Chưa có tài khoản'}
-                  right={<StatusChip status={{ role: !pending ? 'success' : 'warning', icon: !pending ? 'checkmark-circle-outline' : 'time-outline' }} label={!pending ? 'Đã kích hoạt' : codeLive ? 'Chờ kích hoạt' : 'Chưa kích hoạt'} />} />
-                {activation && <ActivationCode activation={activation} />}
-                {pending && !activation && !archived && (
-                  <>
-                    <Muted>
-                      {codeLive
-                        ? `Đã cấp mã, hết hạn ${fmtDate(login!.activationExpiresAt!.slice(0, 10))}. Mã không hiện lại; nếu bệnh nhân làm mất, cấp mã mới (mã cũ hết hiệu lực).`
-                        : 'Bệnh nhân chưa đăng nhập được. Cấp mã kích hoạt để bệnh nhân tự đặt mật khẩu.'}
-                    </Muted>
-                    <Button label={codeLive ? 'Cấp lại mã kích hoạt' : 'Cấp mã kích hoạt'} icon="key-outline" variant="secondary" loading={issuing}
-                      onPress={() => (codeLive ? confirm('Cấp lại mã', 'Mã cũ sẽ hết hiệu lực ngay.', issue) : issue())} />
-                  </>
-                )}
-              </> : <Muted>Chỉ bác sĩ phụ trách xem tên đăng nhập và cấp mã kích hoạt.</Muted>}
-              {/* Giai đoạn B (CN2 N10, C1): đồng ý dùng dữ liệu do bệnh nhân tự chọn; bác sĩ chỉ xem. */}
-              <InfoRow label="Đồng ý dùng dữ liệu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý: ảnh vẫn lưu, gán nhãn được, không vào tập huấn luyện'} />
-            </View>
-          </Disclosure>
-        </View>
-      </Card>
-      <Card style={{ paddingVertical: 4 }}>
-        <View testID="hang-luu-tru">
-          {/* Chạm hàng chỉ mở chi tiết. Lưu trữ, khôi phục vẫn qua nút riêng và hộp xác nhận hiện có (lý do, ngày hiệu lực, ô xác nhận). */}
-          <Disclosure icon="archive-outline" title="Lưu trữ hồ sơ" summary={archived ? `Đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}` : 'Hồ sơ đang theo dõi'}>
-            <View testID="chi-tiet-luu-tru" style={{ gap: 6, paddingBottom: 10 }}>
-              <Muted>{archived ? 'Hồ sơ chỉ xem được. Khôi phục để thêm hoặc sửa dữ liệu.' : 'Lưu trữ không xóa dữ liệu; hồ sơ chỉ xem được cho tới khi khôi phục.'}</Muted>
-              {isOwner ? (archived
-                ? <Button label="Khôi phục hồ sơ" icon="arrow-undo-outline" variant="secondary" loading={archiving} onPress={() => setRestoreOpen(true)} />
-                : <Button label="Lưu trữ hồ sơ" icon="archive-outline" variant="danger" loading={archiving} disabled={!!archiveWhy} reason={archiveWhy ?? undefined} onPress={() => setArchiveOpen(true)} />)
-                : <Muted>Chỉ bác sĩ phụ trách lưu trữ hoặc khôi phục hồ sơ.</Muted>}
-              {/* 08/12/2026: lịch sử kết thúc theo dõi, mở lại, lưu trữ, khôi phục (kể cả hoàn tác), mới trước. */}
-              {isDoctor && (
-                <Disclosure title="Lịch sử theo dõi và lưu trữ" summary={history.length ? `${history.length} thao tác` : 'Chưa có thao tác'}>
-                  <View testID="lich-su-theo-doi">
-                    {history.length === 0 && <Muted>Chưa có thao tác.</Muted>}
-                    {history.map((x) => (
-                      <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                        <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${data.wounds.find((w) => w.id === x.woundId)?.code ?? ''}` : ''}`}</Text>
-                        <Muted>{`${account(x.by)?.name ?? x.by} · Lý do: ${x.reason}${x.note ? ` · Ghi chú: ${x.note}` : ''}${x.effectiveDate ? ` · Hiệu lực ${fmtDate(x.effectiveDate)}` : ''}`}</Muted>
-                      </View>
-                    ))}
-                  </View>
-                </Disclosure>
-              )}
-              {/* Giai đoạn B (CN1 H8): nhật ký sửa hồ sơ, mới trước. */}
-              {isDoctor && (() => {
-                const edits = (data.patientEdits ?? []).filter((x) => x.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at));
-                return (
-                  <Disclosure title="Lịch sử sửa hồ sơ" summary={edits.length ? `${edits.length} thay đổi` : 'Chưa có thay đổi'}>
-                    {edits.length === 0 && <Muted>Chưa có thay đổi.</Muted>}
-                    {edits.map((x) => (
-                      <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                        <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${account(x.by)?.name ?? x.by}`}</Text>
-                        {/* 05/12/2026: giá trị cũ, mới của trường định danh không hiện ở giao diện bác sĩ; nhật ký vẫn lưu đủ. */}
-                        <Muted>{IDENTITY_FIELDS.includes(x.field) ? `${x.field}: đã sửa (thông tin định danh không hiển thị)` : `${x.field}: ${x.from} → ${x.to}`}</Muted>
-                      </View>
-                    ))}
-                  </Disclosure>
-                );
-              })()}
-            </View>
-          </Disclosure>
-        </View>
-      </Card>
-      </View>
-
-      {/* Ghi chú sau buổi có dấu hiệu cần chú ý và phiên chưa gắn vết: chỉ hiện khi có, nằm dưới ba hàng (không phải nhóm báo cáo). */}
-      {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
-      {flaggedNotes.length > 0 && <Card>
-        {flaggedNotes.map(({ s, n }) => (
-          <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau buổi điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-            <Chip label={`Bệnh nhân ghi sau buổi ${fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
-            <Text style={{ color: C.text }}>{noteText(n)}</Text>
+      {panel && <Sheet visible title={`${panel} · ${p.code}`} testID="chi-tiet-ho-so" onClose={closePanel}>
+        {panel === 'Thông tin hồ sơ' && <>
+          <InfoRow label="Mã hồ sơ" value={p.code} mono />
+          <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
+          <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
+          <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
+          {isDoctor && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
+          {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
+          {flaggedNotes.length > 0 && <Card>
+            {flaggedNotes.map(({ s, n }) => (
+              <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau buổi điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                <Chip label={`Bệnh nhân ghi sau buổi ${fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
+                <Text style={{ color: C.text }}>{noteText(n)}</Text>
+              </View>
+            ))}
+          </Card>}
+          {unlinked.length > 0 && <Notice icon="link-outline">{`${unlinked.length} phiên chưa gắn vết thương, không tính vào tiến độ.`}</Notice>}
+          <View testID="hang-tai-khoan">
+            <Disclosure icon="person-outline" title="Quyền truy cập" summary={accountLine}>
+              <View testID="chi-tiet-tai-khoan" style={{ gap: 6, paddingBottom: 10 }}>
+                {isOwner ? <>
+                  <LinkRow icon="key-outline" tone={pending ? 'amber' : 'green'} title="Tài khoản" sub={login ? `@${login.username}` : 'Chưa có tài khoản'}
+                    right={<StatusChip status={{ role: !pending ? 'success' : 'warning', icon: !pending ? 'checkmark-circle-outline' : 'time-outline' }} label={!pending ? 'Đã kích hoạt' : codeLive ? 'Chờ kích hoạt' : 'Chưa kích hoạt'} />} />
+                  {activation && <ActivationCode activation={activation} />}
+                  {pending && !activation && !archived && (
+                    <>
+                      <Muted>
+                        {codeLive
+                          ? `Đã cấp mã, hết hạn ${fmtDate(login!.activationExpiresAt!.slice(0, 10))}. Mã không hiện lại; nếu bệnh nhân làm mất, cấp mã mới (mã cũ hết hiệu lực).`
+                          : 'Bệnh nhân chưa đăng nhập được. Cấp mã kích hoạt để bệnh nhân tự đặt mật khẩu.'}
+                      </Muted>
+                      <Button label={codeLive ? 'Cấp lại mã kích hoạt' : 'Cấp mã kích hoạt'} icon="key-outline" variant="secondary" loading={issuing}
+                        onPress={() => (codeLive ? confirm('Cấp lại mã', 'Mã cũ sẽ hết hiệu lực ngay.', issue) : issue())} />
+                    </>
+                  )}
+                </> : <Muted>Chỉ bác sĩ phụ trách xem tên đăng nhập và cấp mã kích hoạt.</Muted>}
+                {/* Giai đoạn B (CN2 N10, C1): đồng ý dùng dữ liệu do bệnh nhân tự chọn; bác sĩ chỉ xem. */}
+                <InfoRow label="Đồng ý dùng dữ liệu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý: ảnh vẫn lưu, gán nhãn được, không vào tập huấn luyện'} />
+              </View>
+            </Disclosure>
           </View>
-        ))}
-      </Card>}
-      {unlinked.length > 0 && <Notice icon="link-outline">{`${unlinked.length} phiên chưa gắn vết thương, không tính vào tiến độ.`}</Notice>}
+        </>}
+        {panel === 'Ảnh mã vạch bệnh viện' && isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} onScan={closePanel} />}
+        {panel === 'Thiết bị' && (
+          <View testID="chi-tiet-thiet-bi" style={{ gap: 6, paddingBottom: 10 }}>
+            {dev ? <>
+              <InfoRow label="Mã máy" value={dev.code} mono />
+              {cloud ? <InfoRow label="Kết nối" value={cloud.label} /> : null}
+              {dev.fault ? <Notice icon="warning-outline" tone="red">{`Máy báo lỗi: ${dev.fault.message}`}</Notice> : null}
+              <LinkRow icon="time-outline" tone="teal" title="Lịch sử điều trị" testID="lich-su-dieu-tri"
+                onPress={() => { closePanel(); router.push({ pathname: '/devices/[id]', params: { id: dev.id } }); }} />
+            </> : <Muted>Bệnh nhân chưa giữ máy nào.</Muted>}
+            {/* Giao máy, thu hồi thuộc bác sĩ phụ trách (UR11); logic giao máy giữ nguyên. */}
+            {canEdit ? (
+              dev ? (
+                <Button label={`Thu hồi ${dev.code}`} variant="secondary" icon="return-down-back-outline" onPress={takeBack} />
+              ) : noActivePlan ? (
+                <Muted>Lập và xác nhận phác đồ đang hoạt động trước khi giao máy.</Muted>
+              ) : freeDevices.length === 0 ? (
+                <>
+                  <Muted>Chưa có máy Sẵn sàng. Máy đã thu hồi cần được đánh dấu Đã khử khuẩn ở danh sách thiết bị.</Muted>
+                  <TextLink label="Mở danh sách thiết bị" onPress={() => { closePanel(); router.push('/devices'); }} />
+                </>
+              ) : (
+                freeDevices.map((d) => <Button key={d.id} label={`Giao ${d.code}`} variant="secondary" icon="arrow-forward-circle-outline" onPress={() => giveDevice(d.id, d.code)} />)
+              )
+            ) : <Muted>{isOwner ? 'Hồ sơ đã lưu trữ: không giao hoặc thu hồi máy.' : 'Chỉ bác sĩ phụ trách giao hoặc thu hồi máy.'}</Muted>}
+          </View>
+        )}
+        {panel === 'Lưu trữ hồ sơ' && (
+          <View testID="chi-tiet-luu-tru" style={{ gap: 6, paddingBottom: 10 }}>
+            <Muted>{archived ? 'Hồ sơ chỉ xem được. Khôi phục để thêm hoặc sửa dữ liệu.' : 'Lưu trữ không xóa dữ liệu; hồ sơ chỉ xem được cho tới khi khôi phục.'}</Muted>
+            {isOwner ? (archived
+              ? <Button label="Khôi phục hồ sơ" icon="arrow-undo-outline" variant="secondary" loading={archiving} onPress={() => { closePanel(); setRestoreOpen(true); }} />
+              : <Button label="Lưu trữ hồ sơ" icon="archive-outline" variant="danger" loading={archiving} disabled={!!archiveWhy} reason={archiveWhy ?? undefined} onPress={() => { closePanel(); setArchiveOpen(true); }} />)
+              : <Muted>Chỉ bác sĩ phụ trách lưu trữ hoặc khôi phục hồ sơ.</Muted>}
+            {/* 08/12/2026: lịch sử kết thúc theo dõi, mở lại, lưu trữ, khôi phục (kể cả hoàn tác), mới trước. */}
+            {isDoctor && (
+              <Disclosure title="Lịch sử theo dõi và lưu trữ" summary={history.length ? `${history.length} thao tác` : 'Chưa có thao tác'}>
+                <View testID="lich-su-theo-doi">
+                  {history.length === 0 && <Muted>Chưa có thao tác.</Muted>}
+                  {history.map((x) => (
+                    <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                      <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${data.wounds.find((w) => w.id === x.woundId)?.code ?? ''}` : ''}`}</Text>
+                      <Muted>{`${account(x.by)?.name ?? x.by} · Lý do: ${x.reason}${x.note ? ` · Ghi chú: ${x.note}` : ''}${x.effectiveDate ? ` · Hiệu lực ${fmtDate(x.effectiveDate)}` : ''}`}</Muted>
+                    </View>
+                  ))}
+                </View>
+              </Disclosure>
+            )}
+            {/* Giai đoạn B (CN1 H8): nhật ký sửa hồ sơ, mới trước. */}
+            {isDoctor && (() => {
+              const edits = (data.patientEdits ?? []).filter((x) => x.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at));
+              return (
+                <Disclosure title="Lịch sử sửa hồ sơ" summary={edits.length ? `${edits.length} thay đổi` : 'Chưa có thay đổi'}>
+                  {edits.length === 0 && <Muted>Chưa có thay đổi.</Muted>}
+                  {edits.map((x) => (
+                    <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                      <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${account(x.by)?.name ?? x.by}`}</Text>
+                      {/* 05/12/2026: giá trị cũ, mới của trường định danh không hiện ở giao diện bác sĩ; nhật ký vẫn lưu đủ. */}
+                      <Muted>{IDENTITY_FIELDS.includes(x.field) ? `${x.field}: đã sửa (thông tin định danh không hiển thị)` : `${x.field}: ${x.from} → ${x.to}`}</Muted>
+                    </View>
+                  ))}
+                </Disclosure>
+              );
+            })()}
+          </View>
+        )}
+      </Sheet>}
 
       {isOwner && <ArchiveSheet visible={archiveOpen} code={p.code} today={localDay()} blocker={archiveWhy} openPlans={openPlans} woundLines={woundLines}
         suggestions={ARCHIVE_REASON_SUGGESTIONS} onClose={() => setArchiveOpen(false)} onConfirm={doArchive} />}
       {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ ${p.code}`} testID="hop-khoi-phuc" target={`${p.code} · ${woundsOf(p.id).length} vết thương`}
         consequence="Hồ sơ trở lại danh sách đang theo dõi và thêm được dữ liệu mới. Trạng thái từng vết giữ như trước khi lưu trữ. Không tự giao lại máy, không khởi động lại điều trị."
         confirmLabel="Khôi phục hồ sơ" onClose={() => setRestoreOpen(false)} onConfirm={async (reason) => { await restorePatient({ patientId: p.id, reason }); }} />}
-      </>}
     </Screen>
   );
 }
