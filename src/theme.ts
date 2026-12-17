@@ -111,6 +111,8 @@ export const orb = {
  * Chữ trên bg và surface kiểm ở src/theme.contrast.test.ts (4,5:1 trở lên).
  */
 export const stage = {
+  marker: '#22F4FF',
+  guide: '#FFE44C',
   /** Nền gần đen cho thanh tiêu đề, vùng quanh ảnh và chân màn hình. */
   bg: '#121417',
   /** Khối điều khiển, thẻ trong buồng chụp. */

@@ -72,7 +72,7 @@ async function session(b, video = 'wound.y4m') {
       if (/Kiểm tra ảnh/.test(t)) { await s.clickId('khung-within', 300); await s.clickBtn('Dùng ảnh này', 800); continue; }
       if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
       if (/Chọn điểm/.test(t)) { await s.tap('anh-chon-vet', 0.47, 0.52); await s.clickBtn('Xác nhận điểm', 700); continue; }
-      if (/hướng/i.test(t)) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.clickBtn('Xác nhận hướng đầu', 700); continue; }
+      if (/hướng/i.test(t)) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.clickBtn('Xác nhận hướng', 700); continue; }
       if (/viền/i.test(t)) { if (!(await s.clickBtn('Xác nhận đường viền', 800))) { await s.clickBtn('Khoanh thủ công', 700); await s.clickBtn('Lưu đường viền', 600); await s.clickBtn('Tiếp', 800); } continue; }
       if (/vùng mô|Chọn mô cho vùng/i.test(t)) { await s.clickId('loai-mo-granulation', 300); await s.click(vis(p.getByRole('button', { name: /^Khoanh vùng mô hạt$/i })).last(), 500); await s.clickBtn('Xác nhận vùng 1', 500); if (!(await s.clickBtn('Tiếp tục', 800))) await s.clickBtn('Tiếp', 800); continue; }
       if (/dài/.test(t)) { await s.clickBtn('Bỏ qua đường dài', 700); continue; }

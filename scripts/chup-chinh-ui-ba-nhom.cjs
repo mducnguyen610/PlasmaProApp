@@ -90,7 +90,7 @@ async function session(media) {
   await s.tap('anh-chon-vet', 0.5, 0.5); await s.shot('C3b-chon-diem-da-cham');
   await s.tryClick(/^(Xác nhận điểm|Tiếp)$/, 900);
   await s.tap('anh-huong-dau', 0.5, 0.08); await s.shot('C4-huong-dau');
-  await s.tryClick(/^(Xác nhận hướng đầu|Tiếp)$/, 900);
+  await s.tryClick(/^(Xác nhận hướng|Tiếp)$/, 900);
   await s.shot('C5-duong-vien');
   await s.b.close();
 

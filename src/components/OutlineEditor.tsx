@@ -1,14 +1,14 @@
-import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import { Platform, Pressable, View, type GestureResponderEvent } from 'react-native';
+import Svg, { Polygon, Polyline, Circle } from 'react-native-svg';
 
-import { DragHint } from '@/components/capture/StepPrompt';
+import { DragHint, StepPrompt } from '@/components/capture/StepPrompt';
 import { useMarkInk } from '@/components/capture/StepMarkers';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { clamp01, type Point } from '@/lib/imageLabel';
+import { clamp01, traceOutline, type Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
 import type { WoundImage } from '@/lib/types';
 import { C as LIGHT, T } from '@/theme';
@@ -18,7 +18,10 @@ import { C as LIGHT, T } from '@/theme';
  * Bác sĩ kéo từng điểm (hệ responder của View, chạy được cả cảm ứng và chuột trên web); chạm một điểm để chọn rồi xóa, hoặc thêm điểm giữa.
  * Khung giữ đúng tỉ lệ ảnh (lấy từ capture hoặc khi ảnh tải xong) để tọa độ khớp điểm ảnh. Không sửa ảnh gốc, không sửa viền AI.
  */
-export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before, onEditStart, below }: {
+export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before, onEditStart, below, mode, onMode, onReplace }: {
+  mode?: 'points' | 'free';
+  onMode?: (mode?: 'points' | 'free') => void;
+  onReplace?: (points: Point[]) => void;
   image: WoundImage; value: Point[]; aiHull?: Point[]; onChange?: (pts: Point[]) => void; readOnly?: boolean;
   /** 09/12/2026: gọi trước mỗi thao tác (kéo điểm, thêm, xóa điểm) để màn gọi giữ hình trước đó cho nút Hoàn tác. */
   onEditStart?: () => void;
@@ -31,37 +34,113 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
   const k = useMarkInk();
   const [ratio, setRatio] = useState(image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selection, setSelected] = useState<number | null>(null);
   // 14/12/2026: mũi tên minh họa kéo hiện một lần, ẩn sau lần kéo đầu tiên. Lý do không xóa được điểm hiện khi bác sĩ thử xóa.
   const [dragged, setDragged] = useState(false);
   const [minWarn, setMinWarn] = useState(false);
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
   const handle = 36;
+  const selected = selection !== null && selection < value.length ? selection : null;
+  const [zoom, setZoom] = useState<1 | 2 | 3>(1);
+  const [draft, setDraft] = useState<Point[]>([]);
+  const stroke = useRef<Point[]>([]);
+  const start = useRef<Point | null>(null);
+  const [warning, setWarning] = useState('');
+  const point = ({ nativeEvent: e }: GestureResponderEvent): Point =>
+    [clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)];
+  const reset = () => {
+    stroke.current = []; setDraft([]); setWarning(''); setSelected(null); setMinWarn(false);
+  };
+  const accept = (points: Point[]) => {
+    if (points.length < 3) { setWarning('Cần ít nhất 3 điểm để khép viền.'); return; }
+    onReplace?.(points); reset(); setDragged(true);
+  };
+  const hint = mode === 'points' ? 'Chạm lần lượt theo mép vết thương' : mode === 'free'
+    ? 'Vẽ một nét quanh mép vết thương' : 'Kéo các điểm sát mép vết thương';
+
 
   return (
     <View style={{ gap: 8 }}>
-      <MarkingFrame ratio={ratio}><View testID="khung-vien" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      <MarkingFrame ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID="khung-vien" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
         <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
+          {mode ? <>
+            {draft.length > 1 ? <Polyline points={pts(draft)} fill="none" stroke={k.outline} strokeWidth={0.006 / zoom} /> : null}
+            {mode === 'points' && draft.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={0.012 / zoom} fill={k.outline} />)}
+          </> : <>
           {k.lined && aiHull && aiHull.length >= 3 ? <Polygon points={pts(aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.009} /> : null}
           {aiHull && aiHull.length >= 3 && <Polygon points={pts(aiHull)} fill="none" stroke={k.suggestion} strokeWidth={0.004} strokeDasharray="0.015,0.01" />}
           {before && before.length >= 3 && <Polygon points={pts(before)} fill="none" stroke={C.textSoft} strokeWidth={0.005} strokeDasharray="0.012,0.008" />}
-          {k.lined && value.length >= 3 ? <Polygon points={pts(value)} fill="none" stroke={k.underlay} strokeWidth={0.012} strokeLinejoin="round" /> : null}
-          {value.length >= 3 && <Polygon points={pts(value)} fill={k.outline + '33'} stroke={k.outline} strokeWidth={0.006} strokeLinejoin="round" />}
+          {k.lined && value.length >= 3 ? <Polygon points={pts(value)} fill="none" stroke={k.underlay} strokeWidth={0.012 / zoom} strokeLinejoin="round" /> : null}
+          {value.length >= 3 && <Polygon points={pts(value)} fill={k.outline + '33'} stroke={k.outline} strokeWidth={0.006 / zoom} strokeLinejoin="round" />}
+          </>}
         </Svg>
-        {!readOnly && size.w > 0 && value.map((p, i) => (
+        {mode && size.w > 0 && size.h > 0 ? <View testID="ve-vien-moi"
+          style={{ position: 'absolute', inset: 0, ...(Platform.OS === 'web' && mode === 'free' ? { touchAction: 'none' } : {}) }}
+          onStartShouldSetResponder={() => true}
+          onResponderTerminationRequest={() => mode !== 'free'}
+          onResponderTerminate={() => { start.current = null; if (mode === 'free') reset(); }}
+          onResponderGrant={(e) => {
+            start.current = point(e); setWarning('');
+            if (mode === 'free') { stroke.current = [start.current]; setDraft(stroke.current); }
+          }}
+          onResponderMove={(e) => {
+            if (!start.current) return;
+            const p = point(e);
+            if (mode === 'points') {
+              if (Math.hypot((p[0] - start.current[0]) * size.w, (p[1] - start.current[1]) * size.h) > 6) start.current = null;
+              return;
+            }
+            const line = stroke.current, last = line[line.length - 1];
+            if (Math.hypot((p[0] - last[0]) * size.w, (p[1] - last[1]) * size.h) >= 2) {
+              line.push(p); setDraft(line.slice());
+            }
+          }}
+          onResponderRelease={(e) => {
+            if (!start.current) return;
+            start.current = null;
+            if (mode === 'free') {
+              const last = point(e), first = stroke.current[0];
+              if (Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h) > 36) {
+                setWarning('Vẽ lại, kết thúc gần điểm bắt đầu.'); return;
+              }
+              accept(traceOutline([...stroke.current, last], ratio));
+            } else {
+              const p = point(e);
+              if (draft.length >= 3 && Math.hypot((p[0] - draft[0][0]) * size.w, (p[1] - draft[0][1]) * size.h) < 8) accept(draft);
+              else setDraft([...draft, p]);
+            }
+          }} /> : null}
+        {!readOnly && !mode && size.w > 0 && value.map((p, i) => (
           <DragHandle key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
-            onSelect={() => { onEditStart?.(); setSelected(i); setMinWarn(false); }}
-            onMove={(np) => { setDragged(true); onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
+            onSelect={() => { setSelected(i); setMinWarn(false); }}
+            onDragStart={onEditStart} onMove={(np) => { setDragged(true); onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
         ))}
-        {!readOnly && !dragged && size.w > 0 && value.length ? <DragHint x={value[selected ?? 0][0] * size.w} y={value[selected ?? 0][1] * size.h} /> : null}
+        {!readOnly && !mode && !dragged && size.w > 0 && value.length ? <DragHint x={value[selected ?? 0][0] * size.w} y={value[selected ?? 0][1] * size.h} /> : null}
       </View></MarkingFrame>
-      {below}
-      {!readOnly && (
+      {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}><StepPrompt text={warning || hint} tone={warning ? 'warn' : 'todo'} /></View>
+        {mode !== 'free' ? <ZoomButton zoom={zoom} onChange={setZoom} testID="phong-to-vien" /> : null}
+      </View> : below}
+      {mode ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <SmallAction label="Hủy vẽ" onPress={() => { reset(); onMode?.(); }} />
+        {mode === 'points' ? <>
+          <SmallAction label="Bỏ điểm cuối" disabled={!draft.length} onPress={() => setDraft(draft.slice(0, -1))} />
+          <SmallAction label="Khép viền" disabled={draft.length < 3} onPress={() => accept(draft)} />
+        </> : null}
+      </View> : null}
+      {!readOnly && !mode && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <SmallAction label="Xóa điểm" disabled={selected === null} onPress={() => {
+            if (selected === null) return;
+            if (value.length <= 3) { setMinWarn(true); return; }
+            onEditStart?.();
+            onChange?.(value.filter((_, k) => k !== selected));
+            setSelected(null);
+          }} />
           <SmallAction label="Thêm điểm" onPress={() => {
             // Thêm điểm giữa cạnh sau điểm đang chọn (hoặc cạnh dài nhất) để khoanh sát bờ vết hơn.
             if (value.length < 2) return;
@@ -76,29 +155,26 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
             onChange?.([...value.slice(0, at + 1), mid, ...value.slice(at + 1)]);
             setSelected(at + 1);
           }} />
-          <SmallAction label="Xóa điểm đang chọn" disabled={selected === null} onPress={() => {
-            if (selected === null) return;
-            if (value.length <= 3) { setMinWarn(true); return; }
-            onEditStart?.();
-            onChange?.(value.filter((_, k) => k !== selected));
-            setSelected(null);
-          }} />
         </View>
       )}
+      {onMode && !mode ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <SmallAction label="Khoanh bằng điểm" onPress={() => { reset(); onMode('points'); }} />
+        <SmallAction label="Vẽ tự do" onPress={() => { reset(); onMode('free'); }} />
+      </View> : null}
       {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Đường bao cần ít nhất 3 điểm</Text> : null}
-      <Text style={{ color: C.textSoft, fontSize: T.caption }}>
+      {!onMode ? <Text style={{ color: C.textSoft, fontSize: T.caption }}>
         {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ' (trước đó chưa có viền)'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
-      </Text>
+      </Text> : null}
     </View>
   );
 }
 
 /** Điểm kéo của đường bao. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
-export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, label, color = LIGHT.primary }: {
-  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onMove: (p: Point) => void; label?: string; color?: string;
+export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, label, color = LIGHT.primary }: {
+  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {
   // Dùng trực tiếp hệ responder của View: ghi vị trí lúc chạm, cộng độ dời theo kích thước khung.
-  const start = useRef<{ pt: Point; x: number; y: number } | null>(null);
+  const start = useRef<{ pt: Point; x: number; y: number; moved?: boolean } | null>(null);
   return (
     <View accessibilityRole="adjustable" accessibilityLabel={`${label ?? `Điểm viền ${index + 1}`}${selected ? ', đang chọn' : ''}`} accessibilityState={{ selected }}
       onStartShouldSetResponder={() => true}
@@ -108,6 +184,7 @@ export function DragHandle({ index, point, size, handle, selected, onSelect, onM
       onResponderMove={(e) => {
         const st = start.current;
         if (!st) return;
+        if (!st.moved) { st.moved = true; onDragStart?.(); }
         onMove([clamp01(st.pt[0] + (e.nativeEvent.pageX - st.x) / size.w), clamp01(st.pt[1] + (e.nativeEvent.pageY - st.y) / size.h)]);
       }}
       onResponderRelease={() => { start.current = null; }}
@@ -122,7 +199,7 @@ function SmallAction({ label, onPress, disabled }: { label: string; onPress: () 
   const C = useInk();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>
+      style={{ flexGrow: 1, alignItems: 'center', minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>
       <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{label}</Text>
     </Pressable>
   );
