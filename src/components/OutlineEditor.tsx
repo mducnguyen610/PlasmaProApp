@@ -1,3 +1,4 @@
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -40,7 +41,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
 
   return (
     <View style={{ gap: 8 }}>
-      <View testID="khung-vien" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      <MarkingFrame ratio={ratio}><View testID="khung-vien" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
@@ -57,7 +58,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
             onMove={(np) => { setDragged(true); onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
         ))}
         {!readOnly && !dragged && size.w > 0 && value.length ? <DragHint x={value[selected ?? 0][0] * size.w} y={value[selected ?? 0][1] * size.h} /> : null}
-      </View>
+      </View></MarkingFrame>
       {below}
       {!readOnly && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -47,6 +47,12 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 
 Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và Tiếp bên phải. Chừa ít nhất `space.xl` (24) giữa vùng bấm của nút chụp và từng nút bên. Mở Tiếp khi có ít nhất 3 ảnh hợp lệ và đã xử lý xong. Khóa Tiếp khi chụp lại. Đủ 5 ảnh thì chuyển sang chọn ảnh đại diện. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
+### Khung ảnh hiệu chuẩn và gán nhãn
+
+- Dùng chung `MarkingFrame` vuông 1:1, rộng bằng vùng nội dung ở các bước Hiệu chuẩn, Chọn vết, Hướng đầu, Đường viền và Gán vùng mô. Giữ nguyên kích thước khung khi chuyển bước hoặc phóng ảnh.
+- Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Phần nền đệm không nhận điểm. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
+- Đặt công cụ dưới ảnh. Tại Hiệu chuẩn và Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
+
 ## 2. Màu sắc
 
 ### 2.1 Màu gốc (giữ nguyên)
