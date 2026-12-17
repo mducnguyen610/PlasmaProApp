@@ -55,8 +55,8 @@ async function session(W = 390, H = 844) {
   // ===== T1. Trang chủ: Đang thực hiện, huy hiệu =====
   await s.go('/doctor');
   await check('T1-01 trang chủ có "Đang thực hiện" với lần khám đang mở và phiếu nháp', (await s.has('dang-thuc-hien')) && /Lần khám đang mở/.test(await s.text('dang-thuc-hien')) && /Bước 2\/6/.test(await s.text('dang-thuc-hien')), await s.text('dang-thuc-hien'));
-  await check('T1-02 ô Đánh giá có huy hiệu số nháp = 1', (await s.text('huy-hieu-evaluations')) === '1', await s.text('huy-hieu-evaluations'));
-  const draftItem = s.vis(s.p.locator('[data-testid^="dang-lam-"]')).filter({ hasText: 'Phiếu đánh giá' }).first();
+  await check('T1-02 Phiếu nháp hiện trực tiếp, không lặp huy hiệu đỏ', !(await s.has('huy-hieu-evaluations')) && /Đánh giá nháp/.test(await s.text('dang-thuc-hien')));
+  const draftItem = s.vis(s.p.locator('[data-testid^="dang-lam-"]')).filter({ hasText: 'Đánh giá nháp' }).first();
   await draftItem.click(); await s.p.waitForTimeout(2200);
   await check('T1-03 chạm phiếu nháp: mở đúng nháp D-1 của VT02, đúng bước 2/6', /\/evaluate\/w-4/.test(s.p.url()) && /nhap=D-1/.test(s.p.url()) && /2\/6/.test(await s.body()), s.p.url());
   await s.clickId('menu-phieu', 500);

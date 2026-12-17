@@ -27,6 +27,8 @@ export interface InProgressItem {
   title: string;
   /** Bệnh nhân · vết · lần khám. */
   context: string;
+  identity: string;
+  detail: string;
   /** Bước đang dừng, ví dụ "Bước 2/6". */
   step: string | null;
   /** Thời điểm cập nhật gần nhất (ISO), để xếp mới trước. */
@@ -55,6 +57,8 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const step = d.criteria ? (d.criteria.step >= EVAL_STEPS ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${EVAL_STEPS}`) : null;
     out.push({
       key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu đánh giá nháp',
+      identity: p.code + ' · ' + w.code,
+      detail: [woundShortName(w), v?.code].filter(Boolean).join(' · '),
       context: [p.code, `${woundShortName(w)} ${w.code}`, v?.code].filter(Boolean).join(' · '),
       step, at: d.updatedAt,
       href: { pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } },
@@ -68,6 +72,8 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (l.by !== doctorId || !im || !p || !w) continue;
     out.push({
       key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn ảnh chưa xong',
+      identity: p.code + ' · ' + w.code,
+      detail: woundShortName(w),
       context: [p.code, `${woundShortName(w)} ${w.code}`, im.id].join(' · '),
       step: STEP_LABEL[l.step as StepName] ?? null, at: l.at,
       href: { pathname: '/guided-capture', params: { woundId: w.id, anh: im.id, tu: 'ho-so' } },
@@ -79,6 +85,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (!v) continue;
     out.push({
       key: `luot-${v.id}`, kind: 'open_visit', title: 'Lần khám đang mở',
+      identity: p.code + ' · ' + v.code, detail: 'Bắt đầu ' + visitTime(v.startedAt),
       context: `${p.code} · ${v.code} · bắt đầu ${visitTime(v.startedAt)}`,
       step: null, at: v.startedAt,
       href: { pathname: '/visits/[visitKey]', params: { visitKey: v.id, patientId: p.id } },
