@@ -91,8 +91,8 @@ async function session(browser) {
       if (/hướng/i.test(t)) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.clickBtn('Xác nhận hướng', 700); continue; }
       if (/viền/i.test(t)) { if (!(await s.clickBtn('Xác nhận đường viền', 800))) { await s.clickBtn('Khoanh thủ công', 700); await s.clickBtn('Lưu đường viền', 600); await s.clickBtn('Tiếp', 800); } continue; }
       if (/vùng mô|Chọn mô cho vùng/i.test(t)) { await s.clickId('loai-mo-granulation', 300); await s.click(vis(p.getByRole('button', { name: /^Khoanh vùng mô hạt$/i })).last(), 500); await s.clickBtn('Xác nhận vùng 1', 500); if (!(await s.clickBtn('Tiếp tục', 800))) await s.clickBtn('Tiếp', 800); continue; }
-      if (/dài/.test(t)) { await s.tap('anh-duong-dai', 0.33, 0.52); await s.tap('anh-duong-dai', 0.62, 0.52); if (!(await s.clickBtn('Xác nhận đường dài', 800))) await s.clickBtn('Bỏ qua đường dài', 700); continue; }
-      if (/rộng/.test(t)) { await s.tap('anh-duong-rong', 0.47, 0.38); await s.tap('anh-duong-rong', 0.47, 0.66); if (!(await s.clickBtn('Xác nhận đường rộng', 800))) await s.clickBtn('Bỏ qua đường rộng', 700); continue; }
+      if (/dài/.test(t)) { await s.tap('anh-duong-dai', 0.33, 0.52); await s.tap('anh-duong-dai', 0.62, 0.52); if (!(await s.clickBtn('Xác nhận chiều dài', 800))) await s.clickBtn('Bỏ qua', 700); continue; }
+      if (/rộng/.test(t)) { await s.tap('anh-duong-rong', 0.47, 0.38); await s.tap('anh-duong-rong', 0.47, 0.66); if (!(await s.clickBtn('Xác nhận chiều rộng', 800))) await s.clickBtn('Bỏ qua', 700); continue; }
       if (/Kiểm chứng/.test(t)) {
         if (area != null && !s._manual) { s._manual = true; if (await s.clickBtn('Ghi số đo thủ công', 800)) continue; }
         await s.clickBtn('Tiếp', 800); continue;

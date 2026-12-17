@@ -188,6 +188,11 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Vẽ tự do chuyển thành viền có điểm kéo', !(await s.has('ve-vien-moi')) && (await handles()) >= 3);
   await s.click(/^Hủy chỉnh sửa$/, 600);
   await s.click(/^Xác nhận đường viền$/, 900);
+  for (const [title, id] of [['Chiều dài', 'dai'], ['Chiều rộng', 'rong']]) {
+    await check(title + ' trước khi khoanh mô', (await s.step()) === title && await s.has('anh-duong-' + id) && !(await s.has('dau-chon-vet')));
+    await check(title + ' khóa xác nhận khi chưa có đường', await s.btn(/^Xác nhận chiều/).isDisabled());
+    await s.click(/^Bỏ qua$/, 700);
+  }
   // ================= N5, N6: Gán vùng mô =================
   await check('N5-01 bắt buộc chọn một loại mô dưới ảnh, có Bước trước', (await s.step()) === 'Chọn mô cho vùng 1' && (await s.btn(/^Khoanh vùng$/).isDisabled()) && (await s.inFooter(/^Bước trước$/)) && (await s.box('chon-mot-loai-mo')).y >= (await s.box('khung-vung-mo')).y + (await s.box('khung-vung-mo')).height - 1);
   await check('N9-05 gán nhãn có nút thoát, menu và nút Bước trước riêng', (await s.has('thoat-quy-trinh')) && (await s.has('menu-gan-nhan')) && (await s.inFooter(/^Bước trước$/)));
@@ -198,6 +203,23 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Khoanh vùng mô hạt$/, 500);
   await check('N5-02 số trên ảnh, tên mô và chỉ dẫn, Xóa trái và Thêm phải', (await s.tissuePrompt()) === 'Kéo các điểm sát bờ mô' && (await s.text('ten-vung-dang-chon')) === '1' && (await s.body()).includes('Mô hạt') && (await s.box('xoa-diem-vung')).x < (await s.box('them-diem-vung')).x);
   await check('N5-03 ảnh giữ vị trí khi đổi trạng thái', near((await s.box('khung-vung-mo')).y, fy, 0.5));
+  await s.click(/^Khoanh bằng điểm$/, 300);
+  await check('Chưa khép viền mô thì không xác nhận vùng', await s.btn(/^Xác nhận vùng 1$/).isDisabled());
+  for (const [x, y] of [[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6]]) await s.tap('ve-vien-moi', x, y);
+  await s.click(/^Khép viền$/, 300);
+  const tissueHandles = () => s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]:visible').count();
+  await check('Khép viền mô thành bốn điểm', await tissueHandles() === 4);
+  await s.clickId('hoan-tac-vung', 300);
+  await s.click(/^Vẽ tự do$/, 300);
+  const tissueBox = await s.box('ve-vien-moi');
+  for (let i = 0; i <= 48; i++) {
+    const a = Math.PI * i / 24;
+    await s.p.mouse.move(tissueBox.x + (0.47 + 0.1 * Math.cos(a)) * tissueBox.width, tissueBox.y + (0.52 + 0.12 * Math.sin(a)) * tissueBox.height);
+    if (!i) await s.p.mouse.down();
+  }
+  await s.p.mouse.up(); await s.p.waitForTimeout(400);
+  await check('Vẽ mô tự do cho ra các điểm chỉnh được', !(await s.has('ve-vien-moi')) && await tissueHandles() > 4);
+  await s.clickId('hoan-tac-vung', 300);
   // N6: phóng 2x, điểm khớp tọa độ; kéo sát mép phải
   const hloc = s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm 1"]')).first();
   let f = await s.box('khung-vung-mo'); let hb = await hloc.boundingBox();
@@ -226,8 +248,6 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Xác nhận vùng 2$/, 500);
   await check('N5-08 hai vùng: Vùng 1 · Mô hạt, Vùng 2 · Giả mạc', (await s.step()) === 'Xem lại 2 vùng mô' && (await s.text('vung-R2')).includes('Giả mạc'));
   await s.click(/^Tiếp tục$/, 900);
-  await s.click(/^Bỏ qua đường dài$/, 800);
-  await s.click(/^Bỏ qua đường rộng$/, 800);
   // ================= N7: Kiểm chứng =================
   await check('N7-01 Kiểm chứng chưa có số đo: "Chưa có số đo. Có thể tiếp tục."; không còn câu cũ', (await s.step()) === 'Kiểm chứng' && (await s.text('trang-thai-so-do')) === 'Chưa có số đo. Có thể tiếp tục.' && !(await s.body()).includes('Chưa đo vẫn sang Đánh giá được'), await s.text('trang-thai-so-do'));
   await s.click(/^Ghi số đo thủ công$/, 700);
@@ -258,12 +278,13 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   // Mở lại ảnh vừa lưu để chỉnh nhãn: hai vùng giữ đúng loại, đường bao và vị trí.
   await s.go(`/guided-capture?woundId=w-3&anh=${saved.id}`, 2200);
   await check('N1-05 mở ảnh đã có để chỉnh nhãn: nền tối', (await s.bgOf('ten-buoc')) === DARK && (await s.step()) === 'Kiểm tra ảnh');
-  for (let i = 0; i < 6 && (await s.step()) !== 'Xem lại 2 vùng mô'; i++) {
+  for (let i = 0; i < 9 && (await s.step()) !== 'Xem lại 2 vùng mô'; i++) {
     const st = await s.step();
     if (st === 'Kiểm tra ảnh') await s.click(/^Dùng ảnh này$/, 800);
     else if (st === 'Hiệu chuẩn') await quaHieuChuan(s.p);
     else if (st === 'Chọn điểm trên vết') await s.click(/^Xác nhận điểm$/, 800);
     else if (st === 'Xác định hướng đầu') await s.click(/^Xác nhận hướng$/, 800);
+    else if (st === 'Chiều dài' || st === 'Chiều rộng') await s.click(/^(Tiếp|Bỏ qua)$/, 700);
     else if (st === 'Đường viền') { if (!(await s.click(/^Tiếp$/, 800))) await s.click(/^Xác nhận đường viền$/, 800); }
     else break;
   }
@@ -279,7 +300,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   // 15/12/2026: mở lại ảnh đã có vùng ở trạng thái xem và chỉnh (không tự sang tạo vùng mới); "Tiếp tục" là nút chính ở chân màn.
   await check('N5-13 mở lại ảnh đã có vùng: chạm từng vùng để sửa, nút chính "Tiếp tục", có "Thêm vùng", không hiện chọn loại mô', (await s.btn(/^Sửa Vùng 1/).count()) === 1 && (await s.inFooter(/^Tiếp tục$/)) && (await s.has('them-vung-khac')) && !(await s.has('loai-mo-granulation')) && !(await s.has('tiep-vung-mo')), await s.tissuePrompt());
   await s.click(/^Tiếp tục$/, 900);
-  for (let i = 0; i < 4 && (await s.step()) !== 'Xem lại'; i++) { if (!(await s.click(/^(Tiếp|Bỏ qua đường dài|Bỏ qua đường rộng)$/, 800))) break; }
+  for (let i = 0; i < 4 && (await s.step()) !== 'Xem lại'; i++) { if (!(await s.click(/^(Tiếp|Bỏ qua)$/, 800))) break; }
   await check('N8-03 Xem lại (chỉnh nhãn): nút chân màn "Lưu nhãn", không có "Chỉ lưu ảnh"', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu nhãn$/)) && !(await s.inFooter(/^Chỉ lưu ảnh$/)), await s.step());
   await s.click(/^Lưu nhãn$/, 1500);
   d = await s.store();

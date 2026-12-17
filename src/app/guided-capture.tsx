@@ -18,7 +18,7 @@ import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/co
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
 import { StampEditor } from '@/components/capture/StampEditor';
 import { EndHandle, MarkedPhoto, placeOnTap } from '@/components/capture/StepMarkers';
-import { DragHint, StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
+import { StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
 import { lowerFirst, TissueRegionEditor, type TissueEditorControl, type TissuePhase } from '@/components/capture/TissueRegionEditor';
 import { IssueNotice } from '@/components/RecordParts';
 import { OutlineEditor } from '@/components/OutlineEditor';
@@ -36,7 +36,7 @@ import { DEFAULT_ROI, unknownQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
-import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInPolygon, STEP_LABEL, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
+import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInPolygon, STEP_LABEL, snapToOutline, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
 import { missingText } from '@/lib/draftImages';
 import { addShot, chooseRepresentative, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
 import { nextVisitCode, todayVisits, visitTime } from '@/lib/visits';
@@ -46,7 +46,7 @@ import { assessmentProblems, causeProblem, causeText, locationProblem, type Caus
 import { deviceWarnings, readingText, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { confirm } from '@/lib/dialog';
-import { angleFromPoint, dimsProblem, FRAME_FIT_LABEL, measurable, NO_CALIBRATION_TEXT, segmentProblem, type FrameFit, type Segment } from '@/lib/photoMarks';
+import { angleFromPoint, dimsProblem, FRAME_FIT_LABEL, measurable, segmentProblem, type FrameFit, type Segment } from '@/lib/photoMarks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
 import { defaultOutline, simplifyOutline, type Point } from '@/lib/imageLabel';
@@ -272,14 +272,14 @@ export default function CaptureFlow() {
   const [stampReason, setStampReason] = useState<NoStampReason | null>(seed?.stampReason ?? null);
   const [noStampOpen, setNoStampOpen] = useState(false);
   // 14/12/2026: hướng dẫn từng thao tác. tissuePhase: trạng thái màn Gán vùng mô (chọn loại mô, kéo điểm, đã ghi nhận vùng).
-  // activeEnd: đầu mút vừa đặt hoặc đang kéo (làm nổi trên ảnh). lineDragged: đã kéo đầu mút lần nào chưa (ẩn mũi tên minh họa).
-  const [tissueUi, setTissueUi] = useState<{ phase: TissuePhase; tissue: RegionTissue | null; index: number }>({ phase: 'pick', tissue: null, index: 1 });
+  // activeEnd: đầu mút vừa đặt hoặc đang kéo (làm nổi trên ảnh).
+  const [tissueUi, setTissueUi] = useState<{ phase: TissuePhase; tissue: RegionTissue | null; index: number; drawing?: boolean }>({ phase: 'pick', tissue: null, index: 1 });
   const [initialRegion, setInitialRegion] = useState<TissueRegion | null>(null);
   const [editorKey, setEditorKey] = useState(0);
   const tissuePhase = tissueUi.phase;
   const tissueCtl = useRef<TissueEditorControl>(null);
   const [activeEndAt, setActiveEndAt] = useState<{ step: StepName; end: 'a' | 'b' } | null>(null);
-  const [lineDragged, setLineDragged] = useState(false);
+  const [showMeasure, setShowMeasure] = useState<'length' | 'width' | null>(null);
   const [locationDoubt, setLocationDoubt] = useState(false);
   const [device, setDevice] = useState<DeviceReading | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -329,7 +329,7 @@ export default function CaptureFlow() {
   const [assessShown, setAssessShown] = useState(false);
   const drawingOpen = drawing !== null;
   const manualOpen = manual !== null;
-  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, drawingOpen, drawing?.mode, manualOpen, tissuePhase]);
+  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, drawingOpen, drawing?.mode, manualOpen, tissuePhase, tissueUi.drawing]);
   const captureId = useRef<string | null>(null);
   const tempUris = useRef<string[]>([]);
 
@@ -772,14 +772,16 @@ export default function CaptureFlow() {
     const seg = fullLine(l);
     if (!seg) { setError('Chạm hai đầu mút trên ảnh trước khi xác nhận.'); return; }
     const e = segmentProblem(seg) ?? dimsProblem(parsedDims());
-    if (e) { setError(e); return; }
+    if (e) { setShowMeasure(k); setError(e); return; }
+    setShowMeasure(null);
     if (k === 'length') { setLengthDecision('set'); setLengthFor(targetVersion); } else { setWidthDecision('set'); setWidthFor(targetVersion); }
     setError(''); setErrors({});
     goNext(k);
   };
   const skipLine = (k: 'length' | 'width') => {
     const e = dimsProblem(parsedDims());
-    if (e) { setError(e); return; }
+    if (e) { setShowMeasure(k); setError(e); return; }
+    setShowMeasure(null);
     if (k === 'length') { setLengthLine(EMPTY_LINE); setLengthDecision('skipped'); setLengthFor(null); } else { setWidthLine(EMPTY_LINE); setWidthDecision('skipped'); setWidthFor(null); }
     setError(''); setErrors({});
     goNext(k);
@@ -996,52 +998,57 @@ export default function CaptureFlow() {
       if (dec) { if (k === 'length') { setLengthDecision(null); setLengthFor(null); } else { setWidthDecision(null); setWidthFor(null); } }
     };
     const base = marksFor(k === 'length' ? 'outline' : 'length');
-    const marks = { ...base, [k]: fullLine(l), active: k };
-    // 14/12/2026: câu nhắc lần lượt "Chạm đầu thứ nhất" → "Chạm đầu còn lại" → "Kéo đầu mút để chỉnh"; chỉ đầu mút vừa đặt hoặc đang kéo được làm nổi.
-    const prompt: { text: string; tone: PromptTone } = !l.a ? { text: `Chạm vào hai đầu chiều ${word} của vết thương`, tone: 'todo' } : !l.b ? { text: 'Chạm đầu còn lại', tone: 'todo' }
+    const marks = { outline: base.outline, length: base.length, [k]: fullLine(l), active: k };
+    const measured = k === 'length' ? dimL : dimW;
+    const expanded = showMeasure === k;
+    const lineError = segmentProblem(fullLine(l));
+    const estimate = k === 'length' ? stampEst?.lengthCm : stampEst?.widthCm;
+    // 14/12/2026: câu nhắc lần lượt "Chạm đầu thứ nhất" → "Chạm đầu mút còn lại" → "Kéo đầu mút để chỉnh"; chỉ đầu mút vừa đặt hoặc đang kéo được làm nổi.
+    const prompt: { text: string; tone: PromptTone } = !l.a ? { text: `Chạm đầu thứ nhất của chiều ${word}`, tone: 'todo' } : !l.b ? { text: 'Chạm đầu mút còn lại', tone: 'todo' }
       : dec === 'set' && !stale.includes(k) ? { text: `Đã ghi nhận đường ${word}. Kéo đầu mút để chỉnh`, tone: 'done' } : { text: 'Kéo đầu mút để chỉnh', tone: 'todo' };
-    const tapLine = (pt: Point) => {
-      const nl = placeOnTap(l, pt);
+    const tapLine = (pt: Point, size: { w: number; h: number }) => {
+      const nl = placeOnTap(l, snapToOutline(pt, base.outline, size));
       setActiveEnd(!l.a ? 'a' : !l.b ? 'b' : nl.a !== l.a ? 'a' : 'b');
       edit(nl);
     };
-    const hintAt = l.a && l.b && !lineDragged ? (activeEnd === 'a' ? l.a : l.b) : null;
     return <>
-      <MarkedPhoto testID={`anh-duong-${k === 'length' ? 'dai' : 'rong'}`} uri={photo!.uri} width={photo!.width} height={photo!.height} marks={marks} onTap={tapLine}
+      <MarkedPhoto key={k} prompt={<StepPrompt {...prompt} />} testID={`anh-duong-${k === 'length' ? 'dai' : 'rong'}`} uri={photo!.uri} width={photo!.width} height={photo!.height} marks={marks} onTap={tapLine}
         label={`Ảnh đặt đường ${word}. ${prompt.text}`}>
         {(size) => <>
           {l.a ? <EndHandle testID={`dau-mut-${k}-1`} label={`Đường ${word}, đầu mút 1`} point={l.a} size={size} color={color} active={activeEnd === 'a' || (!l.b && !!l.a)}
-            onGrab={() => setActiveEnd('a')} onMove={(pt) => { setLineDragged(true); edit({ ...l, a: pt }); }} /> : null}
+            onGrab={() => setActiveEnd('a')} onMove={(pt) => { edit({ ...l, a: pt }); }} /> : null}
           {l.b ? <EndHandle testID={`dau-mut-${k}-2`} label={`Đường ${word}, đầu mút 2`} point={l.b} size={size} color={color} active={activeEnd === 'b'}
-            onGrab={() => setActiveEnd('b')} onMove={(pt) => { setLineDragged(true); edit({ ...l, b: pt }); }} /> : null}
-          {hintAt ? <DragHint x={hintAt[0] * size.w} y={hintAt[1] * size.h} /> : null}
+            onGrab={() => setActiveEnd('b')} onMove={(pt) => { edit({ ...l, b: pt }); }} /> : null}
         </>}
       </MarkedPhoto>
-      <StepPrompt text={prompt.text} tone={prompt.tone} />
+      {lineError ? <Notice tone="amber">{lineError}</Notice> : null}
       {staleNotice(k)}
       {errText}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button label="Đặt lại" icon="refresh-outline" variant="ghost" disabled={!l.a} onPress={() => edit(EMPTY_LINE)} style={{ flex: 1 }} />
-        <Button label={`Bỏ qua đường ${word}`} icon="play-skip-forward-outline" variant="ghost" onPress={() => skipLine(k)} style={{ flex: 1 }} />
+        <Button label="Bỏ qua" icon="play-skip-forward-outline" variant="ghost" onPress={() => skipLine(k)} style={{ flex: 1 }} />
       </View>
-      <Card testID={`so-do-${k === 'length' ? 'dai' : 'rong'}`} style={{ gap: 8 }}>
-        {/* 15/12/2026 (PR 98, mục 6.4): có tem hợp lệ thì hiện ước tính từ tem (chưa kiểm chứng), vẫn nhập tay độc lập; không có tem thì không quy đổi. */}
-        {stampCal ? <>
-          <Text testID="ghi-chu-duong-danh-dau" style={{ color: K.textBody, fontSize: T.small }}>Đường đánh dấu dùng để ước tính từ tem. Số đo thực tế nhập tay lưu riêng.</Text>
-          <View testID="uoc-tinh-tem" style={{ gap: 2 }}>
-            <Text style={[{ color: K.text, fontWeight: '700' }, numeric]}>{(() => { const v = k === 'length' ? stampEst?.lengthCm : stampEst?.widthCm; return v !== null && v !== undefined ? `${k === 'length' ? 'Dài' : 'Rộng'} ước tính ${numText(v)} cm` : 'Đặt đủ hai đầu mút để ước tính'; })()}</Text>
-            <Text style={{ color: K.amber, fontSize: T.small, fontWeight: '600' }}>{STAMP_ESTIMATE_NOTE}</Text>
-          </View>
-        </> : <>
-          <Text testID="ghi-chu-duong-danh-dau" style={{ color: K.textBody, fontSize: T.small }}>Đường đánh dấu chỉ xác định vị trí trên ảnh. Nhập số đo thực tế nếu có.</Text>
-          <View testID="chua-hieu-chuan"><Muted>{stampDecision === 'none' ? `${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}: chỉ nhập số đo thủ công` : NO_CALIBRATION_TEXT}. Đường trên ảnh không đổi sang cm.</Muted></View>
-        </>}
+      <View testID={`so-do-${k === 'length' ? 'dai' : 'rong'}`} style={{ gap: 8 }}>
+        {stampCal ? <View testID="uoc-tinh-tem" style={{ gap: 2 }}>
+          {estimate != null ? <>
+            <Text style={[{ color: K.text, fontWeight: '700' }, numeric]}>{`Ước tính từ tem: ${numText(estimate)} cm`}</Text>
+            <Text style={{ color: K.amber, fontSize: T.small }}>{STAMP_ESTIMATE_NOTE}</Text>
+          </> : <Muted>{fullLine(l) ? 'Không thể ước tính từ tem' : 'Đã hiệu chuẩn'}</Muted>}
+        </View> : <View testID="chua-hieu-chuan"><Muted>Chưa hiệu chuẩn</Muted></View>}
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} testID="mo-so-do-thuc-te"
+          onPress={() => setShowMeasure(expanded ? null : k)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: K.border, borderRadius: 12 }}>
+          <Text style={{ color: K.text, flex: 1 }}>{measured.trim() ? `Số đo thực tế: ${measured} cm` : 'Nhập số đo thực tế (cm)'}</Text>
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-forward'} color={K.textSoft} size={18} />
+        </Pressable>
+        {expanded ? <>
         <Field label={`${k === 'length' ? 'Dài' : 'Rộng'} đo thực tế (cm)`} optional value={k === 'length' ? dimL : dimW} onChangeText={k === 'length' ? setDimL : setDimW} keyboardType="decimal-pad" placeholder="Để trống nếu không đo" />
         {(k === 'length' ? dimL : dimW).trim() ? <>
           <Text style={{ color: K.text, fontWeight: '600' }}>Phương pháp, nguồn đo</Text>
           <Choices value={dimMethod} options={MEASURE_METHODS.map((m) => ({ value: m, label: m }))} onChange={setDimMethod} />
         </> : null}
-      </Card>
+        </> : null}
+      </View>
     </>;
   };
 
@@ -1237,10 +1244,10 @@ export default function CaptureFlow() {
         const wholeOutline = keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null);
         return <>
           <View testID="buoc-vung-mo">
-            <TissueRegionEditor source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={wholeOutline} value={regions} near={target}
+            <TissueRegionEditor compactTitle={screenHeight < 700} source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={wholeOutline} value={regions} near={target}
               key={editorKey} initial={initialRegion} control={tissueCtl}
-              onPhase={(phase, tissue, index) => {
-                setTissueUi({ phase, tissue, index });
+              onPhase={(phase, tissue, index, drawing) => {
+                setTissueUi({ phase, tissue, index, drawing });
                 if (phase !== 'edit') setInitialRegion(null);
               }}
               onChange={(r) => { if (!sameRegions(regions, r)) setTissueConfirm(false); setRegions(r); setError(''); setErrors({}); }} />
@@ -1263,9 +1270,9 @@ export default function CaptureFlow() {
           <MarkedPhoto testID="anh-kiem-chung" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={marksFor('verify')} label="Ảnh có các dấu đã đặt" />
           <StepPrompt text="Kiểm tra và xác nhận kết quả" tone="todo" />
           {/* 14/12/2026: các dấu đã đặt trên ảnh; chạm một mục để quay về đúng bước sửa. */}
-          {(['calib', 'target', 'head', 'outline', 'tissue', 'length', 'width'] as StepName[]).some((st) => local.includes(st)) ? <Card testID="dau-da-dat" style={{ gap: 0, paddingVertical: 4 }}>
+          {(['calib', 'target', 'head', 'outline', 'length', 'width', 'tissue'] as StepName[]).some((st) => local.includes(st)) ? <Card testID="dau-da-dat" style={{ gap: 0, paddingVertical: 4 }}>
             <SectionTitle>Dấu đã đặt trên ảnh</SectionTitle>
-            {(['calib', 'target', 'head', 'outline', 'tissue', 'length', 'width'] as StepName[]).filter((st) => local.includes(st)).map((st) => (
+            {(['calib', 'target', 'head', 'outline', 'length', 'width', 'tissue'] as StepName[]).filter((st) => local.includes(st)).map((st) => (
               <MarkRow key={st} testID={`dau-${st}`} icon={MARK_ICON[st]!} label={STEP_LABEL[st]} value={markValue(st)} warn={st === 'tissue' && tissueReconfirm} onPress={() => goTo(st)} />
             ))}
           </Card> : null}
@@ -1360,10 +1367,10 @@ export default function CaptureFlow() {
             {local.includes('target') && frameFit === 'beyond' && !target ? row('Chọn vết', 'Bỏ qua', 'target') : null}
             {local.includes('head') ? row('Hướng đầu', headDecision === 'set' && head ? `${head.deg}°${head.source === 'previous_confirmed' ? ' (theo ảnh trước)' : ''}` : headDecision === 'skipped' ? 'Bỏ qua' : 'Chưa đặt', 'head') : null}
             {local.includes('outline') ? row('Đường viền', verify === 'match' ? 'Xác nhận viền gợi ý' : keptOutline ? `${keptOutline.source === 'ai_edited' ? 'Viền gợi ý đã chỉnh' : 'Khoanh tay'} · ${keptOutline.points.length} điểm` : outlineFor !== null ? 'Chưa có đường viền' : 'Chưa kiểm tra', 'outline') : null}
-            {local.includes('tissue') ? row('Vùng mô', markValue('tissue'), 'tissue', 'dong-vung-mo') : null}
             {local.includes('verify') ? row(frameFit === 'beyond' ? 'Số đo toàn vết' : 'Diện tích', frameFit === 'beyond' ? (indep ? `${formatAreaDisplay(indep.areaCm2)} · ${indep.method} (đo độc lập)` : 'Chưa có số đo') : refArea !== null ? `${formatAreaDisplay(refArea)} · ${method}` : 'Chưa có số đo', 'verify', 'dong-dien-tich') : null}
             {local.includes('length') ? row('Chiều dài', lineText(lengthDecision, d.lengthCm), 'length') : null}
             {local.includes('width') ? row('Chiều rộng', lineText(widthDecision, d.widthCm), 'width') : null}
+            {local.includes('tissue') ? row('Vùng mô', markValue('tissue'), 'tissue', 'dong-vung-mo') : null}
             {(d.lengthCm !== null || d.widthCm !== null) && dimMethod ? <Muted>{`Số đo dài, rộng: ${dimMethod}. Không tính diện tích bằng dài × rộng.`}</Muted> : null}
             {!measuring ? <Muted>{frameFit === 'beyond' ? (indep ? 'Vết thương quá lớn: biểu đồ chỉ dùng số đo độc lập bác sĩ đã xác nhận, không suy từ ảnh.' : 'Vết thương quá lớn: chưa có số đo toàn vết, không tạo điểm biểu đồ.') : 'Không đo, không tự ghi 0 cm², không tự đổi trạng thái theo dõi.'}</Muted> : null}
           </Card>
@@ -1409,11 +1416,11 @@ export default function CaptureFlow() {
     ...(outlineFor !== null && outlineFor === targetVersion ? { outline: { label: 'Tiếp', onPress: next } }
       : dark ? { outline: sFit === 'contains_target' && !keptOutline ? { label: 'Xác nhận đường viền', icon: 'checkmark-circle-outline' as const, onPress: confirmSuggestion }
         : { label: keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công', icon: 'shapes-outline' as const, onPress: openDraw } } : {}),
-    tissue: tissuePhase === 'edit' ? { label: shortFooter ? 'Xác nhận' : `Xác nhận vùng ${tissueUi.index}`, icon: 'checkmark', onPress: () => tissueCtl.current?.finish() }
+    tissue: tissuePhase === 'edit' ? { disabled: tissueUi.drawing, label: shortFooter ? 'Xác nhận' : `Xác nhận vùng ${tissueUi.index}`, icon: 'checkmark', onPress: () => tissueCtl.current?.finish() }
       : tissuePhase === 'pick' ? { label: tissueUi.tissue && !shortFooter ? `Khoanh vùng ${lowerFirst(TISSUE_LABEL[tissueUi.tissue])}` : 'Khoanh vùng', disabled: !tissueUi.tissue, icon: 'add-circle-outline', onPress: () => tissueCtl.current?.add() }
       : { label: 'Tiếp tục', onPress: next },
-    length: lengthDecision === 'set' && !stale.includes('length') ? { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next } : { label: 'Xác nhận đường dài', onPress: () => confirmLine('length') },
-    width: widthDecision === 'set' && !stale.includes('width') ? { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next } : { label: 'Xác nhận đường rộng', onPress: () => confirmLine('width') },
+    length: lengthDecision === 'set' && !stale.includes('length') ? { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next } : { label: 'Xác nhận chiều dài', disabled: !fullLine(lengthLine) || !!segmentProblem(fullLine(lengthLine)), onPress: () => confirmLine('length') },
+    width: widthDecision === 'set' && !stale.includes('width') ? { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next } : { label: 'Xác nhận chiều rộng', disabled: !fullLine(widthLine) || !!segmentProblem(fullLine(widthLine)), onPress: () => confirmLine('width') },
     verify: { label: 'Tiếp', onPress: next },
     assess: { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next },
   };
@@ -1428,7 +1435,10 @@ export default function CaptureFlow() {
   // Màn phụ dùng cùng thao tác lùi với bước chính.
   const annotating = name === 'tissue';
   const compactCapture = setMode && name === 'capture';
-  const tissueTitle = tissuePhase === 'edit' ? `Khoanh vùng ${tissueUi.index}`
+  const tissueTitle = tissuePhase === 'edit'
+    ? screenHeight < 700 && tissueUi.tissue
+      ? `Vùng ${tissueUi.index} · ${TISSUE_LABEL[tissueUi.tissue]}`
+      : `Khoanh vùng ${tissueUi.index}`
     : tissuePhase === 'done' ? `Xem lại ${regions.length} vùng mô` : `Chọn mô cho vùng ${regions.length + 1}`;
   const backTissue = () => {
     if (tissueCtl.current?.back()) return;
