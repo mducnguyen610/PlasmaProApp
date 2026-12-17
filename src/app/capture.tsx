@@ -6,7 +6,6 @@ import { Pressable, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, ListCard, Muted, Screen, SearchField, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
-import { nextPatientCode } from '@/lib/captureRecord';
 import { fmtDate } from '@/lib/format';
 import { matchesCode, patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
@@ -16,7 +15,7 @@ import { C, raised, T } from '@/theme';
 /**
  * "Chụp ảnh mới" (15/12/2026, chọn vị trí trước khi chụp): một màn chung cho mọi đường vào chụp ảnh của bác sĩ.
  * 1. Bệnh nhân: chỉ hồ sơ bác sĩ đang phụ trách, chưa lưu trữ; ?bn= (từ Hồ sơ bệnh nhân hoặc "Chụp vết thương khác") chọn sẵn, không tìm lại.
- *    Có lối "Tạo hồ sơ mới theo mã" (hồ sơ tạo khi lưu ảnh, như luồng vết mới trước đây).
+ *    Quét barcode để mở hoặc tạo hồ sơ trước khi chọn vết thương.
  * 2. Vết thương: chọn vết đang theo dõi (luồng B: mở camera, không chọn lại vị trí) hoặc "Thêm vết thương mới" (luồng A: chọn vị trí rồi mở camera).
  * ?visitId=: giữ lần khám đang mở khi chụp tiếp vết khác trong cùng lần khám.
  * Không chọn sẵn vết khi có từ 2 vết, để tránh chụp nhầm.
@@ -26,7 +25,7 @@ export default function PickCaptureTarget() {
   const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const patients = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt);
-  const [pid, setPid] = useState(bn && patients.some((p) => p.id === bn) ? bn : patients.length === 1 ? patients[0].id : '');
+  const [pid, setPid] = useState(bn && patients.some((p) => p.id === bn) ? bn : '');
   const [wid, setWid] = useState('');
   const [q, setQ] = useState('');
   if (me?.role !== 'doctor') return <NoAccess />;
@@ -50,10 +49,11 @@ export default function PickCaptureTarget() {
               <Text style={{ fontWeight: '700', color: C.text }}>{patientTitle(chosen) !== chosen.code ? `${patientTitle(chosen)} · ${chosen.code}` : chosen.code}</Text>
               <Muted>{visit ? `Lần khám ${visit.code} đang mở` : `${wounds.length} vết thương đang theo dõi`}</Muted>
             </View>
-            {patients.length > 1 ? <TextLink label="Đổi" accessibilityLabel="Đổi bệnh nhân" onPress={() => { setPid(''); setWid(''); }} /> : null}
+            <TextLink label="Đổi" accessibilityLabel="Đổi bệnh nhân" onPress={() => { setPid(''); setWid(''); }} />
           </View>
         </Card>
       ) : <>
+        <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'capture' } })} />
         <SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={setQ} placeholder="Ví dụ BN001 hoặc BN-010" />
         <View accessibilityRole="radiogroup">
           <ListCard>
@@ -72,8 +72,6 @@ export default function PickCaptureTarget() {
           </ListCard>
         </View>
         {found.length === 0 && <Muted>{patients.length ? 'Không có hồ sơ phù hợp.' : 'Chưa có hồ sơ được phân công.'}</Muted>}
-        <TextLink label={`Tạo hồ sơ mới theo mã (${nextPatientCode(data.patients, data.counters.patient).code})`} accessibilityLabel="Tạo hồ sơ mới theo mã"
-          onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: 'moi', chup: '1' } })} />
       </>}
       {pid ? <>
         <SectionTitle>2. Vết thương</SectionTitle>

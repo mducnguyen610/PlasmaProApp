@@ -1,3 +1,6 @@
+import type { PictureRef } from 'expo-camera';
+import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type BarcodeTarget } from './barcode';
+import { barcodeVault, hospitalSite } from './barcodeVault';
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError, TERMS_VERSION } from './access';
@@ -211,7 +214,8 @@ interface Store {
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
-  addCodePatient: () => Promise<Patient>;
+  scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget) => Promise<Patient>;
+  readBarcode: (id: string) => Promise<string>;
   /**
    * Giai đoạn B (CN3 P2, P6, P7): vết đang có phác đồ mở (nháp, đang áp dụng, tạm dừng) thì lưu thành phiên bản mới của phác đồ đó.
    * Không có thì tạo phác đồ mới cho đợt khác, cần ảnh căn cứ hợp lệ trong ngày (P1, P3): basisImageId.
@@ -1077,18 +1081,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
   };
-  const addCodePatient: Store['addCodePatient'] = async () => {
+  const scanPatient: Store['scanPatient'] = async (picture, active, target) => {
+    const vault = barcodeVault;
     const actor = actorNow();
-    if (!actor || actor.locked || actor.role !== 'doctor') throw new Error('Cần quyền bác sĩ.');
-    const id = 'p-' + Crypto.randomUUID();
-    const researchCode = 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
-    let created: Patient | null = null;
-    await commit((d) => {
-      const next = nextPatientCode(d.patients, d.counters.patient);
-      created = codeOnlyPatient({ id, code: next.code, doctorId: actor.id, today: todayIso(), researchCode });
-      return { ...d, patients: [...d.patients, created], counters: { ...d.counters, patient: next.n } };
-    });
-    return created!;
+    if (!vault || !actor || actor.role !== 'doctor' || actor.locked || actor.pendingApproval) throw new BarcodeError('Không thể quét mã.');
+    const ensureActive = () => {
+      if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
+    };
+    const first = !dataRef.current.barcodeLinks?.length;
+    const scan = await vault.inspect(picture, hospitalSite, first);
+    if (!scan) throw new BarcodeError('Chỉ đặt một mã trong khung. Giữ máy ổn định và quét lại.');
+    let saved = false;
+    try {
+      ensureActive();
+      const plan = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest, target);
+      if (plan.kind === 'open') return plan.patient;
+      const id = plan.kind === 'create' ? 'p-' + Crypto.randomUUID() : plan.patient.id;
+      const candidate = codeOnlyPatient({ id, code: '', doctorId: actor.id, today: todayIso(),
+        researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() });
+      const at = nowIso();
+      saved = await vault.save(scan.token, id, scan.digest, first);
+      if (!saved) throw new BarcodeError('Chưa lưu được ảnh mã.');
+      await commit(d => {
+        ensureActive();
+        return linkBarcode(d, actor.id, hospitalSite, scan, target, candidate, at,
+          () => nextPatientCode(d.patients, d.counters.patient));
+      });
+      ensureActive();
+      const resolved = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest);
+      if (resolved.kind !== 'open') throw new BarcodeError('Chưa xác định được hồ sơ.');
+      if (target?.previous) await vault.remove(target.previous).catch(() => false);
+      return resolved.patient;
+    } finally {
+      await vault.discard(scan.token).catch(() => {});
+      if (saved && !dataRef.current.barcodeLinks?.some(b => b.fileId === scan.token))
+        await vault.remove(scan.token).catch(() => false);
+    }
+  };
+
+  const readBarcode: Store['readBarcode'] = async id => {
+    const actor = meRef.current?.id;
+    const link = dataRef.current.barcodeLinks?.find(b => b.patientId === id);
+    if (!barcodeVault || !actor || !link || link.site !== hospitalSite) throw new BarcodeError('Không có ảnh mã trên máy.');
+    barcodeOwner(dataRef.current, actor, id);
+    const image = await barcodeVault.read(link.fileId, id, link.digest);
+    if (meRef.current?.id !== actor || !dataRef.current.barcodeLinks?.some(b => b.patientId === id && b.fileId === link.fileId))
+      throw new BarcodeError('Phiên xem đã kết thúc.');
+    barcodeOwner(dataRef.current, actor, id);
+    return image;
   };
 
   const savePlan: Store['savePlan'] = (p) => {
@@ -1704,7 +1744,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,

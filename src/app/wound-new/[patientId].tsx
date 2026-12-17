@@ -2,7 +2,7 @@
  * 15/12/2026 (chọn vị trí trước khi chụp): "Vị trí vết thương" hai bước, thay sơ đồ cơ thể.
  * Bước 1 chọn vùng cơ thể (tự sang Bước 2), Bước 2 chọn vị trí cụ thể và bên, Xác nhận.
  * - ?chup=1 (luồng chụp, vết thương mới): Xác nhận mở thẳng camera; CHƯA tạo vết thương (vị trí đi theo tham số, vết chỉ tạo khi lưu ảnh),
- *   nên hủy chụp không để lại hồ sơ vết rỗng. patientId = 'moi': hồ sơ mới theo mã, tạo khi lưu ảnh.
+ *   nên hủy chụp không để lại hồ sơ vết rỗng. Liên kết cũ cho hồ sơ mới được chuyển sang quét mã.
  * - Không có ?chup (Hồ sơ bệnh nhân → Thêm vết thương): Xác nhận tạo vết thương rồi mở hồ sơ vết.
  * - Trùng vị trí với vết đang theo dõi của cùng bệnh nhân: bảng "Đã có vết thương tại vị trí này" (tiếp tục vết cũ, tạo vết mới, quay lại).
  *   Không tự gộp, không chặn tạo thêm vết cùng vị trí; mỗi vết có mã riêng.
@@ -11,7 +11,7 @@
  * "Chưa xác định"), loại chi tiết, trạng thái xác nhận, thời điểm khởi phát nếu biết. Hỏi một lần khi tạo vết, không hỏi lại mỗi
  * lần khám; sửa sau ở hồ sơ vết (giữ lịch sử). Ứng dụng không suy nguyên nhân từ ảnh. Quay lại ở Bước 3 về Bước 2.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Sheet } from '@/components/Sheet';
@@ -23,7 +23,6 @@ import { Text } from '@/components/Text';
 import { AreaGrid, DuplicateSheet, SitePanel, SiteProgress } from '@/components/WoundSitePicker';
 import { Button, Field, Header, Notice, Screen } from '@/components/ui';
 import { causeProblem } from '@/lib/clinicalCatalog';
-import { nextPatientCode } from '@/lib/captureRecord';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { Wound } from '@/lib/types';
@@ -58,11 +57,12 @@ export default function WoundLocationScreen() {
   }, [step]);
 
   if (me?.role !== 'doctor') return <NoAccess />;
-  if (!isNew && !p) return <NoAccess notFound />;
-  if (p && !canManage) return <NoAccess />;
+  if (isNew) return <Redirect href="/patients/new?from=capture" />;
+  if (!p) return <NoAccess notFound />;
+  if (!canManage) return <NoAccess />;
   if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
 
-  const who = p ? p.code : `${nextPatientCode(data.patients, data.counters.patient).code} (hồ sơ mới)`;
+  const who = p.code;
   const problem = siteDraftProblem(draft);
   const on = parseOnset(onset, todayIso());
   const cProblem = causeProblem(cause) ?? on.error;
@@ -82,7 +82,7 @@ export default function WoundLocationScreen() {
     const c = { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! };
     if (capture) {
       router.push({ pathname: '/guided-capture', params: {
-        luong: 'moi', bn: isNew ? 'moi' : p!.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}), ...(visitId ? { visitId } : {}),
+        luong: 'moi', bn: p.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}), ...(visitId ? { visitId } : {}),
         ng: c.group, ...(c.subtype ? { ngc: c.subtype } : {}), xn: c.confirmation, ...(on.value ? { kp: on.value } : {}),
       } });
       return;
@@ -98,7 +98,7 @@ export default function WoundLocationScreen() {
   const confirmSite = () => {
     const r = draftToLocation(draft);
     if (!r) return;
-    const same = p ? trackedSameLocation(data.wounds, p.id, r.loc, r.detail) : [];
+    const same = trackedSameLocation(data.wounds, p.id, r.loc, r.detail);
     if (same.length) { setDupes(same); return; }
     proceed();
   };
