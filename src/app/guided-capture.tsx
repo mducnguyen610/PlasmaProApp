@@ -53,7 +53,7 @@ import { defaultOutline, simplifyOutline, type Point } from '@/lib/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
-import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, TISSUE_STATE, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
+import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { imageSourceLine } from '@/lib/woundImages';
 import { buildStampCalibration, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
@@ -92,7 +92,7 @@ interface EditSeed {
   outline: DraftOutline | null; outlineFor: number | null; verify: VerificationStatus | '';
   lengthLine: HalfLine; lengthDecision: Decision; widthLine: HalfLine; widthDecision: Decision;
   dimL: string; dimW: string; dimMethod: string; areaText: string; method: string; indep: { areaCm2: number; method: string } | null;
-  working?: TissueRegion | null; regions: TissueRegion[]; tissueDone: boolean; tissueConfirm: boolean;
+  working?: TissueRegion | null; regions: TissueRegion[]; tissueDone: boolean;
   /** 15/12/2026: bước Hiệu chuẩn. stampDecision null: chưa quyết định; 'stamp': đã xác nhận tem; 'none': không có tem hoặc không dùng được. */
   stampCorners: Point[]; stampSize: StampSizeDraft; stampDecision: 'stamp' | 'none' | null; stampReason: NoStampReason | null;
 }
@@ -115,7 +115,7 @@ function seedFromImage(im: WoundImage): EditSeed {
     areaText: im.areaCm2 !== null && fit !== 'beyond' ? numText(im.areaCm2) : '', method: im.areaCm2 !== null ? im.measureMethod ?? '' : '',
     indep: im.independentArea ? { areaCm2: im.independentArea.areaCm2, method: im.independentArea.method } : null,
     regions: im.tissue?.regions.map((r) => ({ ...r, polygon: r.polygon.map(([x, y]) => [x, y] as Point) })) ?? [],
-    tissueDone: !!im.tissue, tissueConfirm: false,
+    tissueDone: !!im.tissue,
     ...stampSeed(im.stamp),
   };
 }
@@ -260,10 +260,9 @@ export default function CaptureFlow() {
   const [dimL, setDimL] = useState(seed?.dimL ?? '');
   const [dimW, setDimW] = useState(seed?.dimW ?? '');
   const [dimMethod, setDimMethod] = useState(seed?.dimMethod ?? '');
-  // 09/12/2026: vùng mô (chỉ ảnh nằm trọn khung). tissueDone: bác sĩ đã qua bước (có hoặc không có vùng). tissueConfirm: xác nhận ở Xem lại.
+  // 09/12/2026: vùng mô (chỉ ảnh nằm trọn khung). tissueDone: bác sĩ đã qua bước (có hoặc không có vùng).
   const [regions, setRegions] = useState<TissueRegion[]>(seed?.regions ?? []);
   const [tissueDone, setTissueDone] = useState(seed?.tissueDone ?? false);
-  const [tissueConfirm, setTissueConfirm] = useState(seed?.tissueConfirm ?? false);
   const [reviewView, setReviewView] = useState<'goc' | 'dau'>('dau');
   // 15/12/2026 (PR 98, mục 6): bước Hiệu chuẩn bằng tem tham chiếu.
   const [stampCorners, setStampCorners] = useState<Point[]>(seed?.stampCorners ?? []);
@@ -334,7 +333,7 @@ export default function CaptureFlow() {
   const tempUris = useRef<string[]>([]);
 
   // Luồng gán nhãn ảnh đã có: chỉ hỏi khi có thay đổi so với lúc mở.
-  const snapshot = JSON.stringify({ frameFit, partialKept, partialMarking, target, head, headDecision, outline: outline?.points ?? null, verify, lengthLine, widthLine, lengthDecision, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueConfirm, stampCorners, stampSize, stampDecision, stampReason });
+  const snapshot = JSON.stringify({ frameFit, partialKept, partialMarking, target, head, headDecision, outline: outline?.points ?? null, verify, lengthLine, widthLine, lengthDecision, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, stampCorners, stampSize, stampDecision, stampReason });
   const [openedAs] = useState(snapshot);
   const editDirty = editing && (snapshot !== openedAs || manualOpen || drawingOpen || (name === 'tissue' && tissuePhase === 'edit'));
   const allowLeave = useDiscardGuard(editing ? editDirty && !saved : photo !== null && !saved);
@@ -342,7 +341,7 @@ export default function CaptureFlow() {
   const draftState = (step: StepName = name) => JSON.stringify({
     step, targetVersion, lengthFor, widthFor,
     drawing: drawing ? { before: drawing.before } : undefined, manual: manual ?? undefined,
-    working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, lengthLine, lengthDecision, widthLine, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueDone, tissueConfirm, stampCorners, stampSize, stampDecision, stampReason } satisfies EditSeed);
+    working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, lengthLine, lengthDecision, widthLine, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueDone, stampCorners, stampSize, stampDecision, stampReason } satisfies EditSeed);
   useEffect(() => {
     if (!editIm || resumeDraft || saved || !editDirty) return;
     void setLabelDraft(editIm.id, { step: name, state: draftState() }).catch(() => undefined);
@@ -441,7 +440,7 @@ export default function CaptureFlow() {
     setLengthLine(EMPTY_LINE); setLengthDecision(null); setLengthFor(null); setWidthLine(EMPTY_LINE); setWidthDecision(null); setWidthFor(null);
     setDimL(''); setDimW(''); setDimMethod(''); setAreaText(''); setMethod(''); setSaveFailed(false); setAiFailed(false); setFromReview(false);
     // Ảnh mới không thừa kế vùng mô của ảnh cũ.
-    setInitialRegion(null); setRegions([]); setTissueDone(false); setTissueConfirm(false);
+    setInitialRegion(null); setRegions([]); setTissueDone(false);
     // Ảnh mới không thừa kế tem của ảnh cũ.
     setStampCorners([]); setStampSize(FIXED_SIZE); setStampDecision(null); setStampReason(null); setNoStampOpen(false);
   };
@@ -729,7 +728,7 @@ export default function CaptureFlow() {
       setVerify(st.verify); setLengthLine(st.lengthLine); setLengthDecision(st.lengthDecision); setLengthFor(st.lengthFor === undefined ? (st.lengthDecision === 'set' ? 0 : null) : st.lengthFor);
       setWidthLine(st.widthLine); setWidthDecision(st.widthDecision); setWidthFor(st.widthFor === undefined ? (st.widthDecision === 'set' ? 0 : null) : st.widthFor);
       setDimL(st.dimL); setDimW(st.dimW); setDimMethod(st.dimMethod); setAreaText(st.areaText); setMethod(st.method); setIndep(st.indep);
-      setRegions(st.regions); setTissueDone(st.tissueDone); setTissueConfirm(st.tissueConfirm);
+      setRegions(st.regions); setTissueDone(st.tissueDone);
       setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize?.kind ? st.stampSize : FIXED_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
       setName(step); return true;
     } catch { return false; }
@@ -831,7 +830,7 @@ export default function CaptureFlow() {
         lines: lines && (lines.length || lines.width) ? lines : null,
         dims: measuring ? parsedDims() : null,
         ...(frameFit === 'beyond' && indep ? { independentArea: { areaCm2: indep.areaCm2, method: indep.method, confirmed: true } } : {}),
-        tissue: { regions: frameFit === 'within' || frameFit === null ? regions : [], confirm: tissueConfirm },
+        tissue: { regions: frameFit === 'within' || frameFit === null ? regions : [], confirm: false },
         ...(stampInput() ? { stamp: stampInput() } : {}),
       });
       allowLeave(); setSaveFailed(false);
@@ -883,8 +882,8 @@ export default function CaptureFlow() {
         // Vết thương quá lớn: số đo toàn vết đo độc lập, bác sĩ đã xác nhận phương pháp ở màn Ghi số đo thủ công.
         ...(frameFit === 'beyond' && indep ? { independentArea: { areaCm2: indep.areaCm2, method: indep.method, confirmed: true } } : {}),
         outline: keptOutline,
-        // 09/12/2026: vùng mô của ảnh mới (chỉ nằm trọn khung); xác nhận ở Xem lại.
-        ...(frameFit === 'within' && regions.length ? { tissue: { regions, confirm: tissueConfirm } } : {}),
+        // Chỉ lưu vùng mô. Không xác nhận nhãn huấn luyện trong luồng chụp thử.
+        ...(frameFit === 'within' && regions.length ? { tissue: { regions, confirm: false } } : {}),
         ...(replaceTarget ? { replaces: replaceTarget.id } : {}),
         ...(stampInput() ? { stamp: stampInput() } : {}),
         marks: {
@@ -951,7 +950,7 @@ export default function CaptureFlow() {
     if (s === 'target') return target ? `Đã chạm trong ${woundCode}` : frameFit === 'beyond' && targetSkipped ? 'Bỏ qua' : 'Chưa chọn';
     if (s === 'head') return headDecision === 'set' && head ? `${head.deg}°${head.source === 'previous_confirmed' ? ' (theo ảnh trước)' : ''}` : headDecision === 'skipped' ? 'Bỏ qua' : 'Chưa đặt';
     if (s === 'outline') return verify === 'match' ? 'Xác nhận viền gợi ý' : keptOutline ? `${keptOutline.source === 'ai_edited' ? 'Viền gợi ý đã chỉnh' : 'Khoanh tay'} · ${keptOutline.points.length} điểm` : outlineFor !== null ? 'Chưa có đường viền' : 'Chưa kiểm tra';
-    if (s === 'tissue') return regions.length ? `${regions.length} vùng · ${tissueSummary(regions)}${tissueReconfirm ? ' · cần xác nhận lại' : tissueStateNow === 'confirmed' ? ' · đã xác nhận' : ''}` : 'Chưa gán vùng mô';
+    if (s === 'tissue') return regions.length ? `${regions.length} vùng · ${tissueSummary(regions)}${tissueReconfirm ? ' · đã sửa' : tissueStateNow === 'confirmed' ? ' · đã xác nhận' : ''}` : 'Chưa gán vùng mô';
     const dec = s === 'length' ? lengthDecision : widthDecision;
     const cm = s === 'length' ? parsedDims().lengthCm : parsedDims().widthCm;
     return `${dec === 'set' ? 'Đã đặt trên ảnh' : dec === 'skipped' ? 'Bỏ qua' : 'Chưa đặt'}${cm !== null && Number.isFinite(cm) ? ` · ${cm} cm (đo tay)` : ''}`;
@@ -1093,7 +1092,7 @@ export default function CaptureFlow() {
     if (v === 'closed' || v === 'skipped') { setTarget(null); setHead(null); setHeadDecision(null); }
     if (v === 'within' && verify === 'no_result' && outlineFor === null) setVerify('');
     // Không nằm trọn khung: không có vùng mô.
-    if (v !== 'within') { setRegions([]); setTissueConfirm(false); }
+    if (v !== 'within') { setRegions([]); }
   };
   const body = (() => {
     switch (name) {
@@ -1250,7 +1249,7 @@ export default function CaptureFlow() {
                 setTissueUi({ phase, tissue, index, drawing });
                 if (phase !== 'edit') setInitialRegion(null);
               }}
-              onChange={(r) => { if (!sameRegions(regions, r)) setTissueConfirm(false); setRegions(r); setError(''); setErrors({}); }} />
+              onChange={(r) => { setRegions(r); setError(''); setErrors({}); }} />
           </View>
           {errText}
         </>;
@@ -1273,7 +1272,7 @@ export default function CaptureFlow() {
           {(['calib', 'target', 'head', 'outline', 'length', 'width', 'tissue'] as StepName[]).some((st) => local.includes(st)) ? <Card testID="dau-da-dat" style={{ gap: 0, paddingVertical: 4 }}>
             <SectionTitle>Dấu đã đặt trên ảnh</SectionTitle>
             {(['calib', 'target', 'head', 'outline', 'length', 'width', 'tissue'] as StepName[]).filter((st) => local.includes(st)).map((st) => (
-              <MarkRow key={st} testID={`dau-${st}`} icon={MARK_ICON[st]!} label={STEP_LABEL[st]} value={markValue(st)} warn={st === 'tissue' && tissueReconfirm} onPress={() => goTo(st)} />
+              <MarkRow key={st} testID={`dau-${st}`} icon={MARK_ICON[st]!} label={STEP_LABEL[st]} value={markValue(st)} onPress={() => goTo(st)} />
             ))}
           </Card> : null}
           <Card testID="kiem-chung" style={{ gap: 2 }}>
@@ -1374,21 +1373,9 @@ export default function CaptureFlow() {
             {(d.lengthCm !== null || d.widthCm !== null) && dimMethod ? <Muted>{`Số đo dài, rộng: ${dimMethod}. Không tính diện tích bằng dài × rộng.`}</Muted> : null}
             {!measuring ? <Muted>{frameFit === 'beyond' ? (indep ? 'Vết thương quá lớn: biểu đồ chỉ dùng số đo độc lập bác sĩ đã xác nhận, không suy từ ảnh.' : 'Vết thương quá lớn: chưa có số đo toàn vết, không tạo điểm biểu đồ.') : 'Không đo, không tự ghi 0 cm², không tự đổi trạng thái theo dõi.'}</Muted> : null}
           </Card>
-          {local.includes('tissue') && regions.length ? <Card testID="xac-nhan-vung-mo" style={{ gap: 8 }}>
+          {local.includes('tissue') && regions.length ? <Card testID="xem-lai-vung-mo" style={{ gap: 8 }}>
             <SectionTitle>Vùng mô</SectionTitle>
             <TissueRegionEditor readOnly source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={keptOutline?.points ?? null} value={regions} />
-            {(() => {
-              // Nhãn vùng mô đã xác nhận và không đổi gì (so sau khi làm tròn tọa độ): giữ xác nhận. Có đổi: phải xác nhận lại mới dùng cho huấn luyện.
-              const st = tissueStateNow;
-              return st === 'confirmed'
-                ? <Text testID="vung-mo-da-xac-nhan" style={{ color: K.green, fontWeight: '600' }}>{`${TISSUE_STATE.confirmed.label} (phiên bản ${editIm!.tissue!.version}).`}</Text>
-                : <>
-                  <CheckRow on={tissueConfirm} label="Xác nhận vùng mô cho tập huấn luyện" onPress={() => setTissueConfirm(!tissueConfirm)} />
-                  {tissueReconfirm
-                    ? <View testID="vung-mo-can-xac-nhan-lai"><Notice icon="refresh-outline">{`Vùng mô đã sửa sau lần xác nhận trước (phiên bản ${editIm?.tissue?.confirmedVersion}). Cần xác nhận lại để dùng phiên bản mới cho huấn luyện.`}</Notice></View>
-                    : <Muted>Chưa xác nhận vẫn lưu được, nhưng vùng mô không vào tập huấn luyện.</Muted>}
-                </>;
-            })()}
           </Card> : null}
           {editing ? <Card testID="nguon-anh-gan-nhan" style={{ gap: 2 }}>
             <InfoRow label="Nguồn ảnh" value={visitText} />
@@ -1398,7 +1385,7 @@ export default function CaptureFlow() {
           {!editing ? <View testID="tom-tat-danh-gia" style={{ gap: 6 }}>
             <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : paramCause ? causeText(paramCause) : 'Chưa ghi, bổ sung ở hồ sơ vết'} />
             {flow === 'A' ? <InfoRow label="Thời điểm xuất hiện" value={onsetText(kp)} /> : null}
-            <Muted>“Lưu và đánh giá” lưu ảnh và nhãn trước, rồi mở phiếu đánh giá 6 bước với số đo, vùng mô đã xác nhận. “Chỉ lưu ảnh” để đánh giá sau.</Muted>
+            <Muted>Cả hai lựa chọn đều lưu ảnh và nhãn. Chọn “Lưu và đánh giá” để mở phiếu đánh giá ngay.</Muted>
           </View> : null}
           {replaceTarget ? <View testID="thay-anh-cu"><Notice icon="swap-horizontal-outline">{replaceTarget.captureSetId ? 'Khi lưu, bộ ảnh mới sẽ thay toàn bộ ảnh của lần khám này. Bộ cũ và các nhãn được giữ trong lịch sử.' : `Chụp lại: ảnh mới thay ${replaceTarget.id} của ${w!.code} trong lần khám này. Ảnh cũ chuyển Không sử dụng, không bị xóa; nhãn cũ ở lại với ảnh cũ.`}</Notice></View> : null}
         </>;

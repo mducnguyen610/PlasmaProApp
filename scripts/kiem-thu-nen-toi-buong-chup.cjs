@@ -263,13 +263,16 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.tid(last).scrollIntoViewIfNeeded(); await s.p.waitForTimeout(300);
   const lb = await s.box(last); const fb = await s.box('screen-footer');
   await check('N8-02 cuộn hết: nội dung cuối nằm trên chân màn, không bị che', lb.y + lb.height <= fb.y + 1 && (await s.bgOf('screen-footer')) === DARK, `${Math.round(lb.y + lb.height)} ≤ ${Math.round(fb.y)}`);
-  await s.p.getByRole('checkbox', { name: 'Xác nhận vùng mô cho tập huấn luyện' }).click(); await s.p.waitForTimeout(200);
+  const reviewWithoutConfirmation = async () => (await s.has('xem-lai-vung-mo')) &&
+    !(await s.p.getByRole('checkbox', { name: /xác nhận.*mô/i }).count());
+  await check('Xem lại vùng mô mà không cần tích xác nhận', await reviewWithoutConfirmation());
   let d0 = await s.store();
   const before = new Set(d0.images.map((i) => i.id));
   await s.click(/^Chỉ lưu ảnh$/, 1800);
   let d = await s.store();
   const saved = d.images.find((i) => !before.has(i.id));
   const regs = saved?.tissue?.regions ?? [];
+  await check('Lưu mới không tự xác nhận nhãn mô', !!saved?.tissue && saved.tissue.confirmedVersion == null);
   await check('N5-09 lưu: hai vùng đúng loại mô (Mô hạt, Giả mạc), hai đường bao khác nhau', regs.length === 2 && regs[0].tissue === 'granulation' && regs[1].tissue === 'slough' && JSON.stringify(regs[0].polygon) !== JSON.stringify(regs[1].polygon), JSON.stringify(regs.map((x) => x.tissue)));
   // 15/12/2026: "Chỉ lưu ảnh" mở màn "Đã lưu ảnh" nền trắng (Chụp vết thương khác / Về hồ sơ vết thương).
   const doneOk = (await s.has('da-luu-anh')) && (await s.pageBg()) === WHITE;
@@ -302,8 +305,11 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Tiếp tục$/, 900);
   for (let i = 0; i < 4 && (await s.step()) !== 'Xem lại'; i++) { if (!(await s.click(/^(Tiếp|Bỏ qua)$/, 800))) break; }
   await check('N8-03 Xem lại (chỉnh nhãn): nút chân màn "Lưu nhãn", không có "Chỉ lưu ảnh"', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu nhãn$/)) && !(await s.inFooter(/^Chỉ lưu ảnh$/)), await s.step());
+  await check('Mở lại nhãn mô không hiện ô xác nhận', await reviewWithoutConfirmation());
   await s.click(/^Lưu nhãn$/, 1500);
   d = await s.store();
+  const savedTissue = d.images.find((i) => i.id === saved.id)?.tissue;
+  await check('Lưu lại không tự xác nhận nhãn mô', !!savedTissue && savedTissue.confirmedVersion == null);
   const again = d.images.find((i) => i.id === saved.id)?.tissue?.regions ?? [];
   await check('N5-12 lưu lại không sửa: hai đường bao, loại mô giữ nguyên từng tọa độ', JSON.stringify(again.map((x) => [x.tissue, x.polygon])) === JSON.stringify(regs.map((x) => [x.tissue, x.polygon])));
   await s.b.close();
