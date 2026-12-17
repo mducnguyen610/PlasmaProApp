@@ -1,5 +1,5 @@
 // 02/12/2026: kiểm thử "Cập nhật dashboard và điều hướng bác sĩ" trên nhánh thuyết trình.
-// Trang chủ bác sĩ: Chụp ảnh mới + đúng bốn ô Hồ sơ, Hình ảnh, Đánh giá, Cài đặt; thanh dưới trùng bốn mục; Thiết bị ở menu;
+// Trang chủ bác sĩ: Quét mã bệnh nhân + đúng bốn ô Hồ sơ, Hình ảnh, Đánh giá, Cài đặt; thanh dưới trùng bốn mục; Thiết bị ở menu;
 // màn Dữ liệu cũ gộp vào Hình ảnh (bộ lọc, trạng thái dữ liệu, số liệu); bệnh nhân và quản trị không đổi.
 // Chạy trên bản web tĩnh, dữ liệu mô phỏng, Playwright Chromium. Không thay cho thử trên điện thoại thật.
 // Chạy: node scripts/kiem-thu-dashboard-cai-dat.cjs <baseURL> <thư mục kết quả>
@@ -52,13 +52,13 @@ const rec = (id, name, pass, detail = '') => {
     const tiles = await vis(p.locator('[data-testid="o-chuc-nang"] [role="button"]')).evaluateAll((els) => els.map((e) => {
       const r = e.getBoundingClientRect(); return { t: e.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim(), w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) };
     }));
-    const primary = await vis(p.getByTestId('chup-anh-moi')).count();
+    const primary = await vis(p.getByTestId('quet-ma-bn')).count();
     const sameSize = tiles.every((t) => Math.abs(t.w - tiles[0].w) <= 1 && t.h === tiles[0].h);
     const grid = tiles.length === 4 && tiles[0].y === tiles[1].y && tiles[2].y === tiles[3].y && tiles[2].y > tiles[0].y && tiles[0].x === tiles[2].x;
     const homeBody = await p.evaluate(() => document.body.innerText);
     await shot(p, 'D01-trang-chu');
     // 05/12/2026: ô thứ tư là Thiết bị (mở thẳng quản lý thiết bị); Cài đặt chuyển vào menu góc phải.
-    rec('D01', 'Trang chủ: một nút Chụp ảnh mới, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
+    rec('D01', 'Trang chủ: một nút Quét mã bệnh nhân, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
       primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
       JSON.stringify(tiles));
     const homeTabs = await tabs(p);
@@ -93,10 +93,10 @@ const rec = (id, name, pass, detail = '') => {
     rec('D05', 'Thanh dưới: Thiết bị mở màn quản lý thiết bị hiện có (/doctor/devices), mục sáng rõ; chuyển sang Hình ảnh được',
       atSettings === '/doctor/devices' && settingsSel === 'Thiết bị' && atImages === '/doctor/images', `${atSettings} ${settingsSel} ${atImages} svg=${/svg/.test(gearOn)}`);
 
-    // D06 Chụp ảnh mới
+    // D06 Quét mã bệnh nhân
     await go(p, '/doctor');
-    await click(p.getByTestId('chup-anh-moi'), 1200);
-    rec('D06', 'Nút Chụp ảnh mới mở đúng quy trình chụp hiện tại (/new-capture)', path_(p) === '/new-capture', path_(p));
+    await click(p.getByTestId('quet-ma-bn'), 1200);
+    rec('D06', 'Quét mã mở bước nhận diện bệnh nhân trước khi chụp', path_(p) === '/patients/new', path_(p));
 
     // D07 Menu Thiết bị
     await go(p, '/doctor');

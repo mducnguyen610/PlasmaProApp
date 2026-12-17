@@ -1,33 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Keyboard, Pressable, View } from 'react-native';
 
-import { HomeBar, HomeGreeting, HomeTiles, type HomeTile } from '@/components/HomeShell';
+import { AppIcon } from '@/components/AppIcon';
+import { HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
-import { Chip, Screen } from '@/components/ui';
+import { matchesCode } from '@/lib/patientIdentity';
+import { Screen, SearchField, TextLink, Muted, Card } from '@/components/ui';
 import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, numeric, radius, raised, shadow, T } from '@/theme';
+import { C, radius, shadow, T } from '@/theme';
 
-/**
- * Trang chủ bác sĩ. Thao tác chính "Chụp ảnh mới" nổi bật, mở màn chọn luồng A (vết thương mới) hoặc B (vết thương đang theo dõi).
- * 05/12/2026: bốn ô 2×2, trùng tên và biểu tượng với thanh dưới: hàng trên Hồ sơ bệnh nhân, Hình ảnh; hàng dưới Đánh giá, Thiết bị.
- * Ô Thiết bị (phích cắm) mở thẳng màn quản lý thiết bị (giao máy, thu hồi, khử khuẩn, ghi xử lý lỗi, lịch sử máy).
- * Cài đặt nằm trong menu góc phải; chuông thông báo giữ nguyên (có nhóm Máy báo lỗi), menu có thêm lối vào danh sách máy báo lỗi.
- */
-/**
- * 15/12/2026: huy hiệu số việc chờ thực tế trên ô tương ứng (cùng nguồn với chuông, doctorTasks): Hồ sơ = báo cáo bất thường chưa xử lý,
- * Hình ảnh = ảnh chưa đủ nhãn và ảnh cần chụp lại, Đánh giá = phiếu nháp của bác sĩ, Thiết bị = máy báo lỗi. Không có việc thì không hiện.
- * Mục "Đang thực hiện" (lib/inProgress.ts) chỉ hiện khi có phiếu nháp, gán nhãn dở hoặc lần khám hôm nay còn mở.
- */
-const tilesFor = (t: { reports: number; images: number; drafts: number; faults: number }): HomeTile[] => [
+// Chỉ cảnh báo bất thường và lỗi máy dùng số đỏ trên ô chức năng.
+const tilesFor = (t: { reports: number; faults: number }): HomeTile[] => [
   { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients', badge: t.reports, badgeLabel: 'báo cáo chưa xử lý' },
-  { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images', badge: t.images, badgeLabel: 'ảnh cần xử lý' },
-  { key: 'evaluations', title: 'Đánh giá', icon: 'clipboard-outline', href: '/doctor/evaluations', badge: t.drafts, badgeLabel: 'phiếu nháp' },
+  { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
+  { key: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', href: '/doctor/evaluations' },
   { key: 'devices', title: 'Thiết bị', icon: 'plug-zap', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
 ];
 
@@ -35,13 +28,19 @@ export default function DoctorHome() {
   const { data, me } = useStore();
   const tasks = doctorTasks(data, me?.id);
   const doing = doctorInProgress(data, me?.id, localDay());
-  const tiles = tilesFor({ reports: tasks.reports.length, images: tasks.unlabeled.length + tasks.retakes.length, drafts: doing.filter((d) => d.kind === 'evaluation_draft').length, faults: tasks.faults.length });
+  const tiles = tilesFor({ reports: tasks.reports.length, faults: tasks.faults.length });
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(10);
+  const [expanded, setExpanded] = useState(false);
+  const searching = !!query.trim();
+  const found = searching ? data.patients.filter(p => !!p.doctorId && !p.archivedAt && matchesCode(p, query))
+    .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || a.code.localeCompare(b.code)) : [];
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   const barButton = { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
-    <Screen header={
-      <HomeBar right={
+    <Screen rememberScroll={searching ? 'search' : 'home'} header={<>
+      <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
             accessibilityLabel={tasks.total ? `Thông báo, có ${tasks.total} việc chờ` : 'Thông báo, không có việc chờ'} hitSlop={8}
@@ -62,45 +61,71 @@ export default function DoctorHome() {
             ]} />
         </View>
       } />
-    }>
-      <HomeGreeting hello="Xin chào, bác sĩ" name={name || 'Bác sĩ'} />
-      <Pressable testID="chup-anh-moi" accessibilityRole="button" accessibilityLabel="Chụp ảnh mới" onPress={() => router.push('/capture')}
-        style={({ pressed }) => ({ minHeight: 76, borderRadius: 16, backgroundColor: pressed ? C.navy : C.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 20, ...shadow })}>
-        <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="camera" size={28} color={C.onPrimary} />
+      <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+        <Pressable testID="quet-ma-bn" accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân"
+          onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
+          style={({ pressed }) => ({ minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16, ...shadow })}>
+          <Ionicons name="barcode-outline" size={30} color={C.onPrimary} />
+          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Quét mã bệnh nhân</Text>
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <SearchField label="Tìm mã BN" placeholder="Tìm mã BN" value={query} returnKeyType="search"
+              onChangeText={v => { setQuery(v); setLimit(10); }} onSubmitEditing={() => Keyboard.dismiss()} />
+          </View>
+          {!!query && <TextLink label="Hủy" onPress={() => { setQuery(''); Keyboard.dismiss(); }} />}
         </View>
-        <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Chụp ảnh mới</Text>
-      </Pressable>
-      <HomeTiles tiles={tiles} />
-      {/* 16/12/2026: nhắc khảo sát bộ tiêu chí khi đã đủ điều kiện mà chưa gửi; không chặn công việc. */}
-      {survey && surveyReminder(survey) ? <Pressable testID="nhac-khao-sat" accessibilityRole="button" accessibilityLabel="Khảo sát bộ tiêu chí. Mời bác sĩ cho ý kiến. Chạm để mở"
-        onPress={() => router.push('/criteria-survey')}
-        style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, ...raised, backgroundColor: pressed ? C.primarySoft : C.amberSoft })}>
-        <Ionicons name="chatbox-ellipses-outline" size={22} color={C.amber} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: C.text, fontWeight: '700' }}>Khảo sát bộ tiêu chí</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>{survey.status === 'in_progress' ? 'Đang trả lời dở. Chạm để tiếp tục.' : 'Bác sĩ đã dùng bộ tiêu chí. Mời cho ý kiến (10 đến 15 phút).'}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
-      </Pressable> : null}
-      {doing.length ? <View testID="dang-thuc-hien" style={{ gap: 12 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
-        {doing.slice(0, 4).map((d) => (
-          <Pressable key={d.key} testID={`dang-lam-${d.key}`} accessibilityRole="button" accessibilityLabel={`${d.title}. ${d.context}${d.step ? `. ${d.step}` : ''}. Chạm để tiếp tục`}
-            onPress={() => router.push(d.href as never)}
-            style={({ pressed }) => ({ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.card, backgroundColor: pressed ? C.primarySoft : C.card, ...raised })}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={d.kind === 'evaluation_draft' ? 'clipboard-outline' : d.kind === 'label_draft' ? 'pricetags-outline' : 'time-outline'} size={22} color={C.primary} />
+      </View>
+    </>}>
+      {searching ? <View key={query} style={{ gap: 12 }}>
+        {!found.length && <Muted>Không tìm thấy hồ sơ phù hợp.</Muted>}
+        {found.slice(0, limit).map(p => (
+          <Card key={p.id} testID={'tim-' + p.id} onPress={() => {
+            Keyboard.dismiss();
+            router.push({ pathname: '/patients/[id]', params: { id: p.id } });
+          }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{p.code}</Text>
+              {p.doctorId !== me?.id && <Muted>Chỉ xem</Muted>}
+              <Ionicons name="chevron-forward" color={C.textSoft} size={18} />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body }}>{d.title}</Text>
-              <Text numberOfLines={2} style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{d.context}</Text>
-            </View>
-            {d.step ? <Chip label={d.step} tone="blue" /> : null}
-            <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
-          </Pressable>
+          </Card>
         ))}
-      </View> : null}
+        {found.length > limit && <TextLink label="Xem thêm" onPress={() => setLimit(n => n + 10)} />}
+      </View> : <>
+        {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
+            {doing.length > 2 && <TextLink label={expanded ? 'Thu gọn' : 'Xem tất cả'} onPress={() => setExpanded(!expanded)} />}
+          </View>
+          {(expanded ? doing : doing.slice(0, 2)).map(d => (
+            <Card key={d.key} testID={'dang-lam-' + d.key} style={{ padding: 12 }}
+              accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
+              onPress={() => router.push(d.href as never)}>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <AppIcon name={d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
+                  <Text style={{ color: C.text, fontSize: T.small }}>{d.detail}</Text>
+                  <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+              </View>
+            </Card>
+          ))}
+        </View>}
+        <HomeTiles tiles={tiles} compact />
+        {survey && surveyReminder(survey) && <Card testID="nhac-khao-sat" onPress={() => router.push('/criteria-survey')}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Ionicons name="chatbox-ellipses-outline" size={22} color={C.primary} />
+            <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{survey.status === 'in_progress' ? 'Tiếp tục khảo sát bộ tiêu chí' : 'Khảo sát bộ tiêu chí'}</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+          </View>
+        </Card>}
+      </>}
     </Screen>
   );
 }
