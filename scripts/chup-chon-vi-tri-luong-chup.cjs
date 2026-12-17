@@ -128,13 +128,13 @@ const EXTRA = `
       if (/dài/i.test(t)) {
         await tap('anh-duong-dai', 0.33, 0.52); await tap('anh-duong-dai', 0.62, 0.52);
         await shot(`${pre}-08a-chieu-dai`);
-        await clickBtn('Xác nhận đường dài', 800);
+        await clickBtn('Xác nhận chiều dài', 800);
         continue;
       }
       if (/rộng/i.test(t)) {
         await tap('anh-duong-rong', 0.47, 0.38); await tap('anh-duong-rong', 0.47, 0.66);
         await shot(`${pre}-08b-chieu-rong`);
-        await clickBtn('Xác nhận đường rộng', 800);
+        await clickBtn('Xác nhận chiều rộng', 800);
         continue;
       }
       if (/Kiểm chứng/i.test(t)) {

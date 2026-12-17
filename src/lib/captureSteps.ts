@@ -1,13 +1,13 @@
 /**
  * 09/12/2026: luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
- * Mỗi màn một nhiệm vụ: Chụp → Phân loại → Chọn vết → Hướng đầu → Đường viền → Chiều dài → Chiều rộng → Kiểm chứng → Đánh giá → Xem lại.
+ * Mỗi màn một nhiệm vụ: Chụp → Phân loại → Chọn vết → Hướng đầu → Đường viền → Chiều dài → Chiều rộng → Gán vùng mô → Kiểm chứng → Xem lại.
  * Tọa độ đều chuẩn hóa 0..1 theo ảnh gốc (không theo khung hiển thị), nên mở lại hoặc xoay màn vẫn khớp.
  */
 import type { FrameFit } from './photoMarks.ts';
 
 export type Point = [number, number];
 
-export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'target' | 'head' | 'outline' | 'tissue' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
+export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'target' | 'head' | 'outline' | 'length' | 'width' | 'tissue' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
@@ -31,7 +31,7 @@ export const STEP_LABEL: Record<StepName, string> = {
  * Các màn theo phân loại khung hình (09/12/2026, giữ nghiệp vụ luồng B của bản thuyết trình, tách đánh dấu thành từng màn).
  * - 15/12/2026 (PR 98, mục 6.1): Hiệu chuẩn (bốn góc tem tham chiếu, stampCalibration.ts) sau Kiểm tra ảnh, trước Chọn vết, chỉ ở nhánh
  *   nằm trọn khung (nhánh có đo từ ảnh). Bỏ qua được bằng "Không có tem / Không sử dụng được".
- * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Gán vùng mô (09/12/2026, bỏ qua được) → Chiều dài → Chiều rộng → Kiểm chứng.
+ * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Chiều dài → Chiều rộng → Gán vùng mô → Kiểm chứng.
  *   Gán vùng mô chỉ có ở nhánh nằm trọn khung: ảnh một phần, đã đóng, chỉ ghi nhận không có vùng mô.
  * - Vết thương quá lớn, "Lưu ảnh": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
  *   Không có Đường viền, Chiều dài, Chiều rộng (không đo toàn vết từ ảnh này).
@@ -45,7 +45,7 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
   // 15/12/2026 (chọn vị trí trước khi chụp): luồng A đã chọn bệnh nhân và vị trí trước khi mở camera, nên hai luồng dùng chung một chuỗi bước
   // từ Chụp ảnh tới Xem lại. Tham số flow giữ để tương thích nơi gọi. Bước Hiệu chuẩn (PR 98) nằm sau Kiểm tra ảnh ở cả hai luồng.
   const after: StepName[] = ['review'];
-  const marks: StepName[] = ['target', 'head', 'outline', 'tissue', 'length', 'width'];
+  const marks: StepName[] = ['target', 'head', 'outline', 'length', 'width', 'tissue'];
   if (fit === null || fit === 'within') return ['capture', 'fit', 'calib', ...marks, 'verify', ...after];
   if (fit === 'beyond') {
     if (!partialKept) return ['capture', 'fit', 'verify', ...after];
@@ -124,4 +124,25 @@ export function photoMeasureText(fit: FrameFit | undefined): string | null {
   if (fit === 'beyond') return 'Chưa có số đo toàn vết';
   if (fit === 'closed' || fit === 'skipped') return 'Không đo';
   return null;
+}
+
+/** Chiếu điểm chạm vào cạnh gần nhất theo kích thước ảnh đang hiển thị (đã zoom).
+ * Chỉ áp dụng lúc chạm. Kéo tay nắm được tinh chỉnh tự do. */
+export function snapToOutline(p: Point, poly: readonly Point[] | null | undefined, size: { w: number; h: number }, radius = 12): Point {
+  if (!poly || poly.length < 3 || !size.w || !size.h) return p;
+  let best = radius, result = p;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const dx = (b[0] - a[0]) * size.w, dy = (b[1] - a[1]) * size.h;
+    const x = (p[0] - a[0]) * size.w, y = (p[1] - a[1]) * size.h;
+    const len2 = dx * dx + dy * dy;
+    if (!len2) continue;
+    const t = Math.min(1, Math.max(0, (x * dx + y * dy) / len2));
+    const d = Math.hypot(x - t * dx, y - t * dy);
+    if (d <= best) {
+      best = d;
+      result = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+    }
+  }
+  return result;
 }

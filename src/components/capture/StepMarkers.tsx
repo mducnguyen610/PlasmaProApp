@@ -62,7 +62,7 @@ export function useMarkInk() {
  * mở lại hoặc xoay màn hình vẫn vẽ đúng chỗ. onTap nhận điểm chạm; children là các tay nắm (đầu mút đường đo).
  */
 export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID, label, prompt }: {
-  uri: string; width: number; height: number; marks: PhotoMarks; prompt?: ReactNode; onTap?: (p: Point) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
+  uri: string; width: number; height: number; marks: PhotoMarks; prompt?: ReactNode; onTap?: (p: Point, size: { w: number; h: number }) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
 }) {
   const ratio = width && height ? width / height : 4 / 3;
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -72,8 +72,8 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
   const k = useMarkInk();
   const origin: Point = m.headFromTarget && m.target ? m.target : [0.5, 0.5];
   const lineOf = (s: Segment | null | undefined, color: string, on: boolean) => s ? <>
-    {k.lined ? <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={k.underlay} strokeWidth={on ? 0.018 : 0.012} /> : null}
-    <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={on ? 0.01 : 0.006} strokeDasharray={on ? undefined : '0.02,0.012'} />
+    {k.lined ? <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={k.underlay} strokeWidth={(on ? 0.018 : 0.012) / zoom} strokeDasharray={on ? undefined : '0.02,0.012'} /> : null}
+    <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={(on ? 0.01 : 0.006) / zoom} strokeDasharray={on ? undefined : '0.02,0.012'} />
   </> : null;
   return <><MarkingFrame ratio={ratio} zoom={zoom} compact={!!prompt}><View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     onStartShouldSetResponder={() => !!onTap}
@@ -87,15 +87,15 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
       const start = down.current;
       down.current = null;
       if (!start || !onTap || !size.w || !size.h || Math.hypot(e.pageX - start[0], e.pageY - start[1]) > 6) return;
-      onTap([clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)]);
+      onTap([clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)], size);
     }}
     style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
     <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" accessibilityLabel="Ảnh vừa chụp" />
     <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
       {k.lined && m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.01} /> : null}
       {m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.suggestion} strokeWidth={0.007} strokeDasharray="0.015,0.01" /> : null}
-      {k.lined && m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill="none" stroke={k.underlay} strokeWidth={0.012} strokeLinejoin="round" /> : null}
-      {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={m.regions?.length ? 'none' : k.outline + '33'} stroke={k.outline} strokeWidth={0.006} strokeLinejoin="round" /> : null}
+      {k.lined && m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill="none" stroke={k.underlay} strokeWidth={0.012 / zoom} strokeLinejoin="round" /> : null}
+      {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={m.regions?.length ? 'none' : k.outline + '33'} stroke={k.outline} strokeWidth={0.006 / zoom} strokeLinejoin="round" /> : null}
       {m.regions?.map((r) => r.polygon.length >= 3 ? <Polygon key={r.id} points={pts(r.polygon)} fill={r.color + '66'} stroke={k.lined ? '#FFFFFF' : r.color} strokeWidth={0.004} strokeLinejoin="round" /> : null)}
       {lineOf(m.length, k.length, m.active === 'length')}
       {lineOf(m.width, k.width, m.active === 'width')}
@@ -114,10 +114,10 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
     </View> : null}
     {m.target && m.targetLabel && size.w ? <Tag x={m.target[0] * size.w + 10} y={m.target[1] * size.h - 30} text={m.targetLabel} color={C.red} /> : null}
     {m.headFromTarget && m.head != null && onTap && size.w ? <EndHandle label="Chỉnh hướng đầu" testID="keo-huong-dau"
-      point={headArrow(m.head, ratio, origin).tip} size={size} color={k.head} onMove={onTap} transparent /> : null}
+      point={headArrow(m.head, ratio, origin).tip} size={size} color={k.head} onMove={(p) => onTap(p, size)} transparent /> : null}
     {m.head !== null && m.head !== undefined && size.w ? (() => { const a = headArrow(m.head, ratio, origin); return <Tag x={Math.max(0, Math.min(size.w - 60, a.tip[0] * size.w + 6))} y={Math.max(0, a.tip[1] * size.h - 24)} text="Đầu" color={C.amber} />; })() : null}
-    {m.length && size.w ? <Tag x={m.length.b[0] * size.w + 6} y={m.length.b[1] * size.h - 22} text="Dài" color={C.primary} /> : null}
-    {m.width && size.w ? <Tag x={m.width.b[0] * size.w + 6} y={m.width.b[1] * size.h - 22} text="Rộng" color={C.green} /> : null}
+    {!m.active && m.length && size.w ? <Tag x={m.length.b[0] * size.w + 6} y={m.length.b[1] * size.h - 22} text="Dài" color={C.primary} /> : null}
+    {!m.active && m.width && size.w ? <Tag x={m.width.b[0] * size.w + 6} y={m.width.b[1] * size.h - 22} text="Rộng" color={C.green} /> : null}
     {children && size.w ? children(size) : null}
   </View></MarkingFrame>
     {prompt ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
