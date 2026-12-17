@@ -111,6 +111,23 @@ async function session(b, video = 'wound.y4m') {
   await s.snap();
   await s.shot('03-buong-chup-2-tren-5');
   check('A-UI-05a', 'Thanh nhận diện và menu hiện, thao tác nháp ẩn', await s.has('ngu-canh-chup') && await s.has('menu-bo-anh') && !(await s.hasBtn('Bỏ bộ ảnh nháp')) && !(await s.hasBtn('Lưu nháp và thoát')));
+  await s.clickId('o-anh-1');
+  check('A-XEM-01', 'Chạm ảnh thay toàn bộ thanh camera bằng Xóa, Chụp lại, Xong', await s.has('xem-anh-chup') && await s.hasBtn('Xóa') && await s.hasBtn('Chụp lại') && await s.hasBtn('Xong') && !(await s.has('camera-actions')));
+  await s.clickId('o-anh-2');
+  check('A-XEM-02', 'Đổi ảnh trong chế độ xem', (await s.text('dem-anh')) === 'Ảnh 2 / 2');
+  await s.clickBtn('Xong', 1500);
+  check('A-XEM-03', 'Xong trở về camera, giữ bộ ảnh', await s.has('camera-actions') && !(await s.has('review-actions')) && await s.count() === 2);
+  const keys = async () => (await s.data()).captureDrafts[0].shots.map((shot) => shot.key);
+  const before = await keys();
+  for (const accept of [false, true]) {
+    await s.clickId('o-anh-2');
+    await s.clickBtn('Chụp lại', 1800);
+    await s.snap();
+    check('A-XEM-04-' + accept, 'Chưa thay ảnh khi đang chờ xác nhận', await s.hasBtn('Dùng ảnh mới') && (await keys())[1] === before[1]);
+    await s.clickBtn(accept ? 'Dùng ảnh mới' : 'Giữ ảnh cũ', 1800);
+    const after = await keys();
+    check('A-XEM-05-' + accept, accept ? 'Chỉ thay đúng ô đã chọn' : 'Giữ nguyên ảnh cũ', after.length === 2 && after[0] === before[0] && (after[1] !== before[1]) === accept);
+  }
   await s.clickId('menu-bo-anh');
   check('A-UI-05', 'Sau 2 ảnh: "2/5 ảnh", ô 1 và 2 có ảnh, vẫn chưa hoàn tất được; có "Lưu nháp và thoát"', (await s.count()) === 2 && (await s.has('o-anh-1')) && (await s.has('o-anh-2')) && !(await s.enabled('Hoàn tất chụp')) && (await s.enabled('Lưu nháp và thoát')) && await s.hasBtn('Bỏ bộ ảnh nháp'), await s.text('dem-anh'));
   await s.clickBtn('Đóng');
