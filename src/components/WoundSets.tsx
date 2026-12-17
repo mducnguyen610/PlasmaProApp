@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
+import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Muted, Notice } from '@/components/ui';
+import { Button, Card, Chip, Notice } from '@/components/ui';
 import { reconfirmReasons, activeAssessment, hasConfirmedMeasure, hasGeometry, setAssessmentState, setDraft, setImages, woundSets, type SetAssessmentState } from '@/lib/captureSet';
 import { confirm } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
@@ -88,20 +89,17 @@ export function WoundSetsCard({ wound: w, canEdit, onOpenImage }: { wound: Wound
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{actions(s, st, rep)}</View>
         {on ? <View style={{ gap: 8 }}>
           {s.needsReconfirm ? <Notice icon="alert-circle-outline">{`Ảnh đại diện đã đổi. ${rep && hasConfirmedMeasure(rep) ? '' : 'Đo và xác nhận số đo trên ảnh đại diện mới. '}${ev ? 'Mở phiếu trước đó để xác nhận lại theo ảnh đại diện mới.' : ''}`.trim()}</Notice> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
             {list.map(({ image: im, seq, representative }) => <View key={im.id} testID={`bo-anh-${seq}`} style={{ width: 96, gap: 4 }}>
               <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Ảnh ${seq}, ${representative ? 'ảnh đại diện' : 'ảnh hỗ trợ'}. Mở ảnh`}
-                onPress={() => (onOpenImage ? onOpenImage(im.id) : router.push({ pathname: '/images/[id]', params: { id: im.id } }))}
-                style={{ borderRadius: radius.m, borderWidth: representative ? 3 : 1, borderColor: representative ? C.primary : C.border, overflow: 'hidden' }}>
-                <Image source={thumb(im)} style={{ width: '100%', height: 80, backgroundColor: C.photoPlaceholder }} contentFit="cover" />
+                onPress={() => (onOpenImage ? onOpenImage(im.id) : router.push({ pathname: '/images/[id]', params: { id: im.id } }))}>
+                <SetThumbnail image={im} representative={representative} />
               </Pressable>
-              <Text style={[{ color: representative ? C.primary : C.textBody, fontWeight: representative ? '700' : '400', fontSize: T.caption }, numeric]}>{representative ? `${seq} · Ảnh đại diện` : `${seq} · Ảnh hỗ trợ`}</Text>
               {canEdit && !representative ? <Pressable testID={`dat-dai-dien-${seq}`} accessibilityRole="button" accessibilityLabel={`Đặt ảnh ${seq} làm ảnh đại diện`} onPress={() => swap(s, im)} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>Đặt làm đại diện</Text>
               </Pressable> : null}
             </View>)}
-          </View>
-          <Muted>Số đo, vùng mô và biểu đồ diện tích chỉ lấy từ ảnh đại diện. Ảnh hỗ trợ không cần gán nhãn.</Muted>
+          </ScrollView>
           {canEdit && rep && st !== 'reconfirm' && (s.needsReconfirm || !hasConfirmedMeasure(rep)) ? <Button label="Đo và gán nhãn ảnh đại diện" icon="create-outline" variant="secondary"
             onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: rep.id } })} /> : null}
         </View> : null}

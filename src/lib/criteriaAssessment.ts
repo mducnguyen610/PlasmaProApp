@@ -233,8 +233,8 @@ export interface Effective { status: ResultStatus; value: CriterionValue; source
 export function conditionMet(c: CatalogCriterion, entries: Record<string, DraftEntry>): boolean {
   if (!c.applyIf) return true;
   const e = entries[c.applyIf.criterionId];
-  // Tiêu chí điều kiện chưa nhập: vẫn hiện để bác sĩ nhập (không tự bỏ).
-  if (!e || e.status === 'empty') return true;
+  // Chỉ hỏi tính chất và mùi sau khi đã ghi nhận có dịch tiết.
+  if (!e || e.status === 'empty') return c.applyIf.criterionId !== 'exu-amount';
   return e.status === 'assessed' || e.status === 'no_sign' ? typeof e.value === 'string' && c.applyIf.values.includes(e.value) : false;
 }
 
@@ -325,7 +325,6 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
   if (!draft.followUp || !FOLLOW_UP_PLANS.some((f) => f.code === draft.followUp)) out.push({ criterionId: null, group: 'review', message: 'Chọn hướng theo dõi.' });
   if (!draft.reviewDate) out.push({ criterionId: null, group: 'review', message: 'Chọn ngày tái đánh giá hoặc "Chưa xác định".' });
   else if (draft.reviewDate !== 'undetermined' && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.reviewDate) || draft.reviewDate < ctx.today)) out.push({ criterionId: null, group: 'review', message: 'Ngày tái đánh giá không được trước hôm nay.' });
-  if (typeof draft.visibleToPatient !== 'boolean') out.push({ criterionId: null, group: 'review', message: 'Chọn có cho bệnh nhân xem hay không.' });
   return out;
 }
 
@@ -337,7 +336,7 @@ export function groupProgress(cat: CriteriaCatalog, group: GroupCode, draft: Cri
   return { done, total: list.length, missingRequired: miss };
 }
 
-export function newCriteriaDraft(cat: CriteriaCatalog): CriteriaDraft { return { version: cat.version, step: 0, entries: {} }; }
+export function newCriteriaDraft(cat: CriteriaCatalog): CriteriaDraft { return { version: cat.version, step: 0, entries: {}, visibleToPatient: false }; }
 
 // ---- Lưu nháp và lưu chính thức ----
 export class CriteriaError extends Error {}
@@ -378,7 +377,11 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
     if (same) prev = same;
   }
   // Giữ phiên bản danh mục của nháp đã có (không đổi nghĩa khi danh mục có phiên bản mới).
-  const criteria: CriteriaDraft = prev?.criteria ? { ...input.criteria, version: prev.criteria.version } : input.criteria;
+  const criteria: CriteriaDraft = {
+    ...input.criteria, version: prev?.criteria?.version ?? input.criteria.version,
+    // Chia sẻ phiếu chưa triển khai. Không kế thừa quyền từ nháp cũ.
+    visibleToPatient: false,
+  };
   if (!catalogAt(d, criteria.version)) throw new CriteriaError('Không tìm thấy phiên bản danh mục của phiếu.');
   const rec: EvaluationDraftRecord = prev
     ? { ...prev, criteria, updatedAt: ctx.now }
@@ -447,7 +450,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const criteria: CriteriaAssessment = {
     kind: 'criteria', catalogVersion: cat.version, results, imageId: image?.id ?? null, measureVersion: mv, tissueVersion: tv,
     tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null, followUp: draft.followUp!, reviewDate: draft.reviewDate!,
-    visibleToPatient: draft.visibleToPatient!, confirmedBy: by, confirmedAt: ctx.now,
+    visibleToPatient: false, confirmedBy: by, confirmedAt: ctx.now,
     ...(draft.usage ? { usage: draft.usage } : {}),
     ...(image?.captureSetId ? { captureSetId: image.captureSetId } : {}),
   };
@@ -459,7 +462,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
     // Ánh xạ một chiều để màn cũ (danh sách, bệnh nhân) đọc được; không suy mức độ.
     trend: PROGRESS_TO_TREND[pv],
     ...(draft.reviewDate !== 'undetermined' ? { nextReview: draft.reviewDate } : {}),
-    visibleToPatient: draft.visibleToPatient!, criteria, snapshot: snapshotOf(wound, image),
+    visibleToPatient: false, criteria, snapshot: snapshotOf(wound, image),
   };
   if (image?.visitId) ev.visitId = image.visitId;
   else if (rec.visitId) ev.visitId = rec.visitId;
@@ -510,7 +513,7 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
   }
   return {
     version: a.catalogVersion, step: 0, entries, ack: { measure: a.measureVersion, tissue: a.tissueVersion },
-    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), followUp: a.followUp, reviewDate: a.reviewDate, visibleToPatient: a.visibleToPatient,
+    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), followUp: a.followUp, reviewDate: a.reviewDate, visibleToPatient: false,
   };
 }
 
