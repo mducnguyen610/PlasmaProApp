@@ -16,7 +16,7 @@ import { FlowProgress } from '@/components/capture/FlowProgress';
 import { FrameFitCards } from '@/components/capture/FrameFitCards';
 import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
-import { StampEditor, type StampSizeDraft } from '@/components/capture/StampEditor';
+import { StampEditor } from '@/components/capture/StampEditor';
 import { EndHandle, MarkedPhoto, placeOnTap } from '@/components/capture/StepMarkers';
 import { DragHint, StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
 import { lowerFirst, TissueRegionEditor, type TissueEditorControl, type TissuePhase } from '@/components/capture/TissueRegionEditor';
@@ -55,7 +55,7 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, TISSUE_STATE, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { imageSourceLine } from '@/lib/woundImages';
-import { buildStampCalibration, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampSize } from '@/lib/stampCalibration';
+import { buildStampCalibration, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
 import { inkFor, numeric, space, T } from '@/theme';
 
@@ -119,15 +119,18 @@ function seedFromImage(im: WoundImage): EditSeed {
     ...stampSeed(im.stamp),
   };
 }
-const EMPTY_SIZE: StampSizeDraft = { kind: null, w: '', h: '' };
+// Giữ cấu trúc cũ để đọc nháp và ảnh đã hiệu chuẩn với tem khác.
+interface StampSizeDraft { kind: StampKind | null; w: string; h: string }
+const FIXED_SIZE: StampSizeDraft = { kind: null, w: '', h: '' };
 /** 15/12/2026: nạp lại bước Hiệu chuẩn từ bản ghi tem của ảnh (bản ghi đã vô hiệu không dùng lại). */
 function stampSeed(c: StampCalibration | undefined): Pick<EditSeed, 'stampCorners' | 'stampSize' | 'stampDecision' | 'stampReason'> {
-  if (!c || c.invalidatedAt) return { stampCorners: [], stampSize: EMPTY_SIZE, stampDecision: null, stampReason: null };
-  if (c.status === 'none') return { stampCorners: [], stampSize: EMPTY_SIZE, stampDecision: 'none', stampReason: c.noStampReason ?? 'no_stamp' };
+  if (!c || c.invalidatedAt) return { stampCorners: [], stampSize: FIXED_SIZE, stampDecision: null, stampReason: null };
+  if (c.status === 'none') return { stampCorners: [], stampSize: FIXED_SIZE, stampDecision: 'none', stampReason: c.noStampReason ?? 'no_stamp' };
+  if (c.status === 'pending_size') return { stampCorners: c.corners ?? [], stampSize: FIXED_SIZE, stampDecision: 'stamp', stampReason: null };
   const sz = c.size!;
   return { stampCorners: (c.corners ?? []).map(([x, y]) => [x, y] as Point), stampSize: sz.kind === 'custom' ? { kind: 'custom', w: numText(sz.widthMm), h: numText(sz.heightMm) } : { kind: sz.kind, w: '', h: '' }, stampDecision: 'stamp', stampReason: null };
 }
-/** Kích thước tem từ lựa chọn trên màn; null khi chưa chọn (không mặc định). */
+/** Dùng thông số đã lưu cho ảnh cũ, thông số cố định cho ảnh mới. */
 function stampSizeOf(d: StampSizeDraft): StampSize | null {
   if (!d.kind) return null;
   if (d.kind === '20x20') return { kind: d.kind, widthMm: 20, heightMm: 20 };
@@ -264,7 +267,7 @@ export default function CaptureFlow() {
   const [reviewView, setReviewView] = useState<'goc' | 'dau'>('dau');
   // 15/12/2026 (PR 98, mục 6): bước Hiệu chuẩn bằng tem tham chiếu.
   const [stampCorners, setStampCorners] = useState<Point[]>(seed?.stampCorners ?? []);
-  const [stampSize, setStampSize] = useState<StampSizeDraft>(seed?.stampSize ?? EMPTY_SIZE);
+  const [stampSize, setStampSize] = useState<StampSizeDraft>(seed?.stampSize ?? FIXED_SIZE);
   const [stampDecision, setStampDecision] = useState<'stamp' | 'none' | null>(seed?.stampDecision ?? null);
   const [stampReason, setStampReason] = useState<NoStampReason | null>(seed?.stampReason ?? null);
   const [noStampOpen, setNoStampOpen] = useState(false);
@@ -442,7 +445,7 @@ export default function CaptureFlow() {
     // Ảnh mới không thừa kế vùng mô của ảnh cũ.
     setInitialRegion(null); setRegions([]); setTissueDone(false); setTissueConfirm(false);
     // Ảnh mới không thừa kế tem của ảnh cũ.
-    setStampCorners([]); setStampSize(EMPTY_SIZE); setStampDecision(null); setStampReason(null); setNoStampOpen(false);
+    setStampCorners([]); setStampSize(FIXED_SIZE); setStampDecision(null); setStampReason(null); setNoStampOpen(false);
   };
   // ---- 16/12/2026: bộ ảnh ----
   const shots = shotSet?.shots ?? [];
@@ -729,7 +732,7 @@ export default function CaptureFlow() {
       setWidthLine(st.widthLine); setWidthDecision(st.widthDecision); setWidthFor(st.widthFor === undefined ? (st.widthDecision === 'set' ? 0 : null) : st.widthFor);
       setDimL(st.dimL); setDimW(st.dimW); setDimMethod(st.dimMethod); setAreaText(st.areaText); setMethod(st.method); setIndep(st.indep);
       setRegions(st.regions); setTissueDone(st.tissueDone); setTissueConfirm(st.tissueConfirm);
-      setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize ?? EMPTY_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
+      setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize?.kind ? st.stampSize : FIXED_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
       setName(step); return true;
     } catch { return false; }
   };
@@ -781,7 +784,7 @@ export default function CaptureFlow() {
 
   // 15/12/2026: hiệu chuẩn tem. Ảnh gốc giữ nguyên; tọa độ góc 0..1; kích thước ảnh gốc theo pixel.
   const imgW = photo?.width || 1, imgH = photo?.height || 1;
-  const stampProblem = () => quadProblem(stampCorners, imgW, imgH) ?? sizeProblem(stampSizeOf(stampSize));
+  const stampProblem = () => quadProblem(stampCorners, imgW, imgH) ?? (stampSize.kind ? sizeProblem(stampSizeOf(stampSize)) : null);
   const editStamp = (fn: () => void) => { fn(); setError(''); setErrors({}); if (stampDecision) { setStampDecision(null); setStampReason(null); } };
   const confirmStamp = () => {
     const e = stampProblem();
@@ -793,11 +796,12 @@ export default function CaptureFlow() {
   const stampInput = (): StampInput | undefined => {
     if (!local.includes('calib') || !photo) return undefined;
     if (stampDecision === 'none') return { kind: 'none', reason: stampReason ?? 'no_stamp', imageWidth: imgW, imageHeight: imgH };
+    if (stampDecision === 'stamp' && !stampSize.kind) return { kind: 'pending_size', corners: stampCorners, imageWidth: imgW, imageHeight: imgH };
     if (stampDecision === 'stamp') return { kind: 'stamp', corners: stampCorners, size: stampSizeOf(stampSize), imageWidth: imgW, imageHeight: imgH };
     return undefined;
   };
   const stampCal: StampCalibration | null = (() => {
-    if (stampDecision !== 'stamp' || !photo) return null;
+    if (stampDecision !== 'stamp' || !stampSize.kind || !photo) return null;
     try { return buildStampCalibration({ imageId: 'xem-truoc', corners: stampCorners, size: stampSizeOf(stampSize), imageWidth: imgW, imageHeight: imgH, by: me.id, at: '' }); } catch { return null; }
   })();
 
@@ -914,7 +918,7 @@ export default function CaptureFlow() {
   const editorImage = photo ? ({ id: 'anh-tam', uri: photo.uri, capture: { width: photo.width, height: photo.height } } as unknown as WoundImage) : null;
   // Ước tính từ tem theo dấu hiện tại (xem trước; khi lưu tính lại ở captureRecord.ts). Không có tem dùng được: null, không ghi 0.
   const stampEst = stampCal ? stampEstimate(stampCal, { length: lengthDecision === 'set' || name === 'length' ? fullLine(lengthLine) : null, width: widthDecision === 'set' || name === 'width' ? fullLine(widthLine) : null, outline: keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null) }, '') : null;
-  const stampText = stampDecision === 'stamp' && stampCal ? `Tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm · quy đổi chưa kiểm chứng` : stampDecision === 'none' ? `Không hiệu chuẩn · ${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}` : 'Chưa hiệu chuẩn';
+  const stampText = stampDecision === 'stamp' && !stampSize.kind ? 'Đã đánh dấu bốn góc · Chờ kích thước tem' : stampDecision === 'stamp' && stampCal ? `Tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm · quy đổi chưa kiểm chứng` : stampDecision === 'none' ? `Không hiệu chuẩn · ${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}` : 'Chưa hiệu chuẩn';
   const estText = stampEst ? [stampEst.lengthCm !== null ? `Dài ${numText(stampEst.lengthCm)} cm` : null, stampEst.widthCm !== null ? `Rộng ${numText(stampEst.widthCm)} cm` : null, stampEst.areaCm2 !== null ? `Diện tích ${formatAreaDisplay(stampEst.areaCm2)}` : null].filter(Boolean).join(' · ') : null;
   const errText = errors.verify ? <Text accessibilityRole="alert" style={{ color: K.red, fontSize: T.small, fontWeight: '600' }}>{errors.verify}</Text> : null;
   const staleNotice = (k: 'outline' | 'length' | 'width') => stale.includes(k)
@@ -1142,12 +1146,10 @@ export default function CaptureFlow() {
         </>;
       case 'calib':
         return <>
-          <StampEditor uri={photo!.uri} width={photo!.width} height={photo!.height} corners={stampCorners} onCorners={(c) => editStamp(() => setStampCorners(c))}
-            size={stampSize} onSize={(sz) => editStamp(() => setStampSize(sz))} />
-          {stampDecision === 'stamp' && stampCal ? <View testID="tem-da-xac-nhan"><Notice tone="blue" icon="checkmark-circle-outline">{`Đã xác nhận vị trí tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm. Số đo quy đổi là ước tính, chưa kiểm chứng.`}</Notice></View> : null}
+          <StampEditor uri={photo!.uri} width={photo!.width} height={photo!.height} corners={stampCorners} onCorners={(c) => editStamp(() => setStampCorners(c))} />
+          {stampDecision === 'stamp' && stampCal ? <View testID="tem-da-xac-nhan"><Notice tone="blue" icon="checkmark-circle-outline">{`Đã xác nhận vị trí tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm.`}</Notice></View> : null}
           {stampDecision === 'none' ? <View testID="khong-hieu-chuan"><Notice tone="gray" icon="information-circle-outline">{`${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}. Vẫn đánh dấu và nhập số đo thủ công được; không tự quy đổi sang cm.`}</Notice></View> : null}
           {errText}
-          <Text testID="gia-dinh-tem" style={{ color: K.textSoft, fontSize: T.small }}>Tem cần hiện trọn, không bị che hoặc lóa và cùng mặt phẳng với vết thương. Kết quả quy đổi từ tem chỉ là ước tính, chưa kiểm chứng.</Text>
           {noStampOpen ? <View testID="chon-ly-do-khong-tem" style={{ gap: 8 }}>
             <Button label="Không có tem" icon="close-circle-outline" variant="secondary" onPress={() => chooseNoStamp('no_stamp')} />
             <Button label="Tem không sử dụng được" icon="alert-circle-outline" variant="secondary" onPress={() => chooseNoStamp('unusable')} />
@@ -1686,7 +1688,7 @@ export default function CaptureFlow() {
       <Text testID="ten-buoc" accessibilityRole="header" style={{ flex: 1, color: K.text, fontWeight: '700', fontSize: T.titleM }}>{annotating ? tissueTitle : drawingNow ? 'Khoanh bờ vết' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
       {name !== 'capture' ? <Text style={[{ color: K.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${idx + 1}/${local.length}`}</Text> : null}
     </View> : null}
-    {!annotating && name !== 'capture' ? <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} /> : null}
+    {name !== 'capture' ? <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh tay' : manualNow ? 'Ghi số đo thủ công' : undefined} /> : null}
     {editing && resumeDraft ? <Card testID="tiep-tuc-nhap" style={{ gap: 8 }}>
       <Text style={{ color: K.text, fontWeight: '700' }}>{`Có phần gán nhãn chưa lưu lúc ${fmtDateTime(resumeDraft.at)}`}</Text>
       <Muted>{`Dừng ở bước ${STEP_LABEL[resumeDraft.step as StepName] ?? resumeDraft.step}. Tiếp tục để làm nốt, hoặc bắt đầu lại từ nhãn đã lưu.`}</Muted>

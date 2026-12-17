@@ -1,7 +1,8 @@
+import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { DragHint } from '@/components/capture/StepPrompt';
@@ -61,7 +62,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   const value = !sel ? saved : index < 0 ? [...saved, sel] : saved.map((r) => r.id === selected ? sel : r);
   const number = index < 0 ? saved.length + 1 : index + 1;
   const name = (r: TissueRegion) => `Vùng ${value.indexOf(r) + 1} · ${TISSUE_LABEL[r.tissue]}`;
-  const w = box * zoom, h = w / ratio;
+  const w = box, h = w / ratio;
   const active = sel?.tissue ?? tissue;
   useEffect(() => { onPhase?.(phase, active, number); }, [phase, active, number]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -140,13 +141,13 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     if (hit) edit(hit);
   };
 
-  const frame = <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%', alignSelf: 'center', maxWidth: readOnly ? undefined : Math.max(164, screenHeight * (compact ? 0.318 : 0.43)) * ratio }}>
-    <ScrollView horizontal nestedScrollEnabled scrollEnabled={zoom > 1} showsHorizontalScrollIndicator={zoom > 1} style={{ borderRadius: 12 }}>
+  const frame = <MarkingFrame ratio={ratio} zoom={zoom}>
+    <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
       {box > 0 ? <View testID="khung-vung-mo" accessibilityLabel={`Ảnh gán vùng mô, phóng ${zoom} lần`}
         onStartShouldSetResponder={() => !readOnly}
         onResponderRelease={(e) => { if (!w) return; tapAt([clamp01(e.nativeEvent.locationX / w), clamp01(e.nativeEvent.locationY / h)]); }}
         style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: 12, overflow: 'hidden' }}>
-        <Image source={source} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh vết thương" />
+        <Image draggable={false} pointerEvents="none" source={source} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh vết thương" />
         <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {outline && outline.length >= 3 ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.004} strokeDasharray="0.014,0.01" /> : null}
           {onStage ? value.map((r) => <Polygon key={`lot-${r.id}`} points={pts(r.polygon)} fill="none" stroke={edge} strokeWidth={r.id === selected && phase !== 'pick' ? 0.014 : 0.009} strokeLinejoin="round" />) : null}
@@ -170,8 +171,8 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
         )) : null}
         {!readOnly && editing && sel && !dragged && w > 0 ? <DragHint x={sel.polygon[pointSel ?? 0][0] * w} y={sel.polygon[pointSel ?? 0][1] * h} /> : null}
       </View> : null}
-    </ScrollView>
-  </View>;
+    </View>
+  </MarkingFrame>;
 
   if (readOnly) return <View style={{ gap: 8 }}>
     {frame}
@@ -186,7 +187,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
         <Text testID="cau-nhac-vung-mo" style={{ color: C.textSoft }}>{note || 'Kéo các điểm sát bờ mô'}</Text>
       </View>
       <View testID="cong-cu-vung-mo" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
-        <IconAct testID="phong-to" icon={zoom === 3 ? 'contract-outline' : 'search-outline'} label={zoom === 3 ? 'Thu về 1×' : `Phóng ${zoom + 1}×`} onPress={() => setZoom(zoom === 3 ? 1 : ((zoom + 1) as 2 | 3))} />
+        <ZoomButton testID="phong-to" zoom={zoom} onChange={setZoom} />
         <IconAct testID="hoan-tac-vung" icon="arrow-undo-outline" label="Hoàn tác" disabled={!history.length} onPress={() => travel(true)} />
         <IconAct testID="lam-lai-vung" icon="arrow-redo-outline" label="Làm lại" disabled={!future.length} onPress={() => travel(false)} />
       </View>

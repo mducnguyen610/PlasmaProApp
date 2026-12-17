@@ -1,20 +1,17 @@
+import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import Svg, { Line, Polygon } from 'react-native-svg';
 
 import { EndHandle } from '@/components/capture/StepMarkers';
 import { StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
 import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { Field } from '@/components/ui';
 import { clamp01, type Point } from '@/lib/photoMarks';
-import { quadProblem, STAMP_PRESETS, type StampKind } from '@/lib/stampCalibration';
+import { quadProblem } from '@/lib/stampCalibration';
 import { C, numeric, stage, T } from '@/theme';
-
-/** Kích thước tem đang chọn trên màn (chưa chọn: kind null; "Khác": hai ô nhập mm). */
-export interface StampSizeDraft { kind: StampKind | null; w: string; h: string }
 
 const CORNER_COLOR = '#FFB020';
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -22,12 +19,11 @@ const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 /**
  * 15/12/2026 (PR 98, mục 6.2): màn Hiệu chuẩn. Bác sĩ chạm bốn góc tem tham chiếu trên ảnh gốc (giữ đúng tỉ lệ, phóng 1×..3× và kéo ngang),
  * kéo từng góc để chỉnh, Hoàn tác, Làm lại, Đặt lại. Đường nối các góc và vùng tem bán trong suốt vẽ theo thứ tự đang chạm, nên tứ giác
- * tự cắt nhau hiện đúng như vậy kèm lời nhắc. Chọn kích thước tem: 20 × 20 mm, 10 × 10 mm hoặc Khác (dài, rộng mm); không mặc định.
+ * tự cắt nhau hiện đúng như vậy kèm lời nhắc.
  * Tọa độ góc chuẩn hóa 0..1 theo ảnh gốc. Thành phần chỉ hiển thị và nhận thao tác; kiểm hợp lệ khi lưu ở stampCalibration.ts.
  */
-export function StampEditor({ uri, width, height, corners, onCorners, size, onSize, sizeError }: {
+export function StampEditor({ uri, width, height, corners, onCorners }: {
   uri: string; width: number; height: number; corners: Point[]; onCorners: (c: Point[]) => void;
-  size: StampSizeDraft; onSize: (s: StampSizeDraft) => void; sizeError?: string | null;
 }) {
   const K = useInk();
   const onStage = useSurface() === 'stage';
@@ -37,8 +33,9 @@ export function StampEditor({ uri, width, height, corners, onCorners, size, onSi
   const [past, setPast] = useState<Point[][]>([]);
   const [future, setFuture] = useState<Point[][]>([]);
   const [active, setActive] = useState<number | null>(null);
-  const w = box * zoom, h = w / ratio;
+  const w = box, h = w / ratio;
 
+  const pressStart = useRef<Point | null>(null);
   const commit = (next: Point[]) => { setPast((p) => [...p.slice(-40), corners]); setFuture([]); onCorners(next); };
   const tap = (p: Point) => {
     if (corners.length < 4) { setActive(corners.length); commit([...corners, p]); return; }
@@ -57,13 +54,23 @@ export function StampEditor({ uri, width, height, corners, onCorners, size, onSi
     : problem ? { text: problem, tone: 'warn' }
     : { text: 'Đã đặt bốn góc. Kéo góc để chỉnh sát mép tem', tone: 'done' };
 
-  const frame = <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
-    <ScrollView horizontal nestedScrollEnabled scrollEnabled={zoom > 1} showsHorizontalScrollIndicator={zoom > 1} style={{ borderRadius: 12 }}>
+  const frame = <MarkingFrame ratio={ratio} zoom={zoom} testID="vung-xem-tem">
+    <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
       {box > 0 ? <View testID="khung-hieu-chuan" accessibilityLabel={`Ảnh hiệu chuẩn, phóng ${zoom} lần. ${prompt.text}`}
         onStartShouldSetResponder={() => true}
-        onResponderRelease={(e) => { if (!w) return; tap([clamp01(e.nativeEvent.locationX / w), clamp01(e.nativeEvent.locationY / h)]); }}
+        onResponderGrant={({ nativeEvent: e }) => { pressStart.current = [e.pageX, e.pageY]; }}
+        onResponderMove={({ nativeEvent: e }) => {
+          const start = pressStart.current;
+          if (start && (e.touches.length > 1 || Math.hypot(e.pageX - start[0], e.pageY - start[1]) > 8)) pressStart.current = null;
+        }}
+        onResponderTerminate={() => { pressStart.current = null; }}
+        onResponderRelease={({ nativeEvent: e }) => {
+          const start = pressStart.current;
+          pressStart.current = null;
+          if (start && w && Math.hypot(e.pageX - start[0], e.pageY - start[1]) <= 8) tap([clamp01(e.locationX / w), clamp01(e.locationY / h)]);
+        }}
         style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: 12, overflow: 'hidden' }}>
-        <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh gốc" />
+        <Image draggable={false} pointerEvents="none" source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh gốc" />
         <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {corners.length === 4 ? <Polygon testID="vung-tem" points={pts(corners)} fill={(problem ? '#FF5A4F' : CORNER_COLOR) + '40'} stroke={stage.underlay} strokeWidth={0.012} strokeLinejoin="round" /> : null}
           {corners.length === 4 ? <Polygon points={pts(corners)} fill="none" stroke={problem ? '#FF5A4F' : CORNER_COLOR} strokeWidth={0.006} strokeLinejoin="round" /> : null}
@@ -76,51 +83,29 @@ export function StampEditor({ uri, width, height, corners, onCorners, size, onSi
           <Text style={{ color: '#121417', fontSize: T.caption, fontWeight: '700' }}>{String(i + 1)}</Text>
         </View>)}
       </View> : null}
-    </ScrollView>
-  </View>;
-
-  const sizeChip = (kind: StampKind, label: string) => {
-    const on = size.kind === kind;
-    return <Pressable key={kind} testID={`kich-thuoc-tem-${kind}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label}
-      onPress={() => onSize(kind === 'custom' ? { kind, w: size.kind === 'custom' ? size.w : '', h: size.kind === 'custom' ? size.h : '' } : { kind, w: '', h: '' })}
-      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 22, borderWidth: on ? 2 : 1, borderColor: on ? K.primary : K.border, backgroundColor: on ? K.primarySoft : K.card }}>
-      {on ? <Ionicons name="checkmark" size={16} color={K.primary} /> : null}
-      <Text style={[{ color: K.text, fontWeight: on ? '700' : '500', fontSize: T.small }, numeric]}>{label}</Text>
-    </Pressable>;
-  };
+    </View>
+  </MarkingFrame>;
 
   return <View testID="man-hieu-chuan" style={{ gap: 10 }}>
     {frame}
-    <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt.text} tone={prompt.tone} />
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+    <View testID="thanh-tem" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 }}>
       <View testID="dem-goc-tem" accessible accessibilityLabel={`Đã chọn ${corners.length} trên 4 góc tem`}
-        style={{ minWidth: 64, height: 48, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? stage.surfaceHi : K.surfaceMuted }}>
+        style={{ minWidth: 52, height: 48, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? stage.surfaceHi : K.surfaceMuted }}>
         <Text style={[{ color: corners.length === 4 && !problem ? K.green : K.text, fontWeight: '700' }, numeric]}>{`${corners.length}/4`}</Text>
       </View>
-      <IconAct testID="phong-to-tem" icon={zoom === 3 ? 'contract-outline' : 'search-outline'} label={zoom === 3 ? 'Thu về 1×' : `Phóng ${zoom + 1}×`} onPress={() => setZoom(zoom === 3 ? 1 : ((zoom + 1) as 2 | 3))} />
+      <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
       <IconAct testID="hoan-tac-tem" icon="arrow-undo-outline" label="Hoàn tác" disabled={past.length === 0} onPress={undo} />
       <IconAct testID="lam-lai-tem" icon="arrow-redo-outline" label="Làm lại" disabled={future.length === 0} onPress={redo} />
       <IconAct testID="dat-lai-tem" icon="refresh-outline" label="Đặt lại" disabled={corners.length === 0} onPress={reset} />
     </View>
-    <View style={{ gap: 6 }}>
-      <Text style={{ color: K.text, fontWeight: '700' }}>Kích thước tem</Text>
-      <View testID="kich-thuoc-tem" accessibilityRole="radiogroup" accessibilityLabel="Kích thước tem" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {STAMP_PRESETS.map((p) => sizeChip(p.kind, p.label))}
-        {sizeChip('custom', 'Khác')}
-      </View>
-      {size.kind === 'custom' ? <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Field testID="tem-dai-mm" label="Chiều dài (mm)" value={size.w} onChangeText={(t) => onSize({ ...size, w: t })} keyboardType="decimal-pad" placeholder="Ví dụ 25" /></View>
-        <View style={{ flex: 1 }}><Field testID="tem-rong-mm" label="Chiều rộng (mm)" value={size.h} onChangeText={(t) => onSize({ ...size, h: t })} keyboardType="decimal-pad" placeholder="Ví dụ 15" /></View>
-      </View> : null}
-      {sizeError ? <Text testID="loi-kich-thuoc-tem" accessibilityRole="alert" style={{ color: K.red, fontSize: T.small, fontWeight: '600' }}>{sizeError}</Text> : null}
-    </View>
+    <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt.text} tone={prompt.tone} />
   </View>;
 }
 
 function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; disabled?: boolean; testID?: string }) {
   const K = useInk();
   const onStage = useSurface() === 'stage';
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={2}
     style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? K.primarySoft : K.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
     <Ionicons name={icon} size={22} color={onStage ? stage.text : K.primary} />
   </Pressable>;

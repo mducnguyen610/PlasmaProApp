@@ -1,3 +1,4 @@
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -71,7 +72,7 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
     {k.lined ? <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={k.underlay} strokeWidth={on ? 0.018 : 0.012} /> : null}
     <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={on ? 0.01 : 0.006} strokeDasharray={on ? undefined : '0.02,0.012'} />
   </> : null;
-  return <View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+  return <MarkingFrame ratio={ratio}><View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     onStartShouldSetResponder={() => !!onTap}
     onResponderRelease={(e) => { if (!onTap || !size.w) return; onTap([clamp01(e.nativeEvent.locationX / size.w), clamp01(e.nativeEvent.locationY / size.h)]); }}
     style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
@@ -101,7 +102,7 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
     {m.length && size.w ? <Tag x={m.length.b[0] * size.w + 6} y={m.length.b[1] * size.h - 22} text="Dài" color={C.primary} /> : null}
     {m.width && size.w ? <Tag x={m.width.b[0] * size.w + 6} y={m.width.b[1] * size.h - 22} text="Rộng" color={C.green} /> : null}
     {children && size.w ? children(size) : null}
-  </View>;
+  </View></MarkingFrame>;
 }
 
 function Tag({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
