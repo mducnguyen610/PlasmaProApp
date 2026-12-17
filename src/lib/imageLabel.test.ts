@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {
   applyLabelPatch, defaultOutline, isUnused, labelState, missingForConfirm, missingLabelParts, needsLabel, outlineAreaFraction,
-  simplifyOutline, suggestImageType, trainingEligible, exportBlockers, eligibleImages, trainingImages, canExportResearch, labelDiff, type ImageLabel,
+  traceOutline, simplifyOutline, suggestImageType, trainingEligible, exportBlockers, eligibleImages, trainingImages, canExportResearch, labelDiff, type ImageLabel,
 } from './imageLabel.ts';
 
 const full: ImageLabel = {
@@ -122,3 +122,11 @@ assert.equal(suggestImageType({ id: 'C', woundId: 'w', captureDate: '2026-10-11'
 }
 
 console.log('imageLabel.test: đạt');
+
+const rectangle: [number, number][] = [[0.1, 0.1], [0.8, 0.1], [0.8, 0.8], [0.1, 0.8]];
+for (const ratio of [0.75, 1, 16 / 9]) {
+  assert.deepEqual(traceOutline([rectangle[0], [0.12, 0.1], [0.4, 0.1], ...rectangle.slice(1), rectangle[0]], ratio), rectangle);
+  assert.equal(traceOutline([[0, 0], [0, 0]], ratio).length, 1);
+  const circle = traceOutline(defaultOutline(240), ratio);
+  assert.ok(circle.length >= 8 && circle.length <= 32);
+}

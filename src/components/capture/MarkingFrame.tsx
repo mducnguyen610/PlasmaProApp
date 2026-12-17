@@ -1,23 +1,30 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { stage } from '@/theme';
 
 /** Cùng một cửa sổ cho hiệu chuẩn và đánh dấu. Chỉ ảnh thật bên trong nhận điểm chạm. */
-export function MarkingFrame({ ratio, zoom = 1, children, testID }: {
-  ratio: number; zoom?: number; children: ReactNode; testID?: string;
+export function MarkingFrame({ ratio, zoom = 1, compact, locked, children, testID }: {
+  ratio: number; zoom?: number; compact?: boolean; locked?: boolean; children: ReactNode; testID?: string;
 }) {
   const [width, setWidth] = useState(0);
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const maxWidth = compact ? Math.max(180, windowHeight - 360 - Math.max(0, fontScale - 1) * 72) : undefined;
+  const horizontal = useRef<ScrollViewInstance>(null);
+  const vertical = useRef<ScrollViewInstance>(null);
   const height = width;
   const w = Math.min(width, height * ratio) * zoom;
   const h = w / ratio;
   return <View testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
-    style={{ width: '100%', aspectRatio: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}>
-    {width > 0 ? <ScrollView testID={testID} nestedScrollEnabled scrollEnabled={h > height + 0.5}
+    style={{ width: '100%', maxWidth, alignSelf: 'center', aspectRatio: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}>
+    {width > 0 ? <ScrollView ref={vertical} testID={testID}
+      onContentSizeChange={compact ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, (contentH - height) / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}
       style={{ width, height }} contentContainerStyle={{ minHeight: height, justifyContent: 'center' }}>
-      <ScrollView horizontal nestedScrollEnabled scrollEnabled={w > width + 0.5} showsHorizontalScrollIndicator={false}
+      <ScrollView ref={horizontal} horizontal
+        onContentSizeChange={compact ? (contentW) => horizontal.current?.scrollTo({ x: Math.max(0, (contentW - width) / 2), animated: false }) : undefined}
+        nestedScrollEnabled scrollEnabled={!locked && w > width + 0.5} showsHorizontalScrollIndicator={false}
         style={{ width, height: h, flexGrow: 0 }} contentContainerStyle={{ minWidth: width, justifyContent: 'center' }}>
         <View style={{ width: w, height: h }}>{children}</View>
       </ScrollView>

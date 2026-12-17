@@ -260,3 +260,37 @@ export function trainingImages(
 export function canExportResearch(actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined): boolean {
   return !!actor && !actor.locked && !actor.pendingApproval && actor.role === 'admin' && !!actor.researchAccess;
 }
+
+/** Giữ các chỗ đổi hướng lớn nhất của nét khép kín, tính khoảng cách theo khổ ảnh.
+ * Không lấy mẫu theo thời gian vì tốc độ kéo ngón tay thay đổi. */
+export function traceOutline(stroke: Point[], ratio: number, limit = 32): Point[] {
+  const points: Point[] = [];
+  const distance = (a: Point, b: Point) => Math.hypot((a[0] - b[0]) * ratio, a[1] - b[1]);
+  for (const p of stroke) {
+    if (!points.length || distance(p, points[points.length - 1]) > 0.002) points.push(p);
+  }
+  if (points.length > 1 && distance(points[0], points[points.length - 1]) < 0.008) points.pop();
+  if (points.length < 4) return points;
+  const keep = new Set([0]);
+  const split = (start: number, end: number) => {
+    const a = points[start], b = points[end % points.length];
+    const dx = (b[0] - a[0]) * ratio, dy = b[1] - a[1];
+    let best = 0, index = -1;
+    for (let i = start + 1; i < end; i++) {
+      const x = (points[i][0] - a[0]) * ratio, y = points[i][1] - a[1];
+      const t = clamp01((x * dx + y * dy) / (dx * dx + dy * dy || 1));
+      const gap = Math.hypot(x - t * dx, y - t * dy);
+      if (gap > best) { best = gap; index = i; }
+    }
+    return { start, end, best, index };
+  };
+  const spans = [split(0, points.length)];
+  while (keep.size < limit && spans.length) {
+    spans.sort((a, b) => a.best - b.best);
+    const { start, end, best, index } = spans.pop()!;
+    if (index < 0 || (keep.size >= 3 && best < 0.004)) break;
+    keep.add(index);
+    spans.push(split(start, index), split(index, end));
+  }
+  return points.filter((_, i) => keep.has(i));
+}

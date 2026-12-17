@@ -103,7 +103,7 @@ const EXTRA = `
       if (/hướng/i.test(t)) {
         await tap('anh-huong-dau', 0.5, 0.08);
         await shot(`${pre}-05-huong-dau`);
-        if (!(await clickBtn('Xác nhận hướng đầu', 800))) await clickBtn('Xác nhận', 800);
+        if (!(await clickBtn('Xác nhận hướng', 800))) await clickBtn('Xác nhận', 800);
         continue;
       }
       if (/viền|bao/i.test(t)) {
