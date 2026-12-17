@@ -1,11 +1,17 @@
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import { findNodeHandle, Platform } from 'react-native';
 
 import { base64ToBytes, grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
-import { smoothDetection, type WoundDetection } from './woundDetect';
+import { bounded, nextMetering, type Metering } from './metering';
+import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
+
+const meter = Platform.OS === 'android' ? requireOptionalNativeModule<{
+  meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
+}>('PlasmaMetering') : null;
 
 export interface TrackedWound { detection: WoundDetection; at: number }
 
@@ -14,9 +20,16 @@ export interface TrackedWound { detection: WoundDetection; at: number }
  * - AR: khung nhỏ đến từ phiên AR (pushBase64Frame).
  * - Camera thường: lấy khung định kỳ (web đọc video, Expo Go chụp ảnh nhỏ im lặng).
  */
-export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>) {
+export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
+  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
   const previous = useRef<WoundDetection | null>(null);
+  const pending = useRef<Promise<void> | null>(null);
+  const waitForIdle = async () => {
+    if (pending.current && !await bounded(pending.current.then(() => true), 2500, false)) {
+      throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
+    }
+  };
   const busy = useRef(false);
 
   const accept = useCallback((frame: SmallFrame) => {
@@ -41,21 +54,47 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     if (!active || mode !== 'camera') return;
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
+    let last: Metering | null = null;
+    const sample = async () => {
+      const current = camera.current;
+      if (!current || shutter.current.locked) return;
+      if (meter && view.width && view.height) {
+        const d = previous.current;
+        const point = d?.found && d.center
+          ? coverMap(d.width, d.height, view.width, view.height).toViewNormalized(d.center.x, d.center.y)
+          : null;
+        const request = nextMetering(point, last, Date.now());
+        if (request) {
+          last = request;
+          try {
+            const tag = findNodeHandle(current);
+            if (tag != null) {
+              if (request.focus) setTracked(null);
+              await bounded(meter.meter(tag, request.x, request.y, request.focus), 1100, false);
+            }
+          } catch { /* CameraX không hỗ trợ đo theo điểm, giữ chế độ tự động. */ }
+        }
+      }
+      if (cancelled || shutter.current.locked || current !== camera.current) return;
+      const frame = await grabFrame(current);
+      if (frame && !cancelled && !shutter.current.locked) accept(frame);
+    };
     const loop = async () => {
       await Promise.resolve();
       if (!cancelled) setTracked(null);
       while (!cancelled) {
         const started = Date.now();
-        try {
-          const frame = await grabFrame(camera.current);
-          if (frame && !cancelled) accept(frame);
-        } catch { /* camera bận khi đang chụp ảnh thật */ }
+        if (!pending.current && !shutter.current.locked) {
+          pending.current = sample().catch(() => { /* thử lại ở khung sau */ })
+            .finally(() => { pending.current = null; });
+          await pending.current;
+        }
         await new Promise(resolve => setTimeout(resolve, Math.max(60, interval - (Date.now() - started))));
       }
     };
     void loop();
     return () => { cancelled = true; };
-  }, [accept, active, camera, mode]);
+  }, [accept, active, camera, mode, shutter, view.height, view.width]);
 
-  return { tracked: active ? tracked : null, pushBase64Frame };
+  return { waitForIdle, tracked: active ? tracked : null, pushBase64Frame };
 }

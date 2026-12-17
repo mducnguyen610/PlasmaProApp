@@ -1,0 +1,27 @@
+type Point = { x: number; y: number };
+export type Metering = Point & { at: number; focus: boolean };
+
+// Tọa độ trong khung xem. Không kẹp tâm nằm ngoài ảnh vào mép khung.
+export function nextMetering(point: Point | null, last: Metering | null, at: number): Metering | null {
+  const target = point && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1
+    ? point : { x: 0.5, y: 0.5 };
+  if (last) {
+    const elapsed = at - last.at;
+    const moved = Math.hypot(target.x - last.x, target.y - last.y) >= 0.10;
+    // Tránh săn nét do đường viền dao động. Làm mới AE trước khi CameraX tự hủy.
+    if (elapsed < 700 || (!moved && elapsed < 3000)) return null;
+    return { ...target, at, focus: moved || elapsed >= 4000 };
+  }
+  return { ...target, at, focus: true };
+}
+
+export async function bounded<T>(task: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([task, new Promise<T>(resolve => {
+      timer = setTimeout(() => resolve(fallback), ms);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

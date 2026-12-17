@@ -126,7 +126,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
   const liveVisible = live && focused && active;
-  const tracker = useWoundTracker(liveVisible && ready && !busy, useAr ? 'ar' : 'camera', camera);
+  const tracker = useWoundTracker(liveVisible && ready && !busy, useAr ? 'ar' : 'camera', camera, view, shutter);
   const pushFrame = useRef(tracker.pushBase64Frame);
   useEffect(() => { pushFrame.current = tracker.pushBase64Frame; }, [tracker.pushBase64Frame]);
   const liveWound = tracker.tracked?.detection ?? null;
@@ -206,21 +206,23 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
 
   // Đường chụp duy nhất. Không có tham số hay nút nào bỏ qua điều kiện.
   const take = async () => {
-    if (busy) return;
+    if (busy || shutter.current.locked) return;
     setError(''); setBlocked([]); setBusy(true);
     const token = generation.current;
     try {
       const out = await guardedCapture(shutter.current, () => gateRef.current, async (g) => {
-        const capturedAt = new Date().toISOString();
         if (useAr) {
+          const capturedAt = new Date().toISOString();
           if (!arCamera.current) throw new Error('Camera AR chưa sẵn sàng.');
           const shot = await arCamera.current.capture();
           return { g, capturedAt, photo: { uri: shot.uri, ext: 'jpg' as const, captureDate: localDay(capturedAt), width: shot.width, height: shot.height, sourceDateKnown: true, ar: shot.ar } };
         }
         // Chờ vòng lấy khung bám vết thương dừng hẳn trước khi chụp ảnh thật.
-        await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+        if (Platform.OS === 'android') await tracker.waitForIdle();
+        else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
         await waitForFrame();
-        if (!camera.current) throw new Error('Camera chưa sẵn sàng.');
+        if (!mounted.current || token !== generation.current || !camera.current) throw new Error('Camera chưa sẵn sàng.');
+        const capturedAt = new Date().toISOString();
         const picture = await camera.current.takePictureAsync({ quality: 1, imageType: 'jpg', exif: false, skipProcessing: false });
         if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
         return { g, capturedAt, photo: { uri: picture.uri, ext: 'jpg' as const, captureDate: localDay(capturedAt), width: picture.width, height: picture.height, sourceDateKnown: true } };
