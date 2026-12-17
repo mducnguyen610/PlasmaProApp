@@ -11,7 +11,7 @@ export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'target' | 'head' |
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
-  set: 'Xem lại bộ ảnh',
+  set: 'Chọn ảnh đại diện',
   fit: 'Kiểm tra ảnh',
   calib: 'Hiệu chuẩn',
   target: 'Chọn điểm trên vết',
@@ -64,7 +64,7 @@ export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, parti
 }
 
 /**
- * 16/12/2026 (bộ ảnh 3 đến 5 ảnh): thêm bước "Xem lại bộ ảnh" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
+ * 16/12/2026 (bộ ảnh 3 đến 5 ảnh): thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
  * dụng cho ảnh đại diện. Luồng chỉnh nhãn ảnh đã có không có bước này.
  */
 export function withSetReview(steps: StepName[]): StepName[] {

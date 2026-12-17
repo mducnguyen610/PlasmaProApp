@@ -14,7 +14,7 @@ import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/component
 import { CheckRow } from '@/components/capture/CheckRow';
 import { FlowProgress } from '@/components/capture/FlowProgress';
 import { FrameFitCards } from '@/components/capture/FrameFitCards';
-import { PhotoZoom, ReviewActions, SetGrid, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
+import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
 import { StampEditor, type StampSizeDraft } from '@/components/capture/StampEditor';
 import { EndHandle, MarkedPhoto, placeOnTap } from '@/components/capture/StepMarkers';
@@ -189,7 +189,7 @@ export default function CaptureFlow() {
   // Luồng A (vết thương mới, có màn chọn hồ sơ và vị trí) giữ nền trắng. Lưu xong sang phiếu đánh giá hoặc thoát về hồ sơ: nền trắng như cũ.
   // 15/12/2026: luồng A (vị trí đã chọn trước) cũng vào buồng chụp nền tối; hai luồng dùng chung các bước từ camera tới Xem lại.
   const insets = useSafeAreaInsets();
-  const { width: screenWidth, fontScale } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight, fontScale } = useWindowDimensions();
   const shortFooter = screenWidth / fontScale < 370;
   const [draftMenu, setDraftMenu] = useState(false);
   const dark = true;
@@ -295,7 +295,7 @@ export default function CaptureFlow() {
   const retakeReturn = useRef(false);
   const [candidate, setCandidate] = useState<CaptureShot | null>(null);
   const [pickedShot, setPickedShot] = useState<string | null>(null);
-  const [zoomKey, setZoomKey] = useState<string | null>(null);
+  const [browseKey, setBrowseKey] = useState<string | null>(null);
   // Ảnh của bộ đang dùng làm ảnh làm việc (photo) cho các bước đo, gán nhãn.
   const [measuredKey, setMeasuredKey] = useState<string | null>(null);
   const [draftSave, setDraftSave] = useState<'idle' | 'saving' | 'saved' | 'error'>(shotSet ? 'saved' : 'idle');
@@ -373,7 +373,7 @@ export default function CaptureFlow() {
       setQuality(result); setAnalyzing(false);
     })();
     return () => { cancelled = true; };
-  }, [photo?.uri]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [photo?.uri, measuredKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (flow === 'B' && (!w || !p)) return <NoAccess notFound />;
   if (editing && (!editIm || editIm.status === 'excluded')) return <NoAccess notFound />;
@@ -394,7 +394,7 @@ export default function CaptureFlow() {
   const estimate = frameFit === 'within' || frameFit === null ? estimateFor(photo, photoWound) : null;
   const hit = photo?.ar?.centerHit;
   const detected = !!photoWound?.found && frameFit !== 'beyond';
-  const aiHull = detected && photoWound?.hull && photoWound.hull.length >= 3 ? photoWound.hull.map(([x, y]) => [x, y] as Point) : null;
+  const aiHull = !aiFailed && detected && photoWound?.hull && photoWound.hull.length >= 3 ? photoWound.hull.map(([x, y]) => [x, y] as Point) : null;
   const sFit = suggestionFit(aiHull, target);
   const stale = staleMarks({ targetVersion, outlineFor, lengthFor, widthFor });
   const prevEval = flow === 'B' ? data.evaluations.filter((e) => e.woundId === w!.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0] : undefined;
@@ -446,6 +446,8 @@ export default function CaptureFlow() {
   };
   // ---- 16/12/2026: bộ ảnh ----
   const shots = shotSet?.shots ?? [];
+  const browsing = shots.find((x) => x.key === browseKey) ?? shots.find((x) => x.key === shotSet?.representativeKey) ?? shots[0];
+  const browseIndex = shots.indexOf(browsing);
   const seqText = (key: string) => `ảnh ${shots.findIndex((x) => x.key === key) + 1}`;
   /** Áp thay đổi lên bộ ảnh rồi tự lưu nháp (chép ảnh vào bộ nhớ ứng dụng để mở lại được). */
   const applySet = (next0: CaptureSetDraft) => {
@@ -499,6 +501,7 @@ export default function CaptureFlow() {
       const n = next.shots.length;
       setShotMsg({ text: target ? `Đã thay ${seqText(target).replace('ảnh', 'ảnh')} bằng ảnh mới.` : `Đã thêm ảnh ${n}/${SET_MAX}.`, tone: 'done' });
       // Đủ 5 ảnh, hoặc chụp lại mở từ màn Xem lại bộ ảnh: sang Xem lại bộ ảnh.
+      if (target) setBrowseKey(cs.key);
       if (n >= SET_MAX || (target && retakeReturn.current)) { retakeReturn.current = false; setName('set'); }
     } catch (e) {
       setShotMsg({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
@@ -518,27 +521,20 @@ export default function CaptureFlow() {
     if (key === retakeKey) setRetakeKey(null);
     setShotMsg({ text: next.representativeKey === null && shotRef.current?.representativeKey === null && key === shotSet?.representativeKey ? 'Đã xóa ảnh đại diện. Chọn lại ảnh đại diện.' : `Đã xóa. Bộ ảnh còn ${next.shots.length} ảnh.`, tone: 'done' });
   }, 'Xóa ảnh', 'Giữ ảnh');
-  const pickRep = (key: string) => {
-    const dr = baseSet();
-    const pick = () => {
-      const next = chooseRepresentative(dr, key, new Date().toISOString());
-      applySet(dr.representativeKey === key ? next : { ...next, annotation: undefined });
-      setError('');
-    };
-    if (dr.annotation && dr.representativeKey !== key) {
-      confirm('Đổi ảnh đại diện?', 'Các dấu và số đo trong bản nháp cũ sẽ bị bỏ.', pick, 'Đổi ảnh');
-    } else pick();
-  };
   const finishShooting = () => {
     if (shots.length < SET_MIN) { setShotMsg({ text: `Cần tối thiểu ${SET_MIN} ảnh hợp lệ để hoàn tất.`, tone: 'warn' }); return; }
     setRetakeKey(null); setPickedShot(null); setName('set');
   };
   /** "Đo và gán nhãn": ảnh đại diện thành ảnh làm việc. Đổi ảnh đại diện sau khi đã đánh dấu: hỏi, bỏ dấu cũ (ảnh mới không thừa kế). */
   const measureRep = () => {
-    const blocker = shotSet ? measureBlocker(shotSet) : `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.`;
+    if (!shotSet || !browsing) return;
+    const rep = browsing;
+    const nextSet = chooseRepresentative(shotSet, rep.key, new Date().toISOString());
+    const blocker = measureBlocker(nextSet);
     if (blocker) { setError(blocker); return; }
-    const rep = shotSet!.shots.find((x) => x.key === shotSet!.representativeKey)!;
     const go = () => {
+      if (nextSet !== shotSet) applySet({ ...nextSet, annotation: undefined });
+      setBrowseKey(rep.key);
       if (measuredKey !== rep.key || photo?.uri !== rep.uri) {
         resetMarks();
         captureId.current = rep.capture.captureId;
@@ -552,7 +548,7 @@ export default function CaptureFlow() {
       setError(''); setName('fit');
     };
     const marked = !!photo && measuredKey !== null && (measuredKey !== rep.key || photo.uri !== rep.uri) && frameFit !== null;
-    if (marked) confirm('Đổi ảnh đại diện?', 'Hiệu chuẩn, đường viền, vùng mô và số đo đã đặt trên ảnh đại diện cũ sẽ bỏ; ảnh mới không thừa kế. Các ảnh trong bộ giữ nguyên.', go, 'Đổi và đo lại', 'Giữ ảnh cũ');
+    if (marked || (shotSet.annotation && nextSet !== shotSet)) confirm('Đổi ảnh đại diện?', 'Hiệu chuẩn, đường viền, vùng mô và số đo đã đặt trên ảnh đại diện cũ sẽ bỏ; ảnh mới không thừa kế. Các ảnh trong bộ giữ nguyên.', go, 'Đổi và đo lại', 'Giữ ảnh cũ');
     else go();
   };
   const discardSet = () => confirm('Bỏ bộ ảnh nháp?', 'Các ảnh chưa lưu của bộ này sẽ bị xóa. Hồ sơ không thay đổi.', () => {
@@ -846,7 +842,7 @@ export default function CaptureFlow() {
     if (saveLock.current || !photo || !capabilities) return;
     if (analyzing || quality.sharpness === 'warn') { setName('fit'); setError('Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
     // 16/12/2026: bộ ảnh phải đủ 3 đến 5 ảnh, ảnh đại diện là ảnh đang đo.
-    const setProblem = setMode ? (!shotSet ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.` : measureBlocker(shotSet) ?? (shotSet.representativeKey !== measuredKey ? 'Ảnh đại diện đã đổi. Bấm Đo và gán nhãn để đo ảnh đại diện mới.' : null)) : null;
+    const setProblem = setMode ? (!shotSet ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.` : measureBlocker(shotSet) ?? (shotSet.representativeKey !== measuredKey ? 'Ảnh đại diện đã đổi. Xác nhận lại ảnh đại diện để đo.' : null)) : null;
     if (setProblem) { setName('set'); setError(setProblem); return; }
     const repIdx = setMode && shotSet ? shotSet.shots.findIndex((x) => x.key === measuredKey) : -1;
     const setInput = setMode && shotSet ? {
@@ -912,7 +908,6 @@ export default function CaptureFlow() {
 
   const aiArea = estimate ? `${formatAreaDisplay(estimate.areaCm2)} (ước lượng AR, chưa kiểm chứng)` : null;
   const areaReason = estimate ? null : !photo?.ar ? 'Không có dữ liệu AR (camera thường hoặc ảnh thư viện) nên không ước lượng diện tích.' : !detected ? 'Không khoanh được vết thương nên không ước lượng diện tích.' : 'Chưa đủ dữ liệu khoảng cách hoặc góc chụp quá nghiêng nên không ước lượng diện tích.';
-  const qualityWarn = quality.lighting === 'warn' || quality.sharpness === 'warn';
   const sourceText = photo?.gate ? CAPTURE_PROFILE_LABEL[photo.gate.profile] : editIm ? (editIm.source === 'patient' ? 'Ảnh bệnh nhân gửi' : 'Ảnh đã lưu') : '';
   const timeText = photo?.takenAt ? fmtDateTime(photo.takenAt) : 'Không rõ (ảnh thư viện)';
   const refArea = (() => { const r = parsedArea(); return r.ok ? r.value : null; })();
@@ -922,7 +917,6 @@ export default function CaptureFlow() {
   const stampText = stampDecision === 'stamp' && stampCal ? `Tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm · quy đổi chưa kiểm chứng` : stampDecision === 'none' ? `Không hiệu chuẩn · ${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}` : 'Chưa hiệu chuẩn';
   const estText = stampEst ? [stampEst.lengthCm !== null ? `Dài ${numText(stampEst.lengthCm)} cm` : null, stampEst.widthCm !== null ? `Rộng ${numText(stampEst.widthCm)} cm` : null, stampEst.areaCm2 !== null ? `Diện tích ${formatAreaDisplay(stampEst.areaCm2)}` : null].filter(Boolean).join(' · ') : null;
   const errText = errors.verify ? <Text accessibilityRole="alert" style={{ color: K.red, fontSize: T.small, fontWeight: '600' }}>{errors.verify}</Text> : null;
-  const lead = (text: string) => <Text testID="huong-dan-buoc" accessibilityRole="header" style={{ color: K.text, fontWeight: '700', fontSize: T.titleM }}>{text}</Text>;
   const staleNotice = (k: 'outline' | 'length' | 'width') => stale.includes(k)
     ? <View testID="can-kiem-lai"><Notice icon="refresh-outline">{`Điểm chọn vết đã đổi sau khi bạn xác nhận ${k === 'outline' ? 'đường viền' : k === 'length' ? 'đường dài' : 'đường rộng'}. Kiểm tra lại để không lưu dấu của vết bên cạnh.`}</Notice></View> : null;
   const marksFor = (upto: StepName) => {
@@ -1077,6 +1071,16 @@ export default function CaptureFlow() {
     </View>;
   };
 
+  const chooseFit = (v: FrameFit) => {
+    setFrameFit(v); setErrors({}); setError('');
+    if (v !== 'beyond') { setPartialKept(false); setPartialMarking(false); setTargetSkipped(false); setIndep(null); }
+    // Không đo toàn vết: bỏ phần đo đã nhập để không lưu nhầm (không tự ghi diện tích 0).
+    if (!measurable(v)) { setVerify('no_result'); setAreaText(''); setMethod(''); setOutline(null); setOutlineFor(null); setLengthLine(EMPTY_LINE); setWidthLine(EMPTY_LINE); setLengthDecision(null); setWidthDecision(null); setLengthFor(null); setWidthFor(null); setDimL(''); setDimW(''); setDimMethod(''); }
+    if (v === 'closed' || v === 'skipped') { setTarget(null); setHead(null); setHeadDecision(null); }
+    if (v === 'within' && verify === 'no_result' && outlineFor === null) setVerify('');
+    // Không nằm trọn khung: không có vùng mô.
+    if (v !== 'within') { setRegions([]); setTissueConfirm(false); }
+  };
   const body = (() => {
     switch (name) {
       case 'capture':
@@ -1086,7 +1090,7 @@ export default function CaptureFlow() {
             {errText}
             {visitOptions}
           </Card> : null}
-          {flow === 'B' && prevImage && !visitUndecided && !shots.length ? <View testID="anh-lan-truoc" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {flow === 'B' && prevImage && !cameraActions?.needsPermission && !visitUndecided && !shots.length ? <View testID="anh-lan-truoc" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <WoundPhoto image={prevImage} style={{ width: 64, height: 64, borderRadius: 10 }} />
             <Muted style={{ flex: 1 }}>{`Ảnh trước của ${w!.code} chụp ${fmtDate(prevImage.captureDate)}. Giữ góc và khoảng cách giống lần trước.`}</Muted>
           </View> : null}
@@ -1102,52 +1106,30 @@ export default function CaptureFlow() {
             <Notice icon="camera-reverse-outline">{`Đang chụp lại ${seqText(retakeKey)}. Chỉ thay ảnh cũ khi bạn xác nhận.`}</Notice>
             <TextLink label="Hủy chụp lại" onPress={() => { setRetakeKey(null); if (retakeReturn.current) { retakeReturn.current = false; setName('set'); } }} />
           </View> : null}
-          {setMode && !visitUndecided && shots.length >= SET_MAX && !retakeKey ? <View testID="du-5-anh"><Notice tone="blue" icon="checkmark-done-outline">{`Đã đủ ${SET_MAX} ảnh. Chạm một ảnh để chụp lại hoặc xóa.`}</Notice></View> : null}
-          {!visitUndecided && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
+          {setMode && !visitUndecided && shots.length >= SET_MAX && !retakeKey ? <View testID="du-5-anh" style={{ gap: 10 }}>
+            <Muted>Chạm ảnh phía trên để xem, chụp lại hoặc xóa.</Muted>
+            <View style={{ height: Math.max(180, screenHeight - 360) }}>
+              <ShotPreview uri={shots[SET_MAX - 1].uri} title="Ảnh cuối bộ" />
+            </View>
+          </View> : null}
+          {!visitUndecided && !checking && !restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             instruction={setMode ? (retakeKey ? 'Chụp lại, giữ tem trong khung' : shots.length ? 'Đổi góc, giữ tem trong khung' : 'Đặt vết thương và tem vào khung') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
           {setMode && resumedAt && !restoring && !shotMsg && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
         </>;
       case 'set':
-        return <>
-          <Text testID="huong-dan-dai-dien" style={{ color: K.text, fontWeight: '600' }}>Chọn một ảnh đại diện để đo kích thước và gán nhãn vết thương.</Text>
-          <SetGrid shots={shots} representativeKey={shotSet?.representativeKey ?? null} onChoose={pickRep} onZoom={setZoomKey} onRetake={(k) => startRetake(k, true)} onRemove={askRemove} />
-          {shots.length < SET_MIN ? <View testID="bo-chua-du"><Notice icon="alert-circle-outline">{`Bộ ảnh mới có ${shots.length} ảnh, cần tối thiểu ${SET_MIN} ảnh hợp lệ. Chụp thêm để hoàn tất.`}</Notice></View> : null}
-          {shotSet?.representativeKey && measuredKey && measuredKey !== shotSet.representativeKey && frameFit !== null ? <View testID="doi-dai-dien"><Notice icon="swap-horizontal-outline">Đã chọn ảnh đại diện khác. Bấm Đo và gán nhãn để đo lại trên ảnh mới; dấu trên ảnh cũ không được chép sang.</Notice></View> : null}
-          <Muted>Ảnh hỗ trợ được lưu nguyên gốc cùng lần khám; không cần tem, không đo, không gán nhãn.</Muted>
-          {shots.length < SET_MAX ? <Button label="Chụp thêm" icon="camera-outline" variant="secondary" onPress={() => { setRetakeKey(null); setName('capture'); }} /> : null}
-          <Text testID="trang-thai-nhap" style={{ color: draftSave === 'error' ? K.red : K.textSoft, fontSize: T.small }}>{draftSave === 'error' ? 'Chưa lưu được nháp bộ ảnh.' : draftSave === 'saving' ? 'Đang lưu nháp…' : 'Đã lưu nháp bộ ảnh'}</Text>
-        </>;
+        return null;
       case 'fit':
         return <>
-          <PhotoWithOutline testID="anh-vua-chup" uri={photo!.uri} width={photo!.width} height={photo!.height} hull={detected && !blurry ? photoWound!.hull : null} />
-          {dark ? <StepPrompt {...(analyzing ? { text: 'Đang kiểm tra ảnh', tone: 'todo' as const } : blurry ? { text: 'Ảnh bị mờ. Chụp lại để tiếp tục', tone: 'warn' as const }
-            : frameFit === 'beyond' ? { text: partialKept ? 'Đã lưu ảnh một phần' : 'Vết thương quá lớn. Chụp lại hoặc lưu ảnh', tone: partialKept ? 'done' as const : 'warn' as const }
-            : frameFit ? { text: 'Đã phân loại ảnh. Chọn lại nếu cần', tone: 'done' as const } : { text: 'Kiểm tra độ rõ và vùng chụp', tone: 'todo' as const })} /> : null}
-          {analyzing ? <Card testID="ket-qua-phan-tich"><Muted>Đang kiểm tra ảnh…</Muted></Card>
-            : blurry ? <View testID="anh-mo"><Notice tone="red" icon="eye-off-outline">Ảnh bị mờ nên không dùng được. Chụp lại ngay để tiếp tục.</Notice></View>
-            : <>
-              {frameFit !== 'beyond' && <>
-                <Card testID="ket-qua-phan-tich" style={{ paddingVertical: 10, gap: 2 }}>
-                  <InfoRow label="Chất lượng ảnh" value={<Text style={{ color: qualityWarn ? K.amber : K.text, fontWeight: '600' }}>{qualityWarn ? 'Cần xem lại' : 'Đủ nét'}</Text>} />
-                  <InfoRow label="Viền gợi ý" value={detected ? 'Có (bác sĩ kiểm tra ở bước Đường viền)' : 'Chưa có'} />
-                  {/* Mô-đun hiện không nhận diện nhãn đo hay tỷ lệ: không báo "Đã nhận diện nhãn", không sinh số đo theo nhãn. */}
-                  <InfoRow label="Nhãn đo, tỷ lệ" value={<Text testID="trang-thai-nhan" style={{ color: K.textBody }}>Chưa xác định</Text>} />
-                  <Text testID="kiem-tra-nhan" style={{ color: K.textSoft, fontSize: T.small }}>Ứng dụng chưa tự nhận diện nhãn dán. Nhìn ảnh: nhãn phải nằm trọn, không bị che hay lóa. Nhãn bị cắt thì chụp lại và lùi máy; nếu vẫn dùng ảnh, diện tích chỉ ghi tay.</Text>
-                </Card>
-                {aiFailed ? <IssueNotice code="ai_failed" tone="gray" onAction={{ retake: editing ? cancel : retake, manual_measure: () => { setFrameFit('within'); setError(''); } }} /> : null}
-                {!aiFailed && !photoWound?.found ? <View testID="ai-khong-vien"><Notice tone="gray" icon="information-circle-outline">AI không tìm được đường viền trên ảnh này. Ảnh đủ nét nên vẫn tiếp tục được; bác sĩ khoanh thủ công ở bước Đường viền.</Notice></View> : null}
-                {dark ? null : lead('Vết thương trong ảnh thế nào?')}
-                <FrameFitCards value={frameFit} error={errors.verify} onChange={(v) => {
-                  setFrameFit(v); setErrors({}); setError('');
-                  if (v !== 'beyond') { setPartialKept(false); setPartialMarking(false); setTargetSkipped(false); setIndep(null); }
-                  // Không đo toàn vết: bỏ phần đo đã nhập để không lưu nhầm (không tự ghi diện tích 0).
-                  if (!measurable(v)) { setVerify('no_result'); setAreaText(''); setMethod(''); setOutline(null); setOutlineFor(null); setLengthLine(EMPTY_LINE); setWidthLine(EMPTY_LINE); setLengthDecision(null); setWidthDecision(null); setLengthFor(null); setWidthFor(null); setDimL(''); setDimW(''); setDimMethod(''); }
-                  if (v === 'closed' || v === 'skipped') { setTarget(null); setHead(null); setHeadDecision(null); }
-                  if (v === 'within' && verify === 'no_result' && outlineFor === null) setVerify('');
-                  // Không nằm trọn khung: không có vùng mô.
-                  if (v !== 'within') { setRegions([]); setTissueConfirm(false); }
-                }} />
-              </>}
+          <View testID="anh-vua-chup" style={{ width: '100%', aspectRatio: imgW / imgH, maxHeight: Math.max(160, screenHeight - 420) }}>
+            <ShotPreview key={photo!.uri} uri={photo!.uri} title="Ảnh cần kiểm tra" />
+          </View>
+          {analyzing ? <Muted>Đang kiểm tra ảnh…</Muted>
+            : blurry ? <View testID="anh-mo" accessibilityRole="alert" style={{ alignItems: 'center', gap: 8 }}>
+              <Text style={{ color: K.amber, fontSize: T.titleM, fontWeight: '700' }}><Ionicons name="warning-outline" size={22} /> Ảnh bị mờ</Text>
+              <Text style={{ color: K.text }}>Giữ máy ổn định và chụp lại.</Text>
+            </View> : <>
+              {quality.lighting === 'warn' ? <Text style={{ color: K.amber }}>Kiểm tra lại ánh sáng trên ảnh.</Text> : null}
+              {frameFit !== 'beyond' ? <FrameFitCards value={frameFit} error={errors.verify} onChange={chooseFit} /> : null}
               {frameFit === 'beyond' ? <Card testID="nhanh-vuot-khung" style={{ gap: 10 }}>
                 <Text style={{ color: K.text, fontWeight: '700', fontSize: T.titleM }}>{FRAME_FIT_LABEL.beyond}</Text>
                 <TextLink label="Thay đổi phân loại" onPress={() => { setFrameFit(null); setPartialKept(false); setPartialMarking(false); }} />
@@ -1155,21 +1137,7 @@ export default function CaptureFlow() {
                 <Button label="Lưu ảnh" onPress={() => { setPartialKept(true); setPartialMarking(true); setError(''); setErrors({}); setFromReview(false); setName('target'); }} />
                 {!editing ? <Button label="Chụp lại" variant="secondary" icon="camera-outline" onPress={retakeNow} /> : null}
               </Card> : null}
-              {frameFit === 'closed' || frameFit === 'skipped' ? <Notice tone="blue" icon="information-circle-outline">Bỏ qua đánh dấu, đo và kiểm chứng, đi tới Đánh giá. Không tự ghi 0 cm², không tự kết luận liền thương hay kết thúc theo dõi.</Notice> : null}
-              <Card style={{ paddingVertical: 4 }}>
-                <Disclosure title="Chi tiết kỹ thuật" icon="document-text-outline">
-                  <View testID="chi-tiet-ky-thuat">
-                    <InfoRow label="Nguồn ảnh" value={sourceText} />
-                    <InfoRow label="Thời điểm chụp" value={timeText} />
-                    {photoWound ? <InfoRow label="Mô-đun nhận diện" value={`${photoWound.modelId} v${photoWound.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
-                    <InfoRow label="Diện tích tự động" value={aiArea ? `AI: ${aiArea}` : 'Chưa có số đo'} />
-                    {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
-                    <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
-                    {areaReason ? <Muted>{areaReason}</Muted> : null}
-                    <Muted>Kiểm tra chất lượng đang thử nghiệm, chưa hiệu chuẩn cho từng loại mô và màu da.</Muted>
-                  </View>
-                </Disclosure>
-              </Card>
+              {frameFit === 'closed' || frameFit === 'skipped' ? <Notice tone="blue" icon="information-circle-outline">{`${FRAME_FIT_LABEL[frameFit]}. Bỏ qua đo và gán nhãn.`}</Notice> : null}
             </>}
         </>;
       case 'calib':
@@ -1179,7 +1147,7 @@ export default function CaptureFlow() {
           {stampDecision === 'stamp' && stampCal ? <View testID="tem-da-xac-nhan"><Notice tone="blue" icon="checkmark-circle-outline">{`Đã xác nhận vị trí tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm. Số đo quy đổi là ước tính, chưa kiểm chứng.`}</Notice></View> : null}
           {stampDecision === 'none' ? <View testID="khong-hieu-chuan"><Notice tone="gray" icon="information-circle-outline">{`${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}. Vẫn đánh dấu và nhập số đo thủ công được; không tự quy đổi sang cm.`}</Notice></View> : null}
           {errText}
-          <Text testID="gia-dinh-tem" style={{ color: K.textSoft, fontSize: T.small }}>Tem cần nằm cùng mặt phẳng với vết thương. Kết quả quy đổi từ tem chỉ là ước tính, chưa kiểm chứng.</Text>
+          <Text testID="gia-dinh-tem" style={{ color: K.textSoft, fontSize: T.small }}>Tem cần hiện trọn, không bị che hoặc lóa và cùng mặt phẳng với vết thương. Kết quả quy đổi từ tem chỉ là ước tính, chưa kiểm chứng.</Text>
           {noStampOpen ? <View testID="chon-ly-do-khong-tem" style={{ gap: 8 }}>
             <Button label="Không có tem" icon="close-circle-outline" variant="secondary" onPress={() => chooseNoStamp('no_stamp')} />
             <Button label="Tem không sử dụng được" icon="alert-circle-outline" variant="secondary" onPress={() => chooseNoStamp('unusable')} />
@@ -1436,7 +1404,7 @@ export default function CaptureFlow() {
   })();
 
   const primaryFor: Partial<Record<StepName, { label: string; onPress: () => void; disabled?: boolean; icon?: ComponentProps<typeof Button>['icon'] }>> = {
-    fit: { label: frameFit === 'within' || frameFit === null ? 'Dùng ảnh này' : 'Tiếp', onPress: next, disabled: analyzing || blurry || (frameFit === 'beyond' && !partialKept) },
+    fit: { label: frameFit === 'within' || frameFit === null ? 'Dùng ảnh này' : 'Tiếp', onPress: next, disabled: !frameFit || analyzing || blurry || (frameFit === 'beyond' && !partialKept) },
     calib: stampDecision ? { label: 'Tiếp', onPress: next } : { label: 'Xác nhận tem', icon: 'checkmark-circle-outline', onPress: confirmStamp },
     target: { label: 'Xác nhận điểm', onPress: next },
     head: { label: 'Xác nhận hướng đầu', onPress: next },
@@ -1493,7 +1461,7 @@ export default function CaptureFlow() {
   const previousStep = () => {
     if (pending) return;
     if (draftMenu) return setDraftMenu(false);
-    if (zoomKey) return setZoomKey(null);
+
     if (resumeDraft) return leave();
     if (changingVisit) return setChangingVisit(false);
     if (compactCapture) {
@@ -1535,6 +1503,7 @@ export default function CaptureFlow() {
       <Button label="Dùng ảnh mới" onPress={() => commitShot(candidate, retakeKey)} style={{ flex: 1 }} />
     </View> : preview ? <ReviewActions onClose={previousStep} onRetake={() => startRetake(preview.key, false)} onDelete={() => askRemove(preview.key)} />
     : restoring || checking ? <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Text> :
+      shots.length >= SET_MAX && !retakeKey ? <Button label="Tiếp" disabled={!canReview} onPress={finishShooting} /> :
       <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.xl, marginTop: space.s, justifyContent: 'space-between', alignItems: 'center' }}>
         <View testID="vung-thu-vien" style={{ flex: 1, maxWidth: 76 }}>{cameraActions?.library}</View>
         <View style={{ width: 70, height: 70 }}>{cameraActions?.shutter}</View>
@@ -1552,7 +1521,7 @@ export default function CaptureFlow() {
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {previousButton}
-      <Button label="Đo và gán nhãn" disabled={pending || !shotSet || !!measureBlocker(shotSet)} onPress={measureRep} style={{ flex: 1 }} />
+      <Button label="Chọn ảnh này" disabled={pending || !browsing || shots.length < SET_MIN} onPress={measureRep} style={{ flex: 1 }} />
     </View>
   </View> : name === 'capture' ? null : <View style={{ gap: 8 }}>
     {saveFailed && name === 'review' ? <IssueNotice code="save_failed" tone="red" onAction={{ retry_save: () => void save() }} /> : null}
@@ -1624,8 +1593,9 @@ export default function CaptureFlow() {
       <Ionicons name="close" color={pending ? K.textSoft : K.text} size={26} />
     </Pressable>
     <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`} style={{ flex: 1 }}>
-      <Text style={{ fontWeight: '700', color: K.text, fontSize: T.body }}>{placeName}</Text>
-      <Text style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{idLine}</Text>
+      {name === 'set' ? <Text testID="ten-buoc" accessibilityRole="header" style={{ fontWeight: '700', color: K.text, fontSize: T.titleM }}>{STEP_LABEL.set}</Text>
+        : <Text style={{ fontWeight: '700', color: K.text, fontSize: T.body }}>{placeName}</Text>}
+      <Text style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{name === 'set' ? `${placeName} · ${idLine}` : idLine}</Text>
       {editIm ? <Text testID="nguon-anh-dang-sua" style={{ color: K.textSoft, fontSize: T.caption }}>{visitText}</Text> : null}
     </View>
     {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
@@ -1639,6 +1609,24 @@ export default function CaptureFlow() {
         <Pressable accessibilityLabel="Đóng menu" accessibilityRole="button" style={{ position: 'absolute', inset: 0 }} onPress={() => setDraftMenu(false)} />
         <ScrollView style={{ flexGrow: 0, backgroundColor: K.card, borderRadius: 16 }} contentContainerStyle={{ padding: space.l, gap: space.s }}>
           {!choosingSet ? <>
+            {name === 'fit' && !blurry && !analyzing ? <>
+              {(['closed', 'skipped'] as const).map((v) => <Button key={v} label={FRAME_FIT_LABEL[v]} variant="ghost"
+                onPress={() => { setDraftMenu(false); chooseFit(v); }} />)}
+              <Card style={{ paddingVertical: 4 }}>
+                <Disclosure title="Chi tiết kỹ thuật" icon="document-text-outline">
+                  <View testID="chi-tiet-ky-thuat">
+                    <InfoRow label="Nguồn ảnh" value={sourceText} />
+                    <InfoRow label="Thời điểm chụp" value={timeText} />
+                    {photoWound ? <InfoRow label="Mô-đun nhận diện" value={`${photoWound.modelId} v${photoWound.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
+                    <InfoRow label="Diện tích tự động" value={aiArea ? `AI: ${aiArea}` : 'Chưa có số đo'} />
+                    {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
+                    <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
+                    {areaReason ? <Muted>{areaReason}</Muted> : null}
+                    <Muted>Kiểm tra chất lượng đang thử nghiệm, chưa hiệu chuẩn cho từng loại mô và màu da.</Muted>
+                  </View>
+                </Disclosure>
+              </Card>
+            </> : null}
             {annotating && tissuePhase === 'edit' ? <>
               <Button label="Đổi loại mô" variant="ghost" icon="swap-horizontal" onPress={() => { setDraftMenu(false); tissueCtl.current?.changeType(); }} />
               <Button label="Xóa vùng" variant="ghost" icon="trash-outline" onPress={() => {
@@ -1675,8 +1663,14 @@ export default function CaptureFlow() {
   </View>;
   return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
     <CaptureBack onBack={previousStep} />
-    <Screen scrollRef={scrollRef} footer={resumeDraft ? null : footer} header={identity}
-      renderList={preview ? (style) => <View style={[style, { flex: 1, gap: space.l }]}>
+    <Screen scrollRef={scrollRef} footer={resumeDraft ? null : (compactCapture && cameraActions?.needsPermission && !shots.length && !visitUndecided) ? <></> : footer} header={identity}
+      renderList={name === 'set' && browsing ? (style) => <View style={[style, { flex: 1, gap: space.l }]}>
+        <RepresentativeStrip shots={shots} index={browseIndex} select={setBrowseKey} />
+        <ShotPreview key={browsing.key} uri={browsing.uri} title={seqText(browsing.key)} onSwipe={(step) => {
+          const adjacent = shots[browseIndex + step];
+          if (adjacent) setBrowseKey(adjacent.key);
+        }} />
+      </View> : preview ? (style) => <View style={[style, { flex: 1, gap: space.l }]}>
         {candidate && retakeKey ? <Text style={{ color: K.text, fontWeight: '700' }}>
           {`Thay ${seqText(retakeKey)} bằng ảnh mới?`}
           {shotSet?.representativeKey === retakeKey ? ' Cần chọn lại ảnh đại diện. Các nhãn nháp trên ảnh cũ sẽ bị bỏ.' : ''}
@@ -1701,9 +1695,8 @@ export default function CaptureFlow() {
         <Button label="Bắt đầu lại" icon="refresh-outline" variant="secondary" onPress={restart} style={{ flex: 1 }} />
       </View>
     </Card> : null}
-    {setMode && name === 'capture' && !visitUndecided ? <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={setPickedShot} /> : null}
+    {setMode && name === 'capture' && !visitUndecided && (shots.length > 0 || !cameraActions?.needsPermission) ? <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={setPickedShot} /> : null}
     {resumeDraft ? null : body}
-    <PhotoZoom uri={zoomKey ? shots.find((x) => x.key === zoomKey)?.uri ?? null : null} title={zoomKey ? seqText(zoomKey).replace(/^ả/, 'Ả') : ''} onClose={() => setZoomKey(null)} />
   </Screen></SurfaceContext.Provider>;
 }
 

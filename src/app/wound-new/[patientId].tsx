@@ -13,13 +13,15 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Sheet } from '@/components/Sheet';
+import { BackHandler, Pressable, View } from 'react-native';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { Text } from '@/components/Text';
 import { AreaGrid, DuplicateSheet, SitePanel, SiteProgress } from '@/components/WoundSitePicker';
-import { Button, Field, Header, Muted, Notice, Screen } from '@/components/ui';
+import { Button, Field, Header, Notice, Screen } from '@/components/ui';
 import { causeProblem } from '@/lib/clinicalCatalog';
 import { nextPatientCode } from '@/lib/captureRecord';
 import { notify } from '@/lib/dialog';
@@ -39,6 +41,8 @@ export default function WoundLocationScreen() {
   const canManage = useCanManage(p);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [cause, setCause] = useState<CauseDraft>({});
+  const [calendar, setCalendar] = useState(false);
+  const [year, setYear] = useState(Number(todayIso().slice(0, 4)));
   const [onset, setOnset] = useState('');
   const [draft, setDraft] = useState<SiteDraft>({});
   const [dupes, setDupes] = useState<Wound[] | null>(null);
@@ -62,7 +66,6 @@ export default function WoundLocationScreen() {
   const problem = siteDraftProblem(draft);
   const on = parseOnset(onset, todayIso());
   const cProblem = causeProblem(cause) ?? on.error;
-  const pickCause = (v: CauseDraft) => setCause(v.group === 'unknown_cause' ? { ...v, subtype: null, confirmation: 'insufficient' } : v);
   const pickArea = (code: string) => {
     // Đổi vùng thì bỏ vị trí, bên đã chọn của vùng cũ.
     setDraft((d) => (d.area === code ? d : { area: code }));
@@ -108,16 +111,42 @@ export default function WoundLocationScreen() {
   return (
     <Screen header={<Header back title={step === 3 ? 'Nguyên nhân vết thương' : 'Vị trí vết thương'} subtitle={step === 3 ? `${who} · ${draftToLocation(draft) ? woundLocationText(draftToLocation(draft)!.loc, draftToLocation(draft)!.detail) : ''}` : who} onBack={step > 1 ? back : undefined} />}
       footer={step === 2 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
-        : step === 3 ? <Button label={capture ? 'Tiếp tục chụp ảnh' : 'Tạo vết thương'} icon={capture ? 'camera' : 'checkmark'} loading={busy} disabled={!!cProblem} reason={cProblem ?? undefined} onPress={() => void finish()} /> : undefined}>
+        : step === 3 ? <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} style={{ maxWidth: '44%' }} />
+          <Button label={capture ? 'Tiếp tục chụp' : 'Tạo vết thương'} loading={busy} disabled={!!cProblem} onPress={() => void finish()} style={{ flex: 1 }} />
+        </View> : undefined}>
       <SiteProgress step={step} total={3} />
       {step === 1
         ? <AreaGrid value={draft.area} onPick={pickArea} />
         : step === 2 ? <SitePanel draft={draft} onChange={setDraft} />
         : <View style={{ gap: 14 }}>
-          <CausePicker value={cause} onChange={pickCause} />
-          <Field testID="thoi-diem-khoi-phat" label="Thời điểm xuất hiện vết thương" optional value={onset} onChangeText={setOnset} placeholder="ngày/tháng/năm hoặc tháng/năm" keyboardType="numbers-and-punctuation"
-            hint="Để trống nếu chưa rõ." error={on.error} />
-          <Muted>Nguyên nhân thuộc vết thương, không hỏi lại mỗi lần khám. Có thể cập nhật sau ở hồ sơ vết; lần ghi cũ được giữ trong lịch sử.</Muted>
+          <CausePicker value={cause} onChange={setCause} />
+          <View>
+            <Field testID="thoi-diem-khoi-phat" label="Thời điểm xuất hiện" optional value={onset} onChangeText={setOnset}
+              placeholder="MM/YYYY" keyboardType="numbers-and-punctuation" error={on.error} style={{ paddingRight: 52 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Chọn tháng và năm" style={{ position: 'absolute', top: 30, right: 0, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}
+              onPress={() => { setYear(Number(on.value?.slice(0, 4) ?? todayIso().slice(0, 4))); setCalendar(true); }}>
+              <Ionicons name="calendar-outline" color={C.text} size={22} />
+            </Pressable>
+          </View>
+          <Sheet visible={calendar} title="Thời điểm xuất hiện" onClose={() => setCalendar(false)}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Button label="Năm trước" variant="ghost" disabled={year <= 1900} onPress={() => setYear(year - 1)} />
+              <Text style={{ fontWeight: '700', color: C.text }}>{year}</Text>
+              <Button label="Năm sau" variant="ghost" disabled={year >= Number(todayIso().slice(0, 4))} onPress={() => setYear(year + 1)} />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {Array.from({ length: 12 }, (_, i) => {
+                const month = String(i + 1).padStart(2, '0');
+                const future = `${year}-${month}` > todayIso().slice(0, 7);
+                return <Pressable key={month} accessibilityRole="button" disabled={future} accessibilityLabel={`Tháng ${i + 1}`}
+                  style={{ width: '25%', alignItems: 'center', paddingVertical: 16, opacity: future ? 0.4 : 1 }}
+                  onPress={() => { setOnset(`${month}/${year}`); setCalendar(false); }}>
+                  <Text style={{ color: C.primary }}>{month}</Text>
+                </Pressable>;
+              })}
+            </View>
+          </Sheet>
         </View>}
       {step === 2 ? <View style={{ alignItems: 'center' }}>
         <Text testID="doi-vung" accessibilityRole="button" onPress={backToAreas} style={{ color: C.primary, fontWeight: '600', fontSize: T.small, paddingVertical: 8 }}>Đổi vùng cơ thể</Text>
