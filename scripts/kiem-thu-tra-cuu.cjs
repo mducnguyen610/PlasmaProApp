@@ -1,0 +1,109 @@
+// node scripts/kiem-thu-tra-cuu.cjs http://localhost:8568 /tmp/tra-cuu
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const seed = require('./du-lieu-ho-so-luot-kham.cjs');
+const base = process.argv[2] || 'http://localhost:8568';
+const out = process.argv[3] || '.';
+const before = process.env.BEFORE === '1';
+
+async function check(browser, width, height) {
+  const p = await browser.newPage({ viewport: { width, height }, locale: 'vi-VN' });
+  p.setDefaultTimeout(5500);
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  const tid = id => p.getByTestId(id).filter({ visible: true }).last();
+  const button = name => p.getByRole('button', { name, exact: true }).last();
+  const tap = async l => { await l.click(); await p.waitForTimeout(400); };
+  const shot = name => p.screenshot({ path: out + '/' + width + '-' + name + '.png' });
+  const go = async path => { await p.goto(base + path); await p.waitForTimeout(850); };
+  const choose = async (key, name) => {
+    await tap(tid('loc-' + key));
+    await tap(p.getByRole('radio', { name }).last());
+  };
+  try {
+    await go('/');
+    await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
+    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
+    const login = p.getByText('Đăng nhập', { exact: true }).last();
+    await tap(login);
+    if (await p.getByRole('checkbox').count()) {
+      await tap(p.getByRole('checkbox').first());
+      await tap(login);
+    }
+    await p.waitForTimeout(800);
+    if (await p.getByText('Bỏ qua').count()) await tap(p.getByText('Bỏ qua').filter({ visible: true }).first());
+    await p.evaluate(src => {
+      const key = 'plasmapro.demo.v2';
+      const d = new Function('d', src)(JSON.parse(localStorage.getItem(key)));
+      // Bộ ba ảnh thử cho mỗi lượt, dùng tài nguyên mẫu có sẵn trong ứng dụng.
+      for (const [id, extra] of [['IMG9301', 'IMG9311'], ['IMG9303', 'IMG9313']]) {
+        const first = d.images.find(x => x.id === id);
+        d.images.push({ ...first, id: extra, areaCm2: null, status: 'unlabeled' });
+      }
+      for (const im of d.images) if (im.woundId === 'w-4') im.demoAsset = 1177;
+      d.patients.find(x => x.doctorId === 'u-bs1' && x.id !== 'p-3').archivedAt = '2026-12-01';
+      localStorage.setItem(key, JSON.stringify(d));
+    }, seed());
+    await go('/doctor/patients');
+    const search = p.getByPlaceholder('Tìm mã BN', { exact: true });
+    await search.fill('BN003');
+    await shot('patients');
+    if (!before) {
+      await tap(tid('loi-vao-luu-tru'));
+      await search.fill('BN00');
+      await tap(button('Quay lại'));
+      assert.equal(await search.inputValue(), 'BN003');
+    }
+    await tap(tid('ds-the-bn').getByRole('button').first());
+    await tap(tid('the-vet-VT02').getByTestId('dong-vet'));
+    await tid('bo-anh-theo-lan-kham').waitFor();
+    await shot('wound');
+    if (!before) {
+      await tap(button('Chọn lần khám'));
+      await shot('visits');
+      await tap(p.getByRole('radio', { name: /LK02.*08:30/ }));
+      assert.match(await tid('bo-anh-theo-lan-kham').innerText(), /LK02/);
+      await tap(tid('bo-anh-2'));
+      await tap(p.getByText('Đánh giá', { exact: true }).filter({ visible: true }).first());
+      await tap(p.getByText('Ảnh', { exact: true }).filter({ visible: true }).first());
+      await tap(tid('phong-to-anh'));
+      assert.match(p.url(), /IMG9302/);
+      await tap(button('Quay lại'));
+      assert.match(await tid('bo-anh-theo-lan-kham').innerText(), /LK02/);
+      await tap(button('Quay lại'));
+      await tid('the-vet-VT02').waitFor();
+      await tap(button('Quay lại'));
+      assert.equal(await search.inputValue(), 'BN003');
+    }
+    await go('/doctor/images');
+    await p.getByPlaceholder('Tìm mã bệnh nhân').fill('BN003');
+    await tap(tid('nut-loc'));
+    await choose('wound', /VT02/);
+    await shot('album');
+    if (!before) {
+      await choose('visit', /LK02/);
+      await tap(button('Áp dụng'));
+      assert.match(await tid('dem-anh').innerText(), /^3 ảnh/);
+      await tap(tid('anh-IMG9301'));
+      await tap(button('Quay lại'));
+      assert.match(await tid('loc-chip-visit').innerText(), /LK02/);
+      await tap(tid('nut-loc'));
+      await choose('wound', /VT03/);
+      assert.match(await tid('loc-visit').innerText(), /Tất cả/);
+      await choose('visit', /LK01/);
+      await tap(button('Áp dụng'));
+      await tid('anh-IMG9305').waitFor();
+    }
+    assert.deepEqual(errors, []);
+    console.log('Đạt', width, height);
+  } catch (e) {
+    console.log(p.url(), errors, (await p.locator('body').innerText()).slice(0, 500));
+    await shot('error');
+    throw e;
+  } finally { await p.close(); }
+}
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  try { await Promise.all([check(browser, 320, 568), check(browser, 390, 844)]); }
+  finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

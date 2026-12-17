@@ -18,6 +18,9 @@ import { C, numeric, T } from '@/theme';
  */
 export type FilterOption = { value: string; label: string; /** Tên ngắn cho hàng tóm tắt và chip; danh sách lựa chọn luôn hiện label đầy đủ. */ short?: string };
 export type FilterDef = {
+  /** Danh sách phụ thuộc lựa chọn chưa áp dụng trong cùng bảng lọc. */
+  optionsFor?: (draft: FilterValues) => FilterOption[];
+  resetOnChange?: string[];
   key: string;
   label: string;
   options: FilterOption[];
@@ -159,11 +162,17 @@ export function FilterSheet(props: { visible: boolean; defs: FilterDef[]; values
   return props.visible ? <FilterSheetBody {...props} /> : null;
 }
 
-function FilterSheetBody({ defs, values, onApply, onClose, testID = 'bang-loc' }: { defs: FilterDef[]; values: FilterValues; onApply: (v: FilterValues) => void; onClose: () => void; testID?: string }) {
+function FilterSheetBody({ defs: baseDefs, values, onApply, onClose, testID = 'bang-loc' }: { defs: FilterDef[]; values: FilterValues; onApply: (v: FilterValues) => void; onClose: () => void; testID?: string }) {
   const [draft, setDraft] = useState<FilterValues>(values);
   const [editing, setEditing] = useState<string | null>(null);
+  const defs = baseDefs.map(d => d.optionsFor ? { ...d, options: d.optionsFor(draft) } : d);
   const def = defs.find((d) => d.key === editing);
-  const set = (k: string, v: FilterValue) => setDraft((x) => ({ ...x, [k]: v }));
+  const set = (k: string, v: FilterValue) => setDraft(x => {
+    if (x[k] === v) return x;
+    const next = { ...x, [k]: v };
+    for (const d of defs) if (def?.resetOnChange?.includes(d.key)) next[d.key] = defaultOf(d);
+    return next;
+  });
   const changed = activeFilterCount(defs, draft) > 0;
   return (
     <Sheet visible title={def ? def.label : 'Bộ lọc'} onClose={onClose} testID={testID}

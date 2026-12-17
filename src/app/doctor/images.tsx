@@ -12,6 +12,8 @@ import { CAUSE_GROUPS } from '@/lib/clinicalCatalog';
 import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
 import type { VerificationStatus } from '@/lib/types';
 import { formatAreaDisplay } from '@/lib/naming';
+import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
+import { fmtDate } from '@/lib/format';
 import { matchesCode } from '@/lib/patientIdentity';
 import { todayIso, useStore } from '@/lib/store';
 import { C, layout, numeric, size, T } from '@/theme';
@@ -35,7 +37,7 @@ export default function DoctorImages() {
   const { data, me } = useStore();
   const params = useLocalSearchParams<{ trangThai?: string }>();
   const [q, setQ] = useState('');
-  const [f, setF] = useState<FilterValues>(() => ({ range: 'all', wound: 'all', cause: 'all', verify: 'all', status: STATUS_KEYS.includes(params.trangThai as DataStatus) ? params.trangThai as string : 'all' }));
+  const [f, setF] = useState<FilterValues>(() => ({ range: 'all', wound: 'all', visit: 'all', cause: 'all', verify: 'all', status: STATUS_KEYS.includes(params.trangThai as DataStatus) ? params.trangThai as string : 'all' }));
   const [sheet, setSheet] = useState(false);
   const range = f.range as RangeKey; const cause = f.cause as string; const verify = f.verify as string; const status = f.status as DataStatus | 'all';
   const { width } = useWindowDimensions();
@@ -48,12 +50,27 @@ export default function DoctorImages() {
   const wf = woundOpts.some((w) => w.id === f.wound) ? f.wound as string : 'all';
   const today = todayIso();
   const all = data.images.filter((im) => mine.some((p) => p.id === im.patientId));
+  const visitsFor = (id: FilterValues[string]) => {
+    if (!single || !woundOpts.some(w => w.id === id)) return [];
+    const photos = all.filter(im => im.patientId === single.id && im.woundId === id);
+    return photoVisits(woundVisits(String(id), photos, data.evaluations, data.visits ?? []), photos);
+  };
+  const visits = visitsFor(wf);
+  const current = visits.find(c => c.visit.key === f.visit);
+  const visitOptions = (draft: FilterValues) => {
+    const list = draft.wound === wf ? visits : visitsFor(draft.wound);
+    return list.length ? [{ value: 'all', label: 'Tất cả' }, ...list.map(({ visit: v }) => ({
+      value: v.key, short: v.code ?? fmtDate(v.date),
+      label: [v.code, fmtDate(v.date), v.at && !v.inferred ? visitTime(v.at) : null].filter(Boolean).join(' · '),
+    }))] : [];
+  };
   const counts = datasetCounts(data, all);
   const statusOf = new Map<string, DataStatus>(all.map((im) => [im.id, dataStatus(data, im)]));
   const byStatus = Object.fromEntries(STATUS_KEYS.map((k) => [k, all.filter((im) => statusOf.get(im.id) === k).length])) as Record<DataStatus, number>;
   const rows = all
     .filter((im) => matched.some((p) => p.id === im.patientId))
     .filter((im) => wf === 'all' || im.woundId === wf)
+    .filter(im => !current || current.ids.has(im.id))
     .filter((im) => {
       if (cause === 'all') return true;
       const w = data.wounds.find((x) => x.id === im.woundId);
@@ -74,12 +91,13 @@ export default function DoctorImages() {
   // Cấu hình tiêu chí của Hình ảnh; giá trị lấy từ danh mục dùng chung (CAUSE_GROUPS, VERIFICATION_LABEL, DATA_STATUS_LABEL).
   const defs: FilterDef[] = [
     { key: 'range', label: 'Ngày chụp', options: [{ value: 'all', label: 'Mọi thời điểm' }, { value: '7', label: '7 ngày gần nhất', short: '7 ngày' }, { value: '30', label: '30 ngày gần nhất', short: '30 ngày' }, { value: '90', label: '90 ngày gần nhất', short: '90 ngày' }] },
-    { key: 'wound', label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: `${w.code}${w.location ? ` · ${w.location}` : ''}`, short: w.code }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
+    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: `${w.code}${w.location ? ` · ${w.location}` : ''}`, short: w.code }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
+    { key: 'visit', label: 'Lần khám', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết có ảnh khám' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
     { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
     { key: 'status', label: 'Điều kiện xuất', options: [{ value: 'all', label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))] },
   ];
-  const shown: FilterValues = { ...f, wound: wf };
+  const shown: FilterValues = { ...f, wound: wf, visit: current?.visit.key ?? 'all' };
   const setStatus = (v: DataStatus | 'all') => setF((x) => ({ ...x, status: v }));
   // Một số liệu của Tổng quan dữ liệu; chạm để lọc album theo trạng thái tương ứng (chạm lại để bỏ lọc).
   const stat = (label: string, n: number, testID: string, st?: DataStatus, tone?: 'amber' | 'green', close?: () => void) => {
@@ -121,8 +139,11 @@ export default function DoctorImages() {
   };
 
   const head = <View style={{ gap: 10, marginBottom: 12 }}>
-    <FilterBar defs={defs} values={shown} onOpen={() => setSheet(true)} onClear={(k) => setF((x) => ({ ...x, [k]: filterDefaults(defs)[k] }))}
-      search={<SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Tìm mã bệnh nhân" />} />
+    <FilterBar defs={defs} values={shown} onOpen={() => setSheet(true)} onClear={(k) => setF((x) => ({ ...x, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] }))}
+      search={<SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={value => {
+        setQ(value);
+        setF(x => ({ ...x, wound: 'all', visit: 'all' }));
+      }} placeholder="Tìm mã bệnh nhân" />} />
     <DataOverview title="Tổng quan dữ liệu" scope="Tính trên toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc."
       items={[{ label: 'Tổng ảnh', value: counts.total, testID: 'tq-tong' }, { label: 'Tham chiếu', value: counts.withReference, testID: 'tq-tham-chieu' }, { label: 'Đủ điều kiện xuất', value: counts.eligible, testID: 'tq-du-dieu-kien' }]}>
       {(close) => <>

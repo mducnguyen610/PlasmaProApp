@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
@@ -29,7 +29,16 @@ export default function PatientList() {
   const planF = f.plan as PlanFilter;
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
+  const [archiveQuery, setArchiveQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  useFocusEffect(useCallback(() => {
+    if (!showArchived) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setShowArchived(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [showArchived]));
   const [sheet, setSheet] = useState(false);
   // 08/12/2026: sắp xếp theo ngày khám gần nhất hoặc mã hồ sơ; mặc định ưu tiên lần khám gần nhất. Áp dụng trên toàn bộ kết quả sau tìm và lọc, trước phân trang.
   const [sort, setSort] = useState<PatientSort>('recent');
@@ -50,13 +59,13 @@ export default function PatientList() {
     .filter((p) => matchesCode(p, q))
     // Hồ sơ mới cập nhật trước.
     .sort((a, b) => updatedOf(b.id).localeCompare(updatedOf(a.id)) || a.code.localeCompare(b.code));
-  const lastOf = (p: { id: string }) => lastVisitDate(woundsOf(p.id).map((w) => w.id), data.images, data.evaluations);
+  const lastOf = (p: { id: string }) => lastVisitDate(woundsOf(p.id).map((w) => w.id), data.images, data.evaluations, data.visits ?? []);
   const sorted = sortPatients(filtered, sort, lastOf);
   if (searching) sorted.sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id));
   const paged = paginate(sorted, page);
   const list = paged.items;
-  const count = (f: (id: string) => boolean) => mine.filter((p) => f(p.id)).length;
-  // Giá trị lấy từ CARE_STATUS (4 trạng thái H7); số trong ngoặc tính trên hồ sơ đang phụ trách như trước.
+  const count = (f: (id: string) => boolean) => pool.filter((p) => matchesCode(p, q) && f(p.id)).length;
+  // Giá trị lấy từ CARE_STATUS (4 trạng thái H7); số trong ngoặc tính trên kết quả tìm mã trước khi lọc.
   const defs: FilterDef[] = [
     { key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
@@ -65,11 +74,10 @@ export default function PatientList() {
   ];
 
   if (showArchived) {
-    const found = archivedList.filter((p) => matchesCode(p, q));
+    const found = archivedList.filter((p) => matchesCode(p, archiveQuery));
     return (
-      <Screen header={<Header title="Hồ sơ đã lưu trữ" subtitle={`${archivedList.length} hồ sơ`} />}>
-        <Button label="Về danh sách đang theo dõi" icon="arrow-back" variant="secondary" onPress={() => setShowArchived(false)} />
-        <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={q} onChangeText={setQ} placeholder="Tìm mã BN" />
+      <Screen rememberScroll="archive" header={<Header back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={`${archivedList.length} hồ sơ`} />}>
+        <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={archiveQuery} onChangeText={setArchiveQuery} placeholder="Tìm mã BN" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length === 0 && <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View style={{ gap: 12 }}>
@@ -80,7 +88,7 @@ export default function PatientList() {
   }
 
   return (
-    <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} />}>
+    <Screen rememberScroll="active" header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} />}>
       <Button icon="barcode-outline" label="Quét mã bệnh nhân" onPress={() => router.push('/patients/new')} />
       {/* 15/12/2026: tìm, lọc và sắp xếp chung một khu vực (bỏ thẻ "Sắp xếp" riêng); sắp xếp khác mặc định hiện thành chip như bộ lọc. */}
       <FilterBar defs={defs} values={f} onOpen={() => setSheet(true)} onClear={(k) => { setF((x) => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }}
@@ -112,7 +120,7 @@ export default function PatientList() {
           <LinkRow icon="archive-outline" tone="gray" title={`Hồ sơ đã lưu trữ (${archivedList.length})`}
             // Bệnh nhân của hồ sơ đã lưu trữ vẫn gửi được báo cáo từ ứng dụng; nêu số báo cáo chưa xử lý để không bị bỏ sót.
             sub={archivedReports ? `Chỉ xem · ${archivedReports} báo cáo chưa xử lý` : 'Chỉ xem'}
-            testID="loi-vao-luu-tru" onPress={() => { setQ(''); setShowArchived(true); }} />
+            testID="loi-vao-luu-tru" onPress={() => { setShowArchived(true); }} />
         </ListCard>
       )}
     </Screen>

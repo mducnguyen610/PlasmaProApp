@@ -374,3 +374,16 @@ export function visitPhoto<T extends { id: string; setRole?: string; status: str
     ?? usable.find(i => visit.areaFrom?.kind !== 'evaluation' && i.id === visit.areaFrom?.id)
     ?? usable[0];
 }
+
+/** Lượt có ảnh xem được, mới nhất trước. Giữ ảnh phụ, bỏ ảnh bị loại hoặc đã thay. */
+export function photoVisits<I extends VImg & { replacedBy?: string }>(visits: Visit[], images: I[]) {
+  const byId = new Map(images.map(i => [i.id, i]));
+  return [...visits].reverse().flatMap(visit => {
+    const photos = visit.imageIds.flatMap(id => {
+      const im = byId.get(id);
+      return im && im.status !== 'excluded' && !im.replacedBy ? [im] : [];
+    });
+    const primary = visitPhoto(visit, photos);
+    return primary ? [{ visit, primary, ids: new Set(photos.map(i => i.id)) }] : [];
+  });
+}
