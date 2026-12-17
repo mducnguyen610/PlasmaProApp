@@ -77,7 +77,7 @@ async function session() {
 /** Mở buồng chụp từ hồ sơ VT01, mở camera, chụp, phân loại nằm trọn khung. */
 async function captureNew(s, fit = 'khung-within') {
   await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 2000);
-  await s.click(/^Mở camera$/, 1500);
+
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
   await s.p.waitForTimeout(500);
   const live = await s.has('khung-ngam');
@@ -97,15 +97,16 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N1-02 vị trí và câu hướng dẫn chữ trắng', (await s.p.locator('[data-testid="ngu-canh-chup"]').last().evaluate(e => getComputedStyle(e.firstElementChild).color)) === 'rgb(255, 255, 255)' && (await s.colorOf('huong-dan-chup')) === 'rgb(255, 255, 255)', await s.colorOf('huong-dan-chup'));
   await check('N1-03 dải ảnh thay thanh tiến trình, khối nhận diện hai dòng: vị trí và mã BN · mã vết (15/12: lượt khám ở Xem lại)', (await s.has('dai-anh')) && /VT01/.test(await s.text('ngu-canh-chup')) && (await s.box('ngu-canh-chup')).height <= 52, `${await s.text('ngu-canh-chup')} · cao ${(await s.box('ngu-canh-chup')).height}`);
   const mo = await s.box('huong-dan-chup');
-  const openBtn = s.btn(/^Mở camera$/);
+  const openBtn = s.tid("nut-chup-bo");
   const ob = await openBtn.boundingBox();
-  await check('N2-01 câu hướng dẫn camera dưới khung ngắm; nút Mở camera trong màn hình 844 không cần cuộn', !!ob && ob.y + ob.height <= 844 && mo.y > 300, `nút y=${ob && Math.round(ob.y)}`);
-  await s.click(/^Mở camera$/, 1500);
+  await check('N2-01 đã cấp quyền, tự mở khung ngắm và hiện nút chụp không cần cuộn', await s.has("khung-ngam") && !!ob && ob.y + ob.height <= 844 && mo.y > 300, `nút y=${ob && Math.round(ob.y)}`);
+
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
   await check('N2-02 camera đang ngắm: có khung bốn góc và lớp tối ngoài khung (chỉ trên màn hình, không nhận chạm)', (await s.has('khung-ngam')) && (await s.p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="khung-ngam"]')].pop(); return e ? getComputedStyle(e).pointerEvents : ''; })) === 'none');
   await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p);
   await check('N2-03 ảnh đã chụp không chứa lớp phủ: màn Kiểm tra ảnh không còn khung ngắm', (await s.step()) === 'Kiểm tra ảnh' && !(await s.has('khung-ngam')));
   // ================= N3: ảnh gốc, tỷ lệ, tọa độ ở mép, đổi khổ =================
+  await check('N2-04 Chưa phân loại thì chưa dùng được ảnh, không hiện thông tin tem', await s.btn(/^Dùng ảnh này$/).isDisabled() && !(await s.has('kiem-tra-nhan')) && await s.has('khung-beyond'));
   r = await s.box('anh-vua-chup');
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);

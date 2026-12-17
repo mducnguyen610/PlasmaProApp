@@ -94,7 +94,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   compact?: boolean;
   adding?: boolean;
 }) {
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const focused = useIsFocused();
   const camera = useRef<CameraView>(null);
   const arCamera = useRef<ARCameraHandle>(null);
@@ -156,6 +156,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const onARError = useCallback((e: ARSessionError) => {
     setLive(false); setReady(false); setTracking(null); setError(e.message);
     if (e.code === 'unsupported' || e.code === 'install_declined') setCameraMode('standard');
+    else setIssueCode('camera_unavailable');
   }, []);
   useFocusEffect(useCallback(() => () => { generation.current++; setLive(false); setReady(false); }, []));
   useEffect(() => {
@@ -167,10 +168,13 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     const sub = AppState.addEventListener('change', (state) => {
       setActive(state === 'active');
       if (state !== 'active') { setReady(false); generation.current++; }
+      if (state === 'active') void refreshPermission().then((perm) => {
+        if (perm.granted && mounted.current) setIssueCode((code) => code === 'camera_denied' ? null : code);
+      }).catch(() => undefined);
       if (state === 'background') { setLive(false); session.current = Crypto.randomUUID(); }
     });
     return () => { sub.remove(); };
-  }, []);
+  }, [refreshPermission]);
 
   const onCameraReady = useCallback(() => {
     const token = generation.current;
@@ -187,13 +191,18 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     } catch { setIssueCode('camera_unavailable'); }
   };
 
-  // Chụp lại sau ảnh mờ: mở camera ngay, một lần, khi quyền camera đã có (không tự hỏi quyền).
-  const autoStarted = useRef(false);
+  // Đợi màn hình có tiêu điểm. Không gọi requestPermission khi tự mở hoặc trở về từ Cài đặt.
   useEffect(() => {
-    if (prefer !== 'camera' || autoStarted.current || !permission?.granted) return;
-    autoStarted.current = true;
-    void start();
-  }, [prefer, permission?.granted]); // eslint-disable-line react-hooks/exhaustive-deps
+    if ((!compact && prefer !== 'camera') || !permission?.granted || !focused || !active || live || issueCode || busy) return;
+    const frame = requestAnimationFrame(() => {
+      generation.current++;
+      session.current = Crypto.randomUUID();
+      setTracking(null);
+      setReady(false);
+      setLive(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [compact, prefer, permission?.granted, focused, active, live, issueCode, busy]);
 
   // Đường chụp duy nhất. Không có tham số hay nút nào bỏ qua điều kiện.
   const take = async () => {
@@ -253,10 +262,13 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const actions = useRef({ start, take, fromLibrary });
   useLayoutEffect(() => { actions.current = { start, take, fromLibrary }; });
   const allowed = gate.allowed;
+  const needsPermission = compact && !live && !issueCode && !permission?.granted;
+  const opening = compact && !live && !issueCode && !!permission?.granted;
+
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
-      busy,
+      busy, needsPermission,
       library: <Pressable accessibilityRole="button" accessibilityLabel={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'}
         disabled={busy} onPress={() => actions.current.fromLibrary()} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
         <Ionicons name="images-outline" size={26} color={stage.text} />
@@ -264,43 +276,49 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
       </Pressable>,
       shutter: <Pressable testID="nut-chup-bo" accessibilityRole="button"
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
-        accessibilityState={{ disabled: busy || (live && !allowed), busy }}
-        disabled={busy || (live && !allowed)} onPress={() => live ? actions.current.take() : actions.current.start()}
+        accessibilityState={{ disabled: opening || busy || (live && !allowed), busy }}
+        disabled={opening || busy || (live && !allowed)} onPress={() => live ? actions.current.take() : actions.current.start()}
         style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: stage.text,
           opacity: pressed || busy || (live && !allowed) ? 0.5 : 1, alignItems: 'center', justifyContent: 'center' })}>
         <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
-          {!live ? <Ionicons name="camera" size={28} color={stage.bg} /> : null}
+          {!live && !opening ? <Ionicons name="camera" size={28} color={stage.bg} /> : null}
         </View>
       </Pressable>,
     });
     return () => onControls(null);
-  }, [onControls, live, allowed, busy, useAr, prefer, adding]);
+  }, [onControls, needsPermission, opening, live, allowed, busy, useAr, prefer, adding]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }} />;
-  const instructionText = <Text testID="huong-dan-chup" style={{ fontSize: 18, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>;
+  if (needsPermission && !permission) return <View />;
+  if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.68, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
+    <Text style={{ color: K.text, fontWeight: '700', textAlign: 'center', fontSize: T.titleM }}>Cho phép sử dụng camera</Text>
+    <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
+    <Button label="Cấp quyền" onPress={() => void start()} />
+  </View>;
+  const instructionText = <Text testID="huong-dan-chup" style={{ fontSize: 18, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : instruction}</Text>;
   return <View style={{ gap: 12 }}>
-    {/* 14/12/2026: nền tối: câu hướng dẫn chính đặt ngay dưới khung ngắm; nền trắng giữ như cũ (trên khung). */}
+    {/* Trong buồng chụp chỉ hiện một hướng dẫn, ngay trong khung ngắm. */}
     {onStage ? null : instructionText}
-    <View onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ height: cameraH, backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? 12 : 24, overflow: 'hidden' }}>
+    <View onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ height: compact && issueCode ? 0 : cameraH, backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? 12 : 24, overflow: 'hidden' }}>
       {liveVisible ? useAr
         ? <ARCameraView ref={arCamera} style={{ flex: 1 }} focusPoint={focusPoint} onTracking={onTracking} onError={onARError} />
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
-        : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
+        : compact ? null : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
           <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
-          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{compact ? 'Nhấn nút máy ảnh để mở camera. Tránh chụp khuôn mặt và thông tin cá nhân.' : <>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</>}</Text>
+          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{<>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</>}</Text>
         </View>}
       {liveVisible && onStage ? <Viewfinder /> : null}
       {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={compact ? undefined : gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
-      {liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
+      {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
       {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 10, alignSelf: 'center', backgroundColor: C.scrim, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>{instructionText}</View> : null}
     </View>
-    {onStage && !(compact && liveVisible) ? instructionText : null}
-    {liveVisible && (!compact || !gate.allowed) ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
+    {onStage && !compact ? instructionText : null}
+    {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
     {onStage ? shootRow : null}
     {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>}
-    {live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
+    {!compact && live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start(), pick_library: () => void fromLibrary() }} /> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
@@ -314,7 +332,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   </View>;
 }
 
-export type SetControls = { busy: boolean; library: ReactNode; shutter: ReactNode };
+export type SetControls = { needsPermission: boolean; busy: boolean; library: ReactNode; shutter: ReactNode };
 
 function CameraActions({ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }: {
   live: boolean; allowed: boolean; busy: boolean; useAr: boolean; prefer?: 'camera' | 'library'; adding: boolean;

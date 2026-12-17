@@ -13,8 +13,8 @@ async function quaHieuChuan(p, t = 700) {
 }
 
 // 16/12/2026 (bộ ảnh 3 đến 5 ảnh): buồng chụp mới (không phải chụp lại một ảnh đã có) cần tối thiểu 3 ảnh hợp lệ, chọn ảnh đại diện rồi
-// "Đo và gán nhãn". Kịch bản cũ chụp một ảnh rồi đi tiếp: gọi quaBoAnh ngay sau lần bấm "Chụp ảnh" đầu tiên để chụp thêm cho đủ 3 ảnh,
-// Hoàn tất chụp, chọn ảnh 1 làm ảnh đại diện, Đo và gán nhãn; sau đó màn ở bước Kiểm tra ảnh như trước. Ảnh mờ (chưa được nhận) thì không làm gì.
+// "Chọn ảnh này". Kịch bản cũ chụp một ảnh rồi đi tiếp: gọi quaBoAnh ngay sau lần bấm "Chụp ảnh" đầu tiên để chụp thêm cho đủ 3 ảnh,
+// Hoàn tất chụp, chọn ảnh 1 làm ảnh đại diện, Chọn ảnh này; sau đó màn ở bước Kiểm tra ảnh như trước. Ảnh mờ (chưa được nhận) thì không làm gì.
 async function quaBoAnh(p, opts = {}) {
   const n = opts.n ?? 3, rep = opts.rep ?? 1, wait = opts.wait ?? 3500;
   const tid = (id) => p.locator(`[data-testid="${id}"]:visible`).last();
@@ -28,7 +28,7 @@ async function quaBoAnh(p, opts = {}) {
   }
   if (await btn('Hoàn tất chụp').count()) { await btn('Hoàn tất chụp').click(); await p.waitForTimeout(700); }
   await tid(`chon-dai-dien-${rep}`).click(); await p.waitForTimeout(400);
-  await btn('Đo và gán nhãn').click(); await p.waitForTimeout(opts.after ?? 1200);
+  await btn('Chọn ảnh này').click(); await p.waitForTimeout(opts.after ?? 1200);
   return true;
 }
 
