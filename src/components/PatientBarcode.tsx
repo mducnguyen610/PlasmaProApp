@@ -6,9 +6,9 @@ import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
 import { space } from '@/theme';
-import { Button, Card, Disclosure, Muted } from './ui';
+import { Button, Muted } from './ui';
 
-export function PatientBarcode({ patient }: { patient: Patient }) {
+export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: () => void }) {
   const { data, me, readBarcode } = useStore();
   const link = data.barcodeLinks?.find(b => b.patientId === patient.id);
   const [preview, setPreview] = useState('');
@@ -21,7 +21,7 @@ export function PatientBarcode({ patient }: { patient: Patient }) {
     return () => { clear(); sub.remove(); };
   }, []));
   if (me?.role !== 'doctor' || me.id !== patient.doctorId) return null;
-  const scan = () => router.push({ pathname: '/patients/new', params: { id: patient.id } });
+  const scan = () => { onScan(); router.push({ pathname: '/patients/new', params: { id: patient.id } }); };
   const view = async () => {
     if (preview) { setPreview(''); return; }
     const start = version.current;
@@ -45,8 +45,9 @@ export function PatientBarcode({ patient }: { patient: Patient }) {
     } catch { setMessage('Chưa xuất được ảnh. Kiểm tra quyền ghi vào thư mục đã chọn.'); }
     finally { setBusy(false); }
   };
-  return <Card><Disclosure onToggle={open => { if (!open) { version.current++; setPreview(''); } }} title="Mã bệnh viện" icon="barcode-outline" summary={link ? 'Đã liên kết' : 'Chưa liên kết'}>
+  return (
     <View style={{ gap: space.m }}>
+      <Muted>{link ? 'Đã liên kết' : 'Chưa liên kết'}</Muted>
       {link && <>
         {preview && <Image style={{ width: '100%', height: 180 }} resizeMode="contain" source={{ uri: preview }} accessibilityLabel="Ảnh mã đối chiếu" />}
         <Button label={preview ? 'Ẩn ảnh mã' : 'Xem ảnh mã'} variant="secondary" disabled={busy} onPress={() => void view()} />
@@ -58,5 +59,5 @@ export function PatientBarcode({ patient }: { patient: Patient }) {
         confirm(patient.code, link ? 'Ảnh cũ sẽ được thay sau khi quét đúng mã đã liên kết.' : 'Kiểm tra đúng bệnh nhân trước khi gắn mã vào hồ sơ này.', scan, 'Tiếp tục')} />}
       {!!message && <Muted>{message}</Muted>}
     </View>
-  </Disclosure></Card>;
+  );
 }
