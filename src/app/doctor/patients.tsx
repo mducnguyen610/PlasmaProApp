@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
 import { FilterBar, FilterSheet, filterDefaults, SortButton, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Button, Choices, Empty, Header, HeaderButton, LinkRow, ListCard, Muted, Screen, SearchField } from '@/components/ui';
+import { Button, Choices, Empty, Header, LinkRow, ListCard, Muted, Screen, SearchField } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
@@ -17,8 +17,8 @@ type PlanFilter = 'all' | 'has' | 'none';
 
 /**
  * BS02 Danh sách bệnh nhân theo logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 3.1; M1, M2, M6, M7, M8, H5, H9):
- * tìm theo một phần tên (bỏ dấu, không phân biệt hoa thường) hoặc một phần mã, 20 hồ sơ mỗi trang; bộ lọc thu gọn gồm 4 trạng thái H7
- * và Có hoặc Chưa có phác đồ hoạt động. Mặc định chỉ hồ sơ mình phụ trách; hồ sơ của bác sĩ khác chỉ hiện khi tìm, chỉ xem.
+ * tìm theo một phần mã, 20 hồ sơ mỗi trang; bộ lọc thu gọn gồm 4 trạng thái H7
+ * và Có hoặc Chưa có phác đồ hoạt động. Khi tìm theo mã BN, hồ sơ của bác sĩ khác chỉ được xem.
  * 02/12/2026 (tối ưu bộ lọc): ô tìm và nút "Lọc (n)" một hàng; hai tiêu chí Trạng thái, Phác đồ mở trong bảng bộ lọc dùng chung
  * (components/Filters), lựa chọn mở riêng, có số hồ sơ trong từng lựa chọn; chip tiêu chí đang áp dụng, chạm × để bỏ.
  */
@@ -31,8 +31,8 @@ export default function PatientList() {
   const [page, setPage] = useState(1);
   const [showArchived, setShowArchived] = useState(false);
   const [sheet, setSheet] = useState(false);
-  // 08/12/2026: sắp xếp theo ngày khám gần nhất hoặc mã hồ sơ; mặc định giữ thứ tự cũ. Áp dụng trên toàn bộ kết quả sau tìm và lọc, trước phân trang.
-  const [sort, setSort] = useState<PatientSort>('default');
+  // 08/12/2026: sắp xếp theo ngày khám gần nhất hoặc mã hồ sơ; mặc định ưu tiên lần khám gần nhất. Áp dụng trên toàn bộ kết quả sau tìm và lọc, trước phân trang.
+  const [sort, setSort] = useState<PatientSort>('recent');
   const [sortOpen, setSortOpen] = useState(false);
   const all = data.patients.filter((p) => p.doctorId === me?.id);
   const mine = all.filter((p) => !p.archivedAt);
@@ -48,10 +48,11 @@ export default function PatientList() {
     .filter((p) => care === 'all' || careOf(p.id) === care)
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
     .filter((p) => matchesCode(p, q))
-    // Hồ sơ của mình trước, rồi hồ sơ mới cập nhật trước.
-    .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || updatedOf(b.id).localeCompare(updatedOf(a.id)) || a.code.localeCompare(b.code));
+    // Hồ sơ mới cập nhật trước.
+    .sort((a, b) => updatedOf(b.id).localeCompare(updatedOf(a.id)) || a.code.localeCompare(b.code));
   const lastOf = (p: { id: string }) => lastVisitDate(woundsOf(p.id).map((w) => w.id), data.images, data.evaluations);
   const sorted = sortPatients(filtered, sort, lastOf);
+  if (searching) sorted.sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id));
   const paged = paginate(sorted, page);
   const list = paged.items;
   const count = (f: (id: string) => boolean) => mine.filter((p) => f(p.id)).length;
@@ -68,7 +69,7 @@ export default function PatientList() {
     return (
       <Screen header={<Header title="Hồ sơ đã lưu trữ" subtitle={`${archivedList.length} hồ sơ`} />}>
         <Button label="Về danh sách đang theo dõi" icon="arrow-back" variant="secondary" onPress={() => setShowArchived(false)} />
-        <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
+        <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={q} onChangeText={setQ} placeholder="Tìm mã BN" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length === 0 && <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View style={{ gap: 12 }}>
@@ -79,12 +80,13 @@ export default function PatientList() {
   }
 
   return (
-    <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} right={<HeaderButton icon="add" label="Tạo hồ sơ" onPress={() => router.push('/patients/new')} />} />}>
+    <Screen header={<Header home="/doctor" title="Hồ sơ bệnh nhân" subtitle={`${mine.length} hồ sơ đang phụ trách`} />}>
+      <Button icon="barcode-outline" label="Quét mã bệnh nhân" onPress={() => router.push('/patients/new')} />
       {/* 15/12/2026: tìm, lọc và sắp xếp chung một khu vực (bỏ thẻ "Sắp xếp" riêng); sắp xếp khác mặc định hiện thành chip như bộ lọc. */}
       <FilterBar defs={defs} values={f} onOpen={() => setSheet(true)} onClear={(k) => { setF((x) => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }}
-        search={<SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Ví dụ BN-001" />}
-        extra={<SortButton active={sort !== 'default'} onPress={() => setSortOpen(true)} />}
-        chips={sort !== 'default' ? [{ key: 'sort', label: PATIENT_SORT_LABEL[sort], a11y: `Bỏ sắp xếp ${PATIENT_SORT_LABEL[sort]}`, onClear: () => { setSort('default'); setPage(1); } }] : []} />
+        search={<SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={(v) => { setQ(v); setPage(1); }} placeholder="Tìm mã BN" />}
+        extra={<SortButton active={sort !== 'recent'} onPress={() => setSortOpen(true)} />}
+        chips={sort !== 'recent' ? [{ key: 'sort', label: PATIENT_SORT_LABEL[sort], a11y: `Bỏ sắp xếp ${PATIENT_SORT_LABEL[sort]}`, onClear: () => { setSort('recent'); setPage(1); } }] : []} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={(v) => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
       <Sheet visible={sortOpen} title="Sắp xếp danh sách" onClose={() => setSortOpen(false)} testID="bang-sap-xep">
         <Choices value={sort} onChange={(v) => { setSort(v); setPage(1); setSortOpen(false); }}

@@ -382,6 +382,7 @@ export default function CaptureFlow() {
   // 16/12/2026 (review PR 101, P0-02): đường dẫn gán nhãn chỉ mở cho ảnh đại diện hiện hành của bộ ảnh (ảnh cũ chưa có bộ như trước).
   if (editing && editSrcProblem) return <NoAccess reason={editSrcProblem} />;
   if (me?.role !== 'doctor' || (flow === 'B' && !canManage)) return <NoAccess />;
+  if (flow === 'A' && bn === 'moi') return <Redirect href="/patients/new?from=capture" />;
   if (flow === 'A' && luong !== 'moi') return <NoAccess notFound />;
   // 15/12/2026: luồng A thiếu vị trí hoặc hồ sơ (liên kết cũ "?luong=moi") thì mở màn chọn vị trí trước, không chụp khi chưa xác định vết.
   if (flow === 'A' && (!patientChoice || woundLocationProblem(loc, locDetail))) {

@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
+import { PatientBarcode } from '@/components/PatientBarcode';
 import { ActivationCode } from '@/components/ActivationCode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -247,8 +248,9 @@ export default function PatientDetail() {
         <InfoRow label="Mã hồ sơ" value={p.code} mono />
         <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
         <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
-        <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã, không thu thập định danh' : 'Hồ sơ cũ, định danh không hiển thị'} />
+        <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
       </Card>
+      {isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} />}
       <Card style={{ paddingVertical: 4 }}>
         <View testID="hang-thiet-bi">
           <Disclosure icon="plug-zap" title="Thiết bị" summary={dev ? '1 thiết bị liên kết' : 'Chưa liên kết thiết bị'}>

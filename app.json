@@ -48,9 +48,9 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Plasma Pro cần camera để bác sĩ chụp ảnh vết thương có hướng dẫn.",
+          "cameraPermission": "Plasma Pro cần camera để quét mã bệnh nhân và chụp ảnh vết thương.",
           "recordAudioAndroid": false,
-          "barcodeScannerEnabled": false
+          "barcodeScannerEnabled": true
         }
       ],
       [

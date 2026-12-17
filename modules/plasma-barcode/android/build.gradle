@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'vn.edu.hust.plasmapro'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.plasmabarcode"
+}
+
+dependencies {
+  implementation project(':expo-camera')
+  implementation 'com.google.mlkit:barcode-scanning:17.3.0'
+}

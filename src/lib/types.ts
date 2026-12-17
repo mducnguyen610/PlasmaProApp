@@ -690,6 +690,8 @@ export interface DeviceLinkLog {
 }
 
 export interface AppData {
+  /** Index riêng, không đưa vào Patient, WoundImage, Drive hoặc tập AI. */
+  barcodeLinks?: import('./barcode').BarcodeLink[];
   accounts: Account[];
   patients: Patient[];
   wounds: Wound[];

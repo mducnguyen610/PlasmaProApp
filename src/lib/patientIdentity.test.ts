@@ -1,6 +1,8 @@
 // Chạy: node src/lib/patientIdentity.test.ts
 // Giai đoạn B (CN1 H1, H3, H5, H8; XN-11): ngày sinh, trùng hồ sơ, tìm theo mã, phân trang, nhật ký sửa.
 import assert from 'node:assert/strict';
+import { barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
+import type { AppData, Patient } from './types.ts';
 import {
   birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
 } from './patientIdentity.ts';
@@ -119,3 +121,39 @@ assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
 }
 
 console.log('patientIdentity.test: đạt');
+
+// Quét lại, xung đột hồ sơ, phân quyền, lưu trữ và thay ảnh.
+{
+  const doctor = 'doctor';
+  const site = 'hospital-a';
+  const scan = { digest: 'X'.repeat(43), token: 'photo-1' };
+  const candidate: Patient = { id: 'bn', code: '', doctorId: doctor, identity: 'code_only', researchConsent: false, createdAt: TODAY };
+  const d = { accounts: [{ id: doctor, role: 'doctor' }, { id: 'other', role: 'doctor' }, { id: 'pt', role: 'patient' }],
+    patients: [], counters: { patient: 0 }, images: [], wounds: [] } as unknown as AppData;
+  const allocate = () => ({ n: 1, code: 'BN-001' });
+  const created = linkBarcode(d, doctor, site, scan, undefined, candidate, TODAY, allocate);
+  assert.equal(created.patients[0].code, 'BN-001');
+  assert.equal(created.images.length, 0);
+  assert.equal(created.patients[0].researchConsent, false);
+  assert.equal(JSON.stringify(created.patients).includes(scan.digest), false);
+  assert.equal(barcodePlan(created, doctor, site, scan.digest).kind, 'open');
+  assert.equal(linkBarcode(created, doctor, site, { ...scan, token: 'photo-2' }, undefined, candidate, TODAY, allocate), created);
+  assert.throws(() => barcodePlan(created, 'other', site, scan.digest));
+  assert.throws(() => barcodeOwner(created, 'pt', candidate.id));
+  assert.throws(() => barcodePlan(created, doctor, 'hospital-b', scan.digest));
+  assert.throws(() => barcodePlan(created, doctor, site, ''));
+  const target = { id: candidate.id, previous: scan.token };
+  assert.throws(() => barcodePlan(created, doctor, site, 'Y'.repeat(43), target));
+  const changed = linkBarcode(created, doctor, site, { ...scan, token: 'photo-2' }, target, candidate, TODAY, allocate);
+  assert.equal(changed.barcodeLinks?.length, 1);
+  assert.equal(changed.barcodeLinks?.[0].fileId, 'photo-2');
+  assert.equal(changed.barcodeLinks?.[0].history.length, 2);
+  assert.throws(() => barcodePlan(changed, doctor, site, scan.digest, target));
+  const legacy = { ...created, patients: [...created.patients, { ...candidate, id: 'old', code: 'BN002' }] };
+  assert.throws(() => barcodePlan(legacy, doctor, site, scan.digest, { id: 'old', previous: null }));
+  assert.equal(barcodePlan(legacy, doctor, site, 'Y'.repeat(43), { id: 'old', previous: null }).kind, 'link');
+  const archived = { ...created, patients: [{ ...candidate, archivedAt: TODAY }] };
+  assert.equal(barcodePlan(archived, doctor, site, scan.digest).kind, 'open');
+  assert.throws(() => barcodePlan(archived, doctor, site, scan.digest, target));
+  console.log('Barcode: tạo, mở lại, liên kết, thay ảnh, phân quyền và lưu trữ đạt');
+}
