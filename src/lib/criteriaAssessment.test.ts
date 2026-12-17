@@ -99,6 +99,8 @@ near(effective(crit('bed-gran-pct'), dOver, ctx).value as number, 50);
 assert.deepEqual(entryFor(crit('peri-erythema'), false), { status: 'no_sign', value: false, source: 'manual' });
 assert.equal(entryFor(crit('peri-erythema'), true).status, 'assessed');
 // Điều kiện áp dụng: không có dịch tiết thì tính chất dịch và mùi là "Không áp dụng".
+assert.equal(effective(crit('exu-type'), d0, ctx).status, 'not_applicable');
+assert.equal(effective(crit('bed-gran-pct'), dOver, { ...ctx, image: draftTissue }).source, 'estimate');
 const dNone = { ...d0, entries: { 'exu-amount': entryFor(crit('exu-amount'), 'none') } };
 assert.equal(dNone.entries['exu-amount'].status, 'no_sign');
 assert.equal(effective(crit('exu-type'), dNone, ctx).status, 'not_applicable');
@@ -126,7 +128,7 @@ const base = {
 } as unknown as AppData;
 assert.throws(() => applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: d0, imageId: 'IMG1', visitId: 'V-1' }, { actor: other, now, ids: { draftId: 'D1', evaluationId: 'E1' } }), /bác sĩ phụ trách/);
 const full: CriteriaDraft = {
-  ...d0, step: 6, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined', visibleToPatient: false,
+  ...d0, step: 6, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined',
   ack: { measure: measureVersionOf(im), tissue: tissueVersionOf(im) },
   entries: {
     'size-edge': entryFor(crit('size-edge'), 'attached'), 'bed-necrotic-pct': { status: 'no_sign', value: null },
@@ -135,7 +137,8 @@ const full: CriteriaDraft = {
     'sym-pain': entryFor(crit('sym-pain'), 0), 'sym-infection': entryFor(crit('sym-infection'), ['none_observed']),
   },
 };
-let r = applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: { ...full, step: 2 }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+let r = applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: { ...full, step: 2, visibleToPatient: true }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+assert.equal(r.data.evaluationDrafts![0].criteria!.visibleToPatient, false);
 assert.equal(r.data.evaluationDrafts![0].criteria!.step, 2, 'mở lại nháp tiếp tục đúng bước');
 assert.equal(r.data.evaluations.length, 0, 'nháp không phải lần khám');
 // Lưu lại theo mã nháp: cập nhật đúng nháp (không tạo nháp thứ hai).
@@ -172,6 +175,9 @@ assert.throws(() => applyFinalizeCriteria(missing, 'D1', { actor: doctor, now, t
 
 // Lưu chính thức: đúng một phiếu, kết quả từng tiêu chí có phiên bản, nguồn, trạng thái, người xác nhận, ảnh, phiên bản đo.
 const f = applyFinalizeCriteria(r2.data, 'D1', { actor: doctor, now, today });
+const privateForm = f.data.evaluations.find(x => x.id === f.evaluationId)!;
+assert.equal(privateForm.visibleToPatient, false);
+assert.equal(privateForm.criteria?.visibleToPatient, false);
 assert.equal(f.duplicate, false);
 assert.equal(f.data.evaluations.length, 1);
 assert.equal(f.data.evaluationDrafts!.length, 0);

@@ -1,0 +1,19 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
+
+import { DEMO_ASSETS } from '@/lib/seed';
+import type { WoundImage } from '@/lib/types';
+import { C, radius } from '@/theme';
+
+/** Chỉ ảnh đại diện có dấu tích. Nút bao ngoài đọc vai trò và số thứ tự cho trình đọc màn hình. */
+export function SetThumbnail({ image, representative }: { image: WoundImage; representative: boolean }) {
+  return <View style={{ width: '100%', aspectRatio: 1, borderRadius: radius.m, overflow: 'hidden',
+    borderWidth: representative ? 3 : 1, borderColor: representative ? C.primary : C.border, backgroundColor: C.photoPlaceholder }}>
+    <Image source={image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+    {representative ? <View testID="dau-anh-dai-dien" style={{ position: 'absolute', top: 3, right: 3, width: 22, height: 22, borderRadius: 11,
+      alignItems: 'center', justifyContent: 'center', backgroundColor: C.primary, borderWidth: 2, borderColor: C.onPrimary }}>
+      <Ionicons name="checkmark" size={16} color={C.onPrimary} />
+    </View> : null}
+  </View>;
+}

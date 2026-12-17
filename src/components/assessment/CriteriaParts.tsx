@@ -4,7 +4,7 @@
  * thang 0..10 chia hai hàng đều khi hẹp, ô chọn dạng danh sách thả (bảng chọn dưới đáy), mô tả tiêu chí vào nút (i).
  * - StepBar: 6 đoạn. Chưa làm: xám; đang làm: xanh dương; đã có kết quả: xanh lá kèm dấu tích; còn thiếu: cam (chỉ khi màn yêu cầu hiện).
  * - AssessPhoto: ảnh kèm đường bao, vùng mô (tọa độ 0..1 theo ảnh gốc); khung ảnh đúng tỷ lệ ảnh nên lớp phủ trùng ảnh; thu gọn, phóng to.
- * Lựa chọn đang chọn có dấu tích và chữ đậm, không chỉ dựa vào màu. Vùng chạm tối thiểu 48.
+ * Lựa chọn đang chọn có viền đậm và chữ đậm, không chỉ dựa vào màu. Vùng chạm tối thiểu 48.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -122,11 +122,11 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
 // ---- Lựa chọn ----
 function Pill({ label, on, onPress, role = 'radio', testID, center }: { label: string; on: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; testID?: string; center?: boolean }) {
   return <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityLabel={`${label}${on ? ', đang chọn' : ''}`} accessibilityState={{ checked: on }} aria-checked={on}
-    style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 8, paddingHorizontal: center ? 8 : 14, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on ? C.primarySoft : C.card, opacity: pressed ? 0.8 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 8, paddingHorizontal: center ? 4 : 10, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on && center ? C.primary : on ? C.primarySoft : C.card, opacity: pressed ? 0.8 : 1 })}>
     {center
-      ? (on ? <Ionicons name="checkmark" size={18} color={C.primary} /> : null)
+      ? null
       : <Ionicons name={on ? (role === 'checkbox' ? 'checkbox' : 'radio-button-on') : (role === 'checkbox' ? 'square-outline' : 'radio-button-off')} size={20} color={on ? C.primary : C.textSoft} />}
-    <Text style={{ flexShrink: 1, color: C.text, fontWeight: on ? '700' : '500', textAlign: center ? 'center' : 'left' }}>{label}</Text>
+    <Text style={{ flexShrink: 1, color: on && center ? C.onPrimary : C.text, fontWeight: on ? '700' : '500', textAlign: center ? 'center' : 'left' }}>{label}</Text>
   </Pressable>;
 }
 /**
@@ -134,16 +134,17 @@ function Pill({ label, on, onPress, role = 'radio', testID, center }: { label: s
  * columns=3: ép một hàng (ví dụ ba lựa chọn nhập tay của vùng mô).
  * weights: độ rộng tương đối từng ô trên một hàng (ô chữ dài rộng hơn).
  */
-export function Options({ items, value, onPick, multi, testID, columns, weights }: { items: { code: string; label: string }[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean; testID?: string; columns?: 1 | 2 | 3; weights?: number[] }) {
+export function Options({ items, value, onPick, multi, testID, columns, weights }: { items: { code: string; label: string }[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean; testID?: string; columns?: 1 | 2 | 3 | 4; weights?: number[] }) {
   const sel = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
   const fits = (n: number) => items.every((o) => o.label.length <= n);
-  const cols = columns ?? (items.length <= 3 && (weights || fits(18)) ? 3 : items.length === 4 && fits(16) ? 2 : 1);
+  const { width, fontScale } = useWindowDimensions();
+  const cols = columns === 4 && (width < 370 || fontScale > 1.15) ? 2 : columns ?? (items.length <= 3 && (weights || fits(18)) ? 3 : items.length === 4 && fits(16) ? 2 : 1);
   // Không truyền weights: ô chữ dài (ví dụ "Chưa đủ dữ liệu") rộng hơn ô "Có", "Không".
   const wOf = (i: number) => weights?.[i] ?? Math.max(1, items[i].label.length / 7);
   const pill = (o: { code: string; label: string }) => <Pill label={o.label} on={sel(o.code)} onPress={() => onPick(o.code)} role={multi ? 'checkbox' : 'radio'} testID={testID ? `${testID}-${o.code}` : undefined} center={cols > 1} />;
   if (cols === 1) return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ gap: 8 }}>{items.map((o) => <View key={o.code}>{pill(o)}</View>)}</View>;
   return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-    {items.map((o, i) => <View key={o.code} style={cols === 2 ? { flexBasis: '47%', flexGrow: 1 } : { flexGrow: wOf(i), flexBasis: 60 * wOf(i) }}>{pill(o)}</View>)}
+    {items.map((o, i) => <View key={o.code} style={cols === 4 ? { flex: 1 } : cols === 2 ? { flexBasis: '47%', flexGrow: 1 } : { flexGrow: wOf(i), flexBasis: 60 * wOf(i) }}>{pill(o)}</View>)}
   </View>;
 }
 
@@ -271,6 +272,26 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
       case 'single': case 'multi': {
         const multi = c.kind === 'multi';
         const choose = (k: string) => pick(multi ? toggleOption(c, value, k) : k);
+        if (c.id === 'exu-amount' && opts.length === 4) return <Options columns={4} testID={`tc-${c.id}`} items={opts} value={value} onPick={choose} />;
+        if (c.id === 'peri-skin' && multi) return <>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>Có thể chọn nhiều</Text>
+          <Options columns={1} testID={`tc-${c.id}`} items={opts} multi value={value} onPick={choose} />
+        </>;
+        const none = c.id === 'sym-infection' && multi ? opts.find(o => o.code === 'none_observed') : undefined;
+        if (none) {
+          const selected = Array.isArray(value) ? value : [];
+          const signs = opts.filter(o => o !== none);
+          return <>
+            <Options columns={2} testID={`tc-${c.id}`} items={[none, { code: 'mo-bang', label: 'Chọn dấu hiệu' }]}
+              value={selected.includes(none.code) ? none.code : selected.length ? 'mo-bang' : null}
+              onPick={k => k === none.code ? choose(k) : setOpen(true)} />
+            {selected.length && !selected.includes(none.code) ? <Text style={{ color: C.text }}>{valueLabel(c, value)}</Text> : null}
+            <Sheet visible={open} title={c.name} testID={`bang-chon-${c.id}`} onClose={() => setOpen(false)} footer={<Button label="Xong" onPress={() => setOpen(false)} />}>
+              {c.description ? <Text style={{ color: C.textBody }}>{c.description}</Text> : null}
+              <Options columns={1} testID={`tc-${c.id}`} items={signs} multi value={value} onPick={choose} />
+            </Sheet>
+          </>;
+        }
         if (opts.length < SHEET_MIN) return <Options testID={`tc-${c.id}`} items={opts} value={value} multi={multi} onPick={choose} />;
         const shown = valueLabel(c, value);
         return <>
