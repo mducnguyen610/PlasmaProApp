@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -236,4 +236,25 @@ console.log('visits: đạt');
   assert.equal(visitPhoto(v, [photos[0]]), undefined);
   assert.equal(visitPhoto(v, photos.map(i => ({...i, status: 'excluded'}))), undefined);
   assert.equal(visitPhoto(v, photos.map(i => ({...i, setRole: undefined})))?.id, 'R');
+}
+
+// Hai lượt cùng ngày: chọn theo khóa lượt, giữ đủ bộ ảnh, loại ảnh cũ và ảnh bệnh nhân.
+{
+  const date = '2026-12-17';
+  const records = ['01:30', '07:00'].map((time, n) => ({
+    id: 'v' + n, code: 'LK0' + (n + 1), startedAt: date + 'T' + time + ':00Z',
+  }));
+  const images = [
+    img('A', date, null, { visitId: 'v0', setRole: 'representative' }),
+    img('B', date, null, { visitId: 'v0', setRole: 'supporting' }),
+    img('C', date, null, { visitId: 'v0', setRole: 'supporting' }),
+    img('D', date, null, { visitId: 'v1' }),
+    img('E', date, null, { visitId: 'v0', replacedBy: 'A' }),
+    img('F', date, null, { visitId: 'v0', status: 'excluded' }),
+    img('G', date, null, { source: 'patient' }),
+    img('H', date, null, { visitId: 'v0', woundId: 'other' }),
+  ];
+  const choices = photoVisits(woundVisits('w', images, [], records), images);
+  assert.deepEqual(choices.map(c => [c.visit.code, c.primary.id, [...c.ids]]),
+    [['LK02', 'D', ['D']], ['LK01', 'A', ['A', 'B', 'C']]]);
 }

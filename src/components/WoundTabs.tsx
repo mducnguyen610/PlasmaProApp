@@ -30,7 +30,7 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 
 import type { Patient, Wound } from '@/lib/types';
-import { areaStats, openVisit, visitPhoto, type CompareLine } from '@/lib/visits';
+import { areaStats, openVisit, photoVisits, visitTime, type CompareLine } from '@/lib/visits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { imageSourceLine } from '@/lib/woundImages';
 import { C, numeric, radius, T } from '@/theme';
@@ -39,8 +39,10 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
   const { data, changeRepresentative } = useStore();
   const { visits, loose, images } = useWoundVisits(w);
   const records = data.visits ?? [];
-  const latest = [...visits].reverse().find(v => visitPhoto(v, images));
-  const visit = visits.find(v => initialImage && v.imageIds.includes(initialImage)) ?? latest;
+  const [choosingVisit, setChoosingVisit] = useState(false);
+  const choices = photoVisits(visits, images);
+  const latest = choices[0]?.visit;
+  const visit = choices.find(c => initialImage && c.ids.has(initialImage))?.visit ?? latest;
   const work = useVisitWork(w, visit);
   const { rep, set } = work;
   const list = set ? setImages(data, set).map(x => x.image).filter(i => i.status !== 'excluded')
@@ -81,8 +83,8 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
   const canCapture = canEdit && w.status !== 'closed';
   const maxH = Math.max(192, Math.round(useWindowDimensions().height * 0.31));
   const overlayable = !!im && hasOverlay(im);
-  const comparable = visits.filter(v => visitPhoto(v, images)).length >= 2;
-  const history = visits.filter(v => v !== visit && visitPhoto(v, images));
+  const comparable = choices.length >= 2;
+  const history = choices.map(c => c.visit).reverse().filter(v => v !== visit);
   const menu: MenuItem[] = [];
   if (im) menu.push({ label: 'Chi tiết ảnh', icon: 'image-outline', onPress: () => router.push({ pathname: '/images/[id]', params: { id: im.id } }) });
   if (visit) menu.push({ label: 'Chi tiết lần khám', icon: 'calendar-outline', onPress: () => router.push({ pathname: '/visits/[visitKey]', params: { patientId: p.id, woundId: w.id, visitKey: visit.key } }) });
@@ -98,11 +100,33 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
   const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 16 }} testID="tab-anh">
-      <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{visit && visit !== latest ? 'Lần khám đang xem' : 'Lần khám gần nhất'}</Text>
+      {comparable ? <>
+        <Pressable accessibilityRole="button" accessibilityLabel="Chọn lần khám" onPress={() => setChoosingVisit(true)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+          <Ionicons name="calendar-outline" size={22} color={C.primary} />
+          <Text style={{ flex: 1, color: C.primary, fontSize: T.titleM, fontWeight: '700' }}>
+            {visit === latest ? 'Lần khám gần nhất' : 'Lần khám đang xem'}
+          </Text>
+          <Ionicons name="chevron-down" size={20} color={C.primary} />
+        </Pressable>
+        <Sheet visible={choosingVisit} title="Chọn lần khám" onClose={() => setChoosingVisit(false)}>
+          {choices.map(({ visit: v, primary, ids }, i) => (
+            <View key={v.key}>
+              {choices[i - 1]?.visit.date !== v.date && <Text style={{ color: C.text, fontWeight: '700' }}>{fmtDate(v.date)}</Text>}
+              <Pressable accessibilityRole="radio" accessibilityState={{ checked: visit === v }}
+                onPress={() => { setChoosingVisit(false); if (visit !== v) select(primary.id); }}
+                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name={visit === v ? 'radio-button-on' : 'radio-button-off'} size={22} color={C.primary} />
+                <Text style={{ flex: 1, color: C.text }}>{[v.code, v.at && !v.inferred ? visitTime(v.at) : null, ids.size + ' ảnh'].filter(Boolean).join(' · ')}</Text>
+              </Pressable>
+            </View>
+          ))}
+        </Sheet>
+      </> : <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Lần khám gần nhất</Text>}
       <Card testID="bo-anh-theo-lan-kham" style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <Text testID={`bo-${set?.id}-tom-tat`} style={{ flexGrow: 1, fontWeight: '700', color: C.text }}>{visit ? [visit.code, fmtDate(visit.date)].filter(Boolean).join(' · ') : 'Chưa có ảnh lần khám'}</Text>
+          <Text testID={`bo-${set?.id}-tom-tat`} style={{ flexGrow: 1, fontWeight: '700', color: C.text }}>{visit ? [visit.code, fmtDate(visit.date), visit.at && !visit.inferred ? visitTime(visit.at) : null].filter(Boolean).join(' · ') : 'Chưa có ảnh lần khám'}</Text>
           {im ? <Chip label={set?.needsReconfirm ? 'Cần xác nhận lại' : work.draft ? 'Bản nháp' : work.evaluation ? 'Đã đánh giá' : 'Chưa đánh giá'} tone={set?.needsReconfirm || work.draft ? 'amber' : work.evaluation ? 'green' : 'gray'} /> : null}
           </View>
           {menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null}

@@ -3,9 +3,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useSegments } from 'expo-router';
+import { router, useFocusEffect, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -157,8 +157,20 @@ export function useLayoutTier() {
  * renderList (02/12/2026, album ảnh): màn có danh sách dài dùng FlatList làm vùng cuộn thay cho ScrollView, để chỉ dựng các ô đang thấy.
  * Screen truyền đúng kiểu dáng vùng nội dung (lề, khoảng chừa thanh tab, bề rộng tối đa) để màn danh sách trông như màn thường.
  */
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList }: { children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
+export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
+  const savedScroll = useRef(new Map<string, number>());
+  const localScroll = useRef<ScrollViewInstance>(null);
+  const activeKey = useRef<string | undefined>(undefined);
+  useFocusEffect(useCallback(() => {
+    if (!rememberScroll) return;
+    // Bỏ qua sự kiện từ màn bị ẩn hoặc tab vừa rời.
+    const frame = requestAnimationFrame(() => {
+      localScroll.current?.scrollTo({ y: savedScroll.current.get(rememberScroll) ?? 0, animated: false });
+      activeKey.current = rememberScroll;
+    });
+    return () => { cancelAnimationFrame(frame); activeKey.current = undefined; };
+  }, [rememberScroll]));
   const segments = useSegments() as string[];
   const tier = useLayoutTier();
   const inTabGroup = TAB_GROUPS.includes(segments[0] ?? '');
@@ -186,7 +198,11 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
       {header}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
-        : <ScrollView ref={scrollRef} contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+        : <ScrollView ref={rememberScroll ? localScroll : scrollRef}
+          onScroll={rememberScroll ? e => {
+            if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
+          } : undefined}
+          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>}
       {footer ? (
