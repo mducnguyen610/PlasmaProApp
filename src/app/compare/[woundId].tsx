@@ -14,7 +14,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { confirmedArea, visitTime, woundVisits } from '@/lib/visits';
+import { visitPhoto, confirmedArea, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -47,18 +47,22 @@ export default function Compare() {
   const visitOf = (id: string) => visits.find((v) => v.imageIds.includes(id));
   const byVisit = kieu === 'lan-kham';
   const oneVisit = kieu === 'anh' && lanKham ? visits.find((v) => v.key === lanKham) : undefined;
-  const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? allImages.filter((i) => visitOf(i.id)) : allImages;
+  const representatives = visits.flatMap(v => visitPhoto(v, allImages) ?? []);
+  const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? representatives : allImages;
   const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.code && v.at ? `${v.code} · ${fmtDate(v.date).slice(0, 5)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
   const title = byVisit ? 'So sánh hai lần khám' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
-  const withVisit = visits.filter((v) => v.imageIds.length > 0);
-  const defTruoc = !truoc && byVisit && withVisit.length >= 2 ? withVisit[withVisit.length - 2].imageIds[0] : !truoc && oneVisit ? oneVisit.imageIds[0] : truoc;
-  const defSau = !sau && byVisit && withVisit.length >= 2 ? withVisit[withVisit.length - 1].imageIds[0] : !sau && oneVisit ? oneVisit.imageIds[1] : sau;
+  const withVisit = visits.filter(v => representatives.some(i => v.imageIds.includes(i.id)));
+  const repId = (id?: string) => id && representatives.find(i => visitOf(id)?.imageIds.includes(i.id))?.id;
+  const right = repId(sau);
+  const left = repId(truoc);
+  const defSau = byVisit ? right ?? [...representatives].reverse().find(i => i.id !== left)?.id : sau ?? oneVisit?.imageIds[1];
+  const defTruoc = byVisit ? left ?? [...representatives].reverse().find(i => i.id !== defSau)?.id : truoc ?? oneVisit?.imageIds[0];
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
       <Screen header={<Header back title={title} />}>
         <ClinicalContext patient={p} wound={w} />
-        <Empty icon="images-outline" text={images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
+        <Empty icon="images-outline" text={byVisit ? 'Cần hai lần khám có ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
     );

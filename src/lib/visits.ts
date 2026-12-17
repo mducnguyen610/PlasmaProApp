@@ -366,3 +366,11 @@ export function areaStats(visits: Visit[]): { current: Visit | null; previous: C
   const unmeasuredLatest = last && (!c.latest || last.key !== c.latest.key) && last.areaCm2 === null ? last : null;
   return { current: c.latest, previous: c.change, first, unmeasuredLatest };
 }
+
+/** Mỗi lượt so sánh dùng đúng một ảnh, ưu tiên đại diện rồi nguồn số đo của lượt cũ. */
+export function visitPhoto<T extends { id: string; setRole?: string; status: string }>(visit: Visit, images: T[]): T | undefined {
+  const usable = images.filter(i => visit.imageIds.includes(i.id) && i.status !== 'excluded' && i.setRole !== 'supporting');
+  return usable.find(i => i.setRole === 'representative')
+    ?? usable.find(i => visit.areaFrom?.kind !== 'evaluation' && i.id === visit.areaFrom?.id)
+    ?? usable[0];
+}

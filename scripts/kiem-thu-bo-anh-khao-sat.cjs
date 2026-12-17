@@ -221,8 +221,7 @@ async function session(b, video = 'wound.y4m') {
 
   // ================= IX. Hồ sơ vết theo bộ ảnh =================
   await s.go(`/wounds/${w?.id}`, 2000);
-  check('H-UI-01', 'Hồ sơ vết: thẻ "Bộ ảnh theo lần khám" với "4 ảnh", ảnh bìa là ảnh đại diện', (await s.has('bo-anh-theo-lan-kham')) && /4 ảnh/.test(await s.text(`bo-${set?.id}-tom-tat`)), await s.text(`bo-${set?.id}-tom-tat`));
-  await s.clickId(`mo-bo-${set?.id}`, 600);
+  check('H-UI-01', 'Hồ sơ vết hiển thị ngay dải 4 ảnh', (await s.has('bo-anh-theo-lan-kham')) && await s.has('dai-anh') && await s.has('bo-anh-4') && !(await s.has('bo-anh-5')));
   const restored = await s.p.evaluate(() => [...document.querySelectorAll('[data-testid^="bo-anh-"] img')]
     .filter(i => i.closest('[data-testid^="bo-anh-"]')?.getAttribute('data-testid')?.match(/^bo-anh-[1-5]$/))
     .filter(i => i.complete && i.naturalWidth > 0).length);
@@ -231,6 +230,8 @@ async function session(b, video = 'wound.y4m') {
   await s.full('09-ho-so-vet-theo-bo-anh');
   check('H-UI-02', 'Mở bộ: 4 ảnh, phân biệt "Ảnh đại diện" và "Ảnh hỗ trợ"', (await s.has('bo-anh-4')) && (await s.tid('bo-anh-2').locator('[data-testid="dau-anh-dai-dien"]').count()) === 1 &&
     (await s.tid('bo-anh-1').locator('[data-testid="dau-anh-dai-dien"]').count()) === 0);
+  await s.clickId('menu-bo-anh', 500);
+  await s.clickId('doi-dai-dien', 600);
   await s.clickId('dat-dai-dien-3', 1200);
   d = await s.data();
   const set2 = (d.captureSets ?? []).find((x) => x.id === set?.id);
@@ -239,7 +240,7 @@ async function session(b, video = 'wound.y4m') {
   check('H-UI-03', 'Đổi ảnh đại diện sang ảnh 3: lịch sử đổi được ghi, ảnh cũ giữ số đo nhưng thành ảnh hỗ trợ, ảnh mới không thừa hưởng hình học, bộ cần xác nhận lại',
     !!set2 && newRep?.setSeq === 3 && set2.repHistory?.length === 1 && oldRep?.setRole === 'supporting' && !!(oldRep?.label || oldRep?.tissue) && !newRep?.label && !newRep?.tissue && set2.needsReconfirm === true,
     JSON.stringify({ seq: newRep?.setSeq, hist: set2?.repHistory?.length, oldRole: oldRep?.setRole, oldMarks: !!(oldRep?.label || oldRep?.tissue), newMarks: !!(newRep?.label || newRep?.tissue), re: set2?.needsReconfirm }));
-  check('H-UI-04', 'Sau khi đổi: hiện "Cần xác nhận lại" và nút "Đo và gán nhãn ảnh đại diện"', /Cần xác nhận lại/.test(await s.text('bo-anh-theo-lan-kham')) && (await s.hasBtn('Đo và gán nhãn ảnh đại diện')));
+  check('H-UI-04', 'Sau khi đổi: hiện "Cần xác nhận lại" và nút "Đo lại ảnh đại diện"', /Cần xác nhận lại/.test(await s.text('bo-anh-theo-lan-kham')) && (await s.hasBtn('Đo lại ảnh đại diện')));
   const pageErrA = [...s.errors];
   check('A-UI-19', 'Không có lỗi JavaScript trên trang trong nhóm A, B, hồ sơ vết', pageErrA.length === 0, pageErrA.slice(0, 2).join(' | '));
   await s.browser.close();

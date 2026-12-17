@@ -1,3 +1,4 @@
+import { markSourceProblem } from '@/lib/captureSet';
 import { CaptureQualityCard } from '@/components/CaptureQualityCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -69,7 +70,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
 
   // UX-11: ảnh chưa có số đo thì biểu mẫu đo mở sẵn cho bác sĩ (ảnh đã loại thì không). Chỉ mở, không lưu gì.
   // 07/12/2026: mở từ "Gán nhãn" (nhan=1) thì không mở sẵn biểu mẫu đo, cuộn thẳng tới thẻ Nhãn ảnh.
-  const [auto] = useState(() => (!openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im, p.code, w.code) : null);
+  const markProblem = im && markSourceProblem(data, im.id);
+  const [auto] = useState(() => (!markProblem && !openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im, p.code, w.code) : null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const labelY = useRef<number | null>(null);
   const scrolledToLabel = useRef(false);
@@ -111,7 +113,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const isDoctor = me?.role === 'doctor';
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
-  const canEditImg = isDoctor && p.doctorId === me?.id && !p.archivedAt;
+  const canEditImg = isDoctor && !markProblem && p.doctorId === me?.id && !p.archivedAt;
   const expected = { patientCode: p.code, woundCode: w.code, imageId: im.id, ext: im.ext };
 
   // Kết quả kiểm tra đầu vào → tên xem trước
@@ -194,7 +196,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // UX-17: hàng đợi ảnh chưa đo của bác sĩ, cùng bộ lọc và thứ tự với B12 (mới chụp trước). Chỉ để mở ảnh kế tiếp.
   const myPatients = new Set(data.patients.filter((x) => x.doctorId === me?.id && !x.archivedAt).map((x) => x.id));
   const queue = data.images
-    .filter((x) => myPatients.has(x.patientId) && x.status === 'unlabeled' && x.id !== im.id)
+    .filter((x) => myPatients.has(x.patientId) && x.status === 'unlabeled' && x.id !== im.id && !markSourceProblem(data, x.id))
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate));
   const next = queue[0];
   const nextP = patient(next?.patientId);
@@ -236,7 +238,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
 
   // Giai đoạn 3 giao diện theo tác vụ (QĐ-TB-2 theo khuyến nghị A): khi bác sĩ đang nhập hoặc sửa số đo, màn chuyển sang chế độ đo.
   // Ẩn tạm (không xóa) liên kết điều hướng và các mục phụ; nút Hủy, Lưu ở chân màn. Không đổi cách kiểm, cách lưu hay hàng đợi.
-  const measuring = isDoctor && editing;
+  const measuring = canEditImg && editing;
   return (
     <Screen scrollRef={scrollRef} header={<Header back title={measuring ? `Đo ảnh ${im.id}` : `Ảnh ${im.id}`} />}
       footer={measuring ? (
@@ -250,7 +252,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
       {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Bệnh nhân gửi từ nhà · không tính là lần khám" tone="violet" icon="home-outline" /></View>
         : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa xác định lượt khám" tone="gray" icon="help-circle-outline" /></View> : null}
-      {retry && editing && (
+      {isDoctor && markProblem ? <Notice tone="gray">{markProblem}</Notice> : null}
+      {retry && measuring && (
         <Notice icon="alert-circle-outline">{`Ảnh ${im.id} đã lưu nhưng số đo chưa lưu${retry.error ? `: ${retry.error}` : '.'} Số và phương pháp đang nhập được điền lại bên dưới; kiểm tra rồi bấm "Lưu diện tích".`}</Notice>
       )}
       {/* UX-11: ảnh thấp hơn (16:9) để thẻ số đo lên màn đầu; chạm để xem đủ khung. */}
