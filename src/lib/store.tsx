@@ -27,7 +27,7 @@ import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } f
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscardResponseEdit, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
-import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, assessmentSourceProblem } from './captureSet';
+import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
 import { draftImageBackend, webSetImages } from './draftImageBackend';
 import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
@@ -773,8 +773,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return image;
   };
 
+  // Kiểm ngay trong hàng đợi ghi vì ảnh đại diện có thể đổi sau khi mở màn hình.
+  const commitMarks = (imageId: string, write: (d: AppData) => AppData) => commit(d => {
+    const reason = markSourceProblem(d, imageId);
+    if (reason) throw new Error(reason);
+    return write(d);
+  });
+
   const labelImage: Store['labelImage'] = (imageId, area, method, note) =>
-    commit((d) => ({
+    commitMarks(imageId, (d) => ({
       ...d,
       images: d.images.map((im) => {
         if (im.id !== imageId) return im;
@@ -828,7 +835,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (patch.outline && (patch.outline.length < 3 || patch.outline.some(([x, y]) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1)))) throw new Error('Vùng vết cần ít nhất 3 điểm nằm trong ảnh.');
     if (patch.quality === 'fail' && !patch.qualityReason?.trim()) throw new Error('Chọn lý do ảnh không đạt.');
     const at = nowIso();
-    await commit((d) => ({
+    await commitMarks(imageId, (d) => ({
       ...d,
       images: d.images.map((im) => {
         if (im.id !== imageId) return im;
@@ -847,7 +854,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (missing.length) throw new Error(`Chưa xác nhận được, còn thiếu: ${missing.join('; ')}.`);
     if (im0.label?.confirmedAt) return;
     const at = nowIso();
-    await commit((d) => ({
+    await commitMarks(imageId, (d) => ({
       ...d,
       images: d.images.map((im) => (im.id !== imageId ? im : {
         ...im,
@@ -883,6 +890,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!im) return;
     const actor = requireDoctor(im.patientId);
     await commit((d) => {
+      const reason = draft && markSourceProblem(d, imageId);
+      if (reason) throw new Error(reason);
       const rest = (d.labelDrafts ?? []).filter((x) => x.imageId !== imageId);
       return { ...d, labelDrafts: draft ? [...rest, { imageId, by: actor.id, at: nowIso(), step: draft.step, state: draft.state }] : rest };
     });

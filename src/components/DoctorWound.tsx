@@ -84,8 +84,6 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const tab: WoundTab = WOUND_TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh';
   const [tabNow, setTabState] = useState<WoundTab>(tab);
   const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
-  const evalCount = data.evaluations.filter((e) => e.woundId === w.id).length;
-  const imgCount = images.filter((i) => i.status !== 'excluded').length;
   const title = woundDisplayName(w, data.wounds);
 
   const details = () => (
@@ -137,7 +135,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       {/* 09/12/2026: ba tab cố định Ảnh → Đánh giá → Phác đồ, cùng kiểu Segmented với hồ sơ bệnh nhân; tab ghi lên đường dẫn (?the=). */}
       <View testID="tab-ho-so-vet">
         <Segmented<WoundTab> value={tabNow} onChange={setTab} options={[
-          { value: 'anh', label: `Ảnh (${imgCount})` }, { value: 'danh-gia', label: `Đánh giá (${evalCount})` }, { value: 'phac-do', label: 'Phác đồ' },
+          { value: 'anh', label: "Ảnh" }, { value: 'danh-gia', label: "Đánh giá" }, { value: 'phac-do', label: 'Phác đồ' },
         ]} />
       </View>
       {tabNow === 'anh' ? <WoundPhotosTab patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />

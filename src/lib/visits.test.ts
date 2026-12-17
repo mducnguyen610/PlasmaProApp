@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -225,3 +225,15 @@ console.log('visits.test: đạt');
   assert.equal(none.unmeasuredLatest?.date, '2026-11-01');
 }
 console.log('visits: đạt');
+
+{
+  const photos = [
+    { ...img('S', '2026-12-10', 3), setRole: 'supporting' as const },
+    { ...img('R', '2026-12-10', 6.8), setRole: 'representative' as const },
+  ];
+  const v = woundVisits('w', photos, [], [])[0];
+  assert.equal(visitPhoto(v, photos)?.id, 'R');
+  assert.equal(visitPhoto(v, [photos[0]]), undefined);
+  assert.equal(visitPhoto(v, photos.map(i => ({...i, status: 'excluded'}))), undefined);
+  assert.equal(visitPhoto(v, photos.map(i => ({...i, setRole: undefined})))?.id, 'R');
+}

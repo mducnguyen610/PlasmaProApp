@@ -18,7 +18,7 @@ import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
-import { visitLabel, visitTime, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
+import { visitPhoto, visitLabel, visitTime, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
 import { bar, C, F, numeric, radius, T } from '@/theme';
 
 const H = 200;
@@ -130,13 +130,13 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
   const today = localDay();
   const rows = [...visits].reverse();
   const shown = all ? rows : rows.slice(0, limit);
-  const byId = new Map(imagesOf(w.id).map((i) => [i.id, i]));
+  const historyImages = imagesOf(w.id);
   const looseCount = loose.patientSent.length + loose.unassigned.length;
   const open = (im: WoundImage) => router.push({ pathname: '/images/[id]', params: { id: im.id } });
   return (
     <View testID="lich-su-lan-kham" style={{ gap: 4 }}>
       {rows.length === 0 ? <Muted>Chưa có lần khám.</Muted> : shown.map((v, i) => {
-        const cover = v.imageIds.map((id) => byId.get(id)).find(Boolean);
+        const cover = visitPhoto(v, historyImages);
         return (
         <Pressable key={v.key} testID={`dong-lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
           accessibilityLabel={`Lần khám ${visitLabel(v, today)} ngày ${fmtDate(v.date)}, ${v.imageIds.length} ảnh, ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}
@@ -148,6 +148,7 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
             <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${fmtDate(v.date)}${v.at && !v.inferred ? ` · ${visitTime(v.at)}` : ''}`}</Text>
             <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${v.code ?? 'Theo ngày chụp'} · ${v.imageIds.length} ảnh`}</Text>
           </View>
+          {v.areaCm2 != null ? <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{formatAreaDisplay(v.areaCm2)}</Text> : null}
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>
         );

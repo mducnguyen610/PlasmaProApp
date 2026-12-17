@@ -15,6 +15,8 @@ import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, TextLink } from '@/components/ui';
 import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
 import { sessionsOfPatient } from '@/lib/patientSessions';
+import { planDraftOf } from '@/lib/planCard';
+import { planPhotoCandidates } from '@/lib/planVersion';
 import { modeLabel } from '@/lib/device/capabilities';
 import { notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
@@ -50,7 +52,7 @@ export function woundSessions<S extends DeviceSession>(data: { sessions: S[]; de
 type Ask = { kind: 'extend' | 'pause' | 'end' | 'endThenNew'; view: ProtocolView } | { kind: 'slot'; view: ProtocolView; slot: Slot; change: 'postpone' | 'cancel' };
 
 export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patient; wound: Wound; canEdit: boolean }) {
-  const { data, extendPlan, setPlanPaused, endPlan, changeSessionSlot } = useStore();
+  const { data, me, extendPlan, setPlanPaused, endPlan, changeSessionSlot } = useStore();
   const { account } = useLookups();
   const today = localDay();
   const views = protocolsOfWound(data.plans, p.id, w.id);
@@ -103,11 +105,15 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
 
   // M23: vết chưa từng có phác đồ. 30/11/2026: bỏ khối Tổng quan (lặp diện tích và số ảnh của phần đầu trang); các bước tạo phác đồ
   // là điều kiện thực hiện nên chuyển vào mục thu gọn.
-  if (views.length === 0) {
-    return (
-      <View testID="phac-do-trong" style={{ gap: 12 }}>
-        <Card>
-          <Text style={{ color: C.text, fontWeight: '600' }}>Chưa có phác đồ</Text>
+  const draft = planDraftOf(data, w.id, me?.id);
+  const eligible = planPhotoCandidates(data.images, w.id, today).length > 0;
+  const capture = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', lanKham: 'moi' } });
+  const empty = (
+    <Card testID="phac-do-trong">
+      <SectionTitle>{history.length ? 'Chưa có phác đồ đang áp dụng' : 'Chưa có phác đồ'}</SectionTitle>
+      {canEdit && <>
+        <Notice tone={eligible ? 'green' : 'amber'}>{eligible ? 'Đã có ảnh đạt yêu cầu hôm nay.' : 'Cần ảnh đạt yêu cầu trong ngày để tạo phác đồ.'}</Notice>
+        <Button label={eligible ? draft ? 'Tiếp tục thiết lập' : 'Tạo phác đồ' : 'Chụp ảnh'} onPress={eligible ? openNew : capture} />
           <Disclosure title="Điều kiện tạo phác đồ" icon="list-outline">
             <View style={{ gap: 6, paddingBottom: 8 }}>
               {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
@@ -118,11 +124,9 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
               ))}
             </View>
           </Disclosure>
-        </Card>
-        {canEdit && <Button label="Tạo phác đồ mới" icon="add" onPress={openNew} />}
-      </View>
-    );
-  }
+      </>}
+    </Card>
+  );
 
   const cur = openView?.current;
   const slots = openView ? slotsOf(openView) : [];
@@ -134,38 +138,46 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     { label: 'Tạo phác đồ mới', icon: 'add-circle-outline', testID: 'menu-tao-moi', onPress: () => setAsk({ kind: 'endThenNew', view: openView }) },
     { label: expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm', icon: 'stop-circle-outline', danger: true, testID: 'menu-ket-thuc', onPress: () => setAsk({ kind: 'end', view: openView }) },
   ] : [];
-  const [mode, sched, window] = cur ? planSummaryLines(cur) : [];
+  const next = slots.find(s => !s.extra && (s.status === 'due_today' || s.status === 'upcoming'));
+  const [, sched, window] = cur ? planSummaryLines(cur) : [];
   return (
     <View style={{ gap: 12 }}>
       {openView && cur ? (
+        <>
         <Card testID="phac-do-dang-hoat-dong">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
-              {/* 10/12/2026: trạng thái và nút Xem phác đồ đã ở thẻ "Phác đồ hiện tại" ngay trên; chỉ giữ nhãn Hết hạn vì thẻ trên không ghi. */}
-              {expired ? <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View> : null}
+              <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View>
             </View>
             <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
-          <InfoRow label="Thông số" value={mode} />
+          <Muted>{'Phiên bản ' + cur.version}</Muted>
+          {cur.treatmentMode && <InfoRow label="Chế độ" value={modeLabel(cur.treatmentMode)} />}
+          {cur.doseLevel != null && <InfoRow label="Mức" value={String(cur.doseLevel)} />}
+          {cur.durationSec != null && <InfoRow label="Thời lượng mỗi lần" value={fmtDuration(cur.durationSec)} />}
           <InfoRow label="Thời gian" value={`${fmtDate(openView.startDate)} đến ${fmtDate(cur.endDate)}`} />
           <InfoRow label="Lịch áp dụng" value={sched} />
           <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
-          <PlanProgress slots={slots} today={today} />
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
-          <Button label={showSlots ? 'Ẩn lịch điều trị' : 'Lịch điều trị'} icon="calendar-outline" variant="outline" onPress={() => setShowSlots(!showSlots)} />
+          <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
+          {canEdit && (expired ? <Button label="Gia hạn" onPress={() => setAsk({ kind: 'extend', view: openView })} />
+            : cur.status === 'paused' ? <Button label="Tiếp tục phác đồ" onPress={() => setAsk({ kind: 'pause', view: openView })} />
+            : cur.status === 'active' && !openView.pending ? <Button label="Đổi thông số" onPress={openNew} /> : null)}
         </Card>
-      ) : (
         <Card>
-          <Text style={{ color: C.text, fontWeight: '600' }}>Không có phác đồ đang hoạt động</Text>
-          {canEdit && <Button label="Tạo phác đồ mới" icon="add" onPress={openNew} />}
+          <SectionTitle>Lịch điều trị</SectionTitle>
+          <PlanProgress slots={slots} today={today} expanded={showSlots} />
+          {cur.status === 'active' && next && <InfoRow label="Buổi tiếp theo" value={next.date === today ? 'Hôm nay' : fmtDate(next.date)} />}
+          <Button label={showSlots ? 'Thu gọn lịch' : 'Xem lịch điều trị'} icon="calendar-outline" variant="outline" onPress={() => setShowSlots(!showSlots)} />
         </Card>
-      )}
+        </>
+      ) : empty}
 
       {openView && showSlots && (
         <Card testID="lich-dieu-tri">
-          <SectionTitle>Lịch điều trị</SectionTitle>
+          <SectionTitle>Các buổi điều trị</SectionTitle>
           <SlotList slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
         </Card>
       )}
@@ -299,7 +311,7 @@ const addDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:0
  * và lịch tuần này (Thứ Hai đến Chủ nhật, mỗi ngày một ô có trạng thái buổi). Chưa có buổi dự kiến nào thì không vẽ thanh.
  * Chỉ đọc dữ liệu đã có (phiên máy báo về, lịch dự kiến); không suy ra kết quả điều trị.
  */
-function PlanProgress({ slots, today }: { slots: Slot[]; today: string }) {
+function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Slot[]; today: string }) {
   const sum = slotSummary(slots);
   const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   const monday = addDays(today, -dow);
@@ -311,18 +323,18 @@ function PlanProgress({ slots, today }: { slots: Slot[]; today: string }) {
   const pickedSlot = picked ? slots.find((x) => x.date === picked && !x.extra) : undefined;
   return (
     <View testID="tien-do-phac-do" style={{ gap: 10, paddingTop: 4 }}>
-      {sum.planned ? <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi hoàn thành`}
+      {sum.planned ? <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi · ${pct}% hoàn thành`}
         accessibilityValue={{ min: 0, max: sum.planned, now: sum.completed }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>Tiến độ</Text>
-          <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${sum.completed}/${sum.planned} buổi`}</Text>
+          <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${sum.completed}/${sum.planned} buổi · ${pct}%`}</Text>
         </View>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: C.neutralSoft, overflow: 'hidden' }}>
           <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: bar.green }} />
         </View>
       </View> : null}
       {/* 15/12/2026 (duyệt PR 98): mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}
-      <View testID="lich-tuan" style={{ gap: 6 }}>
+      {expanded && <View testID="lich-tuan" style={{ gap: 6 }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này · chạm ngày để xem</Text>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {days.map((d, i) => {
@@ -349,7 +361,7 @@ function PlanProgress({ slots, today }: { slots: Slot[]; today: string }) {
           </View>)}
         </View>
         <TextLink label={fullLegend ? 'Thu gọn chú giải' : 'Xem đủ chú giải'} onPress={() => setFullLegend(!fullLegend)} />
-      </View>
+      </View>}
     </View>
   );
 }
