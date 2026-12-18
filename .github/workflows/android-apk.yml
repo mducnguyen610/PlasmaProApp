@@ -1,0 +1,101 @@
+# Dựng APK Android (bản release, cài trực tiếp) trên GitHub Actions, không cần EAS hay tài khoản Expo.
+# - Tự chạy khi mở hoặc cập nhật pull request, khi push vào master hoặc nhánh apk/* (dựng thử một nhánh bất kỳ); chạy tay ở tab Actions (chọn nhánh, hoặc nhập ref).
+# - Tải APK: trang lần chạy, mục Artifacts (cần đăng nhập GitHub). Tag v* thì gắn APK vào GitHub Release.
+# - Khóa ký: nếu kho có đủ 4 secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   thì APK được ký lại bằng khóa riêng đó; nếu chưa có thì APK ký bằng khóa thử nghiệm cố định của mẫu Expo (debug.keystore),
+#   đủ để cài thử và cài đè giữa các bản, không dùng để phát hành.
+name: Android APK
+
+on:
+  pull_request:
+  push:
+    branches: [master, 'apk/**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Nhánh, tag hoặc commit cần dựng (để trống: nhánh đang chọn)'
+        required: false
+        default: ''
+
+concurrency:
+  group: android-apk-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Sinh mã Android (expo prebuild)
+        run: npx expo prebuild -p android --no-install --clean
+
+      - name: Dựng APK release
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Ký lại bằng khóa riêng (nếu có secret)
+        if: env.HAS_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASS android/app/build/outputs/apk/release/app-release.apk
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Đặt tên APK
+        id: name
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          LABEL=${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || '' }}
+          [ -z "$LABEL" ] && LABEL=$(git rev-parse --abbrev-ref HEAD | tr '/' '-')
+          [ "$LABEL" = "HEAD" ] && LABEL=ref
+          SIGN=$([ "$HAS_KEY" = "true" ] && echo ky-rieng || echo ky-thu-nghiem)
+          FILE="PlasmaPro-$LABEL-$SHA-$SIGN.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$FILE"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$FILE" | head -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: ${{ steps.name.outputs.file }}
+          retention-days: 30
+
+      - name: Gắn APK vào Release (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" "${{ steps.name.outputs.file }}" --title "${GITHUB_REF_NAME}" --generate-notes || gh release upload "${GITHUB_REF_NAME}" "${{ steps.name.outputs.file }}" --clobber
