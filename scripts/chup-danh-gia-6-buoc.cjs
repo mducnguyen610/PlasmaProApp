@@ -83,8 +83,7 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
   if (MODE === 'sau') {
     const next = async () => { for (const n of ['Tiếp tục', 'Xem lại', 'Về Xem lại']) if (await hasBtn(n)) return clickBtn(n, 900); return false; };
     await go('/doctor/evaluations');
-    await clickBtn('Đánh giá mới', 800);
-    await shot('01-danh-sach-chon-vet');
+    await shot('01-danh-sach-can-danh-gia');
     await go('/new-evaluation/w-4?imageId=IMG9303', 2500);
     await shot('02-buoc-1-kich-thuoc');
     await full('02b-buoc-1-toan-trang');

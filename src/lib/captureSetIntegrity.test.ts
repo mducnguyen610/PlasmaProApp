@@ -2,6 +2,7 @@
 // 16/12/2026 (review PR 101): P0-01 diện tích cũ sau khi đổi ảnh đại diện, P0-02 ảnh bổ sung không là nguồn đánh giá,
 // P0-03 một phiếu có hiệu lực cho mỗi bộ ảnh, VII phân quyền và dữ liệu nghiên cứu.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại và tệp kết thúc với mã lỗi (để ghi được "trước khi sửa" và "sau khi sửa").
+import { evaluationList } from './evaluationList.ts';
 import assert from 'node:assert/strict';
 import { progressInput } from './areaProgress.ts';
 import { applyImageMarks, exportReasons } from './captureRecord.ts';
@@ -326,6 +327,36 @@ t('P0-05 nháp ảnh cũ không được chiếm bộ đã có nháp khác', () 
   const d = saveSource(saveSource(base(), 'IMG-A', 'D1'), 'IMG-OLD', 'D2');
   assert.throws(() => saveSource(d, 'IMG-A', 'D3', 'D2'), /nháp/);
   assert.equal(d.evaluationDrafts!.filter(r => r.captureSetId === 'cs-1').length, 1);
+});
+
+t('Danh sách phiếu theo bộ, đúng người phụ trách, không lặp ảnh bổ sung', () => {
+  const d = base();
+  const rows = evaluationList(d, doctor.id);
+  assert.deepEqual(rows.map(r => [r.state, r.visit, r.action]), [['none', 'LK02',
+    { kind: 'form', imageId: 'IMG-A', visitId: 'V-1', nhap: undefined, sua: undefined }]]);
+  assert.equal(evaluationList(d, other.id).length, 0);
+  assert.equal(evaluationList(d, undefined).length, 0);
+  assert.equal(evaluationList({ ...d, captureSets: [{ ...set0, status: 'replaced' }] }, doctor.id).length, 0);
+  d.patients[0].archivedAt = today;
+  assert.equal(evaluationList(d, doctor.id).length, 0);
+});
+
+t('Mở đúng nháp, phiếu đã lưu và bước xác nhận sau đổi ảnh đại diện', () => {
+  const d = base();
+  const draft = CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: fullDraft(img(d, 'IMG-A')), imageId: 'IMG-A', visitId: 'V-1' },
+    { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+  const list = (x: AppData) => evaluationList(x, doctor.id);
+  const pending = list(draft.data);
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].state, 'draft');
+  assert.ok(pending[0].action.kind === 'form' && pending[0].action.nhap === 'D1');
+  const saved = CA.applyFinalizeCriteria(draft.data, draft.draftId, { actor: doctor, now, today }).data;
+  assert.deepEqual(list(saved).map(r => r.action), [{ kind: 'read', id: 'E1' }]);
+  const changed = change(saved, 'IMG-B');
+  assert.deepEqual(list(changed).map(r => r.action), [{ kind: 'measure', imageId: 'IMG-B' }]);
+  const row = list(measure(changed, 'IMG-B', 5))[0];
+  assert.equal(row.state, 'reconfirm');
+  assert.ok(row.action.kind === 'form' && row.action.sua === 'E1' && row.action.imageId === 'IMG-B');
 });
 
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);

@@ -531,7 +531,7 @@ export function SearchField({ label, ...props }: TextInputProps & { label: strin
       <TextInput accessibilityLabel={label} placeholderTextColor={C.textFaint} autoCorrect={false} {...props}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
-        style={{ flex: 1, minHeight: size.input - 2, fontSize: T.body, color: C.text, ...NO_OUTLINE }} />
+        style={{ flex: 1, minWidth: 0, minHeight: size.input - 2, fontSize: T.body, color: C.text, ...NO_OUTLINE }} />
     </View>
   );
 }

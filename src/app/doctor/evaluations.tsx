@@ -1,86 +1,127 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { Button, Card, Chip, Disclosure, Empty, Header, HeaderButton, ListCard, LinkRow, Muted, Screen, SearchField } from '@/components/ui';
-import { catalogAt } from '@/lib/criteriaCatalog';
-import { criteriaSummary } from '@/lib/criteriaAssessment';
+import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { MoreMenu } from '@/components/MoreMenu';
+import { Text } from '@/components/Text';
+import { Card, Chip, Empty, Header, Screen, SearchField } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
-import { evaluationBadge, labelOf, PROGRESS_LEVELS } from '@/lib/clinicalCatalog';
-import { customSummary } from '@/lib/deptTemplate';
-import { fmtDate, TREND } from '@/lib/format';
+import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
+import { fmtDate } from '@/lib/format';
+import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
-import { useStore } from '@/lib/store';
+import { todayIso, useStore } from '@/lib/store';
+import { woundShortName } from '@/lib/woundLocation';
+import { C, radius, space, T } from '@/theme';
 
-/**
- * 01/12/2026 (demo ĐH Y Hà Nội, mục 12.3): Đánh giá. Lịch sử đánh giá theo vết thương, tạo đánh giá mới (biểu mẫu chọn cố định),
- * mở một đánh giá để xem nhãn, ảnh tham chiếu và tiến triển theo thời gian. Danh sách ảnh nằm ở màn Hình ảnh, không lặp ở đây.
- */
+const tabs = ['Cần đánh giá', 'Đã đánh giá'] as const;
+const states = { none: 'Chưa đánh giá', draft: 'Đang làm dở', reconfirm: 'Cần xác nhận lại' };
+const iconButton = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.border } as const;
+
+function openRow({ action, wound }: EvaluationRow) {
+  if (action.kind === 'read') return router.push({ pathname: '/evaluations/[id]', params: { id: action.id } });
+  if (action.kind === 'measure') return router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: action.imageId } });
+  const { imageId, visitId, nhap, sua } = action;
+  router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId, visitId, nhap, sua } });
+}
+
+function EvaluationCard({ row }: { row: EvaluationRow }) {
+  const { patient, wound, visit, date, state } = row;
+  const title = patient.code + ' · ' + wound.code;
+  const sub = [woundShortName(wound), visit].filter(Boolean).join(' · ');
+  const tag = state === 'done' ? '' : states[state];
+  return <Card testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
+    accessibilityLabel={[title, sub, fmtDate(date), tag].filter(Boolean).join(', ')}
+    style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, padding: space.m }}>
+    <View style={{ flex: 1, gap: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
+        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
+        <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }}>
+          <Ionicons name="calendar-outline" size={16} color={C.textSoft} />
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{fmtDate(date)}</Text>
+        </View>
+      </View>
+      <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
+      {!!tag && <View style={{ alignSelf: 'flex-start', marginTop: space.xs }}>
+        <Chip label={tag} tone={state === 'draft' ? 'blue' : state === 'reconfirm' ? 'amber' : 'gray'} />
+      </View>}
+    </View>
+    <Ionicons name="chevron-forward" color={C.textSoft} size={19} />
+  </Card>;
+}
+
 export default function DoctorEvaluations() {
+  const { scanned, scanAt, history } = useLocalSearchParams<{ scanned?: string; scanAt?: string; history?: string }>();
+  return <EvaluationList key={scanAt} scanned={scanned} history={history === '1'} />;
+}
+
+function EvaluationList({ scanned, history }: { scanned?: string; history: boolean }) {
   const { data, me } = useStore();
-  const [q, setQ] = useState('');
-  const [pickOpen, setPickOpen] = useState(false);
+  const [done, setDone] = useState(history);
+  const [exact, setExact] = useState(scanned);
+  const [q, setQ] = useState(() => data.patients.find(p => p.id === scanned && p.doctorId === me?.id && !p.archivedAt)?.code ?? '');
+  const [filters, setFilters] = useState<FilterValues>({ range: 'all', wound: 'all', status: 'all' });
+  const [sheet, setSheet] = useState(false);
   const survey = me ? doctorSurveyState(data, me.id) : null;
-  // 14/12/2026: bỏ bước chọn thang. "Thêm đánh giá mới" chọn vết thương rồi mở phiếu 6 bước theo danh mục chung.
-  const openWound = (woundId: string) => router.push({ pathname: '/evaluate/[woundId]', params: { woundId } });
-  const mine = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt).filter((p) => matchesCode(p, q));
-  const ids = new Set(mine.map((p) => p.id));
-  const wounds = data.wounds.filter((w) => ids.has(w.patientId));
-  const list = data.evaluations
-    .filter((e) => wounds.some((w) => w.id === e.woundId))
-    .sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date));
-  const codeOf = (woundId: string) => {
-    const w = data.wounds.find((x) => x.id === woundId);
-    return `${data.patients.find((p) => p.id === w?.patientId)?.code ?? ''} · ${w?.code ?? ''}`;
-  };
-  return (
-    // 02/12/2026 (tối ưu 22 màn, màn 16): "Đánh giá mới" là nút ở thanh tiêu đề (hành động chính); bấm mở danh sách chọn vết ngay dưới ô tìm.
-    // Mỗi dòng: bệnh nhân · vết · ngày, rồi kết luận (mức độ · tiến triển). Hướng theo dõi, ảnh gắn xem ở chi tiết đánh giá.
-    <Screen header={<Header home="/doctor" title="Đánh giá" subtitle={`${list.length} lần đánh giá`}
-      right={<HeaderButton icon={pickOpen ? 'close' : 'add'} label="Đánh giá mới" onPress={() => setPickOpen(!pickOpen)} />} />}>
-      <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={setQ} placeholder="Ví dụ BN-001" />
-      {/* 16/12/2026: khảo sát bộ tiêu chí (mục VII biên bản 15/12/2026) nằm trong khu vực Đánh giá. */}
-      {survey && survey.status !== 'none' ? <Card testID="the-khao-sat" style={{ paddingVertical: 4 }}>
-        <LinkRow icon="chatbox-ellipses-outline" tone={surveyReminder(survey) ? 'amber' : 'blue'} title="Khảo sát bộ tiêu chí"
-          sub={survey.status === 'not_eligible' ? `Hoàn thành ${survey.completed}/${survey.needed} phiếu đánh giá để mở khảo sát` : surveyReminder(survey) ? 'Mời bác sĩ cho ý kiến về bộ tiêu chí đã dùng' : survey.campaign?.name}
-          below={<Chip label={SURVEY_STATUS_LABEL[survey.status]} tone={survey.status === 'submitted' ? 'green' : surveyReminder(survey) ? 'amber' : 'gray'} />}
-          onPress={() => router.push('/criteria-survey')} />
-      </Card> : null}
-      <Card testID="them-danh-gia-moi" style={{ paddingVertical: 4 }}>
-        <Disclosure title="Thêm đánh giá mới" summary="Chọn vết thương · danh mục chung" icon="add-circle-outline" open={pickOpen} onToggle={setPickOpen}>
-          {(
-            <View style={{ gap: 6, paddingBottom: 10 }} testID="chon-vet-danh-gia">
-              {wounds.filter((w) => w.status !== 'closed').map((w) => (
-                <Button key={w.id} variant="secondary" icon="clipboard-outline" label={`${codeOf(w.id)} · ${w.location}`}
-                  onPress={() => openWound(w.id)} />
-              ))}
-              {wounds.length === 0 ? <Muted>Không có vết thương phù hợp.</Muted> : null}
-            </View>
-          )}
-        </Disclosure>
-      </Card>
-      {list.length === 0 ? <Card><Empty icon="clipboard-outline" text="Chưa có đánh giá phù hợp." /></Card> : (
-        <ListCard>
-          {list.map((e) => {
-            if (e.criteria) {
-              return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon="clipboard-outline" tone="blue"
-                title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`} sub={criteriaSummary(e.criteria, catalogAt(data, e.criteria.catalogVersion)?.label)}
-                onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
-            }
-            if (e.custom) {
-              return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon="list-outline" tone="blue"
-                title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`} sub={customSummary(e.custom)}
-                onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
-            }
-            const sev = evaluationBadge(e.labels, e.severity);
-            const prog = e.labels ? labelOf(PROGRESS_LEVELS, e.labels.progress) : TREND[e.trend].label;
-            return <LinkRow key={e.id} testID={`danh-gia-${e.id}`} icon={e.labels ? 'clipboard-outline' : 'document-text-outline'} tone={e.labels ? 'blue' : 'gray'}
-              title={`${codeOf(e.woundId)} · ${fmtDate(e.date)}`}
-              sub={`${sev} · ${prog}${e.labels?.pwat ? '' : ' · Danh mục cũ'}`}
-              onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />;
-          })}
-        </ListCard>
-      )}
-    </Screen>
-  );
+  const remind = survey && surveyReminder(survey);
+  const all = useMemo(() => evaluationList(data, me?.id), [data, me?.id]);
+  const matching = all.filter(r => exact ? r.patient.id === exact : matchesCode(r.patient, q));
+  const wounds = new Map(matching.map(r => [r.wound.id, r]));
+  const defs: FilterDef[] = [
+    { key: 'range', label: 'Ngày khám', options: [{ value: 'all', label: 'Mọi thời điểm' },
+      ...['7', '30', '90'].map(value => ({ value, label: value + ' ngày gần nhất', short: value + ' ngày' }))] },
+    { key: 'wound', label: 'Vết thương', options: [{ value: 'all', label: 'Tất cả' },
+      ...Array.from(wounds.values(), r => ({ value: r.wound.id, short: r.patient.code + ' · ' + r.wound.code,
+        label: [r.patient.code, r.wound.code, woundShortName(r.wound)].join(' · ') }))] },
+  ];
+  if (!done) defs.push({ key: 'status', label: 'Trạng thái phiếu', options: [{ value: 'all', label: 'Tất cả' },
+    ...Object.entries(states).map(([value, label]) => ({ value, label }))] });
+  const shown = { ...filters, wound: wounds.has(String(filters.wound)) ? filters.wound : 'all', status: done ? 'all' : filters.status };
+  const count = activeFilterCount(defs, shown);
+  const today = todayIso();
+  const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
+    && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
+  const menu = survey && survey.status !== 'none' ? <MoreMenu title="Đánh giá" items={[{
+    label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
+    icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
+  }]} renderTrigger={open => <Pressable testID="menu-danh-gia" accessibilityRole="button"
+    accessibilityLabel={remind ? 'Menu đánh giá, có khảo sát cần thực hiện' : 'Menu đánh giá'} onPress={open}
+    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+    <Ionicons name="ellipsis-vertical" size={24} color={C.onPrimary} />
+    {remind && <View testID="nhac-khao-sat" style={{ position: 'absolute', top: space.xs, right: space.xs, backgroundColor: C.onPrimary, borderRadius: radius.m }}>
+      <Ionicons name="alert-circle" color={C.amber} size={16} />
+    </View>}
+  </Pressable>} /> : undefined;
+  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header compactHub home="/doctor" title="Đánh giá" rightInline right={menu} />}>
+    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
+      <View style={{ flex: 1 }}>
+        <SearchField label="Lọc theo mã bệnh nhân" value={q} placeholder="Tìm mã BN"
+          onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }} />
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Quét mã tìm đánh giá" style={iconButton}
+        onPress={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}>
+        <Ionicons name="barcode-outline" size={26} color={C.primary} />
+      </Pressable>
+      <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'}
+        style={[iconButton, count > 0 && { backgroundColor: C.primarySoft }]} onPress={() => setSheet(true)}>
+        <Ionicons name="options-outline" size={24} color={C.primary} />
+      </Pressable>
+    </View>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border }}>
+      {tabs.map((label, i) => {
+        const selected = done === (i === 1);
+        return <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} accessibilityState={{ selected }}
+          onPress={() => setDone(i === 1)} style={{ flex: 1, minHeight: 46, padding: space.xs, alignItems: 'center', justifyContent: 'center',
+            borderRadius: radius.m, backgroundColor: selected ? C.primarySoft : C.card }}>
+          <Text style={{ color: selected ? C.primary : C.textSoft, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
+        </Pressable>;
+      })}
+    </View>
+    <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
+    <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
+    {rows.length ? rows.map(row => <EvaluationCard key={row.key} row={row} />) :
+      <Empty icon="clipboard-outline" text={q || count ? 'Không có phiếu phù hợp.' : done ? 'Chưa có phiếu đã lưu.' : 'Không có phiếu cần đánh giá.'} />}
+  </Screen>;
 }

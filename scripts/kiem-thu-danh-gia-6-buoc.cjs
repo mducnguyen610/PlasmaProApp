@@ -143,8 +143,8 @@ async function fillAll(s, { estimateGran = false } = {}) {
   s = await session();
   await s.go('/doctor/evaluations', 1500);
   const listText = await s.body();
-  await s.click(/^Đánh giá mới$/, 700);
-  await check('DG-16a danh sách Đánh giá không còn chọn thang PUSH/revPWAT/Mẫu của khoa', !/PUSH 3\.0|Mẫu của khoa/.test(await s.body()) && (await s.has('chon-vet-danh-gia')), listText.slice(0, 120));
+  await s.p.getByRole('tab', { name: 'Đã đánh giá' }).click();
+  await check('DG-16a danh sách Đánh giá không còn chọn thang PUSH/revPWAT/Mẫu của khoa', !/PUSH 3\.0|Mẫu của khoa/.test(await s.body()) && /Cần đánh giá/.test(listText) && !/Đánh giá mới/.test(listText), listText.slice(0, 120));
   await s.go('/wound-assessments/w-4', 1500);
   await s.click(/^(Thêm đánh giá mới|Đánh giá mới)$/, 2200);
   await check('DG-02a "Thêm đánh giá mới" mở thẳng phiếu 6 bước (không chọn thang)', /\/evaluate\/w-4/.test(s.p.url()) && (await s.stepNo()) === '1/6' && (await s.text('ten-nhom')) === 'Kích thước và hình thái', s.p.url());
