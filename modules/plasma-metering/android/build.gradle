@@ -11,7 +11,13 @@ android {
 }
 
 dependencies {
-  implementation project(':expo-camera')
+  // Như plasma-barcode: expo-camera SDK 58 là bản biên dịch sẵn, không có project ':expo-camera'.
+  def expoCamera = findProject(':expo-camera')
+  if (expoCamera != null) {
+    implementation expoCamera
+  } else {
+    implementation 'host.exp.exponent:expo.modules.camera:+'
+  }
   // Match expo-camera 58.
   implementation "androidx.camera:camera-view:1.6.0"
   implementation "androidx.camera:camera-core:1.6.0"
