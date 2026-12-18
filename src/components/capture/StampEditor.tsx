@@ -12,8 +12,8 @@ import { stage } from '@/theme';
 const messages = {
   scanning: 'Đang tìm tem trên ảnh…',
   found: 'Kiểm tra khung vàng trước khi xác nhận tem.',
-  missing: 'Không tìm thấy tem rõ nét. Chụp lại hoặc tiếp tục không dùng tem.',
-  ambiguous: 'Có nhiều vùng giống tem. Chụp lại với một tem duy nhất.',
+  missing: 'Không tìm thấy tem. Nếu thấy rõ tem, hãy đánh dấu thủ công.',
+  ambiguous: 'Có nhiều vùng giống tem. Hãy đánh dấu tem cần dùng.',
   error: 'Không đọc được ảnh để tìm tem. Hãy thử lại.',
   saved: 'Vị trí tem đã xác nhận.',
   skipped: 'Ảnh này không dùng tem.',

@@ -179,12 +179,14 @@ export const lessons = {
     quick: [
       'Đợi ứng dụng tự tìm tem trên ảnh đại diện.',
       'Chỉ chọn “Xác nhận tem” khi khung vàng khớp với tem.',
-      'Nếu khung sai hoặc không thấy tem, chụp lại hoặc chọn lý do không dùng tem.',
+      'Nếu khung lệch hoặc ứng dụng bỏ sót tem, chọn “Chỉnh thủ công”.',
     ],
     purpose: 'Lưu vị trí tem tham chiếu trên ảnh đại diện.',
     steps: [
       'Đặt một tem vuông nền sáng trong khung hình. Giữ đủ bốn góc, tránh lóa và che khuất.',
       'Phóng to để kiểm tra khung vàng. Khi khung trùng với mép tem, chọn “Xác nhận tem”.',
+      'Chọn “Chỉnh thủ công” để kéo các góc cho khớp. Nếu chưa có khung, chạm lần lượt vào bốn góc theo thứ tự quanh tem.',
+      'Chọn “Xác nhận tem” để lưu hoặc “Hủy” để giữ nguyên vị trí cũ.',
       'Nếu không thể dùng tem, chọn “Không có tem / Không sử dụng được” rồi chọn lý do phù hợp.',
     ],
     result: 'Ứng dụng lưu vị trí tem đã xác nhận hoặc lý do không sử dụng tem.',

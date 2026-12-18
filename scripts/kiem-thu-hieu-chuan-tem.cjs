@@ -93,7 +93,31 @@ async function walkTo(s, name, max = 12) {
     await check('HC-03 lưu vị trí tem xoay trong nháp', state.stampDecision === 'stamp' && !!state.stampDetector &&
       GEO.corners.every(([x,y]) => state.stampCorners.some(([u,v]) => Math.hypot(x-u,y-v) < 0.01)));
     await s.click(/^Bước trước$/, 800);
-    await check('HC-04 giữ tem khi quay lại', await s.p.getByText(/Vị trí tem đã xác nhận/).last().isVisible());
+    await check('HC-04 giữ tem khi quay lại', await s.has('vung-tem') &&
+      (await s.text('cau-nhac-hieu-chuan')).includes('Vị trí tem đã xác nhận'));
+    await s.click(/^Chỉnh thủ công$/);
+    await check('HC-05 mở lại bốn góc đã xác nhận', await s.has('goc-tem-4'));
+    await s.clickId('dat-lai-tem');
+    await s.click(/^Hủy$/);
+    await check('HC-06 hủy giữ khung đã xác nhận', await s.has('vung-tem') && !(await s.has('goc-tem-1')));
+    await s.click(/^Chỉnh thủ công$/);
+    await s.clickId('dat-lai-tem');
+    const points = [[0.25,0.22],[0.65,0.22],[0.65,0.78],[0.25,0.78]];
+    for (const i of [0,2,1,3]) await s.tapAt('khung-hieu-chuan', ...points[i]);
+    await check('HC-07 chặn khung tự cắt', await s.btn(/^Xác nhận tem$/).last().isDisabled());
+    await s.clickId('dat-lai-tem');
+    for (const pt of points) await s.tapAt('khung-hieu-chuan', ...pt);
+    const handle = await s.box('goc-tem-1');
+    const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+    await s.p.mouse.move(x,y); await s.p.mouse.down();
+    await s.p.mouse.move(x+16,y,{ steps: 5 }); await s.p.mouse.up();
+    await s.p.waitForTimeout(300);
+    await check('HC-08 kéo góc', Math.abs((await s.box('goc-tem-1')).x - handle.x - 16) < 3);
+    await s.click(/^Xác nhận tem$/, 1200);
+    const edited = (await s.store()).labelDrafts.find(d => d.imageId === 'IMG9303');
+    const manual = JSON.parse(edited?.state ?? '{}');
+    await check('HC-09 lưu khung thủ công', manual.stampDecision === 'stamp' && !manual.stampDetector &&
+      manual.stampCorners.length === 4 && manual.stampCorners[0][0] > 0.26 && manual.stampCorners[0][0] < 0.35);
     await s.b.close();
   }
 
