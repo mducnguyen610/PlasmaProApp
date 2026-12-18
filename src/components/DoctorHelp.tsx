@@ -16,7 +16,7 @@ const row = { flexDirection: 'row', alignItems: 'center', gap: 10 } as const;
 const touch = { ...center, height: 46, width: 44 } as const;
 const title = { fontSize: T.titleL, fontWeight: '700' } as const;
 const button = { ...center, borderRadius: radius.m, padding: 12, minHeight: 50 } as const;
-const chapters = [...groups, ['Scan & Marking', 'scan-outline', [...groups[2][2], ...groups[3][2]]] as const];
+const chapters = [...groups, ['Chụp ảnh và gán nhãn', 'scan-outline', [...groups[2][2], ...groups[3][2]]] as const];
 const groupOf = (id: Topic) => groups.findIndex(g => g[2].some(key => key === id));
 
 function Illustration({ id }: { id: Topic }) {
@@ -147,11 +147,10 @@ export function Guide({ topic, dark, close, openDocument }: Props & { close: () 
             {query.trim() ? (matches.length ? matches.map(id => link(lessons[id].title, 'book-outline', () => read(groupOf(id), id))) :
               <Text style={{ color: K.textBody }}>Không tìm thấy hướng dẫn. Thử từ khóa khác.</Text>) : <>
               <View style={{ backgroundColor: K.primarySoft, borderRadius: radius.card, padding: 12 }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Scan & Marking" onPress={() => read(groups.length)} style={[row, { flexWrap: 'wrap' }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Chụp ảnh và gán nhãn" onPress={() => read(groups.length)} style={[row, { flexWrap: 'wrap' }]}>
                   <Illustration id="capture" />
                   <View style={{ flexGrow: 1, flexBasis: 145, gap: 4 }}>
-                    <Text style={[title, { color: K.text }]}>Scan &amp; Marking</Text>
-                    <Text style={{ color: K.textBody }}>Chụp ảnh và gán nhãn</Text>
+                    <Text style={[title, { color: K.text }]}>Chụp ảnh và gán nhãn</Text>
                   </View>
                 </Pressable>
                 {openDocument && link('Xem tài liệu', 'document-text-outline', openDocument)}

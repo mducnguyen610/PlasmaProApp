@@ -159,7 +159,7 @@ export function assessCapture(input: {
   checks.push({
     key: 'wound', label: 'Gợi ý viền', required: false,
     ok: freshWound?.found ? true : input.woundAt === null ? null : false,
-    detail: freshWound?.found ? 'Đã khoanh vùng' : 'Có thể khoanh tay sau khi chụp.',
+    detail: freshWound?.found ? 'Đã khoanh vùng' : 'Có thể khoanh vết thương sau khi chụp.',
   });
   const light = lightCheck(ar ? tracking : null, freshWound);
   checks.push({ key: 'light', label: 'Độ sáng', required: true, ...light });

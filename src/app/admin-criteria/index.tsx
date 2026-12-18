@@ -87,7 +87,7 @@ export default function AdminCriteria() {
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{g.title}</Text>
           {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ color: C.text, fontWeight: '700' }}>{`${c.name}${c.required ? '' : ' (không bắt buộc)'}`}</Text>
-            {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Tự lấy từ Scan & Marking: ${LINK_LABEL[c.link]}`}</Text>
+            {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Tự lấy từ chụp ảnh và gán nhãn: ${LINK_LABEL[c.link]}`}</Text>
               : c.options ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {c.options.filter((o) => !o.inactive).map((o) => <View key={o.code} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.s, borderWidth: 1, borderColor: C.cardBorder }}>
                   <Text style={{ color: C.text, fontSize: T.small }}>{o.label}</Text>

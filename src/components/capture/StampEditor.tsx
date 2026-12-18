@@ -19,8 +19,8 @@ const messages = {
   skipped: 'Ảnh này không dùng tem.',
 };
 
-export function StampEditor({ uri, width, height, corners, status }: {
-  uri: string; width: number; height: number; corners: Point[];
+export function StampEditor({ uri, width, height, corners, status, compact }: {
+  compact?: boolean; uri: string; width: number; height: number; corners: Point[];
   status: StampResult['status'] | 'scanning' | 'saved' | 'skipped';
 }) {
   const ratio = width && height ? width / height : 4 / 3;
@@ -28,7 +28,7 @@ export function StampEditor({ uri, width, height, corners, status }: {
   const points = corners.map(([x, y]) => `${x},${y}`).join(' ');
   const prompt = messages[status];
   return <View testID="man-hieu-chuan" style={{ gap: 10 }}>
-    <MarkingFrame ratio={ratio} zoom={zoom} testID="vung-xem-tem">
+    <MarkingFrame compact={compact} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
       <View testID="khung-hieu-chuan" style={{ width: '100%', aspectRatio: ratio }}>
         <Image draggable={false} source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="fill" accessibilityLabel="Ảnh gốc" />
         {corners.length === 4 && <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
@@ -38,6 +38,6 @@ export function StampEditor({ uri, width, height, corners, status }: {
       </View>
     </MarkingFrame>
     <View style={{ alignItems: 'center' }}><ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} /></View>
-    <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt} tone={corners.length === 4 ? 'done' : status === 'scanning' || status === 'skipped' ? 'todo' : 'warn'} />
+    {!compact && <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt} tone={corners.length === 4 ? 'done' : status === 'scanning' || status === 'skipped' ? 'todo' : 'warn'} />}
   </View>;
 }

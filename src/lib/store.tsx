@@ -8,7 +8,7 @@ import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingAct
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPersistence, withSetImages } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { reassignDevice } from './devices';
@@ -452,7 +452,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const me = data.accounts.find((a) => a.id === meId && !a.locked && !a.pendingApproval) ?? null;
   const meRef = useRef(me);
-  useEffect(() => {
+  // Khi mở thẳng màn chụp, đồng bộ tài khoản trước khi hiệu ứng khôi phục nháp kiểm tra quyền.
+  useLayoutEffect(() => {
     meRef.current = me;
   }, [me]);
 

@@ -213,7 +213,7 @@ export default function WoundHistory() {
       const e = data.evaluations.find((x) => x.id === entry.id);
       if (e) {
         title = `Đánh giá · ${TREND[e.trend].label}`;
-        sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}${isDoctor ? ` · ${e.visibleToPatient ? 'bệnh nhân xem được' : 'chỉ nội bộ'}` : ''}`;
+        sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}${isDoctor ? ` · ${e.visibleToPatient ? 'hiện với bệnh nhân' : 'chỉ nội bộ'}` : ''}`;
       }
     } else if (entry.kind === 'anh') {
       const im = images.find((x) => x.id === entry.id);
@@ -225,7 +225,7 @@ export default function WoundHistory() {
       const pl = data.plans.find((x) => x.id === entry.id);
       if (pl) {
         title = `Phác đồ · phiên bản ${pl.version}`;
-        sub = `${day} · ${PLAN_STATUS[pl.status].label.toLowerCase()}${entry.state === 'xac-nhan' ? ', bác sĩ đã xác nhận' : ''}`;
+        sub = `${day} · ${PLAN_STATUS[pl.status].label.toLowerCase()}${entry.state === 'xac-nhan' ? ', đã xác nhận' : ''}`;
       }
     } else {
       const s = woundSessions.find((x) => x.sessionId === entry.id);

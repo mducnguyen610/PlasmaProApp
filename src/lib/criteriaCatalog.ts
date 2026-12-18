@@ -6,7 +6,7 @@
  * - Mỗi lần quản trị viên đổi danh mục tạo một phiên bản mới (applyCatalogEdit). Phiên bản cũ giữ nguyên trong AppData.criteriaCatalogs.
  *   Phiếu đã lưu và phiếu nháp ghi số phiên bản lúc mở phiếu, nên đổi danh mục không làm đổi nghĩa phiếu cũ hay nháp đang nhập.
  *   Phiếu mới dùng phiên bản hiện hành.
- * - Tiêu chí liên kết (link) lấy giá trị từ Scan & Marking (số đo đã xác nhận, gán nhãn vùng mô). Liên kết kỹ thuật này bị khóa:
+ * - Tiêu chí liên kết (link) lấy giá trị từ chụp ảnh và gán nhãn (số đo đã xác nhận, gán nhãn vùng mô). Liên kết kỹ thuật này bị khóa:
  *   quản trị viên đổi được tên, mô tả, bắt buộc, thứ tự; không đổi được kiểu dữ liệu, đơn vị, nguồn liên kết, không xóa được.
  * - Không xóa vĩnh viễn tiêu chí đã có dữ liệu (phiếu đã lưu hoặc nháp): chỉ ngừng sử dụng. Không bỏ lựa chọn đã có dữ liệu: chỉ ngừng.
  * - Không tính tổng điểm, không tự phân loại nhẹ, trung bình, nặng.
@@ -32,9 +32,9 @@ export const GROUP_TITLE = Object.fromEntries(CRITERIA_GROUPS.map((g) => [g.code
 /** Kiểu dữ liệu: số, phần trăm, Có/Không, chọn một, chọn nhiều, thang điểm, liên kết với kết quả đo hoặc gán nhãn. */
 export type CriterionKind = 'number' | 'percent' | 'yes_no' | 'single' | 'multi' | 'scale' | 'linked';
 export const KIND_LABEL: Record<CriterionKind, string> = {
-  number: 'Số', percent: 'Phần trăm', yes_no: 'Có/Không', single: 'Chọn một', multi: 'Chọn nhiều', scale: 'Thang điểm', linked: 'Liên kết Scan & Marking',
+  number: 'Số', percent: 'Phần trăm', yes_no: 'Có/Không', single: 'Chọn một', multi: 'Chọn nhiều', scale: 'Thang điểm', linked: 'Liên kết với ảnh',
 };
-/** Nguồn liên kết với Scan & Marking. */
+/** Nguồn liên kết với ảnh. */
 export type LinkKey = 'measure.length' | 'measure.width' | 'measure.area' | 'tissue.necrotic' | 'tissue.granulation' | 'tissue.epithelial' | 'tissue.slough';
 export const LINK_LABEL: Record<LinkKey, string> = {
   'measure.length': 'Chiều dài đã đo', 'measure.width': 'Chiều rộng đã đo', 'measure.area': 'Diện tích đã xác nhận',
@@ -106,8 +106,8 @@ export const DEFAULT_CATALOG: CriteriaCatalog = {
   note: 'Danh mục mặc định: 25 tiêu chí, 6 nhóm.',
   criteria: [
     // 1/6 Diện tích và hình thái
-    { id: 'size-length', group: 'size', name: 'Chiều dài', description: 'Lấy từ số đo đã xác nhận ở Scan & Marking.', kind: 'linked', link: 'measure.length', unit: 'cm', required: true, allowNA: false, active: true },
-    { id: 'size-width', group: 'size', name: 'Chiều rộng', description: 'Lấy từ số đo đã xác nhận ở Scan & Marking.', kind: 'linked', link: 'measure.width', unit: 'cm', required: true, allowNA: false, active: true },
+    { id: 'size-length', group: 'size', name: 'Chiều dài', description: 'Lấy số đo đã xác nhận khi gán nhãn ảnh.', kind: 'linked', link: 'measure.length', unit: 'cm', required: true, allowNA: false, active: true },
+    { id: 'size-width', group: 'size', name: 'Chiều rộng', description: 'Lấy số đo đã xác nhận khi gán nhãn ảnh.', kind: 'linked', link: 'measure.width', unit: 'cm', required: true, allowNA: false, active: true },
     { id: 'size-area', group: 'size', name: 'Diện tích', description: 'Diện tích bác sĩ đã xác nhận. Sửa bằng công cụ vùng đo, không nhập lại.', kind: 'linked', link: 'measure.area', unit: 'cm²', required: true, allowNA: false, active: true },
     { id: 'size-depth', group: 'size', name: 'Độ sâu', description: 'Đo bằng que thăm vô khuẩn tại điểm sâu nhất.', kind: 'number', unit: 'cm', min: 0, max: 30, required: false, allowNA: false, active: true },
     { id: 'size-edge', group: 'size', name: 'Tình trạng bờ', kind: 'single', required: true, allowNA: false, active: true,
@@ -267,8 +267,8 @@ export function criterionProblems(c: CatalogCriterion, all: CatalogCriterion[]):
     if (!Number.isInteger(c.min) || !Number.isInteger(c.max) || (c.min as number) >= (c.max as number)) out.push('Thang điểm cần số nguyên, nhỏ nhất bé hơn lớn nhất.');
   }
   if ((c.kind === 'number' || c.kind === 'percent') && c.min !== undefined && c.max !== undefined && c.min >= c.max) out.push('Giới hạn nhỏ nhất phải bé hơn lớn nhất.');
-  if (c.kind === 'linked' && (!c.link || !(c.link in LINK_LABEL))) out.push('Tiêu chí liên kết cần nguồn Scan & Marking.');
-  if (c.kind !== 'linked' && c.link) out.push('Chỉ tiêu chí liên kết mới có nguồn Scan & Marking.');
+  if (c.kind === 'linked' && (!c.link || !(c.link in LINK_LABEL))) out.push('Tiêu chí liên kết cần nguồn dữ liệu từ ảnh.');
+  if (c.kind !== 'linked' && c.link) out.push('Chỉ tiêu chí liên kết mới lấy dữ liệu từ ảnh.');
   if (c.applyIf) {
     const src = all.find((x) => x.id === c.applyIf!.criterionId);
     if (!src || src.kind !== 'single' || src.id === c.id) out.push('Điều kiện áp dụng phải dựa trên một tiêu chí chọn một khác.');
@@ -335,7 +335,7 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
   let note = '';
   if (edit.type === 'add') {
     const c = edit.criterion;
-    if (c.kind === 'linked' || c.link) fail('Tiêu chí liên kết Scan & Marking là liên kết kỹ thuật có sẵn, không thêm mới được.');
+    if (c.kind === 'linked' || c.link) fail('Không thể thêm tiêu chí có liên kết kỹ thuật với ảnh.');
     const id = c.id && !catalogList(d).some((k) => k.criteria.some((x) => x.id === c.id)) ? c.id : newCriterionId(d, c.group);
     const item: CatalogCriterion = { ...c, id, name: c.name.trim(), active: true } as CatalogCriterion;
     // 16/12/2026: danh mục có phân tầng: tiêu chí mới mặc định thuộc nhóm bổ sung (không bắt buộc) trừ khi quản trị viên chọn tầng.
@@ -350,7 +350,7 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
     const p = edit.patch;
     if (c.link) {
       if ((p.kind !== undefined && p.kind !== c.kind) || (p.link !== undefined && p.link !== c.link) || (p.unit !== undefined && p.unit !== c.unit) || (p.group !== undefined && p.group !== c.group)) {
-        fail('Tiêu chí liên kết với Scan & Marking bị khóa kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết.');
+        fail('Tiêu chí liên kết với ảnh bị khóa kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết.');
       }
     }
     if (p.link !== undefined && p.link !== c.link) fail('Không đổi được nguồn liên kết.');
@@ -391,7 +391,7 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
     note = `${edit.active ? 'Dùng lại' : 'Ngừng sử dụng'} "${c.name}"`;
   } else {
     const c = find(edit.id);
-    if (c.link) fail('Tiêu chí liên kết với Scan & Marking không xóa được.');
+    if (c.link) fail('Tiêu chí liên kết với ảnh không xóa được.');
     if (used.has(c.id) || catalogList(d).some((k) => k.version !== cur.version && k.criteria.some((x) => x.id === c.id))) {
       fail('Tiêu chí đã có dữ liệu hoặc thuộc phiên bản đã phát hành: không xóa vĩnh viễn, chỉ ngừng sử dụng.');
     }

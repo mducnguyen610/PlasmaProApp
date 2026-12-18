@@ -439,7 +439,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </View>
       }>
       {/* P0 G1: bệnh nhân và vết thương của đợt đang lập. */}
-      <ClinicalContext patient={p} wound={w ?? null} />
+      <ClinicalContext patient={p} wound={wounds.length > 1 ? undefined : w ?? null} />
       {wounds.length > 1 && (
         <View style={{ gap: 8 }}>
           <SectionTitle>Vết thương</SectionTitle>

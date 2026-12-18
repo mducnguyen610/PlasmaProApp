@@ -64,7 +64,7 @@ async function walkTo(s, name, max = 12) {
     const st = await s.step();
     if (st === name) return true;
     if (st === 'Kiểm tra ảnh') { if (await s.has('khung-within')) await s.clickId('khung-within', 300); await s.click(/^Dùng ảnh này$/, 900); }
-    else if (st === 'Hiệu chuẩn') { if (!(await s.click(/^Tiếp$/, 800))) { await s.click(/^Không có tem \/ Không sử dụng được$/, 300); await s.click(/^Không có tem$/, 800); } }
+    else if (st === 'Hiệu chuẩn') { if (!(await s.click(/^Tiếp$/, 800))) { await s.click(/^Bỏ qua hiệu chuẩn$/, 300); await s.click(/^Không có tem$/, 800); } }
     else if (st === 'Chọn điểm trên vết') { if (!(await s.has('dau-chon-vet'))) await s.tapAt('anh-chon-vet', 0.45, 0.5); await s.click(/^Xác nhận điểm$/, 800); }
     else if (st === 'Xác định hướng đầu') await s.click(/^Bỏ qua hướng đầu$/, 800);
     else if (st === 'Đường viền') { if (await s.click(/^Khoanh lại$/, 800)) { await s.click(/^Lưu đường viền$/, 700); await s.click(/^Tiếp$/, 800); } else if (!(await s.click(/^Tiếp$/, 800))) if (!(await s.click(/^Xác nhận đường viền$/, 800))) { await s.click(/^Khoanh thủ công$/, 800); await s.click(/^Lưu đường viền$/, 700); await s.click(/^Tiếp$/, 800); } }
@@ -130,8 +130,8 @@ async function walkTo(s, name, max = 12) {
     for (let i = 0; i < 30 && !on; i++) { await s.p.waitForTimeout(500); on = (await s.btn(/^Chụp ảnh$/).count()) > 0; }
     if (on) { await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p); }
     await walkTo(s, 'Hiệu chuẩn');
-    await check('NS-01 chụp mới: Hiệu chuẩn có "Không có tem / Không sử dụng được" và "Chụp lại"', (await s.step()) === 'Hiệu chuẩn' && (await s.has('khong-co-tem')) && (await s.has('chup-lai-tem')));
-    await s.click(/^Không có tem \/ Không sử dụng được$/, 400);
+    await check('NS-01 chụp mới: Hiệu chuẩn có "Bỏ qua hiệu chuẩn" và "Chụp lại"', (await s.step()) === 'Hiệu chuẩn' && (await s.has('khong-co-tem')) && (await s.has('chup-lai-tem')));
+    await s.click(/^Bỏ qua hiệu chuẩn$/, 400);
     await s.shot('hc-12-chon-ly-do');
     await s.click(/^Tem không sử dụng được$/, 900);
     await check('NS-02 chọn "Tem không sử dụng được": tiếp tục được, sang Chọn vết', (await s.step()) === 'Chọn điểm trên vết');

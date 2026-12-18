@@ -24,6 +24,10 @@ Mục 1 quy định cách tổ chức nội dung cho mọi vai trò. Mục 7 ghi
 
 ### 1.1 Bố cục ưu tiên thao tác
 
+- Giữ một hành động chính. Trong buồng chụp, luôn để hướng dẫn, thao tác cần thiết và cách xử lý lỗi trong vùng nhìn thấy, kể cả khi thanh nút cố định.
+- Không lặp tiêu đề nhóm nếu tên tiêu chí đã đủ nghĩa. Rút gọn câu trước khi điều chỉnh bố cục, không thu nhỏ chữ để ép vừa một dòng.
+- Kiểm tra cả chiều cao và chiều rộng khả dụng sau khi trừ vùng an toàn, thanh nút và bàn phím.
+
 Khi mở màn hình, người dùng cần nhận ra ngay đối tượng đang xử lý, việc cần làm và cách chuyển sang bước tiếp theo. Áp dụng nguyên tắc này cho bác sĩ, bệnh nhân và quản trị viên trên cả nền sáng và nền tối.
 
 - **Một nhiệm vụ chính cho mỗi màn hình.** Dành phần lớn diện tích cho ảnh, biểu mẫu hoặc kết quả đang xem. Làm nổi bật một hành động chính theo trạng thái. Giữ các công cụ phục vụ trực tiếp nhiệm vụ ở gần nội dung.
@@ -45,7 +49,7 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
-Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và Tiếp bên phải. Chừa ít nhất `space.xl` (24) giữa vùng bấm của nút chụp và từng nút bên. Mở Tiếp khi có ít nhất 3 ảnh hợp lệ và đã xử lý xong. Khóa Tiếp khi chụp lại. Đủ 5 ảnh thì chuyển sang chọn ảnh đại diện. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và Tiếp bên phải. Chừa ít nhất `space.xl` (24) giữa vùng bấm của nút chụp và từng nút bên. Khuyến nghị 3–5 ảnh. Mở Tiếp sau khi lưu nháp thành công từ 1 ảnh hợp lệ. Nếu chỉ có 1 ảnh, dùng ảnh đó làm đại diện. Cho phép chọn nhiều ảnh từ thư viện theo số ô còn trống, kể cả khi chưa cấp quyền camera. Ảnh đủ sáng và rõ nét vẫn được khoanh thủ công nếu không nhận diện được vết thương. Khóa Tiếp khi chụp lại. Đủ 5 ảnh thì chuyển sang chọn ảnh đại diện. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 

@@ -57,8 +57,8 @@ export function usePhotoHeight() {
   const { height } = useWindowDimensions();
   return Math.round(Math.max(160, Math.min(200, height * 0.22)));
 }
-export function AssessPhoto({ image, showOutline = true, showRegions, testID = 'anh-danh-gia', caption, right, initiallyCollapsed = false, maxHeight }: {
-  image: WoundImage; showOutline?: boolean; showRegions?: boolean; testID?: string; caption?: string; right?: ReactNode; initiallyCollapsed?: boolean; maxHeight?: number;
+export function AssessPhoto({ image, showOutline = true, showRegions, testID = 'anh-danh-gia', caption, right, summary, initiallyCollapsed = false, maxHeight }: {
+  image: WoundImage; showOutline?: boolean; showRegions?: boolean; testID?: string; caption?: string; right?: ReactNode; summary?: ReactNode; initiallyCollapsed?: boolean; maxHeight?: number;
 }) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [zoom, setZoom] = useState(false);
@@ -90,14 +90,15 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
   return <View testID={testID} style={{ gap: 6 }}>
     {collapsed
       ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        {photo}
+        {summary ? <View style={{ alignItems: 'center' }}>{photo}{right}</View> : photo}
         <View style={{ flex: 1, alignItems: 'flex-start', gap: 2 }}>
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>
-          {right}
+          {summary ?? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>}
+          {!summary ? right : null}
         </View>
         {toggle}
       </View>
       : <>
+        {summary}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>
           {right}
@@ -198,12 +199,13 @@ export function PercentInput({ value, onChange, label, testID = 'uoc-luong' }: {
 function ScalePicker({ c, value, onPick }: { c: CatalogCriterion; value: number | null; onPick: (n: number) => void }) {
   const [w, setW] = useState(0);
   const nums = Array.from({ length: (c.max ?? 10) - (c.min ?? 0) + 1 }, (_, i) => (c.min ?? 0) + i);
-  // Một hàng khi mỗi ô rộng được từ 44; hẹp hơn thì hai hàng cân đối (0..5 và 6..10), ô đều nhau, không thu nhỏ vùng chạm.
-  const perRow = w && (w - 4 * (nums.length - 1)) / nums.length >= 44 ? nums.length : Math.ceil(nums.length / 2);
-  const rows = [nums.slice(0, perRow), nums.slice(perRow)].filter((r) => r.length);
-  const cell = w ? (w - 6 * (perRow - 1)) / perRow : 48;
+  // Chia đều theo chiều rộng, căn giữa hàng cuối và giữ vùng chạm tối thiểu 44 dp.
+  const capacity = Math.max(1, Math.floor(((w || 280) + 6) / 50));
+  const perRow = Math.ceil(nums.length / Math.ceil(nums.length / capacity));
+  const rows = Array.from({ length: Math.ceil(nums.length / perRow) }, (_, i) => nums.slice(i * perRow, (i + 1) * perRow));
+  const cell = w ? Math.floor((w - 6 * (perRow - 1)) / perRow) : 48;
   return <View accessibilityRole="radiogroup" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
-    {rows.map((r, ri) => <View key={ri} style={{ flexDirection: 'row', gap: 6 }}>
+    {rows.map((r, ri) => <View key={ri} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
       {r.map((n) => { const on = value === n; return <Pressable key={n} testID={`tc-${c.id}-${n}`} onPress={() => onPick(n)} accessibilityRole="radio" accessibilityLabel={`${n}${on ? ', đang chọn' : ''}`} accessibilityState={{ checked: on }}
         style={{ width: cell, height: 48, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on ? C.primary : C.card }}>
         <Text style={[{ color: on ? C.onPrimary : C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{n}</Text>
@@ -282,7 +284,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
         const choose = (k: string) => pick(multi ? toggleOption(c, value, k) : k);
         if (c.id === 'exu-amount' && opts.length === 4) return <Options columns={4} testID={`tc-${c.id}`} items={opts} value={value} onPick={choose} />;
         if (c.id === 'peri-skin' && multi) return <>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>Có thể chọn nhiều</Text>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>Chọn nhiều nếu cần.</Text>
           <Options columns={1} testID={`tc-${c.id}`} items={opts} multi value={value} onPick={choose} />
         </>;
         const none = c.id === 'sym-infection' && multi ? opts.find(o => o.code === 'none_observed') : undefined;
@@ -323,7 +325,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
   const showLinks = !locked && !extraOn && !yesNoRow;
   return <View testID={`tieu-chi-${c.id}`} style={{ gap: 10, paddingVertical: 14 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
-      <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
+      <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.id === 'peri-skin' && /^Tình trạng da quanh vết( thương)?$/.test(c.name) ? 'Da quanh vết thương' : c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
       {/* Mô tả tiêu chí (hướng dẫn đo, phạm vi) vào nút (i); chọn trong bảng chọn thì mô tả đã ở đầu bảng. */}
       {c.description && c.kind !== 'yes_no' && !(c.kind === 'single' || c.kind === 'multi') ? <InfoButton testID={`tc-${c.id}-huong-dan`} title={c.name} text={c.description} /> : null}
     </View>

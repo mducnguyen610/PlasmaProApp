@@ -111,6 +111,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
+  await check('Có thể chọn hiệu chuẩn thủ công', await s.click(/^Chỉnh thủ công$/, 600));
   const stamp = 'khung-hieu-chuan';
   const square = () => s.box('vung-anh-chung');
   const viewport = await square();
@@ -362,3 +363,4 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   fs.writeFileSync(path.join(OUT, 'ket-qua.json'), JSON.stringify(results, null, 2));
   process.exit(ok === results.length ? 0 : 1);
 })().catch(async (e) => { console.error(e); if (cur) await cur.p.screenshot({ path: path.join(OUT, 'loi-ngoai-le.png') }).catch(() => {}); process.exit(2); });
+

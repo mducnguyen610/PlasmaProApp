@@ -51,7 +51,13 @@ t('GATE-06 ảnh thư viện: kiểm riêng, nhãn nguồn riêng', () => {
   const g = galleryGate({ decoded: true, woundFound: true, quality: okQ });
   assert.equal(g.allowed, true);
   assert.equal(g.profile, 'gallery_static');
-  assert.equal(galleryGate({ decoded: true, woundFound: false, quality: okQ }).allowed, false);
+  for (const woundFound of [false, null]) {
+    const manual = galleryGate({ decoded: true, woundFound, quality: okQ });
+    assert.equal(manual.allowed, true);
+    assert.equal(gateRecordValid(gateRecord(manual, 'now')), true);
+    assert.equal(manual.checks.find(c => c.key === 'wound')?.ok, woundFound);
+    assert.equal(galleryGate({ decoded: true, woundFound, quality: { ...okQ, sharpness: 'warn' } }).allowed, false);
+  }
   assert.equal(galleryGate({ decoded: true, woundFound: true, quality: { ...okQ, lighting: 'warn' } }).allowed, false);
   assert.equal(galleryGate({ decoded: true, woundFound: true, quality: { ...okQ, sharpness: 'warn' } }).allowed, false);
   assert.equal(galleryGate({ decoded: true, woundFound: true, quality: { ...okQ, metrics: null } }).allowed, false);

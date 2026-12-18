@@ -97,7 +97,7 @@ assert.equal(suggestImageType({ id: 'C', woundId: 'w', captureDate: '2026-10-11'
   assert.equal(first.events[0].outlineBefore, null, 'trước đó chưa có viền');
   const other = applyLabelPatch(before, { note: 'x' }, 'u', 't');
   assert.equal(other.events[0].outlineAfter, undefined, 'không đổi viền thì không ghi hình');
-  assert.deepEqual(labelDiff({ outline: [[0, 0], [1, 0], [1, 1]] }, { outline: [[0, 0], [1, 0], [1, 1], [0, 1]], outlineSource: 'manual' }), ['Vùng vết: 3 → 4 điểm (khoanh tay)']);
+  assert.deepEqual(labelDiff({ outline: [[0, 0], [1, 0], [1, 1]] }, { outline: [[0, 0], [1, 0], [1, 1], [0, 1]], outlineSource: 'manual' }), ['Vùng vết: 3 → 4 điểm (khoanh thủ công)']);
 }
 
 // 07/12/2026 (FR15, FR16, FR18): một quy tắc điều kiện xuất; quyền tài khoản xét riêng.

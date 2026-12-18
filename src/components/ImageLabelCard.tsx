@@ -132,7 +132,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
       {/* N4, XN-08 vùng vết */}
       {show(1) && <>
       <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Vùng vết</Text>
-      {editable ? <Muted>Chỉ khoanh viền vết. AI chỉ gợi ý; bác sĩ xác nhận, chỉnh hoặc khoanh tay.</Muted> : null}
+      {editable ? <Muted>Chỉ khoanh viền vết. AI chỉ gợi ý; bác sĩ xác nhận, chỉnh hoặc khoanh thủ công.</Muted> : null}
       {outline.length >= 3 || editingOutline ? (
         <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly={!editable || !editingOutline} onChange={moveOutline} />
       ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}

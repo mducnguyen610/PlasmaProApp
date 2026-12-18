@@ -139,7 +139,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
             onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== chosen && Math.abs(e.nativeEvent.contentOffset.x - i * pageW) < 1) select(t.id); }}>
             {list.map((x) => <Pressable accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh" onPress={enlarge} key={x.id}><OverlayPhoto testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} /></Pressable>)}
           </ScrollView> : null}
-          <View style={{ position: 'absolute', bottom: 10, right: 10, gap: 8 }}>
+          <View style={{ position: 'absolute', bottom: 10, right: 10, gap: 16 }}>
             <Pressable testID="phong-to-anh" accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}`} style={roundBtn}
               onPress={enlarge}>
               <Ionicons name="expand-outline" size={22} color={C.text} />

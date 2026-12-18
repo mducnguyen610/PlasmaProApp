@@ -362,7 +362,7 @@ export default function Evaluate() {
   };
 
   const photoCaption = (im: WoundImage) => compactCaption(im, records);
-  const photo = (regions: boolean, collapsed = false) => image ? <AssessPhoto image={image} showRegions={regions && showRegions} caption={photoCaption(image)} initiallyCollapsed={collapsed}
+  const photo = (regions: boolean, collapsed = false, summary?: ReactNode) => image ? <AssessPhoto image={image} showRegions={regions && showRegions} caption={photoCaption(image)} initiallyCollapsed={collapsed} summary={summary}
     right={boundSetId ? undefined : <TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
 
   const measureBlock = () => {
@@ -373,7 +373,7 @@ export default function Evaluate() {
     const note = missingMeasure(image, 'measure.area');
     const detail = !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(lv.note);
     return <>
-      <View testID="do-area" style={{ gap: 6 }}>
+      <View testID="do-area" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
         <Text accessibilityRole="header" style={{ color: errOf(c.id) ? C.red : C.text, fontSize: T.label, fontWeight: '700' }}>{c.name}</Text>
         {lv.value !== null
           ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{formatAreaDisplay(lv.value)}</Text>
@@ -436,8 +436,7 @@ export default function Evaluate() {
         return <>
           {ackBanner('measure')}
           {image ? <Card testID="ket-qua-do" style={{ gap: 10 }}>
-            {!boundSetId ? photo(true, true) : null}
-            {measureBlock()}
+            {!boundSetId && linkedValue('measure.area', image, comp).value !== null ? photo(true, true, measureBlock()) : <>{!boundSetId ? photo(true, true) : null}{measureBlock()}</>}
             {stamp !== null || ai !== null ? <View testID="uoc-tinh-tham-khao" style={{ backgroundColor: C.surfaceMuted, padding: 12, borderRadius: radius.m, gap: 6 }}>
               <Text style={{ color: C.textBody, fontSize: T.small, fontWeight: '600' }}>Tham khảo · Chưa kiểm chứng</Text>
               {stamp !== null ? <Text testID="tham-khao-tem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Theo tem và đường viền đã lưu: ${formatAreaDisplay(stamp)}`}</Text> : null}
@@ -487,9 +486,7 @@ export default function Evaluate() {
       case 'exudate': case 'periwound':
         {
           const items = crit(code).filter(c => effective(c, cd, ctx).auto !== 'condition');
-          return listCard(code, items, tiered && items.length ? <Text accessibilityRole="header" style={{ fontWeight: '700', color: C.primary, fontSize: T.label }}>
-            {code === 'exudate' ? 'Dịch tiết' : 'Da quanh vết thương'}
-          </Text> : null);
+          return listCard(code, items);
         }
       case 'symptom': {
         // Dấu hiệu đã ghi ở bước 3, 4: chỉ để tham khảo khi chọn dấu hiệu nghi nhiễm trùng, không tự điền.
@@ -700,7 +697,7 @@ export default function Evaluate() {
         </View> : null}
         <View style={{ flexDirection: width / fontScale < 300 ? 'column' : 'row', gap: 10 }}>
           <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} style={{ flexShrink: 0, paddingHorizontal: 14 }} />
-          <Button key={`${step}-${fromReview}`} label={primary.label} icon={primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flexGrow: 1, paddingHorizontal: 10 }} />
+          <Button key={`${step}-${fromReview}`} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, paddingHorizontal: 10 }} />
         </View>
       </View>}>
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}

@@ -1,5 +1,5 @@
 // 16/12/2026: kiểm thử web (Playwright Chromium, camera giả y4m) cho yêu cầu sau buổi làm việc với bệnh viện 15/12/2026:
-// khai báo nguyên nhân khi tạo vết, bộ ảnh 3 đến 5 ảnh, ảnh đại diện, phiếu đánh giá V1.0 (cốt lõi, Đánh giá bổ sung), khảo sát bộ tiêu chí
+// khai báo nguyên nhân khi tạo vết, bộ ảnh 1 đến 5 ảnh, ảnh đại diện, phiếu đánh giá V1.0 (cốt lõi, Đánh giá bổ sung), khảo sát bộ tiêu chí
 // (bác sĩ, quản trị viên), hồ sơ vết theo bộ ảnh. Chạy qua giao diện ứng dụng đang chạy, kiểm dữ liệu trong localStorage.
 // Không thay kiểm thử trên điện thoại thật (camera thật, phím Back Android, cỡ chữ hệ thống).
 // node scripts/kiem-thu-bo-anh-khao-sat.cjs <baseURL> <thư mục kết quả> <thư mục media: wound.y4m, blur.y4m>
@@ -35,7 +35,7 @@ async function session(b, video = 'wound.y4m') {
     patch: (src) => p.evaluate(([k, x]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', x)(d))); }, [KEY, src]),
     tid: (id) => vis(p.locator(`[data-testid="${id}"]`)).last(),
     has: async (id) => (await vis(p.locator(`[data-testid="${id}"]`)).count()) > 0,
-    text: async (id) => ((await vis(p.locator(`[data-testid="${id}"]`)).count()) ? (await vis(p.locator(`[data-testid="${id}"]`)).last().innerText()).trim() : ''),
+    text: async (id) => ((await vis(p.locator(`[data-testid="${id}"]`)).count()) ? (await vis(p.locator(`[data-testid="${id}"]`)).last().innerText()).replace(/\s+/g, ' ').trim() : ''),
     btn: (name) => vis(p.getByRole('button', { name, exact: true })).last(),
     hasBtn: async (name) => (await vis(p.getByRole('button', { name, exact: true })).count()) > 0,
     shot: (name) => p.screenshot({ path: path.join(SHOTS, `${name}.png`) }),
@@ -59,9 +59,8 @@ async function session(b, video = 'wound.y4m') {
   /** Chụp một ảnh (mở camera nếu cần), chờ kết quả kiểm tra ảnh. */
   s.snap = async (wait = 3500) => {
     if (await s.hasBtn('Mở camera')) await s.clickBtn('Mở camera', 1500);
-    const shutter = (await s.count()) >= 3 ? 'Chụp thêm' : 'Chụp ảnh';
-    for (let k = 0; k < 30 && !(await s.hasBtn(shutter)); k++) await p.waitForTimeout(400);
-    await s.clickBtn(shutter, wait);
+    await s.tid('nut-chup-bo').click();
+    await p.waitForTimeout(wait);
   };
   /** Từ Kiểm tra ảnh tới Xem lại (đánh dấu nhanh, một vùng mô hạt). */
   s.walk = async (onStep) => {
@@ -73,10 +72,18 @@ async function session(b, video = 'wound.y4m') {
       if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
       if (/Chọn điểm/.test(t)) { await s.tap('anh-chon-vet', 0.47, 0.52); await s.clickBtn('Xác nhận điểm', 700); continue; }
       if (/hướng/i.test(t)) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.clickBtn('Xác nhận hướng', 700); continue; }
-      if (/viền/i.test(t)) { if (!(await s.clickBtn('Xác nhận đường viền', 800))) { await s.clickBtn('Khoanh thủ công', 700); await s.clickBtn('Lưu đường viền', 600); await s.clickBtn('Tiếp', 800); } continue; }
+      if (/viền/i.test(t)) {
+        if (await s.clickBtn('Xác nhận đường viền', 800)) continue;
+        if (await s.clickBtn('Khoanh thủ công', 700)) {
+          await s.clickBtn('Khoanh bằng điểm', 400);
+          for (const [x,y] of [[0.2,0.2],[0.8,0.2],[0.8,0.8],[0.2,0.8]]) await s.tap('ve-vien-moi', x, y);
+          await s.clickBtn('Khép viền', 400);
+          await s.clickBtn('Lưu đường viền', 600);
+        }
+        await s.clickBtn('Tiếp', 800);
+        continue;
+      }
       if (/vùng mô|Chọn mô cho vùng/i.test(t)) { await s.clickId('loai-mo-granulation', 300); await s.click(vis(p.getByRole('button', { name: /^Khoanh vùng mô hạt$/i })).last(), 500); await s.clickBtn('Xác nhận vùng 1', 500); if (!(await s.clickBtn('Tiếp tục', 800))) await s.clickBtn('Tiếp', 800); continue; }
-      if (/dài/.test(t)) { await s.clickBtn('Bỏ qua', 700); continue; }
-      if (/rộng/.test(t)) { await s.clickBtn('Bỏ qua', 700); continue; }
       if (/Kiểm chứng/.test(t)) { await s.clickBtn('Tiếp', 800); continue; }
       return false;
     }
@@ -110,8 +117,9 @@ async function session(b, video = 'wound.y4m') {
   await s.clickBtn('Tiếp tục chụp', 2200);
   if (await s.has('the-chon-lan-kham')) await s.clickId('lan-kham-moi', 600);
   await s.shot('02-buong-chup-truoc-khi-chup');
-  check('A-UI-04', 'Buồng chụp: dải 5 ô, "0/5 ảnh", "Chụp tối thiểu 3 ảnh"; chưa có "Hoàn tất chụp"', (await s.has('dai-anh')) && (await s.count()) === 0 && /tối thiểu 3 ảnh/i.test(await s.text('goi-y-bo-anh')) && !(await s.enabled('Hoàn tất chụp')), `${await s.text('dem-anh')} · ${await s.text('goi-y-bo-anh')}`);
+  check('A-UI-04', 'Buồng chụp: dải 5 ô, "0/5 ảnh", "Nên chụp từ 3 đến 5 ảnh"; chưa có "Hoàn tất chụp"', (await s.has('dai-anh')) && (await s.count()) === 0 && /từ 3 đến 5\s+ảnh/i.test(await s.text('goi-y-bo-anh')) && !(await s.enabled('Hoàn tất chụp')), `${await s.text('dem-anh')} · ${await s.text('goi-y-bo-anh')}`);
   await s.snap();
+  check('A-UI-04a', 'Một ảnh hợp lệ đã có thể tiếp tục', await s.count() === 1 && await s.enabled('Hoàn tất chụp'));
   await s.snap();
   await s.shot('03-buong-chup-2-tren-5');
   check('A-UI-05a', 'Thanh nhận diện và menu hiện, thao tác nháp ẩn', await s.has('ngu-canh-chup') && await s.has('menu-bo-anh') && !(await s.hasBtn('Bỏ bộ ảnh nháp')) && !(await s.hasBtn('Lưu nháp và thoát')));
@@ -133,7 +141,7 @@ async function session(b, video = 'wound.y4m') {
     check('A-XEM-05-' + accept, accept ? 'Chỉ thay đúng ô đã chọn' : 'Giữ nguyên ảnh cũ', after.length === 2 && after[0] === before[0] && (after[1] !== before[1]) === accept);
   }
   await s.clickId('menu-bo-anh');
-  check('A-UI-05', 'Sau 2 ảnh: "2/5 ảnh", ô 1 và 2 có ảnh, vẫn chưa hoàn tất được; có "Lưu nháp và thoát"', (await s.count()) === 2 && (await s.has('o-anh-1')) && (await s.has('o-anh-2')) && !(await s.enabled('Hoàn tất chụp')) && (await s.enabled('Lưu nháp và thoát')) && await s.hasBtn('Bỏ bộ ảnh nháp'), await s.text('dem-anh'));
+  check('A-UI-05', 'Sau 2 ảnh: "2/5 ảnh", ô 1 và 2 có ảnh, có thể hoàn tất; có "Lưu nháp và thoát"', (await s.count()) === 2 && (await s.has('o-anh-1')) && (await s.has('o-anh-2')) && (await s.enabled('Hoàn tất chụp')) && (await s.enabled('Lưu nháp và thoát')) && await s.hasBtn('Bỏ bộ ảnh nháp'), await s.text('dem-anh'));
   await s.clickBtn('Đóng');
   d = await s.data();
   check('A-UI-06', 'Bộ ảnh dở dang được tự lưu nháp (2 ảnh)', (d.captureDrafts ?? []).length === 1 && d.captureDrafts[0].shots.length === 2);
@@ -375,3 +383,4 @@ async function session(b, video = 'wound.y4m') {
   console.log(`\nKẾT QUẢ: ${pass}/${results.length} đạt`);
   process.exit(pass === results.length ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });
+

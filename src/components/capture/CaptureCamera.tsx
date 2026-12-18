@@ -12,18 +12,15 @@ import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { Button, Card, Disclosure, Muted } from '@/components/ui';
 import { WoundOverlay } from '@/components/WoundOverlay';
-import { getRecognizer } from '@/lib/ai';
-import { analyzeImage } from '@/lib/capture/analyzeImage';
 import { assessCapture, CAPTURE_DISTANCE, RECOMMENDED_MAX_M, type ARCaptureData, type ARSessionError, type ARTone, type ARTrackingEvent } from '@/lib/capture/ar';
 import { inspectCapabilities } from '@/lib/capture/capabilities';
-import { CAPTURE_PROFILE_LABEL, captureGate, createShutter, galleryGate, gateRecord, guardedCapture, type GateCheck, type GateRecord, type GateResult } from '@/lib/capture/gate';
-import { DEFAULT_ROI } from '@/lib/capture/quality';
+import { CAPTURE_PROFILE_LABEL, captureGate, createShutter, gateRecord, guardedCapture, type GateCheck, type GateRecord, type GateResult } from '@/lib/capture/gate';
 import type { DeviceCapabilities } from '@/lib/capture/types';
 import { useWoundTracker } from '@/lib/capture/useWoundTracker';
 import { waitForFrame } from '@/lib/capture/waitForFrame';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { localDay } from '@/lib/course';
-import { pickPhoto, type PickedPhoto } from '@/lib/photos';
+import { pickPhotos, type PickedPhoto } from '@/lib/photos';
 import { C, stage, T, type Ink } from '@/theme';
 
 /** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
@@ -85,8 +82,10 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
-export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
+export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPickerError, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
   onControls?: (controls: SetControls | null) => void;
+  limit: number; feedback: boolean; onPickerError: (message: string) => void;
+  onLibrary: (photos: PickedPhoto[], sessionId: string) => void;
   onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   instruction?: string;
@@ -116,11 +115,11 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const [tracking, setTracking] = useState<{ event: ARTrackingEvent; at: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [view, setView] = useState({ width: 0, height: 0 });
-  const { height: winH, width: winW } = useWindowDimensions();
+  const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const insets = useSafeAreaInsets();
   const cameraH = compact && onStage
-    ? Math.max(178, Math.min((winW - 32) * 1.17, winH - insets.top - insets.bottom - 300))
+    ? Math.max(146, Math.min((winW - 32) * 1.17, winH - insets.top - insets.bottom - 330 - Math.max(0, fontScale - 1) * 110 - (feedback ? 76 : 0)))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
@@ -239,19 +238,12 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     finally { if (mounted.current) setBusy(false); }
   };
 
-  // Ảnh thư viện: kiểm tra riêng trên ảnh tĩnh; không đạt thì không nhận ảnh.
   const fromLibrary = async () => {
     generation.current++; setLive(false); setReady(false); setError(''); setBlocked([]); setIssueCode(null); setBusy(true);
     try {
-      const picked = await pickPhoto('library');
-      if (!picked || !mounted.current) return;
-      const found = await getRecognizer().recognize(picked.uri).catch(() => null);
-      const roi = found?.found && found.box ? found.box : DEFAULT_ROI;
-      const quality = await analyzeImage(picked.uri, roi).catch(() => null);
-      const g = galleryGate({ decoded: !!found || !!quality?.metrics, woundFound: found ? found.found : null, quality });
-      if (!g.allowed) { setBlocked(g.reasons); setError('Ảnh từ thư viện chưa đạt kiểm tra ảnh tĩnh nên không dùng được. Hãy chọn ảnh khác hoặc chụp trực tiếp.'); return; }
-      onCaptured({ ...picked, imageSource: 'gallery', takenAt: null, sessionId: session.current, gate: gateRecord(g, new Date().toISOString()) });
-    } catch { setError('Không đọc được ảnh đã chọn.'); }
+      const photos = await pickPhotos('library', limit);
+      if (mounted.current && photos.length) onLibrary(photos, session.current);
+    } catch { onPickerError('Không đọc được ảnh. Hãy chọn lại.'); }
     finally { if (mounted.current) setBusy(false); }
   };
 
@@ -291,17 +283,17 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   }, [onControls, needsPermission, opening, live, allowed, busy, useAr, prefer, adding]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }} />;
   if (needsPermission && !permission) return <View />;
-  if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.68, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
+  if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
     <Text style={{ color: K.text, fontWeight: '700', textAlign: 'center', fontSize: T.titleM }}>Cho phép sử dụng camera</Text>
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
   const distance = useAr ? tracking?.event.centerDistanceM : undefined;
   const farther = gate.allowed && distance != null && distance > RECOMMENDED_MAX_M;
-  const guidance = gate.allowed && !liveWound?.found ? 'Có thể chụp rồi khoanh tay' : instruction;
+  const guidance = gate.allowed && !liveWound?.found ? 'Chụp rồi khoanh thủ công.' : instruction;
   const instructionText = <View style={{ alignItems: 'center', gap: 4 }}>
     <Text testID="huong-dan-chup" style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
-    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE}`}</Text>
+    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>
   </View>;
   return <View style={{ gap: 12 }}>
     {/* Trong buồng chụp chỉ hiện một hướng dẫn, ngay trong khung ngắm. */}

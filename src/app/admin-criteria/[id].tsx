@@ -16,7 +16,7 @@ import { C, radius, T } from '@/theme';
 
 /**
  * 14/12/2026: thêm hoặc sửa một tiêu chí của danh mục chung (chỉ quản trị viên). Tên, mô tả, kiểu dữ liệu, đơn vị, lựa chọn, bắt buộc,
- * "Không áp dụng", điều kiện áp dụng, đang dùng hay ngừng. Tiêu chí liên kết Scan & Marking khóa kiểu, đơn vị, nhóm, nguồn liên kết.
+ * "Không áp dụng", điều kiện áp dụng, đang dùng hay ngừng. Tiêu chí liên kết chụp ảnh và gán nhãn khóa kiểu, đơn vị, nhóm, nguồn liên kết.
  * Tiêu chí đã có dữ liệu không đổi được kiểu, đơn vị; lựa chọn đã có dữ liệu chỉ ngừng, không xóa. Lưu là một phiên bản mới.
  */
 const KINDS: CriterionKind[] = ['single', 'multi', 'yes_no', 'number', 'percent', 'scale'];
@@ -79,7 +79,7 @@ export default function AdminCriterion() {
         {error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={isNew ? 'Thêm vào danh mục' : 'Lưu thay đổi'} icon="save-outline" loading={busy} onPress={() => void save()} />
       </View>}>
-      {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Liên kết Scan & Marking: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết bị khóa.`}</Notice></View> : null}
+      {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Liên kết chụp ảnh và gán nhãn: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết bị khóa.`}</Notice></View> : null}
       {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu: không đổi kiểu dữ liệu, đơn vị; lựa chọn đã dùng chỉ ngừng, không xóa.</Notice></View> : null}
       <Card style={{ gap: 12 }}>
         <Field label="Tên tiêu chí" value={f.name} onChangeText={(t) => set({ name: t })} testID="o-ten" />

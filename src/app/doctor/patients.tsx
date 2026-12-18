@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
@@ -22,6 +22,7 @@ type PlanFilter = 'all' | 'has' | 'none';
  * và Có hoặc Chưa có phác đồ hoạt động. Khi tìm theo mã BN, hồ sơ của bác sĩ khác chỉ được xem.
  */
 export default function PatientList() {
+  const { width, fontScale } = useWindowDimensions();
   const { data, me } = useStore();
   const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'recent' });
   const care = f.care as CareStatus | 'all';
@@ -91,7 +92,7 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" header={<Header help="records" compactHub home="/doctor" title="Hồ sơ bệnh nhân" rightInline right={
+    <Screen rememberScroll="active" header={<Header help="records" compactHub home="/doctor" title={width / fontScale < 360 ? 'Hồ sơ' : 'Hồ sơ bệnh nhân'} rightInline right={
       <MoreMenu title="Hồ sơ bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),

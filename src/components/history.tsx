@@ -62,7 +62,7 @@ export function HistoryPhotoTile({ albumCount, image, width, onPress, selecting,
           {albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
             flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 4 }}>
             <Ionicons name="layers-outline" size={16} color={C.onPrimary} />
-            <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{albumCount}</Text>
+            <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{albumCount} ảnh</Text>
           </View>}
           {(image.status === 'excluded' || image.frameFit === 'beyond') && <View style={{ position: 'absolute', top: 6, left: 6, right: 6 }}>
             <Chip label={image.status === 'excluded' ? 'Không sử dụng' : 'Ảnh một phần'} tone="gray" />
