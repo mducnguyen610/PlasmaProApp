@@ -46,9 +46,19 @@ async function check(browser, width, height) {
     }, seed());
     await go('/doctor/patients');
     const search = p.getByPlaceholder('Tìm mã BN', { exact: true });
+    await shot('list');
     await search.fill('BN003');
     await shot('patients');
     if (!before) {
+      const patient = tid('the-bn-BN003');
+      assert.match(await patient.innerText(), /3 vết thương/);
+      assert.match(await patient.innerText(), /08\/12\/2026/);
+      assert.doesNotMatch(await patient.innerText(), /phác đồ|đang điều trị/i);
+      await tap(tid('nut-loc'));
+      await choose('sort', /Theo mã hồ sơ/);
+      await tap(button('Áp dụng'));
+      await tid('loc-chip-sort').waitFor();
+      await tap(tid('menu-ho-so-bn'));
       await tap(tid('loi-vao-luu-tru'));
       await search.fill('BN00');
       await tap(button('Quay lại'));
@@ -75,8 +85,19 @@ async function check(browser, width, height) {
       await tap(button('Quay lại'));
       assert.equal(await search.inputValue(), 'BN003');
     }
+    if (!before) {
+      await tid('loc-chip-sort').waitFor();
+      await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
+      await p.setViewportSize({ width, height: height - 180 });
+      await search.focus();
+      await shot('large');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await p.setViewportSize({ width, height });
+    }
     await go('/doctor/images');
+    await shot('grid');
     await p.getByPlaceholder('Tìm mã bệnh nhân').fill('BN003');
+    await shot('grid-bn');
     await tap(tid('nut-loc'));
     await choose('wound', /VT02/);
     await shot('album');
