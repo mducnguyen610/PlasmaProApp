@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, ListCard, Muted, Screen, SearchField, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
+import { coverImage } from '@/lib/woundImages';
 import { fmtDate } from '@/lib/format';
 import { matchesCode, patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
@@ -79,7 +80,7 @@ export default function PickCaptureTarget() {
           <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
             {wounds.map((w) => {
               const on = w.id === woundId;
-              const last = imagesOf(w.id).filter((i) => i.status !== 'excluded').sort((a, b) => a.captureDate.localeCompare(b.captureDate)).at(-1);
+              const last = coverImage(imagesOf(w.id), w.id, data.visits);
               const name = woundDisplayName(w, data.wounds);
               return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${w.code}, ${name}`}
                 onPress={() => setWid(w.id)}

@@ -8,6 +8,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { AssessPhoto, CriterionField, Options, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Sheet } from '@/components/Sheet';
+import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
@@ -368,22 +369,23 @@ export default function Evaluate() {
     const cols = MEASURE_LINKS.map((link) => ({ link, c: cat.criteria.find((x) => x.link === link && x.active), lv: linkedValue(link, image, comp) })).filter((x) => x.c);
     const srcs = [...new Set(cols.filter((x) => x.lv.value !== null).map((x) => `${SOURCE_LABEL[x.lv.source!]} · ${x.lv.note}`))];
     const common = srcs.length === 1 ? srcs[0] : null;
-    const notes = [...new Set(cols.filter(x => x.lv.value === null && !['Chưa có số đo', 'Chưa xác nhận diện tích'].includes(x.lv.note)).map(x => x.lv.note))];
+    const notes = [...new Set(cols.filter(x => x.lv.value === null && !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(x.lv.note)).map(x => x.lv.note))];
     return <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 8 }}>
         {cols.map(({ link, c, lv }) => {
           const ef = effective(c!, cd, ctx);
+          const note = missingMeasure(image, link);
           return <View key={link} testID={`do-${link.split('.')[1]}`} style={{ flexGrow: 1, flexBasis: 72, gap: 2 }}>
             <Text style={{ color: errOf(c!.id) ? C.red : C.textBody, fontSize: T.small }}>{c!.name}</Text>
             {lv.value !== null
               ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${comma(lv.value)} ${lv.unit}`}</Text>
               : ef.status === 'unable'
-                ? <Pressable testID={`tc-${c!.id}-bo`} accessibilityRole="button" accessibilityLabel={`${c!.name}: Chưa đánh giá được. Chạm để bỏ`} onPress={() => setEntry(c!.id, null)} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Text style={{ color: C.text, fontWeight: '600' }}>Chưa đánh giá được</Text>
+                ? <Pressable testID={`tc-${c!.id}-bo`} accessibilityRole="button" accessibilityLabel={`${c!.name}: Không thể đo. Chạm để bỏ`} onPress={() => setEntry(c!.id, null)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <Text style={{ color: C.text, fontWeight: '600' }}>Không thể đo · Bỏ chọn</Text>
                 </Pressable>
-                : <Pressable testID={`tc-${c!.id}-unable`} accessibilityRole="button" accessibilityLabel={`${c!.name}: chưa có số đo. Ghi Chưa đánh giá được`} onPress={() => setEntry(c!.id, { status: 'unable', value: null })} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Text style={[{ color: C.textSoft, fontWeight: '700', fontSize: T.titleL }, numeric]}>–</Text>
-                  <Text style={{ color: errOf(c!.id) ? C.red : C.primary, fontWeight: '600', fontSize: T.small }}>Không thể đo</Text>
+                : <Pressable testID={`tc-${c!.id}-unable`} accessibilityRole="button" accessibilityLabel={`${c!.name}: ${note}. Ghi không thể đo`} onPress={() => setEntry(c!.id, { status: 'unable', value: null })} style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <Text style={{ color: errOf(c!.id) ? C.red : C.textSoft, fontSize: T.small }}>{note}</Text>
+                  <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.caption }}>Ghi không thể đo</Text>
                 </Pressable>}
             {!common && lv.value !== null ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`${SOURCE_LABEL[lv.source!]} · ${lv.note}`}</Text> : null}
           </View>;
@@ -561,7 +563,7 @@ export default function Evaluate() {
         {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
           accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, xem ảnh tham khảo`} onPress={() => setViewer(list.findIndex((x) => x.image.id === im.id))}
           style={{ width: 76 }}>
-          <SetThumbnail image={im} representative={representative} />
+          <SetThumbnail image={im} representative={representative} selected={viewer === list.findIndex(x => x.image.id === im.id)} />
         </Pressable>)}
       </ScrollView>
       {set.needsReconfirm ? <Notice icon="alert-circle-outline">Ảnh đại diện vừa được đổi. Kiểm tra lại số đo và vùng mô trước khi lưu.</Notice> : null}
