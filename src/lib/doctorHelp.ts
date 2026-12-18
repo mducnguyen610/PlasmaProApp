@@ -132,7 +132,7 @@ export const lessons = {
     quick: [
       'Kiểm tra mã bệnh nhân, mã vết thương và lần khám.',
       `Giữ camera cách vết thương ${CAPTURE_DISTANCE}. Lấy trọn vết thương và tem nếu có.`,
-      'Chụp 3–5 ảnh rõ của cùng một vết thương rồi chọn “Tiếp”.',
+      'Nên chụp 3–5 ảnh. Có thể chọn “Tiếp” ngay khi có 1 ảnh rõ.',
     ],
     purpose: 'Tạo một bộ ảnh cho một vết thương trong lần khám này. Từ bộ ảnh, bác sĩ chọn một ảnh đại diện để đo và gán nhãn.',
     steps: [
@@ -140,9 +140,9 @@ export const lessons = {
       `Giữ camera cách vết thương ${CAPTURE_DISTANCE}. Hướng ống kính vuông góc với bề mặt vết thương.`,
       'Kiểm tra độ rõ của bờ vết thương và các góc tem. Giữ máy ổn định rồi chạm nút chụp.',
       'Nếu ứng dụng không tìm thấy vết thương, vẫn có thể chụp rồi chọn “Khoanh thủ công” trên ảnh đại diện.',
-      'Xem lại từng ảnh, chụp lại ảnh mờ. Khi có từ 3 đến 5 ảnh hợp lệ, chọn “Tiếp”.',
+      'Chụp hoặc chọn từ thư viện 1–5 ảnh của cùng một vết thương. Nên có 3–5 ảnh. Kiểm tra ảnh rồi chọn “Tiếp”.',
     ],
-    result: 'Ứng dụng chuyển sang bước chọn ảnh đại diện trong bộ ảnh vừa chụp.',
+    result: 'Nếu chỉ có 1 ảnh, ứng dụng tự chọn làm ảnh đại diện. Nếu có nhiều ảnh, hãy chọn ảnh rõ nhất.',
     note: 'Nếu chưa thể tiếp tục, kiểm tra số ảnh hợp lệ và chờ ứng dụng lưu xong ảnh vừa chụp.',
   },
   set: {
@@ -439,7 +439,7 @@ export const lessons = {
     title: 'Lỗi thường gặp',
     quick: [
       'Đọc thông báo tại bước đang làm.',
-      'Nếu chưa thể chọn ảnh đại diện, kiểm tra bộ ảnh có từ 3 đến 5 ảnh hợp lệ.',
+      'Chỉ cần 1 ảnh hợp lệ để tiếp tục. Khuyến nghị 3–5 ảnh cho mỗi vết thương.',
       'Nếu lưu thất bại, giữ màn hình đang mở và thử lại sau khi xử lý nguyên nhân.',
     ],
     purpose: 'Tìm cách xử lý theo thông báo đang hiển thị để có thể tiếp tục công việc mà không bỏ sót dữ liệu chưa lưu.',

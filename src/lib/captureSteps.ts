@@ -62,7 +62,7 @@ export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, parti
 }
 
 /**
- * 16/12/2026 (bộ ảnh 3 đến 5 ảnh): thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
+ * 16/12/2026 (bộ ảnh 1 đến 5 ảnh): khi có nhiều ảnh, thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
  * dụng cho ảnh đại diện. Luồng chỉnh nhãn ảnh đã có không có bước này.
  */
 export function withSetReview(steps: StepName[]): StepName[] {

@@ -6,10 +6,10 @@ import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, Vie
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
+import { SET_MAX as MAX, SET_RECOMMENDED } from '@/lib/captureSet';
 import { numeric, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
-const MAX = 5, MIN = 3;
 
 /** Dải 5 ô phía trên ảnh. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
 export function ShotStrip({ shots, activeKey, checking, locked = false, selectedKey, onPress }: {
@@ -18,11 +18,11 @@ export function ShotStrip({ shots, activeKey, checking, locked = false, selected
   const K = useInk();
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
-  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n < MIN ? `Chụp tối thiểu ${MIN} ảnh` : n < MAX ? 'Chụp thêm hoặc nhấn Tiếp' : `Đã đủ ${MAX} ảnh`;
+  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n < SET_RECOMMENDED ? `Khuyến nghị ${SET_RECOMMENDED}–${MAX} ảnh` : n < MAX ? 'Chụp thêm hoặc nhấn Tiếp' : `Đã đủ ${MAX} ảnh`;
   return <View testID="dai-anh" style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{index >= 0 ? `Ảnh ${index + 1} / ${n}` : `${n}/${MAX} ảnh`}</Text>
-      {index < 0 ? <Text testID="goi-y-bo-anh" style={{ flex: 1, color: n < MIN ? K.amber : K.textSoft, fontSize: T.small, fontWeight: '600' }}>{hint}</Text> : null}
+      {index < 0 ? <Text testID="goi-y-bo-anh" style={{ flex: 1, color: K.textSoft, fontSize: T.small, fontWeight: '600' }}>{hint}</Text> : null}
     </View>
     <View style={{ flexDirection: 'row', gap: 6 }}>
       {Array.from({ length: MAX }, (_, i) => {

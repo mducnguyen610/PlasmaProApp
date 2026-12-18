@@ -559,7 +559,7 @@ export default function Evaluate() {
     </View>;
   };
 
-  /** Bộ ảnh của lần khám (3 đến 5 ảnh): xem cả bộ; chỉ ảnh đại diện có số đo, vùng mô. */
+  /** Bộ ảnh của lần khám (1 đến 5 ảnh): xem cả bộ; chỉ ảnh đại diện có số đo, vùng mô. */
   const setBlock = (): ReactNode => {
     const set = setOf(data, image?.captureSetId);
     if (!set || !image) return null;

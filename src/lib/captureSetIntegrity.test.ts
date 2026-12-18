@@ -178,9 +178,16 @@ t('P0-02f bỏ liên kết ảnh của phiếu thuộc bộ ảnh: từ chối',
   const s = CA.applySaveCriteriaDraft(base(), { woundId: 'w-1', criteria: fullDraft(img(base(), 'IMG-A')), imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
   unchanged(s.data, () => CA.applySaveCriteriaDraft(s.data, { woundId: 'w-1', criteria: fullDraft(img(base(), 'IMG-A')), imageId: null, visitId: 'V-1', draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'X', evaluationId: 'X' } }));
 });
-t('P0-02g bộ ảnh còn dưới 3 ảnh hợp lệ (một ảnh đã loại): từ chối làm nguồn đánh giá', () => {
-  const d = { ...base(), images: base().images.map((i) => (i.id === 'IMG-C' ? { ...i, status: 'excluded' as const } : i)) };
-  unchanged(d, () => CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: fullDraft(img(d, 'IMG-A')), imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } }));
+t('P0-02g cho phép đánh giá khi còn một hoặc hai ảnh, miễn là ảnh đại diện hợp lệ', () => {
+  for (const excluded of [['IMG-C'], ['IMG-B', 'IMG-C']]) {
+    const d = { ...base(), images: base().images.map(i => excluded.includes(i.id) ? { ...i, status: 'excluded' as const } : i) };
+    const result = assess(d, 'IMG-A', 'short');
+    if (!result.data.evaluations.some(e => e.id === result.evaluationId && e.imageId === 'IMG-A')) throw new Error('Thiếu phiếu cho ảnh đại diện');
+  }
+});
+t('P0-02g2 ảnh đại diện đã loại không được dùng làm nguồn đánh giá', () => {
+  const d = { ...base(), images: base().images.map(i => i.id === 'IMG-A' ? { ...i, status: 'excluded' as const } : i) };
+  unchanged(d, () => assess(d, 'IMG-A', 'excluded'));
 });
 t('P0-02h bác sĩ không phụ trách, tài khoản bị khóa: không ghi nháp, không đổi ảnh đại diện', () => {
   const d = base();

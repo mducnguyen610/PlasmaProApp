@@ -1,10 +1,10 @@
 /**
- * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh 3 đến 5 ảnh của một vết trong một lần khám.
+ * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh 1 đến 5 ảnh của một vết trong một lần khám.
  * Hàm thuần, chạy được bằng node.
  *
- * - Một bộ: 3 đến 5 ảnh hợp lệ, đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.
+ * - Mỗi bộ có 1 đến 5 ảnh hợp lệ (khuyến nghị 3–5 ảnh), đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.
  * - Chỉ ảnh đại diện được hiệu chuẩn, đo và gán nhãn. Không chép tọa độ, viền, vùng mô, hiệu chuẩn sang ảnh hỗ trợ.
- * - Bộ chưa đủ 3 ảnh là nháp: không vào hồ sơ, biểu đồ, phiếu đánh giá. Nháp tự lưu sau mỗi ảnh hợp lệ, mở lại đúng ngữ cảnh.
+ * - Bộ chưa xác nhận lưu vẫn là nháp, không vào hồ sơ, biểu đồ, phiếu đánh giá. Nháp tự lưu sau mỗi ảnh hợp lệ, mở lại đúng ngữ cảnh.
  * - Đổi ảnh đại diện sau khi đã đo: kết quả cũ ở lại với ảnh cũ (lịch sử), ảnh mới không thừa kế; phải xác nhận lại.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -13,22 +13,22 @@ import { canManagePatient } from './access.ts';
 import { confirmedArea, indepArea } from './visits.ts';
 import type { Account, AppData, CaptureSet, CaptureSetDraft, CaptureShot, ShotEvent, WoundImage } from './types.ts';
 
-export const SET_MIN = 3;
+export const SET_MIN = 1;
+export const SET_RECOMMENDED = 3;
 export const SET_MAX = 5;
 
 export class CaptureSetError extends Error {}
 const fail = (m: string): never => { throw new CaptureSetError(m); };
 
-export type SetStage = 'empty' | 'incomplete' | 'ready' | 'full';
-/** 0: chưa chụp; 1..2: chưa đủ (chỉ lưu nháp); 3..4: được Hoàn tất hoặc Chụp thêm; 5: đủ, sang Xem lại bộ ảnh. */
+export type SetStage = 'empty' | 'ready' | 'full';
+/** 0: chưa chụp; 1..4: được Hoàn tất hoặc Chụp thêm; 5: đủ, sang Xem lại bộ ảnh. */
 export function setStage(n: number): SetStage {
   if (n <= 0) return 'empty';
-  if (n < SET_MIN) return 'incomplete';
   if (n < SET_MAX) return 'ready';
   return 'full';
 }
 export const counterText = (n: number) => `${n}/${SET_MAX} ảnh`;
-export const canFinish = (n: number) => n >= SET_MIN;
+export const canFinish = (n: number) => Number.isInteger(n) && n >= SET_MIN && n <= SET_MAX;
 
 /** Thêm ảnh hợp lệ. Không có ảnh thứ 6. */
 export function addShot(dr: CaptureSetDraft, shot: CaptureShot, now: string): CaptureSetDraft {
@@ -48,7 +48,7 @@ export function replaceShot(dr: CaptureSetDraft, key: string, shot: CaptureShot,
   return { ...dr, shots, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
 }
 
-/** Xóa một ảnh. Xuống dưới 3 thì bộ chưa hoàn tất; xóa ảnh đại diện thì phải chọn lại. */
+/** Xóa một ảnh. Xóa ảnh đại diện thì phải chọn lại. */
 export function removeShot(dr: CaptureSetDraft, key: string, now: string): CaptureSetDraft {
   const old = dr.shots.find((s) => s.key === key) ?? fail('Không tìm thấy ảnh cần xóa.');
   return {
@@ -224,7 +224,7 @@ export const applyReconfirmSet = applyRefreshReconfirm;
 
 /**
  * 16/12/2026 (review PR 101, P0-02): kiểm tra tập trung nguồn ảnh của phiếu đánh giá (nháp, lưu nháp, hoàn tất).
- * Ảnh thuộc bộ ảnh phải là ảnh đại diện HIỆN HÀNH của bộ đang dùng, đúng bệnh nhân, vết thương, lần khám, bộ đủ 3 đến 5 ảnh hợp lệ.
+ * Ảnh thuộc bộ ảnh phải là ảnh đại diện HIỆN HÀNH của bộ đang dùng, đúng bệnh nhân, vết thương, lần khám, bộ đủ 1 đến 5 ảnh hợp lệ.
  * Ảnh bổ sung chỉ để xem tham khảo. Ảnh cũ chưa có bộ ảnh (dữ liệu trước 16/12/2026) giữ logic cũ.
  * Trả về lý do từ chối, hoặc null.
  */

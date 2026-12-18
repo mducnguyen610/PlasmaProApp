@@ -12,7 +12,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
+import { SET_MAX, applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { causeProblem, labelsProblems, locationProblem, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -176,7 +176,7 @@ export interface CaptureRecordInput {
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
   /**
-   * 16/12/2026: bộ ảnh 3 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
+   * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
   set?: { id: string; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
@@ -419,16 +419,15 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   };
 }
 
-/** 16/12/2026: kiểm bộ ảnh gửi kèm: 3 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
+/** 16/12/2026: kiểm bộ ảnh gửi kèm: 1 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
 export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string): string | null {
   const st = input.set;
   if (!st) return null;
   const n = 1 + st.supporting.length;
-  if (n < 3) return `Bộ ảnh cần tối thiểu 3 ảnh hợp lệ (hiện có ${n}).`;
-  if (n > 5) return 'Bộ ảnh tối đa 5 ảnh.';
+  if (n > SET_MAX) return `Bộ ảnh tối đa ${SET_MAX} ảnh.`;
   if ((d.captureSets ?? []).some((x) => x.id === st.id)) return 'Mã bộ ảnh đã được dùng, hãy lưu lại.';
   const seqs = [st.repSeq, ...st.supporting.map((x) => x.seq)];
-  if (seqs.some((q) => !Number.isInteger(q) || q < 1 || q > 5) || new Set(seqs).size !== seqs.length) return 'Thứ tự ảnh trong bộ không hợp lệ.';
+  if (seqs.some((q) => !Number.isInteger(q) || q < 1 || q > SET_MAX) || new Set(seqs).size !== seqs.length) return 'Thứ tự ảnh trong bộ không hợp lệ.';
   const ids = [repId, ...st.supporting.map((x) => x.id)];
   if (new Set(ids).size !== ids.length || st.supporting.some((x) => d.images.some((i) => i.id === x.id))) return 'Mã ảnh đã được dùng, hãy lưu lại.';
   const caps = [input.photo.capture?.captureId, ...st.supporting.map((x) => x.photo.capture?.captureId)];

@@ -244,7 +244,7 @@ export interface WoundImage {
   /** 09/12/2026: ảnh này chụp lại thay cho ảnh khác cùng lượt khám. */
   replaces?: string;
   /**
-   * 16/12/2026: bộ 3–5 ảnh của một vết trong một lần khám (captureSet.ts). Ảnh cũ (trước bộ ảnh) để trống: đọc như bộ một ảnh.
+   * 16/12/2026: bộ 1–5 ảnh của một vết trong một lần khám (captureSet.ts). Ảnh cũ (trước bộ ảnh) để trống: đọc như bộ một ảnh.
    * setRole 'representative': ảnh đại diện, nơi duy nhất có đo, hiệu chuẩn, gán nhãn. 'supporting': ảnh bổ sung, chỉ ảnh gốc,
    * không nhãn hình học (không chép từ ảnh đại diện), không tính là ảnh thiếu nhãn, không vào tập có nhãn.
    */
@@ -253,7 +253,7 @@ export interface WoundImage {
   setRole?: 'representative' | 'supporting';
 }
 
-/** 16/12/2026: một bộ ảnh (3–5 ảnh) của một vết thương trong một lần khám. */
+/** 16/12/2026: một bộ ảnh (1–5 ảnh) của một vết thương trong một lần khám. */
 export interface CaptureSet {
   id: string;
   patientId: string;
@@ -736,7 +736,7 @@ export interface AppData {
   labelDrafts?: LabelEditDraft[];
   /** 14/12/2026: mọi phiên bản danh mục tiêu chí đánh giá (criteriaCatalog.ts). Trống: dùng danh mục mặc định phiên bản 1. */
   criteriaCatalogs?: CriteriaCatalog[];
-  /** 16/12/2026: bộ ảnh 3–5 ảnh và nháp bộ ảnh đang chụp. Tùy chọn để dữ liệu cũ đọc được. */
+  /** 16/12/2026: bộ ảnh 1–5 ảnh và nháp bộ ảnh đang chụp. Tùy chọn để dữ liệu cũ đọc được. */
   captureSets?: CaptureSet[];
   captureDrafts?: CaptureSetDraft[];
   /** 16/12/2026: đợt khảo sát và phản hồi khảo sát bộ tiêu chí (criteriaSurvey.ts). Tùy chọn để dữ liệu cũ đọc được. */

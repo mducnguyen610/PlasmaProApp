@@ -285,7 +285,7 @@ export default function CaptureFlow() {
   const [device, setDevice] = useState<DeviceReading | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [aiFailed, setAiFailed] = useState(false);
-  // 16/12/2026 (bộ ảnh 3 đến 5 ảnh): chụp nhiều ảnh, mỗi ảnh kiểm chất lượng ngay; chỉ ảnh hợp lệ vào bộ. Nháp tự lưu sau mỗi thay đổi,
+  // 16/12/2026 (bộ ảnh 1 đến 5 ảnh): chụp nhiều ảnh, mỗi ảnh kiểm chất lượng ngay; chỉ ảnh hợp lệ vào bộ. Nháp tự lưu sau mỗi thay đổi,
   // mở lại đúng ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám). Luồng chỉnh nhãn ảnh đã có không dùng bộ ảnh.
   const setMode = !editing;
   const [cameraActions, setCameraActions] = useState<SetControls | null>(null);
@@ -401,7 +401,10 @@ export default function CaptureFlow() {
     return <Redirect href={patientChoice ? { pathname: '/wound-new/[patientId]', params: { patientId: patientChoice.kind === 'new' ? 'moi' : patientChoice.id, chup: '1' } } : '/capture'} />;
   }
 
-  const local = editing ? labelEditSteps(frameFit, partialKept, partialMarking) : withSetReview(captureSteps(flow, frameFit, partialKept, partialMarking));
+  const singlePhoto = shotSet?.shots.length === 1;
+  const steps = captureSteps(flow, frameFit, partialKept, partialMarking);
+  const local = editing ? labelEditSteps(frameFit, partialKept, partialMarking)
+    : singlePhoto && name !== 'set' ? steps : withSetReview(steps);
   const idx = Math.max(0, local.indexOf(name));
   const measuring = frameFit === null || measurable(frameFit);
   const estimate = frameFit === 'within' || frameFit === null ? estimateFor(photo, photoWound) : null;
@@ -518,7 +521,7 @@ export default function CaptureFlow() {
       setShotMsg({ text: target ? `Đã thay ${seqText(target).replace('ảnh', 'ảnh')} bằng ảnh mới.` : `Đã thêm ảnh ${n}/${SET_MAX}.`, tone: 'done' });
       // Đủ 5 ảnh, hoặc chụp lại mở từ màn Xem lại bộ ảnh: sang Xem lại bộ ảnh.
       if (target) setBrowseKey(cs.key);
-      if (n >= SET_MAX || (target && retakeReturn.current)) { retakeReturn.current = false; setName('set'); }
+      if (n >= SET_MAX || (target && retakeReturn.current)) { retakeReturn.current = false; setName(n === 1 ? 'capture' : 'set'); }
     } catch (e) {
       setShotMsg({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
     }
@@ -539,7 +542,9 @@ export default function CaptureFlow() {
   }, 'Xóa ảnh', 'Giữ ảnh');
   const finishShooting = () => {
     if (shots.length < SET_MIN) { setShotMsg({ text: `Cần tối thiểu ${SET_MIN} ảnh hợp lệ để hoàn tất.`, tone: 'warn' }); return; }
-    setRetakeKey(null); setPickedShot(null); setName('set');
+    setRetakeKey(null); setPickedShot(null);
+    if (singlePhoto) { measureRep(); return; }
+    setName('set');
   };
   /** "Đo và gán nhãn": ảnh đại diện thành ảnh làm việc. Đổi ảnh đại diện sau khi đã đánh dấu: hỏi, bỏ dấu cũ (ảnh mới không thừa kế). */
   const measureRep = () => {
@@ -840,9 +845,9 @@ export default function CaptureFlow() {
     if (editing) { await saveLabels(); return; }
     if (saveLock.current || !photo || !capabilities) return;
     if (analyzing || quality.sharpness === 'warn') { setName('fit'); setError(missingQuality ? 'Không kiểm tra được độ nét. Chụp lại để tiếp tục.' : 'Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
-    // 16/12/2026: bộ ảnh phải đủ 3 đến 5 ảnh, ảnh đại diện là ảnh đang đo.
+    // 16/12/2026: bộ ảnh có 1 đến 5 ảnh, ảnh đại diện là ảnh đang đo.
     const setProblem = setMode ? (!shotSet ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.` : measureBlocker(shotSet) ?? (shotSet.representativeKey !== measuredKey ? 'Ảnh đại diện đã đổi. Xác nhận lại ảnh đại diện để đo.' : null)) : null;
-    if (setProblem) { setName('set'); setError(setProblem); return; }
+    if (setProblem) { setName(shots.length <= 1 ? 'capture' : 'set'); setError(setProblem); return; }
     const repIdx = setMode && shotSet ? shotSet.shots.findIndex((x) => x.key === measuredKey) : -1;
     const setInput = setMode && shotSet ? {
       id: '', repSeq: repIdx + 1, history: shotSet.history,
@@ -1036,7 +1041,7 @@ export default function CaptureFlow() {
           {setMode && resumedAt && restoring ? <View testID="dang-mo-lai-bo-anh"><Notice tone="gray" icon="hourglass-outline">Đang mở lại bộ ảnh nháp…</Notice></View> : null}
           {setMode && retakeKey ? <View testID="dang-chup-lai" style={{ gap: 4 }}>
             <Notice icon="camera-reverse-outline">{`Đang chụp lại ${seqText(retakeKey)}. Chỉ thay ảnh cũ khi bạn xác nhận.`}</Notice>
-            <TextLink label="Hủy chụp lại" onPress={() => { setRetakeKey(null); if (retakeReturn.current) { retakeReturn.current = false; setName('set'); } }} />
+            <TextLink label="Hủy chụp lại" onPress={() => { setRetakeKey(null); if (retakeReturn.current) { retakeReturn.current = false; setName(singlePhoto ? 'capture' : 'set'); } }} />
           </View> : null}
           {setMode && !visitUndecided && shots.length >= SET_MAX && !retakeKey ? <View testID="du-5-anh" style={{ gap: 10 }}>
             <Muted>Chạm ảnh phía trên để xem, chụp lại hoặc xóa.</Muted>
@@ -1383,7 +1388,7 @@ export default function CaptureFlow() {
       if (pickedShot) return setPickedShot(null);
       if (retakeKey) {
         setRetakeKey(null);
-        if (retakeReturn.current) { retakeReturn.current = false; setName('set'); }
+        if (retakeReturn.current) { retakeReturn.current = false; setName(singlePhoto ? 'capture' : 'set'); }
         return;
       }
       return exitFlow();
@@ -1424,7 +1429,7 @@ export default function CaptureFlow() {
         <View style={{ width: 70, height: 70 }}>{cameraActions?.shutter}</View>
         <View style={{ flex: 1, maxWidth: 76 }}>
           <Pressable testID="tiep-bo-anh" accessibilityRole="button" accessibilityLabel="Hoàn tất chụp"
-            accessibilityHint="Xem bộ ảnh và chọn ảnh đại diện" disabled={!canReview}
+            accessibilityHint={singlePhoto ? 'Dùng ảnh này làm ảnh đại diện' : 'Xem bộ ảnh và chọn ảnh đại diện'} disabled={!canReview}
             accessibilityState={{ disabled: !canReview }}
             onPress={finishShooting} style={{ minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
               backgroundColor: !canReview ? K.surfaceMuted : K.primary }}>
@@ -1497,11 +1502,11 @@ export default function CaptureFlow() {
     setDraftMenu(false);
     confirm('Làm lại từ đầu?', editIm
       ? 'Bỏ các dấu và số đo đang chỉnh để kiểm tra lại ảnh gốc. Hồ sơ đã lưu chỉ thay đổi khi lưu lại.'
-      : 'Bỏ số đo và vùng mô đang gán. Giữ nguyên bộ ảnh và quay lại chọn ảnh đại diện.', () => {
+      : singlePhoto ? 'Giữ ảnh và bỏ các dấu đang chỉnh.' : 'Bỏ số đo và vùng mô đang gán. Giữ nguyên bộ ảnh và quay lại chọn ảnh đại diện.', () => {
       resetMarks(); setError(''); setErrors({});
       if (editIm) { restart(); setName('fit'); }
       else {
-        setMeasuredKey(null); setPhoto(null); setName('set');
+        setMeasuredKey(null); setPhoto(null); setName(singlePhoto ? 'capture' : 'set');
         if (shotRef.current) applySet({ ...shotRef.current, annotation: undefined, representativeKey: null, updatedAt: new Date().toISOString() });
       }
     }, 'Làm lại');
