@@ -200,7 +200,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   </View>;
 
   return (
-    <Screen header={<Header compactHub home="/doctor" title="Hình ảnh" rightInline right={
+    <Screen header={<Header help="album" compactHub home="/doctor" title="Hình ảnh" rightInline right={
       <MoreMenu title="Hình ảnh" items={[
         { label: individual ? 'Xem theo bộ ảnh' : 'Xem tất cả ảnh', icon: 'images-outline', testID: 'doi-kieu-album', onPress: () => setIndividual(!individual) },
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },

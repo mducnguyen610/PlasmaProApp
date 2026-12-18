@@ -1,3 +1,4 @@
+import { DoctorHelp } from '@/components/DoctorHelp';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
@@ -1594,6 +1595,7 @@ export default function CaptureFlow() {
       {editIm ? <Text testID="nguon-anh-dang-sua" style={{ color: K.textSoft, fontSize: T.caption }}>{visitText}</Text> : null}
     </View>
     {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
+    {!candidate && !resumeDraft && <DoctorHelp dark color={K.text} topic={manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name} />}
     {!candidate && !resumeDraft && (!choosingSet || shots.length > 0) ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
       accessibilityState={{ expanded: draftMenu, disabled: pending }} disabled={pending} onPress={() => setDraftMenu(true)}
       style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>

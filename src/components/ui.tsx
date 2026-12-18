@@ -1,3 +1,4 @@
+import { DoctorHelp } from '@/components/DoctorHelp';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
 // thanh nhận diện navy ở màn chính, thanh tiêu đề trắng phẳng ở màn chi tiết, khối phẳng viền mảnh, nút đặc không gradient.
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -30,8 +31,8 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 2, compactHub, titleTestID, subtitleTestID, rightInline, onBack,
-}: { title: string; compactHub?: boolean; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
+  help, title, subtitle, back, home, right, children, titleLines = 2, compactHub, titleTestID, subtitleTestID, rightInline, onBack,
+}: { help?: import('@/lib/doctorHelp').Topic; title: string; compactHub?: boolean; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
   /** 15/12/2026: testID cho tiêu đề và dòng phụ (màn dùng tiêu đề làm thông tin chính, ví dụ vị trí vết). */ titleTestID?: string; subtitleTestID?: string;
   /** 15/12/2026: nút bên phải chỉ là biểu tượng (ví dụ ⋯): giữ cùng hàng tiêu đề cả trên điện thoại. */ rightInline?: boolean;
   /** 15/12/2026: màn có bước nội bộ (chọn vị trí) tự xử lý nút quay lại. */ onBack?: () => void }) {
@@ -89,6 +90,7 @@ export function Header({
               <Text testID={subtitleTestID} style={[hub ? s.headerSubHub : s.headerSub, onStage && { color: stage.textSoft }, { flexShrink: 1 }]} numberOfLines={2}>{subtitle}</Text>
             ) : null}
           </View>
+          {me?.role === 'doctor' && help && <DoctorHelp topic={help} dark={onStage} color={tone === 'dark' ? C.onPrimary : C.primary} />}
           {right && !stackRight ? right : null}
         </View>
         {/* 02/12/2026 (chữ lớn hơn): máy dưới 480 px đặt nút bên phải xuống dưới tiêu đề để tiêu đề không bị cắt. */}

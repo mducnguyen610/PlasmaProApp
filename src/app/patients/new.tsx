@@ -37,7 +37,7 @@ export default function ScanPatient() {
     return () => { epoch.current++; sub.remove(); setReady(false); };
   }, [refresh]));
   if (me?.role !== 'doctor' || (id !== undefined && (!patient || patient.doctorId !== me.id || patient.archivedAt))) return <NoAccess />;
-  const header = <Header back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
+  const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
   if (!barcodeVault) return <Screen header={header}><Card>
     <Muted>Quét mã cần bản Android có mô-đun đọc mã bệnh viện. Có thể tra cứu hồ sơ đã lưu bằng mã BN.</Muted>
     <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách hồ sơ"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />

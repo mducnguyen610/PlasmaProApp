@@ -98,7 +98,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       <Ionicons name="alert-circle" color={C.amber} size={16} />
     </View>}
   </Pressable>} /> : undefined;
-  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header compactHub home="/doctor" title="Đánh giá" rightInline right={menu} />}>
+  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header help="assess" compactHub home="/doctor" title="Đánh giá" rightInline right={menu} />}>
     <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
         <SearchField label="Lọc theo mã bệnh nhân" value={q} placeholder="Tìm mã BN"

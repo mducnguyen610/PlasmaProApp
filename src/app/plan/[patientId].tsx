@@ -421,7 +421,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
   return (
     <Screen
-      header={<Header back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} />}
+      header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} />}
       footer={
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
