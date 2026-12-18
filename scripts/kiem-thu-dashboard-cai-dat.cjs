@@ -113,12 +113,12 @@ const rec = (id, name, pass, detail = '') => {
     await click(vis(p.getByTestId('cai-dat-ca-nhan').getByRole('button')).first(), 450);
     await click(vis(p.getByTestId('cai-dat-thong-tin').getByRole('button')).first(), 450);
     const sBody = await p.evaluate(() => document.body.innerText);
-    const need = ['@bacsi', 'Email', 'Quyền nghiên cứu', 'Đổi mật khẩu', 'Thông báo', 'Giao diện', 'Thông tin ứng dụng', 'Plasma Pro', 'Điều khoản', 'Hướng dẫn', 'Đăng xuất'];
+    const need = ['@bacsi', 'Email', 'Quyền nghiên cứu', 'Đổi mật khẩu', 'Thông báo', 'Giao diện', 'Thông tin ứng dụng', 'Plasma Pro', 'Điều khoản', 'Đăng xuất'];
     const missing = need.filter((t) => !sBody.includes(t));
     await click(vis(p.getByRole('button', { name: 'Đăng xuất', exact: true })).first(), 600);
     const askLogout = await vis(p.getByTestId('hoi-dang-xuat')).count();
     await shot(p, 'D08-cai-dat');
-    rec('D08', 'Cài đặt: tài khoản, đổi mật khẩu, thông báo, giao diện, thông tin ứng dụng, đăng xuất (có hộp xác nhận)', missing.length === 0 && askLogout > 0, missing.join(','));
+    rec('D08', 'Cài đặt: tài khoản, đổi mật khẩu, thông báo, giao diện, thông tin ứng dụng, đăng xuất (có hộp xác nhận)', missing.length === 0 && !sBody.includes('Hướng dẫn sử dụng') && askLogout > 0, missing.join(','));
 
     // D09 Liên kết cũ /doctor/dataset chuyển sang Hình ảnh
     await go(p, '/doctor/dataset', 2000);

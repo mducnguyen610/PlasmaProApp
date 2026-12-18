@@ -67,7 +67,12 @@ async function run() {
       await check('chup-'+width);
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/account');
-      await button('Hướng dẫn sử dụng').click();
+      await page.getByTestId('cai-dat-ca-nhan').waitFor();
+      await text('Thông báo').waitFor();
+      assert.equal(await page.getByText(/^Hướng dẫn/).count(), 0);
+      await check('cai-dat-'+width);
+      await page.goto(base+'/doctor');
+      await open();
       await text('Theo chức năng').waitFor();
       await text('Đánh giá').click();
       await text('Đánh giá vết thương').click();
@@ -80,8 +85,8 @@ async function run() {
       await text('Lỗi thường gặp').click();
       await page.getByTestId('su-co-tra-cuu-battery_low').waitFor();
       await button('Đóng hướng dẫn').click();
-      await page.waitForURL('**/doctor/account');
-      await button('Hướng dẫn sử dụng').waitFor();
+      await page.waitForURL('**/doctor');
+      await help.waitFor();
       console.log('PASS',width,height);
     }
     assert.deepEqual(errors,[]);

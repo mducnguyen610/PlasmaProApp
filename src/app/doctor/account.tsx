@@ -64,8 +64,7 @@ export default function DoctorSettings() {
       </Card>
 
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
-        <Row icon="notifications-outline" title="Thông báo" value={total ? total + ' việc chờ' : 'Không có việc chờ'} onPress={() => router.push('/notifications')} />
-        <Row icon="help-circle-outline" title="Hướng dẫn sử dụng" last onPress={() => router.push('/help')} />
+        <Row last icon="notifications-outline" title="Thông báo" value={total ? total + ' việc chờ' : 'Không có việc chờ'} onPress={() => router.push('/notifications')} />
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
         <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`Plasma Pro ${Constants.expoConfig?.version ?? ''}`}>
