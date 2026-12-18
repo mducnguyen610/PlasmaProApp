@@ -1,0 +1,331 @@
+// 16/12/2026: kiểm thử web (Playwright Chromium, camera giả y4m) cho yêu cầu sau buổi làm việc với bệnh viện 15/12/2026:
+// khai báo nguyên nhân khi tạo vết, bộ ảnh 3 đến 5 ảnh, ảnh đại diện, phiếu đánh giá V1.0 (cốt lõi, Đánh giá bổ sung), khảo sát bộ tiêu chí
+// (bác sĩ, quản trị viên), hồ sơ vết theo bộ ảnh. Chạy qua giao diện ứng dụng đang chạy, kiểm dữ liệu trong localStorage.
+// Không thay kiểm thử trên điện thoại thật (camera thật, phím Back Android, cỡ chữ hệ thống).
+// node scripts/kiem-thu-bo-anh-khao-sat.cjs <baseURL> <thư mục kết quả> <thư mục media: wound.y4m, blur.y4m>
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const { chromium } = pw;
+const fs = require('fs');
+const path = require('path');
+const seedHsv = require('./du-lieu-ho-so-vet.cjs');
+const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const BASE = process.argv[2] || 'http://localhost:8090';
+const OUT = process.argv[3] || './kq-bo-anh-khao-sat';
+const MEDIA = process.argv[4] || '.';
+const SHOTS = path.join(OUT, 'anh');
+fs.mkdirSync(SHOTS, { recursive: true });
+const KEY = 'plasmapro.demo.v2';
+const TODAY = '2026-12-10';
+const results = [];
+const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok, detail }); console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${id} ${name}${detail ? ` (${detail})` : ''}`); };
+
+async function session(b, video = 'wound.y4m') {
+  const browser = b ?? await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(MEDIA, video)}`] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'vi-VN', permissions: ['camera'] });
+  const p = await ctx.newPage();
+  await p.clock.setFixedTime(new Date('2026-12-10T09:30:00.000Z'));
+  p.on('dialog', (d) => d.accept());
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  const vis = (l) => l.locator('visible=true');
+  const s = {
+    browser, p, errors,
+    go: async (u, t = 1600) => { await p.goto(BASE + u); await p.waitForTimeout(t); },
+    data: () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY),
+    patch: (src) => p.evaluate(([k, x]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', x)(d))); }, [KEY, src]),
+    tid: (id) => vis(p.locator(`[data-testid="${id}"]`)).last(),
+    has: async (id) => (await vis(p.locator(`[data-testid="${id}"]`)).count()) > 0,
+    text: async (id) => ((await vis(p.locator(`[data-testid="${id}"]`)).count()) ? (await vis(p.locator(`[data-testid="${id}"]`)).last().innerText()).trim() : ''),
+    btn: (name) => vis(p.getByRole('button', { name, exact: true })).last(),
+    hasBtn: async (name) => (await vis(p.getByRole('button', { name, exact: true })).count()) > 0,
+    shot: (name) => p.screenshot({ path: path.join(SHOTS, `${name}.png`) }),
+    full: (name) => p.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true }),
+  };
+  s.click = async (l, t = 500) => { const ok = await l.click({ timeout: 2500 }).then(() => true, () => false); await p.waitForTimeout(t); return ok; };
+  s.clickBtn = async (name, t = 700) => ((await s.hasBtn(name)) ? s.click(s.btn(name), t) : false);
+  s.clickId = async (id, t = 500) => ((await s.has(id)) ? s.click(s.tid(id), t) : false);
+  s.enabled = async (name) => (await s.hasBtn(name)) && (await s.btn(name).getAttribute('aria-disabled')) !== 'true';
+  s.tap = async (id, fx, fy) => { const box = await s.tid(id).boundingBox(); if (!box) return; await p.mouse.click(box.x + box.width * fx, box.y + box.height * fy); await p.waitForTimeout(400); };
+  s.title = () => s.text('ten-buoc');
+  s.count = async () => Number(((await s.text('dem-anh')).match(/(\d+)\s*\/\s*5/) || [0, -1])[1]);
+  s.login = async (user = 'bacsi', seed = true) => {
+    await s.go('/', 800); await p.evaluate(() => localStorage.clear()); await s.go('/', 1000);
+    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
+    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
+    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
+    if (seed) await s.patch(seedHsv(TODAY));
+  };
+  /** Chụp một ảnh (mở camera nếu cần), chờ kết quả kiểm tra ảnh. */
+  s.snap = async (wait = 3500) => {
+    if (await s.hasBtn('Mở camera')) await s.clickBtn('Mở camera', 1500);
+    const shutter = (await s.count()) >= 3 ? 'Chụp thêm' : 'Chụp ảnh';
+    for (let k = 0; k < 30 && !(await s.hasBtn(shutter)); k++) await p.waitForTimeout(400);
+    await s.clickBtn(shutter, wait);
+  };
+  /** Từ Kiểm tra ảnh tới Xem lại (đánh dấu nhanh, một vùng mô hạt). */
+  s.walk = async (onStep) => {
+    for (let k = 0; k < 30; k++) {
+      const t = await s.title();
+      if (onStep) await onStep(t);
+      if (/^Xem lại$/.test(t)) return true;
+      if (/Kiểm tra ảnh/.test(t)) { await s.clickId('khung-within', 300); await s.clickBtn('Dùng ảnh này', 800); continue; }
+      if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
+      if (/Chọn điểm/.test(t)) { await s.tap('anh-chon-vet', 0.47, 0.52); await s.clickBtn('Xác nhận điểm', 700); continue; }
+      if (/hướng/i.test(t)) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.clickBtn('Xác nhận hướng đầu', 700); continue; }
+      if (/viền/i.test(t)) { if (!(await s.clickBtn('Xác nhận đường viền', 800))) { await s.clickBtn('Khoanh thủ công', 700); await s.clickBtn('Lưu đường viền', 600); await s.clickBtn('Tiếp', 800); } continue; }
+      if (/vùng mô/i.test(t)) { await s.clickId('loai-mo-granulation', 300); await s.click(vis(p.getByRole('button', { name: /^Thêm vùng mô hạt$/i })).last(), 500); await s.clickBtn('Xong vùng này', 500); if (!(await s.clickBtn('Tiếp tục', 800))) await s.clickBtn('Tiếp', 800); continue; }
+      if (/dài/.test(t)) { await s.clickBtn('Bỏ qua đường dài', 700); continue; }
+      if (/rộng/.test(t)) { await s.clickBtn('Bỏ qua đường rộng', 700); continue; }
+      if (/Kiểm chứng/.test(t)) { await s.clickBtn('Tiếp', 800); continue; }
+      return false;
+    }
+    return false;
+  };
+  return s;
+}
+
+(async () => {
+  let s, d, t;
+  // ================= A. Khai báo nguyên nhân, buồng chụp bộ ảnh =================
+  s = await session();
+  await s.login();
+  await s.go('/wound-new/p-3?chup=1', 1600);
+  await s.clickId('vung-chi_duoi', 900); await s.clickId('vi-tri-knee', 300); await s.clickId('ben-right', 300);
+  await s.clickBtn('Xác nhận vị trí', 900);
+  if (await s.hasBtn('Tạo vết mới')) await s.clickBtn('Tạo vết mới', 900);
+  check('A-UI-01', 'Tạo vết mới: sau vị trí là bước "Nguyên nhân vết thương", có ô thời điểm xuất hiện; chưa chọn nguyên nhân thì chưa đi tiếp', (await s.has('chon-nguyen-nhan')) && (await s.has('thoi-diem-khoi-phat')) && !(await s.enabled('Tiếp tục chụp ảnh')));
+  await s.click(s.p.getByRole('radio', { name: 'Chấn thương', exact: true }).last(), 300);
+  await s.click(s.p.getByRole('radio', { name: 'Vết cắt', exact: true }).last(), 300);
+  await s.click(s.p.getByRole('radio', { name: 'Đã xác định', exact: true }).last(), 300);
+  await s.tid('thoi-diem-khoi-phat').fill('25/12/2026'); await s.p.waitForTimeout(300);
+  check('A-UI-02', 'Thời điểm xuất hiện ở tương lai bị chặn', !(await s.enabled('Tiếp tục chụp ảnh')));
+  await s.tid('thoi-diem-khoi-phat').fill('11/2026'); await s.p.waitForTimeout(300);
+  await s.shot('01-khai-bao-nguyen-nhan');
+  check('A-UI-03', 'Chọn đủ nguyên nhân và thời điểm hợp lệ: "Tiếp tục chụp ảnh" bấm được', await s.enabled('Tiếp tục chụp ảnh'));
+  await s.clickBtn('Tiếp tục chụp ảnh', 2200);
+  if (await s.has('the-chon-lan-kham')) await s.clickId('lan-kham-moi', 600);
+  await s.shot('02-buong-chup-truoc-khi-chup');
+  check('A-UI-04', 'Buồng chụp: dải 5 ô, "0/5 ảnh", "Chụp tối thiểu 3 ảnh"; chưa có "Hoàn tất chụp"', (await s.has('dai-anh')) && (await s.count()) === 0 && /tối thiểu 3 ảnh/i.test(await s.text('goi-y-bo-anh')) && !(await s.enabled('Hoàn tất chụp')), `${await s.text('dem-anh')} · ${await s.text('goi-y-bo-anh')}`);
+  await s.snap();
+  await s.snap();
+  await s.shot('03-buong-chup-2-tren-5');
+  check('A-UI-05', 'Sau 2 ảnh: "2/5 ảnh", ô 1 và 2 có ảnh, vẫn chưa hoàn tất được; có "Lưu nháp và thoát"', (await s.count()) === 2 && (await s.has('o-anh-1')) && (await s.has('o-anh-2')) && !(await s.enabled('Hoàn tất chụp')) && (await s.hasBtn('Lưu nháp và thoát')), await s.text('dem-anh'));
+  d = await s.data();
+  check('A-UI-06', 'Bộ ảnh dở dang được tự lưu nháp (2 ảnh)', (d.captureDrafts ?? []).length === 1 && d.captureDrafts[0].shots.length === 2);
+  // Mở lại: tiếp tục đúng bộ ảnh nháp.
+  const url = s.p.url();
+  await s.go('/doctor', 1000);
+  await s.p.goto(url); await s.p.waitForTimeout(2200);
+  check('A-UI-07', 'Rời màn rồi mở lại: thông báo tiếp tục bộ ảnh nháp, vẫn 2/5 ảnh, không tạo nháp trùng', (await s.has('mo-lai-bo-anh')) && (await s.count()) === 2 && ((await s.data()).captureDrafts ?? []).length === 1, await s.text('dem-anh'));
+  await s.snap();
+  await s.shot('04-buong-chup-3-tren-5');
+  check('A-UI-08', 'Đủ 3 ảnh: "3/5 ảnh", có "Chụp thêm" và "Hoàn tất chụp"', (await s.count()) === 3 && (await s.enabled('Hoàn tất chụp')) && (await s.hasBtn('Chụp thêm')), await s.text('dem-anh'));
+  await s.snap();
+  check('A-UI-09', 'Ảnh thứ 4: "4/5 ảnh", vẫn ở buồng chụp', (await s.count()) === 4 && /Chụp/.test(await s.title()));
+  await s.snap();
+  t = await s.title();
+  await s.full('05-xem-lai-bo-anh-5-anh');
+  check('A-UI-10', 'Ảnh thứ 5: tự chuyển sang "Xem lại bộ ảnh", lưới 5 ảnh', t === 'Xem lại bộ ảnh' && (await s.has('luoi-bo-anh')) && (await s.has('the-anh-5')), t);
+  check('A-UI-11', 'Xem lại bộ ảnh: câu hướng dẫn chọn ảnh đại diện; chưa chọn thì "Đo và gán nhãn" bị khóa', /Chọn một ảnh đại diện để đo kích thước và gán nhãn vết thương/.test(await s.text('huong-dan-dai-dien')) && !(await s.enabled('Đo và gán nhãn')));
+  await s.clickId('xoa-anh-5', 900);
+  check('A-UI-12', 'Xóa ảnh 5 (có xác nhận): còn 4 ảnh, có "Chụp thêm"', !(await s.has('the-anh-5')) && (await s.has('the-anh-4')) && (await s.hasBtn('Chụp thêm')));
+  await s.clickId('chon-dai-dien-2', 500);
+  await s.full('06-07-chon-anh-dai-dien');
+  check('A-UI-13', 'Chọn ảnh 2 làm đại diện: nhãn "Ảnh đại diện", nút "Đo và gán nhãn" mở', (await s.has('nhan-anh-dai-dien')) && (await s.enabled('Đo và gán nhãn')));
+  await s.clickBtn('Đo và gán nhãn', 1500);
+  t = await s.title();
+  check('A-UI-14', 'Đo và gán nhãn: chỉ ảnh đại diện vào bước Kiểm tra ảnh', t === 'Kiểm tra ảnh', t);
+  let shotCalib = false;
+  const ok = await s.walk(async (tt) => { if (!shotCalib && /Hiệu chuẩn/.test(tt)) { shotCalib = true; await s.shot('08-hieu-chuan-anh-dai-dien'); } });
+  check('A-UI-15', 'Đánh dấu ảnh đại diện tới Xem lại; màn Xem lại có dòng "Bộ ảnh", nguyên nhân, thời điểm xuất hiện', ok && (await s.has('dong-bo-anh')) && /Chấn thương/.test(await s.p.locator('body').innerText()), await s.title());
+  await s.full('08b-xem-lai-truoc-khi-luu');
+  await s.clickBtn('Lưu và đánh giá', 3000);
+  d = await s.data();
+  const w = d.wounds.find((x) => x.locationCode && x.locationCode.site === 'knee' && x.patientId === 'p-3');
+  const set = (d.captureSets ?? []).find((x) => w && x.woundId === w.id);
+  const imgs = set ? d.images.filter((i) => set.imageIds.includes(i.id)) : [];
+  const rep = imgs.find((i) => i.id === set?.representativeImageId);
+  check('A-UI-16', 'Lưu: vết mới có nguyên nhân (chấn thương, vết cắt, đã xác định) và thời điểm 2026-11', !!w && w.cause && w.cause.group === 'trauma' && w.cause.subtype === 'laceration' && w.onsetDate === '2026-11', w ? `${JSON.stringify(w.cause)} ${w.onsetDate}` : 'không có vết');
+  check('A-UI-17', 'Lưu: một bộ ảnh 4 ảnh, ảnh đại diện là ảnh thứ 2, ảnh hỗ trợ không có hình học, nháp bộ ảnh đã xóa', !!set && set.imageIds.length === 4 && rep && rep.setSeq === 2 && imgs.filter((i) => i.setRole === 'supporting').every((i) => !i.label && !i.tissue && i.areaCm2 == null) && (d.captureDrafts ?? []).length === 0,
+    set ? `${set.imageIds.length} ảnh, đại diện seq ${rep?.setSeq}` : 'không có bộ');
+  check('A-UI-18', 'Lưu và đánh giá mở phiếu đánh giá', /\/evaluate\//.test(s.p.url()), s.p.url());
+
+  // ================= B. Phiếu đánh giá V1.0 =================
+  check('B-UI-01', 'Phiếu V1.0: 3 màn ("1/3"), ghi "Bộ tiêu chí V1.0"', (await s.text('so-buoc')) === '1/3' && /V1\.0/.test(await s.text('phien-ban-tieu-chi')), `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`);
+  check('B-UI-02', 'Màn 1 gộp Kích thước và Nền vết thương; có khối bộ ảnh của lần khám (4 ảnh)', (await s.has('nhom-size')) && (await s.has('nhom-bed')) && /4 ảnh/.test(await s.text('bo-anh-phieu')));
+  check('B-UI-03', '"Đánh giá bổ sung" thu gọn mặc định: chưa thấy Độ sâu', (await s.has('bo-sung-size')) && !(await s.has('tc-size-depth-mo-bang')) && !(await s.has('tieu-chi-size-depth')));
+  await s.full('10-phieu-danh-gia-v1-man-1');
+  await s.click(s.tid('bo-sung-size').getByRole('button').first(), 600);
+  await s.shot('11-danh-gia-bo-sung-mo');
+  const body = await s.p.locator('body').innerText();
+  check('B-UI-04', 'Mở "Đánh giá bổ sung" của Kích thước: thấy Độ sâu, Tình trạng khép miệng (không bắt buộc)', /Độ sâu/.test(body), '');
+  await s.clickBtn('Lưu nháp', 1200);
+  d = await s.data();
+  const dr = (d.evaluationDrafts ?? []).find((x) => x.woundId === w?.id);
+  check('B-UI-05', 'Nháp ghi thống kê sử dụng: đã hiện tiêu chí cốt lõi màn 1 và tiêu chí bổ sung vừa mở, số lần mở = 1', !!dr?.criteria?.usage && dr.criteria.usage.shown.includes('size-edge') && dr.criteria.usage.shown.includes('size-depth') && dr.criteria.usage.extrasOpened === 1,
+    dr?.criteria?.usage ? `${dr.criteria.usage.shown.length} tiêu chí đã hiện, mở ${dr.criteria.usage.extrasOpened}` : 'không có');
+  await s.clickBtn('Tiếp tục', 900); await s.clickBtn('Tiếp tục', 900);
+  check('B-UI-06', 'Màn 3 "Triệu chứng và diễn biến"; nút "Xem lại"', /Triệu chứng và diễn biến/.test(await s.text('ten-nhom')) && (await s.hasBtn('Xem lại')), await s.text('ten-nhom'));
+  check('B-UI-07', 'Lần đầu đánh giá vết: Tiến triển ghi "Chưa đủ dữ liệu" (không cần nhập)', /Chưa đủ dữ liệu|Chưa có lần trước/.test(await s.p.locator('body').innerText()));
+  await s.clickBtn('Xem lại', 900);
+  await s.clickBtn('Xác nhận và lưu', 900);
+  const missing = await s.p.locator('[data-testid^="thieu-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
+  const extraIds = ['size-depth', 'size-closure', 'bed-necrotic-type', 'bed-gran-quality', 'bed-epi-pct', 'bed-slough-pct', 'exu-odor', 'peri-erythema', 'peri-edema', 'peri-warmth', 'peri-maceration', 'sym-pain-up', 'course-healing'];
+  check('B-UI-08', 'Mục còn thiếu chỉ gồm tiêu chí cốt lõi và mục chung; không có tiêu chí bổ sung', missing.length > 0 && !missing.some((x) => extraIds.some((e) => x === `thieu-${e}`)), `${missing.length} mục`);
+  await s.p.keyboard.press('Escape'); await s.p.waitForTimeout(300);
+  check('B-UI-09', 'Xem lại: ghi số tiêu chí bổ sung chưa nhập (không bắt buộc)', /tiêu chí bổ sung chưa nhập \(không bắt buộc\)/.test(await s.p.locator('body').innerText()));
+
+  // ================= IX. Hồ sơ vết theo bộ ảnh =================
+  await s.go(`/wounds/${w?.id}`, 2000);
+  check('H-UI-01', 'Hồ sơ vết: thẻ "Bộ ảnh theo lần khám" với "4 ảnh", ảnh bìa là ảnh đại diện', (await s.has('bo-anh-theo-lan-kham')) && /4 ảnh/.test(await s.text(`bo-${set?.id}-tom-tat`)), await s.text(`bo-${set?.id}-tom-tat`));
+  await s.clickId(`mo-bo-${set?.id}`, 600);
+  const restored = await s.p.evaluate(() => [...document.querySelectorAll('[data-testid^="bo-anh-"] img')]
+    .filter(i => i.closest('[data-testid^="bo-anh-"]')?.getAttribute('data-testid')?.match(/^bo-anh-[1-5]$/))
+    .filter(i => i.complete && i.naturalWidth > 0).length);
+  check('H-UI-06', 'Tải lại hồ sơ: đủ 4 ảnh chính thức từ IndexedDB, không nhúng nội dung vào localStorage',
+    imgs.length === 4 && imgs.every(i => i.uri?.startsWith('idb:bo-anh-')) && restored >= 4, String(restored));
+  await s.full('09-ho-so-vet-theo-bo-anh');
+  check('H-UI-02', 'Mở bộ: 4 ảnh, phân biệt "Ảnh đại diện" và "Ảnh hỗ trợ"', (await s.has('bo-anh-4')) && /Ảnh đại diện/.test(await s.text('bo-anh-2')) && /Ảnh hỗ trợ/.test(await s.text('bo-anh-1')));
+  await s.clickId('dat-dai-dien-3', 1200);
+  d = await s.data();
+  const set2 = (d.captureSets ?? []).find((x) => x.id === set?.id);
+  const oldRep = d.images.find((i) => i.id === set?.representativeImageId);
+  const newRep = d.images.find((i) => i.id === set2?.representativeImageId);
+  check('H-UI-03', 'Đổi ảnh đại diện sang ảnh 3: lịch sử đổi được ghi, ảnh cũ giữ số đo nhưng thành ảnh hỗ trợ, ảnh mới không thừa hưởng hình học, bộ cần xác nhận lại',
+    !!set2 && newRep?.setSeq === 3 && set2.repHistory?.length === 1 && oldRep?.setRole === 'supporting' && !!(oldRep?.label || oldRep?.tissue) && !newRep?.label && !newRep?.tissue && set2.needsReconfirm === true,
+    JSON.stringify({ seq: newRep?.setSeq, hist: set2?.repHistory?.length, oldRole: oldRep?.setRole, oldMarks: !!(oldRep?.label || oldRep?.tissue), newMarks: !!(newRep?.label || newRep?.tissue), re: set2?.needsReconfirm }));
+  check('H-UI-04', 'Sau khi đổi: hiện "Cần xác nhận lại" và nút "Đo và gán nhãn ảnh đại diện"', /Cần xác nhận lại/.test(await s.text('bo-anh-theo-lan-kham')) && (await s.hasBtn('Đo và gán nhãn ảnh đại diện')));
+  const pageErrA = [...s.errors];
+  check('A-UI-19', 'Không có lỗi JavaScript trên trang trong nhóm A, B, hồ sơ vết', pageErrA.length === 0, pageErrA.slice(0, 2).join(' | '));
+  await s.browser.close();
+
+  // ================= A. Ảnh mờ bị từ chối =================
+  s = await session(undefined, 'blur.y4m');
+  await s.login();
+  await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 2000);
+  await s.snap(4000);
+  check('A-UI-20', 'Ảnh mờ không được nhận vào bộ: vẫn 0/5 ảnh, có thông báo kết quả kiểm tra', (await s.count()) === 0 && (await s.has('ket-qua-anh')), `${await s.text('dem-anh')} · ${(await s.text('ket-qua-anh')).slice(0, 80)}`);
+  await s.browser.close();
+
+  // ================= C. Khảo sát bộ tiêu chí (bác sĩ) =================
+  s = await session();
+  await s.login();
+  await s.go('/doctor/evaluations', 1500);
+  check('C-UI-01', 'Mục Đánh giá có thẻ "Khảo sát bộ tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.0)', (await s.has('the-khao-sat')) && /Chưa đủ điều kiện/.test(await s.text('the-khao-sat')), await s.text('the-khao-sat'));
+  await s.go('/criteria-survey', 1500);
+  check('C-UI-02', 'Màn khảo sát: "Chưa đủ điều kiện", không có nút bắt đầu', /Chưa đủ điều kiện/.test(await s.text('khao-sat-nhan-trang-thai')) && !(await s.has('khao-sat-mo')));
+  d = await s.data();
+  const camp = d.surveyCampaigns[0];
+  await s.patch(`const doc = d.accounts.find((a) => a.username === 'bacsi');
+    d.evaluations.push({ id: 'e-ks-1', woundId: 'w-3', patientId: 'p-3', doctorId: doc.id, date: '2026-12-09', evaluatedAt: '2026-12-09T03:00:00.000Z', trend: 'stable', criteria: { catalogVersion: ${camp.catalogVersion}, results: [], confirmedBy: doc.id, confirmedAt: '2026-12-09T03:00:00.000Z' } });
+    return d;`);
+  await s.go('/doctor', 1500);
+  check('C-UI-03', 'Đủ 1 phiếu V1.0: Trang chủ có lời nhắc khảo sát', await s.has('nhac-khao-sat'));
+  await s.go('/criteria-survey', 1500);
+  await s.shot('12-khao-sat-trang-chinh');
+  check('C-UI-04', 'Màn khảo sát: "Chưa thực hiện", 1/1 phiếu, nút "Bắt đầu khảo sát"', /Chưa thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && /1\/1/.test(await s.text('khao-sat-dieu-kien')) && (await s.hasBtn('Bắt đầu khảo sát')));
+  await s.clickBtn('Bắt đầu khảo sát', 1200);
+  const anyChecked = await s.p.locator('[aria-checked="true"]').count();
+  check('C-UI-05', 'Phần A: không có câu trả lời chọn sẵn ngoài khoa của bác sĩ', anyChecked <= 1, `${anyChecked} lựa chọn đang chọn`);
+  await s.clickId('ks-nhom-vet-trauma', 300); await s.clickId('ks-nhom-vet-surgical', 300);
+  if (!(await s.p.locator('[data-testid^="ks-khoa-"][aria-checked="true"]').count())) await s.click(s.p.locator('[data-testid^="ks-khoa-"]').first(), 300);
+  await s.clickBtn('Tiếp tục', 900);
+  check('C-UI-06', 'Phần B: 12 tiêu chí cốt lõi, câu hỏi cách bố trí, 4 lựa chọn', (await s.p.locator('[data-testid^="ks-tc-"]').count()) === 12 && /nên được bố trí như thế nào/.test(await s.p.locator('body').innerText()) && (await s.p.locator('[data-testid^="ks-size-length-"]').count()) === 4);
+  const coreIds = await s.p.locator('[data-testid^="ks-tc-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid').slice(6)));
+  for (const [i, id] of coreIds.entries()) await s.clickId(`ks-${id}-${i === 3 ? 'to_extra' : i === 7 ? 'no_basis' : 'keep_core'}`, 150);
+  await s.shot('13-khao-sat-tieu-chi-cot-loi');
+  await s.p.waitForTimeout(900);
+  // Thoát giữa chừng rồi mở lại: tiếp tục đúng phần đang làm.
+  await s.go('/doctor', 1000); await s.go('/criteria-survey', 1500);
+  check('C-UI-07', 'Thoát giữa chừng: trạng thái "Đang thực hiện", mở lại tiếp tục phần B với câu trả lời đã lưu', /Đang thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && (await s.hasBtn('Tiếp tục khảo sát')));
+  await s.clickBtn('Tiếp tục khảo sát', 1200);
+  check('C-UI-08', 'Đã giữ 12/12 câu phần B', (await s.text('ks-phan')) === 'Phần B' && (await s.p.locator('[data-testid^="ks-"][aria-checked="true"]').count()) >= 12, await s.text('ks-da-tra-loi'));
+  await s.clickBtn('Tiếp tục', 900);
+  const extraTc = await s.p.locator('[data-testid^="ks-tc-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid').slice(6)));
+  check('C-UI-09', 'Phần C: 13 tiêu chí bổ sung, lựa chọn "Chuyển lên nhóm cốt lõi"', extraTc.length === 13 && /Chuyển lên nhóm cốt lõi/.test(await s.p.locator('body').innerText()));
+  for (const [i, id] of extraTc.entries()) await s.clickId(`ks-${id}-${i === 0 ? 'to_core' : i === 1 ? 'remove' : 'keep_extra'}`, 150);
+  await s.shot('14-khao-sat-tieu-chi-bo-sung');
+  await s.clickBtn('Tiếp tục', 900);
+  check('C-UI-10', 'Phần D: 9 nhận định Likert, có "Chưa đủ cơ sở nhận xét"', (await s.p.locator('[data-testid="ks-D9-5"]').count()) > 0 && (await s.p.locator('[data-testid="ks-D1-no_basis"]').count()) > 0);
+  for (let i = 1; i <= 9; i++) await s.clickId(`ks-D${i}-${i === 8 ? 'no_basis' : i % 2 ? '4' : '5'}`, 150);
+  await s.shot('15-khao-sat-danh-gia-tong-the');
+  await s.clickBtn('Tiếp tục', 900);
+  await s.clickBtn('Thêm đề xuất tiêu chí mới', 600);
+  await s.clickBtn('Thêm đề xuất tiêu chí mới', 600);
+  await s.p.getByLabel('Tên tiêu chí').nth(0).fill('Mùi hôi sau thay băng'); await s.p.getByLabel('Lý do đề xuất, không bắt buộc').nth(0).fill('Hay gặp ở vết loét');
+  await s.p.getByLabel('Ý kiến khác, không bắt buộc').fill('Nên có hướng dẫn chụp ảnh cho điều dưỡng.');
+  await s.p.waitForTimeout(800);
+  await s.full('16-khao-sat-de-xuat-tieu-chi-moi');
+  await s.clickBtn('Xem lại', 900);
+  check('C-UI-11', 'Xem lại: đề xuất 2 thiếu tên bị báo, không gửi được', /Còn 1 câu chưa trả lời/.test(await s.text('ks-con-thieu')), await s.text('ks-con-thieu'));
+  await s.clickId('ks-thieu-E', 900);
+  await s.click(s.p.getByRole('button', { name: 'Xóa đề xuất 2' }).last(), 600);
+  await s.clickBtn('Xem lại', 900);
+  check('C-UI-12', 'Xem lại: đủ câu trả lời, tóm tắt từng phần', (await s.has('ks-du')) && /Cốt lõi 10 · Bổ sung 1 · Loại bỏ 0 · Chưa đủ cơ sở 1/.test(await s.text('ks-xem-lai-B')), await s.text('ks-xem-lai-B'));
+  await s.clickBtn('Gửi khảo sát', 1500);
+  d = await s.data();
+  const resp = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
+  check('C-UI-13', 'Gửi: một phản hồi "đã gửi", có thời điểm gửi, đủ 25 tiêu chí, 9 nhận định, 1 đề xuất', resp.length === 1 && resp[0].status === 'submitted' && !!resp[0].submittedAt && Object.keys(resp[0].criteria).length === 25 && Object.keys(resp[0].likert).length === 9 && resp[0].suggestions.length === 1);
+  check('C-UI-14', 'Màn khảo sát: "Đã hoàn thành", có "Xem và sửa câu trả lời" khi đợt còn mở', /Đã hoàn thành/.test(await s.text('khao-sat-nhan-trang-thai')) && (await s.hasBtn('Xem và sửa câu trả lời')));
+  await s.clickBtn('Xem và sửa câu trả lời', 1200);
+  await s.clickBtn('Gửi lại khảo sát', 1500);
+  d = await s.data();
+  const resp2 = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
+  check('C-UI-15', 'Sửa và gửi lại: vẫn một phản hồi, số lần gửi tăng, giữ lần gửi đầu', resp2.length === 1 && resp2[0].revision === 2 && resp2[0].firstSubmittedAt === resp[0].firstSubmittedAt);
+  await s.go('/doctor', 1200);
+  check('C-UI-16', 'Đã gửi: Trang chủ không còn lời nhắc', !(await s.has('nhac-khao-sat')));
+  const surveyData = await s.data();
+  const pageErrC = [...s.errors];
+  await s.browser.close();
+
+  // ================= C. Quản trị viên: kết quả khảo sát =================
+  s = await session();
+  await s.login('quantri', false);
+  await s.patch(`const src = ${JSON.stringify({ evaluations: surveyData.evaluations.filter((e) => e.id === 'e-ks-1'), surveyResponses: surveyData.surveyResponses, surveyCampaigns: surveyData.surveyCampaigns })};
+    const doc = d.accounts.find((a) => a.username === 'bacsi');
+    d.evaluations = [...d.evaluations, ...src.evaluations.map((e) => ({ ...e, doctorId: doc.id }))];
+    d.surveyResponses = src.surveyResponses.map((r) => ({ ...r, respondentId: doc.id }));
+    d.surveyCampaigns = src.surveyCampaigns;
+    return d;`);
+  await s.go('/admin', 1200);
+  check('C-UI-17', 'Trang chủ quản trị có ô "Khảo sát tiêu chí"', /Khảo sát tiêu chí/.test(await s.p.locator('body').innerText()));
+  await s.go('/admin-survey', 1500);
+  check('C-UI-18', 'Đợt khảo sát: 1 bác sĩ đủ điều kiện, 1 đã gửi, tỷ lệ phản hồi "1/1 (100%)" (tử số, mẫu số, phần trăm)', /\b1\b/.test(await s.text(`dot-${camp.id}-du-dk`)) && /1/.test(await s.text(`dot-${camp.id}-da-gui`)) && /1\/1 \(100%\)/.test(await s.text(`dot-${camp.id}-ty-le`)),
+    `${await s.text(`dot-${camp.id}-du-dk`)} · ${await s.text(`dot-${camp.id}-ty-le`)}`);
+  await s.click(s.p.getByText('Kết quả', { exact: true }).last(), 900);
+  await s.full('17-quan-tri-ket-qua-khao-sat');
+  check('C-UI-19', 'Kết quả: tiêu chí có tử số, mẫu số, số hợp lệ ("Cốt lõi 1/1 (100%)")', /Cốt lõi 1\/1 \(100%\)/.test(await s.text('kq-size-length')) && /Hợp lệ 1/.test(await s.text('kq-size-length')), (await s.text('kq-size-length')).replace(/\n/g, ' '));
+  check('C-UI-20', 'Kết quả Likert: dưới 3 phản hồi hợp lệ không tính trung vị (–), D8 "chưa đủ cơ sở 1"', /Trung vị –/.test(await s.text('kq-D1')) && /chưa đủ cơ sở 1/.test(await s.text('kq-D8')));
+  check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /chỉ gồm dữ liệu lưu trên thiết bị này/.test(await s.p.locator('body').innerText()));
+  const dl = s.p.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+  await s.clickBtn('Xuất CSV', 800);
+  const file = await dl;
+  let csv = '';
+  if (file) { const fp = path.join(OUT, 'khao-sat.csv'); await file.saveAs(fp); csv = fs.readFileSync(fp, 'utf8'); }
+  check('C-UI-22', 'Xuất CSV: có mã phản hồi, phiên bản, câu trả lời; không có mã bệnh nhân, tên bệnh nhân', !!csv && /response_id,campaign_id/.test(csv) && /keep_core/.test(csv) && !/BN0\d\d|p-3/.test(csv), file ? `${csv.split('\n').length} dòng` : 'không tải được');
+  await s.click(s.p.getByText('Sử dụng', { exact: true }).last(), 900);
+  check('C-UI-23', 'Thống kê sử dụng: số phiếu V1.0 và từng tiêu chí', (await s.has('su-dung-tong')) && (await s.has('sd-size-length')), await s.text('su-dung-tong'));
+  await s.click(s.p.getByText('Đợt', { exact: true }).last(), 600);
+  await s.clickBtn('Đóng khảo sát', 1000);
+  d = await s.data();
+  check('C-UI-24', 'Đóng khảo sát: trạng thái đợt "closed", ghi người và thời điểm đóng', d.surveyCampaigns.find((c) => c.id === camp.id)?.status === 'closed' && !!d.surveyCampaigns.find((c) => c.id === camp.id)?.closedAt);
+  await s.go('/admin-criteria', 1500);
+  check('C-UI-25', 'Tiêu chí đánh giá: danh mục hiện hành ghi "V1.0"', /V1\.0/.test(await s.p.locator('body').innerText()));
+  const pageErrAdmin = [...s.errors];
+  check('C-UI-26', 'Không có lỗi JavaScript trên trang trong nhóm C', pageErrC.length === 0 && pageErrAdmin.length === 0, [...pageErrC, ...pageErrAdmin].slice(0, 2).join(' | '));
+  await s.browser.close();
+
+  // ================= 18. Biểu đồ diện tích theo lần khám =================
+  s = await session();
+  await s.login();
+  await s.go('/wounds/w-3?the=danh-gia', 2000);
+  await s.full('18-bieu-do-dien-tich-theo-lan-kham');
+  check('H-UI-05', 'Tab Đánh giá của hồ sơ vết hiện biểu đồ diện tích theo lần khám', /Diễn biến diện tích|diện tích/i.test(await s.p.locator('body').innerText()));
+  await s.browser.close();
+
+  const pass = results.filter((r) => r.ok).length;
+  fs.writeFileSync(path.join(OUT, 'ket-qua.json'), JSON.stringify(results, null, 2));
+  console.log(`\nKẾT QUẢ: ${pass}/${results.length} đạt`);
+  process.exit(pass === results.length ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(2); });

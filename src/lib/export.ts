@@ -110,3 +110,30 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
   }
   return { count: images.length, zipName, shared, location: out.uri };
 }
+
+/**
+ * 16/12/2026: xuất một tệp văn bản (CSV khảo sát). Web: tải xuống; máy thật: ghi vào thư mục exports rồi mở bảng chia sẻ.
+ * Không tự tải lên dịch vụ nào.
+ */
+export async function exportTextFile(name: string, text: string, mime = 'text/csv'): Promise<{ location: string; shared: boolean }> {
+  if (Platform.OS === 'web') {
+    const blob = new Blob([text], { type: `${mime};charset=utf-8` });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return { location: 'Thư mục Tải xuống của trình duyệt', shared: true };
+  }
+  const { Directory, File, Paths } = await import('expo-file-system');
+  const dir = new Directory(Paths.document, 'exports');
+  if (!dir.exists) dir.create();
+  const out = new File(dir, name);
+  if (out.exists) out.delete();
+  out.create();
+  out.write(text);
+  const Sharing = await import('expo-sharing');
+  let shared = false;
+  if (await Sharing.isAvailableAsync()) { await Sharing.shareAsync(out.uri, { mimeType: mime, dialogTitle: name }); shared = true; }
+  return { location: out.uri, shared };
+}

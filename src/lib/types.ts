@@ -9,6 +9,7 @@ import type { AssessmentDraft, AssessmentField, AssessmentLabels, LocationCode, 
 import type { PwatAiPrediction } from './pwat';
 import type { CriteriaAssessment, CriteriaDraft } from './criteriaAssessment';
 import type { CriteriaCatalog } from './criteriaCatalog';
+import type { SurveyCampaign, SurveyResponse } from './criteriaSurvey';
 import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
 import type { StampCalibration, StampEstimate } from './stampCalibration';
 export type { PatientEditEntry };
@@ -120,6 +121,11 @@ export interface Wound {
   cause?: WoundCause;
   /** Các lần ghi nguyên nhân trước đó (chỉ thêm), để sửa nguyên nhân không làm mất lịch sử. */
   causeHistory?: WoundCause[];
+  /**
+   * 16/12/2026: thời điểm xuất hiện vết thương nếu biết: yyyy-mm-dd hoặc yyyy-mm (chỉ biết tháng). Trống là không rõ.
+   * Khác startDate (ngày bắt đầu theo dõi trong ứng dụng).
+   */
+  onsetDate?: string;
 }
 
 /** 01/12/2026: kiểm chứng kết quả nhận diện và diện tích AI/AR của bác sĩ. */
@@ -237,6 +243,72 @@ export interface WoundImage {
   replacedBy?: string;
   /** 09/12/2026: ảnh này chụp lại thay cho ảnh khác cùng lượt khám. */
   replaces?: string;
+  /**
+   * 16/12/2026: bộ 3–5 ảnh của một vết trong một lần khám (captureSet.ts). Ảnh cũ (trước bộ ảnh) để trống: đọc như bộ một ảnh.
+   * setRole 'representative': ảnh đại diện, nơi duy nhất có đo, hiệu chuẩn, gán nhãn. 'supporting': ảnh bổ sung, chỉ ảnh gốc,
+   * không nhãn hình học (không chép từ ảnh đại diện), không tính là ảnh thiếu nhãn, không vào tập có nhãn.
+   */
+  captureSetId?: string;
+  setSeq?: number;
+  setRole?: 'representative' | 'supporting';
+}
+
+/** 16/12/2026: một bộ ảnh (3–5 ảnh) của một vết thương trong một lần khám. */
+export interface CaptureSet {
+  id: string;
+  patientId: string;
+  woundId: string;
+  visitId: string;
+  doctorId: string;
+  /** Theo thứ tự chụp (setSeq 1..5). */
+  imageIds: string[];
+  representativeImageId: string;
+  /** Phiếu đánh giá chính thức đang có hiệu lực của bộ ảnh (nếu đã đánh giá). */
+  assessmentId?: string;
+  /** complete: đang dùng; replaced: đã được thay bằng bộ chụp lại trong cùng lần khám. */
+  status: 'complete' | 'replaced';
+  createdAt: string;
+  updatedAt: string;
+  replacedBy?: string;
+  /** Lịch sử đổi ảnh đại diện (chỉ thêm). Nhãn hình học ở lại với ảnh cũ, không chép sang ảnh mới. */
+  repHistory?: { at: string; by: string; from: string; to: string }[];
+  /** Đổi ảnh đại diện sau khi đã đo: các thông tin phụ thuộc ảnh cần xác nhận lại (đo, gán nhãn, phiếu). */
+  needsReconfirm?: boolean;
+  /** Lịch sử chụp của bộ (thêm, chụp lại, xóa, chọn đại diện) lúc còn là nháp. */
+  shotHistory?: ShotEvent[];
+}
+
+/**
+ * 16/12/2026: bộ ảnh đang chụp dở (tự lưu sau mỗi ảnh hợp lệ). Chưa phải dữ liệu chính thức: không vào hồ sơ, biểu đồ, phiếu đánh giá.
+ * Tiếp tục đúng bệnh nhân, vết thương (hoặc vị trí vết mới) và lần khám; lưu bộ ảnh thì xóa nháp.
+ */
+export interface CaptureSetDraft {
+  id: string;
+  by: string;
+  /** Tham số mở buồng chụp (luồng, bệnh nhân, vết, vị trí, nguyên nhân, lần khám) để mở lại đúng ngữ cảnh. */
+  params: Record<string, string>;
+  woundId: string | null;
+  patientId: string | null;
+  visitId: string | null;
+  /** Khóa ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám): mỗi ngữ cảnh một nháp, không tạo bộ trùng. */
+  scope: string;
+  shots: CaptureShot[];
+  representativeKey: string | null;
+  /** Lịch sử thêm, chụp lại, xóa, chọn đại diện (chỉ thêm), chép sang bộ ảnh khi lưu. */
+  history: ShotEvent[];
+  createdAt: string;
+  updatedAt: string;
+}
+/** 16/12/2026: một thao tác trên bộ ảnh đang chụp. replace giữ uri ảnh cũ để truy vết; ảnh cũ không còn trong bộ. */
+export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative' | 'missing'; key: string; oldKey?: string; oldUri?: string }
+/** 16/12/2026: một ảnh hợp lệ trong bộ ảnh đang chụp (đã qua kiểm tra chất lượng). */
+export interface CaptureShot {
+  key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string;
+  /**
+   * 16/12/2026 (review PR 101, P1-03): nơi lưu bền của ảnh nháp: "idb:nhap-<key>" (IndexedDB trên web) hoặc tệp trong bộ nhớ ứng dụng
+   * (wound-images/nhap-<key>.<ext>). Không có là ảnh vừa chụp, chưa lưu nháp (uri tạm của camera).
+   */
+  storedUri?: string;
 }
 
 /** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */
@@ -258,6 +330,10 @@ export interface EvaluationDraftRecord {
   catalogVersion: string;
   /** 14/12/2026: phiếu 6 bước theo danh mục tiêu chí dùng chung (criteriaAssessment.ts). Nháp cũ không có. */
   criteria?: CriteriaDraft;
+  /** 16/12/2026 (review PR 101): bộ ảnh của nháp; mỗi bộ tối đa một nháp đang tiếp tục. Không bỏ liên kết ảnh khi đã thuộc bộ. */
+  captureSetId?: string;
+  /** 16/12/2026: nháp là chỉnh sửa phiếu chính thức đang có hiệu lực (mã phiếu, phiên bản lúc mở). */
+  revisionOf?: { evaluationId: string; revision: number };
 }
 
 /**
@@ -365,7 +441,20 @@ export interface Evaluation {
   custom?: CustomAssessment;
   /** 14/12/2026: phiếu theo danh mục tiêu chí dùng chung, giữ phiên bản danh mục và kết quả từng tiêu chí. Không có labels, custom. */
   criteria?: CriteriaAssessment;
+  /**
+   * 16/12/2026 (review PR 101, P0-03): phiếu của bộ ảnh có một bản đang hiệu lực, giữ mã; mỗi lần chỉnh sửa tăng revision (bắt đầu 1),
+   * bản trước chuyển vào AppData.evaluationRevisions (không là lần khám mới, không đếm trùng).
+   */
+  revision?: number;
+  /** Mã bản trước: "<mã phiếu>@<revision>". */
+  previousRevisionId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
+
+/** 16/12/2026: bản cũ của phiếu đã được chỉnh sửa (chỉ đọc, lịch sử). */
+export type EvaluationRevision = Evaluation & { revisionId: string; supersededAt: string; supersededBy: string };
 
 export interface EvaluationSnapshot {
   location: string;
@@ -629,6 +718,8 @@ export interface AppData {
   deptTemplates?: DeptTemplate[];
   /** 08/12/2026: phiếu đánh giá nháp. Tùy chọn để dữ liệu cũ đọc được. */
   evaluationDrafts?: EvaluationDraftRecord[];
+  /** 16/12/2026 (review PR 101): bản cũ của phiếu đã chỉnh sửa. */
+  evaluationRevisions?: EvaluationRevision[];
   /** 08/12/2026: lịch sử kết thúc theo dõi, lưu trữ và hoàn tác. Tùy chọn để dữ liệu cũ đọc được. */
   trackingEvents?: TrackingEvent[];
   /** 09/12/2026: lượt khám có mã và giờ bắt đầu. Tùy chọn để dữ liệu cũ đọc được. */
@@ -642,6 +733,12 @@ export interface AppData {
   labelDrafts?: LabelEditDraft[];
   /** 14/12/2026: mọi phiên bản danh mục tiêu chí đánh giá (criteriaCatalog.ts). Trống: dùng danh mục mặc định phiên bản 1. */
   criteriaCatalogs?: CriteriaCatalog[];
+  /** 16/12/2026: bộ ảnh 3–5 ảnh và nháp bộ ảnh đang chụp. Tùy chọn để dữ liệu cũ đọc được. */
+  captureSets?: CaptureSet[];
+  captureDrafts?: CaptureSetDraft[];
+  /** 16/12/2026: đợt khảo sát và phản hồi khảo sát bộ tiêu chí (criteriaSurvey.ts). Tùy chọn để dữ liệu cũ đọc được. */
+  surveyCampaigns?: SurveyCampaign[];
+  surveyResponses?: SurveyResponse[];
   counters: { image: number; patient: number };
 }
 

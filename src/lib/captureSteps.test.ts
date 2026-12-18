@@ -2,7 +2,7 @@
 // 09/12/2026: luồng chụp và đánh dấu từng bước (mỗi màn một nhiệm vụ).
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097
-import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, staleMarks, suggestionFit } from './captureSteps.ts';
+import { captureSteps, labelEditSteps, withSetReview, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, staleMarks, suggestionFit } from './captureSteps.ts';
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
@@ -30,6 +30,12 @@ t('CS-TEM (15/12/2026) Hiệu chuẩn ngay sau Kiểm tra ảnh, trước Chọn
     assert.equal(l[l.indexOf('fit') + 1], 'calib'); assert.equal(l[l.indexOf('calib') + 1], 'target');
   }
   for (const f of ['beyond', 'closed', 'skipped'] as const) { assert.ok(!captureSteps('B', f, true, true).includes('calib')); assert.ok(!labelEditSteps(f, true, true).includes('calib')); }
+});
+t('CS-BO (16/12/2026) bộ ảnh: Xem lại bộ ảnh ngay sau Chụp ảnh, trước Kiểm tra ảnh đại diện; chỉnh nhãn ảnh đã có không có bước này', () => {
+  assert.deepEqual(withSetReview(captureSteps('B', 'within', false)).slice(0, 4), ['capture', 'set', 'fit', 'calib']);
+  assert.deepEqual(withSetReview(captureSteps('A', 'closed', false)), ['capture', 'set', 'fit', 'review']);
+  assert.deepEqual(withSetReview(withSetReview(captureSteps('B', null, false))), withSetReview(captureSteps('B', null, false)));
+  assert.ok(!withSetReview(labelEditSteps('within', false)).includes('set'));
 });
 t('CS-05 điểm trong đa giác', () => {
   const sq: [number, number][] = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.4], [0.1, 0.4]];

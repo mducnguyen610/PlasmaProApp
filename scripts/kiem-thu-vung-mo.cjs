@@ -9,7 +9,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const JSZip = require('jszip');
 const seed = require('./du-lieu-vung-mo.cjs');
 const BASE = process.argv[2] || 'http://localhost:8092';
@@ -60,7 +60,7 @@ async function session() {
     await click(/^Mở camera$/, 1500);
     let on = false;
     for (let i = 0; i < 30 && !on; i++) { await p.waitForTimeout(500); on = (await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()) > 0; }
-    if (on) { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); }
+    if (on) { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); await quaBoAnh(p); }
     return on;
   };
   const step = async () => (await text('ten-buoc'));
@@ -311,7 +311,8 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   const rv2 = await s.tissueToReview(() => fillAll(s));
   await s.click(/^Lưu và đánh giá$/, 3000);
   d = await s.store();
-  const fresh = d.images.filter((i) => i.woundId === 'w-4' && !['IMG9301', 'IMG9303', 'IMG9309'].includes(i.id));
+  // 16/12/2026: chụp mới lưu một bộ 3 ảnh; chỉ ảnh đại diện có số đo, vùng mô. Đếm ảnh không phải ảnh hỗ trợ.
+  const fresh = d.images.filter((i) => i.woundId === 'w-4' && !['IMG9301', 'IMG9303', 'IMG9309'].includes(i.id) && i.setRole !== 'supporting');
   await check('V5-03 lưu một ảnh mới có 1 vùng mô (chưa xác nhận), thời điểm chụp', rv2 === 'Xem lại' && fresh.length === 1 && fresh[0].tissue?.regions.length === 1 && !!fresh[0].capturedAt, `${rv2} ${fresh.length}`);
   await s.go('/wounds/w-4', 2000);
   await check('V5-04 ảnh mới làm ảnh bìa, nút đổi thành "Chụp lại · LK.."', (await s.text('nguon-anh-dang-xem')).startsWith('Ảnh lần khám') && /Chụp lại · LK0\d\s+LK0\d \(\d\d:\d\d\): thay ảnh IMG\d+/.test(await s.text('nut-chup-anh')), `${await s.text('nguon-anh-dang-xem')} | ${await s.text('nut-chup-anh')}`);
@@ -321,7 +322,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await check('V5-05 Chụp lại mang mã ảnh cần thay', /thay=IMG/.test(s.p.url()), s.p.url());
   await s.click(/^Hủy, quay lại VT02$/, 1500);
   d = await s.store();
-  await check('V5-06 hủy thay thế: ảnh và nhãn cũ giữ nguyên', d.images.filter((i) => i.woundId === 'w-4').length === n0 + 1 && d.images.find((i) => i.id === fresh[0].id).status !== 'excluded' && d.images.find((i) => i.id === fresh[0].id).tissue?.regions.length === 1);
+  await check('V5-06 hủy thay thế: ảnh và nhãn cũ giữ nguyên', d.images.filter((i) => i.woundId === 'w-4' && i.setRole !== 'supporting').length === n0 + 1 && d.images.find((i) => i.id === fresh[0].id).status !== 'excluded' && d.images.find((i) => i.id === fresh[0].id).tissue?.regions.length === 1);
   // Chụp lại thật.
   await s.go('/wounds/w-4', 1800);
   await s.click(/^Chụp lại · LK/, 1800);
@@ -331,7 +332,7 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   d = await s.store();
   const old = d.images.find((i) => i.id === fresh[0].id);
   const nw = d.images.find((i) => i.replaces === fresh[0].id);
-  await check('V5-08 chụp lại: ảnh cũ Không sử dụng (không xóa), ảnh mới cùng lượt, không thừa kế vùng mô', old.status === 'excluded' && old.replacedBy === nw?.id && nw?.visitId === old.visitId && !nw?.tissue && d.images.filter((i) => i.woundId === 'w-4' && i.visitId === old.visitId && i.status !== 'excluded').length === 1, `${old.status} ${nw?.id}`);
+  await check('V5-08 chụp lại: ảnh cũ Không sử dụng (không xóa), ảnh mới cùng lượt, không thừa kế vùng mô', old.status === 'excluded' && old.replacedBy === nw?.id && nw?.visitId === old.visitId && !nw?.tissue && d.images.filter((i) => i.woundId === 'w-4' && i.visitId === old.visitId && i.status !== 'excluded' && i.setRole !== 'supporting').length === 1, `${old.status} ${nw?.id}`);
 
   // ================= V6. Tab Đánh giá, Phác đồ =================
   await s.login();

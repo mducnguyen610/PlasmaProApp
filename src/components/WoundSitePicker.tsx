@@ -21,12 +21,12 @@ import { C, raised, T } from '@/theme';
 const R = 16;
 
 /** Thanh tiến trình 2 đoạn và "Bước n/2". */
-export function SiteProgress({ step }: { step: 1 | 2 }) {
-  return <View testID="tien-trinh-vi-tri" accessible accessibilityRole="progressbar" accessibilityLabel={`Bước ${step} trên 2`} accessibilityValue={{ min: 1, max: 2, now: step }} style={{ gap: 6 }}>
+export function SiteProgress({ step, total = 2 }: { step: number; total?: number }) {
+  return <View testID="tien-trinh-vi-tri" accessible accessibilityRole="progressbar" accessibilityLabel={`Bước ${step} trên ${total}`} accessibilityValue={{ min: 1, max: total, now: step }} style={{ gap: 6 }}>
     <View style={{ flexDirection: 'row', gap: 6 }}>
-      {[1, 2].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? C.primary : C.border }} />)}
+      {Array.from({ length: total }, (_, k) => k + 1).map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? C.primary : C.border }} />)}
     </View>
-    <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{`Bước ${step}/2`}</Text>
+    <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{`Bước ${step}/${total}`}</Text>
   </View>;
 }
 

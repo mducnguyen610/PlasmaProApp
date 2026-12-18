@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 import type { ReactNode } from 'react';
 
 import { Button, Empty, Header, Screen } from '@/components/ui';
@@ -23,10 +24,10 @@ export function useCanView(patient?: Patient) {
  * Màn chặn. Tách hai trường hợp (rà soát giao diện 11/11/2026, mục 7): `notFound` khi mã trong đường dẫn không có trong dữ liệu,
  * còn lại là không có quyền. Tiêu đề ngắn để không bị cắt trên máy 360 pt.
  */
-export function NoAccess({ notFound = false }: { notFound?: boolean }): ReactNode {
+export function NoAccess({ notFound = false, reason }: { notFound?: boolean; reason?: string }): ReactNode {
   return (
-    <Screen header={<Header back title={notFound ? 'Không tìm thấy' : 'Không có quyền'} />}>
-      {notFound
+    <Screen header={<Header back title={reason ? 'Không dùng được ảnh này' : notFound ? 'Không tìm thấy' : 'Không có quyền'} />}>
+      {reason ? <View testID="ly-do-tu-choi"><Empty icon="images-outline" text={reason} /></View> : notFound
         ? <Empty icon="search-outline" text="Không tìm thấy mục này. Có thể mục đã bị xóa hoặc đường dẫn không đúng." />
         : <Empty icon="lock-closed-outline" text="Tài khoản này không được phân công cho hồ sơ này nên không xem được." />}
       <Button label="Quay lại" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />

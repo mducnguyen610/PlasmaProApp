@@ -27,6 +27,7 @@ import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
+import { onsetText } from '@/lib/woundSites';
 import { WOUND } from '@/theme.status';
 
 
@@ -95,6 +96,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
         <InfoRow label="Vị trí" value={w.location} />
         <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
+        {w.onsetDate ? <InfoRow label="Thời điểm xuất hiện" value={onsetText(w.onsetDate)} /> : null}
         {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
         <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />

@@ -7,10 +7,11 @@ import type { FrameFit } from './photoMarks.ts';
 
 export type Point = [number, number];
 
-export type StepName = 'capture' | 'fit' | 'calib' | 'target' | 'head' | 'outline' | 'tissue' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
+export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'target' | 'head' | 'outline' | 'tissue' | 'length' | 'width' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
+  set: 'Xem lại bộ ảnh',
   fit: 'Kiểm tra ảnh',
   calib: 'Hiệu chuẩn',
   target: 'Chọn điểm trên vết',
@@ -60,6 +61,15 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
  */
 export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
   return captureSteps('B', fit, partialKept, partialMarking).filter((s) => s !== 'capture' && s !== 'assess');
+}
+
+/**
+ * 16/12/2026 (bộ ảnh 3 đến 5 ảnh): thêm bước "Xem lại bộ ảnh" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
+ * dụng cho ảnh đại diện. Luồng chỉnh nhãn ảnh đã có không có bước này.
+ */
+export function withSetReview(steps: StepName[]): StepName[] {
+  const i = steps.indexOf('capture');
+  return i < 0 || steps.includes('set') ? steps : [...steps.slice(0, i + 1), 'set', ...steps.slice(i + 1)];
 }
 
 /** Điểm nằm trong đa giác (tia ngang). Đa giác dưới 3 điểm: false. */

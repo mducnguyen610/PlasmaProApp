@@ -120,6 +120,8 @@ const other = { id: 'u-bs2', role: 'doctor', locked: false, name: 'BS2' } as nev
 const now = '2026-12-14T03:00:00.000Z', today = '2026-12-14';
 const base = {
   accounts: [], patients: [{ id: 'p-1', code: 'BN001', doctorId: 'u-bs1' }], wounds: [{ id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Gót chân', status: 'active' }],
+  // 16/12/2026: ghim danh mục gốc (phiếu 6 bước); dữ liệu mới mặc định có thêm V1.0.
+  criteriaCatalogs: [DEFAULT_CATALOG],
   images: [im], evaluations: [], evaluationDrafts: [], visits: [{ id: 'V-1', patientId: 'p-1', code: 'LK01', startedAt: now, startedBy: 'u-bs1' }],
 } as unknown as AppData;
 assert.throws(() => applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: d0, imageId: 'IMG1', visitId: 'V-1' }, { actor: other, now, ids: { draftId: 'D1', evaluationId: 'E1' } }), /bác sĩ phụ trách/);

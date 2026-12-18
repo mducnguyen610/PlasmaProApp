@@ -6,7 +6,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-chinh-ui-ba-nhom.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu';
@@ -58,7 +58,7 @@ async function session(media) {
     for (let i = 0; i < 30 && !on; i++) { await p.waitForTimeout(500); on = (await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()) > 0; }
     return on;
   };
-  const snap = async () => { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); };
+  const snap = async () => { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); await quaBoAnh(p); };
   /** Mở một tiêu chí trên phiếu (bảng chọn), chọn mục theo tên, đóng bằng "Xong" nếu bảng còn mở. */
   const pick = async (field, name, kind = 'radio') => {
     if (!(await clickId(`dong-tieu-chi-${field}`, 500))) return false;
@@ -269,7 +269,8 @@ async function session(media) {
   await s.go('/guided-capture?woundId=w-4&visitId=V-4', 2000);
   await s.shoot(); await s.snap();
   t = await s.body();
-  await check('K3-10 ảnh mờ: chụp lại ngay, không có "Dùng ảnh này"', t.includes('Ảnh bị mờ') && (await s.hasBtn(/^Chụp lại$/)) && !(await s.hasBtn(/^Dùng ảnh này$/)));
+  // 16/12/2026 (bộ ảnh): ảnh mờ bị từ chối ngay trong buồng chụp, không vào bộ, camera mở lại để chụp lại; không có "Dùng ảnh này".
+  await check('K3-10 ảnh mờ: chụp lại ngay, không có "Dùng ảnh này"', /bị mờ/.test(t) && /0\/5 ảnh/.test(t) && !(await s.hasBtn(/^Dùng ảnh này$/)));
   await s.b.close();
 
   // ================= K3. Vết thương quá lớn, lưu ảnh một phần, không điểm diện tích =================
@@ -300,7 +301,8 @@ async function session(media) {
   }
   await check('K3-14 ảnh một phần bỏ qua viền, dài, rộng', !seen.includes('Đường viền') && !seen.includes('Chiều dài'), seen.join(' > '));
   d = await s.store();
-  const imgs = d.images.filter((i) => i.woundId === 'w-4');
+  // 16/12/2026: chụp mới lưu một bộ 3 ảnh; chỉ đếm ảnh không phải ảnh hỗ trợ.
+  const imgs = d.images.filter((i) => i.woundId === 'w-4' && i.setRole !== 'supporting');
   const part = imgs.find((i) => i.frameFit === 'beyond');
   await check('K3-15 lưu ảnh một phần: trạng thái "Vết thương quá lớn", không diện tích từ ảnh', imgs.length === nImg0 + 1 && part && !part.areaCm2 && !(part.measurement?.areaCm2) && !!part.visitId && part.visitId !== 'V-4', part ? JSON.stringify({ fit: part.frameFit, a: part.areaCm2 ?? null, v: part.visitId }) : `ảnh ${imgs.length}/${nImg0}`);
   await s.go('/wounds/w-4?the=danh-gia', 1800);

@@ -1,7 +1,7 @@
 // Chạy: node src/lib/persistence.test.ts
 // Stage 9C (gói D): ghi tuần tự đúng thứ tự gọi, lỗi ghi được báo, dữ liệu hỏng được giữ bản sao, đọc lỗi được báo.
 import assert from 'node:assert/strict';
-import { createPersistence, PENDING_CAPTURE_KEY, SESSION_KEY, STORAGE_KEY, UNREADABLE_PREFIX, type KeyValueStore } from './persistence.ts';
+import { createPersistence, withSetImages, PENDING_CAPTURE_KEY, SESSION_KEY, STORAGE_KEY, UNREADABLE_PREFIX, type KeyValueStore } from './persistence.ts';
 
 type Op = { key: string; value: string };
 function fakeKv(opts: { delays?: number[]; failWrites?: Set<number>; failRead?: boolean } = {}) {
@@ -104,5 +104,39 @@ function fakeKv(opts: { delays?: number[]; failWrites?: Set<number>; failRead?: 
   assert.notEqual(PENDING_CAPTURE_KEY, STORAGE_KEY);
   const bad = fakeKv({ failRead: true });
   assert.equal(await createPersistence(bad.kv).loadPending(), null);
+}
+
+// Bộ ảnh lớn: đọc lại đúng từng ảnh, ghi lỗi không làm mất bản cũ, không đụng ảnh nháp.
+{
+  const meta = fakeKv({ failWrites: new Set([1]) }), files = fakeKv();
+  let seq = 0;
+  const open = () => createPersistence(withSetImages(meta.kv, files.kv, () => String(++seq)));
+  const p = open();
+  const images = Array.from({ length: 5 }, (_, i) => ({ id: String(i), captureSetId: 'S', uri: 'data:image/jpeg;base64,' + i }));
+  files.mem.set('idb:nhap-1', 'draft');
+  await p.saveData({ images });
+  assert.ok(!meta.mem.get(STORAGE_KEY)!.includes('data:image'));
+  assert.equal(files.mem.size, 6);
+  await assert.rejects(p.saveData({ images: [{ ...images[0], uri: 'data:image/jpeg;base64,new' }] }), /quota/);
+  assert.equal(files.mem.size, 6);
+  const reopened = open();
+  assert.deepEqual(await reopened.load(), { kind: 'loaded', data: { images }, session: null });
+  await reopened.saveData({ images: images.slice(0, 3) });
+  assert.equal(seq, 6, 'không ghi lại ảnh không đổi');
+  assert.equal(files.mem.size, 4);
+  const original = meta.mem.get(STORAGE_KEY)!;
+  files.mem.delete('idb:bo-anh-1');
+  assert.equal((await open().load()).kind, 'failed');
+  assert.equal(meta.mem.get(STORAGE_KEY), original);
+  await reopened.saveData({ images: [] });
+  assert.deepEqual([...files.mem.keys()], ['idb:nhap-1']);
+}
+{
+  const meta = fakeKv(), files = fakeKv({ failWrites: new Set([1]) });
+  let n = 0;
+  const p = createPersistence(withSetImages(meta.kv, files.kv, () => String(++n)));
+  await assert.rejects(p.saveData({ images: [1, 2].map(id => ({ id, captureSetId: 'S', uri: 'data:image/jpeg;base64,abc' })) }), /quota/);
+  assert.equal(files.mem.size, 0);
+  assert.equal(meta.mem.size, 0);
 }
 console.log('persistence.test: đạt');

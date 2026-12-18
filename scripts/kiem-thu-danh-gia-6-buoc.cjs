@@ -7,7 +7,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh, danhMuc6Buoc } = require('./lib-hieu-chuan.cjs');
 const seed = require('./du-lieu-danh-gia-6-buoc.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
 const OUT = process.argv[3] || './kiem-thu-danh-gia';
@@ -56,7 +56,7 @@ async function session(extra = '') {
   };
   await go('/', 800); await p.evaluate(() => localStorage.clear());
   await login('bacsi');
-  await patch(seed().replace(/return d;\s*$/, `${extra}\n return d;`));
+  await patch(seed().replace(/return d;\s*$/, `${extra}\n${danhMuc6Buoc()}\n return d;`));
   const stepNo = async () => text('so-buoc');
   const s = { b, p, vis, go, tid, has, text, body, btn, click, clickId, tap, drag, store, patch, login, stepNo };
   cur = s;
@@ -105,7 +105,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.go('/guided-capture?woundId=w-4&lanKham=moi&tu=ho-so', 2000);
   await s.click(/^Mở camera$/, 1500);
   for (let k = 0; k < 30 && !(await s.btn(/^Chụp ảnh$/).count()); k++) await s.p.waitForTimeout(500);
-  await s.click(/^Chụp ảnh$/, 3500);
+  await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
   await quaHieuChuan(s.p);
   for (let i = 0; i < 12; i++) {
@@ -132,8 +132,8 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.click(/^Xác nhận và lưu$/, 1800);
   d = await s.store();
   e = ev(d).find((x) => x.imageId === newImg?.id);
-  await check('DG-01c đủ 6 bước, Xem lại, lưu một phiếu: 25 kết quả, phiên bản 1, gắn ảnh mới và lượt khám của ảnh',
-    !!e && e.criteria.results.length === 25 && e.criteria.catalogVersion === 1 && e.visitId === newImg.visitId && /\/evaluations\//.test(s.p.url()) && (await s.has('ket-qua-danh-muc')), e ? `${e.criteria.results.length} kết quả` : 'không có phiếu');
+  await check('DG-01c đủ 6 bước, Xem lại, lưu một phiếu: 25 kết quả, phiên bản 3 (16/12: 1 → V1.0 → 3 không phân tầng), gắn ảnh mới và lượt khám của ảnh',
+    !!e && e.criteria.results.length === 25 && e.criteria.catalogVersion === 3 && e.visitId === newImg.visitId && /\/evaluations\//.test(s.p.url()) && (await s.has('ket-qua-danh-muc')), e ? `${e.criteria.results.length} kết quả` : 'không có phiếu');
   await check('DG-01d ảnh mới chưa đo: chiều dài, rộng, diện tích là "Chưa đánh giá được", không có số giả',
     !!e && ['size-length', 'size-width', 'size-area'].every((k) => resOf(e, k).status === 'unable' && resOf(e, k).value === null) && e.areaCm2 === null);
   await check('DG-14 lần đầu? (vết đã có phiếu cũ: tiến triển do bác sĩ chọn)', !!e && resOf(e, 'course-progress').value === 'improving' && resOf(e, 'course-progress').source === 'manual');
@@ -324,14 +324,14 @@ async function fillAll(s, { estimateGran = false } = {}) {
   d = await s.store();
   const cats = d.criteriaCatalogs ?? [];
   const curC = cats.reduce((a, b) => (b.version > a.version ? b : a), cats[0] ?? { version: 1, criteria: [] });
-  await check('DG-17c sửa tên và thêm tiêu chí: mỗi lần một phiên bản (hiện hành 3), phiên bản 1 giữ nguyên',
-    curC.version === 3 && curC.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu tối đa' && curC.criteria.some((c) => c.name === 'Màu dịch') && cats.find((c) => c.version === 1)?.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu', `v${curC.version}`);
+  await check('DG-17c sửa tên và thêm tiêu chí: mỗi lần một phiên bản (hiện hành 5 sau 1, V1.0, 3), phiên bản 1 giữ nguyên',
+    curC.version === 5 && curC.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu tối đa' && curC.criteria.some((c) => c.name === 'Màu dịch') && cats.find((c) => c.version === 1)?.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu', `v${curC.version}`);
   await s.go('/admin-criteria', 1200); await s.p.getByText('Xem trước', { exact: true }).last().click(); await s.p.waitForTimeout(700);
   await check('DG-17d xem trước phiếu: 6 màn, có tiêu chí mới', (await s.vis(s.p.locator('[data-testid^="xem-truoc-"]')).count()) === 6 && /Màu dịch/.test(await s.body()));
   await s.login('bacsi');
   await s.go(`/evaluations/${savedId}`, 1800);
   const old = await s.body();
-  await check('DG-18a phiếu đã lưu giữ phiên bản 1 và tên cũ "Độ sâu", không có tiêu chí mới', /phiên bản 1/.test(old) && /Độ sâu/.test(old) && !/Độ sâu tối đa|Màu dịch/.test(old), '');
+  await check('DG-18a phiếu đã lưu giữ phiên bản lúc tạo (3) và tên cũ "Độ sâu", không có tiêu chí mới', /phiên bản 3/.test(old) && /Độ sâu/.test(old) && !/Độ sâu tối đa|Màu dịch/.test(old), '');
   await s.go('/evaluate/w-3', 2000);
   await check('DG-18b nháp mở trước khi đổi danh mục giữ phiên bản 1 và báo có phiên bản mới', (await s.has('phien-ban-cu')) && !(await s.has('tieu-chi-exudate-tc1')), await s.text('phien-ban-cu'));
   await s.go('/evaluate/w-4?imageId=IMG9303', 2000);

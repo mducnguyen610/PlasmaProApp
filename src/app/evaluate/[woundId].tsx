@@ -2,20 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View, type ScrollViewInstance } from 'react-native';
+import { AppState, Pressable, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { AssessPhoto, CriterionField, Options, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
-  aiArea, compositionOf, criteriaDraftsOf, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
-  resultText, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type Problem,
+  aiArea, compositionOf, criteriaDraftsOf, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
+  resultText, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
-import { catalogAt, CRITERIA_GROUPS, currentCatalog, groupCriteria, type CatalogCriterion, type GroupCode, type LinkKey } from '@/lib/criteriaCatalog';
+import { assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
+import {
+  assessmentPages, catalogAt, catalogName, CRITERIA_GROUPS, currentCatalog, GROUP_TITLE, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode, type LinkKey,
+} from '@/lib/criteriaCatalog';
 import { confirm } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -38,8 +41,10 @@ import { C, numeric, radius, T } from '@/theme';
  * - Vùng mô chưa xác nhận: tỷ lệ chỉ "Tạm tính", không thành kết quả và không tính là đã nhập.
  * - Đổi ảnh: ảnh, lần khám đổi cùng lúc; bỏ mục của ảnh cũ (chưa đánh giá được, ước lượng tỷ lệ mô, xác nhận đã xem); đổi sang lần khám khác thì hỏi trước.
  * Tham số: imageId (ảnh vừa chụp, ảnh đã có, ảnh bệnh nhân gửi), visitId, nhap (tiếp tục đúng nháp).
+ * 16/12/2026 (bộ tiêu chí V1.0): danh mục có phân tầng dùng 3 màn gộp nhóm; mỗi nhóm hiện tiêu chí cốt lõi, tiêu chí bổ sung nằm trong
+ * "Đánh giá bổ sung" thu gọn mặc định, không bắt buộc. Danh mục cũ giữ 6 màn. Phiếu ghi tiêu chí đã hiện, số lần mở phần bổ sung và
+ * thời gian thao tác (không tính lúc ứng dụng chạy nền) để thống kê khảo sát. Ảnh thuộc bộ ảnh: hiện cả bộ (chỉ ảnh đại diện có số đo).
  */
-const REVIEW = 6;
 const MEASURE_LINKS: LinkKey[] = ['measure.length', 'measure.width', 'measure.area'];
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString();
@@ -52,23 +57,44 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 }
 
 export default function Evaluate() {
-  const { woundId, imageId, visitId, nhap } = useLocalSearchParams<{ woundId: string; imageId?: string; nhap?: string; visitId?: string }>();
+  const { woundId, imageId: imageParam, visitId, nhap, sua } = useLocalSearchParams<{ woundId: string; imageId?: string; nhap?: string; visitId?: string; sua?: string }>();
   const { data, me, saveCriteriaDraft, finalizeCriteria, discardEvaluationDraft } = useStore();
   const { wound, patient, imagesOf } = useLookups();
   const w = wound(woundId);
   const p = patient(w?.patientId);
   const canManage = useCanManage(p);
   const records = data.visits ?? [];
-  const images = w ? woundImagesNewest(imagesOf(w.id), w.id, records) : [];
-  const fromDraft = (r: EvaluationDraftRecord) => ({ draftId: r.id as string | null, cd: r.criteria ?? newCriteriaDraft(currentCatalog(data)), img: r.imageId ?? null, visit: r.visitId ?? null, savedAt: r.criteria ? r.updatedAt as string | null : null });
+  // 16/12/2026 (review PR 101, P0-02): ảnh bổ sung của bộ chỉ để xem tham khảo, không vào danh sách chọn nguồn đánh giá.
+  const images = w ? woundImagesNewest(imagesOf(w.id), w.id, records).filter((i) => i.setRole !== 'supporting' && i.status !== 'excluded') : [];
+  // Mở bằng ảnh bổ sung (đường dẫn cũ): dùng ảnh đại diện hiện hành của bộ đó.
+  const imageId = (() => {
+    const im = imageParam ? data.images.find((i) => i.id === imageParam) : undefined;
+    const st = im?.setRole === 'supporting' ? setOf(data, im.captureSetId) : undefined;
+    return st ? st.representativeImageId : imageParam;
+  })();
+  const fromDraft = (r: EvaluationDraftRecord) => ({ draftId: r.id as string | null, cd: r.criteria ? stripUsage(r.criteria) : newCriteriaDraft(currentCatalog(data)), usage: r.criteria?.usage ?? null, img: r.imageId ?? null, visit: r.visitId ?? null, savedAt: r.criteria ? r.updatedAt as string | null : null });
   const [init] = useState(() => {
     const mine = criteriaDraftsOf(data, woundId, me?.id);
     const byId = nhap ? (data.evaluationDrafts ?? []).find((x) => x.id === nhap && x.woundId === woundId && x.doctorId === me?.id) : undefined;
     if (byId) return { ...fromDraft(byId), conflict: null as EvaluationDraftRecord | null };
+    // 16/12/2026 (review PR 101, P0-03): bộ ảnh đã có phiếu chính thức: mở phiếu đó để chỉnh sửa (một phiếu có hiệu lực), không tạo phiếu độc lập.
+    const editEv = sua ? data.evaluations.find((e) => e.id === sua && e.woundId === woundId && !!e.criteria) : undefined;
+    const askedIm = imageId ? data.images.find((i) => i.id === imageId) : undefined;
+    const st = setOf(data, editEv ? data.images.find((i) => i.id === editEv.imageId)?.captureSetId ?? editEv.criteria?.captureSetId : askedIm?.captureSetId);
+    const setActive = st?.assessmentId ? data.evaluations.find((e) => e.id === st.assessmentId) : undefined;
+    const target = editEv ?? setActive;
+    if (st) {
+      const dr = setDraft(data, st);
+      if (dr && dr.doctorId === me?.id) return { ...fromDraft(dr), conflict: null };
+    }
+    if (target?.criteria) {
+      const repId = st ? st.representativeImageId : target.imageId ?? null;
+      return { draftId: null as string | null, cd: draftFromAssessment(target.criteria, catalogAt(data, target.criteria.catalogVersion) ?? undefined), usage: null as FormUsage | null, img: repId, visit: st?.visitId ?? target.visitId ?? null, savedAt: null as string | null, conflict: null };
+    }
     const asked = imageId && images.some((i) => i.id === imageId) ? imageId : null;
     const fresh = (img: string | null) => {
       const im = images.find((i) => i.id === img);
-      return { draftId: null as string | null, cd: newCriteriaDraft(currentCatalog(data)), img, visit: im ? im.visitId ?? null : visitId ?? null, savedAt: null as string | null };
+      return { draftId: null as string | null, cd: newCriteriaDraft(currentCatalog(data)), usage: null as FormUsage | null, img, visit: im ? im.visitId ?? null : visitId ?? null, savedAt: null as string | null };
     };
     if (asked) {
       // Ảnh được chỉ định (vừa chụp, vừa chọn) luôn được dùng. Nháp của chính ảnh đó thì tiếp tục; nháp của ảnh khác thì hỏi, không tự thay.
@@ -94,8 +120,13 @@ export default function Evaluate() {
   const [menu, setMenu] = useState(false);
   const [missingSheet, setMissingSheet] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [openExtras, setOpenExtras] = useState<Record<string, boolean>>({});
+  // Hộp đếm thời gian, tiêu chí đã hiện: đối tượng thay đổi tại chỗ, không cần vẽ lại màn.
+  const [usage] = useState(() => ({ clock: usageStart(init.usage) }));
   const [showRegions, setShowRegions] = useState(true);
   const [error, setError] = useState('');
+  const [viewer, setViewer] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -107,8 +138,19 @@ export default function Evaluate() {
   const dirty = JSON.stringify([cd, imgId, visit]) !== savedSnap;
   const image: WoundImage | undefined = imgId ? data.images.find((i) => i.id === imgId) : undefined;
   const comp = useMemo(() => compositionOf(image), [image]);
+  // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
+  const boundSetId = data.evaluationDrafts?.find(r => r.id === draftId)?.captureSetId ?? image?.captureSetId;
+  const imgSet = setOf(data, boundSetId);
+  const editing = imgSet?.assessmentId ? data.evaluations.find((e) => e.id === imgSet.assessmentId) : undefined;
+  const srcProblem = boundSetId && image?.captureSetId !== boundSetId ? 'Ảnh đã chọn không thuộc bộ ảnh của phiếu.' : image && w ? assessmentSourceProblem(data, { woundId: w.id, imageId: image.id, visitId: visit }) : null;
+  const currentRep = imgSet ? representativeOf(data, imgSet) : undefined;
   const cat = catalogAt(data, cd.version) ?? currentCatalog(data);
   const newerCatalog = currentCatalog(data).version !== cd.version;
+  const pages = assessmentPages(cat);
+  const REVIEW = pages.length;
+  const tiered = isTiered(cat);
+  const crit = (g: GroupCode) => (tiered ? tierCriteria(cat, g, 'core') : groupCriteria(cat, g));
+  const pageOf = (g: GroupCode) => Math.max(0, pages.findIndex((x) => x.groups.includes(g)));
   const nowIso = new Date().toISOString();
   const prev = w ? previousOf(data, w.id, image, nowIso) : { evaluation: undefined, image: undefined, area: null, at: null };
   const prevEval = prev.evaluation;
@@ -126,11 +168,11 @@ export default function Evaluate() {
   const problems = draftProblems(cat, cd, { ...ctx, today, measureNow, tissueNow });
   // Đoạn cam "còn thiếu" chỉ khi đang ở Xem lại hoặc sau khi bấm Xác nhận; khi đang nhập không báo hàng loạt.
   const warn = showErrors || step === REVIEW;
-  const marks: StepMark[] = CRITERIA_GROUPS.map((g, i) => {
-    const miss = problems.some((x) => x.group === g.code);
+  const marks: StepMark[] = pages.map((pg, i) => {
+    const miss = problems.some((x) => x.group !== 'review' && pg.groups.includes(x.group));
     if (miss && warn) return 'missing';
-    const pr = groupProgress(cat, g.code, cd, ctx);
-    return !miss && pr.done > 0 && (i < step || step === REVIEW) ? 'done' : 'todo';
+    const done = pg.groups.reduce((n, g) => n + groupProgress(cat, g, cd, ctx).done, 0);
+    return !miss && done > 0 && (i < step || step === REVIEW) ? 'done' : 'todo';
   });
   const errOf = (id: string) => (showErrors ? problems.find((x) => x.criterionId === id)?.message.replace(/^[^:]+: /, '') : undefined);
   const prevText = (c: CatalogCriterion) => {
@@ -141,7 +183,7 @@ export default function Evaluate() {
 
   async function persist(next: CriteriaDraft, img = imgId, vis = visit) {
     try {
-      const id = await saveCriteriaDraft({ woundId: w!.id, criteria: next, imageId: img, visitId: vis, draftId });
+      const id = await saveCriteriaDraft({ woundId: w!.id, criteria: { ...next, usage: usageCommit(usage.clock) }, imageId: img, visitId: vis, draftId });
       setDraftId(id); setSavedAt(new Date().toISOString()); setSavedSnap(JSON.stringify([next, img, vis])); setSaveFailed(false);
       return id;
     } catch (e) { setSaveFailed(true); setError(`Chưa lưu được nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`); throw e; }
@@ -150,8 +192,9 @@ export default function Evaluate() {
     if (!image) return d;
     const ack = { measure: d.ack?.measure ?? null, tissue: d.ack?.tissue ?? null };
     // Lần đầu rời bước thì ghi nhận số đo, vùng mô đã xem. Đã ghi nhận mà dữ liệu đổi thì chỉ nút "Đã kiểm tra, xác nhận lại" mới cập nhật.
-    if (leavingStep === 0 && ack.measure === null) ack.measure = measureNow;
-    if (leavingStep === 1 && ack.tissue === null) ack.tissue = tissueNow;
+    const left = leavingStep < REVIEW ? pages[leavingStep].groups : [];
+    if (left.includes('size') && ack.measure === null) ack.measure = measureNow;
+    if (left.includes('bed') && ack.tissue === null) ack.tissue = tissueNow;
     return { ...d, ack };
   };
   async function goTo(next: number, focus?: string) {
@@ -179,7 +222,7 @@ export default function Evaluate() {
   };
   const changeImage = (id: string | null) => {
     setPickImage(false);
-    if (id === imgId) return;
+    if (id === imgId || (boundSetId && id !== currentRep?.id)) return;
     const im = data.images.find((i) => i.id === id);
     // Lần khám đi theo ảnh: ảnh không thuộc lần khám nào thì bỏ lần khám cũ. Không ảnh: giữ ngữ cảnh lần khám đang mở.
     const nextVisit = im ? im.visitId ?? null : visit;
@@ -222,7 +265,7 @@ export default function Evaluate() {
     if (!backReq) return;
     const t = setTimeout(() => {
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
-      if (stepBack) { void goTo(step === REVIEW ? returnStep ?? 5 : step - 1); return; }
+      if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
       void persist(cd).then(repeat).catch(() => confirm('Chưa lưu được nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
@@ -239,12 +282,26 @@ export default function Evaluate() {
     }, f0(scrollReq.focus));
     return () => clearTimeout(t);
   }, [scrollReq]);
+  // Tiêu chí đã hiện cho bác sĩ: cốt lõi của các màn đã mở (tiêu chí bổ sung chỉ khi mở "Đánh giá bổ sung").
+  useEffect(() => {
+    if (step < REVIEW) for (const g of pages[step].groups) for (const c of crit(g)) usage.clock.shown.add(c.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, cat.version]);
+  // Thời gian thao tác: dừng khi ứng dụng chạy nền.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      const u = usage.clock;
+      if (st === 'active') { if (u.since === null) u.since = Date.now(); } else usageCommit(u, true);
+    });
+    return () => sub.remove();
+  }, [usage]);
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
 
   // ---- Nháp khác khi mở phiếu cho ảnh vừa chọn ----
   if (conflict) {
-    const st = conflict.criteria ? (conflict.criteria.step >= REVIEW ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/6`) : 'phiếu revPWAT cũ';
+    const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
+    const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
     const cv = conflict.visitId ? records.find((v) => v.id === conflict.visitId)?.code : undefined;
     return <Screen header={<Header back title="Đánh giá vết thương" subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />}>
       <Card testID="nhap-khac" style={{ gap: 12 }}>
@@ -254,6 +311,7 @@ export default function Evaluate() {
         <View testID="chon-tao-moi"><Button label="Tạo đánh giá cho ảnh vừa chọn" icon="add" onPress={() => setConflict(null)} /></View>
         <View testID="chon-tiep-tuc-nhap"><Button label="Tiếp tục phiếu nháp" icon="create-outline" variant="secondary" onPress={() => {
           const r = fromDraft(conflict);
+          usageReset(usage.clock, r.usage);
           setCd(r.cd); setImgId(r.img); setVisit(r.visit); setDraftId(r.draftId); setSavedAt(r.savedAt); setSavedSnap(JSON.stringify([r.cd, r.img, r.visit])); setConflict(null);
         }} /></View>
         <View testID="chon-huy"><Button label="Hủy" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/wound-assessments/[woundId]', params: { woundId: w.id } }))} /></View>
@@ -262,8 +320,7 @@ export default function Evaluate() {
     </Screen>;
   }
 
-  const group = step < REVIEW ? CRITERIA_GROUPS[step] : null;
-  const crit = (g: GroupCode) => groupCriteria(cat, g);
+  const page = step < REVIEW ? pages[step] : null;
   const track = (card: string, id: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => { rowY.current[id] = { card, y: e.nativeEvent.layout.y }; } });
   const field = (c: CatalogCriterion, extraNote?: string | null) => {
     const ef = effective(c, cd, ctx);
@@ -302,7 +359,7 @@ export default function Evaluate() {
 
   const photoCaption = (im: WoundImage) => compactCaption(im, records);
   const photo = (regions: boolean, collapsed = false) => image ? <AssessPhoto image={image} showRegions={regions && showRegions} caption={photoCaption(image)} initiallyCollapsed={collapsed}
-    right={<TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
+    right={boundSetId ? undefined : <TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
 
   // ---- 1/6: số đo ba cột, nguồn chung một dòng ----
   const measureBlock = () => {
@@ -370,9 +427,8 @@ export default function Evaluate() {
     </View>;
   };
 
-  const stepBody = (): ReactNode => {
-    if (!group) return null;
-    switch (group.code) {
+  const groupBody = (code: GroupCode): ReactNode => {
+    switch (code) {
       case 'size': {
         const ai = aiArea(image);
         return <>
@@ -424,7 +480,8 @@ export default function Evaluate() {
         </>;
       }
       case 'exudate': case 'periwound':
-        return listCard(group.code, crit(group.code), photo(false, true));
+        // Màn gộp (V1.0): một ảnh thu gọn ở đầu màn, không lặp lại cho nhóm thứ hai.
+        return listCard(code, crit(code), !tiered || code === 'exudate' ? photo(false, true) : undefined);
       case 'symptom': {
         // Dấu hiệu đã ghi ở bước 3, 4: chỉ để tham khảo khi chọn dấu hiệu nghi nhiễm trùng, không tự điền.
         const seen = ['peri-erythema', 'peri-edema', 'peri-warmth', 'exu-type', 'exu-odor'].map((id) => {
@@ -461,15 +518,89 @@ export default function Evaluate() {
         </>;
       }
       default:
-        return listCard(group.code, crit(group.code));
+        return listCard(code, crit(code));
     }
+  };
+
+  /** "Đánh giá bổ sung" của một nhóm: thu gọn mặc định, không bắt buộc; mở tự động khi có giá trị sai cần sửa. */
+  const extrasBlock = (g: GroupCode): ReactNode => {
+    const ex = tierCriteria(cat, g, 'extra');
+    if (!ex.length) return null;
+    const filled = ex.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
+    const bad = showErrors && problems.some((x) => ex.some((c) => c.id === x.criterionId));
+    const open = !!openExtras[g] || bad;
+    const key = `bo-sung-${g}`;
+    return <View key={key} testID={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
+      <Card style={{ paddingVertical: 4, gap: 0 }}>
+        <Disclosure icon="add-circle-outline" title="Đánh giá bổ sung" open={open}
+          summary={`${ex.length} tiêu chí, không bắt buộc${filled ? ` · đã nhập ${filled}` : ''}`}
+          onToggle={(next) => {
+            setOpenExtras({ ...openExtras, [g]: next });
+            if (next) { usage.clock.extrasOpened += 1; for (const c of ex) usage.clock.shown.add(c.id); }
+          }}>
+          <View style={{ gap: 0 }}>
+            {ex.map((c) => c.link?.startsWith('tissue.') ? tissueRow(c)
+              : <View key={c.id} {...track(key, c.id)} style={{ borderTopWidth: 1, borderTopColor: C.divider }}>{field(c)}</View>)}
+          </View>
+        </Disclosure>
+      </Card>
+    </View>;
+  };
+
+  /** Bộ ảnh của lần khám (3 đến 5 ảnh): xem cả bộ; chỉ ảnh đại diện có số đo, vùng mô. */
+  const setBlock = (): ReactNode => {
+    const set = setOf(data, image?.captureSetId);
+    if (!set || !image) return null;
+    const list = setImages(data, set);
+    return <Card testID="bo-anh-phieu" style={{ gap: 8 }}>
+      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Bộ ảnh của lần khám · ${list.length} ảnh`}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
+          accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, xem ảnh tham khảo`} onPress={() => setViewer(list.findIndex((x) => x.image.id === im.id))}
+          style={{ width: 76, gap: 2 }}>
+          <View style={{ width: 76, height: 64, borderRadius: 8, overflow: 'hidden', borderWidth: representative ? 3 : 1, borderColor: representative ? C.primary : C.border, backgroundColor: C.photoPlaceholder }}>
+            <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          </View>
+          <Text style={[{ color: representative ? C.primary : C.textBody, fontSize: T.caption, fontWeight: representative ? '700' : '400' }, numeric]}>{representative ? `${seq} Đại diện` : `${seq} Hỗ trợ`}</Text>
+        </Pressable>)}
+      </View>
+      <Muted>Số đo và vùng mô lấy từ ảnh đại diện. Chạm ảnh để xem tham khảo; xem ảnh bổ sung không đổi nguồn đánh giá.</Muted>
+      {set.needsReconfirm ? <Notice icon="alert-circle-outline">Ảnh đại diện vừa được đổi. Kiểm tra lại số đo và vùng mô trước khi lưu.</Notice> : null}
+      <Sheet visible={viewer !== null} title={viewer !== null && list[viewer] ? `Ảnh ${list[viewer].seq} · ${list[viewer].representative ? 'Ảnh đại diện' : 'Ảnh bổ sung, chỉ xem'}` : 'Ảnh tham khảo'} testID="xem-anh-tham-khao" onClose={() => { setViewer(null); setZoom(false); }}>
+        {viewer !== null && list[viewer] ? <View style={{ gap: 10 }}>
+          <Pressable testID="anh-tham-khao" accessibilityRole="imagebutton" accessibilityLabel={zoom ? 'Thu nhỏ ảnh' : 'Phóng to ảnh'} onPress={() => setZoom(!zoom)}
+            style={{ height: 320, borderRadius: radius.m, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+            <Image source={list[viewer].image.uri ? { uri: list[viewer].image.uri! } : DEMO_ASSETS[list[viewer].image.demoAsset ?? 1]} style={{ width: '100%', height: '100%', transform: [{ scale: zoom ? 2 : 1 }] }} contentFit="contain" />
+          </Pressable>
+          <Muted>{zoom ? 'Chạm ảnh để thu nhỏ.' : 'Chạm ảnh để phóng to.'} Ảnh này chỉ để tham khảo: không đổi ảnh đại diện, số đo hay mục đang nhập.</Muted>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); setZoom(false); }} /></View>
+            <View testID="anh-tham-khao-sau" style={{ flex: 1 }}><Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={viewer >= list.length - 1} onPress={() => { setViewer(viewer + 1); setZoom(false); }} /></View>
+          </View>
+        </View> : null}
+      </Sheet>
+    </Card>;
+  };
+
+  const stepBody = (): ReactNode => {
+    if (!page) return null;
+    if (!tiered) return <>{step === 0 ? setBlock() : null}{groupBody(page.groups[0])}</>;
+    return <>
+      {step === 0 ? setBlock() : null}
+      {page.groups.map((g) => <View key={g} testID={`nhom-${g}`} style={{ gap: 12 }}>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, marginTop: 4 }}>{GROUP_TITLE[g]}</Text>
+        {groupBody(g)}
+        {extrasBlock(g)}
+      </View>)}
+    </>;
   };
 
   const groupIndex = (g: GroupCode | 'review') => CRITERIA_GROUPS.findIndex((x) => x.code === g);
   const jumpTo = (x: Problem) => {
     setMissingSheet(false); setShowErrors(true);
     if (x.group === 'review') { setScrollReq((r) => ({ focus: '@ke_hoach', n: (r?.n ?? 0) + 1 })); return; }
-    void goTo(groupIndex(x.group), x.criterionId ?? undefined);
+    if (x.criterionId && tiered && tierCriteria(cat, x.group, 'extra').some((c) => c.id === x.criterionId)) setOpenExtras((o) => ({ ...o, [x.group]: true }));
+    void goTo(pageOf(x.group), x.criterionId ?? undefined);
   };
   const review = () => {
     const general = problems.filter((x) => x.group === 'review');
@@ -493,9 +624,12 @@ export default function Evaluate() {
         <Text style={[{ color: C.text }, numeric]}>{`Kích thước: ${dims[0] !== null ? `${comma(dims[0])} cm` : '–'} × ${dims[1] !== null ? `${comma(dims[1])} cm` : '–'} · Diện tích: ${area !== null ? formatAreaDisplay(area) : '–'}`}</Text>
       </Card>
       {CRITERIA_GROUPS.map((g, gi) => {
-        const items = crit(g.code);
+        // V1.0: cốt lõi luôn hiện; tiêu chí bổ sung chỉ hiện khi đã nhập.
+        const extras = tiered ? tierCriteria(cat, g.code, 'extra') : [];
+        const extraFilled = extras.filter((c) => effective(c, cd, ctx).status !== 'empty');
+        const items = [...crit(g.code), ...extraFilled];
         const miss = problems.filter((x) => x.group === g.code);
-        const pr = groupProgress(cat, g.code, cd, ctx);
+                const pr = groupProgress(cat, g.code, cd, ctx);
         const open = openGroups[g.code] ?? miss.length > 0;
         return <Card key={g.code} testID={`xem-lai-nhom-${gi + 1}`} style={{ gap: 0, paddingVertical: 4 }}>
           {/* Tên nhóm dùng cả bề ngang; số mục và "Chỉnh sửa" ở dòng dưới để tên không bị ép xuống ba dòng ở màn 360. */}
@@ -507,7 +641,7 @@ export default function Evaluate() {
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 28 }}>
             <Text style={[{ flex: 1, color: miss.length ? C.amber : C.textBody, fontSize: T.small }, numeric]}>{`${pr.done}/${pr.total} mục${miss.length ? ` · còn thiếu ${miss.length}` : ''}`}</Text>
-            <Pressable testID={`sua-nhom-${gi + 1}`} accessibilityRole="button" accessibilityLabel={`Chỉnh sửa nhóm ${g.title}`} onPress={() => void goTo(gi)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}>
+            <Pressable testID={`sua-nhom-${gi + 1}`} accessibilityRole="button" accessibilityLabel={`Chỉnh sửa nhóm ${g.title}`} onPress={() => void goTo(pageOf(g.code))} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}>
               <Text style={{ color: C.primary, fontWeight: '700' }}>Chỉnh sửa</Text>
             </Pressable>
           </View>
@@ -519,6 +653,7 @@ export default function Evaluate() {
               const text = ef.status === 'empty' && lv?.provisional != null ? `Tạm tính ${comma(lv.provisional)}% · chưa xác nhận` : resultText({ status: ef.status, value: ef.value, unit: ef.unit }, c);
               return <ReviewRow key={c.id} label={c.name} value={ef.source && ef.status !== 'not_applicable' ? `${text} · ${SOURCE_LABEL[ef.source]}` : text} warn={miss.some((x) => x.criterionId === c.id)} />;
             })}
+            {extras.length > extraFilled.length ? <Text testID={`bo-sung-trong-${g.code}`} style={[{ color: C.textSoft, fontSize: T.small, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }, numeric]}>{`${extras.length - extraFilled.length} tiêu chí bổ sung chưa nhập (không bắt buộc)`}</Text> : null}
             {miss.filter((x) => !x.criterionId).map((x, i) => <Text key={i} style={{ color: C.amber, fontWeight: '600', fontSize: T.small, paddingVertical: 4 }}>{x.message}</Text>)}
           </> : null}
         </Card>;
@@ -538,7 +673,7 @@ export default function Evaluate() {
   const primary = step === REVIEW
     ? { label: 'Xác nhận và lưu', icon: undefined, onPress: () => void finish() }
     : fromReview ? { label: 'Về Xem lại', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
-    : step === 5 ? { label: 'Xem lại', icon: 'eye-outline' as const, onPress: () => void goTo(REVIEW) }
+    : step === REVIEW - 1 ? { label: 'Xem lại', icon: 'eye-outline' as const, onPress: () => void goTo(REVIEW) }
     : { label: 'Tiếp tục', icon: 'chevron-forward' as const, onPress: () => void goTo(step + 1) };
   const missingByGroup = [...CRITERIA_GROUPS.map((g) => ({ code: g.code as GroupCode | 'review', title: g.title })), { code: 'review' as const, title: 'Theo dõi tiếp' }]
     .map((g) => ({ ...g, items: problems.filter((x) => x.group === g.code) })).filter((g) => g.items.length);
@@ -547,12 +682,15 @@ export default function Evaluate() {
     <Screen scrollRef={scrollRef} header={<View>
       <Header back title="Đánh giá vết thương" subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
-        <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} />
+        <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`${step + 1}/6`}</Text> : <Ionicons name="eye-outline" size={18} color={C.primary} />}
+          {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`${step + 1}/${REVIEW}`}</Text> : <Ionicons name="eye-outline" size={18} color={C.primary} />}
           <View style={{ flex: 1 }}>
-            <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }} numberOfLines={2}>{group ? group.title : 'Xem lại đánh giá'}</Text>
-            {savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
+            <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }} numberOfLines={2}>{page ? page.title : 'Xem lại đánh giá'}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+              {cat.label ? <Text testID="phien-ban-tieu-chi" style={{ color: C.textSoft, fontSize: T.caption }}>{`Bộ tiêu chí ${catalogName(cat)}`}</Text> : null}
+              {savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
+            </View>
           </View>
           <Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
@@ -570,12 +708,17 @@ export default function Evaluate() {
           <Button key={`${step}-${fromReview}`} label={primary.label} icon={primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flex: 1, paddingHorizontal: 10 }} />
         </View>
       </View>}>
+      {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Đang chỉnh sửa phiếu đã lưu (phiên bản ${editing.revision ?? 1}). Lưu sẽ tạo phiên bản ${(editing.revision ?? 1) + 1}, phiên bản cũ giữ trong lịch sử.`}</Notice></View> : null}
+      {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: 8 }}>
+        <Notice icon="alert-circle-outline">{srcProblem}</Notice>
+        {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
+      </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === REVIEW ? review() : stepBody()}
-      {step < REVIEW && group && problems.some((x) => x.group === group.code) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
+      {page && problems.some((x) => x.group !== 'review' && page.groups.includes(x.group)) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
         {/* 15/12/2026: bỏ "Lưu nháp" trong menu vì chân màn đã có nút này. */}
-        {image ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
+        {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>
       </Sheet>
       <Sheet visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
@@ -588,7 +731,7 @@ export default function Evaluate() {
           </Pressable>)}
         </View>)}
       </Sheet>
-      <Sheet visible={pickImage} title="Chọn ảnh đánh giá" testID="bang-chon-anh" onClose={() => setPickImage(false)}>
+      <Sheet visible={pickImage && !boundSetId} title="Chọn ảnh đánh giá" testID="bang-chon-anh" onClose={() => setPickImage(false)}>
         {images.slice(0, 12).map((im) => <Pressable key={im.id} testID={`chon-anh-${im.id}`} accessibilityRole="radio" accessibilityState={{ checked: im.id === imgId }} accessibilityLabel={`${im.id}, ${imageSourceLine(im, records)}${im.id === imgId ? ', đang chọn' : ''}`}
           onPress={() => changeImage(im.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.divider }}>
           <Ionicons name={im.id === imgId ? 'radio-button-on' : 'radio-button-off'} size={20} color={im.id === imgId ? C.primary : C.textSoft} />
@@ -597,7 +740,7 @@ export default function Evaluate() {
             <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{im.id}</Text>
           </View>
         </Pressable>)}
-        <Button label="Không gắn ảnh" variant="secondary" onPress={() => changeImage(null)} />
+        {imgSet ? null : <Button label="Không gắn ảnh" variant="secondary" onPress={() => changeImage(null)} />}
       </Sheet>
     </Screen>
   );
@@ -629,6 +772,18 @@ function ReviewRow({ label, value, warn }: { label: string; value: string; warn?
 }
 
 export type { Problem };
+
+type UsageClock = { shown: Set<string>; extrasOpened: number; activeMs: number; since: number | null };
+const usageStart = (u: FormUsage | null | undefined): UsageClock => ({ shown: new Set(u?.shown ?? []), extrasOpened: u?.extrasOpened ?? 0, activeMs: u?.activeMs ?? 0, since: Date.now() });
+/** Cộng dồn thời gian thao tác tới lúc này; pause = true khi ứng dụng chạy nền. */
+function usageCommit(u: UsageClock, pause = false): FormUsage {
+  const t = Date.now();
+  if (u.since !== null) u.activeMs += Math.max(0, t - u.since);
+  u.since = pause ? null : t;
+  return { shown: [...u.shown], extrasOpened: u.extrasOpened, activeMs: Math.round(u.activeMs) };
+}
+const usageReset = (u: UsageClock, from: FormUsage | null) => { Object.assign(u, usageStart(from)); };
+const stripUsage = (c: CriteriaDraft): CriteriaDraft => { const { usage: _u, ...rest } = c; void _u; return rest; };
 
 /** Chú thích ảnh gọn: mã lần khám đứng trước ngày giờ, bỏ tiền tố "Ảnh lần khám" để không xuống ba dòng ở màn 360. */
 function compactCaption(im: WoundImage, records: NonNullable<Parameters<typeof imageSourceLine>[1]>): string {
