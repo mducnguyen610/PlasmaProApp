@@ -14,7 +14,7 @@ import { Button, Card, Disclosure, Muted } from '@/components/ui';
 import { WoundOverlay } from '@/components/WoundOverlay';
 import { getRecognizer } from '@/lib/ai';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
-import { assessCapture, type ARCaptureData, type ARSessionError, type ARTone, type ARTrackingEvent } from '@/lib/capture/ar';
+import { assessCapture, CAPTURE_DISTANCE, type ARCaptureData, type ARSessionError, type ARTone, type ARTrackingEvent } from '@/lib/capture/ar';
 import { inspectCapabilities } from '@/lib/capture/capabilities';
 import { CAPTURE_PROFILE_LABEL, captureGate, createShutter, galleryGate, gateRecord, guardedCapture, type GateCheck, type GateRecord, type GateResult } from '@/lib/capture/gate';
 import { DEFAULT_ROI } from '@/lib/capture/quality';
@@ -296,7 +296,10 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
-  const instructionText = <Text testID="huong-dan-chup" style={{ fontSize: 18, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : instruction}</Text>;
+  const instructionText = <View style={{ alignItems: 'center', gap: 4 }}>
+    <Text testID="huong-dan-chup" style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : instruction}</Text>
+    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: K.text }}>{`Cách vết thương ${CAPTURE_DISTANCE}`}</Text>
+  </View>;
   return <View style={{ gap: 12 }}>
     {/* Trong buồng chụp chỉ hiện một hướng dẫn, ngay trong khung ngắm. */}
     {onStage ? null : instructionText}
@@ -314,7 +317,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
-      {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 10, alignSelf: 'center', backgroundColor: C.scrim, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>{instructionText}</View> : null}
+      {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 10, maxWidth: '96%', alignSelf: 'center', backgroundColor: C.scrim, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>{instructionText}</View> : null}
     </View>
     {onStage && !compact ? instructionText : null}
     {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}

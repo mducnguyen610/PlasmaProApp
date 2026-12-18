@@ -27,6 +27,14 @@ assert.equal(distanceSource(undefined), 'none');
 // Chỉ cho chụp khi AR ổn định, đã khoanh vết thương, đủ sáng và đúng khoảng cách.
 const wound = { found: true, meanLuma: 140, clippedFraction: 0 };
 const good = { ...base, state: 'normal', centerDistanceM: 0.3, pixelIntensity: 0.45, cameraForward: [0, -1, 0], planeNormal: [0, 1, 0] };
+for (const cm of [14, 15, 18, 20, 21, 60, 61]) {
+  const tracking = { ...good, centerDistanceM: cm / 100 };
+  const allowed = cm >= 15 && cm <= 60;
+  assert.equal(assessCapture({ ar: true, tracking, trackingAt: 0, wound, woundAt: 0, now: 100 }).ready, allowed, `${cm} cm`);
+  const guide = arGuidance(tracking, 0, 100);
+  assert.equal(guide.step, allowed ? 3 : 2);
+  if (!allowed) assert.match(guide.text, /15–20\s+cm/);
+}
 const ok = assessCapture({ ar: true, tracking: good, trackingAt: 0, wound, woundAt: 0, now: 100 });
 assert.equal(ok.ready, true, ok.headline); assert.equal(ok.tone, 'green');
 assert.equal(assessCapture({ ar: true, tracking: { ...good, centerDistanceM: 0.1 }, trackingAt: 0, wound, woundAt: 0, now: 100 }).ready, false, 'too close');

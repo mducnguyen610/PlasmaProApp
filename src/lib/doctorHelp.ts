@@ -1,3 +1,4 @@
+import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
 
@@ -130,13 +131,14 @@ export const lessons = {
     title: 'Chụp ảnh',
     quick: [
       'Kiểm tra mã bệnh nhân, mã vết thương và lần khám.',
-      'Đặt trọn vết thương và tem, nếu có, trong khung. Chạm nút tròn để chụp.',
+      `Giữ camera cách vết thương ${CAPTURE_DISTANCE}. Lấy trọn vết thương và tem nếu có.`,
       'Chụp 3–5 ảnh rõ của cùng một vết thương rồi chọn “Tiếp”.',
     ],
     purpose: 'Tạo một bộ ảnh cho một vết thương trong lần khám này. Từ bộ ảnh, bác sĩ chọn một ảnh đại diện để đo và gán nhãn.',
     steps: [
       'Đối chiếu thông tin ở đầu màn hình. Loại khỏi khung hình những chi tiết có thể nhận diện bệnh nhân.',
-      'Giữ máy ổn định, kiểm tra độ rõ của bờ vết thương và bốn góc tem nếu dùng tem. Chạm nút chụp.',
+      `Giữ camera cách vết thương ${CAPTURE_DISTANCE}. Đặt trọn vết thương và tem nếu có vào khung hình.`,
+      'Kiểm tra độ rõ của bờ vết thương và các góc tem. Giữ máy ổn định rồi chạm nút chụp.',
       'Xem lại từng ảnh, chụp lại ảnh mờ. Khi có từ 3 đến 5 ảnh hợp lệ, chọn “Tiếp”.',
     ],
     result: 'Ứng dụng chuyển sang bước chọn ảnh đại diện trong bộ ảnh vừa chụp.',

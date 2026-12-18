@@ -57,8 +57,9 @@ export interface ARCaptureData {
 export interface ARCaptureResult { uri: string; width: number; height: number; ar: ARCaptureData }
 export interface ARSessionError { code: string; message: string }
 
-/** Khoảng cách gợi ý khi chụp vết thương; chỉ để hướng dẫn bố cục, chưa phải điều kiện đo. */
-export const AR_DISTANCE = { minM: 0.2, maxM: 0.6 } as const;
+/** Ngưỡng cho phép chụp AR rộng hơn khoảng cách khuyến nghị để có thể lấy trọn vết lớn. */
+export const AR_DISTANCE = { minM: 0.15, maxM: 0.6 } as const;
+export const CAPTURE_DISTANCE = '15–20 cm';
 export const AR_EVENT_MAX_AGE_MS = 1500;
 
 export type ARTone = 'green' | 'amber' | 'red' | 'gray';
@@ -87,8 +88,8 @@ export function arGuidance(event: ARTrackingEvent | null, receivedAt: number | n
     return { label: 'Đang tìm bề mặt', tone: 'amber', text: 'Hướng dấu + vào vết thương, quét chậm đến khi nhận được bề mặt da.', canCapture: true, step: 2 };
   }
   const cm = Math.round(d * 100);
-  if (d < AR_DISTANCE.minM) return { label: `Quá gần · ${cm} cm`, tone: 'amber', text: 'Đưa máy ra xa hơn, khoảng 20–60 cm.', canCapture: true, step: 2 };
-  if (d > AR_DISTANCE.maxM) return { label: `Quá xa · ${cm} cm`, tone: 'amber', text: 'Đưa máy lại gần vết thương, khoảng 20–60 cm.', canCapture: true, step: 2 };
+  if (d < AR_DISTANCE.minM) return { label: `Quá gần · ${cm} cm`, tone: 'amber', text: `Lùi máy để cách vết thương ${CAPTURE_DISTANCE}.`, canCapture: true, step: 2 };
+  if (d > AR_DISTANCE.maxM) return { label: `Quá xa · ${cm} cm`, tone: 'amber', text: `Đưa máy lại gần, cách vết thương ${CAPTURE_DISTANCE}.`, canCapture: true, step: 2 };
   return { label: `Sẵn sàng · ${cm} cm`, tone: 'green', text: 'Giữ máy song song với bề mặt vết thương rồi bấm chụp.', canCapture: true, step: 3 };
 }
 
@@ -167,8 +168,8 @@ export function assessCapture(input: {
       key: 'distance', label: 'Khoảng cách', required: true,
       ok: cm === null ? null : d! >= AR_DISTANCE.minM && d! <= AR_DISTANCE.maxM,
       detail: cm === null ? 'Đang đo khoảng cách tới vết thương…'
-        : d! < AR_DISTANCE.minM ? `${cm} cm · quá gần, lùi máy ra (20–60 cm)`
-        : d! > AR_DISTANCE.maxM ? `${cm} cm · quá xa, đưa máy lại gần (20–60 cm)` : `${cm} cm`,
+        : d! < AR_DISTANCE.minM ? `${cm} cm · quá gần, lùi máy ra`
+        : d! > AR_DISTANCE.maxM ? `${cm} cm · quá xa, đưa máy lại gần` : `${cm} cm`,
     });
     const cos = tiltCos(tracking?.cameraForward, tracking?.planeNormal);
     checks.push({
