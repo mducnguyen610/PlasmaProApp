@@ -525,12 +525,12 @@ const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as un
  * Ô tìm kiếm có biểu tượng kính lúp. Cùng viền và trạng thái focus với Field (interaction.inputBorder), không có nhãn hiển thị
  * nên bắt buộc truyền accessibilityLabel qua label (A07, audit lần 2).
  */
-export function SearchField({ label, ...props }: TextInputProps & { label: string }) {
+export function SearchField({ label, inputRef, ...props }: TextInputProps & { label: string; inputRef?: React.Ref<import('react-native').TextInputInstance> }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: 0 }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: 13 }]}>
       <Ionicons name="search" size={size.icon.s} color={C.textSoft} />
-      <TextInput accessibilityLabel={label} placeholderTextColor={C.textFaint} autoCorrect={false} {...props}
+      <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={C.textFaint} autoCorrect={false} {...props}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
         style={{ flex: 1, minWidth: 0, minHeight: size.input - 2, fontSize: T.body, color: C.text, ...NO_OUTLINE }} />

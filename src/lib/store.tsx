@@ -30,7 +30,7 @@ import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } f
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscardResponseEdit, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
-import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
+import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canAccessCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
 import { draftImageBackend, webSetImages } from './draftImageBackend';
 import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
@@ -818,18 +818,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setExcluded: Store['setExcluded'] = async (imageId, reason) => {
     const image = dataRef.current.images.find(i => i.id === imageId);
     if (!image) return;
-    requireDoctor(image.patientId);
-    await commit(d => ({ ...d, images: d.images.map(im => im.id !== imageId ? im : reason
-      ? { ...im, status: 'excluded', excludeReason: reason, researchReady: false }
-      : { ...im, status: im.areaCm2 === null ? 'unlabeled' : 'labeled', excludeReason: undefined }) }));
+    const actor = requireDoctor(image.patientId);
+    await commit(d => {
+      const current = d.images.find(im => im.id === imageId);
+      if (!current || current.patientId !== image.patientId || requireDoctor(current.patientId).id !== actor.id)
+        throw new Error('Không còn quyền chỉnh sửa ảnh.');
+      if (current.replacedBy) throw new Error('Ảnh đã được thay, chỉ xem được.');
+      return { ...d, images: d.images.map(im => im.id !== imageId ? im : reason
+        ? { ...im, status: 'excluded', excludeReason: reason, researchReady: false }
+        : { ...im, status: im.areaCm2 === null ? 'unlabeled' : 'labeled', excludeReason: undefined }) };
+    });
   };
   const requestRetake: Store['requestRetake'] = async (imageId, note) => {
     const image = dataRef.current.images.find(i => i.id === imageId);
     if (!image) return;
-    requireDoctor(image.patientId);
+    const actor = requireDoctor(image.patientId);
     const whyRetake = retakeBlocker(note);
     if (whyRetake) throw new Error(whyRetake);
-    await commit(d => ({ ...d, images: d.images.map(im => im.id === imageId ? { ...im, retakeRequested: note ?? undefined, researchReady: note ? false : im.researchReady } : im) }));
+    await commit(d => {
+      const current = d.images.find(im => im.id === imageId);
+      if (!current || current.patientId !== image.patientId || requireDoctor(current.patientId).id !== actor.id)
+        throw new Error('Không còn quyền chỉnh sửa ảnh.');
+      if (note && current.replacedBy) throw new Error('Ảnh đã được thay, chỉ xem được.');
+      return { ...d, images: d.images.map(im => im.id === imageId ? { ...im, retakeRequested: note ?? undefined, researchReady: note ? false : im.researchReady } : im) };
+    });
   };
 
   const saveImageLabel: Store['saveImageLabel'] = async (imageId, patch) => {
@@ -891,19 +903,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const setLabelDraft: Store['setLabelDraft'] = async (imageId, draft) => {
     const im = dataRef.current.images.find((i) => i.id === imageId);
-    if (!im) return;
+    if (!im) throw new Error('Không tìm thấy ảnh.');
     const actor = requireDoctor(im.patientId);
     await commit((d) => {
+      const owner = d.patients.find(p => p.id === im.patientId);
+      if (actorNow()?.id !== actor.id || !canManagePatient(actorNow(), owner) || owner?.archivedAt ||
+        !d.images.some(i => i.id === imageId && i.patientId === im.patientId && i.woundId === im.woundId))
+        throw new Error('Không còn quyền chỉnh sửa ảnh.');
       const reason = draft && markSourceProblem(d, imageId);
       if (reason) throw new Error(reason);
-      const rest = (d.labelDrafts ?? []).filter((x) => x.imageId !== imageId);
+      const rest = (d.labelDrafts ?? []).filter((x) => x.imageId !== imageId || x.by !== actor.id);
       return { ...d, labelDrafts: draft ? [...rest, { imageId, by: actor.id, at: nowIso(), step: draft.step, state: draft.state }] : rest };
     });
   };
   const saveCaptureRecord: Store['saveCaptureRecord'] = async (input) => {
     const d0 = dataRef.current;
-    const prior = d0.images.find((i) => i.capture?.captureId === input.photo.capture.captureId);
-    if (prior) return { patientId: prior.patientId, woundId: prior.woundId, imageId: prior.id, evaluationId: d0.evaluations.find((e) => e.imageId === prior.id)?.id ?? '', duplicate: true };
     // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };
     const n = Math.max(d0.counters.image, ...d0.images.map((i) => Number(i.id.replace(/\D/g, '')) || 0)) + 1;
@@ -912,33 +926,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const setIn = input.set ? { ...input.set, id: 'cs-' + Crypto.randomUUID(), supporting: input.set.supporting.map((sp, k) => ({ ...sp, id: `IMG${String(n + k + 1).padStart(4, '0')}` })) } : undefined;
     const last = n + (setIn?.supporting.length ?? 0);
     const now = nowIso(), today = todayIso();
-    applyCaptureRecord(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor: actorNow(), now, today, ids });
+    const actor = actorNow();
+    const checked = applyCaptureRecord(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor, now, today, ids });
+    if (checked.duplicate) return { patientId: checked.patientId, woundId: checked.woundId, imageId: checked.imageId, evaluationId: checked.evaluationId, duplicate: true };
     update(d => ({ ...d, counters: { ...d.counters, image: Math.max(d.counters.image, last) } }));
-    const stored = await persistImageFile(input.photo.uri, ids.imageId, input.photo.ext);
-    const supStored: string[] = [];
-    if (setIn) for (const sp of setIn.supporting) supStored.push(await persistImageFile(sp.photo.uri, sp.id, sp.photo.ext));
-    const setFinal = setIn ? { ...setIn, supporting: setIn.supporting.map((sp, k) => ({ ...sp, photo: { ...sp.photo, uri: supStored[k] } })) } : undefined;
-    let capture = input.photo.capture;
-    if (capture.ar?.depth && Platform.OS !== 'web') {
-      const depth = capture.ar.depth;
-      const depthUri = await persistImageFile(depth.uri, `${ids.imageId}-depth`, depth.format === 'uint16_mm_le' ? 'depth16' : 'depth32');
-      const confidenceUri = depth.confidenceUri ? await persistImageFile(depth.confidenceUri, `${ids.imageId}-confidence`, 'confidence8') : undefined;
-      capture = { ...capture, ar: { ...capture.ar, depth: { ...depth, uri: depthUri, ...(confidenceUri ? { confidenceUri } : {}) } } };
-    }
+    // Theo dõi cả ảnh bổ sung và tệp độ sâu nếu việc chép dừng giữa chừng.
+    const copied: string[] = [];
+    const copy = async (uri: string, id: string, ext: string) => {
+      const file = await persistImageFile(uri, id, ext);
+      if (file !== uri) copied.push(file);
+      return file;
+    };
     let result: ReturnType<typeof applyCaptureRecord> | null = null;
+    let committed = false;
     try {
+      const stored = await copy(input.photo.uri, ids.imageId, input.photo.ext);
+      const supStored: string[] = [];
+      if (setIn) for (const sp of setIn.supporting) supStored.push(await copy(sp.photo.uri, sp.id, sp.photo.ext));
+      const setFinal = setIn ? { ...setIn, supporting: setIn.supporting.map((sp, k) => ({ ...sp, photo: { ...sp.photo, uri: supStored[k] } })) } : undefined;
+      let capture = input.photo.capture;
+      if (capture.ar?.depth && Platform.OS !== 'web') {
+        const depth = capture.ar.depth;
+        const depthUri = await copy(depth.uri, `${ids.imageId}-depth`, depth.format === 'uint16_mm_le' ? 'depth16' : 'depth32');
+        const confidenceUri = depth.confidenceUri ? await copy(depth.confidenceUri, `${ids.imageId}-confidence`, 'confidence8') : undefined;
+        capture = { ...capture, ar: { ...capture.ar, depth: { ...depth, uri: depthUri, ...(confidenceUri ? { confidenceUri } : {}) } } };
+      }
       await commit((d) => {
+        if (actorNow()?.id !== actor?.id) throw new Error('Phiên lưu ảnh đã kết thúc.');
         result = applyCaptureRecord(d, { ...input, set: setFinal, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids });
         return result.data;
       });
-    } catch (e) {
-      // Ghi lỗi: bỏ tệp vừa chép để không còn ảnh tạm không ai quản lý. Ảnh vẫn ở màn để thử lại.
-      if (stored !== input.photo.uri) await removeImageFile(stored);
-      if (setIn) for (const [k, u] of supStored.entries()) if (u !== setIn.supporting[k].photo.uri) await removeImageFile(u);
-      throw e;
+      committed = !result!.duplicate;
+    } finally {
+      if (!committed) {
+        for (const uri of copied) await removeImageFile(uri);
+      }
     }
     const r = result!;
-    if (r.duplicate && stored !== input.photo.uri) await removeImageFile(stored);
     return { patientId: r.patientId, woundId: r.woundId, imageId: r.imageId, evaluationId: r.evaluationId, duplicate: r.duplicate, ...(setIn && !r.duplicate ? { captureSetId: setIn.id } : {}) };
   };
   const addLabeledEvaluation: Store['addLabeledEvaluation'] = async (input) => {
@@ -985,12 +1009,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const saveCaptureDraft: Store['saveCaptureDraft'] = async (draft) => {
     const actor = actorNow();
-    if (!actor || actor.role !== 'doctor') throw new Error('Chỉ bác sĩ được lưu nháp bộ ảnh.');
+    if (!canAccessCaptureDraft(dataRef.current, draft, actor)) throw new Error('Không có quyền lưu nháp bộ ảnh.');
     // 16/12/2026 (review PR 101, P1-03): chép ảnh mới vào nơi lưu bền (IndexedDB trên web, tệp trong bộ nhớ ứng dụng trên máy),
     // ghi nháp chỉ với đường dẫn bền; tệp cũ (ảnh bị thay, bị xóa) chỉ bỏ sau khi ghi nháp thành công.
     const prev = (dataRef.current.captureDrafts ?? []).find((x) => x.id === draft.id || x.scope === draft.scope);
     const r = await persistDraftShots(draftImageBackend, draft);
-    try { await commit((d) => applySaveCaptureDraft(d, r.persisted, actor)); }
+    try { await commit((d) => applySaveCaptureDraft(d, r.persisted, actorNow())); }
     catch (e) {
       for (const u of staleDraftFiles(r.persisted, prev)) await draftImageBackend.remove(u).catch(() => undefined);
       throw e;
@@ -999,7 +1023,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return r.display;
   };
   /** Mở lại nháp: đường dẫn hiển thị cho từng ảnh; ảnh mất bị bỏ khỏi bộ (lịch sử ghi lại) và báo thứ tự ảnh mất. */
-  const restoreCaptureDraft: Store['restoreCaptureDraft'] = async (draft) => restoreDraft(draftImageBackend, draft, nowIso());
+  const restoreCaptureDraft: Store['restoreCaptureDraft'] = async (draft) => {
+    const current = () => {
+      const d = dataRef.current;
+      const stored = d.captureDrafts?.find(x => x.id === draft.id && x.scope === draft.scope && x.updatedAt === draft.updatedAt);
+      if (!stored || !canAccessCaptureDraft(d, stored, actorNow())) throw new Error('Nháp không còn khả dụng.');
+      return stored;
+    };
+    const restored = await restoreDraft(draftImageBackend, current(), nowIso());
+    current();
+    return restored;
+  };
   const officialUris = () => new Set(dataRef.current.images.map((i) => i.uri).filter((u): u is string => !!u));
   const dropCaptureDraft: Store['dropCaptureDraft'] = async (id) => {
     const dr = (dataRef.current.captureDrafts ?? []).find((x) => x.id === id);

@@ -140,12 +140,15 @@ t('A11 bộ dưới 3 hoặc trên 5 ảnh, thứ tự trùng, ảnh hỗ trợ 
 t('A12 lưu lặp cùng mã chụp: không tạo bộ, ảnh trùng', () => {
   const r1 = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
   const r2 = applyCaptureRecord(r1.data, setInput(3, 1), sctx('IMG0011', 'V-1'));
+  assert.throws(() => applyCaptureRecord(r1.data, setInput(3, 1), { ...sctx('IMG0011', 'V-1'), actor: doctor2 }), /người phụ trách/);
   assert.equal(r2.duplicate, true); assert.equal(r2.data.captureSets!.length, 1); assert.equal(r2.data.images.length, r1.data.images.length);
 });
 t('A13 chụp lại cả bộ trong cùng lần khám: bộ cũ chuyển "đã thay", ảnh cũ giữ (Không sử dụng), không có hai bộ đang dùng', () => {
   const r1 = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
   assert.throws(() => applyCaptureRecord(r1.data, setInput(3, 1, 'T'), sctx('IMG0020', 'V-1')), /Chụp lại/);
+  r1.data.images.find(i => i.id === 'IMG0010')!.retakeRequested = 'Ảnh mờ';
   const r2 = applyCaptureRecord(r1.data, setInput(3, 1, 'T', { visitId: 'V-1', replaces: 'IMG0010' }), sctx('IMG0020', 'V-1'));
+  assert.equal(r2.data.images.find(i => i.id === 'IMG0010')!.retakeRequested, undefined);
   const sets = r2.data.captureSets!;
   assert.equal(sets.find((s) => s.id === 'cs-S')!.status, 'replaced');
   assert.equal(woundSets(r2.data, 'w-1').length, 1);

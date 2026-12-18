@@ -24,7 +24,7 @@ export function doctorTasks(data: Pick<AppData, 'patients' | 'images' | 'plans' 
   const ids = new Set(data.patients.filter((p) => p.doctorId === doctorId && !p.archivedAt).map((p) => p.id));
   const mine = data.images.filter((i) => ids.has(i.patientId));
   const unlabeled = mine.filter((i) => needsLabel(i));
-  const retakes = mine.filter((i) => !!i.retakeRequested);
+  const retakes = mine.filter((i) => !!i.retakeRequested && !i.replacedBy);
   const awaitingAck = data.plans.filter((p) => ids.has(p.patientId) && needsPatientAck(p));
   const faults = data.devices.filter((d) => d.fault && (!d.patientId || ids.has(d.patientId)));
   const reports = openReportsFor(data, doctorId);

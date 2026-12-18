@@ -18,6 +18,8 @@ import { openVisit, visitTime } from './visits.ts';
 import { woundShortName } from './woundLocation.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentPages, catalogAt, currentCatalog } from './criteriaCatalog.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
 import type { AppData } from './types.ts';
 
 export type InProgressKind = 'capture_draft' | 'evaluation_draft' | 'label_draft' | 'open_visit';
@@ -39,7 +41,7 @@ export interface InProgressItem {
   href: { pathname: string; params: Record<string, string> };
 }
 
-type Data = Pick<AppData, 'patients' | 'wounds' | 'images' | 'evaluationDrafts' | 'labelDrafts' | 'visits' | 'captureDrafts' | 'criteriaCatalogs'>;
+type Data = Pick<AppData, 'patients' | 'wounds' | 'images' | 'evaluationDrafts' | 'labelDrafts' | 'visits' | 'captureDrafts' | 'captureSets' | 'criteriaCatalogs'>;
 
 export function doctorInProgress(data: Data, doctorId: string | undefined, today: string): InProgressItem[] {
   if (!doctorId) return [];
@@ -64,7 +66,8 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
   for (const d of data.evaluationDrafts ?? []) {
     const p = mine.get(d.patientId);
     const w = woundOf.get(d.woundId);
-    if (d.doctorId !== doctorId || !p || !w) continue;
+    if (d.doctorId !== doctorId || !p || !w || w.patientId !== p.id || w.status === 'closed') continue;
+    if (d.imageId && assessmentSourceProblem(data, { woundId: w.id, imageId: d.imageId, visitId: d.visitId })) continue;
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
     const steps = d.criteria ? assessmentPages(catalogAt(data, d.criteria.version) ?? currentCatalog(data)).length : 0;
     const step = d.criteria ? (d.criteria.step >= steps ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${steps}`) : null;
@@ -82,7 +85,8 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const im = data.images.find((i) => i.id === l.imageId);
     const p = im ? mine.get(im.patientId) : undefined;
     const w = im ? woundOf.get(im.woundId) : undefined;
-    if (l.by !== doctorId || !im || !p || !w) continue;
+    if (l.by !== doctorId || !im || !p || !w || w.patientId !== p.id || im.status === 'excluded' ||
+      im.replacedBy || markSourceProblem(data, im.id)) continue;
     out.push({
       key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn ảnh chưa xong',
       identity: p.code + ' · ' + w.code,

@@ -1,8 +1,13 @@
-import { activeCriteria, datasetNames, referenceArea, selectedName, type DatasetMode } from './datasetNames';
-import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel';
-import { PWAT_FIELDS, type PwatAssessment } from './pwat';
-import { formatAreaForName, splitForPatient } from './naming';
-import { tissueExport, TISSUE_LABEL } from './tissueRegions';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { activeCriteria, datasetNames, referenceArea, selectedName, type DatasetMode } from './datasetNames.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { PWAT_FIELDS, type PwatAssessment } from './pwat.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { formatAreaForName, splitForPatient } from './naming.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { tissueExport, TISSUE_LABEL } from './tissueRegions.ts';
 import type { AppData, WoundImage } from './types';
 
 /**
@@ -58,7 +63,8 @@ function sessionLink(data: AppData, im: WoundImage) {
  * không có điểm (không chuyển đổi). Không xuất chữ tự do, không xuất mã bác sĩ.
  */
 function pwatOfImage(data: AppData, im: WoundImage): { scale: string | null; pwat: PwatAssessment | null } {
-  const ev = data.evaluations.filter(e => e.imageId === im.id && e.labels)
+  const ev = data.evaluations.filter(e => e.imageId === im.id && e.labels && e.woundId === im.woundId &&
+    (!e.patientId || e.patientId === im.patientId) && (!e.visitId || e.visitId === im.visitId))
     .sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date)).at(-1);
   if (!ev?.labels) return { scale: null, pwat: null };
   return ev.labels.pwat ? { scale: ev.labels.pwat.version, pwat: ev.labels.pwat } : { scale: 'legacy_catalog', pwat: null };
