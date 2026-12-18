@@ -112,3 +112,13 @@ export function deviceHistory(
 /** D5: lỗi máy báo trong phiên. ICD hiện chỉ có trạng thái STA "error" (mã 4), chưa có mã lỗi riêng của firmware. */
 /** Giao thức USB/UART chưa có mã lỗi chi tiết nên chỉ ghi trạng thái Lỗi và mô tả, không tự đặt mã (người dùng chốt 24/11/2026). */
 export const STA_ERROR_FAULT = { message: 'Máy báo trạng thái lỗi trong phiên điều trị.' } as const;
+
+/** Tra cứu thủ công chấp nhận một phần mã. Quét phải khớp duy nhất mã máy hoặc sê-ri. */
+export function deviceMatches(d: Pick<Device, 'code' | 'serial'>, query: string, patientCode?: string, scan = false) {
+  const norm = (s: string) => s.trim().toUpperCase();
+  const q = norm(query);
+  const values = [d.code, d.serial ?? ''].map(norm);
+  if (scan) return !!q && values.includes(q);
+  const key = q.replace(/[\s-]/g, '');
+  return !q || (!!key && [...values, norm(patientCode ?? '')].some(v => v.replace(/[\s-]/g, '').includes(key)));
+}

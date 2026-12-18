@@ -2,6 +2,7 @@
 // 16/12/2026 (review PR 101): P0-01 diện tích cũ sau khi đổi ảnh đại diện, P0-02 ảnh bổ sung không là nguồn đánh giá,
 // P0-03 một phiếu có hiệu lực cho mỗi bộ ảnh, VII phân quyền và dữ liệu nghiên cứu.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại và tệp kết thúc với mã lỗi (để ghi được "trước khi sửa" và "sau khi sửa").
+import { missingMeasure } from './assessmentMeasurement.ts';
 import { evaluationList } from './evaluationList.ts';
 import assert from 'node:assert/strict';
 import { progressInput } from './areaProgress.ts';
@@ -357,6 +358,15 @@ t('Mở đúng nháp, phiếu đã lưu và bước xác nhận sau đổi ảnh
   const row = list(measure(changed, 'IMG-B', 5))[0];
   assert.equal(row.state, 'reconfirm');
   assert.ok(row.action.kind === 'form' && row.action.sua === 'E1' && row.action.imageId === 'IMG-B');
+});
+
+t('Thiếu số đo không tự động có nghĩa là không thể đo', () => {
+  const im = raw('n', 1, { setRole: 'representative', areaCm2: null });
+  assert.equal(missingMeasure(undefined), 'Chưa gắn ảnh');
+  assert.equal(missingMeasure(im), 'Chưa đo');
+  assert.equal(missingMeasure({ ...im, setRole: 'supporting' }), 'Ảnh bổ sung');
+  assert.equal(missingMeasure({ ...im, frameFit: 'beyond' }), 'Chưa đo toàn vết');
+  assert.equal(missingMeasure({ ...im, stampEstimate: { areaCm2: 2 } as NonNullable<WoundImage['stampEstimate']> }), 'Chờ xác nhận');
 });
 
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);

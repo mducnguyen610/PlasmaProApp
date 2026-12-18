@@ -466,7 +466,7 @@ export default function CaptureFlow() {
   };
   const baseSet = () => shotRef.current ?? newDraft({
     id: 'nd-' + Crypto.randomUUID(), by: me!.id, scope,
-    params: Object.fromEntries(Object.entries({ luong, bn, woundId, vung, kv, vt, ben, mt, visitId, thay, ng, ngc, xn, kp }).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>,
+    params: Object.fromEntries(Object.entries({ luong, bn, woundId, lanKham, vung, kv, vt, ben, mt, visitId, thay, ng, ngc, xn, kp }).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>,
     patientId: flow === 'B' ? p?.id ?? null : patientChoice?.kind === 'existing' ? patientChoice.id : null, woundId: w?.id ?? null, visitId: visitId ?? null, now: new Date().toISOString(),
   });
   /** Mỗi ảnh vừa chụp: kiểm chất lượng trong vùng vết; ảnh mờ không tính vào bộ, không thay ảnh hợp lệ đang có. */

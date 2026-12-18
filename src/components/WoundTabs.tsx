@@ -8,6 +8,7 @@ import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstan
 import { ClosureActions } from '@/components/ClosureActions';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
+import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Sheet } from '@/components/Sheet';
 import { ProtocolTab } from '@/components/ProtocolTab';
@@ -96,7 +97,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
     if (openRec && !inOpen) menu.push({ label: `Chụp ảnh cho ${openRec.code}`, icon: 'camera-outline', onPress: capture });
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Bắt đầu lần khám mới', icon: 'add', onPress: work.start });
   }
-  const enlarge = () => im && router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } });
+  const enlarge = () => im && router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id, full: '1', overlay: overlay ? '1' : '0' } });
   const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 16 }} testID="tab-anh">
@@ -138,9 +139,9 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
             onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== chosen && Math.abs(e.nativeEvent.contentOffset.x - i * pageW) < 1) select(t.id); }}>
             {list.map((x) => <Pressable accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh" onPress={enlarge} key={x.id}><OverlayPhoto testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} /></Pressable>)}
           </ScrollView> : null}
-          <View style={{ position: 'absolute', top: 10, right: 10, gap: 8 }}>
+          <View style={{ position: 'absolute', bottom: 10, right: 10, gap: 8 }}>
             <Pressable testID="phong-to-anh" accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}`} style={roundBtn}
-              onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })}>
+              onPress={enlarge}>
               <Ionicons name="expand-outline" size={22} color={C.text} />
             </Pressable>
             {overlayable ? <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }} aria-checked={overlay}
@@ -156,10 +157,10 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
           {list.map((x,i) => <Pressable key={x.id} testID={`bo-anh-${x.setSeq ?? i + 1}`} accessibilityRole="imagebutton"
             accessibilityState={{ selected: im.id === x.id }} accessibilityLabel={`Ảnh ${i+1}${x.id === rep?.id ? ', đại diện' : ''}`}
             style={{ width: 68 }} onPress={() => select(x.id)}>
-            <SetThumbnail image={x} representative={rep?.id === x.id} />
+            <SetThumbnail image={x} representative={rep?.id === x.id} selected={im.id === x.id} />
           </Pressable>)}
         </ScrollView> : null}
-        <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : 'Chưa đo'} />
+        <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
         <VisitAction work={work} canEdit={canCapture} photo />

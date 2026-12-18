@@ -69,11 +69,11 @@ export function Header({
               cùng hàng tiêu đề thay cho dòng "← Trang chủ" riêng, thanh tiêu đề thấp hơn một dòng; nhãn đọc màn hình giữ "Về Trang chủ". */}
           {home && !back ? (
             <Pressable testID="ve-trang-chu" hitSlop={8} onPress={() => router.navigate(home as never)} accessibilityRole="button" accessibilityLabel="Về Trang chủ"
-              style={({ pressed }) => [s.roundBtn, me?.role === 'patient' ? { width: undefined, paddingHorizontal: 12, flexDirection: 'row', gap: 4 } : null,
+              style={({ pressed }) => [s.roundBtn, me?.role === 'patient' ? { width: 'auto', height: 'auto', minHeight: 44, maxWidth: '42%', paddingHorizontal: space.s, flexDirection: 'row', gap: space.xs } : null,
                 { backgroundColor: hub ? C.onNavyTint : C.primarySoft, opacity: pressed ? 0.7 : 1 }]}>
               <Ionicons name="arrow-back" size={22} color={hub ? C.onPrimary : C.primary} />
               {/* Bệnh nhân (người lớn tuổi, ít quen biểu tượng): giữ chữ "Trang chủ" cạnh mũi tên như yêu cầu GD-09. */}
-              {me?.role === 'patient' ? <Text style={{ color: hub ? C.onPrimary : C.primary, fontWeight: '700', fontSize: T.small }}>Trang chủ</Text> : null}
+              {me?.role === 'patient' ? <Text style={{ color: hub ? C.onPrimary : C.primary, fontWeight: '700', fontSize: T.small, flexShrink: 1, textAlign: 'center' }}>Trang chủ</Text> : null}
             </Pressable>
           ) : null}
           {/* Vai trò hiện bằng ô có biểu tượng làm điểm neo bên trái (rủi ro R9 máy dùng chung); trình đọc màn hình đọc tên vai trò.
@@ -899,8 +899,8 @@ export const s = StyleSheet.create({
   sectionHeaderTitle: { color: C.navy, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '600', flexShrink: 1 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   sectionTitle: { color: C.text, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '700', flexShrink: 1 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.s, alignSelf: 'flex-start' },
-  chipText: { fontSize: T.caption, fontWeight: '600' },
+  chip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.s, alignSelf: 'flex-start' },
+  chipText: { flexShrink: 1, fontSize: T.caption, fontWeight: '600' },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: size.button, paddingVertical: 12, paddingHorizontal: 18, borderRadius: radiusExtra.button },
   btnShadow: {},
   btnText: { fontSize: T.body, fontWeight: '600' },

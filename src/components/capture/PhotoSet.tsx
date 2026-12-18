@@ -68,6 +68,14 @@ export function RepresentativeStrip({ shots, index, select }: { shots: ShotView[
 
 /** Một ảnh mỗi lần. Gắn key theo ảnh để đặt lại mức zoom khi đổi ảnh. */
 export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: string; onSwipe?: (step: number) => void }) {
+  return <ZoomSurface onSwipe={onSwipe} testID="xem-anh-chup">
+    <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title} style={{ flex: 1, width: '100%' }} />
+  </ZoomSurface>;
+}
+
+export function ZoomSurface({ children, testID, onSwipe, controls }: {
+  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean;
+}) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const bounds = useRef({ width: 0, height: 0 });
   const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
@@ -90,7 +98,9 @@ export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: strin
       y: clamp(base.y + (distance ? 0 : a.pageY - base.py), bounds.current.height),
     });
   };
-  return <View testID="xem-anh-chup" style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}
+  const K = useInk();
+  return <View style={{ flex: 1 }}>
+    <View testID={testID} style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}
     onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}
     onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
     onResponderMove={(e) => move(e)} onResponderRelease={(e) => {
@@ -99,8 +109,15 @@ export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: strin
       const dy = e.nativeEvent.pageY - base.py;
       if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) onSwipe?.(dx < 0 ? 1 : -1);
     }}>
-    <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title}
-      style={{ flex: 1, width: '100%', transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }} />
+    <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
+      transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }}>{children}</View>
+    </View>
+    {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+      {([1, 2, 4] as const).map(scale => <Pressable key={scale} accessibilityRole="button" accessibilityLabel={`Phóng ${scale} lần`}
+        onPress={() => setView({ scale, x: 0, y: 0 })} style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontWeight: '700', color: view.scale === scale ? K.primary : K.text }}>{scale}×</Text>
+      </Pressable>)}
+    </View>}
   </View>;
 }
 

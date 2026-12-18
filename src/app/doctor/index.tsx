@@ -14,11 +14,11 @@ import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, radius, shadow, T } from '@/theme';
+import { C, radius, shadow, space, T } from '@/theme';
 
-// Chỉ cảnh báo bất thường và lỗi máy dùng số đỏ trên ô chức năng.
-const tilesFor = (t: { reports: number; faults: number }): HomeTile[] => [
-  { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients', badge: t.reports, badgeLabel: 'báo cáo chưa xử lý' },
+// Chỉ lỗi máy dùng số đỏ trên ô chức năng.
+const tilesFor = (t: { faults: number }): HomeTile[] => [
+  { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
   { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
   { key: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', href: '/doctor/evaluations' },
   { key: 'devices', title: 'Thiết bị', icon: 'plug-zap', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
@@ -28,7 +28,7 @@ export default function DoctorHome() {
   const { data, me } = useStore();
   const tasks = doctorTasks(data, me?.id);
   const doing = doctorInProgress(data, me?.id, localDay());
-  const tiles = tilesFor({ reports: tasks.reports.length, faults: tasks.faults.length });
+  const tiles = tilesFor({ faults: tasks.faults.length });
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(10);
   const [expanded, setExpanded] = useState(false);
@@ -57,7 +57,7 @@ export default function DoctorHome() {
             )}
             items={[
               { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
-              { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault' } }), testID: 'menu-may-loi' },
+              { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } }), testID: 'menu-may-loi' },
             ]} />
         </View>
       } />
@@ -94,18 +94,25 @@ export default function DoctorHome() {
         ))}
         {found.length > limit && <TextLink label="Xem thêm" onPress={() => setLimit(n => n + 10)} />}
       </View> : <>
-        {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: 10 }}>
+        {tasks.reports.length > 0 && <Pressable accessibilityRole="button" testID="canh-bao-bao-cao"
+          onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48, backgroundColor: C.amberSoft, padding: space.m, borderRadius: radius.card }}>
+          <Ionicons name="warning-outline" size={22} color={C.amber} />
+          <Text style={{ color: C.amber, flex: 1, fontSize: T.small, fontWeight: '700' }}>{tasks.reports.length} báo cáo bất thường chưa xử lý</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.amber} />
+        </Pressable>}
+        {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
             {doing.length > 2 && <TextLink label={expanded ? 'Thu gọn' : 'Xem tất cả'} onPress={() => setExpanded(!expanded)} />}
           </View>
           {(expanded ? doing : doing.slice(0, 2)).map(d => (
-            <Card key={d.key} testID={'dang-lam-' + d.key} style={{ padding: 12 }}
+            <Card key={d.key} testID={'dang-lam-' + d.key} style={{ padding: space.s }}
               accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
               onPress={() => router.push(d.href as never)}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <AppIcon name={d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
+                  <AppIcon name={d.kind === 'capture_draft' ? 'camera-outline' : d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>

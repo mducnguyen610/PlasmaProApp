@@ -19,3 +19,20 @@ export function confirmedArea(im: WoundImage | undefined): { value: number | nul
   const m = im.verification ? im.verification.referenceMethod : im.measureMethod;
   return v !== null && v !== undefined ? { value: v, note: m ?? 'Bác sĩ xác nhận' } : { value: null, note: 'Chưa xác nhận diện tích' };
 }
+
+/** Chỉ dùng khi chưa có số đo xác nhận. Không thay đổi kết quả lưu. */
+export function missingMeasure(im: WoundImage | undefined, link = 'measure.area') {
+  if (!im) return 'Chưa gắn ảnh';
+  if (im.setRole === 'supporting') return 'Ảnh bổ sung';
+  if (im.frameFit === 'closed' || im.frameFit === 'skipped') return 'Ảnh không dùng để đo';
+  const stamp = im.stamp?.invalidatedAt ? undefined : im.stampEstimate;
+  if (link === 'measure.area') {
+    if (im.frameFit === 'beyond') return 'Chưa đo toàn vết';
+    if (im.areaCm2 != null || im.capture?.automaticMeasurement?.areaCm2 != null || stamp?.areaCm2 != null) return 'Chờ xác nhận';
+  } else {
+    const length = link === 'measure.length';
+    if ((length ? stamp?.lengthCm : stamp?.widthCm) != null) return 'Chờ xác nhận';
+    if (length ? im.lines?.length : im.lines?.width) return 'Chưa hiệu chuẩn';
+  }
+  return 'Chưa đo';
+}

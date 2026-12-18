@@ -110,8 +110,10 @@ const rec = (id, name, pass, detail = '') => {
 
     // D08 Cài đặt giữ đủ chức năng
     await go(p, '/doctor/account');
+    await click(vis(p.getByTestId('cai-dat-ca-nhan').getByRole('button')).first(), 450);
+    await click(vis(p.getByTestId('cai-dat-thong-tin').getByRole('button')).first(), 450);
     const sBody = await p.evaluate(() => document.body.innerText);
-    const need = ['Cá nhân', 'Tài khoản', 'Họ và tên', 'Đổi mật khẩu', 'Thông báo', 'Giao diện', 'Thông tin ứng dụng', 'Phiên bản', 'Điều khoản', 'Hướng dẫn', 'Đăng xuất'];
+    const need = ['@bacsi', 'Email', 'Quyền nghiên cứu', 'Đổi mật khẩu', 'Thông báo', 'Giao diện', 'Thông tin ứng dụng', 'Plasma Pro', 'Điều khoản', 'Hướng dẫn', 'Đăng xuất'];
     const missing = need.filter((t) => !sBody.includes(t));
     await click(vis(p.getByRole('button', { name: 'Đăng xuất', exact: true })).first(), 600);
     const askLogout = await vis(p.getByTestId('hoi-dang-xuat')).count();

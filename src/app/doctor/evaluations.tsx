@@ -83,6 +83,10 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const today = todayIso();
   const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
     && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
+  const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
+    : done ? 'Chưa có phiếu đã lưu.'
+    : all.length ? 'Đã xử lý hết phiếu trong danh sách.'
+    : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
   const menu = survey && survey.status !== 'none' ? <MoreMenu title="Đánh giá" items={[{
     label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
     icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
@@ -122,6 +126,6 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? rows.map(row => <EvaluationCard key={row.key} row={row} />) :
-      <Empty icon="clipboard-outline" text={q || count ? 'Không có phiếu phù hợp.' : done ? 'Chưa có phiếu đã lưu.' : 'Không có phiếu cần đánh giá.'} />}
+      <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;
 }

@@ -53,6 +53,11 @@ async function check(browser, width, height) {
     if (!before) {
       assert.equal(await tid('o-evaluations').locator('svg').count(), 1);
       assert.equal(await p.locator('[data-testid^="dang-lam-"]').count(), 2);
+      assert.doesNotMatch(await tid('o-patients').innerText(), /[0-9]/);
+      await tap(tid('canh-bao-bao-cao'));
+      await tid('nhom-bao-cao').waitFor();
+      await shot('reports');
+      await tap(button('Quay lại'));
       await tap(p.getByText('Xem tất cả', { exact: true }).last());
       await tid('dang-lam-nhap-nhap-lk-1').waitFor();
       await shot('all');
@@ -75,6 +80,49 @@ async function check(browser, width, height) {
       await tid('tim-p-3').waitFor();
       await shot('keyboard');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    if (!before) {
+      await p.setViewportSize({ width, height });
+      await go('/doctor/devices');
+      await shot('devices');
+      const q = p.getByLabel('Tìm mã máy, sê-ri hoặc mã BN').last();
+      for (const key of ['tb001', 'BN001', 'HFP-0001']) {
+        await q.fill(key);
+        await tid('may-TB-001').waitFor();
+        await tid('may-TB-002').waitFor({ state: 'hidden' });
+      }
+      await q.fill('');
+      await tap(tid('nut-loc'));
+      await tap(tid('loc-status'));
+      await tap(p.getByRole('radio', { name: /khử khuẩn/ }).last());
+      await tap(button('Áp dụng'));
+      await tid('may-TB-001').waitFor({ state: 'hidden' });
+      await tap(tid('may-TB-003'));
+      assert.match(p.url(), /devices\/d-3/);
+      await tap(button('Quay lại'));
+      await tid('loc-chip-status').waitFor();
+      await tap(tid('quet-ma-may'));
+      await tap(button('Nhập mã thủ công'));
+      await p.evaluate(() => {
+        const key = 'plasmapro.demo.v2';
+        const d = JSON.parse(localStorage.getItem(key));
+        d.devices.find(x => x.code === 'TB-002').fault = { message: 'Lỗi thử nghiệm', at: new Date().toISOString() };
+        localStorage.setItem(key, JSON.stringify(d));
+      });
+      await go('/doctor/devices');
+      await tid('may-TB-002').waitFor();
+      assert.ok((await tid('may-TB-002').boundingBox()).y < (await tid('may-TB-003').boundingBox()).y);
+      await shot('faults');
+      await go('/doctor/account');
+      await shot('settings');
+      await tap(tid('cai-dat-ca-nhan').getByRole('button').first());
+      await p.getByPlaceholder('ten@benhvien.vn').last().waitFor();
+      await tap(tid('cai-dat-thong-tin').getByRole('button').first());
+      await button('Điều khoản').waitFor();
+      await tap(button('Đăng xuất'));
+      await tid('hoi-dang-xuat').waitFor();
+      await tap(button('Hủy'));
+      await tid('hoi-dang-xuat').waitFor({ state: 'hidden' });
     }
     assert.deepEqual(errors, []);
     console.log('Đạt', width, height);
