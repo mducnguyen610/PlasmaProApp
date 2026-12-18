@@ -13,6 +13,7 @@ import { C, radius, space } from '@/theme';
 export default function ScanPatient() {
   const { data, me, scanPatient } = useStore();
   const { id, from } = useLocalSearchParams<{ id?: string; from?: string }>();
+  const album = from === 'album' && id === undefined;
   const [previous] = useState(() => data.barcodeLinks?.find(b => b.patientId === id)?.fileId ?? null);
   const patient = id ? data.patients.find(p => p.id === id) : null;
   const [permission, ask, refresh] = useCameraPermissions();
@@ -37,10 +38,10 @@ export default function ScanPatient() {
   const header = <Header back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
   if (!barcodeVault) return <Screen header={header}><Card>
     <Muted>Quét mã cần bản Android có mô-đun đọc mã bệnh viện. Có thể tra cứu hồ sơ đã lưu bằng mã BN.</Muted>
-    <Button label="Về danh sách hồ sơ" onPress={() => router.replace('/doctor/patients')} />
+    <Button label={album ? "Về album" : "Về danh sách hồ sơ"} onPress={() => album ? router.back() : router.replace('/doctor/patients')} />
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
-    <Muted>Cho phép dùng camera để đọc mã bệnh nhân và lưu ảnh đối chiếu khi liên kết lần đầu.</Muted>
+    <Muted>{album ? 'Cho phép dùng camera để tìm ảnh theo mã đã liên kết.' : 'Cho phép dùng camera để đọc mã bệnh nhân và lưu ảnh đối chiếu khi liên kết lần đầu.'}</Muted>
     {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
       onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(() => setError('Chưa mở được camera.'))} />}
     {error && <Muted>{error}</Muted>}
@@ -55,9 +56,10 @@ export default function ScanPatient() {
       const picture = await camera.current.takePictureAsync({ pictureRef: true, quality: 1, exif: false });
       try {
         if (!valid()) return;
-        const p = await scanPatient(picture, valid, patient ? { id: patient.id, previous } : undefined);
+        const p = await scanPatient(picture, valid, patient ? { id: patient.id, previous } : undefined, album);
         if (!valid()) return;
-        if (patient && router.canGoBack()) router.back();
+        if (album) router.dismissTo({ pathname: '/doctor/images', params: { scanned: p.id, scanAt: String(Date.now()) } });
+        else if (patient && router.canGoBack()) router.back();
         else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/capture', params: { bn: p.id } });
         else router.replace({ pathname: '/patients/[id]', params: { id: p.id } });
       } finally { picture.release(); }
@@ -76,7 +78,7 @@ export default function ScanPatient() {
         borderWidth: 2, borderColor: C.onPrimary, borderRadius: radius.m }} />
     </View>
     {error ? <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text> :
-      <Muted>{previous ? 'Chỉ thay ảnh nếu mã trùng với hồ sơ.' : patient ? 'Kiểm tra đúng hồ sơ trước khi liên kết.' :
+      <Muted>{album ? 'Chỉ tra cứu mã đã liên kết. Không tạo hồ sơ mới.' : previous ? 'Chỉ thay ảnh nếu mã trùng với hồ sơ.' : patient ? 'Kiểm tra đúng hồ sơ trước khi liên kết.' :
         'Mã mới sẽ tạo hồ sơ trên máy này. Mã đã lưu sẽ mở lại hồ sơ.'}</Muted>}
   </Screen>;
 }

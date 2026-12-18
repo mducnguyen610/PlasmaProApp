@@ -214,7 +214,7 @@ interface Store {
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
-  scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget) => Promise<Patient>;
+  scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget, lookupOnly?: boolean) => Promise<Patient>;
   readBarcode: (id: string) => Promise<string>;
   /**
    * Giai đoạn B (CN3 P2, P6, P7): vết đang có phác đồ mở (nháp, đang áp dụng, tạm dừng) thì lưu thành phiên bản mới của phác đồ đó.
@@ -1081,7 +1081,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
   };
-  const scanPatient: Store['scanPatient'] = async (picture, active, target) => {
+  const scanPatient: Store['scanPatient'] = async (picture, active, target, lookupOnly) => {
     const vault = barcodeVault;
     const actor = actorNow();
     if (!vault || !actor || actor.role !== 'doctor' || actor.locked || actor.pendingApproval) throw new BarcodeError('Không thể quét mã.');
@@ -1089,12 +1089,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
     };
     const first = !dataRef.current.barcodeLinks?.length;
+    if (lookupOnly && first) throw new BarcodeError('Chưa có mã đã liên kết trên máy.');
     const scan = await vault.inspect(picture, hospitalSite, first);
     if (!scan) throw new BarcodeError('Chỉ đặt một mã trong khung. Giữ máy ổn định và quét lại.');
     let saved = false;
     try {
       ensureActive();
       const plan = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest, target);
+      if (lookupOnly && (plan.kind !== 'open' || plan.patient.archivedAt))
+        throw new BarcodeError('Không tìm thấy hồ sơ đang theo dõi cho mã này.');
       if (plan.kind === 'open') return plan.patient;
       const id = plan.kind === 'create' ? 'p-' + Crypto.randomUUID() : plan.patient.id;
       const candidate = codeOnlyPatient({ id, code: '', doctorId: actor.id, today: todayIso(),

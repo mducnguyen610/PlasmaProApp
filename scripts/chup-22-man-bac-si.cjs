@@ -107,6 +107,7 @@ const errors = [];
   await click(vis(p.getByRole('radio', { name: 'Chưa ghi nguyên nhân', exact: true })).first(), 400);
   await click(vis(p.getByTestId('loc-range')).first(), 400); await click(vis(p.getByRole('radio', { name: '90 ngày gần nhất', exact: true })).first(), 400);
   await click(vis(p.getByRole('button', { name: 'Áp dụng', exact: true })).first(), 600); await shot('14e-bs-hinh-anh-dang-loc');
+  await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
   await click(p.getByTestId('tong-quan-du-lieu'), 600); await shotView('14f-bs-tong-quan-du-lieu');
   await go('/doctor/images');
   // 02/12/2026 (album ảnh ba tầng): tầng 2 Xem ảnh mở từ ô ảnh đầu tiên.
