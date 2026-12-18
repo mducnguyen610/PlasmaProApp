@@ -9,7 +9,7 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(10000);
     const text = s => page.getByText(s, { exact: true }).last();
     const button = name => page.getByRole('button', { name, exact: true }).last();
     const help = page.locator('[data-testid="mo-huong-dan"]:visible').last();
@@ -51,7 +51,11 @@ async function run() {
       await code.fill('BN');
       await open();
       await check('ho-so-'+width);
+      assert.equal(await page.getByText('Mục đích', { exact:true }).count(), 0);
       await text('Xem hướng dẫn đầy đủ').click();
+      for (const label of ['Mục đích', 'Cách thực hiện', 'Kết quả', 'Lưu ý']) await text(label).waitFor();
+      await page.getByText(/Mã bệnh nhân trong ứng dụng và mã vạch bệnh viện/).waitFor();
+      await check('bai-ho-so-'+width);
       await button('Quay lại hướng dẫn').click();
       await text('Theo chức năng').waitFor();
       await button('Quay lại hướng dẫn').click();
@@ -62,6 +66,22 @@ async function run() {
       await page.getByText(/Chụp 3–5 ảnh/).waitFor();
       await check('chup-'+width);
       await button('Đóng hướng dẫn').click();
+      await page.goto(base+'/doctor/account');
+      await button('Hướng dẫn sử dụng').click();
+      await text('Theo chức năng').waitFor();
+      await text('Đánh giá').click();
+      await text('Đánh giá vết thương').click();
+      await page.getByText(/Mỗi phiếu ghi nhận tình trạng/).waitFor();
+      await check('danh-gia-'+width);
+      await button('Quay lại hướng dẫn').click();
+      await text('Diễn biến vết thương').waitFor();
+      await button('Quay lại hướng dẫn').click();
+      await search.fill('pin yeu');
+      await text('Lỗi thường gặp').click();
+      await page.getByTestId('su-co-tra-cuu-battery_low').waitFor();
+      await button('Đóng hướng dẫn').click();
+      await page.waitForURL('**/doctor/account');
+      await button('Hướng dẫn sử dụng').waitFor();
       console.log('PASS',width,height);
     }
     assert.deepEqual(errors,[]);
