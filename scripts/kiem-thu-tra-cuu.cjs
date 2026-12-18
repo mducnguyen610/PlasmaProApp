@@ -94,10 +94,6 @@ async function check(browser, width, height) {
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await p.setViewportSize({ width, height });
     }
-    await go('/doctor/evaluations');
-    await shot('eval');
-    await tap(button('Đánh giá mới'));
-    await shot('eval-add');
     await p.evaluate(() => {
       const key = 'plasmapro.demo.v2';
       const d = JSON.parse(localStorage.getItem(key));
@@ -113,6 +109,63 @@ async function check(browser, width, height) {
       }
       localStorage.setItem(key, JSON.stringify(d));
     });
+    if (!before) {
+      await p.evaluate(() => {
+        const key = 'plasmapro.demo.v2';
+        const d = JSON.parse(localStorage.getItem(key));
+        Object.assign(d.evaluationDrafts[0], { imageId: 'IMG9303', captureSetId: 'test-V-3',
+          criteria: { version: d.criteriaCatalogs?.[0]?.version ?? 1, step: 0, entries: {}, visibleToPatient: false } });
+        d.evaluations = d.evaluations.filter(x => x.id !== 'e-lk-2');
+        localStorage.setItem(key, JSON.stringify(d));
+      });
+      await go('/doctor/evaluations');
+      const tab = name => p.getByRole('tab', { name, exact: true }).last();
+      assert.equal(await tab('Cần đánh giá').getAttribute('aria-selected'), 'true');
+      assert.equal(await button('Đánh giá mới').count(), 0);
+      assert.match(await tid('danh-gia-bo-test-V-3').innerText(), /LK03.*Đang làm dở/s);
+      assert.match(await tid('danh-gia-bo-test-V-2').innerText(), /LK02.*Chưa đánh giá/s);
+      await shot('eval');
+      await tap(tid('menu-danh-gia'));
+      await tid('the-khao-sat').waitFor();
+      await tap(tid('the-khao-sat'));
+      assert.match(p.url(), /criteria-survey/);
+      await go('/doctor/evaluations');
+      await search.fill('BN003');
+      await tap(tid('nut-loc'));
+      await choose('status', /Đang làm dở/);
+      await tap(button('Áp dụng'));
+      await tid('danh-gia-bo-test-V-2').waitFor({ state: 'hidden' });
+      await tap(tab('Đã đánh giá'));
+      await shot('eval-history');
+      await tap(tid('danh-gia-e-lk-3'));
+      await tid('phieu-dang-xem').waitFor();
+      await tap(button('Quay lại'));
+      assert.equal(await search.inputValue(), 'BN003');
+      assert.equal(await tab('Đã đánh giá').getAttribute('aria-selected'), 'true');
+      await tap(tab('Cần đánh giá'));
+      await tid('loc-chip-status').waitFor();
+      await tap(tid('danh-gia-bo-test-V-3'));
+      assert.match(p.url(), /nhap=nhap-lk-1/);
+      await tid('ten-nhom').waitFor();
+      await go('/doctor/evaluations?scanned=p-3&scanAt=1');
+      assert.equal(await search.inputValue(), 'BN003');
+      await tap(tid('danh-gia-bo-test-V-2'));
+      assert.match(p.url(), /imageId=IMG9301/);
+      assert.match(p.url(), /visitId=V-2/);
+      await go('/doctor/evaluations?scanned=p-3&scanAt=2&history=1');
+      assert.equal(await tab('Đã đánh giá').getAttribute('aria-selected'), 'true');
+      await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
+      await p.setViewportSize({ width, height: height - 180 });
+      await search.focus();
+      await p.waitForTimeout(500);
+      await shot('eval-large');
+      assert.ok((await search.boundingBox()).x >= 0);
+      assert.ok((await tab('Cần đánh giá').boundingBox()).x >= 0);
+      await search.fill('BN99999');
+      await p.getByText('Không có phiếu phù hợp.').last().waitFor();
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await p.setViewportSize({ width, height });
+    }
     await go('/doctor/images');
     await shot('grid');
     await p.getByPlaceholder(before ? 'Tìm mã bệnh nhân' : 'Tìm mã BN').fill('BN003');

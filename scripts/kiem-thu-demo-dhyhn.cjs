@@ -349,7 +349,8 @@ const rec = (id, name, pass, detail = '') => {
       filtered > 0 && filtered <= total && /\d{2}\/\d{2}\/\d{4}/.test(rowText) && /BN001 · VT\d+/.test(rowText) && /Nhận diện/.test(detText) && /AI\/AR/.test(detText) && /tham chiếu/i.test(detText) && /Kiểm chứng/.test(detText), `${total} -> ${filtered} | ${rowText.replace(/\s+/g, ' ')}`);
     // G11 Đánh giá: danh sách và lối tạo mới.
     await go(p, '/doctor/evaluations');
-    rec('G11', 'Màn Đánh giá có lịch sử và lối "Đánh giá mới"', await p.locator('[data-testid^="danh-gia-"]').count() > 0 && await has(p, 'Đánh giá mới'));
+    await p.getByRole('tab', { name: 'Đã đánh giá' }).click();
+    rec('G11', 'Đánh giá mở lịch sử từ tab, bỏ nút tạo trùng', await p.locator('[data-testid^="danh-gia-"]').count() > 0 && !(await has(p, 'Đánh giá mới')));
     await shot(p, 'G11-danh-gia');
     rec('G-ERR', 'Không có lỗi JavaScript ở các ca chung', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();

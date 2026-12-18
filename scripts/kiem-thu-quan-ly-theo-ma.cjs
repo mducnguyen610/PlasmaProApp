@@ -407,12 +407,12 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
       `VT02 ${pts} điểm, gần nhất ${latest}; ${chartNote} | VT01 gần nhất ${latestA}; ${noteA}`);
     // Đánh giá cũ: nhãn "Danh mục cũ", mở lại được.
     await go(p, '/doctor/evaluations');
-    const add = await text(p, 'them-danh-gia-moi');
+    await p.getByRole('tab', { name: 'Đã đánh giá' }).click();
     const legacyRow = await text(p, 'danh-gia-e-1');
     await go(p, '/evaluations/e-1');
     const legacyDetail = (await body(p)).replace(/\s+/g, ' ');
-    rec('M23', 'Màn Đánh giá có ô "Thêm đánh giá mới"; đánh giá cũ mang nhãn "Danh mục cũ", mở lại đọc được, không quy đổi sang PWAT',
-      /Thêm đánh giá mới/.test(add) && /Danh mục cũ/.test(legacyRow) && /(cũ|Danh mục cũ)/.test(legacyDetail) && !/PWAT \d+\/32/.test(legacyRow), `${legacyRow}`);
+    rec('M23', 'Đã đánh giá mở lại được phiếu cũ, không quy đổi sang PWAT',
+      !!legacyRow && /(cũ|Danh mục cũ)/.test(legacyDetail) && !/PWAT \d+\/32/.test(legacyRow), `${legacyRow}`);
     rec('M-ERR5', 'Không lỗi JavaScript ở đánh giá', p.errors.length === 0, p.errors.join(' | '));
     await p.close();
   }

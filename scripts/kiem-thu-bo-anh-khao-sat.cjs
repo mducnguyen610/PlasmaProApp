@@ -257,7 +257,8 @@ async function session(b, video = 'wound.y4m') {
   s = await session();
   await s.login();
   await s.go('/doctor/evaluations', 1500);
-  check('C-UI-01', 'Mục Đánh giá có thẻ "Khảo sát bộ tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.0)', (await s.has('the-khao-sat')) && /Chưa đủ điều kiện/.test(await s.text('the-khao-sat')), await s.text('the-khao-sat'));
+  await s.clickId('menu-danh-gia');
+  check('C-UI-01', 'Menu Đánh giá có mục "Khảo sát bộ tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.0)', (await s.has('the-khao-sat')) && /Chưa đủ điều kiện/.test(await s.text('the-khao-sat')), await s.text('the-khao-sat'));
   await s.go('/criteria-survey', 1500);
   check('C-UI-02', 'Màn khảo sát: "Chưa đủ điều kiện", không có nút bắt đầu', /Chưa đủ điều kiện/.test(await s.text('khao-sat-nhan-trang-thai')) && !(await s.has('khao-sat-mo')));
   d = await s.data();
