@@ -63,7 +63,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
   };
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const hint = mode === 'points' ? `Chạm lần lượt theo ${boundary}` : mode === 'free'
-    ? `Vẽ một nét quanh ${boundary}` : `Kéo các điểm sát ${boundary}`;
+    ? `Vẽ một nét quanh ${boundary}` : !region && !value.length ? 'Chọn cách khoanh theo bờ vết thương.' : `Kéo các điểm sát ${boundary}`;
 
 
   return (
@@ -141,7 +141,7 @@ export function OutlineEditor({ image, value, aiHull, onChange, readOnly, before
           <SmallAction label="Khép viền" disabled={draft.length < 3} onPress={() => accept(draft)} />
         </> : null}
       </View> : null}
-      {!readOnly && !mode && (
+      {!readOnly && !mode && value.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <SmallAction testID={region ? 'xoa-diem-vung' : undefined} label="Xóa điểm" disabled={selected === null} onPress={() => {
             if (selected === null) return;

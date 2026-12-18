@@ -25,8 +25,8 @@ export interface GateResult { profile: CaptureProfile; allowed: boolean; checks:
 
 /** Bộ điều kiện bắt buộc của từng chế độ (để hiển thị và tài liệu). */
 export const REQUIRED_CHECKS: Record<CaptureProfile, string[]> = {
-  standard_live: ['camera', 'wound', 'light'],
-  ar_live: ['camera', 'tracking', 'wound', 'light', 'distance'],
+  standard_live: ['camera', 'light'],
+  ar_live: ['camera', 'tracking', 'light', 'distance'],
   gallery_static: ['decoded', 'wound', 'light', 'sharpness'],
 };
 
@@ -49,7 +49,7 @@ export function captureGate({ ar, cameraReady, readiness }: LiveGateInput): Gate
   const checks = [camera, ...live];
   // Mọi điều kiện bắt buộc của chế độ phải có mặt; thiếu là chưa xác định (chặn).
   for (const key of required) if (!checks.some((c) => c.key === key)) checks.push({ key, label: key, ok: null, detail: 'Chưa xác định được điều kiện này.', required: true });
-  const blocking = checks.filter((c) => (c.required && c.ok !== true) || (!c.required && c.ok === false));
+  const blocking = checks.filter((c) => c.required ? c.ok !== true : c.key === 'angle' && c.ok === false);
   return { profile, allowed: blocking.length === 0, checks, reasons: blocking.map((c) => `${c.label}: ${c.detail}`) };
 }
 

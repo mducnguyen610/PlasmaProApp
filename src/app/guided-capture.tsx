@@ -53,7 +53,7 @@ import { confirm } from '@/lib/dialog';
 import { angleFromPoint, FRAME_FIT_LABEL, measurable, type FrameFit } from '@/lib/photoMarks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
-import { defaultOutline, simplifyOutline, type Point } from '@/lib/imageLabel';
+import { simplifyOutline, type Point } from '@/lib/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
@@ -418,7 +418,8 @@ export default function CaptureFlow() {
   const woundCode = flow === 'B' ? w!.code : newWoundCode;
   const today = todayIso();
   // Ảnh đã có không chụp lại được: cảnh báo mờ (nếu có) không chặn gán nhãn; ảnh mờ vẫn không đạt chất lượng khi xuất.
-  const blurry = !editing && !!photo && !analyzing && quality.sharpness === 'warn';
+  const missingQuality = !editing && !!photo && !analyzing && !quality.metrics;
+  const blurry = missingQuality || (!editing && !!photo && !analyzing && quality.sharpness === 'warn');
   const prevImage = flow === 'B' ? data.images.filter((i) => i.woundId === w!.id && i.status !== 'excluded').sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0] : undefined;
 
   // Lần khám.
@@ -489,6 +490,11 @@ export default function CaptureFlow() {
     // Mở lại camera ngay (cùng bệnh nhân, vết, lần khám) để chụp ảnh tiếp theo hoặc chụp lại.
     setCameraKey((k) => k + 1);
     const target = retakeKey;
+    if (!q.metrics) {
+      setShotMsg({ text: 'Không kiểm tra được độ nét. Vui lòng chụp lại.', tone: 'warn' });
+      void discardTempPhoto([shot.uri]);
+      return;
+    }
     if (q.sharpness === 'warn') {
       setShotMsg({ text: target ? `Ảnh mới bị mờ nên chưa thay ${seqText(target)}. Chụp lại.` : 'Ảnh vừa chụp bị mờ nên không tính vào bộ. Chụp lại.', tone: 'warn' });
       void discardTempPhoto([shot.uri]);
@@ -687,7 +693,7 @@ export default function CaptureFlow() {
     setName(nxt);
   };
   const next = () => {
-    if (name === 'fit' && (analyzing || blurry)) { if (blurry) setError('Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
+    if (name === 'fit' && (analyzing || blurry)) { if (blurry) setError(missingQuality ? 'Không kiểm tra được độ nét. Chụp lại để tiếp tục.' : 'Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
     if (name === 'assess') {
       const left = assessmentProblems(draft, today, { hasPrevious });
       if (left.length) { setAssessShown(true); setError(`Còn ${left.length} mục cần chọn trong phiếu.`); return; }
@@ -745,7 +751,7 @@ export default function CaptureFlow() {
   };
   const confirmSuggestion = () => { setVerify('match'); setOutline(null); setOutlineFor(targetVersion); setError(''); goNext('outline'); };
   const openDraw = () => {
-    const start = outline?.points ?? (sFit === 'contains_target' && aiHull ? simplifyOutline(aiHull) : target ? defaultOutline(8, target[0], target[1], 0.12).map(([x, y]) => [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))] as Point) : defaultOutline());
+    const start = outline?.points ?? (sFit === 'contains_target' && aiHull ? simplifyOutline(aiHull) : []);
     const source: DraftOutline['source'] = outline?.source ?? (sFit === 'contains_target' && aiHull ? 'ai_edited' : 'manual');
     setDrawing({ before: outline, history: [] });
     setOutline({ points: start, source, start: outline?.start ?? start });
@@ -833,7 +839,7 @@ export default function CaptureFlow() {
   const save = async (photoOnly = false) => {
     if (editing) { await saveLabels(); return; }
     if (saveLock.current || !photo || !capabilities) return;
-    if (analyzing || quality.sharpness === 'warn') { setName('fit'); setError('Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
+    if (analyzing || quality.sharpness === 'warn') { setName('fit'); setError(missingQuality ? 'Không kiểm tra được độ nét. Chụp lại để tiếp tục.' : 'Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
     // 16/12/2026: bộ ảnh phải đủ 3 đến 5 ảnh, ảnh đại diện là ảnh đang đo.
     const setProblem = setMode ? (!shotSet ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.` : measureBlocker(shotSet) ?? (shotSet.representativeKey !== measuredKey ? 'Ảnh đại diện đã đổi. Xác nhận lại ảnh đại diện để đo.' : null)) : null;
     if (setProblem) { setName('set'); setError(setProblem); return; }
@@ -898,7 +904,7 @@ export default function CaptureFlow() {
     <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel="Ảnh chưa lưu" />
   </View> : null;
 
-  const aiArea = estimate ? `${formatAreaDisplay(estimate.areaCm2)} (ước lượng AR, chưa kiểm chứng)` : null;
+  const aiArea = estimate ? `${formatAreaDisplay(estimate.areaCm2)} (chưa kiểm chứng)` : null;
   const areaReason = estimate ? null : !photo?.ar ? 'Không có dữ liệu AR (camera thường hoặc ảnh thư viện) nên không ước lượng diện tích.' : !detected ? 'Không khoanh được vết thương nên không ước lượng diện tích.' : 'Chưa đủ dữ liệu khoảng cách hoặc góc chụp quá nghiêng nên không ước lượng diện tích.';
   const sourceText = photo?.gate ? CAPTURE_PROFILE_LABEL[photo.gate.profile] : editIm ? (editIm.source === 'patient' ? 'Ảnh bệnh nhân gửi' : 'Ảnh đã lưu') : '';
   const timeText = photo?.takenAt ? fmtDateTime(photo.takenAt) : 'Không rõ (ảnh thư viện)';
@@ -942,7 +948,7 @@ export default function CaptureFlow() {
     if (outlineFor !== null) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền gợi ý', tone: 'todo' };
     if (sFit === 'other_region') return { text: 'Viền gợi ý thuộc vết khác. Khoanh thủ công quanh vết', tone: 'warn' };
-    return { text: 'Chưa có viền gợi ý. Vẽ theo mép vết thương', tone: 'todo' };
+    return { text: 'Chọn “Khoanh thủ công” để vẽ theo bờ vết thương.', tone: 'todo' };
   };
   const visitOptions = <View accessibilityRole="radiogroup" testID="chon-lan-kham" style={{ gap: 8 }}>
     {sameDay.map((v) => {
@@ -1018,7 +1024,7 @@ export default function CaptureFlow() {
           </Card> : null}
           {flow === 'B' && prevImage && !cameraActions?.needsPermission && !visitUndecided && !shots.length ? <View testID="anh-lan-truoc" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <WoundPhoto image={prevImage} style={{ width: 64, height: 64, borderRadius: 10 }} />
-            <Muted style={{ flex: 1 }}>{`Ảnh trước của ${w!.code} chụp ${fmtDate(prevImage.captureDate)}. Giữ góc và khoảng cách giống lần trước.`}</Muted>
+            <Muted style={{ flex: 1 }}>{`Ảnh trước của ${w!.code} chụp ${fmtDate(prevImage.captureDate)}. Giữ camera vuông góc với bề mặt vết thương.`}</Muted>
           </View> : null}
           {!visitUndecided ? <View testID="kiem-tra-may" style={{ gap: 8 }}>
             {device ? deviceWarnings(device).map((c) => <View key={c} style={{ gap: 2 }}>
@@ -1039,7 +1045,7 @@ export default function CaptureFlow() {
             </View>
           </View> : null}
           {!visitUndecided && !checking && !restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
-            instruction={setMode ? (retakeKey ? 'Chụp lại, giữ tem trong khung' : shots.length ? 'Đổi góc, giữ tem trong khung' : 'Đặt vết thương và tem vào khung') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
+            instruction={setMode ? (retakeKey ? 'Chụp lại, giữ tem trong khung' : shots.length ? 'Đổi góc, giữ tem trong khung' : 'Giữ máy vuông góc, lấy trọn vết và tem') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
           {setMode && resumedAt && !restoring && !shotMsg && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
         </>;
       case 'set':
@@ -1051,7 +1057,7 @@ export default function CaptureFlow() {
           </View>
           {analyzing ? <Muted>Đang kiểm tra ảnh…</Muted>
             : blurry ? <View testID="anh-mo" accessibilityRole="alert" style={{ alignItems: 'center', gap: 8 }}>
-              <Text style={{ color: K.amber, fontSize: T.titleM, fontWeight: '700' }}><Ionicons name="warning-outline" size={22} /> Ảnh bị mờ</Text>
+              <Text style={{ color: K.amber, fontSize: T.titleM, fontWeight: '700' }}><Ionicons name="warning-outline" size={22} /> {missingQuality ? 'Chưa kiểm tra được độ nét' : 'Ảnh bị mờ'}</Text>
               <Text style={{ color: K.text }}>Giữ máy ổn định và chụp lại.</Text>
             </View> : <>
               {quality.lighting === 'warn' ? <Text style={{ color: K.amber }}>Kiểm tra lại ánh sáng trên ảnh.</Text> : null}
@@ -1138,7 +1144,7 @@ export default function CaptureFlow() {
           <MarkedPhoto key="outline" prompt={<StepPrompt {...outlinePrompt()} />} testID="anh-duong-vien" uri={photo!.uri} width={photo!.width} height={photo!.height}
             marks={{ target, outline: keptOutline?.points ?? (verify === 'match' && outlineFor !== null && aiHull ? aiHull : null), aiHull: !keptOutline && !(verify === 'match' && outlineFor !== null) && (sFit === 'contains_target' || sFit === 'other_region') ? aiHull : null }} />
           {staleNotice('outline')}
-          {sFit === 'other_region' && !keptOutline ? <View testID="vien-vung-khac"><Notice icon="git-compare-outline">{`Điểm chọn ${woundCode} nằm ngoài đường viền gợi ý (nét đứt). Đường viền này có thể thuộc vết bên cạnh nên không dùng cho ${woundCode}.`}</Notice></View> : null}
+          {sFit === 'other_region' && !keptOutline ? <View testID="vien-vung-khac"><Notice icon="git-compare-outline">{`Điểm chọn ${woundCode} nằm ngoài đường viền gợi ý (nét đứt). Hãy khoanh thủ công.`}</Notice></View> : null}
           {errText}
           {/* 14/12/2026: nút chính của bước (Xác nhận đường viền, Khoanh thủ công) cố định ở chân màn; trong màn chỉ còn lựa chọn phụ. */}
           {dark && outlineUndecided
@@ -1199,14 +1205,14 @@ export default function CaptureFlow() {
             {partial
               ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL.beyond} />
               : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={{ flex: 1 }}><InfoRow label="Đường viền" value={verify ? `${VERIFICATION_LABEL[verify]}${keptOutline ? ` · ${keptOutline.source === 'ai_edited' ? 'viền gợi ý đã chỉnh' : 'khoanh tay'}` : verify === 'match' ? ' · viền gợi ý' : ''}` : 'Chưa kiểm tra'} /></View>
+                <View style={{ flex: 1 }}><InfoRow label="Đường viền" value={keptOutline?.source === 'manual' ? 'Khoanh thủ công' : verify ? `${VERIFICATION_LABEL[verify]}${keptOutline ? ` · ${keptOutline.source === 'ai_edited' ? 'viền gợi ý đã chỉnh' : 'khoanh tay'}` : verify === 'match' ? ' · viền gợi ý' : ''}` : 'Chưa kiểm tra'} /></View>
                 <TextLink label="Sửa" accessibilityLabel="Sửa đường viền" onPress={() => goTo('outline')} />
               </View>}
-            <InfoRow label="Diện tích tự động (AI/AR)" value={partial ? 'Không đo từ ảnh này' : aiArea ?? 'Chưa có số đo tự động'} />
             {local.includes('calib') ? <View testID="uoc-tinh-tem-kiem-chung">
-              <InfoRow label="Ước tính từ tem" value={estText ?? (stampCal ? 'Chưa có đường viền' : 'Không có (chưa hiệu chuẩn)')} />
+              <InfoRow label="Ước tính từ tem" value={estText ?? (stampCal ? 'Chưa có đường viền' : stampDecision === 'stamp' ? 'Chờ kích thước tem' : 'Chưa hiệu chuẩn')} />
               {estText ? <Text style={{ color: K.amber, fontSize: T.small, fontWeight: '600' }}>{`${STAMP_ESTIMATE_NOTE}. Không dùng làm số đo chính thức, không vào biểu đồ diễn tiến.`}</Text> : null}
             </View> : null}
+            {!partial && aiArea ? <InfoRow label="AR đối chiếu (viền tự động)" value={aiArea} /> : null}
           </Card>
           <Card testID="so-do-thu-cong" style={{ gap: 8 }}>
             <SectionTitle>{partial ? 'Số đo toàn vết' : 'Diện tích bác sĩ đo'}</SectionTitle>
@@ -1401,7 +1407,7 @@ export default function CaptureFlow() {
     {subFooter.err ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{subFooter.err}</Text> : null}
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {previousButton}
-      <Button disabled={drawingNow && !!drawing?.mode} label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
+      <Button disabled={drawingNow && (!!drawing?.mode || !outline || outline.points.length < 3)} label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
     </View>
   </View> : setMode && name === 'capture' && !visitUndecided ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red }}>{error}</Text> : null}
@@ -1533,7 +1539,7 @@ export default function CaptureFlow() {
                     <InfoRow label="Nguồn ảnh" value={sourceText} />
                     <InfoRow label="Thời điểm chụp" value={timeText} />
                     {photoWound ? <InfoRow label="Mô-đun nhận diện" value={`${photoWound.modelId} v${photoWound.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
-                    <InfoRow label="Diện tích tự động" value={aiArea ? `AI: ${aiArea}` : 'Chưa có số đo'} />
+                    <InfoRow label="Diện tích tự động" value={aiArea ? `AR: ${aiArea}` : 'Chưa có số đo'} />
                     {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
                     <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
                     {areaReason ? <Muted>{areaReason}</Muted> : null}

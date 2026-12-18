@@ -91,8 +91,10 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
     {collapsed
       ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {photo}
-        <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>
-        {right}
+        <View style={{ flex: 1, alignItems: 'flex-start', gap: 2 }}>
+          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{caption ?? image.id}</Text>
+          {right}
+        </View>
         {toggle}
       </View>
       : <>
@@ -264,9 +266,17 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{valueLabel(c, ef.value) ?? ''}</Text>
     </View>;
     switch (c.kind) {
-      case 'yes_no': return <Options testID={`tc-${c.id}`} items={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }, { code: 'unable', label: STATUS_LABEL.unable }]}
-        value={status === 'unable' ? 'unable' : value === true ? 'yes' : value === false ? 'no' : null}
-        onPick={(k) => (k === 'unable' ? onChange(status === 'unable' ? null : { status: 'unable', value: null }) : pick(k === 'yes'))} />;
+      case 'yes_no': return <View style={{ gap: 4 }}>
+        <Options testID={`tc-${c.id}`} items={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }]}
+          value={status === 'unable' ? null : value === true ? 'yes' : value === false ? 'no' : null}
+          onPick={(k) => pick(k === 'yes')} />
+        <Pressable testID={`tc-${c.id}-unable`} accessibilityRole="checkbox" accessibilityState={{ checked: status === 'unable' }}
+          accessibilityLabel={`${c.name}, ${STATUS_LABEL.unable}`} onPress={() => onChange(status === 'unable' ? null : { status: 'unable', value: null })}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name={status === 'unable' ? 'checkbox' : 'square-outline'} size={20} color={status === 'unable' ? C.primary : C.textSoft} />
+          <Text style={{ flex: 1, color: status === 'unable' ? C.primary : C.textBody, fontSize: T.small }}>{STATUS_LABEL.unable}</Text>
+        </Pressable>
+      </View>;
       case 'single': case 'multi': {
         const multi = c.kind === 'multi';
         const choose = (k: string) => pick(multi ? toggleOption(c, value, k) : k);
@@ -311,9 +321,9 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     }
   };
   const showLinks = !locked && !extraOn && !yesNoRow;
-  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 8, paddingVertical: 12 }}>
+  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 10, paddingVertical: 14 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
-      <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> (không bắt buộc)</Text>}</Text>
+      <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
       {/* Mô tả tiêu chí (hướng dẫn đo, phạm vi) vào nút (i); chọn trong bảng chọn thì mô tả đã ở đầu bảng. */}
       {c.description && c.kind !== 'yes_no' && !(c.kind === 'single' || c.kind === 'multi') ? <InfoButton testID={`tc-${c.id}-huong-dan`} title={c.name} text={c.description} /> : null}
     </View>

@@ -14,7 +14,7 @@ import { Button, Card, Disclosure, Muted } from '@/components/ui';
 import { WoundOverlay } from '@/components/WoundOverlay';
 import { getRecognizer } from '@/lib/ai';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
-import { assessCapture, CAPTURE_DISTANCE, type ARCaptureData, type ARSessionError, type ARTone, type ARTrackingEvent } from '@/lib/capture/ar';
+import { assessCapture, CAPTURE_DISTANCE, RECOMMENDED_MAX_M, type ARCaptureData, type ARSessionError, type ARTone, type ARTrackingEvent } from '@/lib/capture/ar';
 import { inspectCapabilities } from '@/lib/capture/capabilities';
 import { CAPTURE_PROFILE_LABEL, captureGate, createShutter, galleryGate, gateRecord, guardedCapture, type GateCheck, type GateRecord, type GateResult } from '@/lib/capture/gate';
 import { DEFAULT_ROI } from '@/lib/capture/quality';
@@ -258,7 +258,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
   const K = useInk();
   const TONE_COLOR = toneColor(K);
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
-  const firstBlock = gate.checks.find((c) => (c.required && c.ok !== true) || c.ok === false);
+  const firstBlock = gate.checks.find((c) => c.required ? c.ok !== true : c.key === 'angle' && c.ok === false);
   const statusText = !ready ? 'Đang mở camera…' : gate.allowed ? 'Đạt yêu cầu · có thể chụp' : firstBlock?.detail ?? readiness.headline;
   // Giữ các thao tác ở chân màn, không chuyển camera hoặc bộ kiểm tra chất lượng ra ngoài.
   const actions = useRef({ start, take, fromLibrary });
@@ -296,9 +296,12 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
+  const distance = useAr ? tracking?.event.centerDistanceM : undefined;
+  const farther = gate.allowed && distance != null && distance > RECOMMENDED_MAX_M;
+  const guidance = gate.allowed && !liveWound?.found ? 'Có thể chụp rồi khoanh tay' : instruction;
   const instructionText = <View style={{ alignItems: 'center', gap: 4 }}>
-    <Text testID="huong-dan-chup" style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : instruction}</Text>
-    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: K.text }}>{`Cách vết thương ${CAPTURE_DISTANCE}`}</Text>
+    <Text testID="huong-dan-chup" style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
+    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE}`}</Text>
   </View>;
   return <View style={{ gap: 12 }}>
     {/* Trong buồng chụp chỉ hiện một hướng dẫn, ngay trong khung ngắm. */}
@@ -309,7 +312,7 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
         : compact ? null : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
           <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
-          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{<>Ứng dụng kiểm tra vết thương trong khung, độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} rồi mới cho chụp. Tránh để lộ khuôn mặt hoặc thông tin cá nhân.</>}</Text>
+          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{<>Ứng dụng kiểm tra độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.</>}</Text>
         </View>}
       {liveVisible && onStage ? <Viewfinder /> : null}
       {liveVisible && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} label={compact ? undefined : gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
@@ -322,14 +325,14 @@ export function CaptureCamera({ onCaptured, onCapabilities, prefer, instruction 
     {onStage && !compact ? instructionText : null}
     {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
     {onStage ? shootRow : null}
-    {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Không đo được khoảng cách và diện tích khi không có AR.'}`}</Muted>}
+    {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Camera thường không đo khoảng cách.'}`}</Muted>}
     {!compact && live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start(), pick_library: () => void fromLibrary() }} /> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     {onStage ? null : shootRow}
     {liveVisible && ready && (!compact || !gate.allowed) && <Card>
-      <Disclosure title="Điều kiện chụp bắt buộc" summary={`${gate.checks.filter((c) => c.ok === true).length}/${gate.checks.length} đạt`} icon="checkmark-done-outline">
+      <Disclosure title="Kiểm tra trước khi chụp" summary={gate.allowed ? 'Có thể chụp' : statusText} icon="checkmark-done-outline">
         <GateList checks={gate.checks} />
       </Disclosure>
     </Card>}

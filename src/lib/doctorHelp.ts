@@ -137,8 +137,9 @@ export const lessons = {
     purpose: 'Tạo một bộ ảnh cho một vết thương trong lần khám này. Từ bộ ảnh, bác sĩ chọn một ảnh đại diện để đo và gán nhãn.',
     steps: [
       'Đối chiếu thông tin ở đầu màn hình. Loại khỏi khung hình những chi tiết có thể nhận diện bệnh nhân.',
-      `Giữ camera cách vết thương ${CAPTURE_DISTANCE}. Đặt trọn vết thương và tem nếu có vào khung hình.`,
+      `Giữ camera cách vết thương ${CAPTURE_DISTANCE}. Hướng ống kính vuông góc với bề mặt vết thương.`,
       'Kiểm tra độ rõ của bờ vết thương và các góc tem. Giữ máy ổn định rồi chạm nút chụp.',
+      'Nếu ứng dụng không tìm thấy vết thương, vẫn có thể chụp rồi chọn “Khoanh thủ công” trên ảnh đại diện.',
       'Xem lại từng ảnh, chụp lại ảnh mờ. Khi có từ 3 đến 5 ảnh hợp lệ, chọn “Tiếp”.',
     ],
     result: 'Ứng dụng chuyển sang bước chọn ảnh đại diện trong bộ ảnh vừa chụp.',
@@ -327,13 +328,13 @@ export const lessons = {
     quick: [
       'Mở “Cần đánh giá” và chọn bộ ảnh đúng vết thương, đúng lần khám.',
       'Điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần.',
-      'Chọn “Xác nhận và lưu” để hoàn tất hoặc “Lưu nháp” để tiếp tục sau.',
+      'Chọn “Lưu phiếu” để hoàn tất hoặc “Lưu nháp” để tiếp tục sau.',
     ],
     purpose: 'Mỗi phiếu ghi nhận tình trạng của một vết thương trong một lần khám. Bác sĩ chỉ cần đánh giá một lần cho cả bộ ảnh.',
     steps: [
       'Trong “Cần đánh giá”, chọn bộ ảnh theo mã bệnh nhân, vị trí vết thương và ngày khám. Nếu đã có bản nháp, mở lại để tiếp tục.',
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
-      'Xem lại nội dung và chọn “Xác nhận và lưu”. Nếu chưa hoàn tất, chọn “Lưu nháp”.',
+      'Xem lại nội dung và chọn “Lưu phiếu”. Nếu chưa hoàn tất, chọn “Lưu nháp”.',
     ],
     result: 'Có thể xem lại phiếu đã hoàn thành trong thẻ “Đã đánh giá”.',
     note: 'Ứng dụng ghi nhận đánh giá của bác sĩ. Các số đo trên ảnh không tự xác định tình trạng vết thương.',
@@ -358,13 +359,13 @@ export const lessons = {
     title: 'Diện tích và nền vết thương',
     quick: [
       'Đối chiếu diện tích và nguồn số đo với ảnh đại diện.',
-      'Nếu đường viền chưa đúng, chọn “Chỉnh vùng đo”.',
+      'Nếu đường viền chưa đúng, chọn “Chỉnh đường viền”.',
       'Kiểm tra bờ vết thương và vùng mô. Nếu chưa khoanh vùng, tỷ lệ mô chưa được xác định.',
     ],
     purpose: 'Kiểm tra dữ liệu trên ảnh đại diện trước khi ghi nhận diện tích và tình trạng nền vết thương vào phiếu.',
     steps: [
       'Đọc diện tích và nguồn số đo. Phân biệt giá trị tạm tính với kết quả bác sĩ đã xác nhận.',
-      'Nếu cần sửa đường viền, chọn “Chỉnh vùng đo”. Sau khi trở về phiếu, kiểm tra lại các giá trị đã thay đổi.',
+      'Nếu cần sửa đường viền, chọn “Chỉnh đường viền”. Sau khi trở về phiếu, kiểm tra lại các giá trị đã thay đổi.',
       'Đối chiếu các vùng mô với ảnh, chỉnh vùng nếu cần và hoàn thành các tiêu chí về bờ và nền vết thương đang hiển thị.',
     ],
     result: 'Phiếu thể hiện thông tin diện tích và tình trạng mô đã ghi nhận cho lần khám.',
@@ -407,13 +408,13 @@ export const lessons = {
     quick: [
       'Mở các mục được đánh dấu còn thiếu để bổ sung.',
       'Chọn hướng theo dõi. Nếu chưa ấn định ngày tái đánh giá, chọn “Chưa xác định”.',
-      'Chọn “Xác nhận và lưu” để hoàn tất hoặc “Lưu nháp” để làm tiếp sau.',
+      'Chọn “Lưu phiếu” để hoàn tất hoặc “Lưu nháp” để làm tiếp sau.',
     ],
     purpose: 'Rà soát nội dung của cả phiếu và phân biệt việc lưu một bản đang làm dở với xác nhận kết quả chính thức.',
     steps: [
       'Kiểm tra đúng vết thương và lần khám. Mở từng mục cần sửa, bổ sung thông tin rồi quay lại màn xem lại.',
       'Chọn “Hướng theo dõi”. Trong “Ngày tái đánh giá”, chọn thời điểm phù hợp hoặc “Chưa xác định” nếu chưa ấn định ngày.',
-      'Chọn “Xác nhận và lưu” khi đã hoàn tất. Nếu cần bổ sung sau, chọn “Lưu nháp”.',
+      'Chọn “Lưu phiếu” khi đã hoàn tất. Nếu cần bổ sung sau, chọn “Lưu nháp”.',
     ],
     result: 'Phiếu đã xác nhận nằm trong “Đã đánh giá”. Bản nháp vẫn cần được hoàn thành.',
     note: 'Nếu lưu không thành công, kiểm tra thông báo và thử lưu lại trước khi rời màn hình.',

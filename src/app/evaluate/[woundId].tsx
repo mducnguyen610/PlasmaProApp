@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { AppState, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { AssessPhoto, CriterionField, Options, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
@@ -58,6 +58,8 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 }
 
 export default function Evaluate() {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 365;
   const { woundId, imageId: imageParam, visitId, nhap, sua } = useLocalSearchParams<{ woundId: string; imageId?: string; nhap?: string; visitId?: string; sua?: string }>();
   const { data, me, saveCriteriaDraft, finalizeCriteria, discardEvaluationDraft } = useStore();
   const { wound, patient, imagesOf } = useLookups();
@@ -193,7 +195,7 @@ export default function Evaluate() {
   const withAck = (d: CriteriaDraft, leavingStep: number): CriteriaDraft => {
     if (!image) return d;
     const ack = { measure: d.ack?.measure ?? null, tissue: d.ack?.tissue ?? null };
-    // Lần đầu rời bước thì ghi nhận số đo, vùng mô đã xem. Đã ghi nhận mà dữ liệu đổi thì chỉ nút "Đã kiểm tra, xác nhận lại" mới cập nhật.
+    // Lần đầu rời bước thì ghi nhận số đo, vùng mô đã xem. Đã ghi nhận mà dữ liệu đổi thì chỉ nút "Xác nhận lại" mới cập nhật.
     const left = leavingStep < REVIEW ? pages[leavingStep].groups : [];
     if (left.includes('size') && ack.measure === null) ack.measure = measureNow;
     if (left.includes('bed') && ack.tissue === null) ack.tissue = tissueNow;
@@ -353,9 +355,9 @@ export default function Evaluate() {
     return <View testID={`xac-nhan-lai-${kind}`} style={{ gap: 8, padding: 12, borderRadius: radius.m, borderWidth: 1, borderColor: C.amber, backgroundColor: C.amberSoft }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Ionicons name="refresh-outline" size={20} color={C.amber} />
-        <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{kind === 'measure' ? 'Vùng đo đã thay đổi, số đo đã tính lại. Kiểm tra rồi xác nhận lại.' : 'Vùng mô đã thay đổi, tỷ lệ đã tính lại. Kiểm tra rồi xác nhận lại.'}</Text>
+        <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{kind === 'measure' ? 'Vùng đo đã thay đổi. Kiểm tra lại diện tích.' : 'Vùng mô đã thay đổi. Kiểm tra lại tỷ lệ.'}</Text>
       </View>
-      <Button label="Đã kiểm tra, xác nhận lại" icon="checkmark" variant="secondary" onPress={() => setCd({ ...cd, ack: { measure: kind === 'measure' ? measureNow : cd.ack?.measure ?? null, tissue: kind === 'tissue' ? tissueNow : cd.ack?.tissue ?? null } })} />
+      <Button label="Xác nhận lại" icon="checkmark" variant="secondary" onPress={() => setCd({ ...cd, ack: { measure: kind === 'measure' ? measureNow : cd.ack?.measure ?? null, tissue: kind === 'tissue' ? tissueNow : cd.ack?.tissue ?? null } })} />
     </View>;
   };
 
@@ -371,21 +373,24 @@ export default function Evaluate() {
     const note = missingMeasure(image, 'measure.area');
     const detail = !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(lv.note);
     return <>
-      <View testID="do-area" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ flex: 1, color: errOf(c.id) ? C.red : C.textBody, fontWeight: '600' }}>{c.name}</Text>
+      <View testID="do-area" style={{ gap: 6 }}>
+        <Text accessibilityRole="header" style={{ color: errOf(c.id) ? C.red : C.text, fontSize: T.label, fontWeight: '700' }}>{c.name}</Text>
         {lv.value !== null
           ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{formatAreaDisplay(lv.value)}</Text>
           : <Pressable testID={`tc-${c.id}-${unable ? 'bo' : 'unable'}`} accessibilityRole="button"
               accessibilityLabel={unable ? `${c.name}: Không thể đo. Chạm để bỏ` : `${c.name}: ${note}. Ghi không thể đo`}
               onPress={() => setEntry(c.id, unable ? null : { status: 'unable', value: null })}
-              style={{ flexShrink: 1, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+              style={{ minHeight: 48, alignItems: 'flex-start', gap: 4, justifyContent: 'center' }}>
               <Text style={{ color: errOf(c.id) ? C.red : C.textBody, fontSize: T.small }}>{unable ? 'Không thể đo' : note}</Text>
-              <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{unable ? 'Bỏ chọn' : 'Ghi không thể đo'}</Text>
+              <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'}</Text>
             </Pressable>}
       </View>
       {lv.value !== null && lv.source ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="checkmark-circle" size={18} color={C.green} />
-        <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>{lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]} · {lv.note}</Text>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
+          {lv.note && lv.note !== 'Đã xác nhận' ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
+        </View>
       </View> : detail ? <Text testID="ghi-chu-do" style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
     </>;
   };
@@ -405,14 +410,14 @@ export default function Evaluate() {
     return <View key={c.id} testID={`tieu-chi-${c.id}`} {...track(container, c.id)} style={{ gap: 6, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
         <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: TISSUE_COLOR[code] }} />
-        <Text style={{ flex: 1, color: errOf(c.id) ? C.red : C.text, fontWeight: '600' }}>{label}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> (không bắt buộc)</Text>}</Text>
-        <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ flex: 1, color: errOf(c.id) ? C.red : C.text, fontWeight: '600' }}>{label}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
+        <View style={{ alignItems: 'flex-end', maxWidth: '46%' }}>
           <Text testID={`tc-${c.id}-gia-tri`} style={[{ color: lv.value !== null || ef.status === 'assessed' ? C.text : C.textBody, fontWeight: '700', fontSize: lv.value !== null ? T.titleM : T.label }, numeric]}>{val}</Text>
           {sub ? <Text testID={`tc-${c.id}-nguon`} style={{ color: lv.provisional != null && ef.status === 'empty' ? C.amber : C.textBody, fontSize: T.caption }}>{sub}</Text> : <Text testID={`tc-${c.id}-nguon`} style={{ display: 'none' }}>{lv.value !== null ? SOURCE_LABEL.tissue_label : ''}</Text>}
         </View>
       </View>
       {/* Số tạm tính chỉ tham khảo. Kết quả do bác sĩ nhập có nguồn riêng. */}
-      {manual && ef.status === 'empty' ? <Options testID={`tc-${c.id}`} items={[{ code: 'none', label: 'Không ghi nhận' }, { code: 'estimate', label: 'Ước lượng' }, { code: 'unable', label: STATUS_LABEL.unable }]} columns={1}
+      {manual && ef.status === 'empty' ? <SelectField label={label} placeholder="Chọn kết quả" testID={`tc-${c.id}`} items={[{ code: 'none', label: 'Không ghi nhận' }, { code: 'estimate', label: 'Ước lượng' }, { code: 'unable', label: STATUS_LABEL.unable }]}
         value={null} onPick={(k) => setEntry(c.id, k === 'none' ? { status: 'no_sign', value: null, source: 'manual' } : k === 'unable' ? { status: 'unable', value: null } : { status: 'assessed', value: null, source: 'estimate' })} /> : null}
       {manual && ef.status === 'assessed' ? <PercentInput label={`Ước lượng ${label.toLowerCase()}`} testID={`tc-${c.id}-uoc-luong`} value={typeof ef.value === 'number' ? ef.value : null}
         onChange={(v) => setEntry(c.id, { status: 'assessed', value: v, source: 'estimate' })} /> : null}
@@ -426,13 +431,19 @@ export default function Evaluate() {
     switch (code) {
       case 'size': {
         const ai = aiArea(image);
+        const stamp = image?.frameFit === 'within' && image.stamp?.status === 'stamp_unvalidated' && !image.stamp.invalidatedAt
+          ? image.stampEstimate?.areaCm2 ?? null : null;
         return <>
           {ackBanner('measure')}
           {image ? <Card testID="ket-qua-do" style={{ gap: 10 }}>
             {!boundSetId ? photo(true, true) : null}
             {measureBlock()}
-            {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AI đề xuất ${formatAreaDisplay(ai)} · chưa xác nhận, không dùng làm kết quả`}</Text> : null}
-            <Button label="Chỉnh vùng đo" icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />
+            {stamp !== null || ai !== null ? <View testID="uoc-tinh-tham-khao" style={{ backgroundColor: C.surfaceMuted, padding: 12, borderRadius: radius.m, gap: 6 }}>
+              <Text style={{ color: C.textBody, fontSize: T.small, fontWeight: '600' }}>Tham khảo · Chưa kiểm chứng</Text>
+              {stamp !== null ? <Text testID="tham-khao-tem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Theo tem và đường viền đã lưu: ${formatAreaDisplay(stamp)}`}</Text> : null}
+              {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AR theo viền tự động: ${formatAreaDisplay(ai)}`}</Text> : null}
+            </View> : null}
+            <Button label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />
           </Card> : <>{noImage}<Card style={{ gap: 10 }}>{measureBlock()}</Card></>}
           {listCard('size', crit('size').filter((c) => !c.link))}
         </>;
@@ -447,7 +458,7 @@ export default function Evaluate() {
             <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Nền vết thương</Text>
             {st === 'draft' ? <View testID="vung-mo-chua-xac-nhan" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Chip label="Vùng mô chưa xác nhận" tone="amber" icon="alert-circle-outline" />
-              <Text style={{ flex: 1, minWidth: 140, color: C.textBody, fontSize: T.small }}>Tỷ lệ là tạm tính, chưa dùng làm kết quả.</Text>
+              <Text style={{ flex: 1, minWidth: 140, color: C.textBody, fontSize: T.small }}>Tỷ lệ mô chỉ để tham khảo.</Text>
             </View> : st === 'confirmed' ? <View style={{ flexDirection: 'row' }}><Chip label="Vùng mô đã xác nhận" tone="green" icon="checkmark-circle" /></View> : null}
             {comp && st !== 'none' ? <View style={{ gap: 4 }}>
               <View accessible accessibilityLabel={`Đã gán nhãn ${comma(comp.coverage)}% diện tích vết`} style={{ height: 8, borderRadius: 4, backgroundColor: C.border, overflow: 'hidden' }}>
@@ -474,7 +485,12 @@ export default function Evaluate() {
         </>;
       }
       case 'exudate': case 'periwound':
-        return listCard(code, crit(code).filter(c => effective(c, cd, ctx).auto !== 'condition'));
+        {
+          const items = crit(code).filter(c => effective(c, cd, ctx).auto !== 'condition');
+          return listCard(code, items, tiered && items.length ? <Text accessibilityRole="header" style={{ fontWeight: '700', color: C.primary, fontSize: T.label }}>
+            {code === 'exudate' ? 'Dịch tiết' : 'Da quanh vết thương'}
+          </Text> : null);
+        }
       case 'symptom': {
         // Dấu hiệu đã ghi ở bước 3, 4: chỉ để tham khảo khi chọn dấu hiệu nghi nhiễm trùng, không tự điền.
         const seen = ['peri-erythema', 'peri-edema', 'peri-warmth', 'exu-type', 'exu-odor'].map((id) => {
@@ -488,7 +504,7 @@ export default function Evaluate() {
           <Text style={{ color: srcErr ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>Nguồn thông tin</Text>
           <SelectField testID="nguon" label="Nguồn thông tin" error={srcErr} items={SYMPTOM_SOURCES.filter((s) => s.code !== 'source_unknown').map((s) => ({ code: s.code, label: s.label }))}
             value={cd.symptomSource ?? null} onPick={(k) => setCd({ ...cd, symptomSource: k as SymptomSourceCode })} />
-        </View>, { 'sym-pain': '0 là không đau. 10 là mức đau cao nhất có thể.', 'sym-infection': seen.length ? `Đã ghi ở bước trước: ${seen.join(' · ')}` : null });
+        </View>, { 'sym-pain': '0 là không đau. 10 là đau nhất.', 'sym-infection': seen.length ? `Đã ghi ở bước trước\n${seen.join('\n')}` : null });
       }
       case 'course': {
         const now = image ? linkedValue('measure.area', image).value : null;
@@ -529,7 +545,7 @@ export default function Evaluate() {
     return <View key={key} testID={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
       <Card style={{ paddingVertical: 4, gap: 0 }}>
         <Disclosure icon="add-circle-outline" title="Đánh giá bổ sung" open={open}
-          summary={`${ex.length} tiêu chí, không bắt buộc${filled ? ` · đã nhập ${filled}` : ''}`}
+          summary={`Tùy chọn · Đã nhập ${filled}/${ex.length}`}
           onToggle={(next) => {
             setOpenExtras({ ...openExtras, ...Object.fromEntries(groups.map(group => [group, next])) });
             if (next) { usage.clock.extrasOpened += 1; for (const c of ex) usage.clock.shown.add(c.id); }
@@ -646,9 +662,9 @@ export default function Evaluate() {
 
   const primary = step === REVIEW
     ? problems.length
-      ? { label: 'Bổ sung thông tin', icon: undefined, onPress: () => jumpTo(problems[0]) }
-      : { label: busy ? 'Đang lưu…' : 'Xác nhận và lưu', icon: undefined, onPress: () => void finish() }
-    : fromReview ? { label: 'Quay lại phiếu', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
+      ? { label: 'Bổ sung', icon: undefined, onPress: () => jumpTo(problems[0]) }
+      : { label: busy ? 'Đang lưu…' : 'Lưu phiếu', icon: undefined, onPress: () => void finish() }
+    : fromReview ? { label: 'Xem lại', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
     : step === REVIEW - 1 ? { label: 'Xem lại', icon: 'eye-outline' as const, onPress: () => void goTo(REVIEW) }
     : { label: 'Tiếp tục', icon: 'chevron-forward' as const, onPress: () => void goTo(step + 1) };
   const missingByGroup = [...CRITERIA_GROUPS.map((g) => ({ code: g.code as GroupCode | 'review', title: g.title })), { code: 'review' as const, title: 'Theo dõi tiếp' }]
@@ -657,18 +673,20 @@ export default function Evaluate() {
   return (
     <Screen scrollRef={scrollRef} header={<View>
       <Header help={!page ? 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
-        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Đánh giá vết thương' : 'Xem lại đánh giá'} subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />
+        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : 'Xem lại phiếu'} subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
         {page ? <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`${step + 1}/${REVIEW}`}</Text> : null}
           <View style={{ flex: 1 }}>
-            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{page.title}</Text> : null}
+            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: narrow ? T.label : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
               {savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
             </View>
           </View>
-          {image && (!page || page.groups.includes('exudate')) ? <TextLink label="Xem ảnh" onPress={() => setPhotoOpen(true)} /> : null}
+          {image && (!page || page.groups.includes('exudate')) ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="images-outline" size={23} color={C.primary} />
+          </Pressable> : null}
           <Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>
@@ -680,9 +698,9 @@ export default function Evaluate() {
           <Text accessibilityRole="alert" testID="loi-phieu" style={{ flex: 1, color: C.red, fontWeight: '600' }}>{error}</Text>
           {saveFailed ? <TextLink label="Thử lại" onPress={() => void saveDraftOnly()} /> : null}
         </View> : null}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: width / fontScale < 300 ? 'column' : 'row', gap: 10 }}>
           <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} style={{ flexShrink: 0, paddingHorizontal: 14 }} />
-          <Button key={`${step}-${fromReview}`} label={primary.label} icon={primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flex: 1, paddingHorizontal: 10 }} />
+          <Button key={`${step}-${fromReview}`} label={primary.label} icon={primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flexGrow: 1, paddingHorizontal: 10 }} />
         </View>
       </View>}>
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}

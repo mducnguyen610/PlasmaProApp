@@ -120,7 +120,7 @@ t('REC-07 không lưu nhầm hồ sơ: vết của hồ sơ khác, hồ sơ khô
 t('REC-08 ảnh không qua cổng điều kiện, hoặc nguồn không khớp cổng, không được lưu', () => {
   const noGate = flowA('CAP-G1'); noGate.photo.capture = capture('CAP-G1', { gate: undefined });
   assert.throws(() => applyCaptureRecord(base(), noGate, ctx('6')), /điều kiện/);
-  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'wound' ? null : c.ok })) } });
+  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'light' ? null : c.ok })) } });
   assert.throws(() => applyCaptureRecord(base(), fake, ctx('6')), /điều kiện/);
   const gallery = flowA('CAP-G3'); gallery.photo.capture = capture('CAP-G3', { imageSource: 'gallery' });
   assert.throws(() => applyCaptureRecord(base(), gallery, ctx('6')), /Nguồn ảnh/);
