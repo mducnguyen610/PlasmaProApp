@@ -27,7 +27,6 @@ const FAB_SLOT = 80;
 function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const insets = useSafeAreaInsets();
   // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa (giữ lề 12 pt theo TC13), giảm cỡ nhãn 1 pt để "Trang chủ", "Bệnh nhân" không bị cắt.
-  // Trên máy thật nhãn còn tự thu (adjustsFontSizeToFit) khi người dùng đặt cỡ chữ lớn.
   const winW = useWindowDimensions().width;
   const narrow = winW < 380;
   const labelSize = narrow ? 12 : 13;
@@ -65,7 +64,7 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={fab ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ fontSize: fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{winW < 360 && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{winW < 420 && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
         <View style={{ height: 5 }} />
       </Pressable>
     );
@@ -85,7 +84,7 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
           <View style={{ width: fabSlot, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {/* Cùng khung với một tab (chỗ biểu tượng 25, nhãn, chấm 5) để nhãn thẳng hàng với các nhãn khác. */}
             <View style={{ height: 25 }} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, color: C.navy, fontWeight: '600' }}>{fab.title}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={{ textAlign: 'center', fontSize: labelSize, color: C.navy, fontWeight: '600' }}>{fab.title}</Text>
             <View style={{ height: 5 }} />
           </View>
         )}

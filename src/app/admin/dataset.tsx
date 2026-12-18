@@ -41,7 +41,7 @@ export default function TechnicalDataset() {
   return <Screen header={<Header home="/admin" title="Dữ liệu" />}>
     <Card hero>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <Text testID="so-anh-du-dieu-kien" style={{ flex: 1, minWidth: 160, fontSize: typeScale.stat.size, fontWeight: '700', color: C.navy }}>{readyCount} ảnh đủ điều kiện xuất</Text>
+        <Text testID="so-anh-du-dieu-kien" style={{ flex: 1, minWidth: 160, fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.navy }}>{readyCount} ảnh đủ điều kiện xuất</Text>
         <Chip label={allowed ? 'Tài khoản có quyền xuất' : 'Tài khoản chưa có quyền xuất'} tone={allowed ? 'green' : 'amber'} />
       </View>
       <Text style={{ fontWeight: '700', color: C.text }}>Tải dữ liệu theo bộ lọc</Text>
@@ -54,10 +54,12 @@ export default function TechnicalDataset() {
       {mode === 'all' && <Muted>ZIP có thể chứa ba bản của mỗi ảnh. Kho ảnh trong ứng dụng vẫn giữ một bản.</Muted>}
       {mode === 'area' && <Muted>Chỉ gồm ảnh có diện tích đã xác nhận.</Muted>}
       {mode === 'assessment' && <Muted>Chỉ gồm ảnh có phiếu đã xác nhận còn hiệu lực và có tiêu chí mã hóa được.</Muted>}
-      <Button label={'Tải bộ dữ liệu (' + shown.length + ' ảnh)'} icon="download-outline" disabled={!shown.length || !allowed} loading={busy} onPress={download}
+      <Text style={{ color: C.textBody }}>{shown.length} ảnh phù hợp với bộ lọc</Text>
+      <Button label="Tải bộ dữ liệu" icon="download-outline" disabled={!shown.length || !allowed} loading={busy} onPress={download}
         reason={!allowed ? "Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu." : "Không có ảnh nào khớp bộ lọc."} />
       {!allowed && readyCount > 0 ? <Muted>{readyCount} ảnh đủ điều kiện xuất đang chờ tài khoản được cấp quyền.</Muted> : null}
-      <Muted>ZIP gồm dữ liệu của {shown.length} ảnh PNG, labels.csv và labels.json (viền vết, 5 tính chất, dự đoán AI gốc). Ảnh cùng một người được giữ trong cùng tập train/validation/test.</Muted>
+      <Muted>Tệp ZIP gồm ảnh PNG và hai tệp nhãn (labels.csv, labels.json). Nhãn gồm đường viền, 5 đặc tính và dự đoán gốc của AI.</Muted>
+      <Muted>Ảnh của cùng một bệnh nhân luôn thuộc cùng một tập dữ liệu huấn luyện, xác thực hoặc kiểm thử.</Muted>
       {/* Stage 6: bản xem trước là thông tin tham khảo nên thu gọn. */}
       <Disclosure icon="document-text-outline" title="Xem trước labels.csv" summary="4 dòng đầu">
         {/* Mỗi dòng CSV giữ nguyên trên một dòng, cuộn ngang trong khối thay vì bẻ giữa tên tệp (A22). */}

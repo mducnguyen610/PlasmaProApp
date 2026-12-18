@@ -85,7 +85,7 @@ export default function PatientHome() {
             {followUp && <Muted>{nextCheck ? `Lần kiểm tra tiếp theo: ${fmtDate(nextCheck.date)} (${nextCheck.days} ngày sau khi liền).` : 'Đã qua các mốc theo dõi.'}</Muted>}
           </View>
         )}
-        {!p.deviceId && treatingAll.length > 0 && <Muted>Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách.</Muted>}
+        {!p.deviceId && treatingAll.length > 0 && <Muted>Bạn chưa được cấp thiết bị điều trị. Vui lòng liên hệ bác sĩ phụ trách.</Muted>}
         {/* Cảnh báo đồng bộ thu thành một chip; chạm để đọc giải thích. */}
         {dev && tasks.length > 0 && lastSyncDay !== today && (
           <Pressable
@@ -114,7 +114,7 @@ export default function PatientHome() {
                 </Pressable>
               );
             })}
-            <Muted>Hướng dẫn chung (tham khảo), không thay lời dặn của bác sĩ.</Muted>
+            <Muted>Nội dung này chỉ mang tính tham khảo. Hãy làm theo hướng dẫn của bác sĩ.</Muted>
           </View>
         )}
         {followUp && (

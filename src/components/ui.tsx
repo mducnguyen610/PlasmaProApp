@@ -31,7 +31,7 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  help, title, subtitle, back, home, right, children, titleLines = 2, compactHub, titleTestID, subtitleTestID, rightInline, onBack,
+  help, title, subtitle, back, home, right, children, titleLines, compactHub, titleTestID, subtitleTestID, rightInline, onBack,
 }: { help?: import('@/lib/doctorHelp').Topic; title: string; compactHub?: boolean; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
   /** 15/12/2026: testID cho tiêu đề và dòng phụ (màn dùng tiêu đề làm thông tin chính, ví dụ vị trí vết). */ titleTestID?: string; subtitleTestID?: string;
   /** 15/12/2026: nút bên phải chỉ là biểu tượng (ví dụ ⋯): giữ cùng hàng tiêu đề cả trên điện thoại. */ rightInline?: boolean;
@@ -81,13 +81,12 @@ export function Header({
               Màn có nút về Trang chủ không lặp ô vai trò: dòng thương hiệu phía trên đã ghi vai trò. */}
           {me && !back && !home && !tiny ? <RoleAvatar role={me.role} /> : null}
           <View style={{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }}>
-            {/* titleLines (PP-15, tùy chọn, mặc định 1): màn có tiêu đề dài cho xuống dòng thay vì cắt. */}
-            <Text testID={titleTestID} style={[hub ? s.headerTitleHub : s.headerTitle, onStage && { color: stage.text }, tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
+            <Text testID={titleTestID} style={[hub ? s.headerTitleHub : s.headerTitle, onStage && { color: stage.text }, tiny && { fontSize: T.titleL, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
               accessibilityLabel={me && (back || compactHub) ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : undefined}>{title}</Text>
             {/* 02/12/2026 (tối ưu 22 màn, mục 3.3): màn con không lặp tên vai trò dưới tiêu đề nữa (vai trò đã ở Trang chủ và thanh nhận diện);
                 trình đọc màn hình vẫn nghe vai trò qua nhãn của tiêu đề. Chỉ hiện dòng phụ khi màn truyền subtitle. */}
             {subtitle ? (
-              <Text testID={subtitleTestID} style={[hub ? s.headerSubHub : s.headerSub, onStage && { color: stage.textSoft }, { flexShrink: 1 }]} numberOfLines={2}>{subtitle}</Text>
+              <Text testID={subtitleTestID} style={[hub ? s.headerSubHub : s.headerSub, onStage && { color: stage.textSoft }, { flexShrink: 1 }]}>{subtitle}</Text>
             ) : null}
           </View>
           {me?.role === 'doctor' && help && <DoctorHelp topic={help} dark={onStage} color={tone === 'dark' ? C.onPrimary : C.primary} />}
@@ -291,7 +290,7 @@ export function SectionHeader({ children, icon, meta, caption, action, actionLab
   const title = (
     <View style={{ flex: 1, gap: space.xxs }}>
       <Text style={s.sectionHeaderTitle} accessibilityRole="header">{children}</Text>
-      {caption ? <Text style={{ color: C.textSoft, fontSize: T.small }} numberOfLines={2}>{caption}</Text> : null}
+      {caption ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{caption}</Text> : null}
     </View>
   );
   const tail = (
@@ -343,7 +342,7 @@ export function GradientCard({
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[cardShape(), { flexGrow: 1, padding: 14, paddingTop: 48, minHeight: 196, gap: 6, shadowColor: G[colors][1], shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 1, height: 4 }, elevation: 4 }]}>
-        <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body, letterSpacing: 0.2 }} numberOfLines={2}>{title}</Text>
+        <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body, letterSpacing: 0.2 }}>{title}</Text>
         <View style={{ flex: 1 }}>
           {lines.map((l, i) => (
             <Text key={i} style={{ color: C.onPrimary, fontSize: T.min, lineHeight: 17 }}>{l}</Text>
@@ -407,7 +406,7 @@ export function SectionTitle({ children, right, action, actionLabel, onAction, c
   return (
     <View style={{ marginTop: 8, marginBottom: -6 }}>
       {row}
-      <Text style={{ color: K.textSoft, fontSize: T.caption, lineHeight: 18 }}>{caption}</Text>
+      <Text style={{ color: K.textSoft, fontSize: T.caption, lineHeight: 19 }}>{caption}</Text>
     </View>
   );
 }
@@ -576,8 +575,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   return (
     <View style={s.seg} accessibilityRole="tablist">
       {options.map((o) => (
-        <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: value === o.value }} style={[s.segItem, value === o.value && s.segItemOn]}>
-          <Text style={[s.segText, value === o.value && { color: C.text, fontWeight: '700' }]} numberOfLines={2}>{o.label}</Text>
+        <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: value === o.value }} style={[s.segItem, { minWidth: options.length === 3 ? '30%' : '46%' }, value === o.value && s.segItemOn]}>
+          <Text style={[s.segText, value === o.value && { color: C.text, fontWeight: '700' }]}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -719,7 +718,7 @@ export function Disclosure({ title, summary, icon, children, initiallyOpen = fal
         {icon ? <AppIcon name={icon} size={20} color={K.textSoft} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
           <Text style={{ color: K.text, fontWeight: '700' }}>{title}</Text>
-          {summary ? <Text style={{ color: summaryTone ?? K.textSoft, fontSize: T.small }} numberOfLines={2}>{summary}</Text> : null}
+          {summary ? <Text style={{ color: summaryTone ?? K.textSoft, fontSize: T.small }}>{summary}</Text> : null}
           {/* below: chip trạng thái nằm dưới tiêu đề khi đặt bên phải sẽ ép tiêu đề xuống dòng (A09). */}
           {below ? <View style={{ flexDirection: 'row', marginTop: 2 }}>{below}</View> : null}
         </View>
@@ -905,18 +904,18 @@ export const s = StyleSheet.create({
   chipText: { flexShrink: 1, fontSize: T.caption, fontWeight: '600' },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: size.button, paddingVertical: 12, paddingHorizontal: 18, borderRadius: radiusExtra.button },
   btnShadow: {},
-  btnText: { fontSize: T.body, fontWeight: '600' },
+  btnText: { flexShrink: 1, textAlign: 'center', lineHeight: 22, fontSize: T.body, fontWeight: '600' },
   label: { color: C.textBody, fontSize: T.small, fontWeight: '600' },
   // outlineStyle none: tắt vòng focus mặc định của trình duyệt; trạng thái focus do viền 2 px màu primary đảm nhận (A07).
   input: { backgroundColor: C.card, borderWidth: 1, borderColor: interaction.inputBorder.rest, borderRadius: radiusExtra.input, minHeight: size.input, paddingHorizontal: 14, paddingVertical: 12, fontSize: T.body, color: C.text, ...NO_OUTLINE },
   inputStage: { backgroundColor: stage.surface, borderColor: stage.border, color: stage.text },
-  hint: { color: C.textFaint, fontSize: T.caption, lineHeight: 18 },
+  hint: { color: C.textFaint, fontSize: T.caption, lineHeight: 19 },
   error: { color: C.red, fontSize: T.caption, fontWeight: '600' },
-  choice: { paddingHorizontal: 14, paddingVertical: 8, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card },
+  choice: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card },
   footer: { backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 6 },
   footerStage: { backgroundColor: stage.bg, borderTopColor: stage.hairline, shadowOpacity: 0, elevation: 0 },
-  seg: { flexDirection: 'row', backgroundColor: C.neutralSoft, borderRadius: radius.m, padding: 3, gap: 2 },
-  segItem: { flex: 1, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2 },
+  seg: { flexWrap: 'wrap', flexDirection: 'row', backgroundColor: C.neutralSoft, borderRadius: radius.m, padding: 3, gap: 2 },
+  segItem: { flexGrow: 1, flexBasis: 0, paddingHorizontal: 6, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2 },
   segItemOn: { backgroundColor: C.card, shadowColor: C.navy, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { color: C.textSoft, fontSize: T.small, fontWeight: '500', textAlign: 'center' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 5 },

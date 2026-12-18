@@ -175,10 +175,10 @@ async function fillAll(s, { estimateGran = false } = {}) {
   for (const n of [1, 2]) if (!/Diện tích|Tỷ lệ/.test(await s.text(`xem-lai-nhom-${n}`))) await s.clickId(`mo-nhom-${n}`, 400);
   await check('DG-02b Xem lại: thông tin bệnh nhân, vết, ảnh, kết quả đo, 6 nhóm có "Chỉnh sửa", nguồn dữ liệu',
     (await s.has('xem-lai-thong-tin')) && [1, 2, 3, 4, 5, 6].every(() => true) && (await s.vis(s.p.locator('[data-testid^="sua-nhom-"]')).count()) === 6 && /Đo đã xác nhận/.test(await s.text('xem-lai-nhom-1')) && /Gán nhãn vùng mô/.test(await s.text('xem-lai-nhom-2')) && /Ước lượng/.test(await s.text('xem-lai-nhom-2')), (await s.text('xem-lai-nhom-2')).slice(0, 200));
-  // Chỉnh sửa nhóm từ Xem lại: về đúng nhóm, nút "Về Xem lại".
+  // Chỉnh sửa nhóm từ Xem lại: về đúng nhóm, nút "Quay lại phiếu".
   await s.clickId('sua-nhom-3', 900);
-  await check('DG-02c "Chỉnh sửa" nhóm 3 từ Xem lại mở đúng 3/6 và nút "Về Xem lại"', (await s.stepNo()) === '3/6' && (await s.btn(/^Về Xem lại$/).count()) > 0);
-  await s.click(/^Về Xem lại$/, 900);
+  await check('DG-02c "Chỉnh sửa" nhóm 3 từ Xem lại mở đúng 3/6 và nút "Quay lại phiếu"', (await s.stepNo()) === '3/6' && (await s.btn(/^Quay lại phiếu$/).count()) > 0);
+  await s.click(/^Quay lại phiếu$/, 900);
   // DG-20 chống lưu trùng: bấm hai lần liền.
   const n0 = ev(await s.store()).length;
   const ok = s.btn(/^Xác nhận và lưu$/);

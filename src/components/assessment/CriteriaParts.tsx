@@ -1,6 +1,6 @@
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
- * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, Có / Không / Chưa đánh giá được trên một hàng,
+ * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
  * thang 0..10 chia hai hàng đều khi hẹp, ô chọn dạng danh sách thả (bảng chọn dưới đáy), mô tả tiêu chí vào nút (i).
  * - StepBar: 6 đoạn. Chưa làm: xám; đang làm: xanh dương; đã có kết quả: xanh lá kèm dấu tích; còn thiếu: cam (chỉ khi màn yêu cầu hiện).
  * - AssessPhoto: ảnh kèm đường bao, vùng mô (tọa độ 0..1 theo ảnh gốc); khung ảnh đúng tỷ lệ ảnh nên lớp phủ trùng ảnh; thu gọn, phóng to.
@@ -18,6 +18,7 @@ import { Text } from '@/components/Text';
 import { Button } from '@/components/ui';
 import { STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/criteriaCatalog';
+import { choiceColumns } from '@/lib/typography';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
@@ -122,29 +123,26 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
 // ---- Lựa chọn ----
 function Pill({ label, on, onPress, role = 'radio', testID, center }: { label: string; on: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; testID?: string; center?: boolean }) {
   return <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityLabel={`${label}${on ? ', đang chọn' : ''}`} accessibilityState={{ checked: on }} aria-checked={on}
-    style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 8, paddingHorizontal: center ? 4 : 10, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on && center ? C.primary : on ? C.primarySoft : C.card, opacity: pressed ? 0.8 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 48, flexGrow: 1, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 8, paddingHorizontal: center ? 4 : 10, borderRadius: radius.s, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.cardBorder, backgroundColor: on && center ? C.primary : on ? C.primarySoft : C.card, opacity: pressed ? 0.8 : 1 })}>
     {center
       ? null
       : <Ionicons name={on ? (role === 'checkbox' ? 'checkbox' : 'radio-button-on') : (role === 'checkbox' ? 'square-outline' : 'radio-button-off')} size={20} color={on ? C.primary : C.textSoft} />}
     <Text style={{ flexShrink: 1, color: on && center ? C.onPrimary : C.text, fontWeight: on ? '700' : '500', textAlign: center ? 'center' : 'left' }}>{label}</Text>
   </Pressable>;
 }
-/**
- * Lựa chọn tại chỗ. Hai, ba lựa chọn (nhãn tới 18 ký tự): một hàng. Bốn lựa chọn (nhãn tới 16 ký tự, hoặc columns=2): lưới 2 cột. Còn lại xếp dọc.
- * columns=3: ép một hàng (ví dụ ba lựa chọn nhập tay của vùng mô).
- * weights: độ rộng tương đối từng ô trên một hàng (ô chữ dài rộng hơn).
- */
-export function Options({ items, value, onPick, multi, testID, columns, weights }: { items: { code: string; label: string }[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean; testID?: string; columns?: 1 | 2 | 3 | 4; weights?: number[] }) {
+/** Chọn số cột theo vùng hiển thị thực tế và cỡ chữ trên máy. */
+export function Options({ items, value, onPick, multi, testID, columns }: { items: { code: string; label: string }[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean; testID?: string; columns?: 1 | 2 | 3 | 4 }) {
   const sel = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
-  const fits = (n: number) => items.every((o) => o.label.length <= n);
   const { width, fontScale } = useWindowDimensions();
-  const cols = columns === 4 && (width < 370 || fontScale > 1.15) ? 2 : columns ?? (items.length <= 3 && (weights || fits(18)) ? 3 : items.length === 4 && fits(16) ? 2 : 1);
-  // Không truyền weights: ô chữ dài (ví dụ "Chưa đủ dữ liệu") rộng hơn ô "Có", "Không".
-  const wOf = (i: number) => weights?.[i] ?? Math.max(1, items[i].label.length / 7);
-  const pill = (o: { code: string; label: string }) => <Pill label={o.label} on={sel(o.code)} onPress={() => onPick(o.code)} role={multi ? 'checkbox' : 'radio'} testID={testID ? `${testID}-${o.code}` : undefined} center={cols > 1} />;
-  if (cols === 1) return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ gap: 8 }}>{items.map((o) => <View key={o.code}>{pill(o)}</View>)}</View>;
-  return <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-    {items.map((o, i) => <View key={o.code} style={cols === 4 ? { flex: 1 } : cols === 2 ? { flexBasis: '47%', flexGrow: 1 } : { flexGrow: wOf(i), flexBasis: 60 * wOf(i) }}>{pill(o)}</View>)}
+  const [available, setAvailable] = useState(0);
+  const cols = choiceColumns(items.map(o => o.label), available || width - 64, fontScale, columns);
+  return <View accessibilityRole={multi ? undefined : 'radiogroup'}
+    onLayout={e => setAvailable(e.nativeEvent.layout.width)}
+    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    {items.map(o => <View key={o.code} style={{ flexGrow: 1, flexBasis: cols === 1 ? '100%' : cols === 2 ? '47%' : 0 }}>
+      <Pill label={o.label} on={sel(o.code)} onPress={() => onPick(o.code)}
+        role={multi ? 'checkbox' : 'radio'} testID={testID ? `${testID}-${o.code}` : undefined} center={cols > 1} />
+    </View>)}
   </View>;
 }
 
@@ -266,7 +264,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{valueLabel(c, ef.value) ?? ''}</Text>
     </View>;
     switch (c.kind) {
-      case 'yes_no': return <Options testID={`tc-${c.id}`} items={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }, { code: 'unable', label: STATUS_LABEL.unable }]} weights={[1, 1, 2]}
+      case 'yes_no': return <Options testID={`tc-${c.id}`} items={[{ code: 'yes', label: 'Có' }, { code: 'no', label: 'Không' }, { code: 'unable', label: STATUS_LABEL.unable }]}
         value={status === 'unable' ? 'unable' : value === true ? 'yes' : value === false ? 'no' : null}
         onPick={(k) => (k === 'unable' ? onChange(status === 'unable' ? null : { status: 'unable', value: null }) : pick(k === 'yes'))} />;
       case 'single': case 'multi': {
@@ -297,7 +295,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
         return <>
           <Pressable testID={`tc-${c.id}-mo-bang`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${shown ?? 'chưa chọn'}. Chạm để chọn`} onPress={() => setOpen(true)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: error ? 2 : 1, borderColor: error ? C.red : C.cardBorder, backgroundColor: C.card, opacity: pressed ? 0.8 : 1 })}>
-            <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }} numberOfLines={3}>{shown ?? (multi ? 'Chọn một hoặc nhiều' : 'Chọn một')}</Text>
+            <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }}>{shown ?? (multi ? 'Chọn một hoặc nhiều' : 'Chọn một')}</Text>
             <Ionicons name="chevron-down" size={18} color={C.textSoft} />
           </Pressable>
           <Sheet visible={open} title={c.name} testID={`bang-chon-${c.id}`} onClose={() => setOpen(false)} footer={multi ? <Button label="Xong" icon="checkmark" onPress={() => setOpen(false)} /> : undefined}>

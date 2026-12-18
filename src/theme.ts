@@ -217,7 +217,7 @@ export const T = {
   label: 15,
   body: 16,
   cardTitle: 16,
-  screenTitle: 24,
+  screenTitle: 22,
   stat: 24,
   display: 30,
   /** Stage 9A: tiêu đề khối định danh, tiêu đề màn chi tiết (20) và tiêu đề nhóm (18). */
@@ -230,7 +230,7 @@ export const T = {
 
 /**
  * Hệ số cỡ chữ hiển thị. 15/12/2026 (chủ dự án chốt khi duyệt PR 98): đưa từ 1,125 về 1,0 cho cả ba vai trò và màn chưa đăng nhập,
- * cỡ hiển thị = token T (body 16, small 14, caption 13, titleM 18, titleL 20, screenTitle 24). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
+ * cỡ hiển thị = token T (body 16, small 14, caption 13, titleM 18, titleL 20, screenTitle 22). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
  * (Text không tắt allowFontScaling). Trước đó (02/12..15/12/2026) là 1,125: body hiển thị 18.
  */
 export const FONT_SCALE = 1;
@@ -281,20 +281,20 @@ export const typeScale = {
   // đồng hồ chưa đặt lineHeight, thêm vào sẽ đổi chiều cao khối.
   timer: { size: 44, weight: '700' },
   screenTitle: { size: T.screenTitle, line: 30, weight: '700' },
-  sectionTitle: { size: 18, line: 24, weight: '700' },
+  sectionTitle: { size: 18, line: 26, weight: '700' },
   /** Nhãn nhóm nhỏ phía trên khối (eyebrow), chữ thường để giữ dấu tiếng Việt dễ đọc. */
   eyebrow: { size: T.caption, line: 18, weight: '600' },
   /** Giá trị lâm sàng chính (diện tích, buổi đã xong): đậm hơn nhãn rõ rệt. */
   clinical: { size: 30, line: 36, weight: '700' },
-  // cardTitle theo T.cardTitle (18) đang dùng ở mọi thẻ; statCompact cho số trong vòng tiến độ và StatGrid (A11, audit lần 2).
-  cardTitle: { size: T.cardTitle, line: 22, weight: '700' },
+  // cardTitle theo T.cardTitle (16) đang dùng ở mọi thẻ; statCompact cho số trong vòng tiến độ và StatGrid (A11, audit lần 2).
+  cardTitle: { size: T.cardTitle, line: 24, weight: '700' },
   stat: { size: 28, line: 34, weight: '700' },
   statCompact: { size: T.stat, line: 30, weight: '700' },
   body: { size: T.body, line: 24, weight: '400' },
   bodyStrong: { size: T.body, line: 24, weight: '500' },
-  label: { size: T.label, line: 20, weight: '500' },
+  label: { size: T.label, line: 22, weight: '500' },
   small: { size: T.small, line: 21, weight: '400' },
-  caption: { size: T.caption, line: 18, weight: '600' },
+  caption: { size: T.caption, line: 19, weight: '600' },
 } as const;
 export type TypeStep = keyof typeof typeScale;
 

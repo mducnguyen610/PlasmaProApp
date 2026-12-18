@@ -1393,7 +1393,7 @@ export default function CaptureFlow() {
           {editing ? <Card testID="nguon-anh-gan-nhan" style={{ gap: 2 }}>
             <InfoRow label="Nguồn ảnh" value={visitText} />
             <InfoRow label="Người gán nhãn" value={me?.name ?? ''} />
-            <Muted>Không đổi nguồn ảnh, thời điểm chụp, lượt khám; không tạo lượt hay phiếu mới.</Muted>
+            <Muted>Nguồn ảnh, thời điểm chụp và lần khám không thay đổi. Ứng dụng không tạo lần khám hay phiếu mới.</Muted>
           </Card> : null}
           {!editing ? <View testID="tom-tat-danh-gia" style={{ gap: 6 }}>
             <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : paramCause ? causeText(paramCause) : 'Chưa ghi, bổ sung ở hồ sơ vết'} />
@@ -1635,7 +1635,7 @@ export default function CaptureFlow() {
                     {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
                     <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
                     {areaReason ? <Muted>{areaReason}</Muted> : null}
-                    <Muted>Kiểm tra chất lượng đang thử nghiệm, chưa hiệu chuẩn cho từng loại mô và màu da.</Muted>
+                    <Muted>Tính năng kiểm tra chất lượng ảnh đang được thử nghiệm. Tính năng này chưa được hiệu chuẩn cho từng loại mô và màu da.</Muted>
                   </View>
                 </Disclosure>
               </Card>

@@ -114,11 +114,11 @@ export default function AdminAccountDetail() {
         {a.role === 'doctor' ? <View testID="quyen-mau-khoa" style={{ gap: 8 }}>
           <InfoRow label="Khoa" value={deptName ?? 'Chưa gắn khoa'} />
           {/* 14/12/2026: bỏ quyền sửa mẫu của khoa; danh mục tiêu chí dùng chung do quản trị viên cấu hình. */}
-          <Muted>Bác sĩ không tạo, sửa mẫu đánh giá. Danh mục tiêu chí dùng chung cấu hình ở mục Tiêu chí đánh giá.</Muted>
+          <Muted>Bác sĩ không có quyền tạo hoặc sửa mẫu đánh giá. Quản trị viên có thể chỉnh danh mục chung trong mục “Tiêu chí đánh giá”.</Muted>
         </View> : null}
         <Disclosure title={`Quyền của vai trò ${ROLE_LABEL[a.role].toLowerCase()}`}>
           {ROLE_PERMISSIONS[a.role].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}
-          <Muted>Vai trò gắn cố định với tài khoản; ứng dụng không có thao tác đổi vai trò.</Muted>
+          <Muted>Không thể thay đổi vai trò của tài khoản này.</Muted>
         </Disclosure>
       </Card>
 

@@ -78,9 +78,10 @@ export default function AdminCriteria() {
             </Pressable>
           </Card>;
         })}
-        <Muted>Biểu tượng khóa: tiêu chí liên kết với Scan & Marking (số đo, vùng mô). Đổi được tên, mô tả, bắt buộc, thứ tự; không đổi kiểu dữ liệu, đơn vị, nguồn liên kết, không xóa.</Muted>
+        <Muted>Biểu tượng khóa đánh dấu tiêu chí lấy số đo hoặc vùng mô từ ảnh. Bạn có thể sửa tên, mô tả, thứ tự và yêu cầu bắt buộc.</Muted>
+        <Muted>Không thể xóa tiêu chí đã liên kết hoặc thay đổi kiểu dữ liệu, đơn vị và nguồn liên kết.</Muted>
       </> : view === 'preview' ? <>
-        <Muted>Phiếu bác sĩ sẽ thấy với phiên bản hiện hành (chỉ tiêu chí đang dùng). Mỗi nhóm là một màn.</Muted>
+        <Muted>Bản xem trước chỉ hiển thị các tiêu chí đang dùng trên phiếu của bác sĩ.</Muted>
         {CRITERIA_GROUPS.map((g, gi) => <Card key={g.code} testID={`xem-truoc-${gi + 1}`} style={{ gap: 6 }}>
           <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{`${gi + 1}/6`}</Text>
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{g.title}</Text>

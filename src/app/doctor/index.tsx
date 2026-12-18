@@ -100,7 +100,7 @@ export default function DoctorHome() {
           onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48, backgroundColor: C.amberSoft, padding: space.m, borderRadius: radius.card }}>
           <Ionicons name="warning-outline" size={22} color={C.amber} />
-          <Text style={{ color: C.amber, flex: 1, fontSize: T.small, fontWeight: '700' }}>{tasks.reports.length} báo cáo bất thường chưa xử lý</Text>
+          <Text style={{ color: C.amber, flex: 1, fontSize: T.small, fontWeight: '700' }}>{`${tasks.reports.length} báo cáo bất thường chưa xử lý`}</Text>
           <Ionicons name="chevron-forward" size={18} color={C.amber} />
         </Pressable>}
         {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>

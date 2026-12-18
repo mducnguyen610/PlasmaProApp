@@ -119,7 +119,7 @@ export default function AdminCriterion() {
                 </Pressable>}
             </View>
             <SwitchRow label="Nghĩa là “Không ghi nhận dấu hiệu”" value={!!o.noSign} onChange={(v) => setOpt(i, { noSign: v || undefined })} disabled={usedOpt} />
-            {o.inactive ? <Muted>Ngừng sử dụng: không hiện ở phiếu mới, phiếu cũ vẫn đọc được.</Muted> : null}
+            {o.inactive ? <Muted>Lựa chọn này đã ngừng sử dụng. Các phiếu cũ vẫn giữ kết quả đã ghi.</Muted> : null}
           </View>;
         })}
         <Button label="Thêm lựa chọn" variant="secondary" icon="add" onPress={() => set({ options: [...(f.options ?? []), { code: newCode(), label: '' }] })} />
@@ -147,7 +147,7 @@ export default function AdminCriterion() {
       </Card> : null}
       {!isNew ? <Card style={{ gap: 8 }}>
         <Button label={orig!.active ? 'Ngừng sử dụng tiêu chí' : 'Dùng lại tiêu chí'} variant="secondary" icon={orig!.active ? 'pause-circle-outline' : 'play-circle-outline'} onPress={() => void toggleActive()} />
-        {!linked && !hasData ? <Button label="Xóa tiêu chí" variant="danger" icon="trash-outline" onPress={remove} /> : <Muted>{linked ? 'Tiêu chí liên kết không xóa được.' : 'Tiêu chí đã có dữ liệu: không xóa vĩnh viễn, chỉ ngừng sử dụng.'}</Muted>}
+        {!linked && !hasData ? <Button label="Xóa tiêu chí" variant="danger" icon="trash-outline" onPress={remove} /> : <Muted>{linked ? 'Tiêu chí liên kết không xóa được.' : 'Tiêu chí đã có dữ liệu. Bạn chỉ có thể ngừng sử dụng tiêu chí này.'}</Muted>}
       </Card> : null}
     </Screen>
   );

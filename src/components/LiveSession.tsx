@@ -28,7 +28,7 @@ export function LiveHeader({ woundText }: { woundText: string | null }) {
       <MaterialCommunityIcons name="power-plug-outline" size={28} color={C.primary} importantForAccessibility="no" accessibilityElementsHidden />
       <View style={{ flex: 1 }} accessible accessibilityRole="header" accessibilityLabel={`Plasma Pro${woundText ? `, ${woundText}` : ''}`}>
         <Text style={{ fontSize: T.titleM, fontWeight: '800', color: C.navy }} numberOfLines={1}>Plasma Pro</Text>
-        {woundText ? <Text style={{ fontSize: T.small, color: C.textSoft }} numberOfLines={1}>{woundText}</Text> : null}
+        {woundText ? <Text style={{ fontSize: T.small, color: C.textSoft }}>{woundText}</Text> : null}
       </View>
     </View>
   );
@@ -102,7 +102,7 @@ export function LiveStatus({ tone, status, hint }: { tone: LiveTone; status: str
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: TONE_DOT[tone] }} />
         <Text style={{ fontSize: T.titleM, fontWeight: '800', color: C.navy }}>{status}</Text>
       </View>
-      {hint ? <Text style={{ fontSize: T.small, color: C.textSoft, textAlign: 'center' }} numberOfLines={2}>{hint}</Text> : null}
+      {hint ? <Text style={{ fontSize: T.small, color: C.textSoft, textAlign: 'center' }}>{hint}</Text> : null}
     </View>
   );
 }

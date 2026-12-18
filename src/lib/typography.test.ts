@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { choiceColumns, displayText, readingLine } from './typography.ts';
+
+assert.equal(displayText('12,5 cm², 3 ảnh và 15 phút.'), '12,5\u00a0cm², 3\u00a0ảnh và 15\u00a0phút.');
+for (const s of ['BN-012 · VT02', '12 cmx', '20 giờđo', '0/10', '3\nảnh', '1\u00a0mm']) assert.equal(displayText(s), s);
+assert.deepEqual([13, 14, 15, 16, 18, 22, 44].map(readingLine), [19, 21, 22, 24, 26, 30, undefined]);
+for (const width of [320, 360, 390, 430]) {
+  for (const scale of [1, 1.15, 1.3]) {
+    assert.equal(choiceColumns(['Không ghi nhận', 'Ước lượng', 'Không thể đánh giá'], width - 64, scale, 3), 1);
+    assert.equal(choiceColumns(['Có', 'Không'], width - 64, scale), 2);
+    assert.equal(choiceColumns(['A', 'B'], width, scale, 1), 1);
+  }
+}
+assert.equal(choiceColumns(['Ít', 'Vừa', 'Nhiều', 'Không'], 256, 1.3, 4), 2);
+assert.equal(choiceColumns(['Ít', 'Vừa', 'Nhiều', 'Không'], 365, 1, 4), 4);
+
+assert.equal(displayText('Hồ sơ bệnh nhân'), 'Hồ sơ bệnh\u00a0nhân');
+assert.equal(displayText('Chưa xử lý.'), 'Chưa xử\u00a0lý.');

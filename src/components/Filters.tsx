@@ -70,7 +70,7 @@ export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung',
         return (
           <Pressable key={d.key} testID={`loc-chip-${d.key}`} onPress={() => onClear(d.key)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Bỏ lọc ${d.label}: ${filterValueText(d, values[d.key], true)}`}
             style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
-            <Text numberOfLines={1} style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{v}</Text>
+            <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{v}</Text>
             <Ionicons name="close" size={16} color={C.primary} />
           </Pressable>
         );
@@ -79,7 +79,7 @@ export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung',
         <Pressable key={c.key} testID={`loc-chip-${c.key}`} onPress={c.onClear} hitSlop={6} accessibilityRole="button" accessibilityLabel={c.a11y}
           style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
           <Ionicons name="swap-vertical" size={14} color={C.primary} />
-          <Text numberOfLines={1} style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{c.label}</Text>
+          <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{c.label}</Text>
           <Ionicons name="close" size={16} color={C.primary} />
         </Pressable>
       ))}
@@ -130,7 +130,7 @@ export function FilterField({ def, value, onPress }: { def: FilterDef; value: Fi
       accessibilityLabel={`${def.label}: ${empty ? text : filterValueText(def, value, true)}`}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ color: C.text, fontWeight: '600' }}>{def.label}</Text>
-      <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', color: empty ? C.textFaint : active ? C.primary : C.textSoft, fontWeight: active ? '700' : '400' }}>{text}</Text>
+      <Text style={{ flex: 1, textAlign: 'right', color: empty ? C.textFaint : active ? C.primary : C.textSoft, fontWeight: active ? '700' : '400' }}>{text}</Text>
       {!empty && <Ionicons name="chevron-forward" size={18} color={C.textFaint} />}
     </Pressable>
   );
@@ -207,7 +207,7 @@ export function DataOverview({ title, items, scope, children, testID = 'tong-qua
           {items.map((i) => (
             <View key={i.label} testID={i.testID} style={{ flex: 1, alignItems: 'center' }}>
               <Text style={[{ color: C.text, fontSize: 20, lineHeight: 26, fontWeight: '700' }, numeric]}>{String(i.value)}</Text>
-              <Text numberOfLines={2} style={{ color: C.textSoft, fontSize: T.small, textAlign: 'center' }}>{i.label}</Text>
+              <Text style={{ color: C.textSoft, fontSize: T.small, textAlign: 'center' }}>{i.label}</Text>
             </View>
           ))}
         </View>

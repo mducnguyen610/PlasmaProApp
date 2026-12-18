@@ -69,7 +69,7 @@ export default function DeviceDiagnostics() {
             <Button label="Dùng USB thật" variant="ghost" icon="hardware-chip-outline" onPress={() => void setTransportPreference('auto')} />
           )
         ) : (
-          <Muted>USB thật chỉ có trong bản dựng Android (không có trong Expo Go hay bản web).</Muted>
+          <Muted>Chỉ bản cài đặt Android hỗ trợ kết nối USB trực tiếp. Expo Go và bản web không hỗ trợ kết nối này.</Muted>
         )}
       </Card>
 

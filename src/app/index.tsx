@@ -75,7 +75,7 @@ export default function Login() {
       <Text style={{ fontWeight: '700', color: C.text }}>Trải nghiệm bản demo</Text>
       <Muted>Chọn tài khoản để điền nhanh. Mật khẩu thử nghiệm: {DEMO_PASSWORD}</Muted>
       <Choices value={username} onChange={value => { setUsername(value); setPassword(DEMO_PASSWORD); setError(''); setTermsNotice(''); setAgreed(false); }} options={data.accounts.filter(a => isSampleAccount(a) && !a.locked).map(a => ({ value: a.username, label: a.name }))} />
-      <Muted>Đăng nhập cục bộ trên máy này; chưa xác thực qua máy chủ.</Muted>
+      <Muted>Ứng dụng kiểm tra tài khoản trên thiết bị này. Máy chủ chưa xác thực lần đăng nhập này.</Muted>
     </Card>
     </View>
   </ScrollView>

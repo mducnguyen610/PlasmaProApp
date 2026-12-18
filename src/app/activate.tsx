@@ -64,7 +64,7 @@ export default function Activate() {
           <Ionicons name={dataConsent ? 'checkbox' : 'square-outline'} size={22} color={dataConsent ? C.primary : C.textFaint} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ fontWeight: '600', color: C.text }}>Tôi đồng ý cho dùng ảnh và nhãn vết thương để cải thiện mô-đun nhận diện (không bắt buộc)</Text>
-            <Muted>Dữ liệu chỉ mang mã nghiên cứu, không kèm họ tên, số điện thoại. Không đồng ý vẫn dùng ứng dụng bình thường; ảnh khi đó không vào tập huấn luyện.</Muted>
+            <Muted>Dữ liệu chỉ chứa mã nghiên cứu, không kèm họ tên hay số điện thoại. Nếu từ chối, bạn vẫn có thể dùng ứng dụng. Ảnh của bạn sẽ không được dùng để huấn luyện.</Muted>
           </View>
         </Pressable>
       </Card>

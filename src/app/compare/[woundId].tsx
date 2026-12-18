@@ -171,7 +171,7 @@ export default function Compare() {
           <View key={i} testID={i === 0 ? 'anh-truoc' : 'anh-sau'} style={{ flex: stacked ? undefined : 1, gap: 6 }}>
             <View style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
-              <Text numberOfLines={1} style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
+              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
             <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
               <View style={{ overflow: 'hidden', borderRadius: 14 }}>

@@ -344,7 +344,7 @@ export default function Evaluate() {
 
   const noImage = <Card testID="chua-co-anh" style={{ gap: 10 }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
-    <Button label="Chụp và đánh dấu ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
+    <Button label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
   </Card>;
 
@@ -367,6 +367,7 @@ export default function Evaluate() {
   // ---- 1/6: số đo ba cột, nguồn chung một dòng ----
   const measureBlock = () => {
     const cols = MEASURE_LINKS.map((link) => ({ link, c: cat.criteria.find((x) => x.link === link && x.active), lv: linkedValue(link, image, comp) })).filter((x) => x.c);
+    const stackMeasures = cols.some(x => x.lv.value === null);
     const srcs = [...new Set(cols.filter((x) => x.lv.value !== null).map((x) => `${SOURCE_LABEL[x.lv.source!]} · ${x.lv.note}`))];
     const common = srcs.length === 1 ? srcs[0] : null;
     const notes = [...new Set(cols.filter(x => x.lv.value === null && !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(x.lv.note)).map(x => x.lv.note))];
@@ -375,22 +376,27 @@ export default function Evaluate() {
         {cols.map(({ link, c, lv }) => {
           const ef = effective(c!, cd, ctx);
           const note = missingMeasure(image, link);
-          return <View key={link} testID={`do-${link.split('.')[1]}`} style={{ flexGrow: 1, flexBasis: 72, gap: 2 }}>
-            <Text style={{ color: errOf(c!.id) ? C.red : C.textBody, fontSize: T.small }}>{c!.name}</Text>
+          return <View key={link} testID={`do-${link.split('.')[1]}`} style={stackMeasures
+            ? { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 }
+            : { flexGrow: 1, flexBasis: 72, gap: 2 }}>
+            <Text style={{ color: errOf(c!.id) ? C.red : C.textBody, fontSize: T.small, width: stackMeasures ? '34%' : undefined }}>{c!.name}</Text>
             {lv.value !== null
-              ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${comma(lv.value)} ${lv.unit}`}</Text>
+              ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{`${comma(lv.value)} ${lv.unit}`}</Text>
               : ef.status === 'unable'
-                ? <Pressable testID={`tc-${c!.id}-bo`} accessibilityRole="button" accessibilityLabel={`${c!.name}: Không thể đo. Chạm để bỏ`} onPress={() => setEntry(c!.id, null)} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Text style={{ color: C.text, fontWeight: '600' }}>Không thể đo · Bỏ chọn</Text>
+                ? <Pressable testID={`tc-${c!.id}-bo`} accessibilityRole="button" accessibilityLabel={`${c!.name}: Không thể đo. Chạm để bỏ`} onPress={() => setEntry(c!.id, null)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+                  <Text style={{ color: C.text, fontWeight: '600' }}>Không thể đo</Text>
+                  <Text style={{ color: C.primary }}>Bỏ chọn</Text>
                 </Pressable>
-                : <Pressable testID={`tc-${c!.id}-unable`} accessibilityRole="button" accessibilityLabel={`${c!.name}: ${note}. Ghi không thể đo`} onPress={() => setEntry(c!.id, { status: 'unable', value: null })} style={{ minHeight: 44, justifyContent: 'center' }}>
+                : <Pressable testID={`tc-${c!.id}-unable`} accessibilityRole="button" accessibilityLabel={`${c!.name}: ${note}. Ghi không thể đo`} onPress={() => setEntry(c!.id, { status: 'unable', value: null })} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                   <Text style={{ color: errOf(c!.id) ? C.red : C.textSoft, fontSize: T.small }}>{note}</Text>
                   <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.caption }}>Ghi không thể đo</Text>
                 </Pressable>}
-            {!common && lv.value !== null ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`${SOURCE_LABEL[lv.source!]} · ${lv.note}`}</Text> : null}
+            {!common && !stackMeasures && lv.value !== null ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`${SOURCE_LABEL[lv.source!]} · ${lv.note}`}</Text> : null}
           </View>;
         })}
       </View>
+      {stackMeasures && !common && cols.map(({ c, lv }) => lv.value !== null
+        ? <Text key={c!.id} style={{ color: C.textBody, fontSize: T.small }}>{`${c!.name}: ${SOURCE_LABEL[lv.source!]}. ${lv.note}`}</Text> : null)}
       {common ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="checkmark-circle" size={18} color={C.green} />
         <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>{common.replace(SOURCE_LABEL.measure_confirmed, 'Đã xác nhận')}</Text>
@@ -421,7 +427,7 @@ export default function Evaluate() {
         </View>
       </View>
       {/* Số tạm tính chỉ tham khảo. Kết quả do bác sĩ nhập có nguồn riêng. */}
-      {manual && ef.status === 'empty' ? <Options testID={`tc-${c.id}`} items={[{ code: 'none', label: 'Không ghi nhận' }, { code: 'estimate', label: 'Ước lượng' }, { code: 'unable', label: STATUS_LABEL.unable }]} columns={3} weights={[1.3, 1, 1.6]}
+      {manual && ef.status === 'empty' ? <Options testID={`tc-${c.id}`} items={[{ code: 'none', label: 'Không ghi nhận' }, { code: 'estimate', label: 'Ước lượng' }, { code: 'unable', label: STATUS_LABEL.unable }]} columns={1}
         value={null} onPick={(k) => setEntry(c.id, k === 'none' ? { status: 'no_sign', value: null, source: 'manual' } : k === 'unable' ? { status: 'unable', value: null } : { status: 'assessed', value: null, source: 'estimate' })} /> : null}
       {manual && ef.status === 'assessed' ? <PercentInput label={`Ước lượng ${label.toLowerCase()}`} testID={`tc-${c.id}-uoc-luong`} value={typeof ef.value === 'number' ? ef.value : null}
         onChange={(v) => setEntry(c.id, { status: 'assessed', value: v, source: 'estimate' })} /> : null}
@@ -497,7 +503,7 @@ export default function Evaluate() {
           <Text style={{ color: srcErr ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>Nguồn thông tin</Text>
           <SelectField testID="nguon" label="Nguồn thông tin" error={srcErr} items={SYMPTOM_SOURCES.filter((s) => s.code !== 'source_unknown').map((s) => ({ code: s.code, label: s.label }))}
             value={cd.symptomSource ?? null} onPick={(k) => setCd({ ...cd, symptomSource: k as SymptomSourceCode })} />
-        </View>, { 'sym-pain': '0: Không đau · 10: Đau nhất có thể', 'sym-infection': seen.length ? `Đã ghi ở bước trước: ${seen.join(' · ')}` : null });
+        </View>, { 'sym-pain': '0 là không đau. 10 là mức đau cao nhất có thể.', 'sym-infection': seen.length ? `Đã ghi ở bước trước: ${seen.join(' · ')}` : null });
       }
       case 'course': {
         const now = image ? linkedValue('measure.area', image).value : null;
@@ -509,14 +515,14 @@ export default function Evaluate() {
           <View onLayout={e => { cardY.current.course = e.nativeEvent.layout.y; }}>
           <Card testID="so-sanh-dien-bien" style={{ gap: 10 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến</Text>
-            {!hasPrevious && !prev.image ? <Text testID="lan-dau" style={{ color: C.textBody }}>Lần đầu đánh giá · Chưa đủ dữ liệu để so sánh.</Text> : !prev.image || !image ? <Text testID="lan-dau" style={{ color: C.textBody }}>Chưa có dữ liệu để so sánh.</Text> : <>
+            {!hasPrevious && !prev.image ? <Text testID="lan-dau" style={{ color: C.textBody }}>Đây là lần đánh giá đầu tiên. Chưa đủ dữ liệu để so sánh.</Text> : !prev.image || !image ? <Text testID="lan-dau" style={{ color: C.textBody }}>Chưa có dữ liệu để so sánh.</Text> : <>
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <CompareCol testID="so-sanh-truoc" title="Lần trước" image={prev.image} at={prev.at} area={prev.area} />
                 <CompareCol testID="so-sanh-nay" title="Hiện tại" image={image} at={nowAt} area={now} />
               </View>
               <Text testID="thay-doi-dien-tich" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{changeText}</Text>
             </>}
-            {!hasPrevious && prev.image ? <Muted>Chưa đủ dữ liệu từ phiếu trước để đánh giá tiến triển.</Muted> : null}
+            {!hasPrevious && prev.image ? <Muted>Phiếu trước chưa có đủ thông tin để đánh giá tiến triển.</Muted> : null}
             {crit('course').map(c => <View key={c.id} {...track('course', c.id)}>{field(c)}</View>)}
           </Card></View>
         </>;
@@ -573,7 +579,7 @@ export default function Evaluate() {
             style={{ height: 320, borderRadius: radius.m, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
             <Image source={list[viewer].image.uri ? { uri: list[viewer].image.uri! } : DEMO_ASSETS[list[viewer].image.demoAsset ?? 1]} style={{ width: '100%', height: '100%', transform: [{ scale: zoom ? 2 : 1 }] }} contentFit="contain" />
           </Pressable>}
-          {!list[viewer].representative ? <Muted>{zoom ? 'Chạm ảnh để thu nhỏ.' : 'Chạm ảnh để phóng to.'} Ảnh này chỉ để tham khảo: không đổi ảnh đại diện, số đo hay mục đang nhập.</Muted> : <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />}
+          {!list[viewer].representative ? <Muted>{zoom ? 'Chạm ảnh để thu nhỏ.' : 'Chạm ảnh để phóng to.'} Ảnh này chỉ dùng để tham khảo. Ảnh đại diện, số đo và nội dung đang nhập vẫn được giữ nguyên.</Muted> : <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); setZoom(false); }} /></View>
             <View testID="anh-tham-khao-sau" style={{ flex: 1 }}><Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={viewer >= list.length - 1} onPress={() => { setViewer(viewer + 1); setZoom(false); }} /></View>
@@ -635,14 +641,18 @@ export default function Evaluate() {
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>{`${i + 1}. ${pg.title}`}</Text>
-              <Text style={{ color: miss.length ? C.amber : C.textBody, fontSize: T.small }}>{miss.length ? miss.length === 1 ? miss[0].message : `${miss[0].message} (+${miss.length - 1} mục)` : summary.join(' · ') || 'Xem chi tiết'}</Text>
+              {miss.length ? <>
+                <Text style={{ color: C.amber, fontSize: T.small }}>{miss[0].message}</Text>
+                {miss.length > 1 && <Text style={{ color: C.amber, fontSize: T.small }}>Còn {miss.length - 1} mục khác cần bổ sung.</Text>}
+              </> : (summary.length ? summary : ['Xem chi tiết']).map((line, j) =>
+                <Text key={j} style={{ color: C.textBody, fontSize: T.small }}>{line}</Text>) }
             </View>
             <Ionicons name="chevron-forward" size={20} color={C.textBody} />
           </Card>
         </Pressable>;
       })}
       <View onLayout={(e) => { cardY.current.ke_hoach = e.nativeEvent.layout.y; }}><Card testID="ke-hoach-theo-doi" style={{ gap: 10 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Theo dõi tiếp</Text>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Kế hoạch theo dõi</Text>
         <Text style={{ color: general.some((x) => /hướng theo dõi/.test(x.message)) && showErrors ? C.red : C.text, fontWeight: '700' }}>Hướng theo dõi</Text>
         <SelectField label="Hướng theo dõi" testID="huong" items={FOLLOW_UP_PLANS.map((f) => ({ code: f.code, label: f.label }))} value={cd.followUp ?? null} onPick={(k) => setCd({ ...cd, followUp: k as FollowUpCode })} />
         <Text style={{ color: general.some((x) => /tái đánh giá/.test(x.message)) && showErrors ? C.red : C.text, fontWeight: '700' }}>Ngày tái đánh giá</Text>
@@ -653,9 +663,9 @@ export default function Evaluate() {
 
   const primary = step === REVIEW
     ? problems.length
-      ? { label: `Hoàn thành ${problems.length} mục`, icon: undefined, onPress: () => jumpTo(problems[0]) }
+      ? { label: 'Bổ sung thông tin', icon: undefined, onPress: () => jumpTo(problems[0]) }
       : { label: busy ? 'Đang lưu…' : 'Xác nhận và lưu', icon: undefined, onPress: () => void finish() }
-    : fromReview ? { label: 'Về Xem lại', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
+    : fromReview ? { label: 'Quay lại phiếu', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
     : step === REVIEW - 1 ? { label: 'Xem lại', icon: 'eye-outline' as const, onPress: () => void goTo(REVIEW) }
     : { label: 'Tiếp tục', icon: 'chevron-forward' as const, onPress: () => void goTo(step + 1) };
   const missingByGroup = [...CRITERIA_GROUPS.map((g) => ({ code: g.code as GroupCode | 'review', title: g.title })), { code: 'review' as const, title: 'Theo dõi tiếp' }]
@@ -692,7 +702,7 @@ export default function Evaluate() {
           <Button key={`${step}-${fromReview}`} label={primary.label} icon={primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} style={{ flex: 1, paddingHorizontal: 10 }} />
         </View>
       </View>}>
-      {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Đang chỉnh sửa phiếu đã lưu (phiên bản ${editing.revision ?? 1}). Lưu sẽ tạo phiên bản ${(editing.revision ?? 1) + 1}, phiên bản cũ giữ trong lịch sử.`}</Notice></View> : null}
+      {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}
       {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: 8 }}>
         <Notice icon="alert-circle-outline">{srcProblem}</Notice>
         {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}

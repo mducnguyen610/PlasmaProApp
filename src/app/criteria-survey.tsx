@@ -151,7 +151,7 @@ export default function CriteriaSurvey() {
   </>;
 
   const partD = <>
-    <Muted>Mức đồng ý với từng nhận định (1: Hoàn toàn không đồng ý, 5: Hoàn toàn đồng ý).</Muted>
+    <Muted>Chọn mức độ đồng ý cho từng nhận định. Mức 1 là hoàn toàn không đồng ý. Mức 5 là hoàn toàn đồng ý.</Muted>
     {LIKERT_ITEMS.map((it) => <Card key={it.id} testID={`ks-${it.id}`} style={{ gap: 8, borderWidth: errOf(it.id) ? 2 : 0, borderColor: C.red }}>
       <Text style={{ color: C.text, fontWeight: '600' }}><Text style={{ fontWeight: '700' }}>{`${it.id}. `}</Text>{it.text}</Text>
       <Options testID={`ks-${it.id}`} columns={1} items={[...LIKERT_LEVELS.map((l) => ({ code: String(l.value), label: `${l.value}. ${l.label}` })), { code: 'no_basis', label: NO_BASIS_LABEL }]}
@@ -238,7 +238,7 @@ export default function CriteriaSurvey() {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{section.code === 'review' ? 'Xem lại' : `Phần ${section.code}`}</Text>
-        <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }} numberOfLines={2}>{section.title}</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>{section.title}</Text>
       </View>
       {sentBefore ? <Text testID="ks-dang-sua" style={{ color: C.amber, fontSize: T.caption, fontWeight: '600' }}>Đang chỉnh sửa phản hồi đã gửi. Thay đổi chỉ được tính khi bấm Gửi lại khảo sát.</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>

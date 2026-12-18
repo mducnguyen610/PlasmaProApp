@@ -25,6 +25,11 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Mỗi tệp
 - `DESIGN_SYSTEM.md` là chuẩn giao diện. Màu, cỡ chữ, khoảng cách lấy theo tên từ `src/theme.ts` và `src/theme.status.ts`; giá trị mới thêm vào `theme.ts` rồi gọi theo tên. Component dùng chung ở `src/components/ui.tsx`, không thêm thư viện UI ngoài.
 - Chữ trên giao diện bằng tiếng Việt; gọi người được điều trị là "bệnh nhân" (không dùng "người bệnh").
 
+### Hai quy tắc về văn bản cho mọi vai trò
+
+1. **Câu từ.** Viết mỗi câu một ý. Nêu tình trạng rồi chỉ rõ cách xử lý. Nút bắt đầu bằng động từ, số lượng và giải thích thuộc dòng phụ. Dùng dấu chấm giữa các câu, chỉ dùng dấu giữa dòng cho dữ liệu ngắn. Giữ nguyên nghĩa lâm sàng, nội dung đồng ý, cảnh báo và điều kiện thao tác.
+2. **Trình bày.** Dùng Text, TextInput và thang chữ ở mục 3.1. Không chèn ngắt dòng để căn theo một điện thoại. Giữ số đi cùng đơn vị khi hiển thị. Cho khung tăng chiều cao và đổi hàng hoặc xếp dọc khi chữ dài. Không thu nhỏ hoặc cắt nội dung quan trọng. Kiểm tra các cỡ màn hình và mức chữ ở mục 8.
+
 ### Khi tạo hoặc sửa màn hình
 
 1. Đọc mục 1 và 8 của [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Xác định đối tượng, nhiệm vụ chính và bước tiếp theo. Dùng buồng chụp làm mẫu về khoảng trống, cách phân nhóm và sự rõ ràng của nút chức năng cho mọi vai trò.

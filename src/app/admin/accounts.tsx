@@ -133,7 +133,7 @@ export default function AdminAccounts() {
                 {ROLE_PERMISSIONS[r].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}
               </View>
             ))}
-            <Muted>Quyền xuất dữ liệu nghiên cứu cấp riêng từng tài khoản, ở màn chi tiết tài khoản.</Muted>
+            <Muted>Mở chi tiết từng tài khoản để cấp quyền xuất dữ liệu nghiên cứu.</Muted>
           </Disclosure>
         </>
       ) : (

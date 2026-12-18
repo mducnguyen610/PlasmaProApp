@@ -43,7 +43,7 @@ export default function ScanPatient() {
     <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách hồ sơ"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
-    <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép dùng camera để đọc mã bệnh nhân và lưu ảnh đối chiếu khi liên kết lần đầu.'}</Muted>
+    <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép ứng dụng dùng camera để đọc mã bệnh nhân. Ứng dụng lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>
     {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
       onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(() => setError('Chưa mở được camera.'))} />}
     {error && <Muted>{error}</Muted>}

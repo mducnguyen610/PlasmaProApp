@@ -1,6 +1,6 @@
 # Design System Plasma Pro
 
-Cập nhật ngày 16/12/2026. Bản đầu ngày 12/11/2026. Dựa trên báo cáo đánh giá UI/UX cùng ngày (32 vấn đề, mã V01 đến V32) và mã nguồn nhánh `ui/sua-theo-luong-demo`.
+Cập nhật ngày 18/12/2026. Bản đầu ngày 12/11/2026. Dựa trên báo cáo đánh giá UI/UX cùng ngày (32 vấn đề, mã V01 đến V32) và mã nguồn nhánh `ui/sua-theo-luong-demo`.
 
 Tài liệu này là chuẩn cho mọi màn của ứng dụng (Expo SDK 58, React Native 0.88, Expo Router, không dùng thư viện UI ngoài). Token nằm trong mã:
 
@@ -97,24 +97,31 @@ Quy tắc:
 
 ### 3.1 Typography (`typeScale`)
 
-Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Cỡ chữ dưới đây trước hệ số vai trò: bệnh nhân nhân 17/16 (`ROLE_SCALE`), không chữ nào nhỏ hơn 12 (`T.min`).
+Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Ba vai trò dùng cùng hệ số 1,0. Cỡ chữ hiển thị tối thiểu trong Text là 13 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
 
 | Bậc | Cỡ / dòng | Đậm | Dùng cho | Hiện tại |
 | --- | --- | --- | --- | --- |
 | `display` | 40 / 48 | 700 | Một số chính của màn: diện tích B05, N05 | Nhiều cỡ khác nhau |
 | `timer` | 44 / (không đặt) | 700 | Đồng hồ đếm ngược T02 (PP-17, giữ cỡ đang hiển thị) | Đúng |
-| `screenTitle` | 22 / 28 | 700 | Tiêu đề thanh trên | Đúng |
-| `sectionTitle` | 20 / 26 | 700 | Tiêu đề mục (`SectionTitle`) | 18, trùng tiêu đề thẻ (V23) |
-| `cardTitle` | 18 / 24 | 700 | Tiêu đề thẻ (bằng `T.cardTitle`) | Đúng |
+| `screenTitle` | 22 / 30 | 700 | Tiêu đề thanh trên | Đúng |
+| `sectionTitle` | 18 / 26 | 700 | Tiêu đề mục (`SectionTitle`) | Đúng |
+| `cardTitle` | 16 / 24 | 700 | Tiêu đề thẻ (bằng `T.cardTitle`) | Đúng |
 | `stat` | 28 / 34 | 700 | Số trong ô số liệu (`NumberTile`) | Đúng |
 | `statCompact` | 24 / 30 | 700 | Số trong vòng tiến độ (`Ring`) và `StatGrid` (bằng `T.stat`) | Đúng |
 | `body` | 16 / 24 | 400 | Thân bài | Đúng |
 | `bodyStrong` | 16 / 24 | 500 | Giá trị thông số điều trị | Đúng ở `InfoRow` |
-| `label` | 15 / 20 | 500 | Nhãn ô nhập, nhãn thông số, chữ lựa chọn | Đúng |
+| `label` | 15 / 22 | 500 | Nhãn ô nhập, nhãn thông số, chữ lựa chọn | Đúng |
 | `small` | 14 / 21 | 400 | Mô tả, ghi chú, chú giải biểu đồ | Một số chú giải 12 đến 13 (V17) |
-| `caption` | 13 / 18 | 600 | Chữ trong Badge; không dùng cho nội dung cần đọc kỹ | Đúng |
+| `caption` | 13 / 19 | 600 | Chữ trong Badge; không dùng cho nội dung cần đọc kỹ | Đúng |
 
 Số đếm thời gian dùng `fontVariant: ['tabular-nums']` để không nhảy. Tiêu đề không cắt chữ ở 360 px: rút gọn chữ hoặc cho xuống 2 dòng (V22).
+
+#### Hai quy tắc cho mọi màn hình
+
+1. **Câu từ và ngắt câu.** Dùng tiếng Việt tự nhiên. Mỗi câu diễn đạt một ý. Thông báo lỗi nêu việc chưa thực hiện được và cách khắc phục. Ví dụ “Chưa lưu được phiếu. Kiểm tra bộ nhớ rồi thử lại.” Tách hướng dẫn dài thành các đoạn theo thao tác. Chỉ dùng dấu · giữa dữ liệu ngắn như mã vết và ngày khám. Dùng động từ cho nút và đặt số lượng ở dòng phụ. Giữ rõ chủ thể, phủ định, điều kiện, cảnh báo và mức độ chắc chắn.
+2. **Xuống dòng và khoảng cách dòng.** Dùng thang chữ trên. Nút dùng cỡ 16, dòng 22. Ưu tiên nhãn một dòng, tiêu đề tối đa hai dòng nếu đủ chỗ. Cho phép khung giãn theo nội dung. Khi nhãn dài, đổi số cột hoặc xếp dọc trước khi cân nhắc rút gọn câu. Không thu nhỏ chữ để ép vừa khung, không cắt mã nhận diện, số đo, cảnh báo hay hành động. Tránh ngắt giữa cụm từ và tránh để một từ đứng riêng cuối đoạn. Không chèn ký tự xuống dòng để căn theo chiều rộng thiết bị.
+
+Khoảng trắng không ngắt chỉ dùng ở lớp hiển thị cho số đi với đơn vị hoặc từ đếm, ví dụ 12,5 cm² và 3 ảnh. Không thay đổi dữ liệu nhập, mã kỹ thuật, tên tệp và nội dung xuất. Đồng hồ và số liệu lớn giữ quy tắc riêng. Kiểm tra dấu tiếng Việt ở cả chữ thường và chữ đậm.
 
 ### 3.2 Spacing (`space`)
 
@@ -314,6 +321,8 @@ Các bảng tông hiện có sẽ được thay khi chuyển màn: `SEVERITY` (`
 ## 8. Kiểm tra
 
 Khi thay đổi giao diện, đối chiếu bản trước và sau ở 320 × 568 và 390 × 844. Thử thêm cỡ chữ lớn và bàn phím mở nếu có ô nhập. Kiểm tra các trạng thái liên quan gồm chưa có dữ liệu, đang xử lý, đủ điều kiện, bị chặn và lỗi. Xác nhận nút chính dễ tìm, vùng bấm tách biệt, thanh cố định không che nội dung và người dùng biết cách khắc phục khi bị chặn.
+
+Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở cỡ chữ 100%, 115% và 130%. Đối chiếu nhãn dài nhất, mã hồ sơ, số đo, hướng dẫn, lỗi và trạng thái trống. Kiểm tra cả khi thay đổi cỡ chữ trong lúc sử dụng.
 
 Khi sửa buồng chụp, dùng thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` và `scripts/kiem-thu-nen-toi-buong-chup.cjs`. Kiểm tra cả lúc mở menu, chụp lại, khôi phục nháp và chuyển sang chọn ảnh đại diện.
 

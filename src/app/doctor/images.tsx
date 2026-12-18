@@ -177,7 +177,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
     </View>
     <ActiveFilters defs={defs} values={shown} onClear={k => setF(x => ({ ...x, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] }))} />
     <Sheet visible={overview} title="Tổng quan dữ liệu" onClose={close} testID="tong-quan-du-lieu-chi-tiet">
-        <Muted>Tính trên toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc.</Muted>
+        <Muted>Thống kê gồm tất cả ảnh thuộc hồ sơ đang phụ trách. Tìm kiếm và bộ lọc không làm thay đổi số liệu này.</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-lieu">
           {stat('Tổng số ảnh', counts.total, 'so-tong')}
           {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
@@ -187,10 +187,11 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
           {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber', close))}
         </View>
-        <Muted>Đủ điều kiện xuất: chất lượng Đạt, nhãn đã xác nhận, ảnh được dùng, bệnh nhân đồng ý. Trạng thái ghi lý do đầu tiên còn thiếu.</Muted>
+        <Muted>Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận, được phép sử dụng và có sự đồng ý của bệnh nhân.</Muted>
+        <Muted>Nếu ảnh chưa đủ điều kiện, ứng dụng hiển thị lý do đầu tiên.</Muted>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
-          <Muted style={{ flex: 1 }}>Quản trị viên được cấp quyền mới xuất được.</Muted>
+          <Muted style={{ flex: 1 }}>Chỉ quản trị viên được cấp quyền mới có thể xuất dữ liệu.</Muted>
         </View>
     </Sheet>
     {(filtered || individual) && <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">
@@ -224,7 +225,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
           columnWrapperStyle={cols > 1 ? { gap } : undefined}
           ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
           ListHeaderComponent={head}
-          ListEmptyComponent={<Card><Empty icon="images-outline" text="Không có ảnh phù hợp bộ lọc." /></Card>}
+          ListEmptyComponent={<Card><Empty icon="images-outline" text={filtered ? 'Không có ảnh phù hợp với bộ lọc.' : 'Chưa có ảnh để hiển thị.'} /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}

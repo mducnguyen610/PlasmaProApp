@@ -112,7 +112,7 @@ export default function PatientPhoto() {
         <Text style={{ color: C.text, fontWeight: '700' }}>Lưu ý khi chụp tại nhà</Text>
         <Muted>• Chờ màn hình báo “Đã gửi”. “Đã lưu trên máy” là ảnh chưa tới bác sĩ.</Muted>
         <Muted>{`• Vết thương đau hơn, sưng đỏ, chảy dịch hay có mùi bất thường, hoặc không gửi được ảnh: liên hệ ${contact}.`}</Muted>
-        <Muted>• Vẫn đi tái khám đúng hẹn; ảnh gửi qua ứng dụng không thay cho lần khám.</Muted>
+        <Muted>• Hãy tái khám đúng hẹn. Việc gửi ảnh qua ứng dụng không thay thế lần khám.</Muted>
       </Card>
     </Screen>
   );

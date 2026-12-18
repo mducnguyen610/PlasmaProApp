@@ -59,7 +59,7 @@ export default function EvaluationDetail() {
           <Text style={[{ color: i === 0 ? C.primary : C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.revision ?? 1}${i === 0 ? ' · đang hiệu lực' : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.updatedAt ?? v.evaluatedAt ?? v.date)} · ${account(v.updatedBy ?? v.doctorId)?.name ?? v.updatedBy ?? v.doctorId} · ảnh ${v.imageId ?? 'không gắn'} · ${v.areaCm2 != null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}</Text>
         </View>)}
-        <Muted>Phiên bản cũ chỉ để tra cứu: không tính là lần khám mới, không cộng vào thống kê.</Muted>
+        <Muted>Phiên bản cũ chỉ dùng để tra cứu. Ứng dụng không tính đây là lần khám mới và không đưa vào thống kê.</Muted>
       </Card> : null}
       <ClinicalContext patient={p} wound={w} />
       <Card>
@@ -91,7 +91,7 @@ export default function EvaluationDetail() {
       </View> : <Card>
         <SectionTitle>Nhãn đánh giá</SectionTitle>
         <>
-          <Muted>Đánh giá cũ trước bản danh mục, giữ nguyên nội dung đã ghi (không ánh xạ sang nhãn mới).</Muted>
+          <Muted>Phiếu này có trước danh mục hiện tại. Nội dung gốc được giữ nguyên, không chuyển sang nhãn mới.</Muted>
           <InfoRow label="Mức độ" value={e.severity ? labelOf(SEVERITY_LEVELS, e.severity) : 'Chưa ghi'} />
           <InfoRow label="Diễn biến" value={TREND[e.trend].label} />
           {e.characteristics ? <InfoRow label="Đặc điểm" value={e.characteristics} /> : null}

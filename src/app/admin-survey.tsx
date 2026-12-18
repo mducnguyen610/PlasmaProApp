@@ -90,7 +90,7 @@ export default function AdminSurvey() {
             <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{rateText(r)}</Text>
           </View>; })}
         </View> : null}
-        <Muted>{`Tỷ lệ phản hồi = bác sĩ đủ điều kiện đã gửi phản hồi chính thức / bác sĩ đủ điều kiện, cùng đợt, phiên bản và khoa. Mỗi bác sĩ tính một lần; bác sĩ đã gửi tính theo khoa lúc gửi; tài khoản bị khóa chưa gửi không vào mẫu số.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
+        <Muted>{`Tỷ lệ phản hồi = bác sĩ đủ điều kiện đã gửi phản hồi chính thức / bác sĩ đủ điều kiện, cùng đợt, phiên bản và khoa. Mỗi bác sĩ chỉ được tính một lần, theo khoa tại thời điểm gửi. Mẫu số loại trừ tài khoản đã bị khóa mà chưa gửi phản hồi.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Text style={[{ flex: 1, minWidth: 160, color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
           {c.status === 'open' && !minLockReason(data, c) ? <>
@@ -137,7 +137,7 @@ export default function AdminSurvey() {
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${responses.length} phản hồi đã gửi`}</Text>
         {groups.length ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Nhóm vết thương thường gặp: ${groups.map((g) => `${g.label} ${g.n}`).join(' · ')}`}</Text> : null}
         <View testID="xuat-csv"><Button label="Xuất CSV" icon="download-outline" variant="secondary" disabled={!responses.length} onPress={exportCsv} /></View>
-        <Muted>CSV gồm mã phản hồi, mã đợt, phiên bản, câu trả lời; không có thông tin bệnh nhân. Phản hồi nháp không xuất.</Muted>
+        <Muted>Tệp CSV gồm mã phản hồi, mã đợt, phiên bản và câu trả lời. Tệp không chứa thông tin bệnh nhân hay phản hồi nháp.</Muted>
       </Card>
       {responses.length === 0 ? <Card><Muted>Chưa có phản hồi nào được gửi cho bộ lọc này.</Muted></Card> : null}
       {(['core', 'extra'] as const).map((tier) => <Card key={tier} testID={`ket-qua-${tier}`} style={{ gap: 0, paddingVertical: 8 }}>

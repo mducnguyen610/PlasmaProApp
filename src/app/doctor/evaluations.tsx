@@ -85,7 +85,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
   const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
     : done ? 'Chưa có phiếu đã lưu.'
-    : all.length ? 'Đã xử lý hết phiếu trong danh sách.'
+    : all.length ? 'Đã xử lý tất cả phiếu trong danh sách.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
   const menu = survey && survey.status !== 'none' ? <MoreMenu title="Đánh giá" items={[{
     label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),

@@ -57,7 +57,7 @@ export default function Register() {
     <SectionTitle>1. Vai trò</SectionTitle>
     <Card style={{ gap: 10 }}>
       <Choices<Role> value={role} onChange={setRole} options={[{ value: 'patient', label: 'Bệnh nhân' }, { value: 'doctor', label: 'Bác sĩ' }, { value: 'admin', label: 'Quản trị viên' }]} />
-      {role !== 'patient' && <Muted>Tài khoản chuyên môn cần quản trị duyệt; quyền nghiên cứu được cấp riêng.</Muted>}
+      {role !== 'patient' && <Muted>Quản trị viên cần duyệt tài khoản chuyên môn. Quyền nghiên cứu được cấp riêng.</Muted>}
     </Card>
 
     <SectionTitle>2. Thông tin cá nhân</SectionTitle>

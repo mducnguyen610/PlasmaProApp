@@ -85,7 +85,7 @@ export default function WoundAssessments() {
         <Card key={draft.id} testID="the-phieu-nhap" style={{ gap: 8, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Phiếu đánh giá nháp${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${(data.visits ?? []).find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.criteria ? ` · ${draft.criteria.step >= 6 ? 'đang ở Xem lại' : `đang ở bước ${draft.criteria.step + 1}/6`}` : ''}. Chưa tính là lần khám cho tới khi hoàn tất.`}</Text>
-          {!draft.criteria ? <Muted>Nháp theo mẫu revPWAT cũ: dữ liệu giữ nguyên. Tiếp tục sẽ mở phiếu theo danh mục chung.</Muted> : null}
+          {!draft.criteria ? <Muted>Bản nháp vẫn giữ dữ liệu theo mẫu revPWAT cũ. Khi tiếp tục, bạn sẽ mở phiếu theo danh mục chung.</Muted> : null}
           {canEdit ? <Button label="Tiếp tục phiếu đánh giá nháp" icon="create-outline" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })} /> : null}
           {canEdit ? <View style={{ flexDirection: 'row' }}><TextLink label="Bỏ phiếu nháp" tone={C.red} onPress={() => dropDraft(draft)} /></View> : null}
         </Card>

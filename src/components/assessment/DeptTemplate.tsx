@@ -124,7 +124,7 @@ export function ResultRow({ criterion, value, onChange, first }: { criterion: De
         <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
           accessibilityLabel={`${criterion.label}: ${resultText(criterion, value)}. Chạm để chọn`}
           style={({ pressed }) => ({ minHeight: 44, minWidth: 128, maxWidth: 190, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: assessed ? C.primary : C.border, backgroundColor: assessed ? C.primarySoft : C.surfaceMuted, opacity: pressed ? 0.7 : 1 })}>
-          <Text style={{ flex: 1, color: assessed ? C.text : C.textSoft, fontWeight: assessed ? '700' : '500' }} numberOfLines={2}>{resultText(criterion, value)}</Text>
+          <Text style={{ flex: 1, color: assessed ? C.text : C.textSoft, fontWeight: assessed ? '700' : '500' }}>{resultText(criterion, value)}</Text>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} />
         </Pressable>
       </View>
