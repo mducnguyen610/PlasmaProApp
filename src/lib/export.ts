@@ -3,6 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import JSZip from 'jszip';
 import { Platform } from 'react-native';
 
+import { DATASET_CODES, datasetNames, selectedName, type DatasetMode } from './datasetNames';
 import { trainingImages } from './imageLabel';
 import { imageSize, researchCaptureMetadata, researchCsv, researchFilename, researchLabels, TISSUE_CODES } from './research';
 import { DEMO_ASSETS } from './seed';
@@ -44,30 +45,40 @@ export interface ExportResult {
 }
 
 /** Tạo ZIP chứa ảnh mang tên đã sửa + labels.csv, rồi mở bảng chia sẻ của iOS để lưu/gửi. */
-export async function exportDataset(data: AppData, images: WoundImage[], actorId: string): Promise<ExportResult> {
+export async function exportDataset(data: AppData, images: WoundImage[], actorId: string, mode: DatasetMode = 'original'): Promise<ExportResult> {
   const allowed = new Map(exportableImages(data, actorId).map(im => [im.id, im]));
   if (!images.length || images.some(im => !allowed.has(im.id))) throw new Error('Ảnh hoặc tài khoản không đủ quyền xuất dữ liệu.');
-  images = images.map(im => allowed.get(im.id)!);
+  images = images.map(im => allowed.get(im.id)!).filter(im => selectedName(data, im, mode));
+  if (!images.length) throw new Error('Không có ảnh phù hợp với kiểu xuất đã chọn.');
   const zip = new JSZip();
-  const folder = zip.folder('images')!;
+  const folder = zip.folder(mode === 'all' ? 'original' : 'images')!;
   const sizes = new Map<string, { width: number; height: number } | null>();
   for (const im of images) {
     // Tệp trong ZIP mang tên đã sửa, không chỉ đổi tiêu đề hiển thị (đặc tả 4.4, 12).
     const bytes = await strippedBytes(im);
     sizes.set(im.id, imageSize(bytes));
-    folder.file(researchFilename(data, im), bytes);
+    folder.file(researchFilename(data, im, mode), bytes);
+    if (mode === 'all') {
+      const { filenames } = datasetNames(data, im);
+      if (filenames.area) zip.file('area/' + filenames.area, bytes);
+      if (filenames.assessment) zip.file('assessment/' + filenames.assessment, bytes);
+    }
   }
-  zip.file('labels.csv', buildCsv(data, images));
+  zip.file('labels.csv', buildCsv(data, images, mode));
   // 09/12/2026: kích thước lấy từ chính tệp ảnh trong ZIP (ảnh giữ kích thước gốc), để dựng lại lớp vùng mô khớp điểm ảnh.
-  const labels = researchLabels(data, images).map((l) => { const s = sizes.get(l.image_id); return s ? { ...l, image_width: s.width, image_height: s.height } : l; });
+  const labels = researchLabels(data, images, mode).map((l) => { const s = sizes.get(l.image_id); return s ? { ...l, image_width: s.width, image_height: s.height } : l; });
   zip.file('labels.json', JSON.stringify(labels, null, 2));
+  zip.file('assessment-codes.json', JSON.stringify({ version: 1, rules: DATASET_CODES }, null, 2));
   zip.file('tissue-codes.json', JSON.stringify(TISSUE_CODES, null, 2));
   zip.file('capture-quality.json', JSON.stringify(researchCaptureMetadata(images), null, 2));
   zip.file(
     'README.txt',
     [
       'Bo du lieu anh vet thuong da duoc bac si gan nhan va xac nhan (loai anh, vien vet, 5 tinh chat, muc tin cay, chat luong Dat).',
-      'Ten tep: <ma_nghien_cuu>_<ma_vet_thuong>_<ma_anh>[_area_<dien_tich>_cm2].png',
+      mode === 'all' ? 'filename trỏ tới original/. Các bản trong area/ và assessment/ dùng cùng điểm ảnh, không tính thành mẫu mới.' : 'filename trỏ tới images/.',
+      'labels.json có ba tên logic trong filenames. null khi thiếu dữ liệu. Tên quá dài dùng hậu tố _assessment.',
+      'assessment-codes.json V1: mã là chỉ số mảng từ 0, bỏ chuỗi rỗng. Boolean 0 = không, 1 = có. Nhiều lựa chọn nối bằng dấu -.',
+      'assessment_codes.results chỉ gồm tiêu chí V1. Xem status và source để phân biệt chưa nhập, không áp dụng, ước lượng và số đo. Mã phân loại không phải điểm lâm sàng.',
       'Chi gom anh da xac nhan nhan, chat luong Dat, khong danh dau Khong su dung, va benh nhan dong y dung du lieu.',
       'Anh PNG la ban ve lai da bo metadata; anh goc va du doan AI ban dau duoc giu rieng trong ung dung.',
       'CSV va labels.json khong co ho ten, dien thoai, nam sinh, ngay chup, ma ho so lam sang hay ghi chu tu do.',
@@ -83,7 +94,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     ].join('\n'),
   );
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '').replace('T', '_');
-  const zipName = `plasmapro_dataset_${stamp}.zip`;
+  const zipName = `plasmapro_dataset_${mode}_${stamp}.zip`;
 
   if (Platform.OS === 'web') {
     const blob = await zip.generateAsync({ type: 'blob' });

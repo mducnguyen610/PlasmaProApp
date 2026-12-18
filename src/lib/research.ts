@@ -1,6 +1,7 @@
+import { activeCriteria, datasetNames, referenceArea, selectedName, type DatasetMode } from './datasetNames';
 import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel';
 import { PWAT_FIELDS, type PwatAssessment } from './pwat';
-import { buildFilename, formatAreaForName, splitForPatient } from './naming';
+import { formatAreaForName, splitForPatient } from './naming';
 import { tissueExport, TISSUE_LABEL } from './tissueRegions';
 import type { AppData, WoundImage } from './types';
 
@@ -10,12 +11,14 @@ import type { AppData, WoundImage } from './types';
  * mã bác sĩ hay mã thiết bị. Mốc thời gian quy về số ngày kể từ ngày bắt đầu theo dõi vết.
  * Tuổi chỉ ghi theo nhóm 10 năm lúc chụp, không ghi năm sinh (người dùng chốt 24/11/2026).
  */
-export function researchFilename(data: AppData, im: WoundImage) {
-  const p = data.patients.find(p => p.id === im.patientId);
-  const w = data.wounds.find(w => w.id === im.woundId);
-  if (!p?.researchCode || !w) throw new Error('Ảnh chưa đủ thông tin nghiên cứu.');
-  const area = im.areaCm2 !== null && Number.isFinite(im.areaCm2) && im.areaCm2 >= 0 ? im.areaCm2 : null;
-  return buildFilename(p.researchCode, w.code, im.id, area, 'png');
+export function researchFilename(data: AppData, im: WoundImage, mode?: DatasetMode) {
+  if (!mode) {
+    const { filenames } = datasetNames(data, im);
+    return filenames.area ?? filenames.original;
+  }
+  const name = selectedName(data, im, mode);
+  if (!name) throw new Error('Ảnh thiếu dữ liệu cho kiểu xuất đã chọn.');
+  return name;
 }
 
 /**
@@ -66,7 +69,7 @@ const csvCell = (v: string | number | null | undefined) => {
   return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
-export function researchCsv(data: AppData, images: WoundImage[]) {
+export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetMode) {
   const head = ['image_id', 'filename', 'subject_code', 'wound_code', 'split', 'age_group', 'image_type', 'label_state', 'confidence', 'quality',
     ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
     'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
@@ -78,9 +81,9 @@ export function researchCsv(data: AppData, images: WoundImage[]) {
     const t = researchTimeline(data, im);
     const s = sessionLink(data, im);
     const pw = pwatOfImage(data, im);
-    return [im.id, researchFilename(data, im), p.researchCode!, w.code, splitForPatient(p.researchCode!), ageGroup(p, im.captureDate) ?? '', im.label?.imageType ?? '', labelState(im),
+    return [im.id, researchFilename(data, im, mode), p.researchCode!, w.code, splitForPatient(p.researchCode!), ageGroup(p, im.captureDate) ?? '', im.label?.imageType ?? '', labelState(im),
       im.label?.confidence ?? '', im.label?.quality ?? '', ...TRAITS.map(tr => im.label?.traits?.[tr.key]?.level ?? ''),
-      im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? formatAreaForName(im.areaCm2) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
+      referenceArea(im) !== null ? formatAreaForName(referenceArea(im)!) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
       // Ô trống là chưa chấm hoặc không có; không bao giờ thành 0.
       pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? '',
       im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im)];
@@ -88,13 +91,10 @@ export function researchCsv(data: AppData, images: WoundImage[]) {
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
 
-/** Phiên bản danh mục tiêu chí của phiếu đánh giá mới nhất gắn ảnh (hoặc bộ ảnh của ảnh); trống khi chưa có phiếu 6 bước. */
 function criteriaVersionOf(data: AppData, im: WoundImage): string {
-  const ev = data.evaluations.filter((e) => e.criteria && (e.imageId === im.id || (!!im.captureSetId && e.criteria.captureSetId === im.captureSetId)))
-    .sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date)).at(-1);
-  if (!ev?.criteria) return '';
-  const cat = (data.criteriaCatalogs ?? []).find((c) => c.version === ev.criteria!.catalogVersion);
-  return cat?.label ?? String(ev.criteria.catalogVersion);
+  const version = activeCriteria(data, im)?.catalogVersion;
+  if (version == null) return '';
+  return data.criteriaCatalogs?.find(c => c.version === version)?.label ?? String(version);
 }
 
 /** Ảnh hiển thị ở kho kỹ thuật: bản nghiên cứu đã bỏ metadata nếu có, nếu không thì ảnh demo. */
@@ -106,7 +106,7 @@ export function researchPhoto(im: WoundImage): WoundImage {
  * labels.json: viền bác sĩ chốt, mức 5 tính chất, ghi chú lâm sàng không xuất (là văn bản tự do, có thể chứa định danh).
  * Dự đoán AI gốc giữ nguyên để so sánh: viền, khung, bộ dò, diện tích ước lượng.
  */
-export function researchLabels(data: AppData, images: WoundImage[]) {
+export function researchLabels(data: AppData, images: WoundImage[], mode?: DatasetMode) {
   return images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -116,7 +116,8 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
     const pw = pwatOfImage(data, im);
     return {
       image_id: im.id,
-      filename: researchFilename(data, im),
+      ...datasetNames(data, im),
+      filename: researchFilename(data, im, mode),
       subject_code: p.researchCode,
       wound_code: w.code,
       split: splitForPatient(p.researchCode!),
@@ -138,7 +139,7 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
       traits: Object.fromEntries(TRAITS.map(tr => [tr.key, l.traits?.[tr.key]?.level ?? null])),
       confidence: l.confidence ?? null,
       quality: l.quality ?? null,
-      area_reference_cm2: im.areaCm2,
+      area_reference_cm2: referenceArea(im),
       // 08/12/2026: phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
       frame_fit: im.frameFit ?? null,
       head_angle_deg: im.head?.deg ?? null,
@@ -168,7 +169,7 @@ export function researchLabels(data: AppData, images: WoundImage[]) {
 export function researchCaptureMetadata(images: WoundImage[]) {
   return images.map(im => ({
     image_id: im.id,
-    area_reference_cm2: im.areaCm2,
+    area_reference_cm2: referenceArea(im),
     area_reference_source: im.source === 'demo' ? 'synthetic_demo' : 'clinician_manual',
     automatic_area_cm2: im.capture?.automaticMeasurement?.areaCm2 ?? null,
     automatic_area_status: im.capture?.automaticMeasurement?.status ?? 'unavailable',

@@ -34,6 +34,10 @@ import { compareArea } from './visits.ts';
 import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
 
+// @ts-ignore TS5097: chạy trực tiếp bằng node
+import { confirmedArea, measureVersionOf, tissueVersionOf } from './assessmentMeasurement.ts';
+export { confirmedArea, measureVersionOf, tissueVersionOf };
+
 type Point = [number, number];
 
 // ---- Trạng thái và nguồn ----
@@ -172,30 +176,11 @@ export function tissueComposition(outline: readonly Point[], regions: readonly T
 }
 
 // ---- Liên kết với Scan & Marking ----
-/** Chuỗi ngắn ổn định đại diện cho dữ liệu đo của ảnh (đường bao, diện tích xác nhận, dài rộng, số đo độc lập). */
-export function measureVersionOf(im: WoundImage | undefined): string | null {
-  if (!im) return null;
-  const src = JSON.stringify([im.label?.outline ?? null, im.verification?.referenceAreaCm2 ?? im.areaCm2 ?? null, im.dims ?? null, im.independentArea?.areaCm2 ?? null, im.frameFit ?? null]);
-  let h = 5381;
-  for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
-  return `m${(h >>> 0).toString(36)}`;
-}
-export const tissueVersionOf = (im: WoundImage | undefined): number | null => (im?.tissue ? im.tissue.version : null);
-
 /**
  * provisional (15/12/2026): tỷ lệ tính tạm từ vùng mô CHƯA xác nhận, chỉ để bác sĩ tham khảo ("Tạm tính"). Không phải kết quả:
  * value vẫn null, tiêu chí vẫn "Chưa nhập" cho tới khi bác sĩ xác nhận vùng mô (ở công cụ Gán vùng mô) hoặc tự chọn Không ghi nhận / Ước lượng.
  */
 export interface LinkedValue { value: number | null; unit: string; source: ValueSource | null; note: string; provisional?: number | null }
-/** Diện tích đã xác nhận của ảnh (một nguồn): diện tích bác sĩ kiểm chứng; ảnh một phần dùng số đo độc lập toàn vết. */
-export function confirmedArea(im: WoundImage | undefined): { value: number | null; note: string } {
-  if (!im) return { value: null, note: 'Chưa có ảnh đánh giá' };
-  if (im.frameFit === 'beyond') return im.independentArea ? { value: im.independentArea.areaCm2, note: `Đo độc lập toàn vết · ${im.independentArea.method}` } : { value: null, note: 'Ảnh một phần: chưa có số đo toàn vết' };
-  if (im.frameFit === 'closed' || im.frameFit === 'skipped') return { value: null, note: 'Ảnh không dùng để đo' };
-  const v = im.verification ? im.verification.referenceAreaCm2 : im.areaCm2;
-  const m = im.verification ? im.verification.referenceMethod : im.measureMethod;
-  return v !== null && v !== undefined ? { value: v, note: m ?? 'Bác sĩ xác nhận' } : { value: null, note: 'Chưa xác nhận diện tích' };
-}
 /** Diện tích AI đề xuất (chỉ để xem, không phải kết quả đo). */
 export function aiArea(im: WoundImage | undefined): number | null {
   return im?.frameFit && im.frameFit !== 'within' ? null : im?.capture?.automaticMeasurement.areaCm2 ?? null;
