@@ -4,12 +4,15 @@ import { View } from 'react-native';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { CustomResultView } from '@/components/assessment/DeptTemplate';
 import { CriteriaResultView } from '@/components/assessment/CriteriaResultView';
-import { criteriaSummary } from '@/lib/criteriaAssessment';
+import { catalogAt } from '@/lib/criteriaCatalog';
+import { criteriaSummary, revisionsOf } from '@/lib/criteriaAssessment';
 import { customSummary } from '@/lib/deptTemplate';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
+import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
+import { canManagePatient } from '@/lib/access';
+import { reconfirmReasons, setOf } from '@/lib/captureSet';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { CATALOG_DISCLAIMER, causeText, evaluationBadge, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
@@ -33,6 +36,10 @@ export default function EvaluationDetail() {
   const img = e.imageId ? data.images.find((i) => i.id === e.imageId) : undefined;
   const s = e.snapshot;
   const newer = latestEvaluation(data, w.id);
+  // 16/12/2026 (review PR 101, P0-03): phiếu của bộ ảnh có một bản hiệu lực; các bản đã chỉnh sửa giữ trong lịch sử.
+  const versions = revisionsOf(data, e.id);
+  const set = setOf(data, e.criteria?.captureSetId);
+  const canEdit = !!set && set.status === 'complete' && set.assessmentId === e.id && canManagePatient(me, p);
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
   return (
     <Screen header={<Header back title="Phiếu đánh giá" />}>
@@ -42,6 +49,18 @@ export default function EvaluationDetail() {
         <Text style={{ color: C.textBody }}>{evaluationHeadline(e)}</Text>
         {newer && newer.id !== e.id ? <Text testID="co-phieu-moi-hon" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Đã có phiếu mới hơn: ${evaluationWhen(data, newer)}`}</Text> : null}
       </Card>
+      {canEdit && set?.needsReconfirm && reconfirmReasons(data, set).includes('measure')
+        ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
+        : canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
+        onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, sua: e.id, imageId: set!.representativeImageId, visitId: set!.visitId } })} /></View> : null}
+      {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: 2 }}>
+        <SectionTitle>{`Lịch sử phiên bản · ${versions.length} phiên bản`}</SectionTitle>
+        {versions.slice().reverse().map((v, i) => <View key={`${v.id}-${v.revision ?? 1}`} testID={`phien-ban-${v.revision ?? 1}`} style={{ paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, gap: 2 }}>
+          <Text style={[{ color: i === 0 ? C.primary : C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.revision ?? 1}${i === 0 ? ' · đang hiệu lực' : ''}`}</Text>
+          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.updatedAt ?? v.evaluatedAt ?? v.date)} · ${account(v.updatedBy ?? v.doctorId)?.name ?? v.updatedBy ?? v.doctorId} · ảnh ${v.imageId ?? 'không gắn'} · ${v.areaCm2 != null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}</Text>
+        </View>)}
+        <Muted>Phiên bản cũ chỉ để tra cứu: không tính là lần khám mới, không cộng vào thống kê.</Muted>
+      </Card> : null}
       <ClinicalContext patient={p} wound={w} />
       <Card>
         <SectionTitle>Thông tin</SectionTitle>
@@ -87,7 +106,7 @@ export default function EvaluationDetail() {
           return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{fmtDate(x.date)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
-              {x.criteria ? `${criteriaSummary(x.criteria)} · ${x.areaCm2 != null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
+              {x.criteria ? `${criteriaSummary(x.criteria, catalogAt(data, x.criteria.catalogVersion)?.label)} · ${x.areaCm2 != null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>
           </View>;
         })}

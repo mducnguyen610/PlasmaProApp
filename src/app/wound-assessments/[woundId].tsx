@@ -14,6 +14,7 @@ import { PwatChart } from '@/components/PwatChart';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
+import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
 import { confirm, notify } from '@/lib/dialog';
 import { draftsOf } from '@/lib/evaluationDraft';
@@ -62,7 +63,7 @@ export default function WoundAssessments() {
             <Text style={{ color: C.textSoft }}>{scaleName(last)}</Text>
           </View> : <View style={{ gap: 2 }}>
             <Text style={{ color: C.navy, fontWeight: '700' }}>{scaleName(last)}</Text>
-            {last.criteria ? <Muted>{criteriaSummary(last.criteria)}</Muted> : last.custom ? <Muted>{customSummary(last.custom)}</Muted> : <Muted>Phiếu theo danh mục cũ, không có tổng điểm.</Muted>}
+            {last.criteria ? <Muted>{criteriaSummary(last.criteria, catalogAt(data, last.criteria.catalogVersion)?.label)}</Muted> : last.custom ? <Muted>{customSummary(last.custom)}</Muted> : <Muted>Phiếu theo danh mục cũ, không có tổng điểm.</Muted>}
           </View>}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 32 }}>
             <Text style={{ color: C.primary, fontWeight: '700' }}>Xem phiếu đã hoàn tất</Text>

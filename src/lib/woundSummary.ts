@@ -3,13 +3,13 @@
  * - chartPoints: đúng quy tắc chọn điểm của AreaChart (ảnh đã gán nhãn, có số, rõ ngày chụp; mỗi ngày lấy ảnh mã nhỏ nhất).
  * - newerUnmeasured: ảnh chưa đo có ngày chụp sau ảnh đã đo mới nhất (hoặc mọi ảnh chưa đo khi chưa có số đo), mới trước.
  */
-type Img = { id: string; woundId: string; status: string; areaCm2: number | null; captureDate: string; capture?: { sourceDateKnown?: boolean } };
+type Img = { id: string; woundId: string; status: string; setRole?: 'representative' | 'supporting'; areaCm2: number | null; captureDate: string; capture?: { sourceDateKnown?: boolean } };
 type Ev = { woundId: string; date: string };
 
 export function chartPoints<T extends Img>(images: T[]): T[] {
   const byDate = new Map<string, T>();
   for (const im of images) {
-    if (im.status !== 'labeled' || im.areaCm2 === null || im.capture?.sourceDateKnown === false) continue;
+    if (im.status !== 'labeled' || im.areaCm2 === null || im.setRole === 'supporting' || im.capture?.sourceDateKnown === false) continue;
     const prev = byDate.get(im.captureDate);
     if (!prev || im.id < prev.id) byDate.set(im.captureDate, im);
   }
@@ -20,7 +20,7 @@ export interface WoundSummary<T, E> { latest: T | null; previous: T | null; newe
 
 export function woundSummary<T extends Img, E extends Ev>(images: T[], evaluations: E[], woundId: string): WoundSummary<T, E> {
   const mine = images.filter((i) => i.woundId === woundId);
-  const labeled = mine.filter((i) => i.status === 'labeled' && i.areaCm2 !== null).sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+  const labeled = mine.filter((i) => i.status === 'labeled' && i.areaCm2 !== null && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
   const latest = labeled[labeled.length - 1] ?? null;
   const pts = chartPoints(mine);
   // "Lần trước": điểm liền trước điểm của ảnh mới nhất trên biểu đồ (cùng quy tắc với AreaChart).

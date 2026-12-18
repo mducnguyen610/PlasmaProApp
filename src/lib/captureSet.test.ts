@@ -1,0 +1,193 @@
+// Chạy: node src/lib/captureSet.test.ts
+// 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 3 đến 5 ảnh, một ảnh đại diện.
+import assert from 'node:assert/strict';
+import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
+import { addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
+import { needsLabel } from './imageLabel.ts';
+import { captureGate, gateRecord } from './capture/gate.ts';
+import { woundVisits } from './visits.ts';
+import { coverImage } from './woundImages.ts';
+import type { CaptureMetadata } from './capture/types.ts';
+import type { Account, AppData, CaptureShot, Patient, Wound, WoundImage } from './types.ts';
+
+let n = 0;
+const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
+
+const doctor: Account = { id: 'u-bs', role: 'doctor', name: 'BS A', username: 'bacsi', locked: false };
+const doctor2: Account = { id: 'u-bs2', role: 'doctor', name: 'BS B', username: 'bacsi2', locked: false };
+const patientRole: Account = { id: 'u-bn', role: 'patient', name: 'BN', username: 'benhnhan', locked: false, patientId: 'p-1' };
+// Hồ sơ cũ có họ tên, điện thoại: phải đọc được, không bị xóa.
+const oldPatient: Patient = { id: 'p-1', code: 'BN001', name: 'Nguyễn Văn A', birthYear: 1960, sex: 'Nam', phone: '0900000001', doctorId: 'u-bs', researchConsent: true, createdAt: '2026-10-01' };
+const otherPatient: Patient = { id: 'p-9', code: 'BN009', name: 'Người khác', birthYear: 1970, sex: 'Nữ', phone: '0900000009', doctorId: 'u-bs2', researchConsent: true, createdAt: '2026-10-01' };
+const oldWound: Wound = { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Gót chân phải', startDate: '2026-10-01', status: 'active' };
+const otherWound: Wound = { id: 'w-9', patientId: 'p-9', code: 'VT01', location: 'Lưng', startDate: '2026-10-01', status: 'active' };
+const oldImage: WoundImage = { id: 'IMG0001', woundId: 'w-1', patientId: 'p-1', uri: null, ext: 'jpg', filename: 'BN001_VT01_IMG0001.jpg', captureDate: '2026-10-02', uploadDate: '2026-10-02', uploadedBy: 'u-bs', source: 'demo', areaCm2: 4, status: 'labeled', history: [] };
+const base = (): AppData => ({
+  accounts: [doctor, doctor2, patientRole], patients: [oldPatient, otherPatient], wounds: [oldWound, otherWound], images: [oldImage],
+  evaluations: [{ id: 'e-old', woundId: 'w-1', date: '2026-10-02', doctorId: 'u-bs', areaCm2: 4, characteristics: 'Ghi chú cũ tự do', symptoms: '', symptomSource: 'Bác sĩ hỏi trực tiếp', trend: 'stable', severity: 'mild', instructions: 'Giữ khô', visibleToPatient: true }],
+  plans: [], devices: [], sessions: [], sessionNotes: [], reports: [], syncErrors: [], counters: { image: 1, patient: 9 },
+});
+
+const stdGate = gateRecord(captureGate({ ar: false, cameraReady: true, readiness: { checks: [
+  { key: 'wound', label: 'wound', ok: true, detail: '', required: true }, { key: 'light', label: 'light', ok: true, detail: '', required: true },
+], ready: true, headline: '', tone: 'green' } }), '2026-12-01T01:00:00Z');
+const capture = (id: string, extra: Partial<CaptureMetadata> = {}): CaptureMetadata => ({
+  schemaVersion: '1.0', captureId: id, sessionId: 's', selectedFrameId: 'f', imageSource: 'live_camera', mode: 'guided_photo', width: 100, height: 80,
+  capturedAt: '2026-12-01T01:00:00Z', recordedAt: '2026-12-01T01:00:01Z', sourceDateKnown: true, roi: { x: 0, y: 0, width: 1, height: 1 },
+  roiCoordinates: 'saved_image_normalized', previewGuideMapped: false,
+  quality: { profileId: 'q', profileValidated: false, lighting: 'unknown', sharpness: 'unknown', reflection: 'unknown', movement: 'unknown', metrics: null, warnings: [] },
+  capabilities: { platform: 'web', model: null, osVersion: null, cameraSupported: true, cameraPermission: 'granted', arAdapter: 'unavailable', worldTracking: null, depth: null, depthConfidence: null, sceneMesh: null, measurementProfileAvailable: false, segmentationModelAvailable: false },
+  visualReview: { framing: true, lighting: true, sharpness: true, reviewedAt: 'x' },
+  distance: { valueM: null, source: 'none', status: 'unavailable' },
+  automaticMeasurement: { areaCm2: null, status: 'unavailable', method: null, reasonCodes: ['GEOMETRY_UNAVAILABLE'] },
+  wound: { detector: 'color_lab_otsu_v1', modelVersion: '1', confidence: null, areaCm2: null, box: { x: 0.2, y: 0.2, width: 0.3, height: 0.3 }, hull: [[0.2, 0.2], [0.5, 0.2], [0.5, 0.5]], areaFraction: 0.05 },
+  manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null }, geometry: null, gate: stdGate, ...extra,
+});
+
+const shot = (k: string): CaptureShot => ({ key: k, uri: `data:image/jpeg;base64,${k}`, ext: 'jpg', takenAt: '2026-12-01T01:00:00Z', width: 100, height: 80, capture: capture('CAP-' + k) });
+const now = '2026-12-01T01:05:00Z';
+const draft0 = () => newDraft({ id: 'nd-1', by: 'u-bs', scope: draftScope('u-bs', { luong: 'cu', bn: 'p-1', vet: 'w-1' }), params: { luong: 'cu', bn: 'p-1', vet: 'w-1' }, patientId: 'p-1', woundId: 'w-1', visitId: null, now });
+const fill = (k: number) => { let d = draft0(); for (let i = 1; i <= k; i++) d = addShot(d, shot('S' + i), now); return d; };
+
+/** Lưu bộ ảnh vào vết có sẵn: ảnh đại diện là S<rep>, các ảnh còn lại là ảnh hỗ trợ. */
+const setInput = (count: number, rep: number, prefix = 'S', extra: Partial<CaptureRecordInput> = {}): CaptureRecordInput => {
+  const shots = Array.from({ length: count }, (_, i) => shot(prefix + (i + 1)));
+  const r = shots[rep - 1];
+  return {
+    flow: 'existing_wound', photo: { uri: r.uri, ext: 'jpg', captureDate: '2026-12-01', capture: r.capture },
+    patient: { kind: 'existing', id: 'p-1' }, wound: { kind: 'existing', id: 'w-1' },
+    verification: { status: 'match', referenceAreaCm2: 5.2, referenceMethod: 'Thước đo trên vết thương' }, labels: null,
+    outline: { points: [[0.2, 0.2], [0.6, 0.2], [0.6, 0.6], [0.2, 0.6]], source: 'manual', start: null },
+    set: { id: 'cs-' + prefix, repSeq: rep, supporting: shots.flatMap((s, i) => (i === rep - 1 ? [] : [{ id: `IMG${prefix}${i + 1}`, seq: i + 1, photo: { uri: s.uri, ext: 'jpg' as const, captureDate: '2026-12-01', capture: s.capture } }])) },
+    ...extra,
+  };
+};
+const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { patientId: 'x', researchCode: 'x', woundId: 'x', imageId: img, evaluationId: 'e-' + img, ...(visitId ? { visitId } : {}) } });
+
+t('A01 chưa có ảnh: bộ trống, không hoàn tất được', () => {
+  assert.equal(setStage(0), 'empty'); assert.equal(canFinish(0), false); assert.equal(counterText(0), '0/5 ảnh');
+});
+t('A02 1 đến 2 ảnh: chỉ lưu nháp, không hoàn tất', () => {
+  assert.equal(setStage(1), 'incomplete'); assert.equal(setStage(2), 'incomplete'); assert.equal(canFinish(2), false);
+  assert.match(measureBlocker(fill(2))!, /tối thiểu 3/);
+});
+t('A03 3 ảnh: được hoàn tất hoặc chụp thêm', () => { assert.equal(setStage(3), 'ready'); assert.equal(canFinish(3), true); assert.equal(counterText(3), '3/5 ảnh'); });
+t('A04 4 ảnh: vẫn chụp thêm được', () => { assert.equal(setStage(4), 'ready'); assert.doesNotThrow(() => addShot(fill(4), shot('S5'), now)); });
+t('A05 5 ảnh: đủ, không có ảnh thứ 6', () => {
+  assert.equal(setStage(5), 'full');
+  assert.throws(() => addShot(fill(5), shot('S6'), now), /đã đủ 5 ảnh/);
+});
+t('A06 chụp lại chỉ thay đúng ảnh đã chọn, giữ lịch sử, ảnh đại diện bị thay thì phải chọn lại', () => {
+  let d = chooseRepresentative(fill(3), 'S2', now);
+  d = replaceShot(d, 'S2', shot('S2b'), now);
+  assert.deepEqual(d.shots.map((s) => s.key), ['S1', 'S2b', 'S3']);
+  assert.equal(d.representativeKey, null);
+  const ev = d.history.at(-1)!;
+  assert.equal(ev.action, 'replace'); assert.equal(ev.oldKey, 'S2'); assert.equal(ev.oldUri, 'data:image/jpeg;base64,S2');
+  d = chooseRepresentative(d, 'S1', now);
+  assert.equal(replaceShot(d, 'S3', shot('S3b'), now).representativeKey, 'S1', 'thay ảnh khác không bỏ đại diện');
+});
+t('A07 xóa ảnh xuống dưới 3: bộ chưa hoàn tất; xóa ảnh đại diện phải chọn lại', () => {
+  let d = chooseRepresentative(fill(3), 'S3', now);
+  d = removeShot(d, 'S3', now);
+  assert.equal(d.shots.length, 2); assert.equal(d.representativeKey, null);
+  assert.match(measureBlocker(d)!, /tối thiểu 3/);
+});
+t('A08 chưa chọn ảnh đại diện thì chưa sang Đo và gán nhãn; chọn ảnh ngoài bộ bị từ chối', () => {
+  assert.equal(measureBlocker(fill(3)), 'Chọn một ảnh đại diện.');
+  assert.equal(measureBlocker(chooseRepresentative(fill(3), 'S1', now)), null);
+  assert.throws(() => chooseRepresentative(fill(3), 'X', now), /không thuộc bộ/);
+});
+t('A09 nháp tự lưu, mở lại đúng ngữ cảnh, không tạo nháp trùng, bỏ nháp được', () => {
+  let data = applySaveCaptureDraft(base(), fill(1), doctor);
+  data = applySaveCaptureDraft(data, fill(2), doctor);
+  assert.equal(data.captureDrafts!.length, 1);
+  assert.equal(draftOf(data, draft0().scope)!.shots.length, 2);
+  // Ngữ cảnh khác (vết khác) là nháp khác.
+  assert.equal(draftOf(data, draftScope('u-bs', { luong: 'cu', bn: 'p-1', vet: 'w-2' })), undefined);
+  assert.throws(() => applySaveCaptureDraft(data, fill(2), doctor2), /bác sĩ đang chụp/);
+  assert.equal(applyDropCaptureDraft(data, 'nd-1').captureDrafts!.length, 0);
+  // Nháp chưa đủ 3 ảnh không vào hồ sơ: không tạo ảnh, lần khám, phiếu.
+  assert.equal(data.images.length, 1); assert.equal(data.evaluations.length, 1);
+});
+t('A10 lưu bộ 4 ảnh: một bản ghi bộ, 1 ảnh đại diện có số đo, 3 ảnh hỗ trợ không có hình học', () => {
+  const r = applyCaptureRecord(base(), setInput(4, 2), sctx('IMG0010', 'V-1'));
+  const d = r.data;
+  const set = d.captureSets![0];
+  assert.equal(d.captureSets!.length, 1);
+  assert.deepEqual(set.imageIds, ['IMGS1', 'IMG0010', 'IMGS3', 'IMGS4'], 'theo thứ tự chụp');
+  assert.equal(set.representativeImageId, 'IMG0010'); assert.equal(set.visitId, 'V-1'); assert.equal(set.status, 'complete');
+  const rep = d.images.find((i) => i.id === 'IMG0010')!;
+  assert.equal(rep.setRole, 'representative'); assert.equal(rep.setSeq, 2); assert.equal(rep.areaCm2, 5.2); assert.ok(rep.label?.outline);
+  for (const id of ['IMGS1', 'IMGS3', 'IMGS4']) {
+    const s = d.images.find((i) => i.id === id)!;
+    assert.equal(s.setRole, 'supporting'); assert.equal(s.captureSetId, set.id); assert.equal(s.visitId, 'V-1');
+    assert.equal(s.areaCm2, null); assert.equal(s.label, undefined); assert.equal(s.lines, undefined); assert.equal(s.tissue, undefined); assert.equal(s.stamp, undefined); assert.equal(s.verification, undefined);
+    assert.ok(s.uri, 'giữ ảnh gốc');
+  }
+  assert.equal(setImages(d, set).filter((x) => x.representative).length, 1);
+  assert.equal(visitSet(d, 'w-1', 'V-1')!.id, set.id);
+  assert.equal(d.counters.image >= 10, true);
+});
+t('A11 bộ dưới 3 hoặc trên 5 ảnh, thứ tự trùng, ảnh hỗ trợ chưa qua kiểm tra: không lưu', () => {
+  assert.throws(() => applyCaptureRecord(base(), setInput(2, 1), sctx('IMG0010')), /tối thiểu 3/);
+  assert.throws(() => applyCaptureRecord(base(), setInput(6, 1), sctx('IMG0010')), /tối đa 5/);
+  const dup = setInput(3, 1); dup.set!.supporting[1].seq = 2;
+  assert.throws(() => applyCaptureRecord(base(), dup, sctx('IMG0010')), /Thứ tự/);
+  const bad = setInput(3, 1); bad.set!.supporting[0].photo.capture = { ...bad.set!.supporting[0].photo.capture, gate: undefined };
+  assert.throws(() => applyCaptureRecord(base(), bad, sctx('IMG0010')), /kiểm tra chất lượng/);
+});
+t('A12 lưu lặp cùng mã chụp: không tạo bộ, ảnh trùng', () => {
+  const r1 = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
+  const r2 = applyCaptureRecord(r1.data, setInput(3, 1), sctx('IMG0011', 'V-1'));
+  assert.equal(r2.duplicate, true); assert.equal(r2.data.captureSets!.length, 1); assert.equal(r2.data.images.length, r1.data.images.length);
+});
+t('A13 chụp lại cả bộ trong cùng lần khám: bộ cũ chuyển "đã thay", ảnh cũ giữ (Không sử dụng), không có hai bộ đang dùng', () => {
+  const r1 = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
+  assert.throws(() => applyCaptureRecord(r1.data, setInput(3, 1, 'T'), sctx('IMG0020', 'V-1')), /Chụp lại/);
+  const r2 = applyCaptureRecord(r1.data, setInput(3, 1, 'T', { visitId: 'V-1', replaces: 'IMG0010' }), sctx('IMG0020', 'V-1'));
+  const sets = r2.data.captureSets!;
+  assert.equal(sets.find((s) => s.id === 'cs-S')!.status, 'replaced');
+  assert.equal(woundSets(r2.data, 'w-1').length, 1);
+  for (const id of ['IMG0010', 'IMGS2', 'IMGS3']) assert.equal(r2.data.images.find((i) => i.id === id)!.status, 'excluded');
+});
+t('A14 ảnh hỗ trợ không tính là ảnh thiếu nhãn, không làm ảnh bìa, không vào tập có nhãn', () => {
+  const d = applyCaptureRecord(base(), setInput(4, 3), sctx('IMG0010', 'V-1')).data;
+  const sup = d.images.filter((i) => i.setRole === 'supporting');
+  assert.equal(sup.filter((i) => needsLabel(i)).length, 0);
+  assert.equal(coverImage(d.images, 'w-1')!.id, 'IMG0010');
+  for (const s of sup) assert.ok(exportReasons(d, s).includes('supporting'));
+  // Liên kết bộ ảnh giữ trên từng ảnh để bản xuất nghiên cứu truy được (research.ts ghi capture_set_id, set_seq, image_role).
+  for (const s of sup) { assert.equal(s.captureSetId, 'cs-S'); assert.equal(s.label?.outline, undefined, 'không chép viền sang ảnh hỗ trợ'); }
+});
+t('A15 biểu đồ: một điểm mỗi lần khám, lấy số đo của ảnh đại diện (không theo mã nhỏ nhất, không trung bình)', () => {
+  const d = applyCaptureRecord(base(), setInput(4, 3), sctx('IMG0010', 'V-1')).data;
+  // Ảnh hỗ trợ có mã nhỏ hơn: trước đây quy tắc "mã nhỏ nhất" có thể chọn nhầm.
+  const v = woundVisits('w-1', d.images, d.evaluations, d.visits).find((x) => x.key === 'V-1')!;
+  assert.equal(v.areaCm2, 5.2); assert.deepEqual(v.areaFrom, { kind: 'image', id: 'IMG0010' });
+  assert.equal(v.imageIds.length, 4, 'một lần khám, bốn ảnh');
+});
+t('A16 đổi ảnh đại diện sau khi đo: kết quả cũ ở lại ảnh cũ, ảnh mới không thừa kế, lần khám chưa có số đo, cần xác nhận lại', () => {
+  const d = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1')).data;
+  const d2 = applyChangeRepresentative(d, 'cs-S', 'IMGS2', { actor: doctor, now: '2026-12-01T02:00:00Z' });
+  const set = d2.captureSets![0];
+  assert.equal(set.representativeImageId, 'IMGS2'); assert.equal(set.needsReconfirm, true);
+  assert.deepEqual(set.repHistory, [{ at: '2026-12-01T02:00:00Z', by: 'u-bs', from: 'IMG0010', to: 'IMGS2' }]);
+  const old = d2.images.find((i) => i.id === 'IMG0010')!, nw = d2.images.find((i) => i.id === 'IMGS2')!;
+  assert.equal(old.areaCm2, 5.2); assert.ok(old.label?.outline, 'nhãn cũ giữ làm lịch sử'); assert.equal(old.setRole, 'supporting');
+  assert.equal(nw.areaCm2, null); assert.equal(nw.label, undefined); assert.equal(nw.setRole, 'representative');
+  assert.equal(d2.images.length, d.images.length, 'không mất ảnh');
+  const v = woundVisits('w-1', d2.images, d2.evaluations, d2.visits).find((x) => x.key === 'V-1')!;
+  assert.equal(v.areaCm2, null, 'chưa đo ảnh đại diện mới: thiếu, không thay bằng số cũ, không thành 0');
+  assert.equal(needsLabel(nw), true); assert.equal(needsLabel(old), false);
+  // Đo ảnh đại diện mới bằng công cụ chung: lần khám có số đo mới.
+  const d3 = applyImageMarks(d2, { imageId: 'IMGS2', frameFit: 'within', target: null, head: null, outline: { points: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], source: 'manual' }, verification: { status: 'match', referenceAreaCm2: 4.8, referenceMethod: 'Thước đo trên vết thương' }, lines: null, dims: null, tissue: { regions: [], confirm: false } }, { actor: doctor, now: '2026-12-01T02:10:00Z' });
+  assert.equal(woundVisits('w-1', d3.images, d3.evaluations, d3.visits).find((x) => x.key === 'V-1')!.areaCm2, 4.8);
+  assert.throws(() => applyChangeRepresentative(d, 'cs-S', 'IMG0001', { actor: doctor, now }), /không thuộc bộ/);
+});
+t('A17 dữ liệu cũ (ảnh đơn lẻ, không có bộ) đọc như trước', () => {
+  const v = woundVisits('w-1', base().images, base().evaluations, []);
+  assert.equal(v[0].areaCm2, 4);
+  void (0 as unknown as Patient | Wound | WoundImage | AppData);
+});
+console.log(`captureSet: đạt ${n} ca`);

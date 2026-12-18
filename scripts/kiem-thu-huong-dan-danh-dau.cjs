@@ -10,7 +10,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
-const { quaHieuChuan } = require('./lib-hieu-chuan.cjs');
+const { quaHieuChuan, quaBoAnh } = require('./lib-hieu-chuan.cjs');
 const seedVm = require('./du-lieu-vung-mo.cjs');
 const seedHsv = require('./du-lieu-ho-so-vet.cjs');
 const BASE = process.argv[2] || 'http://localhost:8091';
@@ -104,7 +104,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   await s.go('/guided-capture?woundId=w-3&visitId=V-C&tu=ho-so', 2000);
   await s.click(/^Mở camera$/, 1500);
   for (let k = 0; k < 30 && !(await s.vis(s.p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await s.p.waitForTimeout(500);
-  await s.click(/^Chụp ảnh$/, 3500);
+  await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p);
   await s.clickId('khung-within', 400); await s.click(/^Dùng ảnh này$/, 900);
   await quaHieuChuan(s.p);
   // 14/12/2026 (nền tối buồng chụp): câu nhắc đặt ngay DƯỚI ảnh.

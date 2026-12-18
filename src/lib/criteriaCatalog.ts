@@ -72,10 +72,23 @@ export interface CatalogCriterion {
   /** Lần đánh giá đầu tiên của vết: chỉ còn lựa chọn này (ví dụ "Chưa đủ dữ liệu"), không so sánh được. */
   firstVisit?: string;
   active: boolean;
+  /**
+   * 16/12/2026 (bộ tiêu chí thử nghiệm V1.0): 'core' tiêu chí cốt lõi (hiện mặc định), 'extra' tiêu chí bổ sung (mục "Đánh giá bổ sung",
+   * thu gọn, không bắt buộc). Danh mục cũ không có trường này: mọi tiêu chí hiện như trước.
+   */
+  tier?: 'core' | 'extra';
 }
 export interface CatalogChange { at: string; by: string; note: string }
 export interface CriteriaCatalog {
+  /** Phiên bản kỹ thuật (số tăng dần, không cấp lại). */
   version: number;
+  /** 16/12/2026: tên hiển thị của bộ tiêu chí, ví dụ "V1.0" (bộ thử nghiệm dùng chung trong đợt khảo sát). Trống: "Phiên bản {version}". */
+  label?: string;
+  /**
+   * 16/12/2026: phiên bản quản trị viên đang chuẩn bị khi phiên bản hiện hành đang được khảo sát. Chưa áp dụng cho phiếu mới
+   * (currentCatalog bỏ qua), không sửa phiên bản đang khảo sát. Phát hành thì bỏ cờ này.
+   */
+  prepared?: boolean;
   publishedAt: string;
   publishedBy: string;
   note: string;
@@ -139,13 +152,80 @@ export const DEFAULT_CATALOG: CriteriaCatalog = {
   ],
 };
 
+// ---- 16/12/2026: bộ tiêu chí thử nghiệm V1.0 (12 cốt lõi, 13 bổ sung) ----
+/** Mã 12 tiêu chí cốt lõi theo thứ tự hiển thị (giữ nguyên mã của danh mục 25 tiêu chí). */
+export const CORE_IDS = ['size-length', 'size-width', 'size-area', 'size-edge', 'bed-necrotic-pct', 'bed-gran-pct', 'exu-amount', 'exu-type', 'peri-skin', 'sym-pain', 'sym-infection', 'course-progress'] as const;
+/** Mã 13 tiêu chí bổ sung. */
+export const EXTRA_IDS = ['size-depth', 'size-closure', 'bed-necrotic-type', 'bed-gran-quality', 'bed-epi-pct', 'bed-slough-pct', 'exu-odor', 'peri-erythema', 'peri-edema', 'peri-warmth', 'peri-maceration', 'sym-pain-up', 'course-healing'] as const;
+export const TRIAL_LABEL = 'V1.0';
+/** Tên hiển thị theo biên bản 15/12/2026 (chỉ tên; mã, kiểu dữ liệu, lựa chọn giữ nguyên). */
+const TRIAL_NAMES: Record<string, string> = {
+  'peri-skin': 'Tình trạng da quanh vết thương', 'exu-type': 'Tính chất dịch tiết', 'sym-pain': 'Mức độ đau (NRS 0–10)', 'course-progress': 'Tiến triển vết thương',
+};
+/**
+ * Dựng bộ V1.0 từ một phiên bản có sẵn (giữ mọi sửa đổi của quản trị viên): gán tier, chỉ tiêu chí cốt lõi bắt buộc, sắp cốt lõi trước
+ * trong mỗi nhóm. Tiêu chí quản trị viên thêm ngoài 25 tiêu chí: bổ sung, không bắt buộc. Không đổi lựa chọn, không thêm thang điểm.
+ */
+export function buildTrialCatalog(base: CriteriaCatalog, version: number, now: string): CriteriaCatalog {
+  const rank = (c: CatalogCriterion) => {
+    const i = (CORE_IDS as readonly string[]).indexOf(c.id);
+    return i >= 0 ? i : 100 + Math.max(0, (EXTRA_IDS as readonly string[]).indexOf(c.id));
+  };
+  const criteria = base.criteria.map((c) => {
+    const core = (CORE_IDS as readonly string[]).includes(c.id);
+    return { ...c, name: TRIAL_NAMES[c.id] ?? c.name, tier: core ? 'core' as const : 'extra' as const, required: core };
+  });
+  const order = CRITERIA_GROUPS.flatMap((g) => criteria.filter((c) => c.group === g.code).sort((a, b) => rank(a) - rank(b)));
+  return { version, label: TRIAL_LABEL, publishedAt: now, publishedBy: 'he-thong', note: 'Bộ tiêu chí thử nghiệm V1.0: 12 tiêu chí cốt lõi, 13 tiêu chí bổ sung, dùng chung cho các khoa trong đợt khảo sát.', criteria: order };
+}
+export const TRIAL_CATALOG: CriteriaCatalog = buildTrialCatalog(DEFAULT_CATALOG, 2, '2026-12-16T00:00:00.000Z');
+/** Danh mục đã có bộ V1.0 chưa (theo tên hiển thị hoặc có phân tầng). */
+export const hasTrial = (list: readonly CriteriaCatalog[]) => list.some((c) => c.label === TRIAL_LABEL || c.criteria.some((x) => x.tier));
+/**
+ * Thêm bộ V1.0 vào dữ liệu đã có (chạy một lần khi đọc dữ liệu). Không ghi đè phiên bản lịch sử: thêm phiên bản kỹ thuật mới
+ * (lớn nhất + 1), tên hiển thị V1.0, dựng từ phiên bản hiện hành. Phiếu và nháp cũ giữ phiên bản lúc tạo.
+ */
+export function ensureTrialCatalog<D extends CData>(d: D, now: string): D {
+  const stored = d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : null;
+  if (!stored) return d;
+  if (hasTrial(stored)) return d;
+  const cur = stored.filter((c) => !c.prepared).reduce((a, b) => (b.version > a.version ? b : a));
+  const top = Math.max(...stored.map((c) => c.version));
+  return { ...d, criteriaCatalogs: [...stored, buildTrialCatalog(cur, top + 1, now)] };
+}
+/** Tên phiên bản để hiển thị: "V1.0 (phiên bản kỹ thuật 2)" hoặc "Phiên bản 3". */
+export const catalogName = (c: Pick<CriteriaCatalog, 'version' | 'label'>) => (c.label ? `${c.label}` : `Phiên bản ${c.version}`);
+export const isTiered = (c: CriteriaCatalog) => c.criteria.some((x) => x.tier);
+export const tierOf = (c: CatalogCriterion): 'core' | 'extra' => c.tier ?? 'core';
+/**
+ * 16/12/2026: các màn của phiếu đánh giá. Danh mục có phân tầng (V1.0): 3 màn gộp nhóm (ít chuyển màn hơn), mỗi màn hiện tiêu chí cốt lõi,
+ * tiêu chí bổ sung nằm trong "Đánh giá bổ sung" thu gọn theo nhóm. Danh mục cũ: 6 màn, mỗi màn một nhóm (giữ nguyên).
+ */
+export function assessmentPages(c: CriteriaCatalog): { title: string; groups: GroupCode[] }[] {
+  if (!isTiered(c)) return CRITERIA_GROUPS.map((g) => ({ title: g.title, groups: [g.code] }));
+  return [
+    { title: 'Kích thước và nền vết thương', groups: ['size', 'bed'] },
+    { title: 'Dịch tiết và da quanh vết thương', groups: ['exudate', 'periwound'] },
+    { title: 'Triệu chứng và diễn biến', groups: ['symptom', 'course'] },
+  ];
+}
+/** Tiêu chí đang dùng của nhóm theo tầng (danh mục cũ: mọi tiêu chí là cốt lõi). */
+export const tierCriteria = (c: CriteriaCatalog, group: GroupCode, tier: 'core' | 'extra') => groupCriteria(c, group).filter((x) => tierOf(x) === tier);
+
 // ---- Đọc danh mục ----
 type CData = { criteriaCatalogs?: CriteriaCatalog[] };
+/** Mọi phiên bản (kể cả bản đang chuẩn bị). Dữ liệu chưa lưu danh mục: mặc định phiên bản 1 và bộ V1.0 (phiên bản kỹ thuật 2). */
 export function catalogList(d: CData): CriteriaCatalog[] {
-  return d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : [DEFAULT_CATALOG];
+  return d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : [DEFAULT_CATALOG, TRIAL_CATALOG];
 }
+/** Phiên bản hiện hành cho phiếu mới: lớn nhất trong các phiên bản đã phát hành (bỏ qua bản đang chuẩn bị). */
 export function currentCatalog(d: CData): CriteriaCatalog {
-  return catalogList(d).reduce((a, b) => (b.version > a.version ? b : a));
+  return catalogList(d).filter((c) => !c.prepared).reduce((a, b) => (b.version > a.version ? b : a));
+}
+/** Phiên bản quản trị viên đang chuẩn bị (nếu có): bản prepared mới nhất. */
+export function preparedCatalog(d: CData): CriteriaCatalog | null {
+  const list = catalogList(d).filter((c) => c.prepared);
+  return list.length ? list.reduce((a, b) => (b.version > a.version ? b : a)) : null;
 }
 /** Phiên bản đúng của một phiếu đã lưu hoặc nháp. Không có thì null (không thay bằng phiên bản khác để tránh đổi nghĩa). */
 export function catalogAt(d: CData, version: number): CriteriaCatalog | null {
@@ -238,9 +318,12 @@ export function newCriterionId(d: CData, group: GroupCode): string {
 }
 
 /** Áp một thay đổi của quản trị viên. Không đổi gì thì trả lại dữ liệu cũ (không tăng phiên bản). */
-export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: CatalogEdit, ctx: { actor: Account | null; now: string }): { data: D; version: number } {
+export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: CatalogEdit, ctx: { actor: Account | null; now: string; lockedVersions?: number[] }): { data: D; version: number } {
   if (!canConfigureCatalog(ctx.actor)) fail('Chỉ quản trị viên được cấu hình danh mục tiêu chí đánh giá.');
-  const cur = currentCatalog(d);
+  // 16/12/2026: phiên bản đang được khảo sát không sửa trực tiếp: thay đổi đi vào bản chuẩn bị (chưa áp dụng cho phiếu mới).
+  const prep = preparedCatalog(d);
+  const cur = prep ?? currentCatalog(d);
+  const asPrepared = !!prep || (ctx.lockedVersions ?? []).includes(currentCatalog(d).version);
   const list = cur.criteria.map((c) => ({ ...c }));
   const used = usedCriteria(d);
   const find = (id: string) => list.find((c) => c.id === id) ?? fail('Không tìm thấy tiêu chí.');
@@ -250,6 +333,8 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
     if (c.kind === 'linked' || c.link) fail('Tiêu chí liên kết Scan & Marking là liên kết kỹ thuật có sẵn, không thêm mới được.');
     const id = c.id && !catalogList(d).some((k) => k.criteria.some((x) => x.id === c.id)) ? c.id : newCriterionId(d, c.group);
     const item: CatalogCriterion = { ...c, id, name: c.name.trim(), active: true } as CatalogCriterion;
+    // 16/12/2026: danh mục có phân tầng: tiêu chí mới mặc định thuộc nhóm bổ sung (không bắt buộc) trừ khi quản trị viên chọn tầng.
+    if (list.some((x) => x.tier) && !item.tier) { item.tier = 'extra'; item.required = false; }
     if (item.description !== undefined && !item.description.trim()) delete item.description;
     // Thêm vào cuối nhóm.
     const lastIdx = list.map((x) => x.group).lastIndexOf(item.group);
@@ -311,8 +396,16 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
   }
   const problems = catalogProblems({ criteria: list });
   if (problems.length) fail(problems[0]);
-  const version = cur.version + 1;
-  const next: CriteriaCatalog = { version, publishedAt: ctx.now, publishedBy: ctx.actor!.id, note, criteria: list };
-  const all = d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : [DEFAULT_CATALOG];
+  const all = catalogList(d);
+  const version = Math.max(...all.map((c) => c.version)) + 1;
+  const next: CriteriaCatalog = { version, publishedAt: ctx.now, publishedBy: ctx.actor!.id, note, criteria: list, ...(asPrepared ? { prepared: true } : {}) };
   return { data: { ...d, criteriaCatalogs: [...all, next] }, version };
+}
+
+/** 16/12/2026: phát hành bản chuẩn bị thành phiên bản hiện hành. Không phát hành khi phiên bản hiện hành đang được khảo sát. */
+export function applyPublishPrepared<D extends CData>(d: D, ctx: { actor: Account | null; now: string; lockedVersions?: number[] }): D {
+  if (!canConfigureCatalog(ctx.actor)) fail('Chỉ quản trị viên được cấu hình danh mục tiêu chí đánh giá.');
+  const prep = preparedCatalog(d) ?? fail('Không có phiên bản đang chuẩn bị.');
+  if ((ctx.lockedVersions ?? []).includes(currentCatalog(d).version)) fail('Phiên bản hiện hành đang được khảo sát. Đóng đợt khảo sát trước khi phát hành phiên bản mới.');
+  return { ...d, criteriaCatalogs: catalogList(d).map((c) => (c.version === prep.version ? (({ prepared: _p, ...rest }) => ({ ...rest, publishedAt: ctx.now, publishedBy: ctx.actor!.id }))(c) : c)) };
 }
