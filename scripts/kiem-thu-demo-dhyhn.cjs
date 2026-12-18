@@ -326,6 +326,7 @@ const rec = (id, name, pass, detail = '') => {
     // G08 Số liệu dữ liệu (02/12/2026: gộp vào Hình ảnh, mục "Tổng quan dữ liệu"): đủ số liệu, không có nút xuất cho bác sĩ.
     // 07/12/2026: trạng thái theo quy tắc điều kiện xuất chung với quản trị (imageLabel.exportBlockers).
     await go(p, '/doctor/dataset');
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await p.getByTestId('tong-quan-du-lieu').first().click(); await p.waitForTimeout(500);
     const stats = (await p.locator('[data-testid="so-lieu"]').innerText()) + ' ' + (await p.locator('[data-testid="so-trang-thai"]').innerText());
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();

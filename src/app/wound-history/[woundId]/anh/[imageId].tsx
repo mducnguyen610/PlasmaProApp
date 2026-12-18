@@ -1,20 +1,24 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { OverlayPhoto, hasOverlay } from '@/components/OverlayPhoto';
+import { setImages } from '@/lib/captureSet';
+import type { WoundImage } from '@/lib/types';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { photoDay } from '@/components/history';
-import { Button, Chip, Header } from '@/components/ui';
+import { Button, Chip, Header, Screen, WoundPhoto } from '@/components/ui';
 import { DATA_STATUS_LABEL, dataStatus } from '@/lib/captureRecord';
 import { neighbourImages } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 
 // Giai đoạn 4 giao diện theo tác vụ: xem một ảnh của vết thương ở màn riêng (không dùng modal), ảnh gốc hiển thị đủ khung (contain),
 // không cắt, không xử lý lại. Phóng to và kéo bằng hai ngón như ở B11 (ScrollView maximumZoomScale, iOS); trên Android và web
@@ -25,7 +29,7 @@ import { C, numeric, T } from '@/theme';
 // "Xem chi tiết" để mở Chi tiết ảnh (tầng 3); đây là hai lần chạm qua hai màn, không phải chạm đúp. Ứng dụng không có chạm đúp phóng to
 // nên không có xung đột; phóng to vẫn là chụm hai ngón của ScrollView (iOS). Bệnh nhân không có màn chi tiết nên ảnh không chạm được.
 export default function PhotoViewer() {
-  const { woundId, imageId } = useLocalSearchParams<{ woundId: string; imageId: string }>();
+  const { woundId, imageId, album } = useLocalSearchParams<{ album?: string; woundId: string; imageId: string }>();
   const { me, data } = useStore();
   const { wound, patient, imagesOf } = useLookups();
   const insets = useSafeAreaInsets();
@@ -47,6 +51,18 @@ export default function PhotoViewer() {
   const isDoctor = me?.role === 'doctor';
   // Chạm hai lần liền (hoặc chạm đúp) chỉ mở Chi tiết một lần, để một lần Quay lại là về màn Xem ảnh.
   const openDetail = () => { if (navAt.current) return; navAt.current = true; setTimeout(() => { navAt.current = false; }, 1000); router.push({ pathname: '/images/[id]', params: { id: im.id } }); };
+
+  if (album === '1' && isDoctor && im.patientId === p.id && im.captureSetId) {
+    const set = data.captureSets?.find(x => x.id === im.captureSetId && x.patientId === p.id &&
+      x.woundId === w.id && x.visitId === im.visitId && x.imageIds.includes(im.id));
+    if (set) {
+      const members = setImages({ images }, set).map(x => x.image).filter(x => x.patientId === p.id &&
+        x.captureSetId === set.id && x.visitId === set.visitId);
+      const visit = data.visits?.find(v => v.patientId === p.id && v.id === set.visitId);
+      return <AlbumViewer key={im.id} title={p.code + ' · ' + w.code} visit={visit?.code} members={members} image={im}
+        representative={set.representativeImageId} replaced={set.status === 'replaced'} detail={openDetail} />;
+    }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -91,4 +107,52 @@ export default function PhotoViewer() {
       </View>
     </View>
   );
+}
+
+function AlbumViewer({ title, visit, members, image, representative, replaced, detail }: {
+  title: string; visit?: string; members: WoundImage[]; image: WoundImage; representative: string; replaced: boolean; detail: () => void;
+}) {
+  const [width, setWidth] = useState(0);
+  const [overlay, setOverlay] = useState(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const primary = image.id === representative;
+  const index = members.findIndex(x => x.id === image.id);
+  const select = (next?: WoundImage) => {
+    if (next && next.id !== image.id) router.setParams({ imageId: next.id });
+  };
+  return <Screen header={<Header back title={title} subtitle={[photoDay(image), visit].filter(Boolean).join(' · ')} />}>
+    {replaced && <Chip label="Bộ ảnh đã được thay thế" tone="gray" />}
+    {image.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
+    <View testID="trinh-xem-anh" style={{ aspectRatio: 1, width: '100%', overflow: 'hidden', borderRadius: radius.card, justifyContent: 'center', backgroundColor: C.text }}
+      onLayout={e => setWidth(e.nativeEvent.layout.width)}
+      onTouchStart={e => { const t = e.nativeEvent; start.current = t.touches.length === 1 ? { x: t.pageX, y: t.pageY } : null; }}
+      onTouchEnd={e => {
+        const a = start.current;
+        start.current = null;
+        if (!a) return;
+        const dx = e.nativeEvent.pageX - a.x;
+        if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.nativeEvent.pageY - a.y) * 2) select(members[index + (dx < 0 ? 1 : -1)]);
+      }}>
+      {width > 0 && <OverlayPhoto im={image} width={width} maxHeight={width} overlay={overlay} />}
+    </View>
+    <View style={{ flexDirection: 'row', gap: space.s }}>
+      {members.map((x, i) => <Pressable key={x.id} testID={'album-mini-' + x.id} accessibilityRole="button"
+        accessibilityState={{ selected: index === i }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', đại diện' : ', bổ sung'}`}
+        onPress={() => select(x)} style={{ flex: 1, maxWidth: '24%', aspectRatio: 1, borderRadius: radius.m,
+          overflow: 'hidden', borderWidth: 2, borderColor: index === i ? C.primary : C.border }}>
+        <WoundPhoto image={x} style={{ flex: 1, width: '100%' }} />
+        {x.id === representative && <View style={{ position: 'absolute', right: 0, top: 0, backgroundColor: C.primary, padding: space.xxs, borderRadius: radius.m }}>
+          <Ionicons name="star" size={15} color={C.onPrimary} />
+        </View>}
+      </Pressable>)}
+    </View>
+    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
+      {primary && <Ionicons name="star" size={20} color={C.primary} />}
+      <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{primary ? 'Ảnh đại diện' : 'Ảnh bổ sung'}</Text>
+      <Text style={{ color: C.textSoft }}>{index + 1}/{members.length}</Text>
+    </View>
+    {primary && image.areaCm2 !== null && <Text style={{ color: C.text }}>Diện tích {formatAreaDisplay(image.areaCm2)}</Text>}
+    {primary && hasOverlay(image) && <Button label={overlay ? 'Xem ảnh gốc' : 'Xem đánh dấu'} onPress={() => setOverlay(!overlay)} />}
+    {primary && <Button variant="secondary" label="Xem chi tiết" onPress={detail} />}
+  </Screen>;
 }

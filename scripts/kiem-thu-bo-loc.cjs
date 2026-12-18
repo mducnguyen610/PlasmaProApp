@@ -127,14 +127,17 @@ const rec = (id, name, pass, detail = '') => {
     const tiles = () => vis(p.locator('[data-testid^="anh-IMG"]')).count();
     const tileIds = () => vis(p.locator('[data-testid^="anh-IMG"]')).evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('anh-', '')));
     const first = await vis(p.locator('[data-testid^="anh-IMG"]')).first().boundingBox();
-    const ov = await p.getByTestId('tong-quan-du-lieu').boundingBox();
-    const tqTong = Number((await p.getByTestId('tq-tong').innerText()).split('\n')[0]);
-    const tqRef = Number((await p.getByTestId('tq-tham-chieu').innerText()).split('\n')[0]);
-    const expRef = imgs.filter((im) => (im.verification ? im.verification.referenceAreaCm2 !== null : im.areaCm2 !== null)).length;
     await shot(p, 'F10-hinh-anh-mac-dinh');
-    rec('F10', 'Hình ảnh mặc định: một hàng tìm + Lọc, Tổng quan dữ liệu một khối ba số (đúng tổng, tham chiếu), album ngay dưới; chỉ ảnh hồ sơ mình phụ trách',
-      (await radios(p)) === 0 && ov.height < 130 && first.y < 380 && tqTong === imgs.length && tqRef === expRef && (await tiles()) === imgs.length,
-      `tổng quan cao ${Math.round(ov.height)}, ảnh đầu y=${Math.round(first.y)}, ${tqTong}/${imgs.length}, tham chiếu ${tqRef}/${expRef}`);
+    const menu = await p.getByTestId('menu-album').boundingBox();
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
+    await click(p.getByTestId('tong-quan-du-lieu'), 600);
+    const tqTong = Number((await p.getByTestId('so-tong').innerText()).split('\n')[0]);
+    const tqRef = Number((await p.getByTestId('so-tham-chieu').innerText()).split('\n')[0]);
+    const expRef = imgs.filter((im) => (im.verification ? im.verification.referenceAreaCm2 !== null : im.areaCm2 !== null)).length;
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    rec('F10', 'Album ngay dưới ô tìm, tổng quan trong menu và chỉ tính hồ sơ đang phụ trách',
+      (await radios(p)) === 0 && menu && first.y < 380 && tqTong === imgs.length && tqRef === expRef && (await tiles()) === imgs.length,
+      `ảnh đầu y=${Math.round(first.y)}, ${tqTong}/${imgs.length}, tham chiếu ${tqRef}/${expRef}`);
 
     await openF(p);
     const woundRow = await row(p, 'wound').innerText();
@@ -195,13 +198,14 @@ const rec = (id, name, pass, detail = '') => {
     rec('F15', 'Quay lại từ Chi tiết ảnh và Xem ảnh: ô tìm, bộ lọc, chip giữ nguyên', n15 > 0 && (await search().inputValue()) === 'BN00' && /3 tiêu chí/.test(await btnLabel(p)) && (await tiles()) === n15, `${n15} ${await btnLabel(p)}`);
 
     // F16 Tổng quan không đổi theo bộ lọc, có ghi phạm vi
-    const tqTong2 = Number((await p.getByTestId('tq-tong').innerText()).split('\n')[0]);
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await click(p.getByTestId('tong-quan-du-lieu'), 600);
+    const tqTong2 = Number((await p.getByTestId('so-tong').innerText()).split('\n')[0]);
     const detail = await vis(p.getByTestId('tong-quan-du-lieu-chi-tiet')).first().innerText();
     await shot(p, 'F16-tong-quan-chi-tiet');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     rec('F16', 'Tổng quan dữ liệu: số không đổi khi lọc (phạm vi toàn bộ ảnh), bảng chi tiết ghi rõ phạm vi, đủ số liệu, tiêu chí, quyền xuất',
-      tqTong2 === imgs.length && /toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc/.test(detail) && /Có đánh giá lâm sàng/.test(detail) && /Đủ điều kiện xuất khi ảnh đạt chất lượng/.test(detail) && /Đây là điều kiện của ảnh/.test(detail),
+      tqTong2 === imgs.length && /toàn bộ ảnh của các hồ sơ đang phụ trách, không theo ô tìm và bộ lọc/.test(detail) && /Có đánh giá lâm sàng/.test(detail) && /Đủ điều kiện xuất: chất lượng Đạt/.test(detail) && /Quản trị viên được cấp quyền/.test(detail),
       `${tqTong2}/${imgs.length}`);
 
     // F17 Không có ảnh phù hợp

@@ -156,17 +156,20 @@ const rec = (id, name, pass, detail = '') => {
     const cleared = await tileCount(p);
 
     // D13 Tổng quan dữ liệu: số theo trạng thái cộng lại bằng tổng; chạm số lọc đúng bấy nhiêu ảnh
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await click(p.getByTestId('tong-quan-du-lieu'), 600);
     const stats = await vis(p.locator('[data-testid^="so-"][role="button"]')).evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-testid'), n: Number(e.innerText.split('\n')[0]) })));
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     const sum = stats.reduce((a, s) => a + s.n, 0);
     const checks = [];
     for (const s of stats.filter((x) => x.n > 0)) {
+      await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
       await click(p.getByTestId('tong-quan-du-lieu'), 600);
       await click(vis(p.getByTestId(s.id)).first(), 600);
       checks.push({ id: s.id, n: s.n, shown: await tileCount(p) });
       await click(vis(p.getByTestId('loc-chip-status')).first(), 600);
     }
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await click(p.getByTestId('tong-quan-du-lieu'), 600);
     await shot(p, 'D13-tong-quan-du-lieu');
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();

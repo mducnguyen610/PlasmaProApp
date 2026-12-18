@@ -94,9 +94,28 @@ async function check(browser, width, height) {
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await p.setViewportSize({ width, height });
     }
+    await go('/doctor/evaluations');
+    await shot('eval');
+    await tap(button('Đánh giá mới'));
+    await shot('eval-add');
+    await p.evaluate(() => {
+      const key = 'plasmapro.demo.v2';
+      const d = JSON.parse(localStorage.getItem(key));
+      for (const [visitId, ids] of [['V-2', ['IMG9302','IMG9301','IMG9311']], ['V-3', ['IMG9304','IMG9303','IMG9313']]]) {
+        const id = 'test-' + visitId;
+        (d.captureSets ??= []).push({ id, visitId, patientId: 'p-3', woundId: 'w-4', doctorId: 'u-bs1', imageIds: ids,
+          representativeImageId: ids[1], status: 'complete', createdAt: '2026-12-08', updatedAt: '2026-12-08' });
+        ids.forEach((photo, i) => {
+          const image = d.images.find(x => x.id === photo);
+          Object.assign(image, { captureSetId: id, setSeq: i + 1, setRole: i === 1 ? 'representative' : 'supporting' });
+          if (i === 1) image.label.outline = [[0.1,0.1],[0.4,0.8],[0.8,0.4]];
+        });
+      }
+      localStorage.setItem(key, JSON.stringify(d));
+    });
     await go('/doctor/images');
     await shot('grid');
-    await p.getByPlaceholder('Tìm mã bệnh nhân').fill('BN003');
+    await p.getByPlaceholder(before ? 'Tìm mã bệnh nhân' : 'Tìm mã BN').fill('BN003');
     await shot('grid-bn');
     await tap(tid('nut-loc'));
     await choose('wound', /VT02/);
@@ -104,8 +123,18 @@ async function check(browser, width, height) {
     if (!before) {
       await choose('visit', /LK02/);
       await tap(button('Áp dụng'));
-      assert.match(await tid('dem-anh').innerText(), /^3 ảnh/);
+      assert.match(await tid('dem-anh').innerText(), /^1 kết quả/);
+      assert.match(await tid('anh-IMG9301').innerText(), /LK02/);
+      await shot('set');
       await tap(tid('anh-IMG9301'));
+      await tid('album-mini-IMG9302').waitFor();
+      await shot('viewer');
+      await tap(button('Xem đánh dấu'));
+      await button('Xem ảnh gốc').waitFor();
+      await tap(tid('album-mini-IMG9302'));
+      await p.getByText('Ảnh bổ sung', { exact: true }).last().waitFor();
+      assert.doesNotMatch(await p.locator('body').innerText(), /Chưa đo|Xem đánh dấu|Gán nhãn/);
+      await shot('supporting');
       await tap(button('Quay lại'));
       assert.match(await tid('loc-chip-visit').innerText(), /LK02/);
       await tap(tid('nut-loc'));
@@ -114,6 +143,23 @@ async function check(browser, width, height) {
       await choose('visit', /LK01/);
       await tap(button('Áp dụng'));
       await tid('anh-IMG9305').waitFor();
+      await tap(tid('menu-album'));
+      await tap(tid('tong-quan-du-lieu'));
+      await tid('so-tong').waitFor();
+      await go('/doctor/images?scanned=p-3&scanAt=1');
+      assert.equal(await p.getByPlaceholder('Tìm mã BN').inputValue(), 'BN003');
+      await tap(tid('menu-album'));
+      await tap(tid('doi-kieu-album'));
+      await tid('anh-IMG9302').waitFor();
+      await tap(tid('menu-album'));
+      await tap(tid('doi-kieu-album'));
+      await tid('anh-IMG9302').waitFor({ state: 'hidden' });
+      await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
+      await p.setViewportSize({ width, height: height - 180 });
+      await p.getByPlaceholder('Tìm mã BN').fill('BN99999');
+      await p.getByText('Không có ảnh phù hợp bộ lọc.').last().waitFor();
+      await shot('album-large');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(errors, []);
     console.log('Đạt', width, height);
