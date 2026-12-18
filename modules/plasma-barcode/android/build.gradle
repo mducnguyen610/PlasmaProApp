@@ -11,6 +11,13 @@ android {
 }
 
 dependencies {
-  implementation project(':expo-camera')
+  // expo-camera (SDK 58) được autolinking dùng ở dạng bản biên dịch sẵn (local-maven-repo) nên không có project ':expo-camera'.
+  // Có project (buildFromSource) thì dùng project, không thì dùng bản biên dịch sẵn cùng phiên bản trong node_modules.
+  def expoCamera = findProject(':expo-camera')
+  if (expoCamera != null) {
+    implementation expoCamera
+  } else {
+    implementation 'host.exp.exponent:expo.modules.camera:+'
+  }
   implementation 'com.google.mlkit:barcode-scanning:17.3.0'
 }
