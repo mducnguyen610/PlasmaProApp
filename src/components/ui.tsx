@@ -30,8 +30,8 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
  * Nội dung, nút quay lại, nhãn vai trò cho trình đọc màn hình giữ như trước.
  */
 export function Header({
-  title, subtitle, back, home, right, children, titleLines = 2, titleTestID, subtitleTestID, rightInline, onBack,
-}: { title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
+  title, subtitle, back, home, right, children, titleLines = 2, compactHub, titleTestID, subtitleTestID, rightInline, onBack,
+}: { title: string; compactHub?: boolean; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode; titleLines?: number;
   /** 15/12/2026: testID cho tiêu đề và dòng phụ (màn dùng tiêu đề làm thông tin chính, ví dụ vị trí vết). */ titleTestID?: string; subtitleTestID?: string;
   /** 15/12/2026: nút bên phải chỉ là biểu tượng (ví dụ ⋯): giữ cùng hàng tiêu đề cả trên điện thoại. */ rightInline?: boolean;
   /** 15/12/2026: màn có bước nội bộ (chọn vị trí) tự xử lý nút quay lại. */ onBack?: () => void }) {
@@ -52,7 +52,7 @@ export function Header({
       <View style={[hub ? s.headerHub : s.header, onStage && s.headerStage, { paddingTop: insets.top + (hub ? 12 : 8) }]}>
         {/* Màn mở sau cùng quyết định màu thanh trạng thái; màn chi tiết đặt lại chữ tối khi mở đè lên màn chính. */}
         <StatusBar style={hub || onStage ? 'light' : 'dark'} />
-        {hub && tier !== 'desktop' ? (
+        {hub && !compactHub && tier !== 'desktop' ? (
           <View style={s.brandRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <View style={s.brandMark}><Ionicons name="pulse" size={12} color={C.navy} /></View>
             <Text style={s.brandText}>Plasma Pro</Text>
@@ -82,7 +82,7 @@ export function Header({
           <View style={{ flex: 1, paddingHorizontal: back ? 2 : tiny ? 0 : 10 }}>
             {/* titleLines (PP-15, tùy chọn, mặc định 1): màn có tiêu đề dài cho xuống dòng thay vì cắt. */}
             <Text testID={titleTestID} style={[hub ? s.headerTitleHub : s.headerTitle, onStage && { color: stage.text }, tiny && { fontSize: 22, lineHeight: 28 }]} numberOfLines={titleLines} accessibilityRole="header"
-              accessibilityLabel={me && back ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : undefined}>{title}</Text>
+              accessibilityLabel={me && (back || compactHub) ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : undefined}>{title}</Text>
             {/* 02/12/2026 (tối ưu 22 màn, mục 3.3): màn con không lặp tên vai trò dưới tiêu đề nữa (vai trò đã ở Trang chủ và thanh nhận diện);
                 trình đọc màn hình vẫn nghe vai trò qua nhãn của tiêu đề. Chỉ hiện dòng phụ khi màn truyền subtitle. */}
             {subtitle ? (
