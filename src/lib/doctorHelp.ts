@@ -149,7 +149,7 @@ export const lessons = {
       'Chọn ảnh rõ, thấy trọn bờ vết thương và đủ bốn góc tem nếu có.',
       'Chạm nút “Chọn ảnh này” để bắt đầu đo và gán nhãn.',
     ],
-    purpose: 'Chọn một ảnh làm căn cứ cho đường viền, kích thước và vùng mô của vết thương trong lần khám.',
+    purpose: 'Chọn một ảnh làm căn cứ cho đường viền, diện tích và vùng mô của vết thương trong lần khám.',
     steps: [
       'Chạm lần lượt vào các ảnh thu nhỏ. Kiểm tra độ nét của bờ vết thương trên ảnh lớn.',
       'Ưu tiên ảnh thấy trọn tổn thương. Nếu dùng tem để hiệu chuẩn, kiểm tra cả bốn góc tem đều rõ và nằm trong ảnh.',
@@ -187,7 +187,7 @@ export const lessons = {
       'Bắt đầu từ một góc và chạm lần lượt các góc liền kề theo cùng một chiều. Tránh nối chéo qua tâm tem.',
       'Kéo chỉnh từng điểm cho trùng với góc tương ứng. Kiểm tra hình vừa tạo rồi chọn “Xác nhận tem”.',
     ],
-    result: 'Khi có đủ thông tin hiệu chuẩn, ứng dụng có thể quy đổi chiều dài sang cm và diện tích sang cm².',
+    result: 'Khi có đủ thông tin hiệu chuẩn, ứng dụng có thể quy đổi diện tích sang cm².',
     note: '“Chờ kích thước tem” nghĩa là chưa đủ dữ liệu để quy đổi. Nếu không thấy rõ góc tem, không đặt điểm theo phỏng đoán.',
   },
   target: {
@@ -204,7 +204,7 @@ export const lessons = {
       'Kiểm tra dấu chấm trên ảnh. Nếu chưa đúng, chạm lại vào vị trí mới rồi chọn “Xác nhận điểm”.',
     ],
     result: 'Điểm đã chọn giúp xác định vết thương cần khoanh.',
-    note: 'Nếu đổi điểm sau khi đã khoanh, kiểm tra lại đường viền và các đường đo trước khi lưu.',
+    note: 'Nếu đổi điểm sau khi đã khoanh, kiểm tra lại đường viền trước khi lưu.',
   },
   head: {
     title: 'Xác định hướng đầu',
@@ -238,38 +238,6 @@ export const lessons = {
     result: 'Đường viền đã xác nhận xác định vùng dùng để tính diện tích khi ảnh có đủ thông tin hiệu chuẩn.',
     note: 'Nếu chưa xác định được bờ, chọn “Tiếp tục, chưa có đường viền” khi tùy chọn này xuất hiện.',
   },
-  length: {
-    title: 'Chiều dài',
-    quick: [
-      'Xác định hai đầu mút của chiều dài theo quy ước của khoa.',
-      'Chạm vào hai đầu mút trên ảnh rồi kéo từng điểm để chỉnh.',
-      'Chọn “Xác nhận chiều dài” hoặc bỏ qua nếu chưa xác định được.',
-    ],
-    purpose: 'Ghi lại đoạn thẳng biểu diễn chiều dài của vết thương trên ảnh đại diện.',
-    steps: [
-      'Kiểm tra đúng vết thương và đường viền trước khi đo. Xác định hai đầu mút theo quy ước đo của khoa.',
-      'Chạm lần lượt vào hai vị trí trên ảnh. Quan sát đường nối giữa hai điểm, phóng to nếu cần kiểm tra vị trí đầu mút.',
-      'Kéo từng điểm về vị trí phù hợp rồi chọn “Xác nhận chiều dài”. Nếu chưa xác định được, chọn bỏ qua.',
-    ],
-    result: 'Ứng dụng ghi nhận đoạn đo chiều dài và hiển thị giá trị theo cm khi có đủ dữ liệu hiệu chuẩn.',
-    note: 'Nếu chỉnh lại đường viền, kiểm tra xem hai đầu mút còn phù hợp hay không.',
-  },
-  width: {
-    title: 'Chiều rộng',
-    quick: [
-      'Chọn hai đầu mút của chiều rộng theo quy ước của khoa.',
-      'Kéo từng điểm để chỉnh đường đo trên ảnh.',
-      'Chọn “Xác nhận chiều rộng”. Nếu chưa xác định được hai đầu mút, chọn bỏ qua.',
-    ],
-    purpose: 'Ghi lại chiều rộng của cùng vết thương đã đo chiều dài để có thể đối chiếu kích thước qua các lần khám.',
-    steps: [
-      'Quan sát đường viền và đường chiều dài đã đặt. Xác định vị trí đo chiều rộng theo quy ước của khoa.',
-      'Chạm vào hai đầu mút của đoạn đo. Phóng to để kiểm tra điểm đầu và điểm cuối nếu cần.',
-      'Kéo chỉnh các điểm rồi chọn “Xác nhận chiều rộng”. Nếu không xác định được đoạn đo, chọn bỏ qua.',
-    ],
-    result: 'Đường chiều rộng được ghi nhận riêng và có giá trị theo cm khi đủ dữ liệu hiệu chuẩn.',
-    note: 'Diện tích được xác định từ vùng đã khoanh hoặc số đo riêng. Không lấy chiều dài nhân chiều rộng để điền diện tích.',
-  },
   tissue: {
     title: 'Gán vùng mô',
     quick: [
@@ -289,13 +257,13 @@ export const lessons = {
   verify: {
     title: 'Kiểm tra số đo',
     quick: [
-      'Đối chiếu đường viền, đường đo và nguồn của từng số đo.',
+      'Đối chiếu đường viền và nguồn số đo diện tích.',
       'Nếu đã đo độc lập, nhập diện tích toàn vết thương theo cm² và chọn phương pháp đo.',
       'Kiểm tra đơn vị trước khi lưu. Để trống nếu chưa đo.',
     ],
     purpose: 'Phân biệt số đo bác sĩ thu được từ một phương pháp độc lập với giá trị ứng dụng ước tính trên ảnh.',
     steps: [
-      'Kiểm tra đường viền và các đường đo trên ảnh. Nếu thấy sai, quay lại chỉnh trước khi ghi nhận kết quả.',
+      'Kiểm tra đường viền trên ảnh. Nếu thấy sai, quay lại chỉnh trước khi ghi nhận kết quả.',
       'Đọc nguồn ghi bên cạnh từng giá trị. Nếu đã đo độc lập, nhập diện tích toàn vết thương theo cm² và phương pháp đã dùng.',
       'Đối chiếu số vừa nhập với kết quả đo ban đầu. Chọn “Lưu số đo” khi đã kiểm tra xong.',
     ],
@@ -311,7 +279,7 @@ export const lessons = {
     ],
     purpose: 'Kiểm tra lần cuối trước khi gắn bộ ảnh và các nhãn vào lần khám của bệnh nhân.',
     steps: [
-      'Đối chiếu thông tin ở đầu màn hình với hồ sơ. Xem lại ảnh đại diện, đường viền, kích thước và các vùng mô đã đánh dấu.',
+      'Đối chiếu thông tin ở đầu màn hình với hồ sơ. Xem lại ảnh đại diện, đường viền, diện tích và các vùng mô đã đánh dấu.',
       'Chọn “Sửa” ở mục chưa đúng. Sau khi chỉnh, trở về màn xem lại và kiểm tra những mục ứng dụng yêu cầu xác nhận lại.',
       'Chọn “Lưu và đánh giá” để mở phiếu ngay. Nếu chưa đánh giá, chọn “Chỉ lưu ảnh”.',
     ],
@@ -321,14 +289,14 @@ export const lessons = {
   edit: {
     title: 'Lưu nhãn đã sửa',
     quick: [
-      'Đối chiếu ảnh gốc với đường viền, đường đo và vùng mô vừa chỉnh.',
+      'Đối chiếu ảnh gốc với đường viền và vùng mô vừa chỉnh.',
       'Kiểm tra các mục cần xác nhận lại sau khi sửa.',
       'Chọn “Lưu nhãn” rồi xem lại phiếu liên quan nếu ứng dụng yêu cầu.',
     ],
     purpose: 'Cập nhật phần đánh dấu trên ảnh đại diện của một lần khám đã có mà không tạo thêm lần khám mới.',
     steps: [
       'Kiểm tra ngày khám và mã vết thương. Mở phần cần chỉnh rồi đối chiếu với ảnh gốc.',
-      'Sau khi sửa đường viền, kiểm tra lại hai đường đo và từng vùng mô. Xử lý các mục được đánh dấu cần xác nhận lại.',
+      'Sau khi sửa đường viền, kiểm tra lại từng vùng mô. Xử lý các mục được đánh dấu cần xác nhận lại.',
       'Chọn “Lưu nhãn”. Nếu bộ ảnh có phiếu cần xác nhận lại, mở phiếu và đối chiếu với số đo mới trước khi xác nhận.',
     ],
     result: 'Nhãn đã chỉnh được ghi nhận cho ảnh đại diện sau khi lưu thành công.',
@@ -383,19 +351,19 @@ export const lessons = {
     note: 'Khi thiếu số đo để so sánh, chưa thể kết luận diện tích không đổi.',
   },
   size: {
-    title: 'Kích thước và nền vết thương',
+    title: 'Diện tích và nền vết thương',
     quick: [
-      'Đối chiếu kích thước, diện tích và nguồn số đo với ảnh đại diện.',
+      'Đối chiếu diện tích và nguồn số đo với ảnh đại diện.',
       'Nếu đường viền chưa đúng, chọn “Chỉnh vùng đo”.',
       'Kiểm tra bờ vết thương và vùng mô. Nếu chưa khoanh vùng, tỷ lệ mô chưa được xác định.',
     ],
-    purpose: 'Kiểm tra dữ liệu trên ảnh đại diện trước khi ghi nhận kích thước và tình trạng nền vết thương vào phiếu.',
+    purpose: 'Kiểm tra dữ liệu trên ảnh đại diện trước khi ghi nhận diện tích và tình trạng nền vết thương vào phiếu.',
     steps: [
-      'Đọc chiều dài, chiều rộng, diện tích và nguồn của từng số đo. Phân biệt giá trị tạm tính với kết quả bác sĩ đã xác nhận.',
+      'Đọc diện tích và nguồn số đo. Phân biệt giá trị tạm tính với kết quả bác sĩ đã xác nhận.',
       'Nếu cần sửa đường viền, chọn “Chỉnh vùng đo”. Sau khi trở về phiếu, kiểm tra lại các giá trị đã thay đổi.',
       'Đối chiếu các vùng mô với ảnh, chỉnh vùng nếu cần và hoàn thành các tiêu chí về bờ và nền vết thương đang hiển thị.',
     ],
-    result: 'Phiếu thể hiện thông tin kích thước và tình trạng mô đã ghi nhận cho lần khám.',
+    result: 'Phiếu thể hiện thông tin diện tích và tình trạng mô đã ghi nhận cho lần khám.',
     note: 'Không điền 0% chỉ vì chưa có vùng mô được khoanh trên ảnh.',
   },
   exudate: {
@@ -484,7 +452,7 @@ export const groups = [
   ['Quản lý hồ sơ', 'folder-outline', ['records', 'barcode', 'patient', 'archive']],
   ['Quản lý vết thương', 'bandage-outline', ['wound', 'location', 'select']],
   ['Chụp ảnh', 'camera-outline', ['capture', 'set', 'fit', 'calib']],
-  ['Gán nhãn', 'create-outline', ['target', 'head', 'outline', 'length', 'width', 'tissue', 'verify', 'review', 'edit']],
+  ['Gán nhãn', 'create-outline', ['target', 'head', 'outline', 'tissue', 'verify', 'review', 'edit']],
   ['Đánh giá', 'clipboard-outline', ['assess', 'history', 'size', 'exudate', 'symptom', 'finish']],
   ['Album ảnh', 'images-outline', ['album']],
   ['Phác đồ', 'document-text-outline', ['plan']],

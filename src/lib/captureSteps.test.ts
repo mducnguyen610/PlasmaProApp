@@ -2,18 +2,18 @@
 // 09/12/2026: luồng chụp và đánh dấu từng bước (mỗi màn một nhiệm vụ).
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097
-import { captureSteps, labelEditSteps, withSetReview, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, snapToOutline, staleMarks, suggestionFit } from './captureSteps.ts';
+import { resumeMarkStep, captureSteps, labelEditSteps, withSetReview, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, snapToOutline, staleMarks, suggestionFit } from './captureSteps.ts';
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
 
 t('CS-01 nằm trọn khung (luồng B): đánh dấu từng màn → Kiểm chứng → Xem lại (phiếu đánh giá mở sau khi lưu ảnh)', () => {
-  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'calib', 'target', 'head', 'outline', 'length', 'width', 'tissue', 'verify', 'review']);
+  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'calib', 'target', 'head', 'outline', 'tissue', 'verify', 'review']);
 });
 t('CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (chọn vết, hướng đầu), không đo toàn vết', () => {
   assert.deepEqual(captureSteps('B', 'beyond', true), ['capture', 'fit', 'verify', 'review']);
   assert.deepEqual(captureSteps('B', 'beyond', true, true), ['capture', 'fit', 'target', 'head', 'verify', 'review']);
-  assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'tissue' || s === 'length' || s === 'width'));
+  assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'tissue'));
 });
 t('CS-03 vết đã đóng, chỉ ghi nhận ảnh: bỏ đánh dấu, đo, Kiểm chứng; đi thẳng Xem lại', () => {
   assert.deepEqual(captureSteps('B', 'closed', false), ['capture', 'fit', 'review']);
@@ -49,9 +49,9 @@ t('CS-06 hai vết gần nhau: điểm chọn ngoài viền gợi ý thì viền
   assert.equal(suggestionFit(left, [0.7, 0.4]), 'other_region');
   assert.equal(suggestionFit(null, [0.7, 0.4]), 'none');
 });
-t('CS-07 đổi điểm chọn sau khi đã xác nhận viền, đường đo: phải kiểm lại', () => {
-  assert.deepEqual(staleMarks({ targetVersion: 1, outlineFor: 1, lengthFor: 1, widthFor: null }), []);
-  assert.deepEqual(staleMarks({ targetVersion: 2, outlineFor: 1, lengthFor: 1, widthFor: 2 }), ['outline', 'length']);
+t('CS-07 đổi điểm chọn sau khi đã xác nhận viền: phải kiểm lại', () => {
+  assert.deepEqual(staleMarks({ targetVersion: 1, outlineFor: 1 }), []);
+  assert.deepEqual(staleMarks({ targetVersion: 2, outlineFor: 1 }), ['outline']);
 });
 t('CS-08 nhãn đích lưu và trạng thái ảnh', () => {
   assert.equal(saveTargetLabel('VT01', 'LK02'), 'Lưu vào VT01 · LK02');
@@ -60,10 +60,15 @@ t('CS-08 nhãn đích lưu và trạng thái ảnh', () => {
   assert.equal(photoKindText('within'), null);
 });
 
-t('CS-VM gán vùng mô ngay sau Chiều rộng, chỉ ở nhánh nằm trọn khung; sửa nhãn ảnh đã có bắt đầu ở Kiểm tra ảnh', () => {
+t('CS-VM gán vùng mô ngay sau Đường viền, chỉ ở nhánh nằm trọn khung; sửa nhãn ảnh đã có bắt đầu ở Kiểm tra ảnh', () => {
   const a = captureSteps('A', 'within', false);
-  assert.equal(a[a.indexOf('width') + 1], 'tissue');
-  assert.deepEqual(labelEditSteps('within', false), ['fit', 'calib', 'target', 'head', 'outline', 'length', 'width', 'tissue', 'verify', 'review']);
+  assert.equal(a[a.indexOf('outline') + 1], 'tissue');
+  for (const old of ['length', 'width']) {
+    assert.equal(resumeMarkStep(a, old), 'tissue');
+    assert.equal(resumeMarkStep(labelEditSteps('beyond', true), old), 'fit');
+  }
+  assert.equal(resumeMarkStep(a, 'verify'), 'verify');
+  assert.deepEqual(labelEditSteps('within', false), ['fit', 'calib', 'target', 'head', 'outline', 'tissue', 'verify', 'review']);
   assert.deepEqual(labelEditSteps('beyond', true), ['fit', 'verify', 'review']);
   assert.deepEqual(labelEditSteps('beyond', true, true), ['fit', 'target', 'head', 'verify', 'review']);
   assert.deepEqual(labelEditSteps('closed', false), ['fit', 'review']);

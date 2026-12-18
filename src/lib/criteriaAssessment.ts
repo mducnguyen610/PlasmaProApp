@@ -3,7 +3,7 @@
  * Hàm thuần, chạy được bằng node (src/lib/criteriaAssessment.test.ts).
  *
  * Một nguồn dữ liệu duy nhất:
- * - Chiều dài, chiều rộng, diện tích đọc từ ảnh (số đo bác sĩ đã xác nhận ở Scan & Marking). Phiếu không có ô nhập lại diện tích;
+ * - Diện tích đọc từ ảnh (số đo bác sĩ đã xác nhận ở Scan & Marking). Phiếu không có ô nhập lại diện tích;
  *   muốn sửa thì mở lại công cụ vùng đo. Không quy đổi điểm ảnh sang cm khi chưa có hiệu chuẩn hợp lệ (calibrationOf).
  * - Tỷ lệ mô = diện tích HỢP các vùng của loại mô đó, chỉ phần nằm TRONG đường bao, chia diện tích trong đường bao, nhân 100.
  *   Phần chồng lấn trong cùng loại không cộng trùng. Vùng chưa gán không coi là 0%, không chuẩn hóa tổng về 100%.
@@ -23,7 +23,7 @@ import { snapshotOf } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { FOLLOW_UP_PLANS, PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { activeOptions, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
+import { activeOptions, onAssessmentForm, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { calibrationOf, segmentCm } from './photoMarks.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -290,7 +290,7 @@ export interface Problem { criterionId: string | null; group: GroupCode | 'revie
 /** Mục còn thiếu hoặc sai trước khi xác nhận cuối. Chuyển bước không cần đủ; chỉ lần lưu cuối kiểm. */
 export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext & { today: string; measureNow: string | null; tissueNow: number | null }): Problem[] {
   const out: Problem[] = [];
-  for (const c of cat.criteria.filter((x) => x.active)) {
+  for (const c of cat.criteria.filter(onAssessmentForm)) {
     const ef = effective(c, draft, ctx);
     if (ef.status === 'empty') {
       const unconfirmed = c.link?.startsWith('tissue.') && linkedValue(c.link, ctx.image, ctx.comp).provisional != null;
@@ -315,7 +315,7 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
 
 /** Số tiêu chí đã có kết quả (không tính "Chưa nhập") của một nhóm, để hiện trên thanh tiến trình. */
 export function groupProgress(cat: CriteriaCatalog, group: GroupCode, draft: CriteriaDraft, ctx: EvalContext): { done: number; total: number; missingRequired: number } {
-  const list = cat.criteria.filter((c) => c.active && c.group === group);
+  const list = cat.criteria.filter((c) => onAssessmentForm(c) && c.group === group);
   let done = 0, miss = 0;
   for (const c of list) { const s = effective(c, draft, ctx).status; if (s !== 'empty') done++; else if (c.required) miss++; }
   return { done, total: list.length, missingRequired: miss };
@@ -419,7 +419,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const mv = measureVersionOf(image), tv = tissueVersionOf(image);
   const by = ctx.actor!.id;
   const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
-  const results: CriterionResult[] = cat.criteria.filter((c) => c.active).map((c) => {
+  const results: CriterionResult[] = cat.criteria.filter(onAssessmentForm).map((c) => {
     const ef = effective(c, draft, { image, hasPrevious, comp });
     const linked = c.kind === 'linked';
     const source = ef.source && c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source;

@@ -19,7 +19,7 @@ import {
 } from '@/lib/criteriaAssessment';
 import { assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
 import {
-  assessmentPages, catalogAt, catalogName, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode, type LinkKey,
+  assessmentPages, catalogAt, catalogName, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode,
 } from '@/lib/criteriaCatalog';
 import { confirm } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
@@ -47,7 +47,6 @@ import { C, numeric, radius, T } from '@/theme';
  * "Đánh giá bổ sung" thu gọn mặc định, không bắt buộc. Danh mục cũ giữ 6 màn. Phiếu ghi tiêu chí đã hiện, số lần mở phần bổ sung và
  * thời gian thao tác (không tính lúc ứng dụng chạy nền) để thống kê khảo sát. Ảnh thuộc bộ ảnh: hiện cả bộ (chỉ ảnh đại diện có số đo).
  */
-const MEASURE_LINKS: LinkKey[] = ['measure.length', 'measure.width', 'measure.area'];
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString();
 const comma = (n: number) => String(n).replace('.', ',');
@@ -364,44 +363,30 @@ export default function Evaluate() {
   const photo = (regions: boolean, collapsed = false) => image ? <AssessPhoto image={image} showRegions={regions && showRegions} caption={photoCaption(image)} initiallyCollapsed={collapsed}
     right={boundSetId ? undefined : <TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
 
-  // ---- 1/6: số đo ba cột, nguồn chung một dòng ----
   const measureBlock = () => {
-    const cols = MEASURE_LINKS.map((link) => ({ link, c: cat.criteria.find((x) => x.link === link && x.active), lv: linkedValue(link, image, comp) })).filter((x) => x.c);
-    const stackMeasures = cols.some(x => x.lv.value === null);
-    const srcs = [...new Set(cols.filter((x) => x.lv.value !== null).map((x) => `${SOURCE_LABEL[x.lv.source!]} · ${x.lv.note}`))];
-    const common = srcs.length === 1 ? srcs[0] : null;
-    const notes = [...new Set(cols.filter(x => x.lv.value === null && !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(x.lv.note)).map(x => x.lv.note))];
+    const c = cat.criteria.find(x => x.active && x.link === 'measure.area');
+    if (!c) return null;
+    const lv = linkedValue('measure.area', image, comp);
+    const unable = effective(c, cd, ctx).status === 'unable';
+    const note = missingMeasure(image, 'measure.area');
+    const detail = !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(lv.note);
     return <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 8 }}>
-        {cols.map(({ link, c, lv }) => {
-          const ef = effective(c!, cd, ctx);
-          const note = missingMeasure(image, link);
-          return <View key={link} testID={`do-${link.split('.')[1]}`} style={stackMeasures
-            ? { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 }
-            : { flexGrow: 1, flexBasis: 72, gap: 2 }}>
-            <Text style={{ color: errOf(c!.id) ? C.red : C.textBody, fontSize: T.small, width: stackMeasures ? '34%' : undefined }}>{c!.name}</Text>
-            {lv.value !== null
-              ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{`${comma(lv.value)} ${lv.unit}`}</Text>
-              : ef.status === 'unable'
-                ? <Pressable testID={`tc-${c!.id}-bo`} accessibilityRole="button" accessibilityLabel={`${c!.name}: Không thể đo. Chạm để bỏ`} onPress={() => setEntry(c!.id, null)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
-                  <Text style={{ color: C.text, fontWeight: '600' }}>Không thể đo</Text>
-                  <Text style={{ color: C.primary }}>Bỏ chọn</Text>
-                </Pressable>
-                : <Pressable testID={`tc-${c!.id}-unable`} accessibilityRole="button" accessibilityLabel={`${c!.name}: ${note}. Ghi không thể đo`} onPress={() => setEntry(c!.id, { status: 'unable', value: null })} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
-                  <Text style={{ color: errOf(c!.id) ? C.red : C.textSoft, fontSize: T.small }}>{note}</Text>
-                  <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.caption }}>Ghi không thể đo</Text>
-                </Pressable>}
-            {!common && !stackMeasures && lv.value !== null ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`${SOURCE_LABEL[lv.source!]} · ${lv.note}`}</Text> : null}
-          </View>;
-        })}
+      <View testID="do-area" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ flex: 1, color: errOf(c.id) ? C.red : C.textBody, fontWeight: '600' }}>{c.name}</Text>
+        {lv.value !== null
+          ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{formatAreaDisplay(lv.value)}</Text>
+          : <Pressable testID={`tc-${c.id}-${unable ? 'bo' : 'unable'}`} accessibilityRole="button"
+              accessibilityLabel={unable ? `${c.name}: Không thể đo. Chạm để bỏ` : `${c.name}: ${note}. Ghi không thể đo`}
+              onPress={() => setEntry(c.id, unable ? null : { status: 'unable', value: null })}
+              style={{ flexShrink: 1, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+              <Text style={{ color: errOf(c.id) ? C.red : C.textBody, fontSize: T.small }}>{unable ? 'Không thể đo' : note}</Text>
+              <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{unable ? 'Bỏ chọn' : 'Ghi không thể đo'}</Text>
+            </Pressable>}
       </View>
-      {stackMeasures && !common && cols.map(({ c, lv }) => lv.value !== null
-        ? <Text key={c!.id} style={{ color: C.textBody, fontSize: T.small }}>{`${c!.name}: ${SOURCE_LABEL[lv.source!]}. ${lv.note}`}</Text> : null)}
-      {common ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {lv.value !== null && lv.source ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="checkmark-circle" size={18} color={C.green} />
-        <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>{common.replace(SOURCE_LABEL.measure_confirmed, 'Đã xác nhận')}</Text>
-      </View> : null}
-      {notes.map((n) => <Text key={n} testID="ghi-chu-do" style={{ color: C.textBody, fontSize: T.small }}>{`${cols.filter((x) => x.lv.value === null && x.lv.note === n).map((x) => x.c!.name).join(', ')}: ${n.charAt(0).toLowerCase()}${n.slice(1)}`}</Text>)}
+        <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>{lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]} · {lv.note}</Text>
+      </View> : detail ? <Text testID="ghi-chu-do" style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
     </>;
   };
 
@@ -612,9 +597,7 @@ export default function Evaluate() {
   const review = () => {
     const general = problems.filter((x) => x.group === 'review');
     const dates = [3, 7, 14].map((n) => ({ code: addDays(today, n), label: `${n} ngày (${fmtDate(addDays(today, n)).slice(0, 5)})` }));
-    const m = (l: LinkKey) => linkedValue(l, image, comp).value;
-    const dims = image ? [m('measure.length'), m('measure.width')] : [null, null];
-    const area = image ? m('measure.area') : null;
+    const area = image ? linkedValue('measure.area', image, comp).value : null;
     return <>
       {problems.length ? <Pressable testID="mo-con-thieu" accessibilityRole="button" onPress={() => setMissingSheet(true)}
         style={{ padding: 12, borderRadius: radius.m, backgroundColor: C.amberSoft, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -634,7 +617,7 @@ export default function Evaluate() {
           if (c.id === 'exu-amount' && typeof ef.value === 'string') return `Dịch tiết: ${v.toLowerCase()}`;
           return v;
         }).filter(Boolean);
-        const size = [dims.every(d => d !== null) ? `${comma(dims[0]!)} × ${comma(dims[1]!)} cm` : 'Chưa đủ kích thước', area !== null ? formatAreaDisplay(area) : 'Chưa đo diện tích'];
+        const size = [area !== null ? formatAreaDisplay(area) : 'Chưa đo diện tích'];
         const summary = pg.groups.includes('size') ? size : values;
         return <Pressable key={pg.groups[0]} testID={`sua-nhom-${i + 1}`} accessibilityRole="button"
           onPress={() => miss.length ? jumpTo(miss[0]) : void goTo(i)}>

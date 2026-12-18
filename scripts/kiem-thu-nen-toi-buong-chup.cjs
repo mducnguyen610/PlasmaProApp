@@ -188,11 +188,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Vẽ tự do chuyển thành viền có điểm kéo', !(await s.has('ve-vien-moi')) && (await handles()) >= 3);
   await s.click(/^Hủy chỉnh sửa$/, 600);
   await s.click(/^Xác nhận đường viền$/, 900);
-  for (const [title, id] of [['Chiều dài', 'dai'], ['Chiều rộng', 'rong']]) {
-    await check(title + ' trước khi khoanh mô', (await s.step()) === title && await s.has('anh-duong-' + id) && !(await s.has('dau-chon-vet')));
-    await check(title + ' khóa xác nhận khi chưa có đường', await s.btn(/^Xác nhận chiều/).isDisabled());
-    await s.click(/^Bỏ qua$/, 700);
-  }
+  await check('Từ đường viền chuyển thẳng sang chọn mô', await s.has('chon-mot-loai-mo') && !(await s.has('anh-duong-dai')) && !(await s.has('anh-duong-rong')));
   // ================= N5, N6: Gán vùng mô =================
   await check('N5-01 bắt buộc chọn một loại mô dưới ảnh, có Bước trước', (await s.step()) === 'Chọn mô cho vùng 1' && (await s.btn(/^Khoanh vùng$/).isDisabled()) && (await s.inFooter(/^Bước trước$/)) && (await s.box('chon-mot-loai-mo')).y >= (await s.box('khung-vung-mo')).y + (await s.box('khung-vung-mo')).height - 1);
   await check('N9-05 gán nhãn có nút thoát, menu và nút Bước trước riêng', (await s.has('thoat-quy-trinh')) && (await s.has('menu-gan-nhan')) && (await s.inFooter(/^Bước trước$/)));
@@ -287,7 +283,6 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
     else if (st === 'Hiệu chuẩn') await quaHieuChuan(s.p);
     else if (st === 'Chọn điểm trên vết') await s.click(/^Xác nhận điểm$/, 800);
     else if (st === 'Xác định hướng đầu') await s.click(/^Xác nhận hướng$/, 800);
-    else if (st === 'Chiều dài' || st === 'Chiều rộng') await s.click(/^(Tiếp|Bỏ qua)$/, 700);
     else if (st === 'Đường viền') { if (!(await s.click(/^Tiếp$/, 800))) await s.click(/^Xác nhận đường viền$/, 800); }
     else break;
   }

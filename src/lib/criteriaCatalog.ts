@@ -20,7 +20,7 @@ import type { Account } from './types.ts';
 
 export type GroupCode = 'size' | 'bed' | 'exudate' | 'periwound' | 'symptom' | 'course';
 export const CRITERIA_GROUPS: readonly { code: GroupCode; title: string }[] = [
-  { code: 'size', title: 'Kích thước và hình thái' },
+  { code: 'size', title: 'Diện tích và hình thái' },
   { code: 'bed', title: 'Thành phần nền vết thương' },
   { code: 'exudate', title: 'Dịch tiết' },
   { code: 'periwound', title: 'Da và mô xung quanh' },
@@ -105,7 +105,7 @@ export const DEFAULT_CATALOG: CriteriaCatalog = {
   publishedBy: 'he-thong',
   note: 'Danh mục mặc định: 25 tiêu chí, 6 nhóm.',
   criteria: [
-    // 1/6 Kích thước và hình thái
+    // 1/6 Diện tích và hình thái
     { id: 'size-length', group: 'size', name: 'Chiều dài', description: 'Lấy từ số đo đã xác nhận ở Scan & Marking.', kind: 'linked', link: 'measure.length', unit: 'cm', required: true, allowNA: false, active: true },
     { id: 'size-width', group: 'size', name: 'Chiều rộng', description: 'Lấy từ số đo đã xác nhận ở Scan & Marking.', kind: 'linked', link: 'measure.width', unit: 'cm', required: true, allowNA: false, active: true },
     { id: 'size-area', group: 'size', name: 'Diện tích', description: 'Diện tích bác sĩ đã xác nhận. Sửa bằng công cụ vùng đo, không nhập lại.', kind: 'linked', link: 'measure.area', unit: 'cm²', required: true, allowNA: false, active: true },
@@ -204,7 +204,7 @@ export const tierOf = (c: CatalogCriterion): 'core' | 'extra' => c.tier ?? 'core
 export function assessmentPages(c: CriteriaCatalog): { title: string; groups: GroupCode[] }[] {
   if (!isTiered(c)) return CRITERIA_GROUPS.map((g) => ({ title: g.title, groups: [g.code] }));
   return [
-    { title: 'Kích thước và nền vết thương', groups: ['size', 'bed'] },
+    { title: 'Diện tích và nền vết thương', groups: ['size', 'bed'] },
     { title: 'Dịch tiết và da quanh vết thương', groups: ['exudate', 'periwound'] },
     { title: 'Triệu chứng và diễn biến', groups: ['symptom', 'course'] },
   ];
@@ -231,9 +231,14 @@ export function preparedCatalog(d: CData): CriteriaCatalog | null {
 export function catalogAt(d: CData, version: number): CriteriaCatalog | null {
   return catalogList(d).find((c) => c.version === version) ?? null;
 }
+// Không sửa danh mục đã phát hành. Phiếu cũ vẫn đọc được hai số đo lịch sử.
+export function onAssessmentForm(c: CatalogCriterion): boolean {
+  return c.active && c.link !== 'measure.length' && c.link !== 'measure.width';
+}
+
 /** Tiêu chí đang dùng của một nhóm, theo thứ tự danh mục. */
 export function groupCriteria(c: CriteriaCatalog, group: GroupCode, includeInactive = false): CatalogCriterion[] {
-  return c.criteria.filter((x) => x.group === group && (includeInactive || x.active));
+  return c.criteria.filter((x) => x.group === group && (includeInactive || onAssessmentForm(x)));
 }
 export const activeOptions = (c: CatalogCriterion) => (c.options ?? []).filter((o) => !o.inactive);
 export const optionLabel = (c: CatalogCriterion, code: string) => c.options?.find((o) => o.code === code)?.label ?? code;
