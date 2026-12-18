@@ -31,12 +31,13 @@ function Illustration({ id }: { id: Topic }) {
   </View>;
   if (!['capture','fit','calib','head','target','outline','tissue','verify'].includes(id))
     return <Ionicons name={groups[groupOf(id)][1]} size={44} color={C.primary} />;
-  const points = id === 'calib' ? [[112,10],[140,10],[140,38],[112,38]] : id === 'outline' ? [[30,47],[69,21],[108,47],[69,73]] : [[69,47]];
+  const points = id === 'calib' ? [] : id === 'outline' ? [[30,47],[69,21],[108,47],[69,73]] : [[69,47]];
   return <Svg width={158} height={92} viewBox="0 0 158 92">
     <Rect x={5} y={3} width={148} height={86} rx={12} fill={C.card} />
     <Ellipse cx={69} cy={47} rx={39} ry={26} fill={C.redBorder} stroke={id === 'outline' ? C.primary : C.red} strokeWidth={2} />
+    {id === 'calib' ? <Rect x={112} y={10} width={28} height={28} fill={C.card} stroke={C.onNavyWarn} strokeWidth={3} /> : <>
     <Rect x={112} y={10} width={28} height={28} fill={C.navy} />
-    <Circle cx={126} cy={24} r={8} fill={C.card} />
+    <Circle cx={126} cy={24} r={8} fill={C.card} /></>}
     {id === 'tissue' && <Ellipse cx={84} cy={45} rx={15} ry={12} fill={C.onNavyWarn} stroke={C.navy} />}
     {id === 'head' && <Path d="M69 47 L42 10 L43 23 M42 10 L55 14" stroke={C.primary} strokeWidth={3} fill="none" />}
     {points.map(([x,y]) => <Circle key={x+'-'+y} cx={x} cy={y} r={5} fill={C.primary} stroke={C.card} strokeWidth={2} />)}

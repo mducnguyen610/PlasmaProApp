@@ -30,6 +30,8 @@ import { Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted,
 import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, type RecognitionResult } from '@/lib/ai';
+import { readStamp } from '@/lib/capture/readStamp';
+import { STAMP_DETECTOR, type StampResult } from '@/lib/capture/stampDetect';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
 import { distanceSource, estimateAreaCm2, HIT_SOURCE_LABEL } from '@/lib/capture/ar';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
@@ -91,7 +93,7 @@ interface EditSeed {
   areaText: string; method: string; indep: { areaCm2: number; method: string } | null;
   working?: TissueRegion | null; regions: TissueRegion[]; tissueDone: boolean;
   /** 15/12/2026: bước Hiệu chuẩn. stampDecision null: chưa quyết định; 'stamp': đã xác nhận tem; 'none': không có tem hoặc không dùng được. */
-  stampCorners: Point[]; stampSize: StampSizeDraft; stampDecision: 'stamp' | 'none' | null; stampReason: NoStampReason | null;
+  stampDetector?: string; stampCorners: Point[]; stampSize: StampSizeDraft; stampDecision: 'stamp' | 'none' | null; stampReason: NoStampReason | null;
 }
 const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
 function seedFromImage(im: WoundImage): EditSeed {
@@ -110,7 +112,7 @@ function seedFromImage(im: WoundImage): EditSeed {
     indep: im.independentArea ? { areaCm2: im.independentArea.areaCm2, method: im.independentArea.method } : null,
     regions: im.tissue?.regions.map((r) => ({ ...r, polygon: r.polygon.map(([x, y]) => [x, y] as Point) })) ?? [],
     tissueDone: !!im.tissue,
-    ...stampSeed(im.stamp),
+    ...stampSeed(im.stamp), stampDetector: im.stamp?.detector,
   };
 }
 // Giữ cấu trúc cũ để đọc nháp và ảnh đã hiệu chuẩn với tem khác.
@@ -254,6 +256,21 @@ export default function CaptureFlow() {
   const [stampSize, setStampSize] = useState<StampSizeDraft>(seed?.stampSize ?? FIXED_SIZE);
   const [stampDecision, setStampDecision] = useState<'stamp' | 'none' | null>(seed?.stampDecision ?? null);
   const [stampReason, setStampReason] = useState<NoStampReason | null>(seed?.stampReason ?? null);
+  const [stampDetector, setStampDetector] = useState(seed?.stampDetector);
+  const [attempt, setAttempt] = useState(0);
+  const [scan, setScan] = useState<{ photo: CapturedPhoto; attempt: number; result: StampResult } | null>(null);
+  const candidateStamp = scan?.photo === photo && scan.attempt === attempt ? scan.result : null;
+  const suggestion = candidateStamp?.status === 'found' ? candidateStamp.corners : null;
+  useEffect(() => {
+    if (name !== 'calib' || !photo || stampDecision || resumeDraft) return;
+    let active = true;
+    void readStamp(photo.uri, photo.width, photo.height).then(result => {
+      if (active) setScan({ photo, attempt, result });
+    }).catch(() => {
+      if (active) setScan({ photo, attempt, result: { status: 'error' } });
+    });
+    return () => { active = false; };
+  }, [name, photo, stampDecision, attempt, resumeDraft]);
   const [noStampOpen, setNoStampOpen] = useState(false);
   // 14/12/2026: hướng dẫn từng thao tác. tissuePhase: trạng thái màn Gán vùng mô (chọn loại mô, kéo điểm, đã ghi nhận vùng).
   const [tissueUi, setTissueUi] = useState<{ phase: TissuePhase; tissue: RegionTissue | null; index: number; drawing?: boolean }>({ phase: 'pick', tissue: null, index: 1 });
@@ -326,7 +343,7 @@ export default function CaptureFlow() {
   const draftState = (step: StepName = name) => JSON.stringify({
     step, targetVersion,
     drawing: drawing ? { before: drawing.before } : undefined, manual: manual ?? undefined,
-    working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, areaText, method, indep, regions, tissueDone, stampCorners, stampSize, stampDecision, stampReason } satisfies EditSeed);
+    working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, areaText, method, indep, regions, tissueDone, stampCorners, stampSize, stampDecision, stampReason, stampDetector } satisfies EditSeed);
   const [labelSave, setLabelSave] = useState<'ok' | 'error'>('ok');
   const labelWrite = useRef(0);
   const saveLabelStep = () => {
@@ -432,7 +449,7 @@ export default function CaptureFlow() {
     // Ảnh mới không thừa kế vùng mô của ảnh cũ.
     setInitialRegion(null); setRegions([]); setTissueDone(false);
     // Ảnh mới không thừa kế tem của ảnh cũ.
-    setStampCorners([]); setStampSize(FIXED_SIZE); setStampDecision(null); setStampReason(null); setNoStampOpen(false);
+    setScan(null); setStampDetector(undefined); setStampCorners([]); setStampSize(FIXED_SIZE); setStampDecision(null); setStampReason(null); setNoStampOpen(false);
   };
   // ---- 16/12/2026: bộ ảnh ----
   const shots = shotSet?.shots ?? [];
@@ -632,7 +649,7 @@ export default function CaptureFlow() {
       if (stampDecision === 'none') return {};
       // Ảnh đã có (mở từ hồ sơ hoặc phiếu để sửa viền, vùng mô): chưa quyết định tem là trạng thái "Chưa hiệu chuẩn", không chặn lưu nhãn.
       if (editing && stampDecision === null) return {};
-      if (stampDecision !== 'stamp') return { verify: 'Đánh dấu bốn góc tem và bấm Xác nhận tem, hoặc chọn Không có tem / Không sử dụng được.' };
+      if (stampDecision !== 'stamp') return { verify: 'Xác nhận vị trí tem hoặc chọn lý do không dùng tem.' };
       const e = stampProblem();
       return e ? { verify: e } : {};
     }
@@ -705,7 +722,7 @@ export default function CaptureFlow() {
       setVerify(st.verify);
       setAreaText(st.areaText); setMethod(st.method); setIndep(st.indep);
       setRegions(st.regions); setTissueDone(st.tissueDone);
-      setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize?.kind ? st.stampSize : FIXED_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
+      setStampDetector(st.stampDetector); setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize?.kind ? st.stampSize : FIXED_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
       setName(step); return true;
     } catch { return false; }
   };
@@ -746,18 +763,23 @@ export default function CaptureFlow() {
   // 15/12/2026: hiệu chuẩn tem. Ảnh gốc giữ nguyên; tọa độ góc 0..1; kích thước ảnh gốc theo pixel.
   const imgW = photo?.width || 1, imgH = photo?.height || 1;
   const stampProblem = () => quadProblem(stampCorners, imgW, imgH) ?? (stampSize.kind ? sizeProblem(stampSizeOf(stampSize)) : null);
-  const editStamp = (fn: () => void) => { fn(); setError(''); setErrors({}); if (stampDecision) { setStampDecision(null); setStampReason(null); } };
+  const scanAgain = () => {
+    setAttempt(n => n + 1); setStampDecision(null); setStampReason(null); setStampDetector(undefined);
+    setStampCorners([]); setStampSize(FIXED_SIZE); setNoStampOpen(false); setError(''); setErrors({});
+  };
   const confirmStamp = () => {
-    const e = stampProblem();
+    if (!suggestion) return;
+    const e = quadProblem(suggestion, imgW, imgH);
     if (e) { setError(e); setErrors({ verify: e }); return; }
+    setStampCorners(suggestion); setStampSize(FIXED_SIZE); setStampDetector(STAMP_DETECTOR);
     setStampDecision('stamp'); setStampReason(null); setNoStampOpen(false); setError(''); setErrors({});
     goNext('calib');
   };
-  const chooseNoStamp = (r: NoStampReason) => { setStampDecision('none'); setStampReason(r); setNoStampOpen(false); setError(''); setErrors({}); goNext('calib'); };
+  const chooseNoStamp = (r: NoStampReason) => { setStampCorners([]); setStampDetector(undefined); setStampSize(FIXED_SIZE); setStampDecision('none'); setStampReason(r); setNoStampOpen(false); setError(''); setErrors({}); goNext('calib'); };
   const stampInput = (): StampInput | undefined => {
     if (!local.includes('calib') || !photo) return undefined;
     if (stampDecision === 'none') return { kind: 'none', reason: stampReason ?? 'no_stamp', imageWidth: imgW, imageHeight: imgH };
-    if (stampDecision === 'stamp' && !stampSize.kind) return { kind: 'pending_size', corners: stampCorners, imageWidth: imgW, imageHeight: imgH };
+    if (stampDecision === 'stamp' && !stampSize.kind) return { kind: 'pending_size', detector: stampDetector, corners: stampCorners, imageWidth: imgW, imageHeight: imgH };
     if (stampDecision === 'stamp') return { kind: 'stamp', corners: stampCorners, size: stampSizeOf(stampSize), imageWidth: imgW, imageHeight: imgH };
     return undefined;
   };
@@ -877,7 +899,7 @@ export default function CaptureFlow() {
   const editorImage = photo ? ({ id: 'anh-tam', uri: photo.uri, capture: { width: photo.width, height: photo.height } } as unknown as WoundImage) : null;
   // Ước tính từ tem theo dấu hiện tại (xem trước; khi lưu tính lại ở captureRecord.ts). Không có tem dùng được: null, không ghi 0.
   const stampEst = stampCal ? stampEstimate(stampCal, { length: null, width: null, outline: keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null) }, '') : null;
-  const stampText = stampDecision === 'stamp' && !stampSize.kind ? 'Đã đánh dấu bốn góc · Chờ kích thước tem' : stampDecision === 'stamp' && stampCal ? `Tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm · quy đổi chưa kiểm chứng` : stampDecision === 'none' ? `Không hiệu chuẩn · ${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}` : 'Chưa hiệu chuẩn';
+  const stampText = stampDecision === 'stamp' && !stampSize.kind ? 'Đã xác nhận tem · Chờ kích thước tem' : stampDecision === 'stamp' && stampCal ? `Tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm · quy đổi chưa kiểm chứng` : stampDecision === 'none' ? `Không hiệu chuẩn · ${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}` : 'Chưa hiệu chuẩn';
   const estText = stampEst?.areaCm2 != null ? `Diện tích ${formatAreaDisplay(stampEst.areaCm2)}` : null;
   const errText = errors.verify ? <Text accessibilityRole="alert" style={{ color: K.red, fontSize: T.small, fontWeight: '600' }}>{errors.verify}</Text> : null;
   const staleNotice = (k: 'outline') => stale.includes(k)
@@ -1018,7 +1040,7 @@ export default function CaptureFlow() {
       case 'fit':
         return <>
           <View testID="anh-vua-chup" style={{ width: '100%', aspectRatio: imgW / imgH, maxHeight: Math.max(160, screenHeight - 420) }}>
-            <ShotPreview key={photo!.uri} uri={photo!.uri} title="Ảnh cần kiểm tra" />
+            <ShotPreview uri={photo!.uri} title="Ảnh cần kiểm tra" />
           </View>
           {analyzing ? <Muted>Đang kiểm tra ảnh…</Muted>
             : blurry ? <View testID="anh-mo" accessibilityRole="alert" style={{ alignItems: 'center', gap: 8 }}>
@@ -1039,9 +1061,14 @@ export default function CaptureFlow() {
         </>;
       case 'calib':
         return <>
-          <StampEditor uri={photo!.uri} width={photo!.width} height={photo!.height} corners={stampCorners} onCorners={(c) => editStamp(() => setStampCorners(c))} />
+          <StampEditor uri={photo!.uri} width={photo!.width} height={photo!.height}
+            corners={stampDecision === 'stamp' ? stampCorners : stampDecision ? [] : suggestion ?? []}
+            status={stampDecision === 'stamp' ? 'saved' : stampDecision ? 'skipped' : candidateStamp?.status ?? 'scanning'} />
+          {(suggestion || stampDecision === 'stamp') && !stampSize.kind && stampDecision !== 'none' ?
+            <Muted>Chưa có kích thước thực của tem. Ứng dụng chỉ lưu vị trí tem và chưa quy đổi diện tích.</Muted> : null}
+          {stampDecision || candidateStamp?.status === 'error' ? <Button label="Dò lại tem" variant="secondary" onPress={scanAgain} /> : null}
           {stampDecision === 'stamp' && stampCal ? <View testID="tem-da-xac-nhan"><Notice tone="blue" icon="checkmark-circle-outline">{`Đã xác nhận vị trí tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm.`}</Notice></View> : null}
-          {stampDecision === 'none' ? <View testID="khong-hieu-chuan"><Notice tone="gray" icon="information-circle-outline">{`${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}. Vẫn đánh dấu và nhập số đo thủ công được; không tự quy đổi sang cm.`}</Notice></View> : null}
+          {stampDecision === 'none' ? <View testID="khong-hieu-chuan"><Notice tone="gray" icon="information-circle-outline">{`${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}. Vẫn đánh dấu và nhập số đo thủ công được. Ứng dụng không tự quy đổi diện tích.`}</Notice></View> : null}
           {errText}
           {noStampOpen ? <View testID="chon-ly-do-khong-tem" style={{ gap: 8 }}>
             <Button label="Không có tem" icon="close-circle-outline" variant="secondary" onPress={() => chooseNoStamp('no_stamp')} />
@@ -1271,7 +1298,7 @@ export default function CaptureFlow() {
 
   const primaryFor: Partial<Record<StepName, { label: string; onPress: () => void; disabled?: boolean; icon?: ComponentProps<typeof Button>['icon'] }>> = {
     fit: { label: frameFit === 'within' || frameFit === null ? 'Dùng ảnh này' : 'Tiếp', onPress: next, disabled: !frameFit || analyzing || blurry || (frameFit === 'beyond' && !partialKept) },
-    calib: stampDecision ? { label: 'Tiếp', onPress: next } : { label: 'Xác nhận tem', icon: 'checkmark-circle-outline', onPress: confirmStamp },
+    calib: stampDecision ? { label: 'Tiếp', onPress: next } : { label: 'Xác nhận tem', icon: 'checkmark-circle-outline', disabled: !suggestion, onPress: confirmStamp },
     target: { label: 'Xác nhận điểm', disabled: !target, onPress: next },
     head: { label: 'Xác nhận hướng', disabled: !head, onPress: next },
     // Đường viền chưa quyết định: nền trắng giữ thao tác trong màn; nền tối đưa nút chính xuống chân màn (Xác nhận đường viền hoặc Khoanh).
@@ -1285,7 +1312,7 @@ export default function CaptureFlow() {
     assess: { label: fromReview ? 'Xong, về Xem lại' : 'Tiếp', onPress: next },
   };
   const pendingAfter = local.slice(idx + 1).some((n) => n === 'outline' && stale.includes(n));
-  if (fromReview && primaryFor[name] && name !== 'assess' && name !== 'target' && name !== 'head' && name !== 'fit' && name !== 'tissue') primaryFor[name] = { ...primaryFor[name]!, label: pendingAfter ? 'Tiếp: kiểm tra lại' : 'Xong, về Xem lại' };
+  if (fromReview && primaryFor[name] && (name !== 'calib' || stampDecision) && name !== 'assess' && name !== 'target' && name !== 'head' && name !== 'fit' && name !== 'tissue') primaryFor[name] = { ...primaryFor[name]!, label: pendingAfter ? 'Tiếp: kiểm tra lại' : 'Xong, về Xem lại' };
   // Nút cuối: "Lưu ảnh và đánh giá" (một ảnh, một phiếu); đích lưu ghi ngay trên màn Xem lại.
   const saveLabel = editing ? 'Lưu nhãn' : replaceTarget?.captureSetId ? 'Lưu bộ ảnh mới và đánh giá' : replaceTarget ? 'Lưu ảnh chụp lại và đánh giá' : 'Lưu và đánh giá';
   const drawingNow = name === 'outline' && !!drawing;
