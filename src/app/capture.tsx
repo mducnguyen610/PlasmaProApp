@@ -38,7 +38,7 @@ export default function PickCaptureTarget() {
   const keepVisit = visit ? { visitId: visit.id } : {};
   const addNew = () => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: pid, chup: '1', ...keepVisit } });
   return (
-    <Screen header={<Header back title="Chụp ảnh mới" />}
+    <Screen header={<Header help="select" back title="Chụp ảnh mới" />}
       footer={pid && wounds.length ? <Button label="Chụp vết thương này" icon="camera" disabled={!woundId} reason="Chọn vết thương, hoặc thêm vết thương mới."
         onPress={() => router.push({ pathname: '/guided-capture', params: { woundId, ...keepVisit } })} /> : undefined}>
       <SectionTitle>1. Bệnh nhân</SectionTitle>

@@ -663,7 +663,8 @@ export default function Evaluate() {
 
   return (
     <Screen scrollRef={scrollRef} header={<View>
-      <Header back title={page ? 'Đánh giá vết thương' : 'Xem lại đánh giá'} subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />
+      <Header help={!page ? 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
+        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Đánh giá vết thương' : 'Xem lại đánh giá'} subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
         {page ? <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -109,7 +109,7 @@ export default function WoundLocationScreen() {
   };
 
   return (
-    <Screen header={<Header back title={step === 3 ? 'Nguyên nhân vết thương' : 'Vị trí vết thương'} subtitle={step === 3 ? `${who} · ${draftToLocation(draft) ? woundLocationText(draftToLocation(draft)!.loc, draftToLocation(draft)!.detail) : ''}` : who} onBack={step > 1 ? back : undefined} />}
+    <Screen header={<Header help="location" back title={step === 3 ? 'Nguyên nhân vết thương' : 'Vị trí vết thương'} subtitle={step === 3 ? `${who} · ${draftToLocation(draft) ? woundLocationText(draftToLocation(draft)!.loc, draftToLocation(draft)!.detail) : ''}` : who} onBack={step > 1 ? back : undefined} />}
       footer={step === 2 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
         : step === 3 ? <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} style={{ maxWidth: '44%' }} />

@@ -1,3 +1,4 @@
+import { DoctorHelp } from '@/components/DoctorHelp';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -42,6 +43,7 @@ export default function DoctorHome() {
     <Screen rememberScroll={searching ? 'search' : 'home'} header={<>
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <DoctorHelp color={C.onPrimary} />
           <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
             accessibilityLabel={tasks.total ? `Thông báo, có ${tasks.total} việc chờ` : 'Thông báo, không có việc chờ'} hitSlop={8}
             style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.onNavyTint : 'transparent' })}>

@@ -76,7 +76,7 @@ export default function PhotoViewer() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Header back title={isDoctor ? 'Xem ảnh' : `Ảnh ${im.id}`} subtitle={isDoctor ? undefined : `${w.code} · ${photoDay(im)}`} />
+      <Header help={isDoctor ? "album" : undefined} back title={isDoctor ? 'Xem ảnh' : `Ảnh ${im.id}`} subtitle={isDoctor ? undefined : `${w.code} · ${photoDay(im)}`} />
       <View style={{ flex: 1, backgroundColor: '#000' }} testID="trinh-xem-anh">
         <ScrollView maximumZoomScale={5} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1 }}>
           {isDoctor
@@ -132,7 +132,7 @@ function AlbumViewer({ title, visit, members, image, representative, replaced, d
   const select = (next?: WoundImage) => {
     if (next && next.id !== image.id) router.setParams({ imageId: next.id });
   };
-  return <Screen header={<Header back title={title} subtitle={[photoDay(image), visit].filter(Boolean).join(' · ')} />}>
+  return <Screen header={<Header help="album" back title={title} subtitle={[photoDay(image), visit].filter(Boolean).join(' · ')} />}>
     {replaced && <Chip label="Bộ ảnh đã được thay thế" tone="gray" />}
     {image.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
     <View testID="trinh-xem-anh" style={{ aspectRatio: 1, width: '100%', overflow: 'hidden', borderRadius: radius.card, justifyContent: 'center', backgroundColor: C.text }}
@@ -179,7 +179,7 @@ function FullPhoto({ image, title, overlay, visit, replaced }: { visit?: string;
   const [box, setBox] = useState({ width: 0, height: 0 });
   const role = image.setRole === 'supporting' ? 'Ảnh bổ sung' : image.setRole === 'representative' ? 'Ảnh đại diện' : '';
   return <View style={{ flex: 1, backgroundColor: C.card, paddingBottom: insets.bottom }}>
-    <Header back title={title} subtitle={[photoDay(image), visit, role, replaced && 'Bộ đã thay thế', image.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
+    <Header help="album" back title={title} subtitle={[photoDay(image), visit, role, replaced && 'Bộ đã thay thế', image.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
     <ZoomSurface controls testID="anh-toan-man-hinh">
       <View style={{ width: '100%', height: '100%', justifyContent: 'center', backgroundColor: C.text }}
         onLayout={e => setBox(e.nativeEvent.layout)}>
