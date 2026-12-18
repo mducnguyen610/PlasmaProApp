@@ -39,7 +39,7 @@ import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInPolygon, STEP_LABEL, snapToOutline, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
 import { missingText } from '@/lib/draftImages';
-import { addShot, chooseRepresentative, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
+import { addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
 import { nextVisitCode, todayVisits, visitTime } from '@/lib/visits';
 import { woundLocationProblem, woundShortName } from '@/lib/woundLocation';
 import { naturalLocation, onsetText } from '@/lib/woundSites';
@@ -289,7 +289,10 @@ export default function CaptureFlow() {
   const setMode = !editing;
   const [cameraActions, setCameraActions] = useState<SetControls | null>(null);
   const scope = draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mt, lk: visitId, thay });
-  const [shotSet, setShotSet] = useState<CaptureSetDraft | null>(() => (setMode && me ? draftOf(data, scope) ?? null : null));
+  const [shotSet, setShotSet] = useState<CaptureSetDraft | null>(() => {
+    const stored = setMode && me ? draftOf(data, scope) : undefined;
+    return stored && canAccessCaptureDraft(data, stored, me) ? stored : null;
+  });
   const shotRef = useRef<CaptureSetDraft | null>(shotSet);
   const [resumedAt] = useState<string | null>(() => shotSet?.updatedAt ?? null);
   const [checking, setChecking] = useState(false);
@@ -343,10 +346,17 @@ export default function CaptureFlow() {
     step, targetVersion, lengthFor, widthFor,
     drawing: drawing ? { before: drawing.before } : undefined, manual: manual ?? undefined,
     working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, lengthLine, lengthDecision, widthLine, widthDecision, dimL, dimW, dimMethod, areaText, method, indep, regions, tissueDone, stampCorners, stampSize, stampDecision, stampReason } satisfies EditSeed);
-  useEffect(() => {
+  const [labelSave, setLabelSave] = useState<'ok' | 'error'>('ok');
+  const labelWrite = useRef(0);
+  const saveLabelStep = () => {
     if (!editIm || resumeDraft || saved || !editDirty) return;
-    void setLabelDraft(editIm.id, { step: name, state: draftState() }).catch(() => undefined);
-  }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
+    const write = ++labelWrite.current;
+    void setLabelDraft(editIm.id, { step: name, state: draftState() }).then(
+      () => { if (write === labelWrite.current) setLabelSave('ok'); },
+      () => { if (write === labelWrite.current) setLabelSave('error'); },
+    );
+  };
+  useEffect(() => { void saveLabelStep(); }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kích thước thật của ảnh đã có khi ảnh không ghi kích thước (ảnh bệnh nhân gửi), để tọa độ 0..1 khớp điểm ảnh.
   useEffect(() => {
     if (!editIm || editIm.capture?.width || !photo) return;
@@ -595,6 +605,7 @@ export default function CaptureFlow() {
     }
     if (!photo || saved) { leave(); return; }
     // 16/12/2026: bộ ảnh đã tự lưu nháp; chỉ các dấu trên ảnh đại diện chưa lưu.
+    if (setMode && shots.length && draftSave !== 'saved') { setDraftMenu(true); return; }
     if (setMode && shots.length) { confirm('Thoát buồng chụp?', 'Bộ ảnh đã lưu nháp, mở lại để tiếp tục. Các dấu đang đặt trên ảnh đại diện chưa được lưu.', leave, 'Thoát', 'Ở lại'); return; }
     confirm('Hủy lần chụp?', 'Ảnh và phần đã nhập chưa được lưu sẽ bị bỏ.', leave, 'Hủy lần chụp', 'Ở lại');
   };
@@ -740,7 +751,7 @@ export default function CaptureFlow() {
     restoreMarks(resumeDraft.state, (resumeDraft.step as StepName) || 'fit');
     setResumeDraft(null);
   };
-  const restart = () => { if (editIm) void setLabelDraft(editIm.id, null).catch(() => undefined); setResumeDraft(null); };
+  const restart = () => { labelWrite.current++; setLabelSave('ok'); if (editIm) void setLabelDraft(editIm.id, null).catch(() => undefined); setResumeDraft(null); };
 
 
   // Điểm chọn vết đổi: tăng phiên bản để viền và đường đo đã xác nhận phải kiểm lại.
@@ -1445,7 +1456,7 @@ export default function CaptureFlow() {
     shots.some((x) => x.key === measuredKey && x.capture.captureId === captureId.current);
   const exitFlow = () => {
     if (pending) return;
-    if (choosingSet && draftSave === 'error' && shots.length) { setDraftMenu(true); return; }
+    if (setMode && draftSave === 'error' && shots.length) { setDraftMenu(true); return; }
     if (resumeDraft || (editing && !editDirty)) { leave(); return; }
     if (editing) {
       confirm('Thoát gán nhãn?', 'Các thay đổi chưa lưu sẽ mất. Dùng menu ⋯ để lưu nháp trước khi thoát.', leave, 'Thoát', 'Ở lại');
@@ -1481,7 +1492,7 @@ export default function CaptureFlow() {
   };
   const previousButton = <Button label={drawingNow ? 'Hủy chỉnh sửa' : 'Bước trước'} icon="chevron-back" variant="ghost"
     disabled={pending} onPress={previousStep} style={{ maxWidth: '44%' }} />;
-  const canReview = shots.length >= SET_MIN && !pending && !retakeKey;
+  const canReview = shots.length >= SET_MIN && draftSave === 'saved' && !pending && !retakeKey;
   const previewIndex = shots.findIndex((s) => s.key === pickedShot);
   const preview = compactCapture ? candidate ?? shots[previewIndex] : undefined;
   const footer = subFooter ? <View style={{ gap: 8 }}>
@@ -1515,11 +1526,16 @@ export default function CaptureFlow() {
       </View>}
   </View> : setMode && name === 'set' ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
+    {draftSave === 'error' && <Button label="Chưa lưu được bộ ảnh. Thử lại" variant="secondary" onPress={() => { if (shotRef.current) applySet(shotRef.current); }} />}
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {previousButton}
-      <Button label="Chọn ảnh này" disabled={pending || !browsing || shots.length < SET_MIN} onPress={measureRep} style={{ flex: 1 }} />
+      <Button label="Chọn ảnh này" disabled={pending || draftSave !== 'saved' || !browsing || shots.length < SET_MIN} onPress={measureRep} style={{ flex: 1 }} />
     </View>
   </View> : name === 'capture' ? null : <View style={{ gap: 8 }}>
+    {labelSave === 'error' && editing && editDirty && !saved && <View>
+      <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được nháp gán nhãn.</Text>
+      <Button label="Thử lưu lại" variant="secondary" disabled={busy} onPress={() => void saveLabelStep()} />
+    </View>}
     {saveFailed && name === 'review' ? <IssueNotice code="save_failed" tone="red" onAction={{ retry_save: () => void save() }} /> : null}
     {error && !(name === 'fit' && blurry) ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {name === 'review' && !editing ? <Button label="Chỉ lưu ảnh" variant="secondary" icon="image-outline" disabled={busy || !capabilities} onPress={() => void save(true)} /> : null}

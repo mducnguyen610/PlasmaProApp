@@ -103,6 +103,7 @@ async function check(browser, width, height) {
       await tid('loc-chip-status').waitFor();
       await tap(tid('quet-ma-may'));
       await tap(button('Nhập mã thủ công'));
+      assert.ok(await q.evaluate(e => document.activeElement === e));
       await p.evaluate(() => {
         const key = 'plasmapro.demo.v2';
         const d = JSON.parse(localStorage.getItem(key));

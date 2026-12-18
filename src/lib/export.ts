@@ -17,7 +17,9 @@ export const buildCsv = researchCsv;
 export async function readImageBytes(im: WoundImage): Promise<Uint8Array> {
   if (Platform.OS === 'web') {
     const url = im.uri ?? Asset.fromModule(DEMO_ASSETS[im.demoAsset ?? 1]).uri;
-    return new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Không đọc được tệp ảnh ' + im.id);
+    return new Uint8Array(await res.arrayBuffer());
   }
   const { File } = await import('expo-file-system');
   if (im.uri) return new File(im.uri).bytes();
@@ -27,11 +29,13 @@ export async function readImageBytes(im: WoundImage): Promise<Uint8Array> {
 
 /**
  * Giai đoạn B (CN2): bản PNG vẽ lại từ điểm ảnh để bỏ metadata (EXIF, vị trí, thiết bị). Ảnh gốc không bị sửa.
- * Ảnh demo và bản nghiên cứu cũ (researchUri) dùng thẳng vì đã là bản không metadata.
+ * Không thay ảnh thiếu bằng ảnh demo. Bản nghiên cứu cũ (researchUri) đã bỏ metadata.
  */
 async function strippedBytes(im: WoundImage): Promise<Uint8Array> {
-  if (im.researchUri === 'demo' || !im.uri) return readImageBytes({ ...im, uri: null });
+  if (im.researchUri === 'demo' || im.demoAsset != null)
+    throw new Error('Thiếu tệp ảnh nghiên cứu hợp lệ cho ' + im.id);
   if (im.researchUri) return readImageBytes({ ...im, uri: im.researchUri });
+  if (!im.uri) throw new Error('Thiếu tệp ảnh gốc ' + im.id);
   const rendered = await ImageManipulator.manipulate(im.uri).renderAsync();
   const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
   return readImageBytes({ ...im, uri: saved.uri });
@@ -50,13 +54,25 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
   if (!images.length || images.some(im => !allowed.has(im.id))) throw new Error('Ảnh hoặc tài khoản không đủ quyền xuất dữ liệu.');
   images = images.map(im => allowed.get(im.id)!).filter(im => selectedName(data, im, mode));
   if (!images.length) throw new Error('Không có ảnh phù hợp với kiểu xuất đã chọn.');
+  const paths = new Set<string>();
+  for (const im of images) {
+    const names = datasetNames(data, im).filenames;
+    for (const [folder, name] of mode === 'all' ? Object.entries(names) : [[mode, names[mode]]]) {
+      if (!name) continue;
+      const path = (folder + '/' + name).toLowerCase();
+      if (paths.has(path)) throw new Error('Trùng tên tệp nghiên cứu. Đã dừng xuất để tránh ghi đè.');
+      paths.add(path);
+    }
+  }
   const zip = new JSZip();
   const folder = zip.folder(mode === 'all' ? 'original' : 'images')!;
   const sizes = new Map<string, { width: number; height: number } | null>();
   for (const im of images) {
     // Tệp trong ZIP mang tên đã sửa, không chỉ đổi tiêu đề hiển thị (đặc tả 4.4, 12).
     const bytes = await strippedBytes(im);
-    sizes.set(im.id, imageSize(bytes));
+    const size = imageSize(bytes);
+    if (!size || !size.width || !size.height) throw new Error('Tệp ảnh không hợp lệ: ' + im.id);
+    sizes.set(im.id, size);
     folder.file(researchFilename(data, im, mode), bytes);
     if (mode === 'all') {
       const { filenames } = datasetNames(data, im);

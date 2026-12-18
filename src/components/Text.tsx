@@ -44,7 +44,7 @@ export function Text({ style, ...props }: TextProps) {
   return <RNText {...props} style={scaled(withGoogleSansFlex(style, { color: ink.textBody }), k)} />;
 }
 
-export function TextInput({ style, ...props }: TextInputProps) {
+export function TextInput({ style, ...props }: TextInputProps & { ref?: React.Ref<import('react-native').TextInputInstance> }) {
   const k = useContext(FontScaleContext);
   return <RNTextInput {...props} style={scaled(withGoogleSansFlex(style, {}), k)} />;
 }

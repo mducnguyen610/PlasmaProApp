@@ -5,7 +5,9 @@
  * Bốn lớp dữ liệu (N5): ảnh gốc (WoundImage.uri, không sửa), dự đoán AI (capture.wound, không sửa), nhãn bác sĩ đang gán
  * (label, chưa xác nhận), nhãn đã xác nhận (label.confirmedAt). Sửa nhãn đã xác nhận đưa nhãn về Đang gán và ghi lịch sử.
  */
-import type { Patient, WoundImage } from './types.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { assessmentSourceProblem } from './captureSet.ts';
+import type { AppData, Patient, WoundImage } from './types.ts';
 
 /** L1: loại ảnh. "data_collection" không gắn phiên, không tính cho phác đồ. */
 export type ImageType = 'baseline' | 'follow_up' | 'post_session' | 'data_collection';
@@ -130,8 +132,9 @@ export const needsLabel = (im: Img) => im.setRole !== 'supporting' && ['unlabele
  * và tệp xuất thực tế (export.ts). Đây là điều kiện của ẢNH; quyền xuất của TÀI KHOẢN quản trị (researchAccess) xét riêng ở trainingImages.
  * Thứ tự lý do theo việc cần làm trước: ảnh được phép dùng, ảnh đạt chất lượng, nhãn được xác nhận, bệnh nhân còn đồng ý.
  */
-export type ExportBlocker = 'excluded' | 'quality_fail' | 'frame_partial' | 'awaiting_label' | 'no_consent' | 'supporting';
+export type ExportBlocker = 'excluded' | 'quality_fail' | 'frame_partial' | 'awaiting_label' | 'no_consent' | 'supporting' | 'invalid_source';
 export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
+  invalid_source: 'Cần kiểm tra nguồn ảnh hoặc xác nhận lại bộ ảnh',
   excluded: 'Ảnh không được phép sử dụng',
   quality_fail: 'Ảnh không đạt chất lượng',
   frame_partial: 'Vết thương quá lớn',
@@ -160,9 +163,23 @@ export function trainingEligible(im: Img & Pick<WoundImage, 'patientId'>, patien
   return exportBlockers(im, patient).length === 0;
 }
 
+type SourceContext = Partial<Pick<AppData, 'images' | 'captureSets' | 'wounds' | 'visits'>>;
+
+/** Đối chiếu nguồn trước khi đưa ảnh vào danh sách xuất và khi tạo ZIP. */
+export function researchSourceValid(d: SourceContext, im: WoundImage) {
+  if (im.replacedBy || im.retakeRequested || im.researchUri === 'demo') return false;
+  if (d.wounds && !d.wounds.some(w => w.id === im.woundId && w.patientId === im.patientId)) return false;
+  if (im.visitId && d.visits?.some(v => v.id === im.visitId && v.patientId !== im.patientId)) return false;
+  if (!im.captureSetId && !im.setRole) return true;
+  const set = d.captureSets?.find(s => s.id === im.captureSetId);
+  if (!set || set.needsReconfirm || !d.images || !d.wounds || set.representativeImageId !== im.id ||
+      set.patientId !== im.patientId || set.visitId !== im.visitId) return false;
+  return !assessmentSourceProblem({ images: d.images, wounds: d.wounds, captureSets: d.captureSets }, { imageId: im.id, woundId: im.woundId, visitId: im.visitId });
+}
+
 /** Ảnh đủ điều kiện xuất theo điều kiện của ảnh, không xét quyền tài khoản (để hiển thị số ảnh và lý do). */
-export function eligibleImages<T extends WoundImage & { label?: ImageLabel }>(data: { images: T[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] }): T[] {
-  return data.images.filter((im) => trainingEligible(im, data.patients.find((p) => p.id === im.patientId)));
+export function eligibleImages<T extends WoundImage & { label?: ImageLabel }>(data: SourceContext & { images: T[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] }): T[] {
+  return data.images.filter((im: T) => trainingEligible(im, data.patients.find((p) => p.id === im.patientId)) && researchSourceValid(data, im));
 }
 
 /**
@@ -249,7 +266,7 @@ export function suggestImageType(im: Pick<WoundImage, 'id' | 'woundId' | 'captur
  * Kiểm tra phía ứng dụng, không thay phân quyền máy chủ.
  */
 export function trainingImages(
-  data: { images: (WoundImage & { label?: ImageLabel })[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] },
+  data: SourceContext & { images: (WoundImage & { label?: ImageLabel })[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] },
   actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined,
 ): WoundImage[] {
   if (!canExportResearch(actor)) return [];

@@ -20,7 +20,7 @@ const order: DeviceStatus[] = ['fault', 'maintenance', 'ready', 'in_use'];
 const iconButton = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.border } as const;
 const open = (id: string) => router.push({ pathname: '/devices/[id]', params: { id } });
 
-function ScanDevice({ devices, close }: { devices: Device[]; close: () => void }) {
+function ScanDevice({ devices, close, manual }: { manual: () => void; devices: Device[]; close: () => void }) {
   const [permission, ask] = useCameraPermissions();
   const [error, setError] = useState('');
   const locked = useRef(false);
@@ -50,7 +50,7 @@ function ScanDevice({ devices, close }: { devices: Device[]; close: () => void }
             open(hits[0].id);
           }} />}
       </>}
-    <Button label="Nhập mã thủ công" variant="secondary" onPress={close} />
+    <Button label="Nhập mã thủ công" variant="secondary" onPress={manual} />
   </Sheet>;
 }
 
@@ -65,6 +65,7 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState(false);
+  const search = useRef<import('react-native').TextInputInstance>(null);
   const [scan, setScan] = useState(false);
   if (me?.role !== 'doctor') return <NoAccess />;
   const list = data.devices.filter(d => deviceMatches(d, query, patient(d.patientId)?.code))
@@ -79,7 +80,7 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
   return <Screen rememberScroll="devices" header={<Header compactHub back={!tab} home={tab ? '/doctor' : undefined} title="Thiết bị" />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ flex: 1 }}>
-        <SearchField label="Tìm mã máy, sê-ri hoặc mã BN" placeholder="Mã máy, BN" value={query} onChangeText={setQuery} />
+        <SearchField inputRef={search} label="Tìm mã máy, sê-ri hoặc mã BN" placeholder="Máy, sê-ri, BN" value={query} onChangeText={setQuery} />
       </View>
       <Pressable testID="quet-ma-may" accessibilityRole="button" accessibilityLabel="Quét mã thiết bị" onPress={() => setScan(true)} style={iconButton}>
         <Ionicons name="barcode-outline" size={26} color={C.primary} />
@@ -97,7 +98,10 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
     </Pressable>}
     <ActiveFilters defs={defs} values={{ status: filter }} onClear={() => setFilter('all')} />
     <FilterSheet visible={sheet} defs={defs} values={{ status: filter }} onApply={v => setFilter(v.status as Filter)} onClose={() => setSheet(false)} />
-    {scan && <ScanDevice devices={data.devices} close={() => setScan(false)} />}
+    {scan && <ScanDevice devices={data.devices} close={() => setScan(false)} manual={() => {
+      setScan(false);
+      requestAnimationFrame(() => search.current?.focus());
+    }} />}
     {!shown.length && <Empty icon="search" text={data.devices.length ? 'Không tìm thấy thiết bị phù hợp.' : 'Chưa có thiết bị.'} />}
     {shown.map(d => {
       const st = deviceStatus(d);

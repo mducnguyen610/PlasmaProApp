@@ -87,9 +87,23 @@ export function draftScope(by: string, p: Record<string, string | undefined>): s
 export const draftOf = (d: Pick<AppData, 'captureDrafts'>, scope: string) => (d.captureDrafts ?? []).find((x) => x.scope === scope);
 export const draftsBy = (d: Pick<AppData, 'captureDrafts'>, by: string | undefined) => (d.captureDrafts ?? []).filter((x) => x.by === by);
 
+export function canAccessCaptureDraft(d: Pick<AppData, 'patients' | 'wounds' | 'visits' | 'captureDrafts'>, dr: CaptureSetDraft, actor: Account | null) {
+  if (!actor || actor.role !== 'doctor' || actor.id !== dr.by || actor.locked || actor.pendingApproval) return false;
+  if (d.captureDrafts?.some(x => (x.id === dr.id || x.scope === dr.scope) &&
+    (x.by !== dr.by || x.patientId !== dr.patientId || x.woundId !== dr.woundId || x.visitId !== dr.visitId))) return false;
+  if (!dr.patientId) return !dr.woundId && !dr.visitId && dr.params.bn === 'moi';
+  const p = d.patients.find(x => x.id === dr.patientId);
+  if (!p || !canManagePatient(actor, p) || p.archivedAt) return false;
+  if (dr.woundId && !d.wounds.some(w => w.id === dr.woundId && w.patientId === p.id && w.status !== 'closed')) return false;
+  if (dr.visitId && !d.visits?.some(v => v.id === dr.visitId && v.patientId === p.id)) return false;
+  return (!dr.params.bn || dr.params.bn === p.id) && (!dr.params.woundId || dr.params.woundId === dr.woundId) &&
+    (!dr.params.visitId || dr.params.visitId === dr.visitId);
+}
+
 /** Tự lưu nháp: thay nháp cùng ngữ cảnh (không tạo bản trùng). Nháp rỗng thì xóa. */
 export function applySaveCaptureDraft(d: AppData, dr: CaptureSetDraft, actor: Account | null): AppData {
   if (!actor || actor.role !== 'doctor' || actor.id !== dr.by || actor.locked || actor.pendingApproval) fail('Chỉ bác sĩ đang chụp được lưu nháp bộ ảnh.');
+  if (!canAccessCaptureDraft(d, dr, actor)) fail('Không có quyền lưu nháp trong hồ sơ hoặc lần khám này.');
   const rest = (d.captureDrafts ?? []).filter((x) => x.id !== dr.id && x.scope !== dr.scope);
   return { ...d, captureDrafts: dr.shots.length ? [...rest, dr] : rest };
 }
@@ -100,7 +114,7 @@ export function applyDropCaptureDraft(d: AppData, id: string, actor?: Account | 
   const dr = list.find((x) => x.id === id);
   if (!dr) return d;
   // 16/12/2026 (review PR 101, VII): chỉ bác sĩ tạo nháp được bỏ nháp (khi có người thực hiện; dọn sau khi lưu bộ ảnh do chính luồng chụp gọi).
-  if (actor !== undefined && (!actor || actor.id !== dr.by || actor.locked)) fail('Chỉ bác sĩ tạo nháp được bỏ nháp bộ ảnh này.');
+  if (actor !== undefined && !canAccessCaptureDraft(d, dr, actor)) fail('Chỉ bác sĩ tạo nháp được bỏ nháp bộ ảnh này.');
   return { ...d, captureDrafts: list.filter((x) => x.id !== id) };
 }
 
@@ -146,6 +160,9 @@ export function applyChangeRepresentative(d: AppData, setId: string, imageId: st
   if (!set.imageIds.includes(imageId)) fail('Ảnh không thuộc bộ ảnh này.');
   const target = d.images.find((i) => i.id === imageId);
   if (!target || !usable(target)) fail('Ảnh đã bị loại hoặc thay thế, không dùng làm ảnh đại diện.');
+  if (!target || target.captureSetId !== set.id || target.patientId !== set.patientId || target.woundId !== set.woundId ||
+    target.visitId !== set.visitId || !d.wounds.some(w => w.id === set.woundId && w.patientId === set.patientId) ||
+    d.visits?.some(v => v.id === set.visitId && v.patientId !== set.patientId)) fail('Ảnh không khớp hồ sơ, vết thương hoặc lần khám.');
   if (set.representativeImageId === imageId) return d;
   const from = set.representativeImageId;
   const fromImg = d.images.find((i) => i.id === from);
@@ -215,6 +232,8 @@ export function assessmentSourceProblem(d: Pick<AppData, 'images' | 'captureSets
   const im = d.images.find((i) => i.id === x.imageId);
   if (!im) return 'Không tìm thấy ảnh.';
   if (im.woundId !== x.woundId) return 'Ảnh được chọn không thuộc vết thương này.';
+  if (d.wounds.some(w => w.id === x.woundId && w.patientId !== im.patientId)) return 'Ảnh không khớp bệnh nhân của vết thương.';
+  if (x.visitId && im.visitId && im.visitId !== x.visitId) return 'Ảnh thuộc lần khám khác.';
   if (!usable(im)) return 'Ảnh đã bị loại hoặc đã được thay, không dùng để đánh giá.';
   if (!im.captureSetId && !im.setRole) return null;
   if (im.setRole === 'supporting') return 'Ảnh bổ sung chỉ để xem tham khảo. Muốn dùng ảnh này để đo và đánh giá, đổi ảnh đại diện của bộ ảnh trước.';
@@ -224,7 +243,13 @@ export function assessmentSourceProblem(d: Pick<AppData, 'images' | 'captureSets
   if (set.status !== 'complete') return 'Bộ ảnh đã được thay bằng bộ chụp lại, chỉ xem được.';
   if (set.woundId !== x.woundId || (wound && set.patientId !== wound.patientId)) return 'Bộ ảnh không thuộc vết thương này.';
   if (x.visitId && set.visitId !== x.visitId) return 'Ảnh thuộc lần khám khác.';
-  if (im.visitId && set.visitId !== im.visitId) return 'Ảnh không khớp lần khám của bộ ảnh.';
+  if (set.visitId !== im.visitId || im.patientId !== set.patientId) return 'Ảnh không khớp bệnh nhân hoặc lần khám của bộ ảnh.';
+  if (new Set(set.imageIds).size !== set.imageIds.length) return 'Bộ ảnh có mã ảnh trùng nhau.';
+  if (set.imageIds.some(id => {
+    const member = d.images.find(i => i.id === id);
+    return member && (member.patientId !== set.patientId || member.woundId !== set.woundId ||
+      member.visitId !== set.visitId || member.captureSetId !== set.id);
+  })) return 'Bộ ảnh có ảnh không khớp hồ sơ, vết thương hoặc lần khám.';
   const valid = set.imageIds.filter((id) => { const i = d.images.find((y) => y.id === id); return !!i && usable(i) && i.captureSetId === set.id; });
   if (valid.length < SET_MIN || valid.length > SET_MAX) return `Bộ ảnh cần ${SET_MIN} đến ${SET_MAX} ảnh hợp lệ (hiện có ${valid.length}).`;
   if (!set.imageIds.includes(im.id)) return 'Ảnh không thuộc bộ ảnh.';

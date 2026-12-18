@@ -1,7 +1,9 @@
 import type { AppData, WoundImage } from './types';
 import type { CriterionResult } from './criteriaAssessment';
-import { confirmedArea, measureVersionOf, tissueVersionOf } from './assessmentMeasurement';
-import { buildFilename } from './naming';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { confirmedArea, measureVersionOf, tissueVersionOf } from './assessmentMeasurement.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { buildFilename } from './naming.ts';
 
 export type DatasetMode = 'original' | 'area' | 'assessment' | 'all';
 type Rule = { id: string; code: string; values: string[] | 'boolean' | 'cm' | 'cm2' | '%' | 'NRS'; multiple?: boolean };
@@ -55,9 +57,9 @@ function encode({ values, multiple }: Rule, { value, status }: CriterionResult):
 export function activeCriteria(data: AppData, im: WoundImage) {
   const set = im.captureSetId ? data.captureSets?.find(s => s.id === im.captureSetId) : undefined;
   if (im.setRole === 'supporting' || (im.captureSetId && (!set || set.status !== 'complete' ||
-    set.needsReconfirm || set.representativeImageId !== im.id || set.woundId !== im.woundId))) return;
+    set.needsReconfirm || set.representativeImageId !== im.id || set.woundId !== im.woundId || set.patientId !== im.patientId || set.visitId !== im.visitId))) return;
   const ev = data.evaluations.filter(e => e.criteria && e.imageId === im.id && e.woundId === im.woundId && (!e.patientId || e.patientId === im.patientId) &&
-    (!set || e.id === set.assessmentId)).sort((a,b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
+    (!e.visitId || e.visitId === im.visitId) && (!set || e.id === set.assessmentId)).sort((a,b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
   const a = ev?.criteria;
   if (!a?.confirmedAt || a.imageId !== im.id || (a.captureSetId ?? null) !== (im.captureSetId ?? null) ||
     a.measureVersion !== measureVersionOf(im) || a.tissueVersion !== tissueVersionOf(im)) return;
@@ -73,7 +75,7 @@ export function referenceArea(im: WoundImage) {
 export function datasetNames(data: AppData, im: WoundImage) {
   const p = data.patients.find(p => p.id === im.patientId);
   const w = data.wounds.find(w => w.id === im.woundId);
-  if (!p?.researchCode || !w) throw new Error('Ảnh chưa đủ thông tin nghiên cứu.');
+  if (!p?.researchCode || !w || w.patientId !== p.id) throw new Error('Ảnh chưa đủ thông tin nghiên cứu.');
   const original = buildFilename(p.researchCode, w.code, im.id, null, 'png');
   if (!/^[A-Za-z0-9_-]+\.png$/.test(original)) throw new Error('Mã ảnh nghiên cứu không hợp lệ.');
   const area = referenceArea(im);

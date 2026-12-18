@@ -111,7 +111,7 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
     const options = DEFAULT_CATALOG.criteria.find(c => c.id === rule.id).options;
     if (options) assert.deepEqual(rule.values.filter(Boolean).sort(), options.map(o => o.code).sort());
   }
-  const im = { ...image, captureSetId: 'set', setRole: 'representative' };
+  const im = { ...image, visitId: 'v1', captureSetId: 'set', setRole: 'representative' };
   const values = [5.2,3.1,12.5,0.5,'unattached',null,'soft_eschar',20,'healthy',60,15,5,'medium','serous',false,
     ['pigment','dry','dry'],true,true,false,false,5,'no',['spreading','purulent'],'improving','delayed'];
   const results = DATASET_CODES.map(({ id }, i) => ({
@@ -119,7 +119,7 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
   })).reverse();
   const criteria = { captureSetId: 'set', imageId: im.id, confirmedAt: 'PRIVATE_TIME', catalogVersion: 1,
     measureVersion: measureVersionOf(im), tissueVersion: null, results };
-  const set = { id: 'set', woundId: im.woundId, representativeImageId: im.id, status: 'complete', assessmentId: 'ev' };
+  const set = { id: 'set', patientId: im.patientId, visitId: im.visitId, woundId: im.woundId, representativeImageId: im.id, status: 'complete', assessmentId: 'ev' };
   const d = { ...data, images:[im], captureSets:[set], evaluations:[{ id:'ev', woundId:im.woundId, imageId:im.id, criteria }] };
   const base = 'RS-A1B2_VT01_IMG0001';
   const names = { original:base+'.png', area:base+'_area_12.5_cm2.png',
@@ -136,7 +136,7 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
   assert.equal(selectedName(d,{...im,areaCm2:0},'area'),base+'_area_0.0_cm2.png');
   assert.equal(selectedName(d,{...im,areaCm2:3},'assessment'),null);
   assert.equal(selectedName(d,{...im,setRole:'supporting'},'assessment'),null);
-  for (const patch of [{needsReconfirm:true},{status:'replaced'},{assessmentId:'old'},{representativeImageId:'other'}]) {
+  for (const patch of [{patientId:'other'},{visitId:'other'},{needsReconfirm:true},{status:'replaced'},{assessmentId:'old'},{representativeImageId:'other'}]) {
     assert.equal(selectedName({...d,captureSets:[{...set,...patch}]},im,'assessment'),null);
   }
   criteria.results = [

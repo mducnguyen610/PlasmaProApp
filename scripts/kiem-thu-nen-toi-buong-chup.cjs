@@ -320,7 +320,22 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.go('/guided-capture?woundId=w-3&anh=IMG9105&tu=ho-so', 2200);
   await check('N1-06 ảnh bệnh nhân gửi, chỉnh nhãn: nền tối, dòng nhận diện ghi "Bệnh nhân gửi" và mã BN', (await s.bgOf('ten-buoc')) === DARK && /Bệnh nhân gửi/.test(await s.text('ngu-canh-chup')) && /BN003/.test(await s.text('ngu-canh-chup')), await s.text('ngu-canh-chup'));
   await s.clickId('khung-within', 300); await s.click(/^Dùng ảnh này$/, 800);
+  // Chỉ mô phỏng lỗi ghi nháp trong trình duyệt thử nghiệm cho tới khi bác sĩ thử lại.
+  await s.p.evaluate(k => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === k && JSON.parse(value).labelDrafts?.some(x => x.imageId === 'IMG9105')) {
+        Storage.prototype.setItem = write;
+        throw new DOMException('Bộ nhớ đầy', 'QuotaExceededError');
+      }
+      return write.call(this, key, value);
+    };
+  }, KEY);
   await quaHieuChuan(s.p);
+  await check('N9-07 lỗi tự lưu nháp được báo ngay trên màn gán nhãn', await s.btn(/^Thử lưu lại$/).count() === 1);
+  await s.click(/^Thử lưu lại$/, 800);
+  await check('N9-08 thử lại ghi đúng nháp và tắt cảnh báo', !(await s.btn(/^Thử lưu lại$/).count()) &&
+    (await s.store()).labelDrafts?.some(x => x.imageId === 'IMG9105' && x.step === 'target'));
   await s.tap('anh-chon-vet', 0.5, 0.5);
   await s.clickId('menu-gan-nhan', 400);
   await check('N9-06 từ Chọn điểm có thể lưu nháp hoặc làm lại', (await s.btn(/^Lưu nháp và thoát$/).count()) === 1 && (await s.btn(/^Làm lại từ đầu$/).count()) === 1);

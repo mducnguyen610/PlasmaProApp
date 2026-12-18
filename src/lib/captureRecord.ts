@@ -20,7 +20,7 @@ import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
+import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyTissue, regionProblems, type TissueRegion } from './tissueRegions.ts';
 import type { CaptureMetadata } from './capture/types.ts';
@@ -225,6 +225,11 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (!capId) fail('Thiếu mã lần chụp.');
   const prior = d.images.find((i) => i.capture?.captureId === capId);
   if (prior) {
+    const owner = d.patients.find(p => p.id === prior.patientId);
+    if (!canManagePatient(actor, owner) || owner?.archivedAt || prior.uploadedBy !== actor?.id ||
+      (input.patient.kind === 'existing' && input.patient.id !== prior.patientId) ||
+      (input.wound.kind === 'existing' && input.wound.id !== prior.woundId) ||
+      (input.visitId && input.visitId !== prior.visitId)) fail('Mã lần chụp không khớp hồ sơ hoặc người phụ trách.');
     const ev = d.evaluations.find((e) => e.imageId === prior.id);
     return { data: d, patientId: prior.patientId, woundId: prior.woundId, imageId: prior.id, evaluationId: ev?.id ?? '', duplicate: true };
   }
@@ -402,8 +407,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       ...d,
       patients: newPatient ? [...d.patients, newPatient] : d.patients,
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
-      images: [...d.images.map((i) => (replacedIds.has(i.id) && i.status !== 'excluded'
-        ? (({ stampEstimate: _se, ...old }) => ({ ...old, status: 'excluded' as const, excludeReason: `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false, ...(i.stamp ? { stamp: invalidateStamp(i.stamp, now) } : {}) }))(i)
+      images: [...d.images.map((i) => (replacedIds.has(i.id)
+        ? (({ stampEstimate: _se, ...old }) => ({ ...old, status: 'excluded' as const, retakeRequested: undefined, excludeReason: i.excludeReason ?? `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false, ...(i.stamp ? { stamp: invalidateStamp(i.stamp, now) } : {}) }))(i)
         : i)), image, ...supporting],
       ...(newSet || oldSet ? { captureSets: [...(d.captureSets ?? []).map((x) => (oldSet && x.id === oldSet.id ? { ...x, status: 'replaced' as const, replacedBy: newSet?.id ?? image.id, updatedAt: now } : x)), ...(newSet ? [newSet] : [])] } : {}),
       evaluations: evaluation ? [...d.evaluations, evaluation] : d.evaluations,
@@ -618,8 +623,10 @@ export function applyWoundCause(d: AppData, woundId: string, cause: { group: Cau
 export type DataStatus = ExportBlocker | 'eligible';
 export const DATA_STATUS_LABEL: Record<DataStatus, string> = { ...EXPORT_BLOCKER_LABEL, eligible: 'Đủ điều kiện xuất' };
 
-export function exportReasons(d: Pick<AppData, 'patients'>, im: WoundImage): ExportBlocker[] {
-  return exportBlockers(im, d.patients.find((p) => p.id === im.patientId));
+export function exportReasons(d: Pick<AppData, 'patients'> & Partial<Pick<AppData, 'images' | 'wounds' | 'captureSets' | 'visits'>>, im: WoundImage): ExportBlocker[] {
+  const reasons = exportBlockers(im, d.patients.find((p) => p.id === im.patientId));
+  if (!reasons.length && !researchSourceValid(d, im)) reasons.push('invalid_source');
+  return reasons;
 }
 export function dataStatus(d: Pick<AppData, 'patients'>, im: WoundImage): DataStatus {
   return exportReasons(d, im)[0] ?? 'eligible';
