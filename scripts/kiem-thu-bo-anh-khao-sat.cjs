@@ -316,6 +316,7 @@ async function session(b, video = 'wound.y4m') {
   await s.clickBtn('Xem lại', 900);
   check('C-UI-12', 'Xem lại: đủ câu trả lời, tóm tắt từng phần', (await s.has('ks-du')) && /Cốt lõi 8 · Bổ sung 1 · Loại bỏ 0 · Chưa đủ cơ sở 1/.test(await s.text('ks-xem-lai-B')), await s.text('ks-xem-lai-B'));
   await s.clickBtn('Gửi khảo sát', 1500);
+  await s.p.getByTestId('dialog-success').getByRole('button',{name:'Xong'}).click();
   d = await s.data();
   const resp = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
   check('C-UI-13', 'Gửi: một phản hồi "đã gửi", có thời điểm gửi, đủ 23 tiêu chí trên phiếu, 9 nhận định, 1 đề xuất', resp.length === 1 && resp[0].status === 'submitted' && !!resp[0].submittedAt && Object.keys(resp[0].criteria).length === 23 && Object.keys(resp[0].likert).length === 9 && resp[0].suggestions.length === 1);
@@ -349,6 +350,7 @@ async function session(b, video = 'wound.y4m') {
   check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /chỉ gồm dữ liệu lưu trên thiết bị này/.test(await s.p.locator('body').innerText()));
   const dl = s.p.waitForEvent('download', { timeout: 5000 }).catch(() => null);
   await s.clickBtn('Xuất CSV', 800);
+  await s.p.getByTestId('dialog-success').getByRole('button',{name:'Xong'}).click();
   const file = await dl;
   let csv = '';
   if (file) { const fp = path.join(OUT, 'khao-sat.csv'); await file.saveAs(fp); csv = fs.readFileSync(fp, 'utf8'); }
@@ -357,6 +359,7 @@ async function session(b, video = 'wound.y4m') {
   check('C-UI-23', 'Thống kê sử dụng: số phiếu V1.0 và từng tiêu chí', (await s.has('su-dung-tong')) && (await s.has('sd-size-area')), await s.text('su-dung-tong'));
   await s.click(s.p.getByText('Đợt', { exact: true }).last(), 600);
   await s.clickBtn('Đóng khảo sát', 1000);
+  await s.p.getByTestId('dialog-success').getByRole('button',{name:'Xong'}).click();
   d = await s.data();
   check('C-UI-24', 'Đóng khảo sát: trạng thái đợt "closed", ghi người và thời điểm đóng', d.surveyCampaigns.find((c) => c.id === camp.id)?.status === 'closed' && !!d.surveyCampaigns.find((c) => c.id === camp.id)?.closedAt);
   await s.go('/admin-criteria', 1500);

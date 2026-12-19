@@ -1,3 +1,4 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
 /** Hồ sơ bác sĩ theo lần khám. Ảnh đang xem và ảnh đại diện là hai trạng thái độc lập. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -20,7 +21,6 @@ import { visitWoundImage } from '@/lib/captureRecord';
 import { reconfirmReasons, setImages, setOf, woundSets } from '@/lib/captureSet';
 import { localDay } from '@/lib/course';
 import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
-import { confirm, notify } from '@/lib/dialog';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { clinicalTags, evaluationDateTime, evaluationsOf, scaleName, scaleOf, tagsShown, totalOf } from '@/lib/evaluationView';
 import { fmtDate, fmtShortAt, TREND } from '@/lib/format';
@@ -77,12 +77,12 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const capture = () => {
     if (inOpen && openRec) {
       if (openSet) {
-        confirm(`Chụp lại toàn bộ ảnh của ${openRec.code}?`,
+        confirmDanger(`Chụp lại toàn bộ ảnh của ${openRec.code}?`,
           `Khi lưu, bộ mới sẽ thay cả ${openSet.imageIds.length} ảnh của vết ${w.code}. Bộ cũ và nhãn được giữ trong lịch sử. Hủy để giữ bộ đang dùng.`,
           () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại cả bộ', 'Hủy');
         return;
       }
-      confirm(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Lần khám ${openRec.code} đã có ảnh ${inOpen.id}. Ảnh mới sẽ thay ảnh này khi lưu; ảnh cũ chuyển Không sử dụng, không bị xóa. Hủy giữa chừng thì ảnh và nhãn cũ giữ nguyên.`,
+      confirmDanger(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Lần khám ${openRec.code} đã có ảnh ${inOpen.id}. Ảnh mới sẽ thay ảnh này khi lưu; ảnh cũ chuyển Không sử dụng, không bị xóa. Hủy giữa chừng thì ảnh và nhãn cũ giữ nguyên.`,
         () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại', 'Không');
       return;
     }
@@ -193,8 +193,8 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
           disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
             setSwap(false);
-            confirm('Đổi ảnh đại diện?', 'Số đo và nhãn cũ được giữ trong lịch sử. Cần kiểm tra lại số đo và phiếu trên ảnh mới.', async () => {
-              try { await changeRepresentative(set.id, x.id); select(x.id); }
+            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ được giữ trong lịch sử. Cần kiểm tra lại số đo và phiếu trên ảnh mới.', async () => {
+              try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
               catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
             }, 'Đổi ảnh đại diện', 'Giữ nguyên');
           }}>

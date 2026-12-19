@@ -1,3 +1,4 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 4.2; M26, M33, M35): chi tiết phác đồ, 5 nhóm. Nút "Đổi thông số" (tạo phiên bản
  * mới có ngày bắt đầu áp dụng) nằm ở màn này. Xóa phác đồ chỉ khi chưa có phiên (P9), giữ như trước.
@@ -12,7 +13,6 @@ import { planSummaryLines, SlotList, woundSessions } from '@/components/Protocol
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, Header, InfoRow, Muted, Screen, SectionTitle, TextLink } from '@/components/ui';
 import { localDay, phaseLabel, phasesOf } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
 import { changeHistory, protocolsOfWound, versionStatusLabel } from '@/lib/planLifecycle';
 import { planDeleteBlocker } from '@/lib/planVersion';
@@ -112,8 +112,8 @@ export default function PlanDetail() {
                 <Muted>Nhật ký ghi người xóa, thời điểm và lý do.</Muted>
                 <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
                 <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" disabled={!delReason.trim()} reason="Nhập lý do xóa."
-                  onPress={() => confirm('Xóa phác đồ', `Xóa ${view.versions.length} phiên bản của phác đồ này. Không hoàn tác được.`, async () => {
-                    try { await deletePlan(protocolId, delReason); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
+                  onPress={() => confirmDanger('Xóa phác đồ', `Xóa ${view.versions.length} phiên bản của phác đồ này. Không hoàn tác được.`, async () => {
+                    try { await deletePlan(protocolId, delReason); success('Đã xóa phác đồ'); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
                   }, 'Xóa')} />
               </View>
             )}

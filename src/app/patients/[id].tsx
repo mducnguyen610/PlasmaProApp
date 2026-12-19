@@ -1,3 +1,4 @@
+import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,7 +13,6 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, Segmented, TextLink, WoundPhoto } from '@/components/ui';
 import { formatAreaDisplay } from '@/lib/naming';
 import { unlinkedSessions } from '@/lib/patientSessions';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
@@ -89,6 +89,7 @@ export default function PatientDetail() {
       async () => {
         try {
           await assignDevice(deviceId, p.id);
+          success(`Đã giao máy ${code} cho ${p.code}`);
         } catch (e) {
           notify('Chưa giao được máy', e instanceof Error ? e.message : String(e));
         }
@@ -96,9 +97,9 @@ export default function PatientDetail() {
       `Giao ${code}`,
     );
   const takeBack = () =>
-    confirm(`Thu hồi máy ${dev?.code ?? ''} từ ${p.code}?`, `Đối chiếu mã máy ${dev?.code ?? ''} và mã hồ sơ ${p.code}. Máy được gỡ khỏi hồ sơ này, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.`, async () => {
+    confirmDanger(`Thu hồi máy ${dev?.code ?? ''} từ ${p.code}?`, `Đối chiếu mã máy ${dev?.code ?? ''} và mã hồ sơ ${p.code}. Máy được gỡ khỏi hồ sơ này, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.`, async () => {
       try {
-        if (dev) await setLifecycle(dev.id, 'returned');
+        if (dev) { await setLifecycle(dev.id, 'returned'); success(`Đã thu hồi máy ${dev.code}`); }
       } catch (e) {
         notify('Chưa thu hồi được', e instanceof Error ? e.message : String(e));
       }

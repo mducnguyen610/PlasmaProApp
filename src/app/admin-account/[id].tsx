@@ -1,12 +1,11 @@
+import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { NoAccess } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, PatientAvatar, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, PatientAvatar, Screen, SectionTitle } from '@/components/ui';
 import { ACCOUNT_STATUS, accountDisplayName, accountStatus, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/adminView';
-import { confirm, notify } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import type { Account } from '@/lib/types';
 import { C, T } from '@/theme';
@@ -16,7 +15,6 @@ import { C, T } from '@/theme';
 export default function AdminAccountDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, me, updateAccount } = useStore();
-  const [done, setDone] = useState<string | null>(null);
   if (!me || me.role !== 'admin') return <NoAccess />;
   const a = data.accounts.find((x) => x.id === id);
   if (!a) return <NoAccess notFound />;
@@ -35,10 +33,10 @@ export default function AdminAccountDetail() {
       notify('Chưa lưu được', e instanceof Error ? e.message : String(e));
       return;
     }
-    setDone(message);
+    success(message);
   };
 
-  const lock = () => confirm(
+  const lock = () => confirmDanger(
     `Khóa tài khoản ${a.name}?`,
     `${a.name} sẽ không đăng nhập được.${managed ? ` Tài khoản đang phụ trách ${managed} bệnh nhân; hãy phân công bác sĩ khác nếu cần.` : ''}`,
     () => run({ locked: true }, 'Đã khóa tài khoản.'),
@@ -57,13 +55,13 @@ export default function AdminAccountDetail() {
     () => run({ locked: false }, 'Đã mở khóa tài khoản.'),
     'Mở khóa',
   );
-  const revoke = () => confirm(
+  const revoke = () => confirmDanger(
     `Thu quyền xuất dữ liệu của ${a.name}?`,
     `${a.name} sẽ không tải được bộ dữ liệu nghiên cứu nữa. Tệp đã tải trước đó không bị thu hồi.`,
     () => run({ researchAccess: false }, 'Đã thu quyền xuất dữ liệu nghiên cứu.'),
     'Thu quyền',
   );
-  const grant = () => confirm(
+  const grant = () => confirmDanger(
     `Cấp quyền xuất dữ liệu cho ${a.name}?`,
     `${a.name} sẽ tải được ảnh vết thương và diện tích của các bệnh nhân đã đồng ý nghiên cứu.`,
     () => run({ researchAccess: true }, 'Đã cấp quyền xuất dữ liệu nghiên cứu.'),
@@ -75,7 +73,6 @@ export default function AdminAccountDetail() {
   // Hộp xác nhận, quyền và quy tắc giữ nguyên.
   return (
     <Screen header={<Header back title={name} />}>
-      {done && <Notice tone="green" icon="checkmark-circle-outline">{done}</Notice>}
       <Card hero>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <PatientAvatar name={a.role === 'patient' ? name : a.name} size={48} />

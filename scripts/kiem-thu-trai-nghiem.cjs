@@ -42,6 +42,7 @@ async function check(browser,width,height) {
       await p.getByTestId('issue-0').click();
       await btn('Gửi khảo sát');
       await p.getByText(/Đã lưu phản hồi/).waitFor();
+      await p.getByTestId('dialog-success').getByRole('button',{name:'Xong'}).click();
       const data = await read();
       const rows=data.experienceResponses;
       assert.equal(rows.length,repeat?2:1);

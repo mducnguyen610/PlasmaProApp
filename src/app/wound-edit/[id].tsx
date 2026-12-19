@@ -1,3 +1,4 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -6,7 +7,6 @@ import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { AreaGrid, SitePanel } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
@@ -39,7 +39,6 @@ export default function WoundEdit() {
   const dupes = w && complete ? sameLocationWounds(data.wounds, w.patientId, loc as LocationCode, w.id, detail) : [];
   const [group, setGroup] = useState(w?.group ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const sameCode = (a: Partial<LocationCode>, b?: LocationCode) => !!b && a.region === b.region && a.site === b.site && a.side === b.side;
@@ -66,14 +65,13 @@ export default function WoundEdit() {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
-    setFailure(null);
     try {
       await updateWound(w.id, patch);
       allowLeave();
-      notify('Đã lưu vị trí', `${w.code} giữ nguyên mã vết, ảnh, số đo và lịch sử điều trị.`);
+      success('Đã lưu vị trí', `${w.code} giữ nguyên mã vết, ảnh, số đo và lịch sử điều trị.`);
       leave();
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : String(e));
+      notify('Chưa lưu được vị trí', e instanceof Error ? e.message : String(e), () => void doSave(patch));
     } finally {
       saving.current = false;
       setBusy(false);
@@ -109,7 +107,6 @@ export default function WoundEdit() {
       header={<Header back title="Chỉnh sửa vị trí" />}
       footer={
         <View style={{ gap: 8 }}>
-          {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}
           <BottomActionBar>
             <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
             <Button label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />

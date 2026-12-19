@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 4.1, 4.3, 5; M22, M23, M29, M31, M32, M34, M35): thẻ Phác đồ ở trang vết thương
  * của bác sĩ. Từ trên xuống: phác đồ đang hoạt động (Gia hạn, Tạm dừng hoặc Tiếp tục, Kết thúc sớm, Xem chi tiết), lịch điều trị
@@ -18,7 +19,6 @@ import { sessionsOfPatient } from '@/lib/patientSessions';
 import { planDraftOf } from '@/lib/planCard';
 import { planPhotoCandidates } from '@/lib/planVersion';
 import { modeLabel } from '@/lib/device/capabilities';
-import { notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { extendBlocker, isOpenStatus, protocolsOfWound, versionStatusLabel, type ProtocolView } from '@/lib/planLifecycle';
 import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
@@ -75,8 +75,8 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const run = async (op: () => Promise<void>, done: string, after?: () => void) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
-    try { await op(); close(); notify(done, ''); after?.(); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    try { await op(); close(); success(done, ''); after?.(); }
+    catch (e) { notify('Chưa cập nhật được phác đồ', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };
   const submit = () => {

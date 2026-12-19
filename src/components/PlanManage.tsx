@@ -1,3 +1,4 @@
+import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -6,7 +7,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDateTime, PLAN_STATUS } from '@/lib/format';
 import { planDeleteBlocker } from '@/lib/planVersion';
 import { useLookups, useStore } from '@/lib/store';
@@ -66,7 +66,7 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
   const run = async (op: () => Promise<void>, done: string) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
-    try { await op(); notify(done, ''); }
+    try { await op(); success(done, ''); }
     catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };
@@ -105,7 +105,7 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
             <Muted>Phác đồ chưa có phiên điều trị nên xóa được. Mọi phiên bản của phác đồ này bị xóa; nhật ký giữ mã phác đồ, người xóa, thời điểm và lý do.</Muted>
             <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
             <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" loading={working} disabled={!delReason.trim()} reason="Nhập lý do xóa."
-              onPress={() => confirm('Xóa phác đồ', `Xóa ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này. Không hoàn tác được.`,
+              onPress={() => confirmDanger('Xóa phác đồ', `Xóa ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này. Không hoàn tác được.`,
                 () => run(async () => { await deletePlan(plan.protocolId!, delReason); setDelReason(''); }, 'Đã xóa phác đồ'), 'Xóa')} />
           </View>
         )}

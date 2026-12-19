@@ -24,7 +24,6 @@ export function PatientSchedule() {
   // 27/11/2026 (FR6): vết đang xem do bệnh nhân chọn (hoặc do màn trước truyền), không tự lấy vết đầu tiên khi có nhiều vết.
   const [pick, setPick] = useState<string | undefined>(woundParam);
   const [noteFor, setNoteFor] = useState<string | null>(sessionId ?? null);
-  const [noteSaved, setNoteSaved] = useState(false);
   const today = localDay(new Date());
   const p = patient(me?.patientId);
   if (me?.role !== 'patient' || !p) return <NoAccess />;
@@ -63,12 +62,11 @@ export function PatientSchedule() {
       <Card>
         <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>Ghi cảm giác buổi điều trị</Text>
         <Muted>{`Buổi lúc ${fmtDateTime(noteSession.start)}, ${noteSession.durationMin} phút. Bác sĩ xem được ghi chú này.`}</Muted>
-        <SessionNoteForm sessionId={noteSession.sessionId} onDone={(saved) => { setNoteFor(null); setNoteSaved(saved); }} />
+        <SessionNoteForm sessionId={noteSession.sessionId} onDone={() => setNoteFor(null)} />
         {/* Giai đoạn B (CN2 A9): gửi ảnh vết sau buổi này, gắn đúng phiên. */}
         <Button label="Gửi ảnh vết sau buổi này" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: noteSession.sessionId } })} />
       </Card>
     )}
-    {noteSaved && <Notice tone="green" icon="checkmark-circle-outline">Đã lưu cảm giác của buổi điều trị.</Notice>}
     {/* 27/11/2026 (FR6, UR1): phiên 7 ngày tới của mọi vết; mỗi phiên xác định bằng (phác đồ, ngày). Bấm phiên hôm nay để nạp. */}
     <SectionTitle>Phiên theo lịch</SectionTitle>
     <Card>

@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { useRef, useState } from 'react';
@@ -36,7 +37,6 @@ export default function ExperienceSurvey() {
     <Card style={{gap: 12}}>
       <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
       <Muted>Hãy trả lời theo trải nghiệm vừa qua. Mỗi lần gửi được lưu riêng trên máy. Không cần nhập tên.</Muted>
-      {!!status && <Text accessibilityLiveRegion="polite" style={{color: C.primary}}>{status}</Text>}
       <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
     </Card>
     {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
@@ -53,10 +53,18 @@ export default function ExperienceSurvey() {
     try {
       await recordExperience(next, submit);
       if (seq.current !== n) return;
-      setStatus(submit ? 'Đã lưu phản hồi. Cảm ơn bác sĩ!' : 'Đã lưu nháp');
-      if (submit) setForm(undefined);
+      setStatus(submit ? '' : 'Đã lưu nháp');
+      if (submit) {
+        setForm(undefined);
+        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị. Cảm ơn bác sĩ!');
+      }
     } catch (e) {
-      if (seq.current === n) { setStatus(''); setError(e instanceof Error ? e.message : 'Chưa lưu được.'); }
+      if (seq.current === n) {
+        setStatus('');
+        const message = e instanceof Error ? e.message : 'Chưa lưu được.';
+        if (submit) notify('Chưa lưu được phản hồi', message, () => void update({}, true));
+        else setError(message);
+      }
     } finally { if (submit) { sending.current = false; setBusy(false); } }
   };
   const {page, issues, answers} = form;

@@ -12,6 +12,8 @@ import { deviceWarnings, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
 import { fmtDateTime } from '@/lib/format';
+import { notify } from '@/lib/dialog';
+import { issue } from '@/lib/errorCatalog';
 import { pickPhoto, type PickedPhoto } from '@/lib/photos';
 import { useLookups, useStore } from '@/lib/store';
 import { C } from '@/theme';
@@ -31,7 +33,6 @@ export default function PatientPhoto() {
   const ses = data.sessions.find((s) => s.sessionId === sessionId);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const lock = useRef(false);
   // 08/12/2026: ảnh đã lưu trên máy (mã ảnh); màn ở lại để hiện trạng thái gửi thật, không quay về ngay.
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -45,9 +46,8 @@ export default function PatientPhoto() {
   const w = wound(woundId);
 
   const pick = async (source: 'camera' | 'library') => {
-    setError('');
     try { const r = await pickPhoto(source); if (r) setPhoto(r); }
-    catch { setError('Không đọc được ảnh.'); }
+    catch { notify('Không đọc được ảnh', 'Vui lòng chọn lại ảnh.'); }
   };
   const saved = savedId ? data.images.find((i) => i.id === savedId) : undefined;
   const state = saved ? sendStateOf(saved) : null;
@@ -56,14 +56,19 @@ export default function PatientPhoto() {
   // Lưu trên máy trước (một lần), rồi gửi. Gửi lại chỉ gửi ảnh đã lưu, không tạo ảnh mới.
   const send = async () => {
     if (!photo || !woundId || lock.current) return;
-    lock.current = true; setBusy(true); setError('');
+    lock.current = true; setBusy(true);
     let id = savedId;
     try {
       if (!id) {
         const im = await addImage({ woundId, uri: photo.uri, ext: photo.ext, captureDate: photo.captureDate, source: 'patient', sessionId: ses.sessionId });
         id = im.id; setSavedId(id); allowLeave();
       }
-    } catch { setError('save_failed'); lock.current = false; setBusy(false); return; }
+    } catch {
+      lock.current = false; setBusy(false);
+      const error = issue('save_failed');
+      notify(error.problem, error.meaning + ' ' + error.fix, send);
+      return;
+    }
     try { await sendPatientImage(id); } catch { /* trạng thái gửi đã ghi trong dữ liệu */ }
     finally { lock.current = false; setBusy(false); }
   };
@@ -71,8 +76,6 @@ export default function PatientPhoto() {
   return (
     <Screen header={<Header back title="Ảnh sau điều trị" subtitle="Gửi bác sĩ ảnh vết thương sau phiên" />}
       footer={<View style={{ gap: 8 }}>
-        {error === 'save_failed' ? <IssueNotice code="save_failed" tone="red" onAction={{ retry_save: () => void send() }} />
-          : error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         {saved ? <BottomActionBar>
             {state !== 'sent' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} disabled={state === 'sending'} onPress={send} /> : null}
             <Button label="Xong" icon="checkmark" variant={state === 'sent' ? 'primary' : 'secondary'} disabled={busy} onPress={() => router.back()} />

@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,7 +8,6 @@ import { Text } from '@/components/Text';
 
 import { Button, Card, Chip, Disclosure, Field, Header, Muted, Screen, Segmented } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import { C, size, T } from '@/theme';
@@ -56,7 +56,7 @@ export default function Report() {
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    notify('Đã lưu trên điện thoại', `Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ. ${kind === 'device' ? 'Bác sĩ phụ trách và quản trị thiết bị' : 'Bác sĩ phụ trách'} chỉ thấy khi xem trên cùng máy. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Đừng chờ trả lời trong ứng dụng.`);
+    success('Đã lưu trên điện thoại', `Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ. ${kind === 'device' ? 'Bác sĩ phụ trách và quản trị thiết bị' : 'Bác sĩ phụ trách'} chỉ thấy khi xem trên cùng máy. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Đừng chờ trả lời trong ứng dụng.`);
     router.back();
   };
 

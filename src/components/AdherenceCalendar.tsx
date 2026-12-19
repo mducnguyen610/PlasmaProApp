@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -6,7 +7,6 @@ import { Text } from '@/components/Text';
 import { Button, Card, HeaderButton, Muted } from '@/components/ui';
 import { monthCells, type DayCell, type DayKind } from '@/lib/adherence';
 import { isScheduled, localDay } from '@/lib/course';
-import { notify } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Reminder } from '@/lib/reminders';
@@ -201,7 +201,9 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
     try {
       await setSessionPain(sessionId, { painBefore: before, painAfter: after, ...flags });
       if (flags.rednessNextDay || flags.swellingNextDay) {
-        notify('Đã ghi phản ứng da', 'Bác sĩ sẽ thấy ghi chú này trong hồ sơ của bạn. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+        success('Đã ghi phản ứng da', 'Bác sĩ sẽ thấy ghi chú này trong hồ sơ của bạn. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+      } else if (!((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN)) {
+        success('Đã lưu cảm giác của buổi điều trị');
       }
       onDone(true);
       if ((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN) {

@@ -1,7 +1,7 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Image, View } from 'react-native';
-import { confirm } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
@@ -12,7 +12,6 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
   const { data, me, readBarcode } = useStore();
   const link = data.barcodeLinks?.find(b => b.patientId === patient.id);
   const [preview, setPreview] = useState('');
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const version = useRef(0);
   useFocusEffect(useCallback(() => {
@@ -25,15 +24,15 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
   const view = async () => {
     if (preview) { setPreview(''); return; }
     const start = version.current;
-    setBusy(true); setMessage('');
+    setBusy(true);
     try {
       const bytes = await readBarcode(patient.id);
       if (start === version.current) setPreview('data:image/jpeg;base64,' + bytes);
-    } catch { setMessage('Không đọc được ảnh đối chiếu trên máy này.'); }
+    } catch { notify('Không đọc được ảnh đối chiếu', 'Kiểm tra ảnh đã lưu trên thiết bị.', view); }
     finally { setBusy(false); }
   };
   const handover = async () => {
-    setBusy(true); setMessage('');
+    setBusy(true);
     try {
       const { StorageAccessFramework: saf, EncodingType } = await import('expo-file-system/legacy');
       const dest = await saf.requestDirectoryPermissionsAsync();
@@ -41,8 +40,8 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
       const bytes = await readBarcode(patient.id);
       const uri = await saf.createFileAsync(dest.directoryUri, patient.code + '-barcode', 'image/jpeg');
       await saf.writeAsStringAsync(uri, bytes, { encoding: EncodingType.Base64 });
-      setMessage('Đã xuất ảnh đối chiếu của ' + patient.code + '.');
-    } catch { setMessage('Chưa xuất được ảnh. Kiểm tra quyền ghi vào thư mục đã chọn.'); }
+      success('Đã xuất ảnh đối chiếu của ' + patient.code + '.');
+    } catch { notify('Chưa xuất được ảnh', 'Kiểm tra quyền ghi vào thư mục đã chọn.'); }
     finally { setBusy(false); }
   };
   return (
@@ -57,7 +56,6 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
       </>}
       {!patient.archivedAt && <Button variant="ghost" disabled={busy} label={link ? 'Thay ảnh mã' : 'Liên kết mã bệnh viện'} onPress={() =>
         confirm(patient.code, link ? 'Ảnh cũ sẽ được thay sau khi quét đúng mã đã liên kết.' : 'Kiểm tra đúng bệnh nhân trước khi gắn mã vào hồ sơ này.', scan, 'Tiếp tục')} />}
-      {!!message && <Muted>{message}</Muted>}
     </View>
   );
 }

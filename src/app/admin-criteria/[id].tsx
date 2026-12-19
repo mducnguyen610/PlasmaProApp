@@ -1,3 +1,4 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -10,7 +11,6 @@ import {
   canConfigureCatalog, criterionProblems, CRITERIA_GROUPS, currentCatalog, preparedCatalog, GROUP_TITLE, KIND_LABEL, LINK_LABEL, usedCriteria,
   type CatalogCriterion, type CriterionKind, type CriterionOption, type GroupCode,
 } from '@/lib/criteriaCatalog';
-import { confirm, notify } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import { C, radius, T } from '@/theme';
 
@@ -61,16 +61,16 @@ export default function AdminCriterion() {
       const v = isNew
         ? await editCriteriaCatalog({ type: 'add', criterion: (({ id: _id, active: _a, ...rest }) => rest)(clean) })
         : await editCriteriaCatalog({ type: 'update', id: clean.id, patch: (({ id: _id, ...rest }) => rest)(clean) });
-      notify('Đã lưu tiêu chí', `Danh mục hiện hành: phiên bản ${v}.`);
+      success('Đã lưu tiêu chí', `Danh mục hiện hành: phiên bản ${v}.`);
       router.back();
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); lock.current = false; }
+    } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); lock.current = false; }
     finally { setBusy(false); }
   };
-  const remove = () => confirm(`Xóa "${f.name}"?`, 'Chỉ xóa được tiêu chí chưa có dữ liệu và chưa có trong phiên bản đã phát hành trước đó. Lưu thành phiên bản mới.', async () => {
-    try { await editCriteriaCatalog({ type: 'delete', id: f.id }); router.back(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  const remove = () => confirmDanger(`Xóa "${f.name}"?`, 'Chỉ xóa được tiêu chí chưa có dữ liệu và chưa có trong phiên bản đã phát hành trước đó. Lưu thành phiên bản mới.', async () => {
+    try { await editCriteriaCatalog({ type: 'delete', id: f.id }); success('Đã xóa tiêu chí'); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   }, 'Xóa');
   const toggleActive = async () => {
-    try { await editCriteriaCatalog({ type: 'setActive', id: f.id, active: !orig!.active }); router.back(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try { await editCriteriaCatalog({ type: 'setActive', id: f.id, active: !orig!.active }); success(orig!.active ? 'Đã ngừng sử dụng tiêu chí' : 'Đã bật tiêu chí'); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   };
 
   return (

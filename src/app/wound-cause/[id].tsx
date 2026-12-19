@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -31,8 +32,8 @@ export default function WoundCauseEdit() {
     if (e) { setError(e); return; }
     if (lock.current) return;
     lock.current = true; setBusy(true);
-    try { await setWoundCause(w.id, { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! }); router.back(); }
-    catch (x) { setError(x instanceof Error ? x.message : 'Chưa lưu được.'); lock.current = false; }
+    try { await setWoundCause(w.id, { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! }); success('Đã lưu nguyên nhân vết thương'); router.back(); }
+    catch (x) { lock.current = false; notify('Chưa lưu được nguyên nhân', x instanceof Error ? x.message : undefined, save); }
     finally { setBusy(false); }
   };
   return (

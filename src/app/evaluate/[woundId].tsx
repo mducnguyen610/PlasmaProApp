@@ -1,3 +1,4 @@
+import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
@@ -22,7 +23,6 @@ import { assessmentSourceProblem, representativeOf, setDraft, setImages, setOf }
 import {
   assessmentPages, catalogAt, catalogName, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode,
 } from '@/lib/criteriaCatalog';
-import { confirm } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { DEMO_ASSETS } from '@/lib/seed';
@@ -247,9 +247,9 @@ export default function Evaluate() {
   const dropDraft = () => {
     setMenu(false);
     if (!draftId) { setLeaving(true); allowLeave(); router.back(); return; }
-    confirm('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo, vùng mô không bị xóa.`, async () => {
+    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo, vùng mô không bị xóa.`, async () => {
       try { await discardEvaluationDraft(draftId); setDone(true); allowLeave(); router.back(); }
-      catch (e) { setError(e instanceof Error ? e.message : 'Chưa bỏ được nháp.'); }
+      catch (e) { notify('Chưa bỏ được nháp', e instanceof Error ? e.message : undefined); }
     }, 'Bỏ nháp', 'Giữ nháp');
   };
   const finish = async () => {
@@ -261,7 +261,7 @@ export default function Evaluate() {
       const r = await finalizeCriteria(id);
       setDone(true); allowLeave();
       router.replace({ pathname: '/evaluations/[id]', params: { id: r.evaluationId, saved: '1' } });
-    } catch (e) { setError(`${e instanceof Error ? e.message : 'Chưa lưu được.'} Nháp vẫn được giữ.`); lock.current = false; }
+    } catch (e) { lock.current = false; notify('Chưa lưu được phiếu', e instanceof Error ? e.message : 'Nháp vẫn được giữ.', finish); }
     finally { setBusy(false); }
   };
 
@@ -271,7 +271,7 @@ export default function Evaluate() {
     const t = setTimeout(() => {
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
       if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
-      void persist(cd).then(repeat).catch(() => confirm('Chưa lưu được nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
+      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps

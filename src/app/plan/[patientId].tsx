@@ -1,3 +1,4 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
 import { woundShortName } from '@/lib/woundLocation';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -17,7 +18,6 @@ import { PLAN } from '@/theme.status';
 import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, suggestDurationSec } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
@@ -324,7 +324,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const changeWound = (v: string) => {
     if (v === woundId) return;
     if (!dirty) { setWoundId(v); return; }
-    confirm('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
+    confirmDanger('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
   };
   /** Bỏ dấu xác nhận khi lịch hoặc liều đổi (UX-02); ghi lại để báo bác sĩ ở bước Xác nhận. */
   const unconfirm = () => {
@@ -397,7 +397,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     });
     } catch (e) {
       // Lưu thất bại: giữ nguyên dữ liệu đã nhập và dấu xác nhận để bác sĩ thử lại.
-      return fail(3, `Chưa lưu được phiên bản: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
+      return notify('Chưa lưu được phiên bản', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
     } finally {
       saving.current = false;
     }
@@ -406,7 +406,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, review, notes, reason: '', confirmed: false }));
-    notify(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
+    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
   };
 
   // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
@@ -414,9 +414,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
       setInitial(snapshot);
-      notify('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
+      success('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
     } catch (e) {
-      setErr(`Chưa lưu được nháp: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
+      notify('Chưa lưu được nháp', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
     }
   };
 

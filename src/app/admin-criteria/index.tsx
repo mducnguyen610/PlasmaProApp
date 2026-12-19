@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -7,7 +8,6 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { canConfigureCatalog, catalogList, catalogName, CRITERIA_GROUPS, currentCatalog, preparedCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
-import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { lockedVersions } from '@/lib/criteriaSurvey';
 import { useLookups, useStore } from '@/lib/store';
@@ -30,7 +30,7 @@ export default function AdminCriteria() {
   const locked = lockedVersions(data).includes(live.version);
   const versions = [...catalogList(data)].sort((a, b) => b.version - a.version);
   const run = async (f: () => Promise<number>, ok: string) => {
-    try { const v = await f(); notify(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
+    try { const v = await f(); success(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
   const row = (c: CatalogCriterion, i: number, n: number) => (
     <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: c.active ? 1 : 0.75 }}>

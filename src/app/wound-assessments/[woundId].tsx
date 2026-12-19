@@ -1,3 +1,4 @@
+import { confirmDanger, notify } from '@/lib/dialog';
 /**
  * 08/12/2026 (chỉnh UI ba nhóm): màn "Xem đánh giá" của một vết. Trả lời "Kết quả gần nhất là gì và đã thay đổi ra sao?".
  * Mở màn này không tạo phiếu nào. Từ trên xuống: đánh giá gần nhất (lượt khám, thang, tổng điểm nếu thang có tính điểm; chạm đọc phiếu),
@@ -16,7 +17,6 @@ import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
 import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
-import { confirm, notify } from '@/lib/dialog';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationsOf, evaluationWhen, scaleName, scaleOf, totalOf } from '@/lib/evaluationView';
 import { fmtShortAt } from '@/lib/format';
@@ -44,7 +44,7 @@ export default function WoundAssessments() {
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last ? totalOf(last) : null;
-  const dropDraft = (draft: NonNullable<typeof drafts[number]>) => confirm('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w.code} sẽ bị xóa. Không hoàn tác được.`, async () => {
+  const dropDraft = (draft: NonNullable<typeof drafts[number]>) => confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w.code} sẽ bị xóa. Không hoàn tác được.`, async () => {
     try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được nháp', e instanceof Error ? e.message : String(e)); }
   }, 'Bỏ nháp', 'Giữ nháp');
 

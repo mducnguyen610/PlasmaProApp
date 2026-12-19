@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
@@ -217,8 +218,9 @@ export default function CriteriaSurvey() {
     try {
       queue.take();
       await submitSurveyResponse(r);
+      success('Đã lưu phản hồi', 'Khảo sát bộ tiêu chí đã được lưu trên thiết bị. Cảm ơn bác sĩ!');
       setForm(false); setShowErrors(false);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Chưa gửi được.'); }
+    } catch (e) { notify('Chưa lưu được phản hồi', e instanceof Error ? e.message : undefined, submit); }
     finally { setBusy(false); }
   };
   const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `Đã lưu nháp ${vnTime(savedAt)}` : '';

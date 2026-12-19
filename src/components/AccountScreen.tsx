@@ -1,10 +1,10 @@
+import { confirmDanger, notify } from '@/lib/dialog';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { Button, Card, Divider, Chip, Disclosure, Header, InfoRow, Muted, Screen, SwitchRow, type IconName, PatientAvatar } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
 import { localDay } from '@/lib/course';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
@@ -71,7 +71,7 @@ export function AccountScreen() {
           label="Khôi phục dữ liệu mô phỏng"
           variant="secondary"
           icon="refresh"
-          onPress={() => confirm('Khôi phục dữ liệu', 'Mọi thay đổi trong bản demo sẽ mất.', resetDemo)}
+          onPress={() => confirmDanger('Khôi phục dữ liệu', 'Mọi thay đổi trong bản demo sẽ mất.', resetDemo, 'Khôi phục')}
         />
       </Card>}
 

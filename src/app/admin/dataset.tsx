@@ -1,10 +1,10 @@
+import { notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { MONO, Text } from '@/components/Text';
 import { Button, Card, Chip, Choices, Disclosure, Empty, Header, Muted, Notice, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
-import { notify } from '@/lib/dialog';
 import { buildCsv, exportDataset } from '@/lib/export';
 import { canExportResearch, eligibleImages, IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -34,7 +34,7 @@ export default function TechnicalDataset() {
   const download = async () => {
     if (running.current) return;
     running.current = true; setBusy(true);
-    try { const result = await exportDataset(data, shown, me.id, mode); notify('Đã xuất dữ liệu', result.count + ' ảnh · ' + result.location); }
+    try { const result = await exportDataset(data, shown, me.id, mode); success('Đã xuất dữ liệu', result.count + ' ảnh · ' + result.location); }
     catch(e) { notify('Chưa xuất được dữ liệu', String(e)); }
     finally { running.current = false; setBusy(false); }
   };

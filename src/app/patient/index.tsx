@@ -1,3 +1,4 @@
+import { inform, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -11,7 +12,6 @@ import { Text } from '@/components/Text';
 import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
 import { Button, Card, Divider, Muted, Screen, SectionTitle, SimBadge } from '@/components/ui';
 import { followUpDates, localDay } from '@/lib/course';
-import { notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { patientHomeCourses } from '@/lib/patientHome';
 import { needsPatientAck } from '@/lib/planVersion';
@@ -89,7 +89,7 @@ export default function PatientHome() {
         {/* Cảnh báo đồng bộ thu thành một chip; chạm để đọc giải thích. */}
         {dev && tasks.length > 0 && lastSyncDay !== today && (
           <Pressable
-            onPress={() => notify('Chưa nhận dữ liệu hôm nay', `${dev.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy lần nào.'} Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị. Ngày đã qua mà chưa có dữ liệu hiện là "Chưa đủ dữ liệu", không tính là bỏ lỡ khi chưa đối soát.`)}
+            onPress={() => inform('Chưa nhận dữ liệu hôm nay', `${dev.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy lần nào.'} Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị. Ngày đã qua mà chưa có dữ liệu hiện là "Chưa đủ dữ liệu", không tính là bỏ lỡ khi chưa đối soát.`)}
             accessibilityRole="button" accessibilityLabel="Chưa đồng bộ hôm nay. Chạm để xem chi tiết"
             style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.touch, paddingHorizontal: 12, borderRadius: 999, backgroundColor: C.amberSoft }}>
             <Ionicons name="cloud-offline-outline" size={18} color={C.amber} />
@@ -126,7 +126,7 @@ export default function PatientHome() {
                 notify('Chưa gửi được', `${e instanceof Error ? e.message : String(e)} Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
                 return;
               }
-              notify('Đã lưu trên điện thoại', 'Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ; bác sĩ phụ trách thấy khi xem trên cùng máy. Hãy gọi cho bác sĩ để hẹn khám. Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế, không chờ phản hồi trong ứng dụng.');
+              success('Đã lưu trên điện thoại', 'Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ; bác sĩ phụ trách thấy khi xem trên cùng máy. Hãy gọi cho bác sĩ để hẹn khám. Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế, không chờ phản hồi trong ứng dụng.');
             }} />
         )}
       </Card>
@@ -159,7 +159,8 @@ export default function PatientHome() {
                 setBusy(true);
                 try {
                   const r = await scheduleReminders(reminders);
-                  notify(r.denied ? 'Chưa bật được nhắc' : 'Đã đặt nhắc', r.denied ? 'Cần cho phép thông báo trong Cài đặt (trình duyệt không hỗ trợ).' : `${r.scheduled} thông báo lúc 8:00 các ngày hẹn.`);
+                  if (r.denied) notify('Chưa bật được nhắc', 'Cần cho phép thông báo trong Cài đặt (trình duyệt không hỗ trợ).');
+                  else success('Đã đặt nhắc', `${r.scheduled} thông báo lúc 8:00 các ngày hẹn.`);
                 } catch (e) {
                   notify('Chưa bật được nhắc', String(e));
                 } finally {

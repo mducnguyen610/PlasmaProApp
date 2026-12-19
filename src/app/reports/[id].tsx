@@ -6,7 +6,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, SectionTitle } from '@/components/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
-import { notify } from '@/lib/dialog';
+import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
@@ -36,7 +36,7 @@ export default function ReportDetail() {
     .sort((a, b) => Number(a.handled) - Number(b.handled) || b.date.localeCompare(a.date));
   const handle = async () => {
     setBusy(true);
-    try { await setReportHandled(r.id); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await setReportHandled(r.id); success('Đã xử lý báo cáo'); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   return (
     <Screen header={<Header back title="Báo cáo bất thường" subtitle={p ? `Hồ sơ ${p.code}` : undefined} />}>

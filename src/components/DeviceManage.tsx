@@ -1,9 +1,9 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
 import { DEVICE_EVENT_LABEL, DEVICE_STATUS, deviceHistory, deviceStatus } from '@/lib/deviceState';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { CARE_ITEMS, LIFECYCLE } from '@/lib/maintenance';
@@ -24,7 +24,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
   const run = async (op: () => Promise<void>, done: string) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
-    try { await op(); notify(done, ''); }
+    try { await op(); success(done, ''); }
     catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };

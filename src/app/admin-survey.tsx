@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -37,14 +38,11 @@ export default function AdminSurvey() {
   const [name, setName] = useState('');
   const [version, setVersion] = useState<number>(currentCatalog(data).version);
   const [min, setMin] = useState(1);
-  const [msg, setMsg] = useState('');
-  const [err, setErr] = useState('');
   if (!canManageSurvey(me)) return <NoAccess />;
 
   const deps = data.departments ?? [];
   const run = async (f: () => Promise<unknown>, ok: string) => {
-    setErr(''); setMsg('');
-    try { await f(); setMsg(ok); } catch (e) { setErr(e instanceof Error ? e.message : 'Chưa thực hiện được.'); }
+    try { await f(); success(ok); } catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : undefined); }
   };
   // 16/12/2026 (review PR 101, P1-02): tử số, mẫu số trên cùng một tập bác sĩ (responseRate); đợt đã đóng đọc ảnh chụp lúc đóng.
   const stats = (c: SurveyCampaign) => {
@@ -211,8 +209,6 @@ export default function AdminSurvey() {
     </Card>
     <Text style={{color: C.text, fontWeight: '700'}}>Khảo sát bộ tiêu chí</Text>
     <Segmented value={view} onChange={setView} options={[{ value: 'campaigns', label: 'Đợt' }, { value: 'results', label: 'Kết quả' }, { value: 'usage', label: 'Sử dụng' }]} />
-    {msg ? <Text testID="ks-thong-bao" style={{ color: C.green, fontWeight: '600' }}>{msg}</Text> : null}
-    {err ? <Text accessibilityRole="alert" testID="ks-loi" style={{ color: C.red, fontWeight: '600' }}>{err}</Text> : null}
     {view !== 'campaigns' ? filters : null}
     {view === 'campaigns' ? campaignsView : view === 'results' ? resultsView : usageView}
   </Screen>;
