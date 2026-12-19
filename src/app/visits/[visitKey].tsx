@@ -22,7 +22,7 @@ import { Button, Card, Disclosure, Chip, Divider, Header, Muted, Notice, Screen,
 import { localDay } from '@/lib/course';
 import { isHistoricalSource } from '@/lib/captureSet';
 import { draftsOf } from '@/lib/evaluationDraft';
-import { evaluationHeadline } from '@/lib/evaluationView';
+import { evaluationHeadline, scaleName } from '@/lib/evaluationView';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
@@ -93,7 +93,7 @@ function InferredNotice() {
   return <Notice tone="gray" icon="information-circle-outline">Lần khám suy theo ngày chụp (bản ghi cũ chưa có mã lượt và giờ bắt đầu).</Notice>;
 }
 
-/** Chế độ cả lượt: một nhóm vết với ba vùng chạm tách rời (tên vết, từng ảnh, phiếu). */
+/** Ảnh đã thay chỉ nằm trong lịch sử của nhóm ảnh. */
 function OldPhotos({ group }: { group: Visit }) {
   const { data, me } = useStore();
   if (me?.role !== 'doctor') return null;
@@ -151,27 +151,36 @@ function FormLinks({ patient: p, wound: w, visit, evaluations, imageId }: { pati
     d.patientId === p.id && !isHistoricalSource(data, d) && (d.visitId ?? data.images.find(im => im.id === d.imageId && im.woundId === w.id)?.visitId) === visit.key
   ) : undefined;
   const canFill = canEdit && !draftHere && !!visit.code;
+  const completed = evaluations.length > 0;
+  const summary = (e: Evaluation) => me?.role === 'doctor' ? scaleName(e, data) : evaluationHeadline(e, data);
   return (
-    <View style={{ gap: 8 }}>
-      {evaluations.map((e) => (
-        <OutlineLink key={e.id} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`} icon="document-text-outline"
-          label={`Xem phiếu đánh giá ${w.code}${evaluations.length > 1 ? ` · ${evaluationHeadline(e, data)}` : ''}`}
+    <View testID={`the-phieu-${w.code}`} style={{ gap: 8, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu đánh giá</Text>
+        {completed ? <Chip label="Đã hoàn tất" tone="green" icon="checkmark-circle" /> : null}
+        {draftHere ? <Chip label="Bản nháp" tone="amber" icon="create-outline" /> : null}
+        {!completed && !draftHere ? <Chip label="Chưa đánh giá" tone="gray" icon="time-outline" /> : null}
+      </View>
+      {evaluations.length === 1 ? <Muted>{summary(evaluations[0])}</Muted> : null}
+      {evaluations.map((e, i) => (
+        <OutlineLink woundCode={w.code} key={e.id} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`} icon="document-text-outline"
+          label={evaluations.length > 1 ? `Xem phiếu ${i + 1} · ${summary(e)}` : 'Xem phiếu'}
           onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />
       ))}
-      {draftHere ? <OutlineLink testID={`phieu-nhap-${w.code}`} icon="create-outline" tone="amber" label={`Tiếp tục phiếu nháp ${w.code}`}
+      {draftHere ? <OutlineLink woundCode={w.code} testID={`phieu-nhap-${w.code}`} icon="create-outline" tone="amber" label="Tiếp tục nhập"
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draftHere.id } })} /> : null}
-      {evaluations.length === 0 && !draftHere ? (canFill
-        ? <OutlineLink testID={`dien-phieu-${w.code}`} icon="add-circle-outline" label={`Điền phiếu cho ${w.code} trong lượt này`}
+      {!completed && canFill
+        ? <OutlineLink woundCode={w.code} testID={`dien-phieu-${w.code}`} icon="add-circle-outline" label="Điền phiếu"
           onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id, visitId: visit.key, ...(imageId ? { imageId } : {}) } })} />
-        : <Muted>Chưa có phiếu đánh giá trong lượt này.</Muted>) : null}
+        : null}
     </View>
   );
 }
 
-function OutlineLink({ label, onPress, icon, testID, tone }: { label: string; onPress: () => void; icon: 'document-text-outline' | 'create-outline' | 'add-circle-outline'; testID?: string; tone?: 'amber' }) {
+function OutlineLink({ label, woundCode, onPress, icon, testID, tone }: { label: string; woundCode: string; onPress: () => void; icon: 'document-text-outline' | 'create-outline' | 'add-circle-outline'; testID?: string; tone?: 'amber' }) {
   const color = tone === 'amber' ? C.amber : C.primary;
   return (
-    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={onPress}
+    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={`${label} · ${woundCode}`} onPress={onPress}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: radius.m, borderWidth: 1, borderColor: C.border, backgroundColor: pressed ? C.surfaceMuted : C.card })}>
       <Ionicons name={icon} size={20} color={color} />
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{label}</Text>
@@ -221,6 +230,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
               );
             })}
           </View> : null}
+          <OldPhotos group={g} />
           <Divider />
           <View testID="dien-tich-anh" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
             <Text style={{ flex: 1, color: C.textBody }}>Diện tích</Text>
@@ -232,14 +242,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           {primary?.captureSetId && me?.role === 'doctor' ? <TextLink label="Xem bộ ảnh trong hồ sơ" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, anh: primary.id, the: 'anh' } })} /> : null}
           <Divider />
         </> : <Muted>Lượt này chỉ có phiếu, chưa có ảnh của vết.</Muted>}
-        <View testID={`the-phieu-${w.code}`} style={{ gap: 6, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu đánh giá</Text>
-          {shownEvals.length ? <>
-            <View style={{ alignSelf: 'flex-start' }}><Chip label="Đã hoàn tất" tone="green" /></View>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0], data)}</Text>
-          </> : null}
-        </View>
-        <OldPhotos group={g} />
+        {!cur ? <OldPhotos group={g} /> : null}
         <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={primary?.id ?? cur?.id} />
       </Card>
       {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh của lượt này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}

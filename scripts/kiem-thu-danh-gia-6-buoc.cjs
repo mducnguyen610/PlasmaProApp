@@ -164,7 +164,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.click(/^Lưu nháp$/, 900);
   // Bác sĩ xác nhận vùng mô (giả lập bằng dữ liệu) rồi mở lại nháp: tỷ lệ mô hạt thành kết quả chính thức.
   await s.patch(CONF); await s.p.reload(); await s.p.waitForTimeout(2000);
-  await s.go('/wound-assessments/w-4', 1500); await s.click(/^Tiếp tục phiếu đánh giá nháp$/, 2000);
+  await s.go('/wound-assessments/w-4', 1500); await s.click(/^Tiếp tục phiếu đánh giá nháp/, 2000);
   if ((await s.stepNo()) !== '1/6') await s.clickId('doan-1', 900);
   const imgBefore = JSON.stringify((await s.store()).images);
   await fillAll(s);
@@ -275,7 +275,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.p.reload(); await s.p.waitForTimeout(2500);
   await s.go('/wound-assessments/w-4', 1500);
   const draftCard = await s.text('the-phieu-nhap');
-  await s.click(/^Tiếp tục phiếu đánh giá nháp$/, 2200);
+  await s.click(/^Tiếp tục phiếu đánh giá nháp/, 2200);
   await check('DG-13 lưu nháp, tải lại ứng dụng, "Tiếp tục phiếu đánh giá nháp" mở đúng 4/6 với dữ liệu đã nhập',
     /bước 4\/6/.test(draftCard) && (await s.stepNo()) === '4/6' && (await s.p.locator('[aria-label="Có, đang chọn"]').count()) >= 1, draftCard);
   // Chưa xác nhận lại vùng mô thì không lưu được.

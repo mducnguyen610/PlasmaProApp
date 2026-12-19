@@ -10,14 +10,14 @@ import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type Re
 import { FOLLOW_UP_PLANS } from '@/lib/clinicalCatalog';
 import { fmtDate } from '@/lib/format';
 import type { AppData, WoundImage } from '@/lib/types';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, radius, T } from '@/theme';
 
 function limit(n: number, size: number, zoom: number) {
   const bound = size * (zoom - 1) / 2;
   return Math.min(bound, Math.max(-bound, n));
 }
 
-export function ReportPhoto({ image }: { image: WoundImage }) {
+export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -33,10 +33,10 @@ export function ReportPhoto({ image }: { image: WoundImage }) {
     })),
   }), [width, height, zoom]);
   return <>
-    <Pressable testID="anh-phieu" accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh đại diện" onPress={() => setOpen(true)}>
-      <WoundPhoto image={image} fit="contain" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16 }} />
-      <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: '#0008', padding: 8, borderRadius: 12 }}>
-        <Ionicons name="expand-outline" size={22} color="#fff" />
+    <Pressable style={compact ? { width: 72, height: 72, alignSelf: 'center', marginVertical: 6 } : undefined} testID="anh-phieu" accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh đại diện" onPress={() => setOpen(true)}>
+      <WoundPhoto image={image} fit="contain" style={{ width: '100%', aspectRatio: compact ? 1 : 16 / 9, borderRadius: compact ? radius.s : 16 }} />
+      <View style={{ position: 'absolute', bottom: compact ? 2 : 8, right: compact ? 2 : 8, backgroundColor: '#0008', padding: compact ? 4 : 8, borderRadius: compact ? radius.s : 12 }}>
+        <Ionicons name="expand-outline" size={compact ? 16 : 22} color="#fff" />
       </View>
     </Pressable>
     {open && <Modal visible animationType="fade" onRequestClose={close}>
@@ -95,7 +95,7 @@ function ResultGroup({ group, rows, index, badge, edit }: Group & { index: numbe
   </Card>;
 }
 
-export function ReportResults({ data, a, edit }: { data: AppData; a: ReportData; edit?: EditGroup }) {
+export function ReportResults({ data, a, edit, preview }: { data: AppData; a: ReportData; edit?: EditGroup; preview?: WoundImage }) {
   const cat = catalogAt(data, a.catalogVersion);
   const { width, fontScale } = useWindowDimensions();
   const stack = width / fontScale < 310;
@@ -115,23 +115,32 @@ export function ReportResults({ data, a, edit }: { data: AppData; a: ReportData;
     : a.results.some(r => (r.criterionId === 'size-width' || r.criterionId === 'size-length') && r.status === 'unable') ? 'Không thể đo' : null;
   const progress = find('course-progress');
   const badge = progress ? <Chip label={value('course-progress')} tone={progress.value === 'improving' ? 'green' : progress.value === 'deteriorating' ? 'amber' : 'gray'} /> : null;
-  const metrics = [
-    [['Diện tích', value('size-area')], ...(dimensions ? [['Kích thước', dimensions]] : [])],
-    [['Mô hạt', value('bed-gran-pct')], ['Mô hoại tử', value('bed-necrotic-pct')]],
-  ];
+  // Khi có ảnh thu nhỏ, dành riêng hàng đầu cho diện tích và ảnh.
+  const metrics = [[['Diện tích', value('size-area')]]];
+  if (dimensions) {
+    const size = ['Kích thước', dimensions];
+    if (preview) metrics.push([size]);
+    else metrics[0].push(size);
+  }
+  metrics.push([['Mô hạt', value('bed-gran-pct')], ['Mô hoại tử', value('bed-necrotic-pct')]]);
   return <>
     <Card testID="ket-qua-chinh" style={{ gap: 0 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingBottom: 6 }}>
         <Text style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>Kết quả chính</Text>
         {badge}
       </View>
-      {metrics.map((pair, i) => <View key={i} style={{ flexDirection: stack ? 'column' : 'row', borderTopWidth: i ? 1 : 0, borderColor: C.divider }}>
-        {pair.map(([label, text], j) => <View key={label} style={{ flex: stack ? undefined : 1, paddingVertical: 10, gap: 4,
-          borderColor: C.divider, borderLeftWidth: j && !stack ? 1 : 0, paddingLeft: j && !stack ? 12 : 0 }}>
-          <Muted>{label}</Muted>
-          <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
-        </View>)}
-      </View>)}
+      {metrics.map((pair, i) => {
+        const photo = i === 0 ? preview : undefined;
+        const vertical = stack && !photo;
+        return <View key={i} style={{ flexDirection: vertical ? 'column' : 'row', borderTopWidth: i ? 1 : 0, borderColor: C.divider }}>
+          {pair.map(([label, text], j) => <View key={label} style={{ flex: vertical ? undefined : 1, paddingVertical: 10, gap: 4,
+            borderColor: C.divider, borderLeftWidth: j && !vertical ? 1 : 0, paddingLeft: j && !vertical ? 12 : 0 }}>
+            <Muted>{label}</Muted>
+            <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
+          </View>)}
+          {photo ? <ReportPhoto image={photo} compact /> : null}
+        </View>;
+      })}
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
       <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>

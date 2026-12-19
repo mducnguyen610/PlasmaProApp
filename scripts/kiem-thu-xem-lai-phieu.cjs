@@ -41,16 +41,23 @@ async function check(browser, width, height) {
     assert.doesNotMatch(await draft.innerText(), /4\/6/);
     assert.match(await p.getByTestId('danh-gia-gan-nhat').innerText(), /V1.0/);
     await shot('draft');
-    await btn('Tiếp tục phiếu đánh giá nháp');
+    await draft.getByRole('button',{name:/^Tiếp tục phiếu đánh giá nháp/}).click();
     const id = name => p.getByTestId(name).last();
     await id('du-tieu-chi').waitFor();
-    const summary = await id('ket-qua-chinh').innerText();
+    // Biểu tượng phóng to chỉ nằm trong thẻ kết quả ở màn xem lại.
+    const summaryText = async () => (await id('ket-qua-chinh').innerText()).replace(/[\uE000-\uF8FF]/g,'').replace(/\s+/g,' ').trim();
+    const summary = await summaryText();
     assert.match(await id('du-tieu-chi').innerText(), /Đã đủ mục bắt buộc/);
     assert.doesNotMatch(summary, /Kích thước/);
     assert.match(summary,/5,6\s*cm²/);
     assert.match(await id('trang-thai-nhap').innerText(),/Đã lưu nháp/);
     await id('anh-phieu').waitFor();
     await shot('review');
+    const thumb = await id('ket-qua-chinh').getByTestId('anh-phieu').boundingBox();
+    assert.ok(thumb.width >= 48 && thumb.height <= 80);
+    await id('anh-phieu').click();
+    await btn('Phóng to');
+    await btn('Đóng ảnh');
     // Thay đổi cuối màn phải được tự lưu ngay cả khi không bấm chuyển bước.
     await id('ngay-undetermined').click();
     await id('nhap-chua-luu').waitFor({timeout:600});
@@ -71,6 +78,8 @@ async function check(browser, width, height) {
       await id('sua-nhom-'+n).click();
       await id('so-buoc').waitFor();
       assert.equal(await id('so-buoc').innerText(), 'Bước '+Math.ceil(n/2)+'/3');
+      const stepBox = await id('so-buoc').boundingBox(), title = await id('ten-nhom').boundingBox();
+      assert.ok(stepBox.y + stepBox.height <= title.y);
       await btn('Xem lại');
       await p.waitForTimeout(600); // Chờ hết khoảng chống nhấn liên tiếp của thanh thao tác.
       await id('du-tieu-chi').waitFor();
@@ -79,12 +88,13 @@ async function check(browser, width, height) {
     const prompt = id('survey-after-save');
     await prompt.waitFor();
     await shot('review-saved');
+    await prompt.getByRole('button',{name:'Thực hiện khảo sát',exact:true}).waitFor();
     const box = await prompt.boundingBox();
     assert.ok(Math.abs(box.x + box.width/2 - width/2) < 2);
     assert.ok(Math.abs(box.y + box.height/2 - height/2) < 2);
     await btn('Để sau');
     await p.waitForURL('**/evaluations/new-ev*');
-    assert.equal(await id('ket-qua-chinh').innerText(),summary);
+    assert.equal(await summaryText(),summary);
     assert.equal(await p.getByTestId('sua-nhom-1').count(),0);
     const final = await data();
     assert.equal(final.evaluationDrafts.length,0);

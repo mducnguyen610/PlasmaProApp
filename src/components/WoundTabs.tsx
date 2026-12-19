@@ -24,11 +24,10 @@ import { isHistoricalSource, reconfirmReasons, setImages, setOf, woundSets } fro
 import { localDay } from '@/lib/course';
 import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
 import { draftsOf } from '@/lib/evaluationDraft';
-import { clinicalTags, evaluationsOf, scaleName, scaleOf, tagsShown, totalOf } from '@/lib/evaluationView';
+import { clinicalTags, evaluationsOf, scaleName, tagsShown } from '@/lib/evaluationView';
 import { fmtDate, TREND } from '@/lib/format';
 
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
-import { PWAT_MAX } from '@/lib/pwat';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 
@@ -304,25 +303,24 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           <Ionicons name="document-outline" size={20} color={C.amber} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Lưu ${recordMoment(draft.updatedAt, today)}${draft.visitId ? ` · ${records.find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
-            <View style={{ flexDirection: 'row' }}>{isHistoricalSource(data, draft) ? <Chip label="Ảnh cũ · Chỉ xem" tone="gray" /> : <Chip label="Nháp · chạm để tiếp tục" tone="amber" />}</View>
+            <View style={{ flexDirection: 'row' }}>{isHistoricalSource(data, draft) ? <Chip label="Ảnh cũ · Chỉ xem" tone="gray" /> : <Chip label="Nháp" icon="create-outline" tone="amber" />}</View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>)}
         {list.map((e, i) => {
           const set = setOf(data, e.criteria?.captureSetId);
           const status = set?.status === 'replaced' ? 'Bộ ảnh đã thay' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
-          const t = totalOf(e);
           const v = e.visitId ? records.find((x) => x.id === e.visitId && x.patientId === p.id) : undefined;
           const when = v ? recordMoment(v.startedAt, today) : recordMoment(e.evaluatedAt || e.date, today);
           const { shown, more } = tagsShown(clinicalTags(e));
           return (
             <Pressable key={e.id} testID={`dong-danh-gia-${e.id}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })}
-              accessibilityLabel={`${when}${v ? `, ${v.code}` : ''}, ${scaleName(e, data)}${t !== null ? `, ${t} điểm` : ''}, ${status}. Mở phiếu`}
+              accessibilityLabel={`${when}${v ? `, ${v.code}` : ''}, ${scaleName(e, data)}, ${status}. Mở phiếu`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderTopWidth: i || drafts.length ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name="document-text-outline" size={20} color={C.primary} />
               <View style={{ flex: 1, gap: 4 }}>
                 <VisitStamp code={v?.code} when={when} />
-                <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{e.criteria ? `${progress(e)} · ${status}` : `${scaleName(e, data)}${t !== null ? ` · ${t}/${PWAT_MAX} điểm` : scaleOf(e) === 'pwat' ? ' · chưa đủ tiêu chí' : ''} · ${status}`}</Text>
+                <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{e.criteria ? `${progress(e)} · ${status}` : `${scaleName(e, data)} · ${status}`}</Text>
                 {!e.criteria && shown.length ? <View testID={`nhan-phieu-${e.id}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {shown.map((x) => <Chip key={x} label={x} tone="gray" />)}
                   {more ? <Chip label={`+${more}`} tone="gray" /> : null}

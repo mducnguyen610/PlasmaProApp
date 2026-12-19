@@ -682,8 +682,8 @@ export default function Evaluate() {
       </Pressable> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="checkmark-circle" size={20} color={C.green} /><Text style={{ color: C.green, fontWeight: '700' }}>Đã đủ mục bắt buộc</Text>
       </View>}
-      {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : imgId ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
-      <ReportResults data={data} a={{ catalogVersion: cat.version, results }} edit={group => {
+      {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
+      <ReportResults data={data} preview={image && (image.uri || image.demoAsset != null) ? image : undefined} a={{ catalogVersion: cat.version, results }} edit={group => {
         const miss = problems.filter(x => x.group === group);
         return {
           warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,
@@ -719,13 +719,13 @@ export default function Evaluate() {
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card }}>
         {page ? <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`Bước ${step + 1}/${REVIEW}`}</Text> : null}
-          <View style={{ flex: 1 }}>
-            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: narrow ? T.body : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 }}>
+              {page ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.small }, numeric]}>{`Bước ${step + 1}/${REVIEW}`}</Text> : null}
               {dirty ? <Text testID="nhap-chua-luu" style={{ color: C.amber, fontSize: T.caption }}>Chưa lưu thay đổi</Text>
                 : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
             </View>
+            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: narrow ? T.body : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
           </View>
           {image && page?.groups.includes('exudate') ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="images-outline" size={23} color={C.primary} />
