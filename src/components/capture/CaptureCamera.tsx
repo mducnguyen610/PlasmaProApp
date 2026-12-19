@@ -119,8 +119,10 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const insets = useSafeAreaInsets();
+  // Máy thấp cần chừa thêm chỗ khi nhãn Thư viện xuống dòng.
+  const controlsHeight = winH <= 600 ? 344 : 330;
   const cameraH = compact && onStage
-    ? Math.max(146, Math.min((winW - 32) * 1.17, winH - insets.top - insets.bottom - 330 - Math.max(0, fontScale - 1) * 110 - (feedback ? 76 : 0)))
+    ? Math.max(146, Math.min((winW - 32) * 1.17, winH - insets.top - insets.bottom - controlsHeight - Math.max(0, fontScale - 1) * 110 - (feedback ? 76 : 0)))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
@@ -267,7 +269,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
       library: <ActionPressable accessibilityRole="button" accessibilityLabel={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'}
         disabled={busy} onPress={() => actions.current.fromLibrary()} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
         <Ionicons name="images-outline" size={26} color={stage.text} />
-        <Text style={{ color: stage.textSoft, fontSize: T.small }}>Thư viện</Text>
+        <Text style={{ color: stage.textSoft, fontSize: T.body, textAlign: 'center', fontWeight: '500' }}>Thư viện</Text>
       </ActionPressable>,
       shutter: <ActionPressable testID="nut-chup-bo" accessibilityRole="button"
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
@@ -295,7 +297,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   const firstFrame = compact && allowed && guidance === instruction && framingHint;
   const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
     <Text testID="huong-dan-chup" style={{ fontSize: T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
-    {firstFrame && <Text style={{ fontSize: T.small, color: K.text, textAlign: 'center' }}>{framingHint}</Text>}
+    {firstFrame && <Text style={{ fontSize: T.body, color: K.text, textAlign: 'center' }}>{framingHint}</Text>}
     {!compact && <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>}
   </View>;
   return <View style={{ gap: 12 }}>
@@ -316,7 +318,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
       {compact && liveVisible && onStage && <View pointerEvents="none" style={{ position: 'absolute', top: space.s, alignSelf: 'center', backgroundColor: C.scrim, borderRadius: radius.m, paddingHorizontal: space.s, paddingVertical: space.xxs }}>
-        <Text testID="khoang-cach-chup" style={{ fontSize: T.small, textAlign: 'center', color: farther ? K.amber : K.text }}>
+        <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>
           {farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE}`}
         </Text>
       </View>}

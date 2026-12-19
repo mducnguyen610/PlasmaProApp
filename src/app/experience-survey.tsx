@@ -10,7 +10,7 @@ import { BottomActionBar, Button, Card, Field, Header, Muted, Screen } from '@/c
 import { difficulties, questions, toggleIssue, type Experience } from '@/lib/experienceSurvey';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, radius, size, space, T } from '@/theme';
 
 const pages = ['Trải nghiệm sử dụng', 'Trải nghiệm sử dụng', 'Giao diện và điều hướng', 'Quy trình thao tác', 'Góp ý cải tiến'];
 const bounds = [0, 5, 10, 13, 18, 18];
@@ -102,11 +102,14 @@ export default function ExperienceSurvey() {
       <Card style={{gap:6}}>
         <Text style={{fontWeight:'700',color:C.text}}>19. Bác sĩ gặp khó khăn ở thao tác nào?</Text>
         <Muted>Có thể chọn nhiều mục. Không nhập thông tin nhận dạng bệnh nhân.</Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {difficulties.map((x,i) => <Pressable key={x} testID={'issue-'+i} accessibilityRole="checkbox" accessibilityState={{checked:issues.includes(i)}}
-          style={{minHeight:48,justifyContent:'center',paddingHorizontal:10,borderRadius:10,backgroundColor:issues.includes(i)?C.primary:C.card}}
+          style={{flexBasis:'47%',flexGrow:1,minHeight:size.input,justifyContent:'center',padding:space.s,borderRadius:radius.s,
+            borderWidth:1,borderColor:issues.includes(i)?C.primary:C.cardBorder,backgroundColor:issues.includes(i)?C.primary:C.card}}
           onPress={() => void update({issues:toggleIssue(issues,i)})}>
-          <Text style={{color:issues.includes(i)?C.onPrimary:C.text,fontSize:T.label}}>{x}</Text>
+          <Text style={{color:issues.includes(i)?C.onPrimary:C.text,fontSize:T.label,textAlign:'center',fontWeight:issues.includes(i)?'700':'400'}}>{x}</Text>
         </Pressable>)}
+        </View>
         {other && <Field label="Khó khăn khác" maxLength={500} value={form.other} onChangeText={other => void update({other})}/>}
       </Card>
       <Card><Field label="20. Bác sĩ muốn ưu tiên cải thiện điều gì ở Plasma Pro?" optional multiline maxLength={2000} value={form.comment} onChangeText={comment=>void update({comment})}/></Card>

@@ -322,7 +322,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       <Card style={editing ? { borderWidth: 1.5, borderColor: C.primary } : undefined}>
         {/* 02/12/2026 (tối ưu 22 màn, màn 15): một thẻ "Đo và kiểm chứng" thay hai thẻ. Số bác sĩ đo (lớn, có nguồn), kiểm chứng của bác sĩ,
             gợi ý AI (nền tím, ghi "chưa kiểm chứng") tách bằng nhãn rõ. Nguồn ảnh, thời điểm chụp, nhận diện chuyển vào "Thông tin lần chụp". */}
-        <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>
+        {!measuring && <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />
           {im.retakeRequested && <Chip label="Đã yêu cầu chụp lại" tone="amber" icon="refresh" />}
@@ -346,7 +346,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {im.excludeReason ? <InfoRow label="Lý do không sử dụng" value={im.excludeReason} /> : null}
         {/* 02/12/2026 (album ảnh ba tầng): album không còn ghi kiểm chứng, nhận diện, AI/AR nên Chi tiết ảnh luôn hiện các dòng này cho bác sĩ,
             kể cả ảnh cũ không có dữ liệu lần chụp (ghi "Chưa kiểm chứng", "Không đo", "Không có dữ liệu"). Chỉ đổi hiển thị, dữ liệu giữ nguyên. */}
-        {isDoctor ? (
+        {isDoctor && measuring && !im.verification ? <Muted>Chưa kiểm chứng vùng khoanh. Chưa có diện tích tham chiếu.</Muted> : isDoctor ? (
           <View testID="kiem-chung-anh">
             <InfoRow label="Kiểm chứng vùng khoanh" value={im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng'} />
             <InfoRow label="Diện tích tham chiếu" value={im.verification?.referenceAreaCm2 != null ? `${formatAreaDisplay(im.verification.referenceAreaCm2)} · ${im.verification.referenceMethod}` : 'Không đo'} />
@@ -398,17 +398,18 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               </>
             )}
             {/* P1-07c (QĐ-P1-3 A): cùng hai lựa chọn với B10 cộng "Khác (ghi rõ)"; ô chữ bên dưới vẫn là giá trị được lưu. */}
-            <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Cách bác sĩ đã đo</Text>
+            <Text style={{ color: C.text, fontWeight: '600' }}>Cách bác sĩ đã đo</Text>
             <Choices<string> value={methodChoice} onChange={(v) => { if (v === 'khac') { setOtherMethod(true); if ((MEASURE_METHODS as readonly string[]).includes(method.trim())) setMethod(''); } else { setOtherMethod(false); setMethod(v); } setMethodFrom(null); }}
-              options={[...MEASURE_METHODS.map((m) => ({ value: m as string, label: m as string })), { value: 'khac', label: 'Khác (ghi rõ)' }]} />
+              options={[...MEASURE_METHODS.map(m => ({ value: m, label: m === 'Thước đo trên vết thương' ? 'Thước đo' : m === 'Phần mềm đo trên ảnh' ? 'Phần mềm' : m, a11y: m })), { value: 'khac', label: 'Khác', a11y: 'Khác (ghi rõ)' }]} />
             <Field label="Phương pháp đo" optional={!im.capture}
               hint={methodFrom ? `Điền sẵn theo lần đo trước (${methodFrom.imageId}, ${fmtDate(methodFrom.captureDate)})` : im.capture ? undefined : "Nên ghi để so sánh được giữa các lần đo."}
               value={method} onChangeText={(v) => { setMethod(v); setMethodFrom(null); }} placeholder="Ví dụ: thước giấy kẻ ô, phần mềm đo trên máy tính…" />
             <View style={{ gap: 4 }}>
-              <Text style={{ color: C.textSoft, fontSize: T.caption }}>Xem trước tên sẽ lưu</Text>
-              <Text style={{ fontFamily: MONO, fontSize: T.small, color: preview ? C.green : C.textFaint, backgroundColor: preview ? C.greenSoft : C.surfaceMuted, padding: 10, borderRadius: 10 }}>
-                {preview ?? '—'}
-              </Text>
+              {preview && <Disclosure title="Xem trước tên sẽ lưu" initiallyOpen={mode === 'full'}>
+                <Text selectable style={{ fontFamily: MONO, fontSize: T.small, color: C.green, backgroundColor: C.greenSoft, padding: 10, borderRadius: 10 }}>
+                  {preview}
+                </Text>
+              </Disclosure>}
               {preview && newArea !== null && <Muted>Diện tích lưu trong hồ sơ: {formatAreaDisplay(newArea)}</Muted>}
               {warning && <Text accessibilityLiveRegion="polite" style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{warning}</Text>}
               {replacing && (

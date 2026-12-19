@@ -129,7 +129,7 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?:
 
 /** Chiều cao thanh tab (không kể vùng an toàn) và phần nút giữa nhô lên trên thanh. Dùng chung với RoleTabs. */
 export const TAB_BAR_HEIGHT = 62;
-export const DoctorBarHeight = createContext(TAB_BAR_HEIGHT);
+export const TabBarHeight = createContext(TAB_BAR_HEIGHT);
 export const FAB_RISE = 30;
 
 /** Vai trò có thanh tab nổi ở đáy (RoleTabs); màn hình trong các nhóm này cần chừa chỗ cho thanh tab. */
@@ -221,7 +221,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   // Stage 9A: từ 1024 px, nhóm có thanh tab dùng thanh bên trái (RoleTabs); không còn thanh tab ở đáy.
   const sidebar = inTabGroup && tier === 'desktop';
   const patientHome = segments[0] === 'patient' && (segments.length === 1 || segments[1] === 'index');
-  const doctorBar = useContext(DoctorBarHeight);
+  const tabBarHeight = useContext(TabBarHeight);
   const hasTabBar = inTabGroup && !sidebar && !patientHome &&
     !(segments[0] === 'doctor' && ['account', 'dataset'].includes(segments[1] ?? ''));
   const gutter = layout.gutter[tier];
@@ -229,7 +229,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   // Kéo hết trang: mục cuối dừng ngay trên thanh tab (và trên phần nút giữa nhô lên, kể cả viền 4, nếu vai trò có nút giữa), chỉ chừa 8.
   // 30/11/2026: bệnh nhân bỏ nút giữa (đã có mục Lịch điều trị trên thanh), không vai trò nào còn nút giữa nên không cộng FAB_RISE. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
   // Có footer: vùng an toàn đáy do footer chừa, nội dung chỉ cần khoảng thở 16 trên footer.
-  const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? doctorBar + insets.bottom + space.s : insets.bottom + 16;
+  const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? tabBarHeight + insets.bottom + space.s : insets.bottom + 16;
   // Giai đoạn 2: màn có footer và ô nhập (B07) cần đẩy footer lên trên bàn phím; ứng dụng edge-to-edge nên cửa sổ không tự co.
   // Chỉ bọc khi có footer để các màn khác giữ nguyên hành vi.
   const Wrap = footer ? KeyboardAvoidingView : View;
@@ -249,7 +249,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
             reportOffset(e.nativeEvent.contentOffset.y);
             if (rememberScroll && activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
           }}
-          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24, gap: space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>}
       {footer ? (
@@ -455,7 +455,7 @@ export function SectionTitle({ children, right, action, actionLabel, onAction, c
   return (
     <View style={{ marginTop: 8, marginBottom: -6 }}>
       {row}
-      <Text style={{ color: K.textSoft, fontSize: T.caption, lineHeight: 19 }}>{caption}</Text>
+      <Text style={{ color: K.textSoft, fontSize: T.caption, lineHeight: 21 }}>{caption}</Text>
     </View>
   );
 }
@@ -701,7 +701,7 @@ export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
         <AppIcon name={icon} size={24} color={C.textSoft} />
       </View>
-      <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small, lineHeight: 21, maxWidth: 320 }}>{text}</Text>
+      <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small, lineHeight: 22, maxWidth: 320 }}>{text}</Text>
     </View>
   );
 }
@@ -723,7 +723,7 @@ export function Notice({ children, tone = 'amber', icon = 'alert-circle-outline'
   return (
     <View accessible accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12, paddingRight: 12, paddingLeft: 11, borderRadius: radius.s, borderLeftWidth: 3, borderLeftColor: tone === 'gray' ? K.cardBorder : TONE_BAR[tone], backgroundColor: bg }}>
       <View style={{ marginTop: 1 }}><AppIcon name={icon} size={20} color={fg} /></View>
-      <Text style={{ flex: 1, color: K.text, fontSize: T.small, lineHeight: 21 }}>{children}</Text>
+      <Text style={{ flex: 1, color: K.text, fontSize: T.small, lineHeight: 22 }}>{children}</Text>
     </View>
   );
 }
@@ -743,7 +743,7 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
       style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: 6, paddingHorizontal: muted ? 12 : 8, marginHorizontal: muted ? 0 : -8, borderRadius: radius.m, backgroundColor: pressed ? C.neutralSoft : muted ? C.surfaceMuted : 'transparent' })}>
       <View style={{ flex: 1, gap: space.xxs }}>
         <Text style={{ color: C.text, fontWeight: detail ? '600' : '400' }}>{label}</Text>
-        {detail ? <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 21 }}>{detail}</Text> : null}
+        {detail ? <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 22 }}>{detail}</Text> : null}
       </View>
       {/* P2-08 (A29): công tắc trần 40 × 20 chỉ để nhìn; vùng chạm và trình đọc màn hình dùng cả dòng (cao tối thiểu 48), không có đích phụ. */}
       <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -927,7 +927,7 @@ export function PatientAvatar({ name, size: d = 40, muted }: { name: string; siz
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: object }) {
-  return <Text style={[{ color: useInk().textSoft, fontSize: T.small, lineHeight: 21 }, style]}>{children}</Text>;
+  return <Text style={[{ color: useInk().textSoft, fontSize: T.small, lineHeight: 22 }, style]}>{children}</Text>;
 }
 
 export function H({ children, size = 16 }: { children: ReactNode; size?: number }) {
@@ -945,7 +945,7 @@ export const s = StyleSheet.create({
   headerBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: C.primarySoft, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, borderRadius: radius.m },
   headerBtnDark: { backgroundColor: C.onNavyTint },
   headerBtnText: { color: C.primary, fontWeight: '600', fontSize: T.small },
-  card: { backgroundColor: C.card, padding: 16, gap: 10 },
+  card: { backgroundColor: C.card, paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s },
   cardFlat: { borderWidth: 1, borderColor: C.border },
   cardRaised: raised,
   cardStage: { backgroundColor: stage.surface, borderWidth: 1, borderColor: stage.hairline },
@@ -962,12 +962,12 @@ export const s = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: size.button, paddingVertical: 12, paddingHorizontal: 18, borderRadius: radiusExtra.button },
   btnShadow: {},
   btnText: { flexShrink: 1, textAlign: 'center', lineHeight: 22, fontSize: T.body, fontWeight: '600' },
-  label: { color: C.textBody, fontSize: T.small, fontWeight: '600' },
+  label: { color: C.textBody, fontSize: T.label, fontWeight: '600' },
   // outlineStyle none: tắt vòng focus mặc định của trình duyệt; trạng thái focus do viền 2 px màu primary đảm nhận (A07).
   input: { backgroundColor: C.card, borderWidth: 1, borderColor: interaction.inputBorder.rest, borderRadius: radiusExtra.input, minHeight: size.input, paddingHorizontal: 14, paddingVertical: 12, fontSize: T.body, color: C.text, ...NO_OUTLINE },
   inputStage: { backgroundColor: stage.surface, borderColor: stage.border, color: stage.text },
-  hint: { color: C.textFaint, fontSize: T.caption, lineHeight: 19 },
-  error: { color: C.red, fontSize: T.caption, fontWeight: '600' },
+  hint: { color: C.textFaint, fontSize: T.caption, lineHeight: 21 },
+  error: { color: C.red, fontSize: T.small, fontWeight: '600' },
   choice: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card },
   footer: { backgroundColor: C.bg, paddingTop: space.m },
   footerStage: { backgroundColor: stage.bg },

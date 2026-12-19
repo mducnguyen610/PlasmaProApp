@@ -58,10 +58,12 @@ export default function AdminSurvey() {
   const responses = campaign ? submittedResponses(data, { campaignId: campaign.id, ...(dept !== 'all' ? { departmentId: dept } : {}) }) : [];
 
   const filters = campaigns.length ? <Card style={{ gap: 8 }}>
-    <Text style={{ color: C.text, fontWeight: '700' }}>Đợt khảo sát</Text>
-    <Options testID="loc-dot" columns={1} items={campaigns.map((c) => ({ code: c.id, label: `${c.name} · ${catalogName(catalogAt(data, c.catalogVersion) ?? { version: c.catalogVersion })}` }))} value={campaignId} onPick={setCampaignId} />
-    <Text style={{ color: C.text, fontWeight: '700' }}>Khoa</Text>
-    <Options testID="loc-khoa" columns={1} items={[{ code: 'all', label: 'Tất cả các khoa' }, ...deps.map((d) => ({ code: d.code, label: d.name }))]} value={dept} onPick={setDept} />
+    <Disclosure title="Bộ lọc" summary={`${campaign?.name ?? 'Chọn đợt'} · ${deps.find(d => d.code === dept)?.name ?? 'Tất cả các khoa'}`}>
+      <Text style={{ color: C.text, fontWeight: '700' }}>Đợt khảo sát</Text>
+      <Options testID="loc-dot" columns={1} items={campaigns.map((c) => ({ code: c.id, label: `${c.name} · ${catalogName(catalogAt(data, c.catalogVersion) ?? { version: c.catalogVersion })}` }))} value={campaignId} onPick={setCampaignId} />
+      <Text style={{ color: C.text, fontWeight: '700' }}>Khoa</Text>
+      <Options testID="loc-khoa" columns={1} items={[{ code: 'all', label: 'Tất cả các khoa' }, ...deps.map((d) => ({ code: d.code, label: d.name }))]} value={dept} onPick={setDept} />
+    </Disclosure>
   </Card> : null;
 
   // ---- Đợt khảo sát ----
@@ -84,11 +86,12 @@ export default function AdminSurvey() {
           <Stat label="Đang trả lời" value={String(s.drafts)} />
         </View>
         {deps.length ? <View testID={`dot-${c.id}-theo-khoa`} style={{ gap: 2 }}>
-          <Text style={{ color: C.text, fontWeight: '700' }}>Tỷ lệ phản hồi theo khoa</Text>
-          {deps.map((dp) => { const r = responseRate(data, c, { departmentId: dp.code }); return <View key={dp.code} testID={`ty-le-khoa-${dp.code}`} style={{ flexDirection: 'row', gap: 8 }}>
-            <Text style={{ flex: 1, color: C.textBody }}>{dp.name}</Text>
-            <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{rateText(r)}</Text>
-          </View>; })}
+          <Disclosure title="Tỷ lệ phản hồi theo khoa">
+            {deps.map((dp) => { const r = responseRate(data, c, { departmentId: dp.code }); return <View key={dp.code} testID={`ty-le-khoa-${dp.code}`} style={{ flexDirection: 'row', gap: 8 }}>
+              <Text style={{ flex: 1, color: C.textBody }}>{dp.name}</Text>
+              <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{rateText(r)}</Text>
+            </View>; })}
+          </Disclosure>
         </View> : null}
         <Muted>{`Tỷ lệ tính theo tài khoản đủ điều kiện, mỗi tài khoản tính một lần theo khoa ở lượt gửi đầu tiên. Số lượt gửi được thống kê riêng. Mẫu số loại trừ tài khoản đã bị khóa mà chưa gửi phản hồi.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -141,25 +144,27 @@ export default function AdminSurvey() {
       </Card>
       {responses.length === 0 ? <Card><Muted>Chưa có phản hồi nào được gửi cho bộ lọc này.</Muted></Card> : null}
       {(['core', 'extra'] as const).map((tier) => <Card key={tier} testID={`ket-qua-${tier}`} style={{ gap: 0, paddingVertical: 8 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.label, paddingBottom: 6 }}>{tier === 'core' ? 'Tiêu chí cốt lõi (B)' : 'Tiêu chí bổ sung (C)'}</Text>
-        <Muted>{'Tỷ lệ tính trên số phản hồi hợp lệ (đã trả lời, trừ "Chưa đủ cơ sở nhận xét").'}</Muted>
-        {rows.filter((r) => r.tier === tier).map((r) => <View key={r.criterionId} testID={`kq-${r.criterionId}`} style={{ gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
-          <Text style={{ color: C.text, fontWeight: '600' }}>{r.name}</Text>
-          <StackBar parts={[{ n: r.core, color: C.primary }, { n: r.extra, color: C.green }, { n: r.remove, color: C.red }]} total={r.valid} />
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Cốt lõi ${r.core}/${r.valid} (${fmtPct(r.core, r.valid)}) · Bổ sung ${r.extra}/${r.valid} (${fmtPct(r.extra, r.valid)}) · Loại bỏ ${r.remove}/${r.valid} (${fmtPct(r.remove, r.valid)})`}</Text>
-          <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Hợp lệ ${r.valid} · Chưa đủ cơ sở ${r.noBasis} · Đã trả lời ${r.answered}/${responses.length}`}</Text>
-          {r.notes.length ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Ghi chú: ${r.notes.join(' | ')}`}</Text> : null}
-        </View>)}
+        <Disclosure title={tier === 'core' ? 'Tiêu chí cốt lõi (B)' : 'Tiêu chí bổ sung (C)'}>
+          <Muted>{'Tỷ lệ tính trên số phản hồi hợp lệ (đã trả lời, trừ "Chưa đủ cơ sở nhận xét").'}</Muted>
+          {rows.filter((r) => r.tier === tier).map((r) => <View key={r.criterionId} testID={`kq-${r.criterionId}`} style={{ gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
+            <Text style={{ color: C.text, fontWeight: '600' }}>{r.name}</Text>
+            <StackBar parts={[{ n: r.core, color: C.primary }, { n: r.extra, color: C.green }, { n: r.remove, color: C.red }]} total={r.valid} />
+            <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Cốt lõi ${r.core}/${r.valid} (${fmtPct(r.core, r.valid)}) · Bổ sung ${r.extra}/${r.valid} (${fmtPct(r.extra, r.valid)}) · Loại bỏ ${r.remove}/${r.valid} (${fmtPct(r.remove, r.valid)})`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Hợp lệ ${r.valid} · Chưa đủ cơ sở ${r.noBasis} · Đã trả lời ${r.answered}/${responses.length}`}</Text>
+            {r.notes.length ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Ghi chú: ${r.notes.join(' | ')}`}</Text> : null}
+          </View>)}
+        </Disclosure>
       </Card>)}
       <Card testID="ket-qua-likert" style={{ gap: 0, paddingVertical: 8 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.label, paddingBottom: 6 }}>Đánh giá tổng thể (D1 đến D9)</Text>
-        <Muted>Phân bố mức 1 đến 5. Trung vị cần ít nhất 3 phản hồi hợp lệ, khoảng tứ phân vị cần ít nhất 4.</Muted>
-        {lik.map((l) => <View key={l.id} testID={`kq-${l.id}`} style={{ gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
-          <Text style={{ color: C.text, fontWeight: '600' }}>{`${l.id}. ${l.text}`}</Text>
-          <StackBar parts={LIKERT_LEVELS.map((v, i) => ({ n: l.counts[v.value], color: LIKERT_COLORS[i] }))} total={l.valid} />
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{LIKERT_LEVELS.map((v) => `${v.value}: ${l.counts[v.value]}`).join(' · ')}</Text>
-          <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Trung vị ${l.median ?? '–'} · IQR ${l.q1 !== null && l.q3 !== null ? `${l.q1}–${l.q3}` : '–'} · hợp lệ ${l.valid} · chưa đủ cơ sở ${l.noBasis}`}</Text>
-        </View>)}
+        <Disclosure title="Đánh giá tổng thể (D1 đến D9)">
+          <Muted>Phân bố mức 1 đến 5. Trung vị cần ít nhất 3 phản hồi hợp lệ, khoảng tứ phân vị cần ít nhất 4.</Muted>
+          {lik.map((l) => <View key={l.id} testID={`kq-${l.id}`} style={{ gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
+            <Text style={{ color: C.text, fontWeight: '600' }}>{`${l.id}. ${l.text}`}</Text>
+            <StackBar parts={LIKERT_LEVELS.map((v, i) => ({ n: l.counts[v.value], color: LIKERT_COLORS[i] }))} total={l.valid} />
+            <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{LIKERT_LEVELS.map((v) => `${v.value}: ${l.counts[v.value]}`).join(' · ')}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Trung vị ${l.median ?? '–'} · IQR ${l.q1 !== null && l.q3 !== null ? `${l.q1}–${l.q3}` : '–'} · hợp lệ ${l.valid} · chưa đủ cơ sở ${l.noBasis}`}</Text>
+          </View>)}
+        </Disclosure>
       </Card>
       {opens.length || sugg.length ? <Card testID="ket-qua-y-kien" style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>Ý kiến và đề xuất (E)</Text>
@@ -186,14 +191,16 @@ export default function AdminSurvey() {
         <Muted>Phiếu lưu trước khi có thống kê sử dụng: tiêu chí cốt lõi coi là đã hiện, không có thời gian thao tác.</Muted>
       </Card>
       <Card style={{ gap: 0, paddingVertical: 8 }}>
-        {u.rows.map((r) => <View key={r.criterionId} testID={`sd-${r.criterionId}`} style={{ gap: 2, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{r.name}</Text>
-            <Chip label={r.tier === 'core' ? 'Cốt lõi' : 'Bổ sung'} tone={r.tier === 'core' ? 'blue' : 'gray'} />
-          </View>
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Đã hiện ${r.shown}/${r.forms} · Có kết quả ${r.recorded}/${r.forms} (${fmtPct(r.recorded, r.forms)}) · Bỏ trống khi hiện ${r.blankShown}`}</Text>
-          <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Không áp dụng ${r.notApplicable} · Không thể đánh giá ${r.unable} · Lấy từ ảnh ${r.fromImage} · Nhập tay ${r.manual}`}</Text>
-        </View>)}
+        <Disclosure title="Mức sử dụng từng tiêu chí" summary={`${u.rows.length} tiêu chí`}>
+          {u.rows.map((r) => <View key={r.criterionId} testID={`sd-${r.criterionId}`} style={{ gap: 2, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{r.name}</Text>
+              <Chip label={r.tier === 'core' ? 'Cốt lõi' : 'Bổ sung'} tone={r.tier === 'core' ? 'blue' : 'gray'} />
+            </View>
+            <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Đã hiện ${r.shown}/${r.forms} · Có kết quả ${r.recorded}/${r.forms} (${fmtPct(r.recorded, r.forms)}) · Bỏ trống khi hiện ${r.blankShown}`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Không áp dụng ${r.notApplicable} · Không thể đánh giá ${r.unable} · Lấy từ ảnh ${r.fromImage} · Nhập tay ${r.manual}`}</Text>
+          </View>)}
+        </Disclosure>
       </Card>
     </>;
   })();
@@ -203,7 +210,7 @@ export default function AdminSurvey() {
     <Notice icon="phone-portrait-outline" tone="gray">Kết quả chỉ gồm dữ liệu lưu trên thiết bị này. Đây là thống kê mô tả, không dùng để kết luận chung.</Notice>
     <Card style={{ gap: 8 }}>
       <Text style={{color: C.text, fontWeight: '700'}}>Trải nghiệm ứng dụng · {ux.length} lượt</Text>
-      <Muted>Mỗi lượt gửi được tính riêng, một người có thể gửi nhiều lần.</Muted>
+      {!!ux.length && <Muted>Mỗi lượt gửi được tính riêng, một người có thể gửi nhiều lần.</Muted>}
       {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(
         () => exportTextFile('trai-nghiem-' + Date.now() + '.csv', experienceCsv(ux)), 'Đã xuất phản hồi trải nghiệm.')} />}
     </Card>

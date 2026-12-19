@@ -106,6 +106,8 @@ export interface SurveyResponse {
   status: 'draft' | 'submitted';
   /** Phần đang làm, để mở lại tiếp tục. */
   section: SurveySection;
+  /** Trang trong phần B, C hoặc D. Nháp cũ bắt đầu từ trang đầu. */
+  sectionPage?: number;
   partA: { departmentId: string | null; woundGroups: string[]; localScale: string | null; localScaleOther?: string };
   criteria: Record<string, { placement?: Placement; note?: string }>;
   likert: Partial<Record<LikertId, LikertAnswer>>;
@@ -126,8 +128,8 @@ export interface SurveyResponse {
   history?: (ResponseBody & { revision: number; submittedAt?: string })[];
 }
 /** Phần nội dung bác sĩ trả lời (không gồm mã, trạng thái, thời điểm). */
-export type ResponseBody = Pick<SurveyResponse, 'departmentId' | 'section' | 'partA' | 'criteria' | 'likert' | 'open' | 'suggestions'>;
-const bodyOf = (r: ResponseBody): ResponseBody => ({ departmentId: r.departmentId, section: r.section, partA: r.partA, criteria: r.criteria, likert: r.likert, open: r.open, suggestions: r.suggestions });
+export type ResponseBody = Pick<SurveyResponse, 'departmentId' | 'section' | 'sectionPage' | 'partA' | 'criteria' | 'likert' | 'open' | 'suggestions'>;
+const bodyOf = (r: ResponseBody): ResponseBody => ({ departmentId: r.departmentId, section: r.section, sectionPage: r.sectionPage, partA: r.partA, criteria: r.criteria, likert: r.likert, open: r.open, suggestions: r.suggestions });
 /** Nội dung hiện lên biểu mẫu: bản đang sửa nếu có, nếu không là bản đã lưu. */
 export function responseForm(r: SurveyResponse): SurveyResponse {
   if (!r.edit) return r;

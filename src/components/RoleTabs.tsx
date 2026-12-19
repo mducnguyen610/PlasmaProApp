@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
-import { DoctorBarHeight, FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
+import { TabBarHeight, FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { C, radius, radiusExtra, size, T } from '@/theme';
@@ -26,11 +26,11 @@ const FAB_SLOT = 80;
  */
 function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { onHeight: (height: number) => void; role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const insets = useSafeAreaInsets();
-  // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa (giữ lề 12 pt theo TC13), giảm cỡ nhãn 1 pt để "Trang chủ", "Bệnh nhân" không bị cắt.
+  // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa, giữ nguyên cỡ nhãn và cho phép xuống dòng.
   const winW = useWindowDimensions().width;
   const pill = role === 'doctor';
   const narrow = winW < 380;
-  const labelSize = narrow ? 12 : 13;
+  const labelSize = T.caption;
   // Stage 9A: dưới 340 pt (máy 320) nhãn mục chọn không in đậm (đã có vạch chỉ báo, biểu tượng đặc, màu), ô chữ của nút giữa thu còn 60 để "Trang chủ", "Bệnh nhân" không bị cắt; nút tròn vẫn 56 nhô trên thanh.
   const fabSlot = winW < 340 ? 60 : narrow ? 72 : FAB_SLOT;
   const tier = useLayoutTier();
@@ -53,7 +53,7 @@ function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }:
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={pill ? { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 6, paddingBottom: 2 } : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
+        style={pill ? { flex: narrow && x.def.name === 'index' ? 1.13 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 } : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
         {!pill && <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />}
         <View>
           {pill && on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
@@ -66,14 +66,14 @@ function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }:
             </View>
           ) : null}
         </View>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: pill ? T.caption : fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{(pill || winW < 420) && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{(pill || winW < 420) && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
         {!pill && <View style={{ height: 5 }} />}
       </Pressable>
     );
   };
   return (
     <View testID={pill ? 'dieu-huong-bac-si' : undefined}
-      onLayout={pill ? e => onHeight(Math.max(TAB_BAR_HEIGHT, Math.ceil(e.nativeEvent.layout.height - insets.bottom))) : undefined}
+      onLayout={e => onHeight(Math.max(TAB_BAR_HEIGHT, Math.ceil(e.nativeEvent.layout.height - insets.bottom)))}
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
       <View style={{ width: '100%', maxWidth: 1080 }}>
       <View
@@ -169,12 +169,12 @@ export function RoleTabs({ role, tabs, fab }: { role: Role; tabs: TabDef[]; fab?
   const [height, setHeight] = useState(TAB_BAR_HEIGHT);
   if (!me || me.role !== role) return <Redirect href="/" />;
   return (
-    <DoctorBarHeight.Provider value={height}>
+    <TabBarHeight.Provider value={height}>
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} onHeight={setHeight} role={role} tabs={tabs} fab={fab} />}>
       {tabs.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
     </Tabs>
-    </DoctorBarHeight.Provider>
+    </TabBarHeight.Provider>
   );
 }

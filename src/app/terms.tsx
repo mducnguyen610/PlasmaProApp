@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
-import { Card, Divider, Header, Notice, Screen } from '@/components/ui';
+import { Card, Disclosure, Divider, Header, Notice, Screen } from '@/components/ui';
 import { TERMS_VERSION } from '@/lib/access';
 import { C, T } from '@/theme';
 
 /**
- * C04 Điều khoản. Stage 9A (bố cục riêng): đọc như một văn bản liền, không còn sáu thẻ rời. Phiên bản đặt đầu trang,
+ * C04 Điều khoản. Stage 9A (bố cục riêng): mở từng điều trong cùng một thẻ. Phiên bản đặt đầu trang,
  * điều 1 (đây là bản trình diễn) đặt thành dòng lưu ý vì người dùng cần biết trước khi đọc tiếp. Nội dung các điều giữ nguyên.
  */
 const SECTIONS: { title: string; body: string }[] = [
@@ -25,8 +25,9 @@ export default function Terms() {
       {SECTIONS.map((s, i) => (
         <View key={s.title} style={{ gap: 6 }}>
           {i > 0 && <Divider />}
-          <Text accessibilityRole="header" style={{ fontSize: T.body, fontWeight: '700', color: C.text }}>{s.title}</Text>
-          <Text style={{ color: C.textBody, lineHeight: 24 }}>{s.body}</Text>
+          <Disclosure title={s.title} initiallyOpen={i === 0}>
+            <Text style={{ color: C.textBody, lineHeight: 24 }}>{s.body}</Text>
+          </Disclosure>
         </View>
       ))}
     </Card>

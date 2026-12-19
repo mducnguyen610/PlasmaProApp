@@ -309,6 +309,9 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.login('quantri');
   await s.go('/admin', 1500);
   await s.clickId('o-criteria', 1500);
+  const groups = s.p.locator('[data-testid^="nhom-qt-"]');
+  await check('DG-17 danh mục ban đầu thu gọn', await groups.count() === 6 && await groups.locator('[data-testid^="dong-"]').count() === 0);
+  for (const group of await groups.all()) await group.getByRole('button').first().click();
   await check('DG-17a quản trị viên mở "Tiêu chí đánh giá": 6 nhóm, 25 tiêu chí, liên kết có biểu tượng khóa', (await s.vis(s.p.locator('[data-testid^="nhom-qt-"]')).count()) === 6 && (await s.vis(s.p.locator('[data-testid^="dong-"]')).count()) === 25, s.p.url());
   await s.clickId('sua-size-area', 1200);
   await check('DG-17b tiêu chí liên kết khóa kiểu dữ liệu, không có nút Xóa', (await s.has('lien-ket-khoa')) && (await s.has('kieu-khoa')) && !(await s.btn(/^Xóa tiêu chí$/).count()));
@@ -323,6 +326,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await check('DG-17c sửa tên và thêm tiêu chí: mỗi lần một phiên bản (hiện hành 5 sau 1, V1.0, 3), phiên bản 1 giữ nguyên',
     curC.version === 5 && curC.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu tối đa' && curC.criteria.some((c) => c.name === 'Màu dịch') && cats.find((c) => c.version === 1)?.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu', `v${curC.version}`);
   await s.go('/admin-criteria', 1200); await s.p.getByText('Xem trước', { exact: true }).last().click(); await s.p.waitForTimeout(700);
+  for (const group of await s.p.locator('[data-testid^="xem-truoc-"]').all()) await group.getByRole('button').first().click();
   await check('DG-17d xem trước phiếu: 6 màn, có tiêu chí mới', (await s.vis(s.p.locator('[data-testid^="xem-truoc-"]')).count()) === 6 && /Màu dịch/.test(await s.body()));
   await s.login('bacsi');
   await s.go(`/evaluations/${savedId}`, 1800);

@@ -37,6 +37,8 @@ Khi mở màn hình, người dùng cần nhận ra ngay đối tượng đang x
 - **Phân biệt các vùng bấm.** Dùng động từ cụ thể và nhãn trợ năng cho nút biểu tượng. Giữ vị trí nút ổn định khi trạng thái thay đổi. Kiểm tra cả vùng nhận chạm mở rộng để tránh bấm nhầm. Tách hành động xóa khỏi nút chính và yêu cầu xác nhận theo mục 4.
 - **Hạn chế cuộn khi thao tác.** Ưu tiên giữ nội dung đang xử lý và nút chính trong tầm nhìn. Chia biểu mẫu dài theo nhóm công việc, giữ dữ liệu khi quay lại. Cho phép cuộn khi màn hình nhỏ, chữ lớn hoặc bàn phím mở. Không thu nhỏ chữ hay vùng chạm để ép nội dung vừa màn hình.
 
+Khi biểu mẫu dài, chia trang theo nhiệm vụ. Khảo sát bộ tiêu chí hiển thị tối đa ba câu mỗi trang ở các phần B, C và D. Lưu vị trí cùng bản nháp và mở đúng trang khi sửa câu còn thiếu. Danh mục quản trị mở theo từng nhóm. Lịch bệnh nhân luôn hiện đủ phiên của ngày gần nhất, cho mở thêm các ngày tiếp theo và lịch tháng. Giữ nguyên vị trí ưu tiên của cảnh báo, ghi chú của bác sĩ và lời mời khảo sát.
+
 ### 1.2 Áp dụng cho quy trình ghi nhận vết thương
 
 Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm. Các màn khác chọn nền và công cụ phù hợp với nhiệm vụ.
@@ -72,7 +74,7 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 
 - Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và lần khám cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
 - Trang chủ, Cài đặt, Khảo sát và biểu mẫu dùng nền trắng, nhóm bo 16 dp có viền mảnh theo `doctorGroup`. Trang chủ hiện ba việc gần nhất, cho mở rộng khi còn việc. Album giữ lưới ảnh.
-- Google Sans Flex. Tiêu đề màn chính 22 Bold (20 trên màn hẹp), tiêu đề màn con 18 Bold, tên nhóm 18 Medium. Mã trong danh sách 16 Bold. Nội dung 16 Regular, nhãn chức năng 16 Medium, dòng phụ 14 Regular, trạng thái 14 Medium, chú thích và nhãn điều hướng 13.
+- Google Sans Flex. Tiêu đề màn chính 22 Bold (20 trên màn hẹp), tiêu đề màn con 18 Bold, tên nhóm 18 Medium. Mã trong danh sách 16 Bold. Nội dung 16 Regular, nhãn chức năng 16 Medium, dòng phụ 15 Regular, trạng thái 15 Medium, chú thích và nhãn điều hướng 14.
 - Màn chi tiết dùng `Header.identity` cho mã bệnh nhân và mã vết nếu đã có. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
 - Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng các kịch bản tra cứu, khảo sát, xem lại phiếu và thông báo. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
 
@@ -133,7 +135,7 @@ Quy tắc:
 
 ### 3.1 Typography (`typeScale`)
 
-Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Ba vai trò dùng cùng hệ số 1,0. Cỡ chữ hiển thị tối thiểu trong Text là 13 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
+Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Ba vai trò dùng cùng hệ số 1,0. Cỡ chữ hiển thị tối thiểu trong Text và TextInput là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
 
 | Bậc | Cỡ / dòng | Đậm | Dùng cho | Hiện tại |
 | --- | --- | --- | --- | --- |
@@ -146,9 +148,9 @@ Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.
 | `statCompact` | 24 / 30 | 700 | Số trong vòng tiến độ (`Ring`) và `StatGrid` (bằng `T.stat`) | Đúng |
 | `body` | 16 / 24 | 400 | Thân bài | Đúng |
 | `bodyStrong` | 16 / 24 | 500 | Giá trị thông số điều trị | Đúng ở `InfoRow` |
-| `label` | 15 / 22 | 500 | Nhãn ô nhập, nhãn thông số, chữ lựa chọn | Đúng |
-| `small` | 14 / 21 | 400 | Mô tả, ghi chú, chú giải biểu đồ | Một số chú giải 12 đến 13 (V17) |
-| `caption` | 13 / 19 | 600 | Chữ trong Badge; không dùng cho nội dung cần đọc kỹ | Đúng |
+| `label` | 16 / 24 | 500 | Nhãn ô nhập, nhãn thông số, chữ lựa chọn | Đúng |
+| `small` | 15 / 22 | 400 | Mô tả, ghi chú, chú giải biểu đồ | Đúng |
+| `caption` | 14 / 21 | 600 | Chữ trong Badge; không dùng cho nội dung cần đọc kỹ | Đúng |
 
 Số đếm thời gian dùng `fontVariant: ['tabular-nums']` để không nhảy. Tiêu đề không cắt chữ ở 360 px: rút gọn chữ hoặc cho xuống 2 dòng (V22).
 
@@ -277,7 +279,7 @@ Viên tròn `radiusExtra.pill`, chữ `caption`, biểu tượng 12 đến 16. T
 - Hàng điều hướng cao tối thiểu 56 dp, không tính vùng an toàn. Ưu tiên tên một dòng, nhường khoảng trống cho tên dài và cho phép tăng chiều cao khi người dùng tăng cỡ chữ. Không cắt mã hồ sơ hoặc tên vị trí.
 - Nền trắng, không kẻ viền. Chỉ hiện bóng nhẹ khi nội dung cuộn. Ngày khám gần nhất nằm trong nội dung hồ sơ. Biểu mẫu đánh giá và chi tiết vết thương giữ mã bệnh nhân và mã vết trên dải nền nhạt bên dưới.
 - Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện mã bệnh nhân và mã vết dạng chữ, tiến trình theo các bước đánh dấu áp dụng cho ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
-- `RoleTabs`: 5 mục mỗi vai trò, mục giữa nổi là hành động thường gặp nhất (Chụp ảnh với bác sĩ, Lịch trình với bệnh nhân); mục cuối luôn "Cá nhân". Nhãn ≥ 12 pt, lề ≥ 12 px ở 320 px (TC13).
+- `RoleTabs` hiển thị các mục theo vai trò. Nhãn tối thiểu 14 pt và được xuống dòng. Nội dung trang chừa khoảng trống theo chiều cao thực tế của thanh điều hướng sau khi thay đổi cỡ chữ.
 - Bước trong một luồng: một kiểu duy nhất là thanh 3 bước `StepRow` của T01; B06 chuyển sang dùng chung (V10).
 
 ## 5. Trạng thái giao diện

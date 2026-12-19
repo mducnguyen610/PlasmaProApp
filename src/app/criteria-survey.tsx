@@ -8,7 +8,7 @@ import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { Options } from '@/components/assessment/CriteriaParts';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Chip, Field, Header, Muted, Notice, Screen, TextLink } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Disclosure, Field, Header, Muted, Notice, Screen, TextLink } from '@/components/ui';
 import { catalogAt, catalogName, GROUP_TITLE } from '@/lib/criteriaCatalog';
 import {
   doctorSurveyState, LIKERT_ITEMS, LIKERT_LEVELS, LOCAL_SCALES, newResponse, NO_BASIS_LABEL, OPEN_FIELDS, PLACEMENT_QUESTION, placementsFor, responseProblems,
@@ -25,6 +25,7 @@ import { C, numeric, radius, size, space, T } from '@/theme';
  * mỗi lượt mới có mã riêng. Dữ liệu lưu trên thiết bị, không gửi đi đâu.
  */
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+const PAGE_SIZE = 3;
 const ORDER: SurveySection[] = ['A', 'B', 'C', 'D', 'E', 'review'];
 const vnTime = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString().slice(11, 16);
 
@@ -86,9 +87,9 @@ export default function CriteriaSurvey() {
     setResp(next);
     if (now) { queue.put(next); void flush(); } else queue.put(next, () => void flush());
   };
-  const goSection = (s: SurveySection) => {
+  const goSection = (s: SurveySection, sectionPage = 0) => {
     if (!resp) return;
-    update({ ...resp, section: s }, true);
+    update({ ...resp, section: s, sectionPage }, true);
     setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), 0);
   };
 
@@ -138,6 +139,21 @@ export default function CriteriaSurvey() {
   const answered = total - problems.filter((p) => p.section !== 'E').length;
   const idx = ORDER.indexOf(r.section);
   const section = SECTIONS[idx];
+  const ids: Partial<Record<SurveySection, string[]>> = {
+    B: core.map(c => c.id), C: extra.map(c => c.id), D: LIKERT_ITEMS.map(it => it.id),
+  };
+  const lastPage = (s: SurveySection) => Math.max(0, Math.ceil((ids[s]?.length ?? 0) / PAGE_SIZE) - 1);
+  const last = lastPage(r.section);
+  const page = Math.max(0, Math.min(r.sectionPage ?? 0, last));
+  const offset = page * PAGE_SIZE;
+  const pageItems = <Item,>(items: readonly Item[]) => items.slice(offset, offset + PAGE_SIZE);
+  const goMissing = (s: SurveySection) => {
+    const missing = ids[s]?.findIndex(id => problems.some(p => p.section === s && p.id === id)) ?? -1;
+    setShowErrors(true);
+    goSection(s, Math.floor(Math.max(0, missing) / PAGE_SIZE));
+  };
+  const previous = () => page > 0 ? goSection(r.section, page - 1) : goSection(ORDER[idx - 1], lastPage(ORDER[idx - 1]));
+  const next = () => page < last ? goSection(r.section, page + 1) : goSection(ORDER[idx + 1]);
   const errOf = (id: string) => showErrors && problems.some((p) => p.id === id);
   const label = (text: string, id: string, note?: string) => <Text style={{ color: errOf(id) ? C.red : C.text, fontWeight: '700' }}>{text}{note ? <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}>{` ${note}`}</Text> : null}</Text>;
   const deps = data.departments ?? [];
@@ -160,13 +176,13 @@ export default function CriteriaSurvey() {
 
   const criteriaPart = (list: typeof core) => <>
     <Muted>{PLACEMENT_QUESTION}</Muted>
-    {list.map((c, i) => {
+    {pageItems(list).map((c, i) => {
       const a = r.criteria[c.id] ?? {};
       const set = (patch: { placement?: Placement; note?: string }) => update({ ...r, criteria: { ...r.criteria, [c.id]: { ...a, ...patch } } });
       const missing = errOf(c.id);
       return <Card key={c.id} testID={`ks-tc-${c.id}`} style={[{ gap: space.s, padding: space.m, paddingBottom: space.xs }, missing && { borderWidth: 2, borderColor: C.red }]}>
         <View style={{ gap: space.xxs }}>
-          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${i + 1}/${list.length} · ${GROUP_TITLE[c.group]}`}</Text>
+          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${offset + i + 1}/${list.length} · ${GROUP_TITLE[c.group]}`}</Text>
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{c.name}</Text>
         </View>
         {missing && <Text accessibilityRole="alert" style={{ color: C.red }}>Chọn một phương án.</Text>}
@@ -178,16 +194,45 @@ export default function CriteriaSurvey() {
 
   const partD = <>
     <Muted>Chọn mức độ đồng ý cho từng nhận định. Mức 1 là hoàn toàn không đồng ý. Mức 5 là hoàn toàn đồng ý.</Muted>
-    {LIKERT_ITEMS.map((it) => <Card key={it.id} testID={`ks-${it.id}`} style={{ gap: 8, borderWidth: errOf(it.id) ? 2 : 0, borderColor: C.red }}>
-      <Text style={{ color: C.text, fontWeight: '600' }}><Text style={{ fontWeight: '700' }}>{`${it.id}. `}</Text>{it.text}</Text>
-      <Options testID={`ks-${it.id}`} columns={1} items={[...LIKERT_LEVELS.map((l) => ({ code: String(l.value), label: `${l.value}. ${l.label}` })), { code: 'no_basis', label: NO_BASIS_LABEL }]}
-        value={r.likert[it.id] === undefined ? null : String(r.likert[it.id])} onPick={(k) => update({ ...r, likert: { ...r.likert, [it.id]: (k === 'no_basis' ? 'no_basis' : Number(k)) as LikertAnswer } })} />
-    </Card>)}
+    {pageItems(LIKERT_ITEMS).map(it => {
+      const value = r.likert[it.id];
+      const choose = (answer: LikertAnswer) => update({ ...r, likert: { ...r.likert, [it.id]: answer } });
+      return <Card key={it.id} testID={`ks-${it.id}`} style={[{ padding: space.m }, errOf(it.id) && { borderWidth: 2, borderColor: C.red }]}>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700' }}>{`${it.id}. ${it.text}`}</Text>
+        {errOf(it.id) && <Text accessibilityRole="alert" style={{ color: C.red }}>Chọn một phương án.</Text>}
+        <View accessibilityRole="radiogroup" style={{ gap: space.s }}>
+          <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }}>
+            {LIKERT_LEVELS.map(level => {
+              const checked = value === level.value;
+              return <Pressable key={level.value} testID={`ks-${it.id}-${level.value}`} accessibilityRole="radio"
+                accessibilityLabel={`${level.value}. ${level.label}`} accessibilityState={{ checked }} aria-checked={checked}
+                onPress={() => choose(level.value)} style={{ flex: 1, minWidth: size.touch, minHeight: size.input,
+                  alignItems: 'center', justifyContent: 'center', borderRadius: radius.s,
+                  backgroundColor: checked ? C.primary : C.surfaceMuted }}>
+                <Text style={{ color: checked ? C.onPrimary : C.text, fontWeight: checked ? '700' : '500' }}>{level.value}</Text>
+              </Pressable>;
+            })}
+          </View>
+          {typeof value === 'number' && <Text style={{ color: C.primary, fontWeight: '600' }}>{LIKERT_LEVELS.find(l => l.value === value)?.label}</Text>}
+          <Pressable testID={`ks-${it.id}-no_basis`} accessibilityRole="radio" accessibilityState={{ checked: value === 'no_basis' }}
+            aria-checked={value === 'no_basis'} onPress={() => choose('no_basis')}
+            style={{ minHeight: size.input, paddingHorizontal: space.s, borderRadius: radius.s, borderWidth: 1, borderColor: value === 'no_basis' ? C.primary : C.cardBorder,
+              flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
+            <Ionicons name={value === 'no_basis' ? 'radio-button-on' : 'radio-button-off'} size={size.icon.m} color={C.primary} />
+            <Text style={{ flex: 1, color: C.text }}>{NO_BASIS_LABEL}</Text>
+          </Pressable>
+        </View>
+      </Card>;
+    })}
   </>;
 
   const partE = <>
     <Card style={{ gap: 12 }}>
-      {OPEN_FIELDS.map((f) => <Field key={f.id} testID={`ks-mo-${f.id}`} label={f.label} optional multiline value={r.open[f.id] ?? ''} onChangeText={(t) => update({ ...r, open: { ...r.open, [f.id]: t } })} style={{ minHeight: 72, textAlignVertical: 'top' }} />)}
+      <Muted>Các ý kiến dưới đây không bắt buộc.</Muted>
+      {OPEN_FIELDS.map(f => <Disclosure key={f.id} title={f.label} summary={r.open[f.id]?.trim() ? 'Đã ghi ý kiến' : undefined}>
+        <Field testID={`ks-mo-${f.id}`} label="Ý kiến" accessibilityLabel={`${f.label}, không bắt buộc`} multiline value={r.open[f.id] ?? ''}
+          onChangeText={t => update({ ...r, open: { ...r.open, [f.id]: t } })} />
+      </Disclosure>)}
     </Card>
     <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>Đề xuất tiêu chí mới</Text>
     {r.suggestions.length === 0 ? <Muted>Chưa có đề xuất. Có thể thêm nhiều đề xuất.</Muted> : null}
@@ -212,7 +257,7 @@ export default function CriteriaSurvey() {
       <Text style={{ color: C.text, fontWeight: '700' }}>{`Còn ${problems.length} câu chưa trả lời`}</Text>
       {ORDER.filter((s) => s !== 'review').map((s) => {
         const n = problems.filter((p) => p.section === s).length;
-        return n ? <Pressable key={s} testID={`ks-thieu-${s}`} accessibilityRole="button" onPress={() => { setShowErrors(true); goSection(s); }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        return n ? <Pressable key={s} testID={`ks-thieu-${s}`} accessibilityRole="button" onPress={() => goMissing(s)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, color: C.textBody }}>{`Phần ${s}. ${SECTIONS.find((x) => x.code === s)!.title}: còn ${n}`}</Text>
           <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
         </Pressable> : null;
@@ -265,6 +310,7 @@ export default function CriteriaSurvey() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {section.code !== 'review' && <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{`Phần ${section.code}`}</Text>}
         <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '500', fontSize: T.titleM }}>{section.title}</Text>
+        {last > 0 && <Text testID="ks-trang" accessibilityLabel={`Trang ${page + 1} trên ${last + 1}`} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${page + 1}/${last + 1}`}</Text>}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Text testID="ks-da-tra-loi" style={[{ flex: 1, color: C.textSoft, fontSize: T.caption }, numeric]}>{`Đã trả lời ${answered}/${total}`}</Text>
@@ -275,10 +321,10 @@ export default function CriteriaSurvey() {
     footer={<View style={{ gap: 8 }}>
       {error ? <Text accessibilityRole="alert" testID="ks-loi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
       <BottomActionBar>
-        {idx > 0 ? <Button label="Quay lại" variant="secondary" onPress={() => goSection(ORDER[idx - 1])} /> : null}
+        {idx > 0 ? <Button label="Quay lại" variant="secondary" onPress={previous} /> : null}
         {section.code === 'review'
           ? <Button label="Gửi khảo sát" icon="send-outline" loading={busy} onPress={() => void submit()} />
-          : <Button label={ORDER[idx + 1] === 'review' ? 'Xem lại' : 'Tiếp tục'} icon="chevron-forward" onPress={() => goSection(ORDER[idx + 1])} />}
+          : <Button label={ORDER[idx + 1] === 'review' ? 'Xem lại' : 'Tiếp tục'} icon="chevron-forward" onPress={next} />}
       </BottomActionBar>
     </View>}>
     {body[r.section]}
