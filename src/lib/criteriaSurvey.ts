@@ -11,7 +11,7 @@
  * - Dữ liệu nằm trên máy này (chưa có máy chủ): kết quả là tổng hợp dữ liệu trên thiết bị, không phải toàn bệnh viện.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { catalogAt, catalogList, catalogName, CRITERIA_GROUPS, TRIAL_LABEL, tierOf, type CatalogCriterion, type CriteriaCatalog, type GroupCode } from './criteriaCatalog.ts';
+import { catalogAt, catalogList, catalogName, CRITERIA_GROUPS, onAssessmentForm, TRIAL_LABEL, tierOf, type CatalogCriterion, type CriteriaCatalog, type GroupCode } from './criteriaCatalog.ts';
 import type { Account, AppData } from './types.ts';
 
 export const SURVEY_VERSION = 'KS-1.0';
@@ -91,7 +91,7 @@ export interface Suggestion { name: string; description: string; reason: string;
 
 export type SurveySection = 'A' | 'B' | 'C' | 'D' | 'E' | 'review';
 export const SECTIONS: readonly { code: SurveySection; title: string }[] = [
-  { code: 'A', title: 'Thông tin sử dụng' }, { code: 'B', title: '12 tiêu chí cốt lõi' }, { code: 'C', title: '13 tiêu chí bổ sung' },
+  { code: 'A', title: 'Thông tin sử dụng' }, { code: 'B', title: 'Tiêu chí cốt lõi' }, { code: 'C', title: 'Tiêu chí bổ sung' },
   { code: 'D', title: 'Đánh giá tổng thể' }, { code: 'E', title: 'Đề xuất cải tiến' }, { code: 'review', title: 'Xem lại và gửi' },
 ];
 
@@ -270,7 +270,8 @@ export function newResponse(input: { id: string; campaign: SurveyCampaign; docto
 const surveyCatalog = (d: SData, r: Pick<SurveyResponse, 'catalogVersion'>) => catalogAt(d, r.catalogVersion) ?? fail('Không tìm thấy phiên bản danh mục của đợt khảo sát.');
 /** Tiêu chí được khảo sát (đang dùng trong phiên bản), theo tầng. */
 export function surveyCriteria(cat: CriteriaCatalog, tier: 'core' | 'extra'): CatalogCriterion[] {
-  return CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && c.active && tierOf(c) === tier));
+  // 19/12/2026: chỉ hỏi về tiêu chí bác sĩ thấy trên phiếu (chiều dài, chiều rộng đã bỏ khỏi phiếu, xem onAssessmentForm).
+  return CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && onAssessmentForm(c) && tierOf(c) === tier));
 }
 export const placementsFor = (c: CatalogCriterion) => (tierOf(c) === 'core' ? CORE_PLACEMENTS : EXTRA_PLACEMENTS);
 
@@ -371,7 +372,7 @@ export function usageStats(d: SData, version: number, filter?: { doctorIds?: Set
   // Phiếu nháp không nằm trong evaluations; bản đã chỉnh sửa thay tại chỗ (bản cũ ở evaluationRevisions) nên mỗi phiếu đếm một lần.
   const evs = d.evaluations.filter((e) => e.criteria?.catalogVersion === version && !isSample(d, e) && (!filter?.doctorIds || filter.doctorIds.has(e.doctorId))
     && (!filter?.until || (e.createdAt ?? e.criteria.confirmedAt ?? e.evaluatedAt ?? e.date) <= filter.until));
-  const crit = cat ? CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && c.active)) : [];
+  const crit = cat ? CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && onAssessmentForm(c))) : [];
   const rows: UsageRow[] = crit.map((c) => {
     const row: UsageRow = { criterionId: c.id, name: c.name, tier: tierOf(c), group: c.group, forms: evs.length, shown: 0, notShown: 0, recorded: 0, notApplicable: 0, unable: 0, blankShown: 0, fromImage: 0, manual: 0 };
     for (const e of evs) {
@@ -515,7 +516,9 @@ export function surveyCsv(d: SData, responses: SurveyResponse[]): string {
       ?? completedWithVersion(d, r.respondentId, r.catalogVersion, closed?.closedAt).length;
     rows.push([...base, 'A', 'completed_forms', 'Số phiếu đã hoàn thành bằng phiên bản', count, '']);
     for (const tier of ['core', 'extra'] as const) {
-      for (const c of cat ? surveyCriteria(cat, tier) : []) {
+      // Câu trả lời đã gửi trước 19/12/2026 cho chiều dài, chiều rộng (nay không còn trên phiếu) vẫn xuất, không mất dữ liệu.
+      const list = cat ? CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && c.active && tierOf(c) === tier && (onAssessmentForm(c) || !!r.criteria[c.id]))) : [];
+      for (const c of list) {
         const a = r.criteria[c.id];
         rows.push([...base, tier === 'core' ? 'B' : 'C', c.id, c.name, a?.placement ?? '', a?.note ?? '']);
       }

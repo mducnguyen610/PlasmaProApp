@@ -285,7 +285,7 @@ async function session(b, video = 'wound.y4m') {
   await s.clickId('ks-nhom-vet-trauma', 300); await s.clickId('ks-nhom-vet-surgical', 300);
   if (!(await s.p.locator('[data-testid^="ks-khoa-"][aria-checked="true"]').count())) await s.click(s.p.locator('[data-testid^="ks-khoa-"]').first(), 300);
   await s.clickBtn('Tiếp tục', 900);
-  check('C-UI-06', 'Phần B: 12 tiêu chí cốt lõi, câu hỏi cách bố trí, 4 lựa chọn', (await s.p.locator('[data-testid^="ks-tc-"]').count()) === 12 && /nên được bố trí như thế nào/.test(await s.p.locator('body').innerText()) && (await s.p.locator('[data-testid^="ks-size-length-"]').count()) === 4);
+  check('C-UI-06', 'Phần B: 10 tiêu chí cốt lõi trên phiếu (không có chiều dài, chiều rộng), câu hỏi cách bố trí, 4 lựa chọn', (await s.p.locator('[data-testid^="ks-tc-"]').count()) === 10 && !(await s.has('ks-tc-size-length')) && /nên được bố trí như thế nào/.test(await s.p.locator('body').innerText()) && (await s.p.locator('[data-testid^="ks-size-area-"]').count()) === 4);
   const coreIds = await s.p.locator('[data-testid^="ks-tc-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid').slice(6)));
   for (const [i, id] of coreIds.entries()) await s.clickId(`ks-${id}-${i === 3 ? 'to_extra' : i === 7 ? 'no_basis' : 'keep_core'}`, 150);
   await s.shot('13-khao-sat-tieu-chi-cot-loi');
@@ -294,7 +294,7 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/doctor', 1000); await s.go('/criteria-survey', 1500);
   check('C-UI-07', 'Thoát giữa chừng: trạng thái "Đang thực hiện", mở lại tiếp tục phần B với câu trả lời đã lưu', /Đang thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && (await s.hasBtn('Tiếp tục khảo sát')));
   await s.clickBtn('Tiếp tục khảo sát', 1200);
-  check('C-UI-08', 'Đã giữ 12/12 câu phần B', (await s.text('ks-phan')) === 'Phần B' && (await s.p.locator('[data-testid^="ks-"][aria-checked="true"]').count()) >= 12, await s.text('ks-da-tra-loi'));
+  check('C-UI-08', 'Đã giữ 10/10 câu phần B', (await s.text('ks-phan')) === 'Phần B' && (await s.p.locator('[data-testid^="ks-"][aria-checked="true"]').count()) >= 10, await s.text('ks-da-tra-loi'));
   await s.clickBtn('Tiếp tục', 900);
   const extraTc = await s.p.locator('[data-testid^="ks-tc-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid').slice(6)));
   check('C-UI-09', 'Phần C: 13 tiêu chí bổ sung, lựa chọn "Chuyển lên nhóm cốt lõi"', extraTc.length === 13 && /Chuyển lên nhóm cốt lõi/.test(await s.p.locator('body').innerText()));
@@ -316,11 +316,11 @@ async function session(b, video = 'wound.y4m') {
   await s.clickId('ks-thieu-E', 900);
   await s.click(s.p.getByRole('button', { name: 'Xóa đề xuất 2' }).last(), 600);
   await s.clickBtn('Xem lại', 900);
-  check('C-UI-12', 'Xem lại: đủ câu trả lời, tóm tắt từng phần', (await s.has('ks-du')) && /Cốt lõi 10 · Bổ sung 1 · Loại bỏ 0 · Chưa đủ cơ sở 1/.test(await s.text('ks-xem-lai-B')), await s.text('ks-xem-lai-B'));
+  check('C-UI-12', 'Xem lại: đủ câu trả lời, tóm tắt từng phần', (await s.has('ks-du')) && /Cốt lõi 8 · Bổ sung 1 · Loại bỏ 0 · Chưa đủ cơ sở 1/.test(await s.text('ks-xem-lai-B')), await s.text('ks-xem-lai-B'));
   await s.clickBtn('Gửi khảo sát', 1500);
   d = await s.data();
   const resp = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
-  check('C-UI-13', 'Gửi: một phản hồi "đã gửi", có thời điểm gửi, đủ 25 tiêu chí, 9 nhận định, 1 đề xuất', resp.length === 1 && resp[0].status === 'submitted' && !!resp[0].submittedAt && Object.keys(resp[0].criteria).length === 25 && Object.keys(resp[0].likert).length === 9 && resp[0].suggestions.length === 1);
+  check('C-UI-13', 'Gửi: một phản hồi "đã gửi", có thời điểm gửi, đủ 23 tiêu chí trên phiếu, 9 nhận định, 1 đề xuất', resp.length === 1 && resp[0].status === 'submitted' && !!resp[0].submittedAt && Object.keys(resp[0].criteria).length === 23 && Object.keys(resp[0].likert).length === 9 && resp[0].suggestions.length === 1);
   check('C-UI-14', 'Màn khảo sát: "Đã hoàn thành", có "Xem và sửa câu trả lời" khi đợt còn mở', /Đã hoàn thành/.test(await s.text('khao-sat-nhan-trang-thai')) && (await s.hasBtn('Xem và sửa câu trả lời')));
   await s.clickBtn('Xem và sửa câu trả lời', 1200);
   await s.clickBtn('Gửi lại khảo sát', 1500);
@@ -349,7 +349,7 @@ async function session(b, video = 'wound.y4m') {
     `${await s.text(`dot-${camp.id}-du-dk`)} · ${await s.text(`dot-${camp.id}-ty-le`)}`);
   await s.click(s.p.getByText('Kết quả', { exact: true }).last(), 900);
   await s.full('17-quan-tri-ket-qua-khao-sat');
-  check('C-UI-19', 'Kết quả: tiêu chí có tử số, mẫu số, số hợp lệ ("Cốt lõi 1/1 (100%)")', /Cốt lõi 1\/1 \(100%\)/.test(await s.text('kq-size-length')) && /Hợp lệ 1/.test(await s.text('kq-size-length')), (await s.text('kq-size-length')).replace(/\n/g, ' '));
+  check('C-UI-19', 'Kết quả: tiêu chí có tử số, mẫu số, số hợp lệ ("Cốt lõi 1/1 (100%)")', /Cốt lõi 1\/1 \(100%\)/.test(await s.text('kq-size-area')) && /Hợp lệ 1/.test(await s.text('kq-size-area')), (await s.text('kq-size-area')).replace(/\n/g, ' '));
   check('C-UI-20', 'Kết quả Likert: dưới 3 phản hồi hợp lệ không tính trung vị (–), D8 "chưa đủ cơ sở 1"', /Trung vị –/.test(await s.text('kq-D1')) && /chưa đủ cơ sở 1/.test(await s.text('kq-D8')));
   check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /chỉ gồm dữ liệu lưu trên thiết bị này/.test(await s.p.locator('body').innerText()));
   const dl = s.p.waitForEvent('download', { timeout: 5000 }).catch(() => null);
@@ -359,7 +359,7 @@ async function session(b, video = 'wound.y4m') {
   if (file) { const fp = path.join(OUT, 'khao-sat.csv'); await file.saveAs(fp); csv = fs.readFileSync(fp, 'utf8'); }
   check('C-UI-22', 'Xuất CSV: có mã phản hồi, phiên bản, câu trả lời; không có mã bệnh nhân, tên bệnh nhân', !!csv && /response_id,campaign_id/.test(csv) && /keep_core/.test(csv) && !/BN0\d\d|p-3/.test(csv), file ? `${csv.split('\n').length} dòng` : 'không tải được');
   await s.click(s.p.getByText('Sử dụng', { exact: true }).last(), 900);
-  check('C-UI-23', 'Thống kê sử dụng: số phiếu V1.0 và từng tiêu chí', (await s.has('su-dung-tong')) && (await s.has('sd-size-length')), await s.text('su-dung-tong'));
+  check('C-UI-23', 'Thống kê sử dụng: số phiếu V1.0 và từng tiêu chí', (await s.has('su-dung-tong')) && (await s.has('sd-size-area')), await s.text('su-dung-tong'));
   await s.click(s.p.getByText('Đợt', { exact: true }).last(), 600);
   await s.clickBtn('Đóng khảo sát', 1000);
   d = await s.data();
