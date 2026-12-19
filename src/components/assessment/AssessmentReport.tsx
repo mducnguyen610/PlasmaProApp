@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
 import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
-import { catalogAt, catalogName } from '@/lib/criteriaCatalog';
-import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment } from '@/lib/criteriaAssessment';
+import { catalogAt, catalogName, type GroupCode } from '@/lib/criteriaCatalog';
+import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
 import { FOLLOW_UP_PLANS } from '@/lib/clinicalCatalog';
 import { fmtDate } from '@/lib/format';
 import type { AppData, WoundImage } from '@/lib/types';
@@ -66,27 +66,40 @@ export function ReportPhoto({ image }: { image: WoundImage }) {
 
 type Group = ReturnType<typeof savedGroups>[number];
 
-function ResultGroup({ group, rows, index, badge }: Group & { index: number; badge?: React.ReactNode }) {
+type EditGroup = (group: GroupCode) => { onPress: () => void; warning?: string };
+function ResultGroup({ group, rows, index, badge, edit }: Group & { index: number; badge?: React.ReactNode; edit?: EditGroup }) {
+  const [expanded, setExpanded] = useState(false);
   const [sources, setSources] = useState(false);
+  const action = edit?.(group.code);
   const shown = rows.filter(({ r }) => r.status !== 'empty');
   const hasSource = shown.some(({ r }) => r.source);
   return <Card testID={'nhom-ket-qua-' + index} style={{ paddingVertical: 5 }}>
-    <Disclosure title={index + '. ' + group.title} right={badge}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+      <View style={{ flex: 1 }}>
+        <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} right={action ? undefined : badge}
+          below={action ? badge : undefined} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>
+      </View>
+      {action && <Pressable testID={'sua-nhom-' + index} accessibilityRole="button" accessibilityLabel={'Sửa ' + group.title}
+        onPress={action.onPress} style={{ minHeight: 48, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: C.primary, fontWeight: '700' }}>Sửa</Text>
+      </Pressable>}
+    </View>
+    {expanded && <View style={{ gap: 10 }}>
       {shown.length === 0 && <Muted>Chưa có kết quả trong nhóm này.</Muted>}
       {shown.map(({ r, c }) => <View key={r.criterionId} style={{ paddingTop: 6, borderTopWidth: 1, borderColor: C.divider }}>
         <InfoRow label={r.name || c?.name || r.criterionId} value={resultText(r, c)} />
         {sources && r.source && <Muted>{SOURCE_LABEL[r.source]}</Muted>}
       </View>)}
       {hasSource && <TextLink label={sources ? 'Ẩn nguồn dữ liệu' : 'Xem nguồn dữ liệu'} onPress={() => setSources(!sources)} />}
-    </Disclosure>
+    </View>}
   </Card>;
 }
 
-export function AssessmentReport({ data, a }: { data: AppData; a: CriteriaAssessment }) {
+export function ReportResults({ data, a, edit }: { data: AppData; a: ReportData; edit?: EditGroup }) {
   const cat = catalogAt(data, a.catalogVersion);
   const { width, fontScale } = useWindowDimensions();
   const stack = width / fontScale < 310;
-  // Chỉ dùng giá trị đã lưu, kể cả khi ảnh đã được đo lại.
+  // Chỉ đọc các giá trị của phiếu đang hiển thị.
   const find = (id: string) => a.results.find(r => r.criterionId === id && r.status === 'assessed' && r.value != null);
   const value = (id: string) => {
     const r = find(id);
@@ -117,9 +130,15 @@ export function AssessmentReport({ data, a }: { data: AppData; a: CriteriaAssess
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
       <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>
-      {savedGroups(data, a).map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1}
+      {savedGroups(data, a).map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit}
         badge={g.group.code === 'course' ? badge : null} />)}
     </View>
+  </>;
+}
+
+export function AssessmentReport({ data, a }: { data: AppData; a: CriteriaAssessment }) {
+  return <>
+    <ReportResults data={data} a={a} />
     <Card>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="calendar-outline" color={C.primary} size={22} />

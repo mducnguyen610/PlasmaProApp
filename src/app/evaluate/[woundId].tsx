@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentReport';
 import { AssessPhoto, CriterionField, Options, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Sheet } from '@/components/Sheet';
@@ -15,7 +16,7 @@ import { BottomActionBar, Button, Card, Chip, Disclosure, Header, Muted, Notice,
 import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
   aiArea, compositionOf, criteriaDraftsOf, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
-  resultText, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
+  resultText, reviewValues, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
 import { assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
 import {
@@ -51,10 +52,10 @@ const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00
 const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString();
 const comma = (n: number) => String(n).replace('.', ',');
 const f0 = (focus: string | null) => (focus ? 150 : 0);
-/** "Đã lưu 16:30" (cùng ngày) hoặc "Đã lưu 10/12 · 16:30". */
+/** "Đã lưu nháp 16:30" (cùng ngày) hoặc "Đã lưu nháp 10/12 · 16:30". */
 function savedLabel(at: string, now = new Date().toISOString()): string {
   const a = vn(at), b = vn(now);
-  return a.slice(0, 10) === b.slice(0, 10) ? `Đã lưu ${a.slice(11, 16)}` : `Đã lưu ${a.slice(8, 10)}/${a.slice(5, 7)} · ${a.slice(11, 16)}`;
+  return a.slice(0, 10) === b.slice(0, 10) ? `Đã lưu nháp ${a.slice(11, 16)}` : `Đã lưu nháp ${a.slice(8, 10)}/${a.slice(5, 7)} · ${a.slice(11, 16)}`;
 }
 
 export default function Evaluate() {
@@ -281,7 +282,7 @@ export default function Evaluate() {
     const t = setTimeout(() => {
       const f = scrollReq.focus;
       const r = f && f !== '@ke_hoach' ? rowY.current[f] : undefined;
-      const group = cat.criteria.find(c => c.id === f)?.group;
+      const group = f?.startsWith('@group:') ? f.slice(7) as GroupCode : cat.criteria.find(c => c.id === f)?.group;
       const origin = r?.card.startsWith('bo-sung-') || !group ? 0 : groupY.current[group] ?? 0;
       const y = f === '@ke_hoach' ? cardY.current.ke_hoach ?? 0 : origin + (r ? (cardY.current[r.card] ?? 0) + r.y : 0);
       scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: false });
@@ -610,7 +611,7 @@ export default function Evaluate() {
   const review = () => {
     const general = problems.filter((x) => x.group === 'review');
     const dates = [3, 7, 14].map((n) => ({ code: addDays(today, n), label: `${n} ngày (${fmtDate(addDays(today, n)).slice(0, 5)})` }));
-    const area = image ? linkedValue('measure.area', image, comp).value : null;
+    const results = reviewValues(cat, cd, ctx);
     return <>
       {problems.length ? <Pressable testID="mo-con-thieu" accessibilityRole="button" onPress={() => setMissingSheet(true)}
         style={{ padding: 12, borderRadius: radius.m, backgroundColor: C.amberSoft, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -620,33 +621,14 @@ export default function Evaluate() {
       </Pressable> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="checkmark-circle" size={20} color={C.green} /><Text style={{ color: C.green, fontWeight: '700' }}>Đã đủ thông tin</Text>
       </View>}
-      {pages.map((pg, i) => {
-        const miss = problems.filter(x => x.group !== 'review' && pg.groups.includes(x.group));
-        const values = pg.groups.flatMap(crit).filter(c => !tiered || ['exu-amount', 'peri-skin', 'sym-pain', 'course-progress'].includes(c.id)).map(c => {
-          const ef = effective(c, cd, ctx);
-          if (ef.status === 'not_applicable') return null;
-          const v = resultText(ef, c);
-          if (c.id === 'sym-pain' && typeof ef.value === 'number') return `Đau ${ef.value}/10`;
-          if (c.id === 'exu-amount' && typeof ef.value === 'string') return `Dịch tiết: ${v.toLowerCase()}`;
-          return v;
-        }).filter(Boolean);
-        const size = [area !== null ? formatAreaDisplay(area) : 'Chưa đo diện tích'];
-        const summary = pg.groups.includes('size') ? size : values;
-        return <Pressable key={pg.groups[0]} testID={`sua-nhom-${i + 1}`} accessibilityRole="button"
-          onPress={() => miss.length ? jumpTo(miss[0]) : void goTo(i)}>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>{`${i + 1}. ${pg.title}`}</Text>
-              {miss.length ? <>
-                <Text style={{ color: C.amber, fontSize: T.small }}>{miss[0].message}</Text>
-                {miss.length > 1 && <Text style={{ color: C.amber, fontSize: T.small }}>Còn {miss.length - 1} mục khác cần bổ sung.</Text>}
-              </> : (summary.length ? summary : ['Xem chi tiết']).map((line, j) =>
-                <Text key={j} style={{ color: C.textBody, fontSize: T.small }}>{line}</Text>) }
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={C.textBody} />
-          </Card>
-        </Pressable>;
-      })}
+      {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : imgId ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
+      <ReportResults data={data} a={{ catalogVersion: cat.version, results }} edit={group => {
+        const miss = problems.filter(x => x.group === group);
+        return {
+          warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,
+          onPress: () => miss.length ? jumpTo(miss[0]) : void goTo(pageOf(group), tiered ? '@group:' + group : undefined),
+        };
+      }} />
       <View onLayout={(e) => { cardY.current.ke_hoach = e.nativeEvent.layout.y; }}><Card testID="ke-hoach-theo-doi" style={{ gap: 10 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Kế hoạch theo dõi</Text>
         <Text style={{ color: general.some((x) => /hướng theo dõi/.test(x.message)) && showErrors ? C.red : C.text, fontWeight: '700' }}>Hướng theo dõi</Text>
@@ -683,7 +665,7 @@ export default function Evaluate() {
               {savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
             </View>
           </View>
-          {image && (!page || page.groups.includes('exudate')) ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          {image && page?.groups.includes('exudate') ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="images-outline" size={23} color={C.primary} />
           </Pressable> : null}
 

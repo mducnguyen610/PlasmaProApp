@@ -418,15 +418,11 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   if (problems.length) fail(problems.map((p) => p.message).join(' '));
   const mv = measureVersionOf(image), tv = tissueVersionOf(image);
   const by = ctx.actor!.id;
-  const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
-  const results: CriterionResult[] = cat.criteria.filter(onAssessmentForm).map((c) => {
-    const ef = effective(c, draft, { image, hasPrevious, comp });
-    const linked = c.kind === 'linked';
-    const source = ef.source && c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source;
+  const results: CriterionResult[] = reviewValues(cat, draft, ectx).map(r => {
+    const c = cat.criteria.find(x => x.id === r.criterionId)!;
     return {
-      criterionId: c.id, catalogVersion: cat.version, name: c.name, value: ef.status === 'not_applicable' || ef.status === 'unable' || ef.status === 'empty' ? null : ef.value,
-      unit: ef.unit, source, status: ef.status, confirmedBy: by, confirmedAt: ctx.now, imageId: image?.id ?? null,
-      measureVersion: linked && c.link?.startsWith('measure.') ? mv : null, tissueVersion: linked && c.link?.startsWith('tissue.') ? tv : null,
+      ...r, catalogVersion: cat.version, confirmedBy: by, confirmedAt: ctx.now, imageId: image?.id ?? null,
+      measureVersion: c.link?.startsWith('measure.') ? mv : null, tissueVersion: c.link?.startsWith('tissue.') ? tv : null,
     };
   });
   const progress = results.find((r) => r.criterionId === 'course-progress');
@@ -578,8 +574,24 @@ export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>
   if (c?.kind === 'scale') return `${n}/${c.max ?? 10}`;
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
 }
+type ReportValue = Pick<CriterionResult, 'criterionId' | 'name' | 'status' | 'value' | 'unit' | 'source'>;
+export interface ReportData { catalogVersion: number; results: ReportValue[] }
+
+/** Dùng chung phép tính trước và khi lưu. Bản xem lại chưa có thông tin xác nhận. */
+export function reviewValues(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext): ReportValue[] {
+  const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
+  return cat.criteria.filter(onAssessmentForm).map(c => {
+    const ef = effective(c, draft, ctx);
+    return {
+      criterionId: c.id, name: c.name, status: ef.status, unit: ef.unit,
+      value: ef.status === 'assessed' || ef.status === 'no_sign' ? ef.value : null,
+      source: c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source,
+    };
+  });
+}
+
 /** Kết quả nhóm theo 6 nhóm, theo đúng phiên bản danh mục của phiếu. */
-export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: CriteriaAssessment) {
+export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: ReportData) {
   const cat = catalogAt(d, a.catalogVersion);
   return CRITERIA_GROUPS.map((g) => ({
     group: g, rows: a.results.map((r) => ({ r, c: cat?.criteria.find((x) => x.id === r.criterionId) })).filter((x) => (x.c?.group ?? null) === g.code),

@@ -223,7 +223,7 @@ async function session(b, video = 'wound.y4m') {
   const extraIds = ['size-depth', 'size-closure', 'bed-necrotic-type', 'bed-gran-quality', 'bed-epi-pct', 'bed-slough-pct', 'exu-odor', 'peri-erythema', 'peri-edema', 'peri-warmth', 'peri-maceration', 'sym-pain-up', 'course-healing'];
   check('B-UI-08', 'Mục còn thiếu chỉ gồm tiêu chí cốt lõi và mục chung; không có tiêu chí bổ sung', missing.length > 0 && !missing.some((x) => extraIds.some((e) => x === `thieu-${e}`)), `${missing.length} mục`);
   await s.p.keyboard.press('Escape'); await s.p.waitForTimeout(300);
-  check('B-UI-09', 'Xem lại: chỉ có ba nhóm, ẩn bổ sung chưa nhập', (await s.has('sua-nhom-3')) && !(await s.has('sua-nhom-4')) && !/tiêu chí bổ sung chưa nhập \(không bắt buộc\)/.test(await s.p.locator('body').innerText()));
+  check('B-UI-09', 'Xem lại: sáu nhóm, ẩn bổ sung chưa nhập', (await s.has('sua-nhom-6')) && !(await s.has('sua-nhom-7')) && !/tiêu chí bổ sung chưa nhập \(không bắt buộc\)/.test(await s.p.locator('body').innerText()));
 
   // ================= IX. Hồ sơ vết theo bộ ảnh =================
   await s.go(`/wounds/${w?.id}`, 2000);
