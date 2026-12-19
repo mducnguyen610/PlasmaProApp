@@ -16,7 +16,7 @@ import { unlinkedSessions } from '@/lib/patientSessions';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, radius, raised, space, T } from '@/theme';
+import { C, numeric, radius, doctorGroup, raised, space, T } from '@/theme';
 import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
@@ -159,7 +159,7 @@ export default function PatientDetail() {
 
       {tab === 'vet' && <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Danh sách ({wounds.length})</Text>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: isDoctor ? '500' : '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
         {canEdit && <TextLink label="+ Thêm vết" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
       </View>
       {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} />)}
@@ -194,13 +194,13 @@ export default function PatientDetail() {
                 <Pressable testID={`lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id } })}
                   accessibilityLabel={`Lần khám ${v.code ?? 'theo ngày chụp'}, ngày ${fmtDate(v.date)}${time ? ` lúc ${time}` : ''}. ${where || 'Chưa có ảnh'}. ${nImg} ảnh. ${results.join(', ')}`}
-                  style={({ pressed }) => ({ flex: 1, padding: 16, gap: 10, borderRadius: radius.card, backgroundColor: pressed ? C.primarySoft : C.card, ...raised })}>
+                  style={({ pressed }) => ({ flex: 1, padding: 16, gap: 10, backgroundColor: pressed ? C.primarySoft : C.card, ...(isDoctor ? doctorGroup : { borderRadius: radius.card, ...raised }) })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     {time ? <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{time}</Text> : null}
                     <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{where || 'Chưa có ảnh'}</Text>
                     <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
                   </View>
-                  {nImg ? <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {nImg ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                     {imgs.slice(0, 3).map((im) => <WoundPhoto key={im.id} image={im} style={{ width: 64, height: 64, borderRadius: radius.m }} />)}
                     {nImg > 3 ? <View style={{ width: 64, height: 64, borderRadius: radius.m, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={[{ color: C.textSoft, fontWeight: '700' }, numeric]}>{`+${nImg - 3}`}</Text>

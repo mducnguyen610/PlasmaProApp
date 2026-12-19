@@ -93,7 +93,7 @@ export function Guide({ topic, dark, close, openDocument }: Props & { close: () 
   const ids: readonly Topic[] = chapters[chapter][2];
   const selected = articleId ?? (ids.length === 1 ? ids[0] : undefined);
   const article = selected && lessons[selected];
-  const section = (label: string) => <Text accessibilityRole="header" style={{ color: K.primary, fontWeight: '700', fontSize: T.titleM }}>{label}</Text>;
+  const section = (label: string) => <Text accessibilityRole="header" style={{ color: K.text, fontWeight: '500', fontSize: T.titleM }}>{label}</Text>;
   const paragraph = (line: string) => <Text style={{ color: K.textBody, fontSize: T.body, lineHeight: 24 }}>{line}</Text>;
   return <Modal transparent animationType="fade" visible onRequestClose={back}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: C.scrimSheet }}>

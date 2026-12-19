@@ -108,8 +108,10 @@ export default function WoundLocationScreen() {
     else router.replace({ pathname: '/wounds/[id]', params: { id: w.id } });
   };
 
+  const site = step === 3 ? draftToLocation(draft) : undefined;
   return (
-    <Screen header={<Header help="location" back title={step === 3 ? 'Nguyên nhân vết thương' : 'Vị trí vết thương'} subtitle={step === 3 ? `${who} · ${draftToLocation(draft) ? woundLocationText(draftToLocation(draft)!.loc, draftToLocation(draft)!.detail) : ''}` : who} onBack={step > 1 ? back : undefined} />}
+    <Screen header={<Header help="location" back title="Thêm vết thương"
+      identity={{ patient: who, location: site ? woundLocationText(site.loc, site.detail) : undefined }} onBack={step > 1 ? back : undefined} />}
       footer={step === 2 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
         : step === 3 ? <BottomActionBar>
           <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} />

@@ -31,7 +31,7 @@ import { C, numeric, radius, T } from '@/theme';
 
 export default function VisitScreen() {
   const { visitKey, patientId, woundId, anh } = useLocalSearchParams<{ visitKey: string; patientId: string; woundId?: string; anh?: string }>();
-  const { data } = useStore();
+  const { data, me } = useStore();
   const { patient, woundsOf, imagesOf } = useLookups();
   const p = patient(patientId);
   const canView = useCanView(p);
@@ -69,7 +69,8 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} subtitle={`${patientTitle(p)} · ${dateTime}`} />}>
+    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} identity={me?.role === 'doctor' ? { patient: p.code } : undefined}
+      subtitle={me?.role === 'doctor' ? dateTime : `${patientTitle(p)} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card><Muted>Lần khám chưa có ảnh hoặc phiếu.</Muted></Card> : null}
       {visit.wounds.map((g) => {

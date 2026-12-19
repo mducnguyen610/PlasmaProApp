@@ -72,7 +72,7 @@ export default function ExperienceSurvey() {
   const other = issues.includes(difficulties.length - 1);
   const ready = page === 4 ? issues.length > 0 && (!other || !!form.other.trim()) : items.every((_, j) => answers[bounds[page]+j] !== undefined);
   const back = () => { if (busy) return; if (page) void update({ page: page-1 }); else {setForm(undefined); setStatus('');} };
-  return <Screen key={page} header={<Header back onBack={back} title={pages[page]} subtitle={`Bước ${page+1}/5${status ? ' · ' + status : ''}`} />}
+  return <Screen key={page} header={<Header back onBack={back} title="Trải nghiệm ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
     footer={<BottomActionBar>
       {!!error && <Text accessibilityRole="alert" style={{color:C.red}}>{error}</Text>}
       <View style={{flexDirection:'row',gap:8}}>

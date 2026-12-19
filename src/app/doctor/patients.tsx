@@ -13,7 +13,7 @@ import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { MoreMenu } from '@/components/MoreMenu';
-import { C, T, space } from '@/theme';
+import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
 
@@ -75,7 +75,7 @@ export default function PatientList() {
   ];
 
   const countActive = activeFilterCount(defs, f);
-  const heading = <Text style={{ textAlign: 'right', paddingRight: space.xl, fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Khám gần nhất</Text>;
+  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Khám gần nhất</Text>;
   if (showArchived) {
     const found = archivedList.filter(p => matchesCode(p, archiveQuery));
     return (
@@ -83,7 +83,7 @@ export default function PatientList() {
         <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={archiveQuery} onChangeText={setArchiveQuery} placeholder="Tìm mã BN" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length ? heading : <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
-        <View style={{ gap: space.m }}>
+        <View>
           {found.map(p => <DoctorPatientCard key={p.id} patient={p} />)}
         </View>
       </Screen>
@@ -111,7 +111,7 @@ export default function PatientList() {
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : countActive ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
       {list.length > 0 && (searching || care !== 'all' || planF !== 'all') &&
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
-      <View testID="ds-the-bn" style={{ gap: 12 }}>
+      <View testID="ds-the-bn">
         {list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </View>
       {paged.pages > 1 && (

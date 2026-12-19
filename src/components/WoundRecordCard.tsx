@@ -13,7 +13,7 @@ import { woundVisits } from '@/lib/visits';
 import { coverImage } from '@/lib/woundImages';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { woundCareStatus } from '@/lib/woundStatus';
-import { C, numeric, radius, raised, space, T } from '@/theme';
+import { C, numeric, radius, doctorGroup, raised, space, T } from '@/theme';
 
 function Thumbnail({ image }: { image?: WoundImage }) {
   const [failed, setFailed] = useState(false);
@@ -29,7 +29,7 @@ function Thumbnail({ image }: { image?: WoundImage }) {
 }
 
 export function WoundRecordCard({ wound }: { wound: Wound }) {
-  const { data } = useStore();
+  const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const images = imagesOf(wound.id);
   const cover = coverImage(images, wound.id, data.visits);
@@ -39,7 +39,7 @@ export function WoundRecordCard({ wound }: { wound: Wound }) {
   const status = wound.status === 'closed' || wound.status === 'awaiting_closure'
     ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;
   return (
-    <View testID={`the-vet-${wound.code}`} style={{ borderRadius: radius.card, backgroundColor: C.card, ...raised }}>
+    <View testID={`the-vet-${wound.code}`} style={{ backgroundColor: C.card, ...(me?.role === 'doctor' ? doctorGroup : { borderRadius: radius.card, ...raised }) }}>
       <Pressable testID="dong-vet" accessibilityRole="button" accessibilityLabel={[wound.code, name, date, status].filter(Boolean).join(', ')}
         onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: wound.id } })}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m, borderRadius: radius.card,
@@ -47,7 +47,7 @@ export function WoundRecordCard({ wound }: { wound: Wound }) {
         <Thumbnail key={cover?.uri || cover?.id} image={cover} />
         <View style={{ flex: 1, gap: space.s }}>
           <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{wound.code}</Text>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{name}</Text>
+          <Text style={{ color: C.text, fontWeight: me?.role === 'doctor' ? '500' : '700', fontSize: me?.role === 'doctor' ? T.body : T.titleM }}>{name}</Text>
           <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>
           {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}
         </View>

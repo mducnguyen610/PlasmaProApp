@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
@@ -37,10 +36,9 @@ export default function WoundCauseEdit() {
     finally { setBusy(false); }
   };
   return (
-    <Screen header={<Header back title="Nguyên nhân vết thương" />}
+    <Screen header={<Header back identity={{ patient: p.code, wound: w.code, location: w.location }} title="Nguyên nhân vết thương" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
-      <ClinicalContext patient={p} wound={w} />
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
       {w.causeHistory?.length || w.cause ? <Card>
         <SectionTitle>Lịch sử nguyên nhân</SectionTitle>

@@ -51,7 +51,7 @@ async function check(browser, width, height) {
     for (let n=1;n<=6;n++) {
       await id('sua-nhom-'+n).click();
       await id('so-buoc').waitFor();
-      assert.equal(await id('so-buoc').innerText(), Math.ceil(n/2)+'/3');
+      assert.equal(await id('so-buoc').innerText(), 'Bước '+Math.ceil(n/2)+'/3');
       await btn('Xem lại');
       await p.waitForTimeout(600); // Chờ hết khoảng chống nhấn liên tiếp của thanh thao tác.
       await id('du-tieu-chi').waitFor();

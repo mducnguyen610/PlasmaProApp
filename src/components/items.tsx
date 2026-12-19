@@ -5,14 +5,14 @@ import { Text } from '@/components/Text';
 
 import { patientSeverity, SEVERITY } from '@/lib/access';
 import { latestAreaIncrease } from '@/lib/areaChange';
-import { Chip, IconBadge, PatientAvatar, StatusChip, WoundPhoto, type IconName } from '@/components/ui';
+import { LookupRow, Chip, IconBadge, PatientAvatar, StatusChip, WoundPhoto, type IconName } from '@/components/ui';
 import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
 import { lastVisitDate } from '@/lib/visits';
 import type { Patient, WoundImage } from '@/lib/types';
-import { bar, C, numeric, radius, raised, T, space } from '@/theme';
+import { bar, C, numeric, radius, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
 import { TODAY_LABEL, type Attention, type TodayState } from '@/lib/attention';
 import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
@@ -162,24 +162,15 @@ export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; rea
   const date = last ? fmtDate(last) : 'Chưa khám';
   const count = wounds.length + ' vết thương';
   return (
-    <Pressable testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
-      accessibilityRole="button" accessibilityLabel={[patient.code, count, last ? 'Khám gần nhất ' + date : date,
-        readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}
-      style={({ pressed }) => ({ padding: space.m, borderRadius: radius.card, backgroundColor: pressed ? C.primarySoft : C.card, ...raised, gap: space.xs })}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: space.s, rowGap: space.xs }}>
-          <View style={{ maxWidth: '100%', gap: space.xxs }}>
-            <Text testID="ma-bn" style={[{ fontSize: T.titleM, fontWeight: '700', color: C.text }, numeric]}>{patient.code}</Text>
-            <Text style={{ fontSize: T.small, color: C.textSoft }}>{count}</Text>
-          </View>
-          <View style={{ maxWidth: '100%', flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-            <Ionicons name="calendar-outline" size={18} color={C.textSoft} />
-            <Text testID="kham-gan-nhat" style={[{ flexShrink: 1, color: last ? C.text : C.textSoft, fontWeight: '600' }, numeric]}>{date}</Text>
-          </View>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+    <LookupRow testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
+      accessibilityLabel={[patient.code, count, last ? 'Khám gần nhất ' + date : date,
+        readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
+        <Text testID="ma-bn" style={[{ maxWidth: '100%', fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{patient.code}</Text>
+        <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>
       </View>
+      <Text style={{ fontSize: T.small, color: C.textSoft }}>{count}</Text>
       {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
-    </Pressable>
+    </LookupRow>
   );
 }

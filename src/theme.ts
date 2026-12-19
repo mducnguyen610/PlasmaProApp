@@ -199,6 +199,9 @@ export const shadow = {
 // 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
 export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
+/** Nhóm chức năng bác sĩ trên nền trắng, không dùng bóng. */
+export const doctorGroup = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
+
 export const F = {
   regular: 'GoogleSansFlex-Regular',
   medium: 'GoogleSansFlex-Medium',

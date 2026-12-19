@@ -66,6 +66,16 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 - Buồng chụp giữ Thư viện và Tiếp ở hai bên. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
 - Khi vuốt quá 10 dp, hủy lần nhấn. Chặn nhấn lặp trong 350 ms giữa các bước, tiếp tục dùng trạng thái bận trong khi lưu. Không trì hoãn nút dừng điều trị.
 
+### 1.3 Giao diện bác sĩ trên nền trắng
+
+Áp dụng các quy tắc sau cho màn sáng của bác sĩ. Các mẫu thẻ có bóng ở mục 4 vẫn dành cho các vai trò khác. Buồng chụp và đánh dấu giữ nền tối.
+
+- Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và lần khám cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
+- Trang chủ, Cài đặt, Khảo sát và biểu mẫu dùng nền trắng, nhóm bo 16 dp có viền mảnh theo `doctorGroup`. Trang chủ hiện ba việc gần nhất, cho mở rộng khi còn việc. Album giữ lưới ảnh.
+- Google Sans Flex. Tiêu đề màn chính 22 Bold (20 trên màn hẹp), tiêu đề màn con 18 Bold, tên nhóm 18 Medium. Mã trong danh sách 16 Bold. Nội dung 16 Regular, nhãn chức năng 16 Medium, dòng phụ 14 Regular, trạng thái 14 Medium, chú thích và nhãn điều hướng 13.
+- Màn chi tiết dùng `Header.identity` cho mã bệnh nhân và mã vết nếu đã có. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
+- Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng các kịch bản tra cứu, khảo sát, xem lại phiếu và thông báo. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
+
 ## 2. Màu sắc
 
 ### 2.1 Màu gốc (giữ nguyên)

@@ -54,6 +54,10 @@ export default function CriteriaSurvey() {
   if (!me || me.role !== 'doctor' || !st) return <NoAccess />;
   const campaign = st.campaign;
   const cat = campaign ? catalogAt(data, campaign.catalogVersion) : null;
+  // Tên đợt có thể tùy chỉnh. Không lặp tên khảo sát hoặc phiên bản mặc định.
+  const round = campaign?.name.replace(/^Khảo sát bộ tiêu chí\s*/i, '').trim();
+  const context = [cat && !round?.includes(catalogName(cat)) ? catalogName(cat) : null,
+    round?.replace(/, đợt /i, ' · Đợt ')].filter(Boolean).join(' · ');
 
   const update = (next: SurveyResponse, now = false) => {
     setResp(next);
@@ -77,7 +81,7 @@ export default function CriteriaSurvey() {
       setSavedAt(draft?.updatedAt ?? null); setSave('idle'); setError(''); setShowErrors(false);
       setForm(true);
     };
-    return <Screen header={<Header back title={campaign?.name ?? 'Khảo sát bộ tiêu chí'} subtitle={cat ? `Bộ tiêu chí ${catalogName(cat)}` : undefined} />}>
+    return <Screen header={<Header back title="Khảo sát bộ tiêu chí" subtitle={context} />}>
       <Card testID="khao-sat-trang-thai" style={{ gap: 10 }}>
         <View testID="khao-sat-nhan-trang-thai"><Chip label={SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
         <Text style={{ color: C.textBody }}>{`Khảo sát ý kiến của bác sĩ sau khi dùng bộ tiêu chí trong thực tế: ${cat ? `${surveyCriteria(cat, 'core').length} tiêu chí cốt lõi, ${surveyCriteria(cat, 'extra').length} tiêu chí bổ sung` : 'tiêu chí cốt lõi, tiêu chí bổ sung'}, đánh giá tổng thể và đề xuất cải tiến.`}</Text>
@@ -158,7 +162,7 @@ export default function CriteriaSurvey() {
     <Card style={{ gap: 12 }}>
       {OPEN_FIELDS.map((f) => <Field key={f.id} testID={`ks-mo-${f.id}`} label={f.label} optional multiline value={r.open[f.id] ?? ''} onChangeText={(t) => update({ ...r, open: { ...r.open, [f.id]: t } })} style={{ minHeight: 72, textAlignVertical: 'top' }} />)}
     </Card>
-    <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đề xuất tiêu chí mới</Text>
+    <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>Đề xuất tiêu chí mới</Text>
     {r.suggestions.length === 0 ? <Muted>Chưa có đề xuất. Có thể thêm nhiều đề xuất.</Muted> : null}
     {r.suggestions.map((s, i) => {
       const set = (patch: Partial<typeof s>) => update({ ...r, suggestions: r.suggestions.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
@@ -226,18 +230,18 @@ export default function CriteriaSurvey() {
   const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `Đã lưu nháp ${vnTime(savedAt)}` : '';
 
   return <Screen scrollRef={scrollRef} header={<View>
-    <Header back onBack={() => { void flush(); setForm(false); }} title={campaign.name} subtitle={catalogName(cat)} />
+    <Header back onBack={() => { void flush(); setForm(false); }} title="Khảo sát bộ tiêu chí" subtitle={context} />
     <View testID="ks-dau" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 6, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
       <View testID="ks-tien-do" accessible accessibilityLabel={`Đã trả lời ${answered}/${total} câu bắt buộc`} style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round((answered / total) * 100)}%`, height: 6, backgroundColor: C.primary }} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{section.code === 'review' ? 'Xem lại' : `Phần ${section.code}`}</Text>
-        <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>{section.title}</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '500', fontSize: T.titleM }}>{section.title}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Text testID="ks-da-tra-loi" style={[{ flex: 1, color: C.textSoft, fontSize: T.caption }, numeric]}>{`Đã trả lời ${answered}/${total}`}</Text>
-        {saveText ? <Text testID="ks-trang-thai-luu" style={[{ color: save === 'error' ? C.red : C.textSoft, fontSize: T.caption }, numeric]}>{saveText}</Text> : null}
+        {saveText ? <Text testID="ks-trang-thai-luu" style={[{ flexShrink: 1, color: save === 'error' ? C.red : C.textSoft, fontSize: T.caption }, numeric]}>{saveText}</Text> : null}
       </View>
     </View>
   </View>}

@@ -658,9 +658,9 @@ export default function Evaluate() {
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card }}>
         {page ? <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`${step + 1}/${REVIEW}`}</Text> : null}
+          {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`Bước ${step + 1}/${REVIEW}`}</Text> : null}
           <View style={{ flex: 1 }}>
-            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: narrow ? T.label : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
+            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: narrow ? T.body : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
               {savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
             </View>

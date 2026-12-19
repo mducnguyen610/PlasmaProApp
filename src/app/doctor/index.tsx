@@ -9,13 +9,13 @@ import { HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
 import { matchesCode } from '@/lib/patientIdentity';
-import { Screen, SearchField, TextLink, Muted, Card, ListCard, LinkRow, SectionTitle } from '@/components/ui';
+import { Screen, SearchField, TextLink, Muted, LookupRow, ListCard, LinkRow, SectionTitle } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, radius, shadow, space, T } from '@/theme';
+import { C, radius, space, T } from '@/theme';
 
 // Chỉ lỗi máy dùng số đỏ trên ô chức năng.
 const tilesFor = (t: { faults: number }): HomeTile[] => [
@@ -69,7 +69,7 @@ export default function DoctorHome() {
         <Pressable testID="quet-ma-bn" accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân"
           onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
           style={({ pressed }) => ({ minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16, ...shadow })}>
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
           <Ionicons name="barcode-outline" size={30} color={C.onPrimary} />
           <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Quét mã bệnh nhân</Text>
         </Pressable>
@@ -81,10 +81,10 @@ export default function DoctorHome() {
           {!!query && <TextLink label="Hủy" onPress={() => { setQuery(''); Keyboard.dismiss(); }} />}
         </View>
       </View>
-      {searching ? <View key={query} style={{ gap: 12 }}>
+      {searching ? <View key={query}>
         {!found.length && <Muted>Không tìm thấy hồ sơ phù hợp.</Muted>}
         {found.slice(0, limit).map(p => (
-          <Card key={p.id} testID={'tim-' + p.id} onPress={() => {
+          <LookupRow key={p.id} accessibilityLabel={p.code + (p.doctorId !== me?.id ? ', chỉ xem' : '')} testID={'tim-' + p.id} onPress={() => {
             Keyboard.dismiss();
             router.push({ pathname: '/patients/[id]', params: { id: p.id } });
           }}>
@@ -93,7 +93,7 @@ export default function DoctorHome() {
               {p.doctorId !== me?.id && <Muted>Chỉ xem</Muted>}
               <Ionicons name="chevron-forward" color={C.textSoft} size={18} />
             </View>
-          </Card>
+          </LookupRow>
         ))}
         {found.length > limit && <TextLink label="Xem thêm" onPress={() => setLimit(n => n + 10)} />}
       </View> : <>
@@ -107,12 +107,12 @@ export default function DoctorHome() {
         <HomeTiles tiles={tiles} compact />
         <View testID="dang-thuc-hien" style={{ gap: space.s }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
-            {doing.length > 2 && <TextLink label={expanded ? 'Thu gọn' : 'Xem tất cả'} onPress={() => setExpanded(!expanded)} />}
+            <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '500' }}>Đang thực hiện</Text>
+            {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
           </View>
           {!doing.length && <Muted>Không có công việc đang thực hiện.</Muted>}
-          {(expanded ? doing : doing.slice(0, 2)).map(d => (
-            <Card key={d.key} testID={'dang-lam-' + d.key} style={{ padding: space.s }}
+          <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
+            <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
               accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
               onPress={() => router.push(d.href as never)}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -121,13 +121,13 @@ export default function DoctorHome() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
-                  <Text style={{ color: C.text, fontSize: T.small }}>{d.detail}</Text>
+                  <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
                   <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
               </View>
-            </Card>
-          ))}
+            </Pressable>
+          ))}</ListCard>
         </View>
         <SectionTitle>Khảo sát và góp ý</SectionTitle>
         <ListCard>

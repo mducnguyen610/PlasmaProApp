@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
-import { Button, Card, Disclosure, Empty, Header, LinkRow, ListCard, Screen, SectionTitle } from '@/components/ui';
+import { Button, Disclosure, Empty, Header, LinkRow, ListCard, Screen, SectionTitle } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { reportTitle } from '@/lib/reportView';
@@ -26,7 +26,7 @@ export default function Notifications() {
   const who = (pid: string, wid?: string) => [patient(pid)?.code, wid ? wound(wid)?.code : null].filter(Boolean).join(' · ');
   const groups: { key: string; title: string; n: number; body: ReactNode }[] = [
     { key: 'loi-may', title: 'Máy báo lỗi', n: t.faults.length, body: (
-      <ListCard>
+      <ListCard flat>
         {t.faults.map((d) => (
           <LinkRow key={d.id} icon="warning-outline" tone="red" title={d.code} sub={`${d.fault!.message} · ${fmtDateTime(d.fault!.at)}${d.patientId ? ` · ${patient(d.patientId)?.code ?? ''}` : ''}`}
             onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} />
@@ -35,7 +35,7 @@ export default function Notifications() {
     ) },
     // 09/12/2026 (tab Quản lý): báo cáo bất thường chưa xử lý; chạm mở đúng báo cáo (mã bệnh nhân, vết hoặc máy liên quan).
     { key: 'bao-cao', title: 'Báo cáo bất thường', n: t.reports.length, body: (
-      <ListCard>
+      <ListCard flat>
         {t.reports.map((r) => {
           const w = r.woundId ? wound(r.woundId) : undefined;
           const dev = r.deviceId ? data.devices.find((d) => d.id === r.deviceId) : undefined;
@@ -48,7 +48,7 @@ export default function Notifications() {
       </ListCard>
     ) },
     { key: 'chup-lai', title: 'Ảnh cần chụp lại', n: t.retakes.length, body: (
-      <ListCard>
+      <ListCard flat>
         {t.retakes.map((im) => (
           <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`${im.id} · ${who(im.patientId, im.woundId)}`} sub={im.retakeRequested || 'Đã yêu cầu chụp lại'}
             onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
@@ -57,7 +57,7 @@ export default function Notifications() {
     ) },
     { key: 'chua-nhan', title: 'Ảnh chưa đủ nhãn', n: t.unlabeled.length, body: (
       <>
-        <ListCard>
+        <ListCard flat>
           {t.unlabeled.slice(0, limit).map((im) => (
             <LinkRow key={im.id} icon="pricetag-outline" tone="amber" title={who(im.patientId, im.woundId)} sub={`${im.id} · ${fmtDate(im.captureDate)}`}
               onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
@@ -67,7 +67,7 @@ export default function Notifications() {
       </>
     ) },
     { key: 'cho-xac-nhan', title: 'Phác đồ chờ bệnh nhân xác nhận', n: t.awaitingAck.length, body: (
-      <ListCard>
+      <ListCard flat>
         {t.awaitingAck.map((pl) => (
           <LinkRow key={pl.id} icon="document-text-outline" tone="violet" title={who(pl.patientId, pl.woundId)} sub={`Phiên bản ${pl.version} · lưu ${fmtDateTime(pl.editedAt)}`}
             onPress={() => pl.woundId ? router.push({ pathname: '/wounds/[id]', params: { id: pl.woundId, the: 'phac-do' } }) : router.push({ pathname: '/patients/[id]', params: { id: pl.patientId } })} />
@@ -84,11 +84,11 @@ export default function Notifications() {
       <SectionTitle>{`${g.title} (${g.n})`}</SectionTitle>
       {g.body}
     </View>)}
-    {other.map(g => <Card key={g.key} testID={`nhom-${g.key}`} style={{ paddingVertical: space.xs }}>
+    {other.map(g => <View key={g.key} testID={`nhom-${g.key}`} style={{ paddingVertical: space.xs }}>
       <Disclosure title={`${g.title} (${g.n})`} initiallyOpen={alerts.length === 0 && g === other[0]}
         icon={g.key === 'chup-lai' ? 'camera-reverse-outline' : g.key === 'chua-nhan' ? 'pricetag-outline' : 'document-text-outline'}>
         {g.body}
       </Disclosure>
-    </Card>)}
+    </View>)}
   </Screen>;
 }

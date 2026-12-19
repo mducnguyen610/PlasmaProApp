@@ -1,6 +1,6 @@
 /**
  * 15/12/2026 (chọn vị trí trước khi chụp): bộ chọn vị trí vết thương hai bước, thay sơ đồ cơ thể.
- * Bước 1 "Chọn vùng cơ thể": lưới 2 cột, thẻ trắng bo 16, bóng nhẹ, chữ lớn, không mô tả phụ; chọn xong tự sang Bước 2.
+ * Bước 1 "Chọn vùng cơ thể": lưới 2 cột, thẻ trắng bo 16, viền mảnh, chữ lớn, không mô tả phụ; chọn xong tự sang Bước 2.
  * Bước 2 "Chọn vị trí cụ thể": thẻ Vị trí cụ thể, thẻ Bên cơ thể (chỉ khi vị trí cần), dòng tổng hợp tên vị trí, nút Xác nhận cố định ở chân màn.
  * Danh sách lấy từ woundSites.BODY_AREAS (không giữ danh sách riêng trong màn).
  * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, mã vết, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
@@ -16,7 +16,7 @@ import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
 import { areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
-import { C, raised, T } from '@/theme';
+import { C, doctorGroup, T } from '@/theme';
 
 const R = 16;
 
@@ -30,12 +30,12 @@ export function SiteProgress({ step, total = 2 }: { step: number; total?: number
   </View>;
 }
 
-/** Một thẻ lựa chọn: trắng, bo 16, bóng nhẹ; đang chọn thì nền xanh nhạt, viền xanh, dấu tích. */
+/** Một thẻ lựa chọn: trắng, bo 16, viền mảnh; đang chọn thì nền xanh nhạt, viền xanh, dấu tích. */
 function OptionCard({ label, on, onPress, testID, wide, minHeight = 64 }: { label: string; on: boolean; onPress: () => void; testID?: string; wide?: boolean; minHeight?: number }) {
   return <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} aria-checked={on} accessibilityLabel={on ? `${label}, đang chọn` : label} onPress={onPress}
     style={({ pressed }) => ({
       width: wide ? '100%' : '48.5%', minHeight, borderRadius: R, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : raised), opacity: pressed ? 0.8 : 1,
+      backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorGroup), opacity: pressed ? 0.8 : 1,
     })}>
     <Text style={{ flex: 1, color: on ? C.primary : C.text, fontWeight: '700', fontSize: T.cardTitle, textAlign: wide ? 'center' : 'left' }}>{label}</Text>
     {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
@@ -46,7 +46,7 @@ const Grid = ({ children }: { children: ReactNode }) => <View style={{ flexDirec
 /** Bước 1: chọn vùng cơ thể. */
 export function AreaGrid({ value, onPick }: { value?: string; onPick: (code: string) => void }) {
   return <View testID="chon-vung-co-the" accessibilityRole="radiogroup" style={{ gap: 14 }}>
-    <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleL }}>Chọn vùng cơ thể</Text>
+    <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>Chọn vùng cơ thể</Text>
     <Grid>
       {BODY_AREAS.map((a) => <OptionCard key={a.code} testID={`vung-${a.code}`} label={a.label} on={value === a.code} wide={a.code === 'khac'} minHeight={72} onPress={() => onPick(a.code)} />)}
     </Grid>
@@ -59,9 +59,9 @@ export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d:
   if (!area) return null;
   const rule = sideRuleOf(area, draft.site);
   const summary = draftSummary(draft);
-  const card = { backgroundColor: C.card, borderRadius: R, padding: 16, gap: 12, ...raised };
+  const card = { backgroundColor: C.card, padding: 16, gap: 12, ...doctorGroup };
   return <View testID="chon-vi-tri-cu-the" style={{ gap: 16 }}>
-    <Text testID="vung-da-chon" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleL }}>{area.label}</Text>
+    <Text testID="vung-da-chon" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>{area.label}</Text>
     <View style={card}>
       <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>Vị trí cụ thể</Text>
       <View accessibilityRole="radiogroup"><Grid>
@@ -98,7 +98,7 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
     <Text style={{ color: C.textBody }}>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi, hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này, hoặc tạo vết thương mới.'}</Text>
     {wounds.map((w) => {
       const im = lastImage(w.id);
-      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, borderRadius: R, backgroundColor: C.card, ...raised }}>
+      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...doctorGroup }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 12 }} />
             : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}

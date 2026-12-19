@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
-import { FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
+import { DoctorBarHeight, FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { C, radius, radiusExtra, size, T } from '@/theme';
@@ -24,7 +24,7 @@ const FAB_SLOT = 80;
  * Thanh tab ở đáy (điện thoại, máy tính bảng). Stage 9A: nền trắng phẳng, viền mảnh trên, vạch chỉ báo trên mục đang chọn,
  * nút giữa nền navy đặc (giữ vị trí theo quyết định 03/11/2026). Từ 1024 px chuyển thành thanh bên trái (SideBar).
  */
-function BottomBar({ role, state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
+function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { onHeight: (height: number) => void; role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const insets = useSafeAreaInsets();
   // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa (giữ lề 12 pt theo TC13), giảm cỡ nhãn 1 pt để "Trang chủ", "Bệnh nhân" không bị cắt.
   const winW = useWindowDimensions().width;
@@ -66,13 +66,15 @@ function BottomBar({ role, state, emitter, navigateToTab, tabs, fab }: BottomTab
             </View>
           ) : null}
         </View>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: pill ? 12 : fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{(pill || winW < 420) && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: pill ? T.caption : fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{(pill || winW < 420) && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
         {!pill && <View style={{ height: 5 }} />}
       </Pressable>
     );
   };
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
+    <View testID={pill ? 'dieu-huong-bac-si' : undefined}
+      onLayout={pill ? e => onHeight(Math.max(TAB_BAR_HEIGHT, Math.ceil(e.nativeEvent.layout.height - insets.bottom))) : undefined}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
       <View style={{ width: '100%', maxWidth: 1080 }}>
       <View
         style={{
@@ -164,12 +166,15 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
 /** Thanh tab theo vai trò; chặn truy cập nếu tài khoản không đúng vai trò (đặc tả mục 9). */
 export function RoleTabs({ role, tabs, fab }: { role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const { me } = useStore();
+  const [height, setHeight] = useState(TAB_BAR_HEIGHT);
   if (!me || me.role !== role) return <Redirect href="/" />;
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} role={role} tabs={tabs} fab={fab} />}>
+    <DoctorBarHeight.Provider value={height}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} onHeight={setHeight} role={role} tabs={tabs} fab={fab} />}>
       {tabs.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
     </Tabs>
+    </DoctorBarHeight.Provider>
   );
 }

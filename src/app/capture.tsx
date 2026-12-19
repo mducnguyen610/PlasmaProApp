@@ -11,7 +11,7 @@ import { fmtDate } from '@/lib/format';
 import { matchesCode, patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { woundDisplayName } from '@/lib/woundLocation';
-import { C, raised, T } from '@/theme';
+import { C, doctorGroup, T } from '@/theme';
 
 /**
  * "Chụp ảnh mới" (15/12/2026, chọn vị trí trước khi chụp): một màn chung cho mọi đường vào chụp ảnh của bác sĩ.
@@ -84,7 +84,7 @@ export default function PickCaptureTarget() {
               const name = woundDisplayName(w, data.wounds);
               return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${w.code}, ${name}`}
                 onPress={() => setWid(w.id)}
-                style={({ pressed }) => ({ borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : raised), opacity: pressed ? 0.85 : 1 })}>
+                style={({ pressed }) => ({ borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorGroup), opacity: pressed ? 0.85 : 1 })}>
                 <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                   {last ? <WoundPhoto image={last} style={{ width: 64, height: 64, borderRadius: 12 }} />
                     : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}

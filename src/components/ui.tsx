@@ -17,7 +17,7 @@ import { MONO, Text, TextInput } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { Role, WoundImage } from '@/lib/types';
-import { navigation, bar, C, cardShape, stage, type Ink, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
+import { navigation, bar, C, doctorGroup, cardShape, stage, type Ink, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -33,7 +33,7 @@ export function Header({
   title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode;
   help?: import('@/lib/doctorHelp').Topic; titleTestID?: string; subtitleTestID?: string;
   rightInline?: boolean; onBack?: () => void; backTestID?: string; backLabel?: string; disabled?: boolean;
-  identity?: { patient: string; wound: string; location?: string };
+  identity?: { patient: string; wound?: string; location?: string };
 }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
@@ -77,9 +77,9 @@ export function Header({
         {identity && <View testID={subtitleTestID} style={s.identity}>
           <View style={s.identityItem}><Ionicons name="person-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={`Bệnh nhân ${identity.patient}`}>{identity.patient}</Text></View>
-          <View style={{ width: 1, height: 20, backgroundColor: C.border }} />
+          {identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
           <View style={s.identityItem}><Ionicons name="bandage-outline" color={C.primary} size={19} />
-            <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View>
+            <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
         </View>}
         {subtitle || identity?.location ? <Text testID={identity ? undefined : subtitleTestID}
           style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, color: dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
@@ -129,6 +129,7 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?:
 
 /** Chiều cao thanh tab (không kể vùng an toàn) và phần nút giữa nhô lên trên thanh. Dùng chung với RoleTabs. */
 export const TAB_BAR_HEIGHT = 62;
+export const DoctorBarHeight = createContext(TAB_BAR_HEIGHT);
 export const FAB_RISE = 30;
 
 /** Vai trò có thanh tab nổi ở đáy (RoleTabs); màn hình trong các nhóm này cần chừa chỗ cho thanh tab. */
@@ -195,6 +196,8 @@ export function BottomActionBar({ children }: { children: ReactNode }) {
   </View>;
 }
 
+const DoctorPage = createContext(false);
+
 export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>, reportOffset: (y: number) => void) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const [scrolled, setScrolled] = useState(false);
@@ -218,13 +221,15 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   // Stage 9A: từ 1024 px, nhóm có thanh tab dùng thanh bên trái (RoleTabs); không còn thanh tab ở đáy.
   const sidebar = inTabGroup && tier === 'desktop';
   const patientHome = segments[0] === 'patient' && (segments.length === 1 || segments[1] === 'index');
-  const hasTabBar = inTabGroup && !sidebar && !patientHome;
+  const doctorBar = useContext(DoctorBarHeight);
+  const hasTabBar = inTabGroup && !sidebar && !patientHome &&
+    !(segments[0] === 'doctor' && ['account', 'dataset'].includes(segments[1] ?? ''));
   const gutter = layout.gutter[tier];
   // Thanh tab cao TAB_BAR_HEIGHT + vùng an toàn, nút giữa nhô thêm FAB_RISE: chừa đủ để mục cuối không nằm dưới nút.
   // Kéo hết trang: mục cuối dừng ngay trên thanh tab (và trên phần nút giữa nhô lên, kể cả viền 4, nếu vai trò có nút giữa), chỉ chừa 8.
   // 30/11/2026: bệnh nhân bỏ nút giữa (đã có mục Lịch điều trị trên thanh), không vai trò nào còn nút giữa nên không cộng FAB_RISE. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
   // Có footer: vùng an toàn đáy do footer chừa, nội dung chỉ cần khoảng thở 16 trên footer.
-  const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? TAB_BAR_HEIGHT + insets.bottom + 8 : insets.bottom + 16;
+  const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? doctorBar + insets.bottom + space.s : insets.bottom + 16;
   // Giai đoạn 2: màn có footer và ô nhập (B07) cần đẩy footer lên trên bàn phím; ứng dụng edge-to-edge nên cửa sổ không tự co.
   // Chỉ bọc khi có footer để các màn khác giữ nguyên hành vi.
   const Wrap = footer ? KeyboardAvoidingView : View;
@@ -232,7 +237,9 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   // Bề rộng nội dung: điện thoại và máy tính bảng giữ một cột đọc được (size.maxContent); máy tính rộng hơn (layout.maxContentWide).
   const maxContent = tier === 'desktop' ? layout.maxContentWide : size.maxContent;
   const onStage = useSurface() === 'stage';
+  const doctor = useStore().me?.role === 'doctor' && !onStage;
   return (
+    <DoctorPage.Provider value={doctor}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={[{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }, scrolled && !onStage && navigation.shadow]}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
@@ -251,6 +258,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
         </View>
       ) : null}
     </Wrap>
+    </DoctorPage.Provider>
   );
 }
 
@@ -269,7 +277,8 @@ const CardDepthContext = createContext(false);
 function CardInner({ children, style, onPress, accessibilityLabel, testID, nested }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string; nested: boolean }) {
   // 14/12/2026: buồng chụp nền tối: khối tối phẳng, viền mảnh, không bóng.
   const onStage = useSurface() === 'stage';
-  const shape = [cardShape(), onStage ? s.cardStage : nested ? s.cardFlat : s.cardRaised];
+  const doctor = useContext(DoctorPage);
+  const shape = [cardShape(), onStage ? s.cardStage : doctor ? doctorGroup : nested ? s.cardFlat : s.cardRaised];
   // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
   // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
   const items = Children.toArray(children);
@@ -428,9 +437,10 @@ export function Ring({ value, max, label, sub, size = 108, color = C.accent }: {
  */
 export function SectionTitle({ children, right, action, actionLabel, onAction, caption }: { icon?: AppIconName; children: ReactNode; right?: ReactNode; action?: string; actionLabel?: string; onAction?: () => void; caption?: string }) {
   const K = useInk();
+  const doctor = useContext(DoctorPage);
   const row = (
     <View style={[s.sectionRow, caption ? { marginTop: 0 } : null]}>
-      <Text style={[s.sectionTitle, { color: K.text }]} accessibilityRole="header">{children}</Text>
+      <Text style={[s.sectionTitle, { color: K.text }, doctor && { fontWeight: '500' }]} accessibilityRole="header">{children}</Text>
       <View style={{ flex: 1 }} />
       {right}
       {action && (
@@ -683,6 +693,9 @@ export function Stat({ value, label, tone = 'blue', unit }: { value: string | nu
 }
 
 export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName; text: string }) {
+  const { height } = useWindowDimensions();
+  const doctor = useContext(DoctorPage);
+  if (doctor && height < 480) return <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small }}>{text}</Text>;
   return (
     <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16, gap: space.m }}>
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -832,19 +845,27 @@ export function Divider() {
 }
 
 /** Một thẻ chứa cả danh sách: các mục cùng loại xếp thành dòng, tách bằng đường kẻ (kiểu inset grouped). */
-export function ListCard({ children }: { children: ReactNode }) {
+// Danh sách tra cứu có đường phân cách. Cả hàng là một vùng bấm.
+export function LookupRow({ children, onPress, accessibilityLabel, testID }: {
+  children: ReactNode; onPress: () => void; accessibilityLabel: string; testID: string;
+}) {
+  return <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+    style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, paddingVertical: space.m,
+      minHeight: size.touch, gap: space.xxs, borderBottomWidth: 1, borderBottomColor: C.divider })}>
+    {children}
+  </Pressable>;
+}
+
+export function ListCard({ children, flat }: { children: ReactNode; flat?: boolean }) {
   const items = Children.toArray(children).filter(Boolean);
   if (!items.length) return null;
-  return (
-    <Card style={{ gap: 0, paddingVertical: 2 }}>
-      {items.map((c, i) => (
+  const rows = items.map((c, i) => (
         <View key={i}>
           {i > 0 && <View style={{ height: 1, backgroundColor: C.divider }} />}
           {c}
         </View>
-      ))}
-    </Card>
-  );
+      ));
+  return flat ? <View>{rows}</View> : <Card style={{ gap: 0, paddingVertical: 2 }}>{rows}</Card>;
 }
 
 /**
@@ -852,12 +873,13 @@ export function ListCard({ children }: { children: ReactNode }) {
  * Chuyển từ B04 (patients/[id].tsx) sang đây để B05 dùng chung (giao diện theo tác vụ, giai đoạn 1); hiển thị giữ nguyên.
  */
 export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessibilityLabel, testID }: { icon: AppIconName; tone: Tone; title: string; sub?: string; right?: ReactNode; below?: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
+  const doctor = useContext(DoctorPage);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} testID={testID}
-      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, paddingVertical: doctor ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
       <IconBadge icon={icon} tone={tone} size={36} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '700', color: C.text }}>{title}</Text>
+        <Text style={{ fontWeight: doctor ? '500' : '700', color: C.text }}>{title}</Text>
         {sub ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text> : null}
         {below ? <View style={{ flexDirection: 'row', marginTop: 4 }}>{below}</View> : null}
       </View>

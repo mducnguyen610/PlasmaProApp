@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
-import { Card, Chip, Empty, Header, Screen } from '@/components/ui';
+import { LookupRow, Empty, Header, Screen } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { fmtDate } from '@/lib/format';
@@ -15,10 +15,10 @@ import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
 import { todayIso, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, radius, space, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 
 const tabs = ['Cần đánh giá', 'Đã đánh giá'] as const;
-const states = { none: 'Chưa đánh giá', draft: 'Đang làm dở', reconfirm: 'Cần xác nhận lại' };
+const states = { none: 'Chưa đánh giá', draft: 'Nháp', reconfirm: 'Cần xác nhận lại' };
 
 function openRow({ action, wound }: EvaluationRow) {
   if (action.kind === 'read') return router.push({ pathname: '/evaluations/[id]', params: { id: action.id } });
@@ -30,26 +30,21 @@ function openRow({ action, wound }: EvaluationRow) {
 function EvaluationCard({ row }: { row: EvaluationRow }) {
   const { patient, wound, visit, date, state } = row;
   const title = patient.code + ' · ' + wound.code;
-  const sub = [woundShortName(wound), visit].filter(Boolean).join(' · ');
+  const sub = [woundShortName(wound), visit].filter(Boolean).join('\u00a0·\u00a0');
   const tag = state === 'done' ? '' : states[state];
-  return <Card testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
-    accessibilityLabel={[title, sub, fmtDate(date), tag].filter(Boolean).join(', ')}
-    style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, padding: space.m }}>
-    <View style={{ flex: 1, gap: space.xs }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
-        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
-        <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }}>
-          <Ionicons name="calendar-outline" size={16} color={C.textSoft} />
-          <Text style={{ color: C.textBody, fontSize: T.small }}>{fmtDate(date)}</Text>
-        </View>
-      </View>
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
-      {!!tag && <View style={{ alignSelf: 'flex-start', marginTop: space.xs }}>
-        <Chip label={tag} tone={state === 'draft' ? 'blue' : state === 'reconfirm' ? 'amber' : 'gray'} />
-      </View>}
+  const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
+  return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
+    accessibilityLabel={[title, sub, fmtDate(date), tag].filter(Boolean).join(', ')}>
+    <View style={line}>
+      <Text style={{ maxWidth: '100%', color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
+      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(date)}</Text>
     </View>
-    <Ionicons name="chevron-forward" color={C.textSoft} size={19} />
-  </Card>;
+    <View style={line}>
+      <Text style={{ flexGrow: 1, flexBasis: '50%', color: C.textSoft, fontSize: T.small }}>{sub}</Text>
+      {!!tag && <Text style={{ maxWidth: '100%', marginLeft: 'auto', fontSize: T.small, fontWeight: '500',
+        color: state === 'draft' ? C.primary : state === 'reconfirm' ? C.amber : C.textSoft }}>{tag}</Text>}
+    </View>
+  </LookupRow>;
 }
 
 export default function DoctorEvaluations() {
@@ -115,7 +110,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     </View>
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
-    {rows.length ? rows.map(row => <EvaluationCard key={row.key} row={row} />) :
+    {rows.length ? <View>{rows.map(row => <EvaluationCard key={row.key} row={row} />)}</View> :
       <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;
 }

@@ -200,7 +200,7 @@ async function session(b, video = 'wound.y4m') {
   check('A-UI-18', 'Lưu và đánh giá mở phiếu đánh giá', /\/evaluate\//.test(s.p.url()), s.p.url());
 
   // ================= B. Phiếu đánh giá V1.0 =================
-  check('B-UI-01', 'Phiếu V1.0: 3 màn ("1/3"), ẩn phiên bản khi nhập', (await s.text('so-buoc')) === '1/3' && !(await s.has('phien-ban-tieu-chi')), `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`);
+  check('B-UI-01', 'Phiếu V1.0: 3 màn ("Bước 1/3"), ẩn phiên bản khi nhập', (await s.text('so-buoc')) === 'Bước 1/3' && !(await s.has('phien-ban-tieu-chi')), `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`);
   check('B-UI-02', 'Màn 1 gộp Kích thước và Nền vết thương; có khối bộ ảnh của lần khám (4 ảnh)', (await s.has('nhom-size')) && (await s.has('nhom-bed')) && /4 ảnh/.test(await s.text('bo-anh-phieu')));
   check('B-UI-03', '"Đánh giá bổ sung" thu gọn mặc định: chưa thấy Độ sâu', (await s.has('bo-sung-size')) && !(await s.has('tc-size-depth-mo-bang')) && !(await s.has('tieu-chi-size-depth')));
   await s.full('10-phieu-danh-gia-v1-man-1');

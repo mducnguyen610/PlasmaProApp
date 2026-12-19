@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
@@ -54,7 +53,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back title="Chỉnh sửa vị trí" />}>
+      <Screen header={<Header back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -104,7 +103,7 @@ export default function WoundEdit() {
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header back title="Chỉnh sửa vị trí" />}
+      header={<Header back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}
       footer={
         <View style={{ gap: 8 }}>
           <BottomActionBar>
@@ -113,7 +112,6 @@ export default function WoundEdit() {
           </BottomActionBar>
         </View>
       }>
-      <ClinicalContext patient={p} wound={w} />
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
       <Card style={{ gap: 14 }}>
         <InfoRow label="Vị trí đang lưu" value={w.location} />

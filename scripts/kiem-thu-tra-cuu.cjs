@@ -43,7 +43,7 @@ async function check(browser, width, height) {
     await shot('patients');
     if (!before) {
       const patient = tid('the-bn-BN003');
-      assert.match(await patient.innerText(), /3 vết thương/);
+      assert.match(await patient.innerText(), /3 vết\s+thương/);
       assert.match(await patient.innerText(), /08\/12\/2026/);
       assert.doesNotMatch(await patient.innerText(), /phác đồ|đang điều trị/i);
       await tap(tid('nut-loc'));
@@ -114,8 +114,8 @@ async function check(browser, width, height) {
       const tab = name => p.getByRole('tab', { name, exact: true }).last();
       assert.equal(await tab('Cần đánh giá').getAttribute('aria-selected'), 'true');
       assert.equal(await button('Đánh giá mới').count(), 0);
-      assert.match(await tid('danh-gia-bo-test-V-3').innerText(), /LK03.*Đang làm dở/s);
-      assert.match(await tid('danh-gia-bo-test-V-2').innerText(), /LK02.*Chưa đánh giá/s);
+      assert.match(await tid('danh-gia-bo-test-V-3').innerText(), /LK03.*Nháp/s);
+      assert.match(await tid('danh-gia-bo-test-V-2').innerText(), /LK02.*Chưa đánh\s+giá/s);
       await shot('eval');
       await tap(tid('menu-danh-gia'));
       await tid('the-khao-sat').waitFor();
@@ -124,7 +124,7 @@ async function check(browser, width, height) {
       await go('/doctor/evaluations');
       await search.fill('BN003');
       await tap(tid('nut-loc'));
-      await choose('status', /Đang làm dở/);
+      await choose('status', /Nháp/);
       await tap(button('Áp dụng'));
       await tid('danh-gia-bo-test-V-2').waitFor({ state: 'hidden' });
       await tap(tab('Đã đánh giá'));
@@ -168,7 +168,7 @@ async function check(browser, width, height) {
     if (!before) {
       await choose('visit', /LK02/);
       await tap(button('Áp dụng'));
-      assert.match(await tid('dem-anh').innerText(), /^1 kết quả/);
+      assert.match(await tid('dem-anh').innerText(), /^1 kết\s+quả/);
       assert.match(await tid('anh-IMG9301').innerText(), /LK02/);
       await shot('set');
       await tap(tid('anh-IMG9301'));
@@ -214,7 +214,7 @@ async function check(browser, width, height) {
       await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
       await p.setViewportSize({ width, height: height - 180 });
       await p.getByPlaceholder('Tìm mã BN').fill('BN99999');
-      await p.getByText('Không có ảnh phù hợp bộ lọc.').last().waitFor();
+      await p.getByText('Không có ảnh phù hợp với bộ lọc.').last().waitFor();
       await shot('album-large');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }

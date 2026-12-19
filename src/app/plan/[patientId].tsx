@@ -2,11 +2,10 @@ import { confirmDanger, notify, success } from '@/lib/dialog';
 import { woundShortName } from '@/lib/woundLocation';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { DoseRows, PhaseList } from '@/components/CourseCard';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
 import { needsPatientAck, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
@@ -225,8 +224,6 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const [clearedByEdit, setClearedByEdit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [step, setStep] = useState(0);
-  const { width, fontScale } = useWindowDimensions();
-  const compactSteps = width / fontScale < 390;
   // Giai đoạn B (CN3 P3): ảnh căn cứ bác sĩ chọn khi lập phác đồ mới; trống thì dùng ảnh đề xuất (mới nhất).
   const [basisPick, setBasisPick] = useState('');
   // P0 SV-05, ID-05: biểu mẫu khác giá trị lúc mở (hoặc lúc vừa lưu) thì rời màn hay đổi vết thương phải hỏi trước.
@@ -269,8 +266,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = plans.filter((x) => x.status !== 'draft');
     const w0 = wounds.find((x) => x.id === woundId);
     return (
-      <Screen header={<Header back title="Đợt điều trị" />}>
-        <ClinicalContext patient={p} wound={w0 ?? null} />
+      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p.code, wound: w0?.code, location: w0?.location ?? 'Chưa chọn vết thương' }} />}>
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: x.code }))} />}
         {shown.length === 0 ? <Card><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
@@ -425,8 +421,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   return (
     <Screen
       header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
-        identity={w ? { patient: p.code, wound: w.code, location: woundShortName(w) } : undefined} />}
-      footer={
+        identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
+      footer={(!blockedNew || dirty || !!savedDraft) && (
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
         {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -434,15 +430,14 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w?.code ?? ''}`} />
         </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
-        <BottomActionBar>
-          {step > 0 && <Button label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} />}
+        {!blockedNew && <BottomActionBar>
+          {step > 0 && <Button label="Bước trước" variant="ghost" onPress={() => setStep(step - 1)} />}
           {step < 3
-            ? <Button label="Tiếp" icon="arrow-forward" onPress={() => setStep(step + 1)} />
+            ? <Button label="Tiếp tục" icon="arrow-forward" onPress={() => setStep(step + 1)} />
             : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} />}
-        </BottomActionBar>
+        </BottomActionBar>}
         </View>
-      }>
-      {!w && <ClinicalContext patient={p} wound={null} />}
+      )}>
       {wounds.length > 1 && (
         <Disclosure title={w ? 'Đổi vết thương' : 'Chọn vết thương'} initiallyOpen={!w}>
           <Choices<string> value={woundId} onChange={changeWound} options={wounds.map(item => ({
@@ -454,14 +449,13 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
       )}
       {isNewProtocol && woundId && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
-      <SectionTitle>{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : `Phiên bản mới (${nextVersion})`}</SectionTitle>
       {!blockedNew && <Card>
-        {/* Biểu mẫu chia 3 bước (đề xuất 8): Lịch, Liều, Xác nhận. Lỗi đưa người dùng về đúng bước. */}
-        {/* Cùng kiểu thanh bước với T01 (V10); vẫn chạm được để chuyển bước như trước. */}
-        {compactSteps && <Text style={{ fontSize: T.label, color: C.text, fontWeight: '600' }}>
+        {isNewProtocol && latest && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
+        {!isNewProtocol && <Muted>{`Phiên bản mới (${nextVersion})`}</Muted>}
+        <Text accessibilityRole="header" style={{ fontSize: T.body, color: C.text, fontWeight: '500' }}>
           {`Bước ${step + 1}/${STEP_NAME.length} · ${STEP_NAME[step]}`}
-        </Text>}
-        <StepRow compact={compactSteps} steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
+        </Text>
+        <StepRow compact steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
         {/* P1-03d: mỗi lỗi một dòng riêng. */}
         {err ? err.split('\n').map((line) => <Text key={line} accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{line}</Text>) : null}
         {step === 0 && (

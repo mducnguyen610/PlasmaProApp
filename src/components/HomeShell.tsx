@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
 import { Header, PatientAvatar } from '@/components/ui';
-import { C, T, raised } from '@/theme';
+import { C, T, doctorGroup, raised } from '@/theme';
 
 export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactNode }) {
   return <Header title="Plasma Pro" subtitle={subtitle} right={right} rightInline />;
@@ -34,7 +34,7 @@ export function HomeTiles({ tiles, compact }: { compact?: boolean; tiles: HomeTi
     <View testID="o-chuc-nang" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compact ? 12 : 16 }}>
       {tiles.map((t) => (
         <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={`${t.title.replace('\n', ' ')}${t.badge ? `, ${t.badge} ${t.badgeLabel ?? 'việc chờ'}` : ''}`} onPress={() => router.navigate(t.href as never)}
-          style={(st) => ({ flexGrow: 1, flexBasis: '40%', ...(compact ? { minHeight: 96 } : { minHeight: TILE_H }), borderRadius: 16, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, ...raised, alignItems: 'center', justifyContent: 'center', gap: compact ? 6 : 10, padding: compact ? 8 : 12 })}>
+          style={(st) => ({ flexGrow: 1, flexBasis: '40%', ...(compact ? { minHeight: 96 } : { minHeight: TILE_H }), backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, ...(compact ? doctorGroup : { ...raised, borderRadius: 16 }), alignItems: 'center', justifyContent: 'center', gap: compact ? 6 : 10, padding: compact ? 8 : 12 })}>
           <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: compact ? C.card : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <AppIcon name={t.icon} size={compact ? 30 : 24} color={C.primary} />
             {t.badge ? <View testID={`huy-hieu-${t.key}`} style={{ position: 'absolute', top: -8, right: -12, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: C.red, borderWidth: 2, borderColor: C.card, alignItems: 'center', justifyContent: 'center' }}>

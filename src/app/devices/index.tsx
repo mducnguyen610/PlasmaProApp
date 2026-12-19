@@ -9,7 +9,7 @@ import { ActiveFilters, FilterSheet, type FilterDef } from '@/components/Filters
 import { NoAccess } from '@/components/Guard';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Empty, Header, Muted, Screen } from '@/components/ui';
+import { Button, LookupRow, Empty, Header, Muted, Screen } from '@/components/ui';
 import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@/lib/deviceState';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
@@ -94,24 +94,19 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
       requestAnimationFrame(() => search.current?.focus());
     }} />}
     {!shown.length && <Empty icon="search" text={data.devices.length ? 'Không tìm thấy thiết bị phù hợp.' : 'Chưa có thiết bị.'} />}
-    {shown.map(d => {
+    <View>{shown.map(d => {
       const st = deviceStatus(d);
       const owner = patient(d.patientId);
       const info = [owner?.code, d.serial && 'Sê-ri ' + d.serial].filter(Boolean).join(' · ');
       const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
-      return <Card key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
-        accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, message].filter(Boolean).join(', ')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m }}>
-        <View style={{ flex: 1, gap: space.s }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{d.code}</Text>
-            <Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} />
-          </View>
-          {!!info && <Muted>{info}</Muted>}
-          {!!message && <Text style={{ color: C.red, fontSize: T.small }}>{message}</Text>}
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-      </Card>;
-    })}
+      return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
+        accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, message].filter(Boolean).join(', ')}>
+        <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{d.code}</Text>
+        <Text style={{ color: st === 'fault' ? C.red : st === 'maintenance' ? C.amber : C.primary,
+          fontWeight: '500', fontSize: T.small }}>{DEVICE_STATUS[st].label}</Text>
+        {!!info && <Muted>{info}</Muted>}
+        {!!message && <Text style={{ color: C.red, fontSize: T.small }}>{message}</Text>}
+      </LookupRow>;
+    })}</View>
   </Screen>;
 }
