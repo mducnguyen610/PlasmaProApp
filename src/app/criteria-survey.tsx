@@ -16,7 +16,7 @@ import {
 } from '@/lib/criteriaSurvey';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, size, space, T } from '@/theme';
 
 /**
  * 16/12/2026 (biên bản làm việc với bệnh viện 15/12/2026, mục VII): "Khảo sát bộ tiêu chí" cho bác sĩ, mở từ mục Đánh giá và lời nhắc ở
@@ -27,6 +27,29 @@ import { C, numeric, radius, T } from '@/theme';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 const ORDER: SurveySection[] = ['A', 'B', 'C', 'D', 'E', 'review'];
 const vnTime = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString().slice(11, 16);
+
+// Phần B/C đã xác định nhóm hiện tại. Chỉ rút gọn nhãn hiển thị, giữ mã của từng nhóm.
+const placementLabels: Record<Placement, string> = {
+  keep_core: 'Giữ nguyên', keep_extra: 'Giữ nguyên',
+  to_core: 'Sang cốt lõi', to_extra: 'Sang bổ sung',
+  remove: 'Đề xuất bỏ', no_basis: 'Chưa đủ cơ sở',
+};
+
+function CriterionNote({ id, name, value, onChange }: { id: string; name: string; value: string; onChange: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const hasNote = !!value.trim();
+  const label = open ? 'Ẩn ghi chú' : hasNote ? 'Xem ghi chú' : 'Thêm ghi chú';
+  return <>
+    <Pressable testID={`ks-mo-ghi-chu-${id}`} accessibilityRole="button" accessibilityLabel={`${label} cho ${name}`}
+      accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
+      style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: size.touch, gap: space.xs, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={open ? 'chevron-up' : hasNote ? 'document-text-outline' : 'add'} size={size.icon.m} color={C.primary} />
+      <Text style={{ flexShrink: 1, fontWeight: '500', color: C.primary }}>{label}</Text>
+    </Pressable>
+    {open && <Field testID={`ks-ghi-chu-${id}`} label="Ghi chú" optional multiline value={value} onChangeText={onChange}
+      accessibilityLabel={`Ghi chú cho ${name}, không bắt buộc`} placeholder="Lý do hoặc đề xuất thay đổi" />}
+  </>;
+}
 
 export default function CriteriaSurvey() {
   const { data, me, saveSurveyResponse, submitSurveyResponse } = useStore();
@@ -140,11 +163,15 @@ export default function CriteriaSurvey() {
     {list.map((c, i) => {
       const a = r.criteria[c.id] ?? {};
       const set = (patch: { placement?: Placement; note?: string }) => update({ ...r, criteria: { ...r.criteria, [c.id]: { ...a, ...patch } } });
-      return <Card key={c.id} testID={`ks-tc-${c.id}`} style={{ gap: 8, borderWidth: errOf(c.id) ? 2 : 0, borderColor: C.red }}>
-        <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${i + 1}/${list.length} · ${GROUP_TITLE[c.group]}`}</Text>
-        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>{c.name}</Text>
-        <Options testID={`ks-${c.id}`} columns={2} items={placementsFor(c).map((x) => ({ code: x.code, label: x.label }))} value={a.placement ?? null} onPick={(k) => set({ placement: k as Placement })} />
-        <Field label="Ghi chú" optional value={a.note ?? ''} onChangeText={(t) => set({ note: t })} placeholder="Lý do, đề xuất đổi tên, đổi lựa chọn" />
+      const missing = errOf(c.id);
+      return <Card key={c.id} testID={`ks-tc-${c.id}`} style={[{ gap: space.s, padding: space.m, paddingBottom: space.xs }, missing && { borderWidth: 2, borderColor: C.red }]}>
+        <View style={{ gap: space.xxs }}>
+          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${i + 1}/${list.length} · ${GROUP_TITLE[c.group]}`}</Text>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{c.name}</Text>
+        </View>
+        {missing && <Text accessibilityRole="alert" style={{ color: C.red }}>Chọn một phương án.</Text>}
+        <Options testID={`ks-${c.id}`} columns={2} items={placementsFor(c).map(({ code }) => ({ code, label: placementLabels[code] }))} value={a.placement ?? null} onPick={(k) => set({ placement: k as Placement })} />
+        <CriterionNote id={c.id} name={c.name} value={a.note ?? ''} onChange={(note) => set({ note })} />
       </Card>;
     })}
   </>;
@@ -236,7 +263,7 @@ export default function CriteriaSurvey() {
         <View style={{ width: `${Math.round((answered / total) * 100)}%`, height: 6, backgroundColor: C.primary }} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{section.code === 'review' ? 'Xem lại' : `Phần ${section.code}`}</Text>
+        {section.code !== 'review' && <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{`Phần ${section.code}`}</Text>}
         <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '500', fontSize: T.titleM }}>{section.title}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>

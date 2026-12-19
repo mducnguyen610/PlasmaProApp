@@ -288,6 +288,19 @@ async function session(b, video = 'wound.y4m') {
   await s.clickBtn('Tiếp tục', 900);
   check('C-UI-06', 'Phần B: 10 tiêu chí cốt lõi trên phiếu (không có chiều dài, chiều rộng), câu hỏi cách bố trí, 4 lựa chọn', (await s.p.locator('[data-testid^="ks-tc-"]').count()) === 10 && !(await s.has('ks-tc-size-length')) && /nên được bố trí như thế nào/.test(await s.p.locator('body').innerText()) && (await s.p.locator('[data-testid^="ks-size-area-"]').count()) === 4);
   const coreIds = await s.p.locator('[data-testid^="ks-tc-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid').slice(6)));
+  const firstCard = s.tid('ks-tc-size-area');
+  const options = await firstCard.getByRole('radio').evaluateAll(es => es.map(e => e.getBoundingClientRect().toJSON()));
+  check('C-UI-06a', '390 px: tên tiêu chí là tiêu đề, bốn lựa chọn thành hai hàng, ghi chú mặc định thu gọn',
+    await firstCard.getByRole('heading', { name: 'Diện tích' }).count() === 1 &&
+    options.length === 4 && options[0].top === options[1].top && options[2].top === options[3].top &&
+    options[0].bottom < options[2].top && options.every(o => o.height >= 44) &&
+    !(await s.p.locator('[data-testid^="ks-ghi-chu-"]').count()));
+  const noteText = 'Giữ cách đo hiện tại.';
+  await s.clickId('ks-mo-ghi-chu-size-area');
+  await s.tid('ks-ghi-chu-size-area').fill(noteText);
+  await s.clickId('ks-mo-ghi-chu-size-area');
+  check('C-UI-06b', 'Thu gọn ghi chú có nội dung, không tự chọn đáp án', !(await s.has('ks-ghi-chu-size-area')) &&
+    /Xem ghi chú/.test(await s.text('ks-mo-ghi-chu-size-area')) && !(await firstCard.getByRole('radio', { checked: true }).count()));
   for (const [i, id] of coreIds.entries()) await s.clickId(`ks-${id}-${i === 3 ? 'to_extra' : i === 7 ? 'no_basis' : 'keep_core'}`, 150);
   await s.shot('13-khao-sat-tieu-chi-cot-loi');
   await s.p.waitForTimeout(900);
@@ -296,9 +309,13 @@ async function session(b, video = 'wound.y4m') {
   check('C-UI-07', 'Thoát giữa chừng: trạng thái "Đang thực hiện", mở lại tiếp tục phần B với câu trả lời đã lưu', /Đang thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && (await s.hasBtn('Tiếp tục khảo sát')));
   await s.clickBtn('Tiếp tục khảo sát', 1200);
   check('C-UI-08', 'Đã giữ 10/10 câu phần B', (await s.text('ks-phan')) === 'Phần B' && (await s.p.locator('[data-testid^="ks-"][aria-checked="true"]').count()) >= 10, await s.text('ks-da-tra-loi'));
+  await s.clickId('ks-mo-ghi-chu-size-area');
+  check('C-UI-08a', 'Tiếp tục bản nháp giữ đúng ghi chú ở tiêu chí đã nhập', await s.tid('ks-ghi-chu-size-area').inputValue() === noteText &&
+    await s.p.locator('[data-testid^="ks-ghi-chu-"]').count() === 1);
   await s.clickBtn('Tiếp tục', 900);
   const extraTc = await s.p.locator('[data-testid^="ks-tc-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid').slice(6)));
-  check('C-UI-09', 'Phần C: 13 tiêu chí bổ sung, lựa chọn "Chuyển lên nhóm cốt lõi"', extraTc.length === 13 && /Chuyển lên nhóm cốt lõi/.test(await s.p.locator('body').innerText()));
+  check('C-UI-09', 'Phần C: 13 tiêu chí bổ sung, có thể chuyển sang cốt lõi, ghi chú riêng từng phần', extraTc.length === 13 &&
+    (await s.text(`ks-${extraTc[0]}-to_core`)) === 'Sang cốt lõi' && !(await s.p.locator('[data-testid^="ks-ghi-chu-"]').count()));
   for (const [i, id] of extraTc.entries()) await s.clickId(`ks-${id}-${i === 0 ? 'to_core' : i === 1 ? 'remove' : 'keep_extra'}`, 150);
   await s.shot('14-khao-sat-tieu-chi-bo-sung');
   await s.clickBtn('Tiếp tục', 900);
@@ -313,6 +330,8 @@ async function session(b, video = 'wound.y4m') {
   await s.p.waitForTimeout(800);
   await s.full('16-khao-sat-de-xuat-tieu-chi-moi');
   await s.clickBtn('Xem lại', 900);
+  const reviewHeading = await s.text('ks-dau');
+  check('C-UI-11a', 'Tiêu đề Xem lại và gửi chỉ hiện một lần', reviewHeading.includes('Xem lại và gửi') && reviewHeading.match(/Xem lại/g)?.length === 1);
   check('C-UI-11', 'Xem lại: đề xuất 2 thiếu tên bị báo, không gửi được', /Còn 1 câu chưa trả lời/.test(await s.text('ks-con-thieu')), await s.text('ks-con-thieu'));
   await s.clickId('ks-thieu-E', 900);
   await s.click(s.p.getByRole('button', { name: 'Xóa đề xuất 2' }).last(), 600);
@@ -323,6 +342,8 @@ async function session(b, video = 'wound.y4m') {
   d = await s.data();
   const resp = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
   check('C-UI-13', 'Gửi: một phản hồi "đã gửi", có thời điểm gửi, đủ 23 tiêu chí trên phiếu, 9 nhận định, 1 đề xuất', resp.length === 1 && resp[0].status === 'submitted' && !!resp[0].submittedAt && Object.keys(resp[0].criteria).length === 23 && Object.keys(resp[0].likert).length === 9 && resp[0].suggestions.length === 1);
+  check('C-UI-13a', 'Phiếu đã gửi giữ nguyên mã chuyển nhóm và ghi chú', resp[0]?.criteria['size-area']?.note === noteText &&
+    resp[0]?.criteria[coreIds[3]]?.placement === 'to_extra' && resp[0]?.criteria[extraTc[0]]?.placement === 'to_core');
   check('C-UI-14', 'Đã gửi, cho phép tạo lượt mới', await s.hasBtn('Khảo sát lại'));
   await s.clickBtn('Khảo sát lại', 1200);
   check('C-UI-15', 'Lượt mới mở phần A, phản hồi trước giữ nguyên', /Phần A/.test(await s.text('ks-phan')) && JSON.stringify((await s.data()).surveyResponses.filter(r => r.campaignId === camp.id)) === JSON.stringify(resp));
