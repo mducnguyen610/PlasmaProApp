@@ -42,8 +42,10 @@ export function useWoundSelection(w: Wound, photo: boolean, initialImage?: strin
   const { visits, loose, images } = useWoundVisits(w);
   const choices = photoVisits(visits, images);
   const latest = choices[0]?.visit;
-  const visit = photo ? choices.find(c => initialImage && c.ids.has(initialImage))?.visit ?? latest : visits[visits.length - 1];
-  const work = useVisitWork(w, visit);
+  // Ảnh đã chọn xác định lần khám cho cả tab Ảnh và tab Đánh giá.
+  const selected = initialImage ? choices.find(c => c.ids.has(initialImage))?.visit : undefined;
+  const visit = selected ?? (photo ? latest : visits[visits.length - 1]);
+  const work = useVisitWork(w, visit, !!selected);
   return { visits, loose, images, choices, latest, visit, work };
 }
 
@@ -236,7 +238,8 @@ function PendingAssessment({ wound, canEdit }: { wound: Wound; canEdit: boolean 
 export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: VisitProps) {
   const { data, me } = useStore();
   const today = useActivityDay();
-  const { visits, visit: latest, work } = selection;
+  const { visits, visit, work } = selection;
+  const past = visit && visit.key !== visits[visits.length - 1]?.key;
   const { draft, evaluation } = work;
   const phase = draft?.criteria?.step;
   const pages = draft?.criteria ? assessmentPages(catalogAt(data, draft.criteria.version) ?? currentCatalog(data)) : [];
@@ -249,8 +252,26 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
   const list = evaluationsOf(data, w.id).filter(e => e.id !== evaluation?.id);
   const drafts = canEdit ? draftsOf(data, w.id, me?.id).filter(d => d.id !== draft?.id) : [];
   const records = data.visits ?? [];
+  const form = (
+    <>
+      <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{past ? 'Phiếu đang xem' : 'Phiếu gần nhất'}</Text>
+      <Card testID="phieu-gan-nhat" style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+          {visit ? <VisitStamp code={visit.code} when={visitMoment(visit, today)} /> : <Text>Chưa có lần khám</Text>}
+          <Chip label={work.set?.needsReconfirm ? 'Cần xác nhận lại' : draft ? 'Bản nháp' : evaluation ? 'Đã lưu' : 'Chưa đánh giá'} tone={work.set?.needsReconfirm || draft ? 'amber' : evaluation ? 'green' : 'gray'} />
+        </View>
+        {draft ? <Muted>{phase == null ? 'Phiếu đang nhập' : !pages[phase] ? 'Xem lại đánh giá' : `Bước ${phase + 1}/${pages.length} · ${pages[phase].title}`}</Muted>
+          : evaluation ? <>
+            <Text style={{ color: C.text }}>{progress(evaluation)}</Text>
+            {evaluation.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(evaluation.nextReview)} /> : null}
+          </> : null}
+        <VisitLink work={work} />
+      </Card>
+    </>
+  );
   return (
     <View style={{ gap: 12 }} testID="tab-danh-gia">
+      {past && form}
       {/* 15/12/2026: biểu đồ diễn biến diện tích ở trên cùng; ba ô số liệu (hiện tại, so với lần trước, so với lần đầu) thay đoạn chữ nhỏ.
           Chỉ dùng diện tích đã xác nhận; thiếu số đo ghi "—"; mũi tên chỉ chiều thay đổi, màu trung tính (không kết luận hồi phục). */}
       <Card testID="dien-bien-dien-tich">
@@ -258,6 +279,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
         <VisitAreaChart visits={visits} patientId={p.id} />
         <View testID="tom-tat-dien-tich" style={{ gap: 10 }}>
           <View testID="chi-so-hien-tai">
+            {past && stats.current ? <Muted>Lần đo gần nhất</Muted> : null}
             <Text style={[{ fontSize: T.titleL, fontWeight: '700', color: C.text },numeric]}>{stats.current ? formatAreaDisplay(stats.current.areaCm2!) : 'Chưa có số đo'}</Text>
             {stats.current ? <Muted>{[stats.current.code, visitMoment(stats.current, today)].filter(Boolean).join(' · ')}</Muted> : null}
           </View>
@@ -274,19 +296,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
         </View>
       </Card>
       <PendingAssessment wound={w} canEdit={canEdit} />
-      <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Phiếu gần nhất</Text>
-      <Card testID="phieu-gan-nhat" style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          {latest ? <VisitStamp code={latest.code} when={visitMoment(latest, today)} /> : <Text>Chưa có lần khám</Text>}
-          <Chip label={work.set?.needsReconfirm ? 'Cần xác nhận lại' : draft ? 'Bản nháp' : evaluation ? 'Đã lưu' : 'Chưa đánh giá'} tone={work.set?.needsReconfirm || draft ? 'amber' : evaluation ? 'green' : 'gray'} />
-        </View>
-        {draft ? <Muted>{phase == null ? 'Phiếu đang nhập' : !pages[phase] ? 'Xem lại đánh giá' : `Bước ${phase + 1}/${pages.length} · ${pages[phase].title}`}</Muted>
-          : evaluation ? <>
-            <Text style={{ color: C.text }}>{progress(evaluation)}</Text>
-            {evaluation.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(evaluation.nextReview)} /> : null}
-          </> : null}
-        <VisitLink work={work} />
-      </Card>
+      {!past && form}
       {list.length || drafts.length ? <Card testID="danh-sach-phieu" style={{ gap: 0 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, paddingBottom: 4 }}>Lịch sử đánh giá</Text>
         {drafts.map((draft) => <Pressable key={draft.id} testID="dong-phieu-nhap" accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })}

@@ -7,7 +7,7 @@
  * - Mở từ hồ sơ vết, hoặc chạm một ảnh ở chế độ cả lượt (có woundId, tùy chọn anh): đầu màn vị trí, mã vết, mã BN và lượt.
  *   Ảnh đang chọn lớn, "Ảnh n/N", ảnh thu nhỏ để chuyển ảnh (viền ảnh đang chọn), diện tích và phiếu tương ứng ngay dưới.
  * Liên kết dữ liệu bằng mã (bệnh nhân, lượt, vết, ảnh, phiếu); ngày giờ, tên vị trí chỉ để hiển thị. Quay lại trả về đúng màn vừa mở (push).
- * Phiếu nháp: chỉ bác sĩ phụ trách thấy và tiếp tục (draftOf theo người đang dùng); bệnh nhân không vào màn này.
+ * Phiếu nháp: chỉ bác sĩ phụ trách thấy và tiếp tục (draftsOf theo người đang dùng); bệnh nhân không vào màn này.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -20,7 +20,7 @@ import { useActivityDay } from '@/components/ActivityHeading';
 import { visitMoment } from '@/lib/activityGroups';
 import { Button, Card, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
 import { localDay } from '@/lib/course';
-import { draftOf } from '@/lib/evaluationDraft';
+import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationHeadline } from '@/lib/evaluationView';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -29,7 +29,7 @@ import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { visitPhoto, confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 
 export default function VisitScreen() {
   const { visitKey, patientId, woundId, anh } = useLocalSearchParams<{ visitKey: string; patientId: string; woundId?: string; anh?: string }>();
@@ -93,6 +93,7 @@ function InferredNotice() {
 function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations }: { patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[] }) {
   const openImage = (im: WoundImage) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: im.id } });
   const single = images.length === 1;
+  const [gridWidth, setGridWidth] = useState(0);
   return (
     <Card testID={`nhom-vet-${w.code}`} style={{ gap: 12 }}>
       <Pressable testID={`ten-vet-${w.code}`} accessibilityRole="link" accessibilityLabel={`${woundShortName(w)}, ${w.code}, ${images.length} ảnh. Mở hồ sơ ${w.code}`}
@@ -106,16 +107,17 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
         <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
       </Pressable>
       {images.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View onLayout={e => setGridWidth(e.nativeEvent.layout.width)}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {images.map((im) => (
             <Pressable key={im.id} testID={`anh-${im.id}`} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id} của ${w.code}. Mở lớn`} onPress={() => openImage(im)}
-              style={({ pressed }) => ({ width: single ? '100%' : '48.5%', opacity: pressed ? 0.8 : 1 })}>
+              style={({ pressed }) => ({ width: single ? '100%' : gridWidth ? Math.floor((gridWidth - space.s) / 2) : '45%', opacity: pressed ? 0.8 : 1 })}>
               <WoundPhoto image={im} fit="cover" style={{ width: '100%', aspectRatio: single ? 4 / 3 : 1, borderRadius: radius.m }} />
             </Pressable>
           ))}
         </View>
       ) : <Muted>Lượt này chỉ có phiếu, chưa có ảnh.</Muted>}
-      <FormLinks patient={p} wound={w} visit={visit} evaluations={evaluations} />
+      <FormLinks patient={p} wound={w} visit={visit} evaluations={evaluations} imageId={visitPhoto(g, images)?.id} />
     </Card>
   );
 }
@@ -124,9 +126,11 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
 function FormLinks({ patient: p, wound: w, visit, evaluations, imageId }: { patient: Patient; wound: Wound; visit: PatientVisit; evaluations: Evaluation[]; imageId?: string }) {
   const { data, me } = useStore();
   const isOwner = me?.role === 'doctor' && p.doctorId === me.id;
-  const draft = isOwner ? draftOf(data, w.id, me?.id) : undefined;
-  const draftHere = draft && draft.visitId === visit.key ? draft : undefined;
-  const canFill = isOwner && !p.archivedAt && w.status !== 'closed' && !draft && !!visit.code;
+  const canEdit = isOwner && !p.archivedAt && w.status !== 'closed';
+  const draftHere = canEdit ? draftsOf(data, w.id, me?.id).find(d =>
+    d.patientId === p.id && (d.visitId ?? data.images.find(im => im.id === d.imageId && im.woundId === w.id)?.visitId) === visit.key
+  ) : undefined;
+  const canFill = canEdit && !draftHere && !!visit.code;
   return (
     <View style={{ gap: 8 }}>
       {evaluations.map((e) => (

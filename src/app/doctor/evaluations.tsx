@@ -1,5 +1,5 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { activityLabel, activityStamp, activityTime, byPeriod } from '@/lib/activityGroups';
+import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -12,7 +12,7 @@ import { Text } from '@/components/Text';
 import { LookupRow, Empty, Header, Screen } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
-import { fmtDate } from '@/lib/format';
+import { localDay } from '@/lib/course';
 import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
@@ -29,16 +29,17 @@ function openRow({ action, wound }: EvaluationRow) {
   router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId, visitId, nhap, sua } });
 }
 
-function EvaluationCard({ row, today }: { row: EvaluationRow; today?: string }) {
-  const stamp = today ? activityLabel(activityStamp(activityTime(row.activityAt) ? row.activityAt : row.date), today) : undefined;
-  const right = stamp?.text ?? fmtDate(row.date);
+function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
   const { patient, wound, visit, date, state } = row;
+  const right = recordMoment(date, today, row.at);
+  const updated = activityTime(row.activityAt);
+  const updateLabel = updated && localDay(updated) !== date ? `Cập nhật ${recordMoment(row.activityAt, today)}` : '';
   const title = patient.code + ' · ' + wound.code;
   const sub = [woundShortName(wound), visit].filter(Boolean).join('\u00a0·\u00a0');
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
-    accessibilityLabel={[title, sub, stamp?.full && stamp.full !== fmtDate(date) ? `Cập nhật ${stamp.full}` : null, `Ngày khám ${fmtDate(date)}`, tag].filter(Boolean).join(', ')}>
+    accessibilityLabel={[title, sub, `Ngày khám ${right}`, updateLabel, tag].filter(Boolean).join(', ')}>
     <View style={line}>
       <Text style={{ maxWidth: '100%', color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
       {!!right && <Text style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{right}</Text>}
@@ -48,6 +49,7 @@ function EvaluationCard({ row, today }: { row: EvaluationRow; today?: string }) 
       {!!tag && <Text style={{ maxWidth: '100%', marginLeft: 'auto', fontSize: T.small, fontWeight: '500',
         color: state === 'draft' ? C.primary : state === 'reconfirm' ? C.amber : C.textSoft }}>{tag}</Text>}
     </View>
+    {!!updateLabel && <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{updateLabel}</Text>}
   </LookupRow>;
 }
 
@@ -82,9 +84,10 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const today = useActivityDay();
   const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
     && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
-  const at = (r: EvaluationRow) => activityTime(r.activityAt) || activityTime(r.date);
+  // Lọc, sắp xếp và nhóm đều dựa trên ngày khám, kể cả khi nhập phiếu muộn.
+  const at = (r: EvaluationRow) => activityTime(r.date);
   const grouped = !q.trim() && !exact;
-  const groups = grouped ? byPeriod(rows.sort((a, b) => at(b) - at(a)), at, today) : [];
+  const groups = grouped ? byPeriod(rows, at, today) : [];
   const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
     : done ? 'Chưa có phiếu đã lưu.'
     : all.length ? 'Đã xử lý tất cả phiếu trong danh sách.'
@@ -122,7 +125,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       <ActivityCard>
         {items.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}
       </ActivityCard>
-    </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} />)}</View> :
+    </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}</View> :
       <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;
 }

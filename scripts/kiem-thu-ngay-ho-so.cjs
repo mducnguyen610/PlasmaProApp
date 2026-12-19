@@ -94,6 +94,74 @@ async function check(browser, width) {
   const box = await point.boundingBox();
   await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
   await p.waitForURL('**/images/IMG995*');
+  // Hai lần khám cùng ngày của một vết, mỗi lần có một nháp ở bước khác nhau.
+  await p.evaluate(version => {
+    const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+    const original = d.evaluationDrafts[0];
+    d.evaluations = d.evaluations.filter(e => e.id !== 'e-lk-2');
+    d.evaluationDrafts = [2,3].map(i => {
+      const visitId = 'V-'+i, id = 'set-'+i;
+      const ids = i === 2 ? ['IMG9302','IMG9301'] : ['IMG9304','IMG9303'];
+      const at = d.visits.find(v => v.id === visitId).startedAt;
+      (d.captureSets ??= []).push({id,visitId,patientId:'p-3',woundId:'w-4',doctorId:original.doctorId,imageIds:ids,
+        representativeImageId:ids[1],status:'complete',createdAt:at,updatedAt:at});
+      ids.forEach((imageId,j) => Object.assign(d.images.find(im => im.id === imageId),
+        {captureSetId:id,setSeq:j+1,setRole:j ? 'representative' : 'supporting'}));
+      return {...original,id:'draft-'+i,evaluationId:'next-'+i,imageId:ids[1],visitId,captureSetId:id,createdAt:at,updatedAt:at,
+        criteria:{version,step:i-1,entries:{}},catalogVersion:'tieu-chi-v'+version};
+    });
+    localStorage.setItem(key,JSON.stringify(d));
+  }, require('../src/lib/criteriaCatalog.ts').TRIAL_CATALOG.version);
+  const click = name => p.getByText(name,{exact:true}).last().click();
+  await go('/doctor/evaluations?history=1','done');
+  const row = p.getByTestId('danh-gia-late');
+  const unfiltered = await row.innerText();
+  assert.ok(unfiltered.includes(recent+' · 10:25') && unfiltered.includes('Cập nhật'));
+  await p.getByRole('textbox').first().fill('BN003');
+  await shot('filter');
+  assert.equal(await row.innerText(),unfiltered);
+  await go('/doctor/images','sets');
+  for (const [id,time] of [['IMG9301','08:30'],['IMG9303','15:00']]) {
+    assert.ok((await p.getByTestId('anh-'+id).innerText()).includes(time));
+  }
+  await go('/visits/V-2?patientId=p-3','two-photos');
+  const [a,b] = await Promise.all(['IMG9301','IMG9302'].map(id => p.getByTestId('anh-'+id).boundingBox()));
+  assert.ok(Math.abs(a.y-b.y)<1 && a.x+a.width<=b.x);
+  await p.getByTestId('phieu-nhap-VT02').click();
+  await p.waitForURL(/nhap=draft-2/);
+  await shot('draft2');
+  await p.getByText('LK02 · Gót chân trái',{exact:true}).last().waitFor();
+  await p.evaluate(() => {
+    const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+    d.captureDrafts = [{id:'other',by:d.evaluationDrafts[1].doctorId,patientId:'p-3',woundId:'w-4',visitId:'V-3',
+      params:{woundId:'w-4',visitId:'V-3'},shots:[{key:'test'}],updatedAt:d.evaluationDrafts[1].updatedAt}];
+    localStorage.setItem(key,JSON.stringify(d));
+  });
+  await go('/wounds/w-4','visit3');
+  await p.getByRole('button',{name:'Chọn lần khám'}).click();
+  await p.getByRole('radio',{name:/LK02/}).click();
+  await p.getByTestId('bo-anh-theo-lan-kham').getByText('LK02',{exact:true}).waitFor();
+  await click('Đánh giá');
+  await shot('keep-visit2');
+  const form = await p.getByTestId('phieu-gan-nhat').innerText();
+  assert.match(form,/LK02/);
+  assert.match(form,/Bước 2\/3/);
+  await click('Tiếp tục đánh giá');
+  await p.waitForURL(/nhap=draft-2/);
+  assert.equal(new URL(p.url()).searchParams.get('visitId'),'V-2');
+  await go('/wound-assessments/w-4','both');
+  const drafts = () => p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).evaluationDrafts);
+  const before = await drafts();
+  assert.equal(before.length,2);
+  await click('Thêm đánh giá mới');
+  await p.getByTestId('chua-co-anh').waitFor();
+  await shot('blank');
+  assert.match(await p.locator('body').innerText(),/Bước 1\/3/);
+  await click('Lưu nháp');
+  await p.getByTestId('trang-thai-nhap').last().waitFor();
+  const after = await drafts();
+  assert.equal(after.length,before.length+1);
+  assert.deepEqual(after.filter(d => before.some(old => old.id === d.id)),before);
   assert.deepEqual(errors, []);
   await p.close();
   console.log('Đạt',width);

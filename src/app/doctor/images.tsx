@@ -246,7 +246,8 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
             const rowView = <View style={{ flexDirection: 'row', gap }}>
               {item.cells.map(({ im, row, count }) => {
                 const visit = im.visitId ? visitsById.get(im.visitId) : undefined;
-                const title = [row.patientCode, row.woundCode].join(tileW < size.albumCaption * fontScale ? ' ' : ' · ');
+                const compact = tileW < size.albumCaption * fontScale;
+                const title = [row.patientCode, row.woundCode].join(compact ? '\n' : ' · ');
                 const code = visit?.patientId === im.patientId ? visit.code : undefined;
                 const at = photoTime(im);
                 const day = grouped && at && im.capture?.sourceDateKnown !== false ? localDay(at) : undefined;
@@ -254,8 +255,8 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
                 const repeated = count > 0 && (setCounts.get(im.woundId) ?? 0) > 1;
                 const visitTime = repeated && code ? recordTime(visit?.startedAt) : '';
                 const caption = repeated ? [code, visitTime].filter(Boolean).join(' · ') : code;
-                const sub = [date, caption].filter(Boolean).join(' ');
-                const detail = [title, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
+                const sub = [date, caption].filter(Boolean).join(compact || visitTime || date.length > 5 ? '\n' : ' ');
+                const detail = [row.patientCode, row.woundCode, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
                   title={title} sub={sub} label={detail}
                   onPress={() => open(im.woundId, im.id)} />;

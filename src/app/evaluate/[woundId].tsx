@@ -76,7 +76,7 @@ export default function Evaluate() {
     const st = im?.setRole === 'supporting' ? setOf(data, im.captureSetId) : undefined;
     return st ? st.representativeImageId : imageParam;
   })();
-  const fromDraft = (r: EvaluationDraftRecord) => ({ draftId: r.id as string | null, cd: r.criteria ? stripUsage(r.criteria) : newCriteriaDraft(currentCatalog(data)), usage: r.criteria?.usage ?? null, img: r.imageId ?? null, visit: r.visitId ?? null, savedAt: r.criteria ? r.updatedAt as string | null : null });
+  const fromDraft = (r: EvaluationDraftRecord) => ({ draftId: r.id as string | null, cd: r.criteria ? stripUsage(r.criteria) : newCriteriaDraft(currentCatalog(data)), usage: r.criteria?.usage ?? null, img: r.imageId ?? null, visit: r.visitId ?? images.find(im => im.id === r.imageId)?.visitId ?? null, savedAt: r.criteria ? r.updatedAt as string | null : null });
   const [init] = useState(() => {
     const mine = criteriaDraftsOf(data, woundId, me?.id);
     const byId = nhap ? (data.evaluationDrafts ?? []).find((x) => x.id === nhap && x.woundId === woundId && x.doctorId === me?.id) : undefined;
@@ -104,9 +104,11 @@ export default function Evaluate() {
       // Ảnh được chỉ định (vừa chụp, vừa chọn) luôn được dùng. Nháp của chính ảnh đó thì tiếp tục; nháp của ảnh khác thì hỏi, không tự thay.
       const same = mine.find((x) => x.imageId === asked);
       if (same) return { ...fromDraft(same), conflict: null };
-      return { ...fresh(asked), conflict: mine[0] ?? null };
+      return { ...fresh(asked), conflict: visitId ? mine.find(d => d.visitId === visitId) ?? null : mine[0] ?? null };
     }
-    if (mine[0]) return { ...fromDraft(mine[0]), conflict: null };
+    // Không có mã nháp, ảnh hay lần khám là yêu cầu tạo mới, kể cả khi vết đã có nháp.
+    const matching = visitId ? mine.find(d => d.visitId === visitId) : undefined;
+    if (matching) return { ...fromDraft(matching), conflict: null };
     const pick = visitId ? images.find((i) => i.visitId === visitId)?.id ?? null : null;
     return { ...fresh(pick), conflict: null };
   });
@@ -229,6 +231,13 @@ export default function Evaluate() {
     setPickImage(false);
     if (id === imgId || (boundSetId && id !== currentRep?.id)) return;
     const im = data.images.find((i) => i.id === id);
+    // Chọn ảnh từ phiếu trống không được ghi đè nháp của bộ đã có.
+    const targetSet = setOf(data, im?.captureSetId);
+    const existing = targetSet ? setDraft(data, targetSet) : undefined;
+    if (existing && existing.id !== draftId) {
+      notify('Bộ ảnh đã có phiếu nháp', 'Chọn ảnh khác hoặc mở phiếu nháp của bộ này trong mục Đánh giá.');
+      return;
+    }
     // Lần khám đi theo ảnh: ảnh không thuộc lần khám nào thì bỏ lần khám cũ. Không ảnh: giữ ngữ cảnh lần khám đang mở.
     const nextVisit = im ? im.visitId ?? null : visit;
     const apply = () => {
@@ -307,12 +316,15 @@ export default function Evaluate() {
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
 
+  const visitCode = records.find(v => v.id === visit && v.patientId === p.id)?.code;
+  const identity = { patient: p.code, wound: w.code, location: [visitCode, woundShortName(w)].filter(Boolean).join(' · ') };
+
   // ---- Nháp khác khi mở phiếu cho ảnh vừa chọn ----
   if (conflict) {
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
     const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
     const cv = conflict.visitId ? records.find((v) => v.id === conflict.visitId)?.code : undefined;
-    return <Screen header={<Header back title="Đánh giá vết thương" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+    return <Screen header={<Header back title="Đánh giá vết thương" identity={identity} />}>
       <Card testID="nhap-khac" style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu nháp khác</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ?? 'chưa gắn ảnh'}${cv ? ` · ${cv}` : ''} · đang ở ${st}.`}</Text>
@@ -655,7 +667,7 @@ export default function Evaluate() {
       <Header help={!page ? 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
         : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
-          </Pressable>} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />
+          </Pressable>} identity={identity} />
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card }}>
         {page ? <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

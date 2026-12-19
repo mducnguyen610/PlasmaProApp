@@ -11,7 +11,7 @@ import { localDay } from '@/lib/course';
 import { openVisit, visitPhoto, type Visit } from '@/lib/visits';
 
 /** Hai tab dùng cùng nguồn ảnh và cùng phiếu hiện hành, kể cả khi người xem đổi góc chụp. */
-export function useVisitWork(w: Wound, visit?: Visit) {
+export function useVisitWork(w: Wound, visit?: Visit, explicitVisit = false) {
   const { data, me } = useStore();
   const rep = visit && visitPhoto(visit, data.images);
   const set = setOf(data, rep?.captureSetId);
@@ -20,7 +20,9 @@ export function useVisitWork(w: Wound, visit?: Visit) {
   const draft = draftsOf(data, w.id, me?.id).find(d => set
     ? d.captureSetId === set.id || (!!d.imageId && set.imageIds.includes(d.imageId))
     : rep ? d.imageId === rep.id || (!d.imageId && d.visitId === visit?.key) : !d.imageId && (!d.visitId || d.visitId === visit?.key));
-  const capture = data.captureDrafts?.filter(d => d.by === me?.id && d.woundId === w.id && d.shots.length)
+  // Nháp chụp ở lượt khác không được thay nút tiếp tục của lượt đang chọn.
+  const capture = data.captureDrafts?.filter(d => d.by === me?.id && d.woundId === w.id && d.shots.length &&
+    (!explicitVisit || d.visitId === visit?.key))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   const marking = rep && data.labelDrafts?.some(d => d.by === me?.id && d.imageId === rep.id);
   const marked = !!(rep?.frameFit || rep?.label?.outline?.length || rep?.tissue?.regions.length || visit?.areaCm2 != null);
