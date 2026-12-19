@@ -1,6 +1,5 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { activityTime, byPeriod } from '@/lib/activityGroups';
-import { localDay } from '@/lib/course';
+import { activityLabel, activityStamp, activityTime, byPeriod } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -30,17 +29,19 @@ function openRow({ action, wound }: EvaluationRow) {
   router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId, visitId, nhap, sua } });
 }
 
-function EvaluationCard({ row, activityDay }: { row: EvaluationRow; activityDay?: string }) {
+function EvaluationCard({ row, today }: { row: EvaluationRow; today?: string }) {
+  const stamp = today ? activityLabel(activityStamp(activityTime(row.activityAt) ? row.activityAt : row.date), today) : undefined;
+  const right = stamp?.text ?? fmtDate(row.date);
   const { patient, wound, visit, date, state } = row;
   const title = patient.code + ' · ' + wound.code;
   const sub = [woundShortName(wound), visit].filter(Boolean).join('\u00a0·\u00a0');
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
-    accessibilityLabel={[title, sub, activityDay && activityDay !== date ? `Cập nhật ${fmtDate(activityDay)}` : null, `Ngày khám ${fmtDate(date)}`, tag].filter(Boolean).join(', ')}>
+    accessibilityLabel={[title, sub, stamp?.full && stamp.full !== fmtDate(date) ? `Cập nhật ${stamp.full}` : null, `Ngày khám ${fmtDate(date)}`, tag].filter(Boolean).join(', ')}>
     <View style={line}>
       <Text style={{ maxWidth: '100%', color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
-      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(activityDay ?? date)}</Text>
+      {!!right && <Text style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{right}</Text>}
     </View>
     <View style={line}>
       <Text style={{ flexGrow: 1, flexBasis: '50%', color: C.textSoft, fontSize: T.small }}>{sub}</Text>
@@ -119,7 +120,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>
       <ActivityHeading label={label} count={items.length} first={i === 0} />
       <ActivityCard>
-        {items.map(row => <EvaluationCard key={row.key} row={row} activityDay={at(row) ? localDay(at(row)) : undefined} />)}
+        {items.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}
       </ActivityCard>
     </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} />)}</View> :
       <Empty icon="clipboard-outline" text={emptyMessage} />}

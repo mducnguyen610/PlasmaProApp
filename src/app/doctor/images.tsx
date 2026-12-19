@@ -1,5 +1,6 @@
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { byPeriod, photoTime, type Period } from '@/lib/activityGroups';
+import { localDay } from '@/lib/course';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -241,9 +242,14 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
               {item.cells.map(({ im, row, count }) => {
                 const visit = im.visitId ? visitsById.get(im.visitId) : undefined;
                 const title = [row.patientCode, row.woundCode].join(tileW < size.albumCaption * fontScale ? ' ' : ' · ');
-                const sub = [photoDay(im), visit && visit.patientId === im.patientId && visit.code].filter(Boolean).join(' ');
+                const code = visit?.patientId === im.patientId ? visit.code : undefined;
+                const at = photoTime(im);
+                const day = grouped && at && im.capture?.sourceDateKnown !== false ? localDay(at) : undefined;
+                const date = day ? (day === today ? '' : fmtDate(day).slice(0, 5)) : photoDay(im);
+                const sub = [date, code].filter(Boolean).join(' ');
+                const detail = [title, day ? fmtDate(day) : photoDay(im), code, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
-                  title={title} sub={sub} label={`${title}, ${sub}, ${count ? count + ' ảnh' : im.id}`}
+                  title={title} sub={sub} label={detail}
                   onPress={() => open(im.woundId, im.id)} />;
               })}
             </View>;

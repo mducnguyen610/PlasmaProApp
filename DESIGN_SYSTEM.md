@@ -83,6 +83,8 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 - Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày khám vẫn theo lượt khám gốc.
 - Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo ngày chụp ảnh bìa đang hiển thị. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
 
+- Hồ sơ và Đánh giá căn phải mốc thời gian bằng chữ 13 Regular màu xám. Hôm nay chỉ hiện HH:mm nếu có giờ thực. Từ 1 đến 7 ngày trước hiện DD/MM. Cũ hơn hiện DD/MM/YYYY. Ảnh chụp hôm nay không lặp ngày dưới ảnh, các nhóm ảnh khác hiện DD/MM. Giữ mã lần khám và cảnh báo ngày chưa rõ. Khi tìm mã không có nhóm, giữ ngày đầy đủ. Trình đọc màn hình vẫn có ngày đầy đủ.
+
 ## 2. Màu sắc
 
 ### 2.1 Màu gốc (giữ nguyên)

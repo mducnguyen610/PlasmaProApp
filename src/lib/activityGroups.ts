@@ -1,6 +1,8 @@
 import type { AppData, WoundImage } from './types';
 // @ts-ignore TS5097: dùng chung với bài kiểm thử node
-import { dayDiff, localDay } from './course.ts';
+import { dayDiff, localDay, VN_OFFSET_MIN } from './course.ts';
+// @ts-ignore TS5097: dùng chung với bài kiểm thử node
+import { fmtDate } from './format.ts';
 
 export const periods = ['Vừa thực hiện', '3 ngày qua', '7 ngày qua', 'Trước đó'] as const;
 export type Period = typeof periods[number];
@@ -16,6 +18,24 @@ export function periodOf(at: number, today: string): Period {
   if (!at) return periods[3];
   const days = dayDiff(localDay(at), today);
   return periods[days <= 0 ? 0 : days <= 3 ? 1 : days <= 7 ? 2 : 3];
+}
+
+// Không suy ra giờ từ ngày đã chuẩn hóa thành 00:00 để sắp xếp.
+export type ActivityStamp = { time: number; hasTime: boolean };
+export function activityStamp(value: string): ActivityStamp {
+  return { time: activityTime(value), hasTime: /[T ]\d{2}:\d{2}/.test(value) };
+}
+
+export function activityLabel({ time, hasTime }: ActivityStamp, today: string) {
+  if (!time) return { text: '', full: '' };
+  const day = localDay(time);
+  const full = fmtDate(day);
+  const age = dayDiff(day, today);
+  if (age === 0) {
+    const text = hasTime ? new Date(time + VN_OFFSET_MIN * 60000).toISOString().slice(11, 16) : '';
+    return { text, full: text ? text + ' ' + full : full };
+  }
+  return { text: age > 0 && age <= 7 ? full.slice(0, 5) : full, full };
 }
 
 // Đầu vào đã lọc, xếp mới nhất trước. Giữ nguyên thứ tự phụ của từng màn.
@@ -37,9 +57,14 @@ export function photoTime(im: WoundImage) {
 
 // Chỉ tính dữ liệu đã ghi. Mở xem và lịch hẹn trong tương lai không làm thay đổi thứ tự.
 export function patientActivity(d: AppData, doctorId: string) {
-  const latest = new Map<string, number>();
+  const latest = new Map<string, ActivityStamp>();
   const add = (id: string, ...dates: (string | null | undefined)[]) => {
-    latest.set(id, Math.max(latest.get(id) ?? 0, ...dates.map(activityTime)));
+    for (const value of dates) {
+      if (!value) continue;
+      const stamp = activityStamp(value);
+      const prev = latest.get(id);
+      if (stamp.time && (!prev || stamp.time > prev.time || (stamp.time === prev.time && stamp.hasTime))) latest.set(id, stamp);
+    }
   };
   for (const p of d.patients) add(p.id, p.createdAt, p.consentDate);
   for (const w of d.wounds) add(w.patientId, w.startDate, w.updatedAt, w.cause?.at);

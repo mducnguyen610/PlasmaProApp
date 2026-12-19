@@ -1,6 +1,5 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { byPeriod, patientActivity } from '@/lib/activityGroups';
-import { localDay } from '@/lib/course';
+import { activityLabel, byPeriod, patientActivity } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
@@ -54,7 +53,7 @@ export default function PatientList() {
   const hasActive = (id: string) => data.plans.some((p) => p.patientId === id && (p.status === 'active' || p.status === 'paused'));
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
-  const at = (p: { id: string }) => activity.get(p.id) ?? 0;
+  const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
   const searching = q.trim() !== '';
   const pool = searching ? data.patients.filter((p) => !p.archivedAt && !!p.doctorId) : mine;
   const filtered = pool
@@ -123,7 +122,7 @@ export default function PatientList() {
         {grouped ? groups.map(({ label, items }, i) => <View key={label}>
           <ActivityHeading label={label} first={i === 0} count={totals?.get(label) ?? items.length} />
           <ActivityCard>
-            {items.map(p => <DoctorPatientCard key={p.id} patient={p} activityDay={at(p) ? localDay(at(p)) : undefined} />)}
+            {items.map(p => <DoctorPatientCard key={p.id} patient={p} activity={activityLabel(activity.get(p.id) ?? { time: 0, hasTime: false }, today)} />)}
           </ActivityCard>
         </View>) : list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </View>
