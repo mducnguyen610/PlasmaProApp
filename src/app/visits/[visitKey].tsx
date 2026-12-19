@@ -18,13 +18,16 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { visitMoment } from '@/lib/activityGroups';
-import { Button, Card, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Disclosure, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
 import { localDay } from '@/lib/course';
+import { isHistoricalSource } from '@/lib/captureSet';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationHeadline } from '@/lib/evaluationView';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
+import { visitWoundImage } from '@/lib/captureRecord';
+import { confirmRetake, retakeLabel } from '@/lib/retake';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { visitPhoto, confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
@@ -51,7 +54,8 @@ export default function VisitScreen() {
   const only = woundId ? wounds.find((w) => w.id === woundId) : undefined;
   const group = only ? visit.wounds.find((g) => g.woundId === only.id) : undefined;
   const imagesOf2 = (g: Visit) => g.imageIds.map((id) => imgById.get(id)).filter((x): x is WoundImage => !!x);
-  const evalsOf = (g: Visit) => g.evaluationIds.map((id) => evById.get(id)).filter((x): x is Evaluation => !!x);
+  const evalsOf = (g: Visit) => g.evaluationIds.map((id) => evById.get(id)).filter((x): x is Evaluation =>
+    !!x && !isHistoricalSource(data, { imageId: x.imageId, captureSetId: x.criteria?.captureSetId }));
 
   if (only) {
     return (
@@ -90,6 +94,21 @@ function InferredNotice() {
 }
 
 /** Chế độ cả lượt: một nhóm vết với ba vùng chạm tách rời (tên vết, từng ảnh, phiếu). */
+function OldPhotos({ group }: { group: Visit }) {
+  const { data, me } = useStore();
+  if (me?.role !== 'doctor') return null;
+  const old = data.images.filter(im => im.woundId === group.woundId && im.visitId === group.key && im.replacedBy);
+  if (!old.length) return null;
+  return <Disclosure title={`Ảnh đã thay (${old.length})`}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {old.map(im => <Pressable key={im.id} testID={`anh-cu-${im.id}`} accessibilityRole="button" accessibilityLabel={`Xem ảnh đã thay ${im.id}`}
+        onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })}>
+        <WoundPhoto image={im} fit="cover" style={{ width: 80, height: 80, borderRadius: radius.m }} />
+      </Pressable>)}
+    </View>
+  </Disclosure>;
+}
+
 function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations }: { patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[] }) {
   const openImage = (im: WoundImage) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: im.id } });
   const single = images.length === 1;
@@ -117,6 +136,7 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
           ))}
         </View>
       ) : <Muted>Lượt này chỉ có phiếu, chưa có ảnh.</Muted>}
+      <OldPhotos group={g} />
       <FormLinks patient={p} wound={w} visit={visit} evaluations={evaluations} imageId={visitPhoto(g, images)?.id} />
     </Card>
   );
@@ -128,7 +148,7 @@ function FormLinks({ patient: p, wound: w, visit, evaluations, imageId }: { pati
   const isOwner = me?.role === 'doctor' && p.doctorId === me.id;
   const canEdit = isOwner && !p.archivedAt && w.status !== 'closed';
   const draftHere = canEdit ? draftsOf(data, w.id, me?.id).find(d =>
-    d.patientId === p.id && (d.visitId ?? data.images.find(im => im.id === d.imageId && im.woundId === w.id)?.visitId) === visit.key
+    d.patientId === p.id && !isHistoricalSource(data, d) && (d.visitId ?? data.images.find(im => im.id === d.imageId && im.woundId === w.id)?.visitId) === visit.key
   ) : undefined;
   const canFill = canEdit && !draftHere && !!visit.code;
   return (
@@ -177,6 +197,8 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const evOfCur = cur ? evaluations.find((e) => e.imageId === cur.id) : undefined;
   const shownEvals = evOfCur ? [evOfCur, ...evaluations.filter((e) => e.id !== evOfCur.id)] : evaluations;
   const visitsWithImages = woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).filter((v) => v.imageIds.length > 0).length;
+  const target = visitWoundImage(images, w.id, g.key);
+  const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: g.key, ...(target ? { thay: target.id } : {}) } });
   const canAdd = me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && !!visit.code && w.status !== 'closed';
   const sameDay = visit.at && localDay() === visit.date;
   return (
@@ -217,12 +239,13 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
             <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0], data)}</Text>
           </> : null}
         </View>
+        <OldPhotos group={g} />
         <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={primary?.id ?? cur?.id} />
       </Card>
       {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh của lượt này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}
       {visitsWithImages >= 2 ? <View testID="so-sanh-hai-lan"><TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', sau: cur?.id } })} /></View> : null}
-      {canAdd ? <Button label="Thêm ảnh vào lần khám này" icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
-        onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: g.key } })} /> : null}
+      {canAdd ? <Button label={target ? retakeLabel(target) : 'Thêm ảnh vào lần khám này'} icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
+        onPress={() => target ? confirmRetake(target, w.code, visit.code!, openCamera) : openCamera()} /> : null}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { AppData, Patient, Wound } from './types';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { assessmentSourceProblem, reconfirmReasons, setAssessmentState, setDraft } from './captureSet.ts';
+import { isHistoricalSource, assessmentSourceProblem, reconfirmReasons, setAssessmentState, setDraft } from './captureSet.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { localDay } from './course.ts';
 
@@ -49,7 +49,7 @@ export function evaluationList(data: AppData, doctorId?: string) {
   }
   // Giữ nháp từ luồng đánh giá trực tiếp hoặc ảnh cũ, không tạo thêm việc từ từng ảnh lẻ.
   for (const d of data.evaluationDrafts ?? []) {
-    if (d.doctorId !== doctorId || bound.has(d.id) || d.captureSetId) continue;
+    if (d.doctorId !== doctorId || bound.has(d.id) || d.captureSetId || isHistoricalSource(data, d)) continue;
     const im = d.imageId ? images.get(d.imageId) : undefined;
     if (im?.captureSetId || (im && (im.patientId !== d.patientId || im.woundId !== d.woundId))) continue;
     const ctx = context(d.woundId, d.patientId, d.visitId ?? im?.visitId);

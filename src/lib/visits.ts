@@ -14,7 +14,7 @@
  * Mọi diện tích trong ứng dụng là cm² nên phép so sánh luôn cùng đơn vị.
  */
 
-type VImg = { id: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean }; independentArea?: { areaCm2: number; method: string } };
+type VImg = { id: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean }; independentArea?: { areaCm2: number; method: string } };
 type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string };
 /** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
 export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
@@ -103,11 +103,13 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
   const out: Visit[] = [...groups.entries()].map(([key, g]) => {
     // 16/12/2026: lần khám có bộ ảnh lấy số đo của ảnh đại diện (không lấy theo mã nhỏ nhất, không lấy trung bình); ảnh hỗ trợ,
     // kể cả ảnh đại diện cũ đã đổi, không là nguồn số đo. Ảnh đại diện chưa đo thì lần khám chưa có số đo (không thay bằng ảnh khác).
-    const rep = g.imgs.find((i) => i.setRole === 'representative' && i.status !== 'excluded');
+    // Giữ lượt khám trong lịch sử nhưng chỉ đếm và đo trên ảnh đang dùng.
+    const current = g.imgs.filter(i => i.status !== 'excluded' && !i.replacedBy);
+    const rep = current.find((i) => i.setRole === 'representative');
     const measured = rep ? (confirmedArea(rep) !== null ? rep : undefined)
-      : g.imgs.filter((i) => i.setRole !== 'supporting' && confirmedArea(i) !== null).sort((a, b) => a.id.localeCompare(b.id))[0];
+      : current.filter((i) => i.setRole !== 'supporting' && confirmedArea(i) !== null).sort((a, b) => a.id.localeCompare(b.id))[0];
     // 09/12/2026: không có ảnh toàn cảnh đã xác nhận thì dùng số đo độc lập (ảnh một phần chỉ là ảnh đi kèm, không suy diện tích).
-    const independent = measured ? undefined : g.imgs.filter((i) => indepArea(i) !== null && i.setRole !== 'supporting' && (!rep || i.id === rep.id)).sort((a, b) => a.id.localeCompare(b.id))[0];
+    const independent = measured ? undefined : current.filter((i) => indepArea(i) !== null && i.setRole !== 'supporting' && (!rep || i.id === rep.id)).sort((a, b) => a.id.localeCompare(b.id))[0];
     // 16/12/2026 (review PR 101, P0-01): lần khám có ảnh đại diện chỉ lấy diện tích phiếu khi phiếu gắn đúng ảnh đại diện hiện hành.
     // Phiếu cũ còn gắn ảnh đại diện trước (đã đổi) không là nguồn số đo; ảnh đại diện mới chưa đo thì lần khám chưa có số đo.
     const evArea = [...g.evs].reverse().find((e) => e.areaCm2 !== null && Number.isFinite(e.areaCm2) && (!rep || e.imageId === rep.id));
@@ -115,7 +117,7 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
     const r = recOf.get(key);
     return {
       key, woundId, date: dateOf(key, g),
-      imageIds: g.imgs.map((i) => i.id), evaluationIds: g.evs.map((e) => e.id),
+      imageIds: current.map((i) => i.id), evaluationIds: g.evs.map((e) => e.id),
       areaCm2: measured ? confirmedArea(measured) : independent ? indepArea(independent) : evArea ? evArea.areaCm2 : null,
       areaFrom,
       ...(r ? { code: r.code, at: r.startedAt } : {}),

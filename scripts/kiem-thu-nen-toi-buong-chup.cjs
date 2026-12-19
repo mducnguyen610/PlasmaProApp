@@ -257,7 +257,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N7-03 đã có số đo: không còn câu "Chưa có số đo. Có thể tiếp tục."', /6,5 cm²/.test(await s.text('trang-thai-so-do')) && !(await s.body()).includes('Có thể tiếp tục'), await s.text('trang-thai-so-do'));
   await s.click(/^Tiếp$/, 900);
   // ================= N8: Xem lại, chân màn =================
-  await check('N8-01 Xem lại (chụp mới): "Lưu và đánh giá" và "Chỉ lưu ảnh" ở chân màn, vẫn nền tối', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu (ảnh chụp lại )?và đánh giá$/)) && (await s.inFooter(/^Chỉ lưu ảnh$/)) && (await s.bgOf('ten-buoc')) === DARK);
+  await check('N8-01 Xem lại ảnh chụp lại có hai nút nêu rõ thao tác thay ảnh, vẫn nền tối', (await s.step()) === 'Xem lại' && (await s.inFooter(/^Lưu ảnh chụp lại và đánh giá$/)) && (await s.inFooter(/^Thay ảnh, đánh giá sau$/)) && (await s.bgOf('ten-buoc')) === DARK);
   const last = (await s.has('thay-anh-cu')) ? 'thay-anh-cu' : 'tom-tat-danh-gia';
   await s.tid(last).scrollIntoViewIfNeeded(); await s.p.waitForTimeout(300);
   const lb = await s.box(last); const fb = await s.box('screen-footer');
@@ -267,7 +267,9 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Xem lại vùng mô mà không cần tích xác nhận', await reviewWithoutConfirmation());
   let d0 = await s.store();
   const before = new Set(d0.images.map((i) => i.id));
-  await s.click(/^Chỉ lưu ảnh$/, 1800);
+  await s.click(/^Thay ảnh, đánh giá sau$/, 500);
+  await check('N8-04 Mở thẳng bằng mã lượt phải xác nhận trước khi thay ảnh', /Khi lưu, ảnh mới sẽ thay ảnh đang dùng/.test(await s.body()) && (await s.store()).images.length === before.size);
+  await s.click(/^Chụp lại ảnh$/, 1800);
   let d = await s.store();
   const saved = d.images.find((i) => !before.has(i.id));
   const regs = saved?.tissue?.regions ?? [];
@@ -276,7 +278,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   // 15/12/2026: "Chỉ lưu ảnh" mở màn "Đã lưu ảnh" nền trắng (Chụp vết thương khác / Về hồ sơ vết thương).
   const doneOk = (await s.has('da-luu-anh')) && (await s.pageBg()) === WHITE;
   await s.click(/^Về hồ sơ vết thương$/, 1500);
-  await check('N1-04 "Chỉ lưu ảnh": màn Đã lưu ảnh nền trắng, rồi về hồ sơ vết', doneOk && /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
+  await check('N1-04 "Thay ảnh, đánh giá sau": màn Đã lưu ảnh nền trắng, rồi về hồ sơ vết', doneOk && /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
   // Mở lại ảnh vừa lưu để chỉnh nhãn: hai vùng giữ đúng loại, đường bao và vị trí.
   await s.go(`/guided-capture?woundId=w-3&anh=${saved.id}`, 2200);
   await check('N1-05 mở ảnh đã có để chỉnh nhãn: nền tối', (await s.bgOf('ten-buoc')) === DARK && (await s.step()) === 'Kiểm tra ảnh');
@@ -353,7 +355,9 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Bỏ qua hướng đầu$/, 800);
   await check('N7-04 ảnh một phần: giữ cảnh báo riêng, kèm "Chưa có số đo. Có thể tiếp tục."', (await s.step()) === 'Kiểm chứng' && (await s.has('canh-bao-anh-mot-phan')) && (await s.text('trang-thai-so-do')) === 'Chưa có số đo. Có thể tiếp tục.', await s.text('trang-thai-so-do'));
   await s.click(/^Tiếp$/, 900);
-  await s.click(/^Lưu (ảnh chụp lại )?và đánh giá$/, 2200);
+  await s.click(/^Lưu (ảnh chụp lại |bộ ảnh mới )?và đánh giá$/, 500);
+  await check('N8-05 Chụp lại và đánh giá cũng phải xác nhận thay ảnh', /Khi lưu, ảnh mới sẽ thay/.test(await s.body()));
+  await s.click(/^Chụp lại (ảnh|cả bộ)$/, 2200);
   await check('N1-07 "Lưu và đánh giá" mở phiếu đánh giá nền trắng', /\/evaluate\//.test(s.p.url()) && (await s.pageBg()) === WHITE && (await s.bgAt(195, 30)) !== DARK, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
   // 15/12/2026: luồng A vào buồng chụp sau khi đã chọn vị trí, dùng chung nền tối với luồng B.
   const pidA = (await s.store()).wounds.find((x) => x.id === 'w-3').patientId;

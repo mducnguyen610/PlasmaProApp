@@ -87,15 +87,21 @@ export function draftScope(by: string, p: Record<string, string | undefined>): s
 export const draftOf = (d: Pick<AppData, 'captureDrafts'>, scope: string) => (d.captureDrafts ?? []).find((x) => x.scope === scope);
 export const draftsBy = (d: Pick<AppData, 'captureDrafts'>, by: string | undefined) => (d.captureDrafts ?? []).filter((x) => x.by === by);
 
+// Các bản cũ chỉ lưu lần khám chọn tại buồng chụp trong lkChon.
+export const captureDraftVisit = (dr: Pick<CaptureSetDraft, 'visitId' | 'params'>) =>
+  dr.visitId || dr.params.visitId || dr.params.lkChon || 'new';
+
 export function canAccessCaptureDraft(d: Pick<AppData, 'patients' | 'wounds' | 'visits' | 'captureDrafts'>, dr: CaptureSetDraft, actor: Account | null) {
   if (!actor || actor.role !== 'doctor' || actor.id !== dr.by || actor.locked || actor.pendingApproval) return false;
+  const visit = captureDraftVisit(dr);
+  if ((dr.params.lkChon && dr.params.lkChon !== visit) || (dr.params.lanKham === 'moi' && visit !== 'new')) return false;
   if (d.captureDrafts?.some(x => (x.id === dr.id || x.scope === dr.scope) &&
-    (x.by !== dr.by || x.patientId !== dr.patientId || x.woundId !== dr.woundId || x.visitId !== dr.visitId))) return false;
-  if (!dr.patientId) return !dr.woundId && !dr.visitId && dr.params.bn === 'moi';
+    (x.by !== dr.by || x.patientId !== dr.patientId || x.woundId !== dr.woundId || captureDraftVisit(x) !== visit))) return false;
+  if (!dr.patientId) return !dr.woundId && visit === 'new' && dr.params.bn === 'moi';
   const p = d.patients.find(x => x.id === dr.patientId);
   if (!p || !canManagePatient(actor, p) || p.archivedAt) return false;
   if (dr.woundId && !d.wounds.some(w => w.id === dr.woundId && w.patientId === p.id && w.status !== 'closed')) return false;
-  if (dr.visitId && !d.visits?.some(v => v.id === dr.visitId && v.patientId === p.id)) return false;
+  if (visit !== 'new' && !d.visits?.some(v => v.id === visit && v.patientId === p.id)) return false;
   return (!dr.params.bn || dr.params.bn === p.id) && (!dr.params.woundId || dr.params.woundId === dr.woundId) &&
     (!dr.params.visitId || dr.params.visitId === dr.visitId);
 }
@@ -124,6 +130,12 @@ export const setOfImage = (d: Pick<AppData, 'captureSets' | 'images'>, imageId: 
   const im = d.images.find((i) => i.id === imageId);
   return im?.captureSetId ? setOf(d, im.captureSetId) : undefined;
 };
+// Phiếu của bộ đã thay chỉ được xem lại. Đổi đại diện trong cùng bộ vẫn cho phép xác nhận lại.
+export function isHistoricalSource(d: Pick<AppData, 'images' | 'captureSets'>, source: { imageId?: string | null; captureSetId?: string | null }) {
+  const image = source.imageId ? d.images.find(i => i.id === source.imageId) : undefined;
+  return !!image?.replacedBy || image?.status === 'excluded' || setOf(d, source.captureSetId ?? image?.captureSetId)?.status === 'replaced';
+}
+
 /** Bộ ảnh đang dùng của vết trong lần khám (bộ đã thay không tính). */
 export const visitSet = (d: Pick<AppData, 'captureSets'>, woundId: string, visitId: string | null | undefined) =>
   visitId ? (d.captureSets ?? []).find((s) => s.woundId === woundId && s.visitId === visitId && s.status === 'complete') : undefined;

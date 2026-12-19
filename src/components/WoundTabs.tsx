@@ -20,7 +20,7 @@ import { Card, Chip, Disclosure, InfoRow, Muted, TextLink } from '@/components/u
 import { useVisitWork, VisitLink } from '@/components/WoundSets';
 import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
 import { visitWoundImage } from '@/lib/captureRecord';
-import { reconfirmReasons, setImages, setOf, woundSets } from '@/lib/captureSet';
+import { isHistoricalSource, reconfirmReasons, setImages, setOf, woundSets } from '@/lib/captureSet';
 import { localDay } from '@/lib/course';
 import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
 import { draftsOf } from '@/lib/evaluationDraft';
@@ -304,7 +304,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           <Ionicons name="document-outline" size={20} color={C.amber} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Lưu ${recordMoment(draft.updatedAt, today)}${draft.visitId ? ` · ${records.find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
-            <View style={{ flexDirection: 'row' }}><Chip label="Nháp · chạm để tiếp tục" tone="amber" /></View>
+            <View style={{ flexDirection: 'row' }}>{isHistoricalSource(data, draft) ? <Chip label="Ảnh cũ · Chỉ xem" tone="gray" /> : <Chip label="Nháp · chạm để tiếp tục" tone="amber" />}</View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>)}

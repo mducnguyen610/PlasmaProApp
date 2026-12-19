@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { Button, TextLink } from '@/components/ui';
-import { activeAssessment, markSourceProblem, setOf } from '@/lib/captureSet';
+import { captureDraftVisit, isHistoricalSource, activeAssessment, markSourceProblem, setOf } from '@/lib/captureSet';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationsOf } from '@/lib/evaluationView';
 import { useStore } from '@/lib/store';
@@ -17,12 +17,12 @@ export function useVisitWork(w: Wound, visit?: Visit, explicitVisit = false) {
   const set = setOf(data, rep?.captureSetId);
   const evaluation = set ? activeAssessment(data, set) : evaluationsOf(data, w.id).find(e =>
     visit?.evaluationIds.includes(e.id) && !e.criteria?.captureSetId);
-  const draft = draftsOf(data, w.id, me?.id).find(d => set
+  const draft = draftsOf(data, w.id, me?.id).find(d => !isHistoricalSource(data, d) && (set
     ? d.captureSetId === set.id || (!!d.imageId && set.imageIds.includes(d.imageId))
-    : rep ? d.imageId === rep.id || (!d.imageId && d.visitId === visit?.key) : !d.imageId && (!d.visitId || d.visitId === visit?.key));
+    : rep ? d.imageId === rep.id || (!d.imageId && d.visitId === visit?.key) : !d.imageId && (!d.visitId || d.visitId === visit?.key)));
   // Nháp chụp ở lượt khác không được thay nút tiếp tục của lượt đang chọn.
   const capture = data.captureDrafts?.filter(d => d.by === me?.id && d.woundId === w.id && d.shots.length &&
-    (!explicitVisit || d.visitId === visit?.key))
+    (!explicitVisit || captureDraftVisit(d) === visit?.key))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   const marking = rep && data.labelDrafts?.some(d => d.by === me?.id && d.imageId === rep.id);
   const marked = !!(rep?.frameFit || rep?.label?.outline?.length || rep?.tissue?.regions.length || visit?.areaCm2 != null);

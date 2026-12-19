@@ -9,6 +9,8 @@ import { Button, Card, Header, ListCard, Muted, Screen, SearchField, SectionTitl
 import { coverImage } from '@/lib/woundImages';
 import { fmtDate } from '@/lib/format';
 import { matchesCode, patientTitle } from '@/lib/patientIdentity';
+import { visitWoundImage } from '@/lib/captureRecord';
+import { confirmRetake, retakeLabel } from '@/lib/retake';
 import { useLookups, useStore } from '@/lib/store';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { C, doctorGroup, T } from '@/theme';
@@ -36,11 +38,13 @@ export default function PickCaptureTarget() {
   const chosen = patients.find((x) => x.id === pid);
   const visit = visitId && (data.visits ?? []).find((v) => v.id === visitId && v.patientId === pid);
   const keepVisit = visit ? { visitId: visit.id } : {};
+  const target = visit ? visitWoundImage(data.images, woundId, visit.id) : undefined;
+  const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId, ...keepVisit, ...(target ? { thay: target.id } : {}) } });
   const addNew = () => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: pid, chup: '1', ...keepVisit } });
   return (
     <Screen header={<Header help="select" back title="Chụp ảnh mới" />}
-      footer={pid && wounds.length ? <Button label="Chụp vết thương này" icon="camera" disabled={!woundId} reason="Chọn vết thương, hoặc thêm vết thương mới."
-        onPress={() => router.push({ pathname: '/guided-capture', params: { woundId, ...keepVisit } })} /> : undefined}>
+      footer={pid && wounds.length ? <Button label={target ? retakeLabel(target) : 'Chụp vết thương này'} icon="camera" disabled={!woundId} reason="Chọn vết thương, hoặc thêm vết thương mới."
+        onPress={() => target && visit ? confirmRetake(target, wounds.find(x => x.id === woundId)!.code, visit.code, openCamera) : openCamera()} /> : undefined}>
       <SectionTitle>1. Bệnh nhân</SectionTitle>
       {chosen ? (
         <Card testID="bn-da-chon" style={{ borderColor: C.primary, borderWidth: 1.5, paddingVertical: 10 }}>

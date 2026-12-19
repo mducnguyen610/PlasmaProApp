@@ -17,7 +17,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyRefreshReconfirm, assessmentSourceProblem, setOf } from './captureSet.ts';
+import { applyRefreshReconfirm, isHistoricalSource, assessmentSourceProblem, setOf } from './captureSet.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { snapshotOf } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -335,6 +335,25 @@ function guardWound(d: AppData, woundId: string, actor: Account | null) {
   return { wound, patient: patient! };
 }
 
+// Các thao tác tự lưu, chuyển bước và hoàn tất trên một màn dùng chung mã nháp.
+// Một lần ghi lỗi không chặn thao tác thử lại hoặc làm mất mã đã lưu thành công.
+export function createDraftWriter(initialId: string | null) {
+  let id = initialId;
+  let tail = Promise.resolve();
+  let pending = 0;
+  return {
+    select(next: string | null) { id = next; },
+    hasDraft: () => !!id || pending > 0,
+    async drain() { await tail; return id; },
+    write(save: (current: string | null) => Promise<string>) {
+      pending++;
+      const result = tail.then(() => save(id)).then(saved => { id = saved; return saved; });
+      tail = result.then(() => { pending--; }, () => { pending--; });
+      return result;
+    },
+  };
+}
+
 /**
  * Lưu nháp phiếu 6 bước. Có draftId thì cập nhật đúng nháp đó (giữ mã, mã đánh giá cấp sẵn, phiên bản danh mục); không có thì tạo nháp mới.
  * Một bác sĩ có thể có nhiều nháp cho một vết (mỗi nháp gắn một ảnh, một lần khám). Nháp cũ theo mẫu revPWAT (trường draft) giữ nguyên.
@@ -353,6 +372,7 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   if (input.draftId && (!prev || prev.woundId !== wound.id || prev.doctorId !== ctx.actor!.id)) throw new CriteriaError('Không tìm thấy phiếu nháp của vết này.');
   // 16/12/2026 (review PR 101, P0-03): mỗi bộ ảnh tối đa một nháp đang tiếp tục; mở từ đường dẫn khác thì dùng lại nháp đó.
   const set = setOf(d, d.images.find((i) => i.id === input.imageId)?.captureSetId);
+  if (prev && isHistoricalSource(d, prev)) throw new CriteriaError('Ảnh của phiếu nháp đã được thay hoặc bị loại. Chỉ có thể xem lại nháp này.');
   const bound = prev?.captureSetId ?? d.images.find(i => i.id === prev?.imageId)?.captureSetId;
   if (bound && bound !== set?.id) throw new CriteriaError('Không thể chuyển phiếu của bộ ảnh sang ảnh khác.');
   if (set) {

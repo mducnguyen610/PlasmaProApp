@@ -16,10 +16,10 @@ import { Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
-  aiArea, compositionOf, criteriaDraftsOf, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
+  aiArea, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
   resultText, reviewValues, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
-import { assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
+import { isHistoricalSource, assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
 import {
   assessmentPages, catalogAt, catalogName, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode,
 } from '@/lib/criteriaCatalog';
@@ -78,8 +78,8 @@ export default function Evaluate() {
   })();
   const fromDraft = (r: EvaluationDraftRecord) => ({ draftId: r.id as string | null, cd: r.criteria ? stripUsage(r.criteria) : newCriteriaDraft(currentCatalog(data)), usage: r.criteria?.usage ?? null, img: r.imageId ?? null, visit: r.visitId ?? images.find(im => im.id === r.imageId)?.visitId ?? null, savedAt: r.criteria ? r.updatedAt as string | null : null });
   const [init] = useState(() => {
-    const mine = criteriaDraftsOf(data, woundId, me?.id);
-    const byId = nhap ? (data.evaluationDrafts ?? []).find((x) => x.id === nhap && x.woundId === woundId && x.doctorId === me?.id) : undefined;
+    const mine = criteriaDraftsOf(data, woundId, me?.id).filter(d => !isHistoricalSource(data, d));
+    const byId = nhap ? (data.evaluationDrafts ?? []).find((x) => x.id === nhap && x.woundId === woundId && x.patientId === p?.id && x.doctorId === me?.id) : undefined;
     if (byId) return { ...fromDraft(byId), conflict: null as EvaluationDraftRecord | null };
     // 16/12/2026 (review PR 101, P0-03): bộ ảnh đã có phiếu chính thức: mở phiếu đó để chỉnh sửa (một phiếu có hiệu lực), không tạo phiếu độc lập.
     const editEv = sua ? data.evaluations.find((e) => e.id === sua && e.woundId === woundId && !!e.criteria) : undefined;
@@ -117,6 +117,7 @@ export default function Evaluate() {
   const [imgId, setImgId] = useState<string | null>(init.img);
   const [visit, setVisit] = useState<string | null>(init.visit);
   const [draftId, setDraftId] = useState<string | null>(init.draftId);
+  const [writer] = useState(() => createDraftWriter(init.draftId));
   const [savedAt, setSavedAt] = useState<string | null>(init.savedAt);
   const [savedSnap, setSavedSnap] = useState(JSON.stringify([init.cd, init.img, init.visit]));
   const [fromReview, setFromReview] = useState(false);
@@ -146,7 +147,9 @@ export default function Evaluate() {
   const image: WoundImage | undefined = imgId ? data.images.find((i) => i.id === imgId) : undefined;
   const comp = useMemo(() => compositionOf(image), [image]);
   // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
-  const boundSetId = data.evaluationDrafts?.find(r => r.id === draftId)?.captureSetId ?? image?.captureSetId;
+  const record = data.evaluationDrafts?.find(r => r.id === draftId);
+  const boundSetId = record?.captureSetId ?? image?.captureSetId;
+  const historical = isHistoricalSource(data, record ?? { imageId: imgId, captureSetId: boundSetId });
   const imgSet = setOf(data, boundSetId);
   const editing = imgSet?.assessmentId ? data.evaluations.find((e) => e.id === imgSet.assessmentId) : undefined;
   const srcProblem = boundSetId && image?.captureSetId !== boundSetId ? 'Ảnh đã chọn không thuộc bộ ảnh của phiếu.' : image && w ? assessmentSourceProblem(data, { woundId: w.id, imageId: image.id, visitId: visit }) : null;
@@ -168,7 +171,7 @@ export default function Evaluate() {
   const repeatRef = useRef<(() => void) | null>(null);
   const [backReq, setBackReq] = useState(0);
   const [scrollReq, setScrollReq] = useState<{ focus: string | null; n: number } | null>(null);
-  const allowLeave = usePreventRemove(!!w && !done && !leaving && (stepBack || dirty), ({ repeat }) => { repeatRef.current = repeat; setBackReq((n) => n + 1); });
+  const allowLeave = usePreventRemove(!!w && !historical && !done && !leaving && (stepBack || dirty), ({ repeat }) => { repeatRef.current = repeat; setBackReq((n) => n + 1); });
   const today = todayIso();
   const ctx = { image, hasPrevious, comp };
   const measureNow = measureVersionOf(image), tissueNow = tissueVersionOf(image);
@@ -188,13 +191,37 @@ export default function Evaluate() {
     return resultText(r, catalogAt(data, r.catalogVersion)?.criteria.find((x) => x.id === c.id));
   };
 
+  // Tự lưu, chuyển bước và lưu phiếu phải ghi theo thứ tự, dùng cùng mã nháp
+  // kể cả khi lần ghi đầu tiên chưa trả về mã.
   async function persist(next: CriteriaDraft, img = imgId, vis = visit) {
+    const criteria = { ...next, usage: usageCommit(usage.clock) };
     try {
-      const id = await saveCriteriaDraft({ woundId: w!.id, criteria: { ...next, usage: usageCommit(usage.clock) }, imageId: img, visitId: vis, draftId });
-      setDraftId(id); setSavedAt(new Date().toISOString()); setSavedSnap(JSON.stringify([next, img, vis])); setSaveFailed(false);
+      const id = await writer.write(current => saveCriteriaDraft({ woundId: w!.id, criteria, imageId: img, visitId: vis, draftId: current }));
+      setDraftId(id); setSavedAt(new Date().toISOString()); setSavedSnap(JSON.stringify([next, img, vis]));
+      setSaveFailed(false); setError('');
       return id;
-    } catch (e) { setSaveFailed(true); setError(`Chưa lưu được nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`); throw e; }
+    } catch (e) {
+      setSaveFailed(true);
+      setError(`Chưa lưu được nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
+      throw e;
+    }
   }
+
+  useEffect(() => {
+    if (!dirty || !canManage || !w || historical || srcProblem || conflict || busy || leaving || done || saveFailed) return;
+    let sent = false;
+    const flush = () => {
+      if (sent || lock.current) return;
+      sent = true;
+      void persist(cd).catch(() => undefined); // Hiện lỗi và nút Thử lại ở chân màn.
+    };
+    const timer = setTimeout(flush, 700);
+    const sub = AppState.addEventListener('change', state => { if (state !== 'active') flush(); });
+    return () => { clearTimeout(timer); sub.remove(); };
+    // Chỉ đặt lại bộ đếm khi nội dung hoặc điều kiện ghi thay đổi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, cd, imgId, visit, canManage, w, historical, srcProblem, conflict, busy, leaving, done, saveFailed]);
+
   const withAck = (d: CriteriaDraft, leavingStep: number): CriteriaDraft => {
     if (!image) return d;
     const ack = { measure: d.ack?.measure ?? null, tissue: d.ack?.tissue ?? null };
@@ -220,7 +247,8 @@ export default function Evaluate() {
   const saveDraftOnly = async () => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError('');
-    try { await persist(withAck(cd, step)); } catch { /* đã báo */ } finally { lock.current = false; setBusy(false); }
+    const next = withAck(cd, step); setCd(next);
+    try { await persist(next); } catch { /* đã báo */ } finally { lock.current = false; setBusy(false); }
   };
   const openTool = async (buoc: 'outline' | 'tissue') => {
     if (!image) return;
@@ -255,10 +283,17 @@ export default function Evaluate() {
   };
   const dropDraft = () => {
     setMenu(false);
-    if (!draftId) { setLeaving(true); allowLeave(); router.back(); return; }
+    if (lock.current) return;
+    if (!writer.hasDraft()) { lock.current = true; setLeaving(true); allowLeave(); router.back(); return; }
     confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo, vùng mô không bị xóa.`, async () => {
-      try { await discardEvaluationDraft(draftId); setDone(true); allowLeave(); router.back(); }
-      catch (e) { notify('Chưa bỏ được nháp', e instanceof Error ? e.message : undefined); }
+      if (lock.current) return;
+      lock.current = true; setBusy(true);
+      try {
+        const saved = await writer.drain();
+        if (saved) await discardEvaluationDraft(saved);
+        setDone(true); allowLeave(); router.back();
+      }
+      catch (e) { lock.current = false; setBusy(false); notify('Chưa bỏ được nháp', e instanceof Error ? e.message : undefined); }
     }, 'Bỏ nháp', 'Giữ nháp');
   };
   const finish = async () => {
@@ -319,6 +354,18 @@ export default function Evaluate() {
   const visitCode = records.find(v => v.id === visit && v.patientId === p.id)?.code;
   const identity = { patient: p.code, wound: w.code, location: [visitCode, woundShortName(w)].filter(Boolean).join(' · ') };
 
+  if (historical) {
+    const plan = FOLLOW_UP_PLANS.find(f => f.code === cd.followUp)?.label;
+    return <Screen header={<Header back title="Phiếu nháp cũ" identity={identity} />}>
+      <View testID="nhap-chi-xem"><Notice tone="gray" icon="lock-closed-outline">Ảnh đã được thay hoặc bị loại. Phiếu này chỉ để xem lại.</Notice></View>
+      {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : null}
+      {record && !record.criteria ? <Muted>Phiếu dùng mẫu revPWAT cũ.</Muted> :
+        <ReportResults data={data} a={{ catalogVersion: cat.version, results: reviewValues(cat, cd, ctx) }} />}
+      {plan ? <Muted>{`Hướng theo dõi · ${plan}`}</Muted> : null}
+      {cd.reviewDate ? <Muted>{`Ngày tái đánh giá · ${cd.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDate(cd.reviewDate)}`}</Muted> : null}
+    </Screen>;
+  }
+
   // ---- Nháp khác khi mở phiếu cho ảnh vừa chọn ----
   if (conflict) {
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
@@ -333,6 +380,7 @@ export default function Evaluate() {
         <View testID="chon-tiep-tuc-nhap"><Button label="Tiếp tục phiếu nháp" icon="create-outline" variant="secondary" onPress={() => {
           const r = fromDraft(conflict);
           usageReset(usage.clock, r.usage);
+          writer.select(r.draftId);
           setCd(r.cd); setImgId(r.img); setVisit(r.visit); setDraftId(r.draftId); setSavedAt(r.savedAt); setSavedSnap(JSON.stringify([r.cd, r.img, r.visit])); setConflict(null);
         }} /></View>
         <View testID="chon-huy"><Button label="Hủy" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/wound-assessments/[woundId]', params: { woundId: w.id } }))} /></View>
@@ -675,7 +723,8 @@ export default function Evaluate() {
           <View style={{ flex: 1 }}>
             {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: narrow ? T.body : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
-              {savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
+              {dirty ? <Text testID="nhap-chua-luu" style={{ color: C.amber, fontSize: T.caption }}>Chưa lưu thay đổi</Text>
+                : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
             </View>
           </View>
           {image && page?.groups.includes('exudate') ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>

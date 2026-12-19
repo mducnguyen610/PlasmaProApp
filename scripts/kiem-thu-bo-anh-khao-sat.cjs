@@ -379,6 +379,30 @@ async function session(b, video = 'wound.y4m') {
   check('H-UI-05', 'Tab Đánh giá của hồ sơ vết hiện biểu đồ diện tích theo lần khám', /Diễn biến diện tích|diện tích/i.test(await s.p.locator('body').innerText()));
   await s.browser.close();
 
+  // Nháp của lượt đã chọn không được tự chuyển vào lần khám mới.
+  s = await session();
+  await s.login('bacsi', false);
+  await s.patch(`d.visits=[{id:'v01',patientId:'p-1',code:'LK01',startedAt:'${TODAY}T01:02:00Z',startedBy:'u-bs1'}];return d`);
+  await s.go('/guided-capture?woundId=w-1');
+  await s.clickId('lan-kham-LK01', 1800);
+  await s.snap();
+  const original = (await s.data()).captureDrafts[0];
+  await s.clickId('menu-bo-anh');
+  check('LK-01', 'Gắn nháp vào LK01, khóa đổi lần khám khi đã chụp',
+    original.visitId === 'v01' && original.params.visitId === 'v01' && original.shots.length === 1 && !(await s.hasBtn('Đổi lần khám')));
+  await s.clickBtn('Lưu nháp và thoát', 1400);
+  await s.go('/guided-capture?woundId=w-1&lanKham=moi&tu=ho-so', 2000);
+  check('LK-02', 'Lần khám mới bắt đầu với bộ rỗng', (await s.count()) === 0 && !(await s.has('mo-lai-bo-anh')));
+  await s.snap();
+  const both = (await s.data()).captureDrafts;
+  check('LK-03', 'Chụp ở lần mới vẫn giữ riêng nháp LK01', both.length === 2 &&
+    both.some(x => x.id === original.id && x.visitId === 'v01' && x.shots[0].key === original.shots[0].key) &&
+    both.some(x => x.id !== original.id && x.visitId === null && x.shots.length === 1));
+  await s.go('/guided-capture?woundId=w-1');
+  await s.clickId('lan-kham-LK01', 1800);
+  check('LK-04', 'Chọn lại LK01 mở đúng nháp cũ', await s.has('mo-lai-bo-anh') && (await s.count()) === 1 && !s.errors.length, s.errors.join(' | '));
+  await s.browser.close();
+
   const pass = results.filter((r) => r.ok).length;
   fs.writeFileSync(path.join(OUT, 'ket-qua.json'), JSON.stringify(results, null, 2));
   console.log(`\nKẾT QUẢ: ${pass}/${results.length} đạt`);

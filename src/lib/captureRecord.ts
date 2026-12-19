@@ -184,10 +184,10 @@ export interface CaptureRecordInput {
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
-export function visitWoundImage<I extends Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status' | 'setRole'>>(images: I[], woundId: string, visitId: string | undefined | null): I | undefined {
+export function visitWoundImage<I extends Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status' | 'setRole' | 'replacedBy'>>(images: I[], woundId: string, visitId: string | undefined | null): I | undefined {
   if (!visitId) return undefined;
   // 16/12/2026: bộ ảnh đại diện bằng ảnh đại diện; ảnh hỗ trợ không đại diện cho lần khám.
-  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && i.status !== 'excluded' && i.setRole !== 'supporting').sort((a, b) => b.id.localeCompare(a.id))[0];
+  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && !i.replacedBy && i.status !== 'excluded' && i.setRole !== 'supporting').sort((a, b) => b.id.localeCompare(a.id))[0];
 }
 
 /** Kiểm vùng mô gửi kèm một ảnh: chỉ ảnh nằm trọn khung, đa giác hợp lệ. */

@@ -2,7 +2,7 @@
 // 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
-import { assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
+import { isHistoricalSource, captureDraftVisit, assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
 import { needsLabel } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { woundVisits } from './visits.ts';
@@ -121,6 +121,18 @@ t('A09 nháp tự lưu, mở lại đúng ngữ cảnh, không tạo nháp trùn
   // Nháp chưa xác nhận lưu không vào hồ sơ: không tạo ảnh, lần khám, phiếu.
   assert.equal(data.images.length, 1); assert.equal(data.evaluations.length, 1);
 });
+t('A09b nháp cũ theo lựa chọn lần khám và nháp mới không đổi chỗ', () => {
+  const { data } = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
+  const legacy = { ...fill(1), params: { ...draft0().params, lkChon: 'V-1' } };
+  assert.equal(captureDraftVisit(legacy), 'V-1');
+  const old = applySaveCaptureDraft(data, legacy, doctor);
+  const fresh = { ...fill(1), id: 'nd-2', scope: draftScope(doctor.id, { vet: 'w-1', lk: 'new' }), params: { woundId: 'w-1', lanKham: 'moi' } };
+  const both = applySaveCaptureDraft(old, fresh, doctor);
+  assert.deepEqual(both.captureDrafts!.map(captureDraftVisit), ['V-1', 'new']);
+  assert.throws(() => applySaveCaptureDraft(both, { ...fresh, id: legacy.id }, doctor), /lần khám/);
+  assert.throws(() => applySaveCaptureDraft(both, { ...fresh, visitId: 'V-1' }, doctor), /lần khám/);
+  assert.throws(() => applySaveCaptureDraft(data, { ...legacy, params: { lkChon: 'khong-co' } }, doctor), /lần khám/);
+});
 t('A10 lưu bộ 4 ảnh: một bản ghi bộ, 1 ảnh đại diện có số đo, 3 ảnh hỗ trợ không có hình học', () => {
   const r = applyCaptureRecord(base(), setInput(4, 2), sctx('IMG0010', 'V-1'));
   const d = r.data;
@@ -161,6 +173,9 @@ t('A13 chụp lại cả bộ trong cùng lần khám: bộ cũ chuyển "đã t
   assert.equal(r2.data.images.find(i => i.id === 'IMG0010')!.retakeRequested, undefined);
   const sets = r2.data.captureSets!;
   assert.equal(sets.find((s) => s.id === 'cs-S')!.status, 'replaced');
+  assert.equal(isHistoricalSource(r2.data, { captureSetId: 'cs-S' }), true);
+  assert.equal(isHistoricalSource(r2.data, { imageId: 'IMG0010' }), true);
+  assert.equal(isHistoricalSource(r2.data, { imageId: 'IMG0020' }), false);
   assert.equal(woundSets(r2.data, 'w-1').length, 1);
   for (const id of ['IMG0010', 'IMGS2', 'IMGS3']) assert.equal(r2.data.images.find((i) => i.id === id)!.status, 'excluded');
 });

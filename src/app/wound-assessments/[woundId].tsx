@@ -16,6 +16,7 @@ import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
 import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
+import { isHistoricalSource } from '@/lib/captureSet';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationsOf, evaluationWhen, scaleName, scaleOf, totalOf } from '@/lib/evaluationView';
 import { recordMoment } from '@/lib/activityGroups';
@@ -41,7 +42,7 @@ export default function WoundAssessments() {
   const all = evaluationsOf(data, w.id).filter((e) => isDoctor || e.visibleToPatient);
   const last = all[0];
   const drafts = isOwner ? draftsOf(data, w.id, me?.id) : [];
-  const draft = drafts[0];
+  const draft = drafts.find(d => !isHistoricalSource(data, d));
   const draftCaption = (item: typeof drafts[number]) => {
     const visit = item.visitId && data.visits?.find(v => v.id === item.visitId && v.patientId === item.patientId);
     const form = item.criteria;
@@ -81,7 +82,13 @@ export default function WoundAssessments() {
       ) : <Card><Muted>Chưa có phiếu đánh giá đã hoàn tất.</Muted></Card>}
 
       {/* Phiếu nháp của chính bác sĩ cho vết này: nổi bật, có thời điểm lưu. */}
-      {drafts.map((draft) => (
+      {drafts.map((draft) => isHistoricalSource(data, draft) ? (
+        <Card key={draft.id} testID="the-nhap-cu" style={{ gap: 8 }}>
+          <Muted>{`Ảnh cũ · Chỉ xem · ${draftCaption(draft)}`}</Muted>
+          <Button label="Xem phiếu nháp cũ" icon="document-text-outline" variant="secondary"
+            onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })} />
+        </Card>
+      ) : (
         <Card key={draft.id} testID="the-phieu-nhap" style={{ gap: 8, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Phiếu đánh giá nháp${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{draftCaption(draft)}</Text>

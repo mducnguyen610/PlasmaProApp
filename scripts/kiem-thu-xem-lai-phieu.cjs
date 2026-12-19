@@ -51,6 +51,17 @@ async function check(browser, width, height) {
     assert.match(await id('trang-thai-nhap').innerText(),/Đã lưu nháp/);
     await id('anh-phieu').waitFor();
     await shot('review');
+    // Thay đổi cuối màn phải được tự lưu ngay cả khi không bấm chuyển bước.
+    await id('ngay-undetermined').click();
+    await id('nhap-chua-luu').waitFor({timeout:600});
+    assert.equal(await id('trang-thai-nhap').count(),0);
+    await id('trang-thai-nhap').waitFor();
+    const data = () => p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
+    const saved = (await data()).evaluationDrafts;
+    assert.deepEqual(saved.map(x => [x.id,x.criteria.reviewDate]),[['r1','undetermined']]);
+    await p.reload();
+    await id('ngay-undetermined').waitFor();
+    assert.equal(await id('ngay-undetermined').getAttribute('aria-checked'),'true');
     await id('ket-qua-danh-muc').evaluate(el => el.scrollIntoView({block:'start'}));
     await id('nhom-ket-qua-2').getByRole('button').first().click();
     await shot('review-groups');
@@ -75,6 +86,9 @@ async function check(browser, width, height) {
     await p.waitForURL('**/evaluations/new-ev*');
     assert.equal(await id('ket-qua-chinh').innerText(),summary);
     assert.equal(await p.getByTestId('sua-nhom-1').count(),0);
+    const final = await data();
+    assert.equal(final.evaluationDrafts.length,0);
+    assert.deepEqual(final.evaluations.filter(e => e.id === 'new-ev').map(e => e.criteria.reviewDate),['undetermined']);
     assert.deepEqual(errors,[]);
     console.log('Đạt',width,height);
   } finally { await p.close(); }

@@ -42,7 +42,8 @@ import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, pointInPolygon, STEP_LABEL, resumeMarkStep, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
 import { missingText } from '@/lib/draftImages';
-import { addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
+import { confirmRetake, retakeLabel } from '@/lib/retake';
+import { captureDraftVisit, addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
 import { nextVisitCode, todayVisits, visitTime } from '@/lib/visits';
 import { woundLocationProblem, woundShortName } from '@/lib/woundLocation';
 import { naturalLocation, onsetText } from '@/lib/woundSites';
@@ -182,7 +183,7 @@ export default function CaptureFlow() {
   // 15/12/2026 (chọn vị trí trước khi chụp): luồng A nhận vị trí đã xác nhận ở màn "Vị trí vết thương": vung (nhóm), kv (vùng), vt (vị trí),
   // ben (bên), mt (tên vị trí nhập tay); bn là hồ sơ có sẵn hoặc 'moi' (hồ sơ mới theo mã, tạo khi lưu). Vết thương chỉ tạo khi lưu ảnh.
   // 16/12/2026: ng, ngc, xn (nhóm, loại chi tiết, trạng thái xác nhận nguyên nhân), kp (thời điểm khởi phát) khai báo ở màn vết thương mới.
-  const { woundId, luong, bn, visitId, lanKham, anh, thay, buoc, vung, kv, vt, ben, mt, ng, ngc, xn, kp } = useLocalSearchParams<{ woundId?: string; luong?: string; bn?: string; tu?: string; visitId?: string; lanKham?: string; anh?: string; thay?: string; buoc?: string; vung?: string; kv?: string; vt?: string; ben?: string; mt?: string; ng?: string; ngc?: string; xn?: string; kp?: string }>();
+  const { woundId, luong, bn, visitId, lkChon, lanKham, anh, thay, buoc, vung, kv, vt, ben, mt, ng, ngc, xn, kp } = useLocalSearchParams<{ woundId?: string; luong?: string; bn?: string; tu?: string; visitId?: string; lkChon?: string; lanKham?: string; anh?: string; thay?: string; buoc?: string; vung?: string; kv?: string; vt?: string; ben?: string; mt?: string; ng?: string; ngc?: string; xn?: string; kp?: string }>();
   const flow: 'A' | 'B' = woundId ? 'B' : 'A';
   // 14/12/2026: buồng chụp nền tối cho "Chụp và đánh dấu" (luồng B, mở từ hồ sơ vết) và chỉnh nhãn ảnh đã có (?anh=), từ camera tới hết Xem lại.
   // Luồng A (vết thương mới, có màn chọn hồ sơ và vị trí) giữ nền trắng. Lưu xong sang phiếu đánh giá hoặc thoát về hồ sơ: nền trắng như cũ.
@@ -227,9 +228,10 @@ export default function CaptureFlow() {
   const [retakeFrom, setRetakeFrom] = useState<'camera' | 'library' | undefined>(undefined);
   const [cameraKey, setCameraKey] = useState(0);
   // Lần khám: visitId truyền vào thì cố định; không có thì chọn (khi hôm nay đã có lần khám) hoặc bắt đầu lần mới.
-  const [visitChoice, setVisitChoice] = useState<string | null>(lanKham === 'moi' ? 'new' : null);
+  const [chosenVisit, setVisitChoice] = useState<string | null>(lanKham === 'moi' ? 'new' : lkChon ?? null);
   const [changingVisit, setChangingVisit] = useState(false);
-  const [visitRestored, setVisitRestored] = useState(false);
+  const boundVisit = visitId || (lkChon && lkChon !== 'new' ? lkChon : undefined);
+  const confirmedTarget = useRef(thay);
   // Đánh dấu trên ảnh (xóa hết khi chụp lại).
   const [frameFit, setFrameFit] = useState<FrameFit | null>(seed?.frameFit ?? null);
   const [partialKept, setPartialKept] = useState(seed?.partialKept ?? false);
@@ -308,13 +310,23 @@ export default function CaptureFlow() {
   // mở lại đúng ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám). Luồng chỉnh nhãn ảnh đã có không dùng bộ ảnh.
   const setMode = !editing;
   const [cameraActions, setCameraActions] = useState<SetControls | null>(null);
-  const scope = draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mt, lk: visitId, thay });
+  const scopeFor = (lk: string, target?: string) => draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mt, lk, thay: target });
+  const findStored = (lk: string, target?: string) => {
+    if (!setMode || !me) return null;
+    // Chỉ nhận nháp dùng khóa cũ khi lần khám bên trong khớp chính xác.
+    const stored = draftOf(data, scopeFor(lk, target)) ?? draftOf(data, scopeFor(lk)) ?? draftOf(data, scopeFor(''));
+    return stored && captureDraftVisit(stored) === lk && canAccessCaptureDraft(data, stored, me) ? stored : null;
+  };
   const [shotSet, setShotSet] = useState<CaptureSetDraft | null>(() => {
-    const stored = setMode && me ? draftOf(data, scope) : undefined;
-    return stored && canAccessCaptureDraft(data, stored, me) ? stored : null;
+    // Mở vết cũ không chỉ định lượt: chờ chọn lượt. Vết mới có khóa riêng theo vị trí.
+    if (!boundVisit && !chosenVisit && w && p && todayVisits(data.visits ?? [], p.id, todayIso()).length) return null;
+    const target = thay ?? (w && boundVisit ? visitWoundImage(data.images, w.id, boundVisit)?.id : undefined);
+    return findStored(boundVisit ?? chosenVisit ?? 'new', target);
   });
+  const visitChoice = chosenVisit ?? (shotSet ? captureDraftVisit(shotSet) : null);
   const shotRef = useRef<CaptureSetDraft | null>(shotSet);
-  const [resumedAt] = useState<string | null>(() => shotSet?.updatedAt ?? null);
+  const [restoreSource, setRestoreSource] = useState(shotSet);
+  const resumedAt = restoreSource?.updatedAt;
   const [checking, setChecking] = useState(false);
   const [shotMsg, setShotMsg] = useState<{ text: string; tone: PromptTone } | null>(null);
   const [retakeKey, setRetakeKey] = useState<string | null>(null);
@@ -330,7 +342,7 @@ export default function CaptureFlow() {
   // Ảnh mất (dữ liệu trình duyệt bị xóa, tệp bị xóa) được bỏ khỏi bộ và báo chụp lại; thứ tự, ảnh đại diện còn lại giữ nguyên.
   const [restoring, setRestoring] = useState(() => !!shotSet);
   useEffect(() => {
-    const stored = shotRef.current;
+    const stored = restoreSource;
     if (!stored) return;
     let alive = true;
     void restoreCaptureDraft(stored).then(async ({ draft, missing }) => {
@@ -342,9 +354,8 @@ export default function CaptureFlow() {
       }
     }).catch(() => { if (alive) { setRestoring(false); setDraftSave('error'); } });
     return () => { alive = false; };
-    // Chỉ chạy một lần khi mở màn với nháp đã lưu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreSource]);
   const saveLock = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const hasPrevious = flow === 'B' && !!w && data.evaluations.some((e) => e.woundId === w.id);
@@ -448,16 +459,17 @@ export default function CaptureFlow() {
   // Lần khám.
   const visitPatientId = flow === 'B' ? p!.id : chosenPatient?.id ?? bn;
   const records = data.visits ?? [];
-  const fixedVisit = visitId ? records.find((v) => v.id === visitId && v.patientId === visitPatientId) : undefined;
+  const fixedVisit = boundVisit ? records.find((v) => v.id === boundVisit && v.patientId === visitPatientId) : undefined;
+  if (boundVisit && (!fixedVisit || lanKham === 'moi')) return <NoAccess reason="Lần khám không khớp với hồ sơ." />;
   // 15/12/2026: luồng A với hồ sơ có sẵn cũng hỏi lần khám khi hôm nay đã có lần khám (chụp nhiều vết trong cùng lần khám).
   const sameDay = !fixedVisit && (flow === 'B' || chosenPatient) ? todayVisits(records, flow === 'B' ? p!.id : chosenPatient!.id, today) : [];
   const needVisitChoice = sameDay.length > 0;
-  // 16/12/2026: mở lại bộ ảnh nháp: lần khám đã chọn lúc chụp được giữ trong nháp, không hỏi lại (lần khám đó vẫn còn trong ngày).
-  const draftVisit = shotSet?.params.lkChon ?? null;
-  if (!visitRestored && visitChoice === null && draftVisit && (draftVisit === 'new' || sameDay.some((v) => v.id === draftVisit))) { setVisitRestored(true); setVisitChoice(draftVisit); }
-  const pickedVisit = fixedVisit ?? (visitChoice && visitChoice !== 'new' ? sameDay.find((v) => v.id === visitChoice) : undefined);
+  // Lượt đã chọn vẫn giữ nguyên nếu qua nửa đêm trong lúc chụp.
+  const pickedVisit = fixedVisit ?? (visitChoice && visitChoice !== 'new'
+    ? records.find(v => v.id === visitChoice && v.patientId === visitPatientId) : undefined);
+  if (visitChoice && visitChoice !== 'new' && pickedVisit?.id !== visitChoice) return <NoAccess reason="Lần khám đã chọn không còn khả dụng." />;
   const newVisitCode = visitPatientId ? nextVisitCode(records, visitPatientId) : 'LK01';
-  const visitUndecided = needVisitChoice && visitChoice === null;
+  const visitUndecided = needVisitChoice && (visitChoice === null || changingVisit);
   const editVisit = editIm?.visitId ? records.find((v) => v.id === editIm.visitId) : undefined;
   const visitText = editIm ? imageSourceLine(editIm, records)
     : pickedVisit ? `${pickedVisit.code} · ${visitTime(pickedVisit.startedAt)}` : visitUndecided ? 'Chưa chọn lần khám' : `${newVisitCode} (lần khám mới)`;
@@ -484,11 +496,10 @@ export default function CaptureFlow() {
   const browseIndex = shots.indexOf(browsing);
   const seqText = (key: string) => `ảnh ${shots.findIndex((x) => x.key === key) + 1}`;
   /** Áp thay đổi lên bộ ảnh rồi tự lưu nháp (chép ảnh vào bộ nhớ ứng dụng để mở lại được). */
-  const applySet = (next0: CaptureSetDraft) => {
-    if (next0.annotation && !next0.shots.some((x) => x.key === next0.representativeKey && x.capture.captureId === next0.annotation?.captureId)) {
-      next0 = { ...next0, annotation: undefined };
+  const applySet = (next: CaptureSetDraft) => {
+    if (next.annotation && !next.shots.some((x) => x.key === next.representativeKey && x.capture.captureId === next.annotation?.captureId)) {
+      next = { ...next, annotation: undefined };
     }
-    const next = visitChoice && next0.params.lkChon !== visitChoice ? { ...next0, params: { ...next0.params, lkChon: visitChoice } } : next0;
     shotRef.current = next; setShotSet(next); setDraftSave('saving');
     void saveCaptureDraft(next).then((savedDraft) => {
       // Chỉ nhận bản đã lưu nếu chưa có thay đổi mới hơn trong lúc lưu.
@@ -498,9 +509,9 @@ export default function CaptureFlow() {
     }).catch(() => { if (shotRef.current === next) setDraftSave('error'); });
   };
   const baseSet = () => shotRef.current ?? newDraft({
-    id: 'nd-' + Crypto.randomUUID(), by: me!.id, scope,
-    params: Object.fromEntries(Object.entries({ luong, bn, woundId, lanKham, vung, kv, vt, ben, mt, visitId, thay, ng, ngc, xn, kp }).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>,
-    patientId: flow === 'B' ? p?.id ?? null : patientChoice?.kind === 'existing' ? patientChoice.id : null, woundId: w?.id ?? null, visitId: visitId ?? null, now: new Date().toISOString(),
+    id: 'nd-' + Crypto.randomUUID(), by: me!.id, scope: scopeFor(pickedVisit?.id ?? 'new', replaceTarget?.id),
+    params: Object.fromEntries(Object.entries({ luong, bn, woundId, lanKham: pickedVisit ? undefined : lanKham, vung, kv, vt, ben, mt, visitId: pickedVisit?.id, lkChon: pickedVisit?.id ?? 'new', thay: confirmedTarget.current, ng, ngc, xn, kp }).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>,
+    patientId: flow === 'B' ? p?.id ?? null : patientChoice?.kind === 'existing' ? patientChoice.id : null, woundId: w?.id ?? null, visitId: pickedVisit?.id ?? null, now: new Date().toISOString(),
   });
   /** Mỗi ảnh vừa chụp: kiểm chất lượng trong vùng vết; ảnh mờ không tính vào bộ, không thay ảnh hợp lệ đang có. */
   const onShot = async (shot: CapturedPhoto) => {
@@ -918,6 +929,16 @@ export default function CaptureFlow() {
   const save = async (photoOnly = false) => {
     if (editing) { await saveLabels(); return; }
     if (saveLock.current || !photo || !capabilities) return;
+    if (visitUndecided || (shotSet && captureDraftVisit(shotSet) !== (pickedVisit?.id ?? 'new'))) {
+      setError('Lần khám không khớp với bộ ảnh nháp. Mở lại đúng lần khám.'); return;
+    }
+    if (replaceTarget && confirmedTarget.current !== replaceTarget.id) {
+      confirmRetake(replaceTarget, woundCode, pickedVisit?.code ?? 'lần khám này', () => {
+        confirmedTarget.current = replaceTarget.id;
+        void save(photoOnly);
+      });
+      return;
+    }
     if (analyzing || quality.sharpness === 'warn') { setName('fit'); setError(missingQuality ? 'Không kiểm tra được độ nét. Chụp lại để tiếp tục.' : 'Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
     // 16/12/2026: bộ ảnh có 1 đến 5 ảnh, ảnh đại diện là ảnh đang đo.
     const setProblem = setMode ? (!shotSet ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.` : measureBlocker(shotSet) ?? (shotSet.representativeKey !== measuredKey ? 'Ảnh đại diện đã đổi. Xác nhận lại ảnh đại diện để đo.' : null)) : null;
@@ -1031,19 +1052,29 @@ export default function CaptureFlow() {
     if (sFit === 'other_region') return { text: 'Viền gợi ý thuộc vết khác. Khoanh thủ công quanh vết', tone: 'warn' };
     return { text: 'Chưa xác định rõ mép vết thương. Hãy khoanh thủ công.', tone: 'todo' };
   };
+  const selectVisit = (key: string, target?: WoundImage) => {
+    if (shotRef.current?.shots.length || restoring || checking || draftSave === 'saving') return;
+    const stored = findStored(key, target?.id);
+    confirmedTarget.current = target?.id;
+    shotRef.current = stored;
+    setShotSet(stored); setRestoreSource(stored); setRestoring(!!stored);
+    setDraftSave(stored ? 'saved' : 'idle'); setShotMsg(null);
+    setVisitChoice(key); setChangingVisit(false); setError(''); setErrors({});
+  };
   const visitOptions = <View accessibilityRole="radiogroup" testID="chon-lan-kham" style={{ gap: 8 }}>
     {sameDay.map((v) => {
       const on = visitChoice === v.id;
-      return <Pressable key={v.id} testID={`lan-kham-${v.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { setVisitChoice(v.id); setChangingVisit(false); setError(''); setErrors({}); }}
+      const target = w ? visitWoundImage(data.images, w.id, v.id) : undefined;
+      return <Pressable key={v.id} testID={`lan-kham-${v.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => target ? confirmRetake(target, woundCode, v.code, () => selectVisit(v.id, target)) : selectVisit(v.id)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, padding: 10, borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? K.primary : K.border, backgroundColor: on ? K.primarySoft : K.card }}>
         <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? K.primary : K.textSoft} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: K.text, fontWeight: '700' }}>{`Thêm vào lần khám đang có · ${v.code}`}</Text>
-          <Muted>{(() => { const has = w ? visitWoundImage(data.images, w.id, v.id) : undefined; return has ? `Bắt đầu ${visitTime(v.startedAt)} hôm nay. Đã có ảnh ${has.id} của ${w!.code}: lưu sẽ là Chụp lại, thay ảnh đó.` : `Bắt đầu ${visitTime(v.startedAt)} hôm nay`; })()}</Muted>
+          <Text style={{ color: K.text, fontWeight: '700' }}>{`${target ? retakeLabel(target) : 'Thêm vào lần khám đang có'} · ${v.code}`}</Text>
+          <Muted>{`Bắt đầu ${visitTime(v.startedAt)} hôm nay${target ? ` · Đã có ảnh của ${woundCode}` : ''}`}</Muted>
         </View>
       </Pressable>;
     })}
-    {(() => { const on = visitChoice === 'new'; return <Pressable testID="lan-kham-moi" accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { setVisitChoice('new'); setChangingVisit(false); setError(''); setErrors({}); }}
+    {(() => { const on = visitChoice === 'new'; return <Pressable testID="lan-kham-moi" accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => selectVisit('new')}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, padding: 10, borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? K.primary : K.border, backgroundColor: on ? K.primarySoft : K.card }}>
       <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? K.primary : K.textSoft} />
       <View style={{ flex: 1 }}>
@@ -1361,7 +1392,7 @@ export default function CaptureFlow() {
             </View>
             {!editing ? <View testID="dich-luu-lan-kham" style={{ gap: 6 }}>
               {row('Lần khám', visitUndecided ? 'Chưa chọn lần khám' : visitText, null, 'dich-luu')}
-              {needVisitChoice ? (changingVisit ? visitOptions : <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} />) : null}
+              {needVisitChoice && !shots.length ? (changingVisit ? visitOptions : <TextLink label="Đổi lần khám" onPress={() => setChangingVisit(true)} />) : null}
             </View> : null}
           </Card>
           <Card testID="anh-goc-va-dau" style={{ gap: 8 }}>
@@ -1544,7 +1575,7 @@ export default function CaptureFlow() {
       <Text style={{ color: K.text, textAlign: 'center', fontWeight: '600' }}>{noStampOpen ? 'Chọn lý do bỏ qua hiệu chuẩn.' : candidateStamp?.status === 'ambiguous' ? 'Có nhiều vùng giống tem.' : candidateStamp?.status === 'error' ? 'Không đọc được tem. Hãy thử lại.' : 'Không tìm thấy tem.'}</Text>
       {stampOptions}
     </> : null}
-    {name === 'review' && !editing ? <Button label="Chỉ lưu ảnh" variant="secondary" icon="image-outline" disabled={busy || !capabilities} onPress={() => void save(true)} /> : null}
+    {name === 'review' && !editing ? <Button label={replaceTarget ? (replaceTarget.captureSetId ? 'Thay bộ ảnh, đánh giá sau' : 'Thay ảnh, đánh giá sau') : 'Chỉ lưu ảnh'} variant="secondary" icon="image-outline" disabled={busy || !capabilities} onPress={() => void save(true)} /> : null}
     <BottomActionBar>
       {idx > 0 ? previousButton : null}
       {name === 'review'
@@ -1677,7 +1708,7 @@ export default function CaptureFlow() {
                 if (sameRepresentative()) void saveAndLeave();
                 else { setDraftMenu(false); leave(); }
               }} />}
-          {compactCapture && needVisitChoice ? <Button label="Đổi lần khám" icon="calendar-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); setPickedShot(null); setChangingVisit(true); scrollRef.current?.scrollTo({ y: 0 }); }} /> : null}
+          {compactCapture && needVisitChoice && !shots.length ? <Button label="Đổi lần khám" icon="calendar-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); setPickedShot(null); setChangingVisit(true); scrollRef.current?.scrollTo({ y: 0 }); }} /> : null}
           <Button label="Bỏ bộ ảnh nháp" icon="trash-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); discardSet(); }} />
           </>}
           <View testID="thoat-quy-trinh"><Button label="Thoát quy trình" icon="exit-outline" variant="ghost" disabled={pending}

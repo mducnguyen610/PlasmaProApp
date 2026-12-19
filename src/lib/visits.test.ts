@@ -254,7 +254,9 @@ console.log('visits: đạt');
     img('G', date, null, { source: 'patient' }),
     img('H', date, null, { visitId: 'v0', woundId: 'other' }),
   ];
-  const choices = photoVisits(woundVisits('w', images, [], records), images);
+  const visits = woundVisits('w', images, [], records);
+  assert.deepEqual(visits.find(v => v.key === 'v0')!.imageIds, ['A', 'B', 'C']);
+  const choices = photoVisits(visits, images);
   assert.deepEqual(choices.map(c => [c.visit.code, c.primary.id, [...c.ids]]),
     [['LK02', 'D', ['D']], ['LK01', 'A', ['A', 'B', 'C']]]);
 }
