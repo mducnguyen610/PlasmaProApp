@@ -34,7 +34,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
   const faultOwner = patient(device.fault?.patientId);
   return (
     <Card testID="quan-ly-may" style={{ gap: 10 }}>
-      <SectionTitle icon="hardware-chip-outline">Trạng thái máy</SectionTitle>
+      <SectionTitle icon="plasma-device">Trạng thái máy</SectionTitle>
       <View style={{ flexDirection: 'row' }}><Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} icon={st === 'fault' ? 'warning-outline' : undefined} /></View>
       <InfoRow label="Số sê-ri" value={device.serial || '—'} />
       <InfoRow label="Dòng máy" value={device.model} />

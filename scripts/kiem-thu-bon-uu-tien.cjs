@@ -402,7 +402,7 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const order = tiles.map((t) => t.t);
     const grid = tiles.length === 4 && tiles[0].y === tiles[1].y && tiles[2].y === tiles[3].y && tiles[2].y > tiles[0].y;
     const camTop = (await p.getByTestId('quet-ma-bn').boundingBox()).y < tiles[0].y;
-    const plug = await p.getByTestId('o-devices').locator('svg').count();
+    const plasmaIcon = await p.getByTestId('o-devices').locator('svg').count();
     const bell = await p.getByTestId('chuong-thong-bao').count();
     await click(p.getByTestId('menu-trang-chu').first(), 500);
     const settings = await vis(p.getByTestId('menu-cai-dat')).count();
@@ -412,8 +412,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const devPath = pathOf(p);
     const tabs = await vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || e.innerText).replace(/,.*$/, '').trim()));
     await shot(p, 'P2a-thiet-bi');
-    rec('P2-01', 'Trang chủ: "Quét mã bệnh nhân" phía trên; 2×2 Hồ sơ bệnh nhân, Hình ảnh / Đánh giá, Thiết bị (phích cắm) mở thẳng danh sách máy một lần chạm; thanh dưới cùng bốn mục; Cài đặt ở menu; giữ chuông',
-      grid && camTop && JSON.stringify(order) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && plug > 0 && devPath === '/doctor/devices' && JSON.stringify(tabs) === JSON.stringify(order) && settings === 1 && bell === 1,
+    rec('P2-01', 'Trang chủ: "Quét mã bệnh nhân" phía trên; 2×2 Hồ sơ, Hình ảnh / Đánh giá, Thiết bị (máy Plasma) mở thẳng danh sách máy một lần chạm; thanh dưới năm mục; Cài đặt ở menu; giữ chuông',
+      grid && camTop && JSON.stringify(order) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && plasmaIcon > 0 && devPath === '/doctor/devices' && JSON.stringify(tabs) === JSON.stringify(['Trang chủ', 'Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && settings === 1 && bell === 1,
       `${JSON.stringify(order)} ${devPath} tab=${JSON.stringify(tabs)} cài đặt=${settings} chuông=${bell}`);
     // Danh sách máy, chi tiết, lịch sử máy: chỉ mã; nhãn trình đọc màn hình cũng chỉ mã.
     const listTxt = await body(p);

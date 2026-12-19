@@ -91,7 +91,7 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" header={<Header help="records" home="/doctor" title="Hồ sơ" rightInline right={
+    <Screen rememberScroll="active" header={<Header help="records" title="Hồ sơ" rightInline right={
       <MoreMenu title="Hồ sơ bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),

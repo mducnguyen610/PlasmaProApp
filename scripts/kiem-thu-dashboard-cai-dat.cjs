@@ -1,5 +1,5 @@
 // 02/12/2026: kiểm thử "Cập nhật dashboard và điều hướng bác sĩ" trên nhánh thuyết trình.
-// Trang chủ bác sĩ: Quét mã bệnh nhân + đúng bốn ô Hồ sơ, Hình ảnh, Đánh giá, Cài đặt; thanh dưới trùng bốn mục; Thiết bị ở menu;
+// Trang chủ bác sĩ có bốn ô chức năng và năm tab, gồm cả Trang chủ.
 // màn Dữ liệu cũ gộp vào Hình ảnh (bộ lọc, trạng thái dữ liệu, số liệu); bệnh nhân và quản trị không đổi.
 // Chạy trên bản web tĩnh, dữ liệu mô phỏng, Playwright Chromium. Không thay cho thử trên điện thoại thật.
 // Chạy: node scripts/kiem-thu-dashboard-cai-dat.cjs <baseURL> <thư mục kết quả>
@@ -42,7 +42,11 @@ const rec = (id, name, pass, detail = '') => {
     if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
-  const tabs = async (p) => vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => ({ name: e.getAttribute('aria-label'), on: e.getAttribute('aria-selected') === 'true' })));
+  // Hai tab lọc phiếu đánh giá nằm bên trong màn, không thuộc thanh điều hướng.
+  const tabs = async (p) => vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => ({
+    name: (e.getAttribute('aria-label') || '').split(',')[0],
+    on: e.getAttribute('aria-selected') === 'true',
+  })).filter(t => !['Cần đánh giá', 'Đã đánh giá'].includes(t.name)));
   const tileCount = (p) => vis(p.locator('[data-testid^="anh-IMG"]')).count();
 
   {
@@ -58,11 +62,11 @@ const rec = (id, name, pass, detail = '') => {
     const homeBody = await p.evaluate(() => document.body.innerText);
     await shot(p, 'D01-trang-chu');
     // 05/12/2026: ô thứ tư là Thiết bị (mở thẳng quản lý thiết bị); Cài đặt chuyển vào menu góc phải.
-    rec('D01', 'Trang chủ: một nút Quét mã bệnh nhân, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
-      primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
+    rec('D01', 'Trang chủ: một nút Quét mã bệnh nhân, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
+      primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
       JSON.stringify(tiles));
     const homeTabs = await tabs(p);
-    rec('D02', 'Trang chủ không có thanh dưới (giữ như trước)', homeTabs.length === 0, JSON.stringify(homeTabs));
+    rec('D02', 'Trang chủ có năm tab và chỉ chọn Trang chủ', homeTabs.length === 5 && homeTabs[0].name === 'Trang chủ' && homeTabs[0].on && !homeTabs.slice(1).some(t => t.on), JSON.stringify(homeTabs));
 
     // D03 Mỗi ô mở đúng màn, mục tương ứng trên thanh dưới đang chọn; quay lại về Trang chủ
     const want = { 'Hồ sơ bệnh nhân': '/doctor/patients', 'Hình ảnh': '/doctor/images', 'Đánh giá': '/doctor/evaluations', 'Thiết bị': '/doctor/devices' };
@@ -73,13 +77,13 @@ const rec = (id, name, pass, detail = '') => {
       const at = path_(p);
       const t = await tabs(p);
       const sel = t.filter((x) => x.on).map((x) => x.name);
-      await p.goBack(); await p.waitForTimeout(1000);
+      await click(vis(p.getByRole('tab', { name: 'Trang chủ', exact: true })).first(), 1000);
       got.push({ name, at, tabs: t.map((x) => x.name).join(','), sel: sel.join(','), back: path_(p) });
     }
     rec('D03', 'Chạm từng ô mở đúng màn; mục đó sáng trên thanh dưới; quay lại về Trang chủ',
       got.every((g) => g.at === want[g.name] && g.sel === g.name && g.back === '/doctor'), JSON.stringify(got));
-    rec('D04', 'Thanh dưới đúng 4 mục Hồ sơ bệnh nhân | Hình ảnh | Đánh giá | Thiết bị, không có Dữ liệu, Cài đặt',
-      got.every((g) => g.tabs === 'Hồ sơ bệnh nhân,Hình ảnh,Đánh giá,Thiết bị'), got[0]?.tabs);
+    rec('D04', 'Thanh dưới đúng 5 mục Trang chủ | Hồ sơ bệnh nhân | Hình ảnh | Đánh giá | Thiết bị, không có Dữ liệu, Cài đặt',
+      got.every((g) => g.tabs === 'Trang chủ,Hồ sơ bệnh nhân,Hình ảnh,Đánh giá,Thiết bị'), got[0]?.tabs);
 
     // D05 Chuyển giữa các mục bằng thanh dưới
     await go(p, '/doctor/patients');

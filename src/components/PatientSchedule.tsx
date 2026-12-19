@@ -122,7 +122,7 @@ export function PatientSchedule() {
     {/* Lịch tháng chỉ của vết đang xem; ngày chưa có dữ liệu là "Chưa đủ dữ liệu", không đổi thành bỏ lỡ khi chưa đối soát đủ. */}
     {course
       ? <AdherenceCalendar sessions={woundSessions} plan={plan} lastSyncDay={recon} reminders={reminders} canEdit />
-      : !dev ? <Empty icon="plug-zap" text="Chưa được gán thiết bị." /> : null}
+      : !dev ? <Empty icon="plasma-device" text="Chưa được gán thiết bị." /> : null}
     {/* P2-04 (R2-04): ngày ở đây do ứng dụng tính từ lịch bác sĩ đặt (computeReminders), không phải lịch hẹn đã đặt chỗ. */}
     <SectionTitle right={upcoming.length ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${upcoming.length} mốc`}</Text> : undefined}
       caption="Ngày dự kiến, hãy xác nhận với bác sĩ.">Mốc dự kiến</SectionTitle>

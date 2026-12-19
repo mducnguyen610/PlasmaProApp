@@ -110,17 +110,17 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const order = tiles.map((t) => t.t);
     const grid = tiles.length === 4 && tiles[0].y === tiles[1].y && tiles[2].y === tiles[3].y && tiles[2].y > tiles[0].y && tiles[0].x === tiles[2].x;
     const camTop = (await p.getByTestId('chup-anh-moi').boundingBox()).y < tiles[0].y;
-    const plug = await p.getByTestId('o-devices').locator('svg').count();
+    const plasmaIcon = await p.getByTestId('o-devices').locator('svg').count();
     await shot(p, 'M01-trang-chu');
-    rec('M01', 'Trang chủ: "Chụp ảnh mới" phía trên; 4 ô 2×2: Hồ sơ bệnh nhân, Hình ảnh / Đánh giá, Thiết bị (biểu tượng phích cắm)',
-      grid && camTop && JSON.stringify(order) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && plug > 0, JSON.stringify(order));
+    rec('M01', 'Trang chủ: "Chụp ảnh mới" phía trên; 4 ô 2×2: Hồ sơ, Hình ảnh / Đánh giá, Thiết bị (biểu tượng máy Plasma)',
+      grid && camTop && JSON.stringify(order) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && plasmaIcon > 0, JSON.stringify(order));
     await click(p.getByTestId('o-devices'), 1200);
     const devPath = pathOf(p);
     const devBody = await body(p);
     rec('M02', 'Bấm một lần ô Thiết bị mở thẳng màn quản lý thiết bị; danh sách máy hiện "Bệnh nhân đang giữ máy" bằng mã',
       devPath === '/doctor/devices' && /Bệnh nhân đang giữ máy: BN001/.test(devBody) && legacyIn(devBody).length === 0, `${devPath} | ${legacyIn(devBody).join(',')}`);
     const tabs = await vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.innerText.trim()));
-    rec('M03', 'Thanh dưới vai trò bác sĩ dùng cùng bốn mục với Trang chủ', JSON.stringify(tabs.map((t) => t.replace(/,.*$/, '').trim())) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']), JSON.stringify(tabs));
+    rec('M03', 'Thanh dưới vai trò bác sĩ có Trang chủ và bốn chức năng', JSON.stringify(tabs.map((t) => t.replace(/,.*$/, '').trim())) === JSON.stringify(['Trang chủ', 'Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']), JSON.stringify(tabs));
     await shot(p, 'M02-thiet-bi');
     await go(p, '/doctor');
     const bell = await p.getByTestId('chuong-thong-bao').count();

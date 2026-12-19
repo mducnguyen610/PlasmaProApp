@@ -67,7 +67,7 @@ async function session(W = 390, H = 844) {
   await check('T1-05 chạm lần khám đang mở: mở chi tiết lượt LK04 của BN003', /\/visits\/V-OPEN/.test(s.p.url()) && /LK04/.test(await s.body()), s.p.url());
   await s.patch("d.evaluationDrafts = []; d.visits = d.visits.filter((v) => v.id !== 'V-OPEN'); d.labelDrafts = []; return d;");
   await s.go('/doctor');
-  await check('T1-06 không còn việc dở: ẩn mục "Đang thực hiện"', !(await s.has('dang-thuc-hien')) && !/Đang thực hiện/.test(await s.body()));
+  await check('T1-06 vẫn hiện mục Đang thực hiện khi trống', /Không có công việc đang thực hiện/.test(await s.text('dang-thuc-hien')));
   await s.b.close();
 
   // ===== T2. Danh sách bệnh nhân, thẻ vết, thiếu dữ liệu =====

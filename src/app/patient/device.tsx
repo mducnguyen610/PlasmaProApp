@@ -47,7 +47,7 @@ export default function PatientDevice() {
             <InfoRow label="Kết nối cáp gần nhất" value={lastConn ? `${lastConn.kind === 'connect' ? 'Kết nối' : 'Ngắt'} lúc ${fmtDateTime(lastConn.at)}` : 'Chưa có'} />
             <Muted>Cắm cáp USB rồi chạm Nạp phác đồ ở phiên hôm nay.</Muted>
           </>
-        ) : <Empty icon="plug-zap" text="Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách." />}
+        ) : <Empty icon="plasma-device" text="Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách." />}
       </Card>
       {p && d && (
         <>

@@ -147,7 +147,7 @@ export default function PatientDetail() {
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
     ...(isOwner ? [entry('Ảnh mã vạch bệnh viện', 'barcode-outline')] : []),
-    entry('Thiết bị', 'hardware-chip-outline'),
+    entry('Thiết bị', 'plasma-device'),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
   return (
@@ -159,7 +159,7 @@ export default function PatientDetail() {
         <Ionicons name="calendar-outline" size={18} color={C.primary} />
         <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: T.small, color: C.textSoft }}>{lastLine}</Text>
       </View>
-      {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'hardware-chip-outline'} />}
+      {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'plasma-device'} />}
       {(flaggedNotes.length > 0 || unlinked.length > 0) && <TextLink
         label={[`Cần xem`, flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : '', unlinked.length ? `${unlinked.length} phiên chưa gắn vết` : ''].filter(Boolean).join(' · ')}
         onPress={() => setPanel('Thông tin hồ sơ')} />}

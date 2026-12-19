@@ -159,7 +159,7 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu trữ hồ sơ" variant="danger" loading={busy} disabled={!!blocker} reason={blocker ?? undefined} onPress={() => void submit()} />
       </View>}>
-      {blocker ? <Notice tone="red" icon="hardware-chip-outline">{blocker}</Notice> : null}
+      {blocker ? <Notice tone="red" icon="plasma-device">{blocker}</Notice> : null}
       {openPlans.length ? <Notice icon="medkit-outline">{`Phác đồ đang mở: ${openPlans.join('; ')}. Phác đồ bị khóa chỉnh sửa cùng hồ sơ; bệnh nhân đã trả máy nên không điều trị được. Muốn dừng hẳn, kết thúc phác đồ ở thẻ Phác đồ trước.`}</Notice> : null}
       {woundLines.length ? <View testID="vet-khi-luu-tru" style={{ gap: 2 }}>
         <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Trạng thái vết thương (giữ nguyên)</Text>

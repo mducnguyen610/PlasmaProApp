@@ -87,7 +87,7 @@ export default function AdminDevices() {
             {[...data.devices].sort((a, b) => attn(b) - attn(a)).map((d) => (
         <View key={d.id} style={{ paddingVertical: 4 }}>
           {/* 01/12/2026: cùng thứ bậc với danh sách máy của bác sĩ: mã máy, chip trạng thái máy và kết nối, rồi sê-ri và người giữ (chỉ mã hồ sơ). */}
-          <Disclosure icon={d.fault ? 'warning-outline' : 'plug-zap'} title={d.code}
+          <Disclosure icon={d.fault ? 'warning-outline' : 'plasma-device'} title={d.code}
             summary={[d.serial ? `Sê-ri ${d.serial}` : '', (() => { const holder = data.patients.find((p) => p.id === d.patientId)?.code; return holder ? `Đang giữ: ${holder}` : ''; })()].filter(Boolean).join(' · ')}
             below={<View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Chip label={DEVICE_STATUS[deviceStatus(d)].label} tone={DEVICE_STATUS[deviceStatus(d)].tone} />

@@ -217,10 +217,8 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const inTabGroup = TAB_GROUPS.includes(segments[0] ?? '');
   // Stage 9A: từ 1024 px, nhóm có thanh tab dùng thanh bên trái (RoleTabs); không còn thanh tab ở đáy.
   const sidebar = inTabGroup && tier === 'desktop';
-  // Logic chốt 25/11 (TC-3): Trang chủ bác sĩ không có thanh dưới; các màn chức năng của bác sĩ có thanh 4 mục, không có nút giữa.
-  // 30/11/2026: Trang chủ bệnh nhân theo cùng mẫu (không có thanh dưới, vào chức năng mới có thanh 4 mục, không có nút giữa).
-  const roleHome = (segments[0] === 'doctor' || segments[0] === 'patient') && (segments.length === 1 || segments[1] === 'index');
-  const hasTabBar = inTabGroup && !sidebar && !roleHome;
+  const patientHome = segments[0] === 'patient' && (segments.length === 1 || segments[1] === 'index');
+  const hasTabBar = inTabGroup && !sidebar && !patientHome;
   const gutter = layout.gutter[tier];
   // Thanh tab cao TAB_BAR_HEIGHT + vùng an toàn, nút giữa nhô thêm FAB_RISE: chừa đủ để mục cuối không nằm dưới nút.
   // Kéo hết trang: mục cuối dừng ngay trên thanh tab (và trên phần nút giữa nhô lên, kể cả viền 4, nếu vai trò có nút giữa), chỉ chừa 8.
@@ -428,7 +426,7 @@ export function Ring({ value, max, label, sub, size = 108, color = C.accent }: {
  * Tiêu đề nhóm nội dung. Stage 9A: 18 pt đậm màu navy, liên kết hành động nhỏ có mũi tên;
  * `caption` (tùy chọn) là một dòng giải thích ngay dưới tiêu đề, thay cho đoạn chữ xám rời nằm giữa tiêu đề và nội dung.
  */
-export function SectionTitle({ children, right, action, actionLabel, onAction, caption }: { icon?: IconName; children: ReactNode; right?: ReactNode; action?: string; actionLabel?: string; onAction?: () => void; caption?: string }) {
+export function SectionTitle({ children, right, action, actionLabel, onAction, caption }: { icon?: AppIconName; children: ReactNode; right?: ReactNode; action?: string; actionLabel?: string; onAction?: () => void; caption?: string }) {
   const K = useInk();
   const row = (
     <View style={[s.sectionRow, caption ? { marginTop: 0 } : null]}>
@@ -464,11 +462,11 @@ const tonesOf = (K: Ink): Record<Tone, [string, string]> => ({
 const TONES = tonesOf(C);
 export const TONE_BAR: Record<Tone, string> = bar;
 
-export function Chip({ label, tone = 'blue', icon }: { label: string; tone?: Tone; icon?: IconName }) {
+export function Chip({ label, tone = 'blue', icon }: { label: string; tone?: Tone; icon?: AppIconName }) {
   const [bg, fg] = tonesOf(useInk())[tone];
   return (
     <View style={[s.chip, { backgroundColor: bg }]}>
-      {icon && <Ionicons name={icon} size={12} color={fg} />}
+      {icon && <AppIcon name={icon} size={icon === 'plasma-device' ? 16 : 12} color={fg} />}
       <Text style={[s.chipText, { color: fg }]}>{label}</Text>
     </View>
   );
@@ -496,7 +494,7 @@ export function Button({
   label, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
   /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; onPress: () => void; icon?: IconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
+  label: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -523,7 +521,7 @@ export function Button({
   const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary }[variant];
   const inner = (
     <>
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      {loading ? <ActivityIndicator color={fg} /> : icon ? <AppIcon name={icon} size={18} color={fg} /> : null}
       <Text style={[s.btnText, { color: fg }]}>{label}</Text>
     </>
   );
@@ -706,12 +704,12 @@ export function WoundPhoto({ image, style, fit = 'cover' }: { image: WoundImage;
 }
 
 /** Khung lưu ý có biểu tượng (cảnh báo đồng bộ, dữ liệu chưa đủ). Không dùng màu làm tín hiệu duy nhất (WCAG 1.4.1). */
-export function Notice({ children, tone = 'amber', icon = 'alert-circle-outline' }: { children: ReactNode; tone?: Tone; icon?: IconName }) {
+export function Notice({ children, tone = 'amber', icon = 'alert-circle-outline' }: { children: ReactNode; tone?: Tone; icon?: AppIconName }) {
   const K = useInk();
   const [bg, fg] = tonesOf(K)[tone];
   return (
     <View accessible accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12, paddingRight: 12, paddingLeft: 11, borderRadius: radius.s, borderLeftWidth: 3, borderLeftColor: tone === 'gray' ? K.cardBorder : TONE_BAR[tone], backgroundColor: bg }}>
-      <Ionicons name={icon} size={20} color={fg} style={{ marginTop: 1 }} />
+      <View style={{ marginTop: 1 }}><AppIcon name={icon} size={20} color={fg} /></View>
       <Text style={{ flex: 1, color: K.text, fontSize: T.small, lineHeight: 21 }}>{children}</Text>
     </View>
   );

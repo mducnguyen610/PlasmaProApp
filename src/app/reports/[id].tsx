@@ -60,7 +60,7 @@ export default function ReportDetail() {
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
         {w ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={`${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
-        {d ? <LinkRow testID="mo-thiet-bi" icon="plug-zap" tone="teal" title={d.code}
+        {d ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}
       </ListCard>
 
@@ -68,7 +68,7 @@ export default function ReportDetail() {
         <SectionTitle>{`Báo cáo khác của ${p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
         <ListCard>
           {others.map((x) => (
-            <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plug-zap' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
+            <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
               title={reportTitle(x)} sub={`${fmtDateTime(x.date)} · ${x.handled ? 'Đã xử lý' : 'Chưa xử lý'}`}
               onPress={() => router.push({ pathname: '/reports/[id]', params: { id: x.id } })} />
           ))}

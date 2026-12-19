@@ -66,7 +66,7 @@ export default function DeviceDiagnostics() {
           transportPreference() === 'auto' ? (
             <Button label="Chuyển sang thiết bị giả lập" variant="ghost" icon="flask-outline" onPress={() => void setTransportPreference('simulated')} />
           ) : (
-            <Button label="Dùng USB thật" variant="ghost" icon="hardware-chip-outline" onPress={() => void setTransportPreference('auto')} />
+            <Button label="Dùng USB thật" variant="ghost" icon="plasma-device" onPress={() => void setTransportPreference('auto')} />
           )
         ) : (
           <Muted>Chỉ bản cài đặt Android hỗ trợ kết nối USB trực tiếp. Expo Go và bản web không hỗ trợ kết nối này.</Muted>

@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useContext, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { AppIcon } from '@/components/AppIcon';
 import { FontScaleContext, Text } from '@/components/Text';
 import { Card } from '@/components/ui';
 import type { LiveTone } from '@/lib/liveSessionView';
@@ -16,7 +16,7 @@ import { C, orb, T } from '@/theme';
  * Chỉ trình bày: số liệu lấy từ bản tin máy và thông số đợt, không gửi lệnh nào. Nút Dừng gọi đúng hàm dừng của màn theo dõi.
  */
 
-/** Đầu màn: nút quay lại, biểu tượng phích cắm, "Plasma Pro" và vết thương của phiên. */
+/** Đầu màn: nút quay lại, biểu tượng máy Plasma, "Plasma Pro" và vết thương của phiên. */
 export function LiveHeader({ woundText }: { woundText: string | null }) {
   const insets = useSafeAreaInsets();
   return (
@@ -25,7 +25,7 @@ export function LiveHeader({ woundText }: { woundText: string | null }) {
         style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
         <Ionicons name="chevron-back" size={24} color={C.text} />
       </Pressable>
-      <MaterialCommunityIcons name="power-plug-outline" size={28} color={C.primary} importantForAccessibility="no" accessibilityElementsHidden />
+      <AppIcon name="plasma-device" size={28} color={C.primary} />
       <View style={{ flex: 1 }} accessible accessibilityRole="header" accessibilityLabel={`Plasma Pro${woundText ? `, ${woundText}` : ''}`}>
         <Text style={{ fontSize: T.titleM, fontWeight: '800', color: C.navy }} numberOfLines={1}>Plasma Pro</Text>
         {woundText ? <Text style={{ fontSize: T.small, color: C.textSoft }}>{woundText}</Text> : null}

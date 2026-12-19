@@ -19,7 +19,7 @@ import { C, radius, shadow, space, T } from '@/theme';
 
 // Chỉ lỗi máy dùng số đỏ trên ô chức năng.
 const tilesFor = (t: { faults: number }): HomeTile[] => [
-  { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
+  { key: 'patients', title: 'Hồ sơ bệnh nhân', shortTitle: 'Hồ sơ', icon: 'people-outline', href: '/doctor/patients' },
   { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
   { key: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', href: '/doctor/evaluations' },
   { key: 'devices', title: 'Thiết bị', icon: 'plasma-device', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
@@ -103,11 +103,13 @@ export default function DoctorHome() {
           <Text style={{ color: C.amber, flex: 1, fontSize: T.small, fontWeight: '700' }}>{`${tasks.reports.length} báo cáo bất thường chưa xử lý`}</Text>
           <Ionicons name="chevron-forward" size={18} color={C.amber} />
         </Pressable>}
-        {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
+        <HomeTiles tiles={tiles} compact />
+        <View testID="dang-thuc-hien" style={{ gap: space.s }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
             {doing.length > 2 && <TextLink label={expanded ? 'Thu gọn' : 'Xem tất cả'} onPress={() => setExpanded(!expanded)} />}
           </View>
+          {!doing.length && <Muted>Không có công việc đang thực hiện.</Muted>}
           {(expanded ? doing : doing.slice(0, 2)).map(d => (
             <Card key={d.key} testID={'dang-lam-' + d.key} style={{ padding: space.s }}
               accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
@@ -125,8 +127,7 @@ export default function DoctorHome() {
               </View>
             </Card>
           ))}
-        </View>}
-        <HomeTiles tiles={tiles} compact />
+        </View>
         {survey && surveyReminder(survey) && <Card testID="nhac-khao-sat" onPress={() => router.push('/criteria-survey')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Ionicons name="chatbox-ellipses-outline" size={22} color={C.primary} />

@@ -41,7 +41,7 @@ export default function Notifications() {
           const dev = r.deviceId ? data.devices.find((d) => d.id === r.deviceId) : undefined;
           const where = [patient(r.patientId)?.code, w ? `${woundShortName(w)} · ${w.code}` : dev ? dev.code : null].filter(Boolean).join(' · ');
           return (
-            <LinkRow key={r.id} testID={`tb-bao-cao-${r.id}`} icon={r.kind === 'device' ? 'plug-zap' : 'chatbubble-ellipses-outline'} tone="amber" title={where}
+            <LinkRow key={r.id} testID={`tb-bao-cao-${r.id}`} icon={r.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone="amber" title={where}
               sub={`${reportTitle(r)}\n${fmtDateTime(r.date)}`} onPress={() => router.push({ pathname: '/reports/[id]', params: { id: r.id } })} />
           );
         })}

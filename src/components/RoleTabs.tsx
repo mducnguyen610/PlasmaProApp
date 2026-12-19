@@ -9,10 +9,10 @@ import { Text } from '@/components/Text';
 import { FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
-import { C, radius, size, T } from '@/theme';
+import { C, radius, radiusExtra, size, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-/** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh (logic chốt 25/11, TC-3: Trang chủ bác sĩ không có thanh dưới). */
+/** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh. */
 type TabDef = { name: string; title: string; icon: AppIconName; iconOn: AppIconName; badge?: number; hidden?: boolean };
 
 /** Lề ngang của thanh tab: nhãn ngoài cùng ("Trang chủ", "Tài khoản") cách mép màn hình tối thiểu 16 pt. */
@@ -24,10 +24,11 @@ const FAB_SLOT = 80;
  * Thanh tab ở đáy (điện thoại, máy tính bảng). Stage 9A: nền trắng phẳng, viền mảnh trên, vạch chỉ báo trên mục đang chọn,
  * nút giữa nền navy đặc (giữ vị trí theo quyết định 03/11/2026). Từ 1024 px chuyển thành thanh bên trái (SideBar).
  */
-function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
+function BottomBar({ role, state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const insets = useSafeAreaInsets();
   // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa (giữ lề 12 pt theo TC13), giảm cỡ nhãn 1 pt để "Trang chủ", "Bệnh nhân" không bị cắt.
   const winW = useWindowDimensions().width;
+  const pill = role === 'doctor';
   const narrow = winW < 380;
   const labelSize = narrow ? 12 : 13;
   // Stage 9A: dưới 340 pt (máy 320) nhãn mục chọn không in đậm (đã có vạch chỉ báo, biểu tượng đặc, màu), ô chữ của nút giữa thu còn 60 để "Trang chủ", "Bệnh nhân" không bị cắt; nút tròn vẫn 56 nhô trên thanh.
@@ -52,11 +53,10 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        // Logic chốt 25/11 (TC-3, TC-12): khi không có nút giữa (bác sĩ), mục đang mở được tô nền.
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
-        {/* Vạch chỉ báo ở mép trên mục đang chọn, cùng với biểu tượng đặc và chữ đậm (không chỉ dựa vào màu). */}
-        <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />
+        style={pill ? { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 6, paddingBottom: 2 } : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
+        {!pill && <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />}
         <View>
+          {pill && on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
           {x.def.badge ? (
             <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
@@ -64,8 +64,8 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
             </View>
           ) : null}
         </View>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{winW < 420 && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
-        <View style={{ height: 5 }} />
+        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: pill ? 12 : fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{(pill || winW < 420) && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
+        {!pill && <View style={{ height: 5 }} />}
       </Pressable>
     );
   };
@@ -74,9 +74,9 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
       <View style={{ width: '100%', maxWidth: 1080 }}>
       <View
         style={{
-          flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: BAR_SIDE, minHeight: TAB_BAR_HEIGHT + insets.bottom,
+          flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: pill && narrow ? 4 : BAR_SIDE, minHeight: TAB_BAR_HEIGHT + insets.bottom,
           borderTopWidth: 1, borderTopColor: C.border,
-          shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 12,
+          ...(!pill && { shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 12 }),
         }}>
         {items.slice(0, half).map(render)}
         {fab && (
@@ -164,7 +164,7 @@ export function RoleTabs({ role, tabs, fab }: { role: Role; tabs: TabDef[]; fab?
   const { me } = useStore();
   if (!me || me.role !== role) return <Redirect href="/" />;
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} tabs={tabs} fab={fab} />}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} role={role} tabs={tabs} fab={fab} />}>
       {tabs.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}

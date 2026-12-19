@@ -27,7 +27,7 @@ const BEFORE = ['Rửa tay, thay băng và làm sạch vết thương theo dặn
 const TILES: HomeTile[] = [
   { key: 'schedule', title: 'Lịch điều trị', icon: 'calendar-outline', href: '/patient/schedule' },
   { key: 'history', title: 'Hồ sơ và lịch sử', icon: 'document-text-outline', href: '/patient/history' },
-  { key: 'device', title: 'Thiết bị', icon: 'plug-zap', href: '/patient/device' },
+  { key: 'device', title: 'Thiết bị', icon: 'plasma-device', href: '/patient/device' },
   { key: 'settings', title: 'Cài đặt', icon: 'settings-outline', href: '/patient/account' },
 ];
 

@@ -3,21 +3,7 @@ import type { ComponentProps } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
 /** Biểu tượng Ionicons và các biểu tượng SVG riêng của ứng dụng. */
-export type AppIconName = ComponentProps<typeof Ionicons>['name'] | 'plasma-device' | 'plug-zap' | 'assessment-list';
-
-/** Lucide plug-zap (ISC, https://lucide.dev/icons/plug-zap). */
-export function PlugZapIcon({ size = 24, color }: { size?: number; color: string }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"
-      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" />
-      <Path d="m2 22 3-3" />
-      <Path d="M7.5 13.5 10 11" />
-      <Path d="M10.5 16.5 13 14" />
-      <Path d="m18 3-4 4h6l-4 4" />
-    </Svg>
-  );
-}
+export type AppIconName = ComponentProps<typeof Ionicons>['name'] | 'plasma-device' | 'assessment-list';
 
 export function AppIcon({ name, size = 24, color }: { name: AppIconName; size?: number; color: string }) {
   // Máy Plasma có dây. Giữ hai nút điều khiển khi thu nhỏ trên thanh tab.
@@ -39,6 +25,5 @@ export function AppIcon({ name, size = 24, color }: { name: AppIconName; size?: 
       <Path d="m6.7 11 1.3 1.3 2.5-2.8 M13 11h4.2 M6.7 17l1.3 1.3 2.5-2.8 M13 17h4.2" />
     </Svg>
   );
-  if (name === 'plug-zap') return <PlugZapIcon size={size} color={color} />;
   return <Ionicons name={name} size={size} color={color} />;
 }

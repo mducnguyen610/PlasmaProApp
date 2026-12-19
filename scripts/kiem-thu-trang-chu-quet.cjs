@@ -38,7 +38,7 @@ async function check(browser, width, height) {
     }, seed());
     await go('/doctor/');
     await tid('o-evaluations').waitFor();
-    assert.equal(await tid('dang-thuc-hien').count(), 0);
+    assert.match(await tid('dang-thuc-hien').innerText(), /Không có công việc đang thực hiện/);
     await shot('empty');
     await p.evaluate(src => {
       const key = 'plasmapro.demo.v2';
