@@ -49,6 +49,12 @@ async function check(browser, width) {
   await late.scrollIntoViewIfNeeded();
   await shot('late');
   assert.ok((await late.innerText()).includes(recent+' · 10:25'));
+  assert.match(await p.locator('body').innerText(), /Diễn biến diện tích/);
+  assert.doesNotMatch(await p.locator('body').innerText(), /diễn biến (theo )?điểm/i);
+  await go('/wound-assessments/w-4','saved');
+  await p.getByTestId('lich-su-danh-gia').waitFor();
+  assert.equal(await p.getByTestId('dien-bien-diem').count(), 0);
+  assert.doesNotMatch(await p.locator('body').innerText(), /diễn biến (theo )?điểm|biểu đồ điểm/i);
   await go('/wound-history/w-4','timeline');
   await go('/visits/V-2?patientId=p-3&woundId=w-4','visit');
   assert.match(await p.locator('body').innerText(), /Hôm nay · 08:30/);

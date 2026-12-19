@@ -249,7 +249,6 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
   const list = evaluationsOf(data, w.id).filter(e => e.id !== evaluation?.id);
   const drafts = canEdit ? draftsOf(data, w.id, me?.id).filter(d => d.id !== draft?.id) : [];
   const records = data.visits ?? [];
-  const pwat = (evaluation && scaleOf(evaluation) === 'pwat') || list.some((e) => scaleOf(e) === 'pwat');
   return (
     <View style={{ gap: 12 }} testID="tab-danh-gia">
       {/* 15/12/2026: biểu đồ diễn biến diện tích ở trên cùng; ba ô số liệu (hiện tại, so với lần trước, so với lần đầu) thay đoạn chữ nhỏ.
@@ -323,7 +322,6 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           );
         })}
       </Card> : null}
-      {pwat ? <TextLink label="Xem diễn biến điểm revPWAT" onPress={() => router.push({ pathname: '/wound-assessments/[woundId]', params: { woundId: w.id } })} /> : null}
     </View>
   );
 }

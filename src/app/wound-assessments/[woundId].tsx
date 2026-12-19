@@ -2,7 +2,7 @@ import { confirmDanger, notify } from '@/lib/dialog';
 /**
  * 08/12/2026 (chỉnh UI ba nhóm): màn "Xem đánh giá" của một vết. Trả lời "Kết quả gần nhất là gì và đã thay đổi ra sao?".
  * Mở màn này không tạo phiếu nào. Từ trên xuống: đánh giá gần nhất (lượt khám, thang, tổng điểm nếu thang có tính điểm; chạm đọc phiếu),
- * diễn biến điểm (chỉ revPWAT, không nối điểm của các mẫu khác nhau), phiếu nháp của chính bác sĩ (nổi bật, ghi giờ lưu),
+ * phiếu nháp của chính bác sĩ (nổi bật, ghi giờ lưu),
  * "Thêm đánh giá mới", rồi lịch sử phiếu. Biểu đồ diện tích vẫn ở hồ sơ vết.
  * Quyền: bác sĩ phụ trách thêm phiếu và mở nháp; bác sĩ khác chỉ xem; bệnh nhân chỉ thấy phiếu được phép xem, không thấy nháp.
  */
@@ -11,7 +11,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
-import { PwatChart } from '@/components/PwatChart';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
@@ -71,14 +70,6 @@ export default function WoundAssessments() {
           </View>
         </Pressable>
       ) : <Card><Muted>Chưa có phiếu đánh giá đã hoàn tất.</Muted></Card>}
-
-      {/* Diễn biến điểm: chỉ khi phiếu gần nhất dùng thang có tính điểm; ghi rõ tên thang. */}
-      {last && scaleOf(last) === 'pwat' ? (
-        <Card testID="dien-bien-diem">
-          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến điểm revPWAT</Text>
-          <PwatChart compact evaluations={all} onSelect={isDoctor ? openEval : undefined} />
-        </Card>
-      ) : last ? <Muted>{`Phiếu gần nhất dùng ${scaleName(last)}, không có tổng điểm nên không vẽ biểu đồ điểm.`}</Muted> : null}
 
       {/* Phiếu nháp của chính bác sĩ cho vết này: nổi bật, có thời điểm lưu. */}
       {drafts.map((draft) => (
