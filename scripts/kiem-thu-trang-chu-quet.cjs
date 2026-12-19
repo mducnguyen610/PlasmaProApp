@@ -18,15 +18,7 @@ async function check(browser, width, height) {
   const go = async path => { await p.goto(base + path); await p.waitForTimeout(850); };
   try {
     await go('/');
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    const login = p.getByText('Đăng nhập', { exact: true }).last();
-    await tap(login);
-    if (await p.getByRole('checkbox').count()) {
-      await tap(p.getByRole('checkbox').first());
-      await tap(login);
-    }
-    await p.waitForTimeout(800);
+    await require('./chon-vai-tro.cjs')(p, 'bacsi');
     if (await p.getByText('Bỏ qua').count()) await tap(p.getByText('Bỏ qua').filter({ visible: true }).first());
     await p.evaluate(src => {
       const key = 'plasmapro.demo.v2';
@@ -116,8 +108,8 @@ async function check(browser, width, height) {
       await shot('faults');
       await go('/doctor/account');
       await shot('settings');
-      await tap(tid('cai-dat-ca-nhan').getByRole('button').first());
-      await p.getByPlaceholder('ten@benhvien.vn').last().waitFor();
+      assert.equal(await tid('cai-dat-ca-nhan').count(), 0);
+      assert.equal(await p.locator('input').count(), 0);
       await tap(tid('cai-dat-thong-tin').getByRole('button').first());
       await button('Điều khoản').waitFor();
       await tap(button('Đăng xuất'));

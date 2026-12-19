@@ -59,9 +59,7 @@ async function session() {
   const pageBg = async () => { const a = await bgAt(3, 500), h = await bgAt(195, 30); return a === h ? a : `${a} / tiêu đề ${h}`; };
   const colorOf = (id) => p.evaluate((id) => { const all = [...document.querySelectorAll(`[data-testid="${id}"]`)].filter((e) => e.offsetParent !== null); const e = all[all.length - 1]; return e ? getComputedStyle(e).color : ''; }, id);
   await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi'); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-  const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, 'bacsi');
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   await patch(seedHsv('2026-12-10'));
   const step = async () => text('ten-buoc');

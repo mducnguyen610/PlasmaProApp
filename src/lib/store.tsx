@@ -3,8 +3,8 @@ import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type BarcodeTarge
 import { barcodeVault, hospitalSite } from './barcodeVault';
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
-import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError, TERMS_VERSION } from './access';
-import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingActivation, isSampleAccount, isRecordUsername, MAX_ACTIVATION_ATTEMPTS, normalizeUsername, verifyPassword } from './auth';
+import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError } from './access';
+import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, availableDemo, isSampleAccount } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPersistence, withSetImages } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
@@ -118,8 +118,7 @@ interface Store {
   ready: boolean;
   data: AppData;
   me: Account | null;
-  authenticate: (username: string, password: string, agreed: boolean) => Promise<void>;
-  register: (input: { name: string; username: string; password: string; role: Account['role']; phone: string; birthYear: number; sex: Patient['sex']; agreed: boolean; researchConsent: boolean }) => Promise<void>;
+  loginDemo: (role: Account['role']) => void;
   setResearchConsent: (consent: boolean) => Promise<void>;
   logout: () => void;
   finishOnboarding: () => Promise<void>;
@@ -129,8 +128,6 @@ interface Store {
    * chỉ trùng số thì ném PhoneDuplicateWarning trừ khi allowPhoneDuplicate.
    */
   addPatient: (p: Omit<Patient, 'id' | 'code' | 'createdAt' | 'researchCode' | 'birthYear'> & { birthDate: string }, woundLocation?: string, opts?: { allowPhoneDuplicate?: boolean }) => Promise<{ patient: Patient; activation: Activation }>;
-  issueActivation: (patientId: string) => Promise<Activation>;
-  activateAccount: (input: { username: string; code: string; password: string; agreed: boolean; researchConsent?: boolean }) => Promise<void>;
   /**
    * Quản trị: chỉ đổi bác sĩ phụ trách (Q01, giữ nguyên như cũ). Bác sĩ phụ trách: họ tên, năm sinh, số điện thoại, đồng ý nghiên cứu;
    * trường khác (doctorId, id, code, lưu trữ) bị từ chối. Nhánh bác sĩ ghi bộ nhớ máy trước rồi mới cập nhật (CR-01).
@@ -235,10 +232,6 @@ interface Store {
   changeSessionSlot: (input: { protocolId: string; date: string; kind: 'postpone' | 'cancel'; newDate?: string; reason: string }) => Promise<void>;
   /** M27: điện thoại bệnh nhân ghi mốc máy báo STA running (on) hoặc bỏ mốc khi mất kết nối giữa phiên (off). */
   setSessionLive: (input: { patientId: string; woundId?: string; startedAt: string } | null) => void;
-  /** TC-8, TC-11: đổi mật khẩu của chính tài khoản, chỉ trên máy (chưa có máy chủ). */
-  changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
-  /** TC-11: email liên hệ của chính tài khoản. */
-  updateMyContact: (input: { email: string }) => Promise<void>;
   setDevicePower: (deviceId: string, on: boolean) => void;
   simulateSession: (deviceId: string) => { ok: boolean; message: string };
   /** Giai đoạn B (CN4 D1, AU-25): quản trị thêm, sửa danh mục máy (mã, số sê-ri, dòng máy). */
@@ -286,17 +279,6 @@ interface Store {
  * read_failed: kho không đọc được; ứng dụng không ghi để khỏi đè dữ liệu cũ.
  */
 export type PersistIssue = { kind: 'write_failed' } | { kind: 'unreadable'; backupKey: string | null } | { kind: 'read_failed' };
-
-/**
- * Đăng nhập đúng mật khẩu nhưng tài khoản chưa đồng ý phiên bản điều khoản hiện hành (R8).
- * Màn đăng nhập bắt lỗi này để hiện ô đồng ý; người đã đồng ý đúng phiên bản không bị hỏi lại.
- */
-export class TermsRequiredError extends Error {
-  constructor(public reason: 'first' | 'updated') {
-    super(reason === 'first' ? 'Hãy đọc và đồng ý điều khoản trước lần đăng nhập đầu tiên.' : `Điều khoản đã cập nhật (phiên bản ${TERMS_VERSION}). Hãy đọc và đồng ý để tiếp tục.`);
-    this.name = 'TermsRequiredError';
-  }
-}
 
 /** Ghi vào bộ nhớ máy thất bại (đầy bộ nhớ, bị chặn). Dữ liệu chưa được lưu. */
 /** Lần ghi bị từ chối vì làm phát sinh lỗi quan hệ dữ liệu (gói D). Dữ liệu trên màn và trong bộ nhớ máy không đổi. */
@@ -380,7 +362,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // Vừa đọc từ bộ nhớ máy: không cần ghi lại, trừ khi vừa chuyển đổi (đã sao lưu) thì để hiệu ứng ghi nền ghi bản mới.
           persistedRef.current = migrated && backedUp ? null : saved;
         }
-        if (sess) setMeId(sess);
+        if (sess) {
+          const accounts = dataRef.current.accounts;
+          const savedAccount = accounts.find(a => a.id === sess);
+          if (savedAccount && availableDemo(accounts, savedAccount.role) === savedAccount) setMeId(sess);
+          else await persistence.clearSession().catch(() => {});
+        }
         // Giai đoạn B (CN2 A1, XN-10): bỏ luồng "chụp trước, tạo hồ sơ sau", không còn ảnh chưa liên kết.
         // Ảnh chờ còn sót từ bản cũ được bỏ một lần: xóa tệp tạm và khóa lưu riêng. Dữ liệu chính (hồ sơ, ảnh đã lưu) không đổi.
         const held = await persistence.loadPending();
@@ -450,14 +437,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const commit = useCallback(async (fn: (d: AppData) => AppData) => {
     await commitQueue.current!(fn);
   }, []);
-  const me = data.accounts.find((a) => a.id === meId && !a.locked && !a.pendingApproval) ?? null;
+  const session = data.accounts.find(a => a.id === meId);
+  const me = session && availableDemo(data.accounts, session.role) === session ? session : null;
   const meRef = useRef(me);
   // Khi mở thẳng màn chụp, đồng bộ tài khoản trước khi hiệu ứng khôi phục nháp kiểm tra quyền.
   useLayoutEffect(() => {
     meRef.current = me;
   }, [me]);
 
-  const login = useCallback((id: string) => {
+  const loginDemo = useCallback((role: Account['role']) => {
+    const account = availableDemo(dataRef.current.accounts, role);
+    if (!account || meRef.current) return;
+    const id = account.id;
     setMeId(id);
     persistence.saveSession(id).catch(() => {});
   }, []);
@@ -474,52 +465,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const resetDemo = () => {
     if (meRef.current?.role !== 'admin') throw new Error('Cần quyền quản trị.');
     update(() => createSeed()); logout();
-  };
-  // Chỉ hỏi đồng ý điều khoản khi tài khoản chưa đồng ý phiên bản hiện hành (đề xuất 4, rủi ro R8).
-  const authenticate: Store['authenticate'] = async (username, password, agreed) => {
-    const account = dataRef.current.accounts.find(a => a.username.toLowerCase() === normalizeUsername(username));
-    if (account && isPendingActivation(account)) throw new Error('Tài khoản chưa kích hoạt. Hãy chọn "Kích hoạt tài khoản" và nhập mã bác sĩ đưa.');
-    if (!account || !await verifyPassword(account, password)) throw new Error('Tên đăng nhập hoặc mật khẩu chưa đúng.');
-    const current = dataRef.current.accounts.find(a => a.id === account.id)!;
-    if (current.pendingApproval) throw new Error('Tài khoản đang chờ quản trị duyệt.');
-    if (current.locked) throw new Error('Tài khoản đã bị khóa.');
-    if (current.termsVersion !== TERMS_VERSION) {
-      if (!agreed) throw new TermsRequiredError(current.termsVersion ? 'updated' : 'first');
-      await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === account.id ? { ...a, termsVersion: TERMS_VERSION, termsAcceptedAt: nowIso() } : a) }));
-    }
-    login(account.id);
-  };
-  const register: Store['register'] = async (input) => {
-    const username = normalizeUsername(input.username);
-    if (!input.agreed) throw new Error('Bạn cần đồng ý điều khoản.');
-    if (input.name.trim().length < 2) throw new Error('Hãy nhập họ và tên.');
-    if (!/^[a-z0-9_.]{4,32}$/.test(username)) throw new Error('Tên đăng nhập gồm 4–32 chữ không dấu, số, dấu chấm hoặc gạch dưới.');
-    if (isRecordUsername(username)) throw new Error('Tên đăng nhập dạng mã hồ sơ (bn...) dành cho tài khoản bác sĩ tạo. Nếu bác sĩ đã đưa mã kích hoạt, hãy dùng "Kích hoạt tài khoản".');
-    if (input.password.length < 8) throw new Error('Mật khẩu cần ít nhất 8 ký tự.');
-    if (!/^(0[0-9]{9}|\+84[0-9]{9})$/.test(input.phone.replace(/\s/g, ''))) throw new Error('Số điện thoại chưa đúng định dạng.');
-    if (input.role === 'patient' && (!Number.isInteger(input.birthYear) || input.birthYear < 1900 || input.birthYear > new Date().getFullYear())) throw new Error('Năm sinh chưa hợp lệ.');
-    const salt = Crypto.randomUUID();
-    const passwordHash = await hashDemoPassword(input.password, salt);
-    if (dataRef.current.accounts.some(a => a.username.toLowerCase() === username)) throw new Error('Tên đăng nhập đã được sử dụng.');
-    const id = 'u-' + Crypto.randomUUID();
-    const patientId = 'p-' + Crypto.randomUUID();
-    const isPatient = input.role === 'patient';
-    const account: Account = {
-      id, name: input.name.trim(), username, role: input.role, locked: !isPatient, pendingApproval: !isPatient,
-      passwordSalt: salt, passwordHash, patientId: isPatient ? patientId : undefined,
-      researchAccess: false, termsAcceptedAt: nowIso(), termsVersion: TERMS_VERSION,
-    };
-    const researchCode = 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
-    await commit(d => ({
-      ...d, accounts: [...d.accounts, account],
-      patients: isPatient ? [...d.patients, {
-        id: patientId, code: 'BN' + String(d.counters.patient + 1).padStart(3, '0'),
-        researchCode,
-        name: account.name, phone: input.phone.trim(), birthYear: input.birthYear, sex: input.sex, doctorId: '',
-        researchConsent: input.researchConsent, consentDate: input.researchConsent ? nowIso() : undefined, createdAt: todayIso(),
-      }] : d.patients,
-      counters: { ...d.counters, patient: d.counters.patient + (isPatient ? 1 : 0) },
-    }));
   };
   // allowArchived: chỉ các thao tác được làm trên hồ sơ đã lưu trữ (khôi phục, thu hồi máy). Mặc định hồ sơ đã lưu trữ chỉ xem,
   // để không phát sinh ảnh, đánh giá, đợt điều trị, vết thương hay giao máy mới.
@@ -578,46 +523,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       counters: { ...d.counters, patient: n },
     }));
     return { patient, activation };
-  };
-
-  const issueActivation: Store['issueActivation'] = async (patientId) => {
-    requireDoctor(patientId);
-    const patient = dataRef.current.patients.find(p => p.id === patientId)!;
-    const existing = dataRef.current.accounts.find(a => a.patientId === patientId);
-    if (existing && !isPendingActivation(existing)) throw new Error('Tài khoản đã kích hoạt; bệnh nhân đăng nhập bằng mật khẩu của mình.');
-    const { account, activation } = await newActivation(patient, existing, dataRef.current.accounts);
-    await commit(d => ({ ...d, accounts: existing ? d.accounts.map(a => a.id === account.id ? account : a) : [...d.accounts, account] }));
-    return activation;
-  };
-
-  const activateAccount: Store['activateAccount'] = async ({ username, code, password, agreed, researchConsent }) => {
-    if (!agreed) throw new Error('Bạn cần đồng ý điều khoản.');
-    if (password.length < 8) throw new Error('Mật khẩu cần ít nhất 8 ký tự.');
-    const invalid = 'Mã kích hoạt không đúng hoặc đã hết hạn. Hãy nhờ bác sĩ cấp mã mới.';
-    const account = dataRef.current.accounts.find(a => a.username.toLowerCase() === normalizeUsername(username));
-    if (!account || !isPendingActivation(account) || !account.activationHash || !account.activationSalt) throw new Error(invalid);
-    if (!account.activationExpiresAt || account.activationExpiresAt < nowIso()) throw new Error(invalid);
-    const cleared = { activationHash: undefined, activationSalt: undefined, activationExpiresAt: undefined, activationAttempts: undefined };
-    if (await hashDemoPassword(code.trim(), account.activationSalt) !== account.activationHash) {
-      const attempts = (account.activationAttempts ?? 0) + 1;
-      const spent = attempts >= MAX_ACTIVATION_ATTEMPTS;
-      await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === account.id ? { ...a, ...(spent ? cleared : { activationAttempts: attempts }) } : a) }));
-      throw new Error(spent ? 'Nhập sai quá nhiều lần, mã đã bị hủy. Hãy nhờ bác sĩ cấp mã mới.' : `Mã kích hoạt chưa đúng. Còn ${MAX_ACTIVATION_ATTEMPTS - attempts} lần thử.`);
-    }
-    const salt = Crypto.randomUUID();
-    const passwordHash = await hashDemoPassword(password, salt);
-    // Giai đoạn B (CN2 N10, C1): bệnh nhân tự chọn đồng ý dùng dữ liệu khi kích hoạt; không chọn vẫn dùng ứng dụng bình thường.
-    const consentAt = nowIso();
-    await commit(d => ({
-      ...d,
-      accounts: d.accounts.map(a => a.id === account.id
-        ? { ...a, ...cleared, passwordSalt: salt, passwordHash, termsVersion: TERMS_VERSION, termsAcceptedAt: nowIso() }
-        : a),
-      patients: account.patientId && researchConsent !== undefined
-        ? d.patients.map(p => p.id === account.patientId ? { ...p, researchConsent, consentDate: researchConsent ? consentAt : p.consentDate } : p)
-        : d.patients,
-    }));
-    login(account.id);
   };
 
   const updatePatient: Store['updatePatient'] = (id, patch) => {
@@ -1360,25 +1265,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const changePassword: Store['changePassword'] = async (oldPassword, newPassword) => {
-    const actor = dataRef.current.accounts.find((a) => a.id === meRef.current?.id);
-    if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-    if (!await verifyPassword(actor, oldPassword)) throw new Error('Mật khẩu hiện tại chưa đúng.');
-    if (newPassword.length < 8) throw new Error('Mật khẩu mới cần ít nhất 8 ký tự.');
-    if (newPassword === oldPassword) throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.');
-    const salt = Crypto.randomUUID();
-    const passwordHash = await hashDemoPassword(newPassword, salt);
-    await commit((d) => ({ ...d, accounts: d.accounts.map((a) => (a.id === actor.id ? { ...a, passwordSalt: salt, passwordHash } : a)) }));
-  };
-
-  const updateMyContact: Store['updateMyContact'] = async ({ email }) => {
-    const actor = meRef.current;
-    if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-    const v = email.trim();
-    if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new Error('Email chưa đúng định dạng, ví dụ ten@benhvien.vn.');
-    await commit((d) => ({ ...d, accounts: d.accounts.map((a) => (a.id === actor.id ? { ...a, email: v || undefined } : a)) }));
-  };
-
   const setDevicePower: Store['setDevicePower'] = (deviceId, on) => {
     const dev = dataRef.current.devices.find((x) => x.id === deviceId);
     if (!dev) return;
@@ -1781,8 +1667,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
   const value: Store = {
-    ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    ready, data, me, loginDemo, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,

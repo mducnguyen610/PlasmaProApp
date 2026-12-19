@@ -46,9 +46,7 @@ async function session(user = 'bacsi', W = 390, H = 844, extra = '') {
   const tapAt = async (id, fx, fy, t = 250) => { const r = await box(id); await p.mouse.click(r.x + r.width * fx, r.y + r.height * fy); await p.waitForTimeout(t); };
   const shot = async (name, id) => { if (id && (await has(id))) await tid(id).screenshot({ path: path.join(SHOTS, name + '.png') }); else await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill(user); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-  const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, user);
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   if (user === 'bacsi') await patch(seed().replace(/return d;\s*$/, `${extra}\n  return d;`));
   return { b, p, vis, tid, has, text, go, clickId, btn, click, patch, store, overflow, step, box, tapAt, shot };

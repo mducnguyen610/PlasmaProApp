@@ -52,12 +52,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
   const shot = (p, name) => p.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
   const login = async (p, user = 'bacsi') => {
     await go(p, '/', 1000);
-    if (!(await p.getByPlaceholder('Nhập tên đăng nhập').count())) return; // đã đăng nhập trong ngữ cảnh dùng chung
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200);
-    const cb = p.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    if (!(await p.getByTestId('demo-doctor').count())) return; // đã đăng nhập trong ngữ cảnh dùng chung
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   const openAndShoot = async (p) => {

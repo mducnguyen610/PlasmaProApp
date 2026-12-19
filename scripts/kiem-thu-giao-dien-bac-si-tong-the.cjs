@@ -42,9 +42,7 @@ async function session(W = 390, H = 844) {
   const store = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   const overflow = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi'); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-  const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, 'bacsi');
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   await patch(seed().replace(/return d;\s*$/, EXTRA));
   return { b, p, vis, tid, has, text, body, go, clickId, btn, click, patch, store, overflow };

@@ -66,12 +66,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
   const shot = (p, name) => p.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
   const login = async (p, user = 'bacsi') => {
     await go(p, '/', 1000);
-    if (!(await p.getByPlaceholder('Nhập tên đăng nhập').count())) return; // đã đăng nhập trong ngữ cảnh dùng chung
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200);
-    const cb = p.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    if (!(await p.getByTestId('demo-doctor').count())) return; // đã đăng nhập trong ngữ cảnh dùng chung
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   const openAndShoot = async (p) => {
@@ -225,9 +221,14 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     await search.fill('Nguyễn'); await p.waitForTimeout(600); const c2 = await count();
     await search.fill(created.p2?.code.replace('-', '') ?? ''); await p.waitForTimeout(600); const c3 = await count();
     rec('M10', 'Tìm hồ sơ theo mã: "bn-001" ra BN001; "Nguyễn" không ra hồ sơ nào; mã mới gõ không gạch vẫn ra', c1 === 1 && c2 === 0 && c3 === 1, `${c1} ${c2} ${c3}`);
-    // Quyền vẫn theo tài khoản bác sĩ: bacsi2 không thấy hồ sơ của bacsi trong danh sách và màn chi tiết chỉ xem.
+    // Quyền vẫn theo tài khoản bác sĩ: bác sĩ demo không thấy hồ sơ đã giao cho bác sĩ khác trong danh sách và màn chi tiết chỉ xem.
     await p.close();
-    const q = await newPage(bWound, 390, 844, true); await login(q, 'bacsi2');
+    const q = await newPage(bWound, 390, 844, true); await login(q, 'bacsi');
+    await q.evaluate(() => {
+      const k = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(k));
+      d.patients.find(x => x.id === 'p-1').doctorId = 'u-bs2';
+      localStorage.setItem(k, JSON.stringify(d));
+    });
     await go(q, '/doctor/patients');
     const listOther = await vis(q.locator('[data-testid="the-bn-BN001"]')).count();
     await go(q, '/patients/p-1');

@@ -7,17 +7,15 @@ import { Text } from '@/components/Text';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { PatientBarcode } from '@/components/PatientBarcode';
-import { ActivationCode } from '@/components/ActivationCode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, Segmented, TextLink, WoundPhoto } from '@/components/ui';
 import { formatAreaDisplay } from '@/lib/naming';
 import { unlinkedSessions } from '@/lib/patientSessions';
-import { isPendingActivation } from '@/lib/auth';
 import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
-import { useLookups, useStore, type Activation } from '@/lib/store';
+import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, radius, raised, space, T } from '@/theme';
 import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
@@ -38,7 +36,7 @@ const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', labe
 
 export default function PatientDetail() {
   const { id, the } = useLocalSearchParams<{ id: string; the?: string }>();
-  const { data, me, archivePatient, restorePatient, issueActivation, assignDevice, setLifecycle } = useStore();
+  const { data, me, archivePatient, restorePatient, assignDevice, setLifecycle } = useStore();
   const { patient, account, device, woundsOf, sessionsOfPatient, imagesOf } = useLookups();
   const p = patient(id);
   const canView = useCanView(p);
@@ -46,8 +44,6 @@ export default function PatientDetail() {
   const setTab = (t: RecordTab) => { setTabState(t); router.setParams({ the: t }); };
   const [panel, setPanel] = useState<Panel | null>(the === 'quan-ly' ? 'Thông tin hồ sơ' : null);
   const closePanel = () => setPanel(null);
-  const [activation, setActivation] = useState<Activation | null>(null);
-  const [issuing, setIssuing] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -80,11 +76,7 @@ export default function PatientDetail() {
     .map((s) => ({ s, n: data.sessionNotes.find((x) => x.sessionId === s.sessionId) }))
     .filter((x): x is { s: (typeof x)['s']; n: NonNullable<(typeof x)['n']> } => !!x.n && noteNeedsAttention(x.n))
     .sort((a, b) => b.s.start.localeCompare(a.s.start)) : [];
-  const login = data.accounts.find((a) => a.patientId === p.id);
-  const pending = !login || isPendingActivation(login);
-  const codeLive = !!login?.activationHash && !!login.activationExpiresAt && login.activationExpiresAt > new Date().toISOString();
-  // 09/12/2026: dòng trạng thái của hàng "Tài khoản liên kết", lấy từ tài khoản gắn đúng hồ sơ này.
-  const accountLine = !login ? 'Chưa liên kết tài khoản' : !pending ? 'Đã liên kết tài khoản bệnh nhân' : codeLive ? 'Đã cấp mã, chờ bệnh nhân kích hoạt' : 'Tài khoản chưa kích hoạt'
+
   // Máy rảnh để giao: chưa gán ai, đã khử khuẩn (Sẵn sàng) và không báo lỗi (CN4 D2).
   const freeDevices = data.devices.filter((d) => !d.patientId && deviceStatus(d) === 'ready');
   // CN4 D2: chỉ giao khi bệnh nhân có phác đồ đang hoạt động; store kiểm lại (assignBlocker).
@@ -132,16 +124,6 @@ export default function PatientDetail() {
   const lastV = lastVisit(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? []);
   const lastLine = lastV ? `Khám gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có lần khám';
   const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
-  const issue = async () => {
-    setIssuing(true);
-    try {
-      setActivation(await issueActivation(p.id));
-    } catch (e) {
-      notify('Chưa cấp được mã', e instanceof Error ? e.message : String(e));
-    } finally {
-      setIssuing(false);
-    }
-  };
 
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
@@ -249,30 +231,7 @@ export default function PatientDetail() {
             ))}
           </Card>}
           {unlinked.length > 0 && <Notice icon="link-outline">{`${unlinked.length} phiên chưa gắn vết thương, không tính vào tiến độ.`}</Notice>}
-          <View testID="hang-tai-khoan">
-            <Disclosure icon="person-outline" title="Quyền truy cập" summary={accountLine}>
-              <View testID="chi-tiet-tai-khoan" style={{ gap: 6, paddingBottom: 10 }}>
-                {isOwner ? <>
-                  <LinkRow icon="key-outline" tone={pending ? 'amber' : 'green'} title="Tài khoản" sub={login ? `@${login.username}` : 'Chưa có tài khoản'}
-                    right={<StatusChip status={{ role: !pending ? 'success' : 'warning', icon: !pending ? 'checkmark-circle-outline' : 'time-outline' }} label={!pending ? 'Đã kích hoạt' : codeLive ? 'Chờ kích hoạt' : 'Chưa kích hoạt'} />} />
-                  {activation && <ActivationCode activation={activation} />}
-                  {pending && !activation && !archived && (
-                    <>
-                      <Muted>
-                        {codeLive
-                          ? `Đã cấp mã, hết hạn ${fmtDate(login!.activationExpiresAt!.slice(0, 10))}. Mã không hiện lại; nếu bệnh nhân làm mất, cấp mã mới (mã cũ hết hiệu lực).`
-                          : 'Bệnh nhân chưa đăng nhập được. Cấp mã kích hoạt để bệnh nhân tự đặt mật khẩu.'}
-                      </Muted>
-                      <Button label={codeLive ? 'Cấp lại mã kích hoạt' : 'Cấp mã kích hoạt'} icon="key-outline" variant="secondary" loading={issuing}
-                        onPress={() => (codeLive ? confirm('Cấp lại mã', 'Mã cũ sẽ hết hiệu lực ngay.', issue) : issue())} />
-                    </>
-                  )}
-                </> : <Muted>Chỉ bác sĩ phụ trách xem tên đăng nhập và cấp mã kích hoạt.</Muted>}
-                {/* Giai đoạn B (CN2 N10, C1): đồng ý dùng dữ liệu do bệnh nhân tự chọn; bác sĩ chỉ xem. */}
-                <InfoRow label="Đồng ý dùng dữ liệu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý: ảnh vẫn lưu, gán nhãn được, không vào tập huấn luyện'} />
-              </View>
-            </Disclosure>
-          </View>
+          <InfoRow label="Đồng ý dùng dữ liệu nghiên cứu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý. Ảnh vẫn lưu và gán nhãn được, nhưng không vào tập huấn luyện.'} />
         </>}
         {panel === 'Ảnh mã vạch bệnh viện' && isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} onScan={closePanel} />}
         {panel === 'Thiết bị' && (

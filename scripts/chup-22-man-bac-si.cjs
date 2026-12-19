@@ -46,11 +46,7 @@ const errors = [];
   const go = async (url, t = 1500) => { await p.goto(BASE + url); await p.waitForTimeout(t); };
 
   await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
-  await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200);
-  const cb = p.getByRole('checkbox');
-  if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, 'bacsi');
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
 
   await go('/doctor'); await shot('01-bs-trang-chu');

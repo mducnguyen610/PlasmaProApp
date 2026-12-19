@@ -57,9 +57,7 @@ async function session(browser) {
   s.count = async () => Number(((await s.text('dem-anh')).match(/(\d+)\s*\/\s*5/) || [0, -1])[1]);
   s.login = async (user = 'bacsi') => {
     await s.go('/', 800); await p.evaluate(() => localStorage.clear()); await s.go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   /** Nạp dữ liệu chung của kịch bản (dữ liệu mẫu hồ sơ vết, bộ ảnh CS-R1 có phiếu, phản hồi khảo sát đã gửi). */

@@ -20,12 +20,7 @@ async function run() {
       if (out) await page.screenshot({ path: out+'/'+name+'.png' });
     };
     await page.goto(base);
-    await page.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
-    await page.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await text('Đăng nhập').click();
-    await page.waitForTimeout(1100);
-    const cb = page.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await text('Đăng nhập').click(); }
+    await require('./chon-vai-tro.cjs')(page, 'bacsi');
     await help.waitFor();
     for (const [width,height] of [[320,568],[390,844]]) {
       await page.setViewportSize({ width,height });
@@ -67,7 +62,7 @@ async function run() {
       await check('chup-'+width);
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/account');
-      await page.getByTestId('cai-dat-ca-nhan').waitFor();
+      await page.getByTestId('cai-dat-thong-tin').waitFor();
       await text('Thông báo').waitFor();
       assert.equal(await page.getByText(/^Hướng dẫn/).count(), 0);
       await check('cai-dat-'+width);

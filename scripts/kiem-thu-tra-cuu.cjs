@@ -22,15 +22,7 @@ async function check(browser, width, height) {
   };
   try {
     await go('/');
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    const login = p.getByText('Đăng nhập', { exact: true }).last();
-    await tap(login);
-    if (await p.getByRole('checkbox').count()) {
-      await tap(p.getByRole('checkbox').first());
-      await tap(login);
-    }
-    await p.waitForTimeout(800);
+    await require('./chon-vai-tro.cjs')(p, 'bacsi');
     if (await p.getByText('Bỏ qua').count()) await tap(p.getByText('Bỏ qua').filter({ visible: true }).first());
     await p.evaluate(src => {
       const key = 'plasmapro.demo.v2';
