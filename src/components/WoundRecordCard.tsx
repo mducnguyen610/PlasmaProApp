@@ -9,6 +9,7 @@ import { fmtDate, WOUND_STATUS } from '@/lib/format';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
 import type { Wound, WoundImage } from '@/lib/types';
+import { visitMoment } from '@/lib/activityGroups';
 import { woundVisits } from '@/lib/visits';
 import { coverImage } from '@/lib/woundImages';
 import { woundDisplayName } from '@/lib/woundLocation';
@@ -28,13 +29,14 @@ function Thumbnail({ image }: { image?: WoundImage }) {
   );
 }
 
-export function WoundRecordCard({ wound }: { wound: Wound }) {
+export function WoundRecordCard({ wound, today }: { wound: Wound; today: string }) {
   const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const images = imagesOf(wound.id);
   const cover = coverImage(images, wound.id, data.visits);
   const latest = woundVisits(wound.id, images, data.evaluations, data.visits).at(-1);
-  const date = latest ? `Khám ${fmtDate(latest.date)}` : 'Chưa có lần khám';
+  const doctor = me?.role === 'doctor';
+  const date = doctor && latest ? visitMoment(latest, today) : latest ? `Khám ${fmtDate(latest.date)}` : 'Chưa có lần khám';
   const name = woundDisplayName(wound, data.wounds);
   const status = wound.status === 'closed' || wound.status === 'awaiting_closure'
     ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;
@@ -46,9 +48,12 @@ export function WoundRecordCard({ wound }: { wound: Wound }) {
           backgroundColor: pressed ? C.primarySoft : C.card })}>
         <Thumbnail key={cover?.uri || cover?.id} image={cover} />
         <View style={{ flex: 1, gap: space.s }}>
-          <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{wound.code}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
+            <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{wound.code}</Text>
+            {doctor && latest && <Text testID="lan-kham-gan-nhat" style={[{ marginLeft: 'auto', color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>}
+          </View>
           <Text style={{ color: C.text, fontWeight: me?.role === 'doctor' ? '500' : '700', fontSize: me?.role === 'doctor' ? T.body : T.titleM }}>{name}</Text>
-          <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>
+          {(!doctor || !latest) && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>}
           {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}
         </View>
         <Ionicons name="chevron-forward" size={20} color={C.textSoft} />

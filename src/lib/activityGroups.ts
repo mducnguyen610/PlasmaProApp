@@ -38,6 +38,30 @@ export function activityLabel({ time, hasTime }: ActivityStamp, today: string) {
   return { text: age > 0 && age <= 7 ? full.slice(0, 5) : full, full };
 }
 
+// Trong hồ sơ không có tiêu đề nhóm thời gian. Luôn giữ ngày và chỉ ghép
+// giờ khi mốc gốc thực sự có giờ của chính ngày đó.
+export function recordDay(value: string, today: string) {
+  const stamp = activityStamp(value);
+  if (!stamp.time) return 'Chưa rõ ngày';
+  return localDay(stamp.time) === today ? 'Hôm nay' : activityLabel(stamp, today).text;
+}
+
+export function recordTime(value?: string | null) {
+  if (!value) return '';
+  const stamp = activityStamp(value);
+  return stamp.time && stamp.hasTime ? activityLabel(stamp, localDay(stamp.time)).text : '';
+}
+
+export function recordMoment(value: string, today: string, at = value) {
+  const time = recordTime(at);
+  const sameDay = time && activityTime(value) && localDay(activityTime(value)) === localDay(activityTime(at));
+  return [recordDay(value, today), sameDay ? time : ''].filter(Boolean).join(' · ');
+}
+
+export function visitMoment(v: { date: string; at?: string; inferred: boolean }, today: string) {
+  return recordMoment(v.date, today, v.inferred ? '' : v.at ?? '');
+}
+
 // Đầu vào đã lọc, xếp mới nhất trước. Giữ nguyên thứ tự phụ của từng màn.
 export function byPeriod<T>(rows: T[], at: (item: T) => number, today: string) {
   const groups = new Map<Period, T[]>();

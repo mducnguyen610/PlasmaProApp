@@ -16,6 +16,8 @@ import { Pressable, View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { visitMoment } from '@/lib/activityGroups';
 import { Button, Card, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
 import { localDay } from '@/lib/course';
 import { draftOf } from '@/lib/evaluationDraft';
@@ -32,6 +34,7 @@ import { C, numeric, radius, T } from '@/theme';
 export default function VisitScreen() {
   const { visitKey, patientId, woundId, anh } = useLocalSearchParams<{ visitKey: string; patientId: string; woundId?: string; anh?: string }>();
   const { data, me } = useStore();
+  const today = useActivityDay();
   const { patient, woundsOf, imagesOf } = useLookups();
   const p = patient(patientId);
   const canView = useCanView(p);
@@ -43,7 +46,7 @@ export default function VisitScreen() {
   if (!visit) return <NoAccess notFound />;
   const imgById = new Map(images.map((i) => [i.id, i]));
   const evById = new Map(data.evaluations.map((e) => [e.id, e]));
-  const dateTime = `${fmtDate(visit.date)}${visit.at && !visit.inferred ? ` · ${visitTime(visit.at)}` : ''}`;
+  const dateTime = me?.role === 'doctor' ? visitMoment(visit, today) : `${fmtDate(visit.date)}${visit.at && !visit.inferred ? ` · ${visitTime(visit.at)}` : ''}`;
   const visitName = visit.code ?? 'Theo ngày chụp';
   const only = woundId ? wounds.find((w) => w.id === woundId) : undefined;
   const group = only ? visit.wounds.find((g) => g.woundId === only.id) : undefined;

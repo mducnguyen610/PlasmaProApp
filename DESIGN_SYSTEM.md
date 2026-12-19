@@ -85,6 +85,10 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 
 - Hồ sơ và Đánh giá căn phải mốc thời gian bằng chữ 13 Regular màu xám. Hôm nay chỉ hiện HH:mm nếu có giờ thực. Từ 1 đến 7 ngày trước hiện DD/MM. Cũ hơn hiện DD/MM/YYYY. Ảnh chụp hôm nay không lặp ngày dưới ảnh, các nhóm ảnh khác hiện DD/MM. Giữ mã lần khám và cảnh báo ngày chưa rõ. Khi tìm mã không có nhóm, giữ ngày đầy đủ. Trình đọc màn hình vẫn có ngày đầy đủ.
 
+### 1.5 Ngày giờ trong hồ sơ bác sĩ
+
+Trong hồ sơ bệnh nhân và hồ sơ vết thương, dùng “Hôm nay”, DD/MM cho 1 đến 7 ngày trước và DD/MM/YYYY cho mốc cũ hơn. Nếu có giờ thực, ghép HH:mm theo giờ Việt Nam của cùng lượt khám. Dưới tiêu đề ngày chỉ hiện giờ mỗi lượt. Không tự thêm giờ cho dữ liệu chỉ có ngày. Giữ đầy đủ ngày hẹn, thời hạn phác đồ và nhật ký thay đổi.
+
 ## 2. Màu sắc
 
 ### 2.1 Màu gốc (giữ nguyên)

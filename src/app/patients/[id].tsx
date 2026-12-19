@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { recordDay, recordTime, visitMoment } from '@/lib/activityGroups';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
@@ -39,6 +41,7 @@ export default function PatientDetail() {
   const { data, me, archivePatient, restorePatient, assignDevice, setLifecycle } = useStore();
   const { patient, account, device, woundsOf, sessionsOfPatient, imagesOf } = useLookups();
   const p = patient(id);
+  const today = useActivityDay();
   const canView = useCanView(p);
   const [tab, setTabState] = useState<RecordTab>(RECORD_TABS.some((t) => t.value === the) ? (the as RecordTab) : 'vet');
   const setTab = (t: RecordTab) => { setTabState(t); router.setParams({ the: t }); };
@@ -123,7 +126,8 @@ export default function PatientDetail() {
   // 09/12/2026: lần khám gần nhất (ngày, giờ nếu lượt có mã) theo các vết người đang dùng được xem.
   const woundImages = wounds.flatMap((w) => imagesOf(w.id));
   const lastV = lastVisit(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? []);
-  const lastLine = lastV ? `Khám gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có lần khám';
+  const lastLine = lastV && isDoctor ? `Khám gần nhất · ${visitMoment(lastV, today)}`
+    : lastV ? `Khám gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có lần khám';
   const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
 
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
@@ -139,8 +143,8 @@ export default function PatientDetail() {
       rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
       rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <Ionicons name="calendar-outline" size={18} color={C.primary} />
-        <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: T.small, color: C.textSoft }}>{lastLine}</Text>
+        {!isDoctor && <Ionicons name="calendar-outline" size={18} color={C.primary} />}
+        <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: isDoctor ? T.caption : T.small, color: C.textSoft }}>{lastLine}</Text>
       </View>
       {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'plasma-device'} />}
       {(flaggedNotes.length > 0 || unlinked.length > 0) && <TextLink
@@ -162,7 +166,7 @@ export default function PatientDetail() {
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: isDoctor ? '500' : '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
         {canEdit && <TextLink label="+ Thêm vết" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
       </View>
-      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} />)}
+      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)}
       {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
 
       </>}
@@ -175,14 +179,14 @@ export default function PatientDetail() {
           Nhóm theo ngày giữ nguyên (testID ngay-kham-...); chạm thẻ mở chi tiết lần khám. */}
       {pVisits.length === 0 ? <Card><Muted>Chưa có lần khám.</Muted></Card> : visitsByDay(pVisits).map((g) => (
         <View key={g.date} testID={`ngay-kham-${g.date}`} style={{ gap: 10 }}>
-          <Text style={[{ color: C.textSoft, fontWeight: '700', fontSize: T.small }, numeric]}>{fmtDate(g.date)}</Text>
+          <Text style={[{ color: isDoctor ? C.navy : C.textSoft, fontWeight: '700', fontSize: isDoctor ? T.titleM : T.small }, numeric]}>{isDoctor ? recordDay(g.date, today) : fmtDate(g.date)}</Text>
           {g.visits.map((v, i) => {
             const ws = v.wounds.map((x) => ({ v: x, w: data.wounds.find((y) => y.id === x.woundId) })).filter((x): x is { v: typeof x.v; w: NonNullable<typeof x.w> } => !!x.w);
             const names = ws.map(({ w }) => woundShortName(w));
             const where = names.map((n, k) => (k ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ');
             const imgs = v.wounds.flatMap((x) => x.imageIds).map((id) => data.images.find((im) => im.id === id)).filter((im): im is NonNullable<typeof im> => !!im);
             const nImg = imgs.length;
-            const time = v.at && !v.inferred ? visitTime(v.at) : '';
+            const time = v.inferred ? '' : recordTime(v.at);
             const results = ws.map(({ v: x, w }) => `${w.code} ${x.areaCm2 !== null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}`);
             const last = i === g.visits.length - 1;
             return (
@@ -196,8 +200,9 @@ export default function PatientDetail() {
                   accessibilityLabel={`Lần khám ${v.code ?? 'theo ngày chụp'}, ngày ${fmtDate(v.date)}${time ? ` lúc ${time}` : ''}. ${where || 'Chưa có ảnh'}. ${nImg} ảnh. ${results.join(', ')}`}
                   style={({ pressed }) => ({ flex: 1, padding: 16, gap: 10, backgroundColor: pressed ? C.primarySoft : C.card, ...(isDoctor ? doctorGroup : { borderRadius: radius.card, ...raised }) })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    {time ? <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{time}</Text> : null}
+                    {!isDoctor && time ? <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{time}</Text> : null}
                     <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{where || 'Chưa có ảnh'}</Text>
+                    {isDoctor && !!time && <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{time}</Text>}
                     <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
                   </View>
                   {nImg ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -226,7 +231,7 @@ export default function PatientDetail() {
           {flaggedNotes.length > 0 && <Card>
             {flaggedNotes.map(({ s, n }) => (
               <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau buổi điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                <Chip label={`Bệnh nhân ghi sau buổi ${fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
+                <Chip label={`Bệnh nhân ghi sau buổi ${isDoctor ? recordDay(s.start, today) : fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
                 <Text style={{ color: C.text }}>{noteText(n)}</Text>
               </View>
             ))}
