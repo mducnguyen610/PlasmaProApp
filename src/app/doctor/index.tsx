@@ -22,7 +22,7 @@ const tilesFor = (t: { faults: number }): HomeTile[] => [
   { key: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
   { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
   { key: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', href: '/doctor/evaluations' },
-  { key: 'devices', title: 'Thiết bị', icon: 'plug-zap', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
+  { key: 'devices', title: 'Thiết bị', icon: 'plasma-device', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
 ];
 
 export default function DoctorHome() {
