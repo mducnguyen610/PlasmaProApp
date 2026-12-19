@@ -29,6 +29,7 @@ import { createSeed } from './seed';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
+import { saveExperience, type Experience } from './experienceSurvey';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscardResponseEdit, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
 import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canAccessCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
 import { draftImageBackend, webSetImages } from './draftImageBackend';
@@ -168,6 +169,7 @@ interface Store {
   /** 16/12/2026: đổi ảnh đại diện của bộ đã lưu (kết quả cũ ở lại với ảnh cũ). */
   changeRepresentative: (setId: string, imageId: string) => Promise<void>;
   /** 16/12/2026: khảo sát bộ tiêu chí. */
+  recordExperience: (form: Experience, submit: boolean) => Promise<void>;
   saveSurveyResponse: (r: SurveyResponse) => Promise<void>;
   submitSurveyResponse: (r: SurveyResponse) => Promise<void>;
   /** 16/12/2026 (review PR 101, P1-01): hủy thay đổi chưa gửi của phản hồi đã gửi. */
@@ -950,6 +952,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyChangeRepresentative(d, setId, imageId, { actor: actorNow(), now }));
   };
+  const recordExperience: Store['recordExperience'] = (form, submit) => commit(d => saveExperience(d, actorNow(), form, submit, nowIso()));
   const saveSurveyResponse: Store['saveSurveyResponse'] = async (r) => { const now = nowIso(); await commit((d) => applySaveResponse(d, r, { actor: actorNow(), now })); };
   const submitSurveyResponse: Store['submitSurveyResponse'] = async (r) => { const now = nowIso(); await commit((d) => applySubmitResponse(d, r, { actor: actorNow(), now })); };
   const discardSurveyEdit: Store['discardSurveyEdit'] = async (campaignId) => { const now = nowIso(); await commit((d) => applyDiscardResponseEdit(d, campaignId, { actor: actorNow(), now })); };
@@ -1670,7 +1673,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ready, data, me, loginDemo, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
-    saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
+    saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };

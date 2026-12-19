@@ -9,8 +9,8 @@ import { HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
 import { matchesCode } from '@/lib/patientIdentity';
-import { Screen, SearchField, TextLink, Muted, Card } from '@/components/ui';
-import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
+import { Screen, SearchField, TextLink, Muted, Card, ListCard, LinkRow, SectionTitle } from '@/components/ui';
+import { doctorSurveyState, SURVEY_STATUS_LABEL } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
@@ -37,6 +37,7 @@ export default function DoctorHome() {
   const found = searching ? data.patients.filter(p => !!p.doctorId && !p.archivedAt && matchesCode(p, query))
     .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || a.code.localeCompare(b.code)) : [];
   const survey = me ? doctorSurveyState(data, me.id) : null;
+  const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   const barButton = { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
@@ -128,13 +129,13 @@ export default function DoctorHome() {
             </Card>
           ))}
         </View>
-        {survey && surveyReminder(survey) && <Card testID="nhac-khao-sat" onPress={() => router.push('/criteria-survey')}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Ionicons name="chatbox-ellipses-outline" size={22} color={C.primary} />
-            <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{survey.status === 'in_progress' ? 'Tiếp tục khảo sát bộ tiêu chí' : 'Khảo sát bộ tiêu chí'}</Text>
-            <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-          </View>
-        </Card>}
+        <SectionTitle>Khảo sát và góp ý</SectionTitle>
+        <ListCard>
+          <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
+            sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Có bản nháp · Tiếp tục hoặc làm mới' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
+          <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
+            sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
+        </ListCard>
       </>}
     </Screen>
   );

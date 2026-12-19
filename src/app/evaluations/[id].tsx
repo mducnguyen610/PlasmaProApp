@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { Sheet } from '@/components/Sheet';
+import { doctorSurveyState } from '@/lib/criteriaSurvey';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
@@ -25,7 +28,9 @@ import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/eval
 
 /** 01/12/2026 (mục 12.3): chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
 export default function EvaluationDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
+  const [prompt, setPrompt] = useState(saved === '1');
+  const dismiss = () => { setPrompt(false); router.setParams({saved: undefined}); };
   const { data, me } = useStore();
   const { wound, patient, account } = useLookups();
   const e = data.evaluations.find((x) => x.id === id);
@@ -33,6 +38,7 @@ export default function EvaluationDetail() {
   const p = patient(w?.patientId);
   if (!e || !w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor') return <NoAccess />;
+  const survey = doctorSurveyState(data, me.id);
   const img = e.imageId ? data.images.find((i) => i.id === e.imageId) : undefined;
   const s = e.snapshot;
   const newer = latestEvaluation(data, w.id);
@@ -111,6 +117,12 @@ export default function EvaluationDetail() {
         })}
         <Muted>Tiến triển do bác sĩ chọn.</Muted>
       </Card>
+      {prompt && survey.campaign?.status === 'open' && e.criteria?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed &&
+        <Sheet testID="survey-after-save" visible title="Đã lưu đánh giá" onClose={dismiss}>
+          <Muted>Bác sĩ có muốn góp ý về bộ tiêu chí vừa sử dụng không?</Muted>
+          <Button label="Thực hiện khảo sát" onPress={() => { dismiss(); router.push('/criteria-survey'); }} />
+          <Button label="Để sau" variant="secondary" onPress={dismiss} />
+        </Sheet>}
     </Screen>
   );
 }

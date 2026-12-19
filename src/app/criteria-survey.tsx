@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
@@ -9,7 +10,7 @@ import { Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Chip, Field, Header, Muted, Notice, Screen, TextLink } from '@/components/ui';
 import { catalogAt, catalogName, GROUP_TITLE } from '@/lib/criteriaCatalog';
 import {
-  doctorSurveyState, LIKERT_ITEMS, LIKERT_LEVELS, LOCAL_SCALES, newResponse, NO_BASIS_LABEL, OPEN_FIELDS, PLACEMENT_QUESTION, placementsFor, responseForm, responseProblems,
+  doctorSurveyState, LIKERT_ITEMS, LIKERT_LEVELS, LOCAL_SCALES, newResponse, NO_BASIS_LABEL, OPEN_FIELDS, PLACEMENT_QUESTION, placementsFor, responseProblems,
   SECTIONS, SURVEY_STATUS_LABEL, surveyCriteria, WOUND_GROUPS, type LikertAnswer, type Placement, type SurveyResponse, type SurveySection,
 } from '@/lib/criteriaSurvey';
 import { fmtDate } from '@/lib/format';
@@ -20,17 +21,16 @@ import { C, numeric, radius, T } from '@/theme';
  * 16/12/2026 (biên bản làm việc với bệnh viện 15/12/2026, mục VII): "Khảo sát bộ tiêu chí" cho bác sĩ, mở từ mục Đánh giá và lời nhắc ở
  * Trang chủ. Chỉ mở khi đã hoàn thành đủ số phiếu đánh giá bằng phiên bản đang khảo sát (quản trị viên đặt, mặc định 1).
  * Năm phần A..E rồi Xem lại và gửi. Không chọn sẵn câu trả lời; tự lưu nháp sau mỗi thay đổi; mở lại tiếp tục đúng phần đang làm;
- * sửa được sau khi gửi khi đợt còn mở (vẫn một phản hồi, tăng số lần gửi). Dữ liệu lưu trên thiết bị, không gửi đi đâu.
+ * mỗi lượt mới có mã riêng. Dữ liệu lưu trên thiết bị, không gửi đi đâu.
  */
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 const ORDER: SurveySection[] = ['A', 'B', 'C', 'D', 'E', 'review'];
 const vnTime = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString().slice(11, 16);
 
 export default function CriteriaSurvey() {
-  const { data, me, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit } = useStore();
+  const { data, me, saveSurveyResponse, submitSurveyResponse } = useStore();
   const st = me ? doctorSurveyState(data, me.id) : null;
-  // 16/12/2026 (review PR 101, P1-01): biểu mẫu hiện bản đang sửa (nếu có); bản đã gửi chỉ đổi khi Gửi lại khảo sát thành công.
-  const [resp, setResp] = useState<SurveyResponse | null>(st?.response ? responseForm(st.response) : null);
+  const [resp, setResp] = useState<SurveyResponse | null>(null);
   const [form, setForm] = useState(false);
   const [save, setSave] = useState<SaveState>('idle');
   const [savedAt, setSavedAt] = useState<string | null>(st?.response?.updatedAt ?? null);
@@ -66,35 +66,32 @@ export default function CriteriaSurvey() {
 
   // ---- Màn chính (chưa mở biểu mẫu) ----
   if (!form || !resp || !campaign || !cat) {
-    const tone = st.status === 'submitted' ? (st.editing ? 'amber' : 'green') : st.status === 'in_progress' || st.status === 'not_started' ? 'blue' : 'gray';
-    const cancelEdit = async () => {
-      if (!campaign) return;
-      setError('');
-      try { queue.take(); await discardSurveyEdit(campaign.id); setResp(st.response ? { ...st.response, edit: undefined } : null); }
-      catch (e) { setError(e instanceof Error ? e.message : 'Chưa hủy được thay đổi.'); }
-    };
-    const closedEdit = st.status === 'closed' && !!st.response?.edit;
+    const tone = st.status === 'submitted' ? 'green' : st.status === 'in_progress' || st.status === 'not_started' ? 'blue' : 'gray';
     const editable = campaign?.status === 'open' && (st.status === 'not_started' || st.status === 'in_progress' || st.status === 'submitted');
-    const start = () => {
+    const start = (draft?: SurveyResponse) => {
       if (!campaign) return;
-      const r = st.response ? responseForm(st.response) : newResponse({ id: 'ph-' + Crypto.randomUUID(), campaign, doctor: me, now: new Date().toISOString() });
+      const r = { ...(draft ?? newResponse({ id: 'ph-' + Crypto.randomUUID(), campaign, doctor: me, now: new Date().toISOString() })),
+        independent: true, appVersion: draft?.appVersion ?? Constants.expoConfig?.version };
       setResp(r);
-      if (!st.response) { queue.put(r); void flush(); }
+      setSavedAt(draft?.updatedAt ?? null); setSave('idle'); setError(''); setShowErrors(false);
       setForm(true);
     };
     return <Screen header={<Header back title={campaign?.name ?? 'Khảo sát bộ tiêu chí'} subtitle={cat ? `Bộ tiêu chí ${catalogName(cat)}` : undefined} />}>
       <Card testID="khao-sat-trang-thai" style={{ gap: 10 }}>
-        <View testID="khao-sat-nhan-trang-thai"><Chip label={st.editing ? 'Đã gửi · có thay đổi chưa gửi' : SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
+        <View testID="khao-sat-nhan-trang-thai"><Chip label={SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
         <Text style={{ color: C.textBody }}>{`Khảo sát ý kiến của bác sĩ sau khi dùng bộ tiêu chí trong thực tế: ${cat ? `${surveyCriteria(cat, 'core').length} tiêu chí cốt lõi, ${surveyCriteria(cat, 'extra').length} tiêu chí bổ sung` : 'tiêu chí cốt lõi, tiêu chí bổ sung'}, đánh giá tổng thể và đề xuất cải tiến.`}</Text>
         {campaign ? <Text testID="khao-sat-dieu-kien" style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`Phiếu đánh giá đã hoàn thành bằng ${cat ? catalogName(cat) : 'phiên bản này'}: ${st.completed}/${st.needed}`}</Text> : null}
         {st.status === 'not_eligible' ? <Notice icon="information-circle-outline" tone="gray">{`Cần hoàn thành tối thiểu ${st.needed} phiếu đánh giá vết thương bằng ${cat ? catalogName(cat) : 'bộ tiêu chí này'} trước khi trả lời khảo sát.`}</Notice> : null}
         {st.status === 'submitted' && st.response?.submittedAt ? <Text testID="khao-sat-da-gui" style={[{ color: C.textBody }, numeric]}>{`Đã gửi ${fmtDate(st.response.submittedAt.slice(0, 10))} · ${vnTime(st.response.submittedAt)}${st.response.revision > 1 ? ` · gửi lại ${st.response.revision - 1} lần` : ''}`}</Text> : null}
-        {st.editing && st.response?.edit ? <View testID="khao-sat-chua-gui"><Notice icon="create-outline">{`Có thay đổi chưa gửi (lưu lúc ${vnTime(st.response.edit.updatedAt)}). Phản hồi đã gửi và kết quả thống kê chưa đổi cho tới khi bấm Gửi lại khảo sát.`}</Notice></View> : null}
-        {st.status === 'closed' ? <Notice icon="lock-closed-outline" tone="gray">{closedEdit ? 'Đợt khảo sát đã đóng khi đang chỉnh sửa. Thay đổi chưa gửi không được tính; phản hồi đã gửi giữ nguyên.' : 'Đợt khảo sát đã đóng. Không sửa được câu trả lời.'}</Notice> : null}
+        {st.status === 'closed' ? <Notice icon="lock-closed-outline" tone="gray">Đợt khảo sát đã đóng.</Notice> : null}
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         {st.status === 'none' ? <Muted>Chưa có đợt khảo sát nào đang mở.</Muted> : null}
-        {editable ? <View testID="khao-sat-mo"><Button label={st.status === 'not_started' ? 'Bắt đầu khảo sát' : st.status === 'in_progress' ? 'Tiếp tục khảo sát' : st.editing ? 'Tiếp tục chỉnh sửa' : 'Xem và sửa câu trả lời'} icon={st.status === 'submitted' ? 'create-outline' : 'arrow-forward'} onPress={start} /></View> : null}
-        {editable && st.editing ? <View testID="khao-sat-huy-sua"><Button label="Hủy thay đổi" icon="arrow-undo-outline" variant="secondary" onPress={() => void cancelEdit()} /></View> : null}
+        {editable && <>
+          <Muted>Mỗi lượt mới có phiếu riêng. Chỉ tiếp tục bản nháp của bác sĩ.</Muted>
+          <View testID="khao-sat-mo"><Button label={st.status === 'submitted' ? 'Khảo sát lại' : st.status === 'in_progress' ? 'Bắt đầu lượt mới' : 'Bắt đầu khảo sát'} onPress={() => start()} /></View>
+          {data.surveyResponses?.filter(x => x.campaignId === campaign?.id && x.respondentId === me.id && x.status === 'draft').reverse().map((x,i) =>
+            <Button key={x.id} label={i ? 'Nháp ' + fmtDate(x.updatedAt.slice(0,10)) + ' · ' + vnTime(x.updatedAt) : 'Tiếp tục khảo sát'} variant="secondary" onPress={() => start(x)} />)}
+        </>}
         {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Câu trả lời được tự lưu trên máy.`}</Muted> : null}
       </Card>
       <Card style={{ gap: 6 }}>
@@ -126,7 +123,7 @@ export default function CriteriaSurvey() {
     <View style={{ gap: 2 }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Số phiếu đã hoàn thành bằng bộ tiêu chí này</Text>
       <Text testID="ks-so-phieu" style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{`${st.completed} phiếu`}</Text>
-      <Muted>Tự đếm từ phiếu đánh giá đã lưu trên máy.</Muted>
+      <Muted>Tổng số phiếu của tài khoản dùng chung trên máy.</Muted>
     </View>
     {label('Thang điểm đang dùng tại khoa', 'thang', '(không bắt buộc)')}
     <Options testID="ks-thang" columns={2} items={LOCAL_SCALES.map((s) => ({ code: s.code, label: s.label }))} value={r.partA.localScale} onPick={(k) => update({ ...r, partA: { ...r.partA, localScale: r.partA.localScale === k ? null : k } })} />
@@ -224,8 +221,7 @@ export default function CriteriaSurvey() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa gửi được.'); }
     finally { setBusy(false); }
   };
-  const sentBefore = r.status === 'submitted';
-  const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `${sentBefore ? 'Đã lưu thay đổi chưa gửi' : 'Đã lưu nháp'} ${vnTime(savedAt)}` : '';
+  const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `Đã lưu nháp ${vnTime(savedAt)}` : '';
 
   return <Screen scrollRef={scrollRef} header={<View>
     <Header back onBack={() => { void flush(); setForm(false); }} title={campaign.name} subtitle={catalogName(cat)} />
@@ -237,7 +233,6 @@ export default function CriteriaSurvey() {
         <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{section.code === 'review' ? 'Xem lại' : `Phần ${section.code}`}</Text>
         <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>{section.title}</Text>
       </View>
-      {sentBefore ? <Text testID="ks-dang-sua" style={{ color: C.amber, fontSize: T.caption, fontWeight: '600' }}>Đang chỉnh sửa phản hồi đã gửi. Thay đổi chỉ được tính khi bấm Gửi lại khảo sát.</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Text testID="ks-da-tra-loi" style={[{ flex: 1, color: C.textSoft, fontSize: T.caption }, numeric]}>{`Đã trả lời ${answered}/${total}`}</Text>
         {saveText ? <Text testID="ks-trang-thai-luu" style={[{ color: save === 'error' ? C.red : C.textSoft, fontSize: T.caption }, numeric]}>{saveText}</Text> : null}
@@ -249,7 +244,7 @@ export default function CriteriaSurvey() {
       <BottomActionBar>
         {idx > 0 ? <Button label="Quay lại" variant="secondary" onPress={() => goSection(ORDER[idx - 1])} /> : null}
         {section.code === 'review'
-          ? <Button label={r.status === 'submitted' ? 'Gửi lại khảo sát' : 'Gửi khảo sát'} icon="send-outline" loading={busy} onPress={() => void submit()} />
+          ? <Button label="Gửi khảo sát" icon="send-outline" loading={busy} onPress={() => void submit()} />
           : <Button label={ORDER[idx + 1] === 'review' ? 'Xem lại' : 'Tiếp tục'} icon="chevron-forward" onPress={() => goSection(ORDER[idx + 1])} />}
       </BottomActionBar>
     </View>}>

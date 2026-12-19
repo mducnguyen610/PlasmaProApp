@@ -259,7 +259,7 @@ export default function Evaluate() {
       const id = await persist(cd);
       const r = await finalizeCriteria(id);
       setDone(true); allowLeave();
-      router.replace({ pathname: '/evaluations/[id]', params: { id: r.evaluationId } });
+      router.replace({ pathname: '/evaluations/[id]', params: { id: r.evaluationId, saved: '1' } });
     } catch (e) { setError(`${e instanceof Error ? e.message : 'Chưa lưu được.'} Nháp vẫn được giữ.`); lock.current = false; }
     finally { setBusy(false); }
   };

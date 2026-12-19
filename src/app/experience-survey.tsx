@@ -1,0 +1,107 @@
+import Constants from 'expo-constants';
+import * as Crypto from 'expo-crypto';
+import { useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { NoAccess } from '@/components/Guard';
+import { Text } from '@/components/Text';
+import { BottomActionBar, Button, Card, Field, Header, Muted, Screen } from '@/components/ui';
+import { difficulties, questions, toggleIssue, type Experience } from '@/lib/experienceSurvey';
+import { fmtDateTime } from '@/lib/format';
+import { useStore } from '@/lib/store';
+import { C, T } from '@/theme';
+
+const pages = ['Trải nghiệm sử dụng', 'Trải nghiệm sử dụng', 'Giao diện và điều hướng', 'Quy trình thao tác', 'Góp ý cải tiến'];
+const bounds = [0, 5, 10, 13, 18, 18];
+const labels = ['Hoàn toàn không đồng ý', 'Không đồng ý', 'Trung lập', 'Đồng ý', 'Hoàn toàn đồng ý'];
+export default function ExperienceSurvey() {
+  const { data, me, recordExperience } = useStore();
+  const [form, setForm] = useState<Experience>();
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const seq = useRef(0);
+  const sending = useRef(false);
+  if (me?.role !== 'doctor') return <NoAccess />;
+  const rows = (data.experienceResponses ?? []).filter(x => x.accountId === me.id);
+  const drafts = rows.filter(x => !x.submittedAt).reverse();
+  const sent = rows.some(x => x.submittedAt);
+  const start = () => {
+    const now = new Date().toISOString();
+    setStatus(''); setError('');
+    setForm({ accountId: me.id, id: Crypto.randomUUID(), createdAt: now, updatedAt: now,
+      version: 'UX-1', appVersion: Constants.expoConfig?.version ?? '', page: 0, answers: {}, issues: [], other: '', comment: '' });
+  };
+  if (!form) return <Screen header={<Header back title="Trải nghiệm ứng dụng" />}>
+    <Card style={{gap: 12}}>
+      <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
+      <Muted>Hãy trả lời theo trải nghiệm vừa qua. Mỗi lần gửi được lưu riêng trên máy. Không cần nhập tên.</Muted>
+      {!!status && <Text accessibilityLiveRegion="polite" style={{color: C.primary}}>{status}</Text>}
+      <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
+    </Card>
+    {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
+      <Text style={{color: C.primary, fontWeight: '700'}}>Tiếp tục bản nháp · {x.page + 1}/5</Text>
+      <Muted>{fmtDateTime(x.updatedAt)}</Muted>
+    </Card>)}
+  </Screen>;
+  const update = async (patch: Partial<Experience>, submit = false) => {
+    if (sending.current) return;
+    const next = {...form, ...patch};
+    const n = ++seq.current;
+    if (submit) { sending.current = true; setBusy(true); }
+    setForm(next); setError(''); setStatus('Đang lưu…');
+    try {
+      await recordExperience(next, submit);
+      if (seq.current !== n) return;
+      setStatus(submit ? 'Đã lưu phản hồi. Cảm ơn bác sĩ!' : 'Đã lưu nháp');
+      if (submit) setForm(undefined);
+    } catch (e) {
+      if (seq.current === n) { setStatus(''); setError(e instanceof Error ? e.message : 'Chưa lưu được.'); }
+    } finally { if (submit) { sending.current = false; setBusy(false); } }
+  };
+  const {page, issues, answers} = form;
+  const items = questions.slice(bounds[page], bounds[page+1]);
+  const other = issues.includes(difficulties.length - 1);
+  const ready = page === 4 ? issues.length > 0 && (!other || !!form.other.trim()) : items.every((_, j) => answers[bounds[page]+j] !== undefined);
+  const back = () => { if (busy) return; if (page) void update({ page: page-1 }); else {setForm(undefined); setStatus('');} };
+  return <Screen key={page} header={<Header back onBack={back} title={pages[page]} subtitle={`Bước ${page+1}/5${status ? ' · ' + status : ''}`} />}
+    footer={<BottomActionBar>
+      {!!error && <Text accessibilityRole="alert" style={{color:C.red}}>{error}</Text>}
+      <View style={{flexDirection:'row',gap:8}}>
+        {page > 0 && <View style={{flex:1}}><Button label="Bước trước" variant="secondary" disabled={busy} onPress={back}/></View>}
+        <View style={{flex:1}}><Button label={page === 4 ? 'Gửi khảo sát' : 'Tiếp tục'} disabled={busy || !ready}
+          onPress={() => page === 4 ? void update({}, true) : void update({page: page+1})}/></View>
+      </View>
+    </BottomActionBar>}>
+    {page < 4 && <Muted>1 · Hoàn toàn không đồng ý đến 5 · Hoàn toàn đồng ý</Muted>}
+    {items.map((q,j) => {
+      const i = bounds[page]+j, value = answers[i];
+      const pick = (v: number | 'NA') => void update({answers:{...answers,[i]:v}});
+      return <Card key={i} style={{gap:10}}>
+        <Text style={{color:C.text,fontWeight:'600'}}>{i+1}. {q}</Text>
+        <View style={{flexDirection:'row',gap:4}}>
+          {labels.map((label,k) => <Pressable key={label} testID={`ux-${i}-${k+1}`} accessibilityRole="radio" accessibilityLabel={q+' '+label}
+            accessibilityState={{checked:value===k+1}} onPress={() => pick(k+1)}
+            style={{flex:1,minHeight:48,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:value===k+1?C.primary:C.border}}>
+            <Text style={{fontWeight:'700',color:value===k+1?C.onPrimary:C.text}}>{k+1}</Text>
+          </Pressable>)}
+        </View>
+        {typeof value==='number' && <Muted>{labels[value-1]}</Muted>}
+        {i>=10 && <Button label="Chưa sử dụng" variant={value==='NA'?'primary':'secondary'} onPress={() => pick('NA')}/>}
+      </Card>;
+    })}
+    {page===4 && <>
+      <Card style={{gap:6}}>
+        <Text style={{fontWeight:'700',color:C.text}}>19. Bác sĩ gặp khó khăn ở thao tác nào?</Text>
+        <Muted>Có thể chọn nhiều mục. Không nhập thông tin nhận dạng bệnh nhân.</Muted>
+        {difficulties.map((x,i) => <Pressable key={x} testID={'issue-'+i} accessibilityRole="checkbox" accessibilityState={{checked:issues.includes(i)}}
+          style={{minHeight:48,justifyContent:'center',paddingHorizontal:10,borderRadius:10,backgroundColor:issues.includes(i)?C.primary:C.card}}
+          onPress={() => void update({issues:toggleIssue(issues,i)})}>
+          <Text style={{color:issues.includes(i)?C.onPrimary:C.text,fontSize:T.label}}>{x}</Text>
+        </Pressable>)}
+        {other && <Field label="Khó khăn khác" maxLength={500} value={form.other} onChangeText={other => void update({other})}/>}
+      </Card>
+      <Card><Field label="20. Bác sĩ muốn ưu tiên cải thiện điều gì ở Plasma Pro?" optional multiline maxLength={2000} value={form.comment} onChangeText={comment=>void update({comment})}/></Card>
+    </>}
+  </Screen>;
+}

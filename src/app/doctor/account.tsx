@@ -52,6 +52,7 @@ export default function DoctorSettings() {
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
       <Sheet visible={askLogout} title="Bạn có chắc chắn muốn đăng xuất không?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+        <Button variant="secondary" label="Góp ý trải nghiệm cuối buổi" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />
         <Muted>Dữ liệu vẫn lưu trên máy. Đăng nhập lại để tiếp tục.</Muted>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button label="Hủy" variant="secondary" onPress={() => setAskLogout(false)} /></View>

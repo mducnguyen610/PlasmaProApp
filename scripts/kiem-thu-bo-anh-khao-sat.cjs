@@ -319,14 +319,11 @@ async function session(b, video = 'wound.y4m') {
   d = await s.data();
   const resp = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
   check('C-UI-13', 'Gửi: một phản hồi "đã gửi", có thời điểm gửi, đủ 23 tiêu chí trên phiếu, 9 nhận định, 1 đề xuất', resp.length === 1 && resp[0].status === 'submitted' && !!resp[0].submittedAt && Object.keys(resp[0].criteria).length === 23 && Object.keys(resp[0].likert).length === 9 && resp[0].suggestions.length === 1);
-  check('C-UI-14', 'Màn khảo sát: "Đã hoàn thành", có "Xem và sửa câu trả lời" khi đợt còn mở', /Đã hoàn thành/.test(await s.text('khao-sat-nhan-trang-thai')) && (await s.hasBtn('Xem và sửa câu trả lời')));
-  await s.clickBtn('Xem và sửa câu trả lời', 1200);
-  await s.clickBtn('Gửi lại khảo sát', 1500);
-  d = await s.data();
-  const resp2 = (d.surveyResponses ?? []).filter((r) => r.campaignId === camp.id);
-  check('C-UI-15', 'Sửa và gửi lại: vẫn một phản hồi, số lần gửi tăng, giữ lần gửi đầu', resp2.length === 1 && resp2[0].revision === 2 && resp2[0].firstSubmittedAt === resp[0].firstSubmittedAt);
+  check('C-UI-14', 'Đã gửi, cho phép tạo lượt mới', await s.hasBtn('Khảo sát lại'));
+  await s.clickBtn('Khảo sát lại', 1200);
+  check('C-UI-15', 'Lượt mới mở phần A, phản hồi trước giữ nguyên', /Phần A/.test(await s.text('ks-phan')) && JSON.stringify((await s.data()).surveyResponses.filter(r => r.campaignId === camp.id)) === JSON.stringify(resp));
   await s.go('/doctor', 1200);
-  check('C-UI-16', 'Đã gửi: Trang chủ không còn lời nhắc', !(await s.has('nhac-khao-sat')));
+  check('C-UI-16', 'Trang chủ luôn có hai khảo sát', await s.has('nhac-khao-sat') && await s.has('survey-ux'));
   const surveyData = await s.data();
   const pageErrC = [...s.errors];
   await s.browser.close();

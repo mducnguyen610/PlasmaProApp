@@ -3,6 +3,7 @@
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại, tệp kết thúc với mã lỗi.
 import assert from 'node:assert/strict';
 import { CORE_IDS, EXTRA_IDS, TRIAL_CATALOG } from './criteriaCatalog.ts';
+import { experienceCsv, saveExperience, scoreSUS, type Experience } from './experienceSurvey.ts';
 import * as S from './criteriaSurvey.ts';
 import type { Account, AppData, Evaluation } from './types.ts';
 
@@ -211,6 +212,32 @@ t('P1-05 CSV của đợt đã đóng giữ số phiếu ở thời điểm đó
   const answers = S.submittedResponses(closed);
   const grown = { ...closed, evaluations: [...closed.evaluations, ev('moi', answers[0].respondentId, '2026-12-22T01:00:00.000Z')] };
   assert.equal(S.surveyCsv(grown, answers), S.surveyCsv(closed, answers));
+});
+
+t('Tài khoản chung, hai lượt riêng và không ghi đè khi lưu nháp muộn', () => {
+  const actor = doc(1,'K');
+  const d = base([actor], [ev('e',actor.id)]);
+  const form = (id: string) => ({ ...full(S.newResponse({ id, doctor: actor, campaign: campaign(d), now })), independent: true });
+  const first = S.applySubmitResponse(d,form('one'),{actor,now});
+  const next = S.applySaveResponse(first,form('two'),{actor,now:later});
+  const final = S.applySubmitResponse(next,form('two'),{actor,now:later});
+  assert.equal(S.submittedResponses(final).length,2);
+  assert.deepEqual(final.surveyResponses![0],first.surveyResponses![0]);
+  assert.throws(()=>S.applySaveResponse(final,form('one'),{actor,now:later}),/đã đóng/);
+  assert.throws(()=>S.applySubmitResponse(final,form('one'),{actor,now:later}),/đã đóng/);
+  assert.equal(final.evaluations,d.evaluations);
+});
+t('SUS chỉ dùng A1–A10, loại nháp khỏi CSV và bảo vệ phản hồi đã gửi', () => {
+  const actor = doc(1,'K');
+  const answers = Object.fromEntries(Array.from({length:18},(_,i)=>[i,i>=10?'NA':i%2?5:1]));
+  const form: Experience = {id:'a',accountId:actor.id,version:'UX-1',appVersion:'1',page:4,createdAt:now,updatedAt:now,answers,issues:[0],other:'',comment:''};
+  assert.equal(scoreSUS(answers),0);
+  assert.equal(scoreSUS({...answers,0:3}),5);
+  assert.equal(scoreSUS({...answers,9:'NA'}),null);
+  const d=saveExperience(base([actor]) as AppData,actor,form,true,now);
+  assert.throws(()=>saveExperience(d,actor,form,false,later));
+  const next=saveExperience(d,actor,{...form,id:'draft'},false,later);
+  assert.equal(experienceCsv(next.experienceResponses!).split('\r\n').length,2);
 });
 
 console.log(`surveyIntegrity: đạt ${pass}/${pass + fails.length} ca`);

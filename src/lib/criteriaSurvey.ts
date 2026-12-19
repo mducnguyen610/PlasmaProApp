@@ -2,8 +2,7 @@
  * 16/12/2026: khảo sát bác sĩ sau khi dùng bộ tiêu chí đánh giá (bộ thử nghiệm V1.0: 12 cốt lõi, 13 bổ sung).
  * Hàm thuần, chạy được bằng node (src/lib/criteriaSurvey.test.ts).
  *
- * - Mỗi bác sĩ một phản hồi cho mỗi đợt khảo sát (mỗi đợt gắn một phiên bản danh mục). Sửa khi đợt còn mở: cập nhật đúng bản ghi
- *   (không tạo phản hồi trùng), tăng revision, ghi thời điểm gửi lần đầu và lần cập nhật.
+ * - Mỗi lượt mới trên tài khoản chung có mã riêng. Giữ khả năng đọc lịch sử của phản hồi cũ.
  * - Điều kiện: đã hoàn thành tối thiểu N phiếu đánh giá (mặc định 1, quản trị viên đặt) bằng ĐÚNG phiên bản của đợt. Phiếu nháp
  *   không tính. Không chặn công việc khám, đánh giá.
  * - Phiếu khảo sát không chứa thông tin định danh bệnh nhân; bản xuất CSV chỉ có mã phản hồi, mã đợt, phiên bản, mã người trả lời, khoa.
@@ -96,6 +95,8 @@ export const SECTIONS: readonly { code: SurveySection; title: string }[] = [
 ];
 
 export interface SurveyResponse {
+  independent?: boolean;
+  appVersion?: string;
   id: string;
   surveyVersion: string;
   catalogVersion: number;
@@ -235,7 +236,8 @@ export function completedWithVersion(d: Pick<SData, 'evaluations' | 'images'>, d
 /** 16/12/2026 (review PR 101): phiếu trên ảnh mô phỏng (dữ liệu mẫu) không tính vào điều kiện, tỷ lệ, thống kê sử dụng thực tế. */
 const isSample = (d: Pick<SData, 'images'>, e: { imageId?: string }) => !!e.imageId && (d.images ?? []).some((i) => i.id === e.imageId && i.source === 'demo');
 export function responseOf(d: Pick<SData, 'surveyResponses'>, campaignId: string, doctorId: string): SurveyResponse | undefined {
-  return (d.surveyResponses ?? []).find((r) => r.campaignId === campaignId && r.respondentId === doctorId);
+  return (d.surveyResponses ?? []).filter(r => r.campaignId === campaignId && r.respondentId === doctorId)
+    .reverse().sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))[0];
 }
 export interface DoctorSurveyState { campaign: SurveyCampaign | undefined; status: SurveyStatus; completed: number; needed: number; response?: SurveyResponse; startedAt: string | null; editing: boolean }
 export function doctorSurveyState(d: SData, doctorId: string): DoctorSurveyState {
@@ -305,11 +307,21 @@ function guard(d: SData, actor: Account | null, r: SurveyResponse): SurveyCampai
   if (c.catalogVersion !== r.catalogVersion) fail('Phản hồi không khớp phiên bản danh mục của đợt.');
   return c;
 }
-/** Lưu nháp (tự động). Một bác sĩ một phản hồi mỗi đợt: có rồi thì cập nhật đúng bản ghi đó. Phản hồi đã gửi vẫn là "đã gửi" khi lưu lại. */
+function priorResponse(d: SData, r: SurveyResponse) {
+  const match = d.surveyResponses?.find(x => x.id === r.id);
+  if (match && (match.respondentId !== r.respondentId || match.campaignId !== r.campaignId)) fail('Mã phản hồi không hợp lệ.');
+  if (match?.independent && match.status === 'submitted') fail('Lượt khảo sát đã đóng.');
+  if (r.independent || match?.independent) {
+    if (match?.status === 'submitted') fail('Hãy bắt đầu lượt mới.');
+    return match;
+  }
+  // Tương thích biểu mẫu cũ trước khi hỗ trợ nhiều lượt.
+  return responseOf(d, r.campaignId, r.respondentId);
+}
 export function applySaveResponse<D extends SData>(d: D, r: SurveyResponse, ctx: { actor: Account | null; now: string }): D {
   guard(d, ctx.actor, r);
   const list = d.surveyResponses ?? [];
-  const existing = responseOf(d, r.campaignId, r.respondentId);
+  const existing = priorResponse(d, r);
   if (existing && existing.id !== r.id) fail('Bác sĩ đã có phản hồi cho đợt này.');
   const body = bodyOf({ ...clean(r), departmentId: r.partA.departmentId ?? r.departmentId });
   // 16/12/2026 (review PR 101, P1-01): đã gửi thì tự lưu vào bản đang sửa; bản chính thức, revision, submittedAt giữ nguyên.
@@ -336,7 +348,7 @@ export function applySubmitResponse<D extends SData>(d: D, r: SurveyResponse, ct
   if (completedWithVersion(d, ctx.actor!.id, c.catalogVersion).length < c.minEvaluations) fail(`Cần hoàn thành tối thiểu ${c.minEvaluations} phiếu đánh giá bằng ${catalogName(surveyCatalog(d, r))} trước khi gửi khảo sát.`);
   const probs = responseProblems(surveyCatalog(d, r), r);
   if (probs.length) fail(probs[0].message);
-  const existing = responseOf(d, r.campaignId, r.respondentId);
+  const existing = priorResponse(d, r);
   if (existing && existing.id !== r.id) fail('Bác sĩ đã có phản hồi cho đợt này.');
   const body = bodyOf({ ...clean(r), departmentId: r.partA.departmentId ?? r.departmentId });
   // Gửi lại: bản chính thức trước vào lịch sử; giữ lần gửi đầu; revision tăng đúng một; bản đang sửa được bỏ.

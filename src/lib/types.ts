@@ -741,6 +741,7 @@ export interface AppData {
   captureDrafts?: CaptureSetDraft[];
   /** 16/12/2026: đợt khảo sát và phản hồi khảo sát bộ tiêu chí (criteriaSurvey.ts). Tùy chọn để dữ liệu cũ đọc được. */
   surveyCampaigns?: SurveyCampaign[];
+  experienceResponses?: import("./experienceSurvey").Experience[];
   surveyResponses?: SurveyResponse[];
   counters: { image: number; patient: number };
 }
