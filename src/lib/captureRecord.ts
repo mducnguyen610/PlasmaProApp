@@ -41,6 +41,7 @@ import { woundLocationText } from './woundLocation.ts';
 import { isOtherSite } from './woundSites.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
+  not_reviewed: 'Chưa kiểm chứng viền ban đầu',
   match: 'Phù hợp',
   mismatch: 'Không phù hợp',
   no_result: 'Không có kết quả để kiểm chứng',
@@ -150,7 +151,7 @@ export interface CaptureRecordInput {
    * start là hình lúc mở công cụ (viền AI rút gọn, hoặc viền mặc định khi khoanh tay) để lịch sử xem được trước và sau.
    * Lưu vào nhãn ảnh (label.outline, chưa xác nhận); viền AI gốc giữ nguyên ở capture.wound.hull.
    */
-  outline?: { points: Point[]; source: 'ai_edited' | 'manual'; start: Point[] | null } | null;
+  outline?: { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual'; start: Point[] | null } | null;
   /**
    * 08/12/2026: phân loại viền, hướng đầu, hai đường đo, số đo dài rộng nhập tay. Tọa độ 0..1 theo ảnh gốc.
    * Bản lưu cũ (không có marks) vẫn hợp lệ.
@@ -327,7 +328,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       const label: ImageLabel = { outline: o.points.map(([x, y]) => [x, y] as Point), outlineSource: o.source, updatedAt: now, updatedBy: actor!.id };
       const ev: LabelEvent = {
         at: now, by: actor!.id, action: 'save',
-        detail: `Vùng vết: ${o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
+        detail: `Vùng vết: ${o.source === 'seeded' ? 'viền theo điểm chọn' : o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
         outlineBefore: o.start, outlineAfter: label.outline!,
       };
       return { label, labelHistory: [ev] };
@@ -466,7 +467,7 @@ export interface ImageMarksInput {
   frameFit: FrameFit;
   target: Point | null;
   head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
-  outline: { points: Point[]; source: 'ai_edited' | 'manual' } | null;
+  outline: { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual' } | null;
   verification: { status: VerificationStatus; referenceAreaCm2: number | null; referenceMethod: string | null } | null;
   lines: { length: Segment | null; width: Segment | null } | null;
   dims: ManualDims | null;

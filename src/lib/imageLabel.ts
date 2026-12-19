@@ -56,7 +56,7 @@ export interface ImageLabel {
   /** Viền vết bác sĩ chốt, tọa độ chuẩn hóa 0..1 trên ảnh đã lưu. Viền AI gốc giữ riêng ở capture.wound.hull. */
   outline?: Point[];
   /** Nguồn viền: lấy nguyên viền AI, viền AI đã chỉnh, hoặc bác sĩ khoanh từ viền mặc định. */
-  outlineSource?: 'ai' | 'ai_edited' | 'manual';
+  outlineSource?: 'ai' | 'ai_edited' | 'seeded' | 'manual';
   traits?: Partial<Record<TraitKey, { level?: TraitLevel; note?: string }>>;
   note?: string;
   /** K4: mức tin cậy. */
@@ -209,7 +209,7 @@ export function labelDiff(a: ImageLabel, b: ImageLabel): string[] {
   const v = (x: unknown) => (x === undefined || x === null || x === '' ? '—' : String(x));
   if (a.imageType !== b.imageType) out.push(`Loại ảnh: ${a.imageType ? IMAGE_TYPE_LABEL[a.imageType] : '—'} → ${b.imageType ? IMAGE_TYPE_LABEL[b.imageType] : '—'}`);
   if (JSON.stringify(a.outline ?? null) !== JSON.stringify(b.outline ?? null)) {
-    const src = b.outlineSource === 'ai' ? 'viền AI' : b.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'khoanh thủ công';
+    const src = b.outlineSource === 'seeded' ? 'viền theo điểm chọn' : b.outlineSource === 'ai' ? 'viền AI' : b.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'khoanh thủ công';
     const na = a.outline?.length ?? 0, nb = b.outline?.length ?? 0;
     // Cùng số điểm vẫn ghi là đã đổi hình dạng (dời điểm), không để dòng lịch sử trông như không đổi gì.
     out.push(na === nb ? `Vùng vết: chỉnh hình dạng, giữ ${nb} điểm (${src})` : `Vùng vết: ${na} → ${nb} điểm (${src})`);

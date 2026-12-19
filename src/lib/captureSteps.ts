@@ -82,8 +82,7 @@ export function pointInPolygon(p: Point, poly: readonly (readonly [number, numbe
 }
 
 /**
- * Viền gợi ý của mô-đun có dùng được cho vết bác sĩ đã chọn không. Mô-đun hiện tại không nhận điểm mục tiêu,
- * nên ứng dụng chỉ kiểm điểm chọn có nằm trong viền gợi ý không; không báo AI đã xử lý theo điểm đó.
+ * Kiểm tra đường viền trước khi hiển thị hoặc xác nhận, kể cả khi đổi điểm chọn.
  */
 export type SuggestionFit = 'none' | 'contains_target' | 'other_region';
 export function suggestionFit(hull: readonly (readonly [number, number])[] | null | undefined, target: Point | null): SuggestionFit {

@@ -474,4 +474,16 @@ t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng,
   assert.equal(d4.images.find((i) => i.id === r.imageId)!.stampEstimate, undefined);
 });
 
+
+t('Lưu riêng viền theo điểm chọn, giữ dự đoán gốc và trạng thái nhãn', () => {
+  const input = flowB('CAP-SEED');
+  const pts: [number, number][] = [[.3,.2],[.55,.25],[.6,.6],[.4,.53],[.3,.6]];
+  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'not_reviewed', referenceAreaCm2: null, referenceMethod: null }, outline: { points: pts, source: 'seeded', start: pts } }, ctx('5'));
+  const im = r.data.images.find(i => i.id === r.imageId)!;
+  assert.equal(im.verification?.status, 'not_reviewed');
+  assert.deepEqual(im.capture?.wound, input.photo.capture.wound);
+  assert.deepEqual(im.label?.outline,pts);
+  assert.equal(im.label?.outlineSource,'seeded');
+  assert.equal(im.label?.confirmedAt,undefined);
+});
 console.log(`captureRecord: ${n}/${n} đạt`);

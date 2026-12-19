@@ -129,7 +129,7 @@ export interface Wound {
 }
 
 /** 01/12/2026: kiểm chứng kết quả nhận diện và diện tích AI/AR của bác sĩ. */
-export type VerificationStatus = 'match' | 'mismatch' | 'no_result';
+export type VerificationStatus = 'not_reviewed' | 'match' | 'mismatch' | 'no_result';
 export interface ImageVerification {
   status: VerificationStatus;
   /** Diện tích tham chiếu bác sĩ đo (cm²), không bao giờ chép từ AI. null là không đo. */
