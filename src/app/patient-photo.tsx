@@ -7,7 +7,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { IssueNotice } from '@/components/RecordParts';
-import { Button, Card, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
+import { BottomActionBar, Button, Card, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
 import { deviceWarnings, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
@@ -73,19 +73,19 @@ export default function PatientPhoto() {
       footer={<View style={{ gap: 8 }}>
         {error === 'save_failed' ? <IssueNotice code="save_failed" tone="red" onAction={{ retry_save: () => void send() }} />
           : error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
-        {saved ? <View style={{ flexDirection: 'row', gap: 10 }}>
-            {state !== 'sent' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} disabled={state === 'sending'} onPress={send} style={{ flex: 1 }} /> : null}
-            <Button label="Xong" icon="checkmark" variant={state === 'sent' ? 'primary' : 'secondary'} disabled={busy} onPress={() => router.back()} style={{ flex: 1 }} />
-          </View>
+        {saved ? <BottomActionBar>
+            {state !== 'sent' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} disabled={state === 'sending'} onPress={send} /> : null}
+            <Button label="Xong" icon="checkmark" variant={state === 'sent' ? 'primary' : 'secondary'} disabled={busy} onPress={() => router.back()} />
+          </BottomActionBar>
           : photo
-          ? <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Chọn lại" variant="secondary" disabled={busy} onPress={() => setPhoto(null)} style={{ flexShrink: 0 }} />
-            <Button label="Gửi ảnh cho bác sĩ" icon="send-outline" loading={busy} disabled={!woundId} reason="Phiên chưa xác định được vết thương." onPress={send} style={{ flex: 1 }} />
-          </View>
-          : !woundId ? null : <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Chọn ảnh có sẵn" icon="images-outline" variant="secondary" onPress={() => void pick('library')} style={{ flex: 1 }} />
-            <Button label="Chụp ảnh" icon="camera" onPress={() => void pick('camera')} style={{ flex: 1 }} />
-          </View>}
+          ? <BottomActionBar>
+            <Button label="Chọn lại" variant="secondary" disabled={busy} onPress={() => setPhoto(null)} />
+            <Button label="Gửi ảnh cho bác sĩ" icon="send-outline" loading={busy} disabled={!woundId} reason="Phiên chưa xác định được vết thương." onPress={send} />
+          </BottomActionBar>
+          : !woundId ? null : <BottomActionBar>
+            <Button label="Chọn ảnh có sẵn" icon="images-outline" variant="secondary" onPress={() => void pick('library')} />
+            <Button label="Chụp ảnh" icon="camera" onPress={() => void pick('camera')} />
+          </BottomActionBar>}
       </View>}>
       <Card>
         <InfoRow label="Phiên điều trị" value={fmtDateTime(ses.start)} />

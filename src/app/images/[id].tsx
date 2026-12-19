@@ -14,7 +14,7 @@ import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { measurementSource, neighbourImages, previousMeasuredImage } from '@/lib/measurementSource';
 import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
@@ -242,10 +242,10 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   return (
     <Screen scrollRef={scrollRef} header={<Header back title={measuring ? `Đo ảnh ${im.id}` : `Ảnh ${im.id}`} />}
       footer={measuring ? (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button style={{ flex: 1 }} label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
-          <Button style={{ flex: 1 }} label={replacing ? 'Lưu số mới' : 'Lưu diện tích'} icon="checkmark" disabled={!preview} onPress={save} />
-        </View>
+        <BottomActionBar>
+          <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
+          <Button label={replacing ? 'Lưu số mới' : 'Lưu diện tích'} icon="checkmark" disabled={!preview} onPress={save} />
+        </BottomActionBar>
       ) : undefined}>
       {/* P0 G1, ID-01: bệnh nhân và vết thương của ảnh; báo rõ khi vừa chuyển sang bệnh nhân khác. */}
       <ClinicalContext patient={p} wound={w} patientChanged={patientChanged} />

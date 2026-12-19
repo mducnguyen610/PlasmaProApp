@@ -13,8 +13,8 @@ import { SetThumbnail } from '@/components/SetThumbnail';
 import { Sheet } from '@/components/Sheet';
 import { ProtocolTab } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, InfoRow, Muted, TextLink } from '@/components/ui';
-import { useVisitWork, VisitAction } from '@/components/WoundSets';
+import { Card, Chip, Disclosure, InfoRow, Muted, TextLink } from '@/components/ui';
+import { useVisitWork, VisitLink } from '@/components/WoundSets';
 import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
 import { visitWoundImage } from '@/lib/captureRecord';
 import { reconfirmReasons, setImages, setOf, woundSets } from '@/lib/captureSet';
@@ -36,15 +36,22 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { imageSourceLine } from '@/lib/woundImages';
 import { C, numeric, radius, T } from '@/theme';
 
-export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: { patient: Patient; wound: Wound; canEdit: boolean; initialImage?: string }) {
-  const { data, changeRepresentative } = useStore();
+export function useWoundSelection(w: Wound, photo: boolean, initialImage?: string) {
   const { visits, loose, images } = useWoundVisits(w);
-  const records = data.visits ?? [];
-  const [choosingVisit, setChoosingVisit] = useState(false);
   const choices = photoVisits(visits, images);
   const latest = choices[0]?.visit;
-  const visit = choices.find(c => initialImage && c.ids.has(initialImage))?.visit ?? latest;
+  const visit = photo ? choices.find(c => initialImage && c.ids.has(initialImage))?.visit ?? latest : visits[visits.length - 1];
   const work = useVisitWork(w, visit);
+  return { visits, loose, images, choices, latest, visit, work };
+}
+
+type VisitProps = { patient: Patient; wound: Wound; canEdit: boolean; selection: ReturnType<typeof useWoundSelection> };
+
+export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, selection }: VisitProps & { initialImage?: string }) {
+  const { data, changeRepresentative } = useStore();
+  const { loose, images, choices, latest, visit, work } = selection;
+  const records = data.visits ?? [];
+  const [choosingVisit, setChoosingVisit] = useState(false);
   const { rep, set } = work;
   const list = set ? setImages(data, set).map(x => x.image).filter(i => i.status !== 'excluded')
     : images.filter(i => visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
@@ -163,7 +170,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage }: 
         <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
-        <VisitAction work={work} canEdit={canCapture} photo />
+        <VisitLink work={work} />
       </Card>
       <PendingAssessment wound={w} canEdit={canEdit} />
       {history.length ? <Card>
@@ -209,18 +216,16 @@ function PendingAssessment({ wound, canEdit }: { wound: Wound; canEdit: boolean 
     return <Card key={s.id} testID={`pending-${s.id}`} style={{ gap: 8 }}>
       <Text style={{ color: C.text, fontWeight: '600' }}>{`${visit?.code ?? s.visitId} · Đã đổi ảnh đại diện`}</Text>
       {canEdit && wound.status !== 'closed' ? measure
-        ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />
-        : <Button label="Xác nhận lại đánh giá" icon="create-outline" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId: s.representativeImageId, visitId: s.visitId, sua: s.assessmentId } })} />
+        ? <TextLink label="Đo lại ảnh đại diện" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />
+        : <TextLink label="Xác nhận lại đánh giá" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId: s.representativeImageId, visitId: s.visitId, sua: s.assessmentId } })} />
         : null}
     </Card>;
   })}</View>;
 }
 
-export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Patient; wound: Wound; canEdit: boolean }) {
+export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: VisitProps) {
   const { data, me } = useStore();
-  const { visits } = useWoundVisits(w);
-  const latest = visits[visits.length - 1];
-  const work = useVisitWork(w, latest);
+  const { visits, visit: latest, work } = selection;
   const { draft, evaluation } = work;
   const phase = draft?.criteria?.step;
   const pages = draft?.criteria ? assessmentPages(catalogAt(data, draft.criteria.version) ?? currentCatalog(data)) : [];
@@ -233,7 +238,6 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
   const list = evaluationsOf(data, w.id).filter(e => e.id !== evaluation?.id);
   const drafts = canEdit ? draftsOf(data, w.id, me?.id).filter(d => d.id !== draft?.id) : [];
   const records = data.visits ?? [];
-  const canAdd = canEdit && w.status !== 'closed';
   const pwat = (evaluation && scaleOf(evaluation) === 'pwat') || list.some((e) => scaleOf(e) === 'pwat');
   return (
     <View style={{ gap: 12 }} testID="tab-danh-gia">
@@ -270,7 +274,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit }: { patient: Pat
             <Text style={{ color: C.text }}>{progress(evaluation)}</Text>
             {evaluation.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(evaluation.nextReview)} /> : null}
           </> : null}
-        <VisitAction work={work} canEdit={canAdd} />
+        <VisitLink work={work} />
       </Card>
       {list.length || drafts.length ? <Card testID="danh-sach-phieu" style={{ gap: 0 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, paddingBottom: 4 }}>Lịch sử đánh giá</Text>

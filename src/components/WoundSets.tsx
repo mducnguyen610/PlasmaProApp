@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
 
 import { Button, TextLink } from '@/components/ui';
 import { activeAssessment, markSourceProblem, setOf } from '@/lib/captureSet';
@@ -37,9 +36,7 @@ export function useVisitWork(w: Wound, visit?: Visit) {
   return { rep, set, evaluation, draft, capture, marking, marked, mark, assess, start, resume, blocked };
 }
 
-export function VisitAction({ work, canEdit, photo = false }: {
-  work: ReturnType<typeof useVisitWork>; canEdit: boolean; photo?: boolean;
-}) {
+export function visitFooter(work: ReturnType<typeof useVisitWork>, canEdit: boolean, photo: boolean) {
   const { evaluation, set, rep, draft, capture, marking, marked } = work;
   const action = !canEdit || set?.needsReconfirm || work.blocked ? null
     : capture ? { label: 'Tiếp tục chụp', onPress: work.resume }
@@ -49,9 +46,10 @@ export function VisitAction({ work, canEdit, photo = false }: {
     : !rep ? { label: photo ? 'Chụp ảnh' : 'Chụp ảnh và đánh giá', onPress: work.start }
     : photo && !marked ? { label: 'Gán nhãn', onPress: work.mark }
     : { label: photo ? 'Đánh giá vết thương' : 'Tạo phiếu đánh giá', onPress: work.assess };
-  return <View style={{ gap: 8 }}>
-    {evaluation ? <TextLink label={set?.needsReconfirm ? 'Xem phiếu trước khi đổi ảnh' : 'Xem phiếu đánh giá'}
-      onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: evaluation.id } })} /> : null}
-    {action ? <Button label={action.label} onPress={action.onPress} /> : null}
-  </View>;
+  return action ? <Button label={action.label} onPress={action.onPress} /> : null;
+}
+
+export function VisitLink({ work: { evaluation, set } }: { work: ReturnType<typeof useVisitWork> }) {
+  return evaluation ? <TextLink label={set?.needsReconfirm ? 'Xem phiếu trước khi đổi ảnh' : 'Xem phiếu đánh giá'}
+    onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: evaluation.id } })} /> : null;
 }

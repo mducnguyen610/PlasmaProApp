@@ -25,7 +25,7 @@ import { OutlineEditor } from '@/components/OutlineEditor';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
+import { ActionPressable, BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, type RecognitionResult } from '@/lib/ai';
@@ -1480,46 +1480,46 @@ export default function CaptureFlow() {
     back();
   };
   const previousButton = <Button label={stampEdit ? 'Hủy' : drawingNow ? 'Hủy chỉnh sửa' : 'Bước trước'} icon="chevron-back" variant="ghost"
-    disabled={pending} onPress={previousStep} style={{ maxWidth: '44%' }} />;
+    disabled={pending} onPress={previousStep} />;
   const canReview = shots.length >= SET_MIN && draftSave === 'saved' && !pending && !retakeKey;
   const previewIndex = shots.findIndex((s) => s.key === pickedShot);
   const preview = compactCapture ? candidate ?? shots[previewIndex] : undefined;
   const footer = subFooter ? <View style={{ gap: 8 }}>
     {subFooter.err ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{subFooter.err}</Text> : null}
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <BottomActionBar>
       {previousButton}
-      <Button disabled={drawingNow && (!!drawing?.mode || !outline || outline.points.length < 3)} label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} style={{ flex: 1 }} />
-    </View>
+      <Button disabled={drawingNow && (!!drawing?.mode || !outline || outline.points.length < 3)} label={subFooter.label} icon="checkmark" onPress={subFooter.onPress} />
+    </BottomActionBar>
   </View> : setMode && name === 'capture' && !visitUndecided ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red }}>{error}</Text> : null}
     {draftSave === 'error' && shots.length > 0 ? <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được bộ ảnh. Mở menu để thử lại.</Text> : null}
     {shotMsg?.tone === 'warn' ? <Text testID="ket-qua-anh" accessibilityRole="alert" style={{ color: K.amber, fontWeight: '700' }}>{shotMsg.text}</Text> : null}
-    {candidate && retakeKey ? <View style={{ flexDirection: 'row', gap: 12 }}>
-      <Button label="Giữ ảnh cũ" variant="ghost" onPress={previousStep} style={{ flex: 1 }} />
-      <Button label="Dùng ảnh mới" onPress={() => commitShot(candidate, retakeKey)} style={{ flex: 1 }} />
-    </View> : preview ? <ReviewActions onClose={previousStep} onRetake={() => startRetake(preview.key, false)} onDelete={() => askRemove(preview.key)} />
+    {candidate && retakeKey ? <BottomActionBar>
+      <Button label="Giữ ảnh cũ" variant="ghost" onPress={previousStep} />
+      <Button label="Dùng ảnh mới" onPress={() => commitShot(candidate, retakeKey)} />
+    </BottomActionBar> : preview ? <ReviewActions onClose={previousStep} onRetake={() => startRetake(preview.key, false)} onDelete={() => askRemove(preview.key)} />
     : restoring || checking ? <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Text> :
       shots.length >= SET_MAX && !retakeKey ? <Button label="Tiếp" disabled={!canReview} onPress={finishShooting} /> :
-      <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.xl, marginTop: space.s, justifyContent: 'space-between', alignItems: 'center' }}>
+      <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.xl, marginTop: space.s, paddingTop: space.l, justifyContent: 'space-between', alignItems: 'center' }}>
         <View testID="vung-thu-vien" style={{ flex: 1, maxWidth: 76 }}>{cameraActions?.library}</View>
-        <View style={{ width: 70, height: 70 }}>{cameraActions?.shutter}</View>
+        <View testID="shutter-slot" style={{ width: 70, height: 70, transform: [{ translateY: -space.l }] }}>{cameraActions?.shutter}</View>
         <View style={{ flex: 1, maxWidth: 76 }}>
-          <Pressable testID="tiep-bo-anh" accessibilityRole="button" accessibilityLabel="Hoàn tất chụp"
+          <ActionPressable testID="tiep-bo-anh" accessibilityRole="button" accessibilityLabel="Hoàn tất chụp"
             accessibilityHint={singlePhoto ? 'Dùng ảnh này làm ảnh đại diện' : 'Xem bộ ảnh và chọn ảnh đại diện'} disabled={!canReview}
             accessibilityState={{ disabled: !canReview }}
             onPress={finishShooting} style={{ minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
               backgroundColor: !canReview ? K.surfaceMuted : K.primary }}>
             <Text style={{ color: !canReview ? K.textSoft : K.bg, fontWeight: '700' }}>Tiếp</Text>
-          </Pressable>
+          </ActionPressable>
         </View>
       </View>}
   </View> : setMode && name === 'set' ? <View style={{ gap: 8 }}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {draftSave === 'error' && <Button label="Chưa lưu được bộ ảnh. Thử lại" variant="secondary" onPress={() => { if (shotRef.current) applySet(shotRef.current); }} />}
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <BottomActionBar>
       {previousButton}
-      <Button label="Chọn ảnh này" disabled={pending || draftSave !== 'saved' || !browsing || shots.length < SET_MIN} onPress={measureRep} style={{ flex: 1 }} />
-    </View>
+      <Button label="Chọn ảnh này" disabled={pending || draftSave !== 'saved' || !browsing || shots.length < SET_MIN} onPress={measureRep} />
+    </BottomActionBar>
   </View> : name === 'capture' ? null : <View style={{ gap: 8 }}>
     {labelSave === 'error' && editing && editDirty && !saved && <View>
       <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được nháp gán nhãn.</Text>
@@ -1532,14 +1532,14 @@ export default function CaptureFlow() {
       {stampOptions}
     </> : null}
     {name === 'review' && !editing ? <Button label="Chỉ lưu ảnh" variant="secondary" icon="image-outline" disabled={busy || !capabilities} onPress={() => void save(true)} /> : null}
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <BottomActionBar>
       {idx > 0 ? previousButton : null}
       {name === 'review'
-        ? <Button label={busy ? 'Đang lưu…' : saveLabel} icon={shortFooter ? undefined : 'save-outline'} loading={busy} disabled={!editing && !capabilities} onPress={() => void save()} style={{ flex: 1 }} />
-        : name === 'fit' && blurry ? <Button label="Chụp lại" icon="camera-reverse-outline" onPress={retakeNow} style={{ flex: 1 }} />
+        ? <Button label={busy ? 'Đang lưu…' : saveLabel} icon={shortFooter ? undefined : 'save-outline'} loading={busy} disabled={!editing && !capabilities} onPress={() => void save()} />
+        : name === 'fit' && blurry ? <Button label="Chụp lại" icon="camera-reverse-outline" onPress={retakeNow} />
         : beyondOpen || missingStamp || (name === 'calib' && noStampOpen) ? null
-        : primaryFor[name] ? <Button label={primaryFor[name]!.label} icon={shortFooter ? undefined : primaryFor[name]!.icon ?? 'chevron-forward'} disabled={busy || primaryFor[name]!.disabled} onPress={primaryFor[name]!.onPress} style={{ flex: 1 }} /> : null}
-    </View>
+        : primaryFor[name] ? <Button label={primaryFor[name]!.label} icon={shortFooter ? undefined : primaryFor[name]!.icon ?? 'chevron-forward'} disabled={busy || primaryFor[name]!.disabled} onPress={primaryFor[name]!.onPress} /> : null}
+    </BottomActionBar>
   </View>;
 
   // 15/12/2026: sau "Chỉ lưu ảnh": chụp vết khác trong cùng lần khám (giữ bệnh nhân, lần khám đang mở; thêm được vết mới), hoặc về hồ sơ vết.

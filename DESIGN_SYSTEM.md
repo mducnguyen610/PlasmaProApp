@@ -1,6 +1,6 @@
 # Design System Plasma Pro
 
-Cập nhật ngày 18/12/2026. Bản đầu ngày 12/11/2026. Dựa trên báo cáo đánh giá UI/UX cùng ngày (32 vấn đề, mã V01 đến V32) và mã nguồn nhánh `ui/sua-theo-luong-demo`.
+Cập nhật ngày 19/12/2026. Bản đầu ngày 12/11/2026. Dựa trên báo cáo đánh giá UI/UX cùng ngày (32 vấn đề, mã V01 đến V32) và mã nguồn nhánh `ui/sua-theo-luong-demo`.
 
 Tài liệu này là chuẩn cho mọi màn của ứng dụng (Expo SDK 58, React Native 0.88, Expo Router, không dùng thư viện UI ngoài). Token nằm trong mã:
 
@@ -56,6 +56,15 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 - Dùng chung `MarkingFrame` vuông 1:1, rộng bằng vùng nội dung ở các bước Hiệu chuẩn, Chọn vết, Hướng đầu, Đường viền và Gán vùng mô. Giữ nguyên kích thước khung khi chuyển bước hoặc phóng ảnh.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Phần nền đệm không nhận điểm. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
 - Đặt công cụ dưới ảnh. Tại Hiệu chuẩn và Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
+
+### Vị trí nút thao tác
+
+- Mỗi màn có tối đa một nút chính nền xanh. Nút quét mã ở trang chủ vẫn đặt đầu trang. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
+- Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
+- Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
+- Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của lần khám phải dùng đúng lần khám đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
+- Buồng chụp giữ Thư viện và Tiếp ở hai bên. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
+- Khi vuốt quá 10 dp, hủy lần nhấn. Chặn nhấn lặp trong 350 ms giữa các bước, tiếp tục dùng trạng thái bận trong khi lưu. Không trì hoãn nút dừng điều trị.
 
 ## 2. Màu sắc
 

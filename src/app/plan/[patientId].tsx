@@ -13,7 +13,7 @@ import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
 import { PLAN } from '@/theme.status';
-import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, suggestDurationSec } from '@/lib/course';
 import { confirm, notify } from '@/lib/dialog';
@@ -430,12 +430,12 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w?.code ?? ''}`} />
         </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {step > 0 && <View style={{ flex: 1 }}><Button label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} /></View>}
+        <BottomActionBar>
+          {step > 0 && <Button label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} />}
           {step < 3
-            ? <View style={{ flex: step > 0 ? 2 : 1 }}><Button label="Tiếp" icon="arrow-forward" onPress={() => setStep(step + 1)} /></View>
-            : <View style={{ flex: 2 }}><Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} /></View>}
-        </View>
+            ? <Button label="Tiếp" icon="arrow-forward" onPress={() => setStep(step + 1)} />
+            : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} />}
+        </BottomActionBar>
         </View>
       }>
       {/* P0 G1: bệnh nhân và vết thương của đợt đang lập. */}

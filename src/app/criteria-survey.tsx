@@ -6,7 +6,7 @@ import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { Options } from '@/components/assessment/CriteriaParts';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Field, Header, Muted, Notice, Screen, TextLink } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Field, Header, Muted, Notice, Screen, TextLink } from '@/components/ui';
 import { catalogAt, catalogName, GROUP_TITLE } from '@/lib/criteriaCatalog';
 import {
   doctorSurveyState, LIKERT_ITEMS, LIKERT_LEVELS, LOCAL_SCALES, newResponse, NO_BASIS_LABEL, OPEN_FIELDS, PLACEMENT_QUESTION, placementsFor, responseForm, responseProblems,
@@ -249,12 +249,12 @@ export default function CriteriaSurvey() {
   </View>}
     footer={<View style={{ gap: 8 }}>
       {error ? <Text accessibilityRole="alert" testID="ks-loi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {idx > 0 ? <Button label="Quay lại" variant="secondary" onPress={() => goSection(ORDER[idx - 1])} style={{ flexShrink: 0, paddingHorizontal: 14 }} /> : null}
+      <BottomActionBar>
+        {idx > 0 ? <Button label="Quay lại" variant="secondary" onPress={() => goSection(ORDER[idx - 1])} /> : null}
         {section.code === 'review'
-          ? <Button label={r.status === 'submitted' ? 'Gửi lại khảo sát' : 'Gửi khảo sát'} icon="send-outline" loading={busy} onPress={() => void submit()} style={{ flex: 1 }} />
-          : <Button label={ORDER[idx + 1] === 'review' ? 'Xem lại' : 'Tiếp tục'} icon="chevron-forward" onPress={() => goSection(ORDER[idx + 1])} style={{ flex: 1 }} />}
-      </View>
+          ? <Button label={r.status === 'submitted' ? 'Gửi lại khảo sát' : 'Gửi khảo sát'} icon="send-outline" loading={busy} onPress={() => void submit()} />
+          : <Button label={ORDER[idx + 1] === 'review' ? 'Xem lại' : 'Tiếp tục'} icon="chevron-forward" onPress={() => goSection(ORDER[idx + 1])} />}
+      </BottomActionBar>
     </View>}>
     {body[r.section]}
   </Screen>;

@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type GestureResponderEvent, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -148,10 +148,58 @@ export function useLayoutTier() {
  * renderList (02/12/2026, album ảnh): màn có danh sách dài dùng FlatList làm vùng cuộn thay cho ScrollView, để chỉ dựng các ô đang thấy.
  * Screen truyền đúng kiểu dáng vùng nội dung (lề, khoảng chừa thanh tab, bề rộng tối đa) để màn danh sách trông như màn thường.
  */
+// Cùng một khóa cho các bước thay nhau tại chân màn, kể cả khi nút được gắn lại.
+const ActionLock = createContext<(() => boolean) | null>(null);
+
+function useActionLock() {
+  const until = useRef(0);
+  return useCallback(() => {
+    const now = performance.now();
+    if (now < until.current) return false;
+    until.current = now + interaction.actionDelayMs;
+    return true;
+  }, []);
+}
+
+export function ActionPressable({ onPress, ...props }: ComponentProps<typeof Pressable>) {
+  const shared = useContext(ActionLock);
+  const local = useActionLock();
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const moved = useRef(false);
+  function track({ nativeEvent: e }: GestureResponderEvent) {
+    const origin = start.current;
+    if (origin && Math.hypot(e.pageX - origin.x, e.pageY - origin.y) > interaction.dragTolerance) moved.current = true;
+  }
+  return <Pressable {...props}
+    onPressIn={({ nativeEvent: e }) => {
+      start.current = { x: e.pageX, y: e.pageY };
+      moved.current = false;
+    }}
+    onPressMove={track}
+    onPress={event => {
+      track(event);
+      start.current = null;
+      if (moved.current || !(shared ?? local)()) return;
+      onPress?.(event);
+    }} />;
+}
+
+export function BottomActionBar({ children }: { children: ReactNode }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width / fontScale < 310;
+  const actions = Children.toArray(children);
+  return <View style={{ flexDirection: stack ? 'column' : 'row', gap: space.m }}>
+    {actions.map((action, i) => <View key={i} style={stack ? undefined : { flex: i === 0 ? 2 : 3, minWidth: 0 }}>
+      {action}
+    </View>)}
+  </View>;
+}
+
 export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>, reportOffset: (y: number) => void) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const [scrolled, setScrolled] = useState(false);
   const reportOffset = useCallback((y: number) => setScrolled(y > 1), []);
+  const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
   const localScroll = useRef<ScrollViewInstance>(null);
   const activeKey = useRef<string | undefined>(undefined);
@@ -200,8 +248,8 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
           {children}
         </ScrollView>}
       {footer ? (
-        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: insets.bottom + 12, paddingHorizontal: gutter }]}>
-          <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}>{footer}</View>
+        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: insets.bottom + space.m, paddingHorizontal: gutter }]}>
+          <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{footer}</ActionLock.Provider></View>
         </View>
       ) : null}
     </Wrap>
@@ -460,6 +508,9 @@ export function Button({
   armAfterMs?: number;
 }) {
   // 30/11/2026: nút phụ dùng nền trắng viền xanh (outline). 01/12/2026: áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
+  const inFooter = !!useContext(ActionLock);
+  const Target = inFooter && variantProp !== 'dangerSolid' && variantProp !== 'danger' ? ActionPressable : Pressable;
+  const neutral = inFooter && (variantProp === 'secondary' || variantProp === 'ghost');
   const variant = variantProp === 'secondary' ? 'outline' : variantProp;
   const active = !disabled && !loading;
   const armedAt = useRef(0);
@@ -469,7 +520,7 @@ export function Button({
   // 14/12/2026: buồng chụp nền tối: nút chính giữ nền C.primary; nút phụ nền trong suốt viền mảnh chữ trắng (ít nổi hơn nút chính).
   const onStage = useSurface() === 'stage';
   const K = useInk();
-  const fg = off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary }[variant];
+  const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary }[variant];
   const inner = (
     <>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
@@ -477,7 +528,7 @@ export function Button({
     </>
   );
   const btn = (
-    <Pressable
+    <Target
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={off ? reason : undefined}
@@ -487,16 +538,16 @@ export function Button({
       style={({ pressed }) => [{ opacity: pressed && !off ? interaction.pressedOpacity : 1 }, !reason && style]}>
       {/* Nút khóa: nền neutral, chữ textSoft (6,58:1), không bóng; bản cũ giảm độ mờ còn 2,2:1. */}
       {off ? (
-        <View style={[s.btn, { backgroundColor: variant === 'ghost' ? 'transparent' : onStage ? stage.surfaceHi : interaction.disabled.bg }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, { backgroundColor: variant === 'ghost' ? 'transparent' : onStage ? stage.surfaceHi : interaction.disabled.bg }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       ) : (
         // Stage 9A: nút chính là nền đặc màu primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? C.primary : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? C.primary : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
-    </Pressable>
+    </Target>
   );
   if (!reason) return btn;
   return (
@@ -895,8 +946,8 @@ export const s = StyleSheet.create({
   hint: { color: C.textFaint, fontSize: T.caption, lineHeight: 19 },
   error: { color: C.red, fontSize: T.caption, fontWeight: '600' },
   choice: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card },
-  footer: { backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 6 },
-  footerStage: { backgroundColor: stage.bg, borderTopColor: stage.hairline, shadowOpacity: 0, elevation: 0 },
+  footer: { backgroundColor: C.bg, paddingTop: space.m },
+  footerStage: { backgroundColor: stage.bg },
   seg: { flexWrap: 'wrap', flexDirection: 'row', backgroundColor: C.neutralSoft, borderRadius: radius.m, padding: 3, gap: 2 },
   segItem: { flexGrow: 1, flexBasis: 0, paddingHorizontal: 6, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2 },
   segItemOn: { backgroundColor: C.card, shadowColor: C.navy, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },

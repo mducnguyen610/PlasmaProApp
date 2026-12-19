@@ -323,6 +323,7 @@ export const elevation = {
 
 /** Trạng thái tương tác dùng chung. disabled không dùng opacity: nền neutral + chữ textSoft (6,58:1) và luôn kèm lý do. */
 export const interaction = {
+  actionDelayMs: 350, dragTolerance: 10,
   pressedOpacity: 0.8,
   focusRing: { color: C.primary, width: 2, offset: 2 },
   disabled: { bg: C.neutralSoft, fg: C.textSoft, border: C.border },

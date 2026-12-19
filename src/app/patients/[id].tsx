@@ -151,7 +151,9 @@ export default function PatientDetail() {
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
   return (
-    <Screen rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
+    <Screen footer={tab === 'vet' && canEdit && wounds.some((w) => w.status !== 'closed') && <Button label="Chụp ảnh" icon="camera-outline"
+        onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} />}
+      rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
       rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="calendar-outline" size={18} color={C.primary} />
@@ -179,8 +181,7 @@ export default function PatientDetail() {
       </View>
       {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} />)}
       {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
-      {canEdit && wounds.some((w) => w.status !== 'closed') && <Button label="Chụp ảnh" icon="camera-outline"
-        onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} />}
+
       </>}
 
       {tab === 'lan-kham' && <>

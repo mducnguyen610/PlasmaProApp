@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
+import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { AreaGrid, SitePanel } from '@/components/WoundSitePicker';
@@ -110,10 +110,10 @@ export default function WoundEdit() {
       footer={
         <View style={{ gap: 8 }}>
           {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button style={{ flex: 1 }} label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
-            <Button style={{ flex: 1 }} label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />
-          </View>
+          <BottomActionBar>
+            <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
+            <Button label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />
+          </BottomActionBar>
         </View>
       }>
       <ClinicalContext patient={p} wound={w} />

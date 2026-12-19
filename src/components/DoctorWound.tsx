@@ -15,7 +15,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { woundDisplayName } from '@/lib/woundLocation';
-import { WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
+import { visitFooter } from '@/components/WoundSets';
+import { useWoundSelection, WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
@@ -83,6 +84,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
 
   const tab: WoundTab = WOUND_TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh';
   const [tabNow, setTabState] = useState<WoundTab>(tab);
+  const selection = useWoundSelection(w, tabNow === 'anh', initialImage);
+  const footer = tabNow === 'phac-do' ? null : visitFooter(selection.work, canEdit && w.status !== 'closed', tabNow === 'anh');
   const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
   const [title, ...detailsOfSite] = woundDisplayName(w, data.wounds).split(' · ');
   const detail = detailsOfSite.filter(part => part !== w.code).join(' · ');
@@ -110,7 +113,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
   // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
   return (
-    <Screen rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title={title} titleTestID="vi-tri-vet" identity={{ patient: p.code, wound: w.code, location }} subtitleTestID="dong-benh-nhan" rightInline
+    <Screen footer={footer} rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title={title} titleTestID="vi-tri-vet" identity={{ patient: p.code, wound: w.code, location }} subtitleTestID="dong-benh-nhan" rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={menu}>{details}</MoreMenu>} />}>
     <View style={{ gap: 16 }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
@@ -140,8 +143,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
           { value: 'anh', label: "Ảnh" }, { value: 'danh-gia', label: "Đánh giá" }, { value: 'phac-do', label: 'Phác đồ' },
         ]} />
       </View>
-      {tabNow === 'anh' ? <WoundPhotosTab patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
-        : tabNow === 'danh-gia' ? <WoundAssessTab patient={p} wound={w} canEdit={canEdit} />
+      {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
+        : tabNow === 'danh-gia' ? <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
         : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
     </View>
     </Screen>

@@ -21,7 +21,7 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { Text } from '@/components/Text';
 import { AreaGrid, DuplicateSheet, SitePanel, SiteProgress } from '@/components/WoundSitePicker';
-import { Button, Field, Header, Notice, Screen } from '@/components/ui';
+import { BottomActionBar, Button, Field, Header, Notice, Screen } from '@/components/ui';
 import { causeProblem } from '@/lib/clinicalCatalog';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
@@ -111,10 +111,10 @@ export default function WoundLocationScreen() {
   return (
     <Screen header={<Header help="location" back title={step === 3 ? 'Nguyên nhân vết thương' : 'Vị trí vết thương'} subtitle={step === 3 ? `${who} · ${draftToLocation(draft) ? woundLocationText(draftToLocation(draft)!.loc, draftToLocation(draft)!.detail) : ''}` : who} onBack={step > 1 ? back : undefined} />}
       footer={step === 2 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
-        : step === 3 ? <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} style={{ maxWidth: '44%' }} />
-          <Button label={capture ? 'Tiếp tục chụp' : 'Tạo vết thương'} loading={busy} disabled={!!cProblem} onPress={() => void finish()} style={{ flex: 1 }} />
-        </View> : undefined}>
+        : step === 3 ? <BottomActionBar>
+          <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} />
+          <Button label={capture ? 'Tiếp tục chụp' : 'Tạo vết thương'} loading={busy} disabled={!!cProblem} onPress={() => void finish()} />
+        </BottomActionBar> : undefined}>
       <SiteProgress step={step} total={3} />
       {step === 1
         ? <AreaGrid value={draft.area} onPick={pickArea} />

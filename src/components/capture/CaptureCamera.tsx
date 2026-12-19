@@ -4,13 +4,13 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppState, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild, type ARCameraHandle } from '@/components/ARCameraView';
 import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { Button, Card, Disclosure, Muted } from '@/components/ui';
+import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/ui';
 import { WoundOverlay } from '@/components/WoundOverlay';
 import { assessCapture, CAPTURE_DISTANCE, RECOMMENDED_MAX_M, type ARCaptureData, type ARSessionError, type ARTone, type ARTrackingEvent } from '@/lib/capture/ar';
 import { inspectCapabilities } from '@/lib/capture/capabilities';
@@ -263,12 +263,12 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
     if (!onControls) return;
     onControls({
       busy, needsPermission,
-      library: <Pressable accessibilityRole="button" accessibilityLabel={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'}
+      library: <ActionPressable accessibilityRole="button" accessibilityLabel={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'}
         disabled={busy} onPress={() => actions.current.fromLibrary()} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
         <Ionicons name="images-outline" size={26} color={stage.text} />
         <Text style={{ color: stage.textSoft, fontSize: T.small }}>Thư viện</Text>
-      </Pressable>,
-      shutter: <Pressable testID="nut-chup-bo" accessibilityRole="button"
+      </ActionPressable>,
+      shutter: <ActionPressable testID="nut-chup-bo" accessibilityRole="button"
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
         accessibilityState={{ disabled: opening || busy || (live && !allowed), busy }}
         disabled={opening || busy || (live && !allowed)} onPress={() => live ? actions.current.take() : actions.current.start()}
@@ -277,7 +277,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
         <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
           {!live && !opening ? <Ionicons name="camera" size={28} color={stage.bg} /> : null}
         </View>
-      </Pressable>,
+      </ActionPressable>,
     });
     return () => onControls(null);
   }, [onControls, needsPermission, opening, live, allowed, busy, useAr, prefer, adding]);
