@@ -7,11 +7,13 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { IssueNotice } from '@/components/RecordParts';
-import { Button, Card, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
+import { BottomActionBar, Button, Card, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
 import { deviceWarnings, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
 import { fmtDateTime } from '@/lib/format';
+import { notify } from '@/lib/dialog';
+import { issue } from '@/lib/errorCatalog';
 import { pickPhoto, type PickedPhoto } from '@/lib/photos';
 import { useLookups, useStore } from '@/lib/store';
 import { C } from '@/theme';
@@ -31,7 +33,6 @@ export default function PatientPhoto() {
   const ses = data.sessions.find((s) => s.sessionId === sessionId);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const lock = useRef(false);
   // 08/12/2026: ảnh đã lưu trên máy (mã ảnh); màn ở lại để hiện trạng thái gửi thật, không quay về ngay.
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -45,9 +46,8 @@ export default function PatientPhoto() {
   const w = wound(woundId);
 
   const pick = async (source: 'camera' | 'library') => {
-    setError('');
     try { const r = await pickPhoto(source); if (r) setPhoto(r); }
-    catch { setError('Không đọc được ảnh.'); }
+    catch { notify('Không đọc được ảnh', 'Vui lòng chọn lại ảnh.'); }
   };
   const saved = savedId ? data.images.find((i) => i.id === savedId) : undefined;
   const state = saved ? sendStateOf(saved) : null;
@@ -56,14 +56,19 @@ export default function PatientPhoto() {
   // Lưu trên máy trước (một lần), rồi gửi. Gửi lại chỉ gửi ảnh đã lưu, không tạo ảnh mới.
   const send = async () => {
     if (!photo || !woundId || lock.current) return;
-    lock.current = true; setBusy(true); setError('');
+    lock.current = true; setBusy(true);
     let id = savedId;
     try {
       if (!id) {
         const im = await addImage({ woundId, uri: photo.uri, ext: photo.ext, captureDate: photo.captureDate, source: 'patient', sessionId: ses.sessionId });
         id = im.id; setSavedId(id); allowLeave();
       }
-    } catch { setError('save_failed'); lock.current = false; setBusy(false); return; }
+    } catch {
+      lock.current = false; setBusy(false);
+      const error = issue('save_failed');
+      notify(error.problem, error.meaning + ' ' + error.fix, send);
+      return;
+    }
     try { await sendPatientImage(id); } catch { /* trạng thái gửi đã ghi trong dữ liệu */ }
     finally { lock.current = false; setBusy(false); }
   };
@@ -71,21 +76,19 @@ export default function PatientPhoto() {
   return (
     <Screen header={<Header back title="Ảnh sau điều trị" subtitle="Gửi bác sĩ ảnh vết thương sau phiên" />}
       footer={<View style={{ gap: 8 }}>
-        {error === 'save_failed' ? <IssueNotice code="save_failed" tone="red" onAction={{ retry_save: () => void send() }} />
-          : error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
-        {saved ? <View style={{ flexDirection: 'row', gap: 10 }}>
-            {state !== 'sent' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} disabled={state === 'sending'} onPress={send} style={{ flex: 1 }} /> : null}
-            <Button label="Xong" icon="checkmark" variant={state === 'sent' ? 'primary' : 'secondary'} disabled={busy} onPress={() => router.back()} style={{ flex: 1 }} />
-          </View>
+        {saved ? <BottomActionBar>
+            {state !== 'sent' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} disabled={state === 'sending'} onPress={send} /> : null}
+            <Button label="Xong" icon="checkmark" variant={state === 'sent' ? 'primary' : 'secondary'} disabled={busy} onPress={() => router.back()} />
+          </BottomActionBar>
           : photo
-          ? <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Chọn lại" variant="secondary" disabled={busy} onPress={() => setPhoto(null)} style={{ flexShrink: 0 }} />
-            <Button label="Gửi ảnh cho bác sĩ" icon="send-outline" loading={busy} disabled={!woundId} reason="Phiên chưa xác định được vết thương." onPress={send} style={{ flex: 1 }} />
-          </View>
-          : !woundId ? null : <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Chọn ảnh có sẵn" icon="images-outline" variant="secondary" onPress={() => void pick('library')} style={{ flex: 1 }} />
-            <Button label="Chụp ảnh" icon="camera" onPress={() => void pick('camera')} style={{ flex: 1 }} />
-          </View>}
+          ? <BottomActionBar>
+            <Button label="Chọn lại" variant="secondary" disabled={busy} onPress={() => setPhoto(null)} />
+            <Button label="Gửi ảnh cho bác sĩ" icon="send-outline" loading={busy} disabled={!woundId} reason="Phiên chưa xác định được vết thương." onPress={send} />
+          </BottomActionBar>
+          : !woundId ? null : <BottomActionBar>
+            <Button label="Chọn ảnh có sẵn" icon="images-outline" variant="secondary" onPress={() => void pick('library')} />
+            <Button label="Chụp ảnh" icon="camera" onPress={() => void pick('camera')} />
+          </BottomActionBar>}
       </View>}>
       <Card>
         <InfoRow label="Phiên điều trị" value={fmtDateTime(ses.start)} />
@@ -112,7 +115,7 @@ export default function PatientPhoto() {
         <Text style={{ color: C.text, fontWeight: '700' }}>Lưu ý khi chụp tại nhà</Text>
         <Muted>• Chờ màn hình báo “Đã gửi”. “Đã lưu trên máy” là ảnh chưa tới bác sĩ.</Muted>
         <Muted>{`• Vết thương đau hơn, sưng đỏ, chảy dịch hay có mùi bất thường, hoặc không gửi được ảnh: liên hệ ${contact}.`}</Muted>
-        <Muted>• Vẫn đi tái khám đúng hẹn; ảnh gửi qua ứng dụng không thay cho lần khám.</Muted>
+        <Muted>• Hãy tái khám đúng hẹn. Việc gửi ảnh qua ứng dụng không thay thế lần khám.</Muted>
       </Card>
     </Screen>
   );

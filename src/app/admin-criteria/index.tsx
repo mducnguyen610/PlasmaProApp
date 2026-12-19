@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -7,7 +8,6 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { canConfigureCatalog, catalogList, catalogName, CRITERIA_GROUPS, currentCatalog, preparedCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
-import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { lockedVersions } from '@/lib/criteriaSurvey';
 import { useLookups, useStore } from '@/lib/store';
@@ -30,7 +30,7 @@ export default function AdminCriteria() {
   const locked = lockedVersions(data).includes(live.version);
   const versions = [...catalogList(data)].sort((a, b) => b.version - a.version);
   const run = async (f: () => Promise<number>, ok: string) => {
-    try { const v = await f(); notify(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
+    try { const v = await f(); success(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
   const row = (c: CatalogCriterion, i: number, n: number) => (
     <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: c.active ? 1 : 0.75 }}>
@@ -78,15 +78,16 @@ export default function AdminCriteria() {
             </Pressable>
           </Card>;
         })}
-        <Muted>Biểu tượng khóa: tiêu chí liên kết với Scan & Marking (số đo, vùng mô). Đổi được tên, mô tả, bắt buộc, thứ tự; không đổi kiểu dữ liệu, đơn vị, nguồn liên kết, không xóa.</Muted>
+        <Muted>Biểu tượng khóa đánh dấu tiêu chí lấy số đo hoặc vùng mô từ ảnh. Bạn có thể sửa tên, mô tả, thứ tự và yêu cầu bắt buộc.</Muted>
+        <Muted>Không thể xóa tiêu chí đã liên kết hoặc thay đổi kiểu dữ liệu, đơn vị và nguồn liên kết.</Muted>
       </> : view === 'preview' ? <>
-        <Muted>Phiếu bác sĩ sẽ thấy với phiên bản hiện hành (chỉ tiêu chí đang dùng). Mỗi nhóm là một màn.</Muted>
+        <Muted>Bản xem trước chỉ hiển thị các tiêu chí đang dùng trên phiếu của bác sĩ.</Muted>
         {CRITERIA_GROUPS.map((g, gi) => <Card key={g.code} testID={`xem-truoc-${gi + 1}`} style={{ gap: 6 }}>
           <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{`${gi + 1}/6`}</Text>
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{g.title}</Text>
           {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ color: C.text, fontWeight: '700' }}>{`${c.name}${c.required ? '' : ' (không bắt buộc)'}`}</Text>
-            {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Tự lấy từ Scan & Marking: ${LINK_LABEL[c.link]}`}</Text>
+            {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Tự lấy từ chụp ảnh và gán nhãn: ${LINK_LABEL[c.link]}`}</Text>
               : c.options ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {c.options.filter((o) => !o.inactive).map((o) => <View key={o.code} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.s, borderWidth: 1, borderColor: C.cardBorder }}>
                   <Text style={{ color: C.text, fontSize: T.small }}>{o.label}</Text>

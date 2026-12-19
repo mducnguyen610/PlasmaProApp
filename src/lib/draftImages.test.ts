@@ -38,7 +38,7 @@ const now = '2026-12-16T03:00:00.000Z';
 const shot = (k: string): CaptureShot => ({ key: k, uri: `blob:camera-tam/${k}`, ext: 'jpg', takenAt: now, width: 100, height: 80, capture: { captureId: 'CAP-' + k } as never });
 const scope = draftScope('u-bs', { luong: 'cu', bn: 'p-1', vet: 'w-1', lk: 'V-1' });
 const fresh = () => newDraft({ id: 'nd-1', by: 'u-bs', scope, params: { luong: 'cu', bn: 'p-1', vet: 'w-1', lk: 'V-1' }, patientId: 'p-1', woundId: 'w-1', visitId: 'V-1', now });
-const data0 = () => ({ accounts: [doctor], patients: [], wounds: [], images: [], evaluations: [], counters: { image: 0, patient: 0 } } as unknown as AppData);
+const data0 = () => ({ accounts: [doctor], patients: [{ id: 'p-1', doctorId: doctor.id }], wounds: [{ id: 'w-1', patientId: 'p-1' }], visits: [{ id: 'V-1', patientId: 'p-1' }], images: [], evaluations: [], counters: { image: 0, patient: 0 } } as unknown as AppData);
 
 /** Mô phỏng store.saveCaptureDraft: chép ảnh, ghi nháp, rồi mới bỏ tệp cũ. */
 async function save(b: MemoryStore, d: AppData, display: CaptureSetDraft): Promise<{ d: AppData; display: CaptureSetDraft }> {

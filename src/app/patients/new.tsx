@@ -1,66 +1,87 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { View } from 'react-native';
-
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen } from '@/components/ui';
-import { nextPatientCode } from '@/lib/captureRecord';
+import { BarcodeError } from '@/lib/barcode';
+import { barcodeVault } from '@/lib/barcodeVault';
 import { useStore } from '@/lib/store';
-import type { Patient } from '@/lib/types';
-import { C, numeric, T } from '@/theme';
+import { C, radius, space } from '@/theme';
 
-/**
- * 01/12/2026 (demo ĐH Y Hà Nội, mục 8): tạo hồ sơ chỉ bằng mã tự sinh (BN-001, BN-002, ...), duy nhất.
- * Không hỏi họ tên, số điện thoại, địa chỉ, ngày sinh, năm sinh hay thông tin định danh trực tiếp khác. Không có công tắc
- * chuyển giữa hồ sơ định danh và ẩn danh. Hồ sơ cũ có họ tên giữ nguyên, không bị xóa.
- * Dữ liệu theo mã vẫn không phải là dữ liệu ẩn danh hoàn toàn (ảnh vết thương, ngày chụp, liên kết hồ sơ): quyền truy cập,
- * bảo vệ ảnh và quy trình dữ liệu nghiên cứu giữ nguyên. Tài khoản bệnh nhân (nếu cần) cấp sau ở trang hồ sơ.
- */
-export default function NewPatient() {
-  const { data, me, addCodePatient } = useStore();
-  const [created, setCreated] = useState<Patient | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+export default function ScanPatient() {
+  const { data, me, scanPatient } = useStore();
+  const { id, from } = useLocalSearchParams<{ id?: string; from?: string }>();
+  const album = from === 'album' && id === undefined;
+  const evaluations = (from === 'evaluations' || from === 'evaluated') && id === undefined;
+  const lookup = album || evaluations;
+  const [previous] = useState(() => data.barcodeLinks?.find(b => b.patientId === id)?.fileId ?? null);
+  const patient = id ? data.patients.find(p => p.id === id) : null;
+  const [permission, ask, refresh] = useCameraPermissions();
+  const camera = useRef<CameraView>(null);
+  const focused = useIsFocused();
+  const epoch = useRef(0);
   const lock = useRef(false);
-  if (me?.role !== 'doctor') return <NoAccess />;
-  const preview = nextPatientCode(data.patients, data.counters.patient).code;
-  const create = async () => {
-    if (lock.current) return;
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useFocusEffect(useCallback(() => {
+    setActive(AppState.currentState === 'active');
+    const sub = AppState.addEventListener('change', state => {
+      setActive(state === 'active');
+      if (state !== 'active') { epoch.current++; setReady(false); }
+      else void refresh().catch(() => {});
+    });
+    return () => { epoch.current++; sub.remove(); setReady(false); };
+  }, [refresh]));
+  if (me?.role !== 'doctor' || (id !== undefined && (!patient || patient.doctorId !== me.id || patient.archivedAt))) return <NoAccess />;
+  const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
+  if (!barcodeVault) return <Screen header={header}><Card>
+    <Muted>Quét mã cần bản Android có mô-đun đọc mã bệnh viện. Có thể tra cứu hồ sơ đã lưu bằng mã BN.</Muted>
+    <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách hồ sơ"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />
+  </Card></Screen>;
+  if (!permission?.granted) return <Screen header={header}><Card>
+    <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép ứng dụng dùng camera để đọc mã bệnh nhân. Ứng dụng lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>
+    {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
+      onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(() => setError('Chưa mở được camera.'))} />}
+    {error && <Muted>{error}</Muted>}
+  </Card></Screen>;
+
+  const scan = async () => {
+    if (!ready || !camera.current || lock.current) return;
     lock.current = true; setBusy(true); setError('');
-    try { setCreated(await addCodePatient()); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Chưa tạo được hồ sơ.'); lock.current = false; }
-    finally { setBusy(false); }
+    const version = epoch.current;
+    const valid = () => epoch.current === version && AppState.currentState === 'active';
+    try {
+      const picture = await camera.current.takePictureAsync({ pictureRef: true, quality: 1, exif: false });
+      try {
+        if (!valid()) return;
+        const p = await scanPatient(picture, valid, patient ? { id: patient.id, previous } : undefined, lookup);
+        if (!valid()) return;
+        if (evaluations) router.dismissTo({ pathname: '/doctor/evaluations', params: { scanned: p.id, scanAt: String(Date.now()), history: from === 'evaluated' ? '1' : '0' } });
+        else if (album) router.dismissTo({ pathname: '/doctor/images', params: { scanned: p.id, scanAt: String(Date.now()) } });
+        else if (patient && router.canGoBack()) router.back();
+        else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/capture', params: { bn: p.id } });
+        else router.replace({ pathname: '/patients/[id]', params: { id: p.id } });
+      } finally { picture.release(); }
+    } catch (e) {
+      if (valid()) setError(e instanceof BarcodeError ? e.message : 'Không đọc hoặc lưu được mã. Kiểm tra camera và bộ nhớ rồi thử lại.');
+    } finally { lock.current = false; setBusy(false); }
   };
-  if (created) {
-    return (
-      <Screen header={<Header back title="Đã tạo hồ sơ" />}
-        footer={<View style={{ gap: 10 }}>
-          <Button label="Chụp ảnh vết thương mới cho hồ sơ này" icon="camera" onPress={() => router.replace({ pathname: '/wound-new/[patientId]', params: { patientId: created.id, chup: '1' } })} />
-          <Button label="Mở hồ sơ" variant="secondary" onPress={() => router.replace({ pathname: '/patients/[id]', params: { id: created.id } })} />
-        </View>}>
-        <Card testID="ho-so-vua-tao">
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>Mã hồ sơ</Text>
-          <Text accessibilityRole="header" style={{ color: C.text, fontSize: 28, fontWeight: '700' }}>{created.code}</Text>
-          <Muted>Hồ sơ chưa có vết thương. Vết thương được tạo khi chụp ảnh theo luồng “Vết thương mới”.</Muted>
-        </Card>
-      </Screen>
-    );
-  }
-  return (
-    <Screen header={<Header back title="Tạo hồ sơ" />}
-      footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
-        <Button label={`Tạo hồ sơ ${preview}`} icon="person-add-outline" loading={busy} onPress={() => void create()} /></View>}>
-      {/* 02/12/2026 (tối ưu 22 màn, màn 03): mã sẽ cấp là thông tin chính, cỡ lớn; một dòng về định danh thay đoạn giải thích. */}
-      <Card testID="ma-se-cap">
-        <Text style={{ color: C.textSoft, fontSize: T.small }}>Mã sẽ cấp</Text>
-        <Text accessibilityRole="header" style={[{ color: C.text, fontSize: 28, lineHeight: 34, fontWeight: '700' }, numeric]}>{preview}</Text>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Ionicons name="shield-checkmark-outline" size={18} color={C.green} style={{ marginTop: 2 }} />
-          <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>Không thu thập họ tên, ngày sinh, số điện thoại. Hồ sơ theo mã vẫn là dữ liệu sức khỏe cần bảo vệ.</Text>
-        </View>
-      </Card>
-    </Screen>
-  );
+  return <Screen header={header} footer={<Button label={patient ? (previous ? 'Quét và thay ảnh' : 'Quét và liên kết') : 'Quét mã'}
+    icon="barcode-outline" loading={busy} disabled={!ready} onPress={() => void scan()} />}>
+    {patient && <Text style={{ color: C.text, fontWeight: '700' }}>Hồ sơ {patient.code}</Text>}
+    <Muted>Đưa trọn một mã bệnh nhân vào khung. Tránh mã lượt khám và thông tin cá nhân.</Muted>
+    <View style={{ aspectRatio: 1, backgroundColor: C.text, overflow: 'hidden', borderRadius: radius.card }}>
+      {focused && active && <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off"
+        onCameraReady={() => setReady(true)} onMountError={() => { setReady(false); setError('Không mở được camera. Hãy quay lại và thử lại.'); }} />}
+      <View pointerEvents="none" style={{ position: 'absolute', left: space.l, right: space.l, top: '28%', bottom: '28%',
+        borderWidth: 2, borderColor: C.onPrimary, borderRadius: radius.m }} />
+    </View>
+    {error ? <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text> :
+      <Muted>{lookup ? 'Chỉ tra cứu mã đã liên kết. Không tạo hồ sơ mới.' : previous ? 'Chỉ thay ảnh nếu mã trùng với hồ sơ.' : patient ? 'Kiểm tra đúng hồ sơ trước khi liên kết.' :
+        'Mã mới sẽ tạo hồ sơ trên máy này. Mã đã lưu sẽ mở lại hồ sơ.'}</Muted>}
+  </Screen>;
 }

@@ -1,8 +1,8 @@
 // Chạy: node src/lib/captureSet.test.ts
-// 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 3 đến 5 ảnh, một ảnh đại diện.
+// 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
-import { addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
+import { assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
 import { needsLabel } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { woundVisits } from './visits.ts';
@@ -67,9 +67,20 @@ const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2
 t('A01 chưa có ảnh: bộ trống, không hoàn tất được', () => {
   assert.equal(setStage(0), 'empty'); assert.equal(canFinish(0), false); assert.equal(counterText(0), '0/5 ảnh');
 });
-t('A02 1 đến 2 ảnh: chỉ lưu nháp, không hoàn tất', () => {
-  assert.equal(setStage(1), 'incomplete'); assert.equal(setStage(2), 'incomplete'); assert.equal(canFinish(2), false);
-  assert.match(measureBlocker(fill(2))!, /tối thiểu 3/);
+t('A02 có thể hoàn tất với một hoặc hai ảnh, không nhận bộ trống hoặc quá 5 ảnh', () => {
+  assert.match(measureBlocker(fill(0))!, /tối thiểu 1/);
+  assert.equal(canFinish(6), false);
+  for (const n of [1, 2]) {
+    assert.equal(setStage(n), 'ready');
+    assert.equal(canFinish(n), true);
+    assert.equal(measureBlocker(chooseRepresentative(fill(n), 'S1', now)), null);
+    const { data } = applyCaptureRecord(base(), setInput(n, 1), sctx('IMG0010', 'V-1'));
+    const set = data.captureSets![0];
+    assert.equal(set.status, 'complete');
+    assert.equal(set.imageIds.length, n);
+    assert.equal(set.representativeImageId, 'IMG0010');
+    assert.equal(assessmentSourceProblem(data, { woundId: 'w-1', visitId: 'V-1', imageId: 'IMG0010' }), null);
+  }
 });
 t('A03 3 ảnh: được hoàn tất hoặc chụp thêm', () => { assert.equal(setStage(3), 'ready'); assert.equal(canFinish(3), true); assert.equal(counterText(3), '3/5 ảnh'); });
 t('A04 4 ảnh: vẫn chụp thêm được', () => { assert.equal(setStage(4), 'ready'); assert.doesNotThrow(() => addShot(fill(4), shot('S5'), now)); });
@@ -87,11 +98,11 @@ t('A06 chụp lại chỉ thay đúng ảnh đã chọn, giữ lịch sử, ản
   d = chooseRepresentative(d, 'S1', now);
   assert.equal(replaceShot(d, 'S3', shot('S3b'), now).representativeKey, 'S1', 'thay ảnh khác không bỏ đại diện');
 });
-t('A07 xóa ảnh xuống dưới 3: bộ chưa hoàn tất; xóa ảnh đại diện phải chọn lại', () => {
+t('A07 còn 2 ảnh sau khi xóa ảnh đại diện thì chọn lại', () => {
   let d = chooseRepresentative(fill(3), 'S3', now);
   d = removeShot(d, 'S3', now);
   assert.equal(d.shots.length, 2); assert.equal(d.representativeKey, null);
-  assert.match(measureBlocker(d)!, /tối thiểu 3/);
+  assert.equal(measureBlocker(d), 'Chọn một ảnh đại diện.');
 });
 t('A08 chưa chọn ảnh đại diện thì chưa sang Đo và gán nhãn; chọn ảnh ngoài bộ bị từ chối', () => {
   assert.equal(measureBlocker(fill(3)), 'Chọn một ảnh đại diện.');
@@ -107,7 +118,7 @@ t('A09 nháp tự lưu, mở lại đúng ngữ cảnh, không tạo nháp trùn
   assert.equal(draftOf(data, draftScope('u-bs', { luong: 'cu', bn: 'p-1', vet: 'w-2' })), undefined);
   assert.throws(() => applySaveCaptureDraft(data, fill(2), doctor2), /bác sĩ đang chụp/);
   assert.equal(applyDropCaptureDraft(data, 'nd-1').captureDrafts!.length, 0);
-  // Nháp chưa đủ 3 ảnh không vào hồ sơ: không tạo ảnh, lần khám, phiếu.
+  // Nháp chưa xác nhận lưu không vào hồ sơ: không tạo ảnh, lần khám, phiếu.
   assert.equal(data.images.length, 1); assert.equal(data.evaluations.length, 1);
 });
 t('A10 lưu bộ 4 ảnh: một bản ghi bộ, 1 ảnh đại diện có số đo, 3 ảnh hỗ trợ không có hình học', () => {
@@ -129,8 +140,7 @@ t('A10 lưu bộ 4 ảnh: một bản ghi bộ, 1 ảnh đại diện có số �
   assert.equal(visitSet(d, 'w-1', 'V-1')!.id, set.id);
   assert.equal(d.counters.image >= 10, true);
 });
-t('A11 bộ dưới 3 hoặc trên 5 ảnh, thứ tự trùng, ảnh hỗ trợ chưa qua kiểm tra: không lưu', () => {
-  assert.throws(() => applyCaptureRecord(base(), setInput(2, 1), sctx('IMG0010')), /tối thiểu 3/);
+t('A11 bộ trên 5 ảnh, thứ tự trùng, ảnh hỗ trợ chưa qua kiểm tra: không lưu', () => {
   assert.throws(() => applyCaptureRecord(base(), setInput(6, 1), sctx('IMG0010')), /tối đa 5/);
   const dup = setInput(3, 1); dup.set!.supporting[1].seq = 2;
   assert.throws(() => applyCaptureRecord(base(), dup, sctx('IMG0010')), /Thứ tự/);
@@ -140,12 +150,15 @@ t('A11 bộ dưới 3 hoặc trên 5 ảnh, thứ tự trùng, ảnh hỗ trợ 
 t('A12 lưu lặp cùng mã chụp: không tạo bộ, ảnh trùng', () => {
   const r1 = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
   const r2 = applyCaptureRecord(r1.data, setInput(3, 1), sctx('IMG0011', 'V-1'));
+  assert.throws(() => applyCaptureRecord(r1.data, setInput(3, 1), { ...sctx('IMG0011', 'V-1'), actor: doctor2 }), /người phụ trách/);
   assert.equal(r2.duplicate, true); assert.equal(r2.data.captureSets!.length, 1); assert.equal(r2.data.images.length, r1.data.images.length);
 });
 t('A13 chụp lại cả bộ trong cùng lần khám: bộ cũ chuyển "đã thay", ảnh cũ giữ (Không sử dụng), không có hai bộ đang dùng', () => {
   const r1 = applyCaptureRecord(base(), setInput(3, 1), sctx('IMG0010', 'V-1'));
   assert.throws(() => applyCaptureRecord(r1.data, setInput(3, 1, 'T'), sctx('IMG0020', 'V-1')), /Chụp lại/);
+  r1.data.images.find(i => i.id === 'IMG0010')!.retakeRequested = 'Ảnh mờ';
   const r2 = applyCaptureRecord(r1.data, setInput(3, 1, 'T', { visitId: 'V-1', replaces: 'IMG0010' }), sctx('IMG0020', 'V-1'));
+  assert.equal(r2.data.images.find(i => i.id === 'IMG0010')!.retakeRequested, undefined);
   const sets = r2.data.captureSets!;
   assert.equal(sets.find((s) => s.id === 'cs-S')!.status, 'replaced');
   assert.equal(woundSets(r2.data, 'w-1').length, 1);

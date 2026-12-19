@@ -1,7 +1,8 @@
+import { confirmDanger, notify } from '@/lib/dialog';
 /**
  * 08/12/2026 (chỉnh UI ba nhóm): màn "Xem đánh giá" của một vết. Trả lời "Kết quả gần nhất là gì và đã thay đổi ra sao?".
  * Mở màn này không tạo phiếu nào. Từ trên xuống: đánh giá gần nhất (lượt khám, thang, tổng điểm nếu thang có tính điểm; chạm đọc phiếu),
- * diễn biến điểm (chỉ revPWAT, không nối điểm của các mẫu khác nhau), phiếu nháp của chính bác sĩ (nổi bật, ghi giờ lưu),
+ * phiếu nháp của chính bác sĩ (nổi bật, ghi giờ lưu),
  * "Thêm đánh giá mới", rồi lịch sử phiếu. Biểu đồ diện tích vẫn ở hồ sơ vết.
  * Quyền: bác sĩ phụ trách thêm phiếu và mở nháp; bác sĩ khác chỉ xem; bệnh nhân chỉ thấy phiếu được phép xem, không thấy nháp.
  */
@@ -10,13 +11,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
-import { PwatChart } from '@/components/PwatChart';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
 import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
-import { confirm, notify } from '@/lib/dialog';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationsOf, evaluationWhen, scaleName, scaleOf, totalOf } from '@/lib/evaluationView';
 import { fmtShortAt } from '@/lib/format';
@@ -44,12 +43,12 @@ export default function WoundAssessments() {
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last ? totalOf(last) : null;
-  const dropDraft = (draft: NonNullable<typeof drafts[number]>) => confirm('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w.code} sẽ bị xóa. Không hoàn tác được.`, async () => {
+  const dropDraft = (draft: NonNullable<typeof drafts[number]>) => confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w.code} sẽ bị xóa. Không hoàn tác được.`, async () => {
     try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được nháp', e instanceof Error ? e.message : String(e)); }
   }, 'Bỏ nháp', 'Giữ nháp');
 
   return (
-    <Screen header={<Header back title="Xem đánh giá" subtitle={`${woundShortName(w)} · ${w.code}`} />}>
+    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
       {/* Đánh giá gần nhất: chạm để đọc phiếu đã hoàn tất. */}
       {last ? (
         <Pressable testID="danh-gia-gan-nhat" accessibilityRole="button" onPress={() => isDoctor ? openEval(last.id) : router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: w.id, recordId: last.id, loai: 'danh-gia' } })}
@@ -72,20 +71,12 @@ export default function WoundAssessments() {
         </Pressable>
       ) : <Card><Muted>Chưa có phiếu đánh giá đã hoàn tất.</Muted></Card>}
 
-      {/* Diễn biến điểm: chỉ khi phiếu gần nhất dùng thang có tính điểm; ghi rõ tên thang. */}
-      {last && scaleOf(last) === 'pwat' ? (
-        <Card testID="dien-bien-diem">
-          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến điểm revPWAT</Text>
-          <PwatChart compact evaluations={all} onSelect={isDoctor ? openEval : undefined} />
-        </Card>
-      ) : last ? <Muted>{`Phiếu gần nhất dùng ${scaleName(last)}, không có tổng điểm nên không vẽ biểu đồ điểm.`}</Muted> : null}
-
       {/* Phiếu nháp của chính bác sĩ cho vết này: nổi bật, có thời điểm lưu. */}
       {drafts.map((draft) => (
         <Card key={draft.id} testID="the-phieu-nhap" style={{ gap: 8, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Phiếu đánh giá nháp${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${(data.visits ?? []).find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.criteria ? ` · ${draft.criteria.step >= 6 ? 'đang ở Xem lại' : `đang ở bước ${draft.criteria.step + 1}/6`}` : ''}. Chưa tính là lần khám cho tới khi hoàn tất.`}</Text>
-          {!draft.criteria ? <Muted>Nháp theo mẫu revPWAT cũ: dữ liệu giữ nguyên. Tiếp tục sẽ mở phiếu theo danh mục chung.</Muted> : null}
+          {!draft.criteria ? <Muted>Bản nháp vẫn giữ dữ liệu theo mẫu revPWAT cũ. Khi tiếp tục, bạn sẽ mở phiếu theo danh mục chung.</Muted> : null}
           {canEdit ? <Button label="Tiếp tục phiếu đánh giá nháp" icon="create-outline" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })} /> : null}
           {canEdit ? <View style={{ flexDirection: 'row' }}><TextLink label="Bỏ phiếu nháp" tone={C.red} onPress={() => dropDraft(draft)} /></View> : null}
         </Card>

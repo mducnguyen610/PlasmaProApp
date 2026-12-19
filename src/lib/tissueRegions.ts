@@ -22,7 +22,7 @@ export const REGION_TISSUES = TISSUE_TYPES.filter((t) => t.code !== 'tissue_unkn
 export type RegionTissue = Exclude<TissueCode, 'tissue_unknown'>;
 export const TISSUE_LABEL: Record<RegionTissue, string> = Object.fromEntries(REGION_TISSUES.map((t) => [t.code, t.label])) as Record<RegionTissue, string>;
 /** Màu vẽ từng loại mô trên ảnh (đủ tương phản trên nền da và giường vết; không dùng làm nghĩa lâm sàng). */
-export const TISSUE_COLOR: Record<RegionTissue, string> = { granulation: '#E0457B', epithelial: '#7B61FF', slough: '#E3B505', necrotic: '#1F1F1F' };
+export const TISSUE_COLOR: Record<RegionTissue, string> = { granulation: '#CF3434', epithelial: '#F4B7BE', slough: '#EAC459', necrotic: '#38251F' };
 
 export interface TissueRegion { id: string; tissue: RegionTissue; polygon: Point[] }
 export interface TissueEvent { at: string; by: string; action: 'save' | 'confirm'; version: number; detail: string }

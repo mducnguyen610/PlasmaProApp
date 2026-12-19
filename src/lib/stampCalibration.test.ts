@@ -1,7 +1,7 @@
 // 15/12/2026: kiểm thử THUẬT TOÁN hiệu chuẩn bằng tem (dữ liệu hình học biết trước). Không phải kiểm chứng độ chính xác trên ảnh chụp thật.
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097
-import { applyHomography, buildStampCalibration, homographyFrom, invalidateStamp, noStampCalibration, orderCorners, polygonCm2ByStamp, quadProblem, sameStamp, segmentCmByStamp, selfIntersects, sizeProblem, stampEstimate, stampHomography, usableStamp, type Quad } from './stampCalibration.ts';
+import { stampFromInput, stampStateText, applyHomography, buildStampCalibration, homographyFrom, invalidateStamp, noStampCalibration, orderCorners, polygonCm2ByStamp, quadProblem, sameStamp, segmentCmByStamp, selfIntersects, sizeProblem, stampEstimate, stampHomography, usableStamp, type Quad } from './stampCalibration.ts';
 
 const W = 1000, H = 800;
 const n = (x: number, y: number): [number, number] => [x / W, y / H];
@@ -124,4 +124,18 @@ assert.throws(() => buildStampCalibration({ imageId: 'I', corners: [n(100, 100),
 }
 // 14. Ma trận không tính được khi tứ giác lỗi.
 assert.equal(stampHomography([n(100, 100), n(200, 100), n(300, 100), n(400, 100)], S20, W, H), null);
+// Chưa biết kích thước: lưu được bốn góc, không phát sinh số đo hoặc ma trận giả.
+{
+  const input = { kind: 'pending_size' as const, corners: [n(100,100), n(300,100), n(300,300), n(100,300)], imageWidth: W, imageHeight: H };
+  const c = stampFromInput('img', input, 'u', 't');
+  assert.equal(c.status, 'pending_size');
+  assert.deepEqual(c.corners, input.corners);
+  assert.equal(c.homography, undefined);
+  assert.equal(usableStamp(c), false);
+  assert.equal(stampEstimate(c, { outline: input.corners }, 'now'), null);
+  assert.match(stampStateText(c), /Chờ kích thước/);
+  assert.equal(stampFromInput('img', input, 'u', 'later', c), c);
+  assert.throws(() => stampFromInput('img', { ...input, corners: [] }, 'u', 't'));
+}
+
 console.log('stampCalibration: đạt (kiểm thử thuật toán, chưa phải kiểm chứng trên ảnh thật)');

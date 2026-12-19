@@ -1,10 +1,11 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
+import { woundShortName } from '@/lib/woundLocation';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { DoseRows, PhaseList } from '@/components/CourseCard';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
 import { needsPatientAck, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
@@ -13,10 +14,9 @@ import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
 import { PLAN } from '@/theme.status';
-import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, suggestDurationSec } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
@@ -266,8 +266,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = plans.filter((x) => x.status !== 'draft');
     const w0 = wounds.find((x) => x.id === woundId);
     return (
-      <Screen header={<Header back title="Đợt điều trị" />}>
-        <ClinicalContext patient={p} wound={w0 ?? null} />
+      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p.code, wound: w0?.code, location: w0?.location ?? 'Chưa chọn vết thương' }} />}>
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: x.code }))} />}
         {shown.length === 0 ? <Card><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
@@ -321,7 +320,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const changeWound = (v: string) => {
     if (v === woundId) return;
     if (!dirty) { setWoundId(v); return; }
-    confirm('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
+    confirmDanger('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
   };
   /** Bỏ dấu xác nhận khi lịch hoặc liều đổi (UX-02); ghi lại để báo bác sĩ ở bước Xác nhận. */
   const unconfirm = () => {
@@ -394,7 +393,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     });
     } catch (e) {
       // Lưu thất bại: giữ nguyên dữ liệu đã nhập và dấu xác nhận để bác sĩ thử lại.
-      return fail(3, `Chưa lưu được phiên bản: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
+      return notify('Chưa lưu được phiên bản', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
     } finally {
       saving.current = false;
     }
@@ -403,7 +402,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, review, notes, reason: '', confirmed: false }));
-    notify(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
+    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
   };
 
   // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
@@ -411,9 +410,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
       setInitial(snapshot);
-      notify('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
+      success('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
     } catch (e) {
-      setErr(`Chưa lưu được nháp: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
+      notify('Chưa lưu được nháp', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
     }
   };
 
@@ -421,8 +420,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
   return (
     <Screen
-      header={<Header back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} />}
-      footer={
+      header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
+        identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
+      footer={(!blockedNew || dirty || !!savedDraft) && (
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
         {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -430,31 +430,32 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w?.code ?? ''}`} />
         </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {step > 0 && <View style={{ flex: 1 }}><Button label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} /></View>}
+        {!blockedNew && <BottomActionBar>
+          {step > 0 && <Button label="Bước trước" variant="ghost" onPress={() => setStep(step - 1)} />}
           {step < 3
-            ? <View style={{ flex: step > 0 ? 2 : 1 }}><Button label="Tiếp" icon="arrow-forward" onPress={() => setStep(step + 1)} /></View>
-            : <View style={{ flex: 2 }}><Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} /></View>}
+            ? <Button label="Tiếp tục" icon="arrow-forward" onPress={() => setStep(step + 1)} />
+            : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} />}
+        </BottomActionBar>}
         </View>
-        </View>
-      }>
-      {/* P0 G1: bệnh nhân và vết thương của đợt đang lập. */}
-      <ClinicalContext patient={p} wound={w ?? null} />
+      )}>
       {wounds.length > 1 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Vết thương</SectionTitle>
-          <Choices<string> value={woundId} onChange={changeWound} options={wounds.map((w) => ({ value: w.id, label: `${w.code} · ${w.location}` }))} />
-        </View>
+        <Disclosure title={w ? 'Đổi vết thương' : 'Chọn vết thương'} initiallyOpen={!w}>
+          <Choices<string> value={woundId} onChange={changeWound} options={wounds.map(item => ({
+            value: item.id, label: `${item.code} · ${item.location}`,
+          }))} />
+        </Disclosure>
       )}
       {base && (
         <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
       )}
       {isNewProtocol && woundId && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
-      <SectionTitle>{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : `Phiên bản mới (${nextVersion})`}</SectionTitle>
       {!blockedNew && <Card>
-        {/* Biểu mẫu chia 3 bước (đề xuất 8): Lịch, Liều, Xác nhận. Lỗi đưa người dùng về đúng bước. */}
-        {/* Cùng kiểu thanh bước với T01 (V10); vẫn chạm được để chuyển bước như trước. */}
-        <StepRow steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
+        {isNewProtocol && latest && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
+        {!isNewProtocol && <Muted>{`Phiên bản mới (${nextVersion})`}</Muted>}
+        <Text accessibilityRole="header" style={{ fontSize: T.body, color: C.text, fontWeight: '500' }}>
+          {`Bước ${step + 1}/${STEP_NAME.length} · ${STEP_NAME[step]}`}
+        </Text>
+        <StepRow compact steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
         {/* P1-03d: mỗi lỗi một dòng riêng. */}
         {err ? err.split('\n').map((line) => <Text key={line} accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{line}</Text>) : null}
         {step === 0 && (

@@ -49,10 +49,7 @@ async function session() {
     await go('/', 800);
     await p.evaluate(() => localStorage.removeItem('plasmapro.session.v1'));
     await go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
     if (reseed) await patch(seed());
   };
@@ -83,8 +80,6 @@ async function session() {
     // 14/12/2026: Gán vùng mô ba trạng thái: đang khoanh thì bấm "Xong vùng này" trước khi sang bước sau.
     await click(/^Xong vùng này$/, 400);
     await click(/^Tiếp/, 900);
-    if ((await step()) === 'Chiều dài') await click(/^Bỏ qua đường dài$/, 800);
-    if ((await step()) === 'Chiều rộng') await click(/^Bỏ qua đường rộng$/, 800);
     if ((await step()) === 'Kiểm chứng') await click(/^Tiếp$/, 900);
     if ((await step()) === 'Đánh giá' && assess) { await assess(); await click(/^Tiếp$/, 900); }
     return step();
@@ -275,12 +270,12 @@ const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
   await s.marksToTissue();
   await check('V4-02 mở luồng: viền cũ nạp sẵn, vùng mô trống', (await s.text('trang-thai-vung-mo')).includes('Chưa gán vùng mô'), await s.text('trang-thai-vung-mo'));
   await s.click(/^Thêm vùng mô hạt$/, 400); await s.click(/^Xong vùng này$/, 400);
-  await s.click(/^Tiếp/, 900); // sang Chiều dài: nháp được giữ
+  await s.click(/^Tiếp/, 900); // sang Kiểm chứng: nháp được giữ
   await s.go('/wounds/w-4', 1500); // gián đoạn: rời màn
   await s.go('/guided-capture?woundId=w-4&anh=IMG9303', 2200);
   await check('V4-03 mở lại sau gián đoạn: hỏi tiếp tục phần đang gán dở', await s.has('tiep-tuc-nhap'), await s.text('tiep-tuc-nhap'));
   await s.click(/^Tiếp tục$/, 900);
-  await check('V4-04 tiếp tục đúng bước và giữ vùng vừa thêm', (await s.step()) === 'Chiều dài', await s.step());
+  await check('V4-04 tiếp tục đúng bước và giữ vùng vừa thêm', (await s.step()) === 'Kiểm chứng', await s.step());
   await s.click(/^Bước trước$/, 800);
   await check('V4-05 vùng mô của nháp còn nguyên', (await s.text('trang-thai-vung-mo')).includes('1 vùng'), await s.text('trang-thai-vung-mo'));
   await s.tissueToReview();

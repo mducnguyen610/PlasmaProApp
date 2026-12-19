@@ -7,6 +7,7 @@ import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { StoreProvider, useStore } from '@/lib/store';
+import { DialogHost } from '@/components/DialogHost';
 import { PersistBanner } from '@/components/PersistBanner';
 import { FontScaleContext } from '@/components/Text';
 import { C, FONT_SCALE, ROLE_SCALE } from '@/theme';
@@ -42,6 +43,7 @@ function Root() {
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <PersistBanner />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+        <DialogHost />
       </View>
     </FontScaleContext.Provider>
   );

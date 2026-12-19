@@ -16,6 +16,8 @@ import { Pressable, View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { visitMoment } from '@/lib/activityGroups';
 import { Button, Card, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
 import { localDay } from '@/lib/course';
 import { draftOf } from '@/lib/evaluationDraft';
@@ -25,13 +27,14 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
-import { confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
+import { visitPhoto, confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, radius, T } from '@/theme';
 
 export default function VisitScreen() {
   const { visitKey, patientId, woundId, anh } = useLocalSearchParams<{ visitKey: string; patientId: string; woundId?: string; anh?: string }>();
-  const { data } = useStore();
+  const { data, me } = useStore();
+  const today = useActivityDay();
   const { patient, woundsOf, imagesOf } = useLookups();
   const p = patient(patientId);
   const canView = useCanView(p);
@@ -43,7 +46,7 @@ export default function VisitScreen() {
   if (!visit) return <NoAccess notFound />;
   const imgById = new Map(images.map((i) => [i.id, i]));
   const evById = new Map(data.evaluations.map((e) => [e.id, e]));
-  const dateTime = `${fmtDate(visit.date)}${visit.at && !visit.inferred ? ` · ${visitTime(visit.at)}` : ''}`;
+  const dateTime = me?.role === 'doctor' ? visitMoment(visit, today) : `${fmtDate(visit.date)}${visit.at && !visit.inferred ? ` · ${visitTime(visit.at)}` : ''}`;
   const visitName = visit.code ?? 'Theo ngày chụp';
   const only = woundId ? wounds.find((w) => w.id === woundId) : undefined;
   const group = only ? visit.wounds.find((g) => g.woundId === only.id) : undefined;
@@ -52,7 +55,7 @@ export default function VisitScreen() {
 
   if (only) {
     return (
-      <Screen header={<Header back title={woundShortName(only)} subtitle={`${only.code} · ${patientTitle(p)}\n${visitName} · ${dateTime}`} />}>
+      <Screen header={<Header back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
           : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lượt này.`}</Muted></Card>}
@@ -69,7 +72,8 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} subtitle={`${patientTitle(p)} · ${dateTime}`} />}>
+    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} identity={me?.role === 'doctor' ? { patient: p.code } : undefined}
+      subtitle={me?.role === 'doctor' ? dateTime : `${patientTitle(p)} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card><Muted>Lần khám chưa có ảnh hoặc phiếu.</Muted></Card> : null}
       {visit.wounds.map((g) => {
@@ -157,7 +161,8 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const src = g.areaFrom;
-  const first = images.find((i) => i.id === initial)?.id ?? (src?.kind === 'image' ? src.id : images[0]?.id);
+  const primary = visitPhoto(g, images);
+  const first = images.find((i) => i.id === initial)?.id ?? primary?.id ?? (src?.kind === 'image' ? src.id : images[0]?.id);
   const [sel, setSel] = useState<string | undefined>(first);
   const cur = images.find((i) => i.id === sel) ?? images[0];
   const idx = cur ? images.indexOf(cur) : -1;
@@ -198,6 +203,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           {src?.kind === 'image' && src.id === cur.id ? <View style={{ alignSelf: 'flex-end' }}><Chip label="Số đo đại diện của lượt" tone="blue" /></View> : null}
           {src && src.kind !== 'image' ? <TextLink label={src.kind === 'measurement' ? 'Số đo của lượt: mở bản ghi đo' : 'Số đo của lượt: mở phiếu'}
             onPress={() => router.push(src.kind === 'measurement' ? { pathname: '/measurements/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} /> : null}
+          {primary?.captureSetId && me?.role === 'doctor' ? <TextLink label="Xem bộ ảnh trong hồ sơ" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, anh: primary.id, the: 'anh' } })} /> : null}
           <Divider />
         </> : <Muted>Lượt này chỉ có phiếu, chưa có ảnh của vết.</Muted>}
         <View testID={`the-phieu-${w.code}`} style={{ gap: 6, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
@@ -207,7 +213,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
             <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0])}</Text>
           </> : null}
         </View>
-        <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={cur?.id} />
+        <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={primary?.id ?? cur?.id} />
       </Card>
       {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh của lượt này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}
       {visitsWithImages >= 2 ? <View testID="so-sanh-hai-lan"><TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', sau: cur?.id } })} /></View> : null}

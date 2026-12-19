@@ -111,6 +111,8 @@ export const orb = {
  * Chữ trên bg và surface kiểm ở src/theme.contrast.test.ts (4,5:1 trở lên).
  */
 export const stage = {
+  marker: '#22F4FF',
+  guide: '#FFE44C',
   /** Nền gần đen cho thanh tiêu đề, vùng quanh ảnh và chân màn hình. */
   bg: '#121417',
   /** Khối điều khiển, thẻ trong buồng chụp. */
@@ -197,6 +199,9 @@ export const shadow = {
 // 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
 export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
+/** Nhóm chức năng bác sĩ trên nền trắng, không dùng bóng. */
+export const doctorGroup = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
+
 export const F = {
   regular: 'GoogleSansFlex-Regular',
   medium: 'GoogleSansFlex-Medium',
@@ -215,7 +220,7 @@ export const T = {
   label: 15,
   body: 16,
   cardTitle: 16,
-  screenTitle: 24,
+  screenTitle: 22,
   stat: 24,
   display: 30,
   /** Stage 9A: tiêu đề khối định danh, tiêu đề màn chi tiết (20) và tiêu đề nhóm (18). */
@@ -228,7 +233,7 @@ export const T = {
 
 /**
  * Hệ số cỡ chữ hiển thị. 15/12/2026 (chủ dự án chốt khi duyệt PR 98): đưa từ 1,125 về 1,0 cho cả ba vai trò và màn chưa đăng nhập,
- * cỡ hiển thị = token T (body 16, small 14, caption 13, titleM 18, titleL 20, screenTitle 24). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
+ * cỡ hiển thị = token T (body 16, small 14, caption 13, titleM 18, titleL 20, screenTitle 22). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
  * (Text không tắt allowFontScaling). Trước đó (02/12..15/12/2026) là 1,125: body hiển thị 18.
  */
 export const FONT_SCALE = 1;
@@ -279,25 +284,27 @@ export const typeScale = {
   // đồng hồ chưa đặt lineHeight, thêm vào sẽ đổi chiều cao khối.
   timer: { size: 44, weight: '700' },
   screenTitle: { size: T.screenTitle, line: 30, weight: '700' },
-  sectionTitle: { size: 18, line: 24, weight: '700' },
+  sectionTitle: { size: 18, line: 26, weight: '700' },
   /** Nhãn nhóm nhỏ phía trên khối (eyebrow), chữ thường để giữ dấu tiếng Việt dễ đọc. */
   eyebrow: { size: T.caption, line: 18, weight: '600' },
   /** Giá trị lâm sàng chính (diện tích, buổi đã xong): đậm hơn nhãn rõ rệt. */
   clinical: { size: 30, line: 36, weight: '700' },
-  // cardTitle theo T.cardTitle (18) đang dùng ở mọi thẻ; statCompact cho số trong vòng tiến độ và StatGrid (A11, audit lần 2).
-  cardTitle: { size: T.cardTitle, line: 22, weight: '700' },
+  // cardTitle theo T.cardTitle (16) đang dùng ở mọi thẻ; statCompact cho số trong vòng tiến độ và StatGrid (A11, audit lần 2).
+  cardTitle: { size: T.cardTitle, line: 24, weight: '700' },
   stat: { size: 28, line: 34, weight: '700' },
   statCompact: { size: T.stat, line: 30, weight: '700' },
   body: { size: T.body, line: 24, weight: '400' },
   bodyStrong: { size: T.body, line: 24, weight: '500' },
-  label: { size: T.label, line: 20, weight: '500' },
+  label: { size: T.label, line: 22, weight: '500' },
   small: { size: T.small, line: 21, weight: '400' },
-  caption: { size: T.caption, line: 18, weight: '600' },
+  caption: { size: T.caption, line: 19, weight: '600' },
 } as const;
 export type TypeStep = keyof typeof typeScale;
 
 /** Kích thước tối thiểu. touch theo Apple HIG 44 pt; Material 3 khuyến nghị 48 dp, dùng cho nút chính và ô nhập. */
 export const size = {
+  albumMin: 82,
+  albumCaption: 96,
   touch: 44,
   input: 48,
   /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
@@ -321,6 +328,7 @@ export const elevation = {
 
 /** Trạng thái tương tác dùng chung. disabled không dùng opacity: nền neutral + chữ textSoft (6,58:1) và luôn kèm lý do. */
 export const interaction = {
+  actionDelayMs: 350, dragTolerance: 10,
   pressedOpacity: 0.8,
   focusRing: { color: C.primary, width: 2, offset: 2 },
   disabled: { bg: C.neutralSoft, fg: C.textSoft, border: C.border },
@@ -342,3 +350,8 @@ export const layout = {
 
 /** Chữ số đều bề rộng cho số liệu lâm sàng, giờ, mã (cột số thẳng hàng). */
 export const numeric = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
+
+export const navigation = {
+  height: 56, touch: 48, circle: 40,
+  shadow: { shadowColor: C.navy, shadowOpacity: 0.09, shadowOffset: { width: 0, height: 2 }, shadowRadius: 4, elevation: 3 },
+} as const;

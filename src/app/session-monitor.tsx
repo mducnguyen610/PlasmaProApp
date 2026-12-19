@@ -381,7 +381,7 @@ export default function SessionMonitor() {
       )}
       {/* Thiết bị và liệu trình của phiên: chỉ đọc. Thông số là của đợt bác sĩ đã xác nhận, không phải số máy gửi về. */}
       <Card>
-        <SectionTitle icon="hardware-chip-outline">Thiết bị và liệu trình</SectionTitle>
+        <SectionTitle icon="plasma-device">Thiết bị và liệu trình</SectionTitle>
         <InfoRow label="Thiết bị" value={deviceCode ?? 'Chưa giao máy'} />
         {plan ? (
           <>

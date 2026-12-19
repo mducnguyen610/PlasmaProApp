@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -11,6 +12,7 @@ import {
   WOUND_GROUPS, type SurveyCampaign,
 } from '@/lib/criteriaSurvey';
 import { exportTextFile } from '@/lib/export';
+import { experienceCsv } from '@/lib/experienceSurvey';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { C, numeric, radius, T } from '@/theme';
@@ -36,14 +38,11 @@ export default function AdminSurvey() {
   const [name, setName] = useState('');
   const [version, setVersion] = useState<number>(currentCatalog(data).version);
   const [min, setMin] = useState(1);
-  const [msg, setMsg] = useState('');
-  const [err, setErr] = useState('');
   if (!canManageSurvey(me)) return <NoAccess />;
 
   const deps = data.departments ?? [];
   const run = async (f: () => Promise<unknown>, ok: string) => {
-    setErr(''); setMsg('');
-    try { await f(); setMsg(ok); } catch (e) { setErr(e instanceof Error ? e.message : 'Chưa thực hiện được.'); }
+    try { await f(); success(ok); } catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : undefined); }
   };
   // 16/12/2026 (review PR 101, P1-02): tử số, mẫu số trên cùng một tập bác sĩ (responseRate); đợt đã đóng đọc ảnh chụp lúc đóng.
   const stats = (c: SurveyCampaign) => {
@@ -78,9 +77,10 @@ export default function AdminSurvey() {
         <Text style={[{ color: C.textBody }, numeric]}>{`Bộ tiêu chí ${cc ? catalogName(cc) : c.catalogVersion} · phiên bản kỹ thuật ${c.catalogVersion} · khảo sát ${c.surveyVersion}`}</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`Tạo ${fmtDate(c.createdAt.slice(0, 10))}${c.closedAt ? ` · đóng ${fmtDate(c.closedAt.slice(0, 10))}` : ''}`}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Stat testID={`dot-${c.id}-du-dk`} label="Bác sĩ đủ điều kiện (mẫu số)" value={String(s.denominator)} />
-          <Stat testID={`dot-${c.id}-da-gui`} label="Đã gửi (tử số)" value={String(s.numerator)} />
+          <Stat testID={`dot-${c.id}-du-dk`} label="Tài khoản đủ điều kiện" value={String(s.denominator)} />
+          <Stat testID={`dot-${c.id}-da-gui`} label="Tài khoản đã gửi" value={String(s.numerator)} />
           <Stat testID={`dot-${c.id}-ty-le`} label="Tỷ lệ phản hồi" value={rateText(s)} />
+          <Stat label="Lượt gửi" value={String(data.surveyResponses?.filter(x => x.campaignId === c.id && x.status === 'submitted').length ?? 0)} />
           <Stat label="Đang trả lời" value={String(s.drafts)} />
         </View>
         {deps.length ? <View testID={`dot-${c.id}-theo-khoa`} style={{ gap: 2 }}>
@@ -90,7 +90,7 @@ export default function AdminSurvey() {
             <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{rateText(r)}</Text>
           </View>; })}
         </View> : null}
-        <Muted>{`Tỷ lệ phản hồi = bác sĩ đủ điều kiện đã gửi phản hồi chính thức / bác sĩ đủ điều kiện, cùng đợt, phiên bản và khoa. Mỗi bác sĩ tính một lần; bác sĩ đã gửi tính theo khoa lúc gửi; tài khoản bị khóa chưa gửi không vào mẫu số.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
+        <Muted>{`Tỷ lệ tính theo tài khoản đủ điều kiện, mỗi tài khoản tính một lần theo khoa ở lượt gửi đầu tiên. Số lượt gửi được thống kê riêng. Mẫu số loại trừ tài khoản đã bị khóa mà chưa gửi phản hồi.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Text style={[{ flex: 1, minWidth: 160, color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
           {c.status === 'open' && !minLockReason(data, c) ? <>
@@ -137,7 +137,7 @@ export default function AdminSurvey() {
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${responses.length} phản hồi đã gửi`}</Text>
         {groups.length ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Nhóm vết thương thường gặp: ${groups.map((g) => `${g.label} ${g.n}`).join(' · ')}`}</Text> : null}
         <View testID="xuat-csv"><Button label="Xuất CSV" icon="download-outline" variant="secondary" disabled={!responses.length} onPress={exportCsv} /></View>
-        <Muted>CSV gồm mã phản hồi, mã đợt, phiên bản, câu trả lời; không có thông tin bệnh nhân. Phản hồi nháp không xuất.</Muted>
+        <Muted>Tệp CSV gồm mã phản hồi, mã đợt, phiên bản và câu trả lời. Tệp không chứa thông tin bệnh nhân hay phản hồi nháp.</Muted>
       </Card>
       {responses.length === 0 ? <Card><Muted>Chưa có phản hồi nào được gửi cho bộ lọc này.</Muted></Card> : null}
       {(['core', 'extra'] as const).map((tier) => <Card key={tier} testID={`ket-qua-${tier}`} style={{ gap: 0, paddingVertical: 8 }}>
@@ -198,11 +198,17 @@ export default function AdminSurvey() {
     </>;
   })();
 
-  return <Screen header={<Header back title="Khảo sát tiêu chí" subtitle="Đợt khảo sát, kết quả, thống kê sử dụng" />}>
+  const ux = (data.experienceResponses ?? []).filter(x => x.submittedAt);
+  return <Screen header={<Header back title="Khảo sát và góp ý" subtitle="Đợt khảo sát, kết quả, thống kê sử dụng" />}>
     <Notice icon="phone-portrait-outline" tone="gray">Kết quả chỉ gồm dữ liệu lưu trên thiết bị này. Đây là thống kê mô tả, không dùng để kết luận chung.</Notice>
+    <Card style={{ gap: 8 }}>
+      <Text style={{color: C.text, fontWeight: '700'}}>Trải nghiệm ứng dụng · {ux.length} lượt</Text>
+      <Muted>Mỗi lượt gửi được tính riêng, một người có thể gửi nhiều lần.</Muted>
+      {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(
+        () => exportTextFile('trai-nghiem-' + Date.now() + '.csv', experienceCsv(ux)), 'Đã xuất phản hồi trải nghiệm.')} />}
+    </Card>
+    <Text style={{color: C.text, fontWeight: '700'}}>Khảo sát bộ tiêu chí</Text>
     <Segmented value={view} onChange={setView} options={[{ value: 'campaigns', label: 'Đợt' }, { value: 'results', label: 'Kết quả' }, { value: 'usage', label: 'Sử dụng' }]} />
-    {msg ? <Text testID="ks-thong-bao" style={{ color: C.green, fontWeight: '600' }}>{msg}</Text> : null}
-    {err ? <Text accessibilityRole="alert" testID="ks-loi" style={{ color: C.red, fontWeight: '600' }}>{err}</Text> : null}
     {view !== 'campaigns' ? filters : null}
     {view === 'campaigns' ? campaignsView : view === 'results' ? resultsView : usageView}
   </Screen>;

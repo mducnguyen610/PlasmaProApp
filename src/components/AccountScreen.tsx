@@ -1,10 +1,10 @@
+import { confirmDanger, notify } from '@/lib/dialog';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { Button, Card, Divider, Chip, Disclosure, Header, InfoRow, Muted, Screen, SwitchRow, type IconName, PatientAvatar } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
 import { localDay } from '@/lib/course';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
@@ -51,8 +51,7 @@ export function AccountScreen() {
         <View>
         <SettingRow icon="shield-checkmark-outline" title="Điều khoản và quyền riêng tư" value={me.termsAcceptedAt ? `Đã đồng ý ${fmtDate(localDay(me.termsAcceptedAt))}` : 'Chưa đồng ý bản mới'} onPress={() => router.push('/terms')} />
         {me.role === 'patient' && <SettingRow icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
-        {/* Stage 9A: bác sĩ và quản trị có trang Hướng dẫn chứa các câu giải thích chung đã chuyển khỏi màn làm việc. */}
-        {me.role !== 'patient' && <SettingRow icon="help-circle-outline" title="Hướng dẫn và giải thích" onPress={() => router.push('/help')} />}
+        {me.role === 'admin' && <SettingRow icon="help-circle-outline" title="Hướng dẫn và giải thích" onPress={() => router.push('/help')} />}
         <SettingRow icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
         </View>
       {me.role === 'patient' && <>
@@ -72,7 +71,7 @@ export function AccountScreen() {
           label="Khôi phục dữ liệu mô phỏng"
           variant="secondary"
           icon="refresh"
-          onPress={() => confirm('Khôi phục dữ liệu', 'Mọi thay đổi trong bản demo sẽ mất.', resetDemo)}
+          onPress={() => confirmDanger('Khôi phục dữ liệu', 'Mọi thay đổi trong bản demo sẽ mất.', resetDemo, 'Khôi phục')}
         />
       </Card>}
 

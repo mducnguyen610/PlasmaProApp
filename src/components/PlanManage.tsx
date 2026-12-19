@@ -1,3 +1,4 @@
+import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -6,7 +7,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDateTime, PLAN_STATUS } from '@/lib/format';
 import { planDeleteBlocker } from '@/lib/planVersion';
 import { useLookups, useStore } from '@/lib/store';
@@ -22,9 +22,9 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
     return (
       <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
         <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
-        <Notice icon="camera-outline">Cần một ảnh của vết chụp hôm nay, đã lưu, chất lượng Đạt và không đánh dấu Không sử dụng (không cần kết quả AI).</Notice>
+        <Notice icon="camera-outline">Cần ảnh chụp hôm nay, đã lưu, có chất lượng Đạt và không bị đánh dấu “Không sử dụng”. Không cần kết quả AI.</Notice>
         <Button label="Chụp ảnh vết thương" icon="camera" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />
-        <Muted>Sau khi chụp, mở ảnh và đánh giá chất lượng Đạt ở thẻ Nhãn ảnh.</Muted>
+        <Muted>Mở thẻ Nhãn ảnh để đánh giá chất lượng ảnh.</Muted>
       </Card>
     );
   }
@@ -66,7 +66,7 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
   const run = async (op: () => Promise<void>, done: string) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
-    try { await op(); notify(done, ''); }
+    try { await op(); success(done, ''); }
     catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };
@@ -105,7 +105,7 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
             <Muted>Phác đồ chưa có phiên điều trị nên xóa được. Mọi phiên bản của phác đồ này bị xóa; nhật ký giữ mã phác đồ, người xóa, thời điểm và lý do.</Muted>
             <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
             <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" loading={working} disabled={!delReason.trim()} reason="Nhập lý do xóa."
-              onPress={() => confirm('Xóa phác đồ', `Xóa ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này. Không hoàn tác được.`,
+              onPress={() => confirmDanger('Xóa phác đồ', `Xóa ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này. Không hoàn tác được.`,
                 () => run(async () => { await deletePlan(plan.protocolId!, delReason); setDelReason(''); }, 'Đã xóa phác đồ'), 'Xóa')} />
           </View>
         )}

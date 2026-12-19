@@ -120,7 +120,7 @@ t('REC-07 không lưu nhầm hồ sơ: vết của hồ sơ khác, hồ sơ khô
 t('REC-08 ảnh không qua cổng điều kiện, hoặc nguồn không khớp cổng, không được lưu', () => {
   const noGate = flowA('CAP-G1'); noGate.photo.capture = capture('CAP-G1', { gate: undefined });
   assert.throws(() => applyCaptureRecord(base(), noGate, ctx('6')), /điều kiện/);
-  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'wound' ? null : c.ok })) } });
+  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'light' ? null : c.ok })) } });
   assert.throws(() => applyCaptureRecord(base(), fake, ctx('6')), /điều kiện/);
   const gallery = flowA('CAP-G3'); gallery.photo.capture = capture('CAP-G3', { imageSource: 'gallery' });
   assert.throws(() => applyCaptureRecord(base(), gallery, ctx('6')), /Nguồn ảnh/);
@@ -474,4 +474,16 @@ t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng,
   assert.equal(d4.images.find((i) => i.id === r.imageId)!.stampEstimate, undefined);
 });
 
+
+t('Lưu riêng viền theo điểm chọn, giữ dự đoán gốc và trạng thái nhãn', () => {
+  const input = flowB('CAP-SEED');
+  const pts: [number, number][] = [[.3,.2],[.55,.25],[.6,.6],[.4,.53],[.3,.6]];
+  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'not_reviewed', referenceAreaCm2: null, referenceMethod: null }, outline: { points: pts, source: 'seeded', start: pts } }, ctx('5'));
+  const im = r.data.images.find(i => i.id === r.imageId)!;
+  assert.equal(im.verification?.status, 'not_reviewed');
+  assert.deepEqual(im.capture?.wound, input.photo.capture.wound);
+  assert.deepEqual(im.label?.outline,pts);
+  assert.equal(im.label?.outlineSource,'seeded');
+  assert.equal(im.label?.confirmedAt,undefined);
+});
 console.log(`captureRecord: ${n}/${n} đạt`);

@@ -11,6 +11,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
+import { useActivityDay } from '@/components/ActivityHeading';
+import { recordDay, visitMoment } from '@/lib/activityGroups';
 import { Text, useScaledSize } from '@/components/Text';
 import { Disclosure, Muted, WoundPhoto } from '@/components/ui';
 import { localDay } from '@/lib/course';
@@ -18,7 +20,7 @@ import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
-import { visitLabel, visitTime, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
+import { visitPhoto, visitLabel, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
 import { bar, C, F, numeric, radius, T } from '@/theme';
 
 const H = 200;
@@ -127,16 +129,16 @@ export function DateBadge({ iso }: { iso: string }) {
 export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }: { patient: Patient; wound: Wound; visits: Visit[]; loose: { patientSent: WoundImage[]; unassigned: WoundImage[] }; limit?: number }) {
   const { imagesOf } = useLookups();
   const [all, setAll] = useState(false);
-  const today = localDay();
+  const today = useActivityDay();
   const rows = [...visits].reverse();
   const shown = all ? rows : rows.slice(0, limit);
-  const byId = new Map(imagesOf(w.id).map((i) => [i.id, i]));
+  const historyImages = imagesOf(w.id);
   const looseCount = loose.patientSent.length + loose.unassigned.length;
   const open = (im: WoundImage) => router.push({ pathname: '/images/[id]', params: { id: im.id } });
   return (
     <View testID="lich-su-lan-kham" style={{ gap: 4 }}>
       {rows.length === 0 ? <Muted>Chưa có lần khám.</Muted> : shown.map((v, i) => {
-        const cover = v.imageIds.map((id) => byId.get(id)).find(Boolean);
+        const cover = visitPhoto(v, historyImages);
         return (
         <Pressable key={v.key} testID={`dong-lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
           accessibilityLabel={`Lần khám ${visitLabel(v, today)} ngày ${fmtDate(v.date)}, ${v.imageIds.length} ảnh, ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}
@@ -144,10 +146,10 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
           {cover ? <WoundPhoto image={cover} style={{ width: 64, height: 64, borderRadius: radius.s }} /> : <DateBadge iso={v.date} />}
           <View style={{ flex: 1, gap: 2 }}>
-            {/* 09/12/2026: ngày, giờ nếu có; dòng phụ mã lượt và số ảnh của riêng vết này trong lượt. */}
-            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${fmtDate(v.date)}${v.at && !v.inferred ? ` · ${visitTime(v.at)}` : ''}`}</Text>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${v.code ?? 'Theo ngày chụp'} · ${v.imageIds.length} ảnh`}</Text>
+            <Text style={{ color: C.text, fontWeight: '500' }}>{`${v.code ?? 'Theo ngày chụp'} · ${v.imageIds.length} ảnh`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{visitMoment(v, today)}</Text>
           </View>
+          {v.areaCm2 != null ? <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{formatAreaDisplay(v.areaCm2)}</Text> : null}
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>
         );
@@ -171,6 +173,7 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
 }
 
 function LooseGroup({ title, note, images, onOpen }: { title: string; note: string; images: WoundImage[]; onOpen: (im: WoundImage) => void }) {
+  const today = useActivityDay();
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: C.text, fontWeight: '700', fontSize: T.small }}>{title}</Text>
@@ -179,7 +182,7 @@ function LooseGroup({ title, note, images, onOpen }: { title: string; note: stri
         {images.map((im) => (
           <Pressable key={im.id} onPress={() => onOpen(im)} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id}, ${im.capture?.sourceDateKnown === false ? 'ngày chụp chưa rõ' : fmtDate(im.captureDate)}`} style={{ gap: 2 }}>
             <WoundPhoto image={im} style={{ width: 72, height: 72, borderRadius: radius.s }} />
-            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{im.capture?.sourceDateKnown === false ? 'Chưa rõ ngày' : fmtDate(im.captureDate).slice(0, 5)}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{im.capture?.sourceDateKnown === false ? 'Chưa rõ ngày' : recordDay(im.captureDate, today)}</Text>
           </Pressable>
         ))}
       </View>

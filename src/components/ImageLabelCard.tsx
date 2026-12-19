@@ -1,10 +1,10 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { OutlineEditor } from '@/components/OutlineEditor';
 import { Text } from '@/components/Text';
 import { Button, Chip, Choices, Disclosure, Divider, Field, InfoRow, Muted, Notice, SectionTitle, StepRow } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import {
@@ -85,7 +85,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const run = async (op: () => Promise<void>, done?: string) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
-    try { await op(); if (done) notify(done, ''); }
+    try { await op(); if (done) success(done, ''); }
     catch (e) { notify('Chưa lưu được nhãn', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };
@@ -132,7 +132,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
       {/* N4, XN-08 vùng vết */}
       {show(1) && <>
       <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Vùng vết</Text>
-      {editable ? <Muted>Chỉ khoanh viền vết. AI chỉ gợi ý; bác sĩ xác nhận, chỉnh hoặc khoanh tay.</Muted> : null}
+      {editable ? <Muted>Chỉ khoanh viền vết. AI chỉ gợi ý; bác sĩ xác nhận, chỉnh hoặc khoanh thủ công.</Muted> : null}
       {outline.length >= 3 || editingOutline ? (
         <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly={!editable || !editingOutline} onChange={moveOutline} />
       ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}

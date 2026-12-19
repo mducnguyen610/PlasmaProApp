@@ -366,3 +366,24 @@ export function areaStats(visits: Visit[]): { current: Visit | null; previous: C
   const unmeasuredLatest = last && (!c.latest || last.key !== c.latest.key) && last.areaCm2 === null ? last : null;
   return { current: c.latest, previous: c.change, first, unmeasuredLatest };
 }
+
+/** Mỗi lượt so sánh dùng đúng một ảnh, ưu tiên đại diện rồi nguồn số đo của lượt cũ. */
+export function visitPhoto<T extends { id: string; setRole?: string; status: string }>(visit: Visit, images: T[]): T | undefined {
+  const usable = images.filter(i => visit.imageIds.includes(i.id) && i.status !== 'excluded' && i.setRole !== 'supporting');
+  return usable.find(i => i.setRole === 'representative')
+    ?? usable.find(i => visit.areaFrom?.kind !== 'evaluation' && i.id === visit.areaFrom?.id)
+    ?? usable[0];
+}
+
+/** Lượt có ảnh xem được, mới nhất trước. Giữ ảnh phụ, bỏ ảnh bị loại hoặc đã thay. */
+export function photoVisits<I extends VImg & { replacedBy?: string }>(visits: Visit[], images: I[]) {
+  const byId = new Map(images.map(i => [i.id, i]));
+  return [...visits].reverse().flatMap(visit => {
+    const photos = visit.imageIds.flatMap(id => {
+      const im = byId.get(id);
+      return im && im.status !== 'excluded' && !im.replacedBy ? [im] : [];
+    });
+    const primary = visitPhoto(visit, photos);
+    return primary ? [{ visit, primary, ids: new Set(photos.map(i => i.id)) }] : [];
+  });
+}

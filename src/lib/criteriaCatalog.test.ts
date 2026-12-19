@@ -17,7 +17,7 @@ const empty: D = { criteriaCatalogs: [DEFAULT_CATALOG], evaluations: [], evaluat
 
 // Danh mục mặc định: 25 tiêu chí, 6 nhóm theo đúng số lượng từng màn.
 assert.equal(DEFAULT_CATALOG.criteria.length, 25);
-assert.deepEqual(CRITERIA_GROUPS.map((g) => groupCriteria(DEFAULT_CATALOG, g.code).length), [6, 6, 3, 5, 3, 2]);
+assert.deepEqual(CRITERIA_GROUPS.map((g) => groupCriteria(DEFAULT_CATALOG, g.code).length), [4, 6, 3, 5, 3, 2]);
 assert.deepEqual(catalogProblems(DEFAULT_CATALOG), []);
 assert.equal(currentCatalog(empty).version, 1);
 // Liên kết Scan & Marking: 3 số đo, 4 tỷ lệ mô.

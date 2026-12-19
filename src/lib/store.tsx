@@ -1,11 +1,14 @@
+import type { PictureRef } from 'expo-camera';
+import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type BarcodeTarget } from './barcode';
+import { barcodeVault, hospitalSite } from './barcodeVault';
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
-import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError, TERMS_VERSION } from './access';
-import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, isPendingActivation, isSampleAccount, isRecordUsername, MAX_ACTIVATION_ATTEMPTS, normalizeUsername, verifyPassword } from './auth';
+import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError } from './access';
+import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, availableDemo, isSampleAccount } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPersistence, withSetImages } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { reassignDevice } from './devices';
@@ -26,8 +29,9 @@ import { createSeed } from './seed';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
+import { saveExperience, type Experience } from './experienceSurvey';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscardResponseEdit, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
-import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, assessmentSourceProblem } from './captureSet';
+import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canAccessCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
 import { draftImageBackend, webSetImages } from './draftImageBackend';
 import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
@@ -115,8 +119,7 @@ interface Store {
   ready: boolean;
   data: AppData;
   me: Account | null;
-  authenticate: (username: string, password: string, agreed: boolean) => Promise<void>;
-  register: (input: { name: string; username: string; password: string; role: Account['role']; phone: string; birthYear: number; sex: Patient['sex']; agreed: boolean; researchConsent: boolean }) => Promise<void>;
+  loginDemo: (role: Account['role']) => void;
   setResearchConsent: (consent: boolean) => Promise<void>;
   logout: () => void;
   finishOnboarding: () => Promise<void>;
@@ -126,8 +129,6 @@ interface Store {
    * chỉ trùng số thì ném PhoneDuplicateWarning trừ khi allowPhoneDuplicate.
    */
   addPatient: (p: Omit<Patient, 'id' | 'code' | 'createdAt' | 'researchCode' | 'birthYear'> & { birthDate: string }, woundLocation?: string, opts?: { allowPhoneDuplicate?: boolean }) => Promise<{ patient: Patient; activation: Activation }>;
-  issueActivation: (patientId: string) => Promise<Activation>;
-  activateAccount: (input: { username: string; code: string; password: string; agreed: boolean; researchConsent?: boolean }) => Promise<void>;
   /**
    * Quản trị: chỉ đổi bác sĩ phụ trách (Q01, giữ nguyên như cũ). Bác sĩ phụ trách: họ tên, năm sinh, số điện thoại, đồng ý nghiên cứu;
    * trường khác (doctorId, id, code, lưu trữ) bị từ chối. Nhánh bác sĩ ghi bộ nhớ máy trước rồi mới cập nhật (CR-01).
@@ -168,6 +169,7 @@ interface Store {
   /** 16/12/2026: đổi ảnh đại diện của bộ đã lưu (kết quả cũ ở lại với ảnh cũ). */
   changeRepresentative: (setId: string, imageId: string) => Promise<void>;
   /** 16/12/2026: khảo sát bộ tiêu chí. */
+  recordExperience: (form: Experience, submit: boolean) => Promise<void>;
   saveSurveyResponse: (r: SurveyResponse) => Promise<void>;
   submitSurveyResponse: (r: SurveyResponse) => Promise<void>;
   /** 16/12/2026 (review PR 101, P1-01): hủy thay đổi chưa gửi của phản hồi đã gửi. */
@@ -211,7 +213,8 @@ interface Store {
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
-  addCodePatient: () => Promise<Patient>;
+  scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget, lookupOnly?: boolean) => Promise<Patient>;
+  readBarcode: (id: string) => Promise<string>;
   /**
    * Giai đoạn B (CN3 P2, P6, P7): vết đang có phác đồ mở (nháp, đang áp dụng, tạm dừng) thì lưu thành phiên bản mới của phác đồ đó.
    * Không có thì tạo phác đồ mới cho đợt khác, cần ảnh căn cứ hợp lệ trong ngày (P1, P3): basisImageId.
@@ -231,10 +234,6 @@ interface Store {
   changeSessionSlot: (input: { protocolId: string; date: string; kind: 'postpone' | 'cancel'; newDate?: string; reason: string }) => Promise<void>;
   /** M27: điện thoại bệnh nhân ghi mốc máy báo STA running (on) hoặc bỏ mốc khi mất kết nối giữa phiên (off). */
   setSessionLive: (input: { patientId: string; woundId?: string; startedAt: string } | null) => void;
-  /** TC-8, TC-11: đổi mật khẩu của chính tài khoản, chỉ trên máy (chưa có máy chủ). */
-  changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
-  /** TC-11: email liên hệ của chính tài khoản. */
-  updateMyContact: (input: { email: string }) => Promise<void>;
   setDevicePower: (deviceId: string, on: boolean) => void;
   simulateSession: (deviceId: string) => { ok: boolean; message: string };
   /** Giai đoạn B (CN4 D1, AU-25): quản trị thêm, sửa danh mục máy (mã, số sê-ri, dòng máy). */
@@ -282,17 +281,6 @@ interface Store {
  * read_failed: kho không đọc được; ứng dụng không ghi để khỏi đè dữ liệu cũ.
  */
 export type PersistIssue = { kind: 'write_failed' } | { kind: 'unreadable'; backupKey: string | null } | { kind: 'read_failed' };
-
-/**
- * Đăng nhập đúng mật khẩu nhưng tài khoản chưa đồng ý phiên bản điều khoản hiện hành (R8).
- * Màn đăng nhập bắt lỗi này để hiện ô đồng ý; người đã đồng ý đúng phiên bản không bị hỏi lại.
- */
-export class TermsRequiredError extends Error {
-  constructor(public reason: 'first' | 'updated') {
-    super(reason === 'first' ? 'Hãy đọc và đồng ý điều khoản trước lần đăng nhập đầu tiên.' : `Điều khoản đã cập nhật (phiên bản ${TERMS_VERSION}). Hãy đọc và đồng ý để tiếp tục.`);
-    this.name = 'TermsRequiredError';
-  }
-}
 
 /** Ghi vào bộ nhớ máy thất bại (đầy bộ nhớ, bị chặn). Dữ liệu chưa được lưu. */
 /** Lần ghi bị từ chối vì làm phát sinh lỗi quan hệ dữ liệu (gói D). Dữ liệu trên màn và trong bộ nhớ máy không đổi. */
@@ -376,7 +364,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // Vừa đọc từ bộ nhớ máy: không cần ghi lại, trừ khi vừa chuyển đổi (đã sao lưu) thì để hiệu ứng ghi nền ghi bản mới.
           persistedRef.current = migrated && backedUp ? null : saved;
         }
-        if (sess) setMeId(sess);
+        if (sess) {
+          const accounts = dataRef.current.accounts;
+          const savedAccount = accounts.find(a => a.id === sess);
+          if (savedAccount && availableDemo(accounts, savedAccount.role) === savedAccount) setMeId(sess);
+          else await persistence.clearSession().catch(() => {});
+        }
         // Giai đoạn B (CN2 A1, XN-10): bỏ luồng "chụp trước, tạo hồ sơ sau", không còn ảnh chưa liên kết.
         // Ảnh chờ còn sót từ bản cũ được bỏ một lần: xóa tệp tạm và khóa lưu riêng. Dữ liệu chính (hồ sơ, ảnh đã lưu) không đổi.
         const held = await persistence.loadPending();
@@ -446,13 +439,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const commit = useCallback(async (fn: (d: AppData) => AppData) => {
     await commitQueue.current!(fn);
   }, []);
-  const me = data.accounts.find((a) => a.id === meId && !a.locked && !a.pendingApproval) ?? null;
+  const session = data.accounts.find(a => a.id === meId);
+  const me = session && availableDemo(data.accounts, session.role) === session ? session : null;
   const meRef = useRef(me);
-  useEffect(() => {
+  // Khi mở thẳng màn chụp, đồng bộ tài khoản trước khi hiệu ứng khôi phục nháp kiểm tra quyền.
+  useLayoutEffect(() => {
     meRef.current = me;
   }, [me]);
 
-  const login = useCallback((id: string) => {
+  const loginDemo = useCallback((role: Account['role']) => {
+    const account = availableDemo(dataRef.current.accounts, role);
+    if (!account || meRef.current) return;
+    const id = account.id;
     setMeId(id);
     persistence.saveSession(id).catch(() => {});
   }, []);
@@ -469,52 +467,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const resetDemo = () => {
     if (meRef.current?.role !== 'admin') throw new Error('Cần quyền quản trị.');
     update(() => createSeed()); logout();
-  };
-  // Chỉ hỏi đồng ý điều khoản khi tài khoản chưa đồng ý phiên bản hiện hành (đề xuất 4, rủi ro R8).
-  const authenticate: Store['authenticate'] = async (username, password, agreed) => {
-    const account = dataRef.current.accounts.find(a => a.username.toLowerCase() === normalizeUsername(username));
-    if (account && isPendingActivation(account)) throw new Error('Tài khoản chưa kích hoạt. Hãy chọn "Kích hoạt tài khoản" và nhập mã bác sĩ đưa.');
-    if (!account || !await verifyPassword(account, password)) throw new Error('Tên đăng nhập hoặc mật khẩu chưa đúng.');
-    const current = dataRef.current.accounts.find(a => a.id === account.id)!;
-    if (current.pendingApproval) throw new Error('Tài khoản đang chờ quản trị duyệt.');
-    if (current.locked) throw new Error('Tài khoản đã bị khóa.');
-    if (current.termsVersion !== TERMS_VERSION) {
-      if (!agreed) throw new TermsRequiredError(current.termsVersion ? 'updated' : 'first');
-      await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === account.id ? { ...a, termsVersion: TERMS_VERSION, termsAcceptedAt: nowIso() } : a) }));
-    }
-    login(account.id);
-  };
-  const register: Store['register'] = async (input) => {
-    const username = normalizeUsername(input.username);
-    if (!input.agreed) throw new Error('Bạn cần đồng ý điều khoản.');
-    if (input.name.trim().length < 2) throw new Error('Hãy nhập họ và tên.');
-    if (!/^[a-z0-9_.]{4,32}$/.test(username)) throw new Error('Tên đăng nhập gồm 4–32 chữ không dấu, số, dấu chấm hoặc gạch dưới.');
-    if (isRecordUsername(username)) throw new Error('Tên đăng nhập dạng mã hồ sơ (bn...) dành cho tài khoản bác sĩ tạo. Nếu bác sĩ đã đưa mã kích hoạt, hãy dùng "Kích hoạt tài khoản".');
-    if (input.password.length < 8) throw new Error('Mật khẩu cần ít nhất 8 ký tự.');
-    if (!/^(0[0-9]{9}|\+84[0-9]{9})$/.test(input.phone.replace(/\s/g, ''))) throw new Error('Số điện thoại chưa đúng định dạng.');
-    if (input.role === 'patient' && (!Number.isInteger(input.birthYear) || input.birthYear < 1900 || input.birthYear > new Date().getFullYear())) throw new Error('Năm sinh chưa hợp lệ.');
-    const salt = Crypto.randomUUID();
-    const passwordHash = await hashDemoPassword(input.password, salt);
-    if (dataRef.current.accounts.some(a => a.username.toLowerCase() === username)) throw new Error('Tên đăng nhập đã được sử dụng.');
-    const id = 'u-' + Crypto.randomUUID();
-    const patientId = 'p-' + Crypto.randomUUID();
-    const isPatient = input.role === 'patient';
-    const account: Account = {
-      id, name: input.name.trim(), username, role: input.role, locked: !isPatient, pendingApproval: !isPatient,
-      passwordSalt: salt, passwordHash, patientId: isPatient ? patientId : undefined,
-      researchAccess: false, termsAcceptedAt: nowIso(), termsVersion: TERMS_VERSION,
-    };
-    const researchCode = 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
-    await commit(d => ({
-      ...d, accounts: [...d.accounts, account],
-      patients: isPatient ? [...d.patients, {
-        id: patientId, code: 'BN' + String(d.counters.patient + 1).padStart(3, '0'),
-        researchCode,
-        name: account.name, phone: input.phone.trim(), birthYear: input.birthYear, sex: input.sex, doctorId: '',
-        researchConsent: input.researchConsent, consentDate: input.researchConsent ? nowIso() : undefined, createdAt: todayIso(),
-      }] : d.patients,
-      counters: { ...d.counters, patient: d.counters.patient + (isPatient ? 1 : 0) },
-    }));
   };
   // allowArchived: chỉ các thao tác được làm trên hồ sơ đã lưu trữ (khôi phục, thu hồi máy). Mặc định hồ sơ đã lưu trữ chỉ xem,
   // để không phát sinh ảnh, đánh giá, đợt điều trị, vết thương hay giao máy mới.
@@ -573,46 +525,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       counters: { ...d.counters, patient: n },
     }));
     return { patient, activation };
-  };
-
-  const issueActivation: Store['issueActivation'] = async (patientId) => {
-    requireDoctor(patientId);
-    const patient = dataRef.current.patients.find(p => p.id === patientId)!;
-    const existing = dataRef.current.accounts.find(a => a.patientId === patientId);
-    if (existing && !isPendingActivation(existing)) throw new Error('Tài khoản đã kích hoạt; bệnh nhân đăng nhập bằng mật khẩu của mình.');
-    const { account, activation } = await newActivation(patient, existing, dataRef.current.accounts);
-    await commit(d => ({ ...d, accounts: existing ? d.accounts.map(a => a.id === account.id ? account : a) : [...d.accounts, account] }));
-    return activation;
-  };
-
-  const activateAccount: Store['activateAccount'] = async ({ username, code, password, agreed, researchConsent }) => {
-    if (!agreed) throw new Error('Bạn cần đồng ý điều khoản.');
-    if (password.length < 8) throw new Error('Mật khẩu cần ít nhất 8 ký tự.');
-    const invalid = 'Mã kích hoạt không đúng hoặc đã hết hạn. Hãy nhờ bác sĩ cấp mã mới.';
-    const account = dataRef.current.accounts.find(a => a.username.toLowerCase() === normalizeUsername(username));
-    if (!account || !isPendingActivation(account) || !account.activationHash || !account.activationSalt) throw new Error(invalid);
-    if (!account.activationExpiresAt || account.activationExpiresAt < nowIso()) throw new Error(invalid);
-    const cleared = { activationHash: undefined, activationSalt: undefined, activationExpiresAt: undefined, activationAttempts: undefined };
-    if (await hashDemoPassword(code.trim(), account.activationSalt) !== account.activationHash) {
-      const attempts = (account.activationAttempts ?? 0) + 1;
-      const spent = attempts >= MAX_ACTIVATION_ATTEMPTS;
-      await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === account.id ? { ...a, ...(spent ? cleared : { activationAttempts: attempts }) } : a) }));
-      throw new Error(spent ? 'Nhập sai quá nhiều lần, mã đã bị hủy. Hãy nhờ bác sĩ cấp mã mới.' : `Mã kích hoạt chưa đúng. Còn ${MAX_ACTIVATION_ATTEMPTS - attempts} lần thử.`);
-    }
-    const salt = Crypto.randomUUID();
-    const passwordHash = await hashDemoPassword(password, salt);
-    // Giai đoạn B (CN2 N10, C1): bệnh nhân tự chọn đồng ý dùng dữ liệu khi kích hoạt; không chọn vẫn dùng ứng dụng bình thường.
-    const consentAt = nowIso();
-    await commit(d => ({
-      ...d,
-      accounts: d.accounts.map(a => a.id === account.id
-        ? { ...a, ...cleared, passwordSalt: salt, passwordHash, termsVersion: TERMS_VERSION, termsAcceptedAt: nowIso() }
-        : a),
-      patients: account.patientId && researchConsent !== undefined
-        ? d.patients.map(p => p.id === account.patientId ? { ...p, researchConsent, consentDate: researchConsent ? consentAt : p.consentDate } : p)
-        : d.patients,
-    }));
-    login(account.id);
   };
 
   const updatePatient: Store['updatePatient'] = (id, patch) => {
@@ -773,8 +685,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return image;
   };
 
+  // Kiểm ngay trong hàng đợi ghi vì ảnh đại diện có thể đổi sau khi mở màn hình.
+  const commitMarks = (imageId: string, write: (d: AppData) => AppData) => commit(d => {
+    const reason = markSourceProblem(d, imageId);
+    if (reason) throw new Error(reason);
+    return write(d);
+  });
+
   const labelImage: Store['labelImage'] = (imageId, area, method, note) =>
-    commit((d) => ({
+    commitMarks(imageId, (d) => ({
       ...d,
       images: d.images.map((im) => {
         if (im.id !== imageId) return im;
@@ -807,18 +726,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setExcluded: Store['setExcluded'] = async (imageId, reason) => {
     const image = dataRef.current.images.find(i => i.id === imageId);
     if (!image) return;
-    requireDoctor(image.patientId);
-    await commit(d => ({ ...d, images: d.images.map(im => im.id !== imageId ? im : reason
-      ? { ...im, status: 'excluded', excludeReason: reason, researchReady: false }
-      : { ...im, status: im.areaCm2 === null ? 'unlabeled' : 'labeled', excludeReason: undefined }) }));
+    const actor = requireDoctor(image.patientId);
+    await commit(d => {
+      const current = d.images.find(im => im.id === imageId);
+      if (!current || current.patientId !== image.patientId || requireDoctor(current.patientId).id !== actor.id)
+        throw new Error('Không còn quyền chỉnh sửa ảnh.');
+      if (current.replacedBy) throw new Error('Ảnh đã được thay, chỉ xem được.');
+      return { ...d, images: d.images.map(im => im.id !== imageId ? im : reason
+        ? { ...im, status: 'excluded', excludeReason: reason, researchReady: false }
+        : { ...im, status: im.areaCm2 === null ? 'unlabeled' : 'labeled', excludeReason: undefined }) };
+    });
   };
   const requestRetake: Store['requestRetake'] = async (imageId, note) => {
     const image = dataRef.current.images.find(i => i.id === imageId);
     if (!image) return;
-    requireDoctor(image.patientId);
+    const actor = requireDoctor(image.patientId);
     const whyRetake = retakeBlocker(note);
     if (whyRetake) throw new Error(whyRetake);
-    await commit(d => ({ ...d, images: d.images.map(im => im.id === imageId ? { ...im, retakeRequested: note ?? undefined, researchReady: note ? false : im.researchReady } : im) }));
+    await commit(d => {
+      const current = d.images.find(im => im.id === imageId);
+      if (!current || current.patientId !== image.patientId || requireDoctor(current.patientId).id !== actor.id)
+        throw new Error('Không còn quyền chỉnh sửa ảnh.');
+      if (note && current.replacedBy) throw new Error('Ảnh đã được thay, chỉ xem được.');
+      return { ...d, images: d.images.map(im => im.id === imageId ? { ...im, retakeRequested: note ?? undefined, researchReady: note ? false : im.researchReady } : im) };
+    });
   };
 
   const saveImageLabel: Store['saveImageLabel'] = async (imageId, patch) => {
@@ -828,7 +759,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (patch.outline && (patch.outline.length < 3 || patch.outline.some(([x, y]) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1)))) throw new Error('Vùng vết cần ít nhất 3 điểm nằm trong ảnh.');
     if (patch.quality === 'fail' && !patch.qualityReason?.trim()) throw new Error('Chọn lý do ảnh không đạt.');
     const at = nowIso();
-    await commit((d) => ({
+    await commitMarks(imageId, (d) => ({
       ...d,
       images: d.images.map((im) => {
         if (im.id !== imageId) return im;
@@ -847,7 +778,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (missing.length) throw new Error(`Chưa xác nhận được, còn thiếu: ${missing.join('; ')}.`);
     if (im0.label?.confirmedAt) return;
     const at = nowIso();
-    await commit((d) => ({
+    await commitMarks(imageId, (d) => ({
       ...d,
       images: d.images.map((im) => (im.id !== imageId ? im : {
         ...im,
@@ -880,17 +811,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const setLabelDraft: Store['setLabelDraft'] = async (imageId, draft) => {
     const im = dataRef.current.images.find((i) => i.id === imageId);
-    if (!im) return;
+    if (!im) throw new Error('Không tìm thấy ảnh.');
     const actor = requireDoctor(im.patientId);
     await commit((d) => {
-      const rest = (d.labelDrafts ?? []).filter((x) => x.imageId !== imageId);
+      const owner = d.patients.find(p => p.id === im.patientId);
+      if (actorNow()?.id !== actor.id || !canManagePatient(actorNow(), owner) || owner?.archivedAt ||
+        !d.images.some(i => i.id === imageId && i.patientId === im.patientId && i.woundId === im.woundId))
+        throw new Error('Không còn quyền chỉnh sửa ảnh.');
+      const reason = draft && markSourceProblem(d, imageId);
+      if (reason) throw new Error(reason);
+      const rest = (d.labelDrafts ?? []).filter((x) => x.imageId !== imageId || x.by !== actor.id);
       return { ...d, labelDrafts: draft ? [...rest, { imageId, by: actor.id, at: nowIso(), step: draft.step, state: draft.state }] : rest };
     });
   };
   const saveCaptureRecord: Store['saveCaptureRecord'] = async (input) => {
     const d0 = dataRef.current;
-    const prior = d0.images.find((i) => i.capture?.captureId === input.photo.capture.captureId);
-    if (prior) return { patientId: prior.patientId, woundId: prior.woundId, imageId: prior.id, evaluationId: d0.evaluations.find((e) => e.imageId === prior.id)?.id ?? '', duplicate: true };
     // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };
     const n = Math.max(d0.counters.image, ...d0.images.map((i) => Number(i.id.replace(/\D/g, '')) || 0)) + 1;
@@ -899,33 +834,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const setIn = input.set ? { ...input.set, id: 'cs-' + Crypto.randomUUID(), supporting: input.set.supporting.map((sp, k) => ({ ...sp, id: `IMG${String(n + k + 1).padStart(4, '0')}` })) } : undefined;
     const last = n + (setIn?.supporting.length ?? 0);
     const now = nowIso(), today = todayIso();
-    applyCaptureRecord(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor: actorNow(), now, today, ids });
+    const actor = actorNow();
+    const checked = applyCaptureRecord(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor, now, today, ids });
+    if (checked.duplicate) return { patientId: checked.patientId, woundId: checked.woundId, imageId: checked.imageId, evaluationId: checked.evaluationId, duplicate: true };
     update(d => ({ ...d, counters: { ...d.counters, image: Math.max(d.counters.image, last) } }));
-    const stored = await persistImageFile(input.photo.uri, ids.imageId, input.photo.ext);
-    const supStored: string[] = [];
-    if (setIn) for (const sp of setIn.supporting) supStored.push(await persistImageFile(sp.photo.uri, sp.id, sp.photo.ext));
-    const setFinal = setIn ? { ...setIn, supporting: setIn.supporting.map((sp, k) => ({ ...sp, photo: { ...sp.photo, uri: supStored[k] } })) } : undefined;
-    let capture = input.photo.capture;
-    if (capture.ar?.depth && Platform.OS !== 'web') {
-      const depth = capture.ar.depth;
-      const depthUri = await persistImageFile(depth.uri, `${ids.imageId}-depth`, depth.format === 'uint16_mm_le' ? 'depth16' : 'depth32');
-      const confidenceUri = depth.confidenceUri ? await persistImageFile(depth.confidenceUri, `${ids.imageId}-confidence`, 'confidence8') : undefined;
-      capture = { ...capture, ar: { ...capture.ar, depth: { ...depth, uri: depthUri, ...(confidenceUri ? { confidenceUri } : {}) } } };
-    }
+    // Theo dõi cả ảnh bổ sung và tệp độ sâu nếu việc chép dừng giữa chừng.
+    const copied: string[] = [];
+    const copy = async (uri: string, id: string, ext: string) => {
+      const file = await persistImageFile(uri, id, ext);
+      if (file !== uri) copied.push(file);
+      return file;
+    };
     let result: ReturnType<typeof applyCaptureRecord> | null = null;
+    let committed = false;
     try {
+      const stored = await copy(input.photo.uri, ids.imageId, input.photo.ext);
+      const supStored: string[] = [];
+      if (setIn) for (const sp of setIn.supporting) supStored.push(await copy(sp.photo.uri, sp.id, sp.photo.ext));
+      const setFinal = setIn ? { ...setIn, supporting: setIn.supporting.map((sp, k) => ({ ...sp, photo: { ...sp.photo, uri: supStored[k] } })) } : undefined;
+      let capture = input.photo.capture;
+      if (capture.ar?.depth && Platform.OS !== 'web') {
+        const depth = capture.ar.depth;
+        const depthUri = await copy(depth.uri, `${ids.imageId}-depth`, depth.format === 'uint16_mm_le' ? 'depth16' : 'depth32');
+        const confidenceUri = depth.confidenceUri ? await copy(depth.confidenceUri, `${ids.imageId}-confidence`, 'confidence8') : undefined;
+        capture = { ...capture, ar: { ...capture.ar, depth: { ...depth, uri: depthUri, ...(confidenceUri ? { confidenceUri } : {}) } } };
+      }
       await commit((d) => {
+        if (actorNow()?.id !== actor?.id) throw new Error('Phiên lưu ảnh đã kết thúc.');
         result = applyCaptureRecord(d, { ...input, set: setFinal, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids });
         return result.data;
       });
-    } catch (e) {
-      // Ghi lỗi: bỏ tệp vừa chép để không còn ảnh tạm không ai quản lý. Ảnh vẫn ở màn để thử lại.
-      if (stored !== input.photo.uri) await removeImageFile(stored);
-      if (setIn) for (const [k, u] of supStored.entries()) if (u !== setIn.supporting[k].photo.uri) await removeImageFile(u);
-      throw e;
+      committed = !result!.duplicate;
+    } finally {
+      if (!committed) {
+        for (const uri of copied) await removeImageFile(uri);
+      }
     }
     const r = result!;
-    if (r.duplicate && stored !== input.photo.uri) await removeImageFile(stored);
     return { patientId: r.patientId, woundId: r.woundId, imageId: r.imageId, evaluationId: r.evaluationId, duplicate: r.duplicate, ...(setIn && !r.duplicate ? { captureSetId: setIn.id } : {}) };
   };
   const addLabeledEvaluation: Store['addLabeledEvaluation'] = async (input) => {
@@ -972,12 +917,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const saveCaptureDraft: Store['saveCaptureDraft'] = async (draft) => {
     const actor = actorNow();
-    if (!actor || actor.role !== 'doctor') throw new Error('Chỉ bác sĩ được lưu nháp bộ ảnh.');
+    if (!canAccessCaptureDraft(dataRef.current, draft, actor)) throw new Error('Không có quyền lưu nháp bộ ảnh.');
     // 16/12/2026 (review PR 101, P1-03): chép ảnh mới vào nơi lưu bền (IndexedDB trên web, tệp trong bộ nhớ ứng dụng trên máy),
     // ghi nháp chỉ với đường dẫn bền; tệp cũ (ảnh bị thay, bị xóa) chỉ bỏ sau khi ghi nháp thành công.
     const prev = (dataRef.current.captureDrafts ?? []).find((x) => x.id === draft.id || x.scope === draft.scope);
     const r = await persistDraftShots(draftImageBackend, draft);
-    try { await commit((d) => applySaveCaptureDraft(d, r.persisted, actor)); }
+    try { await commit((d) => applySaveCaptureDraft(d, r.persisted, actorNow())); }
     catch (e) {
       for (const u of staleDraftFiles(r.persisted, prev)) await draftImageBackend.remove(u).catch(() => undefined);
       throw e;
@@ -986,7 +931,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return r.display;
   };
   /** Mở lại nháp: đường dẫn hiển thị cho từng ảnh; ảnh mất bị bỏ khỏi bộ (lịch sử ghi lại) và báo thứ tự ảnh mất. */
-  const restoreCaptureDraft: Store['restoreCaptureDraft'] = async (draft) => restoreDraft(draftImageBackend, draft, nowIso());
+  const restoreCaptureDraft: Store['restoreCaptureDraft'] = async (draft) => {
+    const current = () => {
+      const d = dataRef.current;
+      const stored = d.captureDrafts?.find(x => x.id === draft.id && x.scope === draft.scope && x.updatedAt === draft.updatedAt);
+      if (!stored || !canAccessCaptureDraft(d, stored, actorNow())) throw new Error('Nháp không còn khả dụng.');
+      return stored;
+    };
+    const restored = await restoreDraft(draftImageBackend, current(), nowIso());
+    current();
+    return restored;
+  };
   const officialUris = () => new Set(dataRef.current.images.map((i) => i.uri).filter((u): u is string => !!u));
   const dropCaptureDraft: Store['dropCaptureDraft'] = async (id) => {
     const dr = (dataRef.current.captureDrafts ?? []).find((x) => x.id === id);
@@ -997,6 +952,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyChangeRepresentative(d, setId, imageId, { actor: actorNow(), now }));
   };
+  const recordExperience: Store['recordExperience'] = (form, submit) => commit(d => saveExperience(d, actorNow(), form, submit, nowIso()));
   const saveSurveyResponse: Store['saveSurveyResponse'] = async (r) => { const now = nowIso(); await commit((d) => applySaveResponse(d, r, { actor: actorNow(), now })); };
   const submitSurveyResponse: Store['submitSurveyResponse'] = async (r) => { const now = nowIso(); await commit((d) => applySubmitResponse(d, r, { actor: actorNow(), now })); };
   const discardSurveyEdit: Store['discardSurveyEdit'] = async (campaignId) => { const now = nowIso(); await commit((d) => applyDiscardResponseEdit(d, campaignId, { actor: actorNow(), now })); };
@@ -1068,18 +1024,57 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
   };
-  const addCodePatient: Store['addCodePatient'] = async () => {
+  const scanPatient: Store['scanPatient'] = async (picture, active, target, lookupOnly) => {
+    const vault = barcodeVault;
     const actor = actorNow();
-    if (!actor || actor.locked || actor.role !== 'doctor') throw new Error('Cần quyền bác sĩ.');
-    const id = 'p-' + Crypto.randomUUID();
-    const researchCode = 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
-    let created: Patient | null = null;
-    await commit((d) => {
-      const next = nextPatientCode(d.patients, d.counters.patient);
-      created = codeOnlyPatient({ id, code: next.code, doctorId: actor.id, today: todayIso(), researchCode });
-      return { ...d, patients: [...d.patients, created], counters: { ...d.counters, patient: next.n } };
-    });
-    return created!;
+    if (!vault || !actor || actor.role !== 'doctor' || actor.locked || actor.pendingApproval) throw new BarcodeError('Không thể quét mã.');
+    const ensureActive = () => {
+      if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
+    };
+    const first = !dataRef.current.barcodeLinks?.length;
+    if (lookupOnly && first) throw new BarcodeError('Chưa có mã đã liên kết trên máy.');
+    const scan = await vault.inspect(picture, hospitalSite, first);
+    if (!scan) throw new BarcodeError('Chỉ đặt một mã trong khung. Giữ máy ổn định và quét lại.');
+    let saved = false;
+    try {
+      ensureActive();
+      const plan = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest, target);
+      if (lookupOnly && (plan.kind !== 'open' || plan.patient.archivedAt))
+        throw new BarcodeError('Không tìm thấy hồ sơ đang theo dõi cho mã này.');
+      if (plan.kind === 'open') return plan.patient;
+      const id = plan.kind === 'create' ? 'p-' + Crypto.randomUUID() : plan.patient.id;
+      const candidate = codeOnlyPatient({ id, code: '', doctorId: actor.id, today: todayIso(),
+        researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() });
+      const at = nowIso();
+      saved = await vault.save(scan.token, id, scan.digest, first);
+      if (!saved) throw new BarcodeError('Chưa lưu được ảnh mã.');
+      await commit(d => {
+        ensureActive();
+        return linkBarcode(d, actor.id, hospitalSite, scan, target, candidate, at,
+          () => nextPatientCode(d.patients, d.counters.patient));
+      });
+      ensureActive();
+      const resolved = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest);
+      if (resolved.kind !== 'open') throw new BarcodeError('Chưa xác định được hồ sơ.');
+      if (target?.previous) await vault.remove(target.previous).catch(() => false);
+      return resolved.patient;
+    } finally {
+      await vault.discard(scan.token).catch(() => {});
+      if (saved && !dataRef.current.barcodeLinks?.some(b => b.fileId === scan.token))
+        await vault.remove(scan.token).catch(() => false);
+    }
+  };
+
+  const readBarcode: Store['readBarcode'] = async id => {
+    const actor = meRef.current?.id;
+    const link = dataRef.current.barcodeLinks?.find(b => b.patientId === id);
+    if (!barcodeVault || !actor || !link || link.site !== hospitalSite) throw new BarcodeError('Không có ảnh mã trên máy.');
+    barcodeOwner(dataRef.current, actor, id);
+    const image = await barcodeVault.read(link.fileId, id, link.digest);
+    if (meRef.current?.id !== actor || !dataRef.current.barcodeLinks?.some(b => b.patientId === id && b.fileId === link.fileId))
+      throw new BarcodeError('Phiên xem đã kết thúc.');
+    barcodeOwner(dataRef.current, actor, id);
+    return image;
   };
 
   const savePlan: Store['savePlan'] = (p) => {
@@ -1271,25 +1266,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...d,
       liveSessions: [...(d.liveSessions ?? []).filter((l) => l.deviceId !== dev.id), ...(input ? [{ deviceId: dev.id, patientId: input.patientId, woundId: input.woundId, startedAt: input.startedAt }] : [])],
     }));
-  };
-
-  const changePassword: Store['changePassword'] = async (oldPassword, newPassword) => {
-    const actor = dataRef.current.accounts.find((a) => a.id === meRef.current?.id);
-    if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-    if (!await verifyPassword(actor, oldPassword)) throw new Error('Mật khẩu hiện tại chưa đúng.');
-    if (newPassword.length < 8) throw new Error('Mật khẩu mới cần ít nhất 8 ký tự.');
-    if (newPassword === oldPassword) throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.');
-    const salt = Crypto.randomUUID();
-    const passwordHash = await hashDemoPassword(newPassword, salt);
-    await commit((d) => ({ ...d, accounts: d.accounts.map((a) => (a.id === actor.id ? { ...a, passwordSalt: salt, passwordHash } : a)) }));
-  };
-
-  const updateMyContact: Store['updateMyContact'] = async ({ email }) => {
-    const actor = meRef.current;
-    if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-    const v = email.trim();
-    if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new Error('Email chưa đúng định dạng, ví dụ ten@benhvien.vn.');
-    await commit((d) => ({ ...d, accounts: d.accounts.map((a) => (a.id === actor.id ? { ...a, email: v || undefined } : a)) }));
   };
 
   const setDevicePower: Store['setDevicePower'] = (deviceId, on) => {
@@ -1694,10 +1670,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
   const value: Store = {
-    ready, data, me, authenticate, register, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, issueActivation, activateAccount, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, addCodePatient, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, changePassword, updateMyContact, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    ready, data, me, loginDemo, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
-    saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
+    saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };

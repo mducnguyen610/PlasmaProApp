@@ -11,7 +11,7 @@
 import { visitTime } from './visits.ts';
 
 type WImg = {
-  id: string; woundId: string; source: string; status: string; visitId?: string; captureDate: string; uploadDate: string;
+  id: string; woundId: string; demoAsset?: number; source: string; status: string; visitId?: string; captureDate: string; uploadDate: string;
   capturedAt?: string; setRole?: 'representative' | 'supporting'; capture?: { capturedAt: string | null; sourceDateKnown?: boolean }; send?: { lastTryAt?: string; sentAt?: string };
 };
 type WVisit = { id: string; code: string; startedAt: string };
@@ -49,6 +49,8 @@ export function coverImage<I extends WImg>(images: I[], woundId: string, visits:
 
 /** Dòng nguồn và thời gian dưới ảnh: "Ảnh lần khám · 08/12/2026 · 15:00 · LK03", "Bệnh nhân tự chụp · 09/12/2026 · 08:00". */
 export function imageSourceLine(im: WImg, visits: WVisit[] = []): string {
+  if (im.source === 'demo') return im.demoAsset && im.demoAsset > 6
+    ? 'Md Masudul Islam · CC BY 4.0' : 'Ảnh mẫu cũ';
   const w = imageWhen(im, visits);
   const v = im.visitId ? visits.find((x) => x.id === im.visitId) : undefined;
   const when = w.iso ? `${vnDate(w.iso)} · ${visitTime(w.iso)}` : ymdText(w.date);

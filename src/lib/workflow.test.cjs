@@ -100,3 +100,53 @@ assert.equal(patientSeverity(data,'p1'),'severe');
 assert.equal(patientSeverity({...data,evaluations:[]},'p1'),undefined);
 console.log('workflow: permission, consent, training set privacy, grouping and severity checks passed');
 
+
+// Tên logic V1: mã cố định, không phụ thuộc thứ tự nhập, không đưa thông tin định danh vào tên.
+{
+  const { DATASET_CODES, datasetNames, selectedName } = load('datasetNames');
+  const { DEFAULT_CATALOG } = load('criteriaCatalog');
+  const { measureVersionOf } = load('assessmentMeasurement');
+  assert.deepEqual(DATASET_CODES.map(r => r.id), DEFAULT_CATALOG.criteria.map(c => c.id));
+  for (const rule of DATASET_CODES) {
+    const options = DEFAULT_CATALOG.criteria.find(c => c.id === rule.id).options;
+    if (options) assert.deepEqual(rule.values.filter(Boolean).sort(), options.map(o => o.code).sort());
+  }
+  const im = { ...image, visitId: 'v1', captureSetId: 'set', setRole: 'representative' };
+  const values = [5.2,3.1,12.5,0.5,'unattached',null,'soft_eschar',20,'healthy',60,15,5,'medium','serous',false,
+    ['pigment','dry','dry'],true,true,false,false,5,'no',['spreading','purulent'],'improving','delayed'];
+  const results = DATASET_CODES.map(({ id }, i) => ({
+    criterionId: id, status: values[i] === null ? 'not_applicable' : 'assessed', value: values[i], name: 'PRIVATE_NOTE',
+  })).reverse();
+  const criteria = { captureSetId: 'set', imageId: im.id, confirmedAt: 'PRIVATE_TIME', catalogVersion: 1,
+    measureVersion: measureVersionOf(im), tissueVersion: null, results };
+  const set = { id: 'set', patientId: im.patientId, visitId: im.visitId, woundId: im.woundId, representativeImageId: im.id, status: 'complete', assessmentId: 'ev' };
+  const d = { ...data, images:[im], captureSets:[set], evaluations:[{ id:'ev', woundId:im.woundId, imageId:im.id, criteria }] };
+  const base = 'RS-A1B2_VT01_IMG0001';
+  const names = { original:base+'.png', area:base+'_area_12.5_cm2.png',
+    assessment:base+'_CD_5.2_CR_3.1_DT_12.5_DS_0.5_BO_2_LHT_2_HT_20_CLH_1_MH_60_BM_15_GM_5_LD_2_TD_1_MUI_0_DQ_1-3_DD_1_SN_1_TN_0_MN_0_DAU_5_DTG_0_NT_1-2_TT_1_LT_2.png' };
+  assert.deepEqual(datasetNames(d,im).filenames,names);
+  for (const mode of ['original','area','assessment','all']) {
+    const [row] = researchLabels(d,[im],mode);
+    assert.equal(row.filename, names[mode] ?? names.original);
+    assert.equal(researchCsv(d,[im],mode).split('\n')[1].split(',')[1],row.filename);
+    assert.equal(row.assessment_codes.results.length,25);
+    assert.ok(!JSON.stringify(row).includes('PRIVATE'));
+  }
+  assert.equal(selectedName(d,{...im,areaCm2:null},'area'),null);
+  assert.equal(selectedName(d,{...im,areaCm2:0},'area'),base+'_area_0.0_cm2.png');
+  assert.equal(selectedName(d,{...im,areaCm2:3},'assessment'),null);
+  assert.equal(selectedName(d,{...im,setRole:'supporting'},'assessment'),null);
+  for (const patch of [{patientId:'other'},{visitId:'other'},{needsReconfirm:true},{status:'replaced'},{assessmentId:'old'},{representativeImageId:'other'}]) {
+    assert.equal(selectedName({...d,captureSets:[{...set,...patch}]},im,'assessment'),null);
+  }
+  criteria.results = [
+    {criterionId:'bed-necrotic-pct',status:'no_sign',value:null},
+    {criterionId:'exu-amount',status:'assessed',value:'high'},
+    {criterionId:'sym-pain',status:'unable',value:null},
+    {criterionId:'peri-skin',status:'assessed',value:['PRIVATE_NOTE']},
+  ];
+  assert.equal(selectedName(d,im,'assessment'),base+'_HT_0_LD_3.png');
+  criteria.results = [];
+  assert.equal(selectedName(d,im,'assessment'),null);
+  console.log('PASS 25 tiêu chí, tên ZIP/CSV/JSON, đổi phiếu, thiếu dữ liệu và quyền riêng tư');
+}

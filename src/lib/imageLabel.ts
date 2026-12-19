@@ -5,7 +5,9 @@
  * Bốn lớp dữ liệu (N5): ảnh gốc (WoundImage.uri, không sửa), dự đoán AI (capture.wound, không sửa), nhãn bác sĩ đang gán
  * (label, chưa xác nhận), nhãn đã xác nhận (label.confirmedAt). Sửa nhãn đã xác nhận đưa nhãn về Đang gán và ghi lịch sử.
  */
-import type { Patient, WoundImage } from './types.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { assessmentSourceProblem } from './captureSet.ts';
+import type { AppData, Patient, WoundImage } from './types.ts';
 
 /** L1: loại ảnh. "data_collection" không gắn phiên, không tính cho phác đồ. */
 export type ImageType = 'baseline' | 'follow_up' | 'post_session' | 'data_collection';
@@ -54,7 +56,7 @@ export interface ImageLabel {
   /** Viền vết bác sĩ chốt, tọa độ chuẩn hóa 0..1 trên ảnh đã lưu. Viền AI gốc giữ riêng ở capture.wound.hull. */
   outline?: Point[];
   /** Nguồn viền: lấy nguyên viền AI, viền AI đã chỉnh, hoặc bác sĩ khoanh từ viền mặc định. */
-  outlineSource?: 'ai' | 'ai_edited' | 'manual';
+  outlineSource?: 'ai' | 'ai_edited' | 'seeded' | 'manual';
   traits?: Partial<Record<TraitKey, { level?: TraitLevel; note?: string }>>;
   note?: string;
   /** K4: mức tin cậy. */
@@ -85,7 +87,7 @@ export const LABEL_STATE: Record<LabelState, { label: string; tone: 'gray' | 'am
   rejected: { label: 'Loại', tone: 'red' },
 };
 
-type Img = Pick<WoundImage, 'status'> & { label?: ImageLabel; frameFit?: WoundImage['frameFit']; setRole?: WoundImage['setRole'] };
+type Img = Pick<WoundImage, 'status'> & { demoAsset?: number; label?: ImageLabel; frameFit?: WoundImage['frameFit']; setRole?: WoundImage['setRole'] };
 
 /** A5: ảnh "Không sử dụng" (giữ ảnh, không tính cho phác đồ, biểu đồ, kho). Dùng lại trạng thái excluded và lý do excludeReason có sẵn. */
 export const isUnused = (im: Img) => im.status === 'excluded';
@@ -130,8 +132,9 @@ export const needsLabel = (im: Img) => im.setRole !== 'supporting' && ['unlabele
  * và tệp xuất thực tế (export.ts). Đây là điều kiện của ẢNH; quyền xuất của TÀI KHOẢN quản trị (researchAccess) xét riêng ở trainingImages.
  * Thứ tự lý do theo việc cần làm trước: ảnh được phép dùng, ảnh đạt chất lượng, nhãn được xác nhận, bệnh nhân còn đồng ý.
  */
-export type ExportBlocker = 'excluded' | 'quality_fail' | 'frame_partial' | 'awaiting_label' | 'no_consent' | 'supporting';
+export type ExportBlocker = 'excluded' | 'quality_fail' | 'frame_partial' | 'awaiting_label' | 'no_consent' | 'supporting' | 'invalid_source';
 export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
+  invalid_source: 'Cần kiểm tra nguồn ảnh hoặc xác nhận lại bộ ảnh',
   excluded: 'Ảnh không được phép sử dụng',
   quality_fail: 'Ảnh không đạt chất lượng',
   frame_partial: 'Vết thương quá lớn',
@@ -141,7 +144,7 @@ export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
 };
 export function exportBlockers(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): ExportBlocker[] {
   const out: ExportBlocker[] = [];
-  if (isUnused(im)) out.push('excluded');
+  if (im.demoAsset != null || isUnused(im)) out.push('excluded');
   // 16/12/2026: ảnh hỗ trợ (kể cả ảnh đại diện cũ sau khi đổi) không vào tập có nhãn và không được coi là mẫu âm.
   if (im.setRole === 'supporting') out.push('supporting');
   // 08/12/2026: vết quá lớn thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
@@ -160,9 +163,23 @@ export function trainingEligible(im: Img & Pick<WoundImage, 'patientId'>, patien
   return exportBlockers(im, patient).length === 0;
 }
 
+type SourceContext = Partial<Pick<AppData, 'images' | 'captureSets' | 'wounds' | 'visits'>>;
+
+/** Đối chiếu nguồn trước khi đưa ảnh vào danh sách xuất và khi tạo ZIP. */
+export function researchSourceValid(d: SourceContext, im: WoundImage) {
+  if (im.replacedBy || im.retakeRequested || im.researchUri === 'demo') return false;
+  if (d.wounds && !d.wounds.some(w => w.id === im.woundId && w.patientId === im.patientId)) return false;
+  if (im.visitId && d.visits?.some(v => v.id === im.visitId && v.patientId !== im.patientId)) return false;
+  if (!im.captureSetId && !im.setRole) return true;
+  const set = d.captureSets?.find(s => s.id === im.captureSetId);
+  if (!set || set.needsReconfirm || !d.images || !d.wounds || set.representativeImageId !== im.id ||
+      set.patientId !== im.patientId || set.visitId !== im.visitId) return false;
+  return !assessmentSourceProblem({ images: d.images, wounds: d.wounds, captureSets: d.captureSets }, { imageId: im.id, woundId: im.woundId, visitId: im.visitId });
+}
+
 /** Ảnh đủ điều kiện xuất theo điều kiện của ảnh, không xét quyền tài khoản (để hiển thị số ảnh và lý do). */
-export function eligibleImages<T extends WoundImage & { label?: ImageLabel }>(data: { images: T[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] }): T[] {
-  return data.images.filter((im) => trainingEligible(im, data.patients.find((p) => p.id === im.patientId)));
+export function eligibleImages<T extends WoundImage & { label?: ImageLabel }>(data: SourceContext & { images: T[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] }): T[] {
+  return data.images.filter((im: T) => trainingEligible(im, data.patients.find((p) => p.id === im.patientId)) && researchSourceValid(data, im));
 }
 
 /**
@@ -192,7 +209,7 @@ export function labelDiff(a: ImageLabel, b: ImageLabel): string[] {
   const v = (x: unknown) => (x === undefined || x === null || x === '' ? '—' : String(x));
   if (a.imageType !== b.imageType) out.push(`Loại ảnh: ${a.imageType ? IMAGE_TYPE_LABEL[a.imageType] : '—'} → ${b.imageType ? IMAGE_TYPE_LABEL[b.imageType] : '—'}`);
   if (JSON.stringify(a.outline ?? null) !== JSON.stringify(b.outline ?? null)) {
-    const src = b.outlineSource === 'ai' ? 'viền AI' : b.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'khoanh tay';
+    const src = b.outlineSource === 'seeded' ? 'viền theo điểm chọn' : b.outlineSource === 'ai' ? 'viền AI' : b.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'khoanh thủ công';
     const na = a.outline?.length ?? 0, nb = b.outline?.length ?? 0;
     // Cùng số điểm vẫn ghi là đã đổi hình dạng (dời điểm), không để dòng lịch sử trông như không đổi gì.
     out.push(na === nb ? `Vùng vết: chỉnh hình dạng, giữ ${nb} điểm (${src})` : `Vùng vết: ${na} → ${nb} điểm (${src})`);
@@ -249,7 +266,7 @@ export function suggestImageType(im: Pick<WoundImage, 'id' | 'woundId' | 'captur
  * Kiểm tra phía ứng dụng, không thay phân quyền máy chủ.
  */
 export function trainingImages(
-  data: { images: (WoundImage & { label?: ImageLabel })[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] },
+  data: SourceContext & { images: (WoundImage & { label?: ImageLabel })[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] },
   actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined,
 ): WoundImage[] {
   if (!canExportResearch(actor)) return [];
@@ -259,4 +276,38 @@ export function trainingImages(
 /** Quyền xuất của tài khoản (tách khỏi điều kiện của ảnh): quản trị viên đang hoạt động, được cấp quyền dữ liệu nghiên cứu. */
 export function canExportResearch(actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined): boolean {
   return !!actor && !actor.locked && !actor.pendingApproval && actor.role === 'admin' && !!actor.researchAccess;
+}
+
+/** Giữ các chỗ đổi hướng lớn nhất của nét khép kín, tính khoảng cách theo khổ ảnh.
+ * Không lấy mẫu theo thời gian vì tốc độ kéo ngón tay thay đổi. */
+export function traceOutline(stroke: Point[], ratio: number, limit = 32): Point[] {
+  const points: Point[] = [];
+  const distance = (a: Point, b: Point) => Math.hypot((a[0] - b[0]) * ratio, a[1] - b[1]);
+  for (const p of stroke) {
+    if (!points.length || distance(p, points[points.length - 1]) > 0.002) points.push(p);
+  }
+  if (points.length > 1 && distance(points[0], points[points.length - 1]) < 0.008) points.pop();
+  if (points.length < 4) return points;
+  const keep = new Set([0]);
+  const split = (start: number, end: number) => {
+    const a = points[start], b = points[end % points.length];
+    const dx = (b[0] - a[0]) * ratio, dy = b[1] - a[1];
+    let best = 0, index = -1;
+    for (let i = start + 1; i < end; i++) {
+      const x = (points[i][0] - a[0]) * ratio, y = points[i][1] - a[1];
+      const t = clamp01((x * dx + y * dy) / (dx * dx + dy * dy || 1));
+      const gap = Math.hypot(x - t * dx, y - t * dy);
+      if (gap > best) { best = gap; index = i; }
+    }
+    return { start, end, best, index };
+  };
+  const spans = [split(0, points.length)];
+  while (keep.size < limit && spans.length) {
+    spans.sort((a, b) => a.best - b.best);
+    const { start, end, best, index } = spans.pop()!;
+    if (index < 0 || (keep.size >= 3 && best < 0.004)) break;
+    keep.add(index);
+    spans.push(split(start, index), split(index, end));
+  }
+  return points.filter((_, i) => keep.has(i));
 }
