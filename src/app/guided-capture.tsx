@@ -1,10 +1,8 @@
-import { DoctorHelp } from '@/components/DoctorHelp';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { BackHandler, Platform, Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
@@ -1593,25 +1591,30 @@ export default function CaptureFlow() {
       }
     }, 'Làm lại');
   };
-  const identity = <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s, paddingTop: insets.top + space.s, paddingBottom: space.s, gap: space.xs }}>
-    <StatusBar style="light" />
-    <Pressable testID={preview ? 'dong-xem-anh' : 'thoat-quy-trinh'} accessibilityRole="button" accessibilityLabel={preview ? 'Đóng' : 'Thoát quy trình'} disabled={pending}
-      onPress={preview ? previousStep : exitFlow} style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
-      <Ionicons name="close" color={pending ? K.textSoft : K.text} size={26} />
-    </Pressable>
-    <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`} style={{ flex: 1 }}>
-      {name === 'set' ? <Text testID="ten-buoc" accessibilityRole="header" style={{ fontWeight: '700', color: K.text, fontSize: T.titleM }}>{STEP_LABEL.set}</Text>
-        : <Text style={{ fontWeight: '700', color: K.text, fontSize: T.body }}>{placeName}</Text>}
-      <Text style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{name === 'set' ? `${placeName} · ${idLine}` : idLine}</Text>
-      {editIm ? <Text testID="nguon-anh-dang-sua" style={{ color: K.textSoft, fontSize: T.caption }}>{visitText}</Text> : null}
-    </View>
-    {partialKept && frameFit === 'beyond' ? <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View> : null}
-    {!candidate && !resumeDraft && <DoctorHelp dark color={K.text} topic={manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name} />}
-    {!candidate && !resumeDraft && (!choosingSet || shots.length > 0) ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
+  const hasMenu = !candidate && !resumeDraft && (!choosingSet || shots.length > 0);
+  const markSteps = local.filter(step => !!MARK_ICON[step]);
+  const markIndex = markSteps.indexOf(name);
+  const compactTitles: Partial<Record<StepName, string>> = { target: 'Chọn điểm', head: 'Hướng đầu', set: 'Ảnh đại diện' };
+  const shortStep = screenWidth / fontScale < 360 ? compactTitles[name] : undefined;
+  const title = preview ? 'Xem ảnh' : annotating ? tissueTitle : drawingNow ? 'Chỉnh đường viền'
+    : manualNow ? 'Nhập diện tích' : shortStep ?? STEP_LABEL[name];
+  const identity = <Header back onBack={previousStep} disabled={pending} title={title} titleTestID="ten-buoc"
+    backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Đóng' : 'Quay lại'}
+    help={candidate || resumeDraft ? undefined : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
+    rightInline right={hasMenu ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
       accessibilityState={{ expanded: draftMenu, disabled: pending }} disabled={pending} onPress={() => setDraftMenu(true)}
       style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
-      <Ionicons name="ellipsis-horizontal" color={pending ? K.textSoft : K.text} size={24} />
-    </Pressable> : null}
+      <Ionicons name="ellipsis-vertical" color={pending ? K.textSoft : K.text} size={24} />
+    </Pressable> : null}>
+    <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
+      style={{ alignItems: 'center', paddingHorizontal: space.l, gap: space.xs }}>
+      <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="person-outline" size={16} color={K.textSoft} />
+        <Text style={[{ color: K.textSoft, fontSize: T.small, textAlign: 'center', flexShrink: 1 }, numeric]}>{idLine}</Text>
+      </View>
+      {editIm && <Text testID="nguon-anh-dang-sua" style={{ color: K.textSoft, fontSize: T.caption }}>{visitText}</Text>}
+      {partialKept && frameFit === 'beyond' && <View testID="chip-anh-mot-phan"><Chip label={FRAME_FIT_LABEL.beyond} tone="amber" icon="crop-outline" /></View>}
+    </View>
     <Modal visible={draftMenu} transparent animationType="fade" onRequestClose={() => setDraftMenu(false)}>
       <View style={{ flex: 1, backgroundColor: K.scrim, paddingTop: insets.top + space.l, paddingHorizontal: space.l, paddingBottom: insets.bottom + space.l }}>
         <Pressable accessibilityLabel="Đóng menu" accessibilityRole="button" style={{ position: 'absolute', inset: 0 }} onPress={() => setDraftMenu(false)} />
@@ -1664,11 +1667,13 @@ export default function CaptureFlow() {
           {compactCapture && needVisitChoice ? <Button label="Đổi lần khám" icon="calendar-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); setPickedShot(null); setChangingVisit(true); scrollRef.current?.scrollTo({ y: 0 }); }} /> : null}
           <Button label="Bỏ bộ ảnh nháp" icon="trash-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); discardSet(); }} />
           </>}
+          <View testID="thoat-quy-trinh"><Button label="Thoát quy trình" icon="exit-outline" variant="ghost" disabled={pending}
+            onPress={() => { setDraftMenu(false); exitFlow(); }} /></View>
           <Button label="Đóng" variant="ghost" onPress={() => setDraftMenu(false)} />
         </ScrollView>
       </View>
     </Modal>
-  </View>;
+  </Header>;
   return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
     <CaptureBack onBack={previousStep} />
     <Screen scrollRef={scrollRef} footer={resumeDraft ? null : footer} header={identity}
@@ -1689,12 +1694,7 @@ export default function CaptureFlow() {
             if (adjacent) setPickedShot(adjacent.key);
           }} />
       </View> : undefined}>
-    {/* 15/12/2026 (nền tối): tên bước và số bước một hàng, thanh chia đoạn ngay dưới, để dành chỗ cho ảnh. Nền trắng giữ như cũ. */}
-    {dark && !compactCapture ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text testID="ten-buoc" accessibilityRole="header" style={{ flex: 1, color: K.text, fontWeight: '700', fontSize: T.titleM }}>{annotating ? tissueTitle : drawingNow ? 'Chỉnh đường viền' : manualNow ? 'Nhập diện tích thủ công' : STEP_LABEL[name]}</Text>
-      {name !== 'capture' ? <Text style={[{ color: K.textSoft, fontSize: T.small, fontWeight: '600' }, numeric]}>{`${idx + 1}/${local.length}`}</Text> : null}
-    </View> : null}
-    {name !== 'capture' ? <FlowProgress nameShown barOnly={dark} steps={local.map((s) => STEP_LABEL[s])} current={idx} flow={flow} sub={drawingNow ? 'Khoanh thủ công' : manualNow ? 'Ghi số đo thủ công' : undefined} /> : null}
+    {markIndex >= 0 ? <FlowProgress nameShown barOnly steps={markSteps.map(step => STEP_LABEL[step])} current={markIndex} flow={flow} /> : null}
     {editing && resumeDraft ? <Card testID="tiep-tuc-nhap" style={{ gap: 8 }}>
       <Text style={{ color: K.text, fontWeight: '700' }}>{`Có phần gán nhãn chưa lưu lúc ${fmtDateTime(resumeDraft.at)}`}</Text>
       <Muted>{`Tiếp tục từ bước ${STEP_LABEL[resumeMarkStep(labelEditSteps('within', false), resumeDraft.step)]} hoặc bắt đầu lại từ nhãn đã lưu.`}</Muted>

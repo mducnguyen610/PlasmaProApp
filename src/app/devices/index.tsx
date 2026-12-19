@@ -77,7 +77,7 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
     ...order.map(value => ({ value, short: DEVICE_STATUS[value].label,
       label: DEVICE_STATUS[value].label + ' (' + list.filter(d => deviceStatus(d) === value).length + ')' })),
   ] }];
-  return <Screen rememberScroll="devices" header={<Header compactHub back={!tab} home={tab ? '/doctor' : undefined} title="Thiết bị" />}>
+  return <Screen rememberScroll="devices" header={<Header back={!tab} home={tab ? '/doctor' : undefined} title="Thiết bị" />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ flex: 1 }}>
         <SearchField inputRef={search} label="Tìm mã máy, sê-ri hoặc mã BN" placeholder="Máy, sê-ri, BN" value={query} onChangeText={setQuery} />

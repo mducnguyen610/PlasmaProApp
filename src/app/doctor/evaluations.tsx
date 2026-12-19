@@ -92,13 +92,13 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
   }]} renderTrigger={open => <Pressable testID="menu-danh-gia" accessibilityRole="button"
     accessibilityLabel={remind ? 'Menu đánh giá, có khảo sát cần thực hiện' : 'Menu đánh giá'} onPress={open}
-    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-    <Ionicons name="ellipsis-vertical" size={24} color={C.onPrimary} />
+    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
     {remind && <View testID="nhac-khao-sat" style={{ position: 'absolute', top: space.xs, right: space.xs, backgroundColor: C.onPrimary, borderRadius: radius.m }}>
       <Ionicons name="alert-circle" color={C.amber} size={16} />
     </View>}
   </Pressable>} /> : undefined;
-  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header help="assess" compactHub home="/doctor" title="Đánh giá" rightInline right={menu} />}>
+  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header help="assess" home="/doctor" title="Đánh giá" rightInline right={menu} />}>
     <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
         <SearchField label="Lọc theo mã bệnh nhân" value={q} placeholder="Tìm mã BN"

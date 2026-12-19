@@ -31,8 +31,8 @@ export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, chil
   return (
     <>
       {renderTrigger ? renderTrigger(() => setOpen(true)) : (
-        <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+        <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label}
+          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
           <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
         </Pressable>
       )}

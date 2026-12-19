@@ -344,3 +344,8 @@ export const layout = {
 
 /** Chữ số đều bề rộng cho số liệu lâm sàng, giờ, mã (cột số thẳng hàng). */
 export const numeric = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
+
+export const navigation = {
+  height: 56, touch: 48, circle: 40,
+  shadow: { shadowColor: C.navy, shadowOpacity: 0.09, shadowOffset: { width: 0, height: 2 }, shadowRadius: 4, elevation: 3 },
+} as const;

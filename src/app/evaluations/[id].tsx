@@ -42,7 +42,7 @@ export default function EvaluationDetail() {
   const canEdit = !!set && set.status === 'complete' && set.assessmentId === e.id && canManagePatient(me, p);
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
   return (
-    <Screen header={<Header back title="Phiếu đánh giá" />}>
+    <Screen header={<Header back title="Phiếu đánh giá" identity={{ patient: p.code, wound: w.code }} />}>
       {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
       <Card testID="phieu-dang-xem" style={{ gap: 4 }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{evaluationWhen(data, e)}</Text>

@@ -311,7 +311,7 @@ export default function Evaluate() {
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
     const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
     const cv = conflict.visitId ? records.find((v) => v.id === conflict.visitId)?.code : undefined;
-    return <Screen header={<Header back title="Đánh giá vết thương" subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />}>
+    return <Screen header={<Header back title="Đánh giá vết thương" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
       <Card testID="nhap-khac" style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu nháp khác</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ?? 'chưa gắn ảnh'}${cv ? ` · ${cv}` : ''} · đang ở ${st}.`}</Text>
@@ -670,8 +670,10 @@ export default function Evaluate() {
   return (
     <Screen scrollRef={scrollRef} header={<View>
       <Header help={!page ? 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
-        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : 'Xem lại phiếu'} subtitle={`${woundShortName(w)} · ${w.code} · ${p.code}`} />
-      <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
+        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
+          </Pressable>} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />
+      <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card }}>
         {page ? <StepBar current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {step < REVIEW ? <Text testID="so-buoc" style={[{ color: C.primary, fontWeight: '700', fontSize: T.label }, numeric]}>{`${step + 1}/${REVIEW}`}</Text> : null}
@@ -684,9 +686,7 @@ export default function Evaluate() {
           {image && (!page || page.groups.includes('exudate')) ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="images-outline" size={23} color={C.primary} />
           </Pressable> : null}
-          <Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
-          </Pressable>
+
         </View>
       </View>
     </View>}

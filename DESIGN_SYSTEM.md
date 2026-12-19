@@ -241,7 +241,10 @@ Viên tròn `radiusExtra.pill`, chữ `caption`, biểu tượng 12 đến 16. T
 
 ### Navigation (`Header`, `HeaderButton`, `RoleTabs`)
 
-- `Header`: tiêu đề `screenTitle`, dòng phụ `small` (chỉ vẽ biểu tượng dòng phụ khi có chữ, V21), nút quay lại 44 × 44.
+- Màn chính đặt tiêu đề bên trái. Các tab có nút Trang chủ ở bên phải. Màn chi tiết và biểu mẫu căn giữa tiêu đề, dùng nút quay lại tròn 40 dp trong vùng chạm 48 dp.
+- Hàng điều hướng cao tối thiểu 56 dp, không tính vùng an toàn. Ưu tiên tên một dòng, nhường khoảng trống cho tên dài và cho phép tăng chiều cao khi người dùng tăng cỡ chữ. Không cắt mã hồ sơ hoặc tên vị trí.
+- Nền trắng, không kẻ viền. Chỉ hiện bóng nhẹ khi nội dung cuộn. Ngày khám gần nhất nằm trong nội dung hồ sơ. Biểu mẫu đánh giá và chi tiết vết thương giữ mã bệnh nhân và mã vết trên dải nền nhạt bên dưới.
+- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện mã bệnh nhân và mã vết dạng chữ, tiến trình theo các bước đánh dấu áp dụng cho ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
 - `RoleTabs`: 5 mục mỗi vai trò, mục giữa nổi là hành động thường gặp nhất (Chụp ảnh với bác sĩ, Lịch trình với bệnh nhân); mục cuối luôn "Cá nhân". Nhãn ≥ 12 pt, lề ≥ 12 px ở 320 px (TC13).
 - Bước trong một luồng: một kiểu duy nhất là thanh 3 bước `StepRow` của T01; B06 chuyển sang dùng chung (V10).
 

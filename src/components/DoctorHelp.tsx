@@ -13,7 +13,7 @@ type Icon = ComponentProps<typeof Ionicons>['name'];
 type Props = { topic?: Topic; color: string; dark?: boolean; openDocument?: () => void };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const row = { flexDirection: 'row', alignItems: 'center', gap: 10 } as const;
-const touch = { ...center, height: 46, width: 44 } as const;
+const touch = { ...center, height: 48, width: 48 } as const;
 const title = { fontSize: T.titleL, fontWeight: '700' } as const;
 const button = { ...center, borderRadius: radius.m, padding: 12, minHeight: 50 } as const;
 const chapters = [...groups, ['Chụp ảnh và gán nhãn', 'scan-outline', [...groups[2][2], ...groups[3][2]]] as const];

@@ -64,7 +64,7 @@ export default function Report() {
   return (
     // Giai đoạn 5 giao diện theo tác vụ: nút Gửi ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
-    <Screen header={<Header back title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : fixedKind === 'symptom' ? 'Báo bất thường vết thương' : 'Báo triệu chứng / sự cố'} titleLines={2} />}
+    <Screen header={<Header back title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : fixedKind === 'symptom' ? 'Báo bất thường vết thương' : 'Báo triệu chứng / sự cố'} />}
       footer={<Button label="Gửi" icon="send" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để gửi.' : 'Nhập mô tả sự cố để gửi.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh

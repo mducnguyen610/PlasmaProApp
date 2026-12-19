@@ -201,21 +201,21 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   </View>;
 
   return (
-    <Screen header={<Header help="album" compactHub home="/doctor" title="Hình ảnh" rightInline right={
+    <Screen header={<Header help="album" home="/doctor" title="Hình ảnh" rightInline right={
       <MoreMenu title="Hình ảnh" items={[
         { label: individual ? 'Xem theo bộ ảnh' : 'Xem tất cả ảnh', icon: 'images-outline', testID: 'doi-kieu-album', onPress: () => setIndividual(!individual) },
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },
       ]} renderTrigger={show => <Pressable testID="menu-album" onPress={show} accessibilityRole="button" accessibilityLabel="Menu hình ảnh"
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="ellipsis-vertical" size={24} color={C.onPrimary} />
+        style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
       </Pressable>} />
     } />}
-      renderList={(style) => (
+      renderList={(style, reportOffset) => (
         <FlatList
           testID="danh-sach-anh"
           ref={listRef}
           // Chỉ ghi vị trí khi màn đang hiện: lúc màn bị ẩn, trình duyệt có thể đưa vùng cuộn về 0.
-          onScroll={(e) => { if (focused.current) offset.current = e.nativeEvent.contentOffset.y; }}
+          onScroll={(e) => { reportOffset(e.nativeEvent.contentOffset.y); if (focused.current) offset.current = e.nativeEvent.contentOffset.y; }}
           scrollEventThrottle={32}
           data={tiles}
           key={cols}

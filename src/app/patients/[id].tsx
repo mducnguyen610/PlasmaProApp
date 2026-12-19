@@ -151,8 +151,12 @@ export default function PatientDetail() {
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
   return (
-    <Screen rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan" subtitle={lastLine} subtitleTestID="kham-gan-nhat"
+    <Screen rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
       rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <Ionicons name="calendar-outline" size={18} color={C.primary} />
+        <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: T.small, color: C.textSoft }}>{lastLine}</Text>
+      </View>
       {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'hardware-chip-outline'} />}
       {(flaggedNotes.length > 0 || unlinked.length > 0) && <TextLink
         label={[`Cần xem`, flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : '', unlinked.length ? `${unlinked.length} phiên chưa gắn vết` : ''].filter(Boolean).join(' · ')}

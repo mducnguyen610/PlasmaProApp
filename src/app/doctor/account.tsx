@@ -42,7 +42,7 @@ export default function DoctorSettings() {
   };
   const total = doctorTasks(data, me.id).total;
   return (
-    <Screen rememberScroll="settings" header={<Header compactHub home="/doctor" title="Cài đặt" />}>
+    <Screen rememberScroll="settings" header={<Header back title="Cài đặt" />}>
       <Card testID="cai-dat-ca-nhan" style={{ paddingVertical: space.xs, gap: 0 }}>
         <Disclosure icon="person-circle-outline" title={me.name} summary={`@${me.username} · ${me.title || 'Bác sĩ'}`}>
           <InfoRow label="Vai trò" value="Bác sĩ" />

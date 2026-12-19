@@ -38,23 +38,23 @@ export default function DoctorHome() {
     .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || a.code.localeCompare(b.code)) : [];
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
-  const barButton = { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
+  const barButton = { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <Screen rememberScroll={searching ? 'search' : 'home'} header={<>
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <DoctorHelp color={C.onPrimary} />
+          <DoctorHelp color={C.text} />
           <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
-            accessibilityLabel={tasks.total ? `Thông báo, có ${tasks.total} việc chờ` : 'Thông báo, không có việc chờ'} hitSlop={8}
-            style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.onNavyTint : 'transparent' })}>
-            <Ionicons name="notifications-outline" size={24} color={C.onPrimary} />
-            {tasks.total > 0 && <View testID="cham-do" style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.navy }} />}
+            accessibilityLabel={tasks.total ? `Thông báo, có ${tasks.total} việc chờ` : 'Thông báo, không có việc chờ'}
+            style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+            <Ionicons name="notifications-outline" size={24} color={C.text} />
+            {tasks.total > 0 && <View testID="cham-do" style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.card }} />}
           </Pressable>
           <MoreMenu title="Khác" testID="menu-trang-chu" label="Menu khác: Cài đặt, máy báo lỗi"
             renderTrigger={(open) => (
-              <Pressable testID="menu-trang-chu" onPress={open} accessibilityRole="button" accessibilityLabel="Menu khác: Cài đặt, máy báo lỗi" hitSlop={4}
-                style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.onNavyTint : 'transparent' })}>
-                <Ionicons name="ellipsis-vertical" size={22} color={C.onPrimary} />
+              <Pressable testID="menu-trang-chu" onPress={open} accessibilityRole="button" accessibilityLabel="Menu khác: Cài đặt, máy báo lỗi"
+                style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+                <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
               </Pressable>
             )}
             items={[

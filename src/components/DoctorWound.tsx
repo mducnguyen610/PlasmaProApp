@@ -84,7 +84,9 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const tab: WoundTab = WOUND_TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh';
   const [tabNow, setTabState] = useState<WoundTab>(tab);
   const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
-  const title = woundDisplayName(w, data.wounds);
+  const [title, ...detailsOfSite] = woundDisplayName(w, data.wounds).split(' · ');
+  const detail = detailsOfSite.filter(part => part !== w.code).join(' · ');
+  const location = detail.charAt(0).toLocaleUpperCase('vi') + detail.slice(1);
 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
@@ -108,7 +110,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
   // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
   return (
-    <Screen rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title={title} titleTestID="vi-tri-vet" subtitle={`${p.code} · ${w.code}`} subtitleTestID="dong-benh-nhan" rightInline
+    <Screen rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title={title} titleTestID="vi-tri-vet" identity={{ patient: p.code, wound: w.code, location }} subtitleTestID="dong-benh-nhan" rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={menu}>{details}</MoreMenu>} />}>
     <View style={{ gap: 16 }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}

@@ -1,35 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
-import { HeaderToneContext, PatientAvatar } from '@/components/ui';
+import { Header, PatientAvatar } from '@/components/ui';
 import { C, T, raised } from '@/theme';
 
-/**
- * 01/12/2026: khung Trang chủ dùng chung cho bác sĩ, bệnh nhân, quản trị, lấy nguyên từ Trang chủ bác sĩ bản 30/11/2026.
- * Thanh navy (dấu và tên Plasma Pro bên trái, ô bên phải tùy vai trò), phần chào (chữ viết tắt, lời chào nhỏ, tên lớn),
- * lưới ô chức năng bằng nhau (nền trắng, bo 24, bóng nhẹ, biểu tượng xanh trên ô xanh nhạt 54x54, chỉ tên, cả ô bấm được).
- */
 export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <HeaderToneContext.Provider value="dark">
-      <View style={{ backgroundColor: C.navy, paddingTop: insets.top + 12, paddingBottom: 12, paddingHorizontal: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-          <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pulse" size={18} color={C.navy} /></View>
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Plasma Pro</Text>
-            {subtitle && <Text style={{ color: C.onPrimary, fontSize: T.small }}>{subtitle}</Text>}
-          </View>
-          {right}
-        </View>
-      </View>
-    </HeaderToneContext.Provider>
-  );
+  return <Header title="Plasma Pro" subtitle={subtitle} right={right} rightInline />;
 }
 
 export function HomeGreeting({ hello, name }: { hello: string; name: string }) {
