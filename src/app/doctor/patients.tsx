@@ -1,4 +1,4 @@
-import { ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { byPeriod, patientActivity } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
@@ -122,7 +122,9 @@ export default function PatientList() {
       <View testID="ds-the-bn">
         {grouped ? groups.map(({ label, items }, i) => <View key={label}>
           <ActivityHeading label={label} first={i === 0} count={totals?.get(label) ?? items.length} />
-          {items.map(p => <DoctorPatientCard key={p.id} patient={p} activityDay={at(p) ? localDay(at(p)) : undefined} />)}
+          <ActivityCard>
+            {items.map(p => <DoctorPatientCard key={p.id} patient={p} activityDay={at(p) ? localDay(at(p)) : undefined} />)}
+          </ActivityCard>
         </View>) : list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </View>
       {paged.pages > 1 && (

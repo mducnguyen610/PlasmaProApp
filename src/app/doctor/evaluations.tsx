@@ -1,4 +1,4 @@
-import { ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
@@ -118,7 +118,9 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>
       <ActivityHeading label={label} count={items.length} first={i === 0} />
-      {items.map(row => <EvaluationCard key={row.key} row={row} activityDay={at(row) ? localDay(at(row)) : undefined} />)}
+      <ActivityCard>
+        {items.map(row => <EvaluationCard key={row.key} row={row} activityDay={at(row) ? localDay(at(row)) : undefined} />)}
+      </ActivityCard>
     </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} />)}</View> :
       <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;

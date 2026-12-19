@@ -49,23 +49,22 @@ export function HistoryPhotoTile({ albumCount, image, width, onPress, selecting,
   title?: string; sub?: string; label?: string; testID?: string;
 }) {
   const day = photoDay(image);
+  const note = albumCount === undefined ? undefined
+    : image.status === 'excluded' ? 'Không sử dụng' : image.frameFit === 'beyond' ? 'Ảnh một phần' : undefined;
   const area = image.areaCm2 === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : formatAreaDisplay(image.areaCm2);
   const checked = !!pick;
   const a11y = label ?? (role === 'button'
     ? `Xem ảnh ${image.id}, ${day}, ${area}`
     : `Ảnh ${image.id}, ${day}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
         <WoundPhoto image={image} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 0.75 : 1), borderRadius: radius.m - 2 }} />
         {albumCount !== undefined ? <>
           {albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
             flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 4 }}>
             <Ionicons name="layers-outline" size={16} color={C.onPrimary} />
-            <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{albumCount} ảnh</Text>
-          </View>}
-          {(image.status === 'excluded' || image.frameFit === 'beyond') && <View style={{ position: 'absolute', top: 6, left: 6, right: 6 }}>
-            <Chip label={image.status === 'excluded' ? 'Không sử dụng' : 'Ảnh một phần'} tone="gray" />
+            <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{albumCount}</Text>
           </View>}
         </> : <View style={{ position: 'absolute', top: 6, left: 6 }}>
           {/* 09/12/2026: ảnh một phần (vượt khung) ghi rõ, không dùng nhãn "Chưa đo" chung. */}
@@ -79,6 +78,7 @@ export function HistoryPhotoTile({ albumCount, image, width, onPress, selecting,
       </View>
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{title ?? `${image.id} · ${day}`}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}
+      {note && <Text style={{ fontSize: T.caption, fontWeight: '500', color: C.amber }}>{note}</Text>}
       {disabledNote ? <Text style={{ fontSize: T.caption, color: C.textSoft }}>{disabledNote}</Text> : null}
     </Pressable>
   );

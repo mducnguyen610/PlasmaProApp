@@ -303,6 +303,8 @@ export type TypeStep = keyof typeof typeScale;
 
 /** Kích thước tối thiểu. touch theo Apple HIG 44 pt; Material 3 khuyến nghị 48 dp, dùng cho nút chính và ô nhập. */
 export const size = {
+  albumMin: 82,
+  albumCaption: 96,
   touch: 44,
   input: 48,
   /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */

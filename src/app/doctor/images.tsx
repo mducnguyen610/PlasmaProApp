@@ -1,4 +1,4 @@
-import { ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { byPeriod, photoTime, type Period } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -40,7 +40,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const [exact, setExact] = useState(scanned ?? '');
   const [sheet, setSheet] = useState(false);
   const range = f.range as RangeKey; const cause = f.cause as string; const verify = f.verify as string; const status = f.status as DataStatus | 'all';
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const tier = useLayoutTier();
   const matched = mine.filter(p => exact ? p.id === exact : matchesCode(p, q));
   const single = q.trim() && matched.length === 1 ? matched[0] : undefined;
@@ -101,22 +101,25 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
     const cover = eligible.find(x => x?.id === set.representativeImageId) ?? eligible[0] ?? im;
     return [{ ...r, im: cover, count: members.length }];
   });
-  // Bề rộng ô: cùng lề và bề rộng tối đa với Screen; hai cột trên điện thoại, ba hoặc bốn cột khi rộng.
+  const grouped = !q.trim() && !exact;
   const gutter = layout.gutter[tier];
-  const content = Math.min(width, size.maxContent + gutter * 2) - gutter * 2;
-  const cols = content >= 600 ? 4 : content >= 420 ? 3 : 2;
-  const gap = 12;
-  const tileW = Math.floor((content - gap * (cols - 1)) / cols);
+  const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
+  const available = content - (grouped ? 2 * space.m : 0);
+  const gap = space.s;
+  // Ba cột trên điện thoại. Khi tăng chữ, ưu tiên đủ chỗ cho mã và ngày.
+  const maxColumns = tier === 'phone' ? 3 : 6;
+  const cols = Math.max(2, Math.min(maxColumns, Math.floor((available + gap) / (size.albumMin * fontScale + gap))));
+  const tileW = Math.floor((available - gap * (cols - 1)) / cols);
   // Một phần tử FlatList là một hàng ảnh, không chia cùng hàng cho hai nhóm.
   type Tile = typeof tiles[number];
-  type AlbumRow = { key: string; cells: Tile[]; label?: Period; count: number };
+  type AlbumRow = { key: string; cells: Tile[]; label?: Period; end: boolean; count: number };
   const album: AlbumRow[] = [];
   const append = (items: Tile[], label?: Period) => {
     for (let i = 0; i < items.length; i += cols) {
-      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, count: items.length });
+      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, end: i + cols >= items.length, count: items.length });
     }
   };
-  if (q.trim() || exact) append(tiles);
+  if (!grouped) append(tiles);
   else {
     const at = (t: Tile) => photoTime(t.im);
     for (const group of byPeriod(tiles.sort((a, b) => at(b) - at(a)), at, today)) append(group.items, group.label);
@@ -233,19 +236,23 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}
-          renderItem={({ item, index }) => <View>
-            {item.label && <ActivityHeading label={item.label} first={index === 0} count={item.count} />}
-            <View style={{ flexDirection: 'row', gap, marginTop: index && !item.label ? space.m : 0 }}>
+          renderItem={({ item, index }) => {
+            const rowView = <View style={{ flexDirection: 'row', gap }}>
               {item.cells.map(({ im, row, count }) => {
                 const visit = im.visitId ? visitsById.get(im.visitId) : undefined;
-                const title = row.patientCode + ' · ' + row.woundCode;
-                const sub = [photoDay(im), visit && visit.patientId === im.patientId && visit.code].filter(Boolean).join(' · ');
+                const title = [row.patientCode, row.woundCode].join(tileW < size.albumCaption * fontScale ? ' ' : ' · ');
+                const sub = [photoDay(im), visit && visit.patientId === im.patientId && visit.code].filter(Boolean).join(' ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
                   title={title} sub={sub} label={`${title}, ${sub}, ${count ? count + ' ảnh' : im.id}`}
                   onPress={() => open(im.woundId, im.id)} />;
               })}
-            </View>
-          </View>}
+            </View>;
+            if (!grouped) return <View style={{ marginTop: index ? space.m : 0 }}>{rowView}</View>;
+            return <View>
+              {item.label && <ActivityHeading label={item.label} first={index === 0} count={item.count} />}
+              <AlbumBand start={!!item.label} end={item.end}>{rowView}</AlbumBand>
+            </View>;
+          }}
         />
       )} />
   );
