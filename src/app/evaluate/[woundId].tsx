@@ -344,10 +344,11 @@ export default function Evaluate() {
     </Card>
   </View>;
 
-  const noImage = <Card testID="chua-co-anh" style={{ gap: 10 }}>
+  const noImage = () => <Card testID="chua-co-anh" style={{ gap: 10 }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
     <Button label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
+    {measureBlock()}
   </Card>;
 
   const ackBanner = (kind: 'measure' | 'tissue') => {
@@ -382,7 +383,7 @@ export default function Evaluate() {
               accessibilityLabel={unable ? `${c.name}: Không thể đo. Chạm để bỏ` : `${c.name}: ${note}. Ghi không thể đo`}
               onPress={() => setEntry(c.id, unable ? null : { status: 'unable', value: null })}
               style={{ minHeight: 48, alignItems: 'flex-start', gap: 4, justifyContent: 'center' }}>
-              <Text style={{ color: errOf(c.id) ? C.red : C.textBody, fontSize: T.small }}>{unable ? 'Không thể đo' : note}</Text>
+              {(image || unable) && <Text style={{ color: errOf(c.id) ? C.red : C.textBody, fontSize: T.small }}>{unable ? 'Không thể đo' : note}</Text>}
               <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'}</Text>
             </Pressable>}
       </View>
@@ -444,7 +445,7 @@ export default function Evaluate() {
               {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AR theo viền tự động: ${formatAreaDisplay(ai)}`}</Text> : null}
             </View> : null}
             <Button label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />
-          </Card> : <>{noImage}<Card style={{ gap: 10 }}>{measureBlock()}</Card></>}
+          </Card> : noImage()}
           {listCard('size', crit('size').filter((c) => !c.link))}
         </>;
       }
@@ -619,7 +620,7 @@ export default function Evaluate() {
         <Text testID="con-thieu" style={{ flex: 1, color: C.amber, fontWeight: '700' }}>{`Còn ${problems.length} mục cần hoàn thành`}</Text>
         <Ionicons name="chevron-down" size={18} color={C.amber} />
       </Pressable> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <Ionicons name="checkmark-circle" size={20} color={C.green} /><Text style={{ color: C.green, fontWeight: '700' }}>Đã đủ thông tin</Text>
+        <Ionicons name="checkmark-circle" size={20} color={C.green} /><Text style={{ color: C.green, fontWeight: '700' }}>Đã đủ mục bắt buộc</Text>
       </View>}
       {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : imgId ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
       <ReportResults data={data} a={{ catalogVersion: cat.version, results }} edit={group => {

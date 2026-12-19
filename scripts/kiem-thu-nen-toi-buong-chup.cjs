@@ -186,6 +186,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.p.mouse.up(); await s.p.waitForTimeout(400);
   await check('Vẽ tự do chuyển thành viền có điểm kéo', !(await s.has('ve-vien-moi')) && (await handles()) >= 3);
   await s.click(/^Hủy chỉnh sửa$/, 600);
+  await check('Hỏi trước khi bỏ phần chỉnh đường viền', await s.click(/^Bỏ thay đổi$/, 500));
   await s.click(/^Xác nhận đường viền$/, 900);
   await check('Từ đường viền chuyển thẳng sang chọn mô', await s.has('chon-mot-loai-mo') && !(await s.has('anh-duong-dai')) && !(await s.has('anh-duong-rong')));
   // ================= N5, N6: Gán vùng mô =================
@@ -336,7 +337,8 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.tap('anh-chon-vet', 0.5, 0.5);
   await s.clickId('menu-gan-nhan', 400);
   await check('N9-06 từ Chọn điểm có thể lưu nháp hoặc làm lại', (await s.btn(/^Lưu nháp và thoát$/).count()) === 1 && (await s.btn(/^Làm lại từ đầu$/).count()) === 1);
-  await s.click(/^Hủy chỉnh nhãn$/, 1500);
+  await s.click(/^Hủy chỉnh nhãn$/, 500);
+  await check('Xác nhận bỏ thay đổi trên ảnh bệnh nhân gửi', await s.click(/^Hủy chỉnh nhãn$/, 1500));
   t = s.p.url();
   d = await s.store();
   const im05 = d.images.find((i) => i.id === 'IMG9105');
@@ -352,7 +354,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N7-04 ảnh một phần: giữ cảnh báo riêng, kèm "Chưa có số đo. Có thể tiếp tục."', (await s.step()) === 'Kiểm chứng' && (await s.has('canh-bao-anh-mot-phan')) && (await s.text('trang-thai-so-do')) === 'Chưa có số đo. Có thể tiếp tục.', await s.text('trang-thai-so-do'));
   await s.click(/^Tiếp$/, 900);
   await s.click(/^Lưu (ảnh chụp lại )?và đánh giá$/, 2200);
-  await check('N1-07 "Lưu và đánh giá" mở phiếu đánh giá sáu bước nền trắng', /\/evaluate\//.test(s.p.url()) && (await s.pageBg()) === WHITE && (await s.bgAt(195, 30)) !== DARK, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
+  await check('N1-07 "Lưu và đánh giá" mở phiếu đánh giá nền trắng', /\/evaluate\//.test(s.p.url()) && (await s.pageBg()) === WHITE && (await s.bgAt(195, 30)) !== DARK, `${s.p.url().replace(BASE, '')} ${await s.pageBg()}`);
   // 15/12/2026: luồng A vào buồng chụp sau khi đã chọn vị trí, dùng chung nền tối với luồng B.
   const pidA = (await s.store()).wounds.find((x) => x.id === 'w-3').patientId;
   await s.go(`/guided-capture?luong=moi&bn=${pidA}&vung=ban_chan&kv=lower_limb&vt=heel&ben=left`, 2000);

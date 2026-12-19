@@ -102,16 +102,21 @@ export function ReportResults({ data, a, edit }: { data: AppData; a: ReportData;
   // Chỉ đọc các giá trị của phiếu đang hiển thị.
   const find = (id: string) => a.results.find(r => r.criterionId === id && r.status === 'assessed' && r.value != null);
   const value = (id: string) => {
-    const r = find(id);
-    return r ? resultText(r, cat?.criteria.find(c => c.id === id)) : '—';
+    const r = a.results.find(item => item.criterionId === id);
+    if (!r || r.status === 'empty') return 'Chưa ghi nhận';
+    if (r.status === 'unable' && id === 'size-area') return 'Không thể đo';
+    return resultText(r, cat?.criteria.find(c => c.id === id));
   };
   const length = find('size-length'), breadth = find('size-width');
+  // Phiếu hiện hành không thu dài/rộng. Chỉ hiển thị mục này nếu phiếu cũ có lưu.
   const dimensions = length && breadth && length.unit === breadth.unit
-    ? resultText({ ...length, unit: null }, undefined) + ' × ' + value('size-width') : '—';
+    ? resultText({ ...length, unit: null }, undefined) + ' × ' + value('size-width')
+    : length ? 'Dài ' + value('size-length') : breadth ? 'Rộng ' + value('size-width')
+    : a.results.some(r => (r.criterionId === 'size-width' || r.criterionId === 'size-length') && r.status === 'unable') ? 'Không thể đo' : null;
   const progress = find('course-progress');
   const badge = progress ? <Chip label={value('course-progress')} tone={progress.value === 'improving' ? 'green' : progress.value === 'deteriorating' ? 'amber' : 'gray'} /> : null;
   const metrics = [
-    [['Diện tích', value('size-area')], ['Kích thước', dimensions]],
+    [['Diện tích', value('size-area')], ...(dimensions ? [['Kích thước', dimensions]] : [])],
     [['Mô hạt', value('bed-gran-pct')], ['Mô hoại tử', value('bed-necrotic-pct')]],
   ];
   return <>

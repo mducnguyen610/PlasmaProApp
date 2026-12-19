@@ -14,11 +14,12 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { customSummary } from '@/lib/deptTemplate';
-import { catalogAt } from '@/lib/criteriaCatalog';
+import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
 import { criteriaSummary } from '@/lib/criteriaAssessment';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationsOf, evaluationWhen, scaleName, scaleOf, totalOf } from '@/lib/evaluationView';
-import { fmtShortAt } from '@/lib/format';
+import { recordMoment } from '@/lib/activityGroups';
+import { useActivityDay } from '@/components/ActivityHeading';
 import { PWAT_MAX } from '@/lib/pwat';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
@@ -28,6 +29,7 @@ export default function WoundAssessments() {
   const { woundId } = useLocalSearchParams<{ woundId: string }>();
   const { data, me, discardEvaluationDraft } = useStore();
   const { wound, patient, account } = useLookups();
+  const today = useActivityDay();
   const w = wound(woundId);
   const p = patient(w?.patientId);
   const canView = useCanView(p);
@@ -40,6 +42,13 @@ export default function WoundAssessments() {
   const last = all[0];
   const drafts = isOwner ? draftsOf(data, w.id, me?.id) : [];
   const draft = drafts[0];
+  const draftCaption = (item: typeof drafts[number]) => {
+    const visit = item.visitId && data.visits?.find(v => v.id === item.visitId && v.patientId === item.patientId);
+    const form = item.criteria;
+    const count = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
+    const step = form ? form.step >= count ? 'Xem lại' : `Bước ${form.step + 1}/${count}` : '';
+    return [`Lưu ${recordMoment(item.updatedAt, today)}`, visit && visit.code, step].filter(Boolean).join(' · ');
+  };
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last ? totalOf(last) : null;
@@ -52,16 +61,16 @@ export default function WoundAssessments() {
       {/* Đánh giá gần nhất: chạm để đọc phiếu đã hoàn tất. */}
       {last ? (
         <Pressable testID="danh-gia-gan-nhat" accessibilityRole="button" onPress={() => isDoctor ? openEval(last.id) : router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: w.id, recordId: last.id, loai: 'danh-gia' } })}
-          accessibilityLabel={`Đánh giá gần nhất ${evaluationWhen(data, last)}, ${scaleName(last)}${lastTotal !== null ? `, ${lastTotal} điểm` : ''}. Xem phiếu đã hoàn tất`}
+          accessibilityLabel={`Đánh giá gần nhất ${evaluationWhen(data, last, today)}, ${scaleName(last, data)}${lastTotal !== null ? `, ${lastTotal} điểm` : ''}. Xem phiếu đã hoàn tất`}
           style={({ pressed }) => ({ borderRadius: radius.m, borderWidth: 1, borderColor: C.sectionBorder, backgroundColor: pressed ? C.primarySoft : C.sectionHeaderBg, padding: 16, gap: 6 })}>
           <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đánh giá gần nhất</Text>
-          <Text style={[{ color: C.textBody }, numeric]}>{evaluationWhen(data, last)}</Text>
+          <Text style={[{ color: C.textBody }, numeric]}>{evaluationWhen(data, last, today)}</Text>
           <View style={{ height: 1, backgroundColor: C.sectionBorder, marginVertical: 4 }} />
           {scaleOf(last) === 'pwat' ? <View style={{ alignItems: 'center', gap: 2 }}>
             <Text testID="tong-diem-gan-nhat" style={[{ color: C.primary, fontWeight: '700', fontSize: lastTotal !== null ? T.stat : T.titleM }, numeric]}>{lastTotal !== null ? `${lastTotal}/${PWAT_MAX} điểm` : 'Chưa đủ tiêu chí để tính tổng'}</Text>
-            <Text style={{ color: C.textSoft }}>{scaleName(last)}</Text>
+            <Text style={{ color: C.textSoft }}>{scaleName(last, data)}</Text>
           </View> : <View style={{ gap: 2 }}>
-            <Text style={{ color: C.navy, fontWeight: '700' }}>{scaleName(last)}</Text>
+            {!last.criteria && <Text style={{ color: C.navy, fontWeight: '700' }}>{scaleName(last, data)}</Text>}
             {last.criteria ? <Muted>{criteriaSummary(last.criteria, catalogAt(data, last.criteria.catalogVersion)?.label)}</Muted> : last.custom ? <Muted>{customSummary(last.custom)}</Muted> : <Muted>Phiếu theo danh mục cũ, không có tổng điểm.</Muted>}
           </View>}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 32 }}>
@@ -75,7 +84,7 @@ export default function WoundAssessments() {
       {drafts.map((draft) => (
         <Card key={draft.id} testID="the-phieu-nhap" style={{ gap: 8, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Phiếu đánh giá nháp${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
-          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lưu ${fmtShortAt(draft.updatedAt)}${draft.visitId ? ` · ${(data.visits ?? []).find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.criteria ? ` · ${draft.criteria.step >= 6 ? 'đang ở Xem lại' : `đang ở bước ${draft.criteria.step + 1}/6`}` : ''}. Chưa tính là lần khám cho tới khi hoàn tất.`}</Text>
+          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{draftCaption(draft)}</Text>
           {!draft.criteria ? <Muted>Bản nháp vẫn giữ dữ liệu theo mẫu revPWAT cũ. Khi tiếp tục, bạn sẽ mở phiếu theo danh mục chung.</Muted> : null}
           {canEdit ? <Button label="Tiếp tục phiếu đánh giá nháp" icon="create-outline" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })} /> : null}
           {canEdit ? <View style={{ flexDirection: 'row' }}><TextLink label="Bỏ phiếu nháp" tone={C.red} onPress={() => dropDraft(draft)} /></View> : null}
@@ -92,12 +101,12 @@ export default function WoundAssessments() {
             const t = totalOf(e);
             return (
               <Pressable key={e.id} testID={`dong-danh-gia-${e.id}`} accessibilityRole="button" onPress={() => isDoctor ? openEval(e.id) : router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: w.id, recordId: e.id, loai: 'danh-gia' } })}
-                accessibilityLabel={`${evaluationWhen(data, e)}, ${scaleName(e)}${t !== null ? `, ${t} điểm` : ''}. Mở phiếu`}
+                accessibilityLabel={`${evaluationWhen(data, e, today)}, ${scaleName(e, data)}${t !== null ? `, ${t} điểm` : ''}. Mở phiếu`}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
                 <Ionicons name="document-text-outline" size={20} color={C.primary} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{evaluationWhen(data, e)}</Text>
-                  <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${scaleName(e)}${t !== null ? ` · ${t}/${PWAT_MAX}` : e.custom ? '' : scaleOf(e) === 'pwat' ? ' · chưa đủ tiêu chí' : ''} · ${account(e.doctorId)?.name ?? 'Bác sĩ'}`}</Text>
+                  <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{evaluationWhen(data, e, today)}</Text>
+                  <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${scaleName(e, data)}${t !== null ? ` · ${t}/${PWAT_MAX}` : e.custom ? '' : scaleOf(e) === 'pwat' ? ' · chưa đủ tiêu chí' : ''} · ${account(e.doctorId)?.name ?? 'Bác sĩ'}`}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
               </Pressable>

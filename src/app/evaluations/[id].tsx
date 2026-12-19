@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
+import { useActivityDay } from '@/components/ActivityHeading';
 import { Sheet } from '@/components/Sheet';
 import { doctorSurveyState } from '@/lib/criteriaSurvey';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -34,6 +35,7 @@ export default function EvaluationDetail() {
   const [prompt, setPrompt] = useState(saved === '1');
   const dismiss = () => { setPrompt(false); router.setParams({saved: undefined}); };
   const { data, me } = useStore();
+  const today = useActivityDay();
   const { wound, patient, account } = useLookups();
   const e = data.evaluations.find((x) => x.id === id);
   const w = wound(e?.woundId);
@@ -51,7 +53,7 @@ export default function EvaluationDetail() {
   const set = setOf(data, e.criteria?.captureSetId);
   const canEdit = !!set && set.status === 'complete' && set.assessmentId === e.id && canManagePatient(me, p);
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
-  const warning = newer && newer.id !== e.id ? <Text testID="co-phieu-moi-hon" style={{ color: C.amber }}>Đã có phiếu mới hơn · {evaluationWhen(data, newer)}</Text> : null;
+  const warning = newer && newer.id !== e.id ? <Text testID="co-phieu-moi-hon" style={{ color: C.amber }}>Đã có phiếu mới hơn · {evaluationWhen(data, newer, today)}</Text> : null;
   const details = (close?: () => void) => <>
       <Card>
         {!a && <>
@@ -60,7 +62,7 @@ export default function EvaluationDetail() {
         <InfoRow label="Thời điểm đánh giá" value={e.evaluatedAt ? fmtDateTime(e.evaluatedAt) : fmtDate(e.date)} />
         </>}
         {a && <>
-          <InfoRow label="Lượt khám" value={evaluationWhen(data, e)} />
+          <InfoRow label="Thời điểm đánh giá" value={e.evaluatedAt ? fmtDateTime(e.evaluatedAt) : fmtDate(e.date)} />
           <InfoRow label="Nguồn triệu chứng" value={SYMPTOM_SOURCES.find(x => x.code === a.symptomSource)?.label ?? 'Không ghi'} />
           <InfoRow label="Bệnh nhân xem" value={a.visibleToPatient ? 'Có' : 'Không'} />
           {a.tissueCoverage != null && <InfoRow label="Vùng mô đã gán" value={String(a.tissueCoverage).replace('.', ',') + '%'} />}
@@ -99,7 +101,7 @@ export default function EvaluationDetail() {
         <Muted>Phiên bản cũ chỉ dùng để tra cứu. Ứng dụng không tính đây là lần khám mới và không đưa vào thống kê.</Muted>
       </Card> : null}
   </>;
-  const when = e.evaluatedAt ? fmtDateTime(e.evaluatedAt).split(' ').reverse().join(' · ') : fmtDate(e.date);
+  const when = evaluationWhen(data, e, today);
   return (
     <Screen header={<Header back title="Phiếu đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }}
       rightInline right={a && <MoreMenu title="Thông tin phiếu" label="Thông tin phiếu" items={[]}>{details}</MoreMenu>} />}>
@@ -117,8 +119,8 @@ export default function EvaluationDetail() {
       </> : <>
       {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
       <Card testID="phieu-dang-xem" style={{ gap: 4 }}>
-        <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{evaluationWhen(data, e)}</Text>
-        <Text style={{ color: C.textBody }}>{evaluationHeadline(e)}</Text>
+        <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{when}</Text>
+        <Text style={{ color: C.textBody }}>{evaluationHeadline(e, data)}</Text>
         {warning}
       </Card>
       {actions}
@@ -143,7 +145,7 @@ export default function EvaluationDetail() {
           const im = x.imageId ? data.images.find((i) => i.id === x.imageId) : undefined;
           const ref = x.snapshot ? x.snapshot.referenceAreaCm2 : im?.areaCm2 ?? x.areaCm2;
           return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
-            <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{fmtDate(x.date)}</Text>
+            <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{evaluationWhen(data, x, today)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
               {x.criteria ? `${criteriaSummary(x.criteria, catalogAt(data, x.criteria.catalogVersion)?.label)} · ${x.areaCm2 != null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>

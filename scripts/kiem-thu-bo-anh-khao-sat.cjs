@@ -173,7 +173,9 @@ async function session(b, video = 'wound.y4m') {
   check('A-UI-11', 'Không lặp nút quản lý ảnh', !(await s.hasBtn('Xóa')) && !(await s.hasBtn('Chụp lại')) && await s.enabled('Chọn ảnh này'));
   await s.clickBtn('Bước trước');
   await s.clickId('o-anh-5');
-  await s.clickBtn('Xóa', 2200);
+  await s.clickBtn('Xóa', 500);
+  check('A-UI-12a', 'Bộ ảnh còn nguyên trước khi xác nhận xóa', await s.hasBtn('Giữ ảnh') && (await s.data()).captureDrafts[0].shots.length === 5);
+  await s.clickBtn('Xóa ảnh', 1200);
   check('A-UI-12', 'Về buồng chụp xóa ảnh 5, có thể chụp thêm', (await s.count()) === 4 && await s.hasBtn('Chụp thêm'));
   await s.clickBtn('Hoàn tất chụp');
   await s.clickId('chon-dai-dien-2', 500);
@@ -238,7 +240,8 @@ async function session(b, video = 'wound.y4m') {
     (await s.tid('bo-anh-1').locator('[data-testid="dau-anh-dai-dien"]').count()) === 0);
   await s.clickId('menu-bo-anh', 500);
   await s.clickId('doi-dai-dien', 600);
-  await s.clickId('dat-dai-dien-3', 1200);
+  await s.clickId('dat-dai-dien-3', 500);
+  await s.clickBtn('Đổi ảnh đại diện', 1200);
   d = await s.data();
   const set2 = (d.captureSets ?? []).find((x) => x.id === set?.id);
   const oldRep = d.images.find((i) => i.id === set?.representativeImageId);
@@ -339,7 +342,7 @@ async function session(b, video = 'wound.y4m') {
     d.surveyCampaigns = src.surveyCampaigns;
     return d;`);
   await s.go('/admin', 1200);
-  check('C-UI-17', 'Trang chủ quản trị có ô "Khảo sát tiêu chí"', /Khảo sát tiêu chí/.test(await s.p.locator('body').innerText()));
+  check('C-UI-17', 'Trang chủ quản trị có ô "Khảo sát và góp ý"', /Khảo sát và góp ý/.test(await s.p.locator('body').innerText()));
   await s.go('/admin-survey', 1500);
   check('C-UI-18', 'Đợt khảo sát: 1 bác sĩ đủ điều kiện, 1 đã gửi, tỷ lệ phản hồi "1/1 (100%)" (tử số, mẫu số, phần trăm)', /\b1\b/.test(await s.text(`dot-${camp.id}-du-dk`)) && /1/.test(await s.text(`dot-${camp.id}-da-gui`)) && /1\/1 \(100%\)/.test(await s.text(`dot-${camp.id}-ty-le`)),
     `${await s.text(`dot-${camp.id}-du-dk`)} · ${await s.text(`dot-${camp.id}-ty-le`)}`);

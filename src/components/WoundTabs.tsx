@@ -261,10 +261,11 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
             <Text style={[{ fontSize: T.titleL, fontWeight: '700', color: C.text },numeric]}>{stats.current ? formatAreaDisplay(stats.current.areaCm2!) : 'Chưa có số đo'}</Text>
             {stats.current ? <Muted>{[stats.current.code, visitMoment(stats.current, today)].filter(Boolean).join(' · ')}</Muted> : null}
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          {stats.previous && <View style={{ flexDirection: 'row', gap: 8 }}>
             <Metric testID="chi-so-lan-truoc" label="So với lần đo trước" change={stats.previous} />
-            <Metric testID="chi-so-lan-dau" label="So với lần đo đầu" change={stats.first} />
-          </View>
+            {stats.first && visits.filter(v => v.areaCm2 != null && v.areaCm2 > 0).length > 2 &&
+              <Metric testID="chi-so-lan-dau" label="So với lần đo đầu" change={stats.first} />}
+          </View>}
           {/* 15/12/2026: lần khám mới nhất chưa có số đo thì ghi rõ, để số đo cũ không bị hiểu là của lần khám hiện tại. */}
           {stats.unmeasuredLatest ? <View testID="kham-moi-chua-do" style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
             <Ionicons name="information-circle-outline" size={18} color={C.amber} />
@@ -302,16 +303,16 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           const status = set?.status === 'replaced' ? 'Bộ ảnh đã thay' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
           const t = totalOf(e);
           const v = e.visitId ? records.find((x) => x.id === e.visitId && x.patientId === p.id) : undefined;
-          const when = v ? recordMoment(v.startedAt, today) : recordMoment(e.date, today, e.evaluatedAt ?? '');
+          const when = v ? recordMoment(v.startedAt, today) : recordMoment(e.evaluatedAt || e.date, today);
           const { shown, more } = tagsShown(clinicalTags(e));
           return (
             <Pressable key={e.id} testID={`dong-danh-gia-${e.id}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })}
-              accessibilityLabel={`${when}${v ? `, ${v.code}` : ''}, ${scaleName(e)}${t !== null ? `, ${t} điểm` : ''}, ${status}. Mở phiếu`}
+              accessibilityLabel={`${when}${v ? `, ${v.code}` : ''}, ${scaleName(e, data)}${t !== null ? `, ${t} điểm` : ''}, ${status}. Mở phiếu`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderTopWidth: i || drafts.length ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name="document-text-outline" size={20} color={C.primary} />
               <View style={{ flex: 1, gap: 4 }}>
                 <VisitStamp code={v?.code} when={when} />
-                <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{e.criteria ? `${progress(e)} · ${status}` : `${scaleName(e)}${t !== null ? ` · ${t}/${PWAT_MAX} điểm` : scaleOf(e) === 'pwat' ? ' · chưa đủ tiêu chí' : ''} · ${status}`}</Text>
+                <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{e.criteria ? `${progress(e)} · ${status}` : `${scaleName(e, data)}${t !== null ? ` · ${t}/${PWAT_MAX} điểm` : scaleOf(e) === 'pwat' ? ' · chưa đủ tiêu chí' : ''} · ${status}`}</Text>
                 {!e.criteria && shown.length ? <View testID={`nhan-phieu-${e.id}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {shown.map((x) => <Chip key={x} label={x} tone="gray" />)}
                   {more ? <Chip label={`+${more}`} tone="gray" /> : null}

@@ -284,18 +284,25 @@ export default function CaptureFlow() {
   const [device, setDevice] = useState<DeviceReading | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [aiFailed, setAiFailed] = useState(false);
-  const [refinement, setRefinement] = useState<{ photo: CapturedPhoto; target: Point; points: Point[] | null } | null>(null);
+  const [refinement, setRefinement] = useState<{ timedOut?: boolean; photo: CapturedPhoto; target: Point; points: Point[] | null } | null>(null);
   const canRefine = frameFit === 'within';
   const ready = refinement && refinement.photo === photo && refinement.target === target ? refinement : null;
   useEffect(() => {
     if (!canRefine || !photo || !target || ready || outlineFor === targetVersion || drawing) return;
     let cancelled = false;
-    const timer = setTimeout(() => {
-      void refineInPhoto(photo, target, () => cancelled).catch(() => null).then(points => {
-        if (!cancelled) setRefinement({ photo, target, points });
-      });
+    // Không đổi nút dưới tay bác sĩ nếu gợi ý về sau khi đã chuyển sang khoanh tay.
+    const deadline = setTimeout(() => {
+      cancelled = true;
+      setRefinement({ photo, target, points: null, timedOut: true });
+    }, 5000);
+    const timer = setTimeout(async () => {
+      let points: Point[] | null = null;
+      try { points = await refineInPhoto(photo, target, () => cancelled); }
+      catch { /* Vẫn có thể khoanh thủ công nếu không đọc được ảnh. */ }
+      clearTimeout(deadline);
+      if (!cancelled) setRefinement({ photo, target, points });
     }, 150);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { cancelled = true; clearTimeout(timer); clearTimeout(deadline); };
   }, [canRefine, photo, target, ready, outlineFor, targetVersion, drawing]);
   // 16/12/2026 (bộ ảnh 1 đến 5 ảnh): chụp nhiều ảnh, mỗi ảnh kiểm chất lượng ngay; chỉ ảnh hợp lệ vào bộ. Nháp tự lưu sau mỗi thay đổi,
   // mở lại đúng ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám). Luồng chỉnh nhãn ảnh đã có không dùng bộ ảnh.
@@ -1019,6 +1026,7 @@ export default function CaptureFlow() {
     if (outline && outlineFor !== null && outlineFor !== targetVersion) return { text: 'Điểm chọn vết đã đổi. Kiểm tra lại đường viền', tone: 'warn' };
     if (outlineFor === targetVersion) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
     if (canRefine && target && !ready) return { text: 'Đang tìm mép quanh điểm đã chọn…', tone: 'todo' };
+    if (ready?.timedOut) return { text: 'Tìm đường viền quá lâu. Hãy khoanh thủ công.', tone: 'warn' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền gợi ý', tone: 'todo' };
     if (sFit === 'other_region') return { text: 'Viền gợi ý thuộc vết khác. Khoanh thủ công quanh vết', tone: 'warn' };
     return { text: 'Chưa xác định rõ mép vết thương. Hãy khoanh thủ công.', tone: 'todo' };
@@ -1110,7 +1118,7 @@ export default function CaptureFlow() {
             <WoundPhoto image={prevImage} style={{ width: 64, height: 64, borderRadius: 10 }} />
             <Muted style={{ flex: 1 }}>{`Ảnh trước của ${w!.code} chụp ${fmtDate(prevImage.captureDate)}. Giữ camera vuông góc với bề mặt vết thương.`}</Muted>
           </View> : null}
-          {!visitUndecided ? <View testID="kiem-tra-may" style={{ gap: 8 }}>
+          {!visitUndecided && ((device && deviceWarnings(device).length > 0) || (needVisitChoice && (!setMode || !shots.length))) ? <View testID="kiem-tra-may" style={{ gap: 8 }}>
             {device ? deviceWarnings(device).map((c) => <View key={c} style={{ gap: 2 }}>
               <IssueNotice code={c} />
               <Muted>{c === 'battery_low' ? `Pin hiện tại: ${readingText(device).battery}` : `Dung lượng trống: ${readingText(device).storage}`}</Muted>
@@ -1129,7 +1137,8 @@ export default function CaptureFlow() {
             </View>
           </View> : null}
           {!visitUndecided && !checking && !restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} feedback={!!error || shotMsg?.tone === 'warn'} onPickerError={setError} limit={retakeKey || !setMode ? 1 : SET_MAX - shots.length} onLibrary={onLibrary} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
-            instruction={setMode ? (retakeKey ? 'Chụp lại, giữ tem trong khung' : shots.length ? 'Đổi góc, giữ tem trong khung' : 'Giữ máy vuông góc, lấy trọn vết và tem') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
+            framingHint={setMode && !shots.length && !retakeKey ? 'Lấy trọn vết thương và tem' : undefined}
+            instruction={setMode ? (retakeKey ? 'Chụp lại, giữ tem trong khung' : shots.length ? 'Đổi góc, giữ tem trong khung' : 'Giữ máy vuông góc') : 'Đặt vết thương và tem chuẩn vào khung'} /> : null}
           {setMode && resumedAt && !restoring && !shotMsg && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
         </>;
       case 'set':

@@ -36,6 +36,8 @@ async function check(browser, width, height) {
       const key = 'plasmapro.demo.v2';
       const d = new Function('d', src)(JSON.parse(localStorage.getItem(key)));
       d.labelDrafts = [{ imageId: 'IMG9305', by: 'u-bs1', at: '2026-12-09T09:00:00Z', step: 'point' }];
+      // Thêm việc thứ tư để kiểm tra ngưỡng thu gọn 3 hàng của trang chủ.
+      d.labelDrafts.push({ imageId: 'IMG9301', by: 'u-bs1', at: '2026-12-09T10:00:00Z', step: 'target' });
       d.visits.push({ id:'v-today', code:'LK04', patientId:'p-3', startedBy:'u-bs1', startedAt:new Date().toISOString() });
       localStorage.setItem(key, JSON.stringify(d));
     }, seed());
@@ -44,14 +46,15 @@ async function check(browser, width, height) {
     await shot('busy');
     if (!before) {
       assert.equal(await tid('o-evaluations').locator('svg').count(), 1);
-      assert.equal(await p.locator('[data-testid^="dang-lam-"]').count(), 2);
+      assert.equal(await p.locator('[data-testid^="dang-lam-"]').count(), 3);
       assert.doesNotMatch(await tid('o-patients').innerText(), /[0-9]/);
       await tap(tid('canh-bao-bao-cao'));
       await tid('nhom-bao-cao').waitFor();
       await shot('reports');
       await tap(button('Quay lại'));
-      await tap(p.getByText('Xem tất cả', { exact: true }).last());
+      await tap(p.getByText('Xem tất cả (4)', { exact: true }).last());
       await tid('dang-lam-nhap-nhap-lk-1').waitFor();
+      assert.equal(await p.locator('[data-testid^="dang-lam-"]').count(), 4);
       await shot('all');
       await tap(p.getByText('Thu gọn', { exact: true }).last());
       const search = p.getByPlaceholder('Tìm mã BN', { exact: true }).filter({visible:true});
@@ -76,6 +79,8 @@ async function check(browser, width, height) {
     if (!before) {
       await p.setViewportSize({ width, height });
       await go('/doctor/devices');
+      await tid('nhom-may-in_use').getByTestId('may-TB-001').waitFor();
+      await tid('nhom-may-maintenance').getByTestId('may-TB-003').waitFor();
       await shot('devices');
       const q = p.getByLabel('Tìm mã máy, sê-ri hoặc mã BN').last();
       for (const key of ['tb001', 'BN001', 'HFP-0001']) {

@@ -1,3 +1,4 @@
+import { ActivityCard } from '@/components/ActivityHeading';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -94,19 +95,26 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
       requestAnimationFrame(() => search.current?.focus());
     }} />}
     {!shown.length && <Empty icon="search" text={data.devices.length ? 'Không tìm thấy thiết bị phù hợp.' : 'Chưa có thiết bị.'} />}
-    <View>{shown.map(d => {
-      const st = deviceStatus(d);
-      const owner = patient(d.patientId);
-      const info = [owner?.code, d.serial && 'Sê-ri ' + d.serial].filter(Boolean).join(' · ');
-      const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
-      return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
-        accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, message].filter(Boolean).join(', ')}>
-        <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{d.code}</Text>
-        <Text style={{ color: st === 'fault' ? C.red : st === 'maintenance' ? C.amber : C.primary,
-          fontWeight: '500', fontSize: T.small }}>{DEVICE_STATUS[st].label}</Text>
-        {!!info && <Muted>{info}</Muted>}
-        {!!message && <Text style={{ color: C.red, fontSize: T.small }}>{message}</Text>}
-      </LookupRow>;
-    })}</View>
+    {order.map(st => {
+      const devices = shown.filter(d => deviceStatus(d) === st);
+      if (!devices.length) return null;
+      const color = st === 'fault' ? C.red : st === 'maintenance' ? C.amber : C.navy;
+      return <View key={st} testID={'nhom-may-' + st} style={{ gap: space.s }}>
+        <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color }}>
+          {DEVICE_STATUS[st].label}<Text style={{ fontSize: T.small, color: C.textSoft }}>{` (${devices.length})`}</Text>
+        </Text>
+        <ActivityCard>{devices.map(d => {
+          const owner = patient(d.patientId);
+          const info = [owner?.code, d.serial && 'Sê-ri ' + d.serial].filter(Boolean).join(' · ');
+          const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
+          return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
+            accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, message].filter(Boolean).join(', ')}>
+            <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{d.code}</Text>
+            {!!info && <Muted>{info}</Muted>}
+            {!!message && <Text style={{ color: C.red, fontSize: T.small }}>{message}</Text>}
+          </LookupRow>;
+        })}</ActivityCard>
+      </View>;
+    })}
   </Screen>;
 }

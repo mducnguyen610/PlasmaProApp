@@ -21,7 +21,7 @@ import { waitForFrame } from '@/lib/capture/waitForFrame';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { localDay } from '@/lib/course';
 import { pickPhotos, type PickedPhoto } from '@/lib/photos';
-import { C, stage, T, type Ink } from '@/theme';
+import { C, radius, space, stage, T, type Ink } from '@/theme';
 
 /** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
 export type CapturedPhoto = PickedPhoto & {
@@ -82,13 +82,14 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
-export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPickerError, onCapabilities, prefer, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
+export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPickerError, onCapabilities, prefer, framingHint, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
   onControls?: (controls: SetControls | null) => void;
   limit: number; feedback: boolean; onPickerError: (message: string) => void;
   onLibrary: (photos: PickedPhoto[], sessionId: string) => void;
   onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   instruction?: string;
+  framingHint?: string;
   /** 16/12/2026: buồng chụp bộ ảnh có thêm dải 5 ô: khung camera thấp hơn để nút Mở camera nằm trong màn 844 không cần cuộn. */
   compact?: boolean;
   adding?: boolean;
@@ -291,9 +292,11 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   const distance = useAr ? tracking?.event.centerDistanceM : undefined;
   const farther = gate.allowed && distance != null && distance > RECOMMENDED_MAX_M;
   const guidance = gate.allowed && !liveWound?.found ? 'Chụp rồi khoanh thủ công.' : instruction;
-  const instructionText = <View style={{ alignItems: 'center', gap: 4 }}>
-    <Text testID="huong-dan-chup" style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
-    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>
+  const firstFrame = compact && allowed && guidance === instruction && framingHint;
+  const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
+    <Text testID="huong-dan-chup" style={{ fontSize: T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
+    {firstFrame && <Text style={{ fontSize: T.small, color: K.text, textAlign: 'center' }}>{framingHint}</Text>}
+    {!compact && <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>}
   </View>;
   return <View style={{ gap: 12 }}>
     {/* Trong buồng chụp chỉ hiện một hướng dẫn, ngay trong khung ngắm. */}
@@ -312,7 +315,12 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
-      {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 10, maxWidth: '96%', alignSelf: 'center', backgroundColor: C.scrim, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>{instructionText}</View> : null}
+      {compact && liveVisible && onStage && <View pointerEvents="none" style={{ position: 'absolute', top: space.s, alignSelf: 'center', backgroundColor: C.scrim, borderRadius: radius.m, paddingHorizontal: space.s, paddingVertical: space.xxs }}>
+        <Text testID="khoang-cach-chup" style={{ fontSize: T.small, textAlign: 'center', color: farther ? K.amber : K.text }}>
+          {farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE}`}
+        </Text>
+      </View>}
+      {compact && liveVisible && onStage ? <View pointerEvents="none" style={{ position: 'absolute', bottom: space.s, maxWidth: '96%', alignSelf: 'center', backgroundColor: C.scrim, borderRadius: radius.m, paddingHorizontal: space.s, paddingVertical: space.xs }}>{instructionText}</View> : null}
     </View>
     {onStage && !compact ? instructionText : null}
     {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}

@@ -1,5 +1,5 @@
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { byPeriod, photoTime, type Period } from '@/lib/activityGroups';
+import { byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -102,6 +102,11 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
     const cover = eligible.find(x => x?.id === set.representativeImageId) ?? eligible[0] ?? im;
     return [{ ...r, im: cover, count: members.length }];
   });
+  // Phân biệt nhiều bộ cùng vết, kể cả khi tiêu đề nhóm đã thay ngày hôm nay.
+  const setCounts = new Map<string, number>();
+  for (const { im, count } of tiles) {
+    if (count) setCounts.set(im.woundId, (setCounts.get(im.woundId) ?? 0) + 1);
+  }
   const grouped = !q.trim() && !exact;
   const gutter = layout.gutter[tier];
   const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
@@ -246,8 +251,11 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
                 const at = photoTime(im);
                 const day = grouped && at && im.capture?.sourceDateKnown !== false ? localDay(at) : undefined;
                 const date = day ? (day === today ? '' : fmtDate(day).slice(0, 5)) : photoDay(im);
-                const sub = [date, code].filter(Boolean).join(' ');
-                const detail = [title, day ? fmtDate(day) : photoDay(im), code, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
+                const repeated = count > 0 && (setCounts.get(im.woundId) ?? 0) > 1;
+                const visitTime = repeated && code ? recordTime(visit?.startedAt) : '';
+                const caption = repeated ? [code, visitTime].filter(Boolean).join(' · ') : code;
+                const sub = [date, caption].filter(Boolean).join(' ');
+                const detail = [title, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
                   title={title} sub={sub} label={detail}
                   onPress={() => open(im.woundId, im.id)} />;

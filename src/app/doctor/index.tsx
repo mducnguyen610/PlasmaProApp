@@ -106,10 +106,10 @@ export default function DoctorHome() {
         </Pressable>}
         <HomeTiles tiles={tiles} compact />
         <View testID="dang-thuc-hien" style={{ gap: space.s }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          {doing.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '500' }}>Đang thực hiện</Text>
             {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
-          </View>
+          </View>}
           {!doing.length && <Muted>Không có công việc đang thực hiện.</Muted>}
           <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
             <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}

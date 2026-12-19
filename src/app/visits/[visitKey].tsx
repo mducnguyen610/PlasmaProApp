@@ -131,7 +131,7 @@ function FormLinks({ patient: p, wound: w, visit, evaluations, imageId }: { pati
     <View style={{ gap: 8 }}>
       {evaluations.map((e) => (
         <OutlineLink key={e.id} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`} icon="document-text-outline"
-          label={`Xem phiếu đánh giá ${w.code}${evaluations.length > 1 ? ` · ${evaluationHeadline(e)}` : ''}`}
+          label={`Xem phiếu đánh giá ${w.code}${evaluations.length > 1 ? ` · ${evaluationHeadline(e, data)}` : ''}`}
           onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />
       ))}
       {draftHere ? <OutlineLink testID={`phieu-nhap-${w.code}`} icon="create-outline" tone="amber" label={`Tiếp tục phiếu nháp ${w.code}`}
@@ -210,7 +210,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu đánh giá</Text>
           {shownEvals.length ? <>
             <View style={{ alignSelf: 'flex-start' }}><Chip label="Đã hoàn tất" tone="green" /></View>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0])}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0], data)}</Text>
           </> : null}
         </View>
         <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={primary?.id ?? cur?.id} />

@@ -2,7 +2,7 @@ import { confirmDanger, notify, success } from '@/lib/dialog';
 import { woundShortName } from '@/lib/woundLocation';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { DoseRows, PhaseList } from '@/components/CourseCard';
@@ -175,6 +175,7 @@ export default function Plan() {
 }
 
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
+  const { width, fontScale } = useWindowDimensions();
   const { data, me, savePlan, savePlanDraft, discardPlanDraft } = useStore();
   const { patient, account, woundsOf, imagesOf, device } = useLookups();
   const p = patient(patientId);
@@ -460,24 +461,23 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         {err ? err.split('\n').map((line) => <Text key={line} accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{line}</Text>) : null}
         {step === 0 && (
           <>
-            <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Thông tin phác đồ</Text>
             {isNewProtocol
-              ? <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Trống thì hiện Phác đồ số 00n" />
+              ? <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Tự đặt tên theo số thứ tự" />
               : <InfoRow label="Phác đồ" value={view?.title ?? '—'} />}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>{isNewProtocol
+            <View style={{ flexDirection: width / fontScale < 350 ? 'column' : 'row', gap: 10 }}>
+              <View style={{ flex: width / fontScale < 350 ? undefined : 1 }}>{isNewProtocol
                 ? <Field label="Ngày bắt đầu" value={startVn} onChangeText={(v) => setStartVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
                 : <InfoRow label="Ngày bắt đầu" value={startVn} stack />}</View>
-              <View style={{ flex: 1 }}>{isNewProtocol
+              <View style={{ flex: width / fontScale < 350 ? undefined : 1 }}>{isNewProtocol
                 ? <Field label="Ngày kết thúc" value={endVn} onChangeText={(v) => setEndVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
                 : <InfoRow label="Ngày kết thúc dự kiến" value={endVn} stack />}</View>
             </View>
             {!isNewProtocol && (
               <>
-                <Muted>Đổi ngày kết thúc dùng Gia hạn ở thẻ Phác đồ, không tạo phiên bản.</Muted>
-                <Field label="Ngày bắt đầu áp dụng phiên bản mới" value={effVn} onChangeText={(v) => setEffVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy"
-                  hint="Phiên bản cũ còn hiệu lực đến ngày này rồi thành Đã thay thế." />
-                <Field label="Lý do đổi thông số" value={reason} onChangeText={setReason} placeholder="Ví dụ: vết thương cải thiện, giảm còn 3 buổi mỗi tuần" />
+                <Muted>Để đổi ngày kết thúc, chọn Gia hạn trong thẻ Phác đồ.</Muted>
+                <Field label="Ngày áp dụng bản mới" accessibilityLabel="Ngày bắt đầu áp dụng phiên bản mới" value={effVn} onChangeText={(v) => setEffVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy"
+                  hint="Bản mới thay bản cũ từ ngày này." />
+                <Field label="Lý do đổi thông số" value={reason} onChangeText={setReason} placeholder="Nhập lý do thay đổi" />
               </>
             )}
             <Field label="Ghi chú" optional value={notes} onChangeText={setNotes} multiline />

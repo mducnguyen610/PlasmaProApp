@@ -6,7 +6,8 @@ async function quaHieuChuan(p, t = 700) {
   if (!(await title.count()) || (await title.innerText()).trim() !== 'Hiệu chuẩn') return false;
   const btn = (name) => p.getByRole('button', { name, exact: true }).locator('visible=true').last();
   if (await btn('Bỏ qua hiệu chuẩn').count()) {
-    await btn('Bỏ qua hiệu chuẩn').click(); await p.waitForTimeout(300);
+    // Cả hai nút có thể nằm cùng thanh thao tác, có khóa nhấn lặp 350 ms.
+    await btn('Bỏ qua hiệu chuẩn').click(); await p.waitForTimeout(450);
     await btn('Không có tem').click(); await p.waitForTimeout(t);
   } else if (await btn('Tiếp').count()) { await btn('Tiếp').click(); await p.waitForTimeout(t); }
   return true;
