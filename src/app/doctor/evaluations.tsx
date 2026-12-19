@@ -1,3 +1,6 @@
+import { ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { activityTime, byPeriod } from '@/lib/activityGroups';
+import { localDay } from '@/lib/course';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,7 +16,7 @@ import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { fmtDate } from '@/lib/format';
 import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
-import { todayIso, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, radius, space, T } from '@/theme';
 
@@ -27,17 +30,17 @@ function openRow({ action, wound }: EvaluationRow) {
   router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId, visitId, nhap, sua } });
 }
 
-function EvaluationCard({ row }: { row: EvaluationRow }) {
+function EvaluationCard({ row, activityDay }: { row: EvaluationRow; activityDay?: string }) {
   const { patient, wound, visit, date, state } = row;
   const title = patient.code + ' · ' + wound.code;
   const sub = [woundShortName(wound), visit].filter(Boolean).join('\u00a0·\u00a0');
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
-    accessibilityLabel={[title, sub, fmtDate(date), tag].filter(Boolean).join(', ')}>
+    accessibilityLabel={[title, sub, activityDay && activityDay !== date ? `Cập nhật ${fmtDate(activityDay)}` : null, `Ngày khám ${fmtDate(date)}`, tag].filter(Boolean).join(', ')}>
     <View style={line}>
       <Text style={{ maxWidth: '100%', color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
-      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(date)}</Text>
+      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDate(activityDay ?? date)}</Text>
     </View>
     <View style={line}>
       <Text style={{ flexGrow: 1, flexBasis: '50%', color: C.textSoft, fontSize: T.small }}>{sub}</Text>
@@ -75,9 +78,12 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     ...Object.entries(states).map(([value, label]) => ({ value, label }))] });
   const shown = { ...filters, wound: wounds.has(String(filters.wound)) ? filters.wound : 'all', status: done ? 'all' : filters.status };
   const count = activeFilterCount(defs, shown);
-  const today = todayIso();
+  const today = useActivityDay();
   const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
     && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
+  const at = (r: EvaluationRow) => activityTime(r.activityAt) || activityTime(r.date);
+  const grouped = !q.trim() && !exact;
+  const groups = grouped ? byPeriod(rows.sort((a, b) => at(b) - at(a)), at, today) : [];
   const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
     : done ? 'Chưa có phiếu đã lưu.'
     : all.length ? 'Đã xử lý tất cả phiếu trong danh sách.'
@@ -110,7 +116,10 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     </View>
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
-    {rows.length ? <View>{rows.map(row => <EvaluationCard key={row.key} row={row} />)}</View> :
+    {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>
+      <ActivityHeading label={label} count={items.length} first={i === 0} />
+      {items.map(row => <EvaluationCard key={row.key} row={row} activityDay={at(row) ? localDay(at(row)) : undefined} />)}
+    </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} />)}</View> :
       <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;
 }

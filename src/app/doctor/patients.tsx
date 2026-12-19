@@ -1,7 +1,10 @@
+import { ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { byPeriod, patientActivity } from '@/lib/activityGroups';
+import { localDay } from '@/lib/course';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
@@ -10,7 +13,7 @@ import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type Fil
 import { Button, Empty, Header, Muted, Screen, SearchField } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { matchesCode, paginate } from '@/lib/patientIdentity';
-import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
+import { CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { MoreMenu } from '@/components/MoreMenu';
 import { C, T } from '@/theme';
@@ -24,7 +27,7 @@ type PlanFilter = 'all' | 'has' | 'none';
  */
 export default function PatientList() {
   const { data, me } = useStore();
-  const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'recent' });
+  const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'default' });
   const care = f.care as CareStatus | 'all';
   const planF = f.plan as PlanFilter;
   const [q, setQ] = useState('');
@@ -40,7 +43,7 @@ export default function PatientList() {
     return () => back.remove();
   }, [showArchived]));
   const [sheet, setSheet] = useState(false);
-  // 08/12/2026: sắp xếp theo ngày khám gần nhất hoặc mã hồ sơ; mặc định ưu tiên lần khám gần nhất. Áp dụng trên toàn bộ kết quả sau tìm và lọc, trước phân trang.
+  // Xếp toàn bộ kết quả trước khi chia trang để mỗi hồ sơ xuất hiện đúng một lần.
   const sort = f.sort as PatientSort;
   const all = data.patients.filter((p) => p.doctorId === me?.id);
   const mine = all.filter((p) => !p.archivedAt);
@@ -49,7 +52,9 @@ export default function PatientList() {
   const woundsOf = (id: string) => data.wounds.filter((w) => w.patientId === id);
   const careOf = (id: string) => patientCareStatus(woundsOf(id), data.plans);
   const hasActive = (id: string) => data.plans.some((p) => p.patientId === id && (p.status === 'active' || p.status === 'paused'));
-  const updatedOf = (id: string) => woundsOf(id).map((w) => woundUpdatedAt(w, data.images, data.plans, data.sessions)).sort().pop() ?? '';
+  const today = useActivityDay();
+  const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
+  const at = (p: { id: string }) => activity.get(p.id) ?? 0;
   const searching = q.trim() !== '';
   const pool = searching ? data.patients.filter((p) => !p.archivedAt && !!p.doctorId) : mine;
   const filtered = pool
@@ -57,16 +62,19 @@ export default function PatientList() {
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
     .filter((p) => matchesCode(p, q))
     // Hồ sơ mới cập nhật trước.
-    .sort((a, b) => updatedOf(b.id).localeCompare(updatedOf(a.id)) || a.code.localeCompare(b.code));
+    .sort((a, b) => at(b) - at(a) || a.code.localeCompare(b.code));
   const lastOf = (p: { id: string }) => lastVisitDate(woundsOf(p.id).map((w) => w.id), data.images, data.evaluations, data.visits ?? []);
   const sorted = sortPatients(filtered, sort, lastOf);
   if (searching) sorted.sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id));
   const paged = paginate(sorted, page);
   const list = paged.items;
+  const grouped = !searching && sort === 'default';
+  const groups = grouped ? byPeriod(list, at, today) : [];
+  const totals = paged.pages > 1 && grouped ? new Map(byPeriod(sorted, at, today).map(g => [g.label, g.items.length])) : null;
   const count = (f: (id: string) => boolean) => pool.filter((p) => matchesCode(p, q) && f(p.id)).length;
   // Giá trị lấy từ CARE_STATUS (4 trạng thái H7); số trong ngoặc tính trên kết quả tìm mã trước khi lọc.
   const defs: FilterDef[] = [
-    { key: 'sort', label: 'Sắp xếp', defaultValue: 'recent', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map(value =>
+    { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map(value =>
       ({ value, label: value === 'default' ? 'Mới cập nhật' : PATIENT_SORT_LABEL[value] })) },
     { key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
@@ -112,7 +120,10 @@ export default function PatientList() {
       {list.length > 0 && (searching || care !== 'all' || planF !== 'all') &&
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
       <View testID="ds-the-bn">
-        {list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
+        {grouped ? groups.map(({ label, items }, i) => <View key={label}>
+          <ActivityHeading label={label} first={i === 0} count={totals?.get(label) ?? items.length} />
+          {items.map(p => <DoctorPatientCard key={p.id} patient={p} activityDay={at(p) ? localDay(at(p)) : undefined} />)}
+        </View>) : list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </View>
       {paged.pages > 1 && (
         <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

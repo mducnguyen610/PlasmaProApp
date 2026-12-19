@@ -155,15 +155,15 @@ export function TaskRow({ icon, tone, title, detail, onPress }: { icon: IconName
 }
 
 /** Tổng số vết trong hồ sơ, kể cả vết đã kết thúc theo dõi. */
-export function DoctorPatientCard({ patient, readOnly }: { patient: Patient; readOnly?: boolean }) {
+export function DoctorPatientCard({ patient, readOnly, activityDay }: { patient: Patient; readOnly?: boolean; activityDay?: string }) {
   const { data } = useStore();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
-  const last = lastVisitDate(wounds.map(w => w.id), data.images, data.evaluations, data.visits ?? []);
+  const last = activityDay ?? lastVisitDate(wounds.map(w => w.id), data.images, data.evaluations, data.visits ?? []);
   const date = last ? fmtDate(last) : 'Chưa khám';
   const count = wounds.length + ' vết thương';
   return (
     <LookupRow testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
-      accessibilityLabel={[patient.code, count, last ? 'Khám gần nhất ' + date : date,
+      accessibilityLabel={[patient.code, count, activityDay ? 'Cập nhật ' + date : last ? 'Khám gần nhất ' + date : date,
         readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
         <Text testID="ma-bn" style={[{ maxWidth: '100%', fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{patient.code}</Text>

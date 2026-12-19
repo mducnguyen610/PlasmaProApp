@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { activityTime, byPeriod, patientActivity, periodOf, periods, photoTime } from './activityGroups.ts';
+import type { AppData, WoundImage } from './types';
+import { evaluationList } from './evaluationList.ts';
+
+const today = '2026-01-02';
+const days = [today, '2026-01-01', '2025-12-30', '2025-12-29', '2025-12-26', '2025-12-25'];
+assert.deepEqual(byPeriod(days, activityTime, today).map(g => [g.label, g.items.length]),
+  [['Vừa thực hiện', 1], ['3 ngày qua', 2], ['7 ngày qua', 2], ['Trước đó', 1]]);
+assert.equal(periodOf(activityTime('2026-01-01T17:00:00Z'), today), periods[0]);
+assert.equal(periodOf(activityTime('2026-01-01T16:59:59Z'), today), periods[1]);
+assert.deepEqual(byPeriod([], activityTime, today), []);
+assert.equal(photoTime({ captureDate: days[4], uploadDate: today } as WoundImage), activityTime(days[4]));
+assert.equal(photoTime({ capture: { sourceDateKnown: false }, uploadDate: today } as WoundImage), activityTime(today));
+const d = {
+  patients: [{ id: 'p', doctorId: 'd', createdAt: days[5] }],
+  wounds: [{ id: 'w', patientId: 'p', startDate: days[5], revisitAt: '2026-02-01' }],
+  plans: [], images: [{ patientId: 'p', label: { updatedAt: days[2] } }],
+  evaluations: [], visits: [{ id: 'v', patientId: 'p', startedAt: days[5] }],
+} as unknown as AppData;
+assert.equal(patientActivity(d, 'd').get('p'), activityTime(days[2]));
+d.evaluationDrafts = [{ id: 'x', patientId: 'p', doctorId: 'd', woundId: 'w', visitId: 'v', updatedAt: today }] as AppData['evaluationDrafts'];
+assert.equal(patientActivity(d, 'd').get('p'), activityTime(today));
+const row = evaluationList(d, 'd')[0];
+assert.equal(row.activityAt, today);
+assert.equal(row.date, days[5]);
+console.log('activityGroups: đạt');

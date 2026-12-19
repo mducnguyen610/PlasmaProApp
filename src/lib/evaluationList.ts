@@ -5,7 +5,7 @@ import { assessmentSourceProblem, reconfirmReasons, setAssessmentState, setDraft
 import { localDay } from './course.ts';
 
 export type EvaluationRow = {
-  key: string; patient: Patient; wound: Wound; date: string; at: string; visit?: string;
+  key: string; patient: Patient; wound: Wound; date: string; at: string; activityAt: string; visit?: string;
   state: 'none' | 'draft' | 'reconfirm' | 'done';
   action: { kind: 'read'; id: string } | { kind: 'measure'; imageId: string }
     | { kind: 'form'; imageId?: string; visitId?: string; nhap?: string; sua?: string };
@@ -42,7 +42,7 @@ export function evaluationList(data: AppData, doctorId?: string) {
     if (state === 'done') continue;
     if (state === 'reconfirm' && set.assessmentId) pending.add(set.assessmentId);
     const at = ctx.at ?? set.createdAt;
-    rows.push({ ...ctx, key: 'bo-' + set.id, state, at, date: ctx.at ? localDay(ctx.at) : image.captureDate,
+    rows.push({ ...ctx, key: 'bo-' + set.id, state, at, activityAt: draft?.updatedAt ?? set.updatedAt ?? set.createdAt, date: ctx.at ? localDay(ctx.at) : image.captureDate,
       action: state === 'reconfirm' && reconfirmReasons(data, set).includes('measure')
         ? { kind: 'measure', imageId }
         : { kind: 'form', imageId, visitId, nhap: draft?.id, sua: set.assessmentId } });
@@ -55,12 +55,12 @@ export function evaluationList(data: AppData, doctorId?: string) {
     const ctx = context(d.woundId, d.patientId, d.visitId ?? im?.visitId);
     if (!ctx || ctx.wound.status === 'closed') continue;
     const at = ctx.at ?? d.updatedAt;
-    rows.push({ ...ctx, key: 'nhap-' + d.id, state: 'draft', at, date: localDay(at), action: { kind: 'form', nhap: d.id } });
+    rows.push({ ...ctx, key: 'nhap-' + d.id, state: 'draft', at, activityAt: d.updatedAt, date: localDay(at), action: { kind: 'form', nhap: d.id } });
   }
   for (const e of data.evaluations) {
     const ctx = context(e.woundId, e.patientId, e.visitId);
     if (!ctx || pending.has(e.id)) continue;
-    rows.push({ ...ctx, key: e.id, state: 'done', at: ctx.at ?? e.evaluatedAt ?? e.date,
+    rows.push({ ...ctx, key: e.id, state: 'done', activityAt: e.updatedAt ?? e.evaluatedAt ?? e.createdAt ?? e.date, at: ctx.at ?? e.evaluatedAt ?? e.date,
       date: ctx.at ? localDay(ctx.at) : e.date, action: { kind: 'read', id: e.id } });
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));

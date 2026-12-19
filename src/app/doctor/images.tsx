@@ -1,3 +1,5 @@
+import { ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { byPeriod, photoTime, type Period } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -18,7 +20,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
 import { fmtDate } from '@/lib/format';
 import { matchesCode } from '@/lib/patientIdentity';
-import { todayIso, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import { C, layout, numeric, size, space, T } from '@/theme';
 
 const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
@@ -45,7 +47,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const woundOpts = single ? data.wounds.filter((w) => w.patientId === single.id) : [];
   // Vết thương đang lọc phải thuộc bệnh nhân đang xác định; đổi bệnh nhân thì giá trị không còn hợp lệ được coi là "Tất cả".
   const wf = woundOpts.some((w) => w.id === f.wound) ? f.wound as string : 'all';
-  const today = todayIso();
+  const today = useActivityDay();
   const all = data.images.filter((im) => mine.some((p) => p.id === im.patientId));
   const visitsFor = (id: FilterValues[string]) => {
     if (!single || !woundOpts.some(w => w.id === id)) return [];
@@ -105,6 +107,20 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const cols = content >= 600 ? 4 : content >= 420 ? 3 : 2;
   const gap = 12;
   const tileW = Math.floor((content - gap * (cols - 1)) / cols);
+  // Một phần tử FlatList là một hàng ảnh, không chia cùng hàng cho hai nhóm.
+  type Tile = typeof tiles[number];
+  type AlbumRow = { key: string; cells: Tile[]; label?: Period; count: number };
+  const album: AlbumRow[] = [];
+  const append = (items: Tile[], label?: Period) => {
+    for (let i = 0; i < items.length; i += cols) {
+      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, count: items.length });
+    }
+  };
+  if (q.trim() || exact) append(tiles);
+  else {
+    const at = (t: Tile) => photoTime(t.im);
+    for (const group of byPeriod(tiles.sort((a, b) => at(b) - at(a)), at, today)) append(group.items, group.label);
+  }
   const filtered = !!q.trim() || range !== 'all' || wf !== 'all' || cause !== 'all' || verify !== 'all' || status !== 'all';
   // Cấu hình tiêu chí của Hình ảnh; giá trị lấy từ danh mục dùng chung (CAUSE_GROUPS, VERIFICATION_LABEL, DATA_STATUS_LABEL).
   const defs: FilterDef[] = [
@@ -132,7 +148,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   };
   // Vị trí cuộn: màn album ở lại dưới màn Xem ảnh nên ô tìm và bộ lọc còn nguyên; trên web vùng cuộn bị ẩn có thể mất vị trí,
   // nên lưu vị trí khi cuộn và đặt lại khi màn được mở lại. Chạm hai lần liền vào một ô chỉ mở Xem ảnh một lần.
-  const listRef = useRef<FlatList>(null);
+  const listRef = useRef<FlatList<AlbumRow>>(null);
   const offset = useRef(0);
   const saved = useRef(0);
   const navAt = useRef(false);
@@ -202,32 +218,34 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
       </Pressable>} />
     } />}
       renderList={(style, reportOffset) => (
-        <FlatList
+        <FlatList<AlbumRow>
           testID="danh-sach-anh"
           ref={listRef}
           // Chỉ ghi vị trí khi màn đang hiện: lúc màn bị ẩn, trình duyệt có thể đưa vùng cuộn về 0.
           onScroll={(e) => { reportOffset(e.nativeEvent.contentOffset.y); if (focused.current) offset.current = e.nativeEvent.contentOffset.y; }}
           scrollEventThrottle={32}
-          data={tiles}
+          data={album}
           key={cols}
-          numColumns={cols}
-          keyExtractor={(r) => r.im.id}
+          keyExtractor={r => r.key}
           contentContainerStyle={style}
-          columnWrapperStyle={cols > 1 ? { gap } : undefined}
-          ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
           ListHeaderComponent={head}
           ListEmptyComponent={<Card><Empty icon="images-outline" text={filtered ? 'Không có ảnh phù hợp với bộ lọc.' : 'Chưa có ảnh để hiển thị.'} /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}
-          renderItem={({ item: { im, row, count } }) => {
-            const visit = im.visitId ? visitsById.get(im.visitId) : undefined;
-            const title = row.patientCode + ' · ' + row.woundCode;
-            const sub = [photoDay(im), visit && visit.patientId === im.patientId && visit.code].filter(Boolean).join(' · ');
-            return <HistoryPhotoTile testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
-              title={title} sub={sub} label={`${title}, ${sub}, ${count ? count + ' ảnh' : im.id}`}
-              onPress={() => open(im.woundId, im.id)} />;
-          }}
+          renderItem={({ item, index }) => <View>
+            {item.label && <ActivityHeading label={item.label} first={index === 0} count={item.count} />}
+            <View style={{ flexDirection: 'row', gap, marginTop: index && !item.label ? space.m : 0 }}>
+              {item.cells.map(({ im, row, count }) => {
+                const visit = im.visitId ? visitsById.get(im.visitId) : undefined;
+                const title = row.patientCode + ' · ' + row.woundCode;
+                const sub = [photoDay(im), visit && visit.patientId === im.patientId && visit.code].filter(Boolean).join(' · ');
+                return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
+                  title={title} sub={sub} label={`${title}, ${sub}, ${count ? count + ' ảnh' : im.id}`}
+                  onPress={() => open(im.woundId, im.id)} />;
+              })}
+            </View>
+          </View>}
         />
       )} />
   );
