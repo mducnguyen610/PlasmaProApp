@@ -8,7 +8,7 @@ import { Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'rea
 import { MONO, Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
+import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
@@ -240,15 +240,14 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // Ẩn tạm (không xóa) liên kết điều hướng và các mục phụ; nút Hủy, Lưu ở chân màn. Không đổi cách kiểm, cách lưu hay hàng đợi.
   const measuring = canEditImg && editing;
   return (
-    <Screen scrollRef={scrollRef} header={<Header back title={measuring ? `Đo ảnh ${im.id}` : `Ảnh ${im.id}`} />}
+    <Screen scrollRef={scrollRef} header={<Header back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
       footer={measuring ? (
         <BottomActionBar>
           <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
           <Button label={replacing ? 'Lưu số mới' : 'Lưu diện tích'} icon="checkmark" disabled={!preview} onPress={save} />
         </BottomActionBar>
       ) : undefined}>
-      {/* P0 G1, ID-01: bệnh nhân và vết thương của ảnh; báo rõ khi vừa chuyển sang bệnh nhân khác. */}
-      <ClinicalContext patient={p} wound={w} patientChanged={patientChanged} />
+      {patientChanged && <Notice tone="amber" icon="swap-horizontal">Đã chuyển sang bệnh nhân khác</Notice>}
       {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
       {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Bệnh nhân gửi từ nhà · không tính là lần khám" tone="violet" icon="home-outline" /></View>
         : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa xác định lượt khám" tone="gray" icon="help-circle-outline" /></View> : null}

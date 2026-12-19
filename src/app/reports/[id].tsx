@@ -49,7 +49,8 @@ export default function ReportDetail() {
         <Text style={{ color: C.text }}>{r.content}</Text>
         <InfoRow label="Thời điểm báo" value={fmtDateTime(r.date)} />
         {/* 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định". */}
-        {r.kind === 'device' && !r.deviceId ? <InfoRow label="Máy" value="Chưa xác định" /> : null}
+        {r.kind === 'device' && <InfoRow label="Máy" value={d?.code ?? 'Chưa xác định'} />}
+        {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={`${w.code} · ${w.location}`} />}
         {canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}
         {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu đã xử lý.</Muted> : null}
       </Card>

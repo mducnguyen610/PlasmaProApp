@@ -4,6 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppIcon } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
 import { Card, Muted, TextLink, type IconName } from '@/components/ui';
 import { availableDemo } from '@/lib/auth';
@@ -31,7 +32,7 @@ export default function Login() {
       <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: 24 }}>
         <View style={{ alignItems: 'center', gap: 10 }}>
           <View style={{ width: 60, height: 60, borderRadius: radius.card, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="pulse" size={36} color={C.brandMint} />
+            <AppIcon name="plasma-device" size={40} color={C.brandMint} />
           </View>
           <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.display }}>Plasma Pro</Text>
           <Muted>Bản demo · Chỉ dùng dữ liệu mô phỏng</Muted>

@@ -1,6 +1,7 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { DoseRows, PhaseList } from '@/components/CourseCard';
@@ -224,6 +225,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const [clearedByEdit, setClearedByEdit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const { width, fontScale } = useWindowDimensions();
+  const compactSteps = width / fontScale < 390;
   // Giai đoạn B (CN3 P3): ảnh căn cứ bác sĩ chọn khi lập phác đồ mới; trống thì dùng ảnh đề xuất (mới nhất).
   const [basisPick, setBasisPick] = useState('');
   // P0 SV-05, ID-05: biểu mẫu khác giá trị lúc mở (hoặc lúc vừa lưu) thì rời màn hay đổi vết thương phải hỏi trước.
@@ -421,7 +424,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
   return (
     <Screen
-      header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} />}
+      header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
+        identity={w ? { patient: p.code, wound: w.code, location: woundShortName(w) } : undefined} />}
       footer={
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
@@ -438,13 +442,13 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </BottomActionBar>
         </View>
       }>
-      {/* P0 G1: bệnh nhân và vết thương của đợt đang lập. */}
-      <ClinicalContext patient={p} wound={wounds.length > 1 ? undefined : w ?? null} />
+      {!w && <ClinicalContext patient={p} wound={null} />}
       {wounds.length > 1 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Vết thương</SectionTitle>
-          <Choices<string> value={woundId} onChange={changeWound} options={wounds.map((w) => ({ value: w.id, label: `${w.code} · ${w.location}` }))} />
-        </View>
+        <Disclosure title={w ? 'Đổi vết thương' : 'Chọn vết thương'} initiallyOpen={!w}>
+          <Choices<string> value={woundId} onChange={changeWound} options={wounds.map(item => ({
+            value: item.id, label: `${item.code} · ${item.location}`,
+          }))} />
+        </Disclosure>
       )}
       {base && (
         <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
@@ -454,7 +458,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       {!blockedNew && <Card>
         {/* Biểu mẫu chia 3 bước (đề xuất 8): Lịch, Liều, Xác nhận. Lỗi đưa người dùng về đúng bước. */}
         {/* Cùng kiểu thanh bước với T01 (V10); vẫn chạm được để chuyển bước như trước. */}
-        <StepRow steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
+        {compactSteps && <Text style={{ fontSize: T.label, color: C.text, fontWeight: '600' }}>
+          {`Bước ${step + 1}/${STEP_NAME.length} · ${STEP_NAME[step]}`}
+        </Text>}
+        <StepRow compact={compactSteps} steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
         {/* P1-03d: mỗi lỗi một dòng riêng. */}
         {err ? err.split('\n').map((line) => <Text key={line} accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{line}</Text>) : null}
         {step === 0 && (

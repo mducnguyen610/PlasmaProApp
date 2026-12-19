@@ -1500,9 +1500,13 @@ export default function CaptureFlow() {
     </BottomActionBar> : preview ? <ReviewActions onClose={previousStep} onRetake={() => startRetake(preview.key, false)} onDelete={() => askRemove(preview.key)} />
     : restoring || checking ? <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Text> :
       shots.length >= SET_MAX && !retakeKey ? <Button label="Tiếp" disabled={!canReview} onPress={finishShooting} /> :
-      <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.xl, marginTop: space.s, paddingTop: space.l, justifyContent: 'space-between', alignItems: 'center' }}>
+      cameraActions?.needsPermission && !canReview ? (
+        <View testID="camera-actions" style={{ alignItems: 'center' }}>
+          <View testID="vung-thu-vien" style={{ width: 76, minHeight: 56 }}>{cameraActions.library}</View>
+        </View>
+      ) : <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.xl, marginTop: space.s, paddingTop: space.l, justifyContent: 'space-between', alignItems: 'center' }}>
         <View testID="vung-thu-vien" style={{ flex: 1, maxWidth: 76 }}>{cameraActions?.library}</View>
-        <View testID="shutter-slot" style={{ width: 70, height: 70, transform: [{ translateY: -space.l }] }}>{cameraActions?.shutter}</View>
+        <View testID="shutter-slot" style={{ width: 70, height: 70, transform: [{ translateY: -space.l }] }}>{!cameraActions?.needsPermission && cameraActions?.shutter}</View>
         <View style={{ flex: 1, maxWidth: 76 }}>
           <ActionPressable testID="tiep-bo-anh" accessibilityRole="button" accessibilityLabel="Hoàn tất chụp"
             accessibilityHint={singlePhoto ? 'Dùng ảnh này làm ảnh đại diện' : 'Xem bộ ảnh và chọn ảnh đại diện'} disabled={!canReview}

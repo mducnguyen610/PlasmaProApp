@@ -52,7 +52,7 @@ export default function VisitScreen() {
 
   if (only) {
     return (
-      <Screen header={<Header back title={woundShortName(only)} subtitle={`${only.code} · ${patientTitle(p)}\n${visitName} · ${dateTime}`} />}>
+      <Screen header={<Header back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
           : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lượt này.`}</Muted></Card>}

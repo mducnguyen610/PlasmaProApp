@@ -82,12 +82,9 @@ export default function CriteriaSurvey() {
       if (!st.response) { queue.put(r); void flush(); }
       setForm(true);
     };
-    return <Screen header={<Header back title="Khảo sát bộ tiêu chí" subtitle={cat ? `Bộ tiêu chí ${catalogName(cat)}` : undefined} />}>
+    return <Screen header={<Header back title={campaign?.name ?? 'Khảo sát bộ tiêu chí'} subtitle={cat ? `Bộ tiêu chí ${catalogName(cat)}` : undefined} />}>
       <Card testID="khao-sat-trang-thai" style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text accessibilityRole="header" style={{ flex: 1, minWidth: 160, color: C.text, fontWeight: '700', fontSize: T.titleM }}>{campaign?.name ?? 'Khảo sát bộ tiêu chí'}</Text>
-          <View testID="khao-sat-nhan-trang-thai"><Chip label={st.editing ? 'Đã gửi · có thay đổi chưa gửi' : SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
-        </View>
+        <View testID="khao-sat-nhan-trang-thai"><Chip label={st.editing ? 'Đã gửi · có thay đổi chưa gửi' : SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
         <Text style={{ color: C.textBody }}>{`Khảo sát ý kiến của bác sĩ sau khi dùng bộ tiêu chí trong thực tế: ${cat ? `${surveyCriteria(cat, 'core').length} tiêu chí cốt lõi, ${surveyCriteria(cat, 'extra').length} tiêu chí bổ sung` : 'tiêu chí cốt lõi, tiêu chí bổ sung'}, đánh giá tổng thể và đề xuất cải tiến.`}</Text>
         {campaign ? <Text testID="khao-sat-dieu-kien" style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`Phiếu đánh giá đã hoàn thành bằng ${cat ? catalogName(cat) : 'phiên bản này'}: ${st.completed}/${st.needed}`}</Text> : null}
         {st.status === 'not_eligible' ? <Notice icon="information-circle-outline" tone="gray">{`Cần hoàn thành tối thiểu ${st.needed} phiếu đánh giá vết thương bằng ${cat ? catalogName(cat) : 'bộ tiêu chí này'} trước khi trả lời khảo sát.`}</Notice> : null}
@@ -231,7 +228,7 @@ export default function CriteriaSurvey() {
   const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `${sentBefore ? 'Đã lưu thay đổi chưa gửi' : 'Đã lưu nháp'} ${vnTime(savedAt)}` : '';
 
   return <Screen scrollRef={scrollRef} header={<View>
-    <Header back onBack={() => { void flush(); setForm(false); }} title="Khảo sát bộ tiêu chí" subtitle={`${campaign.name} · ${catalogName(cat)}`} />
+    <Header back onBack={() => { void flush(); setForm(false); }} title={campaign.name} subtitle={catalogName(cat)} />
     <View testID="ks-dau" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 6, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
       <View testID="ks-tien-do" accessible accessibilityLabel={`Đã trả lời ${answered}/${total} câu bắt buộc`} style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round((answered / total) * 100)}%`, height: 6, backgroundColor: C.primary }} />

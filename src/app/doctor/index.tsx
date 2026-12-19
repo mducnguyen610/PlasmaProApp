@@ -40,7 +40,7 @@ export default function DoctorHome() {
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   const barButton = { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
-    <Screen rememberScroll={searching ? 'search' : 'home'} header={<>
+    <Screen rememberScroll={searching ? 'search' : 'home'} header={
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <DoctorHelp color={C.text} />
@@ -63,7 +63,8 @@ export default function DoctorHome() {
             ]} />
         </View>
       } />
-      <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+    }>
+      <View style={{ gap: 12 }}>
         <Pressable testID="quet-ma-bn" accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân"
           onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
           style={({ pressed }) => ({ minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
@@ -79,7 +80,6 @@ export default function DoctorHome() {
           {!!query && <TextLink label="Hủy" onPress={() => { setQuery(''); Keyboard.dismiss(); }} />}
         </View>
       </View>
-    </>}>
       {searching ? <View key={query} style={{ gap: 12 }}>
         {!found.length && <Muted>Không tìm thấy hồ sơ phù hợp.</Muted>}
         {found.slice(0, limit).map(p => (

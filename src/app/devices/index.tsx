@@ -1,3 +1,4 @@
+import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
@@ -8,7 +9,7 @@ import { ActiveFilters, FilterSheet, type FilterDef } from '@/components/Filters
 import { NoAccess } from '@/components/Guard';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Empty, Header, Muted, Screen, SearchField } from '@/components/ui';
+import { Button, Card, Chip, Empty, Header, Muted, Screen } from '@/components/ui';
 import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@/lib/deviceState';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
@@ -17,7 +18,6 @@ import { C, numeric, radius, space, T } from '@/theme';
 
 type Filter = 'all' | DeviceStatus;
 const order: DeviceStatus[] = ['fault', 'maintenance', 'ready', 'in_use'];
-const iconButton = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.border } as const;
 const open = (id: string) => router.push({ pathname: '/devices/[id]', params: { id } });
 
 function ScanDevice({ devices, close, manual }: { manual: () => void; devices: Device[]; close: () => void }) {
@@ -78,18 +78,9 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
       label: DEVICE_STATUS[value].label + ' (' + list.filter(d => deviceStatus(d) === value).length + ')' })),
   ] }];
   return <Screen rememberScroll="devices" header={<Header back={!tab} title="Thiết bị" />}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-      <View style={{ flex: 1 }}>
-        <SearchField inputRef={search} label="Tìm mã máy, sê-ri hoặc mã BN" placeholder="Máy, sê-ri, BN" value={query} onChangeText={setQuery} />
-      </View>
-      <Pressable testID="quet-ma-may" accessibilityRole="button" accessibilityLabel="Quét mã thiết bị" onPress={() => setScan(true)} style={iconButton}>
-        <Ionicons name="barcode-outline" size={26} color={C.primary} />
-      </Pressable>
-      <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel="Lọc thiết bị" onPress={() => setSheet(true)}
-        style={[iconButton, filter !== 'all' && { backgroundColor: C.primarySoft }]}>
-        <Ionicons name="options-outline" size={24} color={C.primary} />
-      </Pressable>
-    </View>
+    <DoctorSearchRow inputRef={search} label="Tìm mã máy, sê-ri hoặc mã BN" placeholder="Máy, sê-ri, BN" value={query} onChangeText={setQuery}
+      scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
+      filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {faults > 0 && <Pressable accessibilityRole="button" onPress={() => { setQuery(''); setFilter('fault'); }}
       style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', padding: space.m, backgroundColor: C.redSoft, borderRadius: radius.m }}>
       <Ionicons name="warning-outline" size={22} color={C.red} />

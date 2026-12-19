@@ -57,7 +57,9 @@ function BottomBar({ role, state, emitter, navigateToTab, tabs, fab }: BottomTab
         {!pill && <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />}
         <View>
           {pill && on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
-          <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
+          <View>
+            <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
+          </View>
           {x.def.badge ? (
             <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
               <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{x.def.badge}</Text>
@@ -125,7 +127,7 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: 12, gap: 4, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pulse" size={16} color={C.navy} /></View>
+        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="plasma-device" size={20} color={C.navy} /></View>
         <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>Plasma Pro</Text>
       </View>
       {fab ? (

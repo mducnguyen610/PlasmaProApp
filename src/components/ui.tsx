@@ -796,7 +796,7 @@ export function TextLink({ label, onPress, tone: toneProp, accessibilityLabel }:
  * Thanh bước. `marks` (không bắt buộc, giai đoạn 2 giao diện theo tác vụ): trạng thái thật của từng bước do màn tính
  * ('ok' đã đủ mục bắt buộc, 'missing' còn thiếu, null chưa xem). Có `marks` thì dấu ✓ chỉ hiện khi bước đủ, không theo vị trí.
  */
-export function StepRow({ steps, step, onStep, marks }: { steps: string[]; step: number; onStep?: (step: number) => void; marks?: ('ok' | 'missing' | null)[] }) {
+export function StepRow({ steps, step, onStep, marks, compact }: { compact?: boolean; steps: string[]; step: number; onStep?: (step: number) => void; marks?: ('ok' | 'missing' | null)[] }) {
   return (
     <View accessibilityRole={onStep ? 'tablist' : 'progressbar'} accessibilityLabel={`Bước ${step} trên ${steps.length}: ${steps[step - 1]}`} style={{ flexDirection: 'row', gap: 6 }}>
       {steps.map((label, i) => {
@@ -809,7 +809,10 @@ export function StepRow({ steps, step, onStep, marks }: { steps: string[]; step:
         const inner = (
           <>
             <View style={{ height: 3, borderRadius: 2, backgroundColor: missing ? bar.amber : done || current || (!marks && n < step) ? C.primary : C.cardBorder }} />
-            <Text style={{ fontSize: T.caption, color: missing ? C.amber : current ? C.text : C.textSoft, fontWeight: current || missing ? '700' : '400' }}>{text}</Text>
+            <Text style={{ fontSize: compact ? T.label : T.caption, textAlign: compact ? 'center' : 'auto',
+              color: missing ? C.amber : current ? C.text : C.textSoft, fontWeight: current || missing ? '700' : '400' }}>
+              {compact ? (done ? '✓' : missing ? '!' : n) : text}
+            </Text>
           </>
         );
         return onStep ? (

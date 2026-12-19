@@ -1,3 +1,4 @@
+import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -12,7 +13,7 @@ import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, woundUpdatedAt, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { MoreMenu } from '@/components/MoreMenu';
-import { C, T, radius, space } from '@/theme';
+import { C, T, space } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
 
@@ -74,7 +75,6 @@ export default function PatientList() {
   ];
 
   const countActive = activeFilterCount(defs, f);
-  const iconButton = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.border } as const;
   const heading = <Text style={{ textAlign: 'right', paddingRight: space.xl, fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Khám gần nhất</Text>;
   if (showArchived) {
     const found = archivedList.filter(p => matchesCode(p, archiveQuery));
@@ -102,27 +102,15 @@ export default function PatientList() {
         </Pressable>
       )} />
     } />}>
-      <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={v => { setQ(v); setPage(1); }} placeholder="Tìm mã BN" />
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân" style={iconButton} onPress={() => router.push('/patients/new')}>
-          <Ionicons name="barcode-outline" size={26} color={C.primary} />
-        </Pressable>
-        <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel="Lọc và sắp xếp" style={[iconButton, countActive > 0 && { backgroundColor: C.primarySoft }]} onPress={() => setSheet(true)}>
-          <Ionicons name="options-outline" size={24} color={C.primary} />
-        </Pressable>
-      </View>
+      <DoctorSearchRow label="Tìm bệnh nhân theo mã" value={q} onChangeText={v => { setQ(v); setPage(1); }}
+        scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
+        filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
       {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : countActive ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
-      {list.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
-        <View style={{ flexGrow: 1 }}>
-          {(searching || care !== 'all' || planF !== 'all') && <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
-        </View>
-        {heading}
-      </View>}
+      {list.length > 0 && (searching || care !== 'all' || planF !== 'all') &&
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
       <View testID="ds-the-bn" style={{ gap: 12 }}>
         {list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
       </View>

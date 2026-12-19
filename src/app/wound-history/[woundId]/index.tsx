@@ -4,10 +4,10 @@ import { Text } from '@/components/Text';
 
 import { AreaProgress } from '@/components/AreaProgress';
 import { WoundTimeline } from '@/components/WoundTimeline';
-import { ClinicalContext } from '@/components/ClinicalContext';
+import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } from '@/components/history';
-import { Button, Card, Choices, Chip, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { localDay, sessionsForWound } from '@/lib/course';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
@@ -90,24 +90,29 @@ export default function WoundHistory() {
     </View>
   ) : undefined;
 
+  const filterChoices = <Choices
+    value={filter}
+    onChange={(v) => router.setParams({ tab: 'lich-su', loc: v })}
+    options={[
+      { value: 'kham' as const, label: 'Tất cả', a11y: isDoctor ? 'Khám và đánh giá' : 'Tất cả' },
+      { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
+      ...(isDoctor ? [{ value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` }] : []),
+    ]}
+  />;
+
   return (
-    <Screen header={<Header back title="Lịch sử vết thương" />} footer={footer}>
-      <ClinicalContext patient={p} wound={w} />
+    <Screen header={<Header back title="Lịch sử vết thương" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />} footer={footer}>
       <Segmented value={tab} options={options} onChange={setTab} />
 
       {/* Stage 9A (bố cục riêng B08b): bộ lọc nằm ngoài thẻ, ngay dưới thanh thẻ; danh sách chia theo tháng để đọc theo dòng thời gian.
           Thứ tự, bản ghi và lối mở chi tiết giữ nguyên. */}
       {tab === 'lich-su' && (isDoctor || evalCount > 0) ? (
-        // 02/12/2026 (tối ưu 22 màn, màn 06): bộ lọc gọn một hàng; nhãn ngắn, số lượng giữ.
-        <Choices
-          value={filter}
-          onChange={(v) => router.setParams({ tab: 'lich-su', loc: v })}
-          options={[
-            { value: 'kham' as const, label: 'Tất cả', a11y: isDoctor ? 'Khám và đánh giá' : 'Tất cả' },
-            { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
-            ...(isDoctor ? [{ value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` }] : []),
-          ]}
-        />
+        width < 380 ? (
+          <Disclosure title="Lọc lịch sử" icon="options-outline" summary={filter === 'kham' ? 'Tất cả' :
+            filter === 'danh-gia' ? `Đánh giá (${evalCount})` : `Buổi điều trị (${sessionCount})`}>
+            {filterChoices}
+          </Disclosure>
+        ) : filterChoices
       ) : null}
       {tab === 'lich-su' && (
         <Card>

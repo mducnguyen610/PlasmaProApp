@@ -7,7 +7,7 @@ import { CriteriaResultView } from '@/components/assessment/CriteriaResultView';
 import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary, revisionsOf } from '@/lib/criteriaAssessment';
 import { customSummary } from '@/lib/deptTemplate';
-import { ClinicalContext } from '@/components/ClinicalContext';
+import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
@@ -42,7 +42,7 @@ export default function EvaluationDetail() {
   const canEdit = !!set && set.status === 'complete' && set.assessmentId === e.id && canManagePatient(me, p);
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
   return (
-    <Screen header={<Header back title="Phiếu đánh giá" identity={{ patient: p.code, wound: w.code }} />}>
+    <Screen header={<Header back title="Phiếu đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
       {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
       <Card testID="phieu-dang-xem" style={{ gap: 4 }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{evaluationWhen(data, e)}</Text>
@@ -61,7 +61,6 @@ export default function EvaluationDetail() {
         </View>)}
         <Muted>Phiên bản cũ chỉ dùng để tra cứu. Ứng dụng không tính đây là lần khám mới và không đưa vào thống kê.</Muted>
       </Card> : null}
-      <ClinicalContext patient={p} wound={w} />
       <Card>
         <SectionTitle>Thông tin</SectionTitle>
         <InfoRow label="Bác sĩ" value={account(e.doctorId)?.name ?? e.doctorId} />

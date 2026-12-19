@@ -435,7 +435,7 @@ export default function Evaluate() {
           ? image.stampEstimate?.areaCm2 ?? null : null;
         return <>
           {ackBanner('measure')}
-          {image ? <Card testID="ket-qua-do" style={{ gap: 10 }}>
+          {image ? <Card testID="ket-qua-do" style={{ gap: 8, padding: 12 }}>
             {!boundSetId && linkedValue('measure.area', image, comp).value !== null ? photo(true, true, measureBlock()) : <>{!boundSetId ? photo(true, true) : null}{measureBlock()}</>}
             {stamp !== null || ai !== null ? <View testID="uoc-tinh-tham-khao" style={{ backgroundColor: C.surfaceMuted, padding: 12, borderRadius: radius.m, gap: 6 }}>
               <Text style={{ color: C.textBody, fontSize: T.small, fontWeight: '600' }}>Tham khảo · Chưa kiểm chứng</Text>

@@ -1,3 +1,4 @@
+import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -6,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
-import { Card, Chip, Empty, Header, Screen, SearchField } from '@/components/ui';
+import { Card, Chip, Empty, Header, Screen } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { fmtDate } from '@/lib/format';
@@ -18,7 +19,6 @@ import { C, radius, space, T } from '@/theme';
 
 const tabs = ['Cần đánh giá', 'Đã đánh giá'] as const;
 const states = { none: 'Chưa đánh giá', draft: 'Đang làm dở', reconfirm: 'Cần xác nhận lại' };
-const iconButton = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.border } as const;
 
 function openRow({ action, wound }: EvaluationRow) {
   if (action.kind === 'read') return router.push({ pathname: '/evaluations/[id]', params: { id: action.id } });
@@ -99,20 +99,10 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     </View>}
   </Pressable>} /> : undefined;
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header help="assess" title="Đánh giá" rightInline right={menu} />}>
-    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-      <View style={{ flex: 1 }}>
-        <SearchField label="Lọc theo mã bệnh nhân" value={q} placeholder="Tìm mã BN"
-          onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }} />
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Quét mã tìm đánh giá" style={iconButton}
-        onPress={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}>
-        <Ionicons name="barcode-outline" size={26} color={C.primary} />
-      </Pressable>
-      <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'}
-        style={[iconButton, count > 0 && { backgroundColor: C.primarySoft }]} onPress={() => setSheet(true)}>
-        <Ionicons name="options-outline" size={24} color={C.primary} />
-      </Pressable>
-    </View>
+    <DoctorSearchRow label="Lọc theo mã bệnh nhân" value={q}
+          onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
+      scanLabel="Quét mã tìm đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
+      filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border }}>
       {tabs.map((label, i) => {
         const selected = done === (i === 1);

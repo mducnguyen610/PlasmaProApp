@@ -1,3 +1,4 @@
+import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { Text } from '@/components/Text';
 import { MoreMenu } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Card, Empty, Header, Muted, Screen, SearchField, useLayoutTier } from '@/components/ui';
+import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
 import { DATA_STATUS_LABEL, dataStatus, datasetCounts, VERIFICATION_LABEL, type DataStatus } from '@/lib/captureRecord';
 import { CAUSE_GROUPS } from '@/lib/clinicalCatalog';
 import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
@@ -18,7 +19,7 @@ import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
 import { fmtDate } from '@/lib/format';
 import { matchesCode } from '@/lib/patientIdentity';
 import { todayIso, useStore } from '@/lib/store';
-import { C, layout, numeric, radius, size, space, T } from '@/theme';
+import { C, layout, numeric, size, space, T } from '@/theme';
 
 const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 
@@ -156,25 +157,15 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   };
 
   const countActive = activeFilterCount(defs, shown);
-  const iconButton = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.border } as const;
   const close = () => setOverview(false);
   const head = <View style={{ gap: space.s, marginBottom: space.m }}>
-    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-      <View style={{ flex: 1 }}>
-        <SearchField label="Lọc theo mã bệnh nhân" value={q} onChangeText={value => {
+    <DoctorSearchRow label="Lọc theo mã bệnh nhân" value={q} onChangeText={value => {
           setExact('');
           setQ(value);
           setF(x => ({ ...x, wound: 'all', visit: 'all' }));
-        }} placeholder="Tìm mã BN" />
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Quét mã tìm ảnh" style={iconButton}
-        onPress={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}>
-        <Ionicons name="barcode-outline" size={26} color={C.primary} />
-      </Pressable>
-      <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel={countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh'} style={[iconButton, countActive > 0 && { backgroundColor: C.primarySoft }]} onPress={() => setSheet(true)}>
-        <Ionicons name="options-outline" size={24} color={C.primary} />
-      </Pressable>
-    </View>
+        }}
+      scanLabel="Quét mã tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
+      filterLabel={countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh'} filtered={countActive > 0} onFilter={() => setSheet(true)} />
     <ActiveFilters defs={defs} values={shown} onClear={k => setF(x => ({ ...x, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] }))} />
     <Sheet visible={overview} title="Tổng quan dữ liệu" onClose={close} testID="tong-quan-du-lieu-chi-tiet">
         <Muted>Thống kê gồm tất cả ảnh thuộc hồ sơ đang phụ trách. Tìm kiếm và bộ lọc không làm thay đổi số liệu này.</Muted>
