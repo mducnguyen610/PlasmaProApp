@@ -35,6 +35,7 @@ export default function DoctorSettings() {
       <Card style={{ gap: 8 }}>
         <InfoRow label="Vai trò" value="Bác sĩ · Demo" />
         <InfoRow label="Quyền nghiên cứu" value={<Chip label={me.researchAccess ? 'Được cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />
+        <Muted>Dữ liệu chỉ lưu trên thiết bị này. Ứng dụng không đồng bộ với máy chủ.</Muted>
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
         <Row last icon="notifications-outline" title="Thông báo" value={total ? total + ' việc chờ' : 'Không có việc chờ'} onPress={() => router.push('/notifications')} />

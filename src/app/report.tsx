@@ -49,23 +49,23 @@ export default function Report() {
     try {
       await addReport({ patientId: me.patientId!, kind, woundId: kind === 'symptom' ? ownWound?.id : undefined, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
     } catch (e) {
-      // Stage 9C (gói D): chưa lưu được thì giữ nguyên nội dung đang nhập, mở lại nút Gửi, không rời màn.
+      // Stage 9C (gói D): chưa lưu được thì giữ nguyên nội dung đang nhập, mở lại nút Lưu, không rời màn.
       setSent(false);
-      notify('Chưa gửi được', `${e instanceof Error ? e.message : String(e)} Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
+      notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)} Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
       return;
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    success('Đã lưu trên điện thoại', `Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ. ${kind === 'device' ? 'Bác sĩ phụ trách và quản trị thiết bị' : 'Bác sĩ phụ trách'} chỉ thấy khi xem trên cùng máy. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Đừng chờ trả lời trong ứng dụng.`);
+    success('Đã lưu trên điện thoại', `Báo cáo chỉ lưu trên điện thoại này, không gửi lên máy chủ. ${kind === 'device' ? 'Bác sĩ phụ trách và quản trị thiết bị' : 'Bác sĩ phụ trách'} chỉ thấy khi xem trên cùng máy. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Đừng chờ trả lời trong ứng dụng.`);
     router.back();
   };
 
   // PP-15: ở 320 px tiêu đề một dòng bị cắt; cho xuống 2 dòng, giữ chữ. Câu chữ theo bảng đã duyệt C21 đến C24 (Đợt 5).
   return (
-    // Giai đoạn 5 giao diện theo tác vụ: nút Gửi ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
+    // Giai đoạn 5 giao diện theo tác vụ: nút Lưu ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
     <Screen header={<Header back title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : fixedKind === 'symptom' ? 'Báo bất thường vết thương' : 'Báo triệu chứng / sự cố'} />}
-      footer={<Button label="Gửi" icon="send" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để gửi.' : 'Nhập mô tả sự cố để gửi.'} />}>
+      footer={<Button label="Lưu báo cáo" icon="save-outline" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để lưu.' : 'Nhập mô tả sự cố để lưu.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh
           báo và điều kiện gửi giữ nguyên. */}
@@ -73,7 +73,7 @@ export default function Report() {
         <Ionicons name="call" size={22} color={C.red} style={{ marginTop: 2 }} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ color: C.red, fontWeight: '700' }}>Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.</Text>
-          <Muted>Ứng dụng không thay thế cấp cứu. Không có ai theo dõi ứng dụng liên tục.</Muted>
+          <Muted>Ứng dụng không thay thế cấp cứu. Báo cáo chỉ lưu trên thiết bị này và không gửi đến bác sĩ.</Muted>
         </View>
       </Card>
       {fixedKind ? (
@@ -107,7 +107,7 @@ export default function Report() {
             </View>
             {pain !== null && pain >= HIGH_PAIN && (
               <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '700' }}>
-                Mức đau {pain}/10 là cao. Hãy gọi bác sĩ hoặc đến cơ sở y tế ngay. Đồng thời, gửi báo cáo này.
+                Mức đau {pain}/10 là cao. Hãy gọi bác sĩ hoặc đến cơ sở y tế ngay. Báo cáo chỉ lưu trên điện thoại này.
               </Text>
             )}
         </Card>
@@ -117,7 +117,7 @@ export default function Report() {
       </Card>
       {mine.length > 0 && (
         <Card>
-          <Disclosure icon="document-text-outline" title="Đã gửi" summary={`${mine.length} báo cáo gần nhất`}>
+          <Disclosure icon="document-text-outline" title="Đã lưu" summary={`${mine.length} báo cáo gần nhất`}>
             {mine.map((r, i) => (
               <View key={r.id} style={[{ gap: 4 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12 }]}>
                 <Text style={{ color: C.text, fontWeight: '600' }}>{fmtDateTime(r.date)} · {r.kind === 'symptom' ? `Triệu chứng${r.woundId ? ' ' + (wound(r.woundId)?.code ?? '') : ''}` : `Sự cố thiết bị ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(máy chưa xác định)'}`}{r.painLevel != null ? ` · Mức đau ${r.painLevel}/10` : ''}</Text>
@@ -129,7 +129,7 @@ export default function Report() {
                 </View>
               </View>
             ))}
-            <Muted>Bác sĩ cập nhật trạng thái khi mở ứng dụng. Chưa có thời gian trả lời cố định.</Muted>
+            <Muted>Bác sĩ chỉ xem được báo cáo trên thiết bị này.</Muted>
           </Disclosure>
         </Card>
       )}

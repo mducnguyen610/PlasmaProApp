@@ -11,7 +11,11 @@
 3. Chọn ảnh đại diện, hiệu chuẩn bằng tem 25 × 25 mm và đánh dấu vết thương.
 4. Hoàn thành phiếu đánh giá cho vết thương. Kiểm tra lại phiếu đã lưu trong mục **Đánh giá**.
 
-Dữ liệu được lưu cục bộ. Khôi phục dữ liệu mô phỏng bằng tài khoản quản trị sẽ xóa các thay đổi trên máy.
+**Lưu trữ dữ liệu**
+
+Bản trình diễn hoạt động không cần máy chủ (backend). Hồ sơ, ảnh, nhãn và phiếu đánh giá chỉ lưu trên thiết bị đang dùng. Ứng dụng không tự sao lưu lên máy chủ hoặc đồng bộ giữa các thiết bị. Bác sĩ chỉ xem được báo cáo của bệnh nhân khi mở đúng tài khoản trên cùng thiết bị. Việc xuất tệp nghiên cứu là thao tác riêng.
+
+Khôi phục dữ liệu mô phỏng bằng tài khoản quản trị sẽ xóa các thay đổi trên máy.
 
 ## Chạy trên iPhone (Expo Go)
 
