@@ -59,7 +59,7 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { imageSourceLine } from '@/lib/woundImages';
-import { buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
+import { buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
 import { inkFor, numeric, space, T } from '@/theme';
 
@@ -132,9 +132,10 @@ function stampSeed(c: StampCalibration | undefined): Pick<EditSeed, 'stampCorner
 /** Dùng thông số đã lưu cho ảnh cũ, thông số cố định cho ảnh mới. */
 function stampSizeOf(d: StampSizeDraft): StampSize | null {
   if (!d.kind) return null;
-  if (d.kind === FIXED_STAMP.kind) return { ...FIXED_STAMP };
-  if (d.kind === '20x20') return { kind: d.kind, widthMm: 20, heightMm: 20 };
-  if (d.kind === '10x10') return { kind: d.kind, widthMm: 10, heightMm: 10 };
+  if (d.kind !== 'custom') {
+    const preset = STAMP_PRESETS.find(p => p.kind === d.kind);
+    return preset ? { kind: preset.kind, widthMm: preset.widthMm, heightMm: preset.heightMm } : null;
+  }
   const v = (t: string) => (t.trim() ? Number(t.replace(',', '.')) : NaN);
   return { kind: 'custom', widthMm: v(d.w), heightMm: v(d.h) };
 }

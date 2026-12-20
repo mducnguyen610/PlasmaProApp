@@ -18,6 +18,8 @@ function scene() {
   return { draw, rgba };
 }
 for (const angle of [0, 20, 45, 75, 90]) {
+  // Tem 10 mm chiếm 20 px nếu tem 25 mm chiếm 50 px ở cùng khoảng cách.
+  assert.equal(detectStamp(scene().draw(300, 100, angle, 20), W, H).status, 'found');
   const result = detectStamp(scene().draw(300, 100, angle), W, H);
   assert.equal(result.status, 'found');
   if (result.status !== 'found') throw Error('Thiếu tem');
@@ -25,7 +27,7 @@ for (const angle of [0, 20, 45, 75, 90]) {
   const saved = stampFromInput('image', { kind: 'stamp', size: FIXED_STAMP, detector: STAMP_DETECTOR, corners: result.corners, imageWidth: W, imageHeight: H }, 'doctor', 'now');
   assert.equal(saved.method, 'automatic');
   assert.equal(saved.detector, STAMP_DETECTOR);
-  assert.equal(saved.size?.kind, '25x25');
+  assert.equal(saved.size?.kind, '10x10');
   assert.ok(saved.homography);
   assert.equal(saved.status, 'stamp_unvalidated');
   assert.equal(saved.methodValidated, false);
