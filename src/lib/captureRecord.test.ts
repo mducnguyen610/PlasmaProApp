@@ -443,12 +443,12 @@ t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng,
   assert.deepEqual([im.stampEstimate?.lengthCm, im.stampEstimate?.widthCm, im.stampEstimate?.areaCm2, im.stampEstimate?.validated], [2, 1, 3.2, false]);
   assert.equal(im.areaCm2, null, 'ước tính không vào areaCm2 (biểu đồ chính thức)');
   assert.deepEqual([im.dims?.lengthCm, im.dims?.widthCm], [2.5, 1.4], 'số đo tay giữ riêng');
-  // Cùng ảnh với tem 10 mm: đoạn 200 px = 1 cm, đa giác 200 × 160 px = 0,8 cm².
-  const fixed = applyCaptureRecord(base(), { ...flowB('CAP-TEM10'), outline,
+  // Cùng ảnh với tem 15 mm: đoạn 200 px = 1,5 cm, đa giác 200 × 160 px = 1,8 cm².
+  const fixed = applyCaptureRecord(base(), { ...flowB('CAP-TEM15'), outline,
     marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims },
-    stamp: { ...stamp, size: FIXED_STAMP, detector: 'test' } }, at('10'));
+    stamp: { ...stamp, size: FIXED_STAMP, detector: 'test' } }, at('15'));
   const photo = fixed.data.images.find(i => i.id === fixed.imageId)!;
-  assert.deepEqual([photo.stampEstimate?.lengthCm, photo.stampEstimate?.widthCm, photo.stampEstimate?.areaCm2], [1, 0.5, 0.8]);
+  assert.deepEqual([photo.stampEstimate?.lengthCm, photo.stampEstimate?.widthCm, photo.stampEstimate?.areaCm2], [1.5, 0.8, 1.8]);
   assert.equal(photo.stamp?.method, 'automatic');
   assert.equal(photo.stamp?.detector, 'test');
   assert.equal(photo.stampEstimate?.validated, false);

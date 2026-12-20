@@ -9,14 +9,14 @@ const near = (a: number | null, b: number, tol = 1e-6) => { assert.ok(a !== null
 const S20 = { kind: '20x20' as const, widthMm: 20, heightMm: 20 };
 const S10 = { kind: '10x10' as const, widthMm: 10, heightMm: 10 };
 
-// Tem cố định 10 mm, cạnh 200 px. Kết quả chỉ là ước tính.
+// Tem cố định 15 mm, cạnh 200 px. Kết quả chỉ là ước tính.
 {
   const corners = [n(100, 100), n(300, 100), n(300, 300), n(100, 300)];
   const c = stampFromInput('I', { kind: 'stamp', size: FIXED_STAMP, corners, imageWidth: W, imageHeight: H }, 'u', 't');
-  assert.deepEqual(c.size, S10);
-  near(segmentCmByStamp({ a: corners[0], b: corners[1] }, c), 1);
-  near(polygonCm2ByStamp(corners, c), 1);
-  assert.match(stampStateText(c), /10 × 10 mm/);
+  assert.deepEqual(c.size, { kind: '15x15', widthMm: 15, heightMm: 15 });
+  near(segmentCmByStamp({ a: corners[0], b: corners[1] }, c), 1.5);
+  near(polygonCm2ByStamp(corners, c), 2.25);
+  assert.match(stampStateText(c), /15 × 15 mm/);
   assert.ok(sizeProblem({ ...FIXED_STAMP, heightMm: 20 }));
 }
 
