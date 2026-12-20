@@ -23,7 +23,7 @@ export function DoctorSearchRow({ scanLabel, scanTestID, onScan, filterLabel, fi
   return (
     <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
-        <SearchField placeholder="Tìm mã BN" {...input} />
+        <SearchField placeholder="Tìm theo mã" {...input} />
       </View>
       <Pressable testID={scanTestID} accessibilityRole="button" accessibilityLabel={scanLabel}
         style={({ pressed }) => [button, pressed && { backgroundColor: C.primarySoft }]} onPress={onScan}>

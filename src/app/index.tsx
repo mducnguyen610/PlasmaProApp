@@ -35,7 +35,7 @@ export default function Login() {
             <AppIcon name="plasma-device" size={40} color={C.brandMint} />
           </View>
           <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.display }}>Plasma Pro</Text>
-          <Muted>Bản demo · Chỉ dùng dữ liệu mô phỏng</Muted>
+          <Muted>Bản trình diễn chỉ dùng dữ liệu mô phỏng.</Muted>
         </View>
         <View style={{ gap: 12 }}>
           <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleL, color: C.text }}>Chọn vai trò</Text>
@@ -50,7 +50,7 @@ export default function Login() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
-                  {!enabled && <Muted>Tài khoản demo không khả dụng</Muted>}
+                  {!enabled && <Muted>Tài khoản trình diễn không khả dụng.</Muted>}
                 </View>
                 {enabled && <Ionicons name="chevron-forward" size={20} color={C.textSoft} />}
               </Card>

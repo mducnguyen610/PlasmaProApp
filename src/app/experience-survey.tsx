@@ -36,7 +36,7 @@ export default function ExperienceSurvey() {
   if (!form) return <Screen header={<Header back title="Trải nghiệm ứng dụng" />}>
     <Card style={{gap: 12}}>
       <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
-      <Muted>Hãy trả lời theo trải nghiệm vừa qua. Mỗi lần gửi được lưu riêng trên máy. Không cần nhập tên.</Muted>
+      <Muted>Hãy đánh giá trải nghiệm vừa qua. Bạn không cần nhập tên. Mỗi lượt gửi được lưu riêng trên máy.</Muted>
       <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
     </Card>
     {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>

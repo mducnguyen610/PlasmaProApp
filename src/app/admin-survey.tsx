@@ -93,7 +93,7 @@ export default function AdminSurvey() {
             </View>; })}
           </Disclosure>
         </View> : null}
-        <Muted>{`Tỷ lệ tính theo tài khoản đủ điều kiện, mỗi tài khoản tính một lần theo khoa ở lượt gửi đầu tiên. Số lượt gửi được thống kê riêng. Mẫu số loại trừ tài khoản đã bị khóa mà chưa gửi phản hồi.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
+        <Muted>{`Mỗi tài khoản đủ điều kiện chỉ được tính một lần, theo khoa ở lần gửi đầu tiên. Không tính tài khoản bị khóa trước khi gửi phản hồi. Số lượt gửi được thống kê riêng.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Text style={[{ flex: 1, minWidth: 160, color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
           {c.status === 'open' && !minLockReason(data, c) ? <>
@@ -116,7 +116,7 @@ export default function AdminSurvey() {
           <Options testID="tao-phien-ban" columns={1} items={catalogList(data).filter((x) => !x.prepared).map((x) => ({ code: String(x.version), label: `${catalogName(x)} (phiên bản kỹ thuật ${x.version})` }))} value={String(version)} onPick={(k) => setVersion(Number(k))} />
           <Field label="Số phiếu tối thiểu" keyboardType="number-pad" value={String(min)} onChangeText={(t) => setMin(Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
           <Button label="Tạo đợt" icon="add" disabled={!name.trim()} onPress={() => void run(async () => { const id = await createSurveyCampaign({ name: name.trim(), catalogVersion: version, minEvaluations: min }); setCampaignId(id); setName(''); setCreating(false); }, 'Đã tạo đợt khảo sát.')} />
-          <Muted>Mỗi bộ tiêu chí chỉ có một đợt mở cùng lúc. Khi đợt đang mở, sửa bộ tiêu chí sẽ tạo phiên bản chuẩn bị, không đổi phiên bản đang khảo sát.</Muted>
+          <Muted>Mỗi bộ tiêu chí chỉ được mở một đợt khảo sát tại một thời điểm. Khi đợt đang mở, mọi chỉnh sửa được lưu vào bản chuẩn bị.</Muted>
         </View>
       </Disclosure>
     </Card>
@@ -142,7 +142,7 @@ export default function AdminSurvey() {
         <View testID="xuat-csv"><Button label="Xuất CSV" icon="download-outline" variant="secondary" disabled={!responses.length} onPress={exportCsv} /></View>
         <Muted>Tệp CSV gồm mã phản hồi, mã đợt, phiên bản và câu trả lời. Tệp không chứa thông tin bệnh nhân hay phản hồi nháp.</Muted>
       </Card>
-      {responses.length === 0 ? <Card><Muted>Chưa có phản hồi nào được gửi cho bộ lọc này.</Muted></Card> : null}
+      {responses.length === 0 ? <Card><Muted>Không có phản hồi phù hợp với bộ lọc.</Muted></Card> : null}
       {(['core', 'extra'] as const).map((tier) => <Card key={tier} testID={`ket-qua-${tier}`} style={{ gap: 0, paddingVertical: 8 }}>
         <Disclosure title={tier === 'core' ? 'Tiêu chí cốt lõi (B)' : 'Tiêu chí bổ sung (C)'}>
           <Muted>{'Tỷ lệ tính trên số phản hồi hợp lệ (đã trả lời, trừ "Chưa đủ cơ sở nhận xét").'}</Muted>
@@ -157,7 +157,7 @@ export default function AdminSurvey() {
       </Card>)}
       <Card testID="ket-qua-likert" style={{ gap: 0, paddingVertical: 8 }}>
         <Disclosure title="Đánh giá tổng thể (D1 đến D9)">
-          <Muted>Phân bố mức 1 đến 5. Trung vị cần ít nhất 3 phản hồi hợp lệ, khoảng tứ phân vị cần ít nhất 4.</Muted>
+          <Muted>Thang đánh giá từ 1 đến 5. Cần ít nhất 3 phản hồi hợp lệ để tính trung vị và 4 để tính khoảng tứ phân vị.</Muted>
           {lik.map((l) => <View key={l.id} testID={`kq-${l.id}`} style={{ gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ color: C.text, fontWeight: '600' }}>{`${l.id}. ${l.text}`}</Text>
             <StackBar parts={LIKERT_LEVELS.map((v, i) => ({ n: l.counts[v.value], color: LIKERT_COLORS[i] }))} total={l.valid} />
@@ -188,7 +188,7 @@ export default function AdminSurvey() {
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{`${u.forms} phiếu đánh giá bằng ${catalogName(cat)}`}</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`Phiếu có mở "Đánh giá bổ sung": ${u.extrasOpened}/${u.forms} (${fmtPct(u.extrasOpened, u.forms)})`}</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`Thời gian thao tác: trung vị ${minutes(u.activeMs.median)} · IQR ${u.activeMs.q1 !== null && u.activeMs.q3 !== null ? `${minutes(u.activeMs.q1)} đến ${minutes(u.activeMs.q3)}` : '–'} (n = ${u.activeMs.n})`}</Text>
-        <Muted>Phiếu lưu trước khi có thống kê sử dụng: tiêu chí cốt lõi coi là đã hiện, không có thời gian thao tác.</Muted>
+        <Muted>Phiếu lưu trước khi có thống kê sử dụng không có thời gian thao tác. Với các phiếu này, thống kê mặc định các tiêu chí cốt lõi đã hiển thị.</Muted>
       </Card>
       <Card style={{ gap: 0, paddingVertical: 8 }}>
         <Disclosure title="Mức sử dụng từng tiêu chí" summary={`${u.rows.length} tiêu chí`}>
@@ -210,7 +210,7 @@ export default function AdminSurvey() {
     <Notice icon="phone-portrait-outline" tone="gray">Kết quả chỉ gồm dữ liệu lưu trên thiết bị này. Đây là thống kê mô tả, không dùng để kết luận chung.</Notice>
     <Card style={{ gap: 8 }}>
       <Text style={{color: C.text, fontWeight: '700'}}>Trải nghiệm ứng dụng · {ux.length} lượt</Text>
-      {!!ux.length && <Muted>Mỗi lượt gửi được tính riêng, một người có thể gửi nhiều lần.</Muted>}
+      {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}
       {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(
         () => exportTextFile('trai-nghiem-' + Date.now() + '.csv', experienceCsv(ux)), 'Đã xuất phản hồi trải nghiệm.')} />}
     </Card>

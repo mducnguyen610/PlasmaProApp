@@ -75,7 +75,7 @@ export default function DoctorHome() {
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <SearchField label="Tìm mã BN" placeholder="Tìm mã BN" value={query} returnKeyType="search"
+            <SearchField label="Tìm mã bệnh nhân" placeholder="Tìm mã bệnh nhân" value={query} returnKeyType="search"
               onChangeText={v => { setQuery(v); setLimit(10); }} onSubmitEditing={() => Keyboard.dismiss()} />
           </View>
           {!!query && <TextLink label="Hủy" onPress={() => { setQuery(''); Keyboard.dismiss(); }} />}

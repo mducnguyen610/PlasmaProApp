@@ -625,7 +625,8 @@ function AiBlock({ wound, arArea }: { wound: { detector: string; modelVersion?: 
       <InfoRow label="Diện tích ước lượng (tham khảo)" value={area !== null ? `${formatAreaDisplay(area)} (chưa kiểm chứng)` : 'Không có (thiếu dữ liệu AR)'} />
       <InfoRow label="Vùng vết thương" value={`${(wound.areaFraction * 100).toFixed(1).replace('.', ',')}% ảnh`} />
       <InfoRow label="Mô-đun" value={wound.modelVersion ? `${wound.detector} ${wound.modelVersion}` : wound.detector} />
-      <Muted>Kết quả này chỉ để tham khảo. Ứng dụng không tự điền kết quả vào ô nhập. Số đo do bác sĩ ghi nhận được dùng để theo dõi và đưa vào bộ dữ liệu.</Muted>
+      <Muted>Kết quả chỉ để tham khảo. Ứng dụng không tự điền số đo.</Muted>
+      <Muted>Chỉ số đo bác sĩ ghi nhận mới được dùng để theo dõi và đưa vào bộ dữ liệu.</Muted>
     </View>
   );
 }

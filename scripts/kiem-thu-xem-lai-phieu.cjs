@@ -77,7 +77,7 @@ async function check(browser, width, height) {
     for (let n=1;n<=6;n++) {
       await id('sua-nhom-'+n).click();
       await id('so-buoc').waitFor();
-      assert.equal(await id('so-buoc').innerText(), 'Bước '+Math.ceil(n/2)+'/3');
+      assert.equal((await id('so-buoc').innerText()).replace(/\u00a0/g, ' '), 'Bước '+Math.ceil(n/2)+'/3');
       const stepBox = await id('so-buoc').boundingBox(), title = await id('ten-nhom').boundingBox();
       assert.ok(stepBox.y + stepBox.height <= title.y);
       await btn('Xem lại');

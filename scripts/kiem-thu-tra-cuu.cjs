@@ -37,7 +37,7 @@ async function check(browser, width, height) {
       localStorage.setItem(key, JSON.stringify(d));
     }, seed());
     await go('/doctor/patients');
-    const search = p.getByPlaceholder('Tìm mã BN', { exact: true });
+    const search = p.getByPlaceholder('Tìm theo mã', { exact: true });
     await shot('list');
     await search.fill('BN003');
     await shot('patients');
@@ -160,7 +160,7 @@ async function check(browser, width, height) {
     }
     await go('/doctor/images');
     await shot('grid');
-    await p.getByPlaceholder(before ? 'Tìm mã bệnh nhân' : 'Tìm mã BN').fill('BN003');
+    await p.getByPlaceholder(before ? 'Tìm mã bệnh nhân' : 'Tìm theo mã').fill('BN003');
     await shot('grid-bn');
     await tap(tid('nut-loc'));
     await choose('wound', /VT02/);
@@ -204,7 +204,7 @@ async function check(browser, width, height) {
       await tap(tid('tong-quan-du-lieu'));
       await tid('so-tong').waitFor();
       await go('/doctor/images?scanned=p-3&scanAt=1');
-      assert.equal(await p.getByPlaceholder('Tìm mã BN').inputValue(), 'BN003');
+      assert.equal(await p.getByPlaceholder('Tìm theo mã').inputValue(), 'BN003');
       await tap(tid('menu-album'));
       await tap(tid('doi-kieu-album'));
       await tid('anh-IMG9302').waitFor();
@@ -213,7 +213,7 @@ async function check(browser, width, height) {
       await tid('anh-IMG9302').waitFor({ state: 'hidden' });
       await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
       await p.setViewportSize({ width, height: height - 180 });
-      await p.getByPlaceholder('Tìm mã BN').fill('BN99999');
+      await p.getByPlaceholder('Tìm theo mã').fill('BN99999');
       await p.getByText('Không có ảnh phù hợp với bộ lọc.').last().waitFor();
       await shot('album-large');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

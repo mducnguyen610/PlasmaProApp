@@ -96,7 +96,7 @@ export default function PatientPhoto() {
         <InfoRow label="Vết thương" value={w ? `${w.code}: ${w.location}` : 'Chưa xác định'} />
         {ses.planVersion ? <InfoRow label="Phác đồ áp dụng" value={`Phiên bản ${ses.planVersion}`} /> : null}
       </Card>
-      {!woundId && <Notice icon="link-outline">Phiên này chưa xác định được vết thương nên đang chờ bác sĩ đối soát. Chưa gửi ảnh cho phiên này được.</Notice>}
+      {!woundId && <Notice icon="link-outline">Chưa thể gửi ảnh. Vui lòng chờ bác sĩ xác định vết thương của phiên này.</Notice>}
       {device ? deviceWarnings(device).map((c) => <IssueNotice key={c} code={c} />) : null}
       {saved && state ? <View testID="trang-thai-gui" style={{ gap: 8 }}>
         <Notice tone={state === 'sent' ? 'green' : state === 'failed' ? 'red' : state === 'sending' ? 'blue' : 'amber'} icon={state === 'sent' ? 'checkmark-circle-outline' : 'cloud-upload-outline'}>

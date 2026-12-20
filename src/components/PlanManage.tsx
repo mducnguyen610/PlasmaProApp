@@ -102,7 +102,8 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
       <Disclosure icon="trash-outline" title="Xóa phác đồ" summary={blocker ? 'Không xóa được' : 'Chỉ khi chưa có phiên'}>
         {blocker ? <Muted>{blocker}</Muted> : (
           <View style={{ gap: 8 }}>
-            <Muted>Phác đồ chưa có phiên điều trị nên xóa được. Mọi phiên bản của phác đồ này bị xóa; nhật ký giữ mã phác đồ, người xóa, thời điểm và lý do.</Muted>
+            <Muted>Phác đồ chưa có phiên điều trị. Thao tác này sẽ xóa tất cả phiên bản.</Muted>
+            <Muted>Nhật ký vẫn lưu mã phác đồ, người xóa, thời điểm và lý do.</Muted>
             <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
             <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" loading={working} disabled={!delReason.trim()} reason="Nhập lý do xóa."
               onPress={() => confirmDanger('Xóa phác đồ', `Xóa ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này. Không hoàn tác được.`,

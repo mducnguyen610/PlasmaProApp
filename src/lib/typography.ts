@@ -7,14 +7,20 @@ const endings = new Set([
   'lịch sử', 'kiểm tra', 'thay đổi', 'bổ sung', 'tham khảo', 'tiếp tục',
   'theo dõi', 'tiến triển', 'bác sĩ', 'phiếu nháp', 'lưu trữ', 'thử lại',
   'đại diện', 'hỗ trợ', 'hợp lệ', 'cần thiết', 'chụp lại', 'quay lại',
-  'kết quả', 'phù hợp', 'phác đồ',
+  'kết quả', 'phù hợp', 'phác đồ', 'thủ công', 'cập nhật', 'thành công', 'mô phỏng', 'đối chiếu',
+  'khả dụng', 'trả lời', 'phản hồi', 'tra cứu', 'nghiên cứu', 'nhận dạng',
 ]);
 
 // Chỉ dùng khi hiển thị. Giữ nguyên dấu thập phân, đơn vị và nội dung đã lưu.
 export function displayText(text: string): string {
   const measured = text.replace(/(\d) (?=(?:mm²|cm²|mm|cm|mL|ml|kg|Hz|kHz|MHz|°C|%|phút|giây|giờ|ngày|ảnh|lần|buổi|tuần)(?![\p{L}\p{M}\d_]))/gu, '$1\u00a0');
+  // Chỉ kết dính tham chiếu ngắn. Bỏ qua mã, số dài và chuỗi phiên bản kỹ thuật.
+  const references = measured.replace(
+    /(^|[\s(“])([Pp]hiên bản|[Đđ]iều|[Bb]ước|[Mm]ục|[Pp]hần|[Cc]âu|[Tt]rang) (\d{1,3}(?:\/\d{1,3})?)(?=$|[\s,;:!?)”]|\.(?!\d))/gu,
+    (_, prefix: string, label: string, n: string) => prefix + label.replace(' ', '\u00a0') + '\u00a0' + n,
+  );
   // Giữ cụm cuối ngắn trên cùng dòng, không nối cả câu hoặc mã định danh.
-  return measured.replace(/ (\p{L}+) (\p{L}+)([.!?…]?)$/u,
+  return references.replace(/ (\p{L}+) (\p{L}+)([.!?…]?)$/u,
     (match, left: string, right: string, end: string) =>
       endings.has((left + ' ' + right).toLowerCase()) ? ' ' + left + '\u00a0' + right + end : match);
 }

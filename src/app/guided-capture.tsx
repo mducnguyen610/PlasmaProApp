@@ -1102,7 +1102,7 @@ export default function CaptureFlow() {
     const clearManual = () => { if (partial) setIndep(null); else { setAreaText(''); setMethod(''); } setManual(null); setError(''); setErrors({}); };
     const had = partial ? !!indep : !!areaText.trim();
     return <View testID="man-so-do-thu-cong" style={{ gap: 12 }}>
-      {partial ? <Notice icon="crop-outline">Vết thương quá lớn: chỉ ghi khi đã đo toàn vết bằng phương pháp độc lập (không lấy từ ảnh này).</Notice> : null}
+      {partial ? <Notice icon="crop-outline">Vết thương quá lớn. Chỉ ghi số đo toàn bộ vết thương nếu đã đo bằng phương pháp độc lập. Không lấy số đo từ ảnh này.</Notice> : null}
       <Card style={{ gap: 10 }}>
         <Field label="Diện tích toàn vết (cm²)" value={manual.areaText} onChangeText={(t) => setManual({ ...manual, areaText: t, error: '' })} keyboardType="decimal-pad" placeholder="Ví dụ 5,5" />
         <Text style={{ color: K.text, fontWeight: '600' }}>Phương pháp đo</Text>
@@ -1208,7 +1208,7 @@ export default function CaptureFlow() {
           {!missingStamp && !noStampOpen ? stampOptions : null}
           {stampDecision || candidateStamp?.status === 'error' ? <Button label="Dò lại tem" variant="secondary" onPress={scanAgain} /> : null}
           {stampDecision === 'stamp' && stampCal ? <View testID="tem-da-xac-nhan"><Notice tone="blue" icon="checkmark-circle-outline">{`Đã xác nhận vị trí tem ${stampCal.size!.widthMm} × ${stampCal.size!.heightMm} mm.`}</Notice></View> : null}
-          {stampDecision === 'none' ? <View testID="khong-hieu-chuan"><Notice tone="gray" icon="information-circle-outline">{`${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}. Vẫn đánh dấu và nhập số đo thủ công được. Ứng dụng không tự quy đổi diện tích.`}</Notice></View> : null}
+          {stampDecision === 'none' ? <View testID="khong-hieu-chuan"><Notice tone="gray" icon="information-circle-outline">{`${NO_STAMP_LABEL[stampReason ?? 'no_stamp']}. Bạn vẫn có thể đánh dấu và nhập số đo thủ công. Ứng dụng không tự quy đổi diện tích.`}</Notice></View> : null}
           {errText}
           {!editing ? <View testID="chup-lai-tem"><Button label="Chụp lại" icon="camera-outline" variant="ghost" onPress={retake} /></View> : null}
         </>;
@@ -1341,7 +1341,7 @@ export default function CaptureFlow() {
             {errText}
             <Button label={shown ? 'Sửa số đo thủ công' : 'Ghi số đo thủ công'} icon="create-outline" variant="secondary" onPress={openManual} />
             {/* 14/12/2026: "Chưa có số đo. Có thể tiếp tục." chỉ hiện khi thực sự thiếu số đo; ảnh một phần giữ cảnh báo riêng. */}
-            {partial ? <View testID="canh-bao-anh-mot-phan"><Notice icon="crop-outline">Ảnh chỉ chụp được một phần vết: không tạo điểm biểu đồ, không đo toàn vết từ ảnh này.</Notice></View> : null}
+            {partial ? <View testID="canh-bao-anh-mot-phan"><Notice icon="crop-outline">Ảnh chỉ ghi lại một phần vết thương. Không dùng ảnh này để đo toàn bộ vết thương. Số đo sẽ không xuất hiện trên biểu đồ.</Notice></View> : null}
           </Card>
         </>;
       }
@@ -1677,7 +1677,7 @@ export default function CaptureFlow() {
                     {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
                     <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />
                     {areaReason ? <Muted>{areaReason}</Muted> : null}
-                    <Muted>Tính năng kiểm tra chất lượng ảnh đang được thử nghiệm. Tính năng này chưa được hiệu chuẩn cho từng loại mô và màu da.</Muted>
+                    <Muted>Tính năng kiểm tra chất lượng ảnh đang thử nghiệm và chưa được hiệu chuẩn cho từng loại mô và màu da.</Muted>
                   </View>
                 </Disclosure>
               </Card>

@@ -57,7 +57,7 @@ async function check(browser, width, height) {
       assert.equal(await p.locator('[data-testid^="dang-lam-"]').count(), 4);
       await shot('all');
       await tap(p.getByText('Thu gọn', { exact: true }).last());
-      const search = p.getByPlaceholder('Tìm mã BN', { exact: true }).filter({visible:true});
+      const search = p.getByPlaceholder('Tìm mã bệnh nhân', { exact: true }).filter({visible:true});
       await search.fill('xyz');
       await p.getByText('Không tìm thấy hồ sơ phù hợp.').waitFor();
       await search.fill('bn003');
@@ -82,7 +82,7 @@ async function check(browser, width, height) {
       await tid('nhom-may-in_use').getByTestId('may-TB-001').waitFor();
       await tid('nhom-may-maintenance').getByTestId('may-TB-003').waitFor();
       await shot('devices');
-      const q = p.getByLabel('Tìm mã máy, sê-ri hoặc mã BN').last();
+      const q = p.getByLabel('Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân').last();
       for (const key of ['tb001', 'BN001', 'HFP-0001']) {
         await q.fill(key);
         await tid('may-TB-001').waitFor();

@@ -45,7 +45,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
           <Notice tone="red" icon="warning-outline">{`Máy báo lỗi lúc ${fmtDateTime(device.fault.at)}. ${device.fault.message}`}</Notice>
           <InfoRow label="Thời điểm" value={fmtDateTime(device.fault.at)} />
           <InfoRow label="Bệnh nhân đang giữ khi lỗi" value={faultOwner?.code ?? '—'} />
-          <Muted>Ứng dụng không gửi lệnh khắc phục xuống máy. Kiểm tra máy theo hướng dẫn nhà sản xuất, rồi ghi lại đã xử lý.</Muted>
+          <Muted>Ứng dụng không gửi lệnh khắc phục đến máy. Hãy kiểm tra máy theo hướng dẫn của nhà sản xuất rồi ghi lại cách xử lý.</Muted>
           <Field label="Ghi chú xử lý lỗi" value={note} onChangeText={setNote} placeholder="Ví dụ: đã kiểm tra cáp, máy hoạt động lại" />
           <Button label="Ghi đã xử lý lỗi" icon="checkmark-done-outline" variant="secondary" loading={working} disabled={!note.trim()} reason="Nhập ghi chú xử lý trước."
             onPress={() => confirm('Ghi đã xử lý lỗi', 'Máy bỏ trạng thái Lỗi. Nhật ký máy giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />

@@ -116,7 +116,7 @@ export default function CriteriaSurvey() {
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         {st.status === 'none' ? <Muted>Chưa có đợt khảo sát nào đang mở.</Muted> : null}
         {editable && <>
-          <Muted>Mỗi lượt mới có phiếu riêng. Chỉ tiếp tục bản nháp của bác sĩ.</Muted>
+          <Muted>Mỗi lượt khảo sát có một phiếu riêng. Chỉ mở lại bản nháp của chính bạn.</Muted>
           <View testID="khao-sat-mo"><Button label={st.status === 'submitted' ? 'Khảo sát lại' : st.status === 'in_progress' ? 'Bắt đầu lượt mới' : 'Bắt đầu khảo sát'} onPress={() => start()} /></View>
           {data.surveyResponses?.filter(x => x.campaignId === campaign?.id && x.respondentId === me.id && x.status === 'draft').reverse().map((x,i) =>
             <Button key={x.id} label={i ? 'Nháp ' + fmtDate(x.updatedAt.slice(0,10)) + ' · ' + vnTime(x.updatedAt) : 'Tiếp tục khảo sát'} variant="secondary" onPress={() => start(x)} />)}
@@ -193,7 +193,7 @@ export default function CriteriaSurvey() {
   </>;
 
   const partD = <>
-    <Muted>Chọn mức độ đồng ý cho từng nhận định. Mức 1 là hoàn toàn không đồng ý. Mức 5 là hoàn toàn đồng ý.</Muted>
+    <Muted>Chọn từ 1 (hoàn toàn không đồng ý) đến 5 (hoàn toàn đồng ý) cho từng nhận định.</Muted>
     {pageItems(LIKERT_ITEMS).map(it => {
       const value = r.likert[it.id];
       const choose = (answer: LikertAnswer) => update({ ...r, likert: { ...r.likert, [it.id]: answer } });
@@ -235,7 +235,7 @@ export default function CriteriaSurvey() {
       </Disclosure>)}
     </Card>
     <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>Đề xuất tiêu chí mới</Text>
-    {r.suggestions.length === 0 ? <Muted>Chưa có đề xuất. Có thể thêm nhiều đề xuất.</Muted> : null}
+    {r.suggestions.length === 0 ? <Muted>Bạn có thể thêm nhiều đề xuất.</Muted> : null}
     {r.suggestions.map((s, i) => {
       const set = (patch: Partial<typeof s>) => update({ ...r, suggestions: r.suggestions.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
       return <Card key={i} testID={`ks-de-xuat-${i + 1}`} style={{ gap: 10, borderWidth: errOf(`de-xuat-${i}`) ? 2 : 0, borderColor: C.red }}>

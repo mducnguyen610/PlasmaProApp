@@ -204,7 +204,7 @@ async function check(browser, width) {
   await p.getByTestId('dien-phieu-VT02').click();
   await p.waitForURL(/evaluate.*current-rep/);
   await p.getByTestId('so-buoc').last().waitFor();
-  assert.match(await p.getByTestId('so-buoc').last().innerText(),/Bước 1/);
+  assert.match(await p.getByTestId('so-buoc').last().innerText(),/Bước\s1/);
   await go('/wound-assessments/w-4','history');
   assert.equal(await p.getByTestId('bo-nhap-draft-2').count(),0);
   await p.getByTestId('the-nhap-cu').getByTestId('mo-nhap-draft-2').click();

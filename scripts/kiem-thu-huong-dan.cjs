@@ -28,7 +28,7 @@ async function run() {
       await open();
       await text('Theo chức năng').waitFor();
       await check('thu-vien-'+width);
-      await button('Scan & Marking').click();
+      await button('Chụp ảnh và gán nhãn').click();
       await text('Đường viền').waitFor();
       await button('Quay lại hướng dẫn').click();
       assert.equal(await page.getByText(/Xem PDF|Xem tài liệu/).count(),0);
@@ -42,7 +42,7 @@ async function run() {
       assert.equal(await search.inputValue(),'duong vien');
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/patients');
-      const code = page.getByPlaceholder('Tìm mã BN').last();
+      const code = page.getByPlaceholder('Tìm theo mã').last();
       await code.fill('BN');
       await open();
       await check('ho-so-'+width);
@@ -58,7 +58,7 @@ async function run() {
       assert.equal(await code.inputValue(),'BN');
       await page.goto(base+'/guided-capture?woundId=w-1&lanKham=moi');
       await open();
-      await page.getByText(/Chụp 3–5 ảnh/).waitFor();
+      await page.getByText(/Nên chụp 3–5\s+ảnh/).waitFor();
       await check('chup-'+width);
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/account');

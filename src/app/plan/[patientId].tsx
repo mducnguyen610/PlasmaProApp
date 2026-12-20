@@ -26,8 +26,8 @@ import { C, T } from '@/theme';
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {
   draft: 'Nháp: bệnh nhân không thấy và chưa nạp được.',
-  scheduled: 'Chờ áp dụng: phiên bản cũ còn hiệu lực tới ngày bắt đầu áp dụng.',
-  active: 'Đang áp dụng: cần mức năng lượng, thời gian điều trị và xác nhận của bác sĩ; sau khi lưu, bệnh nhân nạp được xuống máy.',
+  scheduled: 'Phiên bản cũ vẫn có hiệu lực đến ngày áp dụng phiên bản mới.',
+  active: 'Để áp dụng, bác sĩ cần đặt mức năng lượng, thời gian điều trị và xác nhận. Sau khi lưu, bệnh nhân có thể nạp liệu trình vào máy.',
   paused: 'Tạm dừng: bệnh nhân không nạp được cho tới khi đợt được áp dụng lại.',
   expired: 'Hết hạn: đã qua ngày kết thúc dự kiến, bệnh nhân không chạy được phiên cho tới khi bác sĩ gia hạn.',
   ended: 'Kết thúc: bệnh nhân không nạp được đợt này nữa.',
@@ -74,7 +74,7 @@ function PatientPlanCard({ plan, editorName }: { plan: TreatmentPlan; editorName
   return (
     <Card hero style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>Phiên bản {plan.version}</Text>
+        <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>{`Phiên bản ${plan.version}`}</Text>
         <StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />
       </View>
       <Text accessibilityRole="header" style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>LIỀU TRÊN MÁY</Text>
@@ -113,12 +113,12 @@ function CurrentPlanSummary({ plan, title, editorName }: { plan: TreatmentPlan; 
   const dose = [
     plan.doseLevel != null ? `Mức ${plan.doseLevel}` : 'Chưa đặt mức',
     plan.treatmentMode ? modeLabel(plan.treatmentMode) : null,
-    plan.durationSec != null ? `${fmtDuration(plan.durationSec)} mỗi lần` : 'chưa đặt thời gian',
-    `${plan.sessionsPerDay ?? 1} lần mỗi buổi`,
+    plan.durationSec != null ? `${fmtDuration(plan.durationSec)}/lần` : 'chưa đặt thời gian',
+    `${plan.sessionsPerDay ?? 1} lần/buổi`,
   ].filter(Boolean).join(' · ');
   return (
     <Card style={{ paddingVertical: 6 }} testID="b06-dang-ap-dung">
-      <Disclosure title={`${title}: phiên bản ${plan.version}`} summary={dose} below={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
+      <Disclosure title={`${title} · Phiên bản ${plan.version}`} summary={dose} below={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
         <View style={{ gap: 6, paddingBottom: 8 }}>
           {phasesOf(plan).map((ph, i) => (
             <Text key={i} style={{ color: C.textBody }}>{`${i + 1}. ${phaseLabel(ph)}, ${fmtDate(ph.from)} đến ${fmtDate(ph.to)}`}</Text>

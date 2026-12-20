@@ -129,7 +129,7 @@ export default function Report() {
                 </View>
               </View>
             ))}
-            <Muted>Trạng thái do bác sĩ đánh dấu khi mở ứng dụng. Ứng dụng không hẹn thời gian trả lời.</Muted>
+            <Muted>Bác sĩ cập nhật trạng thái khi mở ứng dụng. Chưa có thời gian trả lời cố định.</Muted>
           </Disclosure>
         </Card>
       )}

@@ -18,13 +18,13 @@ export const lessons = {
   records: {
     title: 'Quản lý hồ sơ',
     quick: [
-      'Nhập mã bệnh nhân vào ô “Tìm mã BN”.',
+      'Nhập mã bệnh nhân vào ô “Tìm theo mã”.',
       'Nếu có mã vạch bệnh viện, chạm biểu tượng mã vạch để quét.',
       'Đối chiếu mã trên hồ sơ trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ để các lần khám của cùng một bệnh nhân được lưu cùng nhau. Mã bệnh nhân trong ứng dụng và mã vạch bệnh viện có thể khác nhau.',
     steps: [
-      'Nếu đã biết mã trong ứng dụng, nhập mã vào ô “Tìm mã BN”.',
+      'Nếu đã biết mã bệnh nhân trong ứng dụng, nhập mã vào ô “Tìm theo mã”.',
       'Nếu chỉ có mã bệnh viện, mở trình quét bằng biểu tượng mã vạch rồi quét mã trên hồ sơ bệnh viện.',
       'Mở kết quả phù hợp. Kiểm tra mã bệnh nhân và danh sách vết thương trước khi ghi nhận lần khám.',
     ],

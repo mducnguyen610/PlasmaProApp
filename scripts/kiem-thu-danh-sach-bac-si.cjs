@@ -68,7 +68,7 @@ async function check(browser, width) {
         const bar = await p.getByTestId('dieu-huong-bac-si').boundingBox();
         assert.ok(last.y + last.height <= bar.y + 1, 'Thanh điều hướng che phiếu cuối');
         await p.setViewportSize({width, height:height-180});
-        await p.getByPlaceholder('Tìm mã BN').fill('BN99999');
+        await p.getByPlaceholder('Tìm theo mã').fill('BN99999');
         await rows.first().waitFor({ state: 'hidden' });
         const empty = p.getByText('Không có phiếu phù hợp.');
         await empty.waitFor();

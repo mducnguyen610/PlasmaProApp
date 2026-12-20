@@ -39,11 +39,12 @@ export default function ScanPatient() {
   if (me?.role !== 'doctor' || (id !== undefined && (!patient || patient.doctorId !== me.id || patient.archivedAt))) return <NoAccess />;
   const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
   if (!barcodeVault) return <Screen header={header}><Card>
-    <Muted>Quét mã cần bản Android có mô-đun đọc mã bệnh viện. Có thể tra cứu hồ sơ đã lưu bằng mã BN.</Muted>
+    <Muted>Bản này chưa hỗ trợ quét mã.</Muted>
+    <Muted>Nhập mã bệnh nhân để tìm hồ sơ đã lưu. Nếu cần quét mã bệnh viện, hãy dùng bản Android hỗ trợ quét.</Muted>
     <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách hồ sơ"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
-    <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép ứng dụng dùng camera để đọc mã bệnh nhân. Ứng dụng lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>
+    <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép dùng camera để quét mã bệnh nhân. Ứng dụng chỉ lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>
     {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
       onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(() => setError('Chưa mở được camera.'))} />}
     {error && <Muted>{error}</Muted>}

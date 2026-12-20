@@ -80,7 +80,7 @@ export default function AdminCriterion() {
         <Button label={isNew ? 'Thêm vào danh mục' : 'Lưu thay đổi'} icon="save-outline" loading={busy} onPress={() => void save()} />
       </View>}>
       {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Liên kết chụp ảnh và gán nhãn: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết bị khóa.`}</Notice></View> : null}
-      {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu: không đổi kiểu dữ liệu, đơn vị; lựa chọn đã dùng chỉ ngừng, không xóa.</Notice></View> : null}
+      {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu nên không thể đổi kiểu dữ liệu hoặc đơn vị. Với lựa chọn đã dùng, bạn chỉ có thể ngừng sử dụng, không thể xóa.</Notice></View> : null}
       <Card style={{ gap: 12 }}>
         <Field label="Tên tiêu chí" value={f.name} onChangeText={(t) => set({ name: t })} testID="o-ten" />
         <Field label="Mô tả, hướng dẫn" optional multiline value={f.description ?? ''} onChangeText={(t) => set({ description: t })} testID="o-mo-ta" />

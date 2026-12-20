@@ -16,3 +16,10 @@ assert.equal(choiceColumns(['Ít', 'Vừa', 'Nhiều', 'Không'], 365, 1, 4), 4)
 
 assert.equal(displayText('Hồ sơ bệnh nhân'), 'Hồ sơ bệnh\u00a0nhân');
 assert.equal(displayText('Chưa xử lý.'), 'Chưa xử\u00a0lý.');
+
+assert.equal(displayText('Đang áp dụng · Phiên bản 2'), 'Đang áp dụng · Phiên\u00a0bản\u00a02');
+assert.equal(displayText('Xem điều 1 và điều 6.'), 'Xem điều\u00a01 và điều\u00a06.');
+assert.equal(displayText('Bước 1/3'), 'Bước\u00a01/3');
+for (const s of ['BN001 · VT01', 'Phiên bản 2.10', 'Phiên bản 2026-12', 'Điều 6a', 'Bước 1/30a']) {
+  assert.equal(displayText(s), s);
+}

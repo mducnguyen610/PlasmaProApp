@@ -79,7 +79,7 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
       label: DEVICE_STATUS[value].label + ' (' + list.filter(d => deviceStatus(d) === value).length + ')' })),
   ] }];
   return <Screen rememberScroll="devices" header={<Header back={!tab} title="Thiết bị" />}>
-    <DoctorSearchRow inputRef={search} label="Tìm mã máy, sê-ri hoặc mã BN" placeholder="Máy, sê-ri, BN" value={query} onChangeText={setQuery}
+    <DoctorSearchRow inputRef={search} label="Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân" placeholder="Mã, số sê-ri" value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {faults > 0 && <Pressable accessibilityRole="button" onPress={() => { setQuery(''); setFilter('fault'); }}

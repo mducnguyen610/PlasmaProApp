@@ -46,9 +46,11 @@ export function Text({ style, children, ...props }: TextProps) {
   const ink = useInk();
   const face = withGoogleSansFlex(style, { color: ink.textBody });
   // Giữ nguyên mã kỹ thuật, nội dung có thể sao chép và cây Text lồng nhau.
-  const content = typeof children === 'string' && !props.selectable && face.fontFamily !== MONO
-    ? displayText(children) : children;
-  return <RNText textBreakStrategy="highQuality" {...props} style={scaled(face, k, true)}>{content}</RNText>;
+  const prose = !props.selectable && face.fontFamily !== MONO;
+  const content = prose && typeof children === 'string' ? displayText(children) : children;
+  // Trình duyệt hỗ trợ pretty có thể cân lại dòng cuối. Không đổi kiểu cắt dòng của nhãn giới hạn dòng.
+  const wrap = Platform.OS === 'web' && prose && !props.numberOfLines ? { textWrap: 'pretty' } : undefined;
+  return <RNText textBreakStrategy="highQuality" {...props} style={[scaled(face, k, true), wrap as TextStyle | undefined]}>{content}</RNText>;
 }
 
 export function TextInput({ style, ...props }: TextInputProps & { ref?: React.Ref<import('react-native').TextInputInstance> }) {

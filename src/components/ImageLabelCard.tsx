@@ -117,7 +117,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
       </View>
       {im.label?.confirmedAt && <Muted>{`Xác nhận bởi ${by(im.label.confirmedBy)} · ${fmtDateTime(im.label.confirmedAt)}`}</Muted>}
       {unused && <Notice tone="gray" icon="eye-off-outline">{`Ảnh đã đánh dấu Không sử dụng${im.excludeReason ? `: ${im.excludeReason}` : ''}. Ảnh được giữ lại nhưng không tính cho phác đồ, biểu đồ và tập huấn luyện.`}</Notice>}
-      {!patient.researchConsent && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu: nhãn vẫn lưu cho hồ sơ, ảnh không vào tập huấn luyện.</Muted>}
+      {!patient.researchConsent && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn vẫn lưu trong hồ sơ. Ảnh không được đưa vào tập huấn luyện.</Muted>}
 
       {editable && <StepRow steps={LABEL_STEPS_SHORT} step={step + 1} onStep={(n) => { if (reachable(n - 1)) setStep(n - 1); }} marks={[...done.map((x) => (x ? 'ok' as const : null)), null]} />}
       {/* L1 loại ảnh */}
