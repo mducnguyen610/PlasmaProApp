@@ -1,5 +1,5 @@
 // 02/12/2026: kiểm thử "Cập nhật dashboard và điều hướng bác sĩ" trên nhánh thuyết trình.
-// Trang chủ bác sĩ: Chụp ảnh mới + đúng bốn ô Hồ sơ, Hình ảnh, Đánh giá, Cài đặt; thanh dưới trùng bốn mục; Thiết bị ở menu;
+// Trang chủ bác sĩ có bốn ô chức năng và năm tab, gồm cả Trang chủ.
 // màn Dữ liệu cũ gộp vào Hình ảnh (bộ lọc, trạng thái dữ liệu, số liệu); bệnh nhân và quản trị không đổi.
 // Chạy trên bản web tĩnh, dữ liệu mô phỏng, Playwright Chromium. Không thay cho thử trên điện thoại thật.
 // Chạy: node scripts/kiem-thu-dashboard-cai-dat.cjs <baseURL> <thư mục kết quả>
@@ -35,14 +35,14 @@ const rec = (id, name, pass, detail = '') => {
   const path_ = (p) => new URL(p.url()).pathname.replace(/\/$/, '');
   const login = async (p, user = 'bacsi') => {
     await go(p, '/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200);
-    const cb = p.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
-  const tabs = async (p) => vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => ({ name: e.getAttribute('aria-label'), on: e.getAttribute('aria-selected') === 'true' })));
+  // Hai tab lọc phiếu đánh giá nằm bên trong màn, không thuộc thanh điều hướng.
+  const tabs = async (p) => vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => ({
+    name: (e.getAttribute('aria-label') || '').split(',')[0],
+    on: e.getAttribute('aria-selected') === 'true',
+  })).filter(t => !['Cần đánh giá', 'Đã đánh giá'].includes(t.name)));
   const tileCount = (p) => vis(p.locator('[data-testid^="anh-IMG"]')).count();
 
   {
@@ -52,17 +52,17 @@ const rec = (id, name, pass, detail = '') => {
     const tiles = await vis(p.locator('[data-testid="o-chuc-nang"] [role="button"]')).evaluateAll((els) => els.map((e) => {
       const r = e.getBoundingClientRect(); return { t: e.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim(), w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) };
     }));
-    const primary = await vis(p.getByTestId('chup-anh-moi')).count();
+    const primary = await vis(p.getByTestId('quet-ma-bn')).count();
     const sameSize = tiles.every((t) => Math.abs(t.w - tiles[0].w) <= 1 && t.h === tiles[0].h);
     const grid = tiles.length === 4 && tiles[0].y === tiles[1].y && tiles[2].y === tiles[3].y && tiles[2].y > tiles[0].y && tiles[0].x === tiles[2].x;
     const homeBody = await p.evaluate(() => document.body.innerText);
     await shot(p, 'D01-trang-chu');
     // 05/12/2026: ô thứ tư là Thiết bị (mở thẳng quản lý thiết bị); Cài đặt chuyển vào menu góc phải.
-    rec('D01', 'Trang chủ: một nút Chụp ảnh mới, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ bệnh nhân, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
-      primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
+    rec('D01', 'Trang chủ: một nút Quét mã bệnh nhân, đúng 4 ô 2×2 cùng cỡ theo thứ tự Hồ sơ, Hình ảnh, Đánh giá, Thiết bị; không có Dữ liệu',
+      primary === 1 && JSON.stringify(tiles.map((t) => t.t)) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && sameSize && grid && !/Dữ liệu/.test(homeBody),
       JSON.stringify(tiles));
     const homeTabs = await tabs(p);
-    rec('D02', 'Trang chủ không có thanh dưới (giữ như trước)', homeTabs.length === 0, JSON.stringify(homeTabs));
+    rec('D02', 'Trang chủ có năm tab và chỉ chọn Trang chủ', homeTabs.length === 5 && homeTabs[0].name === 'Trang chủ' && homeTabs[0].on && !homeTabs.slice(1).some(t => t.on), JSON.stringify(homeTabs));
 
     // D03 Mỗi ô mở đúng màn, mục tương ứng trên thanh dưới đang chọn; quay lại về Trang chủ
     const want = { 'Hồ sơ bệnh nhân': '/doctor/patients', 'Hình ảnh': '/doctor/images', 'Đánh giá': '/doctor/evaluations', 'Thiết bị': '/doctor/devices' };
@@ -73,13 +73,13 @@ const rec = (id, name, pass, detail = '') => {
       const at = path_(p);
       const t = await tabs(p);
       const sel = t.filter((x) => x.on).map((x) => x.name);
-      await p.goBack(); await p.waitForTimeout(1000);
+      await click(vis(p.getByRole('tab', { name: 'Trang chủ', exact: true })).first(), 1000);
       got.push({ name, at, tabs: t.map((x) => x.name).join(','), sel: sel.join(','), back: path_(p) });
     }
     rec('D03', 'Chạm từng ô mở đúng màn; mục đó sáng trên thanh dưới; quay lại về Trang chủ',
       got.every((g) => g.at === want[g.name] && g.sel === g.name && g.back === '/doctor'), JSON.stringify(got));
-    rec('D04', 'Thanh dưới đúng 4 mục Hồ sơ bệnh nhân | Hình ảnh | Đánh giá | Thiết bị, không có Dữ liệu, Cài đặt',
-      got.every((g) => g.tabs === 'Hồ sơ bệnh nhân,Hình ảnh,Đánh giá,Thiết bị'), got[0]?.tabs);
+    rec('D04', 'Thanh dưới đúng 5 mục Trang chủ | Hồ sơ bệnh nhân | Hình ảnh | Đánh giá | Thiết bị, không có Dữ liệu, Cài đặt',
+      got.every((g) => g.tabs === 'Trang chủ,Hồ sơ bệnh nhân,Hình ảnh,Đánh giá,Thiết bị'), got[0]?.tabs);
 
     // D05 Chuyển giữa các mục bằng thanh dưới
     await go(p, '/doctor/patients');
@@ -93,10 +93,10 @@ const rec = (id, name, pass, detail = '') => {
     rec('D05', 'Thanh dưới: Thiết bị mở màn quản lý thiết bị hiện có (/doctor/devices), mục sáng rõ; chuyển sang Hình ảnh được',
       atSettings === '/doctor/devices' && settingsSel === 'Thiết bị' && atImages === '/doctor/images', `${atSettings} ${settingsSel} ${atImages} svg=${/svg/.test(gearOn)}`);
 
-    // D06 Chụp ảnh mới
+    // D06 Quét mã bệnh nhân
     await go(p, '/doctor');
-    await click(p.getByTestId('chup-anh-moi'), 1200);
-    rec('D06', 'Nút Chụp ảnh mới mở đúng quy trình chụp hiện tại (/new-capture)', path_(p) === '/new-capture', path_(p));
+    await click(p.getByTestId('quet-ma-bn'), 1200);
+    rec('D06', 'Quét mã mở bước nhận diện bệnh nhân trước khi chụp', path_(p) === '/patients/new', path_(p));
 
     // D07 Menu Thiết bị
     await go(p, '/doctor');
@@ -110,13 +110,15 @@ const rec = (id, name, pass, detail = '') => {
 
     // D08 Cài đặt giữ đủ chức năng
     await go(p, '/doctor/account');
+    const personal = await vis(p.getByTestId('cai-dat-ca-nhan')).count();
+    await click(vis(p.getByTestId('cai-dat-thong-tin').getByRole('button')).first(), 450);
     const sBody = await p.evaluate(() => document.body.innerText);
-    const need = ['Cá nhân', 'Tài khoản', 'Họ và tên', 'Đổi mật khẩu', 'Thông báo', 'Giao diện', 'Thông tin ứng dụng', 'Phiên bản', 'Điều khoản', 'Hướng dẫn', 'Đăng xuất'];
+    const need = ['Quyền nghiên cứu', 'Thông báo', 'Giao diện', 'Thông tin ứng dụng', 'Plasma Pro', 'Điều khoản', 'Đăng xuất'];
     const missing = need.filter((t) => !sBody.includes(t));
     await click(vis(p.getByRole('button', { name: 'Đăng xuất', exact: true })).first(), 600);
     const askLogout = await vis(p.getByTestId('hoi-dang-xuat')).count();
     await shot(p, 'D08-cai-dat');
-    rec('D08', 'Cài đặt: tài khoản, đổi mật khẩu, thông báo, giao diện, thông tin ứng dụng, đăng xuất (có hộp xác nhận)', missing.length === 0 && askLogout > 0, missing.join(','));
+    rec('D08', 'Cài đặt demo: quyền nghiên cứu, thông báo, giao diện, thông tin ứng dụng, đăng xuất (có hộp xác nhận)', !personal && !sBody.includes('Đổi mật khẩu') && missing.length === 0 && !sBody.includes('Hướng dẫn sử dụng') && askLogout > 0, missing.join(','));
 
     // D09 Liên kết cũ /doctor/dataset chuyển sang Hình ảnh
     await go(p, '/doctor/dataset', 2000);
@@ -156,17 +158,20 @@ const rec = (id, name, pass, detail = '') => {
     const cleared = await tileCount(p);
 
     // D13 Tổng quan dữ liệu: số theo trạng thái cộng lại bằng tổng; chạm số lọc đúng bấy nhiêu ảnh
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await click(p.getByTestId('tong-quan-du-lieu'), 600);
     const stats = await vis(p.locator('[data-testid^="so-"][role="button"]')).evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-testid'), n: Number(e.innerText.split('\n')[0]) })));
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     const sum = stats.reduce((a, s) => a + s.n, 0);
     const checks = [];
     for (const s of stats.filter((x) => x.n > 0)) {
+      await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
       await click(p.getByTestId('tong-quan-du-lieu'), 600);
       await click(vis(p.getByTestId(s.id)).first(), 600);
       checks.push({ id: s.id, n: s.n, shown: await tileCount(p) });
       await click(vis(p.getByTestId('loc-chip-status')).first(), 600);
     }
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await click(p.getByTestId('tong-quan-du-lieu'), 600);
     await shot(p, 'D13-tong-quan-du-lieu');
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();

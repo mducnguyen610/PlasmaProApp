@@ -32,7 +32,7 @@ export default function Onboarding() {
   const steps: Step[] = [
     {
       icon: 'pulse', tone: C.primary, soft: C.primarySoft,
-      title: 'Thiết bị Plasma Pro là gì',
+      title: 'Thiết bị Plasma Pro là gì?',
       points: [
         'Plasma Pro là máy cầm tay phát plasma lạnh. Máy hỗ trợ điều trị vết thương theo liệu trình bác sĩ đặt.',
         'Sau mỗi lần dùng, máy tự gửi số lần điều trị qua Wi-Fi. Bác sĩ xem số này để theo dõi.',
@@ -41,12 +41,12 @@ export default function Onboarding() {
     },
     {
       icon: 'calendar', tone: C.green, soft: C.greenSoft,
-      title: 'Đợt điều trị gồm những gì',
+      title: 'Đợt điều trị gồm những gì?',
       points: [
         active
           ? `Bạn điều trị theo lịch bác sĩ đặt: ${phases.map((ph) => phaseLabel(ph).toLowerCase()).join(', sau đó ')}. Lịch có ngày nghỉ, nên không phải ngày nào cũng điều trị.`
           : 'Bạn điều trị theo lịch bác sĩ dặn. Bác sĩ chưa xác nhận đợt điều trị của bạn trong ứng dụng.',
-        'Xem đầu Trang chủ để biết hôm nay điều trị hay nghỉ. Ở đó cũng ghi ngày điều trị tiếp theo.',
+        'Trang chủ cho biết hôm nay bạn điều trị hay nghỉ và ngày điều trị tiếp theo.',
         'Máy đã khóa sẵn mức năng lượng và thời gian theo chỉ định của bác sĩ. Máy không phát vào ngày nghỉ hoặc khi đã đủ số lần.',
         'Đợt kết thúc khi bác sĩ xác nhận vết thương đã liền. Sau đó, bạn chỉ cần tái khám theo lịch kiểm tra.',
       ],
@@ -59,12 +59,12 @@ export default function Onboarding() {
         'Vào ngày có buổi điều trị, chạm nút "Nạp liệu trình vào máy" trên Trang chủ.',
         '1. Kết nối máy: cắm cáp USB từ điện thoại vào máy. Chạm "Kết nối".',
         '2. Nạp liệu trình: xem lại mức năng lượng, chế độ và thời gian. Chạm "Nạp liệu trình vào máy". Chờ dòng "Máy đã nhận liệu trình".',
-        '3. Điều trị: chạm "Theo dõi phiên điều trị". Giữ màn hình mở tới khi xong buổi. Như vậy buổi điều trị mới được ghi vào nhật ký.',
+        '3. Điều trị: chạm "Theo dõi phiên điều trị". Giữ màn hình mở đến hết buổi để ứng dụng ghi nhật ký.',
       ],
     },
     {
       icon: 'medkit', tone: C.amber, soft: C.amberSoft,
-      title: 'Báo triệu chứng ở đâu',
+      title: 'Báo triệu chứng ở đâu?',
       points: [
         'Khi bị đau, rát, chảy dịch hoặc sốt, chạm "Báo triệu chứng hoặc sự cố" trên Trang chủ.',
         'Khi máy không bật được hoặc mất Wi-Fi, vào tab Thiết bị và chạm "Báo sự cố thiết bị".',
@@ -143,7 +143,7 @@ export default function Onboarding() {
         })}
         {step.emergency && doctor ? <Muted>Bác sĩ phụ trách: {doctor}</Muted> : null}
       </Card>
-      <Muted>Bạn có thể xem lại hướng dẫn này trong Tài khoản.</Muted>
+      <Muted>Để xem lại, mở Cài đặt và chọn “Hướng dẫn sử dụng”.</Muted>
     </Screen>
   );
 }

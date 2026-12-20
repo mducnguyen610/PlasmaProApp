@@ -46,11 +46,7 @@ const errors = [];
   const go = async (url, t = 1500) => { await p.goto(BASE + url); await p.waitForTimeout(t); };
 
   await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
-  await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200);
-  const cb = p.getByRole('checkbox');
-  if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, 'bacsi');
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
 
   await go('/doctor'); await shot('01-bs-trang-chu');
@@ -107,6 +103,7 @@ const errors = [];
   await click(vis(p.getByRole('radio', { name: 'Chưa ghi nguyên nhân', exact: true })).first(), 400);
   await click(vis(p.getByTestId('loc-range')).first(), 400); await click(vis(p.getByRole('radio', { name: '90 ngày gần nhất', exact: true })).first(), 400);
   await click(vis(p.getByRole('button', { name: 'Áp dụng', exact: true })).first(), 600); await shot('14e-bs-hinh-anh-dang-loc');
+  await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
   await click(p.getByTestId('tong-quan-du-lieu'), 600); await shotView('14f-bs-tong-quan-du-lieu');
   await go('/doctor/images');
   // 02/12/2026 (album ảnh ba tầng): tầng 2 Xem ảnh mở từ ô ảnh đầu tiên.

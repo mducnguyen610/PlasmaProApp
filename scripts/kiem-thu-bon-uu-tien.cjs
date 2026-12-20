@@ -52,12 +52,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
   const shot = (p, name) => p.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
   const login = async (p, user = 'bacsi') => {
     await go(p, '/', 1000);
-    if (!(await p.getByPlaceholder('Nhập tên đăng nhập').count())) return; // đã đăng nhập trong ngữ cảnh dùng chung
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200);
-    const cb = p.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    if (!(await p.getByTestId('demo-doctor').count())) return; // đã đăng nhập trong ngữ cảnh dùng chung
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   const openAndShoot = async (p) => {
@@ -401,8 +397,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const tiles = await vis(p.locator('[data-testid="o-chuc-nang"] [role="button"]')).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.innerText.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim(), x: Math.round(r.x), y: Math.round(r.y) }; }));
     const order = tiles.map((t) => t.t);
     const grid = tiles.length === 4 && tiles[0].y === tiles[1].y && tiles[2].y === tiles[3].y && tiles[2].y > tiles[0].y;
-    const camTop = (await p.getByTestId('chup-anh-moi').boundingBox()).y < tiles[0].y;
-    const plug = await p.getByTestId('o-devices').locator('svg').count();
+    const camTop = (await p.getByTestId('quet-ma-bn').boundingBox()).y < tiles[0].y;
+    const plasmaIcon = await p.getByTestId('o-devices').locator('svg').count();
     const bell = await p.getByTestId('chuong-thong-bao').count();
     await click(p.getByTestId('menu-trang-chu').first(), 500);
     const settings = await vis(p.getByTestId('menu-cai-dat')).count();
@@ -412,8 +408,8 @@ const LEGACY = ['Nguyễn Văn A', 'Phạm Thị B', 'Trần Văn M', '09xx xxx 
     const devPath = pathOf(p);
     const tabs = await vis(p.getByRole('tab')).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || e.innerText).replace(/,.*$/, '').trim()));
     await shot(p, 'P2a-thiet-bi');
-    rec('P2-01', 'Trang chủ: "Chụp ảnh mới" phía trên; 2×2 Hồ sơ bệnh nhân, Hình ảnh / Đánh giá, Thiết bị (phích cắm) mở thẳng danh sách máy một lần chạm; thanh dưới cùng bốn mục; Cài đặt ở menu; giữ chuông',
-      grid && camTop && JSON.stringify(order) === JSON.stringify(['Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && plug > 0 && devPath === '/doctor/devices' && JSON.stringify(tabs) === JSON.stringify(order) && settings === 1 && bell === 1,
+    rec('P2-01', 'Trang chủ: "Quét mã bệnh nhân" phía trên; 2×2 Hồ sơ, Hình ảnh / Đánh giá, Thiết bị (máy Plasma) mở thẳng danh sách máy một lần chạm; thanh dưới năm mục; Cài đặt ở menu; giữ chuông',
+      grid && camTop && JSON.stringify(order) === JSON.stringify(['Hồ sơ', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && plasmaIcon > 0 && devPath === '/doctor/devices' && JSON.stringify(tabs) === JSON.stringify(['Trang chủ', 'Hồ sơ bệnh nhân', 'Hình ảnh', 'Đánh giá', 'Thiết bị']) && settings === 1 && bell === 1,
       `${JSON.stringify(order)} ${devPath} tab=${JSON.stringify(tabs)} cài đặt=${settings} chuông=${bell}`);
     // Danh sách máy, chi tiết, lịch sử máy: chỉ mã; nhãn trình đọc màn hình cũng chỉ mã.
     const listTxt = await body(p);

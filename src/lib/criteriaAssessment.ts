@@ -3,7 +3,7 @@
  * Hàm thuần, chạy được bằng node (src/lib/criteriaAssessment.test.ts).
  *
  * Một nguồn dữ liệu duy nhất:
- * - Chiều dài, chiều rộng, diện tích đọc từ ảnh (số đo bác sĩ đã xác nhận ở Scan & Marking). Phiếu không có ô nhập lại diện tích;
+ * - Diện tích đọc từ ảnh (số đo bác sĩ đã xác nhận ở Scan & Marking). Phiếu không có ô nhập lại diện tích;
  *   muốn sửa thì mở lại công cụ vùng đo. Không quy đổi điểm ảnh sang cm khi chưa có hiệu chuẩn hợp lệ (calibrationOf).
  * - Tỷ lệ mô = diện tích HỢP các vùng của loại mô đó, chỉ phần nằm TRONG đường bao, chia diện tích trong đường bao, nhân 100.
  *   Phần chồng lấn trong cùng loại không cộng trùng. Vùng chưa gán không coi là 0%, không chuẩn hóa tổng về 100%.
@@ -17,13 +17,13 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyRefreshReconfirm, assessmentSourceProblem, setOf } from './captureSet.ts';
+import { applyRefreshReconfirm, isHistoricalSource, assessmentSourceProblem, setOf } from './captureSet.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { snapshotOf } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { FOLLOW_UP_PLANS, PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { activeOptions, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
+import { activeOptions, onAssessmentForm, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { calibrationOf, segmentCm } from './photoMarks.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -33,6 +33,10 @@ import { compareArea } from './visits.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
+
+// @ts-ignore TS5097: chạy trực tiếp bằng node
+import { confirmedArea, measureVersionOf, tissueVersionOf } from './assessmentMeasurement.ts';
+export { confirmedArea, measureVersionOf, tissueVersionOf };
 
 type Point = [number, number];
 
@@ -172,30 +176,11 @@ export function tissueComposition(outline: readonly Point[], regions: readonly T
 }
 
 // ---- Liên kết với Scan & Marking ----
-/** Chuỗi ngắn ổn định đại diện cho dữ liệu đo của ảnh (đường bao, diện tích xác nhận, dài rộng, số đo độc lập). */
-export function measureVersionOf(im: WoundImage | undefined): string | null {
-  if (!im) return null;
-  const src = JSON.stringify([im.label?.outline ?? null, im.verification?.referenceAreaCm2 ?? im.areaCm2 ?? null, im.dims ?? null, im.independentArea?.areaCm2 ?? null, im.frameFit ?? null]);
-  let h = 5381;
-  for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
-  return `m${(h >>> 0).toString(36)}`;
-}
-export const tissueVersionOf = (im: WoundImage | undefined): number | null => (im?.tissue ? im.tissue.version : null);
-
 /**
  * provisional (15/12/2026): tỷ lệ tính tạm từ vùng mô CHƯA xác nhận, chỉ để bác sĩ tham khảo ("Tạm tính"). Không phải kết quả:
  * value vẫn null, tiêu chí vẫn "Chưa nhập" cho tới khi bác sĩ xác nhận vùng mô (ở công cụ Gán vùng mô) hoặc tự chọn Không ghi nhận / Ước lượng.
  */
 export interface LinkedValue { value: number | null; unit: string; source: ValueSource | null; note: string; provisional?: number | null }
-/** Diện tích đã xác nhận của ảnh (một nguồn): diện tích bác sĩ kiểm chứng; ảnh một phần dùng số đo độc lập toàn vết. */
-export function confirmedArea(im: WoundImage | undefined): { value: number | null; note: string } {
-  if (!im) return { value: null, note: 'Chưa có ảnh đánh giá' };
-  if (im.frameFit === 'beyond') return im.independentArea ? { value: im.independentArea.areaCm2, note: `Đo độc lập toàn vết · ${im.independentArea.method}` } : { value: null, note: 'Ảnh một phần: chưa có số đo toàn vết' };
-  if (im.frameFit === 'closed' || im.frameFit === 'skipped') return { value: null, note: 'Ảnh không dùng để đo' };
-  const v = im.verification ? im.verification.referenceAreaCm2 : im.areaCm2;
-  const m = im.verification ? im.verification.referenceMethod : im.measureMethod;
-  return v !== null && v !== undefined ? { value: v, note: m ?? 'Bác sĩ xác nhận' } : { value: null, note: 'Chưa xác nhận diện tích' };
-}
 /** Diện tích AI đề xuất (chỉ để xem, không phải kết quả đo). */
 export function aiArea(im: WoundImage | undefined): number | null {
   return im?.frameFit && im.frameFit !== 'within' ? null : im?.capture?.automaticMeasurement.areaCm2 ?? null;
@@ -233,8 +218,8 @@ export interface Effective { status: ResultStatus; value: CriterionValue; source
 export function conditionMet(c: CatalogCriterion, entries: Record<string, DraftEntry>): boolean {
   if (!c.applyIf) return true;
   const e = entries[c.applyIf.criterionId];
-  // Tiêu chí điều kiện chưa nhập: vẫn hiện để bác sĩ nhập (không tự bỏ).
-  if (!e || e.status === 'empty') return true;
+  // Chỉ hỏi tính chất và mùi sau khi đã ghi nhận có dịch tiết.
+  if (!e || e.status === 'empty') return c.applyIf.criterionId !== 'exu-amount';
   return e.status === 'assessed' || e.status === 'no_sign' ? typeof e.value === 'string' && c.applyIf.values.includes(e.value) : false;
 }
 
@@ -305,7 +290,7 @@ export interface Problem { criterionId: string | null; group: GroupCode | 'revie
 /** Mục còn thiếu hoặc sai trước khi xác nhận cuối. Chuyển bước không cần đủ; chỉ lần lưu cuối kiểm. */
 export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext & { today: string; measureNow: string | null; tissueNow: number | null }): Problem[] {
   const out: Problem[] = [];
-  for (const c of cat.criteria.filter((x) => x.active)) {
+  for (const c of cat.criteria.filter(onAssessmentForm)) {
     const ef = effective(c, draft, ctx);
     if (ef.status === 'empty') {
       const unconfirmed = c.link?.startsWith('tissue.') && linkedValue(c.link, ctx.image, ctx.comp).provisional != null;
@@ -325,19 +310,18 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
   if (!draft.followUp || !FOLLOW_UP_PLANS.some((f) => f.code === draft.followUp)) out.push({ criterionId: null, group: 'review', message: 'Chọn hướng theo dõi.' });
   if (!draft.reviewDate) out.push({ criterionId: null, group: 'review', message: 'Chọn ngày tái đánh giá hoặc "Chưa xác định".' });
   else if (draft.reviewDate !== 'undetermined' && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.reviewDate) || draft.reviewDate < ctx.today)) out.push({ criterionId: null, group: 'review', message: 'Ngày tái đánh giá không được trước hôm nay.' });
-  if (typeof draft.visibleToPatient !== 'boolean') out.push({ criterionId: null, group: 'review', message: 'Chọn có cho bệnh nhân xem hay không.' });
   return out;
 }
 
 /** Số tiêu chí đã có kết quả (không tính "Chưa nhập") của một nhóm, để hiện trên thanh tiến trình. */
 export function groupProgress(cat: CriteriaCatalog, group: GroupCode, draft: CriteriaDraft, ctx: EvalContext): { done: number; total: number; missingRequired: number } {
-  const list = cat.criteria.filter((c) => c.active && c.group === group);
+  const list = cat.criteria.filter((c) => onAssessmentForm(c) && c.group === group);
   let done = 0, miss = 0;
   for (const c of list) { const s = effective(c, draft, ctx).status; if (s !== 'empty') done++; else if (c.required) miss++; }
   return { done, total: list.length, missingRequired: miss };
 }
 
-export function newCriteriaDraft(cat: CriteriaCatalog): CriteriaDraft { return { version: cat.version, step: 0, entries: {} }; }
+export function newCriteriaDraft(cat: CriteriaCatalog): CriteriaDraft { return { version: cat.version, step: 0, entries: {}, visibleToPatient: false }; }
 
 // ---- Lưu nháp và lưu chính thức ----
 export class CriteriaError extends Error {}
@@ -349,6 +333,25 @@ function guardWound(d: AppData, woundId: string, actor: Account | null) {
   if (patient!.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
   if (wound.status === 'closed') fail('Vết thương đã kết thúc theo dõi. Mở lại theo dõi trước khi ghi phiếu mới.');
   return { wound, patient: patient! };
+}
+
+// Các thao tác tự lưu, chuyển bước và hoàn tất trên một màn dùng chung mã nháp.
+// Một lần ghi lỗi không chặn thao tác thử lại hoặc làm mất mã đã lưu thành công.
+export function createDraftWriter(initialId: string | null) {
+  let id = initialId;
+  let tail = Promise.resolve();
+  let pending = 0;
+  return {
+    select(next: string | null) { id = next; },
+    hasDraft: () => !!id || pending > 0,
+    async drain() { await tail; return id; },
+    write(save: (current: string | null) => Promise<string>) {
+      pending++;
+      const result = tail.then(() => save(id)).then(saved => { id = saved; return saved; });
+      tail = result.then(() => { pending--; }, () => { pending--; });
+      return result;
+    },
+  };
 }
 
 /**
@@ -369,6 +372,7 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   if (input.draftId && (!prev || prev.woundId !== wound.id || prev.doctorId !== ctx.actor!.id)) throw new CriteriaError('Không tìm thấy phiếu nháp của vết này.');
   // 16/12/2026 (review PR 101, P0-03): mỗi bộ ảnh tối đa một nháp đang tiếp tục; mở từ đường dẫn khác thì dùng lại nháp đó.
   const set = setOf(d, d.images.find((i) => i.id === input.imageId)?.captureSetId);
+  if (prev && isHistoricalSource(d, prev)) throw new CriteriaError('Ảnh của phiếu nháp đã được thay hoặc bị loại. Chỉ có thể xem lại nháp này.');
   const bound = prev?.captureSetId ?? d.images.find(i => i.id === prev?.imageId)?.captureSetId;
   if (bound && bound !== set?.id) throw new CriteriaError('Không thể chuyển phiếu của bộ ảnh sang ảnh khác.');
   if (set) {
@@ -378,7 +382,11 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
     if (same) prev = same;
   }
   // Giữ phiên bản danh mục của nháp đã có (không đổi nghĩa khi danh mục có phiên bản mới).
-  const criteria: CriteriaDraft = prev?.criteria ? { ...input.criteria, version: prev.criteria.version } : input.criteria;
+  const criteria: CriteriaDraft = {
+    ...input.criteria, version: prev?.criteria?.version ?? input.criteria.version,
+    // Chia sẻ phiếu chưa triển khai. Không kế thừa quyền từ nháp cũ.
+    visibleToPatient: false,
+  };
   if (!catalogAt(d, criteria.version)) throw new CriteriaError('Không tìm thấy phiên bản danh mục của phiếu.');
   const rec: EvaluationDraftRecord = prev
     ? { ...prev, criteria, updatedAt: ctx.now }
@@ -430,15 +438,11 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   if (problems.length) fail(problems.map((p) => p.message).join(' '));
   const mv = measureVersionOf(image), tv = tissueVersionOf(image);
   const by = ctx.actor!.id;
-  const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
-  const results: CriterionResult[] = cat.criteria.filter((c) => c.active).map((c) => {
-    const ef = effective(c, draft, { image, hasPrevious, comp });
-    const linked = c.kind === 'linked';
-    const source = ef.source && c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source;
+  const results: CriterionResult[] = reviewValues(cat, draft, ectx).map(r => {
+    const c = cat.criteria.find(x => x.id === r.criterionId)!;
     return {
-      criterionId: c.id, catalogVersion: cat.version, name: c.name, value: ef.status === 'not_applicable' || ef.status === 'unable' || ef.status === 'empty' ? null : ef.value,
-      unit: ef.unit, source, status: ef.status, confirmedBy: by, confirmedAt: ctx.now, imageId: image?.id ?? null,
-      measureVersion: linked && c.link?.startsWith('measure.') ? mv : null, tissueVersion: linked && c.link?.startsWith('tissue.') ? tv : null,
+      ...r, catalogVersion: cat.version, confirmedBy: by, confirmedAt: ctx.now, imageId: image?.id ?? null,
+      measureVersion: c.link?.startsWith('measure.') ? mv : null, tissueVersion: c.link?.startsWith('tissue.') ? tv : null,
     };
   });
   const progress = results.find((r) => r.criterionId === 'course-progress');
@@ -447,7 +451,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const criteria: CriteriaAssessment = {
     kind: 'criteria', catalogVersion: cat.version, results, imageId: image?.id ?? null, measureVersion: mv, tissueVersion: tv,
     tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null, followUp: draft.followUp!, reviewDate: draft.reviewDate!,
-    visibleToPatient: draft.visibleToPatient!, confirmedBy: by, confirmedAt: ctx.now,
+    visibleToPatient: false, confirmedBy: by, confirmedAt: ctx.now,
     ...(draft.usage ? { usage: draft.usage } : {}),
     ...(image?.captureSetId ? { captureSetId: image.captureSetId } : {}),
   };
@@ -459,7 +463,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
     // Ánh xạ một chiều để màn cũ (danh sách, bệnh nhân) đọc được; không suy mức độ.
     trend: PROGRESS_TO_TREND[pv],
     ...(draft.reviewDate !== 'undetermined' ? { nextReview: draft.reviewDate } : {}),
-    visibleToPatient: draft.visibleToPatient!, criteria, snapshot: snapshotOf(wound, image),
+    visibleToPatient: false, criteria, snapshot: snapshotOf(wound, image),
   };
   if (image?.visitId) ev.visitId = image.visitId;
   else if (rec.visitId) ev.visitId = rec.visitId;
@@ -510,7 +514,7 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
   }
   return {
     version: a.catalogVersion, step: 0, entries, ack: { measure: a.measureVersion, tissue: a.tissueVersion },
-    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), followUp: a.followUp, reviewDate: a.reviewDate, visibleToPatient: a.visibleToPatient,
+    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), followUp: a.followUp, reviewDate: a.reviewDate, visibleToPatient: false,
   };
 }
 
@@ -590,8 +594,24 @@ export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>
   if (c?.kind === 'scale') return `${n}/${c.max ?? 10}`;
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
 }
+type ReportValue = Pick<CriterionResult, 'criterionId' | 'name' | 'status' | 'value' | 'unit' | 'source'>;
+export interface ReportData { catalogVersion: number; results: ReportValue[] }
+
+/** Dùng chung phép tính trước và khi lưu. Bản xem lại chưa có thông tin xác nhận. */
+export function reviewValues(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext): ReportValue[] {
+  const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
+  return cat.criteria.filter(onAssessmentForm).map(c => {
+    const ef = effective(c, draft, ctx);
+    return {
+      criterionId: c.id, name: c.name, status: ef.status, unit: ef.unit,
+      value: ef.status === 'assessed' || ef.status === 'no_sign' ? ef.value : null,
+      source: c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source,
+    };
+  });
+}
+
 /** Kết quả nhóm theo 6 nhóm, theo đúng phiên bản danh mục của phiếu. */
-export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: CriteriaAssessment) {
+export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: ReportData) {
   const cat = catalogAt(d, a.catalogVersion);
   return CRITERIA_GROUPS.map((g) => ({
     group: g, rows: a.results.map((r) => ({ r, c: cat?.criteria.find((x) => x.id === r.criterionId) })).filter((x) => (x.c?.group ?? null) === g.code),

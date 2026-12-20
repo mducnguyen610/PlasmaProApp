@@ -20,6 +20,16 @@ const { checkIntegrity } = load('integrity');
 const { createSeed } = load('seed');
 
 const seed = createSeed();
+const { exportBlockers } = load('imageLabel');
+const examples = seed.images.filter(im => im.demoAsset != null);
+assert.equal(examples.length, 6);
+assert.equal(new Set(examples.map(im => im.woundId)).size, examples.length);
+for (const im of examples) {
+  assert.ok(!im.label && !im.researchReady && im.areaCm2 === null && im.ext === 'jpg');
+  assert.ok(!seed.evaluations.some(e => e.imageId === im.id));
+  assert.ok(exportBlockers({ ...im, label: { confirmedAt: '2026-01-01', quality: 'pass' } },
+    { id: im.patientId, researchConsent: true }).includes('excluded'));
+}
 assert.deepEqual(checkIntegrity(seed), [], 'dữ liệu mẫu sạch');
 
 const clone = () => JSON.parse(JSON.stringify(seed));

@@ -12,7 +12,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
+import { SET_MAX, applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { causeProblem, labelsProblems, locationProblem, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -20,7 +20,7 @@ import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
+import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyTissue, regionProblems, type TissueRegion } from './tissueRegions.ts';
 import type { CaptureMetadata } from './capture/types.ts';
@@ -41,6 +41,7 @@ import { woundLocationText } from './woundLocation.ts';
 import { isOtherSite } from './woundSites.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
+  not_reviewed: 'Chưa kiểm chứng viền ban đầu',
   match: 'Phù hợp',
   mismatch: 'Không phù hợp',
   no_result: 'Không có kết quả để kiểm chứng',
@@ -150,7 +151,7 @@ export interface CaptureRecordInput {
    * start là hình lúc mở công cụ (viền AI rút gọn, hoặc viền mặc định khi khoanh tay) để lịch sử xem được trước và sau.
    * Lưu vào nhãn ảnh (label.outline, chưa xác nhận); viền AI gốc giữ nguyên ở capture.wound.hull.
    */
-  outline?: { points: Point[]; source: 'ai_edited' | 'manual'; start: Point[] | null } | null;
+  outline?: { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual'; start: Point[] | null } | null;
   /**
    * 08/12/2026: phân loại viền, hướng đầu, hai đường đo, số đo dài rộng nhập tay. Tọa độ 0..1 theo ảnh gốc.
    * Bản lưu cũ (không có marks) vẫn hợp lệ.
@@ -176,17 +177,17 @@ export interface CaptureRecordInput {
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
   /**
-   * 16/12/2026: bộ ảnh 3 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
+   * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
   set?: { id: string; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
-export function visitWoundImage<I extends Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status' | 'setRole'>>(images: I[], woundId: string, visitId: string | undefined | null): I | undefined {
+export function visitWoundImage<I extends Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status' | 'setRole' | 'replacedBy'>>(images: I[], woundId: string, visitId: string | undefined | null): I | undefined {
   if (!visitId) return undefined;
   // 16/12/2026: bộ ảnh đại diện bằng ảnh đại diện; ảnh hỗ trợ không đại diện cho lần khám.
-  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && i.status !== 'excluded' && i.setRole !== 'supporting').sort((a, b) => b.id.localeCompare(a.id))[0];
+  return images.filter((i) => i.woundId === woundId && i.visitId === visitId && !i.replacedBy && i.status !== 'excluded' && i.setRole !== 'supporting').sort((a, b) => b.id.localeCompare(a.id))[0];
 }
 
 /** Kiểm vùng mô gửi kèm một ảnh: chỉ ảnh nằm trọn khung, đa giác hợp lệ. */
@@ -225,6 +226,11 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (!capId) fail('Thiếu mã lần chụp.');
   const prior = d.images.find((i) => i.capture?.captureId === capId);
   if (prior) {
+    const owner = d.patients.find(p => p.id === prior.patientId);
+    if (!canManagePatient(actor, owner) || owner?.archivedAt || prior.uploadedBy !== actor?.id ||
+      (input.patient.kind === 'existing' && input.patient.id !== prior.patientId) ||
+      (input.wound.kind === 'existing' && input.wound.id !== prior.woundId) ||
+      (input.visitId && input.visitId !== prior.visitId)) fail('Mã lần chụp không khớp hồ sơ hoặc người phụ trách.');
     const ev = d.evaluations.find((e) => e.imageId === prior.id);
     return { data: d, patientId: prior.patientId, woundId: prior.woundId, imageId: prior.id, evaluationId: ev?.id ?? '', duplicate: true };
   }
@@ -322,7 +328,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       const label: ImageLabel = { outline: o.points.map(([x, y]) => [x, y] as Point), outlineSource: o.source, updatedAt: now, updatedBy: actor!.id };
       const ev: LabelEvent = {
         at: now, by: actor!.id, action: 'save',
-        detail: `Vùng vết: ${o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
+        detail: `Vùng vết: ${o.source === 'seeded' ? 'viền theo điểm chọn' : o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
         outlineBefore: o.start, outlineAfter: label.outline!,
       };
       return { label, labelHistory: [ev] };
@@ -402,8 +408,8 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       ...d,
       patients: newPatient ? [...d.patients, newPatient] : d.patients,
       wounds: newWound ? [...d.wounds, newWound] : d.wounds.map((w) => (w.id === wound.id ? { ...w, updatedAt: now } : w)),
-      images: [...d.images.map((i) => (replacedIds.has(i.id) && i.status !== 'excluded'
-        ? (({ stampEstimate: _se, ...old }) => ({ ...old, status: 'excluded' as const, excludeReason: `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false, ...(i.stamp ? { stamp: invalidateStamp(i.stamp, now) } : {}) }))(i)
+      images: [...d.images.map((i) => (replacedIds.has(i.id)
+        ? (({ stampEstimate: _se, ...old }) => ({ ...old, status: 'excluded' as const, retakeRequested: undefined, excludeReason: i.excludeReason ?? `Đã chụp lại, thay bằng ${image.id}`, replacedBy: image.id, researchReady: false, ...(i.stamp ? { stamp: invalidateStamp(i.stamp, now) } : {}) }))(i)
         : i)), image, ...supporting],
       ...(newSet || oldSet ? { captureSets: [...(d.captureSets ?? []).map((x) => (oldSet && x.id === oldSet.id ? { ...x, status: 'replaced' as const, replacedBy: newSet?.id ?? image.id, updatedAt: now } : x)), ...(newSet ? [newSet] : [])] } : {}),
       evaluations: evaluation ? [...d.evaluations, evaluation] : d.evaluations,
@@ -414,16 +420,15 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   };
 }
 
-/** 16/12/2026: kiểm bộ ảnh gửi kèm: 3 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
+/** 16/12/2026: kiểm bộ ảnh gửi kèm: 1 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
 export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string): string | null {
   const st = input.set;
   if (!st) return null;
   const n = 1 + st.supporting.length;
-  if (n < 3) return `Bộ ảnh cần tối thiểu 3 ảnh hợp lệ (hiện có ${n}).`;
-  if (n > 5) return 'Bộ ảnh tối đa 5 ảnh.';
+  if (n > SET_MAX) return `Bộ ảnh tối đa ${SET_MAX} ảnh.`;
   if ((d.captureSets ?? []).some((x) => x.id === st.id)) return 'Mã bộ ảnh đã được dùng, hãy lưu lại.';
   const seqs = [st.repSeq, ...st.supporting.map((x) => x.seq)];
-  if (seqs.some((q) => !Number.isInteger(q) || q < 1 || q > 5) || new Set(seqs).size !== seqs.length) return 'Thứ tự ảnh trong bộ không hợp lệ.';
+  if (seqs.some((q) => !Number.isInteger(q) || q < 1 || q > SET_MAX) || new Set(seqs).size !== seqs.length) return 'Thứ tự ảnh trong bộ không hợp lệ.';
   const ids = [repId, ...st.supporting.map((x) => x.id)];
   if (new Set(ids).size !== ids.length || st.supporting.some((x) => d.images.some((i) => i.id === x.id))) return 'Mã ảnh đã được dùng, hãy lưu lại.';
   const caps = [input.photo.capture?.captureId, ...st.supporting.map((x) => x.photo.capture?.captureId)];
@@ -462,7 +467,7 @@ export interface ImageMarksInput {
   frameFit: FrameFit;
   target: Point | null;
   head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
-  outline: { points: Point[]; source: 'ai_edited' | 'manual' } | null;
+  outline: { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual' } | null;
   verification: { status: VerificationStatus; referenceAreaCm2: number | null; referenceMethod: string | null } | null;
   lines: { length: Segment | null; width: Segment | null } | null;
   dims: ManualDims | null;
@@ -618,8 +623,10 @@ export function applyWoundCause(d: AppData, woundId: string, cause: { group: Cau
 export type DataStatus = ExportBlocker | 'eligible';
 export const DATA_STATUS_LABEL: Record<DataStatus, string> = { ...EXPORT_BLOCKER_LABEL, eligible: 'Đủ điều kiện xuất' };
 
-export function exportReasons(d: Pick<AppData, 'patients'>, im: WoundImage): ExportBlocker[] {
-  return exportBlockers(im, d.patients.find((p) => p.id === im.patientId));
+export function exportReasons(d: Pick<AppData, 'patients'> & Partial<Pick<AppData, 'images' | 'wounds' | 'captureSets' | 'visits'>>, im: WoundImage): ExportBlocker[] {
+  const reasons = exportBlockers(im, d.patients.find((p) => p.id === im.patientId));
+  if (!reasons.length && !researchSourceValid(d, im)) reasons.push('invalid_source');
+  return reasons;
 }
 export function dataStatus(d: Pick<AppData, 'patients'>, im: WoundImage): DataStatus {
   return exportReasons(d, im)[0] ?? 'eligible';

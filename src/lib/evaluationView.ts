@@ -1,13 +1,16 @@
 /**
  * 08/12/2026 (chỉnh UI ba nhóm, "Xem đánh giá"): cách đọc một phiếu đánh giá đã hoàn tất. Hàm thuần, chạy được bằng node.
  * - Thang của phiếu: revPWAT (có tổng khi đủ 8 tiêu chí), mẫu của khoa (không tính tổng, không tự suy nhãn nặng nhẹ), hoặc danh mục cũ.
- * - Biểu đồ điểm chỉ nối các phiếu cùng thang có tổng; không nối điểm của các mẫu khác nhau.
  * - Thời điểm hiển thị theo lượt khám của phiếu (mã lượt, ngày, giờ) khi có; phiếu cũ không có lượt thì theo ngày.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import type { AppData, Evaluation } from './types.ts';
 // @ts-ignore TS5097
-import { visitTime } from './visits.ts';
+import { recordMoment } from './activityGroups.ts';
+// @ts-ignore TS5097
+import { localDay } from './course.ts';
+// @ts-ignore TS5097
+import { catalogAt } from './criteriaCatalog.ts';
 // @ts-ignore TS5097
 import { EXUDATE_LEVELS, INFECTION_SIGNS, labelOf, PROGRESS_LEVELS } from './clinicalCatalog.ts';
 
@@ -21,9 +24,12 @@ export function scaleOf(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): 
 }
 
 /** Tên thang hoặc mẫu, ghi rõ trên phiếu và biểu đồ. */
-export function scaleName(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): string {
+export function scaleName(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>, data?: Pick<AppData, 'criteriaCatalogs'>): string {
   const k = scaleOf(e);
-  if (k === 'criteria') return `Danh mục chung (phiên bản ${e.criteria!.catalogVersion})`;
+  if (e.criteria) {
+    const label = data && catalogAt(data, e.criteria.catalogVersion)?.label;
+    return label ? `Bộ tiêu chí ${label}` : `Danh mục chung (phiên bản ${e.criteria.catalogVersion})`;
+  }
   return k === 'dept' ? e.custom!.templateName : k === 'pwat' ? 'revPWAT' : 'Danh mục cũ';
 }
 
@@ -33,20 +39,18 @@ export function totalOf(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): 
 }
 
 /** Một dòng tóm tắt: "revPWAT 8/32", "revPWAT · chưa đủ tiêu chí", tên mẫu của khoa, hoặc "Danh mục cũ". */
-export function evaluationHeadline(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): string {
+export function evaluationHeadline(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>, data?: Pick<AppData, 'criteriaCatalogs'>): string {
   const k = scaleOf(e);
   if (k === 'pwat') { const t = totalOf(e); return t !== null ? `revPWAT ${t}/32` : 'revPWAT · chưa đủ tiêu chí'; }
-  return scaleName(e);
+  return scaleName(e, data);
 }
 
-const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+type EvaluationTime = Pick<Evaluation, 'date' | 'visitId' | 'evaluatedAt'> & Partial<Pick<Evaluation, 'patientId'>>;
 
-/** Thời điểm của phiếu theo lượt khám: "LK04 · 08/12 · 15:00"; không có lượt thì "08/12/2026". */
-export function evaluationWhen(d: Pick<AppData, 'visits'>, e: Pick<Evaluation, 'visitId' | 'date'>): string {
-  const v = e.visitId ? (d.visits ?? []).find((x) => x.id === e.visitId) : undefined;
-  if (v) return `${v.code} · ${ddmm(e.date)} · ${visitTime(v.startedAt)}`;
-  return ddmmyyyy(e.date);
+/** Khi có lượt, ngày và giờ phải cùng lấy từ thời điểm bắt đầu khám. */
+export function evaluationWhen(d: Pick<AppData, 'visits'>, e: EvaluationTime, today = localDay()): string {
+  const v = e.visitId ? d.visits?.find(x => x.id === e.visitId && (!e.patientId || x.patientId === e.patientId)) : undefined;
+  return v ? `${v.code} · ${recordMoment(v.startedAt, today)}` : recordMoment(e.evaluatedAt || e.date, today);
 }
 
 /** Phiếu đã hoàn tất của một vết, mới trước (theo thời điểm đánh giá, rồi ngày). */
@@ -98,11 +102,4 @@ export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evalua
 /** Tối đa n nhãn, phần còn lại thành "+N". */
 export function tagsShown(tags: string[], n = 2): { shown: string[]; more: number } {
   return { shown: tags.slice(0, n), more: Math.max(0, tags.length - n) };
-}
-
-/** Ngày giờ của phiếu: giờ lượt khám nếu có, không thì giờ đánh giá: "08/12/2026 · 15:00". */
-export function evaluationDateTime(d: Pick<AppData, 'visits'>, e: Pick<Evaluation, 'visitId' | 'date' | 'evaluatedAt'>): string {
-  const v = e.visitId ? (d.visits ?? []).find((x) => x.id === e.visitId) : undefined;
-  const at = v?.startedAt ?? e.evaluatedAt;
-  return at ? `${ddmmyyyy(e.date)} · ${visitTime(at)}` : ddmmyyyy(e.date);
 }

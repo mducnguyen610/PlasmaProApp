@@ -25,6 +25,18 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Mỗi tệp
 - `DESIGN_SYSTEM.md` là chuẩn giao diện. Màu, cỡ chữ, khoảng cách lấy theo tên từ `src/theme.ts` và `src/theme.status.ts`; giá trị mới thêm vào `theme.ts` rồi gọi theo tên. Component dùng chung ở `src/components/ui.tsx`, không thêm thư viện UI ngoài.
 - Chữ trên giao diện bằng tiếng Việt; gọi người được điều trị là "bệnh nhân" (không dùng "người bệnh").
 
+### Hai quy tắc về văn bản cho mọi vai trò
+
+1. **Câu từ.** Viết mỗi câu một ý. Nêu tình trạng rồi chỉ rõ cách xử lý. Nút bắt đầu bằng động từ, số lượng và giải thích thuộc dòng phụ. Dùng dấu chấm giữa các câu, chỉ dùng dấu giữa dòng cho dữ liệu ngắn. Giữ nguyên nghĩa lâm sàng, nội dung đồng ý, cảnh báo và điều kiện thao tác.
+2. **Trình bày.** Dùng Text, TextInput và thang chữ ở mục 3.1. Không chèn ngắt dòng để căn theo một điện thoại. Giữ số đi cùng đơn vị khi hiển thị. Cho khung tăng chiều cao và đổi hàng hoặc xếp dọc khi chữ dài. Không thu nhỏ hoặc cắt nội dung quan trọng. Kiểm tra các cỡ màn hình và mức chữ ở mục 8.
+
+### Khi tạo hoặc sửa màn hình
+
+1. Đọc mục 1 và 8 của [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Xác định đối tượng, nhiệm vụ chính và bước tiếp theo. Dùng buồng chụp làm mẫu về khoảng trống, cách phân nhóm và sự rõ ràng của nút chức năng cho mọi vai trò.
+2. Ưu tiên nội dung đang thao tác và một hành động chính. Bỏ tiêu đề, hướng dẫn và thông báo lặp. Đưa tùy chọn ít dùng vào menu hoặc mục mở rộng. Luôn giữ thông tin nhận diện cần thiết, cảnh báo, lỗi lưu và thao tác dừng dễ thấy.
+3. Tách vùng bấm, giữ vị trí nút ổn định và tránh để thanh cố định che nội dung. Cho phép cuộn khi cần. Giữ nguyên điều kiện chuyển bước, xác nhận trước khi xóa và dữ liệu đã nhập khi tinh gọn bố cục.
+4. So sánh ảnh trước và sau ở 320 × 568 và 390 × 844. Thử chữ lớn, bàn phím và các trạng thái liên quan theo mục 8. Cập nhật kiểm thử khi vị trí hoặc nhãn thay đổi, giữ kiểm tra hành vi. Trong PR, ghi rõ màn hình đã kiểm tra, kết quả, môi trường và phần chưa kiểm chứng trên thiết bị thật.
+
 ## Mô-đun gốc và bản dựng
 
 - `modules/plasma-usb` (USB/UART, chỉ Android) và `modules/plasma-ar` (AR) là mã gốc viết tay, được sửa. Mã JS nạp chúng bằng `requireOptionalNativeModule`, nên Expo Go và bản web vẫn chạy nhưng không có USB thật hay AR; khi thêm chỗ gọi mô-đun gốc, giữ đường lùi đó.

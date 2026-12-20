@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
@@ -31,15 +31,14 @@ export default function WoundCauseEdit() {
     if (e) { setError(e); return; }
     if (lock.current) return;
     lock.current = true; setBusy(true);
-    try { await setWoundCause(w.id, { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! }); router.back(); }
-    catch (x) { setError(x instanceof Error ? x.message : 'Chưa lưu được.'); lock.current = false; }
+    try { await setWoundCause(w.id, { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! }); success('Đã lưu nguyên nhân vết thương'); router.back(); }
+    catch (x) { lock.current = false; notify('Chưa lưu được nguyên nhân', x instanceof Error ? x.message : undefined, save); }
     finally { setBusy(false); }
   };
   return (
-    <Screen header={<Header back title="Nguyên nhân vết thương" />}
+    <Screen header={<Header back identity={{ patient: p.code, wound: w.code, location: w.location }} title="Nguyên nhân vết thương" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
-      <ClinicalContext patient={p} wound={w} />
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
       {w.causeHistory?.length || w.cause ? <Card>
         <SectionTitle>Lịch sử nguyên nhân</SectionTitle>

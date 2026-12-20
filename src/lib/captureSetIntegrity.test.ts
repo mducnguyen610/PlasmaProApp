@@ -2,6 +2,12 @@
 // 16/12/2026 (review PR 101): P0-01 diện tích cũ sau khi đổi ảnh đại diện, P0-02 ảnh bổ sung không là nguồn đánh giá,
 // P0-03 một phiếu có hiệu lực cho mỗi bộ ảnh, VII phân quyền và dữ liệu nghiên cứu.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại và tệp kết thúc với mã lỗi (để ghi được "trước khi sửa" và "sau khi sửa").
+import { doctorInProgress } from './inProgress.ts';
+import { trainingImages } from './imageLabel.ts';
+import { barcodeOwner } from './barcode.ts';
+import { researchLabels, researchCsv } from './research.ts';
+import { missingMeasure } from './assessmentMeasurement.ts';
+import { evaluationList } from './evaluationList.ts';
 import assert from 'node:assert/strict';
 import { progressInput } from './areaProgress.ts';
 import { applyImageMarks, exportReasons } from './captureRecord.ts';
@@ -172,9 +178,16 @@ t('P0-02f bỏ liên kết ảnh của phiếu thuộc bộ ảnh: từ chối',
   const s = CA.applySaveCriteriaDraft(base(), { woundId: 'w-1', criteria: fullDraft(img(base(), 'IMG-A')), imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
   unchanged(s.data, () => CA.applySaveCriteriaDraft(s.data, { woundId: 'w-1', criteria: fullDraft(img(base(), 'IMG-A')), imageId: null, visitId: 'V-1', draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'X', evaluationId: 'X' } }));
 });
-t('P0-02g bộ ảnh còn dưới 3 ảnh hợp lệ (một ảnh đã loại): từ chối làm nguồn đánh giá', () => {
-  const d = { ...base(), images: base().images.map((i) => (i.id === 'IMG-C' ? { ...i, status: 'excluded' as const } : i)) };
-  unchanged(d, () => CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: fullDraft(img(d, 'IMG-A')), imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } }));
+t('P0-02g cho phép đánh giá khi còn một hoặc hai ảnh, miễn là ảnh đại diện hợp lệ', () => {
+  for (const excluded of [['IMG-C'], ['IMG-B', 'IMG-C']]) {
+    const d = { ...base(), images: base().images.map(i => excluded.includes(i.id) ? { ...i, status: 'excluded' as const } : i) };
+    const result = assess(d, 'IMG-A', 'short');
+    if (!result.data.evaluations.some(e => e.id === result.evaluationId && e.imageId === 'IMG-A')) throw new Error('Thiếu phiếu cho ảnh đại diện');
+  }
+});
+t('P0-02g2 ảnh đại diện đã loại không được dùng làm nguồn đánh giá', () => {
+  const d = { ...base(), images: base().images.map(i => i.id === 'IMG-A' ? { ...i, status: 'excluded' as const } : i) };
+  unchanged(d, () => assess(d, 'IMG-A', 'excluded'));
 });
 t('P0-02h bác sĩ không phụ trách, tài khoản bị khóa: không ghi nháp, không đổi ảnh đại diện', () => {
   const d = base();
@@ -295,6 +308,13 @@ t('VII-c nháp bộ ảnh: bác sĩ khác hoặc tài khoản khóa không lưu,
   const dr = { id: 'nd-1', by: 'u-bs1', scope: 's', params: {}, patientId: 'p-1', woundId: 'w-1', visitId: 'V-1', shots: [{ key: 'S1', uri: 'idb:nhap-S1', ext: 'jpg', takenAt: now, width: 1, height: 1, capture: {} as never }], representativeKey: null, history: [], createdAt: now, updatedAt: now };
   const d = CS.applySaveCaptureDraft(base(), dr, doctor);
   assert.throws(() => CS.applySaveCaptureDraft(base(), dr, { ...doctor, locked: true }));
+  for (const patient of [{ ...d.patients[0], doctorId: other.id }, { ...d.patients[0], archivedAt: now }]) {
+    const denied = { ...d, patients: [patient] };
+    assert.equal(CS.canAccessCaptureDraft(denied, dr, doctor), false);
+    assert.throws(() => CS.applySaveCaptureDraft(denied, dr, doctor));
+    assert.throws(() => CS.applyDropCaptureDraft(denied, 'nd-1', doctor));
+  }
+  assert.equal(CS.canAccessCaptureDraft(d, { ...dr, id: 'new', scope: 'new', visitId: 'missing' }, doctor), false);
   assert.throws(() => CS.applyDropCaptureDraft(d, 'nd-1', other));
   assert.equal(CS.applyDropCaptureDraft(d, 'nd-1', doctor).captureDrafts!.length, 0);
 });
@@ -326,6 +346,95 @@ t('P0-05 nháp ảnh cũ không được chiếm bộ đã có nháp khác', () 
   const d = saveSource(saveSource(base(), 'IMG-A', 'D1'), 'IMG-OLD', 'D2');
   assert.throws(() => saveSource(d, 'IMG-A', 'D3', 'D2'), /nháp/);
   assert.equal(d.evaluationDrafts!.filter(r => r.captureSetId === 'cs-1').length, 1);
+});
+
+t('Danh sách phiếu theo bộ, đúng người phụ trách, không lặp ảnh bổ sung', () => {
+  const d = base();
+  const rows = evaluationList(d, doctor.id);
+  assert.deepEqual(rows.map(r => [r.state, r.visit, r.action]), [['none', 'LK02',
+    { kind: 'form', imageId: 'IMG-A', visitId: 'V-1', nhap: undefined, sua: undefined }]]);
+  assert.equal(evaluationList(d, other.id).length, 0);
+  assert.equal(evaluationList(d, undefined).length, 0);
+  assert.equal(evaluationList({ ...d, captureSets: [{ ...set0, status: 'replaced' }] }, doctor.id).length, 0);
+  d.patients[0].archivedAt = today;
+  assert.equal(evaluationList(d, doctor.id).length, 0);
+});
+
+t('Mở đúng nháp, phiếu đã lưu và bước xác nhận sau đổi ảnh đại diện', () => {
+  const d = base();
+  const draft = CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: fullDraft(img(d, 'IMG-A')), imageId: 'IMG-A', visitId: 'V-1' },
+    { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+  const list = (x: AppData) => evaluationList(x, doctor.id);
+  const pending = list(draft.data);
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].state, 'draft');
+  assert.ok(pending[0].action.kind === 'form' && pending[0].action.nhap === 'D1');
+  const saved = CA.applyFinalizeCriteria(draft.data, draft.draftId, { actor: doctor, now, today }).data;
+  assert.deepEqual(list(saved).map(r => r.action), [{ kind: 'read', id: 'E1' }]);
+  const changed = change(saved, 'IMG-B');
+  assert.deepEqual(list(changed).map(r => r.action), [{ kind: 'measure', imageId: 'IMG-B' }]);
+  const row = list(measure(changed, 'IMG-B', 5))[0];
+  assert.equal(row.state, 'reconfirm');
+  assert.ok(row.action.kind === 'form' && row.action.sua === 'E1' && row.action.imageId === 'IMG-B');
+});
+
+t('Thiếu số đo không tự động có nghĩa là không thể đo', () => {
+  const im = raw('n', 1, { setRole: 'representative', areaCm2: null });
+  assert.equal(missingMeasure(undefined), 'Chưa gắn ảnh');
+  assert.equal(missingMeasure(im), 'Chưa đo');
+  assert.equal(missingMeasure({ ...im, setRole: 'supporting' }), 'Ảnh bổ sung');
+  assert.equal(missingMeasure({ ...im, frameFit: 'beyond' }), 'Chưa đo toàn vết');
+  assert.equal(missingMeasure({ ...im, stampEstimate: { areaCm2: 2 } as NonNullable<WoundImage['stampEstimate']> }), 'Chờ xác nhận');
+});
+
+t('Trang chủ không đề nghị tiếp tục nhãn trên ảnh đã mất vai trò đại diện', () => {
+  const d = base();
+  d.labelDrafts = [{ by: doctor.id, imageId: 'IMG-A', at: now, step: 'fit', state: '{}' }];
+  const has = (data: AppData) => doctorInProgress(data, doctor.id, today).some(x => x.kind === 'label_draft');
+  assert.ok(has(d));
+  assert.ok(!has(change(d, 'IMG-B')));
+  assert.ok(has(change(change(d, 'IMG-B'), 'IMG-A')));
+});
+
+t('Bộ ảnh trùng hoặc sai bệnh nhân, vết, lượt khám không được dùng đánh giá', () => {
+  for (const patch of [{ patientId: 'p-2' }, { woundId: 'w-2' }, { visitId: 'V-0' }, { captureSetId: 'other' }]) {
+    const d = base();
+    Object.assign(img(d, 'IMG-B'), patch);
+    assert.ok(CS.markSourceProblem(d, 'IMG-A'));
+    assert.throws(() => change(d, 'IMG-B'));
+  }
+  const d = base();
+  d.captureSets = [{ ...set0, imageIds: ['IMG-A','IMG-B','IMG-B'] }];
+  assert.ok(CS.markSourceProblem(d, 'IMG-A'));
+});
+
+t('Dữ liệu nghiên cứu tách mã đối chiếu, đúng quyền, đúng ảnh và sự đồng ý', () => {
+  const d = base();
+  const admin = { role: 'admin', locked: false, researchAccess: true };
+  const p = d.patients[0];
+  p.researchCode = 'RS101';
+  d.demoBarcodeLinks = [{ patientId: p.id, digest: 'PRIVATE-DEMO', fileId: 'PRIVATE-DEMO-PHOTO', site: 'PRIVATE-TEST', at: now }];
+  Object.assign(d, { barcodeLinks: [{ patientId: p.id, fileId: 'PRIVATE-FILE', digest: 'PRIVATE-DIGEST', site: 'PRIVATE-SITE' }] });
+  assert.equal(barcodeOwner(d, doctor.id, p.id), p);
+  assert.throws(() => barcodeOwner(d, other.id, p.id));
+  const a = img(d, 'IMG-A');
+  a.label = { ...a.label, confirmedAt: now, quality: 'pass' } as NonNullable<WoundImage['label']>;
+  a.uri = 'file:///wound.png';
+  const images = trainingImages(d, admin);
+  assert.deepEqual(images.map(i => i.id), ['IMG-A']);
+  const json = researchLabels(d, images, 'all');
+  const csv = researchCsv(d, images, 'all');
+  assert.ok(csv.includes(json[0].filename));
+  assert.doesNotMatch(JSON.stringify(json) + csv, /PRIVATE-|BN001|file:\/\//);
+  for (const actor of [doctor, { ...admin, locked: true }, { ...admin, pendingApproval: true }, { ...admin, researchAccess: false }])
+    assert.equal(trainingImages(d, actor).length, 0);
+  for (const patch of [{ needsReconfirm: true }, { status: 'replaced' as const }, { visitId: 'V-0' }]) {
+    const bad = { ...d, captureSets: [{ ...set0, ...patch }] };
+    assert.equal(trainingImages(bad, admin).length, 0);
+    assert.ok(exportReasons(bad, a).includes('invalid_source'));
+  }
+  p.researchConsent = false;
+  assert.equal(trainingImages(d, admin).length, 0);
 });
 
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);

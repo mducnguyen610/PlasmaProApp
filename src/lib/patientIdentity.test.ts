@@ -1,6 +1,9 @@
 // Chạy: node src/lib/patientIdentity.test.ts
 // Giai đoạn B (CN1 H1, H3, H5, H8; XN-11): ngày sinh, trùng hồ sơ, tìm theo mã, phân trang, nhật ký sửa.
 import assert from 'node:assert/strict';
+import { demoCrop, demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts';
+import { barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
+import type { AppData, Patient } from './types.ts';
 import {
   birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
 } from './patientIdentity.ts';
@@ -119,3 +122,92 @@ assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
 }
 
 console.log('patientIdentity.test: đạt');
+
+// Quét lại, xung đột hồ sơ, phân quyền, lưu trữ và thay ảnh.
+{
+  const doctor = 'doctor';
+  const site = 'hospital-a';
+  const scan = { digest: 'X'.repeat(43), token: 'photo-1' };
+  const candidate: Patient = { id: 'bn', code: '', doctorId: doctor, identity: 'code_only', researchConsent: false, createdAt: TODAY };
+  const d = { accounts: [{ id: doctor, role: 'doctor' }, { id: 'other', role: 'doctor' }, { id: 'pt', role: 'patient' }],
+    patients: [], counters: { patient: 0 }, images: [], wounds: [] } as unknown as AppData;
+  const allocate = () => ({ n: 1, code: 'BN-001' });
+  const created = linkBarcode(d, doctor, site, scan, undefined, candidate, TODAY, allocate);
+  assert.equal(created.patients[0].code, 'BN-001');
+  assert.equal(created.images.length, 0);
+  assert.equal(created.patients[0].researchConsent, false);
+  assert.equal(JSON.stringify(created.patients).includes(scan.digest), false);
+  assert.equal(barcodePlan(created, doctor, site, scan.digest).kind, 'open');
+  assert.equal(linkBarcode(created, doctor, site, { ...scan, token: 'photo-2' }, undefined, candidate, TODAY, allocate), created);
+  assert.throws(() => barcodePlan(created, 'other', site, scan.digest));
+  assert.throws(() => barcodeOwner(created, 'pt', candidate.id));
+  assert.throws(() => barcodePlan(created, doctor, 'hospital-b', scan.digest));
+  assert.throws(() => barcodePlan(created, doctor, site, ''));
+  const target = { id: candidate.id, previous: scan.token };
+  assert.throws(() => barcodePlan(created, doctor, site, 'Y'.repeat(43), target));
+  const changed = linkBarcode(created, doctor, site, { ...scan, token: 'photo-2' }, target, candidate, TODAY, allocate);
+  assert.equal(changed.barcodeLinks?.length, 1);
+  assert.equal(changed.barcodeLinks?.[0].fileId, 'photo-2');
+  assert.equal(changed.barcodeLinks?.[0].history.length, 2);
+  assert.throws(() => barcodePlan(changed, doctor, site, scan.digest, target));
+  const legacy = { ...created, patients: [...created.patients, { ...candidate, id: 'old', code: 'BN002' }] };
+  assert.throws(() => barcodePlan(legacy, doctor, site, scan.digest, { id: 'old', previous: null }));
+  assert.equal(barcodePlan(legacy, doctor, site, 'Y'.repeat(43), { id: 'old', previous: null }).kind, 'link');
+  const archived = { ...created, patients: [{ ...candidate, archivedAt: TODAY }] };
+  assert.equal(barcodePlan(archived, doctor, site, scan.digest).kind, 'open');
+  assert.throws(() => barcodePlan(archived, doctor, site, scan.digest, target));
+  console.log('Barcode: tạo, mở lại, liên kết, thay ảnh, phân quyền và lưu trữ đạt');
+}
+
+// Expo Go trên iPhone lưu ảnh thử nghiệm riêng. Không gọi kho ảnh của Android.
+{
+  const site = 'test';
+  const fileId = 'a'.repeat(36), newer = 'b'.repeat(36);
+  const bounds = { origin: { x: 100, y: 150 }, size: { width: 200, height: 100 } };
+  assert.deepEqual(demoCrop(bounds, 400, 1200, 1200), { originX: 228, originY: 378, width: 744, height: 444 });
+  assert.throws(() => demoCrop(bounds, 400, 1200, 1600));
+  assert.throws(() => demoCrop(bounds, 0, 1200, 1200));
+  assert.throws(() => demoCrop({ ...bounds, origin: { x: -1, y: 25 } }, 400, 1200, 1200));
+  assert.throws(() => demoCrop({ ...bounds, size: { width: 0, height: 0 } }, 400, 1200, 1200));
+  const d = { accounts: [{ id: 'doc', role: 'doctor' }, { id: 'other', role: 'doctor' }, { id: 'pt', role: 'patient' }],
+    patients: [P({ id: 'existing', doctorId: 'doc' })], counters: { patient: 1 }, images: [], wounds: [] } as unknown as AppData;
+  const scan = { digest: 'a'.repeat(64), lookupOnly: false };
+  const other = { ...scan, digest: 'b'.repeat(64) };
+  const create = () => ({ id: 'new', researchCode: 'RS-001', today: TODAY });
+  assert.equal(demoPayload('DEMO-001'), 'DEMO-001');
+  assert.equal(demoPayload('00123'), '00123');
+  for (const raw of ['', 'a\nb', 'a'.repeat(65), 'https://example.com', 'A|B']) assert.throws(() => demoPayload(raw));
+  assert.throws(() => demoPlan(d, 'pt', site, scan));
+  assert.throws(() => demoPlan(d, 'doc', site, { ...scan, lookupOnly: true }));
+  const created = saveDemoLink(d, 'doc', site, scan, TODAY, create, fileId);
+  assert.equal(created.patients[1].code, 'BN-002');
+  assert.equal(created.patients[1].researchConsent, false);
+  assert.equal(created.barcodeLinks, undefined);
+  assert.deepEqual(created.demoBarcodeLinks, [{ patientId: 'new', site, digest: scan.digest, at: TODAY, fileId }]);
+  assert.equal(saveDemoLink(created, 'doc', site, scan, TODAY, create, newer), created);
+  assert.equal(demoPlan(created, 'doc', site, { ...scan, lookupOnly: true }).action, 'open');
+  assert.throws(() => demoPlan(created, 'other', site, scan));
+  assert.throws(() => demoPlan(created, 'doc', 'another', scan));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...scan, target: 'existing' }));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...other, target: 'new' }));
+  assert.throws(() => saveDemoLink(d, 'doc', site, scan, TODAY, create, ''));
+  const replace = { ...scan, target: 'new', previous: fileId };
+  const replaced = saveDemoLink(created, 'doc', site, replace, TODAY, create, newer);
+  assert.equal(replaced.demoBarcodeLinks?.length, 1);
+  assert.equal(replaced.demoBarcodeLinks?.[0].fileId, newer);
+  assert.equal(replaced.patients, created.patients);
+  assert.throws(() => demoPlan(replaced, 'doc', site, replace));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...replace, digest: other.digest }));
+  const legacy = { ...created, demoBarcodeLinks: [{ patientId: 'new', site, digest: scan.digest, at: TODAY }] };
+  assert.equal(demoPlan(legacy, 'doc', site, { ...scan, lookupOnly: true }).action, 'open');
+  assert.equal(demoPlan(legacy, 'doc', site, scan).action, 'photo');
+  const filled = saveDemoLink(legacy, 'doc', site, scan, TODAY, create, newer);
+  assert.equal(filled.demoBarcodeLinks?.[0].fileId, newer);
+  assert.equal(filled.patients, created.patients);
+  const linked = saveDemoLink(created, 'doc', site, { ...other, target: 'existing' }, TODAY, create, newer);
+  assert.equal(linked.patients.length, 2);
+  assert.equal(linked.demoBarcodeLinks?.[1].patientId, 'existing');
+  const archived = { ...linked, patients: linked.patients.map(p => ({ ...p, archivedAt: TODAY })) };
+  assert.throws(() => demoPlan(archived, 'doc', site, { ...other, lookupOnly: true }));
+  assert.throws(() => demoPlan(archived, 'doc', site, { ...other, target: 'existing' }));
+}

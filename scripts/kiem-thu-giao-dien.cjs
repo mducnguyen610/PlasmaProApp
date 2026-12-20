@@ -21,11 +21,7 @@ const rec = (id, name, pass, detail) => { results.push({ id, name, pass, detail 
   };
   const login = async (p, user) => {
     await p.goto(BASE + '/'); await p.waitForTimeout(1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1000);
-    const cb = p.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(600); }
   };
   const go = async (p, url) => { await p.goto(BASE + url); await p.waitForTimeout(1600); };
@@ -222,7 +218,13 @@ const rec = (id, name, pass, detail) => { results.push({ id, name, pass, detail 
     // Cùng trình duyệt (cùng bộ nhớ cục bộ), đăng xuất rồi vào bằng bệnh nhân 2.
     await p.evaluate(() => localStorage.removeItem('plasmapro.session.v1'));
     const q = p;
-    await login(q, 'benhnhan2'); await go(q, '/patient');
+    await q.evaluate(() => {
+      const k = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(k));
+      const a = d.accounts.find(x => x.id === 'u-bn1'), b = d.accounts.find(x => x.id === 'u-bn2');
+      [a.patientId, b.patientId] = [b.patientId, a.patientId];
+      localStorage.setItem(k, JSON.stringify(d));
+    });
+    await login(q, 'benhnhan'); await go(q, '/patient');
     const fu = await q.getByText(/^Vết thương VT01 đã liền/).count(); await q.screenshot({ path: OUT + '/tc11b.png' });
     rec('TC11b', 'Bệnh nhân thấy giai đoạn theo dõi sau điều trị', fu > 0, '');
     await q.context().close();

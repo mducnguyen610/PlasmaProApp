@@ -33,10 +33,7 @@ async function session(media) {
     await go('/', 800);
     await p.evaluate(() => localStorage.removeItem('plasmapro.session.v1'));
     await go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, 'bacsi');
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
     await p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, seed(TODAY)]);
   };
@@ -90,7 +87,7 @@ async function session(media) {
   await s.tap('anh-chon-vet', 0.5, 0.5); await s.shot('C3b-chon-diem-da-cham');
   await s.tryClick(/^(Xác nhận điểm|Tiếp)$/, 900);
   await s.tap('anh-huong-dau', 0.5, 0.08); await s.shot('C4-huong-dau');
-  await s.tryClick(/^(Xác nhận hướng đầu|Tiếp)$/, 900);
+  await s.tryClick(/^(Xác nhận hướng|Tiếp)$/, 900);
   await s.shot('C5-duong-vien');
   await s.b.close();
 

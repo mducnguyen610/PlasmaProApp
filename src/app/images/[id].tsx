@@ -1,3 +1,5 @@
+import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
+import { markSourceProblem } from '@/lib/captureSet';
 import { CaptureQualityCard } from '@/components/CaptureQualityCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -7,14 +9,13 @@ import { Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'rea
 import { MONO, Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
+import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
 import { measurementSource, neighbourImages, previousMeasuredImage } from '@/lib/measurementSource';
 import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
 import { buildFilename, checkFullFilename, formatAreaDisplay, formatAreaForName, parseArea, type AreaUnit } from '@/lib/naming';
@@ -69,7 +70,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
 
   // UX-11: ảnh chưa có số đo thì biểu mẫu đo mở sẵn cho bác sĩ (ảnh đã loại thì không). Chỉ mở, không lưu gì.
   // 07/12/2026: mở từ "Gán nhãn" (nhan=1) thì không mở sẵn biểu mẫu đo, cuộn thẳng tới thẻ Nhãn ảnh.
-  const [auto] = useState(() => (!openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im, p.code, w.code) : null);
+  const markProblem = im && markSourceProblem(data, im.id);
+  const [auto] = useState(() => (!markProblem && !openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im, p.code, w.code) : null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const labelY = useRef<number | null>(null);
   const scrolledToLabel = useRef(false);
@@ -111,7 +113,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const isDoctor = me?.role === 'doctor';
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
-  const canEditImg = isDoctor && p.doctorId === me?.id && !p.archivedAt;
+  const canEditImg = isDoctor && !markProblem && p.doctorId === me?.id && !p.archivedAt;
   const expected = { patientCode: p.code, woundCode: w.code, imageId: im.id, ext: im.ext };
 
   // Kết quả kiểm tra đầu vào → tên xem trước
@@ -194,7 +196,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // UX-17: hàng đợi ảnh chưa đo của bác sĩ, cùng bộ lọc và thứ tự với B12 (mới chụp trước). Chỉ để mở ảnh kế tiếp.
   const myPatients = new Set(data.patients.filter((x) => x.doctorId === me?.id && !x.archivedAt).map((x) => x.id));
   const queue = data.images
-    .filter((x) => myPatients.has(x.patientId) && x.status === 'unlabeled' && x.id !== im.id)
+    .filter((x) => myPatients.has(x.patientId) && x.status === 'unlabeled' && x.id !== im.id && !markSourceProblem(data, x.id))
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate));
   const next = queue[0];
   const nextP = patient(next?.patientId);
@@ -210,7 +212,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
     if (!reason) return;
     // R-06: "Loại" có hộp xác nhận; ô lý do vẫn bắt buộc như trước.
     // Giai đoạn B (CN2 A5): "Không sử dụng" giữ ảnh, không tính cho phác đồ, biểu đồ và tập huấn luyện. Có thể dùng lại sau.
-    confirm('Đánh dấu Không sử dụng', `Ảnh ${im.id} được giữ lại nhưng không tính cho phác đồ, biểu đồ và tập huấn luyện. Lý do: ${reason}. Có thể dùng lại sau.`, () => {
+    confirmDanger('Đánh dấu Không sử dụng', `Ảnh ${im.id} được giữ lại nhưng không tính cho phác đồ, biểu đồ và tập huấn luyện. Lý do: ${reason}. Có thể dùng lại sau.`, () => {
       persist(() => setExcluded(im.id, reason), () => setExcludeReason(''));
     }, 'Không sử dụng');
   };
@@ -236,21 +238,21 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
 
   // Giai đoạn 3 giao diện theo tác vụ (QĐ-TB-2 theo khuyến nghị A): khi bác sĩ đang nhập hoặc sửa số đo, màn chuyển sang chế độ đo.
   // Ẩn tạm (không xóa) liên kết điều hướng và các mục phụ; nút Hủy, Lưu ở chân màn. Không đổi cách kiểm, cách lưu hay hàng đợi.
-  const measuring = isDoctor && editing;
+  const measuring = canEditImg && editing;
   return (
-    <Screen scrollRef={scrollRef} header={<Header back title={measuring ? `Đo ảnh ${im.id}` : `Ảnh ${im.id}`} />}
+    <Screen scrollRef={scrollRef} header={<Header back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
       footer={measuring ? (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button style={{ flex: 1 }} label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
-          <Button style={{ flex: 1 }} label={replacing ? 'Lưu số mới' : 'Lưu diện tích'} icon="checkmark" disabled={!preview} onPress={save} />
-        </View>
+        <BottomActionBar>
+          <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
+          <Button label={replacing ? 'Lưu số mới' : 'Lưu diện tích'} icon="checkmark" disabled={!preview} onPress={save} />
+        </BottomActionBar>
       ) : undefined}>
-      {/* P0 G1, ID-01: bệnh nhân và vết thương của ảnh; báo rõ khi vừa chuyển sang bệnh nhân khác. */}
-      <ClinicalContext patient={p} wound={w} patientChanged={patientChanged} />
+      {patientChanged && <Notice tone="amber" icon="swap-horizontal">Đã chuyển sang bệnh nhân khác</Notice>}
       {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
       {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Bệnh nhân gửi từ nhà · không tính là lần khám" tone="violet" icon="home-outline" /></View>
         : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa xác định lượt khám" tone="gray" icon="help-circle-outline" /></View> : null}
-      {retry && editing && (
+      {isDoctor && markProblem ? <Notice tone="gray">{markProblem}</Notice> : null}
+      {retry && measuring && (
         <Notice icon="alert-circle-outline">{`Ảnh ${im.id} đã lưu nhưng số đo chưa lưu${retry.error ? `: ${retry.error}` : '.'} Số và phương pháp đang nhập được điền lại bên dưới; kiểm tra rồi bấm "Lưu diện tích".`}</Notice>
       )}
       {/* UX-11: ảnh thấp hơn (16:9) để thẻ số đo lên màn đầu; chạm để xem đủ khung. */}
@@ -263,11 +265,16 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         </View>
         {im.source === 'demo' && (
           <View style={{ position: 'absolute', left: 10, bottom: 10 }}>
-            <Chip label="Ảnh mô phỏng" tone="amber" />
+            <Chip label={im.demoAsset && im.demoAsset > 6 ? 'Ảnh công khai' : 'Ảnh mẫu cũ'} tone="amber" />
           </View>
         )}
       </Pressable>
 
+      {im.source === 'demo' && im.demoAsset && im.demoAsset > 6 ? (
+        <Text selectable style={{ color: C.textSoft, fontSize: T.small }}>
+          {`Md Masudul Islam · Mendeley Data V3 · CC BY 4.0\nhttps://doi.org/10.17632/hsj38fwnvr.3`}
+        </Text>
+      ) : null}
       {/* P1-06b: đi giữa các ảnh của cùng vết; luôn ghi mã vết để không nhầm với hàng đợi "Ảnh chưa đo tiếp theo". Ẩn khi đang đo. */}
       {!measuring && <>
       {/* 02/12/2026 (tối ưu 22 màn, màn 15): điều hướng ảnh gọn hai dòng; nhãn trình đọc màn hình giữ đầy đủ mã vết và ngày. */}
@@ -315,7 +322,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       <Card style={editing ? { borderWidth: 1.5, borderColor: C.primary } : undefined}>
         {/* 02/12/2026 (tối ưu 22 màn, màn 15): một thẻ "Đo và kiểm chứng" thay hai thẻ. Số bác sĩ đo (lớn, có nguồn), kiểm chứng của bác sĩ,
             gợi ý AI (nền tím, ghi "chưa kiểm chứng") tách bằng nhãn rõ. Nguồn ảnh, thời điểm chụp, nhận diện chuyển vào "Thông tin lần chụp". */}
-        <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>
+        {!measuring && <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />
           {im.retakeRequested && <Chip label="Đã yêu cầu chụp lại" tone="amber" icon="refresh" />}
@@ -339,7 +346,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {im.excludeReason ? <InfoRow label="Lý do không sử dụng" value={im.excludeReason} /> : null}
         {/* 02/12/2026 (album ảnh ba tầng): album không còn ghi kiểm chứng, nhận diện, AI/AR nên Chi tiết ảnh luôn hiện các dòng này cho bác sĩ,
             kể cả ảnh cũ không có dữ liệu lần chụp (ghi "Chưa kiểm chứng", "Không đo", "Không có dữ liệu"). Chỉ đổi hiển thị, dữ liệu giữ nguyên. */}
-        {isDoctor ? (
+        {isDoctor && measuring && !im.verification ? <Muted>Chưa kiểm chứng vùng khoanh. Chưa có diện tích tham chiếu.</Muted> : isDoctor ? (
           <View testID="kiem-chung-anh">
             <InfoRow label="Kiểm chứng vùng khoanh" value={im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng'} />
             <InfoRow label="Diện tích tham chiếu" value={im.verification?.referenceAreaCm2 != null ? `${formatAreaDisplay(im.verification.referenceAreaCm2)} · ${im.verification.referenceMethod}` : 'Không đo'} />
@@ -391,17 +398,18 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               </>
             )}
             {/* P1-07c (QĐ-P1-3 A): cùng hai lựa chọn với B10 cộng "Khác (ghi rõ)"; ô chữ bên dưới vẫn là giá trị được lưu. */}
-            <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Cách bác sĩ đã đo</Text>
+            <Text style={{ color: C.text, fontWeight: '600' }}>Cách bác sĩ đã đo</Text>
             <Choices<string> value={methodChoice} onChange={(v) => { if (v === 'khac') { setOtherMethod(true); if ((MEASURE_METHODS as readonly string[]).includes(method.trim())) setMethod(''); } else { setOtherMethod(false); setMethod(v); } setMethodFrom(null); }}
-              options={[...MEASURE_METHODS.map((m) => ({ value: m as string, label: m as string })), { value: 'khac', label: 'Khác (ghi rõ)' }]} />
+              options={[...MEASURE_METHODS.map(m => ({ value: m, label: m === 'Thước đo trên vết thương' ? 'Thước đo' : m === 'Phần mềm đo trên ảnh' ? 'Phần mềm' : m, a11y: m })), { value: 'khac', label: 'Khác', a11y: 'Khác (ghi rõ)' }]} />
             <Field label="Phương pháp đo" optional={!im.capture}
               hint={methodFrom ? `Điền sẵn theo lần đo trước (${methodFrom.imageId}, ${fmtDate(methodFrom.captureDate)})` : im.capture ? undefined : "Nên ghi để so sánh được giữa các lần đo."}
               value={method} onChangeText={(v) => { setMethod(v); setMethodFrom(null); }} placeholder="Ví dụ: thước giấy kẻ ô, phần mềm đo trên máy tính…" />
             <View style={{ gap: 4 }}>
-              <Text style={{ color: C.textSoft, fontSize: T.caption }}>Xem trước tên sẽ lưu</Text>
-              <Text style={{ fontFamily: MONO, fontSize: T.small, color: preview ? C.green : C.textFaint, backgroundColor: preview ? C.greenSoft : C.surfaceMuted, padding: 10, borderRadius: 10 }}>
-                {preview ?? '—'}
-              </Text>
+              {preview && <Disclosure title="Xem trước tên sẽ lưu" initiallyOpen={mode === 'full'}>
+                <Text selectable style={{ fontFamily: MONO, fontSize: T.small, color: C.green, backgroundColor: C.greenSoft, padding: 10, borderRadius: 10 }}>
+                  {preview}
+                </Text>
+              </Disclosure>}
               {preview && newArea !== null && <Muted>Diện tích lưu trong hồ sơ: {formatAreaDisplay(newArea)}</Muted>}
               {warning && <Text accessibilityLiveRegion="polite" style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{warning}</Text>}
               {replacing && (
@@ -417,7 +425,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                 accessibilityRole="button"
                 style={{ minHeight: 44, justifyContent: 'center' }}
                 onPress={() =>
-                  confirm('Gỡ nhãn diện tích', 'Ảnh sẽ trở về trạng thái "Chưa có nhãn diện tích" (không đặt thành 0).', () => {
+                  confirmDanger('Gỡ nhãn diện tích', 'Ảnh sẽ trở về trạng thái "Chưa có nhãn diện tích" (không đặt thành 0).', () => {
                     persist(() => labelImage(im.id, null, undefined, 'Gỡ nhãn'), () => {
                       setEditing(false);
                       setJustSaved(false);
@@ -499,7 +507,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                     onPress={() => {
                       persist(() => requestRetake(im.id, retakeNote.trim()), () => {
                         setRetakeNote('');
-                        notify('Đã gửi', 'Bệnh nhân sẽ thấy yêu cầu chụp lại trên trang chủ.');
+                        success('Đã gửi', 'Bệnh nhân sẽ thấy yêu cầu chụp lại trên trang chủ.');
                       });
                     }}
                   />
@@ -528,7 +536,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <InfoRow label="Đánh giá gắn ảnh" value={String(data.evaluations.filter((e) => e.imageId === im.id).length)} />
           </> : null}
           <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />
-          <InfoRow label="Người tải" value={im.source === 'demo' ? 'Dữ liệu mô phỏng' : account(im.uploadedBy)?.name ?? '—'} />
+          <InfoRow label="Người tải" value={im.source === 'demo' ? 'Dữ liệu mẫu' : account(im.uploadedBy)?.name ?? '—'} />
           {im.capture && <>
             <InfoRow label="Cách lấy ảnh" value={im.capture.imageSource === 'gallery' ? 'Thư viện ảnh' : 'Camera có hướng dẫn'} />
             <InfoRow label="Cách chụp" value={im.capture.shutter?.trigger === 'steady_auto' ? 'Tự chụp sau khi giữ yên 3 giây' : im.capture.imageSource === 'gallery' ? 'Chọn ảnh có sẵn' : 'Bác sĩ bấm chụp'} />
@@ -617,7 +625,8 @@ function AiBlock({ wound, arArea }: { wound: { detector: string; modelVersion?: 
       <InfoRow label="Diện tích ước lượng (tham khảo)" value={area !== null ? `${formatAreaDisplay(area)} (chưa kiểm chứng)` : 'Không có (thiếu dữ liệu AR)'} />
       <InfoRow label="Vùng vết thương" value={`${(wound.areaFraction * 100).toFixed(1).replace('.', ',')}% ảnh`} />
       <InfoRow label="Mô-đun" value={wound.modelVersion ? `${wound.detector} ${wound.modelVersion}` : wound.detector} />
-      <Muted>Chỉ để tham khảo, không tự điền vào ô. Theo dõi và bộ dữ liệu dùng số bác sĩ đo.</Muted>
+      <Muted>Kết quả chỉ để tham khảo. Ứng dụng không tự điền số đo.</Muted>
+      <Muted>Chỉ số đo bác sĩ ghi nhận mới được dùng để theo dõi và đưa vào bộ dữ liệu.</Muted>
     </View>
   );
 }

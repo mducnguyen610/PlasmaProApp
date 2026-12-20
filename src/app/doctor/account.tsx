@@ -6,10 +6,10 @@ import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Divider, Field, Header, InfoRow, Muted, Screen, SectionTitle, type IconName } from '@/components/ui';
-import { notify } from '@/lib/dialog';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, type IconName } from '@/components/ui';
+import { doctorTasks } from '@/lib/doctorTasks';
 import { useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, space, T } from '@/theme';
 
 function Row({ icon, title, value, onPress, last }: { icon: IconName; title: string; value?: string; onPress?: () => void; last?: boolean }) {
   return (
@@ -25,71 +25,34 @@ function Row({ icon, title, value, onPress, last }: { icon: IconName; title: str
   );
 }
 
-/**
- * Logic chốt 25/11/2026 (mục 2.7; TC-8..TC-11): Cài đặt của bác sĩ, gộp Cá nhân. Từ trên xuống: Cá nhân (tài khoản, họ tên, vai trò,
- * liên hệ có email, quyền xuất dữ liệu nghiên cứu, đổi mật khẩu chỉ trên máy); Ngôn ngữ (chỉ Tiếng Việt), Thông báo (chỉ hiển thị),
- * Giao diện (chỉ Sáng); Thông tin (Điều khoản, Hướng dẫn, Căn cứ pháp lý); Đăng xuất ở cuối, tách riêng, có hộp xác nhận.
- * 02/12/2026: Cài đặt là mục thứ tư của Trang chủ và thanh dưới (thay Dữ liệu); thêm dòng Phiên bản trong Thông tin ứng dụng.
- */
 export default function DoctorSettings() {
-  const { me, logout, changePassword, updateMyContact } = useStore();
-  const [email, setEmail] = useState(me?.email ?? '');
-  const [oldPw, setOldPw] = useState('');
-  const [newPw, setNewPw] = useState('');
-  const [newPw2, setNewPw2] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { data, me, logout } = useStore();
   const [askLogout, setAskLogout] = useState(false);
   if (!me) return null;
-  const run = async (op: () => Promise<void>, done: string, after?: () => void) => {
-    if (busy) return;
-    setBusy(true);
-    try { await op(); after?.(); notify(done); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
-  };
+  const total = doctorTasks(data, me.id).total;
   return (
-    <Screen header={<Header home="/doctor" title="Cài đặt" />}>
-      <SectionTitle>Cá nhân</SectionTitle>
-      <Card testID="cai-dat-ca-nhan">
-        <InfoRow label="Tài khoản" value={`@${me.username}`} />
-        <InfoRow label="Họ và tên" value={me.name} />
-        <InfoRow label="Vai trò" value={`Bác sĩ${me.title ? ` · ${me.title}` : ''}`} />
-        <InfoRow label="Quyền xuất dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Được cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />
-        <Divider />
-        <Text style={{ color: C.text, fontWeight: '700' }}>Liên hệ</Text>
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="ten@benhvien.vn" optional />
-        <Button label="Lưu email" variant="secondary" icon="save-outline" loading={busy} disabled={email.trim() === (me.email ?? '')}
-          onPress={() => run(() => updateMyContact({ email }), 'Đã lưu email')} />
-        <Divider />
-        <Disclosure icon="key-outline" title="Đổi mật khẩu" summary="Chỉ trên máy này">
-          <View style={{ gap: 10, paddingBottom: 8 }}>
-            <Field label="Mật khẩu hiện tại" value={oldPw} onChangeText={setOldPw} secureTextEntry />
-            <Field label="Mật khẩu mới" value={newPw} onChangeText={setNewPw} secureTextEntry hint="Ít nhất 8 ký tự." />
-            <Field label="Nhập lại mật khẩu mới" value={newPw2} onChangeText={setNewPw2} secureTextEntry error={newPw2 && newPw2 !== newPw ? 'Hai mật khẩu mới chưa khớp.' : null} />
-            <Button label="Đổi mật khẩu" icon="key-outline" loading={busy} disabled={!oldPw || !newPw || newPw !== newPw2} reason="Nhập đủ và khớp hai lần mật khẩu mới."
-              onPress={() => run(() => changePassword(oldPw, newPw), 'Đã đổi mật khẩu', () => { setOldPw(''); setNewPw(''); setNewPw2(''); })} />
-          </View>
+    <Screen rememberScroll="settings" header={<Header back title="Cài đặt" />}>
+      <Card style={{ gap: 8 }}>
+        <InfoRow label="Vai trò" value="Bác sĩ · Demo" />
+        <InfoRow label="Quyền nghiên cứu" value={<Chip label={me.researchAccess ? 'Được cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />
+      </Card>
+      <Card style={{ paddingVertical: space.xs, gap: 0 }}>
+        <Row last icon="notifications-outline" title="Thông báo" value={total ? total + ' việc chờ' : 'Không có việc chờ'} onPress={() => router.push('/notifications')} />
+      </Card>
+      <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
+        <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`Plasma Pro ${Constants.expoConfig?.version ?? ''}`}>
+          <InfoRow label="Ngôn ngữ" value="Tiếng Việt" />
+          <InfoRow label="Giao diện" value="Sáng" />
+          <InfoRow label="Thông báo" value="Luôn bật" />
+          <Row icon="shield-checkmark-outline" title="Điều khoản" onPress={() => router.push('/terms')} />
+          <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
         </Disclosure>
       </Card>
-
-      <SectionTitle>Ứng dụng</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        <Row icon="language-outline" title="Ngôn ngữ" value="Tiếng Việt" />
-        <Row icon="notifications-outline" title="Thông báo" value="Luôn bật" />
-        <Row icon="contrast-outline" title="Giao diện" value="Sáng" last />
-      </Card>
-
-      <SectionTitle>Thông tin ứng dụng</SectionTitle>
-      <Card style={{ paddingVertical: 4 }} testID="cai-dat-thong-tin">
-        <Row icon="information-circle-outline" title="Phiên bản" value={`Plasma Pro ${Constants.expoConfig?.version ?? 'chưa rõ'}`} />
-        <Row icon="shield-checkmark-outline" title="Điều khoản" onPress={() => router.push('/terms')} />
-        <Row icon="help-circle-outline" title="Hướng dẫn" onPress={() => router.push('/help')} />
-        <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
-      </Card>
-
-      <View style={{ height: 16 }} />
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
-      <Sheet visible={askLogout} title="Bạn có chắc chắn muốn đăng xuất không?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+      <Sheet centered visible={askLogout} title="Bạn có chắc chắn muốn đăng xuất không?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+        <Button variant="secondary" label="Góp ý trải nghiệm cuối buổi" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />
         <Muted>Dữ liệu vẫn lưu trên máy. Đăng nhập lại để tiếp tục.</Muted>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button label="Hủy" variant="secondary" onPress={() => setAskLogout(false)} /></View>

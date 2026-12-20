@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -6,7 +7,6 @@ import { Text } from '@/components/Text';
 import { Button, Card, HeaderButton, Muted } from '@/components/ui';
 import { monthCells, type DayCell, type DayKind } from '@/lib/adherence';
 import { isScheduled, localDay } from '@/lib/course';
-import { notify } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Reminder } from '@/lib/reminders';
@@ -128,7 +128,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
             </View>
           ))}
         </View>
-        {!plan && <Muted>Chưa có đợt điều trị, lịch chỉ hiện số lần đã điều trị.</Muted>}
+        {!plan && <Muted>Chưa có đợt điều trị. Lịch chỉ hiện số lần đã điều trị.</Muted>}
       </Card>
 
       {selected && (
@@ -144,7 +144,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
             </View>
           ))}
           {selected > today && !reminders.some((r) => r.date === selected) && <Muted>Chưa có lịch hẹn ngày này.</Muted>}
-          {selectedCell?.kind === 'unsynced' && <Muted>Chưa đủ dữ liệu phiên ngày này trên điện thoại. Ngày chưa đối soát đủ dữ liệu không tính là bỏ lỡ.</Muted>}
+          {selectedCell?.kind === 'unsynced' && <Muted>Điện thoại chưa có đủ dữ liệu của ngày này. Ứng dụng chưa tính là bỏ lỡ buổi điều trị.</Muted>}
           {selectedCell?.kind === 'none' && <Muted>Ngày có lịch nhưng thiết bị không ghi nhận phiên điều trị nào.</Muted>}
           {selectedCell?.kind === 'over' && <Muted>Có phiên điều trị ngoài lịch hoặc nhiều hơn số lần của buổi. Hãy báo bác sĩ phụ trách.</Muted>}
           {selectedCell?.kind === 'partial' && <Muted>Chưa điều trị đủ số lần của buổi.</Muted>}
@@ -201,7 +201,9 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
     try {
       await setSessionPain(sessionId, { painBefore: before, painAfter: after, ...flags });
       if (flags.rednessNextDay || flags.swellingNextDay) {
-        notify('Đã ghi phản ứng da', 'Bác sĩ sẽ thấy ghi chú này trong hồ sơ của bạn. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+        success('Đã ghi phản ứng da', 'Bác sĩ sẽ thấy ghi chú này trong hồ sơ của bạn. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+      } else if (!((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN)) {
+        success('Đã lưu cảm giác của buổi điều trị');
       }
       onDone(true);
       if ((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN) {

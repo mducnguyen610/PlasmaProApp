@@ -69,7 +69,7 @@ export default function AdminAccounts() {
           <NumberTile value={data.accounts.length} label="Tài khoản" tone="gray" icon="people-outline" />
           <NumberTile value={`${pct}%`} label={`Ảnh đã đo (${labeled}/${usable})`} tone="gray" icon="image-outline" />
         </View>
-        <Muted>Chỉ hiển thị mã hồ sơ, không có dữ liệu lâm sàng.</Muted>
+        <Muted>Danh sách chỉ hiện mã hồ sơ và ẩn dữ liệu lâm sàng.</Muted>
       </Disclosure>
 
       <Segmented<Part> value={part} onChange={setPart} options={[{ value: 'accounts', label: 'Tài khoản' }, { value: 'assign', label: 'Phân công' }]} />
@@ -133,7 +133,7 @@ export default function AdminAccounts() {
                 {ROLE_PERMISSIONS[r].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}
               </View>
             ))}
-            <Muted>Quyền xuất dữ liệu nghiên cứu cấp riêng từng tài khoản, ở màn chi tiết tài khoản.</Muted>
+            <Muted>Chọn tài khoản để cấp quyền xuất dữ liệu nghiên cứu.</Muted>
           </Disclosure>
         </>
       ) : (

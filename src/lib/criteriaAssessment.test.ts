@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG } from './criteriaCatalog.ts';
 import {
-  applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
+  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
   newCriteriaDraft, previousOf, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
 } from './criteriaAssessment.ts';
 import type { AppData, WoundImage } from './types.ts';
@@ -99,6 +99,8 @@ near(effective(crit('bed-gran-pct'), dOver, ctx).value as number, 50);
 assert.deepEqual(entryFor(crit('peri-erythema'), false), { status: 'no_sign', value: false, source: 'manual' });
 assert.equal(entryFor(crit('peri-erythema'), true).status, 'assessed');
 // Điều kiện áp dụng: không có dịch tiết thì tính chất dịch và mùi là "Không áp dụng".
+assert.equal(effective(crit('exu-type'), d0, ctx).status, 'not_applicable');
+assert.equal(effective(crit('bed-gran-pct'), dOver, { ...ctx, image: draftTissue }).source, 'estimate');
 const dNone = { ...d0, entries: { 'exu-amount': entryFor(crit('exu-amount'), 'none') } };
 assert.equal(dNone.entries['exu-amount'].status, 'no_sign');
 assert.equal(effective(crit('exu-type'), dNone, ctx).status, 'not_applicable');
@@ -126,7 +128,7 @@ const base = {
 } as unknown as AppData;
 assert.throws(() => applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: d0, imageId: 'IMG1', visitId: 'V-1' }, { actor: other, now, ids: { draftId: 'D1', evaluationId: 'E1' } }), /bác sĩ phụ trách/);
 const full: CriteriaDraft = {
-  ...d0, step: 6, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined', visibleToPatient: false,
+  ...d0, step: 6, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined',
   ack: { measure: measureVersionOf(im), tissue: tissueVersionOf(im) },
   entries: {
     'size-edge': entryFor(crit('size-edge'), 'attached'), 'bed-necrotic-pct': { status: 'no_sign', value: null },
@@ -135,7 +137,8 @@ const full: CriteriaDraft = {
     'sym-pain': entryFor(crit('sym-pain'), 0), 'sym-infection': entryFor(crit('sym-infection'), ['none_observed']),
   },
 };
-let r = applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: { ...full, step: 2 }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+let r = applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: { ...full, step: 2, visibleToPatient: true }, imageId: 'IMG1', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D1', evaluationId: 'E1' } });
+assert.equal(r.data.evaluationDrafts![0].criteria!.visibleToPatient, false);
 assert.equal(r.data.evaluationDrafts![0].criteria!.step, 2, 'mở lại nháp tiếp tục đúng bước');
 assert.equal(r.data.evaluations.length, 0, 'nháp không phải lần khám');
 // Lưu lại theo mã nháp: cập nhật đúng nháp (không tạo nháp thứ hai).
@@ -143,6 +146,9 @@ r = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: full, imageId: 'I
 assert.equal(r.data.evaluationDrafts!.length, 1);
 assert.equal(r.draftId, 'D1');
 // 15/12/2026: không có mã nháp (đánh giá ảnh khác): tạo nháp mới, nháp cũ giữ nguyên ảnh và lần khám.
+const replaced = { ...r.data, images: r.data.images.map(im => im.id === 'IMG1' ? { ...im, replacedBy: 'IMG2' } : im) };
+assert.throws(() => applySaveCriteriaDraft(replaced, { woundId: 'w-1', criteria: full, imageId: null, visitId: 'V-1', draftId: 'D1' },
+  { actor: doctor, now, ids: { draftId: 'D3', evaluationId: 'E3' } }), /Chỉ có thể xem lại/);
 const two = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: d0, imageId: null, visitId: null }, { actor: doctor, now: '2026-12-14T04:00:00.000Z', ids: { draftId: 'D5', evaluationId: 'E5' } });
 assert.equal(two.data.evaluationDrafts!.length, 2);
 assert.deepEqual([two.data.evaluationDrafts![0].imageId, two.data.evaluationDrafts![0].visitId], ['IMG1', 'V-1']);
@@ -172,6 +178,9 @@ assert.throws(() => applyFinalizeCriteria(missing, 'D1', { actor: doctor, now, t
 
 // Lưu chính thức: đúng một phiếu, kết quả từng tiêu chí có phiên bản, nguồn, trạng thái, người xác nhận, ảnh, phiên bản đo.
 const f = applyFinalizeCriteria(r2.data, 'D1', { actor: doctor, now, today });
+const privateForm = f.data.evaluations.find(x => x.id === f.evaluationId)!;
+assert.equal(privateForm.visibleToPatient, false);
+assert.equal(privateForm.criteria?.visibleToPatient, false);
 assert.equal(f.duplicate, false);
 assert.equal(f.data.evaluations.length, 1);
 assert.equal(f.data.evaluationDrafts!.length, 0);
@@ -180,7 +189,9 @@ assert.equal(ev.id, 'E1');
 assert.equal(ev.visitId, 'V-1');
 assert.equal(ev.areaCm2, 4.2);
 assert.equal(ev.criteria!.catalogVersion, 1);
-assert.equal(ev.criteria!.results.length, 25);
+assert.equal(ev.criteria!.results.length, 23);
+assert.ok(ev.criteria!.results.every(r => !['size-length', 'size-width'].includes(r.criterionId)));
+assert.ok(ev.criteria!.results.some(r => r.criterionId === 'size-area'));
 const res = (id: string) => ev.criteria!.results.find((x) => x.criterionId === id)!;
 assert.deepEqual([res('size-area').value, res('size-area').source, res('size-area').status], [4.2, 'measure_confirmed', 'assessed']);
 assert.equal(res('size-area').measureVersion, measureVersionOf(im));
@@ -249,5 +260,18 @@ pv = previousOf(hist, 'w-1', img_('C'), '2026-12-14T09:00:00.000Z');
 assert.equal(pv.evaluation?.id, 'EA');
 // Lưu chính thức dùng cùng mốc: ảnh lịch sử A không bị coi là có lần trước nhờ phiếu mới hơn.
 assert.equal(effective(DEFAULT_CATALOG.criteria.find((x) => x.id === 'course-progress')!, d0, { image: img_('A'), hasPrevious: !!previousOf(hist, 'w-1', img_('A'), now).evaluation }).value, 'insufficient');
+
+// Hai lần lưu liên tiếp trong khi chưa có mã nháp. Lỗi giữa hàng đợi không làm mất lần sửa cuối.
+const writer = createDraftWriter(null);
+const writes: (string | null)[] = [];
+const firstSave = writer.write(async id => { writes.push(id); return 'saved'; });
+const failed = writer.write(async id => { writes.push(id); throw new Error('Không ghi được'); });
+const lastSave = writer.write(async id => { writes.push(id); return id!; });
+assert.ok(writer.hasDraft());
+assert.equal(await firstSave, 'saved');
+await assert.rejects(failed, /Không ghi được/);
+assert.equal(await writer.drain(), 'saved');
+assert.equal(await lastSave, 'saved');
+assert.deepEqual(writes, [null, 'saved', 'saved']);
 
 console.log('criteriaAssessment: đạt');

@@ -16,7 +16,7 @@ export default function AdminTabs() {
         { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home', hidden: true },
         { name: 'accounts', title: 'Tài khoản', icon: 'people-outline', iconOn: 'people' },
         { name: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', iconOn: 'layers' },
-        { name: 'devices', title: 'Thiết bị', icon: 'plug-zap', iconOn: 'plug-zap' },
+        { name: 'devices', title: 'Thiết bị', icon: 'plasma-device', iconOn: 'plasma-device' },
         { name: 'logs', title: 'Lỗi', icon: 'warning-outline', iconOn: 'warning', badge: open },
         { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings' },
       ]}

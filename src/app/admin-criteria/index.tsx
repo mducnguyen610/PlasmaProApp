@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -7,7 +8,6 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { canConfigureCatalog, catalogList, catalogName, CRITERIA_GROUPS, currentCatalog, preparedCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
-import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { lockedVersions } from '@/lib/criteriaSurvey';
 import { useLookups, useStore } from '@/lib/store';
@@ -30,7 +30,7 @@ export default function AdminCriteria() {
   const locked = lockedVersions(data).includes(live.version);
   const versions = [...catalogList(data)].sort((a, b) => b.version - a.version);
   const run = async (f: () => Promise<number>, ok: string) => {
-    try { const v = await f(); notify(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
+    try { const v = await f(); success(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
   const row = (c: CatalogCriterion, i: number, n: number) => (
     <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: c.active ? 1 : 0.75 }}>
@@ -58,43 +58,45 @@ export default function AdminCriteria() {
       {locked || prep ? <View testID="ban-chuan-bi"><Notice icon="lock-closed-outline">
         {prep
           ? `Đang sửa bản chuẩn bị (phiên bản ${prep.version}). Phiếu mới vẫn dùng ${catalogName(live)}${locked ? ' vì phiên bản này đang được khảo sát. Đóng đợt khảo sát rồi phát hành.' : '. Phát hành để áp dụng cho phiếu mới.'}`
-          : `${catalogName(live)} đang được khảo sát. Thay đổi sẽ lưu vào bản chuẩn bị, không đổi phiên bản đang khảo sát.`}
+          : `${catalogName(live)} đang được khảo sát. Mọi thay đổi chỉ áp dụng cho bản chuẩn bị.`}
       </Notice>{prep && !locked ? <Button label="Phát hành bản chuẩn bị" icon="checkmark-done-outline" onPress={() => void run(() => publishPreparedCatalog(), 'Đã phát hành')} /> : null}</View> : null}
       <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'Tiêu chí' }, { value: 'preview', label: 'Xem trước' }, { value: 'versions', label: 'Phiên bản' }]} />
       {view === 'list' ? <>
-        <Notice icon="information-circle-outline" tone="gray">{'Mỗi lần lưu thay đổi tạo một phiên bản mới. Phiếu đã lưu và phiếu nháp giữ phiên bản lúc mở; phiếu mới dùng phiên bản hiện hành. Dữ liệu lưu trên máy này, chưa đồng bộ sang máy khác.'}</Notice>
+        <Muted>Thay đổi chỉ lưu trên máy này. Phiếu đã lưu và bản nháp vẫn dùng phiên bản ban đầu.</Muted>
         {CRITERIA_GROUPS.map((g, gi) => {
           const items = groupCriteria(cat, g.code, true);
           return <Card key={g.code} testID={`nhom-qt-${gi + 1}`} style={{ gap: 0, paddingVertical: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
-              <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM }}>{`${gi + 1}. ${g.title}`}</Text>
-              <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${items.filter((c) => c.active).length} đang dùng`}</Text>
-            </View>
-            {items.map((c, i) => row(c, i, items.length))}
-            <Pressable testID={`them-${g.code}`} accessibilityRole="button" accessibilityLabel={`Thêm tiêu chí vào nhóm ${g.title}`} onPress={() => router.push({ pathname: '/admin-criteria/[id]', params: { id: 'moi', nhom: g.code } })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, borderTopWidth: 1, borderTopColor: C.divider }}>
-              <Ionicons name="add-circle-outline" size={20} color={C.primary} />
-              <Text style={{ color: C.primary, fontWeight: '700' }}>Thêm tiêu chí</Text>
-            </Pressable>
+            <Disclosure title={`${gi + 1}. ${g.title}`} summary={`${items.filter(c => c.active).length}/${items.length} tiêu chí đang dùng`}>
+              {items.map((c, i) => row(c, i, items.length))}
+              <Pressable testID={`them-${g.code}`} accessibilityRole="button" accessibilityLabel={`Thêm tiêu chí vào nhóm ${g.title}`} onPress={() => router.push({ pathname: '/admin-criteria/[id]', params: { id: 'moi', nhom: g.code } })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, borderTopWidth: 1, borderTopColor: C.divider }}>
+                <Ionicons name="add-circle-outline" size={20} color={C.primary} />
+                <Text style={{ color: C.primary, fontWeight: '700' }}>Thêm tiêu chí</Text>
+              </Pressable>
+            </Disclosure>
           </Card>;
         })}
-        <Muted>Biểu tượng khóa: tiêu chí liên kết với Scan & Marking (số đo, vùng mô). Đổi được tên, mô tả, bắt buộc, thứ tự; không đổi kiểu dữ liệu, đơn vị, nguồn liên kết, không xóa.</Muted>
+        <Disclosure title="Quy tắc chỉnh sửa">
+          <Muted>Mỗi lần lưu tạo một phiên bản mới. Phiếu mới dùng phiên bản hiện hành.</Muted>
+          <Muted>Biểu tượng khóa đánh dấu tiêu chí lấy số đo hoặc vùng mô từ ảnh. Bạn có thể sửa tên, mô tả, thứ tự và yêu cầu bắt buộc.</Muted>
+          <Muted>Không thể xóa tiêu chí đã liên kết hoặc thay đổi kiểu dữ liệu, đơn vị và nguồn liên kết.</Muted>
+        </Disclosure>
       </> : view === 'preview' ? <>
-        <Muted>Phiếu bác sĩ sẽ thấy với phiên bản hiện hành (chỉ tiêu chí đang dùng). Mỗi nhóm là một màn.</Muted>
+        <Muted>Bản xem trước chỉ hiển thị các tiêu chí đang dùng trên phiếu của bác sĩ.</Muted>
         {CRITERIA_GROUPS.map((g, gi) => <Card key={g.code} testID={`xem-truoc-${gi + 1}`} style={{ gap: 6 }}>
-          <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{`${gi + 1}/6`}</Text>
-          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{g.title}</Text>
-          {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
-            <Text style={{ color: C.text, fontWeight: '700' }}>{`${c.name}${c.required ? '' : ' (không bắt buộc)'}`}</Text>
-            {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Tự lấy từ Scan & Marking: ${LINK_LABEL[c.link]}`}</Text>
-              : c.options ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {c.options.filter((o) => !o.inactive).map((o) => <View key={o.code} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.s, borderWidth: 1, borderColor: C.cardBorder }}>
-                  <Text style={{ color: C.text, fontSize: T.small }}>{o.label}</Text>
-                </View>)}
-              </View>
-              : <Text style={{ color: C.textBody, fontSize: T.small }}>{c.kind === 'scale' ? `Thang ${c.min ?? 0} đến ${c.max ?? 10}` : c.kind === 'yes_no' ? 'Có / Không' : `${KIND_LABEL[c.kind]}${c.unit ? ` (${c.unit})` : ''}`}</Text>}
-            {c.applyIf ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Chỉ áp dụng khi ${cat.criteria.find((x) => x.id === c.applyIf!.criterionId)?.name.toLowerCase()} có giá trị phù hợp`}</Text> : null}
-          </View>)}
+          <Disclosure title={`${gi + 1}. ${g.title}`} summary={`${groupCriteria(cat, g.code).length} tiêu chí`}>
+            {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
+              <Text style={{ color: C.text, fontWeight: '700' }}>{`${c.name}${c.required ? '' : ' (không bắt buộc)'}`}</Text>
+              {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Tự lấy từ chụp ảnh và gán nhãn: ${LINK_LABEL[c.link]}`}</Text>
+                : c.options ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {c.options.filter((o) => !o.inactive).map((o) => <View key={o.code} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.s, borderWidth: 1, borderColor: C.cardBorder }}>
+                    <Text style={{ color: C.text, fontSize: T.small }}>{o.label}</Text>
+                  </View>)}
+                </View>
+                : <Text style={{ color: C.textBody, fontSize: T.small }}>{c.kind === 'scale' ? `Thang ${c.min ?? 0} đến ${c.max ?? 10}` : c.kind === 'yes_no' ? 'Có / Không' : `${KIND_LABEL[c.kind]}${c.unit ? ` (${c.unit})` : ''}`}</Text>}
+              {c.applyIf ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Chỉ áp dụng khi ${cat.criteria.find((x) => x.id === c.applyIf!.criterionId)?.name.toLowerCase()} có giá trị phù hợp`}</Text> : null}
+            </View>)}
+          </Disclosure>
         </Card>)}
       </> : <>
         {versions.map((v) => <Card key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: 2 }}>

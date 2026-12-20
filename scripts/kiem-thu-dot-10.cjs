@@ -81,7 +81,7 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, pass, de
     await tab(p, '4. Xem lại');
     rec('D10-06c', '"Sửa lịch" về bước Lịch; quay lại bước 3 vẫn giữ mức 5 đã đổi', atSched && (await p.getByLabel('Mức năng lượng: hiện tại 4, mới 5, đã thay đổi').count()) > 0);
     // Trạng thái và câu hậu quả sát nút Lưu.
-    const nb = await p.getByText(/^Đang áp dụng: cần mức năng lượng/).boundingBox(); const bb = await p.getByText(SAVE06).boundingBox();
+    const nb = await p.getByText(/^Để áp dụng, bác sĩ cần đặt mức năng lượng/).boundingBox(); const bb = await p.getByText(SAVE06).boundingBox();
     rec('D10-06h', 'Câu hậu quả của trạng thái nằm ngay trên nút Lưu', !!nb && !!bb && bb.y > nb.y && bb.y - (nb.y + nb.height) < 60, `khoảng ${bb && nb ? Math.round(bb.y - nb.y - nb.height) : '?'} px`);
     // Thiếu dữ liệu: xóa thời gian, lưu trạng thái Đang áp dụng.
     await tab(p, '2. Thông số'); await p.getByLabel('Thời gian mỗi lần điều trị (giây)').fill(''); await tab(p, '4. Xem lại');

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Text';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
+import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
 import { Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
@@ -14,7 +14,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { confirmedArea, visitTime, woundVisits } from '@/lib/visits';
+import { visitPhoto, confirmedArea, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -47,18 +47,21 @@ export default function Compare() {
   const visitOf = (id: string) => visits.find((v) => v.imageIds.includes(id));
   const byVisit = kieu === 'lan-kham';
   const oneVisit = kieu === 'anh' && lanKham ? visits.find((v) => v.key === lanKham) : undefined;
-  const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? allImages.filter((i) => visitOf(i.id)) : allImages;
+  const representatives = visits.flatMap(v => visitPhoto(v, allImages) ?? []);
+  const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? representatives : allImages;
   const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.code && v.at ? `${v.code} · ${fmtDate(v.date).slice(0, 5)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
   const title = byVisit ? 'So sánh hai lần khám' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
-  const withVisit = visits.filter((v) => v.imageIds.length > 0);
-  const defTruoc = !truoc && byVisit && withVisit.length >= 2 ? withVisit[withVisit.length - 2].imageIds[0] : !truoc && oneVisit ? oneVisit.imageIds[0] : truoc;
-  const defSau = !sau && byVisit && withVisit.length >= 2 ? withVisit[withVisit.length - 1].imageIds[0] : !sau && oneVisit ? oneVisit.imageIds[1] : sau;
+  const withVisit = visits.filter(v => representatives.some(i => v.imageIds.includes(i.id)));
+  const repId = (id?: string) => id && representatives.find(i => visitOf(id)?.imageIds.includes(i.id))?.id;
+  const right = repId(sau);
+  const left = repId(truoc);
+  const defSau = byVisit ? right ?? [...representatives].reverse().find(i => i.id !== left)?.id : sau ?? oneVisit?.imageIds[1];
+  const defTruoc = byVisit ? left ?? [...representatives].reverse().find(i => i.id !== defSau)?.id : truoc ?? oneVisit?.imageIds[0];
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back title={title} />}>
-        <ClinicalContext patient={p} wound={w} />
-        <Empty icon="images-outline" text={images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
+      <Screen header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+        <Empty icon="images-outline" text={byVisit ? 'Cần hai lần khám có ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
     );
@@ -79,7 +82,7 @@ export default function Compare() {
     const tileW = Math.floor((content - 12 * (cols - 1)) / cols);
     return (
       <Screen
-        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn lần khám trước' : 'Chọn lần khám sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} subtitle={`Vết thương ${w.code}, mới trước`} />}
+        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn lần khám trước' : 'Chọn lần khám sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
         <Muted>{`Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
@@ -124,7 +127,7 @@ export default function Compare() {
 
   return (
     <Screen
-      header={<Header back title={title} subtitle={oneVisit ? `${w.code} · ${vLabel(oneVisit.imageIds[0]) ?? ''}` : undefined} />}
+      header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[A, B].map((im, i) => (
@@ -138,7 +141,6 @@ export default function Compare() {
         </View>
       }>
       {/* P0 G1: bệnh nhân và vết thương của hai ảnh. */}
-      <ClinicalContext patient={p} wound={w} />
       {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${w.code} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${w.code}.`}</Notice>}
       {same && <Notice icon="copy-outline">Hai bên đang là cùng một ảnh. Đổi một bên để so sánh.</Notice>}
       {/* Stage 9A (bố cục riêng B08): kết quả so sánh (chênh lệch, số ngày) lên đầu, ngay dưới ngữ cảnh; các cảnh báo đọc số
@@ -152,7 +154,7 @@ export default function Compare() {
         </Text>
         <InfoTip testID="giai-thich-so-sanh" title="Cách so sánh" text="Chênh lệch chỉ là phép trừ hai diện tích bác sĩ đã xác nhận. Kích thước hiển thị của hai ảnh chưa hiệu chuẩn nên không dùng để suy ra kích thước thật. Ứng dụng không tự đánh giá mức độ hồi phục." />
         </View>
-        {gapDays !== null && <Text style={{ color: C.textBody }}>{`Cách nhau ${gapDays} ngày`}</Text>}
+        {gapDays !== null && <Text style={{ color: C.textBody }}>{gapDays === 0 ? 'Cùng ngày' : `Cách nhau ${gapDays} ngày`}</Text>}
         {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
       </Card>
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
@@ -167,7 +169,7 @@ export default function Compare() {
           <View key={i} testID={i === 0 ? 'anh-truoc' : 'anh-sau'} style={{ flex: stacked ? undefined : 1, gap: 6 }}>
             <View style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
-              <Text numberOfLines={1} style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
+              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
             <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
               <View style={{ overflow: 'hidden', borderRadius: 14 }}>

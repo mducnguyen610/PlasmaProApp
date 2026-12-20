@@ -31,3 +31,13 @@ export function generateActivationCode() {
 export function isPendingActivation(account: Account) {
   return account.role === 'patient' && !account.passwordHash && !isSampleAccount(account);
 }
+
+// Chỉ ba tài khoản chính của dữ liệu mẫu được mở từ màn chọn vai trò.
+const DEMO_LOGIN: Record<Account['role'], string> = {
+  doctor: 'u-bs1', patient: 'u-bn1', admin: 'u-qt',
+};
+
+export function availableDemo(accounts: Account[], role: Account['role']) {
+  return accounts.find(a => a.id === DEMO_LOGIN[role] && a.role === role
+    && isSampleAccount(a) && !a.locked && !a.pendingApproval);
+}
