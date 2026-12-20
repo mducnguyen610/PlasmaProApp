@@ -19,7 +19,7 @@ import { C, radius, space, T } from '@/theme';
 
 // Chỉ lỗi máy dùng số đỏ trên ô chức năng.
 const tilesFor = (t: { faults: number }): HomeTile[] => [
-  { key: 'patients', title: 'Hồ sơ bệnh nhân', shortTitle: 'Hồ sơ', icon: 'people-outline', href: '/doctor/patients' },
+  { key: 'patients', title: 'Bệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
   { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
   { key: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', href: '/doctor/evaluations' },
   { key: 'devices', title: 'Thiết bị', icon: 'plasma-device', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },

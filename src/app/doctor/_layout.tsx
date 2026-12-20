@@ -11,7 +11,7 @@ export default function DoctorTabs() {
       role="doctor"
       tabs={[
         { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home' },
-        { name: 'patients', title: 'Hồ sơ bệnh nhân', icon: 'people-outline', iconOn: 'people' },
+        { name: 'patients', title: 'Bệnh nhân', icon: 'people-outline', iconOn: 'people' },
         { name: 'images', title: 'Hình ảnh', icon: 'images-outline', iconOn: 'images' },
         { name: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', iconOn: 'assessment-list' },
         { name: 'devices', title: 'Thiết bị', icon: 'plasma-device', iconOn: 'plasma-device', badge: tasks.faults.length },

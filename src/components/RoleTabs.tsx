@@ -66,7 +66,7 @@ function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }:
             </View>
           ) : null}
         </View>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{(pill || winW < 420) && ['Hồ sơ bệnh nhân', 'Hồ sơ và lịch sử'].includes(x.def.title) ? 'Hồ sơ' : x.def.title}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{winW < 420 && x.def.title === 'Hồ sơ và lịch sử' ? 'Hồ sơ' : x.def.title}</Text>
         {!pill && <View style={{ height: 5 }} />}
       </Pressable>
     );

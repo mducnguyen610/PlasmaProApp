@@ -40,6 +40,27 @@ async function check(browser, width) {
     for (const route of ['doctor/evaluations','doctor/patients','doctor/devices','doctor','evaluate/w-3','wound-new/p-3','criteria-survey']) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
+      if (route === 'doctor') assert.match(await p.getByTestId('o-patients').innerText(), /Bệnh\s+nhân/);
+      if (route === 'doctor/patients') {
+        await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
+        const header = p.getByTestId('khung-tieu-de').last();
+        assert.match(await header.innerText(), /Bệnh\s+nhân/);
+        const scroll = p.getByPlaceholder('Tìm theo mã').last().locator('xpath=ancestor::div').filter({visible:true});
+        const moved = await scroll.evaluateAll(nodes => {
+          const view = nodes.find(e => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight);
+          if (!view) return false;
+          view.scrollTop = 80;
+          return view.scrollTop > 1;
+        });
+        if (width === 320) assert.ok(moved, 'Cần cuộn danh sách để kiểm tra tiêu đề');
+        await p.waitForTimeout(200);
+        assert.deepEqual(await header.evaluate(e => {
+          const s = getComputedStyle(e);
+          return [s.boxShadow, s.borderBottomWidth];
+        }), ['none', '0px']);
+        await shot('benh-nhan-cuon');
+        await p.getByPlaceholder('Tìm theo mã').last().scrollIntoViewIfNeeded();
+      }
       if (route === 'doctor/evaluations') assert.match(await rows.first().innerText(), /BN-2026-1234567890/);
       for (const scale of [1,1.15,1.3]) {
         const overflow = await p.evaluate(k => {

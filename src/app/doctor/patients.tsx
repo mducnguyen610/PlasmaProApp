@@ -86,7 +86,7 @@ export default function PatientList() {
   if (showArchived) {
     const found = archivedList.filter(p => matchesCode(p, archiveQuery));
     return (
-      <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
+      <Screen flatHeader rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
         <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={archiveQuery} onChangeText={setArchiveQuery} placeholder="Tìm mã bệnh nhân" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length ? heading : <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
@@ -98,12 +98,12 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" header={<Header help="records" title="Hồ sơ" rightInline right={
-      <MoreMenu title="Hồ sơ bệnh nhân" items={[{
+    <Screen flatHeader rememberScroll="active" header={<Header help="records" title="Bệnh nhân" rightInline right={
+      <MoreMenu title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} renderTrigger={open => (
-        <Pressable testID="menu-ho-so-bn" accessibilityRole="button" accessibilityLabel="Menu hồ sơ bệnh nhân" onPress={open}
+        <Pressable testID="menu-ho-so-bn" accessibilityRole="button" accessibilityLabel="Menu danh sách bệnh nhân" onPress={open}
           style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
         </Pressable>

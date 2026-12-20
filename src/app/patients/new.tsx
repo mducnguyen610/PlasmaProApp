@@ -41,7 +41,7 @@ export default function ScanPatient() {
   if (!barcodeVault) return <Screen header={header}><Card>
     <Muted>Bản này chưa hỗ trợ quét mã.</Muted>
     <Muted>Nhập mã bệnh nhân để tìm hồ sơ đã lưu. Nếu cần quét mã bệnh viện, hãy dùng bản Android hỗ trợ quét.</Muted>
-    <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách hồ sơ"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />
+    <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách bệnh nhân"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
     <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép dùng camera để quét mã bệnh nhân. Ứng dụng chỉ lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>

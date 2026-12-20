@@ -16,7 +16,7 @@ type Lesson = {
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
   records: {
-    title: 'Quản lý hồ sơ',
+    title: 'Danh sách bệnh nhân',
     quick: [
       'Nhập mã bệnh nhân vào ô “Tìm theo mã”.',
       'Nếu có mã vạch bệnh viện, chạm biểu tượng mã vạch để quét.',
@@ -454,7 +454,7 @@ export const lessons = {
 } as const satisfies Record<StepName, Lesson> & Record<string, Lesson>;
 export type Topic = keyof typeof lessons;
 export const groups = [
-  ['Quản lý hồ sơ', 'folder-outline', ['records', 'barcode', 'patient', 'archive']],
+  ['Bệnh nhân', 'people-outline', ['records', 'barcode', 'patient', 'archive']],
   ['Quản lý vết thương', 'bandage-outline', ['wound', 'location', 'select']],
   ['Chụp ảnh', 'camera-outline', ['capture', 'set', 'fit', 'calib']],
   ['Gán nhãn', 'create-outline', ['target', 'head', 'outline', 'tissue', 'verify', 'review', 'edit']],
