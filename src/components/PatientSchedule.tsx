@@ -70,7 +70,7 @@ export function PatientSchedule() {
         <Muted>{`Buổi lúc ${fmtDateTime(noteSession.start)}, ${noteSession.durationMin} phút. Bác sĩ xem được ghi chú này.`}</Muted>
         <SessionNoteForm sessionId={noteSession.sessionId} onDone={() => setNoteFor(null)} />
         {/* Giai đoạn B (CN2 A9): gửi ảnh vết sau buổi này, gắn đúng phiên. */}
-        <Button label="Gửi ảnh vết sau buổi này" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: noteSession.sessionId } })} />
+        <Button label="Lưu ảnh sau điều trị" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: noteSession.sessionId } })} />
       </Card>
     )}
     {/* 27/11/2026 (FR6, UR1): phiên 7 ngày tới của mọi vết; mỗi phiên xác định bằng (phác đồ, ngày). Bấm phiên hôm nay để nạp. */}

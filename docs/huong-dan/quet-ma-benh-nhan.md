@@ -1,33 +1,50 @@
 # Quét mã bệnh nhân trên Android
 
-## Phạm vi
+Hướng dẫn này áp dụng cho bản Android có mô-đun `plasma-barcode`. Khi thử trên iPhone, xem [hướng dẫn quét mã bằng Expo Go](../../README.md#quét-mã-thử-nghiệm-trên-iphone).
 
-Bản này dùng một kho hồ sơ cục bộ cho một cơ sở trên một máy. Quét mã không gọi cơ sở dữ liệu bệnh viện. Dùng barcode có giá trị ổn định theo bệnh nhân. Ứng dụng chưa biết quy tắc cấp mã của từng bệnh viện nên không tự phân biệt được mã lượt khám, mã vật tư và mã bệnh nhân. Cần thử bằng mã giả đúng định dạng của cơ sở trước khi triển khai.
+**Chỉ dùng mã thử nghiệm.** Ứng dụng lưu hồ sơ trên điện thoại và không truy vấn cơ sở dữ liệu của bệnh viện. Chức năng quét không tự phân biệt mã bệnh nhân với mã lượt khám hoặc mã vật tư. Hãy dùng mã giả có định dạng phù hợp với cơ sở thử nghiệm và giữ nguyên mã cho từng bệnh nhân qua các lần khám.
 
-Biến môi trường EXPO_PUBLIC_HOSPITAL_ID đặt phạm vi mã khi dựng ứng dụng. Mặc định là local-single-site. Giữ cố định trong suốt thời gian sử dụng kho. Không dùng một máy cho nhiều cơ sở. Hai máy có khóa và bộ đếm mã BN độc lập. Không ghép dữ liệu nhiều máy chỉ dựa vào mã BN. Gỡ ứng dụng hoặc xóa dữ liệu máy có thể làm mất khả năng đối chiếu. Cần dựng lại bản Android có mô-đun plasma-barcode. Expo Go và web chỉ hỗ trợ tra cứu hồ sơ có sẵn bằng mã BN.
+## Phạm vi sử dụng
 
-## Sử dụng
+- Mỗi điện thoại dùng một kho hồ sơ cho một cơ sở. Biến môi trường `EXPO_PUBLIC_HOSPITAL_ID` xác định cơ sở khi tạo bản cài đặt. Giá trị mặc định là `local-single-site`. Giữ nguyên giá trị này trong suốt thời gian sử dụng kho hồ sơ.
+- Mỗi điện thoại có khóa và bộ đếm mã bệnh nhân (BN) riêng. Không ghép hồ sơ từ nhiều điện thoại chỉ dựa trên mã BN.
+- Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất khả năng đối chiếu mã. Khi thay đổi mô-đun quét mã, cần tạo lại bản cài đặt Android. Trên Android dùng Expo Go và trên trình duyệt, chỉ có thể tra cứu hồ sơ có sẵn bằng mã BN.
 
-1. Vào Hồ sơ bệnh nhân hoặc Chụp ảnh mới, chọn Quét mã bệnh nhân. Chỉ đưa một mã vào khung. Bấm Quét mã.
-2. Mã mới tạo hồ sơ BN. Mã cũ mở hồ sơ trên máy, không thay ảnh. Nếu hồ sơ đã có từ trước khi triển khai quét mã, mở đúng hồ sơ và chọn Quản lý → Mã bệnh viện → Liên kết mã bệnh viện trước lần quét đầu tiên để tránh hồ sơ trùng.
-3. Bác sĩ phụ trách có thể xem ảnh, thay ảnh cùng mã và kiểm tra lịch sử trong Quản lý. Hồ sơ đã lưu trữ chỉ cho xem và bàn giao. Bác sĩ khác không được mở ảnh đối chiếu.
-4. Để bàn giao riêng từng hồ sơ, chọn Xuất ảnh đối chiếu và chọn thư mục bệnh viện cho phép. Tệp JPEG mang mã BN là bản rõ. Không lưu trong thư mục huấn luyện, Drive nghiên cứu hoặc thư mục công cộng. Xác nhận đúng mã BN và đọc lại tệp trước khi bàn giao.
+## Quét và liên kết mã
 
-## Dữ liệu
+1. Nếu đã có hồ sơ chưa liên kết mã, hãy mở đúng hồ sơ trước khi quét. Trong **Quản lý**, chọn **Mã bệnh viện** rồi chọn **Liên kết mã bệnh viện** để tránh tạo hồ sơ trùng.
+2. Để tìm hồ sơ hoặc tạo hồ sơ mới, vào **Hồ sơ bệnh nhân** hoặc **Chụp ảnh mới**, chọn **Quét mã bệnh nhân**. Đưa một mã vào khung hình rồi chọn **Quét mã**.
+3. Nếu mã chưa được liên kết, ứng dụng tạo hồ sơ mới. Nếu mã đã được liên kết, ứng dụng mở hồ sơ tương ứng và giữ nguyên ảnh mã.
 
-Ảnh toàn khung được xử lý trong bộ nhớ. ML Kit đọc một mã, cắt vùng mã rồi đọc lại JPEG. Ứng dụng yêu cầu cùng giá trị và định dạng ở hai lần đọc. Giá trị mã gốc không đi vào dữ liệu hồ sơ. Tra cứu dùng HMAC-SHA256 có phân biệt số 0 đầu, chữ hoa và dấu phân cách. Tệp ảnh đối chiếu dùng AES-GCM và khóa Android Keystore riêng, đặt trong noBackupFilesDir. Chỉ mục barcodeLinks tách khỏi images và dữ liệu nhãn. Đây là dữ liệu giả danh hóa. Không dùng ảnh đối chiếu làm dữ liệu AI.
+## Xem và bàn giao ảnh đối chiếu
 
-## Kiểm thử trên máy thật
+Bác sĩ phụ trách có thể xem ảnh, thay ảnh của cùng một mã và kiểm tra lịch sử trong mục **Quản lý**. Đối với hồ sơ đã lưu trữ, bác sĩ chỉ có thể xem và bàn giao ảnh. Bác sĩ khác không được mở ảnh đối chiếu.
+
+Để bàn giao ảnh của từng hồ sơ, chọn **Xuất ảnh đối chiếu** và chọn thư mục được bệnh viện cho phép. Kiểm tra mã BN và mở lại tệp để đối chiếu trước khi bàn giao.
+
+**Tệp JPEG xuất ra mang mã BN và không được mã hóa.** Không lưu tệp trong thư mục huấn luyện AI, thư mục Google Drive dùng cho nghiên cứu hoặc thư mục công cộng.
+
+## Cách ứng dụng xử lý mã
+
+Ứng dụng xử lý ảnh toàn khung trong bộ nhớ. ML Kit đọc mã, cắt vùng chứa mã và đọc lại ảnh JPEG. Hai lần đọc phải cho cùng giá trị và định dạng.
+
+Ứng dụng dùng HMAC-SHA256 để tra cứu và giữ nguyên sự khác biệt về số 0 ở đầu, chữ hoa, chữ thường và dấu phân cách. Hồ sơ không lưu chuỗi mã gốc. Ảnh đối chiếu được mã hóa bằng AES-GCM với khóa riêng trong Android Keystore và được lưu tại `noBackupFilesDir`.
+
+Chỉ mục `barcodeLinks` được lưu riêng với danh sách ảnh vết thương `images` và dữ liệu nhãn. Dữ liệu đã được giả danh hóa nhưng vẫn có thể đối chiếu với hồ sơ gốc. Không dùng ảnh mã làm dữ liệu huấn luyện AI.
+
+## Kiểm thử trên điện thoại
+
+Các kết quả dưới đây là tiêu chí cần kiểm tra.
 
 | Tình huống | Kết quả cần kiểm tra |
 |---|---|
-| Mã giả A, lần đầu, ngoại tuyến | Một hồ sơ BN mới, một ảnh mã đọc được, chưa có vết thương và chưa bật đồng ý nghiên cứu |
-| Quét lại A sau khi đóng và mở ứng dụng | Mở đúng BN, giữ nguyên ảnh mã, vết thương và lịch sử |
-| Mã khác A ở số 0 đầu | Tách biệt khi chuỗi giải mã khác nhau |
-| Ảnh mờ không đọc được, hai mã cùng đọc được, từ chối quyền | Không tạo hồ sơ |
+| Quét mã thử nghiệm A lần đầu khi không có mạng | Tạo một hồ sơ mới và một ảnh mã đọc được. Hồ sơ chưa có vết thương và chưa ghi nhận sự đồng ý tham gia nghiên cứu |
+| Quét lại A sau khi đóng và mở ứng dụng | Mở đúng hồ sơ, giữ nguyên ảnh mã, vết thương và lịch sử |
+| Quét mã chỉ khác A ở số 0 đầu tiên | Hai chuỗi khác nhau được coi là hai mã riêng |
+| Ảnh quá mờ, có hai mã đọc được hoặc người dùng từ chối cấp quyền camera | Không tạo hồ sơ |
 | Thay ảnh A bằng mã B | Từ chối, giữ ảnh và lịch sử cũ |
 | Thay ảnh A bằng ảnh rõ hơn của A | Một ảnh đang dùng, thêm một mục lịch sử |
-| Hồ sơ cũ đã gắn A, gắn A cho hồ sơ khác | Từ chối liên kết chéo |
-| Đổi tài khoản, mở hồ sơ lưu trữ | Chặn truy cập trái quyền, không tạo bản sao |
-| Xuất ảnh đối chiếu, xuất tập AI | JPEG bàn giao đọc lại đúng mã. Tập AI và album vết thương không có ảnh mã hoặc khóa tra cứu |
-| Chuyển ứng dụng khi xem ảnh | Khi trở lại phải bấm xem lại |
+| Hồ sơ cũ đã gắn A, gắn A cho hồ sơ khác | Từ chối liên kết cùng một mã với hai hồ sơ |
+| Đổi tài khoản, mở hồ sơ lưu trữ | Chặn truy cập khi không đủ quyền, không tạo bản sao |
+| Xuất ảnh đối chiếu và bộ dữ liệu AI | Ảnh JPEG bàn giao vẫn đọc được đúng mã. Bộ dữ liệu AI và album vết thương không có ảnh mã hoặc khóa tra cứu |
+| Chuyển sang ứng dụng khác khi đang xem ảnh | Khi quay lại, phải chọn **Xem ảnh mã** để mở lại ảnh |

@@ -9,9 +9,9 @@ import { C, T } from '@/theme';
  * Giới hạn sử dụng luôn hiện khi thu gọn các điều.
  */
 const SECTIONS: { title: string; body: string }[] = [
-  { title: '1. Phạm vi sử dụng', body: 'Ứng dụng chỉ lưu tài khoản, lịch trình, thông tin thiết bị và dữ liệu trên máy này.' },
+  { title: '1. Phạm vi sử dụng', body: 'Dữ liệu chỉ lưu trên thiết bị này. Ứng dụng không đồng bộ với máy chủ. Khi đổi thiết bị, bạn sẽ không tự động thấy hồ sơ đã lưu.' },
   { title: '2. Tài khoản và vai trò', body: 'Bệnh nhân theo dõi hồ sơ của mình. Bác sĩ được phân công quản lý hồ sơ, chụp ảnh, nhập diện tích đã đo và đánh giá mức Nhẹ, Trung bình hoặc Nặng. Chọn vai trò để mở tài khoản trình diễn tương ứng.' },
-  { title: '3. Thông tin được lưu', body: 'Ứng dụng lưu hồ sơ, ảnh vết thương, diện tích, đánh giá và lịch sử thiết bị để thể hiện luồng theo dõi.' },
+  { title: '3. Thông tin được lưu', body: 'Ứng dụng lưu tài khoản, lịch trình, hồ sơ, ảnh, nhãn, số đo, phiếu đánh giá, báo cáo và lịch sử thiết bị.' },
   { title: '4. Đồng ý nghiên cứu riêng biệt', body: 'Trong Cài đặt, bạn có thể đồng ý hoặc rút lại sự đồng ý cho phép dùng ảnh để nghiên cứu. Bạn vẫn có thể theo dõi điều trị nếu không đồng ý.\nKhi bạn rút lại sự đồng ý, kho dữ liệu sẽ ngừng hiển thị và xuất ảnh. Các tệp đã tải trước đó không tự động được thu hồi.' },
   { title: '5. Bộ dữ liệu kỹ thuật', body: 'Kho chỉ nhận ảnh do bác sĩ thu thập và ghi diện tích. Ảnh phải được kiểm tra để bảo đảm không có khuôn mặt, giấy tờ hay thông tin nhận dạng.\nBản xuất dùng mã nghiên cứu và loại bỏ thông tin liên hệ cùng siêu dữ liệu ảnh. Người xem vẫn có thể nhận diện bệnh nhân qua nội dung ảnh. Bác sĩ cần kiểm tra kỹ trước khi xác nhận.' },
   { title: '6. Giới hạn của bản trình diễn', body: 'Ứng dụng mô phỏng đăng nhập và phân quyền trên thiết bị. Chức năng xác thực, bảo vệ dữ liệu và phân quyền phía máy chủ cần được triển khai trước khi dùng dữ liệu thật.\nỨng dụng hiển thị đánh giá của bác sĩ và không tự chẩn đoán.' },

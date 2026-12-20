@@ -249,7 +249,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       ) : undefined}>
       {patientChanged && <Notice tone="amber" icon="swap-horizontal">Đã chuyển sang bệnh nhân khác</Notice>}
       {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
-      {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Bệnh nhân gửi từ nhà · không tính là lần khám" tone="violet" icon="home-outline" /></View>
+      {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh bệnh nhân chụp tại nhà · không tính là lần khám" tone="violet" icon="home-outline" /></View>
         : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa xác định lượt khám" tone="gray" icon="help-circle-outline" /></View> : null}
       {isDoctor && markProblem ? <Notice tone="gray">{markProblem}</Notice> : null}
       {retry && measuring && (
@@ -459,7 +459,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         if (openLabel && !scrolledToLabel.current) { scrolledToLabel.current = true; setTimeout(() => goToLabel(), 300); }
       }}><Card testID="khoi-nhan-anh">
         <ImageLabelCard im={im} patient={p} canEdit={canEditImg} onDirty={onLabelDirty} onEditArea={canEditImg ? () => startEdit() : undefined}
-          onRetake={(reason) => confirm('Yêu cầu chụp lại', `Bệnh nhân sẽ thấy yêu cầu chụp lại ảnh ${im.id}${reason ? ` (${reason})` : ''}.`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Gửi yêu cầu')} />
+          onRetake={(reason) => confirm('Yêu cầu chụp lại', `Trên thiết bị này, bệnh nhân sẽ thấy yêu cầu chụp lại ảnh ${im.id}${reason ? ` (${reason})` : ''}.`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
       </Card></View>}
 
       {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất có nhãn theo danh mục), trình bày bằng cùng thành phần với
@@ -500,14 +500,14 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                 <>
                   <Field label="Yêu cầu chụp lại" value={retakeNote} onChangeText={setRetakeNote} placeholder="Ảnh mờ / sai vị trí / thiếu sáng…" />
                   <Button
-                    label="Gửi yêu cầu chụp lại"
+                    label="Lưu yêu cầu chụp lại"
                     variant="secondary"
                     icon="refresh"
                     disabled={!retakeNote.trim()}
                     onPress={() => {
                       persist(() => requestRetake(im.id, retakeNote.trim()), () => {
                         setRetakeNote('');
-                        success('Đã gửi', 'Bệnh nhân sẽ thấy yêu cầu chụp lại trên trang chủ.');
+                        success('Đã lưu yêu cầu', 'Yêu cầu chỉ hiển thị trên trang chủ của bệnh nhân trên thiết bị này.');
                       });
                     }}
                   />
@@ -535,7 +535,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <InfoRow label="Diện tích AI/AR" value={arArea !== null ? `${formatAreaDisplay(arArea)} (chưa kiểm chứng)` : 'Không có'} />
             <InfoRow label="Đánh giá gắn ảnh" value={String(data.evaluations.filter((e) => e.imageId === im.id).length)} />
           </> : null}
-          <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />
+          <InfoRow label="Ngày lưu ảnh" value={fmtDate(im.uploadDate)} />
           <InfoRow label="Người tải" value={im.source === 'demo' ? 'Dữ liệu mẫu' : account(im.uploadedBy)?.name ?? '—'} />
           {im.capture && <>
             <InfoRow label="Cách lấy ảnh" value={im.capture.imageSource === 'gallery' ? 'Thư viện ảnh' : 'Camera có hướng dẫn'} />

@@ -67,7 +67,7 @@ export function AccountScreen() {
       {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy, nên chỉ quản trị kỹ thuật được thấy. */}
       {me?.role === 'admin' && <Card>
         <Text style={{ fontWeight: '700', color: C.text }}>Bản trình diễn</Text>
-        <Muted>Dữ liệu chỉ lưu trên máy này và chưa đồng bộ với máy chủ.</Muted>
+        <Muted>Dữ liệu chỉ lưu trên thiết bị này. Ứng dụng không đồng bộ với máy chủ.</Muted>
         <Button
           label="Khôi phục dữ liệu mô phỏng"
           variant="secondary"

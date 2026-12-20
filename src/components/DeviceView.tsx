@@ -80,14 +80,14 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
   const unsyncedText =
     unsyncedDays.length === perDay.length
       ? patientView
-        ? `Thiết bị chưa gửi dữ liệu ${perDay.length} ngày qua. Hãy bật thiết bị ở nơi có Wi-Fi để thiết bị gửi số lần điều trị.`
+        ? `Thiết bị chưa gửi dữ liệu ${perDay.length} ngày qua. Khi điều trị, hãy kết nối thiết bị với điện thoại qua cáp USB.`
         : `Chưa có dữ liệu ${perDay.length} ngày qua (${device.lastSync ? `đồng bộ lần cuối ${fmtDateTime(device.lastSync)}` : 'chưa từng đồng bộ'}). Không tính là không sử dụng.`
       : unsyncedDays.length === 1
         ? patientView
           ? 'Hôm nay thiết bị chưa gửi dữ liệu.'
           : 'Hôm nay chưa có dữ liệu đồng bộ.'
         : patientView
-          ? `Thiết bị chưa gửi dữ liệu từ ngày ${fmtDate(oldest).slice(0, 5)} đến nay. Hãy bật thiết bị ở nơi có Wi-Fi.`
+          ? `Thiết bị chưa gửi dữ liệu từ ngày ${fmtDate(oldest).slice(0, 5)} đến nay. Khi điều trị, hãy kết nối thiết bị với điện thoại qua cáp USB.`
           : `Chưa có dữ liệu từ ${fmtDate(oldest).slice(0, 5)} đến nay (chưa đồng bộ). Không tính là không sử dụng.`;
 
   // Stage 9A (bố cục riêng B13, chỉ mức bác sĩ): câu hỏi chính của bác sĩ là bệnh nhân làm đủ buổi chưa, nên thẻ tiến độ đợt lên đầu
