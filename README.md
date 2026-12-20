@@ -1,23 +1,40 @@
 # Plasma Pro
 
-Ứng dụng Expo SDK 58, React Native và TypeScript hỗ trợ thu thập ảnh và theo dõi vết thương trong đồ án Plasma Pro.
+Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gán nhãn và theo dõi vết thương qua từng lần khám. Ứng dụng được phát triển bằng React Native, TypeScript và Expo SDK 58.
 
-**Bản trình diễn chỉ dùng dữ liệu mô phỏng.** Chọn vai trò **Bác sĩ**, **Bệnh nhân** hoặc **Quản trị viên** ngay trên màn hình đầu. Việc chọn vai trò không xác thực danh tính. Không nhập thông tin bệnh nhân thật.
+> **Bản trình diễn chỉ dùng dữ liệu mô phỏng.** Không nhập thông tin, mã định danh hoặc ảnh của bệnh nhân thật. Trên màn hình đầu tiên, chọn **Bác sĩ**, **Bệnh nhân** hoặc **Quản trị viên**. Thao tác chọn vai trò không xác thực danh tính.
 
-## Luồng bác sĩ
+## Dữ liệu được lưu ở đâu?
 
-1. Quét mã thử nghiệm hoặc chọn bệnh nhân đã có trên máy.
-2. Chọn hoặc tạo vết thương. Nên chụp 3–5 ảnh cho mỗi vết thương trong một lần khám.
-3. Chọn ảnh đại diện, hiệu chuẩn bằng tem 25 × 25 mm và đánh dấu vết thương.
-4. Hoàn thành phiếu đánh giá cho vết thương. Kiểm tra lại phiếu đã lưu trong mục **Đánh giá**.
+Ứng dụng lưu hồ sơ, ảnh, nhãn và phiếu đánh giá **trên thiết bị đang dùng**. Bản trình diễn hoạt động không cần máy chủ. Dữ liệu không tự động sao lưu lên máy chủ hay đồng bộ giữa các thiết bị.
 
-Dữ liệu được lưu cục bộ. Khôi phục dữ liệu mô phỏng bằng tài khoản quản trị sẽ xóa các thay đổi trên máy.
+Để xem báo cáo do bệnh nhân tạo, bác sĩ phụ trách cần mở tài khoản của mình trên cùng thiết bị. Người có quyền xuất dữ liệu nghiên cứu có thể tạo tệp riêng.
 
-## Chạy trên iPhone (Expo Go)
+**Lưu ý khi khôi phục dữ liệu mẫu.** Thao tác này của quản trị viên sẽ xóa các thay đổi đã lưu trên thiết bị.
 
-1. Cài **Expo Go** tương thích SDK 58 từ App Store trên iPhone. Laptop cần Node.js 22.13 trở lên (hoặc 24.3 trở lên).
-2. iPhone và laptop dùng chung một mạng Wi-Fi.
-3. Trên laptop:
+## Quy trình dành cho bác sĩ
+
+1. Quét mã thử nghiệm hoặc chọn hồ sơ bệnh nhân đã lưu.
+2. Chọn vết thương cần theo dõi hoặc tạo hồ sơ vết thương mới.
+3. Chụp ảnh vết thương. Mỗi bộ gồm 1–5 ảnh. Nên chụp 3–5 ảnh cho mỗi vết thương trong một lần khám.
+4. Chọn một ảnh đại diện để hiệu chuẩn bằng tem 25 × 25 mm và đánh dấu vết thương.
+5. Hoàn thành một phiếu đánh giá cho vết thương trong lần khám đó. Mở mục **Đánh giá** để xem lại phiếu.
+
+## Cài đặt và chạy thử
+
+### Android
+
+Tải tệp APK từ [trang phát hành](https://github.com/mducnguyen610/PlasmaProApp/releases) nếu phiên bản cần thử đã có tệp đính kèm. Sau khi cài đặt, ứng dụng có thể chạy độc lập trên điện thoại.
+
+- [Hướng dẫn quét mã bệnh nhân trên Android](docs/huong-dan/quet-ma-benh-nhan.md)
+- [Hướng dẫn tạo bản cài đặt và kiểm tra kết nối USB](docs/huong-dan/chay-usb-android.md)
+
+### iPhone với Expo Go
+
+Cài **Expo Go** tương thích với Expo SDK 58 trên iPhone. Máy tính cần có Node.js phiên bản 22.13 trở lên trong nhánh 22 hoặc phiên bản 24.3 trở lên.
+
+1. Kết nối iPhone và máy tính với cùng một mạng Wi-Fi.
+2. Trên máy tính, mở cửa sổ dòng lệnh tại thư mục chứa `PlasmaProApp` và chạy các lệnh sau.
 
    ```bash
    cd PlasmaProApp
@@ -25,38 +42,40 @@ Dữ liệu được lưu cục bộ. Khôi phục dữ liệu mô phỏng bằn
    npx expo start --go
    ```
 
-4. Mở app **Camera** trên iPhone, quét mã QR hiện trong terminal, chọn "Mở trong Expo Go".
+   Trên Windows, bạn cũng có thể nhấp đúp vào [chay-tren-iphone.bat](scripts/chay-tren-iphone.bat) để cài thư viện và khởi động Expo.
 
-Nếu mạng trường chặn kết nối giữa các máy, chạy `npx expo start --tunnel`.
+3. Mở **Camera** trên iPhone, quét mã QR trong cửa sổ dòng lệnh và chọn **Mở trong Expo Go**.
 
-Chạy thử trên trình duyệt bằng `npm run web`.
+Nếu mạng Wi-Fi chặn kết nối giữa các thiết bị, chạy `npx expo start --tunnel`. Để chạy thử trên trình duyệt, dùng `npm run web` trong thư mục dự án.
 
-### Quét mã mô phỏng trên iPhone trong Expo Go
+### Quét mã thử nghiệm trên iPhone
 
-Chạy `npx expo start --go` rồi chọn vai trò bác sĩ. Chỉ dùng mã giả lập, không dùng dữ liệu bệnh nhân thật.
+Chọn vai trò **Bác sĩ** và chuẩn bị một mã QR hoặc mã vạch Code 128 chứa chuỗi `DEMO-001`.
 
-1. Mở **Quét mã bệnh nhân** và cho phép dùng camera. Đưa một mã QR hoặc Code 128 chứa `DEMO-001` vào camera.
-2. Giữ yên máy để tự chụp. Kiểm tra ảnh cắt, đối chiếu phần cuối mã rồi chọn **Tạo hồ sơ**. Quét lại cùng mã trên iPhone này để mở hồ sơ đã tạo.
-3. Để liên kết bệnh nhân đã có, mở menu hồ sơ, chọn **Mã thử nghiệm** rồi **Liên kết mã thử nghiệm**. Thử với mã khác, ví dụ `DEMO-002`.
-4. Từ Hình ảnh hoặc Đánh giá, mã chưa liên kết sẽ không tạo bệnh nhân mới.
+1. Mở **Quét mã bệnh nhân** và cho phép ứng dụng sử dụng camera. Chỉ đưa một mã vào khung hình.
+2. Giữ yên điện thoại để ứng dụng tự chụp. Kiểm tra ảnh đã cắt, đối chiếu các ký tự cuối của mã rồi chọn **Tạo hồ sơ**.
+3. Quét lại mã đó trên cùng iPhone để mở hồ sơ. Thao tác này giữ nguyên ảnh mã đã lưu.
+4. Nếu hồ sơ đã có sẵn, mở trình đơn của hồ sơ, chọn **Mã thử nghiệm** rồi chọn **Liên kết mã thử nghiệm**. Dùng một mã chưa liên kết, chẳng hạn `DEMO-002`.
 
-Mã dài 1 đến 64 ký tự, bắt đầu bằng chữ cái Latin không dấu hoặc chữ số. Các ký tự sau có thể thêm dấu chấm, gạch dưới và gạch nối. Mã phân biệt hoa thường, giữ số 0 ở đầu. Không dùng URL.
+Trong **Hình ảnh** và **Đánh giá**, chức năng quét chỉ tìm hồ sơ đã liên kết với mã trên thiết bị.
 
-Mỗi bệnh nhân có một ảnh mã JPEG cục bộ trong thư mục riêng `demo-barcode`. Quét lại để mở hồ sơ không thay ảnh. Liên kết cũ chưa có ảnh được bổ sung khi xác nhận. Trong **Mã thử nghiệm**, chọn **Xem ảnh mã** hoặc **Thay ảnh mã** và quét lại đúng mã để thay. Với QR, ứng dụng đọc lại ảnh cắt để kiểm tra. Với mã vạch một chiều, cần tự đối chiếu ảnh trước khi lưu.
+**Định dạng mã.** Mã có từ 1 đến 64 ký tự, bắt đầu bằng chữ cái Latinh không dấu hoặc chữ số. Các ký tự tiếp theo có thể gồm cả dấu chấm, dấu gạch dưới và dấu gạch nối. Ứng dụng phân biệt chữ hoa với chữ thường và giữ nguyên các số 0 ở đầu mã. Không dùng đường dẫn URL làm mã.
 
-Ảnh có thể đọc được mã gốc và không được mã hóa riêng. Chỉ dùng mã giả. Chỉ mục lưu giá trị băm và tên tệp ngẫu nhiên. Ảnh không thuộc bộ ảnh vết thương hoặc dữ liệu xuất cho AI. Xóa dữ liệu ứng dụng sẽ mất ảnh và liên kết. Bản Android tiếp tục dùng kho ảnh mã riêng.
+**Ảnh đối chiếu.** Mỗi hồ sơ đã liên kết có một ảnh mã định dạng JPEG trong thư mục `demo-barcode`. Mở **Mã thử nghiệm** để xem, bổ sung hoặc thay ảnh. Khi thay ảnh, quét lại đúng mã đã liên kết. Ứng dụng đọc lại ảnh đã cắt để kiểm tra mã QR. Với mã vạch một chiều, người dùng cần tự đối chiếu ảnh trước khi lưu.
+
+**Giới hạn lưu trữ trên iPhone.** Chỉ mục lưu giá trị băm của mã và tên tệp ngẫu nhiên. Ảnh không được mã hóa riêng nên vẫn có thể đọc mã gốc từ ảnh. Ứng dụng lưu ảnh mã trong thư mục riêng và không đưa ảnh mã vào bộ dữ liệu vết thương xuất cho mô hình AI. Xóa dữ liệu ứng dụng sẽ làm mất ảnh mã và liên kết với hồ sơ. Bản Android sử dụng kho ảnh mã riêng.
 
 ## Cấu trúc dự án
 
 | Thư mục | Nội dung |
 | --- | --- |
-| [src/app](src/app) | Màn hình và điều hướng Expo Router |
+| [src/app](src/app) | Các màn hình và chức năng điều hướng bằng Expo Router |
 | [src/components](src/components) | Thành phần giao diện dùng chung |
 | [src/lib](src/lib) | Nghiệp vụ, lưu trữ và kiểm thử đơn vị |
 | [modules](modules) | Mô-đun gốc cho AR, mã vạch, đo sáng và USB |
 | [assets](assets) | Biểu tượng, phông chữ và [nguồn ảnh mẫu](assets/public-wounds/README.md) |
 | [scripts](scripts) | Kịch bản kiểm thử và công cụ phát triển |
-| [docs](docs) | [Hồ sơ thiết kế](docs/thiet-ke/README.md), hướng dẫn và báo cáo theo từng giai đoạn |
+| [docs](docs/README.md) | Mục lục hồ sơ thiết kế, hướng dẫn và báo cáo theo từng đợt |
 
 Quy ước phát triển nằm trong [AGENTS.md](AGENTS.md). Xem [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) khi sửa giao diện.
 
@@ -68,16 +87,20 @@ npx expo lint
 npm test
 ```
 
-Khi chạy kịch bản Playwright, truyền thư mục lưu kết quả theo hướng dẫn đầu mỗi tệp. Ví dụ khi bản web đang chạy trên cổng 8081 và môi trường đã có Playwright cùng Chromium
+Khi chạy kịch bản Playwright, truyền thư mục lưu kết quả theo hướng dẫn đầu mỗi tệp. Nếu đã cài Playwright và Chromium, có thể chạy lệnh sau khi ứng dụng web đang hoạt động tại cổng 8081.
 
 ```bash
 node scripts/kiem-thu-trang-chu-quet.cjs http://localhost:8081 test-results/trang-chu-quet
 ```
 
-Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kiem-thu-gd-b-cn2.cjs` và `kiem-thu-tb-8.cjs` ghi vào các thư mục con tương ứng của `test-results/`. Git bỏ qua thư mục này. Chỉ đưa bằng chứng kiểm thử đã chọn lọc và kiểm tra dữ liệu vào `docs/`.
+Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kiem-thu-gd-b-cn2.cjs` và `kiem-thu-tb-8.cjs` ghi vào các thư mục con tương ứng của `test-results/`. Git bỏ qua thư mục này. Trước khi đưa kết quả kiểm thử vào `docs/`, hãy chọn lọc minh chứng và kiểm tra nội dung từng tệp.
 
-## Android
+## Tạo và phát hành bản cài đặt Android
 
-Xem [hướng dẫn dựng và thử kết nối USB trên Android](docs/huong-dan/chay-usb-android.md). Cấu hình dựng thử là `usb-thu` trong [eas.json](eas.json). Đăng APK lên GitHub Releases để giữ mã nguồn gọn.
+[Quy trình tạo tệp APK](.github/workflows/android-apk.yml) chạy trên GitHub Actions khi mở hoặc cập nhật yêu cầu hợp nhất mã (pull request), khi đẩy mã lên nhánh `master` hoặc các nhánh `apk/*`. Bạn cũng có thể khởi chạy thủ công trong thẻ **Actions**.
 
-[README của bản trước khi dọn kho](https://github.com/mducnguyen610/PlasmaProApp/blob/73d7b3458102c7287fc6ef6c41b362a17a3dcb26/README.md) lưu bảng đối chiếu đặc tả cũ và liên kết đến các APK SDK 57 để tham khảo.
+- **Tải bản kiểm thử.** Đăng nhập GitHub, mở lần chạy thành công và tải tệp trong mục **Artifacts**.
+- **Phát hành phiên bản.** Khi đẩy thẻ phiên bản bắt đầu bằng `v`, chẳng hạn `v1.0.1`, quy trình sẽ tạo tệp APK và đính kèm vào bản phát hành tương ứng trong **Releases**.
+- **Tạo bản cài đặt bằng EAS.** Dùng cấu hình `usb-thu` trong [eas.json](eas.json).
+
+[README của phiên bản trước](https://github.com/mducnguyen610/PlasmaProApp/blob/73d7b3458102c7287fc6ef6c41b362a17a3dcb26/README.md) có bảng đối chiếu đặc tả cũ và liên kết đến các bản cài đặt dùng Expo SDK 57.

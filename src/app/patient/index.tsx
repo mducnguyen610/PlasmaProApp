@@ -90,10 +90,10 @@ export default function PatientHome() {
         {dev && tasks.length > 0 && lastSyncDay !== today && (
           <Pressable
             onPress={() => inform('Chưa nhận dữ liệu hôm nay', `${dev.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy lần nào.'} Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị. Ngày đã qua mà chưa có dữ liệu hiện là "Chưa đủ dữ liệu", không tính là bỏ lỡ khi chưa đối soát.`)}
-            accessibilityRole="button" accessibilityLabel="Chưa đồng bộ hôm nay. Chạm để xem chi tiết"
+            accessibilityRole="button" accessibilityLabel="Chưa nhận dữ liệu hôm nay. Chạm để xem chi tiết"
             style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.touch, paddingHorizontal: 12, borderRadius: 999, backgroundColor: C.amberSoft }}>
             <Ionicons name="cloud-offline-outline" size={18} color={C.amber} />
-            <Text style={{ color: C.amber, fontWeight: '600', fontSize: T.small }}>Chưa đồng bộ hôm nay</Text>
+            <Text style={{ color: C.amber, fontWeight: '600', fontSize: T.small }}>Chưa nhận dữ liệu hôm nay</Text>
           </Pressable>
         )}
         {toDo.length > 0 && (
@@ -123,10 +123,10 @@ export default function PatientHome() {
               try {
                 await addReport({ patientId: p.id, kind: 'symptom', woundId: followUp.w.id, content: `Vết thương ${followUp.w.code} (${followUp.w.location}) có dấu hiệu mở lại.` });
               } catch (e) {
-                notify('Chưa gửi được', `${e instanceof Error ? e.message : String(e)} Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
+                notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)} Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
                 return;
               }
-              success('Đã lưu trên điện thoại', 'Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ; bác sĩ phụ trách thấy khi xem trên cùng máy. Hãy gọi cho bác sĩ để hẹn khám. Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế, không chờ phản hồi trong ứng dụng.');
+              success('Đã lưu trên điện thoại', 'Báo cáo chỉ lưu trên điện thoại này, không gửi lên máy chủ. Bác sĩ chỉ xem được báo cáo trên cùng điện thoại. Hãy gọi cho bác sĩ để hẹn khám. Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế, không chờ phản hồi trong ứng dụng.');
             }} />
         )}
       </Card>

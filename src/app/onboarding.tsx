@@ -35,7 +35,7 @@ export default function Onboarding() {
       title: 'Thiết bị Plasma Pro là gì?',
       points: [
         'Plasma Pro là máy cầm tay phát plasma lạnh. Máy hỗ trợ điều trị vết thương theo liệu trình bác sĩ đặt.',
-        'Sau mỗi lần dùng, máy tự gửi số lần điều trị qua Wi-Fi. Bác sĩ xem số này để theo dõi.',
+        'Ứng dụng ghi lại phiên điều trị trên điện thoại khi kết nối với thiết bị qua cáp USB.',
         'Ứng dụng không tự chẩn đoán. Chỉ bác sĩ đánh giá vết thương.',
       ],
     },
@@ -67,8 +67,8 @@ export default function Onboarding() {
       title: 'Báo triệu chứng ở đâu?',
       points: [
         'Khi bị đau, rát, chảy dịch hoặc sốt, chạm "Báo triệu chứng hoặc sự cố" trên Trang chủ.',
-        'Khi máy không bật được hoặc mất Wi-Fi, vào tab Thiết bị và chạm "Báo sự cố thiết bị".',
-        `Báo cáo được gửi cho ${doctor ?? 'bác sĩ phụ trách'}. Bác sĩ chỉ thấy báo cáo khi mở ứng dụng. Vì vậy không có giờ trả lời cố định.`,
+        'Khi máy không bật được hoặc báo lỗi, vào tab Thiết bị và chạm "Báo sự cố thiết bị".',
+        `Báo cáo chỉ lưu trên điện thoại này. Hãy liên hệ trực tiếp với ${doctor ?? 'bác sĩ phụ trách'} để thông báo.`,
       ],
     },
     {

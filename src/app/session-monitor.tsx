@@ -55,7 +55,7 @@ export default function SessionMonitor() {
             ? { kind: 'done', text: `Đã ghi phiên điều trị ${Math.round(done.durationSec / 6) / 10} phút vào nhật ký.`, startedAt: done.startedAt.toISOString() }
             : { kind: 'interrupted', text: 'Đã ghi vào nhật ký là phiên bị gián đoạn.' }
           : { kind: 'fail', text: 'Hồ sơ chưa được giao máy nên phiên chưa được ghi. Bác sĩ cần giao máy trên hồ sơ bệnh nhân.' });
-        if (ok) setSaved((x) => (x && x.kind !== 'fail' ? { ...x, text: `${x.text} Dữ liệu lưu trên điện thoại, chưa đồng bộ máy chủ.` } : x));
+        if (ok) setSaved((x) => (x && x.kind !== 'fail' ? { ...x, text: `${x.text} Dữ liệu phiên chỉ lưu trên điện thoại này.` } : x));
       } catch (e) {
         setSaved({ kind: 'fail', text: e instanceof Error ? e.message : String(e) });
       }

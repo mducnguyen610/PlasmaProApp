@@ -1,21 +1,21 @@
-# Chạy và thử USB thật trên Android
+# Kiểm tra kết nối USB trên Android
 
-Áp dụng cho mã giai đoạn 2 (mô-đun gốc `modules/plasma-usb`). Expo Go và bản web **không** có USB thật, vì Expo Go chỉ chứa các mô-đun gốc đóng sẵn; phải dựng ứng dụng thành bản Android riêng.
+Để kết nối điện thoại với mạch Plasma Pro, cần dùng bản Android có mô-đun `modules/plasma-usb`. Expo Go và phiên bản web không hỗ trợ kết nối trực tiếp với mạch qua mô-đun này.
 
-Trạng thái: mã Kotlin chưa được biên dịch trong môi trường phát triển (không có Android SDK). Lần dựng đầu tiên có thể báo lỗi biên dịch; khi đó gửi nguyên văn lỗi để sửa.
+## Chuẩn bị
 
-## 1. Cần chuẩn bị
+| Thành phần | Yêu cầu |
+| --- | --- |
+| Điện thoại Android | Hỗ trợ chế độ USB Host (OTG) |
+| Cáp kết nối | Cáp OTG phù hợp với cổng điện thoại và cổng trên mạch. Nếu cả hai đều dùng USB-C, chọn cáp USB-C hỗ trợ truyền dữ liệu |
+| Mạch Plasma Pro | Sử dụng bộ chuyển đổi USB/UART CP2102N. Nếu ứng dụng không nhận ra mạch, ghi lại mã nhà sản xuất và mã sản phẩm (VID:PID) |
+| Môi trường tạo bản cài đặt | Tài khoản Expo nếu dùng EAS Build hoặc Android Studio và Android SDK nếu tạo bản cài đặt trên máy tính |
 
-| Thứ | Ghi chú |
-|---|---|
-| Điện thoại Android hỗ trợ USB Host (OTG) | Hầu hết điện thoại Android hiện nay có; kiểm bằng ứng dụng "USB Host Check" nếu nghi ngờ |
-| Cáp OTG: USB-C (hoặc micro-USB) đực sang cổng của mạch | Nếu mạch là USB-C, dùng cáp USB-C sang USB-C có hỗ trợ dữ liệu |
-| Mạch Plasma Pro có cầu CP2102N | Nếu chip khác, ứng dụng báo "Không thấy máy Plasma Pro" kèm mã VID:PID đang cắm |
-| Một trong hai cách dựng | Cách A: tài khoản Expo (miễn phí) để dựng trên máy chủ EAS. Cách B: Android Studio và Android SDK trên máy tính |
+## Tạo bản cài đặt
 
-## 2. Dựng ứng dụng
+Chạy một trong hai nhóm lệnh sau tại thư mục gốc của dự án.
 
-**Cách A, EAS Build (không cần Android Studio):**
+### Cách 1. Dùng EAS Build
 
 ```bash
 npm install
@@ -23,49 +23,60 @@ npx eas-cli@latest login
 npx eas-cli@latest build -p android --profile usb-thu
 ```
 
-Hồ sơ `usb-thu` trong `eas.json` dựng tệp APK cài trực tiếp. Khi xong, EAS in đường link tải APK; mở link trên điện thoại và cài (cho phép cài từ nguồn không xác định nếu được hỏi).
+Cấu hình `usb-thu` trong [eas.json](../../eas.json) tạo tệp APK có thể cài trực tiếp. Sau khi quá trình tạo bản cài đặt hoàn tất, mở liên kết tải tệp do EAS cung cấp trên điện thoại.
 
-**Cách B, dựng trên máy (cần Android Studio):**
+### Cách 2. Dùng Android Studio và Android SDK
+
+Kết nối điện thoại với máy tính và bật chế độ gỡ lỗi qua USB.
 
 ```bash
 npm install
 npx expo run:android
 ```
 
-Lệnh này tự sinh thư mục `android/` (không sửa tay, không đưa vào git), dựng và cài lên điện thoại đang cắm cáp gỡ lỗi.
+Expo tự tạo thư mục `android/`, biên dịch ứng dụng và cài đặt trên điện thoại. Không chỉnh sửa trực tiếp thư mục này hoặc đưa thư mục vào Git.
 
-## 3. Thử với mạch
+## Kiểm tra đường truyền
 
-1. Mở ứng dụng, chọn vai trò **Quản trị viên**, vào Thiết bị, chọn "Chẩn đoán kết nối USB/UART".
-2. Ở khối "Đường truyền", dòng "Đang dùng" phải là **USB thật (Android)**. Nếu là "Thiết bị giả lập", bấm "Dùng USB thật".
-3. Cắm cáp OTG từ điện thoại vào mạch. Bấm **Kết nối**. Android hỏi quyền truy cập thiết bị USB: chọn Cho phép.
-4. Kết quả mong đợi và cách đọc:
+1. Chọn vai trò **Quản trị viên**. Trong mục **Thiết bị**, chọn **Chẩn đoán kết nối USB/UART**.
+2. Kiểm tra dòng **Đang dùng** trong phần **Đường truyền**. Nếu ứng dụng đang dùng **Thiết bị giả lập**, chọn **Dùng USB thật**. Dòng trạng thái cần hiển thị **USB thật (Android)**.
+3. Kết nối điện thoại với mạch bằng cáp OTG. Chọn **Kết nối** và cấp quyền truy cập thiết bị USB khi Android yêu cầu.
+4. Đối chiếu nhật ký với bảng dưới đây. Các câu hỏi F3, F8 và F13 thuộc [đặc tả giao tiếp USB/UART](../thiet-ke/icd-usb-uart.md).
 
-| Ứng dụng báo | Nghĩa | Việc cần làm |
-|---|---|---|
-| Đã kết nối, có dòng Gửi `$INF*41` | Cổng mở được, đã gửi lệnh hỏi máy | Xem có dòng Nhận không |
-| Có dòng Nhận `$INF,...` | Firmware hiểu lệnh hỏi | Ghi lại phiên bản, mẫu máy |
-| Không có dòng Nhận, năng lực "dùng bảng dự phòng" | Firmware chưa cài `INF`, `CAP`, hoặc sai baud | Hỏi nhóm firmware câu F3, F8 trong ICD |
-| "Chưa thấy thiết bị USB nào" | Điện thoại không nhận cáp | Thử cáp khác, kiểm OTG |
-| "Không thấy máy Plasma Pro. Thiết bị USB đang cắm: ... (XXXX:YYYY)" | Mã VID:PID khác `10C4:EA60` | Gửi mã này cho người phát triển để thêm vào `PROTOCOL.usb` (ICD câu F13) |
-| "Chưa được cho phép truy cập USB" | Đã bấm Từ chối | Rút cáp, cắm lại, bấm Kết nối, chọn Cho phép |
-| "Chỉ hỗ trợ cầu CP210x" | Mã VID khớp danh sách nhưng không phải Silicon Labs | Cần thêm trình điều khiển cho chip đó |
+| Dấu hiệu | Ý nghĩa | Cách kiểm tra |
+| --- | --- | --- |
+| Đã kết nối và có dòng **Gửi** `$INF*41` | Ứng dụng đã mở cổng và gửi lệnh truy vấn | Kiểm tra dòng **Nhận** |
+| Có dòng **Nhận** `$INF,...` | Mạch đã phản hồi lệnh truy vấn | Ghi lại phiên bản phần mềm nhúng và mã mẫu máy |
+| Không có phản hồi, ứng dụng dùng bảng dự phòng | Mạch có thể chưa hỗ trợ `INF`, `CAP` hoặc hai bên đặt tốc độ truyền khác nhau | Đối chiếu câu F3 và F8 với nhóm phần mềm nhúng |
+| “Chưa thấy thiết bị USB nào” | Điện thoại chưa nhận thiết bị | Kiểm tra chế độ OTG và thử cáp khác |
+| “Không thấy máy Plasma Pro” kèm mã VID:PID | Mã thiết bị khác `10C4:EA60` | Ghi lại mã để nhóm phát triển đối chiếu với `PROTOCOL.usb` và câu F13 |
+| “Chưa được cho phép truy cập USB” | Ứng dụng chưa có quyền truy cập | Rút cáp, cắm lại, chọn **Kết nối** rồi chọn **Cho phép** |
+| “Chỉ hỗ trợ cầu CP210x” | Bộ chuyển đổi chưa được hỗ trợ | Xác định loại bộ chuyển đổi và trình điều khiển cần bổ sung |
 
-5. Màn chẩn đoán không nạp cấu hình xuống máy thật (nút gửi cấu hình thử chỉ có khi dùng thiết bị giả lập). Lý do: giá trị điều trị chỉ được lấy từ liệu trình bác sĩ đã xác nhận, và mỗi lần nạp phải có nhật ký. Để thử khung `CFG` trên mạch, làm bước 7, rồi quay lại màn chẩn đoán xem bản ghi byte: dòng Gửi bắt đầu bằng `$CFG,` theo sau là mã hồ sơ, và dòng Nhận `$ACK,CFG*27`. So từng byte với cổng gỡ lỗi của firmware.
-6. Rút cáp khi đang kết nối: trạng thái phải về "Chưa kết nối", chi tiết "Đã rút cáp USB".
-7. Thử luồng thật: đăng nhập `benhnhan` (hồ sơ phải đã được bác sĩ giao máy), vào Thiết bị, "Kết nối máy và nạp liệu trình", gửi cấu hình, rồi "Theo dõi phiên" khi bấm nút trên máy. Giữ màn theo dõi mở tới khi máy báo xong; ứng dụng ghi phiên vào nhật ký và tổng quan bác sĩ hiện "Đã chiếu".
+Rút cáp khi thiết bị đang kết nối để kiểm tra phản ứng của ứng dụng. Trạng thái dự kiến là **Chưa kết nối**, kèm thông báo **Đã rút cáp USB**.
 
-Lưu ảnh màn chẩn đoán (bản ghi hex) làm bằng chứng cho Chương 4 và cho nhóm firmware.
+## Kiểm tra nhật ký phiên điều trị
 
-## 4. Giới hạn hiện tại
+Màn hình chẩn đoán chỉ cho phép gửi cấu hình thử đến thiết bị giả lập. Khi kết nối với mạch thật, ứng dụng lấy thông số từ liệu trình đã được bác sĩ xác nhận và ghi nhật ký mỗi lần nạp.
 
-- Chỉ hỗ trợ cầu CP210x. Chip khác cần thêm trình điều khiển.
-- Ứng dụng không tự mở khi cắm máy; người dùng mở ứng dụng rồi bấm Kết nối.
-- Mọi giá trị giao thức vẫn là giả định (`confirmed: false`) cho đến khi nhóm firmware xác nhận ICD.
-- iPhone chưa có USB thật (chờ bộ chuyển đổi, ICD câu F4).
+1. Chọn vai trò **Bệnh nhân** với hồ sơ thử nghiệm đã được bác sĩ giao thiết bị. Kết nối lại cáp và mở mục **Thiết bị** để nạp liệu trình.
+2. Mở **Theo dõi phiên điều trị** trước khi bắt đầu phiên trên thiết bị. Giữ màn hình này mở cho đến khi phiên kết thúc.
+3. Kiểm tra bản ghi trong nhật ký và trạng thái **Đã chiếu** trên màn hình tổng quan của bác sĩ.
+4. Mở lại màn hình chẩn đoán. Dòng **Gửi** cần bắt đầu bằng `$CFG,` rồi đến mã hồ sơ. Phản hồi dự kiến là `$ACK,CFG*27`. Đối chiếu từng byte với dữ liệu từ cổng gỡ lỗi của mạch.
+
+Lưu ảnh chụp nhật ký ở dạng thập lục phân để đối chiếu với nhóm phần mềm nhúng và làm minh chứng cho Chương 4.
+
+## Giới hạn của bản thử nghiệm
+
+- Ứng dụng chỉ hỗ trợ bộ chuyển đổi CP210x. Các loại khác cần có trình điều khiển tương ứng.
+- Sau khi cắm cáp, người dùng cần mở ứng dụng và chọn **Kết nối**.
+- Các giá trị giao thức có dấu `confirmed: false` vẫn là giả định, cần nhóm phần mềm nhúng xác nhận.
+- Phiên bản iPhone chưa hỗ trợ kết nối USB trực tiếp với mạch. Xem câu F4 trong đặc tả.
 
 ## Tài liệu tham khảo
 
-1. Android Developers, "USB host overview". https://developer.android.com/develop/connectivity/usb/host (chưa kiểm lại trong phiên này).
-2. Silicon Labs, "AN571: CP210x Virtual COM Port Interface". https://www.silabs.com/documents/public/application-notes/AN571.pdf (chưa kiểm lại trong phiên này).
-3. Expo, "Create a development build" và "EAS Build". https://docs.expo.dev/develop/development-builds/create-a-build/ (chưa kiểm lại với SDK 58).
+Các liên kết sau được giữ từ tài liệu gốc và chưa được đối chiếu lại với cấu hình hiện tại.
+
+1. Android Developers. [USB host overview](https://developer.android.com/develop/connectivity/usb/host).
+2. Silicon Labs. [AN571: CP210x Virtual COM Port Interface](https://www.silabs.com/documents/public/application-notes/AN571.pdf).
+3. Expo. [Create a development build](https://docs.expo.dev/develop/development-builds/create-a-build/).
