@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { recordDay, recordMoment } from '@/lib/activityGroups';
 import { Text } from '@/components/Text';
 
 import { AreaProgress } from '@/components/AreaProgress';
 import { WoundTimeline } from '@/components/WoundTimeline';
-import { ClinicalContext } from '@/components/ClinicalContext';
+import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } from '@/components/history';
-import { Button, Card, Choices, Chip, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { localDay, sessionsForWound } from '@/lib/course';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
@@ -32,6 +34,7 @@ export default function WoundHistory() {
   const params = useLocalSearchParams<{ woundId: string; tab?: string; loc?: string; xem?: string; chon?: string; chonAnh?: string }>();
   const { woundId } = params;
   const { data, me } = useStore();
+  const today = useActivityDay();
   const { wound, patient, imagesOf, account, sessionsOfPatient } = useLookups();
   const { width } = useWindowDimensions();
   const w = wound(woundId);
@@ -90,24 +93,29 @@ export default function WoundHistory() {
     </View>
   ) : undefined;
 
+  const filterChoices = <Choices
+    value={filter}
+    onChange={(v) => router.setParams({ tab: 'lich-su', loc: v })}
+    options={[
+      { value: 'kham' as const, label: 'Tất cả', a11y: isDoctor ? 'Khám và đánh giá' : 'Tất cả' },
+      { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
+      ...(isDoctor ? [{ value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` }] : []),
+    ]}
+  />;
+
   return (
-    <Screen header={<Header back title="Lịch sử vết thương" />} footer={footer}>
-      <ClinicalContext patient={p} wound={w} />
+    <Screen header={<Header back title="Lịch sử vết thương" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />} footer={footer}>
       <Segmented value={tab} options={options} onChange={setTab} />
 
       {/* Stage 9A (bố cục riêng B08b): bộ lọc nằm ngoài thẻ, ngay dưới thanh thẻ; danh sách chia theo tháng để đọc theo dòng thời gian.
           Thứ tự, bản ghi và lối mở chi tiết giữ nguyên. */}
       {tab === 'lich-su' && (isDoctor || evalCount > 0) ? (
-        // 02/12/2026 (tối ưu 22 màn, màn 06): bộ lọc gọn một hàng; nhãn ngắn, số lượng giữ.
-        <Choices
-          value={filter}
-          onChange={(v) => router.setParams({ tab: 'lich-su', loc: v })}
-          options={[
-            { value: 'kham' as const, label: 'Tất cả', a11y: isDoctor ? 'Khám và đánh giá' : 'Tất cả' },
-            { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
-            ...(isDoctor ? [{ value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` }] : []),
-          ]}
-        />
+        width < 380 ? (
+          <Disclosure title="Lọc lịch sử" icon="options-outline" summary={filter === 'kham' ? 'Tất cả' :
+            filter === 'danh-gia' ? `Đánh giá (${evalCount})` : `Buổi điều trị (${sessionCount})`}>
+            {filterChoices}
+          </Disclosure>
+        ) : filterChoices
       ) : null}
       {tab === 'lich-su' && (
         <Card>
@@ -151,7 +159,7 @@ export default function WoundHistory() {
           {groupImagesByDay(images, w.id).map((g) => (
             <View key={g.key} style={{ gap: 8 }}>
               <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }}>
-                {g.date ? `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ'} · {g.images.length} ảnh
+                {g.date ? isDoctor ? `Chụp · ${recordDay(g.date, today)}` : `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ'} · {g.images.length} ảnh
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {g.images.map((im) => (
@@ -183,7 +191,7 @@ export default function WoundHistory() {
               <AreaProgress code={w.code} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={isDoctor} markers={isDoctor ? courseMarkers : []} accountName={(id) => account(id)?.name} photoStrip={!isDoctor} />
             </Card>
           ) : (
-            <MeasurementList
+            <MeasurementList today={isDoctor ? today : undefined}
               entries={measurementHistory({ woundId: w.id, images, evaluations: data.evaluations, isDoctor })}
               images={images}
               accountName={(id) => account(id)?.name}
@@ -196,7 +204,7 @@ export default function WoundHistory() {
   );
 
   function monthOf(entry: TimelineEntry) {
-    return entry.dateKnown ? `Tháng ${fmtDate(entry.at).slice(3)}` : 'Ngày chưa rõ';
+    return entry.dateKnown ? `Tháng ${fmtDate(isDoctor ? localDay(entry.at) : entry.at).slice(3)}` : 'Ngày chưa rõ';
   }
 
   function showState(entry: TimelineEntry) {
@@ -206,14 +214,14 @@ export default function WoundHistory() {
 
   function timelineRow(entry: TimelineEntry) {
     const meta = KIND_META[entry.kind];
-    const day = entry.dateKnown ? fmtDate(entry.at) : 'Ngày chụp chưa rõ';
+    const day = entry.dateKnown ? (isDoctor ? recordDay(entry.at, today) : fmtDate(entry.at)) : 'Ngày chụp chưa rõ';
     let title: string = meta.label;
     let sub = day;
     if (entry.kind === 'danh-gia') {
       const e = data.evaluations.find((x) => x.id === entry.id);
       if (e) {
         title = `Đánh giá · ${TREND[e.trend].label}`;
-        sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}${isDoctor ? ` · ${e.visibleToPatient ? 'bệnh nhân xem được' : 'chỉ nội bộ'}` : ''}`;
+        sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''}${isDoctor ? ` · ${e.visibleToPatient ? 'hiện với bệnh nhân' : 'chỉ nội bộ'}` : ''}`;
       }
     } else if (entry.kind === 'anh') {
       const im = images.find((x) => x.id === entry.id);
@@ -225,13 +233,13 @@ export default function WoundHistory() {
       const pl = data.plans.find((x) => x.id === entry.id);
       if (pl) {
         title = `Phác đồ · phiên bản ${pl.version}`;
-        sub = `${day} · ${PLAN_STATUS[pl.status].label.toLowerCase()}${entry.state === 'xac-nhan' ? ', bác sĩ đã xác nhận' : ''}`;
+        sub = `${day} · ${PLAN_STATUS[pl.status].label.toLowerCase()}${entry.state === 'xac-nhan' ? ', đã xác nhận' : ''}`;
       }
     } else {
       const s = woundSessions.find((x) => x.sessionId === entry.id);
       if (s) {
         title = `Buổi điều trị · ${s.durationMin} phút`;
-        sub = `${fmtDateTime(s.start)} · ${SESSION_STATUS[s.status]} · ${SESSION_SOURCE[s.source]}`;
+        sub = `${isDoctor ? recordMoment(s.start, today) : fmtDateTime(s.start)} · ${SESSION_STATUS[s.status]} · ${SESSION_SOURCE[s.source]}`;
       }
     }
     return (
@@ -252,7 +260,8 @@ export default function WoundHistory() {
 }
 
 /** Danh sách kết quả đo đã lưu. Mỗi nguồn ghi rõ, số tham khảo tách riêng và không bao giờ trình bày như số đo (QĐ-1). */
-function MeasurementList({ entries, images, accountName, onOpen }: {
+function MeasurementList({ entries, images, accountName, onOpen, today }: {
+  today?: string;
   entries: MeasurementEntry[];
   images: { id: string; areaCm2: number | null; measureMethod?: string; history: { at: string; by: string; toArea: number | null }[]; capture?: { manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } } }[];
   accountName: (id: string) => string | undefined;
@@ -264,7 +273,7 @@ function MeasurementList({ entries, images, accountName, onOpen }: {
       <Muted>Diện tích theo dõi là số bác sĩ đo.</Muted>
       {entries.length === 0 && <Empty icon="resize-outline" text="Chưa có kết quả đo nào được lưu cho vết thương này." />}
       {entries.map((m, i) => {
-        const day = m.dateKnown ? fmtDate(m.at) : 'Ngày chụp chưa rõ';
+        const day = m.dateKnown ? (today ? recordDay(m.at, today) : fmtDate(m.at)) : 'Ngày chụp chưa rõ';
         const im = m.recordKind === 'anh' ? images.find((x) => x.id === m.recordId) : undefined;
         const src = m.kind === 'bac-si' && im ? measurementSource(im) : null;
         return (

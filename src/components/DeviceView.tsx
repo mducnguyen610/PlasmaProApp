@@ -1,3 +1,4 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -10,7 +11,6 @@ import { ProgressRows } from '@/components/CourseCard';
 import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/course';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { CARE_ITEMS, careStatus, LIFECYCLE } from '@/lib/maintenance';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
@@ -209,7 +209,8 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
           variant="secondary"
           onPress={() => {
             const r = simulateSession(device.id);
-            notify(r.ok ? 'Phiên hoàn tất (mô phỏng)' : 'Thiết bị ngắt / chưa đồng bộ (mô phỏng)', r.message);
+            if (r.ok) success('Phiên hoàn tất (mô phỏng)', r.message);
+            else notify('Thiết bị ngắt / chưa đồng bộ (mô phỏng)', r.message);
           }}
         />
       </Card>}

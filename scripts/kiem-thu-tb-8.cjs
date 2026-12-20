@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8600';
-const OUT = process.argv[3] || '.';
+const OUT = process.argv[3] || path.join(__dirname, '..', 'test-results', 'tb-8');
 fs.mkdirSync(OUT, { recursive: true });
 const PHOTO = path.join(__dirname, '..', 'assets', 'demo', 'demo_1.png');
 const results = [];

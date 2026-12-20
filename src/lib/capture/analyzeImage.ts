@@ -1,3 +1,6 @@
+import type { Point } from '../imageLabel';
+import { seedContour } from './seedContour';
+import { discardTempPhoto } from './tempPhoto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { evaluatePixels, unknownQuality } from './quality';
@@ -30,4 +33,27 @@ export async function detectInPhoto(uri: string): Promise<WoundDetection | null>
     const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 4, maxMemoryUsageInMB: 32 });
     return detectWound(decoded.data, decoded.width, decoded.height);
   } catch { return null; }
+}
+
+/** Chỉ chạy trên ảnh đại diện, sau khi đã chọn vết. */
+export async function refineInPhoto(photo: { uri: string; width: number; height: number }, target: Point, cancelled: () => boolean): Promise<Point[] | null> {
+  const context = ImageManipulator.manipulate(photo.uri);
+  let temp: string | undefined;
+  try {
+    const longest = Math.min(512, Math.max(photo.width, photo.height));
+    context.resize(photo.width >= photo.height ? { width: longest } : { height: longest });
+    const rendered = await context.renderAsync();
+    try {
+      if (cancelled()) return null;
+      const small = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.94, base64: true });
+      temp = small.uri;
+      if (cancelled() || !small.base64) return null;
+      const bytes = Uint8Array.from(atob(small.base64), c => c.charCodeAt(0));
+      const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 32 });
+      return seedContour(decoded.data, decoded.width, decoded.height, target);
+    } finally { rendered.release(); }
+  } finally {
+    context.release();
+    if (temp && temp !== photo.uri) void discardTempPhoto([temp]);
+  }
 }

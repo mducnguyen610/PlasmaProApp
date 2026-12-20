@@ -1,12 +1,11 @@
+import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
-import { Button, Card, Chip, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
+import { Button, Card, Chip, Header, InfoRow, Muted, Screen } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
-import { notify } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import { Text } from '@/components/Text';
 import { C, T } from '@/theme';
@@ -15,7 +14,6 @@ import { C, T } from '@/theme';
 export default function AdminLogDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, me, resolveSyncError } = useStore();
-  const [done, setDone] = useState(false);
   if (!me || me.role !== 'admin') return <NoAccess />;
   const e = data.syncErrors.find((x) => x.id === id);
   if (!e) return <NoAccess notFound />;
@@ -27,14 +25,13 @@ export default function AdminLogDetail() {
       notify('Chưa đánh dấu được', x instanceof Error ? x.message : String(x));
       return;
     }
-    setDone(true);
+    success('Đã đánh dấu lỗi là đã xử lý');
   };
   // Stage 9A (bố cục riêng Q04b): nội dung lỗi là tiêu đề của thẻ chính, trạng thái cạnh đó; thời điểm chỉ còn ở một chỗ (bỏ phụ đề
   // trùng). Nút "Đánh dấu đã xử lý" ở chân màn nên luôn thấy; lối sang nhật ký thiết bị ngay dưới thẻ. Thao tác không đổi.
   return (
     <Screen header={<Header back title="Chi tiết lỗi" />}
       footer={!e.resolved ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" onPress={resolve} /> : undefined}>
-      {done && <Notice tone="green" icon="checkmark-circle-outline">Đã đánh dấu đã xử lý.</Notice>}
       <Card hero>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
           <Ionicons name={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'} size={26} color={e.resolved ? C.green : C.red} style={{ marginTop: 1 }} />

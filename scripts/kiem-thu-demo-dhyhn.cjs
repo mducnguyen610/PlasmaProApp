@@ -31,11 +31,7 @@ const rec = (id, name, pass, detail = '') => {
   };
   const login = async (p, user = 'bacsi') => {
     await p.goto(BASE + '/'); await p.waitForTimeout(1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
-    await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1000);
-    const cb = p.getByRole('checkbox');
-    if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, user);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(600); }
   };
   const go = async (p, url) => { await p.goto(BASE + url); await p.waitForTimeout(1500); };
@@ -326,6 +322,7 @@ const rec = (id, name, pass, detail = '') => {
     // G08 Số liệu dữ liệu (02/12/2026: gộp vào Hình ảnh, mục "Tổng quan dữ liệu"): đủ số liệu, không có nút xuất cho bác sĩ.
     // 07/12/2026: trạng thái theo quy tắc điều kiện xuất chung với quản trị (imageLabel.exportBlockers).
     await go(p, '/doctor/dataset');
+    await p.getByTestId('menu-album').click(); await p.waitForTimeout(400);
     await p.getByTestId('tong-quan-du-lieu').first().click(); await p.waitForTimeout(500);
     const stats = (await p.locator('[data-testid="so-lieu"]').innerText()) + ' ' + (await p.locator('[data-testid="so-trang-thai"]').innerText());
     const exportBtn = await p.getByRole('button', { name: /Tải bộ dữ liệu|Xuất/ }).count();
@@ -348,7 +345,8 @@ const rec = (id, name, pass, detail = '') => {
       filtered > 0 && filtered <= total && /\d{2}\/\d{2}\/\d{4}/.test(rowText) && /BN001 · VT\d+/.test(rowText) && /Nhận diện/.test(detText) && /AI\/AR/.test(detText) && /tham chiếu/i.test(detText) && /Kiểm chứng/.test(detText), `${total} -> ${filtered} | ${rowText.replace(/\s+/g, ' ')}`);
     // G11 Đánh giá: danh sách và lối tạo mới.
     await go(p, '/doctor/evaluations');
-    rec('G11', 'Màn Đánh giá có lịch sử và lối "Đánh giá mới"', await p.locator('[data-testid^="danh-gia-"]').count() > 0 && await has(p, 'Đánh giá mới'));
+    await p.getByRole('tab', { name: 'Đã đánh giá' }).click();
+    rec('G11', 'Đánh giá mở lịch sử từ tab, bỏ nút tạo trùng', await p.locator('[data-testid^="danh-gia-"]').count() > 0 && !(await has(p, 'Đánh giá mới')));
     await shot(p, 'G11-danh-gia');
     rec('G-ERR', 'Không có lỗi JavaScript ở các ca chung', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();

@@ -129,7 +129,7 @@ export interface Wound {
 }
 
 /** 01/12/2026: kiểm chứng kết quả nhận diện và diện tích AI/AR của bác sĩ. */
-export type VerificationStatus = 'match' | 'mismatch' | 'no_result';
+export type VerificationStatus = 'not_reviewed' | 'match' | 'mismatch' | 'no_result';
 export interface ImageVerification {
   status: VerificationStatus;
   /** Diện tích tham chiếu bác sĩ đo (cm²), không bao giờ chép từ AI. null là không đo. */
@@ -161,9 +161,9 @@ export interface WoundImage {
   pwatAi?: PwatAiPrediction[];
   woundId: string;
   patientId: string;
-  /** Đường dẫn tệp trên máy; null nếu là ảnh mô phỏng đóng gói sẵn. */
+  /** Đường dẫn tệp trên máy; null nếu là ảnh mẫu đóng gói sẵn. */
   uri: string | null;
-  /** Chỉ số ảnh mô phỏng trong assets/demo. */
+  /** Mã ảnh trong assets/public-wounds. Các mã 1 đến 6 là ảnh mẫu đã ngừng sử dụng. */
   demoAsset?: number;
   ext: 'jpg' | 'jpeg' | 'png' | 'heic' | 'webp';
   filename: string;
@@ -244,7 +244,7 @@ export interface WoundImage {
   /** 09/12/2026: ảnh này chụp lại thay cho ảnh khác cùng lượt khám. */
   replaces?: string;
   /**
-   * 16/12/2026: bộ 3–5 ảnh của một vết trong một lần khám (captureSet.ts). Ảnh cũ (trước bộ ảnh) để trống: đọc như bộ một ảnh.
+   * 16/12/2026: bộ 1–5 ảnh của một vết trong một lần khám (captureSet.ts). Ảnh cũ (trước bộ ảnh) để trống: đọc như bộ một ảnh.
    * setRole 'representative': ảnh đại diện, nơi duy nhất có đo, hiệu chuẩn, gán nhãn. 'supporting': ảnh bổ sung, chỉ ảnh gốc,
    * không nhãn hình học (không chép từ ảnh đại diện), không tính là ảnh thiếu nhãn, không vào tập có nhãn.
    */
@@ -253,7 +253,7 @@ export interface WoundImage {
   setRole?: 'representative' | 'supporting';
 }
 
-/** 16/12/2026: một bộ ảnh (3–5 ảnh) của một vết thương trong một lần khám. */
+/** 16/12/2026: một bộ ảnh (1–5 ảnh) của một vết thương trong một lần khám. */
 export interface CaptureSet {
   id: string;
   patientId: string;
@@ -283,6 +283,7 @@ export interface CaptureSet {
  * Tiếp tục đúng bệnh nhân, vết thương (hoặc vị trí vết mới) và lần khám; lưu bộ ảnh thì xóa nháp.
  */
 export interface CaptureSetDraft {
+  annotation?: { captureId: string; state: string };
   id: string;
   by: string;
   /** Tham số mở buồng chụp (luồng, bệnh nhân, vết, vị trí, nguyên nhân, lần khám) để mở lại đúng ngữ cảnh. */
@@ -689,6 +690,9 @@ export interface DeviceLinkLog {
 }
 
 export interface AppData {
+  /** Index riêng, không đưa vào Patient, WoundImage, Drive hoặc tập AI. */
+  demoBarcodeLinks?: import('./demoBarcode').DemoLink[];
+  barcodeLinks?: import('./barcode').BarcodeLink[];
   accounts: Account[];
   patients: Patient[];
   wounds: Wound[];
@@ -733,11 +737,12 @@ export interface AppData {
   labelDrafts?: LabelEditDraft[];
   /** 14/12/2026: mọi phiên bản danh mục tiêu chí đánh giá (criteriaCatalog.ts). Trống: dùng danh mục mặc định phiên bản 1. */
   criteriaCatalogs?: CriteriaCatalog[];
-  /** 16/12/2026: bộ ảnh 3–5 ảnh và nháp bộ ảnh đang chụp. Tùy chọn để dữ liệu cũ đọc được. */
+  /** 16/12/2026: bộ ảnh 1–5 ảnh và nháp bộ ảnh đang chụp. Tùy chọn để dữ liệu cũ đọc được. */
   captureSets?: CaptureSet[];
   captureDrafts?: CaptureSetDraft[];
   /** 16/12/2026: đợt khảo sát và phản hồi khảo sát bộ tiêu chí (criteriaSurvey.ts). Tùy chọn để dữ liệu cũ đọc được. */
   surveyCampaigns?: SurveyCampaign[];
+  experienceResponses?: import("./experienceSurvey").Experience[];
   surveyResponses?: SurveyResponse[];
   counters: { image: number; patient: number };
 }

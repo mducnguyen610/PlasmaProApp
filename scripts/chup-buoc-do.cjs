@@ -25,9 +25,7 @@ async function session(b) {
   const go = async (u, t = 1800) => { await p.goto(BASE + u); await p.waitForTimeout(t); };
   const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, src]);
   await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi'); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-  const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, 'bacsi');
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   const has = async (id) => (await vis(p.locator(`[data-testid="${id}"]`)).count()) > 0;
   const btn = (name) => vis(p.getByRole('button', { name, exact: true })).last();
@@ -103,8 +101,8 @@ async function walk(b, prefix, fit) {
     if (await s.has('anh-huong-dau') && !done.has('head')) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.shot(prefix, 'huong-dau'); done.add('head'); await s.adv(); continue; }
     if (await s.hasBtn('Xác nhận đường viền')) { await s.shot(prefix, 'duong-vien'); await s.click(s.btn('Xác nhận đường viền'), 700); continue; }
     if (await s.has('buoc-vung-mo') && !done.has('tissue')) { await s.shot(prefix, 'vung-mo'); done.add('tissue'); await s.adv(); continue; }
-    if (await s.has('anh-duong-dai') && await s.hasBtn('Xác nhận đường dài')) { await s.tap('anh-duong-dai', 0.33, 0.52); await s.tap('anh-duong-dai', 0.62, 0.52); await s.shot(prefix, 'chieu-dai'); await s.click(s.btn('Xác nhận đường dài'), 700); continue; }
-    if (await s.has('anh-duong-rong') && await s.hasBtn('Xác nhận đường rộng')) { await s.tap('anh-duong-rong', 0.47, 0.38); await s.tap('anh-duong-rong', 0.47, 0.66); await s.shot(prefix, 'chieu-rong'); await s.click(s.btn('Xác nhận đường rộng'), 700); continue; }
+    if (await s.has('anh-duong-dai') && await s.hasBtn('Xác nhận chiều dài')) { await s.tap('anh-duong-dai', 0.33, 0.52); await s.tap('anh-duong-dai', 0.62, 0.52); await s.shot(prefix, 'chieu-dai'); await s.click(s.btn('Xác nhận chiều dài'), 700); continue; }
+    if (await s.has('anh-duong-rong') && await s.hasBtn('Xác nhận chiều rộng')) { await s.tap('anh-duong-rong', 0.47, 0.38); await s.tap('anh-duong-rong', 0.47, 0.66); await s.shot(prefix, 'chieu-rong'); await s.click(s.btn('Xác nhận chiều rộng'), 700); continue; }
     if (st === 'Kiểm chứng') {
       if (!done.has('manual')) { await s.shot(prefix, 'kiem-chung'); await s.click(s.vis(p.getByRole('button', { name: /^(Ghi|Sửa) số đo thủ công$/ })).last(), 600); continue; }
       await s.shot(prefix, 'kiem-chung-co-so-do'); await s.adv(800); continue;

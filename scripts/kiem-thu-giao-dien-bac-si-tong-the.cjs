@@ -42,9 +42,7 @@ async function session(W = 390, H = 844) {
   const store = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   const overflow = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi'); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-  const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+  await require('./chon-vai-tro.cjs')(p, 'bacsi');
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   await patch(seed().replace(/return d;\s*$/, EXTRA));
   return { b, p, vis, tid, has, text, body, go, clickId, btn, click, patch, store, overflow };
@@ -55,8 +53,8 @@ async function session(W = 390, H = 844) {
   // ===== T1. Trang chủ: Đang thực hiện, huy hiệu =====
   await s.go('/doctor');
   await check('T1-01 trang chủ có "Đang thực hiện" với lần khám đang mở và phiếu nháp', (await s.has('dang-thuc-hien')) && /Lần khám đang mở/.test(await s.text('dang-thuc-hien')) && /Bước 2\/6/.test(await s.text('dang-thuc-hien')), await s.text('dang-thuc-hien'));
-  await check('T1-02 ô Đánh giá có huy hiệu số nháp = 1', (await s.text('huy-hieu-evaluations')) === '1', await s.text('huy-hieu-evaluations'));
-  const draftItem = s.vis(s.p.locator('[data-testid^="dang-lam-"]')).filter({ hasText: 'Phiếu đánh giá' }).first();
+  await check('T1-02 Phiếu nháp hiện trực tiếp, không lặp huy hiệu đỏ', !(await s.has('huy-hieu-evaluations')) && /Đánh giá nháp/.test(await s.text('dang-thuc-hien')));
+  const draftItem = s.vis(s.p.locator('[data-testid^="dang-lam-"]')).filter({ hasText: 'Đánh giá nháp' }).first();
   await draftItem.click(); await s.p.waitForTimeout(2200);
   await check('T1-03 chạm phiếu nháp: mở đúng nháp D-1 của VT02, đúng bước 2/6', /\/evaluate\/w-4/.test(s.p.url()) && /nhap=D-1/.test(s.p.url()) && /2\/6/.test(await s.body()), s.p.url());
   await s.clickId('menu-phieu', 500);
@@ -67,7 +65,7 @@ async function session(W = 390, H = 844) {
   await check('T1-05 chạm lần khám đang mở: mở chi tiết lượt LK04 của BN003', /\/visits\/V-OPEN/.test(s.p.url()) && /LK04/.test(await s.body()), s.p.url());
   await s.patch("d.evaluationDrafts = []; d.visits = d.visits.filter((v) => v.id !== 'V-OPEN'); d.labelDrafts = []; return d;");
   await s.go('/doctor');
-  await check('T1-06 không còn việc dở: ẩn mục "Đang thực hiện"', !(await s.has('dang-thuc-hien')) && !/Đang thực hiện/.test(await s.body()));
+  await check('T1-06 vẫn hiện mục Đang thực hiện khi trống', /Không có công việc đang thực hiện/.test(await s.text('dang-thuc-hien')));
   await s.b.close();
 
   // ===== T2. Danh sách bệnh nhân, thẻ vết, thiếu dữ liệu =====

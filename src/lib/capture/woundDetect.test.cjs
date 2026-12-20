@@ -86,3 +86,10 @@ for (let k = 1; k <= 6; k++) {
 }
 
 console.log('woundDetect: tất cả kiểm thử đạt');
+
+for (const gray of [15, 128, 255]) {
+  const result = detectWound(new Uint8Array(32 * 32 * 3).fill(gray), 32, 32, 3);
+  assert.equal(result.found, false);
+  assert.equal(result.meanLuma, gray);
+  assert.equal(result.clippedFraction, gray === 255 ? 1 : 0);
+}

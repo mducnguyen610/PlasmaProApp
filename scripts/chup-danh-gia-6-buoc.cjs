@@ -24,9 +24,7 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
   const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, src]);
   const login = async (u) => {
     await go('/', 800); await p.evaluate((k) => { const d = localStorage.getItem(k); localStorage.clear(); if (d) localStorage.setItem(k, d); }, KEY); await go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(u); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, u);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   const tid = (id) => vis(p.locator(`[data-testid="${id}"]`)).last();
@@ -83,8 +81,7 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
   if (MODE === 'sau') {
     const next = async () => { for (const n of ['Tiếp tục', 'Xem lại', 'Về Xem lại']) if (await hasBtn(n)) return clickBtn(n, 900); return false; };
     await go('/doctor/evaluations');
-    await clickBtn('Đánh giá mới', 800);
-    await shot('01-danh-sach-chon-vet');
+    await shot('01-danh-sach-can-danh-gia');
     await go('/new-evaluation/w-4?imageId=IMG9303', 2500);
     await shot('02-buoc-1-kich-thuoc');
     await full('02b-buoc-1-toan-trang');

@@ -1,12 +1,11 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
+import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { AreaGrid, SitePanel } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
@@ -39,7 +38,6 @@ export default function WoundEdit() {
   const dupes = w && complete ? sameLocationWounds(data.wounds, w.patientId, loc as LocationCode, w.id, detail) : [];
   const [group, setGroup] = useState(w?.group ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const sameCode = (a: Partial<LocationCode>, b?: LocationCode) => !!b && a.region === b.region && a.site === b.site && a.side === b.side;
@@ -55,7 +53,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back title="Chỉnh sửa vị trí" />}>
+      <Screen header={<Header back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -66,14 +64,13 @@ export default function WoundEdit() {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
-    setFailure(null);
     try {
       await updateWound(w.id, patch);
       allowLeave();
-      notify('Đã lưu vị trí', `${w.code} giữ nguyên mã vết, ảnh, số đo và lịch sử điều trị.`);
+      success('Đã lưu vị trí', `${w.code} giữ nguyên mã vết, ảnh, số đo và lịch sử điều trị.`);
       leave();
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : String(e));
+      notify('Chưa lưu được vị trí', e instanceof Error ? e.message : String(e), () => void doSave(patch));
     } finally {
       saving.current = false;
       setBusy(false);
@@ -106,17 +103,15 @@ export default function WoundEdit() {
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header back title="Chỉnh sửa vị trí" />}
+      header={<Header back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}
       footer={
         <View style={{ gap: 8 }}>
-          {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button style={{ flex: 1 }} label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
-            <Button style={{ flex: 1 }} label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />
-          </View>
+          <BottomActionBar>
+            <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
+            <Button label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />
+          </BottomActionBar>
         </View>
       }>
-      <ClinicalContext patient={p} wound={w} />
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
       <Card style={{ gap: 14 }}>
         <InfoRow label="Vị trí đang lưu" value={w.location} />

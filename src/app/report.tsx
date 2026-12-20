@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,7 +8,6 @@ import { Text } from '@/components/Text';
 
 import { Button, Card, Chip, Disclosure, Field, Header, Muted, Screen, Segmented } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { notify } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import { C, size, T } from '@/theme';
@@ -56,7 +56,7 @@ export default function Report() {
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    notify('Đã lưu trên điện thoại', `Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ. ${kind === 'device' ? 'Bác sĩ phụ trách và quản trị thiết bị' : 'Bác sĩ phụ trách'} chỉ thấy khi xem trên cùng máy. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Đừng chờ trả lời trong ứng dụng.`);
+    success('Đã lưu trên điện thoại', `Báo cáo chỉ lưu trên điện thoại này, chưa gửi lên máy chủ. ${kind === 'device' ? 'Bác sĩ phụ trách và quản trị thiết bị' : 'Bác sĩ phụ trách'} chỉ thấy khi xem trên cùng máy. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Đừng chờ trả lời trong ứng dụng.`);
     router.back();
   };
 
@@ -64,7 +64,7 @@ export default function Report() {
   return (
     // Giai đoạn 5 giao diện theo tác vụ: nút Gửi ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
-    <Screen header={<Header back title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : fixedKind === 'symptom' ? 'Báo bất thường vết thương' : 'Báo triệu chứng / sự cố'} titleLines={2} />}
+    <Screen header={<Header back title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : fixedKind === 'symptom' ? 'Báo bất thường vết thương' : 'Báo triệu chứng / sự cố'} />}
       footer={<Button label="Gửi" icon="send" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để gửi.' : 'Nhập mô tả sự cố để gửi.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh
@@ -129,7 +129,7 @@ export default function Report() {
                 </View>
               </View>
             ))}
-            <Muted>Trạng thái do bác sĩ đánh dấu khi mở ứng dụng. Ứng dụng không hẹn thời gian trả lời.</Muted>
+            <Muted>Bác sĩ cập nhật trạng thái khi mở ứng dụng. Chưa có thời gian trả lời cố định.</Muted>
           </Disclosure>
         </Card>
       )}

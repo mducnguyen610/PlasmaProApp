@@ -110,11 +110,13 @@ t('C04 không có câu trả lời chọn sẵn; phần A tự điền khoa, kh�
   const c = base().surveyCampaigns![0];
   const r = newResponse({ id: 'r1', campaign: c, doctor: bs1, now });
   assert.deepEqual(r.criteria, {}); assert.deepEqual(r.likert, {}); assert.equal(r.partA.departmentId, 'K-NGTH');
-  assert.equal(responseProblems(TRIAL_CATALOG, r).length, 1 + 25 + 9, 'khoa đã tự điền');
+  assert.equal(responseProblems(TRIAL_CATALOG, r).length, 1 + 23 + 9, 'khoa đã tự điền; 23 tiêu chí trên phiếu (bỏ chiều dài, chiều rộng)');
   for (const k of Object.keys(r)) assert.ok(!/patient|benh/i.test(k), k);
 });
-t('C05 phần B 12 tiêu chí cốt lõi, phần C 13 tiêu chí bổ sung; lựa chọn đúng theo tầng', () => {
-  assert.equal(surveyCriteria(TRIAL_CATALOG, 'core').length, 12);
+t('C05 phần B 10 tiêu chí cốt lõi trên phiếu (không hỏi chiều dài, chiều rộng đã bỏ khỏi phiếu), phần C 13 tiêu chí bổ sung; lựa chọn đúng theo tầng', () => {
+  const core = surveyCriteria(TRIAL_CATALOG, 'core').map((c) => c.id);
+  assert.equal(core.length, 10);
+  assert.ok(!core.includes('size-length') && !core.includes('size-width'), core.join(','));
   assert.equal(surveyCriteria(TRIAL_CATALOG, 'extra').length, 13);
   const c = base().surveyCampaigns![0];
   const r = fullAnswers(newResponse({ id: 'r1', campaign: c, doctor: bs1, now }));
@@ -209,6 +211,8 @@ t('C13 thống kê sử dụng: tách đã hiện mà bỏ trống với không 
   assert.deepEqual([row('size-depth').shown, row('size-depth').notShown, row('size-depth').notApplicable], [1, 1, 1]);
   assert.deepEqual([row('sym-pain').blankShown, row('sym-pain').unable], [1, 1]);
   assert.equal(row('exu-amount').manual, 1);
+  assert.equal(row('size-length'), undefined, 'chiều dài không còn trên phiếu: không có dòng thống kê');
+  assert.equal(row('size-width'), undefined, 'chiều rộng không còn trên phiếu: không có dòng thống kê');
 });
 t('C14 CSV: mã phản hồi, mã đợt, phiên bản; không có thông tin bệnh nhân; chống chèn công thức; nháp không xuất', () => {
   let d: D = { ...base(), evaluations: [ev('e1', 'u-bs1')] };
@@ -220,6 +224,7 @@ t('C14 CSV: mã phản hồi, mã đợt, phiên bản; không có thông tin b�
   const csv = surveyCsv(d, submittedResponses(d));
   const lines = csv.replace(/^﻿/, '').split('\r\n');
   assert.ok(lines[0].startsWith('response_id,campaign_id,survey_version,catalog_version,catalog_label'));
+  // Phản hồi có câu trả lời cho cả 25 tiêu chí (như phản hồi gửi trước khi bỏ chiều dài, chiều rộng khỏi phiếu): CSV giữ đủ 25 dòng.
   assert.equal(lines.length, 1 + 4 + 25 + 9 + 1 + 1);
   assert.ok(lines.every((l) => l.startsWith('r1,KS-V1-DOT1,KS-1.0,') || l.startsWith('response_id')));
   assert.ok(csv.includes(`"'=HYPERLINK(""x"")"`));

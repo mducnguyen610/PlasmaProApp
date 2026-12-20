@@ -6,7 +6,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, SectionTitle } from '@/components/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
-import { notify } from '@/lib/dialog';
+import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
@@ -36,7 +36,7 @@ export default function ReportDetail() {
     .sort((a, b) => Number(a.handled) - Number(b.handled) || b.date.localeCompare(a.date));
   const handle = async () => {
     setBusy(true);
-    try { await setReportHandled(r.id); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await setReportHandled(r.id); success('Đã xử lý báo cáo'); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   return (
     <Screen header={<Header back title="Báo cáo bất thường" subtitle={p ? `Hồ sơ ${p.code}` : undefined} />}>
@@ -49,7 +49,8 @@ export default function ReportDetail() {
         <Text style={{ color: C.text }}>{r.content}</Text>
         <InfoRow label="Thời điểm báo" value={fmtDateTime(r.date)} />
         {/* 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định". */}
-        {r.kind === 'device' && !r.deviceId ? <InfoRow label="Máy" value="Chưa xác định" /> : null}
+        {r.kind === 'device' && <InfoRow label="Máy" value={d?.code ?? 'Chưa xác định'} />}
+        {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={`${w.code} · ${w.location}`} />}
         {canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}
         {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu đã xử lý.</Muted> : null}
       </Card>
@@ -60,7 +61,7 @@ export default function ReportDetail() {
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
         {w ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={`${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
-        {d ? <LinkRow testID="mo-thiet-bi" icon="plug-zap" tone="teal" title={d.code}
+        {d ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}
       </ListCard>
 
@@ -68,7 +69,7 @@ export default function ReportDetail() {
         <SectionTitle>{`Báo cáo khác của ${p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
         <ListCard>
           {others.map((x) => (
-            <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plug-zap' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
+            <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
               title={reportTitle(x)} sub={`${fmtDateTime(x.date)} · ${x.handled ? 'Đã xử lý' : 'Chưa xử lý'}`}
               onPress={() => router.push({ pathname: '/reports/[id]', params: { id: x.id } })} />
           ))}

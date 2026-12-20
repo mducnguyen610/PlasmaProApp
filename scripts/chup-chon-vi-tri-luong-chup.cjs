@@ -35,9 +35,7 @@ const EXTRA = `
   const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, src]);
   const login = async () => {
     await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi'); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, 'bacsi');
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
     await patch(seedHsv(TODAY)); await patch(EXTRA);
   };
@@ -60,7 +58,7 @@ const EXTRA = `
     console.log('ảnh', name);
   };
   const title = async () => ((await has('ten-buoc')) ? (await tid('ten-buoc').innerText()).trim() : '');
-  const addRegion = () => click(vis(p.getByRole('button', { name: /^Thêm vùng (mô hạt|giả mạc)$/i })).last(), 500);
+  const addRegion = () => click(vis(p.getByRole('button', { name: /^Khoanh vùng (mô hạt|giả mạc)$/i })).last(), 500);
 
   /** Đi hết buồng chụp tới Xem lại, chụp ảnh từng màn (tiền tố pre). */
   const walk = async (pre) => {
@@ -103,7 +101,7 @@ const EXTRA = `
       if (/hướng/i.test(t)) {
         await tap('anh-huong-dau', 0.5, 0.08);
         await shot(`${pre}-05-huong-dau`);
-        if (!(await clickBtn('Xác nhận hướng đầu', 800))) await clickBtn('Xác nhận', 800);
+        if (!(await clickBtn('Xác nhận hướng', 800))) await clickBtn('Xác nhận', 800);
         continue;
       }
       if (/viền|bao/i.test(t)) {
@@ -116,11 +114,11 @@ const EXTRA = `
         }
         continue;
       }
-      if (/vùng mô/i.test(t)) {
+      if (/vùng mô|Chọn mô cho vùng/i.test(t)) {
         await shot(`${pre}-07a-vung-mo`);
         await click(tid('loai-mo-granulation'), 300);
         await addRegion();
-        await clickBtn('Xong vùng này', 500);
+        await clickBtn('Xác nhận vùng 1', 500);
         await shot(`${pre}-07b-vung-mo-da-ghi-nhan`);
         if (!(await clickBtn('Tiếp tục', 900))) await clickBtn('Tiếp', 900);
         continue;
@@ -128,13 +126,13 @@ const EXTRA = `
       if (/dài/i.test(t)) {
         await tap('anh-duong-dai', 0.33, 0.52); await tap('anh-duong-dai', 0.62, 0.52);
         await shot(`${pre}-08a-chieu-dai`);
-        await clickBtn('Xác nhận đường dài', 800);
+        await clickBtn('Xác nhận chiều dài', 800);
         continue;
       }
       if (/rộng/i.test(t)) {
         await tap('anh-duong-rong', 0.47, 0.38); await tap('anh-duong-rong', 0.47, 0.66);
         await shot(`${pre}-08b-chieu-rong`);
-        await clickBtn('Xác nhận đường rộng', 800);
+        await clickBtn('Xác nhận chiều rộng', 800);
         continue;
       }
       if (/Kiểm chứng/i.test(t)) {

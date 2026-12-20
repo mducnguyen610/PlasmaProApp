@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { DeviceView } from '@/components/DeviceView';
 import { NoAccess } from '@/components/Guard';
-import { Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Card, Header, InfoRow, Screen, SectionTitle } from '@/components/ui';
 import { reportsVisibleTo } from '@/lib/access';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
@@ -28,11 +28,11 @@ export default function DeviceScreen() {
       {me!.role !== 'patient' && (() => {
         // 30/11/2026: theo mã máy lưu lúc báo, không theo người đang giữ máy (máy giao lại không kéo theo báo cáo của người trước).
         const list = reportsVisibleTo(me, data).filter((r) => r.kind === 'device' && r.deviceId === d.id);
+        if (!list.length) return null;
         return <>
           <SectionTitle icon="warning-outline">Báo cáo sự cố thiết bị</SectionTitle>
           <Card>
-            {list.length === 0 ? <Muted>Không có báo cáo sự cố.</Muted>
-              : list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · đã xử lý' : ''}`} value={`${r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
+            {list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · đã xử lý' : ''}`} value={`${r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
           </Card>
         </>;
       })()}

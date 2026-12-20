@@ -57,8 +57,10 @@ export interface ARCaptureData {
 export interface ARCaptureResult { uri: string; width: number; height: number; ar: ARCaptureData }
 export interface ARSessionError { code: string; message: string }
 
-/** Khoảng cách gợi ý khi chụp vết thương; chỉ để hướng dẫn bố cục, chưa phải điều kiện đo. */
-export const AR_DISTANCE = { minM: 0.2, maxM: 0.6 } as const;
+/** Ngưỡng cho phép chụp AR rộng hơn khoảng cách khuyến nghị để có thể lấy trọn vết lớn. */
+export const AR_DISTANCE = { minM: 0.15, maxM: 0.6 } as const;
+export const RECOMMENDED_MAX_M = 0.20;
+export const CAPTURE_DISTANCE = `${AR_DISTANCE.minM * 100}–${RECOMMENDED_MAX_M * 100} cm`;
 export const AR_EVENT_MAX_AGE_MS = 1500;
 
 export type ARTone = 'green' | 'amber' | 'red' | 'gray';
@@ -87,8 +89,9 @@ export function arGuidance(event: ARTrackingEvent | null, receivedAt: number | n
     return { label: 'Đang tìm bề mặt', tone: 'amber', text: 'Hướng dấu + vào vết thương, quét chậm đến khi nhận được bề mặt da.', canCapture: true, step: 2 };
   }
   const cm = Math.round(d * 100);
-  if (d < AR_DISTANCE.minM) return { label: `Quá gần · ${cm} cm`, tone: 'amber', text: 'Đưa máy ra xa hơn, khoảng 20–60 cm.', canCapture: true, step: 2 };
-  if (d > AR_DISTANCE.maxM) return { label: `Quá xa · ${cm} cm`, tone: 'amber', text: 'Đưa máy lại gần vết thương, khoảng 20–60 cm.', canCapture: true, step: 2 };
+  if (d < AR_DISTANCE.minM) return { label: `Quá gần · ${cm} cm`, tone: 'amber', text: `Lùi máy để cách vết thương ${CAPTURE_DISTANCE}.`, canCapture: true, step: 2 };
+  if (d > AR_DISTANCE.maxM) return { label: `Quá xa · ${cm} cm`, tone: 'amber', text: `Đưa máy lại gần, cách vết thương ${CAPTURE_DISTANCE}.`, canCapture: true, step: 2 };
+  if (d > RECOMMENDED_MAX_M) return { label: `${cm} cm · có thể chụp`, tone: 'amber', text: `Nên đưa máy lại gần, cách vết thương ${CAPTURE_DISTANCE}.`, canCapture: true, step: 3 };
   return { label: `Sẵn sàng · ${cm} cm`, tone: 'green', text: 'Giữ máy song song với bề mặt vết thương rồi bấm chụp.', canCapture: true, step: 3 };
 }
 
@@ -130,9 +133,9 @@ export function tiltCos(forward?: number[], normal?: number[]): number | null {
 export function lightCheck(event: ARTrackingEvent | null, wound: WoundSignal | null): { ok: boolean | null; detail: string } {
   if (event?.ambientIntensity !== undefined && event.ambientIntensity < 350) return { ok: false, detail: 'Phòng thiếu sáng. Bật thêm đèn.' };
   if (event?.pixelIntensity !== undefined && event.pixelIntensity < 0.18) return { ok: false, detail: 'Phòng thiếu sáng. Bật thêm đèn.' };
-  if (wound?.found && wound.meanLuma !== null) {
-    if (wound.meanLuma < 55) return { ok: false, detail: 'Vết thương quá tối. Chiếu thêm đèn vào vết thương.' };
-    if (wound.clippedFraction > 0.12) return { ok: false, detail: 'Vết thương bị chói. Đổi góc hoặc giảm đèn chiếu thẳng.' };
+  if (wound && wound.meanLuma !== null) {
+    if (wound.meanLuma < 55) return { ok: false, detail: 'Ảnh quá tối. Bổ sung ánh sáng.' };
+    if (wound.clippedFraction > 0.12) return { ok: false, detail: 'Ảnh bị chói. Tránh chiếu đèn trực tiếp.' };
     return { ok: true, detail: 'Đủ sáng' };
   }
   if (event?.ambientIntensity !== undefined || event?.pixelIntensity !== undefined) return { ok: true, detail: 'Đủ sáng' };
@@ -154,9 +157,9 @@ export function assessCapture(input: {
     checks.push({ key: 'tracking', label: 'Theo dõi AR', ok: ok ? true : tracking ? false : null, detail: ok ? 'Ổn định' : g.text, required: true });
   }
   checks.push({
-    key: 'wound', label: 'Vết thương', required: true,
+    key: 'wound', label: 'Gợi ý viền', required: false,
     ok: freshWound?.found ? true : input.woundAt === null ? null : false,
-    detail: freshWound?.found ? 'Đã khoanh vùng' : 'Hướng camera vào vết thương, giữ toàn bộ vết thương trong khung.',
+    detail: freshWound?.found ? 'Đã khoanh vùng' : 'Có thể khoanh vết thương sau khi chụp.',
   });
   const light = lightCheck(ar ? tracking : null, freshWound);
   checks.push({ key: 'light', label: 'Độ sáng', required: true, ...light });
@@ -167,8 +170,8 @@ export function assessCapture(input: {
       key: 'distance', label: 'Khoảng cách', required: true,
       ok: cm === null ? null : d! >= AR_DISTANCE.minM && d! <= AR_DISTANCE.maxM,
       detail: cm === null ? 'Đang đo khoảng cách tới vết thương…'
-        : d! < AR_DISTANCE.minM ? `${cm} cm · quá gần, lùi máy ra (20–60 cm)`
-        : d! > AR_DISTANCE.maxM ? `${cm} cm · quá xa, đưa máy lại gần (20–60 cm)` : `${cm} cm`,
+        : d! < AR_DISTANCE.minM ? `${cm} cm · quá gần, lùi máy ra`
+        : d! > AR_DISTANCE.maxM ? `${cm} cm · quá xa, đưa máy lại gần` : `${cm} cm`,
     });
     const cos = tiltCos(tracking?.cameraForward, tracking?.planeNormal);
     checks.push({
@@ -179,9 +182,9 @@ export function assessCapture(input: {
   } else {
     checks.push({ key: 'distance', label: 'Khoảng cách', required: false, ok: null, detail: 'Cần bản cài có AR để đo' });
   }
-  const blocking = checks.find(c => (c.required && c.ok !== true) || (!c.required && c.ok === false));
+  const blocking = checks.find(c => c.required ? c.ok !== true : c.key === 'angle' && c.ok === false);
   const ready = !blocking;
-  const failed = checks.some(c => c.ok === false);
+  const failed = checks.some(c => c.key !== 'wound' && c.ok === false);
   return {
     checks, ready,
     headline: ready ? 'Đạt yêu cầu · có thể chụp' : blocking!.detail,

@@ -1,3 +1,5 @@
+import type { Point } from '../imageLabel';
+import { seedContour } from './seedContour';
 import { evaluatePixels, unknownQuality } from './quality';
 import { detectWound, type WoundDetection } from './woundDetect';
 import type { CaptureQuality, Roi } from './types';
@@ -28,4 +30,20 @@ export async function detectInPhoto(uri: string): Promise<WoundDetection | null>
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     return detectWound(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
   } catch { return null; }
+}
+
+/** Cùng bộ tìm đường viền với Android, đọc trực tiếp điểm ảnh trên web. */
+export async function refineInPhoto(photo: { uri: string; width: number; height: number }, target: Point, cancelled: () => boolean): Promise<Point[] | null> {
+  const image = new window.Image();
+  image.src = photo.uri;
+  await image.decode();
+  if (cancelled() || !image.naturalWidth || !image.naturalHeight) return null;
+  const ratio = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  const w = canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+  const h = canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(image, 0, 0, w, h);
+  return seedContour(ctx.getImageData(0, 0, w, h).data, w, h, target);
 }

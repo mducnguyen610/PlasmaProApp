@@ -9,7 +9,7 @@ import {
   criterionValues, ITEM_STATE_LABEL, itemState, resultText, type CustomAssessment, type DeptCriterion, type ItemResult,
 } from '@/lib/deptTemplate';
 import { PWAT_MAX } from '@/lib/pwat';
-import { C, T, raised } from '@/theme';
+import { C, T, doctorGroup } from '@/theme';
 
 /**
  * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
@@ -24,7 +24,7 @@ export type Scale = 'push' | 'pwat' | 'dept';
  */
 export const PUSH_UNAVAILABLE = 'Chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
 
-const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, ...raised } as const;
+const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, ...doctorGroup } as const;
 
 function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string; onPress: () => void; testID: string }) {
   return (
@@ -124,7 +124,7 @@ export function ResultRow({ criterion, value, onChange, first }: { criterion: De
         <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
           accessibilityLabel={`${criterion.label}: ${resultText(criterion, value)}. Chạm để chọn`}
           style={({ pressed }) => ({ minHeight: 44, minWidth: 128, maxWidth: 190, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: assessed ? C.primary : C.border, backgroundColor: assessed ? C.primarySoft : C.surfaceMuted, opacity: pressed ? 0.7 : 1 })}>
-          <Text style={{ flex: 1, color: assessed ? C.text : C.textSoft, fontWeight: assessed ? '700' : '500' }} numberOfLines={2}>{resultText(criterion, value)}</Text>
+          <Text style={{ flex: 1, color: assessed ? C.text : C.textSoft, fontWeight: assessed ? '700' : '500' }}>{resultText(criterion, value)}</Text>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} />
         </Pressable>
       </View>

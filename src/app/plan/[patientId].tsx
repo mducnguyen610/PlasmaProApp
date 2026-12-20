@@ -1,10 +1,11 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
+import { woundShortName } from '@/lib/woundLocation';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { DoseRows, PhaseList } from '@/components/CourseCard';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
 import { needsPatientAck, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
@@ -13,10 +14,9 @@ import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
 import { PLAN } from '@/theme.status';
-import { Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, suggestDurationSec } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
@@ -26,8 +26,8 @@ import { C, T } from '@/theme';
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {
   draft: 'Nháp: bệnh nhân không thấy và chưa nạp được.',
-  scheduled: 'Chờ áp dụng: phiên bản cũ còn hiệu lực tới ngày bắt đầu áp dụng.',
-  active: 'Đang áp dụng: cần mức năng lượng, thời gian điều trị và xác nhận của bác sĩ; sau khi lưu, bệnh nhân nạp được xuống máy.',
+  scheduled: 'Phiên bản cũ vẫn có hiệu lực đến ngày áp dụng phiên bản mới.',
+  active: 'Để áp dụng, bác sĩ cần đặt mức năng lượng, thời gian điều trị và xác nhận. Sau khi lưu, bệnh nhân có thể nạp liệu trình vào máy.',
   paused: 'Tạm dừng: bệnh nhân không nạp được cho tới khi đợt được áp dụng lại.',
   expired: 'Hết hạn: đã qua ngày kết thúc dự kiến, bệnh nhân không chạy được phiên cho tới khi bác sĩ gia hạn.',
   ended: 'Kết thúc: bệnh nhân không nạp được đợt này nữa.',
@@ -74,7 +74,7 @@ function PatientPlanCard({ plan, editorName }: { plan: TreatmentPlan; editorName
   return (
     <Card hero style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>Phiên bản {plan.version}</Text>
+        <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>{`Phiên bản ${plan.version}`}</Text>
         <StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />
       </View>
       <Text accessibilityRole="header" style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>LIỀU TRÊN MÁY</Text>
@@ -113,12 +113,12 @@ function CurrentPlanSummary({ plan, title, editorName }: { plan: TreatmentPlan; 
   const dose = [
     plan.doseLevel != null ? `Mức ${plan.doseLevel}` : 'Chưa đặt mức',
     plan.treatmentMode ? modeLabel(plan.treatmentMode) : null,
-    plan.durationSec != null ? `${fmtDuration(plan.durationSec)} mỗi lần` : 'chưa đặt thời gian',
-    `${plan.sessionsPerDay ?? 1} lần mỗi buổi`,
+    plan.durationSec != null ? `${fmtDuration(plan.durationSec)}/lần` : 'chưa đặt thời gian',
+    `${plan.sessionsPerDay ?? 1} lần/buổi`,
   ].filter(Boolean).join(' · ');
   return (
     <Card style={{ paddingVertical: 6 }} testID="b06-dang-ap-dung">
-      <Disclosure title={`${title}: phiên bản ${plan.version}`} summary={dose} below={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
+      <Disclosure title={`${title} · Phiên bản ${plan.version}`} summary={dose} below={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
         <View style={{ gap: 6, paddingBottom: 8 }}>
           {phasesOf(plan).map((ph, i) => (
             <Text key={i} style={{ color: C.textBody }}>{`${i + 1}. ${phaseLabel(ph)}, ${fmtDate(ph.from)} đến ${fmtDate(ph.to)}`}</Text>
@@ -175,6 +175,7 @@ export default function Plan() {
 }
 
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
+  const { width, fontScale } = useWindowDimensions();
   const { data, me, savePlan, savePlanDraft, discardPlanDraft } = useStore();
   const { patient, account, woundsOf, imagesOf, device } = useLookups();
   const p = patient(patientId);
@@ -266,8 +267,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = plans.filter((x) => x.status !== 'draft');
     const w0 = wounds.find((x) => x.id === woundId);
     return (
-      <Screen header={<Header back title="Đợt điều trị" />}>
-        <ClinicalContext patient={p} wound={w0 ?? null} />
+      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p.code, wound: w0?.code, location: w0?.location ?? 'Chưa chọn vết thương' }} />}>
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: x.code }))} />}
         {shown.length === 0 ? <Card><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
@@ -321,7 +321,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const changeWound = (v: string) => {
     if (v === woundId) return;
     if (!dirty) { setWoundId(v); return; }
-    confirm('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
+    confirmDanger('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
   };
   /** Bỏ dấu xác nhận khi lịch hoặc liều đổi (UX-02); ghi lại để báo bác sĩ ở bước Xác nhận. */
   const unconfirm = () => {
@@ -394,7 +394,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     });
     } catch (e) {
       // Lưu thất bại: giữ nguyên dữ liệu đã nhập và dấu xác nhận để bác sĩ thử lại.
-      return fail(3, `Chưa lưu được phiên bản: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
+      return notify('Chưa lưu được phiên bản', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
     } finally {
       saving.current = false;
     }
@@ -403,7 +403,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, review, notes, reason: '', confirmed: false }));
-    notify(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
+    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
   };
 
   // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
@@ -411,9 +411,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
       setInitial(snapshot);
-      notify('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
+      success('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
     } catch (e) {
-      setErr(`Chưa lưu được nháp: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
+      notify('Chưa lưu được nháp', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
     }
   };
 
@@ -421,8 +421,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
   return (
     <Screen
-      header={<Header back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'} />}
-      footer={
+      header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
+        identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
+      footer={(!blockedNew || dirty || !!savedDraft) && (
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
         {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -430,53 +431,53 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w?.code ?? ''}`} />
         </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {step > 0 && <View style={{ flex: 1 }}><Button label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} /></View>}
+        {!blockedNew && <BottomActionBar>
+          {step > 0 && <Button label="Bước trước" variant="ghost" onPress={() => setStep(step - 1)} />}
           {step < 3
-            ? <View style={{ flex: step > 0 ? 2 : 1 }}><Button label="Tiếp" icon="arrow-forward" onPress={() => setStep(step + 1)} /></View>
-            : <View style={{ flex: 2 }}><Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} /></View>}
+            ? <Button label="Tiếp tục" icon="arrow-forward" onPress={() => setStep(step + 1)} />
+            : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} />}
+        </BottomActionBar>}
         </View>
-        </View>
-      }>
-      {/* P0 G1: bệnh nhân và vết thương của đợt đang lập. */}
-      <ClinicalContext patient={p} wound={w ?? null} />
+      )}>
       {wounds.length > 1 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Vết thương</SectionTitle>
-          <Choices<string> value={woundId} onChange={changeWound} options={wounds.map((w) => ({ value: w.id, label: `${w.code} · ${w.location}` }))} />
-        </View>
+        <Disclosure title={w ? 'Đổi vết thương' : 'Chọn vết thương'} initiallyOpen={!w}>
+          <Choices<string> value={woundId} onChange={changeWound} options={wounds.map(item => ({
+            value: item.id, label: `${item.code} · ${item.location}`,
+          }))} />
+        </Disclosure>
       )}
       {base && (
         <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
       )}
       {isNewProtocol && woundId && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
-      <SectionTitle>{isNewProtocol ? (latest ? 'Phác đồ mới (sao chép nội dung phác đồ trước)' : 'Phác đồ mới') : `Phiên bản mới (${nextVersion})`}</SectionTitle>
       {!blockedNew && <Card>
-        {/* Biểu mẫu chia 3 bước (đề xuất 8): Lịch, Liều, Xác nhận. Lỗi đưa người dùng về đúng bước. */}
-        {/* Cùng kiểu thanh bước với T01 (V10); vẫn chạm được để chuyển bước như trước. */}
-        <StepRow steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
+        {isNewProtocol && latest && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
+        {!isNewProtocol && <Muted>{`Phiên bản mới (${nextVersion})`}</Muted>}
+        <Text accessibilityRole="header" style={{ fontSize: T.body, color: C.text, fontWeight: '500' }}>
+          {`Bước ${step + 1}/${STEP_NAME.length} · ${STEP_NAME[step]}`}
+        </Text>
+        <StepRow compact steps={STEP_NAME} step={step + 1} onStep={(n) => setStep(n - 1)} />
         {/* P1-03d: mỗi lỗi một dòng riêng. */}
         {err ? err.split('\n').map((line) => <Text key={line} accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{line}</Text>) : null}
         {step === 0 && (
           <>
-            <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Thông tin phác đồ</Text>
             {isNewProtocol
-              ? <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Trống thì hiện Phác đồ số 00n" />
+              ? <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Tự đặt tên theo số thứ tự" />
               : <InfoRow label="Phác đồ" value={view?.title ?? '—'} />}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>{isNewProtocol
+            <View style={{ flexDirection: width / fontScale < 350 ? 'column' : 'row', gap: 10 }}>
+              <View style={{ flex: width / fontScale < 350 ? undefined : 1 }}>{isNewProtocol
                 ? <Field label="Ngày bắt đầu" value={startVn} onChangeText={(v) => setStartVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
                 : <InfoRow label="Ngày bắt đầu" value={startVn} stack />}</View>
-              <View style={{ flex: 1 }}>{isNewProtocol
+              <View style={{ flex: width / fontScale < 350 ? undefined : 1 }}>{isNewProtocol
                 ? <Field label="Ngày kết thúc" value={endVn} onChangeText={(v) => setEndVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
                 : <InfoRow label="Ngày kết thúc dự kiến" value={endVn} stack />}</View>
             </View>
             {!isNewProtocol && (
               <>
-                <Muted>Đổi ngày kết thúc dùng Gia hạn ở thẻ Phác đồ, không tạo phiên bản.</Muted>
-                <Field label="Ngày bắt đầu áp dụng phiên bản mới" value={effVn} onChangeText={(v) => setEffVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy"
-                  hint="Phiên bản cũ còn hiệu lực đến ngày này rồi thành Đã thay thế." />
-                <Field label="Lý do đổi thông số" value={reason} onChangeText={setReason} placeholder="Ví dụ: vết thương cải thiện, giảm còn 3 buổi mỗi tuần" />
+                <Muted>Để đổi ngày kết thúc, chọn Gia hạn trong thẻ Phác đồ.</Muted>
+                <Field label="Ngày áp dụng bản mới" accessibilityLabel="Ngày bắt đầu áp dụng phiên bản mới" value={effVn} onChangeText={(v) => setEffVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy"
+                  hint="Bản mới thay bản cũ từ ngày này." />
+                <Field label="Lý do đổi thông số" value={reason} onChangeText={setReason} placeholder="Nhập lý do thay đổi" />
               </>
             )}
             <Field label="Ghi chú" optional value={notes} onChangeText={setNotes} multiline />

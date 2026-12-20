@@ -43,7 +43,7 @@ export function AssessmentSheetForm({ value, onChange, hasPrevious, previous, me
                 style={({ pressed }) => ({ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1, gap: 4 })}>
                 <Text style={{ color: err ? C.red : C.text, fontWeight: '700' }}>{fieldTitle(f)}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: 1, borderColor: err ? C.red : C.border, backgroundColor: C.card }}>
-                  <Text style={{ flex: 1, color: v ? C.text : C.textSoft }} numberOfLines={2}>{v ?? 'Chọn mức'}</Text>
+                  <Text style={{ flex: 1, color: v ? C.text : C.textSoft }}>{v ?? 'Chọn mức'}</Text>
                   <Ionicons name="chevron-down" size={18} color={C.textSoft} />
                 </View>
                 {note ? <Text style={{ color: C.primary, fontSize: T.caption }}>{note}</Text> : null}

@@ -14,6 +14,7 @@ import { Sheet } from '@/components/Sheet';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { Button, Field, Muted, Notice } from '@/components/ui';
+import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
 import { fmtDate } from '@/lib/format';
 import { C, T } from '@/theme';
@@ -99,7 +100,7 @@ export function ReasonSheet({ visible, title, target, consequence, suggestions, 
     if (!ok) { setError('Nhập lý do (ít nhất 3 ký tự).'); return; }
     setBusy(true); setError('');
     try { await onConfirm(reason.trim(), note.trim()); setReason(''); setNote(''); onClose(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Chưa lưu được.'); }
+    catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : undefined); }
     finally { setBusy(false); }
   };
   return (
@@ -148,7 +149,7 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
     if (!confirmed) { setError('Đánh dấu ô xác nhận hệ quả.'); return; }
     setBusy(true); setError('');
     try { await onConfirm({ reason: reason.trim(), effectiveDate: iso, confirmed }); setReason(''); setConfirmed(false); onClose(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Chưa lưu trữ được.'); }
+    catch (e) { notify('Chưa lưu trữ được', e instanceof Error ? e.message : undefined); }
     finally { setBusy(false); }
   };
   const consequence: ReactNode = `Hồ sơ ${code} rời danh sách đang theo dõi và chỉ xem được: không thêm ảnh, phiếu đánh giá, vết thương, phác đồ hay giao máy. `
@@ -159,7 +160,7 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu trữ hồ sơ" variant="danger" loading={busy} disabled={!!blocker} reason={blocker ?? undefined} onPress={() => void submit()} />
       </View>}>
-      {blocker ? <Notice tone="red" icon="hardware-chip-outline">{blocker}</Notice> : null}
+      {blocker ? <Notice tone="red" icon="plasma-device">{blocker}</Notice> : null}
       {openPlans.length ? <Notice icon="medkit-outline">{`Phác đồ đang mở: ${openPlans.join('; ')}. Phác đồ bị khóa chỉnh sửa cùng hồ sơ; bệnh nhân đã trả máy nên không điều trị được. Muốn dừng hẳn, kết thúc phác đồ ở thẻ Phác đồ trước.`}</Notice> : null}
       {woundLines.length ? <View testID="vet-khi-luu-tru" style={{ gap: 2 }}>
         <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Trạng thái vết thương (giữ nguyên)</Text>

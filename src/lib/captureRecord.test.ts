@@ -2,6 +2,7 @@
 // 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 8, 11, 13): lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, exportReasons, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
+import { FIXED_STAMP } from './stampCalibration.ts';
 import { trainingImages } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { toLabels, type AssessmentDraft } from './clinicalCatalog.ts';
@@ -120,7 +121,7 @@ t('REC-07 không lưu nhầm hồ sơ: vết của hồ sơ khác, hồ sơ khô
 t('REC-08 ảnh không qua cổng điều kiện, hoặc nguồn không khớp cổng, không được lưu', () => {
   const noGate = flowA('CAP-G1'); noGate.photo.capture = capture('CAP-G1', { gate: undefined });
   assert.throws(() => applyCaptureRecord(base(), noGate, ctx('6')), /điều kiện/);
-  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'wound' ? null : c.ok })) } });
+  const fake = flowA('CAP-G2'); fake.photo.capture = capture('CAP-G2', { gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'light' ? null : c.ok })) } });
   assert.throws(() => applyCaptureRecord(base(), fake, ctx('6')), /điều kiện/);
   const gallery = flowA('CAP-G3'); gallery.photo.capture = capture('CAP-G3', { imageSource: 'gallery' });
   assert.throws(() => applyCaptureRecord(base(), gallery, ctx('6')), /Nguồn ảnh/);
@@ -442,6 +443,17 @@ t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng,
   assert.deepEqual([im.stampEstimate?.lengthCm, im.stampEstimate?.widthCm, im.stampEstimate?.areaCm2, im.stampEstimate?.validated], [2, 1, 3.2, false]);
   assert.equal(im.areaCm2, null, 'ước tính không vào areaCm2 (biểu đồ chính thức)');
   assert.deepEqual([im.dims?.lengthCm, im.dims?.widthCm], [2.5, 1.4], 'số đo tay giữ riêng');
+  // Cùng ảnh với tem 25 mm: đoạn 200 px = 2,5 cm, đa giác 200 × 160 px = 5 cm².
+  const fixed = applyCaptureRecord(base(), { ...flowB('CAP-TEM25'), outline,
+    marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims },
+    stamp: { ...stamp, size: FIXED_STAMP, detector: 'test' } }, at('25'));
+  const photo = fixed.data.images.find(i => i.id === fixed.imageId)!;
+  assert.deepEqual([photo.stampEstimate?.lengthCm, photo.stampEstimate?.widthCm, photo.stampEstimate?.areaCm2], [2.5, 1.3, 5]); // Chiều rộng 1,25 cm được lưu đến 0,1 cm.
+  assert.equal(photo.stamp?.method, 'automatic');
+  assert.equal(photo.stamp?.detector, 'test');
+  assert.equal(photo.stampEstimate?.validated, false);
+  assert.equal(photo.areaCm2, null);
+  assert.equal(photo.dims?.widthCm, 1.4);
   // Không có tem: không quy đổi, không ghi 0, vẫn lưu đường đo và số đo tay.
   const r0 = applyCaptureRecord(base(), { ...flowB('CAP-NOTEM'), outline, marks: { frameFit: 'within', target: [0.5, 0.6], head: null, lines, dims }, stamp: { kind: 'none', reason: 'no_stamp', imageWidth: 1000, imageHeight: 800 } }, at('2'));
   const im0 = r0.data.images.find((i) => i.id === r0.imageId)!;
@@ -474,4 +486,16 @@ t('REC-TEM (15/12/2026) hiệu chuẩn tem theo ảnh: ước tính lưu riêng,
   assert.equal(d4.images.find((i) => i.id === r.imageId)!.stampEstimate, undefined);
 });
 
+
+t('Lưu riêng viền theo điểm chọn, giữ dự đoán gốc và trạng thái nhãn', () => {
+  const input = flowB('CAP-SEED');
+  const pts: [number, number][] = [[.3,.2],[.55,.25],[.6,.6],[.4,.53],[.3,.6]];
+  const r = applyCaptureRecord(base(), { ...input, verification: { status: 'not_reviewed', referenceAreaCm2: null, referenceMethod: null }, outline: { points: pts, source: 'seeded', start: pts } }, ctx('5'));
+  const im = r.data.images.find(i => i.id === r.imageId)!;
+  assert.equal(im.verification?.status, 'not_reviewed');
+  assert.deepEqual(im.capture?.wound, input.photo.capture.wound);
+  assert.deepEqual(im.label?.outline,pts);
+  assert.equal(im.label?.outlineSource,'seeded');
+  assert.equal(im.label?.confirmedAt,undefined);
+});
 console.log(`captureRecord: ${n}/${n} đạt`);

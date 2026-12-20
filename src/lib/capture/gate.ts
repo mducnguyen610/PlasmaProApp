@@ -25,9 +25,9 @@ export interface GateResult { profile: CaptureProfile; allowed: boolean; checks:
 
 /** Bộ điều kiện bắt buộc của từng chế độ (để hiển thị và tài liệu). */
 export const REQUIRED_CHECKS: Record<CaptureProfile, string[]> = {
-  standard_live: ['camera', 'wound', 'light'],
-  ar_live: ['camera', 'tracking', 'wound', 'light', 'distance'],
-  gallery_static: ['decoded', 'wound', 'light', 'sharpness'],
+  standard_live: ['camera', 'light'],
+  ar_live: ['camera', 'tracking', 'light', 'distance'],
+  gallery_static: ['decoded', 'light', 'sharpness'],
 };
 
 export interface LiveGateInput {
@@ -49,21 +49,21 @@ export function captureGate({ ar, cameraReady, readiness }: LiveGateInput): Gate
   const checks = [camera, ...live];
   // Mọi điều kiện bắt buộc của chế độ phải có mặt; thiếu là chưa xác định (chặn).
   for (const key of required) if (!checks.some((c) => c.key === key)) checks.push({ key, label: key, ok: null, detail: 'Chưa xác định được điều kiện này.', required: true });
-  const blocking = checks.filter((c) => (c.required && c.ok !== true) || (!c.required && c.ok === false));
+  const blocking = checks.filter((c) => c.required ? c.ok !== true : c.key === 'angle' && c.ok === false);
   return { profile, allowed: blocking.length === 0, checks, reasons: blocking.map((c) => `${c.label}: ${c.detail}`) };
 }
 
-/** Cổng cho ảnh từ thư viện: vết thương khoanh được, đủ sáng, không chói, đủ nét, và phân tích được ảnh. */
+/** Cổng cho ảnh từ thư viện: nhận diện chỉ để gợi ý, đủ sáng, không chói, đủ nét, và phân tích được ảnh. */
 export function galleryGate(input: { decoded: boolean; woundFound: boolean | null; quality: CaptureQuality | null }): GateResult {
   const q = input.quality;
   const metrics = q?.metrics ?? null;
   const checks: GateCheck[] = [
     { key: 'decoded', label: 'Đọc ảnh', required: true, ok: input.decoded ? true : false, detail: input.decoded ? 'Đọc được ảnh' : 'Không đọc được ảnh.' },
-    { key: 'wound', label: 'Vết thương', required: true, ok: input.woundFound, detail: input.woundFound ? 'Đã khoanh vùng' : input.woundFound === false ? 'Không khoanh được vết thương trên ảnh này.' : 'Chưa xác định.' },
+    { key: 'wound', label: 'Vết thương', required: false, ok: input.woundFound, detail: input.woundFound ? 'Đã khoanh vùng' : input.woundFound === false ? 'Chưa nhận diện được vết thương. Hãy khoanh thủ công.' : 'Chưa xác định.' },
     { key: 'light', label: 'Độ sáng', required: true, ok: !metrics ? null : q!.lighting !== 'warn', detail: !metrics ? 'Chưa phân tích được độ sáng.' : q!.lighting === 'warn' ? 'Vùng vết thương thiếu sáng hoặc bị chói.' : 'Không thấy thiếu sáng hay chói' },
     { key: 'sharpness', label: 'Độ nét', required: true, ok: !metrics ? null : q!.sharpness !== 'warn', detail: !metrics ? 'Chưa phân tích được độ nét.' : q!.sharpness === 'warn' ? 'Vùng vết thương ít chi tiết hoặc chưa rõ nét.' : 'Không thấy mờ' },
   ];
-  const blocking = checks.filter((c) => c.ok !== true);
+  const blocking = checks.filter((c) => c.required && c.ok !== true);
   return { profile: 'gallery_static', allowed: blocking.length === 0, checks, reasons: blocking.map((c) => `${c.label}: ${c.detail}`) };
 }
 

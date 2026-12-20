@@ -7,7 +7,7 @@
  * - Mở từ hồ sơ vết, hoặc chạm một ảnh ở chế độ cả lượt (có woundId, tùy chọn anh): đầu màn vị trí, mã vết, mã BN và lượt.
  *   Ảnh đang chọn lớn, "Ảnh n/N", ảnh thu nhỏ để chuyển ảnh (viền ảnh đang chọn), diện tích và phiếu tương ứng ngay dưới.
  * Liên kết dữ liệu bằng mã (bệnh nhân, lượt, vết, ảnh, phiếu); ngày giờ, tên vị trí chỉ để hiển thị. Quay lại trả về đúng màn vừa mở (push).
- * Phiếu nháp: chỉ bác sĩ phụ trách thấy và tiếp tục (draftOf theo người đang dùng); bệnh nhân không vào màn này.
+ * Phiếu nháp: chỉ bác sĩ phụ trách thấy và tiếp tục (draftsOf theo người đang dùng); bệnh nhân không vào màn này.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -16,22 +16,28 @@ import { Pressable, View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { visitMoment } from '@/lib/activityGroups';
+import { Button, Card, Disclosure, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
 import { localDay } from '@/lib/course';
-import { draftOf } from '@/lib/evaluationDraft';
-import { evaluationHeadline } from '@/lib/evaluationView';
+import { isHistoricalSource } from '@/lib/captureSet';
+import { draftsOf } from '@/lib/evaluationDraft';
+import { evaluationHeadline, scaleName } from '@/lib/evaluationView';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
+import { visitWoundImage } from '@/lib/captureRecord';
+import { confirmRetake, retakeLabel } from '@/lib/retake';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
-import { confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
+import { visitPhoto, confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 
 export default function VisitScreen() {
   const { visitKey, patientId, woundId, anh } = useLocalSearchParams<{ visitKey: string; patientId: string; woundId?: string; anh?: string }>();
-  const { data } = useStore();
+  const { data, me } = useStore();
+  const today = useActivityDay();
   const { patient, woundsOf, imagesOf } = useLookups();
   const p = patient(patientId);
   const canView = useCanView(p);
@@ -43,16 +49,17 @@ export default function VisitScreen() {
   if (!visit) return <NoAccess notFound />;
   const imgById = new Map(images.map((i) => [i.id, i]));
   const evById = new Map(data.evaluations.map((e) => [e.id, e]));
-  const dateTime = `${fmtDate(visit.date)}${visit.at && !visit.inferred ? ` · ${visitTime(visit.at)}` : ''}`;
+  const dateTime = me?.role === 'doctor' ? visitMoment(visit, today) : `${fmtDate(visit.date)}${visit.at && !visit.inferred ? ` · ${visitTime(visit.at)}` : ''}`;
   const visitName = visit.code ?? 'Theo ngày chụp';
   const only = woundId ? wounds.find((w) => w.id === woundId) : undefined;
   const group = only ? visit.wounds.find((g) => g.woundId === only.id) : undefined;
   const imagesOf2 = (g: Visit) => g.imageIds.map((id) => imgById.get(id)).filter((x): x is WoundImage => !!x);
-  const evalsOf = (g: Visit) => g.evaluationIds.map((id) => evById.get(id)).filter((x): x is Evaluation => !!x);
+  const evalsOf = (g: Visit) => g.evaluationIds.map((id) => evById.get(id)).filter((x): x is Evaluation =>
+    !!x && !isHistoricalSource(data, { imageId: x.imageId, captureSetId: x.criteria?.captureSetId }));
 
   if (only) {
     return (
-      <Screen header={<Header back title={woundShortName(only)} subtitle={`${only.code} · ${patientTitle(p)}\n${visitName} · ${dateTime}`} />}>
+      <Screen header={<Header back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
           : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lượt này.`}</Muted></Card>}
@@ -69,7 +76,8 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} subtitle={`${patientTitle(p)} · ${dateTime}`} />}>
+    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} identity={me?.role === 'doctor' ? { patient: p.code } : undefined}
+      subtitle={me?.role === 'doctor' ? dateTime : `${patientTitle(p)} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card><Muted>Lần khám chưa có ảnh hoặc phiếu.</Muted></Card> : null}
       {visit.wounds.map((g) => {
@@ -85,10 +93,26 @@ function InferredNotice() {
   return <Notice tone="gray" icon="information-circle-outline">Lần khám suy theo ngày chụp (bản ghi cũ chưa có mã lượt và giờ bắt đầu).</Notice>;
 }
 
-/** Chế độ cả lượt: một nhóm vết với ba vùng chạm tách rời (tên vết, từng ảnh, phiếu). */
+/** Ảnh đã thay chỉ nằm trong lịch sử của nhóm ảnh. */
+function OldPhotos({ group }: { group: Visit }) {
+  const { data, me } = useStore();
+  if (me?.role !== 'doctor') return null;
+  const old = data.images.filter(im => im.woundId === group.woundId && im.visitId === group.key && im.replacedBy);
+  if (!old.length) return null;
+  return <Disclosure title={`Ảnh đã thay (${old.length})`}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {old.map(im => <Pressable key={im.id} testID={`anh-cu-${im.id}`} accessibilityRole="button" accessibilityLabel={`Xem ảnh đã thay ${im.id}`}
+        onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })}>
+        <WoundPhoto image={im} fit="cover" style={{ width: 80, height: 80, borderRadius: radius.m }} />
+      </Pressable>)}
+    </View>
+  </Disclosure>;
+}
+
 function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations }: { patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[] }) {
   const openImage = (im: WoundImage) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: im.id } });
   const single = images.length === 1;
+  const [gridWidth, setGridWidth] = useState(0);
   return (
     <Card testID={`nhom-vet-${w.code}`} style={{ gap: 12 }}>
       <Pressable testID={`ten-vet-${w.code}`} accessibilityRole="link" accessibilityLabel={`${woundShortName(w)}, ${w.code}, ${images.length} ảnh. Mở hồ sơ ${w.code}`}
@@ -102,16 +126,18 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
         <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
       </Pressable>
       {images.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View onLayout={e => setGridWidth(e.nativeEvent.layout.width)}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {images.map((im) => (
             <Pressable key={im.id} testID={`anh-${im.id}`} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id} của ${w.code}. Mở lớn`} onPress={() => openImage(im)}
-              style={({ pressed }) => ({ width: single ? '100%' : '48.5%', opacity: pressed ? 0.8 : 1 })}>
+              style={({ pressed }) => ({ width: single ? '100%' : gridWidth ? Math.floor((gridWidth - space.s) / 2) : '45%', opacity: pressed ? 0.8 : 1 })}>
               <WoundPhoto image={im} fit="cover" style={{ width: '100%', aspectRatio: single ? 4 / 3 : 1, borderRadius: radius.m }} />
             </Pressable>
           ))}
         </View>
       ) : <Muted>Lượt này chỉ có phiếu, chưa có ảnh.</Muted>}
-      <FormLinks patient={p} wound={w} visit={visit} evaluations={evaluations} />
+      <OldPhotos group={g} />
+      <FormLinks patient={p} wound={w} visit={visit} evaluations={evaluations} imageId={visitPhoto(g, images)?.id} />
     </Card>
   );
 }
@@ -120,30 +146,41 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
 function FormLinks({ patient: p, wound: w, visit, evaluations, imageId }: { patient: Patient; wound: Wound; visit: PatientVisit; evaluations: Evaluation[]; imageId?: string }) {
   const { data, me } = useStore();
   const isOwner = me?.role === 'doctor' && p.doctorId === me.id;
-  const draft = isOwner ? draftOf(data, w.id, me?.id) : undefined;
-  const draftHere = draft && draft.visitId === visit.key ? draft : undefined;
-  const canFill = isOwner && !p.archivedAt && w.status !== 'closed' && !draft && !!visit.code;
+  const canEdit = isOwner && !p.archivedAt && w.status !== 'closed';
+  const draftHere = canEdit ? draftsOf(data, w.id, me?.id).find(d =>
+    d.patientId === p.id && !isHistoricalSource(data, d) && (d.visitId ?? data.images.find(im => im.id === d.imageId && im.woundId === w.id)?.visitId) === visit.key
+  ) : undefined;
+  const canFill = canEdit && !draftHere && !!visit.code;
+  const completed = evaluations.length > 0;
+  const summary = (e: Evaluation) => me?.role === 'doctor' ? scaleName(e, data) : evaluationHeadline(e, data);
   return (
-    <View style={{ gap: 8 }}>
-      {evaluations.map((e) => (
-        <OutlineLink key={e.id} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`} icon="document-text-outline"
-          label={`Xem phiếu đánh giá ${w.code}${evaluations.length > 1 ? ` · ${evaluationHeadline(e)}` : ''}`}
+    <View testID={`the-phieu-${w.code}`} style={{ gap: 8, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu đánh giá</Text>
+        {completed ? <Chip label="Đã hoàn tất" tone="green" icon="checkmark-circle" /> : null}
+        {draftHere ? <Chip label="Bản nháp" tone="amber" icon="create-outline" /> : null}
+        {!completed && !draftHere ? <Chip label="Chưa đánh giá" tone="gray" icon="time-outline" /> : null}
+      </View>
+      {evaluations.length === 1 ? <Muted>{summary(evaluations[0])}</Muted> : null}
+      {evaluations.map((e, i) => (
+        <OutlineLink woundCode={w.code} key={e.id} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`} icon="document-text-outline"
+          label={evaluations.length > 1 ? `Xem phiếu ${i + 1} · ${summary(e)}` : 'Xem phiếu'}
           onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />
       ))}
-      {draftHere ? <OutlineLink testID={`phieu-nhap-${w.code}`} icon="create-outline" tone="amber" label={`Tiếp tục phiếu nháp ${w.code}`}
+      {draftHere ? <OutlineLink woundCode={w.code} testID={`phieu-nhap-${w.code}`} icon="create-outline" tone="amber" label="Tiếp tục nhập"
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draftHere.id } })} /> : null}
-      {evaluations.length === 0 && !draftHere ? (canFill
-        ? <OutlineLink testID={`dien-phieu-${w.code}`} icon="add-circle-outline" label={`Điền phiếu cho ${w.code} trong lượt này`}
+      {!completed && canFill
+        ? <OutlineLink woundCode={w.code} testID={`dien-phieu-${w.code}`} icon="add-circle-outline" label="Điền phiếu"
           onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id, visitId: visit.key, ...(imageId ? { imageId } : {}) } })} />
-        : <Muted>Chưa có phiếu đánh giá trong lượt này.</Muted>) : null}
+        : null}
     </View>
   );
 }
 
-function OutlineLink({ label, onPress, icon, testID, tone }: { label: string; onPress: () => void; icon: 'document-text-outline' | 'create-outline' | 'add-circle-outline'; testID?: string; tone?: 'amber' }) {
+function OutlineLink({ label, woundCode, onPress, icon, testID, tone }: { label: string; woundCode: string; onPress: () => void; icon: 'document-text-outline' | 'create-outline' | 'add-circle-outline'; testID?: string; tone?: 'amber' }) {
   const color = tone === 'amber' ? C.amber : C.primary;
   return (
-    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={onPress}
+    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={`${label} · ${woundCode}`} onPress={onPress}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: radius.m, borderWidth: 1, borderColor: C.border, backgroundColor: pressed ? C.surfaceMuted : C.card })}>
       <Ionicons name={icon} size={20} color={color} />
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{label}</Text>
@@ -157,7 +194,8 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const src = g.areaFrom;
-  const first = images.find((i) => i.id === initial)?.id ?? (src?.kind === 'image' ? src.id : images[0]?.id);
+  const primary = visitPhoto(g, images);
+  const first = images.find((i) => i.id === initial)?.id ?? primary?.id ?? (src?.kind === 'image' ? src.id : images[0]?.id);
   const [sel, setSel] = useState<string | undefined>(first);
   const cur = images.find((i) => i.id === sel) ?? images[0];
   const idx = cur ? images.indexOf(cur) : -1;
@@ -168,6 +206,8 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const evOfCur = cur ? evaluations.find((e) => e.imageId === cur.id) : undefined;
   const shownEvals = evOfCur ? [evOfCur, ...evaluations.filter((e) => e.id !== evOfCur.id)] : evaluations;
   const visitsWithImages = woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).filter((v) => v.imageIds.length > 0).length;
+  const target = visitWoundImage(images, w.id, g.key);
+  const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: g.key, ...(target ? { thay: target.id } : {}) } });
   const canAdd = me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && !!visit.code && w.status !== 'closed';
   const sameDay = visit.at && localDay() === visit.date;
   return (
@@ -190,6 +230,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
               );
             })}
           </View> : null}
+          <OldPhotos group={g} />
           <Divider />
           <View testID="dien-tich-anh" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
             <Text style={{ flex: 1, color: C.textBody }}>Diện tích</Text>
@@ -198,21 +239,16 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           {src?.kind === 'image' && src.id === cur.id ? <View style={{ alignSelf: 'flex-end' }}><Chip label="Số đo đại diện của lượt" tone="blue" /></View> : null}
           {src && src.kind !== 'image' ? <TextLink label={src.kind === 'measurement' ? 'Số đo của lượt: mở bản ghi đo' : 'Số đo của lượt: mở phiếu'}
             onPress={() => router.push(src.kind === 'measurement' ? { pathname: '/measurements/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} /> : null}
+          {primary?.captureSetId && me?.role === 'doctor' ? <TextLink label="Xem bộ ảnh trong hồ sơ" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, anh: primary.id, the: 'anh' } })} /> : null}
           <Divider />
         </> : <Muted>Lượt này chỉ có phiếu, chưa có ảnh của vết.</Muted>}
-        <View testID={`the-phieu-${w.code}`} style={{ gap: 6, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Phiếu đánh giá</Text>
-          {shownEvals.length ? <>
-            <View style={{ alignSelf: 'flex-start' }}><Chip label="Đã hoàn tất" tone="green" /></View>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{evaluationHeadline(shownEvals[0])}</Text>
-          </> : null}
-        </View>
-        <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={cur?.id} />
+        {!cur ? <OldPhotos group={g} /> : null}
+        <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={primary?.id ?? cur?.id} />
       </Card>
       {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh của lượt này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}
       {visitsWithImages >= 2 ? <View testID="so-sanh-hai-lan"><TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', sau: cur?.id } })} /></View> : null}
-      {canAdd ? <Button label="Thêm ảnh vào lần khám này" icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
-        onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: g.key } })} /> : null}
+      {canAdd ? <Button label={target ? retakeLabel(target) : 'Thêm ảnh vào lần khám này'} icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
+        onPress={() => target ? confirmRetake(target, w.code, visit.code!, openCamera) : openCamera()} /> : null}
     </>
   );
 }

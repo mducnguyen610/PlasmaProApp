@@ -44,9 +44,7 @@ async function session(extra = '', W = 390, H = 844) {
   const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d) ?? d)); }, [KEY, src]);
   const login = async (u) => {
     await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(u); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, u);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   await login('bacsi');
@@ -87,9 +85,9 @@ const sheetPick = async (s, crit, code) => { if (await s.has(`tc-${crit}-mo-bang
   await s.clickId('doan-6', 800); await s.click(/^Xem lại$/, 1000);
   await s.back();
   await check('TU-07 quay lại từ Xem lại (vào từ 6/6): về 6/6', (await s.stepNo()) === '6/6', await s.stepNo());
-  await s.click(/^(Xem lại|Về Xem lại)$/, 1000);
+  await s.click(/^(Xem lại|Quay lại phiếu)$/, 1000);
   await s.clickId('sua-nhom-2', 900);
-  await s.click(/^Về Xem lại$/, 900);
+  await s.click(/^Quay lại phiếu$/, 900);
   await s.back();
   await check('TU-08 quay lại từ Xem lại (vừa sửa nhóm 2): về 2/6', (await s.stepNo()) === '2/6', await s.stepNo());
   await s.clickId('doan-1', 900);
@@ -180,7 +178,7 @@ const sheetPick = async (s, crit, code) => { if (await s.has(`tc-${crit}-mo-bang
     !!n && /Tỷ lệ mô hạt: vùng mô chưa xác nhận/.test(sheet) && /2\. Thành phần nền vết thương/.test(sheet), sheet.slice(0, 200));
   await s.clickId('thieu-exu-amount', 1000);
   await check('TU-26 chạm một mục còn thiếu: về đúng bước 3/6 của mục đó', (await s.stepNo()) === '3/6', await s.stepNo());
-  await s.click(/^Về Xem lại$/, 900);
+  await s.click(/^Quay lại phiếu$/, 900);
   await check('TU-27 Xem lại: dòng mô hạt ghi "Tạm tính 45% · chưa xác nhận", không phải kết quả', /Tạm tính 45% · chưa xác nhận/.test(await s.text('xem-lai-nhom-2')), (await s.text('xem-lai-nhom-2')).slice(0, 200));
   const nEv = (await s.store()).evaluations.length;
   await s.click(/^Xác nhận và lưu$/, 1500);

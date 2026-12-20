@@ -1,3 +1,4 @@
+import { confirmDanger, inform, notify, success } from '@/lib/dialog';
 /**
  * 09/12/2026: hồ sơ vết tổ chức lại thành ba tab Ảnh → Đánh giá → Phác đồ (WoundTabs.tsx), cùng kiểu Segmented với hồ sơ bệnh nhân.
  * Đầu màn: vị trí và bên làm tiêu đề (trùng vị trí thì kèm mã vết), "Bệnh nhân BN003" bên dưới; Chi tiết có mã vết, mã bệnh nhân, trạng thái.
@@ -15,13 +16,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { woundDisplayName } from '@/lib/woundLocation';
-import { WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
+import { visitFooter } from '@/components/WoundSets';
+import { useWoundSelection, WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Chip, Disclosure, Header, InfoRow, Notice, Screen, Segmented, StatusChip } from '@/components/ui';
 import { causeText } from '@/lib/clinicalCatalog';
-import { confirm, notify } from '@/lib/dialog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
@@ -76,17 +77,19 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } },
     ...(w.status !== 'closed' ? [{ label: 'Kết thúc theo dõi', icon: 'archive-outline' as const, testID: 'menu-ket-thuc-theo-doi', onPress: askEnd }] : []),
-    ...(!deleteWhy ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirm(`Xóa ${w.code}?`, `Vết ${w.code} (${w.location}) chưa có ảnh, phác đồ hay phiên điều trị. Thao tác được ghi nhật ký và không hoàn tác.`, async () => {
-      try { await deleteWound(w.id); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
+    ...(!deleteWhy ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirmDanger(`Xóa ${w.code}?`, `Vết ${w.code} (${w.location}) chưa có ảnh, phác đồ hay phiên điều trị. Thao tác được ghi nhật ký và không hoàn tác.`, async () => {
+      try { await deleteWound(w.id); success('Đã xóa vết thương'); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
     }, 'Xóa vết') }] : []),
   ] : [];
 
   const tab: WoundTab = WOUND_TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh';
   const [tabNow, setTabState] = useState<WoundTab>(tab);
+  const selection = useWoundSelection(w, tabNow === 'anh', initialImage);
+  const footer = tabNow === 'phac-do' ? null : visitFooter(selection.work, canEdit && w.status !== 'closed', tabNow === 'anh');
   const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
-  const evalCount = data.evaluations.filter((e) => e.woundId === w.id).length;
-  const imgCount = images.filter((i) => i.status !== 'excluded').length;
-  const title = woundDisplayName(w, data.wounds);
+  const [title, ...detailsOfSite] = woundDisplayName(w, data.wounds).split(' · ');
+  const detail = detailsOfSite.filter(part => part !== w.code).join(' · ');
+  const location = detail.charAt(0).toLocaleUpperCase('vi') + detail.slice(1);
 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
@@ -110,7 +113,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
   // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
   return (
-    <Screen header={<Header back title={title} titleTestID="vi-tri-vet" subtitle={`${p.code} · ${w.code}`} subtitleTestID="dong-benh-nhan" rightInline
+    <Screen footer={footer} rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title={title} titleTestID="vi-tri-vet" identity={{ patient: p.code, wound: w.code, location }} subtitleTestID="dong-benh-nhan" rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={menu}>{details}</MoreMenu>} />}>
     <View style={{ gap: 16 }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
@@ -121,7 +124,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
         {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
         {retakes.length > 0 && (
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => notify(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${im.id}: ${im.retakeRequested}`).join('\n'))}>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => inform(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${im.id}: ${im.retakeRequested}`).join('\n'))}>
             <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
           </Pressable>
         )}
@@ -137,11 +140,11 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       {/* 09/12/2026: ba tab cố định Ảnh → Đánh giá → Phác đồ, cùng kiểu Segmented với hồ sơ bệnh nhân; tab ghi lên đường dẫn (?the=). */}
       <View testID="tab-ho-so-vet">
         <Segmented<WoundTab> value={tabNow} onChange={setTab} options={[
-          { value: 'anh', label: `Ảnh (${imgCount})` }, { value: 'danh-gia', label: `Đánh giá (${evalCount})` }, { value: 'phac-do', label: 'Phác đồ' },
+          { value: 'anh', label: "Ảnh" }, { value: 'danh-gia', label: "Đánh giá" }, { value: 'phac-do', label: 'Phác đồ' },
         ]} />
       </View>
-      {tabNow === 'anh' ? <WoundPhotosTab patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
-        : tabNow === 'danh-gia' ? <WoundAssessTab patient={p} wound={w} canEdit={canEdit} />
+      {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
+        : tabNow === 'danh-gia' ? <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
         : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
     </View>
     </Screen>

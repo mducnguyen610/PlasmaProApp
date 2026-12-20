@@ -1,0 +1,43 @@
+const endings = new Set([
+  'bệnh nhân', 'vết thương', 'điều trị', 'đánh giá', 'xử lý', 'tái khám',
+  'thiết bị', 'hồ sơ', 'hình ảnh', 'dữ liệu', 'đăng nhập', 'đăng ký',
+  'lưu nháp', 'tài khoản', 'đồng bộ', 'lần khám', 'gán nhãn', 'bộ lọc',
+  'cài đặt', 'xác nhận', 'thông tin', 'kết nối', 'tải xuống', 'điều kiện',
+  'trợ giúp', 'xuất ảnh', 'sử dụng', 'báo cáo', 'khảo sát', 'hướng dẫn',
+  'lịch sử', 'kiểm tra', 'thay đổi', 'bổ sung', 'tham khảo', 'tiếp tục',
+  'theo dõi', 'tiến triển', 'bác sĩ', 'phiếu nháp', 'lưu trữ', 'thử lại',
+  'đại diện', 'hỗ trợ', 'hợp lệ', 'cần thiết', 'chụp lại', 'quay lại',
+  'kết quả', 'phù hợp', 'phác đồ', 'thủ công', 'cập nhật', 'thành công', 'mô phỏng', 'đối chiếu',
+  'khả dụng', 'trả lời', 'phản hồi', 'tra cứu', 'nghiên cứu', 'nhận dạng',
+]);
+
+// Chỉ dùng khi hiển thị. Giữ nguyên dấu thập phân, đơn vị và nội dung đã lưu.
+export function displayText(text: string): string {
+  const measured = text.replace(/(\d) (?=(?:mm²|cm²|mm|cm|mL|ml|kg|Hz|kHz|MHz|°C|%|phút|giây|giờ|ngày|ảnh|lần|buổi|tuần)(?![\p{L}\p{M}\d_]))/gu, '$1\u00a0');
+  // Chỉ kết dính tham chiếu ngắn. Bỏ qua mã, số dài và chuỗi phiên bản kỹ thuật.
+  const references = measured.replace(
+    /(^|[\s(“])([Pp]hiên bản|[Đđ]iều|[Bb]ước|[Mm]ục|[Pp]hần|[Cc]âu|[Tt]rang) (\d{1,3}(?:\/\d{1,3})?)(?=$|[\s,;:!?)”]|\.(?!\d))/gu,
+    (_, prefix: string, label: string, n: string) => prefix + label.replace(' ', '\u00a0') + '\u00a0' + n,
+  );
+  // Giữ cụm cuối ngắn trên cùng dòng, không nối cả câu hoặc mã định danh.
+  return references.replace(/ (\p{L}+) (\p{L}+)([.!?…]?)$/u,
+    (match, left: string, right: string, end: string) =>
+      endings.has((left + ' ' + right).toLowerCase()) ? ' ' + left + '\u00a0' + right + end : match);
+}
+
+// Không ép chiều cao cho đồng hồ, số liệu lớn và chữ có khung riêng.
+export function readingLine(size: number): number | undefined {
+  if (size < 13 || size > 24) return undefined;
+  return size <= 16 ? Math.floor(size * 1.5) : Math.min(30, size + 8);
+}
+
+// Ước lượng để chọn bố cục ban đầu. Nhãn vẫn được phép xuống dòng.
+export function choiceColumns(labels: string[], available: number, scale: number, requested?: number): number {
+  const n = labels.length;
+  if (requested === 1 || n < 2 || n > 4) return 1;
+  const longest = Math.max(...labels.map(label => label.length));
+  const fits = (cols: number) => (available - 8 * (cols - 1)) / cols >= 16 + longest * 9 * scale;
+  if (requested === 4 && fits(4)) return 4;
+  if (n === 3) return fits(3) ? 3 : 1;
+  return fits(2) ? 2 : 1;
+}

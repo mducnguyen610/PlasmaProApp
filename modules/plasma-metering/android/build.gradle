@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'vn.edu.hust.plasmapro'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.plasmametering"
+}
+
+dependencies {
+  // Như plasma-barcode: expo-camera SDK 58 là bản biên dịch sẵn, không có project ':expo-camera'.
+  def expoCamera = findProject(':expo-camera')
+  if (expoCamera != null) {
+    implementation expoCamera
+  } else {
+    implementation 'host.exp.exponent:expo.modules.camera:+'
+  }
+  // Match expo-camera 58.
+  implementation "androidx.camera:camera-view:1.6.0"
+  implementation "androidx.camera:camera-core:1.6.0"
+  implementation "com.google.guava:listenablefuture:1.0"
+}
+
+configurations.configureEach {
+  resolutionStrategy.force "com.google.guava:listenablefuture:1.0"
+}

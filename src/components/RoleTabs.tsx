@@ -1,18 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Text } from '@/components/Text';
-import { FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
+import { TabBarHeight, FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
-import { C, radius, size, T } from '@/theme';
+import { C, radius, radiusExtra, size, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-/** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh (logic chốt 25/11, TC-3: Trang chủ bác sĩ không có thanh dưới). */
+/** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh. */
 type TabDef = { name: string; title: string; icon: AppIconName; iconOn: AppIconName; badge?: number; hidden?: boolean };
 
 /** Lề ngang của thanh tab: nhãn ngoài cùng ("Trang chủ", "Tài khoản") cách mép màn hình tối thiểu 16 pt. */
@@ -24,13 +24,13 @@ const FAB_SLOT = 80;
  * Thanh tab ở đáy (điện thoại, máy tính bảng). Stage 9A: nền trắng phẳng, viền mảnh trên, vạch chỉ báo trên mục đang chọn,
  * nút giữa nền navy đặc (giữ vị trí theo quyết định 03/11/2026). Từ 1024 px chuyển thành thanh bên trái (SideBar).
  */
-function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
+function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { onHeight: (height: number) => void; role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const insets = useSafeAreaInsets();
-  // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa (giữ lề 12 pt theo TC13), giảm cỡ nhãn 1 pt để "Trang chủ", "Bệnh nhân" không bị cắt.
-  // Trên máy thật nhãn còn tự thu (adjustsFontSizeToFit) khi người dùng đặt cỡ chữ lớn.
+  // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa, giữ nguyên cỡ nhãn và cho phép xuống dòng.
   const winW = useWindowDimensions().width;
+  const pill = role === 'doctor';
   const narrow = winW < 380;
-  const labelSize = narrow ? 12 : 13;
+  const labelSize = T.caption;
   // Stage 9A: dưới 340 pt (máy 320) nhãn mục chọn không in đậm (đã có vạch chỉ báo, biểu tượng đặc, màu), ô chữ của nút giữa thu còn 60 để "Trang chủ", "Bệnh nhân" không bị cắt; nút tròn vẫn 56 nhô trên thanh.
   const fabSlot = winW < 340 ? 60 : narrow ? 72 : FAB_SLOT;
   const tier = useLayoutTier();
@@ -53,31 +53,34 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        // Logic chốt 25/11 (TC-3, TC-12): khi không có nút giữa (bác sĩ), mục đang mở được tô nền.
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
-        {/* Vạch chỉ báo ở mép trên mục đang chọn, cùng với biểu tượng đặc và chữ đậm (không chỉ dựa vào màu). */}
-        <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />
+        style={pill ? { flex: narrow && x.def.name === 'index' ? 1.13 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 } : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
+        {!pill && <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />}
         <View>
-          <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
+          {pill && on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
+          <View>
+            <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
+          </View>
           {x.def.badge ? (
             <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
               <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{x.def.badge}</Text>
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={fab ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ fontSize: fab ? labelSize : labelSize - 1, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{x.def.title}</Text>
-        <View style={{ height: 5 }} />
+        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{winW < 420 && x.def.title === 'Hồ sơ và lịch sử' ? 'Hồ sơ' : x.def.title}</Text>
+        {!pill && <View style={{ height: 5 }} />}
       </Pressable>
     );
   };
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
+    <View testID={pill ? 'dieu-huong-bac-si' : undefined}
+      onLayout={e => onHeight(Math.max(TAB_BAR_HEIGHT, Math.ceil(e.nativeEvent.layout.height - insets.bottom)))}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
       <View style={{ width: '100%', maxWidth: 1080 }}>
       <View
         style={{
-          flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: BAR_SIDE, minHeight: TAB_BAR_HEIGHT + insets.bottom,
+          flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: pill && narrow ? 4 : BAR_SIDE, minHeight: TAB_BAR_HEIGHT + insets.bottom,
           borderTopWidth: 1, borderTopColor: C.border,
-          shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 12,
+          ...(!pill && { shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 12 }),
         }}>
         {items.slice(0, half).map(render)}
         {fab && (
@@ -85,7 +88,7 @@ function BottomBar({ state, emitter, navigateToTab, tabs, fab }: BottomTabBarPro
           <View style={{ width: fabSlot, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {/* Cùng khung với một tab (chỗ biểu tượng 25, nhãn, chấm 5) để nhãn thẳng hàng với các nhãn khác. */}
             <View style={{ height: 25 }} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, color: C.navy, fontWeight: '600' }}>{fab.title}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={{ textAlign: 'center', fontSize: labelSize, color: C.navy, fontWeight: '600' }}>{fab.title}</Text>
             <View style={{ height: 5 }} />
           </View>
         )}
@@ -126,7 +129,7 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: 12, gap: 4, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pulse" size={16} color={C.navy} /></View>
+        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="plasma-device" size={20} color={C.navy} /></View>
         <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>Plasma Pro</Text>
       </View>
       {fab ? (
@@ -163,12 +166,15 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
 /** Thanh tab theo vai trò; chặn truy cập nếu tài khoản không đúng vai trò (đặc tả mục 9). */
 export function RoleTabs({ role, tabs, fab }: { role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const { me } = useStore();
+  const [height, setHeight] = useState(TAB_BAR_HEIGHT);
   if (!me || me.role !== role) return <Redirect href="/" />;
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} tabs={tabs} fab={fab} />}>
+    <TabBarHeight.Provider value={height}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} onHeight={setHeight} role={role} tabs={tabs} fab={fab} />}>
       {tabs.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
     </Tabs>
+    </TabBarHeight.Provider>
   );
 }

@@ -2,7 +2,7 @@
  * 15/12/2026 (chọn vị trí trước khi chụp): "Vị trí vết thương" hai bước, thay sơ đồ cơ thể.
  * Bước 1 chọn vùng cơ thể (tự sang Bước 2), Bước 2 chọn vị trí cụ thể và bên, Xác nhận.
  * - ?chup=1 (luồng chụp, vết thương mới): Xác nhận mở thẳng camera; CHƯA tạo vết thương (vị trí đi theo tham số, vết chỉ tạo khi lưu ảnh),
- *   nên hủy chụp không để lại hồ sơ vết rỗng. patientId = 'moi': hồ sơ mới theo mã, tạo khi lưu ảnh.
+ *   nên hủy chụp không để lại hồ sơ vết rỗng. Liên kết cũ cho hồ sơ mới được chuyển sang quét mã.
  * - Không có ?chup (Hồ sơ bệnh nhân → Thêm vết thương): Xác nhận tạo vết thương rồi mở hồ sơ vết.
  * - Trùng vị trí với vết đang theo dõi của cùng bệnh nhân: bảng "Đã có vết thương tại vị trí này" (tiếp tục vết cũ, tạo vết mới, quay lại).
  *   Không tự gộp, không chặn tạo thêm vết cùng vị trí; mỗi vết có mã riêng.
@@ -11,17 +11,18 @@
  * "Chưa xác định"), loại chi tiết, trạng thái xác nhận, thời điểm khởi phát nếu biết. Hỏi một lần khi tạo vết, không hỏi lại mỗi
  * lần khám; sửa sau ở hồ sơ vết (giữ lịch sử). Ứng dụng không suy nguyên nhân từ ảnh. Quay lại ở Bước 3 về Bước 2.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Sheet } from '@/components/Sheet';
+import { BackHandler, Pressable, View } from 'react-native';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { Text } from '@/components/Text';
 import { AreaGrid, DuplicateSheet, SitePanel, SiteProgress } from '@/components/WoundSitePicker';
-import { Button, Field, Header, Muted, Notice, Screen } from '@/components/ui';
+import { BottomActionBar, Button, Field, Header, Notice, Screen } from '@/components/ui';
 import { causeProblem } from '@/lib/clinicalCatalog';
-import { nextPatientCode } from '@/lib/captureRecord';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { Wound } from '@/lib/types';
@@ -39,6 +40,8 @@ export default function WoundLocationScreen() {
   const canManage = useCanManage(p);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [cause, setCause] = useState<CauseDraft>({});
+  const [calendar, setCalendar] = useState(false);
+  const [year, setYear] = useState(Number(todayIso().slice(0, 4)));
   const [onset, setOnset] = useState('');
   const [draft, setDraft] = useState<SiteDraft>({});
   const [dupes, setDupes] = useState<Wound[] | null>(null);
@@ -54,15 +57,15 @@ export default function WoundLocationScreen() {
   }, [step]);
 
   if (me?.role !== 'doctor') return <NoAccess />;
-  if (!isNew && !p) return <NoAccess notFound />;
-  if (p && !canManage) return <NoAccess />;
+  if (isNew) return <Redirect href="/patients/new?from=capture" />;
+  if (!p) return <NoAccess notFound />;
+  if (!canManage) return <NoAccess />;
   if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
 
-  const who = p ? p.code : `${nextPatientCode(data.patients, data.counters.patient).code} (hồ sơ mới)`;
+  const who = p.code;
   const problem = siteDraftProblem(draft);
   const on = parseOnset(onset, todayIso());
   const cProblem = causeProblem(cause) ?? on.error;
-  const pickCause = (v: CauseDraft) => setCause(v.group === 'unknown_cause' ? { ...v, subtype: null, confirmation: 'insufficient' } : v);
   const pickArea = (code: string) => {
     // Đổi vùng thì bỏ vị trí, bên đã chọn của vùng cũ.
     setDraft((d) => (d.area === code ? d : { area: code }));
@@ -79,7 +82,7 @@ export default function WoundLocationScreen() {
     const c = { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! };
     if (capture) {
       router.push({ pathname: '/guided-capture', params: {
-        luong: 'moi', bn: isNew ? 'moi' : p!.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}), ...(visitId ? { visitId } : {}),
+        luong: 'moi', bn: p.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}), ...(visitId ? { visitId } : {}),
         ng: c.group, ...(c.subtype ? { ngc: c.subtype } : {}), xn: c.confirmation, ...(on.value ? { kp: on.value } : {}),
       } });
       return;
@@ -95,7 +98,7 @@ export default function WoundLocationScreen() {
   const confirmSite = () => {
     const r = draftToLocation(draft);
     if (!r) return;
-    const same = p ? trackedSameLocation(data.wounds, p.id, r.loc, r.detail) : [];
+    const same = trackedSameLocation(data.wounds, p.id, r.loc, r.detail);
     if (same.length) { setDupes(same); return; }
     proceed();
   };
@@ -105,19 +108,47 @@ export default function WoundLocationScreen() {
     else router.replace({ pathname: '/wounds/[id]', params: { id: w.id } });
   };
 
+  const site = step === 3 ? draftToLocation(draft) : undefined;
   return (
-    <Screen header={<Header back title={step === 3 ? 'Nguyên nhân vết thương' : 'Vị trí vết thương'} subtitle={step === 3 ? `${who} · ${draftToLocation(draft) ? woundLocationText(draftToLocation(draft)!.loc, draftToLocation(draft)!.detail) : ''}` : who} onBack={step > 1 ? back : undefined} />}
+    <Screen header={<Header help="location" back title="Thêm vết thương"
+      identity={{ patient: who, location: site ? woundLocationText(site.loc, site.detail) : undefined }} onBack={step > 1 ? back : undefined} />}
       footer={step === 2 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
-        : step === 3 ? <Button label={capture ? 'Tiếp tục chụp ảnh' : 'Tạo vết thương'} icon={capture ? 'camera' : 'checkmark'} loading={busy} disabled={!!cProblem} reason={cProblem ?? undefined} onPress={() => void finish()} /> : undefined}>
+        : step === 3 ? <BottomActionBar>
+          <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} />
+          <Button label={capture ? 'Tiếp tục chụp' : 'Tạo vết thương'} loading={busy} disabled={!!cProblem} onPress={() => void finish()} />
+        </BottomActionBar> : undefined}>
       <SiteProgress step={step} total={3} />
       {step === 1
         ? <AreaGrid value={draft.area} onPick={pickArea} />
         : step === 2 ? <SitePanel draft={draft} onChange={setDraft} />
         : <View style={{ gap: 14 }}>
-          <CausePicker value={cause} onChange={pickCause} />
-          <Field testID="thoi-diem-khoi-phat" label="Thời điểm xuất hiện vết thương" optional value={onset} onChangeText={setOnset} placeholder="ngày/tháng/năm hoặc tháng/năm" keyboardType="numbers-and-punctuation"
-            hint="Để trống nếu chưa rõ." error={on.error} />
-          <Muted>Nguyên nhân thuộc vết thương, không hỏi lại mỗi lần khám. Có thể cập nhật sau ở hồ sơ vết; lần ghi cũ được giữ trong lịch sử.</Muted>
+          <CausePicker value={cause} onChange={setCause} />
+          <View>
+            <Field testID="thoi-diem-khoi-phat" label="Thời điểm xuất hiện" optional value={onset} onChangeText={setOnset}
+              placeholder="MM/YYYY" keyboardType="numbers-and-punctuation" error={on.error} style={{ paddingRight: 52 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Chọn tháng và năm" style={{ position: 'absolute', top: 30, right: 0, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}
+              onPress={() => { setYear(Number(on.value?.slice(0, 4) ?? todayIso().slice(0, 4))); setCalendar(true); }}>
+              <Ionicons name="calendar-outline" color={C.text} size={22} />
+            </Pressable>
+          </View>
+          <Sheet visible={calendar} title="Thời điểm xuất hiện" onClose={() => setCalendar(false)}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Button label="Năm trước" variant="ghost" disabled={year <= 1900} onPress={() => setYear(year - 1)} />
+              <Text style={{ fontWeight: '700', color: C.text }}>{year}</Text>
+              <Button label="Năm sau" variant="ghost" disabled={year >= Number(todayIso().slice(0, 4))} onPress={() => setYear(year + 1)} />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {Array.from({ length: 12 }, (_, i) => {
+                const month = String(i + 1).padStart(2, '0');
+                const future = `${year}-${month}` > todayIso().slice(0, 7);
+                return <Pressable key={month} accessibilityRole="button" disabled={future} accessibilityLabel={`Tháng ${i + 1}`}
+                  style={{ width: '25%', alignItems: 'center', paddingVertical: 16, opacity: future ? 0.4 : 1 }}
+                  onPress={() => { setOnset(`${month}/${year}`); setCalendar(false); }}>
+                  <Text style={{ color: C.primary }}>{month}</Text>
+                </Pressable>;
+              })}
+            </View>
+          </Sheet>
         </View>}
       {step === 2 ? <View style={{ alignItems: 'center' }}>
         <Text testID="doi-vung" accessibilityRole="button" onPress={backToAreas} style={{ color: C.primary, fontWeight: '600', fontSize: T.small, paddingVertical: 8 }}>Đổi vùng cơ thể</Text>

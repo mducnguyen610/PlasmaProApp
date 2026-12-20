@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { InfoRow, type IconName } from '@/components/ui';
 import { DEVICE_STATUS_LABEL, type DeviceStatusKey } from '@/lib/deviceStatusView';
 import { LINK_LABEL } from '@/lib/device/labels';
@@ -87,10 +88,10 @@ export function LinkDiagram({ linkState, deviceCode }: { linkState: LinkState; d
   const on = linkState === 'connected';
   const busy = linkState === 'connecting';
   const role: Semantic = on ? 'success' : busy ? 'info' : 'neutral';
-  const tile = (icon: IconName, label: string) => (
+  const tile = (icon: AppIconName, label: string) => (
     <View style={{ alignItems: 'center', gap: 4, width: 84 }}>
       <View style={{ width: 52, height: 52, borderRadius: radius.m + 2, backgroundColor: on ? C.navy : C.surfaceMuted, borderWidth: 1, borderColor: on ? C.navy : C.border, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={24} color={on ? C.onPrimary : C.textSoft} />
+        <AppIcon name={icon} size={24} color={on ? C.onPrimary : C.textSoft} />
       </View>
       <Text numberOfLines={1} style={{ fontSize: T.caption, color: C.textBody, fontWeight: '600' }}>{label}</Text>
     </View>
@@ -106,7 +107,7 @@ export function LinkDiagram({ linkState, deviceCode }: { linkState: LinkState; d
           <Text style={{ fontSize: T.caption, fontWeight: '700', color: semantic[role].fg }}>{LINK_LABEL[linkState]}</Text>
         </View>
       </View>
-      {tile('hardware-chip-outline', deviceCode ?? 'Chưa giao máy')}
+      {tile('plasma-device', deviceCode ?? 'Chưa giao máy')}
     </View>
   );
 }

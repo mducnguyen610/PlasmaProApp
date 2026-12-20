@@ -36,7 +36,7 @@ Lệnh này tự sinh thư mục `android/` (không sửa tay, không đưa vào
 
 ## 3. Thử với mạch
 
-1. Mở ứng dụng, đăng nhập `quantri` (mật khẩu demo `Demo@123`), vào Thiết bị, chọn "Chẩn đoán kết nối USB/UART".
+1. Mở ứng dụng, chọn vai trò **Quản trị viên**, vào Thiết bị, chọn "Chẩn đoán kết nối USB/UART".
 2. Ở khối "Đường truyền", dòng "Đang dùng" phải là **USB thật (Android)**. Nếu là "Thiết bị giả lập", bấm "Dùng USB thật".
 3. Cắm cáp OTG từ điện thoại vào mạch. Bấm **Kết nối**. Android hỏi quyền truy cập thiết bị USB: chọn Cho phép.
 4. Kết quả mong đợi và cách đọc:

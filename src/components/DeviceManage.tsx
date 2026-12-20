@@ -1,9 +1,9 @@
+import { confirm, notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle } from '@/components/ui';
-import { confirm, notify } from '@/lib/dialog';
 import { DEVICE_EVENT_LABEL, DEVICE_STATUS, deviceHistory, deviceStatus } from '@/lib/deviceState';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { CARE_ITEMS, LIFECYCLE } from '@/lib/maintenance';
@@ -24,7 +24,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
   const run = async (op: () => Promise<void>, done: string) => {
     if (busy.current) return;
     busy.current = true; setWorking(true);
-    try { await op(); notify(done, ''); }
+    try { await op(); success(done, ''); }
     catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };
@@ -34,7 +34,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
   const faultOwner = patient(device.fault?.patientId);
   return (
     <Card testID="quan-ly-may" style={{ gap: 10 }}>
-      <SectionTitle icon="hardware-chip-outline">Trạng thái máy</SectionTitle>
+      <SectionTitle icon="plasma-device">Trạng thái máy</SectionTitle>
       <View style={{ flexDirection: 'row' }}><Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} icon={st === 'fault' ? 'warning-outline' : undefined} /></View>
       <InfoRow label="Số sê-ri" value={device.serial || '—'} />
       <InfoRow label="Dòng máy" value={device.model} />
@@ -45,7 +45,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
           <Notice tone="red" icon="warning-outline">{`Máy báo lỗi lúc ${fmtDateTime(device.fault.at)}. ${device.fault.message}`}</Notice>
           <InfoRow label="Thời điểm" value={fmtDateTime(device.fault.at)} />
           <InfoRow label="Bệnh nhân đang giữ khi lỗi" value={faultOwner?.code ?? '—'} />
-          <Muted>Ứng dụng không gửi lệnh khắc phục xuống máy. Kiểm tra máy theo hướng dẫn nhà sản xuất, rồi ghi lại đã xử lý.</Muted>
+          <Muted>Ứng dụng không gửi lệnh khắc phục đến máy. Hãy kiểm tra máy theo hướng dẫn của nhà sản xuất rồi ghi lại cách xử lý.</Muted>
           <Field label="Ghi chú xử lý lỗi" value={note} onChangeText={setNote} placeholder="Ví dụ: đã kiểm tra cáp, máy hoạt động lại" />
           <Button label="Ghi đã xử lý lỗi" icon="checkmark-done-outline" variant="secondary" loading={working} disabled={!note.trim()} reason="Nhập ghi chú xử lý trước."
             onPress={() => confirm('Ghi đã xử lý lỗi', 'Máy bỏ trạng thái Lỗi. Nhật ký máy giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />

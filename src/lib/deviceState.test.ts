@@ -1,7 +1,7 @@
 // Chạy: node src/lib/deviceState.test.ts
 // Giai đoạn B (CN4 D1..D9, AU-25..28): trạng thái máy, điều kiện giao, danh mục, lịch sử máy.
 import assert from 'node:assert/strict';
-import { assignBlocker, catalogErrors, deviceHistory, deviceStatus, hasActivePlan } from './deviceState.ts';
+import { deviceMatches, assignBlocker, catalogErrors, deviceHistory, deviceStatus, hasActivePlan } from './deviceState.ts';
 import { LIFECYCLE } from './maintenance.ts';
 
 // deviceStatus: lỗi đứng trên vòng đời; máy cũ không có vòng đời suy từ việc đang giao
@@ -62,3 +62,11 @@ const h = deviceHistory('d1',
 assert.deepEqual(h.map((r) => r.kind), ['session', 'load', 'assign']);
 assert.match(h[0].detail!, /3 phút, hoàn tất/);
 console.log('deviceState: ok');
+
+const model = { code: 'TB-012', serial: 'HFP-7801' };
+assert.ok(deviceMatches(model, 'tb01'));
+assert.ok(deviceMatches(model, 'bn-1', 'BN102'));
+assert.ok(deviceMatches(model, ' hfp-7801 ', undefined, true));
+assert.ok(!deviceMatches(model, 'TB-01', undefined, true));
+assert.ok(!deviceMatches(model, 'BN102', 'BN102', true));
+assert.ok(!deviceMatches(model, '', undefined, true));

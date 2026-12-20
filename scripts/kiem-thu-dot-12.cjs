@@ -5,9 +5,11 @@
 // - IMG0097: ảnh chưa đo của BN003 (vết thương chưa có lần đo nào);
 // - VT02 của BN001 với đợt v3 đang áp dụng (UX-18).
 const { chromium } = require('playwright');
+const fs = require('fs');
 const path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8501';
-const OUT = process.argv[3] || '.';
+const OUT = process.argv[3] || path.join(__dirname, '..', 'test-results', 'dot-12');
+fs.mkdirSync(OUT, { recursive: true });
 const TAG = process.argv[4] || 'sau';
 const ONLY_SHOTS = process.argv.includes('--chi-anh');
 const COUNT_BEFORE = (process.argv.find((a) => a.startsWith('--dem=')) || '').slice(6);

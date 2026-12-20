@@ -1,3 +1,4 @@
+import { confirmDanger, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -10,13 +11,12 @@ import {
   canConfigureCatalog, criterionProblems, CRITERIA_GROUPS, currentCatalog, preparedCatalog, GROUP_TITLE, KIND_LABEL, LINK_LABEL, usedCriteria,
   type CatalogCriterion, type CriterionKind, type CriterionOption, type GroupCode,
 } from '@/lib/criteriaCatalog';
-import { confirm, notify } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import { C, radius, T } from '@/theme';
 
 /**
  * 14/12/2026: thêm hoặc sửa một tiêu chí của danh mục chung (chỉ quản trị viên). Tên, mô tả, kiểu dữ liệu, đơn vị, lựa chọn, bắt buộc,
- * "Không áp dụng", điều kiện áp dụng, đang dùng hay ngừng. Tiêu chí liên kết Scan & Marking khóa kiểu, đơn vị, nhóm, nguồn liên kết.
+ * "Không áp dụng", điều kiện áp dụng, đang dùng hay ngừng. Tiêu chí liên kết chụp ảnh và gán nhãn khóa kiểu, đơn vị, nhóm, nguồn liên kết.
  * Tiêu chí đã có dữ liệu không đổi được kiểu, đơn vị; lựa chọn đã có dữ liệu chỉ ngừng, không xóa. Lưu là một phiên bản mới.
  */
 const KINDS: CriterionKind[] = ['single', 'multi', 'yes_no', 'number', 'percent', 'scale'];
@@ -61,16 +61,16 @@ export default function AdminCriterion() {
       const v = isNew
         ? await editCriteriaCatalog({ type: 'add', criterion: (({ id: _id, active: _a, ...rest }) => rest)(clean) })
         : await editCriteriaCatalog({ type: 'update', id: clean.id, patch: (({ id: _id, ...rest }) => rest)(clean) });
-      notify('Đã lưu tiêu chí', `Danh mục hiện hành: phiên bản ${v}.`);
+      success('Đã lưu tiêu chí', `Danh mục hiện hành: phiên bản ${v}.`);
       router.back();
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); lock.current = false; }
+    } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); lock.current = false; }
     finally { setBusy(false); }
   };
-  const remove = () => confirm(`Xóa "${f.name}"?`, 'Chỉ xóa được tiêu chí chưa có dữ liệu và chưa có trong phiên bản đã phát hành trước đó. Lưu thành phiên bản mới.', async () => {
-    try { await editCriteriaCatalog({ type: 'delete', id: f.id }); router.back(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  const remove = () => confirmDanger(`Xóa "${f.name}"?`, 'Chỉ xóa được tiêu chí chưa có dữ liệu và chưa có trong phiên bản đã phát hành trước đó. Lưu thành phiên bản mới.', async () => {
+    try { await editCriteriaCatalog({ type: 'delete', id: f.id }); success('Đã xóa tiêu chí'); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   }, 'Xóa');
   const toggleActive = async () => {
-    try { await editCriteriaCatalog({ type: 'setActive', id: f.id, active: !orig!.active }); router.back(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try { await editCriteriaCatalog({ type: 'setActive', id: f.id, active: !orig!.active }); success(orig!.active ? 'Đã ngừng sử dụng tiêu chí' : 'Đã bật tiêu chí'); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   };
 
   return (
@@ -79,8 +79,8 @@ export default function AdminCriterion() {
         {error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={isNew ? 'Thêm vào danh mục' : 'Lưu thay đổi'} icon="save-outline" loading={busy} onPress={() => void save()} />
       </View>}>
-      {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Liên kết Scan & Marking: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết bị khóa.`}</Notice></View> : null}
-      {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu: không đổi kiểu dữ liệu, đơn vị; lựa chọn đã dùng chỉ ngừng, không xóa.</Notice></View> : null}
+      {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Liên kết chụp ảnh và gán nhãn: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết bị khóa.`}</Notice></View> : null}
+      {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu nên không thể đổi kiểu dữ liệu hoặc đơn vị. Với lựa chọn đã dùng, bạn chỉ có thể ngừng sử dụng, không thể xóa.</Notice></View> : null}
       <Card style={{ gap: 12 }}>
         <Field label="Tên tiêu chí" value={f.name} onChangeText={(t) => set({ name: t })} testID="o-ten" />
         <Field label="Mô tả, hướng dẫn" optional multiline value={f.description ?? ''} onChangeText={(t) => set({ description: t })} testID="o-mo-ta" />
@@ -119,7 +119,7 @@ export default function AdminCriterion() {
                 </Pressable>}
             </View>
             <SwitchRow label="Nghĩa là “Không ghi nhận dấu hiệu”" value={!!o.noSign} onChange={(v) => setOpt(i, { noSign: v || undefined })} disabled={usedOpt} />
-            {o.inactive ? <Muted>Ngừng sử dụng: không hiện ở phiếu mới, phiếu cũ vẫn đọc được.</Muted> : null}
+            {o.inactive ? <Muted>Lựa chọn này đã ngừng sử dụng. Các phiếu cũ vẫn giữ kết quả đã ghi.</Muted> : null}
           </View>;
         })}
         <Button label="Thêm lựa chọn" variant="secondary" icon="add" onPress={() => set({ options: [...(f.options ?? []), { code: newCode(), label: '' }] })} />
@@ -147,7 +147,7 @@ export default function AdminCriterion() {
       </Card> : null}
       {!isNew ? <Card style={{ gap: 8 }}>
         <Button label={orig!.active ? 'Ngừng sử dụng tiêu chí' : 'Dùng lại tiêu chí'} variant="secondary" icon={orig!.active ? 'pause-circle-outline' : 'play-circle-outline'} onPress={() => void toggleActive()} />
-        {!linked && !hasData ? <Button label="Xóa tiêu chí" variant="danger" icon="trash-outline" onPress={remove} /> : <Muted>{linked ? 'Tiêu chí liên kết không xóa được.' : 'Tiêu chí đã có dữ liệu: không xóa vĩnh viễn, chỉ ngừng sử dụng.'}</Muted>}
+        {!linked && !hasData ? <Button label="Xóa tiêu chí" variant="danger" icon="trash-outline" onPress={remove} /> : <Muted>{linked ? 'Tiêu chí liên kết không xóa được.' : 'Tiêu chí đã có dữ liệu. Bạn chỉ có thể ngừng sử dụng tiêu chí này.'}</Muted>}
       </Card> : null}
     </Screen>
   );

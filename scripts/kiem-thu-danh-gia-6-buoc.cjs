@@ -49,9 +49,7 @@ async function session(extra = '') {
   const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d) ?? d)); }, [KEY, src]);
   const login = async (u) => {
     await go('/', 800); await p.evaluate((k) => { const d = localStorage.getItem(k); localStorage.clear(); if (d) localStorage.setItem(k, d); }, KEY); await go('/', 1000);
-    await p.getByPlaceholder('Nhập tên đăng nhập').fill(u); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
+    await require('./chon-vai-tro.cjs')(p, u);
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   };
   await go('/', 800); await p.evaluate(() => localStorage.clear());
@@ -70,7 +68,7 @@ const resOf = (e, id) => e.criteria.results.find((r) => r.criterionId === id);
 /** Điền đủ mục bắt buộc của 6 bước rồi tới Xem lại. Mỗi bước chỉ chọn mục còn trống. */
 async function fillAll(s, { estimateGran = false } = {}) {
   // 1/6
-  for (const k of ['length', 'width', 'area']) await s.clickId(`tc-size-${k}-unable`, 200);
+  await s.clickId('tc-size-area-unable', 200);
   if (await s.has('tc-size-edge-mo-bang')) { await s.clickId('tc-size-edge-mo-bang', 400); await s.clickId('tc-size-edge-attached', 400); }
   await s.click(/^Tiếp tục$/, 900);
   // 2/6
@@ -115,8 +113,6 @@ async function fillAll(s, { estimateGran = false } = {}) {
     else if (st === 'Xác định hướng đầu') { await s.click(/^Bỏ qua hướng đầu$/, 800); }
     else if (st === 'Đường viền') { if (!(await s.click(/^Xác nhận đường viền$/, 900))) { if (!(await s.click(/^Tiếp tục, chưa có đường viền$/, 900))) await s.click(/^Tiếp$/, 900); } }
     else if (st === 'Gán vùng mô') { await s.clickId('tiep-vung-mo', 900); }
-    else if (st === 'Chiều dài') { await s.click(/^Bỏ qua đường dài$/, 800); }
-    else if (st === 'Chiều rộng') { await s.click(/^Bỏ qua đường rộng$/, 800); }
     else if (st === 'Kiểm chứng') { await s.click(/^Tiếp$/, 900); }
     else break;
   }
@@ -132,10 +128,10 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.click(/^Xác nhận và lưu$/, 1800);
   d = await s.store();
   e = ev(d).find((x) => x.imageId === newImg?.id);
-  await check('DG-01c đủ 6 bước, Xem lại, lưu một phiếu: 25 kết quả, phiên bản 3 (16/12: 1 → V1.0 → 3 không phân tầng), gắn ảnh mới và lượt khám của ảnh',
-    !!e && e.criteria.results.length === 25 && e.criteria.catalogVersion === 3 && e.visitId === newImg.visitId && /\/evaluations\//.test(s.p.url()) && (await s.has('ket-qua-danh-muc')), e ? `${e.criteria.results.length} kết quả` : 'không có phiếu');
-  await check('DG-01d ảnh mới chưa đo: chiều dài, rộng, diện tích là "Chưa đánh giá được", không có số giả',
-    !!e && ['size-length', 'size-width', 'size-area'].every((k) => resOf(e, k).status === 'unable' && resOf(e, k).value === null) && e.areaCm2 === null);
+  await check('DG-01c đủ 6 bước, Xem lại, lưu một phiếu: 23 kết quả, phiên bản 3 (16/12: 1 → V1.0 → 3 không phân tầng), gắn ảnh mới và lượt khám của ảnh',
+    !!e && e.criteria.results.length === 23 && e.criteria.catalogVersion === 3 && e.visitId === newImg.visitId && /\/evaluations\//.test(s.p.url()) && (await s.has('ket-qua-danh-muc')), e ? `${e.criteria.results.length} kết quả` : 'không có phiếu');
+  await check('DG-01d ảnh mới chưa đo: diện tích là "Chưa đánh giá được", không có số giả',
+    !!e && !e.criteria.results.some(r => ['size-length', 'size-width'].includes(r.criterionId)) && ['size-area'].every((k) => resOf(e, k).status === 'unable' && resOf(e, k).value === null) && e.areaCm2 === null);
   await check('DG-14 lần đầu? (vết đã có phiếu cũ: tiến triển do bác sĩ chọn)', !!e && resOf(e, 'course-progress').value === 'improving' && resOf(e, 'course-progress').source === 'manual');
   await s.b.close();
 
@@ -143,8 +139,8 @@ async function fillAll(s, { estimateGran = false } = {}) {
   s = await session();
   await s.go('/doctor/evaluations', 1500);
   const listText = await s.body();
-  await s.click(/^Đánh giá mới$/, 700);
-  await check('DG-16a danh sách Đánh giá không còn chọn thang PUSH/revPWAT/Mẫu của khoa', !/PUSH 3\.0|Mẫu của khoa/.test(await s.body()) && (await s.has('chon-vet-danh-gia')), listText.slice(0, 120));
+  await s.p.getByRole('tab', { name: 'Đã đánh giá' }).click();
+  await check('DG-16a danh sách Đánh giá không còn chọn thang PUSH/revPWAT/Mẫu của khoa', !/PUSH 3\.0|Mẫu của khoa/.test(await s.body()) && /Cần đánh giá/.test(listText) && !/Đánh giá mới/.test(listText), listText.slice(0, 120));
   await s.go('/wound-assessments/w-4', 1500);
   await s.click(/^(Thêm đánh giá mới|Đánh giá mới)$/, 2200);
   await check('DG-02a "Thêm đánh giá mới" mở thẳng phiếu 6 bước (không chọn thang)', /\/evaluate\/w-4/.test(s.p.url()) && (await s.stepNo()) === '1/6' && (await s.text('ten-nhom')) === 'Kích thước và hình thái', s.p.url());
@@ -168,17 +164,17 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.click(/^Lưu nháp$/, 900);
   // Bác sĩ xác nhận vùng mô (giả lập bằng dữ liệu) rồi mở lại nháp: tỷ lệ mô hạt thành kết quả chính thức.
   await s.patch(CONF); await s.p.reload(); await s.p.waitForTimeout(2000);
-  await s.go('/wound-assessments/w-4', 1500); await s.click(/^Tiếp tục phiếu đánh giá nháp$/, 2000);
+  await s.go('/wound-assessments/w-4', 1500); await s.click(/^Tiếp tục phiếu đánh giá nháp/, 2000);
   if ((await s.stepNo()) !== '1/6') await s.clickId('doan-1', 900);
   const imgBefore = JSON.stringify((await s.store()).images);
   await fillAll(s);
   for (const n of [1, 2]) if (!/Diện tích|Tỷ lệ/.test(await s.text(`xem-lai-nhom-${n}`))) await s.clickId(`mo-nhom-${n}`, 400);
   await check('DG-02b Xem lại: thông tin bệnh nhân, vết, ảnh, kết quả đo, 6 nhóm có "Chỉnh sửa", nguồn dữ liệu',
     (await s.has('xem-lai-thong-tin')) && [1, 2, 3, 4, 5, 6].every(() => true) && (await s.vis(s.p.locator('[data-testid^="sua-nhom-"]')).count()) === 6 && /Đo đã xác nhận/.test(await s.text('xem-lai-nhom-1')) && /Gán nhãn vùng mô/.test(await s.text('xem-lai-nhom-2')) && /Ước lượng/.test(await s.text('xem-lai-nhom-2')), (await s.text('xem-lai-nhom-2')).slice(0, 200));
-  // Chỉnh sửa nhóm từ Xem lại: về đúng nhóm, nút "Về Xem lại".
+  // Chỉnh sửa nhóm từ Xem lại: về đúng nhóm, nút "Quay lại phiếu".
   await s.clickId('sua-nhom-3', 900);
-  await check('DG-02c "Chỉnh sửa" nhóm 3 từ Xem lại mở đúng 3/6 và nút "Về Xem lại"', (await s.stepNo()) === '3/6' && (await s.btn(/^Về Xem lại$/).count()) > 0);
-  await s.click(/^Về Xem lại$/, 900);
+  await check('DG-02c "Chỉnh sửa" nhóm 3 từ Xem lại mở đúng 3/6 và nút "Quay lại phiếu"', (await s.stepNo()) === '3/6' && (await s.btn(/^Quay lại phiếu$/).count()) > 0);
+  await s.click(/^Quay lại phiếu$/, 900);
   // DG-20 chống lưu trùng: bấm hai lần liền.
   const n0 = ev(await s.store()).length;
   const ok = s.btn(/^Xác nhận và lưu$/);
@@ -221,7 +217,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.go('/evaluate/w-4?imageId=IMG9303', 2200);
   const t4 = await s.text('ket-qua-do');
   await check('DG-04 không có kết quả AI: vẫn đánh giá, diện tích 3,6 cm² từ bác sĩ, không có dòng AI đề xuất', /3,6 cm²/.test(t4) && !(await s.has('ai-de-xuat')), t4);
-  await check('DG-05 chưa hiệu chuẩn: có đường đo nhưng không quy đổi sang cm, không hiện số dài', /chưa hiệu chuẩn/.test(await s.text('ket-qua-do')) && !/\d cm\b/.test(await s.text('do-length')), await s.text('do-length'));
+  await check('DG-05 phiếu mới bỏ hai số đo cũ và giữ diện tích', !(await s.has('do-length')) && !(await s.has('do-width')) && await s.has('do-area'));
   await s.b.close();
 
   // ===== DG-10 Sửa đường bao sau khi đã nhập; DG-11 Sửa vùng mô từ bước 2; DG-12 quay lại; DG-13 nháp sau khi đóng =====
@@ -279,7 +275,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.p.reload(); await s.p.waitForTimeout(2500);
   await s.go('/wound-assessments/w-4', 1500);
   const draftCard = await s.text('the-phieu-nhap');
-  await s.click(/^Tiếp tục phiếu đánh giá nháp$/, 2200);
+  await s.click(/^Tiếp tục phiếu đánh giá nháp/, 2200);
   await check('DG-13 lưu nháp, tải lại ứng dụng, "Tiếp tục phiếu đánh giá nháp" mở đúng 4/6 với dữ liệu đã nhập',
     /bước 4\/6/.test(draftCard) && (await s.stepNo()) === '4/6' && (await s.p.locator('[aria-label="Có, đang chọn"]').count()) >= 1, draftCard);
   // Chưa xác nhận lại vùng mô thì không lưu được.
@@ -313,6 +309,9 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await s.login('quantri');
   await s.go('/admin', 1500);
   await s.clickId('o-criteria', 1500);
+  const groups = s.p.locator('[data-testid^="nhom-qt-"]');
+  await check('DG-17 danh mục ban đầu thu gọn', await groups.count() === 6 && await groups.locator('[data-testid^="dong-"]').count() === 0);
+  for (const group of await groups.all()) await group.getByRole('button').first().click();
   await check('DG-17a quản trị viên mở "Tiêu chí đánh giá": 6 nhóm, 25 tiêu chí, liên kết có biểu tượng khóa', (await s.vis(s.p.locator('[data-testid^="nhom-qt-"]')).count()) === 6 && (await s.vis(s.p.locator('[data-testid^="dong-"]')).count()) === 25, s.p.url());
   await s.clickId('sua-size-area', 1200);
   await check('DG-17b tiêu chí liên kết khóa kiểu dữ liệu, không có nút Xóa', (await s.has('lien-ket-khoa')) && (await s.has('kieu-khoa')) && !(await s.btn(/^Xóa tiêu chí$/).count()));
@@ -327,6 +326,7 @@ async function fillAll(s, { estimateGran = false } = {}) {
   await check('DG-17c sửa tên và thêm tiêu chí: mỗi lần một phiên bản (hiện hành 5 sau 1, V1.0, 3), phiên bản 1 giữ nguyên',
     curC.version === 5 && curC.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu tối đa' && curC.criteria.some((c) => c.name === 'Màu dịch') && cats.find((c) => c.version === 1)?.criteria.find((c) => c.id === 'size-depth')?.name === 'Độ sâu', `v${curC.version}`);
   await s.go('/admin-criteria', 1200); await s.p.getByText('Xem trước', { exact: true }).last().click(); await s.p.waitForTimeout(700);
+  for (const group of await s.p.locator('[data-testid^="xem-truoc-"]').all()) await group.getByRole('button').first().click();
   await check('DG-17d xem trước phiếu: 6 màn, có tiêu chí mới', (await s.vis(s.p.locator('[data-testid^="xem-truoc-"]')).count()) === 6 && /Màu dịch/.test(await s.body()));
   await s.login('bacsi');
   await s.go(`/evaluations/${savedId}`, 1800);

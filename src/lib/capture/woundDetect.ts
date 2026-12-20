@@ -14,9 +14,9 @@ export interface WoundDetection {
   areaFraction: number;
   /** Chênh lệch a* trung bình giữa vết thương và nền. */
   contrast: number;
-  /** Độ sáng trung bình trong vùng vết thương (0–255). */
+  /** Độ sáng trung bình trong vùng vết thương hoặc toàn khung khi không tìm thấy vết (0–255). */
   meanLuma: number | null;
-  /** Tỉ lệ điểm ảnh cháy sáng trong vùng vết thương. */
+  /** Tỉ lệ điểm ảnh cháy sáng trong vùng vết thương hoặc toàn khung khi không tìm thấy vết. */
   clippedFraction: number;
   width: number;
   height: number;
@@ -40,6 +40,7 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
 
   const a = new Float32Array(n);
   const luma = new Uint8Array(n);
+  let totalLight = 0, highlights = 0;
   let min = Infinity, max = -Infinity;
   for (let i = 0, p = 0; i < n; i++, p += channels) {
     const r8 = pixels[p], g8 = pixels[p + 1], b8 = pixels[p + 2];
@@ -51,8 +52,13 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
     if (value < min) min = value;
     if (value > max) max = value;
     luma[i] = Math.round(0.299 * r8 + 0.587 * g8 + 0.114 * b8);
+    totalLight += luma[i];
+    if (luma[i] >= 250) highlights++;
   }
-  if (!(max - min > 4)) return empty(width, height, 'no_contrast');
+  const unlocated = (reason: WoundDetection['reason']) => ({
+    ...empty(width, height, reason), meanLuma: totalLight / n, clippedFraction: highlights / n,
+  });
+  if (!(max - min > 4)) return unlocated('no_contrast');
 
   // Otsu trên a*.
   const bins = 128, hist = new Uint32Array(bins), scale = (bins - 1) / (max - min);
@@ -102,9 +108,9 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
     const score = count * (1 - Math.min(0.8, Math.hypot(dx, dy) * 1.2));
     if (score > bestScore) { bestScore = score; bestId = id; }
   }
-  if (bestId < 0) return empty(width, height, components ? 'too_small' : 'no_region');
+  if (bestId < 0) return unlocated(components ? 'too_small' : 'no_region');
   const comp = comps[bestId];
-  if (comp.count > n * 0.65) return empty(width, height, 'too_large');
+  if (comp.count > n * 0.65) return unlocated('too_large');
 
   // Lấp lỗ: điểm không thuộc vùng và không nối được ra mép ảnh.
   const outside = new Uint8Array(n);
@@ -132,7 +138,7 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
     }
   }
   const contrast = sumA / count - (bgCount ? sumBg / bgCount : 0);
-  if (contrast < 8) return { ...empty(width, height, 'no_contrast'), contrast };
+  if (contrast < 8) return { ...unlocated('no_contrast'), contrast };
 
   const hull = convexHull(boundary).map(([x, y]) => [(x + 0.5) / width, (y + 0.5) / height] as [number, number]);
   return {

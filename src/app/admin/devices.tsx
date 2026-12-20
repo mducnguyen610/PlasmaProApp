@@ -1,3 +1,4 @@
+import { notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -7,7 +8,6 @@ import { Sheet } from '@/components/Sheet';
 import { Button, Chip, Disclosure, Field, Header, InfoRow, ListCard, Notice, Screen, SectionTitle, SimBadge, StatusChip } from '@/components/ui';
 import { DEVICE_MODEL, DEVICE_STATUS, catalogErrors, deviceStatus } from '@/lib/deviceState';
 import { fmtDateTime } from '@/lib/format';
-import { notify } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import { C, T } from '@/theme';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
@@ -25,18 +25,17 @@ export default function AdminDevices() {
   const [sheet, setSheet] = useState(false);
   // Máy đang sửa (null là thêm mới).
   const [editing, setEditing] = useState<string | null>(null);
-  const [added, setAdded] = useState<string | null>(null);
   const submitting = useRef(false);
   const err = catalogErrors(form, data.devices, editing ?? undefined);
   const touched = { code: !!form.code, serial: !!form.serial };
   const invalid = !!(err.code || err.serial);
   // Máy báo lỗi lên đầu (CN4 D9), rồi máy cần chú ý kết nối (V24); thứ tự còn lại giữ như dữ liệu.
   const attn = (d: (typeof data.devices)[number]) => (d.fault ? 2 : 0) + Number(CLOUD_LINK[cloudState(d.online, d.lastSync, now)].role === 'warning');
-  const openNew = () => { submitting.current = false; setAdded(null); if (editing) { setEditing(null); setForm(EMPTY); } setSheet(true); };
+  const openNew = () => { submitting.current = false; if (editing) { setEditing(null); setForm(EMPTY); } setSheet(true); };
   const openEdit = (id: string) => {
     const d = data.devices.find((x) => x.id === id);
     if (!d) return;
-    submitting.current = false; setAdded(null); setEditing(id); setForm({ code: d.code, serial: d.serial ?? '' }); setSheet(true);
+    submitting.current = false; setEditing(id); setForm({ code: d.code, serial: d.serial ?? '' }); setSheet(true);
   };
 
   return (
@@ -48,7 +47,6 @@ export default function AdminDevices() {
         <View style={{ flexGrow: 1, flexBasis: 160 }}><Button label={!editing && form.code.trim() ? 'Tiếp tục đăng ký thiết bị' : 'Đăng ký thiết bị mới'} variant="secondary" icon="add-circle-outline" onPress={openNew} /></View>
         <View style={{ flexGrow: 1, flexBasis: 160 }}><Button label="Chẩn đoán kết nối USB/UART" variant="secondary" icon="pulse-outline" onPress={() => router.push('/device-diagnostics')} /></View>
       </View>
-      {added && <Notice tone="green" icon="checkmark-circle-outline">{added}</Notice>}
       <Sheet visible={sheet} title={editing ? 'Sửa thông tin máy' : 'Đăng ký thiết bị mới'} onClose={() => setSheet(false)} testID="bang-dang-ky-thiet-bi">
         <Field label="Mã thiết bị" value={form.code} onChangeText={(v) => setForm({ ...form, code: v })} autoCapitalize="characters" placeholder="TB-004"
           error={touched.code ? err.code : null} />
@@ -73,7 +71,7 @@ export default function AdminDevices() {
               notify(editing ? 'Chưa lưu được' : 'Chưa đăng ký được thiết bị', e instanceof Error ? e.message : String(e));
               return;
             }
-            setAdded(editing ? `Đã lưu thông tin máy ${c}.` : `Đã đăng ký thiết bị ${c}.`);
+            success(editing ? `Đã lưu thông tin máy ${c}.` : `Đã đăng ký thiết bị ${c}.`);
             setEditing(null);
             setForm(EMPTY);
             setSheet(false);
@@ -87,7 +85,7 @@ export default function AdminDevices() {
             {[...data.devices].sort((a, b) => attn(b) - attn(a)).map((d) => (
         <View key={d.id} style={{ paddingVertical: 4 }}>
           {/* 01/12/2026: cùng thứ bậc với danh sách máy của bác sĩ: mã máy, chip trạng thái máy và kết nối, rồi sê-ri và người giữ (chỉ mã hồ sơ). */}
-          <Disclosure icon={d.fault ? 'warning-outline' : 'plug-zap'} title={d.code}
+          <Disclosure icon={d.fault ? 'warning-outline' : 'plasma-device'} title={d.code}
             summary={[d.serial ? `Sê-ri ${d.serial}` : '', (() => { const holder = data.patients.find((p) => p.id === d.patientId)?.code; return holder ? `Đang giữ: ${holder}` : ''; })()].filter(Boolean).join(' · ')}
             below={<View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Chip label={DEVICE_STATUS[deviceStatus(d)].label} tone={DEVICE_STATUS[deviceStatus(d)].tone} />

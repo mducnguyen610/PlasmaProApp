@@ -1,3 +1,4 @@
+import { Sheet } from '@/components/Sheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -50,18 +51,45 @@ export function LocationPicker({ value, onChange, error }: { value: Partial<Loca
 }
 
 export type CauseDraft = { group?: CauseGroupCode; subtype?: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode };
+function CauseSelect<Code extends string>({ title, options, value, select }: {
+  title: string; options: readonly Option<Code>[]; value?: Code; select: (code: Code) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = options.find((o) => o.code === value)?.label;
+  return <View style={{ gap: 8 }}>
+    <FieldTitle>{title}</FieldTitle>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityValue={{ text: label ?? 'Chưa chọn' }}
+      onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, padding: 12, borderWidth: 1, borderColor: C.border, borderRadius: 12 }}>
+      <Text style={{ flex: 1, color: label ? C.text : C.textSoft }}>{label ?? 'Chọn'}</Text>
+      <Ionicons name="chevron-down" size={20} color={C.text} />
+    </Pressable>
+    <Sheet visible={open} title={'Chọn ' + title.toLowerCase()} onClose={() => setOpen(false)}>
+      {options.map((o) => <Pressable key={o.code} accessibilityRole="radio" accessibilityState={{ checked: value === o.code }} accessibilityLabel={o.label}
+        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, borderBottomWidth: 1, borderColor: C.border }}
+        onPress={() => { setOpen(false); if (value !== o.code) select(o.code); }}>
+        <Text style={{ flex: 1, color: value === o.code ? C.primary : C.text }}>{o.label}</Text>
+        {value === o.code ? <Ionicons name="checkmark" size={22} color={C.primary} /> : null}
+      </Pressable>)}
+    </Sheet>
+  </View>;
+}
+
 export function CausePicker({ value, onChange, error }: { value: CauseDraft; onChange: (v: CauseDraft) => void; error?: string }) {
   const g = CAUSE_GROUPS.find((x) => x.code === value.group);
-  return <View style={{ gap: 6 }} testID="chon-nguyen-nhan">
-    <FieldTitle error={error}>Nguyên nhân vết thương</FieldTitle>
-    <Muted>Bác sĩ chọn theo khám và hồ sơ. Ứng dụng không suy nguyên nhân từ ảnh hay bệnh kèm theo.</Muted>
-    <SingleChoice<CauseGroupCode> options={CAUSE_GROUPS} value={value.group} onChange={(c) => onChange({ group: c, subtype: CAUSE_GROUPS.find((x) => x.code === c)!.subtypes.length ? undefined : null, confirmation: value.confirmation })} />
-    {g && g.subtypes.length ? <>
-      <Muted>Loại chi tiết</Muted>
-      <SingleChoice<CauseSubtypeCode> options={g.subtypes as readonly Option<CauseSubtypeCode>[]} value={value.subtype ?? undefined} onChange={(s) => onChange({ ...value, subtype: s })} />
-    </> : null}
-    <Muted>Trạng thái xác nhận nguyên nhân</Muted>
-    <SingleChoice<CauseConfirmationCode> options={CAUSE_CONFIRMATIONS} value={value.confirmation} onChange={(c) => onChange({ ...value, confirmation: c })} />
+  return <View style={{ gap: 20 }} testID="chon-nguyen-nhan">
+    <CauseSelect<CauseGroupCode> title="Nguyên nhân" options={CAUSE_GROUPS} value={value.group}
+      select={(group) => onChange({ group, subtype: CAUSE_GROUPS.find((x) => x.code === group)!.subtypes.length ? undefined : null })} />
+    {g?.subtypes.length ? <CauseSelect<CauseSubtypeCode> title="Loại chi tiết" options={g.subtypes} value={value.subtype ?? undefined}
+      select={(subtype) => onChange({ ...value, subtype })} /> : null}
+    <View accessibilityRole="radiogroup">
+      <FieldTitle error={error}>Trạng thái xác nhận</FieldTitle>
+      {CAUSE_CONFIRMATIONS.map(({ code, label }) => <Pressable key={code} accessibilityRole="radio" accessibilityLabel={label}
+        accessibilityState={{ checked: code === value.confirmation }} onPress={() => onChange({ ...value, confirmation: code })}
+        style={{ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name={code === value.confirmation ? 'radio-button-on' : 'radio-button-off'} size={22} color={code === value.confirmation ? C.primary : C.textSoft} />
+        <Text style={{ flex: 1, color: C.text }}>{label}</Text>
+      </Pressable>)}
+    </View>
   </View>;
 }
 

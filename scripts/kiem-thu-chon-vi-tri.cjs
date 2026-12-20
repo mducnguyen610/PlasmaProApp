@@ -106,10 +106,10 @@ const check = (id, name, ok, detail = '') => { results.push({ id, name, ok: !!ok
   // 01 vết mới: chọn vị trí trước khi chụp; chưa tạo vết thương.
   await click(tid('them-vet-moi'), 1200);
   check('01a', 'Thêm vết thương mới mở Bước 1/3 "Chọn vùng cơ thể", không có nút Tiếp tục, không có sơ đồ cơ thể',
-    (await has('chon-vung-co-the')) && /Bước 1\/3/.test(await text('tien-trinh-vi-tri')) && !(await hasBtn('Tiếp tục')) && !(await has('chon-vi-tri-so-do')));
+    (await has('chon-vung-co-the')) && /Bước\s1\/3/.test(await text('tien-trinh-vi-tri')) && !(await hasBtn('Tiếp tục')) && !(await has('chon-vi-tri-so-do')));
   check('01b', 'Bước 1 lưới đủ 9 vùng theo mẫu', (await vis(p.locator('[data-testid^="vung-"]')).count()) >= 9 && (await has('vung-khac')));
   await toStep2('ban_chan');
-  check('01c', 'Chọn vùng tự sang Bước 2/3, ghi tên vùng "Bàn chân", danh sách vị trí theo vùng', /Bước 2\/3/.test(await text('tien-trinh-vi-tri')) && (await text('vung-da-chon')) === 'Bàn chân' && (await has('vi-tri-heel')) && (await has('vi-tri-toe_web')) && !(await has('vi-tri-thigh')));
+  check('01c', 'Chọn vùng tự sang Bước 2/3, ghi tên vùng "Bàn chân", danh sách vị trí theo vùng', /Bước\s2\/3/.test(await text('tien-trinh-vi-tri')) && (await text('vung-da-chon')) === 'Bàn chân' && (await has('vi-tri-heel')) && (await has('vi-tri-toe_web')) && !(await has('vi-tri-thigh')));
   check('01d', 'Chưa chọn vị trí, bên: Xác nhận bị khóa; không chọn sẵn bên', !(await enabled('Xác nhận vị trí')));
   await click(tid('vi-tri-heel'), 300);
   check('01e', 'Chọn vị trí chi: hiện Trái/Phải, không chọn sẵn bên, chưa xác nhận được', (await has('ben-left')) && (await has('ben-right')) && !(await has('ben-midline')) && !(await checked('ben-left')) && !(await checked('ben-right')) && !(await enabled('Xác nhận vị trí')));

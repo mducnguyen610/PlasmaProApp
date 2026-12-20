@@ -4,12 +4,12 @@ import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import type { IconName } from '@/components/ui';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { C, T } from '@/theme';
 
 export type MenuItem = {
   label: string;
-  icon: IconName;
+  icon: AppIconName;
   onPress: () => void;
   danger?: boolean;
   /** Mục chưa làm được: hiện mờ kèm lý do, không bấm được. */
@@ -31,8 +31,8 @@ export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, chil
   return (
     <>
       {renderTrigger ? renderTrigger(() => setOpen(true)) : (
-        <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+        <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label}
+          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
           <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
         </Pressable>
       )}
@@ -48,7 +48,7 @@ export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, chil
                   accessibilityState={{ disabled: off }}
                   onPress={() => { close(); it.onPress(); }}
                   style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
-                  <Ionicons name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
+                  <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
                     {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}

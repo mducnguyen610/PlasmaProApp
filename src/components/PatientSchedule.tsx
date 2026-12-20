@@ -5,7 +5,7 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { View } from 'react-native';
 import { DateTile } from '@/components/items';
-import { Button, Card, Choices, Disclosure, Divider, Empty, Header, LinkRow, Muted, Notice, Ring, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Divider, Empty, Header, LinkRow, Muted, Notice, Ring, Screen, SectionTitle, TextLink } from '@/components/ui';
 import { ScheduleItemList } from '@/components/ScheduleItemList';
 import { addDays, courseProgress, courseStatus, fmtDuration, followUpDates, localDay, phasesOf, sessionsForWound } from '@/lib/course';
 import { reconciledThrough } from '@/lib/patientSessions';
@@ -13,7 +13,7 @@ import { scheduleItems } from '@/lib/sessionSchedule';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
 import { computeReminders } from '@/lib/reminders';
 import { useLookups, useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, space, T } from '@/theme';
 
 /** 30/11/2026: nội dung mục Lịch điều trị (tab bệnh nhân). Tuyến /schedule cũ chuyển hướng về đây, giữ tham số. */
 export function PatientSchedule() {
@@ -23,8 +23,9 @@ export function PatientSchedule() {
   const { sessionId, woundId: woundParam } = useLocalSearchParams<{ sessionId?: string; woundId?: string }>();
   // 27/11/2026 (FR6): vết đang xem do bệnh nhân chọn (hoặc do màn trước truyền), không tự lấy vết đầu tiên khi có nhiều vết.
   const [pick, setPick] = useState<string | undefined>(woundParam);
+  const [showWeek, setShowWeek] = useState(false);
+  const [showMonth, setShowMonth] = useState(false);
   const [noteFor, setNoteFor] = useState<string | null>(sessionId ?? null);
-  const [noteSaved, setNoteSaved] = useState(false);
   const today = localDay(new Date());
   const p = patient(me?.patientId);
   if (me?.role !== 'patient' || !p) return <NoAccess />;
@@ -41,6 +42,10 @@ export function PatientSchedule() {
   const recon = reconciledThrough();
   const pr = plan ? courseProgress(plan, woundSessions, today, recon) : null;
   const items = scheduleItems({ plans: data.plans, wounds: woundsOf(p.id), patientId: p.id, sessions: mySessions, changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: today, to: addDays(today, 7), confirmedOnly: true, reconciledThrough: recon });
+  // Hiện toàn bộ phiên của ngày gần nhất, kể cả khi có nhiều vết.
+  const firstDay = items[0]?.date;
+  const firstSlots = items.filter(item => item.date === firstDay);
+  const laterSlots = items.slice(firstSlots.length);
   const phases = plan ? phasesOf(plan) : [];
   const ph = pr && pr.phaseIndex >= 0 ? phases[pr.phaseIndex] : undefined;
   const st = pr ? courseStatus(pr, fmtDate) : null;
@@ -63,16 +68,16 @@ export function PatientSchedule() {
       <Card>
         <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>Ghi cảm giác buổi điều trị</Text>
         <Muted>{`Buổi lúc ${fmtDateTime(noteSession.start)}, ${noteSession.durationMin} phút. Bác sĩ xem được ghi chú này.`}</Muted>
-        <SessionNoteForm sessionId={noteSession.sessionId} onDone={(saved) => { setNoteFor(null); setNoteSaved(saved); }} />
+        <SessionNoteForm sessionId={noteSession.sessionId} onDone={() => setNoteFor(null)} />
         {/* Giai đoạn B (CN2 A9): gửi ảnh vết sau buổi này, gắn đúng phiên. */}
         <Button label="Gửi ảnh vết sau buổi này" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: noteSession.sessionId } })} />
       </Card>
     )}
-    {noteSaved && <Notice tone="green" icon="checkmark-circle-outline">Đã lưu cảm giác của buổi điều trị.</Notice>}
     {/* 27/11/2026 (FR6, UR1): phiên 7 ngày tới của mọi vết; mỗi phiên xác định bằng (phác đồ, ngày). Bấm phiên hôm nay để nạp. */}
     <SectionTitle>Phiên theo lịch</SectionTitle>
     <Card>
-      <ScheduleItemList items={items} wounds={woundsOf(p.id)} today={today} showDate empty="Không có phiên theo lịch trong 7 ngày tới." />
+      <ScheduleItemList items={showWeek ? items : firstSlots} wounds={woundsOf(p.id)} today={today} showDate empty="Không có phiên theo lịch trong 7 ngày tới." />
+      {laterSlots.length > 0 && <TextLink label={showWeek ? 'Thu gọn lịch' : `Xem thêm ${laterSlots.length} phiên`} onPress={() => setShowWeek(!showWeek)} />}
     </Card>
     {courses.length > 1 && (
       <Card>
@@ -121,8 +126,14 @@ export function PatientSchedule() {
     </Card>
     {/* Lịch tháng chỉ của vết đang xem; ngày chưa có dữ liệu là "Chưa đủ dữ liệu", không đổi thành bỏ lỡ khi chưa đối soát đủ. */}
     {course
-      ? <AdherenceCalendar sessions={woundSessions} plan={plan} lastSyncDay={recon} reminders={reminders} canEdit />
-      : !dev ? <Empty icon="plug-zap" text="Chưa được gán thiết bị." /> : null}
+      ? <>
+        <Button variant="secondary" icon="calendar-outline" label={showMonth ? 'Ẩn lịch tháng' : 'Xem lịch tháng'} onPress={() => setShowMonth(!showMonth)} />
+        {/* Giữ cả ngày đang chọn và ghi chú chưa lưu khi tạm ẩn lịch. */}
+        <View style={{ display: showMonth ? 'flex' : 'none', gap: space.m }}>
+          <AdherenceCalendar key={course.w.id} sessions={woundSessions} plan={plan} lastSyncDay={recon} reminders={reminders} canEdit />
+        </View>
+      </>
+      : !dev ? <Empty icon="plasma-device" text="Chưa được gán thiết bị." /> : null}
     {/* P2-04 (R2-04): ngày ở đây do ứng dụng tính từ lịch bác sĩ đặt (computeReminders), không phải lịch hẹn đã đặt chỗ. */}
     <SectionTitle right={upcoming.length ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${upcoming.length} mốc`}</Text> : undefined}
       caption="Ngày dự kiến, hãy xác nhận với bác sĩ.">Mốc dự kiến</SectionTitle>
