@@ -25,6 +25,8 @@ Dữ liệu được lưu cục bộ. Khôi phục dữ liệu mô phỏng bằn
    npx expo start --go
    ```
 
+   Trên Windows có thể nhấp đúp `scripts/chay-tren-iphone.bat` thay cho các lệnh trên.
+
 4. Mở app **Camera** trên iPhone, quét mã QR hiện trong terminal, chọn "Mở trong Expo Go".
 
 Nếu mạng trường chặn kết nối giữa các máy, chạy `npx expo start --tunnel`.
@@ -56,7 +58,7 @@ Mỗi bệnh nhân có một ảnh mã JPEG cục bộ trong thư mục riêng `
 | [modules](modules) | Mô-đun gốc cho AR, mã vạch, đo sáng và USB |
 | [assets](assets) | Biểu tượng, phông chữ và [nguồn ảnh mẫu](assets/public-wounds/README.md) |
 | [scripts](scripts) | Kịch bản kiểm thử và công cụ phát triển |
-| [docs](docs) | [Hồ sơ thiết kế](docs/thiet-ke/README.md), hướng dẫn và báo cáo theo từng giai đoạn |
+| [docs](docs/README.md) | [Mục lục tài liệu](docs/README.md): hồ sơ thiết kế, hướng dẫn, báo cáo theo từng đợt |
 
 Quy ước phát triển nằm trong [AGENTS.md](AGENTS.md). Xem [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) khi sửa giao diện.
 
@@ -78,6 +80,10 @@ Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kie
 
 ## Android
 
-Xem [hướng dẫn dựng và thử kết nối USB trên Android](docs/huong-dan/chay-usb-android.md). Cấu hình dựng thử là `usb-thu` trong [eas.json](eas.json). Đăng APK lên GitHub Releases để giữ mã nguồn gọn.
+Tải APK cài trực tiếp ở trang [Releases](https://github.com/mducnguyen610/PlasmaProApp/releases). APK chạy độc lập, dữ liệu lưu trên máy.
+
+APK do [quy trình Android APK](.github/workflows/android-apk.yml) dựng trên GitHub Actions khi mở pull request hoặc push vào master; tải ở mục Artifacts của lần chạy. Tạo tag `v*` (ví dụ tạo Release mới với tag `v1.0.1`) thì APK tự được gắn vào Release đó.
+
+Xem [hướng dẫn dựng và thử kết nối USB trên Android](docs/huong-dan/chay-usb-android.md). Dựng bằng EAS dùng cấu hình `usb-thu` trong [eas.json](eas.json).
 
 [README của bản trước khi dọn kho](https://github.com/mducnguyen610/PlasmaProApp/blob/73d7b3458102c7287fc6ef6c41b362a17a3dcb26/README.md) lưu bảng đối chiếu đặc tả cũ và liên kết đến các APK SDK 57 để tham khảo.
