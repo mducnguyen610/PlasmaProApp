@@ -1,7 +1,7 @@
 // Chạy: node src/lib/patientIdentity.test.ts
 // Giai đoạn B (CN1 H1, H3, H5, H8; XN-11): ngày sinh, trùng hồ sơ, tìm theo mã, phân trang, nhật ký sửa.
 import assert from 'node:assert/strict';
-import { demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts';
+import { demoCrop, demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts';
 import { barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
 import type { AppData, Patient } from './types.ts';
 import {
@@ -159,9 +159,16 @@ console.log('patientIdentity.test: đạt');
   console.log('Barcode: tạo, mở lại, liên kết, thay ảnh, phân quyền và lưu trữ đạt');
 }
 
-// Expo Go trên iPhone chỉ lưu liên kết thử nghiệm. Không gọi kho ảnh của Android.
+// Expo Go trên iPhone lưu ảnh thử nghiệm riêng. Không gọi kho ảnh của Android.
 {
   const site = 'test';
+  const fileId = 'a'.repeat(36), newer = 'b'.repeat(36);
+  const bounds = { origin: { x: 100, y: 150 }, size: { width: 200, height: 100 } };
+  assert.deepEqual(demoCrop(bounds, 400, 1200, 1200), { originX: 228, originY: 378, width: 744, height: 444 });
+  assert.throws(() => demoCrop(bounds, 400, 1200, 1600));
+  assert.throws(() => demoCrop(bounds, 0, 1200, 1200));
+  assert.throws(() => demoCrop({ ...bounds, origin: { x: -1, y: 25 } }, 400, 1200, 1200));
+  assert.throws(() => demoCrop({ ...bounds, size: { width: 0, height: 0 } }, 400, 1200, 1200));
   const d = { accounts: [{ id: 'doc', role: 'doctor' }, { id: 'other', role: 'doctor' }, { id: 'pt', role: 'patient' }],
     patients: [P({ id: 'existing', doctorId: 'doc' })], counters: { patient: 1 }, images: [], wounds: [] } as unknown as AppData;
   const scan = { digest: 'a'.repeat(64), lookupOnly: false };
@@ -172,18 +179,32 @@ console.log('patientIdentity.test: đạt');
   for (const raw of ['', 'a\nb', 'a'.repeat(65), 'https://example.com', 'A|B']) assert.throws(() => demoPayload(raw));
   assert.throws(() => demoPlan(d, 'pt', site, scan));
   assert.throws(() => demoPlan(d, 'doc', site, { ...scan, lookupOnly: true }));
-  const created = saveDemoLink(d, 'doc', site, scan, TODAY, create);
+  const created = saveDemoLink(d, 'doc', site, scan, TODAY, create, fileId);
   assert.equal(created.patients[1].code, 'BN-002');
   assert.equal(created.patients[1].researchConsent, false);
   assert.equal(created.barcodeLinks, undefined);
-  assert.deepEqual(created.demoBarcodeLinks, [{ patientId: 'new', site, digest: scan.digest, at: TODAY }]);
-  assert.equal(saveDemoLink(created, 'doc', site, scan, TODAY, create), created);
+  assert.deepEqual(created.demoBarcodeLinks, [{ patientId: 'new', site, digest: scan.digest, at: TODAY, fileId }]);
+  assert.equal(saveDemoLink(created, 'doc', site, scan, TODAY, create, newer), created);
   assert.equal(demoPlan(created, 'doc', site, { ...scan, lookupOnly: true }).action, 'open');
   assert.throws(() => demoPlan(created, 'other', site, scan));
   assert.throws(() => demoPlan(created, 'doc', 'another', scan));
   assert.throws(() => demoPlan(created, 'doc', site, { ...scan, target: 'existing' }));
   assert.throws(() => demoPlan(created, 'doc', site, { ...other, target: 'new' }));
-  const linked = saveDemoLink(created, 'doc', site, { ...other, target: 'existing' }, TODAY, create);
+  assert.throws(() => saveDemoLink(d, 'doc', site, scan, TODAY, create, ''));
+  const replace = { ...scan, target: 'new', previous: fileId };
+  const replaced = saveDemoLink(created, 'doc', site, replace, TODAY, create, newer);
+  assert.equal(replaced.demoBarcodeLinks?.length, 1);
+  assert.equal(replaced.demoBarcodeLinks?.[0].fileId, newer);
+  assert.equal(replaced.patients, created.patients);
+  assert.throws(() => demoPlan(replaced, 'doc', site, replace));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...replace, digest: other.digest }));
+  const legacy = { ...created, demoBarcodeLinks: [{ patientId: 'new', site, digest: scan.digest, at: TODAY }] };
+  assert.equal(demoPlan(legacy, 'doc', site, { ...scan, lookupOnly: true }).action, 'open');
+  assert.equal(demoPlan(legacy, 'doc', site, scan).action, 'photo');
+  const filled = saveDemoLink(legacy, 'doc', site, scan, TODAY, create, newer);
+  assert.equal(filled.demoBarcodeLinks?.[0].fileId, newer);
+  assert.equal(filled.patients, created.patients);
+  const linked = saveDemoLink(created, 'doc', site, { ...other, target: 'existing' }, TODAY, create, newer);
   assert.equal(linked.patients.length, 2);
   assert.equal(linked.demoBarcodeLinks?.[1].patientId, 'existing');
   const archived = { ...linked, patients: linked.patients.map(p => ({ ...p, archivedAt: TODAY })) };

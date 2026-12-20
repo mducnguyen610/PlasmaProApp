@@ -22,14 +22,6 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
   }, []));
   if (me?.role !== 'doctor' || me.id !== patient.doctorId) return null;
   const scan = () => { onScan(); router.push({ pathname: '/patients/new', params: { id: patient.id } }); };
-  if (iosDemoScan) {
-    const demo = data.demoBarcodeLinks?.find(b => b.patientId === patient.id);
-    return <View style={{ gap: space.m }}>
-      <Muted>{demo ? `Đã liên kết mã thử nghiệm lúc ${fmtDateTime(demo.at)}.` : 'Chưa liên kết mã thử nghiệm.'}</Muted>
-      <Muted>Chỉ dùng mã mô phỏng. Expo Go không lưu ảnh mã bệnh viện.</Muted>
-      {!demo && !patient.archivedAt && <Button label="Liên kết mã thử nghiệm" onPress={scan} />}
-    </View>;
-  }
   const view = async () => {
     if (preview) { setPreview(''); return; }
     const start = version.current;
@@ -40,6 +32,19 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
     } catch { notify('Không đọc được ảnh đối chiếu', 'Kiểm tra ảnh đã lưu trên thiết bị.', view); }
     finally { setBusy(false); }
   };
+  if (iosDemoScan) {
+    const demo = data.demoBarcodeLinks?.find(b => b.patientId === patient.id);
+    return <View style={{ gap: space.m }}>
+      <Muted>{demo?.fileId ? `Đã lưu ảnh mã lúc ${fmtDateTime(demo.at)}.` :
+        demo ? 'Mã đã liên kết nhưng chưa có ảnh.' : 'Chưa liên kết mã thử nghiệm.'}</Muted>
+      {demo?.fileId && <>
+        {preview && <Image style={{ width: '100%', height: 180 }} resizeMode="contain" source={{ uri: preview }} accessibilityLabel="Ảnh mã đối chiếu" />}
+        <Button label={preview ? 'Ẩn ảnh mã' : 'Xem ảnh mã'} variant="secondary" disabled={busy} onPress={() => void view()} />
+      </>}
+      <Muted>Chỉ dùng mã thử nghiệm. Ảnh được lưu cục bộ trên iPhone.</Muted>
+      {!patient.archivedAt && <Button disabled={busy} label={demo?.fileId ? 'Thay ảnh mã' : demo ? 'Bổ sung ảnh mã' : 'Liên kết mã thử nghiệm'} onPress={scan} />}
+    </View>;
+  }
   const handover = async () => {
     setBusy(true);
     try {

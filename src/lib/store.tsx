@@ -1,5 +1,6 @@
 import type { PictureRef } from 'expo-camera';
 import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type BarcodeTarget } from './barcode';
+import { writeDemoPhoto, removeDemoPhoto, readDemoPhoto, pruneDemoPhotos } from './demoBarcodePhoto';
 import { demoPlan, saveDemoLink, type DemoScan } from './demoBarcode';
 import { barcodeVault, hospitalSite, iosDemoScan } from './barcodeVault';
 import * as Crypto from 'expo-crypto';
@@ -214,7 +215,7 @@ interface Store {
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
-  confirmDemoScan: (scan: DemoScan, active: () => boolean) => Promise<Patient>;
+  confirmDemoScan: (scan: DemoScan, active: () => boolean, photo?: string) => Promise<Patient>;
   scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget, lookupOnly?: boolean) => Promise<Patient>;
   readBarcode: (id: string) => Promise<string>;
   /**
@@ -363,6 +364,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           setData(saved);
           dataRef.current = saved;
+          if (iosDemoScan && !readFailedRef.current) pruneDemoPhotos(saved.demoBarcodeLinks ?? []);
           // Vừa đọc từ bộ nhớ máy: không cần ghi lại, trừ khi vừa chuyển đổi (đã sao lưu) thì để hiệu ứng ghi nền ghi bản mới.
           persistedRef.current = migrated && backedUp ? null : saved;
         }
@@ -468,6 +470,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const resetDemo = () => {
     if (meRef.current?.role !== 'admin') throw new Error('Cần quyền quản trị.');
+    if (iosDemoScan) {
+      const links = dataRef.current.demoBarcodeLinks;
+      void commit(() => createSeed()).then(() => {
+        for (const link of links ?? []) if (link.fileId) removeDemoPhoto(link.fileId);
+        logout();
+      }).catch(() => setPersistIssue({ kind: 'write_failed' }));
+      return;
+    }
     update(() => createSeed()); logout();
   };
   // allowArchived: chỉ các thao tác được làm trên hồ sơ đã lưu trữ (khôi phục, thu hồi máy). Mặc định hồ sơ đã lưu trữ chỉ xem,
@@ -1026,23 +1036,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
   };
-  const confirmDemoScan: Store['confirmDemoScan'] = async (scan, active) => {
+  const confirmDemoScan: Store['confirmDemoScan'] = async (scan, active, photo) => {
     const actor = actorNow();
     if (!iosDemoScan || !actor) throw new BarcodeError('Chỉ hỗ trợ mã thử nghiệm trên Expo Go iPhone.');
-    const current = (d: AppData) => {
+    const current = (d: AppData, request = scan) => {
       if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
-      return demoPlan(d, actor.id, hospitalSite, scan);
+      return demoPlan(d, actor.id, hospitalSite, request);
     };
     const plan = current(dataRef.current);
     if (plan.action === 'open') return plan.patient;
-    await commit(d => {
-      current(d);
-      return saveDemoLink(d, actor.id, hospitalSite, scan, nowIso(), () => ({
-        id: 'p-' + Crypto.randomUUID(), today: todayIso(),
-        researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
-      }));
-    });
-    const resolved = current(dataRef.current);
+    if (!photo) throw new BarcodeError('Cần quét lại để lưu ảnh mã.');
+    const fileId = Crypto.randomUUID();
+    await writeDemoPhoto(fileId, photo);
+    try {
+      await commit(d => {
+        if (current(d).action !== plan.action) throw new BarcodeError('Hồ sơ đã thay đổi. Hãy quét lại.');
+        return saveDemoLink(d, actor.id, hospitalSite, scan, nowIso(), () => ({
+          id: 'p-' + Crypto.randomUUID(), today: todayIso(),
+          researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
+        }), fileId);
+      });
+    } catch (error) {
+      removeDemoPhoto(fileId);
+      throw error;
+    }
+    if (plan.action === 'photo' && scan.target && scan.previous) removeDemoPhoto(scan.previous);
+    const resolved = current(dataRef.current, { digest: scan.digest, lookupOnly: true });
     if (resolved.action !== 'open') throw new BarcodeError('Chưa xác định được hồ sơ.');
     return resolved.patient;
   };
@@ -1090,6 +1109,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const readBarcode: Store['readBarcode'] = async id => {
     const actor = meRef.current?.id;
+    if (iosDemoScan) {
+      const allowed = () => {
+        if (!actor || meRef.current?.id !== actor) throw new BarcodeError('Phiên đã kết thúc.');
+        barcodeOwner(dataRef.current, actor, id);
+        const entries = dataRef.current.demoBarcodeLinks?.filter(l => l.patientId === id);
+        if (entries?.length !== 1 || !entries[0].fileId || entries[0].site !== hospitalSite)
+          throw new BarcodeError('Không có ảnh mã trên máy.');
+        return entries[0].fileId;
+      };
+      const fileId = allowed();
+      const bytes = await readDemoPhoto(fileId);
+      if (allowed() !== fileId) throw new BarcodeError('Ảnh mã đã thay đổi.');
+      return bytes;
+    }
     const link = dataRef.current.barcodeLinks?.find(b => b.patientId === id);
     if (!barcodeVault || !actor || !link || link.site !== hospitalSite) throw new BarcodeError('Không có ảnh mã trên máy.');
     barcodeOwner(dataRef.current, actor, id);

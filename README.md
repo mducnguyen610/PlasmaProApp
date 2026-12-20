@@ -44,13 +44,15 @@ Chạy thử trên trình duyệt: `npm run web`. Kiểm thử quy tắc đặt 
 Chạy `npx expo start --go` rồi chọn vai trò bác sĩ. Chỉ dùng mã giả lập, không dùng dữ liệu bệnh nhân thật.
 
 1. Mở **Quét mã bệnh nhân** và cho phép dùng camera. Đưa một mã QR hoặc Code 128 chứa `DEMO-001` vào camera.
-2. Đối chiếu phần cuối mã rồi chọn **Tạo hồ sơ**. Quét lại cùng mã trên iPhone này để mở hồ sơ đã tạo.
+2. Giữ yên máy để tự chụp. Kiểm tra ảnh cắt, đối chiếu phần cuối mã rồi chọn **Tạo hồ sơ**. Quét lại cùng mã trên iPhone này để mở hồ sơ đã tạo.
 3. Để liên kết bệnh nhân đã có, mở menu hồ sơ, chọn **Mã thử nghiệm** rồi **Liên kết mã thử nghiệm**. Thử với mã khác, ví dụ `DEMO-002`.
 4. Từ Hình ảnh hoặc Đánh giá, mã chưa liên kết sẽ không tạo bệnh nhân mới.
 
 Mã dài 1 đến 64 ký tự, bắt đầu bằng chữ cái Latin không dấu hoặc chữ số. Các ký tự sau có thể thêm dấu chấm, gạch dưới và gạch nối. Mã phân biệt hoa thường, giữ số 0 ở đầu. Không dùng URL.
 
-Ứng dụng chỉ lưu giá trị băm để dò trùng cùng thông tin liên kết cục bộ. Không lưu ảnh mã hay nội dung mã gốc. Giá trị băm không bảo đảm ẩn danh đối với mã dễ đoán. Xóa dữ liệu ứng dụng sẽ mất liên kết. Bản Android tiếp tục dùng kho ảnh mã riêng.
+Mỗi bệnh nhân có một ảnh mã JPEG cục bộ trong thư mục riêng `demo-barcode`. Quét lại để mở hồ sơ không thay ảnh. Liên kết cũ chưa có ảnh được bổ sung khi xác nhận. Trong **Mã thử nghiệm**, chọn **Xem ảnh mã** hoặc **Thay ảnh mã** và quét lại đúng mã để thay. Với QR, ứng dụng đọc lại ảnh cắt để kiểm tra. Với mã vạch một chiều, cần tự đối chiếu ảnh trước khi lưu.
+
+Ảnh có thể đọc được mã gốc và không được mã hóa riêng. Chỉ dùng mã giả. Chỉ mục lưu giá trị băm và tên tệp ngẫu nhiên. Ảnh không thuộc bộ ảnh vết thương hoặc dữ liệu xuất cho AI. Xóa dữ liệu ứng dụng sẽ mất ảnh và liên kết. Bản Android tiếp tục dùng kho ảnh mã riêng.
 
 ## Tài khoản mẫu
 

@@ -37,7 +37,7 @@ export const lessons = {
     quick: [
       'Chỉ dùng mã thử nghiệm, ví dụ DEMO-001.',
       'Đưa một mã vạch hoặc mã QR vào camera.',
-      'Đối chiếu phần cuối mã trước khi xác nhận.',
+      'Kiểm tra ảnh cắt và phần cuối mã trước khi lưu.',
     ],
     purpose: 'Thử tạo và tìm hồ sơ trên iPhone bằng Expo Go.',
     steps: [
@@ -46,7 +46,7 @@ export const lessons = {
       'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên máy.',
     ],
     result: 'Quét lại cùng mã trên máy này để tìm hồ sơ đã liên kết.',
-    note: 'Không quét dữ liệu thật. Expo Go không lưu ảnh mã để đối chiếu.',
+    note: 'Chỉ dùng mã giả. Ảnh được lưu trên máy một lần. Để xem hoặc thay ảnh, mở “Mã thử nghiệm” trong hồ sơ và quét lại đúng mã khi thay.',
   } : {
     title: 'Quét mã bệnh nhân',
     quick: [
