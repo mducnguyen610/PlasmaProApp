@@ -20,6 +20,20 @@ async function checkText(p) {
   assert.deepEqual(issues, [], p.url() + ': chữ dưới 14 hoặc tràn ngang ' + issues.join(', '));
 }
 
+async function checkFlatHeader(p) {
+  const header = p.getByTestId('khung-tieu-de').filter({ visible: true }).last();
+  await header.waitFor();
+  const top = await header.evaluate(h => {
+    const view = h.nextElementSibling;
+    view.scrollTop = 80;
+    return view.scrollTop;
+  });
+  assert.ok(top > 1, 'Phải cuộn được nội dung để kiểm tra tiêu đề ' + p.url());
+  await p.waitForTimeout(200);
+  assert.equal(await header.evaluate(h => getComputedStyle(h).boxShadow), 'none');
+  await header.evaluate(h => { h.nextElementSibling.scrollTop = 0; });
+}
+
 async function checkRole(browser, role, viewport) {
   const p = await browser.newPage({ viewport, permissions: ['camera'], locale: 'vi-VN' });
   const errors = [];
@@ -38,6 +52,7 @@ async function checkRole(browser, role, viewport) {
     await p.goto(base + '/patient/schedule');
     const more = p.getByText(/^Xem thêm \d+ phiên$/);
     await more.waitFor();
+    await checkFlatHeader(p);
     await checkText(p);
     await more.click();
     await text('Thu gọn lịch').click();
@@ -66,6 +81,7 @@ async function checkRole(browser, role, viewport) {
     await checkText(p);
     for (const group of await groups.all()) await group.getByRole('button').first().click();
     assert.equal(await rows.count(), 25);
+    await checkFlatHeader(p);
     await text('Xem trước').click();
     const preview = p.getByTestId('xem-truoc-1');
     await preview.getByRole('button').first().click();
@@ -74,6 +90,8 @@ async function checkRole(browser, role, viewport) {
   } else {
     await p.goto(base + '/images/IMG0003');
     const field = p.getByRole('textbox').first();
+    await field.waitFor();
+    await checkFlatHeader(p);
     await field.fill('12,5');
     await text('Xem trước tên sẽ lưu').click();
     await p.getByText(/area_/).first().waitFor();

@@ -198,10 +198,8 @@ export function BottomActionBar({ children }: { children: ReactNode }) {
 
 const DoctorPage = createContext(false);
 
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, flatHeader = false }: { flatHeader?: boolean; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>, reportOffset: (y: number) => void) => ReactNode }) {
+export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
-  const [scrolled, setScrolled] = useState(false);
-  const reportOffset = useCallback((y: number) => setScrolled(y > 1), []);
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
   const localScroll = useRef<ScrollViewInstance>(null);
@@ -241,14 +239,13 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   return (
     <DoctorPage.Provider value={doctor}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
-      {header ? <View testID="khung-tieu-de" style={[{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }, scrolled && !flatHeader && !onStage && navigation.shadow]}>{header}</View> : null}
+      {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
-      {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }], reportOffset)
+      {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
         : <ScrollView ref={rememberScroll ? localScroll : scrollRef}
-          scrollEventThrottle={32} onScroll={e => {
-            reportOffset(e.nativeEvent.contentOffset.y);
-            if (rememberScroll && activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
-          }}
+          scrollEventThrottle={32} onScroll={rememberScroll ? e => {
+            if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
+          } : undefined}
           contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>}

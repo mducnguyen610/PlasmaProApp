@@ -86,7 +86,7 @@ export default function PatientList() {
   if (showArchived) {
     const found = archivedList.filter(p => matchesCode(p, archiveQuery));
     return (
-      <Screen flatHeader rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
+      <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
         <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={archiveQuery} onChangeText={setArchiveQuery} placeholder="Tìm mã bệnh nhân" />
         <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length ? heading : <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
@@ -98,7 +98,7 @@ export default function PatientList() {
   }
 
   return (
-    <Screen flatHeader rememberScroll="active" header={<Header help="records" title="Bệnh nhân" rightInline right={
+    <Screen rememberScroll="active" header={<Header help="records" title="Bệnh nhân" rightInline right={
       <MoreMenu title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),

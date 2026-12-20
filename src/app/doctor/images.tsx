@@ -226,12 +226,12 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
         <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
       </Pressable>} />
     } />}
-      renderList={(style, reportOffset) => (
+      renderList={(style) => (
         <FlatList<AlbumRow>
           testID="danh-sach-anh"
           ref={listRef}
           // Chỉ ghi vị trí khi màn đang hiện: lúc màn bị ẩn, trình duyệt có thể đưa vùng cuộn về 0.
-          onScroll={(e) => { reportOffset(e.nativeEvent.contentOffset.y); if (focused.current) offset.current = e.nativeEvent.contentOffset.y; }}
+          onScroll={(e) => { if (focused.current) offset.current = e.nativeEvent.contentOffset.y; }}
           scrollEventThrottle={32}
           data={album}
           key={cols}
