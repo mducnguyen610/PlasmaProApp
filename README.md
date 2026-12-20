@@ -1,43 +1,35 @@
-# Plasma Pro – ứng dụng IoMT theo dõi vết thương (bản demo)
+# Plasma Pro
 
-Ứng dụng di động cho hệ thống IoMT của thiết bị Plasma Pro điều trị tại nhà, dựng theo
-`Plasma_Pro_Dac_ta_chuc_nang_app (1).md` (v1.1, 12/10/2026) và slide `IoT_Plasma_Pro_System V2.pptx`.
+Ứng dụng Expo SDK 58, React Native và TypeScript hỗ trợ thu thập ảnh và theo dõi vết thương trong đồ án Plasma Pro.
 
-> **Hồ sơ thiết kế:** từ ngày 10/11/2026, đồ án đi lại quy trình thiết kế 15 bước của bài giảng *Phương pháp luận thiết kế*. Bộ UR, FR, TR và bảng đối chiếu với mã nguồn nằm ở [`docs/thiet-ke/`](docs/thiet-ke/README.md). Mã nguồn và đặc tả mô tả bên dưới thuộc vòng cũ, dùng làm sản phẩm tham khảo cho đến khi bước 8 (validation) đạt.
-Viết bằng Expo SDK 58 (React Native, TypeScript, Expo Router) để chạy thử trên iPhone qua Expo Go từ máy Windows.
+**Bản trình diễn chỉ dùng dữ liệu mô phỏng.** Chọn vai trò **Bác sĩ**, **Bệnh nhân** hoặc **Quản trị viên** ngay trên màn hình đầu. Việc chọn vai trò không xác thực danh tính. Không nhập thông tin bệnh nhân thật.
 
-Toàn bộ dữ liệu trong bản demo là **dữ liệu mô phỏng**, lưu cục bộ trên máy; ảnh mẫu trong `assets/demo` là hình vẽ trừu tượng, không phải ảnh bệnh nhân.
+## Luồng bác sĩ
 
-## Luồng demo cập nhật
+1. Quét mã thử nghiệm hoặc chọn bệnh nhân đã có trên máy.
+2. Chọn hoặc tạo vết thương. Nên chụp 3–5 ảnh cho mỗi vết thương trong một lần khám.
+3. Chọn ảnh đại diện, hiệu chuẩn bằng tem 25 × 25 mm và đánh dấu vết thương.
+4. Hoàn thành phiếu đánh giá cho vết thương. Kiểm tra lại phiếu đã lưu trong mục **Đánh giá**.
 
-- Giao diện theo Fitness App trong Best Flutter UI Templates; font Google Sans Flex từ bộ font được cung cấp, ghép Latin/Latin Extended/Vietnamese ở 3 độ đậm, kèm giấy phép.
-- Đăng nhập bằng tên tài khoản và mật khẩu. Mật khẩu của các tài khoản mẫu: **Demo@123**; tên đăng nhập: **bacsi**, **bacsi2**, **benhnhan**, **benhnhan2**, **quantri**.
-- Đăng ký bệnh nhân tạo hồ sơ chờ phân công bác sĩ. Đăng ký bác sĩ/kỹ thuật cần quản trị duyệt; quyền nghiên cứu cấp riêng. Đồng ý điều khoản có lưu thời điểm/phiên bản; đồng ý nghiên cứu là tùy chọn độc lập và có thể rút tại Tài khoản.
-- Bệnh nhân xem lịch trình, thiết bị và ba mức **Nhẹ / Trung bình / Nặng** do bác sĩ đánh giá. Bệnh nhân không chụp/tải ảnh. Đánh giá cũ thiếu mức độ không được tự gán mức.
-- Bác sĩ quản lý nhiều bệnh nhân, tìm kiếm/lọc mức độ, chụp/tải ảnh và nhập diện tích. Ở chi tiết ảnh, bác sĩ xác nhận ảnh không lộ thông tin nhận dạng rồi chia sẻ.
-- Kỹ thuật mở tab **Dữ liệu** để xem/tải bộ ảnh đã duyệt theo bộ lọc. Chỉ có ảnh do bác sĩ thu thập, có diện tích, không bị loại và bệnh nhân còn đồng ý nghiên cứu.
-- Bản xuất là bản sao PNG đã bỏ metadata, dùng mã nghiên cứu RS, kèm labels.csv; không có tên, điện thoại, năm sinh hay ngày chụp. Ảnh gốc giữ riêng. Cần bác sĩ kiểm tra nhận dạng trong nội dung ảnh; đổi mã không đồng nghĩa ẩn danh tuyệt đối.
-- Dữ liệu cũ được giữ nguyên. Các ảnh cũ cần bác sĩ xác nhận chia sẻ; quản trị có thể bật quyền nghiên cứu của mình ở tab Tài khoản. Không khôi phục demo nếu cần giữ thay đổi đang có.
-
-Đây vẫn là demo lưu cục bộ. Mật khẩu đăng ký lưu dạng hash SHA-256 có salt để không lưu nguyên văn, không thay thế xác thực máy chủ/KDF mật khẩu cho sản phẩm thật. Mọi phân quyền hiện ở phía ứng dụng; chưa phù hợp lưu dữ liệu bệnh nhân thật.
+Dữ liệu được lưu cục bộ. Khôi phục dữ liệu mô phỏng bằng tài khoản quản trị sẽ xóa các thay đổi trên máy.
 
 ## Chạy trên iPhone (Expo Go)
 
-1. Cài **Expo Go** bản mới nhất (58.x, hỗ trợ SDK 58) từ App Store trên iPhone. Laptop cần Node.js 22.13 trở lên (hoặc 24.3 trở lên).
+1. Cài **Expo Go** tương thích SDK 58 từ App Store trên iPhone. Laptop cần Node.js 22.13 trở lên (hoặc 24.3 trở lên).
 2. iPhone và laptop dùng chung một mạng Wi-Fi.
 3. Trên laptop:
 
    ```bash
    cd PlasmaProApp
    npm install
-   npx expo start
+   npx expo start --go
    ```
 
 4. Mở app **Camera** trên iPhone, quét mã QR hiện trong terminal, chọn "Mở trong Expo Go".
 
 Nếu mạng trường chặn kết nối giữa các máy, chạy `npx expo start --tunnel`.
 
-Chạy thử trên trình duyệt: `npm run web`. Kiểm thử quy tắc đặt tên ảnh: `npm test`.
+Chạy thử trên trình duyệt bằng `npm run web`.
 
 ### Quét mã mô phỏng trên iPhone trong Expo Go
 
@@ -54,62 +46,38 @@ Mỗi bệnh nhân có một ảnh mã JPEG cục bộ trong thư mục riêng `
 
 Ảnh có thể đọc được mã gốc và không được mã hóa riêng. Chỉ dùng mã giả. Chỉ mục lưu giá trị băm và tên tệp ngẫu nhiên. Ảnh không thuộc bộ ảnh vết thương hoặc dữ liệu xuất cho AI. Xóa dữ liệu ứng dụng sẽ mất ảnh và liên kết. Bản Android tiếp tục dùng kho ảnh mã riêng.
 
-## Tài khoản mẫu
+## Cấu trúc dự án
 
-| Tài khoản | Vai trò | Ghi chú |
-| --- | --- | --- |
-| BS. Trần Minh An | Bác sĩ | Phụ trách BN001–BN003, có quyền xuất dữ liệu nghiên cứu |
-| BS. Lê Thu Hà | Bác sĩ | Chưa có bệnh nhân, chưa có quyền nghiên cứu |
-| Nguyễn Văn A, Phạm Thị B | Bệnh nhân | Hồ sơ BN001, BN002 |
-| Quản trị kỹ thuật | Quản trị | Không xem được dữ liệu lâm sàng |
+| Thư mục | Nội dung |
+| --- | --- |
+| [src/app](src/app) | Màn hình và điều hướng Expo Router |
+| [src/components](src/components) | Thành phần giao diện dùng chung |
+| [src/lib](src/lib) | Nghiệp vụ, lưu trữ và kiểm thử đơn vị |
+| [modules](modules) | Mô-đun gốc cho AR, mã vạch, đo sáng và USB |
+| [assets](assets) | Biểu tượng, phông chữ và [nguồn ảnh mẫu](assets/public-wounds/README.md) |
+| [scripts](scripts) | Kịch bản kiểm thử và công cụ phát triển |
+| [docs](docs) | [Hồ sơ thiết kế](docs/thiet-ke/README.md), hướng dẫn và báo cáo theo từng giai đoạn |
 
-Tài khoản → Khôi phục dữ liệu mô phỏng để đưa bản demo về trạng thái ban đầu.
+Quy ước phát triển nằm trong [AGENTS.md](AGENTS.md). Xem [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) khi sửa giao diện.
 
-## Đối chiếu với đặc tả
+## Kiểm tra mã nguồn
 
-| Đặc tả | Màn hình | Tệp |
-| --- | --- | --- |
-| BS01 Trang chủ | Bệnh nhân, ảnh mới, công việc cần xử lý | `src/app/doctor/index.tsx` |
-| BS02 Danh sách bệnh nhân | Tìm theo tên/mã (bỏ dấu), thêm mới | `src/app/doctor/patients.tsx`, `src/app/patients/new.tsx` |
-| BS03 Hồ sơ bệnh nhân | Thông tin, đồng ý nghiên cứu, thiết bị, liệu trình, vết thương, triệu chứng | `src/app/patients/[id].tsx` |
-| BS04 Chi tiết vết thương | Album theo ngày, biểu đồ diện tích, đánh giá, chụp/tải ảnh | `src/app/wounds/[id].tsx` |
-| BS05 Xem ảnh và đổi tên | Phóng to, nhập diện tích hoặc sửa tên đầy đủ, xem trước, lịch sử sửa | `src/app/images/[id].tsx` |
-| BS06 Đánh giá | Đặc điểm, triệu chứng + nguồn, diễn biến, hướng dẫn, công bố cho BN | `src/app/evaluate/[woundId].tsx` |
-| BS07 Liệu trình, thiết bị | Phiên bản, người sửa, lý do; phiên sử dụng, bật/tắt nguồn có xác nhận | `src/app/plan/[patientId].tsx`, `src/app/devices/[id].tsx` |
-| BS08 Dữ liệu huấn luyện | Lọc chưa có/đã có/đã loại, xuất ZIP + labels.csv | `src/app/doctor/dataset.tsx` |
-| Mục 6 Bệnh nhân | Trang chủ, lịch sử, lịch trình, liệu trình, báo triệu chứng, thiết bị | `src/app/patient/*`, `src/app/report.tsx` |
-| Mục 9 Quản trị | Khóa tài khoản, cấp quyền nghiên cứu, phân công BS, đăng ký/gán thiết bị, lỗi đồng bộ | `src/app/admin/*` |
-| Mục 8 So sánh trước/sau | Chọn hai ảnh, chênh lệch diện tích | `src/app/compare/[woundId].tsx` |
+```bash
+npx tsc --noEmit
+npx expo lint
+npm test
+```
 
-Quy tắc đặt tên (mục 4.3, 4.4) nằm trong `src/lib/naming.ts`, có kiểm thử ở `src/lib/naming.test.ts`:
-`<ma_benh_nhan>_<ma_vet_thuong>_<ma_anh>_area_<dien_tich>_cm2.<duoi_tep>`.
+Khi chạy kịch bản Playwright, truyền thư mục lưu kết quả theo hướng dẫn đầu mỗi tệp. Ví dụ khi bản web đang chạy trên cổng 8081 và môi trường đã có Playwright cùng Chromium
 
-### Tiêu chí nghiệm thu (mục 12)
+```bash
+node scripts/kiem-thu-trang-chu-quet.cjs http://localhost:8081 test-results/trang-chu-quet
+```
 
-- Nhấn ảnh, mở được sửa tên: có (nút "Sửa tên ảnh").
-- Lưu tên chuẩn có giá trị và đơn vị: có; `12,5` → `12.5`, mm² được quy đổi sang cm².
-- Không ghi đè khi trùng diện tích: mã ảnh `IMGxxxx` duy nhất nằm trong tên.
-- Tên tệp và diện tích luôn khớp: cả hai được cập nhật trong cùng một thao tác (`labelImage` trong `src/lib/store.tsx`).
-- Không đổi nội dung ảnh: tệp ảnh lưu theo mã ảnh cố định; tên chỉ là siêu dữ liệu, áp vào khi xuất.
-- Ảnh chưa có diện tích tách riêng: bộ lọc "Chưa có", không bao giờ mặc định 0; nhập 0 phải xác nhận lại.
-- ZIP chứa bản ảnh nghiên cứu dùng mã RS, diện tích khớp CSV; kèm `labels.csv` + `README.txt`).
-- Quyền sửa nhãn và xuất dữ liệu theo tài khoản: chỉ bác sĩ phụ trách sửa nhãn; chỉ bác sĩ có quyền nghiên cứu xuất; chỉ ảnh của bệnh nhân đã đồng ý.
+Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kiem-thu-gd-b-cn2.cjs` và `kiem-thu-tb-8.cjs` ghi vào các thư mục con tương ứng của `test-results/`. Git bỏ qua thư mục này. Chỉ đưa bằng chứng kiểm thử đã chọn lọc và kiểm tra dữ liệu vào `docs/`.
 
-## Tệp APK Android
+## Android
 
-Hai tệp APK không còn nằm trong repo để bản tải ZIP nhẹ hơn khoảng 110 MB. Cả hai được dựng từ mã gốc commit `10e9f40` (18/10/2026, Expo SDK 57), chưa gồm các thay đổi về sau, chỉ dùng để tham khảo:
+Xem [hướng dẫn dựng và thử kết nối USB trên Android](docs/huong-dan/chay-usb-android.md). Cấu hình dựng thử là `usb-thu` trong [eas.json](eas.json). Đăng APK lên GitHub Releases để giữ mã nguồn gọn.
 
-- Bản thường: https://github.com/mducnguyen610/PlasmaProApp/raw/10e9f40/dist-apk/PlasmaPro-1.0.0.apk
-- Bản có AR (ARCore): https://github.com/mducnguyen610/PlasmaProApp/raw/10e9f40/dist-apk/PlasmaPro-AR.apk
-
-Khi dựng APK mới, đăng lên mục Releases của GitHub thay vì đưa vào repo.
-
-## Căn cứ pháp lý
-
-Danh sách văn bản (số hiệu, ngày, nguồn) nằm trong `src/lib/compliance.ts` và hiển thị trong app ở Tài khoản → Căn cứ pháp lý.
-
-## Giới hạn của bản demo
-
-- Chưa có máy chủ: chưa kết nối Firebase/Firestore và ESP32 như kiến trúc trên slide; trạng thái thiết bị và lệnh bật/tắt là mô phỏng.
-- Đăng nhập/đăng ký cục bộ có mật khẩu demo, chưa có xác thực máy chủ.
-- Chưa có nhắc lịch (thông báo đẩy) và xuất báo cáo; đây là chức năng giai đoạn 2 trong đặc tả.
+[README của bản trước khi dọn kho](https://github.com/mducnguyen610/PlasmaProApp/blob/73d7b3458102c7287fc6ef6c41b362a17a3dcb26/README.md) lưu bảng đối chiếu đặc tả cũ và liên kết đến các APK SDK 57 để tham khảo.

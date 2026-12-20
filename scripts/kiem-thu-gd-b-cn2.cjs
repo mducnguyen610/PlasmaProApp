@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8710';
-const OUT = process.argv[3] || '.';
+const OUT = process.argv[3] || path.join(__dirname, '..', 'test-results', 'gd-b-cn2');
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
 const rec = (id, name, pass, detail = '') => {

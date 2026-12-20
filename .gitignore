@@ -49,3 +49,12 @@ dist-apk/
 # Ảnh lỗi do scripts/kiem-thu-giao-dien.cjs tạo ra
 /tc*.png
 .cache/
+
+# Kết quả kiểm thử cục bộ và bộ dữ liệu xuất thử ở thư mục gốc
+/test-results/
+/playwright-report/
+/ket-qua.json
+/ket-qua-*.json
+/dataset.zip
+/[bq][0-9][0-9]*-sau-[0-9]*.png
+/[bq][0-9][0-9]*-truoc-[0-9]*.png
