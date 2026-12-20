@@ -1,3 +1,4 @@
+import { FIXED_STAMP_LABEL } from './stampCalibration';
 import { iosDemoScan } from './barcodeVault';
 import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
@@ -196,20 +197,20 @@ export const lessons = {
   calib: {
     title: 'Nhận diện tem',
     quick: [
-      'Dùng tem 25 × 25 mm. Đợi ứng dụng tìm tem trên ảnh đại diện.',
+      `Dùng tem ${FIXED_STAMP_LABEL}. Đợi ứng dụng tìm tem trên ảnh đại diện.`,
       'Chỉ chọn “Xác nhận tem” khi khung vàng khớp với tem.',
       'Nếu khung lệch hoặc ứng dụng bỏ sót tem, chọn “Chỉnh thủ công”.',
     ],
     purpose: 'Lưu vị trí tem tham chiếu trên ảnh đại diện.',
     steps: [
-      'Đặt tem vuông nền sáng 25 × 25 mm trong khung hình. Giữ đủ bốn góc, tránh lóa và che khuất.',
+      `Đặt tem vuông nền sáng ${FIXED_STAMP_LABEL} trong khung hình. Giữ đủ bốn góc, tránh lóa và che khuất.`,
       'Phóng to để kiểm tra khung vàng. Khi khung trùng với mép tem, chọn “Xác nhận tem”.',
       'Chọn “Chỉnh thủ công” để kéo các góc cho khớp. Nếu chưa có khung, chạm lần lượt vào bốn góc theo thứ tự quanh tem.',
       'Chọn “Xác nhận tem” để lưu hoặc “Hủy” để giữ nguyên vị trí cũ.',
       'Nếu không thể dùng tem, chọn “Bỏ qua hiệu chuẩn” rồi chọn lý do phù hợp.',
     ],
     result: 'Ứng dụng lưu vị trí tem đã xác nhận hoặc lý do không sử dụng tem.',
-    note: 'Nếu tem khác cỡ 25 × 25 mm, chọn “Bỏ qua hiệu chuẩn” rồi chọn “Tem không sử dụng được”. Số đo từ tem là ước tính chưa kiểm chứng.',
+    note: `Nếu tem khác cỡ ${FIXED_STAMP_LABEL}, chọn “Bỏ qua hiệu chuẩn” rồi chọn “Tem không sử dụng được”. Số đo từ tem là ước tính chưa kiểm chứng.`,
   },
   target: {
     title: 'Chọn điểm trên vết thương',
