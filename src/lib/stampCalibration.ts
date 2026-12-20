@@ -24,11 +24,12 @@ import type { Point, Segment } from './photoMarks.ts';
 /** Phiên bản thuật toán quy đổi (ghi vào bản ghi để tính lại khi thuật toán đổi). */
 export const STAMP_ALGO_VERSION = 'tem-phoi-canh-1';
 
-export const FIXED_STAMP = { kind: '10x10', widthMm: 10, heightMm: 10 } as const;
+export const FIXED_STAMP = { kind: '15x15', widthMm: 15, heightMm: 15 } as const;
 export const FIXED_STAMP_LABEL = `${FIXED_STAMP.widthMm} × ${FIXED_STAMP.heightMm} mm`;
-export type StampKind = typeof FIXED_STAMP.kind | '20x20' | '25x25' | 'custom';
+export type StampKind = typeof FIXED_STAMP.kind | '10x10' | '20x20' | '25x25' | 'custom';
 export const STAMP_PRESETS: { kind: Exclude<StampKind, 'custom'>; label: string; widthMm: number; heightMm: number }[] = [
   { ...FIXED_STAMP, label: FIXED_STAMP_LABEL },
+  { kind: '10x10', label: '10 × 10 mm', widthMm: 10, heightMm: 10 },
   { kind: '20x20', label: '20 × 20 mm', widthMm: 20, heightMm: 20 },
   { kind: '25x25', label: '25 × 25 mm', widthMm: 25, heightMm: 25 },
 ];
