@@ -109,6 +109,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
+  await check('Hiện cỡ tem cố định trước khi xác nhận', /25 × 25\s+mm/.test(await s.body()));
   await check('Có thể chọn hiệu chuẩn thủ công', await s.click(/^Chỉnh thủ công$/, 600));
   const stamp = 'khung-hieu-chuan';
   const square = () => s.box('vung-anh-chung');
@@ -129,10 +130,14 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Trở về 1× giữ tọa độ góc trên ảnh gốc', near(restored.width, original.width) &&
     near(corner[0], restored.x + restored.width * 0.16) && near(corner[1], restored.y + restored.height * 0.18));
   await s.click(/^Xác nhận tem$/, 700);
-  await check('Đánh dấu tem khi chưa cấu hình kích thước vẫn tiếp tục được', await s.has('anh-chon-vet'));
+  await check('Xác nhận tem 25 × 25 mm chuyển sang chọn điểm', await s.has('anh-chon-vet'));
   await s.click(/^Bước trước$/, 500);
-  await s.clickId('dat-lai-tem', 300);
-  await quaHieuChuan(s.p);
+  // quaHieuChuan chọn "Không có tem" khi có nút bỏ qua. Ở đây phải giữ tem vừa xác nhận.
+  const keepStamp = async () => {
+    await check('Giữ tem đã xác nhận khi quay lại', /25 × 25\s+mm/.test(await s.text('tem-da-xac-nhan')));
+    await s.click(/^Tiếp$/, 700);
+  };
+  await keepStamp();
   r = await s.box('anh-chon-vet');
   await check('N3-02 Chọn vết: khung ảnh đúng tỷ lệ gốc, ảnh ở giữa', near(r.width / r.height, 640 / 480, 0.01) && near(r.x, 390 - r.x - r.width, 1), `${(r.width / r.height).toFixed(3)} x=${r.x}`);
   // N4: câu nhắc dưới ảnh, đổi theo thao tác, ảnh không dời
@@ -159,7 +164,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Bước trước$/, 700);
   await check('N9-01 Bước trước về Hiệu chuẩn rồi Kiểm tra ảnh, vẫn nền tối', backTo === 'Hiệu chuẩn' && (await s.step()) === 'Kiểm tra ảnh' && (await s.bgOf('ten-buoc')) === DARK, backTo);
   await s.click(/^Dùng ảnh này$/, 800);
-  await quaHieuChuan(s.p);
+  await keepStamp();
   await check('N9-02 đi lại: dấu chọn vết còn nguyên', (await s.step()) === 'Chọn điểm trên vết' && (await s.has('dau-chon-vet')));
   await s.click(/^Xác nhận điểm$/, 800);
   await check('N4-04 Hướng đầu: "Chạm trên ảnh về phía đầu bệnh nhân" dưới ảnh, có xác nhận và bỏ qua', (await s.prompt()) === 'Chạm trên ảnh về phía đầu bệnh nhân' && (await s.inFooter(/^Xác nhận hướng$/)) && (await s.btn(/^Bỏ qua hướng đầu$/).count()) > 0, await s.prompt());
@@ -272,6 +277,9 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Chụp lại ảnh$/, 1800);
   let d = await s.store();
   const saved = d.images.find((i) => !before.has(i.id));
+  await check('Lưu tem 25 × 25 mm, phép quy đổi và nguồn thủ công', saved?.stamp?.size?.kind === '25x25' &&
+    saved.stamp.size.widthMm === 25 && saved.stamp.size.heightMm === 25 && saved.stamp.method === 'manual' &&
+    saved.stamp.methodValidated === false && !!saved.stamp.homography);
   const regs = saved?.tissue?.regions ?? [];
   await check('Lưu mới không tự xác nhận nhãn mô', !!saved?.tissue && saved.tissue.confirmedVersion == null);
   await check('N5-09 lưu: hai vùng đúng loại mô (Mô hạt, Giả mạc), hai đường bao khác nhau', regs.length === 2 && regs[0].tissue === 'granulation' && regs[1].tissue === 'slough' && JSON.stringify(regs[0].polygon) !== JSON.stringify(regs[1].polygon), JSON.stringify(regs.map((x) => x.tissue)));
@@ -285,7 +293,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   for (let i = 0; i < 9 && (await s.step()) !== 'Xem lại 2 vùng mô'; i++) {
     const st = await s.step();
     if (st === 'Kiểm tra ảnh') await s.click(/^Dùng ảnh này$/, 800);
-    else if (st === 'Hiệu chuẩn') await quaHieuChuan(s.p);
+    else if (st === 'Hiệu chuẩn') await keepStamp();
     else if (st === 'Chọn điểm trên vết') await s.click(/^Xác nhận điểm$/, 800);
     else if (st === 'Xác định hướng đầu') await s.click(/^Xác nhận hướng$/, 800);
     else if (st === 'Đường viền') { if (!(await s.click(/^Tiếp$/, 800))) await s.click(/^Xác nhận đường viền$/, 800); }
@@ -308,6 +316,10 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Mở lại nhãn mô không hiện ô xác nhận', await reviewWithoutConfirmation());
   await s.click(/^Lưu nhãn$/, 1500);
   d = await s.store();
+  const reopened = d.images.find(i => i.id === saved.id);
+  await check('Lưu lại giữ hiệu chuẩn và ước tính riêng với số đo tay', !!saved.stamp &&
+    JSON.stringify(reopened?.stamp) === JSON.stringify(saved.stamp) && reopened?.stampEstimate?.areaCm2 > 0 &&
+    reopened.stampEstimate.validated === false && reopened.areaCm2 === 6.5);
   const savedTissue = d.images.find((i) => i.id === saved.id)?.tissue;
   await check('Lưu lại không tự xác nhận nhãn mô', !!savedTissue && savedTissue.confirmedVersion == null);
   const again = d.images.find((i) => i.id === saved.id)?.tissue?.regions ?? [];

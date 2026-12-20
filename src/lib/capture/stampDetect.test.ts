@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { stampFromInput } from '../stampCalibration.ts';
+import { FIXED_STAMP, stampFromInput } from '../stampCalibration.ts';
 import { detectStamp, STAMP_DETECTOR } from './stampDetect.ts';
 
 const W = 400, H = 260;
@@ -22,10 +22,12 @@ for (const angle of [0, 20, 45, 75, 90]) {
   assert.equal(result.status, 'found');
   if (result.status !== 'found') throw Error('Thiếu tem');
   for (const [x, y] of result.corners) assert.ok(Math.abs(Math.hypot(x * W - 300, y * H - 100) - 25 * Math.SQRT2) < 2);
-  const saved = stampFromInput('image', { kind: 'pending_size', detector: STAMP_DETECTOR, corners: result.corners, imageWidth: W, imageHeight: H }, 'doctor', 'now');
+  const saved = stampFromInput('image', { kind: 'stamp', size: FIXED_STAMP, detector: STAMP_DETECTOR, corners: result.corners, imageWidth: W, imageHeight: H }, 'doctor', 'now');
   assert.equal(saved.method, 'automatic');
   assert.equal(saved.detector, STAMP_DETECTOR);
-  assert.equal(saved.homography, undefined);
+  assert.equal(saved.size?.kind, '25x25');
+  assert.ok(saved.homography);
+  assert.equal(saved.status, 'stamp_unvalidated');
   assert.equal(saved.methodValidated, false);
 }
 const pair = scene();

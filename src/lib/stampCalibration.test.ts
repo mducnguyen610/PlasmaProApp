@@ -1,13 +1,26 @@
 // 15/12/2026: kiểm thử THUẬT TOÁN hiệu chuẩn bằng tem (dữ liệu hình học biết trước). Không phải kiểm chứng độ chính xác trên ảnh chụp thật.
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097
-import { stampFromInput, stampStateText, applyHomography, buildStampCalibration, homographyFrom, invalidateStamp, noStampCalibration, orderCorners, polygonCm2ByStamp, quadProblem, sameStamp, segmentCmByStamp, selfIntersects, sizeProblem, stampEstimate, stampHomography, usableStamp, type Quad } from './stampCalibration.ts';
+import { FIXED_STAMP, stampFromInput, stampStateText, applyHomography, buildStampCalibration, homographyFrom, invalidateStamp, noStampCalibration, orderCorners, polygonCm2ByStamp, quadProblem, sameStamp, segmentCmByStamp, selfIntersects, sizeProblem, stampEstimate, stampHomography, usableStamp, type Quad } from './stampCalibration.ts';
 
 const W = 1000, H = 800;
 const n = (x: number, y: number): [number, number] => [x / W, y / H];
 const near = (a: number | null, b: number, tol = 1e-6) => { assert.ok(a !== null && Math.abs(a - b) <= tol, `${a} ≈ ${b}`); };
 const S20 = { kind: '20x20' as const, widthMm: 20, heightMm: 20 };
 const S10 = { kind: '10x10' as const, widthMm: 10, heightMm: 10 };
+
+// Tem cố định 25 mm, cạnh 200 px. Kết quả chỉ là ước tính.
+{
+  const corners = [n(100, 100), n(300, 100), n(300, 300), n(100, 300)];
+  const c = stampFromInput('I', { kind: 'stamp', size: FIXED_STAMP, corners, imageWidth: W, imageHeight: H }, 'u', 't');
+  assert.deepEqual(c.size, { kind: '25x25', widthMm: 25, heightMm: 25 });
+  assert.equal(c.method, 'manual');
+  assert.equal(c.methodValidated, false);
+  assert.ok(sizeProblem({ ...FIXED_STAMP, heightMm: 20 }));
+  near(segmentCmByStamp({ a: corners[0], b: corners[1] }, c), 2.5);
+  near(polygonCm2ByStamp(corners, c), 6.25);
+  assert.match(stampStateText(c), /25 × 25 mm/);
+}
 
 // 1. Tem 20×20 mm thẳng, 200 px cạnh: 10 px = 1 mm. Đoạn 300 px = 30 mm = 3 cm; hình vuông 100×100 px = 1 cm².
 {
@@ -59,7 +72,7 @@ assert.match(quadProblem([n(100, 100), n(300, 300), n(300, 100), n(100, 300)], W
 assert.equal(quadProblem([[0.1, 0.1], [1.2, 0.1], [0.9, 0.9], [0.1, 0.9]], W, H), 'Góc tem phải nằm trong ảnh.');
 assert.throws(() => buildStampCalibration({ imageId: 'I', corners: [n(100, 100), n(200, 100), n(300, 100), n(400, 100)], size: S20, imageWidth: W, imageHeight: H, by: 'u', at: 't' }), /thẳng hàng/);
 // 7. Kích thước tem: chưa chọn, bằng 0, âm; kích thước khác hợp lệ.
-assert.equal(sizeProblem(null), 'Chọn kích thước tem.');
+assert.equal(sizeProblem(null), 'Thiếu kích thước tem.');
 assert.match(sizeProblem({ kind: 'custom', widthMm: 0, heightMm: 10 })!, /lớn hơn 0/);
 assert.match(sizeProblem({ kind: 'custom', widthMm: 15, heightMm: -1 })!, /lớn hơn 0/);
 assert.equal(sizeProblem({ kind: 'custom', widthMm: 25, heightMm: 15 }), null);

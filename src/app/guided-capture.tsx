@@ -59,7 +59,7 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { imageSourceLine } from '@/lib/woundImages';
-import { buildStampCalibration, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
+import { buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
 import { inkFor, numeric, space, T } from '@/theme';
 
@@ -118,18 +118,21 @@ function seedFromImage(im: WoundImage): EditSeed {
 }
 // Giữ cấu trúc cũ để đọc nháp và ảnh đã hiệu chuẩn với tem khác.
 interface StampSizeDraft { kind: StampKind | null; w: string; h: string }
-const FIXED_SIZE: StampSizeDraft = { kind: null, w: '', h: '' };
+const FIXED_SIZE: StampSizeDraft = { kind: FIXED_STAMP.kind, w: '', h: '' };
+// Ảnh cũ đã lưu góc nhưng chưa biết kích thước không được tự quy đổi.
+const UNKNOWN_SIZE: StampSizeDraft = { kind: null, w: '', h: '' };
 /** 15/12/2026: nạp lại bước Hiệu chuẩn từ bản ghi tem của ảnh (bản ghi đã vô hiệu không dùng lại). */
 function stampSeed(c: StampCalibration | undefined): Pick<EditSeed, 'stampCorners' | 'stampSize' | 'stampDecision' | 'stampReason'> {
   if (!c || c.invalidatedAt) return { stampCorners: [], stampSize: FIXED_SIZE, stampDecision: null, stampReason: null };
   if (c.status === 'none') return { stampCorners: [], stampSize: FIXED_SIZE, stampDecision: 'none', stampReason: c.noStampReason ?? 'no_stamp' };
-  if (c.status === 'pending_size') return { stampCorners: c.corners ?? [], stampSize: FIXED_SIZE, stampDecision: 'stamp', stampReason: null };
+  if (c.status === 'pending_size') return { stampCorners: c.corners ?? [], stampSize: UNKNOWN_SIZE, stampDecision: 'stamp', stampReason: null };
   const sz = c.size!;
   return { stampCorners: (c.corners ?? []).map(([x, y]) => [x, y] as Point), stampSize: sz.kind === 'custom' ? { kind: 'custom', w: numText(sz.widthMm), h: numText(sz.heightMm) } : { kind: sz.kind, w: '', h: '' }, stampDecision: 'stamp', stampReason: null };
 }
 /** Dùng thông số đã lưu cho ảnh cũ, thông số cố định cho ảnh mới. */
 function stampSizeOf(d: StampSizeDraft): StampSize | null {
   if (!d.kind) return null;
+  if (d.kind === FIXED_STAMP.kind) return { ...FIXED_STAMP };
   if (d.kind === '20x20') return { kind: d.kind, widthMm: 20, heightMm: 20 };
   if (d.kind === '10x10') return { kind: d.kind, widthMm: 10, heightMm: 10 };
   const v = (t: string) => (t.trim() ? Number(t.replace(',', '.')) : NaN);
@@ -813,7 +816,7 @@ export default function CaptureFlow() {
       setVerify(st.verify);
       setAreaText(st.areaText); setMethod(st.method); setIndep(st.indep);
       setRegions(st.regions); setTissueDone(st.tissueDone);
-      setStampDetector(st.stampDetector); setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize?.kind ? st.stampSize : FIXED_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
+      setStampDetector(st.stampDetector); setStampCorners(st.stampCorners ?? []); setStampSize(st.stampSize?.kind ? st.stampSize : st.stampDecision === 'stamp' ? UNKNOWN_SIZE : FIXED_SIZE); setStampDecision(st.stampDecision ?? null); setStampReason(st.stampReason ?? null);
       setName(step); return true;
     } catch { return false; }
   };
@@ -864,7 +867,7 @@ export default function CaptureFlow() {
   const stampProblem = () => quadProblem(stampCorners, imgW, imgH) ?? (stampSize.kind ? sizeProblem(stampSizeOf(stampSize)) : null);
   const scanAgain = () => {
     setAttempt(n => n + 1); setStampDecision(null); setStampReason(null); setStampDetector(undefined);
-    setStampCorners([]); setStampSize(FIXED_SIZE); setNoStampOpen(false); setError(''); setErrors({});
+    setStampCorners([]); setNoStampOpen(false); setError(''); setErrors({});
   };
   const confirmStamp = () => {
     const points = stampEdit ?? suggestion;
@@ -872,18 +875,17 @@ export default function CaptureFlow() {
     const e = quadProblem(points, imgW, imgH);
     if (e) { setError(e); setErrors({ verify: e }); return; }
     setStampCorners(points);
-    if (stampDecision !== 'stamp') setStampSize(FIXED_SIZE);
     setStampDetector(stampEdit ? undefined : STAMP_DETECTOR);
     setStampEdit(null);
     setStampDecision('stamp'); setStampReason(null); setNoStampOpen(false); setError(''); setErrors({});
     goNext('calib');
   };
-  const chooseNoStamp = (r: NoStampReason) => { setStampCorners([]); setStampDetector(undefined); setStampSize(FIXED_SIZE); setStampDecision('none'); setStampReason(r); setNoStampOpen(false); setError(''); setErrors({}); goNext('calib'); };
+  const chooseNoStamp = (r: NoStampReason) => { setStampCorners([]); setStampDetector(undefined); setStampDecision('none'); setStampReason(r); setNoStampOpen(false); setError(''); setErrors({}); goNext('calib'); };
   const stampInput = (): StampInput | undefined => {
     if (!local.includes('calib') || !photo) return undefined;
     if (stampDecision === 'none') return { kind: 'none', reason: stampReason ?? 'no_stamp', imageWidth: imgW, imageHeight: imgH };
     if (stampDecision === 'stamp' && !stampSize.kind) return { kind: 'pending_size', detector: stampDetector, corners: stampCorners, imageWidth: imgW, imageHeight: imgH };
-    if (stampDecision === 'stamp') return { kind: 'stamp', corners: stampCorners, size: stampSizeOf(stampSize), imageWidth: imgW, imageHeight: imgH };
+    if (stampDecision === 'stamp') return { kind: 'stamp', detector: stampDetector, corners: stampCorners, size: stampSizeOf(stampSize), imageWidth: imgW, imageHeight: imgH };
     return undefined;
   };
   const stampCal: StampCalibration | null = (() => {
@@ -1203,6 +1205,8 @@ export default function CaptureFlow() {
           <StampEditor compact={missingStamp || noStampOpen} uri={photo!.uri} width={photo!.width} height={photo!.height}
             corners={stampDecision === 'stamp' ? stampCorners : stampDecision ? [] : suggestion ?? []}
             status={stampDecision === 'stamp' ? 'saved' : stampDecision ? 'skipped' : candidateStamp?.status ?? 'scanning'} />
+          {!stampDecision && !noStampOpen && stampSize.kind === FIXED_STAMP.kind ?
+            <Muted>{`Chỉ xác nhận tem ${FIXED_STAMP_LABEL}.`}</Muted> : null}
           {(suggestion || stampDecision === 'stamp') && !stampSize.kind && stampDecision !== 'none' ?
             <Muted>Chưa có kích thước thực của tem. Ứng dụng chỉ lưu vị trí tem và chưa quy đổi diện tích.</Muted> : null}
           {!missingStamp && !noStampOpen ? stampOptions : null}

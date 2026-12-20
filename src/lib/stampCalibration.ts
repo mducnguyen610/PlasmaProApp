@@ -24,8 +24,11 @@ import type { Point, Segment } from './photoMarks.ts';
 /** Phiên bản thuật toán quy đổi (ghi vào bản ghi để tính lại khi thuật toán đổi). */
 export const STAMP_ALGO_VERSION = 'tem-phoi-canh-1';
 
-export type StampKind = '20x20' | '10x10' | 'custom';
+export const FIXED_STAMP = { kind: '25x25', widthMm: 25, heightMm: 25 } as const;
+export const FIXED_STAMP_LABEL = `${FIXED_STAMP.widthMm} × ${FIXED_STAMP.heightMm} mm`;
+export type StampKind = typeof FIXED_STAMP.kind | '20x20' | '10x10' | 'custom';
 export const STAMP_PRESETS: { kind: Exclude<StampKind, 'custom'>; label: string; widthMm: number; heightMm: number }[] = [
+  { ...FIXED_STAMP, label: FIXED_STAMP_LABEL },
   { kind: '20x20', label: '20 × 20 mm', widthMm: 20, heightMm: 20 },
   { kind: '10x10', label: '10 × 10 mm', widthMm: 10, heightMm: 10 },
 ];
@@ -57,7 +60,7 @@ export interface StampCalibration {
   /** Kích thước ảnh gốc (pixel) lúc xác định tem. */
   imageWidth: number;
   imageHeight: number;
-  /** automatic: bộ dò hình học, manual: bản ghi thủ công cũ, ai: chấp nhận đề xuất AI không sửa; ai_edited: đề xuất AI đã được bác sĩ sửa. */
+  /** automatic: bộ dò hình học, manual: đánh dấu thủ công, ai: chấp nhận đề xuất AI không sửa; ai_edited: đề xuất AI đã được bác sĩ sửa. */
   method?: 'manual' | 'ai' | 'ai_edited' | 'automatic';
   detector?: string;
   /** Đề xuất AI ban đầu, giữ nguyên để so với kết quả sau chỉnh sửa. */
@@ -112,7 +115,10 @@ const quadArea = (p: Point[]) => Math.abs(p.reduce((s, v, i) => { const n = p[(i
 
 /** Lỗi kích thước tem; null khi hợp lệ. Không mặc định kích thước khi chưa chọn. */
 export function sizeProblem(s: StampSize | null | undefined): string | null {
-  if (!s) return 'Chọn kích thước tem.';
+  if (!s) return 'Thiếu kích thước tem.';
+  if (s.kind === FIXED_STAMP.kind && (s.widthMm !== FIXED_STAMP.widthMm || s.heightMm !== FIXED_STAMP.heightMm)) {
+    return `Kích thước tem phải là ${FIXED_STAMP_LABEL}.`;
+  }
   for (const [k, v] of [['Chiều dài', s.widthMm], ['Chiều rộng', s.heightMm]] as const) {
     if (!Number.isFinite(v) || v <= 0) return `${k} tem phải lớn hơn 0 mm.`;
     if (v > 200) return `${k} tem không quá 200 mm.`;
@@ -235,7 +241,7 @@ export function orientSize(corners: Quad, size: StampSize, W: number, H: number)
 }
 
 /** Lập bản ghi hiệu chuẩn sau khi bác sĩ xác nhận tem. Ném lỗi (chuỗi) khi dữ liệu không hợp lệ. */
-export function buildStampCalibration(input: { imageId: string; corners: Point[]; size: StampSize | null; imageWidth: number; imageHeight: number; by: string; at: string; aiProposal?: StampDetection }): StampCalibration {
+export function buildStampCalibration(input: { imageId: string; corners: Point[]; size: StampSize | null; imageWidth: number; imageHeight: number; by: string; at: string; detector?: string; aiProposal?: StampDetection }): StampCalibration {
   const W = input.imageWidth, H = input.imageHeight;
   if (!(W > 0 && H > 0)) throw new Error('Thiếu kích thước ảnh gốc.');
   const e = sizeProblem(input.size); if (e) throw new Error(e);
@@ -251,7 +257,8 @@ export function buildStampCalibration(input: { imageId: string; corners: Point[]
   const same = input.aiProposal && input.aiProposal.corners.every((p, i) => Math.hypot(p[0] - corners[i][0], p[1] - corners[i][1]) < 1e-6);
   return {
     imageId: input.imageId, status: 'stamp_unvalidated', methodValidated: false, size, corners, imageWidth: W, imageHeight: H,
-    method: input.aiProposal ? (same ? 'ai' : 'ai_edited') : 'manual', ...(input.aiProposal ? { aiProposal: input.aiProposal } : {}),
+    method: input.aiProposal ? (same ? 'ai' : 'ai_edited') : input.detector ? 'automatic' : 'manual',
+    ...(input.aiProposal ? { aiProposal: input.aiProposal } : input.detector ? { detector: input.detector } : {}),
     confirmedBy: input.by, confirmedAt: input.at, homography, algoVersion: STAMP_ALGO_VERSION,
   };
 }
@@ -288,7 +295,7 @@ export const STAMP_ESTIMATE_NOTE = 'Ước tính từ tem, chưa kiểm chứng'
  */
 export type StampInput =
   | { kind: 'pending_size'; detector?: string; corners: Point[]; imageWidth: number; imageHeight: number }
-  | { kind: 'stamp'; corners: Point[]; size: StampSize | null; imageWidth: number; imageHeight: number; aiProposal?: StampDetection }
+  | { kind: 'stamp'; detector?: string; corners: Point[]; size: StampSize | null; imageWidth: number; imageHeight: number; aiProposal?: StampDetection }
   | { kind: 'none'; reason: NoStampReason; imageWidth: number; imageHeight: number };
 
 /** Lập bản ghi từ dữ liệu màn Hiệu chuẩn. Giữ nguyên người và thời điểm xác nhận cũ khi dữ liệu tem không đổi (prev). */
@@ -308,6 +315,6 @@ export function stampFromInput(imageId: string, input: StampInput, by: string, a
   }
   const next = input.kind === 'none'
     ? noStampCalibration({ imageId, reason: input.reason, imageWidth: input.imageWidth, imageHeight: input.imageHeight, by, at })
-    : buildStampCalibration({ imageId, corners: input.corners, size: input.size, imageWidth: input.imageWidth, imageHeight: input.imageHeight, by, at, aiProposal: input.aiProposal });
+    : buildStampCalibration({ imageId, corners: input.corners, size: input.size, imageWidth: input.imageWidth, imageHeight: input.imageHeight, by, at, detector: input.detector, aiProposal: input.aiProposal });
   return prev && !prev.invalidatedAt && prev.imageId === imageId && sameStamp(prev, next) ? prev : next;
 }
