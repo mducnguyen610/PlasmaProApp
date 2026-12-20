@@ -1,6 +1,7 @@
 import type { PictureRef } from 'expo-camera';
 import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type BarcodeTarget } from './barcode';
-import { barcodeVault, hospitalSite } from './barcodeVault';
+import { demoPlan, saveDemoLink, type DemoScan } from './demoBarcode';
+import { barcodeVault, hospitalSite, iosDemoScan } from './barcodeVault';
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError } from './access';
@@ -213,6 +214,7 @@ interface Store {
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
+  confirmDemoScan: (scan: DemoScan, active: () => boolean) => Promise<Patient>;
   scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget, lookupOnly?: boolean) => Promise<Patient>;
   readBarcode: (id: string) => Promise<string>;
   /**
@@ -1024,6 +1026,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
   };
+  const confirmDemoScan: Store['confirmDemoScan'] = async (scan, active) => {
+    const actor = actorNow();
+    if (!iosDemoScan || !actor) throw new BarcodeError('Chỉ hỗ trợ mã thử nghiệm trên Expo Go iPhone.');
+    const current = (d: AppData) => {
+      if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
+      return demoPlan(d, actor.id, hospitalSite, scan);
+    };
+    const plan = current(dataRef.current);
+    if (plan.action === 'open') return plan.patient;
+    await commit(d => {
+      current(d);
+      return saveDemoLink(d, actor.id, hospitalSite, scan, nowIso(), () => ({
+        id: 'p-' + Crypto.randomUUID(), today: todayIso(),
+        researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
+      }));
+    });
+    const resolved = current(dataRef.current);
+    if (resolved.action !== 'open') throw new BarcodeError('Chưa xác định được hồ sơ.');
+    return resolved.patient;
+  };
+
   const scanPatient: Store['scanPatient'] = async (picture, active, target, lookupOnly) => {
     const vault = barcodeVault;
     const actor = actorNow();
@@ -1671,7 +1694,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready, data, me, loginDemo, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,

@@ -6,7 +6,9 @@ import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen } from '@/components/ui';
 import { BarcodeError } from '@/lib/barcode';
-import { barcodeVault } from '@/lib/barcodeVault';
+import { DemoPatientScanner } from '@/components/DemoPatientScanner';
+import type { Patient } from '@/lib/types';
+import { barcodeVault, iosDemoScan } from '@/lib/barcodeVault';
 import { useStore } from '@/lib/store';
 import { C, radius, space } from '@/theme';
 
@@ -38,17 +40,27 @@ export default function ScanPatient() {
   }, [refresh]));
   if (me?.role !== 'doctor' || (id !== undefined && (!patient || patient.doctorId !== me.id || patient.archivedAt))) return <NoAccess />;
   const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
-  if (!barcodeVault) return <Screen header={header}><Card>
+  if (!barcodeVault && !iosDemoScan) return <Screen header={header}><Card>
     <Muted>Bản này chưa hỗ trợ quét mã.</Muted>
     <Muted>Nhập mã bệnh nhân để tìm hồ sơ đã lưu. Nếu cần quét mã bệnh viện, hãy dùng bản Android hỗ trợ quét.</Muted>
     <Button label={evaluations ? "Về đánh giá" : album ? "Về album" : "Về danh sách bệnh nhân"} onPress={() => lookup ? router.back() : router.replace('/doctor/patients')} />
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
-    <Muted>{lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép dùng camera để quét mã bệnh nhân. Ứng dụng chỉ lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>
+    <Muted>{iosDemoScan ? 'Cho phép dùng camera để quét mã thử nghiệm. Không quét mã bệnh nhân thật.' : lookup ? 'Cho phép dùng camera để tra cứu theo mã đã liên kết.' : 'Cho phép dùng camera để quét mã bệnh nhân. Ứng dụng chỉ lưu ảnh đối chiếu khi liên kết mã lần đầu.'}</Muted>
     {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
       onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(() => setError('Chưa mở được camera.'))} />}
     {error && <Muted>{error}</Muted>}
   </Card></Screen>;
+
+  const finish = (p: Patient) => {
+    if (evaluations) router.dismissTo({ pathname: '/doctor/evaluations', params: { scanned: p.id, scanAt: String(Date.now()), history: from === 'evaluated' ? '1' : '0' } });
+    else if (album) router.dismissTo({ pathname: '/doctor/images', params: { scanned: p.id, scanAt: String(Date.now()) } });
+    else if (patient && router.canGoBack()) router.back();
+    else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/capture', params: { bn: p.id } });
+    else router.replace({ pathname: '/patients/[id]', params: { id: p.id } });
+  };
+  if (iosDemoScan) return focused && active ? <DemoPatientScanner key={me.id + ':' + (id ?? '') + ':' + (from ?? '')}
+    patient={patient} lookup={lookup} onDone={finish} /> : null;
 
   const scan = async () => {
     if (!ready || !camera.current || lock.current) return;
@@ -61,11 +73,7 @@ export default function ScanPatient() {
         if (!valid()) return;
         const p = await scanPatient(picture, valid, patient ? { id: patient.id, previous } : undefined, lookup);
         if (!valid()) return;
-        if (evaluations) router.dismissTo({ pathname: '/doctor/evaluations', params: { scanned: p.id, scanAt: String(Date.now()), history: from === 'evaluated' ? '1' : '0' } });
-        else if (album) router.dismissTo({ pathname: '/doctor/images', params: { scanned: p.id, scanAt: String(Date.now()) } });
-        else if (patient && router.canGoBack()) router.back();
-        else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/capture', params: { bn: p.id } });
-        else router.replace({ pathname: '/patients/[id]', params: { id: p.id } });
+        finish(p);
       } finally { picture.release(); }
     } catch (e) {
       if (valid()) setError(e instanceof BarcodeError ? e.message : 'Không đọc hoặc lưu được mã. Kiểm tra camera và bộ nhớ rồi thử lại.');

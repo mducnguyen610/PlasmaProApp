@@ -9,6 +9,7 @@ import { recordDay, recordTime, visitMoment } from '@/lib/activityGroups';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
+import { iosDemoScan } from '@/lib/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -33,7 +34,8 @@ import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIN
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
 type RecordTab = 'vet' | 'lan-kham';
-type Panel = 'Thông tin hồ sơ' | 'Ảnh mã vạch bệnh viện' | 'Thiết bị' | 'Lưu trữ hồ sơ';
+const barcodeTitle = iosDemoScan ? 'Mã thử nghiệm' : 'Ảnh mã vạch bệnh viện';
+type Panel = 'Thông tin hồ sơ' | typeof barcodeTitle | 'Thiết bị' | 'Lưu trữ hồ sơ';
 const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử khám' }];
 
 export default function PatientDetail() {
@@ -133,7 +135,7 @@ export default function PatientDetail() {
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
-    ...(isOwner ? [entry('Ảnh mã vạch bệnh viện', 'barcode-outline')] : []),
+    ...(isOwner ? [entry(barcodeTitle, 'barcode-outline')] : []),
     entry('Thiết bị', 'plasma-device'),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
@@ -239,7 +241,7 @@ export default function PatientDetail() {
           {unlinked.length > 0 && <Notice icon="link-outline">{`${unlinked.length} phiên chưa gắn vết thương, không tính vào tiến độ.`}</Notice>}
           <InfoRow label="Đồng ý dùng dữ liệu nghiên cứu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý. Ảnh vẫn lưu và gán nhãn được, nhưng không vào tập huấn luyện.'} />
         </>}
-        {panel === 'Ảnh mã vạch bệnh viện' && isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} onScan={closePanel} />}
+        {panel === barcodeTitle && isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} onScan={closePanel} />}
         {panel === 'Thiết bị' && (
           <View testID="chi-tiet-thiet-bi" style={{ gap: 6, paddingBottom: 10 }}>
             {dev ? <>

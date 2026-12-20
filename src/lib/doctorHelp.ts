@@ -1,3 +1,4 @@
+import { iosDemoScan } from './barcodeVault';
 import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
@@ -19,19 +20,34 @@ export const lessons = {
     title: 'Danh sách bệnh nhân',
     quick: [
       'Nhập mã bệnh nhân vào ô “Tìm theo mã”.',
-      'Nếu có mã vạch bệnh viện, chạm biểu tượng mã vạch để quét.',
+      iosDemoScan ? 'Chạm biểu tượng mã vạch để quét mã thử nghiệm.' : 'Nếu có mã vạch bệnh viện, chạm biểu tượng mã vạch để quét.',
       'Đối chiếu mã trên hồ sơ trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ để các lần khám của cùng một bệnh nhân được lưu cùng nhau. Mã bệnh nhân trong ứng dụng và mã vạch bệnh viện có thể khác nhau.',
     steps: [
       'Nếu đã biết mã bệnh nhân trong ứng dụng, nhập mã vào ô “Tìm theo mã”.',
-      'Nếu chỉ có mã bệnh viện, mở trình quét bằng biểu tượng mã vạch rồi quét mã trên hồ sơ bệnh viện.',
+      iosDemoScan ? 'Quét mã thử nghiệm đã liên kết trên iPhone này.' : 'Nếu chỉ có mã bệnh viện, mở trình quét bằng biểu tượng mã vạch rồi quét mã trên hồ sơ bệnh viện.',
       'Mở kết quả phù hợp. Kiểm tra mã bệnh nhân và danh sách vết thương trước khi ghi nhận lần khám.',
     ],
     result: 'Hồ sơ hiển thị các vết thương đã ghi nhận cho bệnh nhân vừa chọn.',
     note: 'Nếu không thấy hồ sơ, kiểm tra bộ lọc và danh sách đã lưu trữ trước khi quét lại.',
   },
-  barcode: {
+  barcode: iosDemoScan ? {
+    title: 'Quét mã bệnh nhân',
+    quick: [
+      'Chỉ dùng mã thử nghiệm, ví dụ DEMO-001.',
+      'Đưa một mã vạch hoặc mã QR vào camera.',
+      'Đối chiếu phần cuối mã trước khi xác nhận.',
+    ],
+    purpose: 'Thử tạo và tìm hồ sơ trên iPhone bằng Expo Go.',
+    steps: [
+      'Cho phép dùng camera. Quét một mã mẫu, sau đó chọn “Tạo hồ sơ” hoặc “Mở hồ sơ”.',
+      'Để gắn mã vào hồ sơ có sẵn, mở mục “Mã thử nghiệm” trong hồ sơ và chọn “Liên kết mã thử nghiệm”.',
+      'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên máy.',
+    ],
+    result: 'Quét lại cùng mã trên máy này để tìm hồ sơ đã liên kết.',
+    note: 'Không quét dữ liệu thật. Expo Go không lưu ảnh mã để đối chiếu.',
+  } : {
     title: 'Quét mã bệnh nhân',
     quick: [
       'Cho phép ứng dụng dùng camera khi được hỏi.',
@@ -120,7 +136,7 @@ export const lessons = {
     ],
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương và lần khám ngay từ đầu.',
     steps: [
-      'Tìm bệnh nhân theo mã trong ứng dụng hoặc dùng mã vạch bệnh viện. Kiểm tra hồ sơ tìm được.',
+      iosDemoScan ? 'Tìm bệnh nhân theo mã trong ứng dụng hoặc quét mã thử nghiệm.' : 'Tìm bệnh nhân theo mã trong ứng dụng hoặc dùng mã vạch bệnh viện. Kiểm tra hồ sơ tìm được.',
       'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mã vết thương và ảnh cũ.',
       'Chạm “Chụp vết thương này”. Nếu có lựa chọn về lần khám, đọc kỹ ngày và thông tin bộ ảnh trước khi xác nhận.',
     ],

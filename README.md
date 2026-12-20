@@ -39,6 +39,19 @@ Nếu mạng trường chặn kết nối giữa các máy, chạy `npx expo sta
 
 Chạy thử trên trình duyệt: `npm run web`. Kiểm thử quy tắc đặt tên ảnh: `npm test`.
 
+### Quét mã mô phỏng trên iPhone trong Expo Go
+
+Chạy `npx expo start --go` rồi chọn vai trò bác sĩ. Chỉ dùng mã giả lập, không dùng dữ liệu bệnh nhân thật.
+
+1. Mở **Quét mã bệnh nhân** và cho phép dùng camera. Đưa một mã QR hoặc Code 128 chứa `DEMO-001` vào camera.
+2. Đối chiếu phần cuối mã rồi chọn **Tạo hồ sơ**. Quét lại cùng mã trên iPhone này để mở hồ sơ đã tạo.
+3. Để liên kết bệnh nhân đã có, mở menu hồ sơ, chọn **Mã thử nghiệm** rồi **Liên kết mã thử nghiệm**. Thử với mã khác, ví dụ `DEMO-002`.
+4. Từ Hình ảnh hoặc Đánh giá, mã chưa liên kết sẽ không tạo bệnh nhân mới.
+
+Mã dài 1 đến 64 ký tự, bắt đầu bằng chữ cái Latin không dấu hoặc chữ số. Các ký tự sau có thể thêm dấu chấm, gạch dưới và gạch nối. Mã phân biệt hoa thường, giữ số 0 ở đầu. Không dùng URL.
+
+Ứng dụng chỉ lưu giá trị băm để dò trùng cùng thông tin liên kết cục bộ. Không lưu ảnh mã hay nội dung mã gốc. Giá trị băm không bảo đảm ẩn danh đối với mã dễ đoán. Xóa dữ liệu ứng dụng sẽ mất liên kết. Bản Android tiếp tục dùng kho ảnh mã riêng.
+
 ## Tài khoản mẫu
 
 | Tài khoản | Vai trò | Ghi chú |

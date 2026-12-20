@@ -93,6 +93,7 @@ export function patientActivity(d: AppData, doctorId: string) {
   for (const p of d.patients) add(p.id, p.createdAt, p.consentDate);
   for (const w of d.wounds) add(w.patientId, w.startDate, w.updatedAt, w.cause?.at);
   for (const e of d.patientEdits ?? []) add(e.patientId, e.at);
+  for (const b of d.demoBarcodeLinks ?? []) add(b.patientId, b.at);
   for (const b of d.barcodeLinks ?? []) for (const h of b.history) add(b.patientId, h.at);
   for (const v of d.visits ?? []) add(v.patientId, v.startedAt);
   for (const im of d.images) {

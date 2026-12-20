@@ -2,6 +2,7 @@ import { confirm, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Image, View } from 'react-native';
+import { iosDemoScan } from '@/lib/barcodeVault';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
@@ -21,6 +22,14 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
   }, []));
   if (me?.role !== 'doctor' || me.id !== patient.doctorId) return null;
   const scan = () => { onScan(); router.push({ pathname: '/patients/new', params: { id: patient.id } }); };
+  if (iosDemoScan) {
+    const demo = data.demoBarcodeLinks?.find(b => b.patientId === patient.id);
+    return <View style={{ gap: space.m }}>
+      <Muted>{demo ? `Đã liên kết mã thử nghiệm lúc ${fmtDateTime(demo.at)}.` : 'Chưa liên kết mã thử nghiệm.'}</Muted>
+      <Muted>Chỉ dùng mã mô phỏng. Expo Go không lưu ảnh mã bệnh viện.</Muted>
+      {!demo && !patient.archivedAt && <Button label="Liên kết mã thử nghiệm" onPress={scan} />}
+    </View>;
+  }
   const view = async () => {
     if (preview) { setPreview(''); return; }
     const start = version.current;

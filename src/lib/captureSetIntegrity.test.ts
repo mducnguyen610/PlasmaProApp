@@ -413,6 +413,7 @@ t('Dữ liệu nghiên cứu tách mã đối chiếu, đúng quyền, đúng �
   const admin = { role: 'admin', locked: false, researchAccess: true };
   const p = d.patients[0];
   p.researchCode = 'RS101';
+  d.demoBarcodeLinks = [{ patientId: p.id, digest: 'PRIVATE-DEMO', site: 'PRIVATE-TEST', at: now }];
   Object.assign(d, { barcodeLinks: [{ patientId: p.id, fileId: 'PRIVATE-FILE', digest: 'PRIVATE-DIGEST', site: 'PRIVATE-SITE' }] });
   assert.equal(barcodeOwner(d, doctor.id, p.id), p);
   assert.throws(() => barcodeOwner(d, other.id, p.id));

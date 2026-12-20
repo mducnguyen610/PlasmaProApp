@@ -1,6 +1,7 @@
 // Chạy: node src/lib/patientIdentity.test.ts
 // Giai đoạn B (CN1 H1, H3, H5, H8; XN-11): ngày sinh, trùng hồ sơ, tìm theo mã, phân trang, nhật ký sửa.
 import assert from 'node:assert/strict';
+import { demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts';
 import { barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
 import type { AppData, Patient } from './types.ts';
 import {
@@ -156,4 +157,36 @@ console.log('patientIdentity.test: đạt');
   assert.equal(barcodePlan(archived, doctor, site, scan.digest).kind, 'open');
   assert.throws(() => barcodePlan(archived, doctor, site, scan.digest, target));
   console.log('Barcode: tạo, mở lại, liên kết, thay ảnh, phân quyền và lưu trữ đạt');
+}
+
+// Expo Go trên iPhone chỉ lưu liên kết thử nghiệm. Không gọi kho ảnh của Android.
+{
+  const site = 'test';
+  const d = { accounts: [{ id: 'doc', role: 'doctor' }, { id: 'other', role: 'doctor' }, { id: 'pt', role: 'patient' }],
+    patients: [P({ id: 'existing', doctorId: 'doc' })], counters: { patient: 1 }, images: [], wounds: [] } as unknown as AppData;
+  const scan = { digest: 'a'.repeat(64), lookupOnly: false };
+  const other = { ...scan, digest: 'b'.repeat(64) };
+  const create = () => ({ id: 'new', researchCode: 'RS-001', today: TODAY });
+  assert.equal(demoPayload('DEMO-001'), 'DEMO-001');
+  assert.equal(demoPayload('00123'), '00123');
+  for (const raw of ['', 'a\nb', 'a'.repeat(65), 'https://example.com', 'A|B']) assert.throws(() => demoPayload(raw));
+  assert.throws(() => demoPlan(d, 'pt', site, scan));
+  assert.throws(() => demoPlan(d, 'doc', site, { ...scan, lookupOnly: true }));
+  const created = saveDemoLink(d, 'doc', site, scan, TODAY, create);
+  assert.equal(created.patients[1].code, 'BN-002');
+  assert.equal(created.patients[1].researchConsent, false);
+  assert.equal(created.barcodeLinks, undefined);
+  assert.deepEqual(created.demoBarcodeLinks, [{ patientId: 'new', site, digest: scan.digest, at: TODAY }]);
+  assert.equal(saveDemoLink(created, 'doc', site, scan, TODAY, create), created);
+  assert.equal(demoPlan(created, 'doc', site, { ...scan, lookupOnly: true }).action, 'open');
+  assert.throws(() => demoPlan(created, 'other', site, scan));
+  assert.throws(() => demoPlan(created, 'doc', 'another', scan));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...scan, target: 'existing' }));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...other, target: 'new' }));
+  const linked = saveDemoLink(created, 'doc', site, { ...other, target: 'existing' }, TODAY, create);
+  assert.equal(linked.patients.length, 2);
+  assert.equal(linked.demoBarcodeLinks?.[1].patientId, 'existing');
+  const archived = { ...linked, patients: linked.patients.map(p => ({ ...p, archivedAt: TODAY })) };
+  assert.throws(() => demoPlan(archived, 'doc', site, { ...other, lookupOnly: true }));
+  assert.throws(() => demoPlan(archived, 'doc', site, { ...other, target: 'existing' }));
 }
