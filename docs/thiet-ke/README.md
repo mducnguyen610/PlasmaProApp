@@ -1,47 +1,57 @@
 # Hồ sơ thiết kế phần mềm Plasma Pro
 
-**Đề tài:** Nghiên cứu, thiết kế và phát triển ứng dụng điện thoại hỗ trợ quản lý quá trình điều trị vết thương bằng thiết bị Plasma Pro, tích hợp mô-đun nhận diện vết thương và giao tiếp USB/UART. Bảng phạm vi từng thành phần nằm ở [00-pham-vi-va-gia-dinh.md](00-pham-vi-va-gia-dinh.md).
+Nghiên cứu, thiết kế và phát triển ứng dụng điện thoại hỗ trợ quản lý quá trình điều trị vết thương bằng thiết bị Plasma Pro, tích hợp mô-đun nhận diện vết thương và giao tiếp USB/UART.
 
-Thư mục này ghi lại việc đi qua quy trình thiết kế 15 bước ở slide 12 của bài giảng *Phương pháp luận thiết kế*, phần 1 (TS. Lương Thị Hồng Liên, 10/04/2026). Mỗi bước có một tệp riêng. Tầng sau phải truy được về tầng trước: TR về FR, FR về UR, UR về ba câu hỏi ý tưởng.
+Hồ sơ áp dụng quy trình 15 bước trong bài giảng *Phương pháp luận thiết kế*, phần 1, trang chiếu 12 (TS. Lương Thị Hồng Liên, 10/04/2026). Mỗi yêu cầu kỹ thuật cần có căn cứ từ yêu cầu chức năng. Các yêu cầu chức năng được đối chiếu với yêu cầu người dùng và ba câu hỏi ở bước hình thành ý tưởng.
 
-Vòng thiết kế này bắt đầu ngày 10/11/2026. Kết quả vòng cũ (10/10 đến 10/11/2026), gồm mã nguồn hiện tại và `docs/YEU_CAU_TONG_THE_PLASMA_PRO.md`, chỉ là sản phẩm tham khảo.
+Đợt thiết kế này bắt đầu ngày 10/11/2026. Mã nguồn và [đặc tả yêu cầu tổng thể](../YEU_CAU_TONG_THE_PLASMA_PRO.md) của đợt trước (10/10–10/11/2026) được dùng làm tài liệu tham khảo.
 
-## Trạng thái các bước
+## Tiến độ theo hồ sơ thiết kế
 
-| # | Bước (slide 12) | Tệp | Trạng thái |
-|---|---|---|---|
-| 0 | Tên đề tài, phạm vi, giả định phần cứng | [00-pham-vi-va-gia-dinh.md](00-pham-vi-va-gia-dinh.md) | Phạm vi đã chốt; giả định chờ nhóm phần cứng |
-| 1 | Initial Idea | [01-y-tuong-ban-dau.md](01-y-tuong-ban-dau.md) | Bản nháp |
-| 2 | Research | [02-nghien-cuu.md](02-nghien-cuu.md) | Bản nháp, thiếu thông số phần cứng |
-| 3 | User requirements | [03-nhu-cau-nguoi-dung.md](03-nhu-cau-nguoi-dung.md) | 17 UR, chưa hỏi người dùng thật |
-| 4 | Analyse | [04-phan-tich.md](04-phan-tich.md) | 5 mâu thuẫn, phương án là đề xuất |
-| 5 | Functional requirements | [05-nhu-cau-tinh-nang.md](05-nhu-cau-tinh-nang.md) | 18 FR, 7 NFR, nhiều ngưỡng chờ chốt |
-| 6 | Solutions generation | [06-tim-giai-phap.md](06-tim-giai-phap.md) | S1 đã chốt; C1 hay C2 chờ dạng mô-đun AI; nền tảng chờ quyết định |
-| 7 | Conceptual design | [07-thiet-ke-cau-truc.md](07-thiet-ke-cau-truc.md) | 15 TR |
-| 8 | Verif/validation | [08-kiem-chung-thiet-ke.md](08-kiem-chung-thiet-ke.md) | Verification trên giấy đạt; kịch bản validation V1 đến V7 có, chưa thử |
-| 9 | Design requirements | [09-yeu-cau-thiet-ke.md](09-yeu-cau-thiet-ke.md) | 15 DR, bản nháp chờ validation |
-| 10 | Detailed design | [10-kien-truc-tong-the.md](10-kien-truc-tong-the.md), [10-thiet-ke-chi-tiet.md](10-thiet-ke-chi-tiet.md) | Bản nháp |
-| 11 | Product technical docs | [11-ho-so-ky-thuat.md](11-ho-so-ky-thuat.md) | Bảng mối nguy, dàn ý hướng dẫn |
-| 12 | Product verif/validation | [12-kiem-chung-san-pham.md](12-kiem-chung-san-pham.md) | Kiểm thử tự động đạt; validation chưa làm |
-| 13 | Prototypes | [13-nguyen-mau.md](13-nguyen-mau.md) | Demo web có; bản Android USB giai đoạn 2 |
-| 14 | Tests | [14-thu-nghiem.md](14-thu-nghiem.md) | Kịch bản trên dữ liệu giả lập |
-| 15 | Industrialisation | [15-cong-nghiep-hoa.md](15-cong-nghiep-hoa.md) | Ngoài phạm vi |
+Bảng dưới đây phản ánh tiến độ tại thời điểm lập hồ sơ. Xem [README của ứng dụng](../../README.md) để biết chức năng hiện có. Phương án máy chủ và cơ sở dữ liệu trong hồ sơ này vẫn là đề xuất.
 
-Tài liệu đi kèm:
+| Bước | Tài liệu | Tình trạng |
+| --- | --- | --- |
+| 0 | [Phạm vi đề tài và giả định về phần cứng](00-pham-vi-va-gia-dinh.md) | Đã xác định phạm vi. Các giả định chờ nhóm phần cứng xác nhận. |
+| 1 | [Ý tưởng ban đầu](01-y-tuong-ban-dau.md) | Bản nháp. |
+| 2 | [Nghiên cứu](02-nghien-cuu.md) | Bản nháp còn thiếu thông số phần cứng. |
+| 3 | [Yêu cầu người dùng](03-nhu-cau-nguoi-dung.md) | Đã tổng hợp 17 yêu cầu, chưa xác nhận với người dùng thực tế. |
+| 4 | [Phân tích](04-phan-tich.md) | Đã xác định 5 mâu thuẫn và đề xuất phương án xử lý. |
+| 5 | [Yêu cầu chức năng và phi chức năng](05-nhu-cau-tinh-nang.md) | Có 18 yêu cầu chức năng và 7 yêu cầu phi chức năng. Một số ngưỡng cần được xác nhận. |
+| 6 | [Đề xuất giải pháp](06-tim-giai-phap.md) | Đã chọn S1. Việc lựa chọn C1 hoặc C2 phụ thuộc vào dạng mô-đun AI. Nền tảng chưa được xác định. |
+| 7 | [Thiết kế sơ bộ](07-thiet-ke-cau-truc.md) | Đã xác định 15 yêu cầu kỹ thuật. |
+| 8 | [Kiểm chứng và xác nhận thiết kế](08-kiem-chung-thiet-ke.md) | Đã đạt bước kiểm chứng trên tài liệu. Đã soạn 7 kịch bản V1–V7 nhưng chưa thử nghiệm. |
+| 9 | [Yêu cầu thiết kế](09-yeu-cau-thiet-ke.md) | Bản nháp có 15 yêu cầu thiết kế, đang chờ xác nhận. |
+| 10 | [Kiến trúc tổng thể](10-kien-truc-tong-the.md) và [Thiết kế chi tiết](10-thiet-ke-chi-tiet.md) | Bản nháp. |
+| 11 | [Hồ sơ kỹ thuật sản phẩm](11-ho-so-ky-thuat.md) | Đã lập bảng mối nguy và đề cương hướng dẫn. |
+| 12 | [Kiểm chứng và xác nhận sản phẩm](12-kiem-chung-san-pham.md) | Các kiểm thử tự động đã đạt. Chưa xác nhận sản phẩm trong điều kiện sử dụng dự kiến. |
+| 13 | [Nguyên mẫu](13-nguyen-mau.md) | Đã có bản trình diễn trên trình duyệt. Bản Android hỗ trợ USB thuộc giai đoạn 2. |
+| 14 | [Thử nghiệm](14-thu-nghiem.md) | Đã xây dựng kịch bản sử dụng dữ liệu mô phỏng. |
+| 15 | [Sản xuất công nghiệp](15-cong-nghiep-hoa.md) | Ngoài phạm vi đồ án. |
 
-- [doi-chieu-ma-nguon.md](doi-chieu-ma-nguon.md): gắn từng FR, NFR với tệp mã hiện có, liệt kê phần thiếu và phần thừa.
-- [doi-chieu-quy-trinh-8-buoc.md](doi-chieu-quy-trinh-8-buoc.md): xếp quy trình 8 bước của chủ đồ án vào khung 15 bước, kèm chỗ khớp và chỗ lệch.
-- [cau-hoi-mo-va-tai-lieu.md](cau-hoi-mo-va-tai-lieu.md): 12 câu hỏi (một số đã có câu trả lời) và danh mục tài liệu tham khảo [1] đến [7].
-- [10-kien-truc-tong-the.md](10-kien-truc-tong-the.md): bản nháp kiến trúc tổng thể ứng dụng (tầng, quyết định kiến trúc, mô-đun, luồng dữ liệu).
-- [de-xuat-backend.md](de-xuat-backend.md): đề xuất backend (kiến trúc, bảng FR sang API, phương án đồng bộ, bảo mật); chỉ thiết kế, không lập trình.
-- [de-xuat-co-so-du-lieu.md](de-xuat-co-so-du-lieu.md): đề xuất mô hình dữ liệu (sơ đồ ER, bảng, đối chiếu với `src/lib/types.ts`).
-- [../huong-dan/chay-usb-android.md](../huong-dan/chay-usb-android.md): cách dựng bản Android có USB thật và thử với mạch.
-- Giai đoạn 5, thiết kế giao diện: [giao-dien-01-danh-sach-man.md](giao-dien-01-danh-sach-man.md) (35 màn theo vai trò và FR), [giao-dien-02-luong-man.md](giao-dien-02-luong-man.md) (sơ đồ luồng từng vai trò, luồng demo một máy), [giao-dien-03-wireframe.md](giao-dien-03-wireframe.md) (wireframe từng màn, trạng thái lỗi USB/UART, danh sách đề xuất đổi mã).
-- [icd-usb-uart.md](icd-usb-uart.md): bản nháp tài liệu giao tiếp USB/UART (khung, bản tin, 10 trường, ví dụ đối chiếu) gửi nhóm firmware điền và xác nhận.
+## Tài liệu bổ trợ
 
-## Quy ước
+- [Đối chiếu yêu cầu với mã nguồn](doi-chieu-ma-nguon.md) liệt kê các tệp tương ứng với từng yêu cầu chức năng và phi chức năng, các phần còn thiếu và các phần ngoài yêu cầu.
+- [Đối chiếu hai quy trình thiết kế](doi-chieu-quy-trinh-8-buoc.md) chỉ ra điểm tương ứng và khác biệt giữa quy trình 8 bước của đồ án và quy trình 15 bước.
+- [Câu hỏi và tài liệu tham khảo](cau-hoi-mo-va-tai-lieu.md) tổng hợp 12 câu hỏi, các câu trả lời đã có và danh mục nguồn tham khảo.
+- [Đề xuất thiết kế máy chủ](de-xuat-backend.md) trình bày kiến trúc, quan hệ giữa yêu cầu chức năng và API, phương án đồng bộ và bảo mật.
+- [Đề xuất cơ sở dữ liệu](de-xuat-co-so-du-lieu.md) trình bày sơ đồ thực thể và mối quan hệ, các bảng dữ liệu và kết quả đối chiếu với `src/lib/types.ts`.
+- Hồ sơ giao diện giai đoạn 5 gồm [danh sách 35 màn hình](giao-dien-01-danh-sach-man.md), [sơ đồ điều hướng theo vai trò](giao-dien-02-luong-man.md) và [bản phác thảo từng màn hình](giao-dien-03-wireframe.md).
+- [Đặc tả giao tiếp USB/UART](icd-usb-uart.md) là bản nháp mô tả khung dữ liệu, bản tin, 10 trường dữ liệu và ví dụ đối chiếu để nhóm phát triển phần mềm nhúng xác nhận.
+- [Hướng dẫn kiểm tra kết nối USB trên Android](../huong-dan/chay-usb-android.md) trình bày cách tạo bản cài đặt và thử với mạch Plasma Pro.
 
-- Mã định danh: `UR` nhu cầu người dùng, `FR` nhu cầu chức năng, `NFR` nhu cầu phi chức năng, `TR` nhu cầu kỹ thuật, `GA` giả định phần cứng, `A` mâu thuẫn ở bước Analyse.
-- Con số ghi "(đx)" là đề xuất chưa có nguồn, cần giảng viên hoặc bác sĩ chốt.
-- Số trong ngoặc vuông, ví dụ [3, mục 4.7], trỏ tới danh mục tài liệu tham khảo.
-- Theo slide 27, nếu validation ở bước 8 không đạt thì quay lại UR hoặc FR. Vì vậy mã nguồn chỉ đổi lớn sau khi bước 8 đạt; khi đổi, cập nhật `doi-chieu-ma-nguon.md` trong cùng pull request.
+## Quy ước đọc tài liệu
+
+| Ký hiệu | Ý nghĩa |
+| --- | --- |
+| UR | Yêu cầu người dùng |
+| FR | Yêu cầu chức năng |
+| NFR | Yêu cầu phi chức năng |
+| TR | Yêu cầu kỹ thuật |
+| DR | Yêu cầu thiết kế |
+| GA | Giả định về phần cứng |
+| A | Mâu thuẫn được xác định ở bước phân tích |
+
+Các giá trị có ký hiệu `(đx)` là đề xuất chưa có nguồn, cần giảng viên hoặc bác sĩ xác nhận. Số trong ngoặc vuông, chẳng hạn [3, mục 4.7], dẫn đến danh mục tài liệu tham khảo.
+
+Theo trang chiếu 27 của bài giảng, nếu kết quả xác nhận ở bước 8 chưa đạt, cần xem lại yêu cầu người dùng hoặc yêu cầu chức năng. Theo quy ước của đợt thiết kế này, chỉ thực hiện thay đổi lớn đối với mã nguồn sau khi bước 8 đạt yêu cầu. Khi đó, cập nhật [bảng đối chiếu mã nguồn](doi-chieu-ma-nguon.md) trong cùng PR.
