@@ -59,8 +59,8 @@ dist-apk/
 /[bq][0-9][0-9]*-sau-[0-9]*.png
 /[bq][0-9][0-9]*-truoc-[0-9]*.png
 
-# Ảnh chụp màn hình của báo cáo: đính kèm vào pull request, không đưa vào repo.
-# Ảnh đã theo dõi (do tài liệu nhúng trực tiếp) vẫn giữ; thêm ảnh mới thì dùng git add -f.
+# Ảnh chụp màn hình của báo cáo đính kèm vào pull request, không đưa vào repo.
+# Ảnh tài liệu đang nhúng vẫn được giữ. Khi cần thêm ảnh mới, dùng git add -f.
 /docs/**/*.png
 /docs/**/*.jpg
 /docs/**/*.jpeg

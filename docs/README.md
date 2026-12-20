@@ -1,13 +1,13 @@
 # Tài liệu Plasma Pro
 
-Mục lục tài liệu trong thư mục `docs/`. Tài liệu mới nhất ở đầu mỗi nhóm.
+Mục lục tài liệu của thư mục `docs/`. Mỗi nhóm xếp tài liệu mới nhất lên đầu.
 
 ## Thiết kế và yêu cầu
 
 | Tài liệu | Nội dung |
 | --- | --- |
-| [thiet-ke/](thiet-ke/README.md) | Hồ sơ thiết kế theo quy trình 15 bước, đề xuất backend và cơ sở dữ liệu, ICD USB/UART |
-| [YEU_CAU_TONG_THE_PLASMA_PRO.md](YEU_CAU_TONG_THE_PLASMA_PRO.md) | Đặc tả yêu cầu tổng thể (bản `.docx` cùng tên) |
+| [thiet-ke/](thiet-ke/README.md) | Hồ sơ thiết kế theo quy trình 15 bước, đề xuất backend và cơ sở dữ liệu, đặc tả giao tiếp USB/UART |
+| [YEU_CAU_TONG_THE_PLASMA_PRO.md](YEU_CAU_TONG_THE_PLASMA_PRO.md) | Đặc tả yêu cầu tổng thể. Có bản `.docx` cùng tên |
 | [CAMERA_AR_REVIEW.md](CAMERA_AR_REVIEW.md) | Camera AR, khoanh vết thương và dán nhãn diện tích |
 
 ## Hướng dẫn
@@ -51,9 +51,13 @@ Mục lục tài liệu trong thư mục `docs/`. Tài liệu mới nhất ở �
 | [stage-9c/](stage-9c/) | Ổn định kiến trúc, kiến trúc hệ thống |
 | [stage-9b/](stage-9b/) | Xử lý backlog lỗi Stage 8 |
 | [stage-9a/](stage-9a/) | Thiết kế lại giao diện |
-| [kiem-thu/stage-8/](kiem-thu/stage-8/) | Kiểm thử hồi quy, UAT, thử trên thiết bị |
-| [task-based-ui/](task-based-ui/) | Giao diện theo nhiệm vụ, giảm cuộn |
+| [kiem-thu/stage-8/](kiem-thu/stage-8/) | Kiểm thử hồi quy, kiểm thử chấp nhận, thử trên thiết bị |
+| [task-based-ui/](task-based-ui/) | Giao diện theo nhiệm vụ để giảm cuộn |
 
 ## Ảnh chụp màn hình
 
-Ảnh minh họa của báo cáo đã được bỏ khỏi repo ngày 20/12/2026 để repo nhẹ hơn (khoảng 50 MB). Chỉ giữ ảnh mà tài liệu nhúng trực tiếp. Xem lại toàn bộ ảnh cũ tại [thư mục `docs/` ở commit f306795](https://github.com/mducnguyen610/PlasmaProApp/tree/f306795/docs), hoặc trong mô tả của từng pull request. Ảnh mới của báo cáo không đưa vào repo (`.gitignore` đã chặn); đính kèm vào pull request.
+Ngày 20/12/2026, ảnh minh họa của báo cáo được bỏ khỏi repo để giảm khoảng 50 MB. Repo chỉ giữ ảnh mà tài liệu nhúng trực tiếp.
+
+Xem lại ảnh cũ ở [thư mục `docs/` tại commit f306795](https://github.com/mducnguyen610/PlasmaProApp/tree/f306795/docs) hoặc trong mô tả của từng pull request.
+
+Ảnh mới của báo cáo đính kèm vào pull request, không đưa vào repo. `.gitignore` chặn ảnh mới trong `docs/`.

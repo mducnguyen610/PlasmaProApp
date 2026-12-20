@@ -25,7 +25,7 @@ Dữ liệu được lưu cục bộ. Khôi phục dữ liệu mô phỏng bằn
    npx expo start --go
    ```
 
-   Trên Windows có thể nhấp đúp `scripts/chay-tren-iphone.bat` thay cho các lệnh trên.
+   Trên Windows, nhấp đúp `scripts/chay-tren-iphone.bat` để chạy các lệnh trên.
 
 4. Mở app **Camera** trên iPhone, quét mã QR hiện trong terminal, chọn "Mở trong Expo Go".
 
@@ -58,7 +58,7 @@ Mỗi bệnh nhân có một ảnh mã JPEG cục bộ trong thư mục riêng `
 | [modules](modules) | Mô-đun gốc cho AR, mã vạch, đo sáng và USB |
 | [assets](assets) | Biểu tượng, phông chữ và [nguồn ảnh mẫu](assets/public-wounds/README.md) |
 | [scripts](scripts) | Kịch bản kiểm thử và công cụ phát triển |
-| [docs](docs/README.md) | [Mục lục tài liệu](docs/README.md): hồ sơ thiết kế, hướng dẫn, báo cáo theo từng đợt |
+| [docs](docs/README.md) | [Mục lục tài liệu](docs/README.md) gồm hồ sơ thiết kế, hướng dẫn và báo cáo theo từng đợt |
 
 Quy ước phát triển nằm trong [AGENTS.md](AGENTS.md). Xem [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) khi sửa giao diện.
 
@@ -80,10 +80,12 @@ Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kie
 
 ## Android
 
-Tải APK cài trực tiếp ở trang [Releases](https://github.com/mducnguyen610/PlasmaProApp/releases). APK chạy độc lập, dữ liệu lưu trên máy.
+Tải APK ở trang [Releases](https://github.com/mducnguyen610/PlasmaProApp/releases) rồi cài thẳng lên điện thoại Android. Ứng dụng chạy không cần máy tính. Dữ liệu lưu trên điện thoại.
 
-APK do [quy trình Android APK](.github/workflows/android-apk.yml) dựng trên GitHub Actions khi mở pull request hoặc push vào master; tải ở mục Artifacts của lần chạy. Tạo tag `v*` (ví dụ tạo Release mới với tag `v1.0.1`) thì APK tự được gắn vào Release đó.
+[Quy trình Android APK](.github/workflows/android-apk.yml) tự dựng APK trên GitHub Actions mỗi khi mở pull request hoặc push vào master. Tải APK ở mục Artifacts của lần chạy.
 
-Xem [hướng dẫn dựng và thử kết nối USB trên Android](docs/huong-dan/chay-usb-android.md). Dựng bằng EAS dùng cấu hình `usb-thu` trong [eas.json](eas.json).
+Để đưa APK lên trang Releases, tạo Release mới với tag bắt đầu bằng `v`, ví dụ `v1.0.1`. APK được dựng và gắn vào Release đó sau khoảng 20 phút.
+
+Xem [hướng dẫn dựng và thử kết nối USB trên Android](docs/huong-dan/chay-usb-android.md). Khi dựng bằng EAS, dùng cấu hình `usb-thu` trong [eas.json](eas.json).
 
 [README của bản trước khi dọn kho](https://github.com/mducnguyen610/PlasmaProApp/blob/73d7b3458102c7287fc6ef6c41b362a17a3dcb26/README.md) lưu bảng đối chiếu đặc tả cũ và liên kết đến các APK SDK 57 để tham khảo.
