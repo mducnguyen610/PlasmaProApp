@@ -79,7 +79,7 @@ export default function Notifications() {
   if (group === 'reports') alerts.reverse();
   const other = groups.slice(2).filter(g => g.n);
   return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back title="Thông báo" />}>
-    {!t.total && <Empty icon="notifications-off-outline" text="Không có việc nào đang chờ." />}
+    {!t.total && <Empty icon="notifications-off-outline" text="Không có việc cần xử lý." />}
     {alerts.map(g => <View key={g.key} style={{ gap: space.s }} testID={`nhom-${g.key}`}>
       <SectionTitle>{`${g.title} (${g.n})`}</SectionTitle>
       {g.body}

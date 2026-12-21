@@ -202,7 +202,7 @@ export default function Evaluate() {
       return id;
     } catch (e) {
       setSaveFailed(true);
-      setError(`Chưa lưu được nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
+      setError(`Chưa lưu được phiếu nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
       throw e;
     }
   }
@@ -263,7 +263,7 @@ export default function Evaluate() {
     const targetSet = setOf(data, im?.captureSetId);
     const existing = targetSet ? setDraft(data, targetSet) : undefined;
     if (existing && existing.id !== draftId) {
-      notify('Bộ ảnh đã có phiếu nháp', 'Chọn ảnh khác hoặc mở phiếu nháp của bộ này trong mục Đánh giá.');
+      notify('Bộ ảnh đã có phiếu nháp', 'Chọn ảnh khác hoặc mở phiếu nháp của bộ ảnh này trong mục “Đánh giá”.');
       return;
     }
     // Lần khám đi theo ảnh: ảnh không thuộc lần khám nào thì bỏ lần khám cũ. Không ảnh: giữ ngữ cảnh lần khám đang mở.
@@ -293,7 +293,7 @@ export default function Evaluate() {
         if (saved) await discardEvaluationDraft(saved);
         setDone(true); allowLeave(); router.back();
       }
-      catch (e) { lock.current = false; setBusy(false); notify('Chưa bỏ được nháp', e instanceof Error ? e.message : undefined); }
+      catch (e) { lock.current = false; setBusy(false); notify('Chưa xóa được phiếu nháp', e instanceof Error ? e.message : undefined); }
     }, 'Bỏ nháp', 'Giữ nháp');
   };
   const finish = async () => {
@@ -315,7 +315,7 @@ export default function Evaluate() {
     const t = setTimeout(() => {
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
       if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
-      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
+      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -166,10 +166,10 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
               <Ionicons name="search-outline" size={22} color={K.textSoft} />
               <TextInput value={query} onChangeText={setQuery} placeholder="Tìm hướng dẫn" accessibilityLabel="Tìm hướng dẫn"
                 placeholderTextColor={K.textSoft} style={{ color: K.text, fontSize: T.titleM, flex: 1, minHeight: 48 }} />
-              {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa tìm kiếm" style={touch} onPress={() => setQuery('')}><Ionicons name="close-circle" size={22} color={K.textSoft} /></Pressable>}
+              {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa tìm kiếm" style={touch} onPress={() => setQuery('')}><Ionicons name="close-circle" size={22} color={K.textSoft} /></Pressable>}
             </View>
             {query.trim() ? (matches.length ? matches.map(id => link(lessons[id].title, 'book-outline', () => read(groupOf(id), id))) :
-              <Text style={{ ...reading, color: K.text }}>Không tìm thấy hướng dẫn. Thử từ khóa khác.</Text>) : <>
+              <Text style={{ ...reading, color: K.text }}>Không tìm thấy hướng dẫn phù hợp. Hãy thử từ khóa khác.</Text>) : <>
               <View style={{ backgroundColor: K.primarySoft, borderRadius: radius.card, padding: 12 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Chụp ảnh và gán nhãn" onPress={() => read(captureIndex)} style={[row, { flexWrap: 'wrap' }]}>
                   <Illustration id="capture" />

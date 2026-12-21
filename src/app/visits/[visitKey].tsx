@@ -62,7 +62,7 @@ export default function VisitScreen() {
       <Screen header={<Header help="visitDetail" back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
-          : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lượt này.`}</Muted></Card>}
+          : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lần khám này.`}</Muted></Card>}
         {visit.wounds.length > 1 ? (
           <Pressable testID="xem-ca-luot" accessibilityRole="link" onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id } })}
             style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
@@ -90,18 +90,18 @@ export default function VisitScreen() {
 }
 
 function InferredNotice() {
-  return <Notice tone="gray" icon="information-circle-outline">Lần khám suy theo ngày chụp (bản ghi cũ chưa có mã lượt và giờ bắt đầu).</Notice>;
+  return <Notice tone="gray" icon="information-circle-outline">Ngày khám được xác định theo ngày chụp vì bản ghi cũ thiếu mã lần khám và giờ bắt đầu.</Notice>;
 }
 
-/** Ảnh đã thay chỉ nằm trong lịch sử của nhóm ảnh. */
+/** Ảnh đã được thay thế chỉ nằm trong lịch sử của nhóm ảnh. */
 function OldPhotos({ group }: { group: Visit }) {
   const { data, me } = useStore();
   if (me?.role !== 'doctor') return null;
   const old = data.images.filter(im => im.woundId === group.woundId && im.visitId === group.key && im.replacedBy);
   if (!old.length) return null;
-  return <Disclosure title={`Ảnh đã thay (${old.length})`}>
+  return <Disclosure title={`Ảnh đã được thay thế (${old.length})`}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {old.map(im => <Pressable key={im.id} testID={`anh-cu-${im.id}`} accessibilityRole="button" accessibilityLabel={`Xem ảnh đã thay ${im.id}`}
+      {old.map(im => <Pressable key={im.id} testID={`anh-cu-${im.id}`} accessibilityRole="button" accessibilityLabel={`Xem ảnh đã được thay thế ${im.id}`}
         onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })}>
         <WoundPhoto image={im} fit="cover" style={{ width: 80, height: 80, borderRadius: radius.m }} />
       </Pressable>)}
@@ -135,7 +135,7 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
             </Pressable>
           ))}
         </View>
-      ) : <Muted>Lượt này chỉ có phiếu, chưa có ảnh.</Muted>}
+      ) : <Muted>Lần khám này chỉ có phiếu đánh giá, chưa có ảnh.</Muted>}
       <OldPhotos group={g} />
       <FormLinks patient={p} wound={w} visit={visit} evaluations={evaluations} imageId={visitPhoto(g, images)?.id} />
     </Card>
@@ -201,8 +201,8 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const idx = cur ? images.indexOf(cur) : -1;
   const curArea = cur ? confirmedArea(cur) : null;
   const areaText = curArea !== null ? formatAreaDisplay(curArea)
-    : cur?.frameFit === 'beyond' ? 'Vết thương quá lớn, không đo từ ảnh'
-    : g.areaCm2 !== null ? `Chưa đo trên ảnh này (lượt: ${formatAreaDisplay(g.areaCm2)})` : 'Chưa đo';
+    : cur?.frameFit === 'beyond' ? 'Ảnh chỉ hiển thị một phần vết thương, không thể đo toàn bộ diện tích'
+    : g.areaCm2 !== null ? `Chưa đo trên ảnh này (số đo của lần khám: ${formatAreaDisplay(g.areaCm2)})` : 'Chưa đo';
   const evOfCur = cur ? evaluations.find((e) => e.imageId === cur.id) : undefined;
   const shownEvals = evOfCur ? [evOfCur, ...evaluations.filter((e) => e.id !== evOfCur.id)] : evaluations;
   const visitsWithImages = woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).filter((v) => v.imageIds.length > 0).length;
@@ -236,16 +236,16 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
             <Text style={{ flex: 1, color: C.textBody }}>Diện tích</Text>
             <Text style={[{ color: curArea !== null ? C.navy : C.textSoft, fontWeight: curArea !== null ? '700' : '400', fontSize: curArea !== null ? T.titleM : T.small, flexShrink: 1, textAlign: 'right' }, numeric]}>{areaText}</Text>
           </View>
-          {src?.kind === 'image' && src.id === cur.id ? <View style={{ alignSelf: 'flex-end' }}><Chip label="Số đo đại diện của lượt" tone="blue" /></View> : null}
-          {src && src.kind !== 'image' ? <TextLink label={src.kind === 'measurement' ? 'Số đo của lượt: mở bản ghi đo' : 'Số đo của lượt: mở phiếu'}
+          {src?.kind === 'image' && src.id === cur.id ? <View style={{ alignSelf: 'flex-end' }}><Chip label="Số đo đại diện của lần khám" tone="blue" /></View> : null}
+          {src && src.kind !== 'image' ? <TextLink label={src.kind === 'measurement' ? 'Xem số đo của lần khám' : 'Xem số đo trên phiếu đánh giá'}
             onPress={() => router.push(src.kind === 'measurement' ? { pathname: '/measurements/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} /> : null}
           {primary?.captureSetId && me?.role === 'doctor' ? <TextLink label="Xem bộ ảnh trong hồ sơ" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, anh: primary.id, the: 'anh' } })} /> : null}
           <Divider />
-        </> : <Muted>Lượt này chỉ có phiếu, chưa có ảnh của vết.</Muted>}
+        </> : <Muted>Lần khám này chỉ có phiếu đánh giá, chưa có ảnh của vết thương.</Muted>}
         {!cur ? <OldPhotos group={g} /> : null}
         <FormLinks patient={p} wound={w} visit={visit} evaluations={shownEvals} imageId={primary?.id ?? cur?.id} />
       </Card>
-      {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh của lượt này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}
+      {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh trong lần khám này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}
       {visitsWithImages >= 2 ? <View testID="so-sanh-hai-lan"><TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', sau: cur?.id } })} /></View> : null}
       {canAdd ? <Button label={target ? retakeLabel(target) : 'Thêm ảnh vào lần khám này'} icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
         onPress={() => target ? confirmRetake(target, w.code, visit.code!, openCamera) : openCamera()} /> : null}

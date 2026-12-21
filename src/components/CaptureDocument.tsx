@@ -115,6 +115,6 @@ export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean
     <GuideSteps lines={lines} dark={dark} />
     {failedPage === page && <Text accessibilityRole="alert" style={{ ...reading, color: K.red }}>Không hiển thị được trang này. Hãy mở tệp PDF gốc.</Text>}
     {!!error && <Text accessibilityRole="alert" style={{ ...reading, color: K.red }}>{error}</Text>}
-    <Text style={{ ...reading, color: K.text }}>Ảnh vết thương thật dùng để minh họa. Mở tệp PDF gốc để dùng mục lục tương tác. Trên điện thoại, chọn ứng dụng đọc PDF hoặc lưu tệp.</Text>
+    <Text style={{ ...reading, color: K.text }}>Ảnh vết thương thật chỉ dùng để minh họa. Mở bản PDF gốc để chuyển đến từng bước bằng mục lục.</Text>
   </View>;
 }

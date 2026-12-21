@@ -8,7 +8,7 @@ import { MoreMenu, type MenuItem } from './MoreMenu';
 import type { Topic } from '@/lib/doctorHelp';
 import { C, radius, space } from '@/theme';
 
-// Dùng cùng số việc chờ từ bố cục tab, kể cả khi đổi tab mà màn cũ vẫn được giữ.
+// Dùng cùng số việc cần xử lý từ bố cục tab, kể cả khi đổi tab mà màn cũ vẫn được giữ.
 export const PendingCount = createContext(0);
 
 type Props = {
@@ -28,7 +28,7 @@ export function DoctorTabActions({ topic, title, label, testID, items, remind }:
   return <View testID="thao-tac-tab-bac-si" style={{ flexDirection: 'row', alignItems: 'center' }}>
     <DoctorHelp topic={topic} color={C.text} />
     <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
-      accessibilityLabel={total ? `Thông báo, có ${total} việc chờ` : 'Thông báo, không có việc chờ'} style={actionStyle}>
+      accessibilityLabel={total ? `Thông báo, có ${total} việc cần xử lý` : 'Thông báo, không có việc cần xử lý'} style={actionStyle}>
       <Ionicons name="notifications-outline" size={24} color={C.text} />
       {total > 0 && <View testID="cham-do" style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10,
         borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.card }} />}

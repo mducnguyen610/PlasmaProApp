@@ -179,7 +179,7 @@ function FullPhoto({ image, title, overlay, visit, replaced }: { visit?: string;
   const [box, setBox] = useState({ width: 0, height: 0 });
   const role = image.setRole === 'supporting' ? 'Ảnh bổ sung' : image.setRole === 'representative' ? 'Ảnh đại diện' : '';
   return <View style={{ flex: 1, backgroundColor: C.card, paddingBottom: insets.bottom }}>
-    <Header help="album" back title={title} subtitle={[photoDay(image), visit, role, replaced && 'Bộ đã thay thế', image.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
+    <Header help="album" back title={title} subtitle={[photoDay(image), visit, role, replaced && 'Bộ ảnh đã được thay thế', image.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
     <ZoomSurface controls testID="anh-toan-man-hinh">
       <View style={{ width: '100%', height: '100%', justifyContent: 'center', backgroundColor: C.text }}
         onLayout={e => setBox(e.nativeEvent.layout)}>

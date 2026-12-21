@@ -295,7 +295,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
                   </View>
                   {m.kind === 'bac-si' && <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Phương pháp: ${m.method ?? 'chưa ghi'}${src ? ` · Nhập bởi ${accountName(src.by) ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : ''}`}</Text>}
                   {m.replaced && m.replaced.length > 0 && (
-                    <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Đã sửa ${m.replaced.length} lần, số trước đó vẫn lưu: ${m.replaced.map((h) => formatAreaDisplay(h.fromArea)).join(', ')}`}</Text>
+                    <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Đã sửa ${m.replaced.length} lần. Các số đo cũ vẫn được lưu: ${m.replaced.map((h) => formatAreaDisplay(h.fromArea)).join(', ')}`}</Text>
                   )}
                 </View>
               }

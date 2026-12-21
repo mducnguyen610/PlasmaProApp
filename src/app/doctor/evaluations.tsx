@@ -19,7 +19,7 @@ import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, radius, space, T } from '@/theme';
 
 const tabs = ['Cần đánh giá', 'Đã đánh giá'] as const;
-const states = { none: 'Chưa đánh giá', draft: 'Nháp', reconfirm: 'Cần xác nhận lại' };
+const states = { none: 'Chưa đánh giá', draft: 'Bản nháp', reconfirm: 'Cần xác nhận lại' };
 
 function openRow({ action, wound }: EvaluationRow) {
   if (action.kind === 'read') return router.push({ pathname: '/evaluations/[id]', params: { id: action.id } });
@@ -88,11 +88,11 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const grouped = !q.trim() && !exact;
   const groups = grouped ? byPeriod(rows, at, today) : [];
   const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
-    : done ? 'Chưa có phiếu đã lưu.'
-    : all.length ? 'Đã xử lý tất cả phiếu trong danh sách.'
+    : done ? 'Chưa có phiếu đánh giá nào được lưu.'
+    : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
   const menu = <DoctorTabActions topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
-    label={remind ? 'Menu đánh giá, có khảo sát cần thực hiện' : 'Menu đánh giá'}
+    label={remind ? 'Thao tác khác trong mục Đánh giá, có khảo sát cần thực hiện' : 'Thao tác khác trong mục Đánh giá'}
     items={survey && survey.status !== 'none' ? [{
       label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
       icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
@@ -102,7 +102,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
     <DoctorSearchRow label="Lọc theo mã bệnh nhân" value={q}
           onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
-      scanLabel="Quét mã tìm đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
+      scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border }}>
       {tabs.map((label, i) => {

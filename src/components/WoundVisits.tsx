@@ -159,7 +159,7 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
         <Disclosure title={`Ảnh ngoài lần khám (${looseCount})`} icon="images-outline">
           <View testID="anh-ngoai-lan-kham" style={{ gap: 10, paddingBottom: 8 }}>
             {loose.patientSent.length > 0 && <LooseGroup title={`Bệnh nhân gửi từ nhà (${loose.patientSent.length})`} note="Không tính là lần khám, không vào biểu đồ diện tích." images={loose.patientSent} onOpen={open} />}
-            {loose.unassigned.length > 0 && <LooseGroup title={`Chưa xác định lần khám (${loose.unassigned.length})`} note="Ảnh cũ không đủ liên kết (không có mã lượt, không rõ ngày, hoặc cùng ngày với nhiều lượt)." images={loose.unassigned} onOpen={open} />}
+            {loose.unassigned.length > 0 && <LooseGroup title={`Chưa xác định lần khám (${loose.unassigned.length})`} note="Chưa xác định được lần khám của ảnh cũ vì thiếu mã lần khám, không rõ ngày hoặc có nhiều lần khám trong cùng ngày." images={loose.unassigned} onOpen={open} />}
           </View>
         </Disclosure>
       )}
