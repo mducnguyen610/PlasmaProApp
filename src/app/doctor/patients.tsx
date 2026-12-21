@@ -1,10 +1,9 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityLabel, byPeriod, patientActivity } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
@@ -14,7 +13,7 @@ import { useStore } from '@/lib/store';
 import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
-import { MoreMenu } from '@/components/MoreMenu';
+import { DoctorTabActions } from '@/components/DoctorTabActions';
 import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
@@ -98,16 +97,11 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" header={<Header help="records" title="Bệnh nhân" rightInline right={
-      <MoreMenu title="Bệnh nhân" items={[{
+    <Screen rememberScroll="active" header={<Header title="Bệnh nhân" rightInline right={
+      <DoctorTabActions topic="records" testID="menu-ho-so-bn" label="Menu danh sách bệnh nhân" title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
-      }]} renderTrigger={open => (
-        <Pressable testID="menu-ho-so-bn" accessibilityRole="button" accessibilityLabel="Menu danh sách bệnh nhân" onPress={open}
-          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
-        </Pressable>
-      )} />
+      }]} />
     } />}>
       <DoctorSearchRow label="Tìm bệnh nhân theo mã" value={q} onChangeText={v => { setQ(v); setPage(1); }}
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
