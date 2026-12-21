@@ -61,6 +61,17 @@ assert.equal(forTarget(r, [0, 0]), r);
 assert.equal(fromV5(packed(256, 512, [[32, 64, 64, 128]])).areaFraction, 0.0625);
 assert.equal(fromV5(packed(512, 512, [[0, 2, 150, 150]])).found, false);
 assert.equal(fromV5(packed(512, 512, [[20, 30, 2, 2]])).found, false);
+// 512² × 0,02% = 52,4288 pixel. Không loại nhầm vùng nhỏ khi có vùng lớn.
+const small = fromV5(packed(512, 512, [[32, 32, 128, 64], [320, 320, 8, 8], [400, 400, 13, 4]]));
+// 54 pixel nhưng chỉ còn 47 sau rút gọn, dưới ngưỡng đa giác.
+assert.equal(fromV5(packed(512, 512, [[100, 100, 9, 6]])).found, false);
+assert.equal(small.alternatives?.length, 1);
+assert.equal(forTarget(small, [324 / 512, 323 / 512])?.areaFraction, 64 / (512 * 512));
+assert.equal(forTarget(small, [405 / 512, 402 / 512]), null);
+assert.equal(forTarget(small, [0.5, 0.5]), null);
+assert.equal(forTarget({ ...small, alternatives: [small] }, [0.15, 0.1]), null);
+assert.equal(fromV5(packed(512, 256, [[100, 100, 6, 5]])).found, true);
+assert.equal(fromV5(packed(512, 512, [[0, 40, 10, 10]])).found, false);
 assert.throws(() => fromV5('512:512:AA=='));
 async function checkFallback() {
   const fallback = async () => r;
