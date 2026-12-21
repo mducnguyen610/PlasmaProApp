@@ -170,7 +170,7 @@ const shotPhoto = (s: CaptureShot): CapturedPhoto => ({
  * - Luồng B (?woundId=, có thể kèm visitId): giữ nghiệp vụ bản thuyết trình (B09..B12): vị trí, nguyên nhân lấy từ hồ sơ vết;
  *   một lần hoàn tất tạo đúng một ảnh và một phiếu đánh giá trỏ tới ảnh đó, cùng bệnh nhân, vết, lần khám.
  *   Chưa xác định lần khám mà hôm nay hồ sơ đã có lần khám: bác sĩ chọn "Thêm vào lần khám đang có" hoặc "Bắt đầu lần khám mới".
- * - Vết thương quá lớn: Chụp lại, hoặc Lưu ảnh rồi Tiếp tục (thẳng tới Kiểm chứng) hoặc Đánh dấu trên ảnh (chọn vết, hướng đầu, bỏ qua được).
+ * - Vết thương quá lớn: chụp lại hoặc lưu ảnh rồi chọn vết và hướng đầu (có thể bỏ qua).
  * - Luồng A (?luong=moi): chụp vết mới trước khi gắn hồ sơ, giữ cách làm hiện có (Đánh giá, Bệnh nhân, Vết thương trước khi lưu).
  * Ảnh chưa lưu là dữ liệu tạm. Lùi bước không mất dữ liệu đã nhập trên cùng ảnh; chụp lại thì xóa mọi dấu của ảnh cũ.
  * Lưu một lần ghi (saveCaptureRecord, khóa theo captureId): bấm lưu hai lần hay gửi lại không tạo ảnh, lần khám trùng.
@@ -1124,6 +1124,9 @@ export default function CaptureFlow() {
   };
 
   const chooseFit = (v: FrameFit) => {
+    if (v === frameFit) return;
+    // Khi đổi loại ảnh từ Xem lại, đi qua các bước của lựa chọn mới.
+    setFromReview(false);
     setFrameFit(v); setErrors({}); setError('');
     if (v !== 'beyond') { setPartialKept(false); setPartialMarking(false); setTargetSkipped(false); setIndep(null); }
     // Không đo toàn vết: bỏ phần đo đã nhập để không lưu nhầm (không tự ghi diện tích 0).
@@ -1193,11 +1196,10 @@ export default function CaptureFlow() {
               <Text style={{ color: K.text }}>Giữ máy ổn định và chụp lại.</Text>
             </View> : <>
               {quality.lighting === 'warn' ? <Text style={{ color: K.amber }}>Kiểm tra lại ánh sáng trên ảnh.</Text> : null}
-              {frameFit !== 'beyond' ? <FrameFitCards value={frameFit} error={errors.verify} onChange={chooseFit} /> : null}
+              <FrameFitCards value={frameFit} error={errors.verify} onChange={chooseFit} />
               {frameFit === 'beyond' ? <Card testID="nhanh-vuot-khung" style={{ gap: 10 }}>
                 <Text style={{ color: K.text, fontWeight: '700', fontSize: T.titleM }}>{FRAME_FIT_LABEL.beyond}</Text>
-                <TextLink label="Thay đổi phân loại" onPress={() => { setFrameFit(null); setPartialKept(false); setPartialMarking(false); }} />
-                <Text style={{ color: K.textBody }}>Không chụp trọn được trong một ảnh. Lưu ảnh để theo dõi vị trí đã chụp.</Text>
+                <Text style={{ color: K.textBody }}>Ảnh chỉ cho thấy một phần vết thương. Không thể đo diện tích toàn vết từ ảnh này.</Text>
                 <Button label="Lưu ảnh" onPress={() => { setPartialKept(true); setPartialMarking(true); setError(''); setErrors({}); setFromReview(false); setName('target'); }} />
                 {!editing ? <Button label="Chụp lại" variant="secondary" icon="camera-outline" onPress={retakeNow} /> : null}
               </Card> : null}
@@ -1468,7 +1470,7 @@ export default function CaptureFlow() {
   const saveLabel = editing ? 'Lưu nhãn' : replaceTarget?.captureSetId ? 'Lưu bộ ảnh mới và đánh giá' : replaceTarget ? 'Lưu ảnh chụp lại và đánh giá' : 'Lưu và đánh giá';
   const drawingNow = name === 'outline' && !!drawing;
   const manualNow = (name === 'verify' || name === 'outline') && !!manual;
-  // Vết thương quá lớn: các lựa chọn (Chụp lại, Lưu ảnh, Tiếp tục, Đánh dấu trên ảnh) nằm trong màn, không lặp ở chân màn.
+  // Ảnh một phần có nút Lưu ảnh và Chụp lại dưới hai thẻ phân loại.
   const beyondOpen = name === 'fit' && frameFit === 'beyond' && !blurry;
   // Màn phụ dùng cùng thao tác lùi với bước chính.
   const annotating = name === 'tissue';
