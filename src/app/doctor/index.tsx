@@ -1,4 +1,3 @@
-import { DoctorHelp } from '@/components/DoctorHelp';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -6,7 +5,7 @@ import { Keyboard, Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
 import { HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
-import { MoreMenu } from '@/components/MoreMenu';
+import { DoctorTabActions } from '@/components/DoctorTabActions';
 import { Text } from '@/components/Text';
 import { matchesCode } from '@/lib/patientIdentity';
 import { Screen, SearchField, TextLink, Muted, LookupRow, ListCard, LinkRow, SectionTitle } from '@/components/ui';
@@ -39,30 +38,14 @@ export default function DoctorHome() {
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
-  const barButton = { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <Screen rememberScroll={searching ? 'search' : 'home'} header={
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <DoctorHelp color={C.text} />
-          <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
-            accessibilityLabel={tasks.total ? `Thông báo, có ${tasks.total} việc chờ` : 'Thông báo, không có việc chờ'}
-            style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
-            <Ionicons name="notifications-outline" size={24} color={C.text} />
-            {tasks.total > 0 && <View testID="cham-do" style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.card }} />}
-          </Pressable>
-          <MoreMenu title="Khác" testID="menu-trang-chu" label="Menu khác: Cài đặt, máy báo lỗi"
-            renderTrigger={(open) => (
-              <Pressable testID="menu-trang-chu" onPress={open} accessibilityRole="button" accessibilityLabel="Menu khác: Cài đặt, máy báo lỗi"
-                style={({ pressed }) => ({ ...barButton, backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
-                <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
-              </Pressable>
-            )}
-            items={[
-              { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
-              { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } }), testID: 'menu-may-loi' },
-            ]} />
-        </View>
+        <DoctorTabActions title="Khác" testID="menu-trang-chu" label="Menu khác: Cài đặt, máy báo lỗi"
+          items={[
+            { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
+            { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } }), testID: 'menu-may-loi' },
+          ]} />
       } />
     }>
       <View style={{ gap: space.s }}>

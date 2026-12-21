@@ -17,6 +17,23 @@ type Lesson = {
 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
+  devices: {
+    title: 'Tìm và kiểm tra thiết bị',
+    quick: [
+      'Nhập mã máy, số sê-ri hoặc mã bệnh nhân. Có thể chạm biểu tượng mã vạch để quét mã máy.',
+      'Mở menu ba chấm và chọn “Máy báo lỗi” để xem các máy đang báo lỗi.',
+      'Chạm vào máy cần xem để mở thông tin và nhật ký.',
+    ],
+    purpose: 'Tìm đúng thiết bị và xem trạng thái đang ghi nhận trong ứng dụng.',
+    steps: [
+      'Nhập mã vào ô “Mã, số sê-ri”. Khi quét, đưa một mã máy hoặc số sê-ri vào khung.',
+      'Chạm biểu tượng bộ lọc để chọn trạng thái máy. Để xem nhanh các máy có lỗi, mở menu ba chấm rồi chọn “Máy báo lỗi”.',
+      'Chọn thiết bị, đối chiếu mã máy và số sê-ri trước khi xem nhật ký hoặc báo cáo sự cố.',
+      'Quay lại danh sách, mở menu ba chấm và chọn “Tất cả thiết bị” để xóa từ khóa và bộ lọc.',
+    ],
+    result: 'Màn hình “Thiết bị và nhật ký” hiển thị thông tin của máy đã chọn.',
+    note: 'Nếu không quét được, chọn “Nhập mã thủ công”. Nếu tìm thấy nhiều máy, đối chiếu số sê-ri.',
+  },
   start: {
     title: 'Bắt đầu sử dụng',
     quick: ['Chọn vai trò Bác sĩ trên máy thử nghiệm.', 'Quét mã thử nghiệm hoặc tìm hồ sơ ở mục “Bệnh nhân”.', 'Kiểm tra mã, vị trí và lần khám trước khi chụp.'],
@@ -597,6 +614,7 @@ export const groups = [
   ['Đánh giá', 'clipboard-outline', ['assess', 'size', 'exudate', 'symptom', 'finish']],
   ['Theo dõi diễn biến', 'trending-up-outline', ['history', 'comparison']],
   ['Album ảnh', 'images-outline', ['album', 'photo']],
+  ['Thiết bị', 'hardware-chip-outline', ['devices']],
   ['Phác đồ', 'document-text-outline', ['plan']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
   ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],

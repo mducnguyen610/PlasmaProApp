@@ -1,3 +1,4 @@
+import { DoctorTabActions } from '@/components/DoctorTabActions';
 import { ActivityCard } from '@/components/ActivityHeading';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -78,11 +79,19 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
     ...order.map(value => ({ value, short: DEVICE_STATUS[value].label,
       label: DEVICE_STATUS[value].label + ' (' + list.filter(d => deviceStatus(d) === value).length + ')' })),
   ] }];
-  return <Screen rememberScroll="devices" header={<Header back={!tab} title="Thiết bị" />}>
+  const show = (status: Filter) => { setQuery(''); setFilter(status); };
+  return <Screen rememberScroll="devices" header={tab
+    ? <Header title="Thiết bị" rightInline right={
+        <DoctorTabActions topic="devices" title="Thiết bị" label="Menu thiết bị" testID="menu-thiet-bi" items={[
+          { label: 'Máy báo lỗi (' + faults + ')', icon: 'warning-outline', testID: 'loc-may-loi', onPress: () => show('fault') },
+          { label: 'Tất cả thiết bị', icon: 'list-outline', testID: 'tat-ca-thiet-bi', onPress: () => show('all') },
+        ]} />
+      } />
+    : <Header back help="devices" title="Thiết bị" />}>
     <DoctorSearchRow inputRef={search} label="Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân" placeholder="Mã, số sê-ri" value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
-    {faults > 0 && <Pressable accessibilityRole="button" onPress={() => { setQuery(''); setFilter('fault'); }}
+    {faults > 0 && <Pressable accessibilityRole="button" onPress={() => show('fault')}
       style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', padding: space.m, backgroundColor: C.redSoft, borderRadius: radius.m }}>
       <Ionicons name="warning-outline" size={22} color={C.red} />
       <Text style={{ flex: 1, color: C.red, fontWeight: '700' }}>{faults} máy đang báo lỗi</Text>

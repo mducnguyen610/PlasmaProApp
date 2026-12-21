@@ -9,7 +9,7 @@ import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { HistoryPhotoTile, photoDay } from '@/components/history';
 import { Text } from '@/components/Text';
-import { MoreMenu } from '@/components/MoreMenu';
+import { DoctorTabActions } from '@/components/DoctorTabActions';
 import { Sheet } from '@/components/Sheet';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
@@ -217,14 +217,11 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   </View>;
 
   return (
-    <Screen header={<Header help="album" title="Hình ảnh" rightInline right={
-      <MoreMenu title="Hình ảnh" items={[
+    <Screen header={<Header title="Hình ảnh" rightInline right={
+      <DoctorTabActions topic="album" testID="menu-album" label="Menu hình ảnh" title="Hình ảnh" items={[
         { label: individual ? 'Xem theo bộ ảnh' : 'Xem tất cả ảnh', icon: 'images-outline', testID: 'doi-kieu-album', onPress: () => setIndividual(!individual) },
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },
-      ]} renderTrigger={show => <Pressable testID="menu-album" onPress={show} accessibilityRole="button" accessibilityLabel="Menu hình ảnh"
-        style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
-      </Pressable>} />
+      ]} />
     } />}
       renderList={(style) => (
         <FlatList<AlbumRow>
