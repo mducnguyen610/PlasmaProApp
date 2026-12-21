@@ -14,6 +14,17 @@ async function run() {
     const button = name => page.getByRole('button', { name, exact: true }).last();
     const help = page.locator('[data-testid="mo-huong-dan"]:visible').last();
     const open = async () => { await help.click(); await page.waitForTimeout(450); };
+    const readable = async () => {
+      const steps = page.getByTestId('cac-buoc-huong-dan');
+      await steps.waitFor();
+      const rows = await steps.evaluate(el => Array.from(el.children, row => {
+        const body = row.lastElementChild;
+        const style = getComputedStyle(body);
+        return parseFloat(style.fontSize) >= 18 && parseFloat(style.lineHeight) >= 26
+          && body.scrollWidth <= body.clientWidth + 1 && body.textContent.trim().length > 0;
+      }));
+      assert(rows.length > 0 && rows.every(Boolean), 'Các bước phải đủ lớn và không tràn ngang');
+    };
     const check = async name => {
       await page.waitForTimeout(300);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name);
@@ -33,9 +44,11 @@ async function run() {
       await button('Quay lại hướng dẫn').click();
       await text('Xem tài liệu').click();
       await text('Trang 1 / 14').waitFor();
+      await readable();
       assert(await button('Trang trước').isDisabled());
       await button('Trang sau').click();
       await text('Trang 2 / 14').waitFor();
+      await readable();
       await button('Phóng to 2×').click();
       await page.waitForFunction(() => [...document.images].some(img => img.src.includes('trang-02') && img.naturalWidth > 0));
       await check('tai-lieu-'+width);
@@ -43,6 +56,7 @@ async function run() {
         for (let i = 3; i <= 14; i++) {
           await button('Trang sau').click();
           await text('Trang ' + i + ' / 14').waitFor();
+          await readable();
           await page.waitForFunction(part => [...document.images].some(img => img.src.includes(part) && img.naturalWidth > 0),
             'trang-' + String(i).padStart(2, '0'));
         }
@@ -79,11 +93,13 @@ async function run() {
       const code = page.getByPlaceholder('Tìm theo mã').last();
       await code.fill('BN');
       await open();
+      await readable();
       await check('ho-so-'+width);
       assert.equal(await page.getByText('Mục đích', { exact:true }).count(), 0);
       await text('Xem hướng dẫn đầy đủ').click();
       for (const label of ['Mục đích', 'Cách thực hiện', 'Kết quả', 'Lưu ý']) await text(label).waitFor();
       await page.getByText(/Mã bệnh nhân trong ứng dụng và mã vạch bệnh viện/).waitFor();
+      await readable();
       await check('bai-ho-so-'+width);
       await button('Quay lại hướng dẫn').click();
       await text('Theo chức năng').waitFor();
@@ -93,9 +109,12 @@ async function run() {
       await page.goto(base+'/guided-capture?woundId=w-1&lanKham=moi');
       await open();
       await page.getByText(/Nên chụp 3–5\s+ảnh/).waitFor();
+      await readable();
       await check('chup-'+width);
       await text('Xem tài liệu').click();
       await text('Trang 3 / 14').waitFor();
+      await readable();
+      await check('tom-tat-'+width);
       await button('Quay lại hướng dẫn').click();
       await text('Đã hiểu').waitFor();
       await button('Đóng hướng dẫn').click();
@@ -110,6 +129,7 @@ async function run() {
       await text('Đánh giá').click();
       await text('Đánh giá vết thương').click();
       await page.getByText(/Mỗi phiếu ghi nhận tình trạng/).waitFor();
+      await readable();
       await check('danh-gia-'+width);
       await button('Quay lại hướng dẫn').click();
       await text('Đánh giá vết thương').waitFor();
