@@ -3,11 +3,11 @@ import { confirmDanger, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { ClosureActions } from '@/components/ClosureActions';
-import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
+import { PhotoGallery } from '@/components/PhotoGallery';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
@@ -35,7 +35,7 @@ import type { Patient, Wound } from '@/lib/types';
 import { areaStats, openVisit, photoVisits, type CompareLine } from '@/lib/visits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { imageSourceLine } from '@/lib/woundImages';
-import { C, stage, numeric, radius, space, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 
 export function useWoundSelection(w: Wound, photo: boolean, initialImage?: string) {
   const { visits, loose, images } = useWoundVisits(w);
@@ -63,13 +63,10 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const records = data.visits ?? [];
   const [choosingVisit, setChoosingVisit] = useState(false);
   const { rep, set } = work;
-  const list = set ? setImages(data, set).map(x => x.image).filter(i => i.status !== 'excluded')
-    : images.filter(i => visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
+  const list = set ? setImages(data, set).map(x => x.image).filter(i => i.patientId === p.id && i.woundId === w.id && i.captureSetId === set.id && i.visitId === set.visitId && i.status !== 'excluded')
+    : images.filter(i => i.patientId === p.id && i.woundId === w.id && visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
   const [selId, setSelId] = useState<string | undefined>(initialImage);
   const [swap, setSwap] = useState(false);
-  const [overlay, setOverlay] = useState(true);
-  const [pageW, setPageW] = useState(0);
-  const scroll = useRef<ScrollViewInstance>(null);
   const chosen = list.some(i => i.id === selId) ? selId : rep?.id;
   const idx = Math.max(0, list.findIndex(i => i.id === chosen));
   const im = list[idx];
@@ -78,7 +75,6 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   if (initialImage !== lastInit) { setLastInit(initialImage); if (initialImage && list.some((i) => i.id === initialImage)) setSelId(initialImage); }
   // Giữ mã ảnh đang xem trên đường dẫn: quay lại từ luồng gán nhãn vẫn đúng ảnh đó.
   const select = (id: string) => { setSelId(id); router.setParams({ anh: id }); };
-  useEffect(() => { if (pageW) scroll.current?.scrollTo({ x: idx * pageW, animated: false }); }, [idx, pageW]);
 
   const today = useActivityDay();
   const openRec = openVisit(records, p.id, today);
@@ -99,8 +95,6 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
     router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', ...(openRec ? { visitId: openRec.id } : { lanKham: 'moi' }) } });
   };
   const canCapture = canEdit && w.status !== 'closed';
-  const maxH = Math.max(192, Math.round(useWindowDimensions().height * 0.43));
-  const overlayable = !!im && hasOverlay(im);
   const comparable = choices.length >= 2;
   const history = choices.map(c => c.visit).reverse().filter(v => v !== visit);
   const menu: MenuItem[] = [];
@@ -114,8 +108,6 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
     if (openRec && !inOpen) menu.push({ label: `Chụp ảnh cho ${openRec.code}`, icon: 'camera-outline', onPress: capture });
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Bắt đầu lần khám mới', icon: 'add', onPress: work.start });
   }
-  const enlarge = () => im && router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id, full: '1', overlay: overlay ? '1' : '0' } });
-  const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: stage.surfaceHi, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 16 }} testID="tab-anh">
       {comparable ? <>
@@ -151,31 +143,8 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
           {menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null}
         </View>
         {im ? <>
-        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)} style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: stage.bg }}>
-          {pageW > 0 ? <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={64} testID="vuot-anh"
-            accessibilityLabel={`Ảnh ${idx + 1} trên ${list.length}, vuốt ngang để chuyển ảnh`}
-            onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== chosen && Math.abs(e.nativeEvent.contentOffset.x - i * pageW) < 1) select(t.id); }}>
-            {list.map((x) => <Pressable accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh" onPress={enlarge} style={{ justifyContent: 'center' }} key={x.id}><OverlayPhoto testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} /></Pressable>)}
-          </ScrollView> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, gap: 8, backgroundColor: stage.surface }}>
-            <Text style={[{ flex: 1, color: stage.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{`Ảnh ${idx + 1}/${list.length}`}</Text>
-            <Pressable testID="phong-to-anh" accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}`} style={roundBtn}
-              onPress={enlarge}>
-              <Ionicons name="expand-outline" size={22} color={stage.text} />
-            </Pressable>
-            {overlayable ? <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }} aria-checked={overlay}
-              accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(!overlay)} style={[roundBtn, overlay ? { backgroundColor: C.primary } : null]}>
-              <Ionicons name="layers-outline" size={22} color={stage.text} />
-            </Pressable> : null}
-          </View>
-        </View>
-        {list.length > 1 ? <ScrollView horizontal testID="dai-anh" contentContainerStyle={{ gap: 8 }}>
-          {list.map((x,i) => <Pressable key={x.id} testID={`bo-anh-${x.setSeq ?? i + 1}`} accessibilityRole="imagebutton"
-            accessibilityState={{ selected: im.id === x.id }} accessibilityLabel={`Ảnh ${i+1}${x.id === rep?.id ? ', đại diện' : ''}`}
-            style={{ width: 68 }} onPress={() => select(x.id)}>
-            <SetThumbnail image={x} representative={rep?.id === x.id} selected={im.id === x.id} />
-          </Pressable>)}
-        </ScrollView> : null}
+        <PhotoGallery context="wound" images={list} selected={im} select={select} representative={rep?.id}
+          title={p.code + ' · ' + w.code} withLabels initialOverlay />
         <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}

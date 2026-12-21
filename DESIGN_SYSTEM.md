@@ -383,4 +383,6 @@ Khi sửa buồng chụp, dùng thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` và
 
 Màn bác sĩ dùng chung `Segmented` cho các tab hồ sơ, đánh giá và thiết bị. Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
 
-Dùng `PhotoPreview` cho ảnh chi tiết và `PhotoLightbox` cho ảnh phóng to. Ảnh nằm trọn trong khung nền tối. Đặt thao tác và chú thích bên ngoài ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.
+Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
+
+Ảnh nằm trọn trong khung nền tối. Khi xem toàn màn hình, chạm để ẩn hoặc hiện các nút. Vuốt ngang ở 1× để đổi ảnh trong danh sách hiện tại. Khi đã phóng to, kéo để di chuyển ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.

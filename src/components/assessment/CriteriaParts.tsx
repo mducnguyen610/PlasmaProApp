@@ -1,4 +1,4 @@
-import { PhotoLightbox } from '@/components/PhotoViewer';
+import { ExpandBadge, PhotoLightbox } from '@/components/PhotoViewer';
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
  * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
@@ -82,9 +82,7 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
     style={{ width: h * ratio, height: h, borderRadius: collapsed ? 8 : 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder, alignSelf: collapsed ? 'flex-start' : 'center' }}>
     <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
     {layer(collapsed ? 2 : 1)}
-    {!collapsed ? <View style={{ position: 'absolute', right: 6, bottom: 6, backgroundColor: C.scrim, borderRadius: 8, padding: 6 }}>
-      <Ionicons name="expand" size={16} color={C.onPrimary} />
-    </View> : null}
+    {!collapsed && <ExpandBadge compact />}
   </Pressable>;
   return <View testID={testID} style={{ gap: 6 }}>
     {collapsed
