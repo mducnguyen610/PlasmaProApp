@@ -105,7 +105,7 @@ export default function CriteriaSurvey() {
       setSavedAt(draft?.updatedAt ?? null); setSave('idle'); setError(''); setShowErrors(false);
       setForm(true);
     };
-    return <Screen header={<Header back title="Khảo sát bộ tiêu chí" subtitle={context} />}>
+    return <Screen header={<Header help="criteria" back title="Khảo sát bộ tiêu chí" subtitle={context} />}>
       <Card testID="khao-sat-trang-thai" style={{ gap: 10 }}>
         <View testID="khao-sat-nhan-trang-thai"><Chip label={SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
         <Text style={{ color: C.textBody }}>{`Khảo sát ý kiến của bác sĩ sau khi dùng bộ tiêu chí trong thực tế: ${cat ? `${surveyCriteria(cat, 'core').length} tiêu chí cốt lõi, ${surveyCriteria(cat, 'extra').length} tiêu chí bổ sung` : 'tiêu chí cốt lõi, tiêu chí bổ sung'}, đánh giá tổng thể và đề xuất cải tiến.`}</Text>
@@ -302,7 +302,7 @@ export default function CriteriaSurvey() {
   const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `Đã lưu nháp ${vnTime(savedAt)}` : '';
 
   return <Screen scrollRef={scrollRef} header={<View>
-    <Header back onBack={() => { void flush(); setForm(false); }} title="Khảo sát bộ tiêu chí" subtitle={context} />
+    <Header help="criteria" back onBack={() => { void flush(); setForm(false); }} title="Khảo sát bộ tiêu chí" subtitle={context} />
     <View testID="ks-dau" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 6, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
       <View testID="ks-tien-do" accessible accessibilityLabel={`Đã trả lời ${answered}/${total} câu bắt buộc`} style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round((answered / total) * 100)}%`, height: 6, backgroundColor: C.primary }} />

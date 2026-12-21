@@ -109,7 +109,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
-  await check('Hiện cỡ tem cố định trước khi xác nhận', /25 × 25\s+mm/.test(await s.body()));
+  await check('Hiện cỡ tem cố định trước khi xác nhận', /15 × 15\s+mm/.test(await s.body()));
   await check('Có thể chọn hiệu chuẩn thủ công', await s.click(/^Chỉnh thủ công$/, 600));
   const stamp = 'khung-hieu-chuan';
   const square = () => s.box('vung-anh-chung');
@@ -130,11 +130,11 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Trở về 1× giữ tọa độ góc trên ảnh gốc', near(restored.width, original.width) &&
     near(corner[0], restored.x + restored.width * 0.16) && near(corner[1], restored.y + restored.height * 0.18));
   await s.click(/^Xác nhận tem$/, 700);
-  await check('Xác nhận tem 25 × 25 mm chuyển sang chọn điểm', await s.has('anh-chon-vet'));
+  await check('Xác nhận tem 15 × 15 mm chuyển sang chọn điểm', await s.has('anh-chon-vet'));
   await s.click(/^Bước trước$/, 500);
   // quaHieuChuan chọn "Không có tem" khi có nút bỏ qua. Ở đây phải giữ tem vừa xác nhận.
   const keepStamp = async () => {
-    await check('Giữ tem đã xác nhận khi quay lại', /25 × 25\s+mm/.test(await s.text('tem-da-xac-nhan')));
+    await check('Giữ tem đã xác nhận khi quay lại', /15 × 15\s+mm/.test(await s.text('tem-da-xac-nhan')));
     await s.click(/^Tiếp$/, 700);
   };
   await keepStamp();
@@ -277,8 +277,8 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Chụp lại ảnh$/, 1800);
   let d = await s.store();
   const saved = d.images.find((i) => !before.has(i.id));
-  await check('Lưu tem 25 × 25 mm, phép quy đổi và nguồn thủ công', saved?.stamp?.size?.kind === '25x25' &&
-    saved.stamp.size.widthMm === 25 && saved.stamp.size.heightMm === 25 && saved.stamp.method === 'manual' &&
+  await check('Lưu tem 15 × 15 mm, phép quy đổi và nguồn thủ công', saved?.stamp?.size?.kind === '15x15' &&
+    saved.stamp.size.widthMm === 15 && saved.stamp.size.heightMm === 15 && saved.stamp.method === 'manual' &&
     saved.stamp.methodValidated === false && !!saved.stamp.homography);
   const regs = saved?.tissue?.regions ?? [];
   await check('Lưu mới không tự xác nhận nhãn mô', !!saved?.tissue && saved.tissue.confirmedVersion == null);

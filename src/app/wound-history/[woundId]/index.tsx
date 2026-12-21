@@ -104,7 +104,7 @@ export default function WoundHistory() {
   />;
 
   return (
-    <Screen header={<Header back title="Lịch sử vết thương" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />} footer={footer}>
+    <Screen header={<Header help="history" back title="Lịch sử vết thương" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />} footer={footer}>
       <Segmented value={tab} options={options} onChange={setTab} />
 
       {/* Stage 9A (bố cục riêng B08b): bộ lọc nằm ngoài thẻ, ngay dưới thanh thẻ; danh sách chia theo tháng để đọc theo dòng thời gian.
