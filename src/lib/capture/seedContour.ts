@@ -33,7 +33,7 @@ function smooth(a: Float32Array, w: number, h: number, r: number) {
 }
 
 // Theo mép ô từ ô trên cùng, luôn giữ phần trong ở bên phải. Bỏ lỗ bên trong.
-function trace(mask: Uint8Array, w: number, h: number): Point[] {
+export function traceMask(mask: Uint8Array, w: number, h: number): Point[] {
   const first = mask.indexOf(1),
     x0 = first % w,
     y0 = Math.floor(first / w);
@@ -118,7 +118,7 @@ export function seedContour(data: ArrayLike<number>, w: number, h: number, seed:
     }
   }
   if (count < Math.max(30, 0.001 * n)) return null;
-  let poly = trace(mask, w, h);
+  let poly = traceMask(mask, w, h);
   const valid = (p: Point[]) =>
     p.length >= 3 && !selfIntersects(p) && pointInPolygon(seed, p) && polygonArea(p) < 0.68 && polygonArea(p) >= 0.0008;
   if (!valid(poly)) return null;

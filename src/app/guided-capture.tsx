@@ -29,7 +29,7 @@ import { Text } from '@/components/Text';
 import { ActionPressable, BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { aiOffAfterCaptureForTest, getRecognizer, type RecognitionResult } from '@/lib/ai';
+import { aiOffAfterCaptureForTest, forTarget, getRecognizer, V5_ID, type RecognitionResult } from '@/lib/ai';
 import { readStamp } from '@/lib/capture/readStamp';
 import { STAMP_DETECTOR, type StampResult } from '@/lib/capture/stampDetect';
 import { analyzeImage, refineInPhoto } from '@/lib/capture/analyzeImage';
@@ -215,7 +215,7 @@ export default function CaptureFlow() {
   const [fromReview, setFromReview] = useState(!!jumpTo);
   const [photo, setPhoto] = useState<CapturedPhoto | null>(() => (editIm ? photoOf(editIm) : null));
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
-  const [photoWound, setPhotoWound] = useState<RecognitionResult | null>(() => savedRecognition(editIm));
+  const [recognition, setPhotoWound] = useState<RecognitionResult | null>(() => savedRecognition(editIm));
   const [quality, setQuality] = useState<CaptureQuality>(() => editIm?.capture?.quality ?? unknownQuality());
   const [analyzing, setAnalyzing] = useState(false);
   const [verify, setVerify] = useState<VerificationStatus | ''>(seed?.verify ?? '');
@@ -247,6 +247,8 @@ export default function CaptureFlow() {
   // Màn riêng "Ghi số đo thủ công" (mở từ Kiểm chứng).
   const [manual, setManual] = useState<{ areaText: string; method: string; confirmed: boolean; error: string } | null>(null);
   const [target, setTarget] = useState<Point | null>(seed?.target ?? null);
+  const photoWound = forTarget(recognition, target);
+  const usingV5 = recognition?.modelId === V5_ID;
   const [targetVersion, setTargetVersion] = useState(0);
   const [head, setHead] = useState<{ deg: number; source: 'doctor' | 'previous_confirmed' } | null>(seed?.head ?? null);
   const [headDecision, setHeadDecision] = useState<Decision>(seed?.headDecision ?? null);
@@ -294,7 +296,7 @@ export default function CaptureFlow() {
   const canRefine = frameFit === 'within';
   const ready = refinement && refinement.photo === photo && refinement.target === target ? refinement : null;
   useEffect(() => {
-    if (!canRefine || !photo || !target || ready || outlineFor === targetVersion || drawing) return;
+    if (usingV5 || !canRefine || !photo || !target || ready || outlineFor === targetVersion || drawing) return;
     let cancelled = false;
     // Không đổi nút dưới tay bác sĩ nếu gợi ý về sau khi đã chuyển sang khoanh tay.
     const deadline = setTimeout(() => {
@@ -309,7 +311,7 @@ export default function CaptureFlow() {
       if (!cancelled) setRefinement({ photo, target, points });
     }, 150);
     return () => { cancelled = true; clearTimeout(timer); clearTimeout(deadline); };
-  }, [canRefine, photo, target, ready, outlineFor, targetVersion, drawing]);
+  }, [usingV5, canRefine, photo, target, ready, outlineFor, targetVersion, drawing]);
   // 16/12/2026 (bộ ảnh 1 đến 5 ảnh): chụp nhiều ảnh, mỗi ảnh kiểm chất lượng ngay; chỉ ảnh hợp lệ vào bộ. Nháp tự lưu sau mỗi thay đổi,
   // mở lại đúng ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám). Luồng chỉnh nhãn ảnh đã có không dùng bộ ảnh.
   const setMode = !editing;
@@ -445,7 +447,7 @@ export default function CaptureFlow() {
   const hit = photo?.ar?.centerHit;
   const detected = !!photoWound?.found && frameFit !== 'beyond';
   const aiHull = !aiFailed && detected && photoWound?.hull && photoWound.hull.length >= 3 ? photoWound.hull.map(([x, y]) => [x, y] as Point) : null;
-  const proposed = canRefine ? ready?.points ?? null : null;
+  const proposed = canRefine ? (usingV5 ? (target ? aiHull : null) : ready?.points ?? null) : null;
   const sFit = suggestionFit(proposed, target);
   const stale = staleMarks({ targetVersion, outlineFor });
   const prevEval = flow === 'B' ? data.evaluations.filter((e) => e.woundId === w!.id).sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0] : undefined;
@@ -1049,6 +1051,9 @@ export default function CaptureFlow() {
   const outlinePrompt = (): { text: string; tone: PromptTone } => {
     if (outline && outlineFor !== null && outlineFor !== targetVersion) return { text: 'Điểm chọn vết đã đổi. Kiểm tra lại đường viền', tone: 'warn' };
     if (outlineFor === targetVersion) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
+    if (usingV5 && canRefine && target) return proposed
+      ? { text: 'Kiểm tra đường viền V5 trước khi xác nhận', tone: 'todo' }
+      : { text: 'V5 chưa xác định được viền tại điểm này. Hãy khoanh thủ công.', tone: 'warn' };
     if (canRefine && target && !ready) return { text: 'Đang tìm mép quanh điểm đã chọn…', tone: 'todo' };
     if (ready?.timedOut) return { text: 'Tìm đường viền quá lâu. Hãy khoanh thủ công.', tone: 'warn' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền gợi ý', tone: 'todo' };
@@ -1677,7 +1682,9 @@ export default function CaptureFlow() {
                   <View testID="chi-tiet-ky-thuat">
                     <InfoRow label="Nguồn ảnh" value={sourceText} />
                     <InfoRow label="Thời điểm chụp" value={timeText} />
-                    {photoWound ? <InfoRow label="Mô-đun nhận diện" value={`${photoWound.modelId} v${photoWound.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
+                    {recognition ? <InfoRow label="Mô-đun nhận diện" value={usingV5
+                      ? 'V5 · Phân đoạn trên thiết bị'
+                      : `${recognition.modelId} v${recognition.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
                     <InfoRow label="Diện tích tự động" value={aiArea ? `AR: ${aiArea}` : 'Chưa có số đo'} />
                     {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
                     <InfoRow label="Ánh sáng" value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'} />

@@ -20,6 +20,8 @@ export interface RecognitionResult {
   contrast: number | null;
   /** Độ tin cậy của mô hình; null khi mô-đun không cung cấp, không bịa số. */
   confidence: number | null;
+  /** Các vùng khác trên cùng ảnh, chỉ tồn tại khi chọn vết. Không ghi vào hồ sơ. */
+  alternatives?: RecognitionResult[];
   modelId: string;
   modelVersion: string;
 }
