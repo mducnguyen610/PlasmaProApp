@@ -1,4 +1,6 @@
 // Chạy: node src/lib/ai/result.test.ts
+// @ts-ignore TS5097: kiểm thử bằng Node
+import { forTarget, fromV5, recognizeV5, V5_ID } from './v5.ts';
 import assert from 'node:assert/strict';
 import type { WoundDetection } from '../capture/woundDetect.ts';
 import { fromColorDetection } from './result.ts';
@@ -35,4 +37,39 @@ assert.equal(r.modelVersion, '1');
 assert.equal(r.areaCm2, null);
 assert.equal(fromColorDetection(hit, 'm', '1', 0.01).areaCm2, 5);
 assert.equal(fromColorDetection(hit, 'm', '1', 0).areaCm2, null);
-console.log('ai/result.test: ok');
+// Mặt nạ sau khi loại phần đệm trên ảnh ngang, có hai vết tách biệt.
+function packed(w: number, h: number, boxes: number[][]) {
+  const bits = Buffer.alloc(Math.ceil(w * h / 8));
+  for (const [x, y, width, height] of boxes) {
+    for (let j = y; j < y + height; j++) for (let i = x; i < x + width; i++) {
+      const k = j * w + i;
+      bits[k >> 3] |= 1 << (k & 7);
+    }
+  }
+  return `${w}:${h}:${bits.toString('base64')}`;
+}
+const mask = packed(512, 256, [[32, 32, 128, 64], [352, 128, 64, 32]]);
+const result = fromV5(mask);
+assert.equal(result.modelId, V5_ID);
+assert.equal(result.areaFraction, 0.0625);
+assert.equal(result.areaCm2, null);
+assert.equal(result.confidence, null);
+assert.equal(forTarget(result, [0.2, 0.2])?.areaFraction, 0.0625);
+assert.equal(forTarget(result, [0.75, 0.55])?.areaFraction, 0.015625);
+assert.equal(forTarget(result, [0.5, 0.5]), null);
+assert.equal(forTarget(r, [0, 0]), r);
+assert.equal(fromV5(packed(256, 512, [[32, 64, 64, 128]])).areaFraction, 0.0625);
+assert.equal(fromV5(packed(512, 512, [[0, 2, 150, 150]])).found, false);
+assert.equal(fromV5(packed(512, 512, [[20, 30, 2, 2]])).found, false);
+assert.throws(() => fromV5('512:512:AA=='));
+async function checkFallback() {
+  const fallback = async () => r;
+  assert.equal(await recognizeV5(async () => { throw Error('runtime'); }, fallback), r);
+  assert.equal(await recognizeV5(async () => 'bad', fallback), r);
+  const blank = await recognizeV5(async () => packed(512, 512, []), fallback);
+  assert.equal(blank.found, false);
+  assert.equal(blank.modelId, V5_ID);
+  assert.equal((await recognizeV5(async () => mask, fallback)).modelId, V5_ID);
+  console.log('ai/result.test: ok');
+}
+void checkFallback().catch(e => { console.error(e); process.exitCode = 1; });
