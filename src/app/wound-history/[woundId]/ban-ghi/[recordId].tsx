@@ -40,10 +40,10 @@ export default function HistoryRecord() {
   if (!entry) return <NoAccess notFound />;
 
   const meta = KIND_META[entry.kind];
-  const openPhoto = (id: string) => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: id } });
+  const openPhoto = (id: string) => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: id, ...(isDoctor ? { full: '1' } : {}) } });
   const day = entry.dateKnown ? fmtDate(entry.at) : 'ngày chụp chưa rõ';
-  // Stage 9A: thanh ngữ cảnh ngay dưới đã ghi mã vết, nên tiêu đề không lặp lại dòng phụ "Vết thương VTxx".
-  const head = <Header back title={`${meta.label} ${day}`} />;
+  const head = <Header back title={`${meta.label} ${day}`}
+    identity={isDoctor ? { patient: p.code, wound: w.code, location: w.location } : undefined} />;
   const stateRow = <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><SaveStateChip kind={entry.kind} state={entry.state} /></View>;
 
   if (entry.kind === 'danh-gia') {
@@ -52,7 +52,7 @@ export default function HistoryRecord() {
     const linked = e.imageId ? images.find((i) => i.id === e.imageId) : undefined;
     return (
       <Screen header={head}>
-        <ClinicalContext patient={p} wound={w} />
+        {!isDoctor && <ClinicalContext patient={p} wound={w} />}
         {/* Stage 9A (bố cục riêng B08c): đầu thẻ là người đánh giá, diễn biến và trạng thái; hai số cần đọc nhanh (diện tích, ngày tái đánh giá)
             thành hai ô cạnh nhau; lời dặn bệnh nhân là khối nổi bật riêng; đặc điểm, triệu chứng xếp sau. Ảnh dùng cho đánh giá thu thành
             một dòng có ảnh nhỏ, chạm để xem. Cùng trường và câu chữ như trước. */}
@@ -111,7 +111,7 @@ export default function HistoryRecord() {
     const replaced = im.history.filter((h) => h.fromArea !== null).reverse();
     return (
       <Screen header={head}>
-        <ClinicalContext patient={p} wound={w} />
+        {!isDoctor && <ClinicalContext patient={p} wound={w} />}
         <Card hero>
           <Pressable onPress={() => openPhoto(im.id)} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${im.id} ở chế độ xem riêng`}>
             <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} />
@@ -158,7 +158,7 @@ export default function HistoryRecord() {
     const pl = data.plans.find((x) => x.id === entry.id)!;
     return (
       <Screen header={head}>
-        <ClinicalContext patient={p} wound={w} />
+        {!isDoctor && <ClinicalContext patient={p} wound={w} />}
         <Card hero>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Chip label={PLAN_STATUS[pl.status].label} tone={PLAN_STATUS[pl.status].tone} />
@@ -181,7 +181,7 @@ export default function HistoryRecord() {
   const s = sessions.find((x) => x.sessionId === entry.id)!;
   return (
     <Screen header={head}>
-      <ClinicalContext patient={p} wound={w} />
+      {!isDoctor && <ClinicalContext patient={p} wound={w} />}
       <Card hero>
         {stateRow}
         <InfoRow label="Bắt đầu" value={fmtDateTime(s.start)} />

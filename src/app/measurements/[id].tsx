@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Card, Header, InfoRow, Muted, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
@@ -28,8 +27,8 @@ export default function MeasurementRecord() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   const visit = im.visitId ? (data.visits ?? []).find((v) => v.id === im.visitId) : undefined;
   return (
-    <Screen header={<Header back title="Bản ghi đo thủ công" subtitle={visit ? `Lần khám ${visit.code}` : undefined} />}>
-      <ClinicalContext patient={p} wound={w} />
+    <Screen header={<Header back title="Bản ghi đo thủ công"
+      identity={{ patient: p.code, wound: w.code, location: [visit && `Lần khám ${visit.code}`, w.location].filter(Boolean).join(' · ') }} />}>
       <Card testID="ban-ghi-do" style={{ gap: 6 }}>
         <SectionTitle>Số đo diện tích toàn vết</SectionTitle>
         <Text testID="gia-tri-do" style={[{ color: C.navy, fontWeight: '700', fontSize: T.clinical }, numeric]}>{formatAreaDisplay(m.areaCm2)}</Text>

@@ -60,7 +60,9 @@ export default function VisitScreen() {
 
   if (only) {
     return (
-      <Screen header={<Header help="visitDetail" back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
+      <Screen header={<Header help="visitDetail" back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}
+        footer={group && me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && !!visit.code && only.status !== 'closed'
+          ? <VisitCaptureAction wound={only} visit={visit} group={group} images={imagesOf2(group)} /> : null}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
           : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lần khám này.`}</Muted></Card>}
@@ -190,6 +192,16 @@ function OutlineLink({ label, woundCode, onPress, icon, testID, tone }: { label:
   );
 }
 
+function VisitCaptureAction({ wound: w, visit, group: g, images }: {
+  wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[];
+}) {
+  const target = visitWoundImage(images, w.id, g.key);
+  const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: g.key, ...(target ? { thay: target.id } : {}) } });
+  const sameDay = visit.at && localDay() === visit.date;
+  return <Button label={target ? retakeLabel(target) : 'Thêm ảnh vào lần khám này'} icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
+    onPress={() => target ? confirmRetake(target, w.code, visit.code!, openCamera) : openCamera()} />;
+}
+
 /** Chế độ một vết: ảnh đang chọn lớn, "Ảnh n/N", ảnh thu nhỏ, diện tích, phiếu tương ứng. */
 function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations, initial }: { patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[]; initial?: string }) {
   const { data, me } = useStore();
@@ -206,10 +218,6 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const evOfCur = cur ? evaluations.find((e) => e.imageId === cur.id) : undefined;
   const shownEvals = evOfCur ? [evOfCur, ...evaluations.filter((e) => e.id !== evOfCur.id)] : evaluations;
   const visitsWithImages = woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).filter((v) => v.imageIds.length > 0).length;
-  const target = visitWoundImage(images, w.id, g.key);
-  const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: g.key, ...(target ? { thay: target.id } : {}) } });
-  const canAdd = me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && !!visit.code && w.status !== 'closed';
-  const sameDay = visit.at && localDay() === visit.date;
   return (
     <>
       <Card testID={`nhom-vet-${w.code}`} style={{ gap: 10 }}>
@@ -233,8 +241,6 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
       </Card>
       {images.length >= 2 ? <View testID="so-sanh-hai-anh"><TextLink label="So sánh hai ảnh trong lần khám này" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: g.key } })} /></View> : null}
       {visitsWithImages >= 2 ? <View testID="so-sanh-hai-lan"><TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', sau: cur?.id } })} /></View> : null}
-      {canAdd ? <Button label={target ? retakeLabel(target) : 'Thêm ảnh vào lần khám này'} icon="camera-outline" variant={sameDay ? 'primary' : 'secondary'}
-        onPress={() => target ? confirmRetake(target, w.code, visit.code!, openCamera) : openCamera()} /> : null}
     </>
   );
 }

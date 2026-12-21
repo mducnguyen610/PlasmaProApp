@@ -504,10 +504,10 @@ export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconNam
 }
 
 export function Button({
-  label, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
+  label, accessibilityLabel, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
   /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
+  label: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -542,7 +542,7 @@ export function Button({
   const btn = (
     <Target
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={off ? reason : undefined}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       onPress={press}

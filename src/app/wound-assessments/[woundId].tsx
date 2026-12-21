@@ -60,7 +60,9 @@ export default function WoundAssessments() {
   }, 'Bỏ nháp', 'Giữ nháp');
 
   return (
-    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
+      footer={isDoctor ? <Button label="Thêm đánh giá mới" icon="add" variant={draft ? 'secondary' : 'primary'} disabled={!canEdit} reason={canEdit ? undefined : blocked}
+        onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}>
       {/* Đánh giá gần nhất: chạm để đọc phiếu đã hoàn tất. */}
       {last ? (
         <Pressable testID="danh-gia-gan-nhat" accessibilityRole="button" onPress={() => isDoctor ? openEval(last.id) : router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: w.id, recordId: last.id, loai: 'danh-gia' } })}
@@ -113,9 +115,6 @@ export default function WoundAssessments() {
           </Pressable> : null}
         </Card>;
       })}
-
-      {isDoctor ? <Button label="Thêm đánh giá mới" icon="add" variant={draft ? 'secondary' : 'primary'} disabled={!canEdit} reason={canEdit ? undefined : blocked}
-        onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}
 
       {all.length > 0 ? (
         <Card testID="lich-su-danh-gia" style={{ gap: 0 }}>

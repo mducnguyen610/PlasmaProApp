@@ -406,7 +406,7 @@ export default function Evaluate() {
 
   const noImage = () => <Card testID="chua-co-anh" style={{ gap: 10 }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
-    <Button label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
+    <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
     {measureBlock()}
   </Card>;
@@ -538,7 +538,7 @@ export default function Evaluate() {
             {!comp ? <Notice tone="gray">{`${linkedValue('tissue.granulation', image, comp).note}: chưa tính được tỷ lệ mô.`}</Notice> : null}
             {comp ? linked.map(c => tissueRow(c)) : null}
             {st === 'none'
-              ? <Button label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
+              ? <Button variant="secondary" label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
               : <Button label={st === 'draft' ? 'Chỉnh vùng mô' : 'Chỉnh sửa vùng mô'} icon="create-outline" variant="secondary" onPress={() => void openTool('tissue')} />}
           </Card></View> : null}
           {!image || !comp ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{ paddingVertical: 4, gap: 0 }}>{linked.map(c => tissueRow(c))}</Card></View> : null}
@@ -745,7 +745,7 @@ export default function Evaluate() {
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}
       {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: 8 }}>
         <Notice icon="alert-circle-outline">{srcProblem}</Notice>
-        {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
+        {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === REVIEW ? review() : stepBody()}

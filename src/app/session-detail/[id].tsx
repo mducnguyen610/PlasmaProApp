@@ -45,7 +45,9 @@ export default function SessionDetail() {
     .sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
 
   return (
-    <Screen header={<Header back title="Chi tiết phiên" subtitle={`${p?.code ?? ''}${w ? ` · ${w.code}` : ''}`} />}>
+    <Screen header={<Header back title="Chi tiết phiên"
+      identity={me?.role === 'doctor' ? { patient: p.code, wound: w?.code } : undefined}
+      subtitle={me?.role === 'doctor' ? undefined : `${p.code}${w ? ` · ${w.code}` : ''}`} />}>
       <Card testID="chi-tiet-phien">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Trạng thái</Text>

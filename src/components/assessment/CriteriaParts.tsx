@@ -21,7 +21,7 @@ import { choiceColumns } from '@/lib/typography';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, size, T } from '@/theme';
 
 type Pt = readonly (readonly [number, number])[];
 const pts = (arr: Pt) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -36,7 +36,7 @@ export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS }: { c
       const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã hoàn thành' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
       const color = on ? C.primary : m === 'missing' ? C.amber : m === 'done' ? C.green : C.border;
       return <Pressable key={g.code ?? g.title} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
-        style={{ flex: 1, minHeight: 28, justifyContent: 'center', alignItems: 'center' }}>
+        style={{ flex: 1, minHeight: size.touch, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ alignSelf: 'stretch', height: on ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
         {/* Dấu bằng hình (không chỉ màu): tích = xong, chấm than = còn thiếu. */}
         {!on && m === 'done' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
@@ -327,7 +327,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     </View> : body()}
     {showLinks ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4 }}>
       {extra.map((x) => <Pressable key={x.code} testID={`tc-${c.id}-${x.code}`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${x.label}`} onPress={() => onChange({ status: x.code, value: null })}
-        style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 }}>
+        style={{ minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 4 }}>
         <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{x.label}</Text>
       </Pressable>)}
     </View> : null}
