@@ -37,7 +37,8 @@ import { analyzeImage, refineInPhoto } from '@/lib/capture/analyzeImage';
 import { distanceSource, estimateAreaCm2, HIT_SOURCE_LABEL } from '@/lib/capture/ar';
 import type { PickedPhoto } from '@/lib/photos';
 import { CAPTURE_PROFILE_LABEL, galleryGate, gateRecord } from '@/lib/capture/gate';
-import { DEFAULT_ROI, unknownQuality } from '@/lib/capture/quality';
+import { automaticMeasurement, otherRois, roiFrom } from '@/lib/capture/recognition';
+import { unknownQuality, type CheckedQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem, visitWoundImage } from '@/lib/captureRecord';
@@ -64,12 +65,6 @@ import { buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, N
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
 import { FONT_SCALE, inkFor, numeric, space, T } from '@/theme';
 
-function roiFrom(d: RecognitionResult | null): Roi {
-  if (!d?.found || !d.box) return DEFAULT_ROI;
-  const b = d.box, pad = 0.15;
-  const x = Math.max(0, b.x - b.width * pad), y = Math.max(0, b.y - b.height * pad);
-  return { x, y, width: Math.min(1 - x, b.width * (1 + 2 * pad)), height: Math.min(1 - y, b.height * (1 + 2 * pad)) };
-}
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
   const hit = photo?.ar?.centerHit;
   if (!photo?.ar || !hit || !found?.found || !found.center || found.areaFraction === null) return null;
@@ -224,7 +219,7 @@ export default function CaptureFlow() {
   const [photo, setPhoto] = useState<CapturedPhoto | null>(() => (editIm ? photoOf(editIm) : null));
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [recognition, setPhotoWound] = useState<RecognitionResult | null>(() => savedRecognition(editIm));
-  const [quality, setQuality] = useState<CaptureQuality>(() => editIm?.capture?.quality ?? unknownQuality());
+  const [quality, setQuality] = useState<CheckedQuality>(() => editIm?.capture?.quality ?? unknownQuality());
   const [analyzing, setAnalyzing] = useState(false);
   const [verify, setVerify] = useState<VerificationStatus | ''>(seed?.verify ?? '');
   const [areaText, setAreaText] = useState(seed?.areaText ?? '');
@@ -426,12 +421,34 @@ export default function CaptureFlow() {
       setAiFailed(failed);
       const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
       setPhotoWound(found);
-      const result = await analyzeImage(photo.uri, roiFrom(found)).catch(() => unknownQuality());
+      const result = await analyzeImage(photo.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
       if (cancelled) return;
       setQuality(result); setAnalyzing(false);
     })();
     return () => { cancelled = true; };
   }, [photo?.uri, measuredKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kết quả phải thuộc đúng ảnh và đúng vùng. Bỏ qua lần kiểm tra cũ nếu đổi ảnh hoặc đổi vết.
+  const checkTarget = !editing && !!photo && usingV5 && !!target &&
+    (!!recognition?.alternatives?.length || photoWound !== recognition);
+  const [checked, setChecked] = useState<{ uri: string; wound: RecognitionResult | null; roi: Roi; quality: CaptureQuality }>();
+  const uri = photo?.uri;
+  useEffect(() => {
+    if (!checkTarget || !uri) return;
+    let cancelled = false;
+    const roi = roiFrom(photoWound);
+    void analyzeImage(uri, roi).catch(() => unknownQuality()).then(q => {
+      if (!cancelled) setChecked({ uri, wound: photoWound, roi, quality: q });
+    });
+    return () => { cancelled = true; };
+  }, [checkTarget, uri, photoWound]);
+  const selected = checkTarget && checked && checked.uri === uri && checked.wound === photoWound ? checked : null;
+  const selectedGate = selected && photo?.imageSource === 'gallery'
+    ? galleryGate({ decoded: !!selected.quality.metrics, woundFound: !!photoWound?.found, quality: selected.quality }) : null;
+  const targetProblem = !checkTarget ? null : !selected ? 'Đang kiểm tra vùng đã chọn…'
+    : !selected.quality.metrics ? 'Không kiểm tra được vùng đã chọn. Chọn lại điểm hoặc chụp lại.'
+    : selected.quality.sharpness === 'warn' ? 'Vùng đã chọn chưa rõ nét. Chọn lại điểm hoặc chụp lại.'
+    : selectedGate && !selectedGate.allowed ? 'Vùng đã chọn thiếu sáng hoặc bị chói. Chọn lại điểm hoặc đổi ảnh.' : null;
 
   if (flow === 'B' && (!w || !p)) return <NoAccess notFound />;
   if (editing && (!editIm || editIm.status === 'excluded')) return <NoAccess notFound />;
@@ -535,7 +552,7 @@ export default function CaptureFlow() {
     setChecking(true); setShotMsg(null); setPickedShot(null);
     const found0 = await getRecognizer().recognize(shot.uri).catch(() => null);
     const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
-    const q = await analyzeImage(shot.uri, roiFrom(found)).catch(() => unknownQuality());
+    const q = await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
     setChecking(false);
     // Mở lại camera ngay (cùng bệnh nhân, vết, lần khám) để chụp ảnh tiếp theo hoặc chụp lại.
     setCameraKey((k) => k + 1);
@@ -641,7 +658,7 @@ export default function CaptureFlow() {
       let reason = '';
       for (const [i, picked] of photos.entries()) {
         const found = await getRecognizer().recognize(picked.uri).catch(() => null);
-        const q = await analyzeImage(picked.uri, roiFrom(found)).catch(() => unknownQuality());
+        const q = await analyzeImage(picked.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
         const gate = galleryGate({ decoded: !!q.metrics, woundFound: found?.found ?? null, quality: q });
         if (!gate.allowed) {
           rejected.push(i + 1);
@@ -718,11 +735,11 @@ export default function CaptureFlow() {
   const keptOutline = measuring && outline && outlineFor !== null ? outline : null;
   const outlineUndecided = outlineFor === null || outlineFor !== targetVersion;
 
-  const metadata = (): CaptureMetadata => metadataFor(photo!, photoWound, quality, captureId.current!, estimate, detected);
+  const metadata = (): CaptureMetadata => metadataFor(photo!, photoWound, selected?.quality ?? quality,
+    captureId.current!, estimate, detected, selected?.roi, selectedGate?.allowed ? gateRecord(selectedGate, new Date().toISOString()) : undefined);
   /** Siêu dữ liệu chụp của một ảnh (ảnh đại diện lúc lưu, hoặc mỗi ảnh của bộ ngay khi đạt kiểm tra chất lượng). */
-  const metadataFor = (shot: CapturedPhoto, found: RecognitionResult | null, q: CaptureQuality, capId: string, est: ReturnType<typeof estimateFor>, det: boolean): CaptureMetadata => {
+  const metadataFor = (shot: CapturedPhoto, found: RecognitionResult | null, q: CheckedQuality, capId: string, est: ReturnType<typeof estimateFor>, det: boolean, roi = q.checkedRoi ?? roiFrom(found), gate = shot.gate): CaptureMetadata => {
     const photoWound = found, quality = q, estimate = est, detected = det, hit = shot.ar?.centerHit;
-    const roi = roiFrom(photoWound);
     const now = new Date().toISOString();
     return {
       schemaVersion: shot.ar ? '1.1' : '1.0', captureId: capId, sessionId: shot.sessionId, selectedFrameId: 'PHOTO-' + Crypto.randomUUID(),
@@ -731,15 +748,13 @@ export default function CaptureFlow() {
       capturedAt: shot.takenAt, recordedAt: now, sourceDateKnown: shot.sourceDateKnown, roi, roiCoordinates: 'saved_image_normalized', previewGuideMapped: false,
       quality, capabilities: capabilities!, visualReview: { framing: true, lighting: true, sharpness: true, reviewedAt: now },
       distance: hit ? { valueM: hit.centerDistanceM, source: distanceSource(hit.centerSource), status: 'estimated' } : { valueM: null, source: 'none', status: 'unavailable' },
-      automaticMeasurement: estimate
-        ? { areaCm2: estimate.areaCm2, status: 'estimated_unvalidated', method: 'ar_pinhole_color_mask', reasonCodes: ['MEASUREMENT_PROFILE_UNVALIDATED', 'COLOR_SEGMENTATION_HEURISTIC'], depthM: estimate.depthM, cosTilt: estimate.cosTilt }
-        : { areaCm2: null, status: 'unavailable', method: null, reasonCodes: [...(shot.ar ? [] : ['GEOMETRY_UNAVAILABLE']), ...(detected ? [] : ['WOUND_NOT_DETECTED'])] },
+      automaticMeasurement: automaticMeasurement(photoWound, estimate, !!shot.ar, detected),
       manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null }, geometry: null,
       ...(photoWound?.found && photoWound.box && photoWound.areaFraction !== null
         ? { wound: { detector: photoWound.modelId, modelVersion: photoWound.modelVersion, confidence: photoWound.confidence, areaCm2: photoWound.areaCm2 ?? estimate?.areaCm2 ?? null, box: photoWound.box, hull: photoWound.hull, areaFraction: photoWound.areaFraction, ...(photoWound.contrast !== null ? { contrast: photoWound.contrast } : {}) } }
         : {}),
       ...(shot.ar ? { ar: shot.ar } : {}),
-      gate: shot.gate,
+      gate,
     };
   };
 
@@ -760,6 +775,7 @@ export default function CaptureFlow() {
       const e = stampProblem();
       return e ? { verify: e } : {};
     }
+    if (n === 'target' && targetProblem) return { verify: targetProblem };
     if (n === 'target') return target || (frameFit === 'beyond' && targetSkipped) ? {} : { verify: `Chạm một điểm bên trong vết ${woundCode}${frameFit === 'beyond' ? ', hoặc chọn “Bỏ qua chọn vết”' : ''}.` };
     if (n === 'head') return headDecision ? {} : { verify: 'Chạm về phía đầu bệnh nhân, hoặc chọn “Bỏ qua hướng đầu”.' };
     if (n === 'outline') {
@@ -969,7 +985,8 @@ export default function CaptureFlow() {
       });
       return;
     }
-    if (analyzing || quality.sharpness === 'warn') { setName('fit'); setError(missingQuality ? 'Không kiểm tra được độ nét. Chụp lại để tiếp tục.' : 'Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
+    if (targetProblem) { setName('target'); return; }
+    if (analyzing || blurry) { setName('fit'); setError(missingQuality ? 'Không kiểm tra được độ nét. Chụp lại để tiếp tục.' : 'Ảnh bị mờ. Chụp lại để tiếp tục.'); return; }
     // 16/12/2026: bộ ảnh có 1 đến 5 ảnh, ảnh đại diện là ảnh đang đo.
     const setProblem = setMode ? (!shotSet ? `Cần tối thiểu ${SET_MIN} ảnh hợp lệ.` : measureBlocker(shotSet) ?? (shotSet.representativeKey !== measuredKey ? 'Ảnh đại diện đã đổi. Xác nhận lại ảnh đại diện để đo.' : null)) : null;
     if (setProblem) { setName(shots.length <= 1 ? 'capture' : 'set'); setError(setProblem); return; }
@@ -1267,6 +1284,7 @@ export default function CaptureFlow() {
           <MarkedPhoto key="target" testID="anh-chon-vet" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={{ target }} onTap={moveTarget}
             label={target ? 'Đã chọn điểm. Chạm nơi khác để đổi' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'}
             prompt={<StepPrompt tap text={target ? 'Đã chọn điểm. Chạm nơi khác để đổi' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'} tone={target ? 'done' : 'todo'} />} />
+          {targetProblem && <Text accessibilityRole="alert" style={{ color: selected ? K.red : K.text }}>{targetProblem}</Text>}
           {stale.length ? <View testID="can-kiem-lai"><Notice icon="refresh-outline">Đã đổi điểm chọn vết. Kiểm tra lại đường viền.</Notice></View> : null}
           {errText}
           {frameFit === 'beyond' ? <Button label="Bỏ qua chọn vết" icon="capture-skip" variant="ghost" onPress={() => { setTarget(null); setTargetSkipped(true); setError(''); setErrors({}); goNext('target'); }} /> : null}
@@ -1492,7 +1510,7 @@ export default function CaptureFlow() {
     fit: { label: frameFit === 'within' || frameFit === null ? 'Dùng ảnh này' : 'Tiếp', onPress: next, disabled: !frameFit || analyzing || blurry || (frameFit === 'beyond' && !partialKept) },
     calib: stampEdit ? { label: 'Xác nhận tem', disabled: !!quadProblem(stampEdit, imgW, imgH), onPress: confirmStamp }
       : stampDecision ? { label: 'Tiếp', onPress: next } : { label: 'Xác nhận tem', icon: 'checkmark-circle-outline', disabled: !suggestion, onPress: confirmStamp },
-    target: { label: 'Xác nhận điểm', disabled: !target, onPress: next },
+    target: { label: 'Xác nhận điểm', disabled: !target || !!targetProblem, onPress: next },
     head: { label: 'Xác nhận hướng', disabled: !head, onPress: next },
     // Đường viền chưa quyết định: nền trắng giữ thao tác trong màn; nền tối đưa nút chính xuống chân màn (Xác nhận đường viền hoặc Khoanh).
     ...(outlineFor !== null && outlineFor === targetVersion ? { outline: { label: 'Tiếp', onPress: next } }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { PhotoError } from '@/components/PhotoViewer';
 import type { Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
@@ -16,7 +17,15 @@ const pts = (arr: readonly (readonly [number, number])[]) => arr.map(([x, y]) =>
  * kèm lớp đường viền toàn vết (nét đứt trắng) và vùng mô (tô bán trong suốt, viền cùng màu) vẽ theo tọa độ 0..1 của ảnh gốc.
  * Lớp phủ chỉ vẽ trên màn hình, không đổi ảnh gốc. Dùng ở tab Ảnh của hồ sơ vết và màn So sánh ảnh.
  */
-export function OverlayPhoto({ im, width, maxHeight, overlay, testID, rotate = 0 }: { im: WoundImage; width: number; maxHeight: number; overlay: boolean; testID?: string; rotate?: number }) {
+type OverlayProps = { im: WoundImage; width: number; maxHeight: number; overlay: boolean; testID?: string; rotate?: number };
+
+export function OverlayPhoto(props: OverlayProps) {
+  return <OverlayFrame key={props.im.uri ?? props.im.id} {...props} />;
+}
+
+function OverlayFrame({ im, width, maxHeight, overlay, testID, rotate = 0 }: OverlayProps) {
+  const [attempt, retry] = useState(0);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [ratio, setRatio] = useState(im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3);
   const source = im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1];
   // 15/12/2026 (duyệt PR 98): xoay chỉ khi hiển thị (căn theo hướng đầu). Khung bao của ảnh đã xoay phải nằm trọn trong width × maxHeight:
@@ -31,13 +40,18 @@ export function OverlayPhoto({ im, width, maxHeight, overlay, testID, rotate = 0
   return (
     <View style={{ width, height: boxH, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: stage.bg }}>
       <View testID={testID} style={{ width: w, height: h, transform: rad ? [{ rotate: `${rotate}deg` }] : undefined }}>
-        <Image source={source} style={{ width: w, height: h }} contentFit="fill" accessibilityLabel={`Ảnh ${im.id}`}
-          onLoad={(e) => { if (!im.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
-        {overlay && (outline || regions.length) ? <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
+        <Image key={attempt} source={source} style={{ width: w, height: h }} contentFit="contain" accessibilityLabel={`Ảnh ${im.id}`}
+          onError={() => setStatus('error')}
+          onLoad={({ source: s }) => {
+            if (s.width && s.height) setRatio(s.width / s.height);
+            setStatus('ready');
+          }} />
+        {status === 'ready' && overlay && (outline || regions.length) ? <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '59'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004} />)}
           {outline ? <Polygon points={pts(outline as Point[])} fill="none" stroke="#FFFFFF" strokeWidth={0.005} strokeDasharray="0.014,0.01" /> : null}
         </Svg> : null}
       </View>
+      {status === 'error' && <PhotoError compact={width < 170 || boxH < 140} retry={() => { setStatus('loading'); retry(n => n + 1); }} />}
     </View>
   );
 }

@@ -228,7 +228,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const prevSrc = prevImg ? measurementSource(prevImg) : null;
   const prevText = prevImg ? [`${formatAreaDisplay(prevImg.areaCm2)}`, `chụp ${prevImg.capture?.sourceDateKnown === false ? 'chưa rõ ngày' : fmtDate(prevImg.captureDate)}`, prevImg.measureMethod?.trim() || 'chưa ghi phương pháp', prevSrc ? account(prevSrc.by)?.name ?? 'tài khoản không còn' : null].filter(Boolean).join(' · ') : null;
   // P1-06b: ảnh liền trước, liền sau của cùng vết. Mở bằng replace với key theo mã ảnh: biểu mẫu tạo mới, không mang số sang.
-  const markRatio = im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3;
+  const markRatio = im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : undefined;
   const nb = neighbourImages(data.images, im);
   const dayOf = (x: WoundImage) => (x.capture?.sourceDateKnown === false ? 'chưa rõ ngày' : fmtDate(x.captureDate).slice(0, 5));
   // P1-07c: lựa chọn phương pháp dẫn xuất từ chữ trong ô; giá trị cũ ngoài danh sách hiện là "Khác" và giữ nguyên chữ.
@@ -289,7 +289,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       {(im.frameFit || im.head || im.lines || im.dims || im.target) ? <Card testID="danh-dau-da-luu" style={{ gap: 6 }}>
         <SectionTitle>Đánh dấu trên ảnh</SectionTitle>
         {(im.head || im.lines || im.target) ? <PhotoPreview source={source} ratio={markRatio} label="Phóng to ảnh có đánh dấu"
-          title={`Ảnh ${im.id}`} layer={<MarksOverlay ratio={markRatio} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />} /> : null}
+          title={`Ảnh ${im.id}`} layer={ratio => <MarksOverlay ratio={ratio} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />} /> : null}
         {im.frameFit ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL[im.frameFit]} /> : null}
         {photoMeasureText(im.frameFit) ? <InfoRow label="Số đo" value={photoMeasureText(im.frameFit)!} /> : null}
         {im.independentArea ? <View testID="so-do-doc-lap" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -320,14 +320,14 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             gợi ý AI (nền tím, ghi "chưa kiểm chứng") tách bằng nhãn rõ. Nguồn ảnh, thời điểm chụp, nhận diện chuyển vào "Thông tin lần chụp". */}
         {!measuring && <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />
+          {(!partialPhoto || im.status === 'excluded') && <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />}
           {im.retakeRequested && <Chip label="Đã yêu cầu chụp lại" tone="amber" icon="refresh" />}
         </View>
         {/* Khi chưa có số đo, chip trạng thái đã nói "Chưa có nhãn diện tích": không lặp lại ở dòng giá trị (A18). */}
         {/* Stage 9B (S8-B10): cùng nhãn với B10 và B07 ("Diện tích bác sĩ đo"); giá trị đã kèm cm². */}
         {/* Stage 9A (bố cục riêng B11): số bác sĩ đo là thông tin chính của màn nên hiện thành số lớn (cùng cỡ số đo lâm sàng ở B05),
             nguồn ngay cạnh; người nhập, phương pháp, ngày chụp xếp dưới thành các dòng phụ. Cùng dữ liệu như trước. */}
-        {im.areaCm2 !== null && (
+        {!partialPhoto && im.areaCm2 !== null && (
           <View accessible accessibilityLabel={`Diện tích bác sĩ đo ${formatAreaDisplay(im.areaCm2)}`} style={{ gap: 4 }}>
             <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích bác sĩ đo</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
@@ -336,13 +336,13 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             </View>
           </View>
         )}
-        {im.areaCm2 !== null && <InfoRow label="Nhập bởi" value={enteredText} />}
-        {im.measureMethod ? <InfoRow label="Phương pháp đo" value={im.measureMethod} /> : null}
+        {!partialPhoto && im.areaCm2 !== null && <InfoRow label="Nhập bởi" value={enteredText} />}
+        {!partialPhoto && im.measureMethod ? <InfoRow label="Phương pháp đo" value={im.measureMethod} /> : null}
         <InfoRow label="Ngày chụp" value={im.capture?.sourceDateKnown === false ? 'Chưa xác định (ảnh thư viện)' : fmtDate(im.captureDate)} />
         {im.excludeReason ? <InfoRow label="Lý do không sử dụng" value={im.excludeReason} /> : null}
         {/* 02/12/2026 (album ảnh ba tầng): album không còn ghi kiểm chứng, nhận diện, AI/AR nên Chi tiết ảnh luôn hiện các dòng này cho bác sĩ,
             kể cả ảnh cũ không có dữ liệu lần chụp (ghi "Chưa kiểm chứng", "Không đo", "Không có dữ liệu"). Chỉ đổi hiển thị, dữ liệu giữ nguyên. */}
-        {isDoctor && measuring && !im.verification ? <Muted>Chưa kiểm chứng vùng khoanh. Chưa có diện tích tham chiếu.</Muted> : isDoctor ? (
+        {isDoctor && measuring && !im.verification ? <Muted>Chưa kiểm chứng vùng khoanh. Chưa có diện tích tham chiếu.</Muted> : isDoctor && !partialPhoto ? (
           <View testID="kiem-chung-anh">
             <InfoRow label="Kiểm chứng vùng khoanh" value={im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng'} />
             <InfoRow label="Diện tích tham chiếu" value={im.verification?.referenceAreaCm2 != null ? `${formatAreaDisplay(im.verification.referenceAreaCm2)} · ${im.verification.referenceMethod}` : 'Không đo'} />

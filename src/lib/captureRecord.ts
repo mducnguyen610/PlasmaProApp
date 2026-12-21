@@ -476,6 +476,36 @@ export interface ImageMarksInput {
   /** 15/12/2026: kết quả bước Hiệu chuẩn. undefined: giữ bản ghi tem hiện có (chỉ tính lại ước tính theo dấu mới). */
   stamp?: StampInput;
 }
+/** Ghi đồng thời số đo, nguồn xác nhận và tên tệp. Không thay đổi dự đoán AI hay người kiểm chứng viền. */
+export function recordReference(im: WoundImage, area: number | null, method: string | null | undefined,
+  filename: string, by: string, at: string, note?: string): WoundImage {
+  const m = area === null ? null : method?.trim() || null;
+  if (area !== null) {
+    if (!Number.isFinite(area) || area < 0) throw new Error('Diện tích không hợp lệ.');
+    if (im.frameFit && im.frameFit !== 'within') throw new Error('Ảnh này không dùng để đo diện tích toàn vết.');
+    if (im.capture && !m) throw new Error('Hãy ghi phương pháp đo để truy xuất số đo tham chiếu.');
+  }
+  const next: WoundImage = { ...im, filename, areaCm2: area, measureMethod: m ?? undefined,
+    status: im.status === 'excluded' ? 'excluded' : area === null ? 'unlabeled' : 'labeled',
+    researchReady: false,
+    history: [...im.history, { at, by, fromName: im.filename, toName: filename, fromArea: im.areaCm2, toArea: area,
+      fromMethod: im.measureMethod, toMethod: m ?? undefined, note }] };
+  if (next.verification) next.verification = { ...next.verification, referenceAreaCm2: area, referenceMethod: m };
+  if (im.capture) next.capture = { ...im.capture, manualReference: { areaCm2: area, method: m,
+    confirmedBy: area === null ? null : by, confirmedAt: area === null ? null : at } };
+  return next;
+}
+
+/** Chỉ khôi phục số đo cũ bị lệch khi có lịch sử sửa sau lần kiểm chứng. */
+export function reconcileReference(im: WoundImage): WoundImage {
+  const v = im.verification, edit = im.history?.at(-1);
+  if (!v || !edit || (im.frameFit && im.frameFit !== 'within') || edit.toArea !== im.areaCm2 ||
+      !(Date.parse(edit.at) >= Date.parse(v.at))) return im;
+  const method = im.areaCm2 === null ? null : im.measureMethod ?? null;
+  if (v.referenceAreaCm2 === im.areaCm2 && v.referenceMethod === method) return im;
+  return { ...im, verification: { ...v, referenceAreaCm2: im.areaCm2, referenceMethod: method } };
+}
+
 export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor: Account | null; now: string }): AppData {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
   const { actor, now } = ctx;
@@ -523,16 +553,16 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
     if (events.length) { next.label = label; next.labelHistory = [...(im.labelHistory ?? []), ...events]; }
   }
 
-  // Diện tích bác sĩ đo (chỉ ảnh nằm trọn khung): đổi thì đổi tên tệp và ghi lịch sử như màn ảnh.
-  if (input.frameFit === 'within' && input.verification && ref !== im.areaCm2) {
+  // Đổi phân loại chỉ giữ số cũ trong lịch sử. Số đo độc lập luôn nằm ở independentArea.
+  const partial = input.frameFit !== 'within';
+  const method = ref === null ? null : input.verification?.referenceMethod ?? null;
+  if (partial && next.verification) next.verification = { status: 'no_result', referenceAreaCm2: null, referenceMethod: null, by, at: now };
+  if ((partial || input.verification) && (ref !== im.areaCm2 || method !== (im.measureMethod ?? null) ||
+      (im.capture && (im.capture.manualReference?.areaCm2 !== ref || im.capture.manualReference?.method !== method)))) {
     const wound = d.wounds.find((w) => w.id === im.woundId);
     const toName = patient && wound ? buildFilename(patient.code, wound.code, im.id, ref, im.ext) : im.filename;
-    next.history = [...im.history, { at: now, by, fromName: im.filename, toName, fromArea: im.areaCm2, toArea: ref, note: 'Gán nhãn ảnh đã có' }];
-    next.filename = toName;
-    next.areaCm2 = ref;
-    set('measureMethod', ref === null ? undefined : input.verification.referenceMethod!);
-    next.status = ref === null ? 'unlabeled' : 'labeled';
-    if (im.capture) next.capture = { ...im.capture, manualReference: ref === null ? { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } : { areaCm2: ref, method: input.verification.referenceMethod, confirmedBy: by, confirmedAt: now } };
+    Object.assign(next, recordReference(next, ref, method, toName, by, now,
+      partial ? 'Bỏ số đo trên ảnh khi đổi phân loại' : 'Gán nhãn ảnh đã có'));
   }
 
   // Vùng mô: ảnh không nằm trọn khung thì bỏ vùng (ghi thành phiên bản mới, không xóa lịch sử).

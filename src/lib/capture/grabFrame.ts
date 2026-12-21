@@ -1,5 +1,6 @@
 import type { CameraView } from 'expo-camera';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { smallJpeg } from './smallJpeg';
+import { discardTempPhoto } from './tempPhoto';
 import { decode } from 'jpeg-js';
 
 export interface SmallFrame { data: Uint8Array; width: number; height: number; channels: number }
@@ -16,11 +17,10 @@ export async function grabFrame(camera: CameraView | null): Promise<SmallFrame |
   if (!camera) return null;
   const picture = await camera.takePictureAsync({ quality: 0.1, shutterSound: false, exif: false });
   if (!picture?.uri) return null;
-  const context = ImageManipulator.manipulate(picture.uri);
-  context.resize({ width: 120 });
-  const rendered = await context.renderAsync();
-  const small = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
-  if (!small.base64) return null;
-  const decoded = decode(base64ToBytes(small.base64), { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 16 });
-  return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4 };
+  try {
+    const base64 = await smallJpeg(picture.uri, 120, 0.8);
+    if (!base64) return null;
+    const decoded = decode(base64ToBytes(base64), { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 16 });
+    return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4 };
+  } finally { await discardTempPhoto([picture.uri]); }
 }

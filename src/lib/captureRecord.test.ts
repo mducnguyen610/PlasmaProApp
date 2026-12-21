@@ -1,7 +1,10 @@
 // Chạy: node src/lib/captureRecord.test.ts
 // 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 8, 11, 13): lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
 import assert from 'node:assert/strict';
-import { applyCaptureRecord, applyImageMarks, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, exportReasons, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
+import { confirmedArea, measureVersionOf } from './assessmentMeasurement.ts';
+import { confirmedArea as visitArea, indepArea, woundVisits } from './visits.ts';
+import { datasetNames } from './datasetNames.ts';
+import { applyCaptureRecord, recordReference, reconcileReference, applyImageMarks, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, dataStatus, datasetCounts, exportReasons, nextPatientCode, type CaptureRecordInput } from './captureRecord.ts';
 import { FIXED_STAMP } from './stampCalibration.ts';
 import { trainingImages } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
@@ -497,5 +500,51 @@ t('Lưu riêng viền theo điểm chọn, giữ dự đoán gốc và trạng t
   assert.deepEqual(im.label?.outline,pts);
   assert.equal(im.label?.outlineSource,'seeded');
   assert.equal(im.label?.confirmedAt,undefined);
+});
+t('Sửa số đo cập nhật ảnh, xác nhận, tên xuất và phiên bản phiếu, giữ lịch sử', () => {
+  const { data, imageId } = applyCaptureRecord(base(), flowA('EDIT'), ctx('1'));
+  const im = data.images.find(i => i.id === imageId)!;
+  const at = '2026-12-02T09:00:00Z';
+  const next = recordReference(im, 7, ' Đo lại ', im.filename.replace('3.5', '7.0'), doctor.id, at);
+  assert.equal(confirmedArea(next).value, 7);
+  assert.equal(next.verification?.referenceMethod, 'Đo lại');
+  assert.equal(next.verification?.status, im.verification?.status);
+  assert.equal(next.capture?.manualReference.areaCm2, 7);
+  assert.equal(next.capture?.manualReference.confirmedAt, at);
+  assert.equal(next.history.at(-1)?.fromArea, 3.5);
+  assert.equal(next.history.at(-1)?.fromMethod, im.measureMethod);
+  assert.equal(next.history.at(-1)?.toMethod, 'Đo lại');
+  assert.notEqual(measureVersionOf(im), measureVersionOf(next));
+  assert.match(datasetNames(data, next).filenames.area!, /_area_7[.]0_cm2/);
+  const stale = { ...next, verification: im.verification };
+  assert.equal(confirmedArea(reconcileReference(stale)).value, 7);
+  const recent = { ...stale, verification: { ...im.verification!, at: '2026-12-03T09:00:00Z' } };
+  assert.equal(reconcileReference(recent), recent);
+  assert.equal(reconcileReference(next), next);
+});
+
+t('Đổi ảnh toàn vết thành ảnh một phần chỉ giữ số đo trên ảnh trong lịch sử', () => {
+  const { data, imageId } = applyCaptureRecord(base(), flowA('PARTIAL'), ctx('2'));
+  const original = data.images.find(i => i.id === imageId)!;
+  assert.equal(visitArea({ ...original, frameFit: 'beyond' }), null);
+  for (const independentArea of [null, { areaCm2: 9, method: 'Thước đo trên vết thương', confirmed: true }]) {
+    const updated = applyImageMarks(data, { imageId, frameFit: 'beyond', target: null, head: null,
+      outline: null, lines: null, dims: null, verification: null, independentArea,
+      tissue: { regions: [], confirm: false } }, ctx('2'));
+    const im = updated.images.find(i => i.id === imageId)!;
+    assert.equal(im.areaCm2, null);
+    assert.equal(im.status, 'unlabeled');
+    assert.equal(im.capture?.manualReference.areaCm2, null);
+    assert.equal(im.verification?.referenceAreaCm2, null);
+    assert.equal(im.history.at(-1)?.fromArea, 3.5);
+    assert.doesNotMatch(im.filename, /_area_/);
+    assert.equal(visitArea(im), null);
+    const visit = woundVisits(im.woundId, updated.images, updated.evaluations, updated.visits)[0];
+    assert.equal(visit.areaCm2, independentArea?.areaCm2 ?? null);
+    assert.equal(visit.areaFrom?.kind, independentArea ? 'measurement' : undefined);
+    assert.equal(indepArea(im), independentArea?.areaCm2 ?? null);
+    assert.equal(confirmedArea(im).value, independentArea?.areaCm2 ?? null);
+    assert.throws(() => recordReference(im, 5, 'Đo lại', im.filename, doctor.id, ctx('2').now));
+  }
 });
 console.log(`captureRecord: ${n}/${n} đạt`);

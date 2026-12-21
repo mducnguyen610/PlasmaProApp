@@ -18,7 +18,7 @@ export interface DeviceCapabilities {
   arFramework?: 'arkit' | 'arcore' | null;
   arcoreStatus?: string | null;
   worldTracking: boolean | null; depth: boolean | null; depthConfidence: boolean | null; sceneMesh: boolean | null;
-  measurementProfileAvailable: false; segmentationModelAvailable: false;
+  measurementProfileAvailable: false; segmentationModelAvailable: boolean;
 }
 export interface CaptureMetadata {
   schemaVersion: '1.0' | '1.1'; captureId: string; sessionId: string; selectedFrameId: string;
@@ -31,8 +31,7 @@ export interface CaptureMetadata {
   /** Khoảng cách từ camera tới điểm giữa khung lúc chụp, do phiên AR ước lượng. Không dùng để tính cm². */
   distance: { valueM: number | null; source: 'none' | 'ar_plane' | 'ar_estimated_plane' | 'ar_depth' | 'ar_feature_point'; status: 'unavailable' | 'estimated' };
   /** Ước lượng tự động: chỉ có khi có phiên AR và vùng vết thương được khoanh. Chưa kiểm chứng lâm sàng. */
-  automaticMeasurement: { areaCm2: number | null; status: 'unavailable' | 'estimated_unvalidated'; method: null | 'ar_pinhole_color_mask'; reasonCodes: string[]; depthM?: number; cosTilt?: number | null };
-  /** Vùng vết thương do bộ dò màu khoanh trên ảnh đã lưu (tọa độ chuẩn hóa). */
+  automaticMeasurement: { areaCm2: number | null; status: 'unavailable' | 'estimated_unvalidated'; method: null | 'ar_pinhole_color_mask' | 'ar_pinhole_v5_mask'; reasonCodes: string[]; depthM?: number; cosTilt?: number | null };
   /** Kết quả mô-đun nhận diện (DR12): mã và phiên bản mô hình, độ tin cậy (null khi mô-đun không cung cấp), diện tích cm² khi đo được. */
   wound?: { detector: string; modelVersion?: string; confidence?: number | null; areaCm2?: number | null; box: Roi; hull: [number, number][]; areaFraction: number; contrast?: number };
   manualReference: { areaCm2: number | null; method: string | null; confirmedBy: string | null; confirmedAt: string | null };

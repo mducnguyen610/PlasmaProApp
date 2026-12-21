@@ -1,6 +1,8 @@
 // Chạy: node src/lib/ai/result.test.ts
 // @ts-ignore TS5097: kiểm thử bằng Node
 import { forTarget, fromV5, recognizeV5, V5_ID } from './v5.ts';
+import { automaticMeasurement, otherRois, roiFrom } from '../capture/recognition.ts';
+import { evaluateCandidates, evaluatePixels } from '../capture/quality.ts';
 import assert from 'node:assert/strict';
 import type { WoundDetection } from '../capture/woundDetect.ts';
 import { fromColorDetection } from './result.ts';
@@ -73,6 +75,32 @@ assert.equal(forTarget({ ...small, alternatives: [small] }, [0.15, 0.1]), null);
 assert.equal(fromV5(packed(512, 256, [[100, 100, 6, 5]])).found, true);
 assert.equal(fromV5(packed(512, 512, [[0, 40, 10, 10]])).found, false);
 assert.throws(() => fromV5('512:512:AA=='));
+// Hai vết có độ nét khác nhau. Đổi điểm qua lại phải đổi cả vùng kiểm tra lẫn kết quả.
+const pixels = new Uint8Array(256 * 128 * 4);
+for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
+  const offset = (y * 256 + x) * 4;
+  pixels.fill(x < 128 && x % 2 ? 190 : 90, offset, offset + 3);
+}
+const sharpness = (x: number, y: number) =>
+  evaluatePixels(pixels, 256, 128, roiFrom(forTarget(result, [x, y]))).sharpness;
+const reversed = { ...result.alternatives![0], alternatives: [result] };
+const candidate = evaluateCandidates(pixels, 256, 128, roiFrom(reversed), otherRois(reversed));
+assert.deepEqual(candidate.checkedRoi, roiFrom(result));
+assert.notEqual(candidate.sharpness, 'warn');
+assert.notEqual(sharpness(0.2, 0.2), 'warn');
+assert.equal(sharpness(0.75, 0.55), 'warn');
+assert.notEqual(sharpness(0.2, 0.2), 'warn');
+
+// AR kèm V5, bộ dò màu dự phòng và ảnh không có AR phải phân biệt được khi xuất.
+const ar = { areaCm2: 4.2, depthM: 0.2, cosTilt: 1 };
+const v5 = automaticMeasurement(result, ar, true, true);
+assert.equal(v5.method, 'ar_pinhole_v5_mask');
+assert.equal(v5.status, 'estimated_unvalidated');
+assert.ok(!v5.reasonCodes.includes('COLOR_SEGMENTATION_HEURISTIC'));
+assert.ok(v5.reasonCodes.includes('V5_SEGMENTATION'));
+assert.equal(automaticMeasurement(r, ar, true, true).method, 'ar_pinhole_color_mask');
+assert.equal(automaticMeasurement(result, null, false, true).method, null);
+
 async function checkFallback() {
   const fallback = async () => r;
   assert.equal(await recognizeV5(async () => { throw Error('runtime'); }, fallback), r);

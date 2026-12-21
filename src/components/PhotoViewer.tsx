@@ -14,23 +14,37 @@ import { stage, T } from '@/theme';
 
 export const photoSource = (image: WoundImage) => image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
 
-type Photo = { source: ImageProps['source']; title: string; ratio?: number; layer?: ReactNode };
+type Photo = { source: ImageProps['source']; title: string; ratio?: number; layer?: ReactNode | ((ratio: number) => ReactNode) };
 
-function Canvas({ source, title, ratio, layer, onRatio }: Photo & { onRatio?: (ratio: number) => void }) {
+export function PhotoError({ compact, retry }: { compact: boolean; retry: () => void }) {
+  return <View style={[StyleSheet.absoluteFill, styles.canvas]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Thử lại" onPress={e => { e.stopPropagation(); retry(); }}
+      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}>
+      {!compact && <Text style={styles.label}>Không thể mở ảnh</Text>}
+      <Ionicons name="refresh-outline" color={stage.text} size={22} />
+      {!compact && <Text style={styles.label}>Thử lại</Text>}
+    </Pressable>
+  </View>;
+}
+
+export function PhotoCanvas({ source, title, ratio: fallback, layer, onRatio }: Photo & { onRatio?: (ratio: number) => void }) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [attempt, retry] = useState(0);
+  const [actual, setActual] = useState<number>();
+  const ratio = actual ?? fallback;
   const width = ratio ? Math.min(size.width, size.height * ratio) : 0;
   return <View testID="khung-anh-goc" style={styles.canvas} onLayout={e => setSize(e.nativeEvent.layout)}>
     <View style={ratio && width ? { width, height: width / ratio } : StyleSheet.absoluteFill}>
-      <Image source={source} style={StyleSheet.absoluteFill} contentFit={ratio ? 'fill' : 'contain'}
+      <Image key={attempt} source={source} style={StyleSheet.absoluteFill} contentFit="contain"
         accessibilityLabel={title} onError={() => setStatus('error')} onLoad={({ source: s }) => {
-          if (s.width && s.height) onRatio?.(s.width / s.height);
+          if (s.width && s.height) { setActual(s.width / s.height); onRatio?.(s.width / s.height); }
           setStatus('ready');
         }} />
-      {status === 'ready' && layer}
+      {status === 'ready' && ratio && width > 0 && (typeof layer === 'function' ? layer(ratio) : layer)}
     </View>
     {status === 'loading' && <ActivityIndicator color={stage.text} />}
-    {status === 'error' && <Text style={styles.label}>Không thể mở ảnh</Text>}
+    {status === 'error' && <PhotoError compact={size.width < 170 || size.height < 140} retry={() => { setStatus('loading'); retry(n => n + 1); }} />}
   </View>;
 }
 
@@ -61,7 +75,7 @@ export function FullscreenPhoto({ title, onClose, closeLabel, children, onSwipe,
 export function PhotoLightbox({ onClose, closeLabel, ...photo }: Photo & { onClose: () => void; closeLabel?: string }) {
   return <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
     <FullscreenPhoto title={photo.title} onClose={onClose} closeLabel={closeLabel}>
-      <Canvas {...photo} />
+      <PhotoCanvas {...photo} />
     </FullscreenPhoto>
   </Modal>;
 }
@@ -88,7 +102,7 @@ function Preview({ label, testID, compact, ...photo }: PreviewProps) {
     <Pressable testID={testID} accessibilityRole="imagebutton" accessibilityLabel={label}
       onPress={() => setOpen(true)} style={({ pressed }) => [styles.frame, compact === 'grid' ? styles.grid : compact && styles.compact, pressed && { opacity: 0.8 }]}>
       <View style={compact ? { flex: 1 } : { width: '100%', aspectRatio: Math.min(2, Math.max(0.75, aspect)), maxHeight: Math.max(192, height * 0.48) }}>
-        <Canvas {...photo} onRatio={setAspect} />
+        <PhotoCanvas {...photo} onRatio={setAspect} />
       </View>
       <ExpandBadge compact={!!compact} />
     </Pressable>

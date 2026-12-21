@@ -14,7 +14,7 @@
  * Mọi diện tích trong ứng dụng là cm² nên phép so sánh luôn cùng đơn vị.
  */
 
-type VImg = { id: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean }; independentArea?: { areaCm2: number; method: string } };
+type VImg = { id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean }; independentArea?: { areaCm2: number; method: string } };
 type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string };
 /** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
 export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
@@ -46,7 +46,8 @@ const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toIS
 export const visitTime = (iso: string) => vn(iso).slice(11, 16);
 
 /** Diện tích đã xác nhận của một ảnh: chỉ ảnh bác sĩ đã gán số đo. */
-export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2'>): number | null {
+export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2' | 'frameFit'>): number | null {
+  if (im.frameFit && im.frameFit !== 'within') return null;
   return im.status === 'labeled' && im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? im.areaCm2 : null;
 }
 
@@ -112,7 +113,11 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
     const independent = measured ? undefined : current.filter((i) => indepArea(i) !== null && i.setRole !== 'supporting' && (!rep || i.id === rep.id)).sort((a, b) => a.id.localeCompare(b.id))[0];
     // 16/12/2026 (review PR 101, P0-01): lần khám có ảnh đại diện chỉ lấy diện tích phiếu khi phiếu gắn đúng ảnh đại diện hiện hành.
     // Phiếu cũ còn gắn ảnh đại diện trước (đã đổi) không là nguồn số đo; ảnh đại diện mới chưa đo thì lần khám chưa có số đo.
-    const evArea = [...g.evs].reverse().find((e) => e.areaCm2 !== null && Number.isFinite(e.areaCm2) && (!rep || e.imageId === rep.id));
+    const evArea = [...g.evs].reverse().find(e => {
+      const src = e.imageId && g.imgs.find(i => i.id === e.imageId);
+      if (src && (src.replacedBy || src.status === 'excluded' || src.setRole === 'supporting' || (src.frameFit && src.frameFit !== 'within'))) return false;
+      return e.areaCm2 !== null && Number.isFinite(e.areaCm2) && (!rep || e.imageId === rep.id);
+    });
     const areaFrom = measured ? { kind: 'image' as const, id: measured.id } : independent ? { kind: 'measurement' as const, id: independent.id } : evArea ? { kind: 'evaluation' as const, id: evArea.id } : null;
     const r = recOf.get(key);
     return {
