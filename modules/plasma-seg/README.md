@@ -10,7 +10,7 @@ Tệp được cung cấp dưới tên `requirements.txt` thực chất là mô 
 
 - Mô hình nhận `rgb` và trả về `probability`. Đồ thị đã có phép trừ trung bình, chia độ lệch chuẩn và Sigmoid.
 - Do thiếu chương trình dự đoán gốc, bản thử nghiệm dùng RGB trong khoảng 0–1, định dạng NCHW, sửa hướng theo EXIF, giữ tỉ lệ và đệm đen thành 512 × 512 pixel. Ngưỡng thử nghiệm là 0,5. Các lựa chọn này cần được nhóm AI xác nhận.
-- Bỏ phần đệm và tách vùng liên thông theo 4 hướng. Loại vùng chạm mép hoặc chiếm dưới 0,08% hay từ 68% diện tích ảnh. Đường bao ngoài bỏ qua lỗ bên trong, tối đa 32 đỉnh. Vùng lớn nhất dùng để định vị ban đầu. Chỉ gợi ý nếu đúng một đường bao chứa điểm bác sĩ chọn.
+- Bỏ phần đệm và tách vùng liên thông theo 4 hướng. Loại vùng chạm mép hoặc chiếm dưới 0,02% hay từ 68% diện tích ảnh. Ngưỡng dưới áp dụng cho cả số pixel của vùng và diện tích đa giác sau khi rút gọn. Đường bao ngoài bỏ qua lỗ bên trong, tối đa 32 đỉnh. Vùng lớn nhất dùng để định vị ban đầu. Chỉ gợi ý nếu đúng một đường bao chứa điểm bác sĩ chọn.
 - Khi V5 chạy thành công nhưng không có vùng phù hợp, bác sĩ khoanh thủ công. Nếu thiếu mô-đun, gặp lỗi kỹ thuật hoặc chờ quá 12 giây, ứng dụng dùng bộ dò màu. Kết quả của bộ dò màu không được ghi là V5. Ảnh cũ có dự đoán đã lưu tiếp tục dùng dự đoán đó.
 - Khi có vùng được nhận diện, ảnh lưu mã bộ nhận diện và phiên bản cùng đường bao dự đoán. Không gán độ tin cậy giả. Diện tích ước tính từ tem được lưu riêng với số đo bác sĩ nhập.
 
@@ -25,3 +25,21 @@ python scripts/v5/predict.py assets/public-wounds/wound_main-1219.jpg v5-mask.pn
 ```
 
 Trên điện thoại Android, cài APK của PR rồi thử ở chế độ máy bay với ảnh mẫu công khai. Mở thông tin ảnh để kiểm tra tên mô-đun. Thử ảnh ngang, ảnh dọc, ảnh xoay theo EXIF, ảnh có nhiều vùng và ảnh không có gợi ý. Đổi điểm chọn, kiểm tra vị trí đường viền, hiệu chỉnh, lưu rồi mở lại. Thử lại trên Expo Go để kiểm tra chế độ dự phòng. Chỉ dùng dữ liệu mô phỏng. Chưa có kết quả đánh giá độ chính xác lâm sàng.
+
+## Kiểm thử lại bộ lọc vùng nhỏ trên PR #105
+
+So sánh với commit 9c5a7a1 trên Linux, ONNX Runtime 1.21, CPU, RGB 512 × 512, nội suy song tuyến tính, ngưỡng pixel 0,5. Cả 248 bản đồ xác suất trùng khớp với lần chạy trước. So sánh hai phiên bản TypeScript trên cùng mặt nạ nhị phân. Tính Dice và IoU riêng cho mỗi ảnh rồi lấy trung bình, kiểm tra tâm pixel nằm trong đa giác.
+
+| FUSeg validation, 195 ảnh có nhãn không rỗng | 0,08% | 0,02% |
+| --- | ---: | ---: |
+| Có đường viền | 182 | 193 |
+| Có nhiều đường viền | 59 | 80 |
+| Dice của hợp các đường viền | 0,7793 | 0,8058 |
+| IoU của hợp các đường viền | 0,6973 | 0,7142 |
+| Dice từ 0,8 trở lên | 142 | 139 |
+| Chọn được một viền theo điểm mô phỏng | 179 | 188 |
+| Dice của viền được chọn so với toàn bộ nhãn | 0,7937 | 0,8256 |
+
+Điểm mô phỏng là tâm pixel xa nền nhất trong nhãn chuẩn theo khoảng cách Euclid. Tính cả ca không chọn được với Dice bằng 0. Phép thử có sử dụng nhãn để đặt điểm nên chỉ đánh giá chức năng chọn vùng. Bác sĩ vẫn cần xác nhận hoặc chỉnh viền. Dữ liệu có cặp FU0303 và FU0339 trùng ảnh nhưng khác nhãn, giữ cả hai để so sánh với lần trước.
+
+Ở 5 ảnh FUSeg có nhãn rỗng, cả hai phiên bản đều tạo viền trên 4 ảnh. Mendeley v3 có 6 ảnh, mỗi ảnh thử bản gốc, ba góc xoay, lật ngang, hai mức sáng và làm mờ Gaussian. Số lượt có viền tăng từ 38 lên 39 trên 48 lượt, chưa có nhãn để tính độ chính xác. Đây là tập đã dùng để chọn ngưỡng. Chưa kiểm chứng trên tập độc lập hoặc trên điện thoại.

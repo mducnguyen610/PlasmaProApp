@@ -7,7 +7,9 @@ import { pointInPolygon, type Point } from '../captureSteps.ts';
 import { polygonArea, selfIntersects } from '../tissueRegions.ts';
 
 export const V5_ID = 'plasma_seg_v5';
-export const V5_VERSION = '5-2d5674ae-512-p50';
+export const V5_VERSION = '5-2d5674ae-512-p50-min002';
+// Áp dụng cùng ngưỡng cho vùng pixel và đa giác sau khi rút gọn.
+const MIN_AREA_FRACTION = 0.0002; // 0,02% ảnh sau khi bỏ đệm.
 const empty = (): RecognitionResult => ({
   modelId: V5_ID, modelVersion: V5_VERSION, found: false, box: null, hull: [], center: null,
   areaFraction: null, areaCm2: null, contrast: null, confidence: null,
@@ -40,14 +42,14 @@ export function fromV5(encoded: string): RecognitionResult {
         }
       }
     }
-    // Giữ giới hạn diện tích của bộ gợi ý theo điểm. Vùng chạm mép cần xem lại thủ công.
-    if (clipped || count < 0.0008 * n || count >= 0.68 * n) continue;
+    // Vùng chạm mép cần xem lại thủ công.
+    if (clipped || count < MIN_AREA_FRACTION * n || count >= 0.68 * n) continue;
     for (let i = 0; i < count; i++) mask[queue[i]] = 1;
     const hull = traceMask(mask, w, h);
     for (let i = 0; i < count; i++) mask[queue[i]] = 0;
     if (hull.length < 3 || selfIntersects(hull)) continue;
     const areaFraction = polygonArea(hull);
-    if (areaFraction < 0.0008 || areaFraction >= 0.68) continue;
+    if (areaFraction < MIN_AREA_FRACTION || areaFraction >= 0.68) continue;
     const xs = hull.map(p => p[0]), ys = hull.map(p => p[1]);
     const x = Math.min(...xs), y = Math.min(...ys);
     const width = Math.max(...xs) - x, height = Math.max(...ys) - y;
