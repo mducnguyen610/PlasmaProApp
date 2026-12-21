@@ -309,7 +309,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
         </Pressable>)}
         {list.map((e, i) => {
           const set = setOf(data, e.criteria?.captureSetId);
-          const status = set?.status === 'replaced' ? 'Bộ ảnh đã thay' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
+          const status = set?.status === 'replaced' ? 'Bộ ảnh đã được thay thế' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
           const v = e.visitId ? records.find((x) => x.id === e.visitId && x.patientId === p.id) : undefined;
           const when = v ? recordMoment(v.startedAt, today) : recordMoment(e.evaluatedAt || e.date, today);
           const { shown, more } = tagsShown(clinicalTags(e));

@@ -41,7 +41,7 @@ export default function DoctorHome() {
   return (
     <Screen rememberScroll={searching ? 'search' : 'home'} header={
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
-        <DoctorTabActions title="Khác" testID="menu-trang-chu" label="Menu khác: Cài đặt, máy báo lỗi"
+        <DoctorTabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
             { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } }), testID: 'menu-may-loi' },
@@ -93,7 +93,7 @@ export default function DoctorHome() {
             <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '500' }}>Đang thực hiện</Text>
             {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
           </View>}
-          {!doing.length && <Muted>Không có công việc đang thực hiện.</Muted>}
+          {!doing.length && <Muted>Không có công việc nào đang làm dở.</Muted>}
           <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
             <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
               accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
@@ -105,7 +105,7 @@ export default function DoctorHome() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
                   <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
-                  <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
+                  <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
               </View>
@@ -115,7 +115,7 @@ export default function DoctorHome() {
         <SectionTitle>Khảo sát và góp ý</SectionTitle>
         <ListCard>
           <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
-            sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Có bản nháp · Tiếp tục hoặc làm mới' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
+            sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Tiếp tục bản nháp hoặc bắt đầu lại' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
           <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
             sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
         </ListCard>

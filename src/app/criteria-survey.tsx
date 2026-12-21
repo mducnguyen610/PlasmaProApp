@@ -121,7 +121,7 @@ export default function CriteriaSurvey() {
           {data.surveyResponses?.filter(x => x.campaignId === campaign?.id && x.respondentId === me.id && x.status === 'draft').reverse().map((x,i) =>
             <Button key={x.id} label={i ? 'Nháp ' + fmtDate(x.updatedAt.slice(0,10)) + ' · ' + vnTime(x.updatedAt) : 'Tiếp tục khảo sát'} variant="secondary" onPress={() => start(x)} />)}
         </>}
-        {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Câu trả lời được tự lưu trên máy.`}</Muted> : null}
+        {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Ứng dụng tự động lưu câu trả lời trên thiết bị này.`}</Muted> : null}
       </Card>
       <Card style={{ gap: 6 }}>
         <Text style={{ color: C.text, fontWeight: '700' }}>Nội dung khảo sát</Text>
@@ -167,7 +167,7 @@ export default function CriteriaSurvey() {
     <View style={{ gap: 2 }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Số phiếu đã hoàn thành bằng bộ tiêu chí này</Text>
       <Text testID="ks-so-phieu" style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{`${st.completed} phiếu`}</Text>
-      <Muted>Tổng số phiếu của tài khoản dùng chung trên máy.</Muted>
+      <Muted>Số phiếu tính chung cho những người dùng tài khoản này trên cùng thiết bị.</Muted>
     </View>
     {label('Thang điểm đang dùng tại khoa', 'thang', '(không bắt buộc)')}
     <Options testID="ks-thang" columns={2} items={LOCAL_SCALES.map((s) => ({ code: s.code, label: s.label }))} value={r.partA.localScale} onPick={(k) => update({ ...r, partA: { ...r.partA, localScale: r.partA.localScale === k ? null : k } })} />
@@ -228,7 +228,7 @@ export default function CriteriaSurvey() {
 
   const partE = <>
     <Card style={{ gap: 12 }}>
-      <Muted>Các ý kiến dưới đây không bắt buộc.</Muted>
+      <Muted>Có thể bỏ qua phần góp ý này.</Muted>
       {OPEN_FIELDS.map(f => <Disclosure key={f.id} title={f.label} summary={r.open[f.id]?.trim() ? 'Đã ghi ý kiến' : undefined}>
         <Field testID={`ks-mo-${f.id}`} label="Ý kiến" accessibilityLabel={`${f.label}, không bắt buộc`} multiline value={r.open[f.id] ?? ''}
           onChangeText={t => update({ ...r, open: { ...r.open, [f.id]: t } })} />

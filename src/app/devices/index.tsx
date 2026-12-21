@@ -27,25 +27,25 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
   const [error, setError] = useState('');
   const locked = useRef(false);
   const focused = useIsFocused();
-  const failed = () => setError('Không mở được camera. Có thể nhập mã máy hoặc sê-ri.');
+  const failed = () => setError('Không mở được camera. Có thể nhập mã máy hoặc số sê-ri.');
   return <Sheet visible title="Quét mã thiết bị" onClose={close}>
-    {Platform.OS === 'web' ? <Muted>Quét mã trên ứng dụng Android. Trên web, nhập mã máy hoặc sê-ri vào ô tìm kiếm.</Muted>
+    {Platform.OS === 'web' ? <Muted>Trên trình duyệt, hãy nhập mã máy hoặc số sê-ri vào ô tìm kiếm.</Muted>
       : error ? <>
         <Muted>{error}</Muted>
         <Button label="Thử lại" onPress={() => { locked.current = false; setError(''); }} />
       </> : !permission?.granted ? <>
-        <Muted>Cho phép dùng camera để tìm thiết bị theo mã máy hoặc sê-ri.</Muted>
+        <Muted>Cho phép dùng camera để tìm thiết bị theo mã máy hoặc số sê-ri.</Muted>
         {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
           onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(failed)} />}
       </> : <>
-        <Muted>Đưa một mã máy hoặc sê-ri đã đăng ký vào khung.</Muted>
+        <Muted>Đưa một mã máy hoặc số sê-ri đã đăng ký vào khung.</Muted>
         {focused && <CameraView style={{ width: '100%', aspectRatio: 1 }} facing="back" onMountError={failed}
           onBarcodeScanned={({ data }) => {
             if (locked.current) return;
             locked.current = true;
             const hits = devices.filter(d => deviceMatches(d, data, undefined, true));
             if (hits.length !== 1) {
-              setError(hits.length ? 'Mã trùng nhiều thiết bị. Kiểm tra lại sê-ri.' : 'Không tìm thấy thiết bị đã đăng ký với mã này.');
+              setError(hits.length ? 'Có nhiều thiết bị trùng mã. Hãy kiểm tra lại số sê-ri.' : 'Không tìm thấy thiết bị đã đăng ký với mã này.');
               return;
             }
             close();
@@ -82,13 +82,13 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
   const show = (status: Filter) => { setQuery(''); setFilter(status); };
   return <Screen rememberScroll="devices" header={tab
     ? <Header title="Thiết bị" rightInline right={
-        <DoctorTabActions topic="devices" title="Thiết bị" label="Menu thiết bị" testID="menu-thiet-bi" items={[
+        <DoctorTabActions topic="devices" title="Thiết bị" label="Thao tác khác trong mục Thiết bị" testID="menu-thiet-bi" items={[
           { label: 'Máy báo lỗi (' + faults + ')', icon: 'warning-outline', testID: 'loc-may-loi', onPress: () => show('fault') },
           { label: 'Tất cả thiết bị', icon: 'list-outline', testID: 'tat-ca-thiet-bi', onPress: () => show('all') },
         ]} />
       } />
     : <Header back help="devices" title="Thiết bị" />}>
-    <DoctorSearchRow inputRef={search} label="Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân" placeholder="Mã, số sê-ri" value={query} onChangeText={setQuery}
+    <DoctorSearchRow inputRef={search} label="Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân" placeholder="Mã máy, số sê-ri" value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {faults > 0 && <Pressable accessibilityRole="button" onPress={() => show('fault')}
@@ -114,7 +114,7 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
         </Text>
         <ActivityCard>{devices.map(d => {
           const owner = patient(d.patientId);
-          const info = [owner?.code, d.serial && 'Sê-ri ' + d.serial].filter(Boolean).join(' · ');
+          const info = [owner?.code, d.serial && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
           const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
           return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
             accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, message].filter(Boolean).join(', ')}>

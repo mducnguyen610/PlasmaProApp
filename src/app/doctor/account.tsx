@@ -33,28 +33,28 @@ export default function DoctorSettings() {
   return (
     <Screen rememberScroll="settings" header={<Header back title="Cài đặt" />}>
       <Card style={{ gap: 8 }}>
-        <InfoRow label="Vai trò" value="Bác sĩ · Demo" />
-        <InfoRow label="Quyền nghiên cứu" value={<Chip label={me.researchAccess ? 'Được cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />
-        <Muted>Dữ liệu chỉ lưu trên thiết bị này. Ứng dụng không đồng bộ với máy chủ.</Muted>
+        <InfoRow label="Vai trò" value="Bác sĩ · Bản trình diễn" />
+        <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />
+        <Muted>Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.</Muted>
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
-        <Row last icon="notifications-outline" title="Thông báo" value={total ? total + ' việc chờ' : 'Không có việc chờ'} onPress={() => router.push('/notifications')} />
+        <Row last icon="notifications-outline" title="Thông báo" value={total ? total + ' việc cần xử lý' : 'Không có việc cần xử lý'} onPress={() => router.push('/notifications')} />
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
         <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`Plasma Pro ${Constants.expoConfig?.version ?? ''}`}>
           <InfoRow label="Ngôn ngữ" value="Tiếng Việt" />
-          <InfoRow label="Giao diện" value="Sáng" />
-          <InfoRow label="Thông báo" value="Luôn bật" />
-          <Row icon="shield-checkmark-outline" title="Điều khoản" onPress={() => router.push('/terms')} />
+          <InfoRow label="Giao diện" value="Sáng, trừ buồng chụp" />
+          <InfoRow label="Thông báo trong ứng dụng" value="Luôn bật" />
+          <Row icon="shield-checkmark-outline" title="Điều khoản sử dụng" onPress={() => router.push('/terms')} />
           <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
         </Disclosure>
       </Card>
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
-      <Sheet centered visible={askLogout} title="Bạn có chắc chắn muốn đăng xuất không?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
-        <Button variant="secondary" label="Góp ý trải nghiệm cuối buổi" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />
-        <Muted>Dữ liệu vẫn lưu trên máy. Đăng nhập lại để tiếp tục.</Muted>
+      <Sheet centered visible={askLogout} title="Đăng xuất khỏi ứng dụng?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+        <Button variant="secondary" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />
+        <Muted>Dữ liệu vẫn được lưu trên thiết bị này sau khi đăng xuất.</Muted>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button label="Hủy" variant="secondary" onPress={() => setAskLogout(false)} /></View>
           <View style={{ flex: 1 }}><Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => { setAskLogout(false); logout(); router.replace('/'); }} /></View>

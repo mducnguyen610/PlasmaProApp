@@ -4,7 +4,7 @@ import { dayDiff, localDay, VN_OFFSET_MIN } from './course.ts';
 // @ts-ignore TS5097: dùng chung với bài kiểm thử node
 import { fmtDate } from './format.ts';
 
-export const periods = ['Vừa thực hiện', '3 ngày qua', '7 ngày qua', 'Trước đó'] as const;
+export const periods = ['Vừa thực hiện', '3 ngày qua', '7 ngày qua', 'Gần đây'] as const;
 export type Period = typeof periods[number];
 
 // Mốc chỉ có ngày được hiểu là đầu ngày tại Việt Nam, không phụ thuộc múi giờ máy.
