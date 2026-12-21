@@ -52,7 +52,16 @@ async function run() {
         await button('Đóng').click();
         await bell.click();
         await page.waitForURL('**/notifications');
-        await button('Quay lại').click();
+        const back = button('Quay lại');
+        await back.waitFor();
+        assert((await back.boundingBox()).x < width / 2);
+        if (name === 'Trang chủ') {
+          await page.waitForTimeout(350);
+          const group = page.locator('[data-testid^="nhom-"]:visible').filter({ has: page.getByRole('button') }).first();
+          await group.waitFor();
+          if (out) await page.screenshot({ path: out + '/thong-bao-' + width + '.png' });
+        }
+        await back.click();
         await page.waitForURL(tabUrl);
         await actions.waitFor();
         console.log('PASS', width, name);

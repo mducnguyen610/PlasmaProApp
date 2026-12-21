@@ -70,17 +70,18 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 
 ### 1.3 Giao diện bác sĩ trên nền trắng
 
-Áp dụng các quy tắc sau cho màn sáng của bác sĩ. Các mẫu thẻ có bóng ở mục 4 vẫn dành cho các vai trò khác. Buồng chụp và đánh dấu giữ nền tối.
+Áp dụng các quy tắc sau cho màn sáng của bác sĩ. Buồng chụp và đánh dấu giữ nền tối, chữ nhắc thao tác 18 và kích thước vùng ảnh hiện có.
 
 - Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và lần khám cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
-- Trang chủ, Cài đặt, Khảo sát và biểu mẫu dùng nền trắng, nhóm bo 16 dp có viền mảnh theo `doctorGroup`. Trang chủ hiện ba việc gần nhất, cho mở rộng khi còn việc. Album giữ lưới ảnh.
-- Google Sans Flex. Tiêu đề màn chính 22 Bold (20 trên màn hẹp), tiêu đề màn con 18 Bold, tên nhóm 18 Medium. Mã trong danh sách 16 Bold. Nội dung 16 Regular, nhãn chức năng 16 Medium, dòng phụ 15 Regular, trạng thái 15 Medium, chú thích và nhãn điều hướng 14.
+- Trang chủ, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Trang chủ dùng lưới 2 × 2, ô cao tối thiểu 100 dp, biểu tượng 34 dp. Ẩn nhóm công việc khi trống.
+- Google Sans Flex. Sau quy đổi cỡ chữ bác sĩ, tiêu đề màn 24 Bold, tiêu đề nhóm 20 Bold, mã chính 18 Bold, nội dung và nút 18, dòng phụ 16, nhãn điều hướng 15–16. Giữ khả năng phóng chữ của hệ điều hành.
+- Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Thông báo có nút quay lại.
 - Màn chi tiết dùng `Header.identity` cho mã bệnh nhân và mã vết nếu đã có. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
 - Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng các kịch bản tra cứu, khảo sát, xem lại phiếu và thông báo. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
 
 ### 1.4 Nhóm thời gian trên ba màn tra cứu của bác sĩ
 
-- Tính theo lịch Việt Nam. “Vừa thực hiện” là hôm nay, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 18 Bold, số mục sau lọc 14 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Không phân nhóm khi tìm mã bệnh nhân.
+- Tính theo lịch Việt Nam. “Vừa thực hiện” là hôm nay, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Không phân nhóm khi tìm mã bệnh nhân.
 - Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn.
 - Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày khám vẫn theo lượt khám gốc.
 - Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo ngày chụp ảnh bìa đang hiển thị. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
@@ -377,3 +378,9 @@ Khi sửa buồng chụp, dùng thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` và
 - Apple. Human Interface Guidelines, Accessibility: vùng chạm tối thiểu 44 × 44 pt. https://developer.apple.com/design/human-interface-guidelines/accessibility
 - Google. Material Design 3, Accessibility: vùng chạm 48 × 48 dp. https://m3.material.io/foundations/designing/structure
 - Báo cáo "Đánh giá UI/UX ứng dụng Plasma Pro", 12/11/2026 (mã vấn đề V01 đến V32).
+
+### Tab hồ sơ và xem ảnh
+
+Màn bác sĩ dùng chung `Segmented` cho các tab hồ sơ, đánh giá và thiết bị. Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
+
+Dùng `PhotoPreview` cho ảnh chi tiết và `PhotoLightbox` cho ảnh phóng to. Ảnh nằm trọn trong khung nền tối. Đặt thao tác và chú thích bên ngoài ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.

@@ -34,9 +34,9 @@ export function HomeTiles({ tiles, compact }: { compact?: boolean; tiles: HomeTi
     <View testID="o-chuc-nang" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
       {tiles.map((t) => (
         <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={`${t.title.replace('\n', ' ')}${t.badge ? `, ${t.badge} ${t.badgeLabel ?? 'việc chờ'}` : ''}`} onPress={() => router.navigate(t.href as never)}
-          style={(st) => ({ flexGrow: 1, flexBasis: '40%', minHeight: TILE_H, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, ...(compact ? doctorGroup : { ...raised, borderRadius: 16 }), alignItems: 'center', justifyContent: 'center', gap: space.xs, padding: space.s })}>
+          style={(st) => ({ flexGrow: 1, flexBasis: '40%', minHeight: compact ? 100 : TILE_H, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, ...(compact ? doctorGroup : { ...raised, borderRadius: 16 }), alignItems: 'center', justifyContent: 'center', gap: space.xs, padding: space.s })}>
           <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: compact ? C.card : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <AppIcon name={t.icon} size={compact ? 30 : 24} color={C.primary} />
+            <AppIcon name={t.icon} size={compact ? 34 : 24} color={C.primary} />
             {t.badge ? <View testID={`huy-hieu-${t.key}`} style={{ position: 'absolute', top: -8, right: -12, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: C.red, borderWidth: 2, borderColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700', lineHeight: 16 }}>{t.badge > 99 ? '99+' : String(t.badge)}</Text>
             </View> : null}
@@ -45,7 +45,7 @@ export function HomeTiles({ tiles, compact }: { compact?: boolean; tiles: HomeTi
         </Pressable>
       ))}
       {/* Số ô lẻ: thêm một ô trống vô hình để ô cuối cùng cỡ với các ô khác. */}
-      {tiles.length % 2 === 1 && <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexGrow: 1, flexBasis: '40%', minHeight: TILE_H }} />}
+      {tiles.length % 2 === 1 && <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexGrow: 1, flexBasis: '40%', minHeight: compact ? 100 : TILE_H }} />}
     </View>
   );
 }

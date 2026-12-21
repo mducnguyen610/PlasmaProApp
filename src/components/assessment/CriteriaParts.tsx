@@ -1,3 +1,4 @@
+import { PhotoLightbox } from '@/components/PhotoViewer';
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
  * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
@@ -9,8 +10,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { Sheet } from '@/components/Sheet';
@@ -63,7 +63,6 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [zoom, setZoom] = useState(false);
   const [boxW, setBoxW] = useState(0);
-  const insets = useSafeAreaInsets();
   const auto = usePhotoHeight();
   const ratio = image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
@@ -106,20 +105,8 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
         </View>
         <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>{photo}</View>
       </>}
-    <Modal visible={zoom} animationType="fade" onRequestClose={() => setZoom(false)}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <ScrollView maximumZoomScale={5} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-          <View style={{ width: '100%', aspectRatio: ratio }}>
-            <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-            {layer(1)}
-          </View>
-          <Text style={[{ color: C.onPrimary, textAlign: 'center', padding: 12 }, numeric]}>{`${image.id}${caption ? ` · ${caption}` : ''}`}</Text>
-        </ScrollView>
-        <Pressable onPress={() => setZoom(false)} style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 24, padding: 10 }} accessibilityRole="button" accessibilityLabel="Đóng ảnh phóng to">
-          <Ionicons name="close" size={24} color={C.onPrimary} />
-        </Pressable>
-      </View>
-    </Modal>
+    {zoom && <PhotoLightbox source={source} title={`${image.id}${caption ? ` · ${caption}` : ''}`}
+      layer={layer(1)} ratio={ratio} onClose={() => setZoom(false)} closeLabel="Đóng ảnh phóng to" />}
   </View>;
 }
 

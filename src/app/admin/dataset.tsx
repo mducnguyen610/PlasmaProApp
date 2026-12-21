@@ -1,9 +1,10 @@
+import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { MONO, Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Empty, Header, Muted, Notice, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
+import { Button, Card, Chip, Choices, Disclosure, Empty, Header, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { buildCsv, exportDataset } from '@/lib/export';
 import { canExportResearch, eligibleImages, IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
@@ -74,7 +75,8 @@ export default function TechnicalDataset() {
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       {shown.map(im => <Card key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: 10, gap: 6 }}>
-        <WoundPhoto image={researchPhoto(im)} style={{ width: '100%', aspectRatio: 1, borderRadius: 12 }} />
+        <PhotoPreview compact="grid" source={photoSource(researchPhoto(im))} title="Ảnh nghiên cứu"
+          label={`Phóng to ảnh nghiên cứu ${researchFilename(data, im, mode)}`} testID="anh-nghien-cuu" />
         <Text style={{ fontSize: T.label, fontWeight: '700', color: C.text }}>{data.patients.find(p => p.id === im.patientId)!.researchCode!}</Text>
         <Text style={{ fontSize: T.small, color: C.textSoft }}>{im.label?.imageType ? IMAGE_TYPE_LABEL[im.label.imageType] : ''}{referenceArea(im) !== null ? ' · ' + formatAreaDisplay(referenceArea(im)) : ''}</Text>
         <Text selectable style={{ fontSize: T.caption, color: C.textFaint }}>{researchFilename(data, im, mode)}</Text>

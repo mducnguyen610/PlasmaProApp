@@ -114,12 +114,14 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
         </Text>
         <ActivityCard>{devices.map(d => {
           const owner = patient(d.patientId);
-          const info = [owner?.code, d.serial && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
+          const info = [owner && 'Bệnh nhân ' + owner.code, d.serial && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
+          const sync = d.lastSync ? 'Đồng bộ gần nhất · ' + fmtDateTime(d.lastSync) : 'Chưa từng đồng bộ';
           const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
           return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
-            accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, message].filter(Boolean).join(', ')}>
+            accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, sync, message].filter(Boolean).join(', ')}>
             <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{d.code}</Text>
             {!!info && <Muted>{info}</Muted>}
+            <Muted>{sync}</Muted>
             {!!message && <Text style={{ color: C.red, fontSize: T.small }}>{message}</Text>}
           </LookupRow>;
         })}</ActivityCard>

@@ -1,5 +1,5 @@
+import { PhotoPreview } from '@/components/PhotoViewer';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -107,7 +107,7 @@ export default function PatientPhoto() {
         {state === 'failed' ? <IssueNotice code="send_failed" actions={['resend']} onAction={{ resend: () => void send() }} /> : null}
       </View> : null}
       {photo
-        ? <Image source={{ uri: photo.uri }} style={{ width: '100%', aspectRatio: photo.width && photo.height ? photo.width / photo.height : 4 / 3, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Ảnh vừa chọn" />
+        ? <PhotoPreview source={{ uri: photo.uri }} title="Ảnh vừa chọn" label="Phóng to ảnh vừa chọn" />
         : <Notice tone="blue" icon="camera-outline">Chụp thẳng vết thương, đủ sáng, cách khoảng 30 cm, lau sạch ống kính trước khi chụp.</Notice>}
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Card testID="huong-dan-tai-nha" style={{ gap: 4 }}>

@@ -113,9 +113,9 @@ export function ZoomSurface({ children, testID, onSwipe, controls }: {
       transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }}>{children}</View>
     </View>
     {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-      {([1, 2, 4] as const).map(scale => <Pressable key={scale} accessibilityRole="button" accessibilityLabel={`Phóng ${scale} lần`}
+      {([1, 2, 4] as const).map(scale => <Pressable key={scale} accessibilityRole="button" accessibilityLabel={`Phóng ${scale} lần`} accessibilityState={{ selected: view.scale === scale }}
         onPress={() => setView({ scale, x: 0, y: 0 })} style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontWeight: '700', color: view.scale === scale ? K.primary : K.text }}>{scale}×</Text>
+        <Text style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, overflow: 'hidden', backgroundColor: view.scale === scale ? K.primary : 'transparent', fontWeight: '700', color: view.scale === scale ? K.bg : K.text }}>{scale}×</Text>
       </Pressable>)}
     </View>}
   </View>;

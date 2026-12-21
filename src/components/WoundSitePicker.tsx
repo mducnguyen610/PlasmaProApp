@@ -16,7 +16,7 @@ import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
 import { areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
-import { C, doctorGroup, T } from '@/theme';
+import { C, doctorGroup, doctorOption, T } from '@/theme';
 
 const R = 16;
 
@@ -35,7 +35,7 @@ function OptionCard({ label, on, onPress, testID, wide, minHeight = 64 }: { labe
   return <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} aria-checked={on} accessibilityLabel={on ? `${label}, đang chọn` : label} onPress={onPress}
     style={({ pressed }) => ({
       width: wide ? '100%' : '48.5%', minHeight, borderRadius: R, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorGroup), opacity: pressed ? 0.8 : 1,
+      backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption), opacity: pressed ? 0.8 : 1,
     })}>
     <Text style={{ flex: 1, color: on ? C.primary : C.text, fontWeight: '700', fontSize: T.cardTitle, textAlign: wide ? 'center' : 'left' }}>{label}</Text>
     {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}

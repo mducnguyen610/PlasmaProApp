@@ -14,7 +14,7 @@ import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, radius, space, T } from '@/theme';
+import { C, radius, shadow, space, T } from '@/theme';
 
 // Chỉ lỗi máy dùng số đỏ trên ô chức năng.
 const tilesFor = (t: { faults: number }): HomeTile[] => [
@@ -51,10 +51,10 @@ export default function DoctorHome() {
       <View style={{ gap: space.s }}>
         <Pressable testID="quet-ma-bn" accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân"
           onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
-          style={({ pressed }) => ({ minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
+          style={({ pressed }) => ({ ...shadow, minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
           <Ionicons name="barcode-outline" size={30} color={C.onPrimary} />
-          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: '700', fontSize: T.titleM }}>Quét mã bệnh nhân</Text>
+          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>Quét mã bệnh nhân</Text>
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
@@ -88,12 +88,11 @@ export default function DoctorHome() {
           <Ionicons name="chevron-forward" size={18} color={C.amber} />
         </Pressable>}
         <HomeTiles tiles={tiles} compact />
-        <View testID="dang-thuc-hien" style={{ gap: space.s }}>
-          {doing.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '500' }}>Đang thực hiện</Text>
+        {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
             {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
-          </View>}
-          {!doing.length && <Muted>Không có công việc nào đang làm dở.</Muted>}
+          </View>
           <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
             <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
               accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
@@ -111,14 +110,16 @@ export default function DoctorHome() {
               </View>
             </Pressable>
           ))}</ListCard>
+        </View>}
+        <View style={{ gap: space.s }}>
+          <SectionTitle>Khảo sát và góp ý</SectionTitle>
+          <ListCard>
+            <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
+              sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Tiếp tục bản nháp hoặc bắt đầu lại' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
+            <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
+              sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
+          </ListCard>
         </View>
-        <SectionTitle>Khảo sát và góp ý</SectionTitle>
-        <ListCard>
-          <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
-            sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Tiếp tục bản nháp hoặc bắt đầu lại' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
-          <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
-            sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
-        </ListCard>
       </>}
     </Screen>
   );

@@ -17,6 +17,22 @@ type Lesson = {
 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
+  deviceLog: {
+    title: 'Thiết bị và nhật ký',
+    quick: [
+      'Kiểm tra mã máy, số sê-ri và bệnh nhân đang giữ máy trong “Tổng quan”.',
+      'Chọn “Nhật ký” để xem các phiên sử dụng và lịch sử máy.',
+      'Kiểm tra thời điểm đồng bộ trước khi đối chiếu số phiên.',
+    ],
+    purpose: 'Phân biệt thông tin về thiết bị với dữ liệu sử dụng của bệnh nhân đang giữ máy.',
+    steps: [
+      'Trong “Tổng quan”, kiểm tra trạng thái thiết bị, các báo cáo sự cố và lần đồng bộ gần nhất.',
+      'Trong “Nhật ký”, xem số lần điều trị trong 7 ngày gần nhất. Đối chiếu thời gian, thời lượng và trạng thái của từng phiên.',
+      'Mở “Xem thêm” nếu có nhiều phiên. Xem “Lịch sử máy” để tra cứu các sự kiện giao máy, thu hồi và xử lý lỗi.',
+    ],
+    result: 'Có thể tra cứu thời điểm và trạng thái của các phiên đã ghi nhận.',
+    note: 'Ngày chưa đồng bộ không đồng nghĩa với ngày không sử dụng. Khi máy chưa được giao, danh sách phiên của bệnh nhân trước không hiển thị.',
+  },
   devices: {
     title: 'Tìm và kiểm tra thiết bị',
     quick: [
@@ -614,7 +630,7 @@ export const groups = [
   ['Đánh giá', 'clipboard-outline', ['assess', 'size', 'exudate', 'symptom', 'finish']],
   ['Theo dõi diễn biến', 'trending-up-outline', ['history', 'comparison']],
   ['Album ảnh', 'images-outline', ['album', 'photo']],
-  ['Thiết bị', 'hardware-chip-outline', ['devices']],
+  ['Thiết bị', 'hardware-chip-outline', ['devices', 'deviceLog']],
   ['Phác đồ', 'document-text-outline', ['plan']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
   ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],

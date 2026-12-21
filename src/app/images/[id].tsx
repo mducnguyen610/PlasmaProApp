@@ -1,13 +1,12 @@
+import { PhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { markSourceProblem } from '@/lib/captureSet';
 import { CaptureQualityCard } from '@/components/CaptureQualityCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { MONO, Text } from '@/components/Text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -15,7 +14,7 @@ import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink, WoundPhoto } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Segmented, StatusChip, SwitchRow, TextLink } from '@/components/ui';
 import { measurementSource, neighbourImages, previousMeasuredImage } from '@/lib/measurementSource';
 import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
 import { buildFilename, checkFullFilename, formatAreaDisplay, formatAreaForName, parseArea, type AreaUnit } from '@/lib/naming';
@@ -62,7 +61,6 @@ export default function ImageDetail() {
 function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; fromPatient?: string; retry?: { areaText: string; method: string; error: string }; openLabel?: boolean }) {
   const { data, me, labelImage, setExcluded, requestRetake, setImageSharedWithPatient } = useStore();
   const { patient, wound, account, imagesOf } = useLookups();
-  const insets = useSafeAreaInsets();
   const im = data.images.find((x) => x.id === id);
   const p = patient(im?.patientId);
   const w = wound(im?.woundId);
@@ -83,7 +81,6 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // Giai đoạn B (CN2): thẻ gán nhãn báo có thay đổi chưa lưu để chặn rời màn.
   const [labelDirty, setLabelDirty] = useState(false);
   const onLabelDirty = useCallback((v: boolean) => setLabelDirty(v), []);
-  const [zoom, setZoom] = useState(false);
   const [editing, setEditing] = useState(!!auto || !!retry);
   const [focusField, setFocusField] = useState(false);
   const [mode, setMode] = useState<Mode>('area');
@@ -231,6 +228,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const prevSrc = prevImg ? measurementSource(prevImg) : null;
   const prevText = prevImg ? [`${formatAreaDisplay(prevImg.areaCm2)}`, `chụp ${prevImg.capture?.sourceDateKnown === false ? 'chưa rõ ngày' : fmtDate(prevImg.captureDate)}`, prevImg.measureMethod?.trim() || 'chưa ghi phương pháp', prevSrc ? account(prevSrc.by)?.name ?? 'tài khoản không còn' : null].filter(Boolean).join(' · ') : null;
   // P1-06b: ảnh liền trước, liền sau của cùng vết. Mở bằng replace với key theo mã ảnh: biểu mẫu tạo mới, không mang số sang.
+  const markRatio = im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3;
   const nb = neighbourImages(data.images, im);
   const dayOf = (x: WoundImage) => (x.capture?.sourceDateKnown === false ? 'chưa rõ ngày' : fmtDate(x.captureDate).slice(0, 5));
   // P1-07c: lựa chọn phương pháp dẫn xuất từ chữ trong ô; giá trị cũ ngoài danh sách hiện là "Khác" và giữ nguyên chữ.
@@ -255,21 +253,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       {retry && measuring && (
         <Notice icon="alert-circle-outline">{`Ảnh ${im.id} đã lưu nhưng số đo chưa lưu${retry.error ? `: ${retry.error}` : '.'} Kiểm tra lại số đo và phương pháp đo bên dưới rồi chọn “Lưu diện tích”.`}</Notice>
       )}
-      {/* UX-11: ảnh thấp hơn (16:9) để thẻ số đo lên màn đầu; chạm để xem đủ khung. */}
-      <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh vết thương">
-        {/* 02/12/2026 (tối ưu 22 màn, màn 15): ảnh lớn hơn (4:3), không chữ hay số liệu nào đè lên ngoài nút phóng to và nhãn ảnh mô phỏng. */}
-        <WoundPhoto image={im} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12 }} />
-        <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: C.scrim, borderRadius: 10, padding: 6, flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-          <Ionicons name="expand" size={14} color={C.onPrimary} />
-          <Text style={{ color: C.onPrimary, fontSize: T.caption }}>Phóng to</Text>
-        </View>
-        {im.source === 'demo' && (
-          <View style={{ position: 'absolute', left: 10, bottom: 10 }}>
-            <Chip label={im.demoAsset && im.demoAsset > 6 ? 'Ảnh công khai' : 'Ảnh mẫu cũ'} tone="amber" />
-          </View>
-        )}
-      </Pressable>
-
+      <PhotoPreview source={source} title={im.source === 'demo' ? (im.demoAsset && im.demoAsset > 6 ? 'Ảnh công khai' : 'Ảnh mẫu cũ') : `Ảnh ${im.id}`}
+        label="Phóng to ảnh vết thương" testID="xem-anh-chi-tiet" />
       {im.source === 'demo' && im.demoAsset && im.demoAsset > 6 ? (
         <Text selectable style={{ color: C.textSoft, fontSize: T.small }}>
           {`Md Masudul Islam · Mendeley Data V3 · CC BY 4.0\nhttps://doi.org/10.17632/hsj38fwnvr.3`}
@@ -277,10 +262,23 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       ) : null}
       {/* P1-06b: đi giữa các ảnh của cùng vết; luôn ghi mã vết để không nhầm với hàng đợi "Ảnh chưa đo tiếp theo". Ẩn khi đang đo. */}
       {!measuring && <>
-      {/* 02/12/2026 (tối ưu 22 màn, màn 15): điều hướng ảnh gọn hai dòng; nhãn trình đọc màn hình giữ đầy đủ mã vết và ngày. */}
-      <View testID="anh-cung-vet" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, marginTop: -6 }}>
-        {nb.prev ? <TextLink label={`‹ Ảnh trước (${dayOf(nb.prev)})`} accessibilityLabel={`Ảnh trước của ${w.code}, ${nb.prev.id}, ${dayOf(nb.prev)}`} onPress={() => router.replace({ pathname: '/images/[id]', params: { id: nb.prev!.id } })} /> : <Muted style={{ paddingVertical: 12 }}>Ảnh đầu tiên</Muted>}
-        {nb.next ? <TextLink label={`Ảnh sau (${dayOf(nb.next)}) ›`} accessibilityLabel={`Ảnh sau của ${w.code}, ${nb.next.id}, ${dayOf(nb.next)}`} onPress={() => router.replace({ pathname: '/images/[id]', params: { id: nb.next!.id } })} /> : <Muted style={{ paddingVertical: 12 }}>Ảnh mới nhất</Muted>}
+      <View testID="anh-cung-vet" style={{ flexDirection: 'row', gap: 10, marginTop: -6 }}>
+        {([nb.prev, nb.next] as const).map((item, index) => {
+          const label = index ? 'Ảnh sau' : 'Ảnh trước';
+          return <Pressable key={label} disabled={!item} accessibilityRole="button" accessibilityState={{ disabled: !item }}
+            accessibilityLabel={item ? `${label} của ${w.code}, ${item.id}, ${dayOf(item)}` : index ? 'Ảnh mới nhất' : 'Ảnh đầu tiên'}
+            onPress={() => item && router.replace({ pathname: '/images/[id]', params: { id: item.id } })}
+            style={({ pressed }) => ({ flex: 1, minHeight: 56, padding: 8, borderRadius: 14, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted,
+              flexDirection: index ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 })}>
+            {item && <Ionicons name={index ? 'chevron-forward' : 'chevron-back'} color={C.primary} size={20} />}
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Text style={{ color: item ? C.primary : C.textSoft, fontSize: T.small, fontWeight: '700', textAlign: 'center' }}>
+                {item ? label : index ? 'Ảnh mới nhất' : 'Ảnh đầu tiên'}
+              </Text>
+              {item && <Text style={{ color: C.textSoft, fontSize: T.caption }}>{dayOf(item)}</Text>}
+            </View>
+          </Pressable>;
+        })}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, marginTop: -12 }}>
         <TextLink label={`Mở ${w.code}`} accessibilityLabel={`Mở vết thương ${w.code}`} onPress={() => router.push(`/wounds/${w.id}`)} />
@@ -290,10 +288,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       {/* 08/12/2026: phân loại khung, hướng đầu, đường đo, số đo nhập tay (khi có). Vẽ trên ảnh đúng tỉ lệ gốc nên khớp vị trí đã đặt. */}
       {(im.frameFit || im.head || im.lines || im.dims || im.target) ? <Card testID="danh-dau-da-luu" style={{ gap: 6 }}>
         <SectionTitle>Đánh dấu trên ảnh</SectionTitle>
-        {(im.head || im.lines || im.target) ? <View style={{ width: '100%', aspectRatio: im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3, borderRadius: 10, overflow: 'hidden' }}>
-          <Image source={im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1]} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-          <MarksOverlay ratio={im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />
-        </View> : null}
+        {(im.head || im.lines || im.target) ? <PhotoPreview source={source} ratio={markRatio} label="Phóng to ảnh có đánh dấu"
+          title={`Ảnh ${im.id}`} layer={<MarksOverlay ratio={markRatio} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />} /> : null}
         {im.frameFit ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL[im.frameFit]} /> : null}
         {photoMeasureText(im.frameFit) ? <InfoRow label="Số đo" value={photoMeasureText(im.frameFit)!} /> : null}
         {im.independentArea ? <View testID="so-do-doc-lap" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -580,21 +576,6 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         )}
       </Card>}
 
-      <Modal visible={zoom} animationType="fade" onRequestClose={() => setZoom(false)}>
-        <View style={{ flex: 1, backgroundColor: '#000' }}>
-          <ScrollView
-            maximumZoomScale={5}
-            minimumZoomScale={1}
-            centerContent
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-            <Image source={source} style={{ width: '100%', aspectRatio: 4 / 3 }} contentFit="contain" />
-          </ScrollView>
-          <Pressable onPress={() => setZoom(false)} style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, padding: 8 }} accessibilityLabel="Đóng">
-            <Ionicons name="close" size={24} color={C.onPrimary} />
-          </Pressable>
-          <Text style={{ position: 'absolute', bottom: insets.bottom + 16, alignSelf: 'center', color: C.onDarkSoft, fontSize: T.caption }}>Chụm hai ngón để phóng to</Text>
-        </View>
-      </Modal>
     </Screen>
   );
 }

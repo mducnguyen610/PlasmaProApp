@@ -1,3 +1,4 @@
+import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 /**
  * Chi tiết lượt khám: "Lượt này đã ghi nhận ảnh và phiếu nào?".
  * 09/12/2026 (hồ sơ và lượt khám): một màn, hai cách mở.
@@ -131,7 +132,7 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
           {images.map((im) => (
             <Pressable key={im.id} testID={`anh-${im.id}`} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id} của ${w.code}. Mở lớn`} onPress={() => openImage(im)}
               style={({ pressed }) => ({ width: single ? '100%' : gridWidth ? Math.floor((gridWidth - space.s) / 2) : '45%', opacity: pressed ? 0.8 : 1 })}>
-              <WoundPhoto image={im} fit="cover" style={{ width: '100%', aspectRatio: single ? 4 / 3 : 1, borderRadius: radius.m }} />
+              <WoundPhoto image={im} fit={single ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: single ? 4 / 3 : 1, borderRadius: radius.m }} />
             </Pressable>
           ))}
         </View>
@@ -214,10 +215,10 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
     <>
       <Card testID={`nhom-vet-${w.code}`} style={{ gap: 10 }}>
         {cur ? <>
-          <Pressable testID="anh-dang-xem" onPress={() => router.push({ pathname: '/images/[id]', params: { id: cur.id } })} accessibilityRole="button" accessibilityLabel={`Ảnh ${cur.id} đang xem. Mở chi tiết ảnh`}>
-            <WoundPhoto image={cur} fit="cover" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.m }} />
-          </Pressable>
-          <Text testID="so-thu-tu-anh" style={[{ textAlign: 'center', color: C.textSoft }, numeric]}>{`Ảnh ${idx + 1}/${images.length}`}</Text>
+          <PhotoPreview source={photoSource(cur)} testID="anh-dang-xem"
+            onOpen={() => router.push({ pathname: '/images/[id]', params: { id: cur.id } })}
+            label={`Ảnh ${cur.id} đang xem. Mở chi tiết ảnh`}
+            title={`Ảnh ${idx + 1}/${images.length} · Xem chi tiết`} titleID="so-thu-tu-anh" />
           {images.length > 1 ? <View testID="dai-anh" accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
             {images.map((im) => {
               const on = im.id === cur.id;
