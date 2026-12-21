@@ -75,7 +75,8 @@ async function run() {
     await page.getByTestId('mo-huong-dan').last().click();
     await check('Đã hiểu');
     await go('/images/IMG9103');
-    await check('Sửa số đo');
+    await check('Tiếp tục gán nhãn');
+    await check('Sửa số đo', 'Medium');
     await button('Sửa số đo').click();
     await check('Hủy', 'Medium');
     const patient = await browser.newPage();

@@ -9,7 +9,7 @@ import { WoundTimeline } from '@/components/WoundTimeline';
 import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } from '@/components/history';
-import { Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { BottomActionBar, Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { localDay, sessionsForWound } from '@/lib/course';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
@@ -87,10 +87,10 @@ export default function WoundHistory() {
   const tileW = Math.floor((content - 12 * (cols - 1)) / cols);
 
   const footer = tab === 'anh' && selecting ? (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ flex: 1 }}><Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chonAnh: undefined, chon: undefined })} /></View>
-      <View style={{ flex: 1 }}><Button label={pair ? 'So sánh 2 ảnh' : `Chọn thêm ${2 - selection.length} ảnh`} disabled={!pair} onPress={comparePair} /></View>
-    </View>
+    <BottomActionBar>
+      <Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chonAnh: undefined, chon: undefined })} />
+      <Button label={pair ? 'So sánh 2 ảnh' : `Chọn thêm ${2 - selection.length} ảnh`} disabled={!pair} onPress={comparePair} />
+    </BottomActionBar>
   ) : undefined;
 
   const filterChoices = <Choices
@@ -166,6 +166,7 @@ export default function WoundHistory() {
                   <HistoryPhotoTile
                     key={im.id}
                     image={im}
+                    grouped={isDoctor}
                     width={tileW}
                     selecting={selecting}
                     role={selecting ? 'checkbox' : 'button'}

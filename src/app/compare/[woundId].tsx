@@ -8,7 +8,7 @@ import { Text } from '@/components/Text';
 import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
-import { Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
 import { InfoTip } from '@/components/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { alignRotation } from '@/lib/photoMarks';
@@ -30,7 +30,7 @@ import { SOURCE } from '@/theme.status';
 export default function Compare() {
   const { woundId, truoc, sau, chon, kieu, lanKham } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string; kieu?: string; lanKham?: string }>();
   const { wound, patient, imagesOf, account } = useLookups();
-  const { data } = useStore();
+  const { data, me } = useStore();
   const { width } = useWindowDimensions();
   const [expanded, setExpanded] = useState<number | null>(null);
   const [align, setAlign] = useState(true);
@@ -96,7 +96,7 @@ export default function Compare() {
             <Text style={{ color: byVisit ? C.text : C.textSoft, fontWeight: '700', fontSize: byVisit ? T.body : T.small }}>{g.label} · {g.images.length} ảnh</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {g.images.map((im) => (
-                <HistoryPhotoTile key={im.id} image={im} width={tileW} selecting role="radio"
+                <HistoryPhotoTile key={im.id} image={im} width={tileW} grouped={!byVisit && me?.role === 'doctor'} selecting role="radio"
                   pick={im.id === current.id ? (picking === 0 ? 'Trước' : 'Sau') : null}
                   disabledNote={im.id === other.id ? `đang là ảnh ${picking === 0 ? '"Sau"' : '"Trước"'}` : undefined}
                   onPress={() => pick(picking, im.id)} />
@@ -135,16 +135,13 @@ export default function Compare() {
     <Screen
       header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
       footer={
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <BottomActionBar>
           {[A, B].map((im, i) => (
-            <View key={i} style={{ flex: 1 }}>
-              <Pressable onPress={() => router.setParams({ truoc: A.id, sau: B.id, chon: i === 0 ? 'truoc' : 'sau' })} accessibilityRole="button" accessibilityLabel={changeLabel(i as 0 | 1, im)}
-                style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.7 : 1 })}>
-                <Text style={{ color: C.primary, fontWeight: '700' }}>{byVisit ? `Đổi lần ${i === 0 ? 'trước' : 'sau'}` : `Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}</Text>
-              </Pressable>
-            </View>
+            <Button key={i} variant="secondary" accessibilityLabel={changeLabel(i as 0 | 1, im)}
+              label={byVisit ? `Đổi lần ${i === 0 ? 'trước' : 'sau'}` : `Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}
+              onPress={() => router.setParams({ truoc: A.id, sau: B.id, chon: i === 0 ? 'truoc' : 'sau' })} />
           ))}
-        </View>
+        </BottomActionBar>
       }>
       {/* P0 G1: bệnh nhân và vết thương của hai ảnh. */}
       {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${w.code} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${w.code}.`}</Notice>}

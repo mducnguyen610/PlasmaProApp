@@ -43,7 +43,10 @@ export default function PhotoViewer() {
   if (!members.some(x => x.id === im.id)) return <NoAccess notFound />;
   if (full === '1' && doctor) {
     const role = im.setRole === 'supporting' ? 'Ảnh bổ sung' : im.setRole === 'representative' ? 'Ảnh đại diện' : '';
-    return <FullWoundPhoto image={im} overlay={overlay === '1'} close={() => router.canGoBack() ? router.back() : router.setParams({ full: '0' })}
+    return <FullWoundPhoto image={im} overlay={overlay === '1'} swipe={step => {
+      const next = members[members.findIndex(i => i.id === im.id) + step];
+      if (next) router.setParams({ imageId: next.id });
+    }} close={() => router.canGoBack() ? router.back() : router.setParams({ full: '0' })}
       title={[title, photoDay(im), visit?.code, role, replaced && 'Bộ đã thay thế', im.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />;
   }
 

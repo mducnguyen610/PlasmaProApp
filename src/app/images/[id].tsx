@@ -373,7 +373,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             {aiBlock}
             {/* 09/12/2026: ảnh một phần, vết đã đóng, chỉ ghi nhận ảnh không nhận diện tích toàn vết trên chính ảnh. */}
             {canEditImg && partialPhoto ? <Muted>Ảnh này không dùng để đo diện tích toàn vết. Số đo độc lập (nếu có) ghi ở bước Kiểm chứng khi chụp.</Muted> : canEditImg &&
-            <Button label={im.areaCm2 === null ? 'Nhập diện tích bác sĩ đã đo' : 'Sửa số đo'} icon="create-outline" disabled={labelDirty} reason="Lưu nháp nhãn trước khi sửa số đo." onPress={() => startEdit('area')} />}
+            <Button label={im.areaCm2 === null ? 'Nhập diện tích bác sĩ đã đo' : 'Sửa số đo'} icon="create-outline"
+              variant={openEditor || !im.label?.confirmedAt ? 'secondary' : 'primary'} disabled={labelDirty} reason="Lưu nháp nhãn trước khi sửa số đo." onPress={() => startEdit('area')} />}
           </>
         )}
 
