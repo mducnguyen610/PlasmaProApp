@@ -362,6 +362,29 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N9-04 thoát buồng chụp chưa chụp: về hồ sơ vết nền trắng', /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, s.p.url().replace(BASE, ''));
   // Ảnh chỉ chụp được một phần vết: cảnh báo riêng ở Kiểm chứng.
   await captureNew(s, 'khung-beyond');
+  const fitSelected = async (partial) => {
+    if (!(await s.has('khung-within')) || !(await s.has('khung-beyond'))) return false;
+    return (await s.tid('khung-within').getAttribute('aria-checked')) === String(!partial)
+      && (await s.tid('khung-beyond').getAttribute('aria-checked')) === String(partial)
+      && (await s.has('nhanh-vuot-khung')) === partial;
+  };
+  await check('Khung 01 · Ảnh một phần vẫn hiện hai thẻ, cảnh báo và hai thao tác',
+    await fitSelected(true) && await s.btn(/^Lưu ảnh$/).isVisible() && await s.btn(/^Chụp lại$/).isVisible()
+    && !(await s.btn(/^Thay đổi phân loại$/).count()));
+  await s.clickId('khung-within', 300);
+  await check('Khung 02 · Đổi sang nằm trọn, bỏ cảnh báo và cho dùng ảnh',
+    await fitSelected(false) && await s.btn(/^Dùng ảnh này$/).isEnabled());
+  await s.clickId('khung-beyond', 300);
+  await check('Khung 03 · Chọn lại ảnh một phần', await fitSelected(true));
+  await s.click(/^Lưu ảnh$/, 800);
+  await s.clickId('lui-buoc-chup', 500);
+  await check('Khung 04 · Quay lại từ Chọn vết vẫn giữ lựa chọn', await fitSelected(true));
+  await s.clickId('khung-within', 300);
+  await s.click(/^Dùng ảnh này$/, 800);
+  await check('Khung 05 · Đổi về nằm trọn đi qua Hiệu chuẩn', (await s.step()) === 'Hiệu chuẩn');
+  await s.click(/^Bước trước$/, 500);
+  await check('Khung 06 · Lùi từ Hiệu chuẩn vẫn chọn nằm trọn', await fitSelected(false));
+  await s.clickId('khung-beyond', 300);
   await s.click(/^Lưu ảnh$/, 800);
   await s.click(/^Bỏ qua chọn vết$/, 800);
   await s.click(/^Bỏ qua hướng đầu$/, 800);
