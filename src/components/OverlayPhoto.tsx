@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { PhotoError } from '@/components/PhotoViewer';
-import type { Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
@@ -35,8 +34,6 @@ function OverlayFrame({ im, width, maxHeight, overlay, testID, rotate = 0 }: Ove
   const k = Math.min(width / (cs + sn / ratio), maxHeight / (sn + cs / ratio));
   const w = k, h = k / ratio;
   const boxH = w * sn + h * cs;
-  const outline = im.label?.outline && im.label.outline.length >= 3 ? im.label.outline : null;
-  const regions = im.tissue?.regions ?? [];
   return (
     <View style={{ width, height: boxH, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: stage.bg }}>
       <View testID={testID} style={{ width: w, height: h, transform: rad ? [{ rotate: `${rotate}deg` }] : undefined }}>
@@ -46,10 +43,7 @@ function OverlayFrame({ im, width, maxHeight, overlay, testID, rotate = 0 }: Ove
             if (s.width && s.height) setRatio(s.width / s.height);
             setStatus('ready');
           }} />
-        {status === 'ready' && overlay && (outline || regions.length) ? <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-          {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '59'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004} />)}
-          {outline ? <Polygon points={pts(outline as Point[])} fill="none" stroke="#FFFFFF" strokeWidth={0.005} strokeDasharray="0.014,0.01" /> : null}
-        </Svg> : null}
+        {status === 'ready' && overlay && <PhotoLabelLayer im={im} />}
       </View>
       {status === 'error' && <PhotoError compact={width < 170 || boxH < 140} retry={() => { setStatus('loading'); retry(n => n + 1); }} />}
     </View>
@@ -58,3 +52,14 @@ function OverlayFrame({ im, width, maxHeight, overlay, testID, rotate = 0 }: Ove
 
 /** true khi ảnh có lớp nhãn để bật tắt (đường viền hoặc vùng mô). */
 export const hasOverlay = (im: WoundImage) => !!(im.label?.outline && im.label.outline.length >= 3) || !!im.tissue?.regions.length;
+
+/** Ảnh và lớp nhãn dùng chung khung, kể cả khi phóng to. */
+export function PhotoLabelLayer({ im }: { im: WoundImage }) {
+  if (!hasOverlay(im)) return null;
+  const outline = im.label?.outline && im.label.outline.length >= 3 ? im.label.outline : null;
+  const regions = im.tissue?.regions ?? [];
+  return <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
+    {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '59'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004} />)}
+    {outline ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.005} strokeDasharray="0.014,0.01" /> : null}
+  </Svg>;
+}

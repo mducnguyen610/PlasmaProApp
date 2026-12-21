@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon';
 import { DoctorTabActions } from '@/components/DoctorTabActions';
 import { ActivityCard } from '@/components/ActivityHeading';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
@@ -16,7 +17,7 @@ import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, numeric, radius, size, space, T } from '@/theme';
 
 type Filter = 'all' | DeviceStatus;
 const order: DeviceStatus[] = ['fault', 'maintenance', 'ready', 'in_use'];
@@ -103,7 +104,7 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
       setScan(false);
       requestAnimationFrame(() => search.current?.focus());
     }} />}
-    {!shown.length && <Empty icon="search" text={data.devices.length ? 'Không tìm thấy thiết bị phù hợp.' : 'Chưa có thiết bị.'} />}
+    {!shown.length && <Empty icon={data.devices.length ? 'search' : 'plasma-device'} text={data.devices.length ? 'Không tìm thấy thiết bị phù hợp.' : 'Chưa có thiết bị.'} />}
     {order.map(st => {
       const devices = shown.filter(d => deviceStatus(d) === st);
       if (!devices.length) return null;
@@ -119,7 +120,10 @@ function DeviceList({ tab, initial }: { tab?: boolean; initial: Filter }) {
           const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
           return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
             accessibilityLabel={[d.code, DEVICE_STATUS[st].label, info, sync, message].filter(Boolean).join(', ')}>
-            <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{d.code}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, marginBottom: space.xs }}>
+              <AppIcon name="plasma-device" size={size.icon.l} color={C.primary} />
+              <Text style={[{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.body }, numeric]}>{d.code}</Text>
+            </View>
             {!!info && <Muted>{info}</Muted>}
             <Muted>{sync}</Muted>
             {!!message && <Text style={{ color: C.red, fontSize: T.small }}>{message}</Text>}
