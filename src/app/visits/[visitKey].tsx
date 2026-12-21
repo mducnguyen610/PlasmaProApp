@@ -59,7 +59,7 @@ export default function VisitScreen() {
 
   if (only) {
     return (
-      <Screen header={<Header back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
+      <Screen header={<Header help="visitDetail" back title={woundShortName(only)} identity={{ patient: p.code, wound: only.code, location: `${visitName} · ${dateTime}` }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
           : <Card><Muted>{`${only.code} không có ảnh hoặc phiếu trong lượt này.`}</Muted></Card>}
@@ -76,7 +76,7 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} identity={me?.role === 'doctor' ? { patient: p.code } : undefined}
+    <Screen header={<Header help="visitDetail" back title={visit.code ? `Lần khám ${visit.code}` : 'Lần khám'} identity={me?.role === 'doctor' ? { patient: p.code } : undefined}
       subtitle={me?.role === 'doctor' ? dateTime : `${patientTitle(p)} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card><Muted>Lần khám chưa có ảnh hoặc phiếu.</Muted></Card> : null}

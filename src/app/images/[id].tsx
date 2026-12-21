@@ -240,7 +240,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // Ẩn tạm (không xóa) liên kết điều hướng và các mục phụ; nút Hủy, Lưu ở chân màn. Không đổi cách kiểm, cách lưu hay hàng đợi.
   const measuring = canEditImg && editing;
   return (
-    <Screen scrollRef={scrollRef} header={<Header back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
+    <Screen scrollRef={scrollRef} header={<Header help="photo" back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
       footer={measuring ? (
         <BottomActionBar>
           <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />

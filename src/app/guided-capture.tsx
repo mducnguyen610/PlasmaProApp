@@ -1654,7 +1654,7 @@ export default function CaptureFlow() {
     : manualNow ? 'Nhập diện tích' : shortStep ?? STEP_LABEL[name];
   const identity = <Header back onBack={previousStep} disabled={pending} title={title} titleTestID="ten-buoc"
     backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Đóng' : 'Quay lại'}
-    help={candidate || resumeDraft ? undefined : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
+    help={resumeDraft ? 'draft' : candidate ? 'photo' : name === 'capture' && (visitUndecided || changingVisit) ? 'visit' : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
     rightInline right={hasMenu ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
       accessibilityState={{ expanded: draftMenu, disabled: pending }} disabled={pending} onPress={() => setDraftMenu(true)}
       style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>

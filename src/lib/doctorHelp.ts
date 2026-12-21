@@ -17,6 +17,115 @@ type Lesson = {
 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
+  start: {
+    title: 'Bắt đầu sử dụng',
+    quick: ['Chọn vai trò Bác sĩ trên máy thử nghiệm.', 'Quét mã thử nghiệm hoặc tìm hồ sơ ở mục “Bệnh nhân”.', 'Kiểm tra mã, vị trí và lần khám trước khi chụp.'],
+    purpose: 'Ghi nhận một vết thương từ lúc chọn hồ sơ đến lúc lưu phiếu.',
+    steps: [
+      'Trên bản trình diễn, chỉ dùng hồ sơ, mã và ảnh thử nghiệm. Không nhập thông tin nhận diện bệnh nhân thật.',
+      'Mở đúng hồ sơ, chọn vết thương đang theo dõi hoặc thêm vết thương mới. Kiểm tra bên cơ thể và lần khám.',
+      'Chụp một bộ ảnh, chọn một ảnh đại diện để đo và gán nhãn. Lập một phiếu cho vết thương trong lần khám đó.',
+      'Chạm dấu hỏi để xem hướng dẫn tại bước đang làm. Khi quay lại sau khi lưu nháp, mở “Đang thực hiện” trên trang chủ.',
+    ],
+    result: 'Có thể tìm lại bộ ảnh trong “Hình ảnh” và phiếu trong “Đánh giá”.',
+    note: 'Bản trình diễn lưu trên máy đang dùng. Chọn vai trò không xác thực danh tính.',
+  },
+  visit: {
+    title: 'Chọn lần khám',
+    quick: ['Đối chiếu mã bệnh nhân, mã lần khám và thời gian.', 'Nếu đang khám tiếp cùng lượt, chọn “Thêm vào lần khám đang có”.', 'Nếu bắt đầu lượt khác, chọn “Bắt đầu lần khám mới”.'],
+    purpose: 'Gom các vết thương được ghi nhận trong cùng lượt khám và tách các lượt khác nhau trong ngày.',
+    steps: [
+      'Khi ứng dụng hỏi, đối chiếu mã và giờ bắt đầu từng lần khám. Cùng ngày vẫn có thể có nhiều lượt.',
+      'Chọn “Thêm vào lần khám đang có” để ghi nhận vết khác trong cùng lượt. Nếu màn hình đề nghị thay bộ ảnh, kiểm tra lại đúng vết và bộ ảnh cần thay.',
+      'Chọn “Bắt đầu lần khám mới” cho lượt khám khác. Trước khi chụp ảnh đầu tiên, dùng “Đổi lần khám” nếu chọn nhầm và tùy chọn này hiện ra.',
+      'Khi xem chi tiết lần khám, đối chiếu vị trí và mã vết thương trước khi mở ảnh. Nếu phát hiện nhầm sau khi chụp, dừng lưu và kiểm tra lại hồ sơ.',
+    ],
+    result: 'Bộ ảnh sau khi lưu được gắn với đúng lượt khám đã chọn.',
+    note: 'Không tạo lượt mới chỉ vì cần chụp thêm một vết thương khác trong cùng lượt.',
+  },
+  draft: {
+    title: 'Lưu nháp và tiếp tục bộ ảnh',
+    quick: ['Mở menu ⋯ và chọn “Lưu nháp và thoát”.', 'Nếu báo lỗi, chọn “Thử lưu lại” khi có và chờ lưu thành công.', 'Trên trang chủ, mở “Đang thực hiện” và chọn đúng bộ ảnh hoặc nhãn đang làm.'],
+    purpose: 'Tạm dừng mà vẫn giữ được ảnh và phần gán nhãn đang làm.',
+    steps: [
+      'Khi đang chụp, mở menu ⋯ để kiểm tra trạng thái lưu bộ ảnh. Nếu còn đang lưu, chờ hoàn tất.',
+      'Khi đang đánh dấu, chọn “Lưu nháp và thoát”. Việc tự lưu bộ ảnh không bảo đảm giữ các dấu vừa chỉnh.',
+      'Ở “Đang thực hiện”, chọn “Xem tất cả” nếu cần. Đối chiếu mã và vị trí, mở đúng nháp và kiểm tra ảnh đại diện. Với nháp chỉnh nhãn, chọn “Tiếp tục” để giữ phần đang làm hoặc “Bắt đầu lại” để trở về nhãn đã lưu.',
+      'Nếu muốn đặt lại các dấu, đọc hộp xác nhận “Làm lại từ đầu”. Với bộ ảnh đang chụp, thao tác này giữ ảnh và bỏ phần đánh dấu đang làm.',
+    ],
+    result: 'Khi mở lại, kiểm tra bước đang làm và phần đã lưu. Bản nháp vẫn cần được hoàn tất.',
+    note: '“Bỏ bộ ảnh nháp” hoặc “Hủy lần ghi nhận” có thể xóa nháp. “Hủy chỉnh nhãn” bỏ phần chỉnh chưa lưu. Chỉ xác nhận khi chắc chắn không cần giữ.',
+  },
+  photo: {
+    title: 'Chi tiết ảnh và đổi ảnh đại diện',
+    quick: ['Kiểm tra mã vết thương, ngày khám và ảnh đang xem.', 'Trong bộ ảnh đang làm, chọn ảnh rõ nhất ở bước “Chọn ảnh đại diện”.', 'Đọc cảnh báo trước khi chọn “Đổi và đo lại”.'],
+    purpose: 'Xác định ảnh dùng để đo và hiểu những dữ liệu cần làm lại khi đổi ảnh.',
+    steps: [
+      'Mở bộ ảnh trong “Hình ảnh”. Chạm vào từng ảnh để xem chi tiết. Kiểm tra nhãn ảnh đại diện và nguồn số đo.',
+      'Khi đang chụp, chạm ảnh thu nhỏ rồi chọn “Chụp lại” hoặc “Xóa” nếu cần. Kiểm tra đúng ảnh trước khi xác nhận. Nếu thay ảnh đại diện, cần chọn lại và đánh dấu lại.',
+      'Trong buồng chụp, quay lại bước chọn ảnh đại diện, chọn ảnh khác rồi chạm “Chọn ảnh này”.',
+      'Nếu muốn giữ các dấu hiện tại, chọn “Giữ ảnh cũ”. Nếu chọn “Đổi và đo lại”, hãy hiệu chuẩn lại, kiểm tra hướng, khoanh viền, gán vùng mô và kiểm tra số đo trên ảnh mới.',
+      'Khi sửa nhãn của ảnh đã lưu, kiểm tra trạng thái phiếu liên quan và xác nhận lại nếu ứng dụng yêu cầu.',
+    ],
+    result: 'Đổi ảnh đại diện trong bộ giữ lại các ảnh còn lại. Ảnh mới không nhận các dấu của ảnh cũ.',
+    note: 'Hiệu chuẩn, đường viền, vùng mô và số đo đang làm trên ảnh đại diện cũ sẽ bị bỏ khi xác nhận đổi. Thay cả bộ ảnh là thao tác khác.',
+  },
+  position: {
+    title: 'Chỉnh sửa vị trí vết thương',
+    quick: ['Kiểm tra mã bệnh nhân và mã vết thương.', 'So sánh vị trí đang lưu với vị trí cần sửa, kể cả bên cơ thể.', 'Chọn “Lưu” và kiểm tra lại hồ sơ.'],
+    purpose: 'Sửa thông tin vị trí của vết thương đã ghi nhận.',
+    steps: ['Mở đúng hồ sơ và đối chiếu “Vị trí đang lưu”.', 'Chọn lại vùng và bên cơ thể nếu có. Kiểm tra nhóm tổn thương nếu cần.', 'Chọn “Lưu” để cập nhật hoặc “Hủy” nếu chưa chắc chắn. Nếu không được phép sửa, quay lại hồ sơ.'],
+    result: 'Thông tin vị trí được cập nhật cho mã vết thương đang chọn sau khi lưu thành công.',
+    note: 'Nếu đây là tổn thương khác, hãy thêm vết thương mới để giữ riêng lịch sử theo dõi.',
+  },
+  tools: {
+    title: 'Biểu tượng và thao tác trên ảnh',
+    quick: ['Chạm một lần để đặt điểm. Kéo điểm để chỉnh vị trí.', 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.', 'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.'],
+    purpose: 'Nhận biết biểu tượng trên nút và dấu nhắc bên dưới ảnh.',
+    steps: ['Ngón tay chỉ vị trí cần chạm. Khi nút phóng to xuất hiện, chạm lần lượt để đổi mức. Thu nhỏ về 1× để xem toàn bộ ảnh.', 'Chọn “Chỉnh đường viền” để kéo điểm sát bờ. Dùng mũi tên cong trái để hoàn tác hoặc mũi tên cong phải để làm lại khi có thể.', 'Mũi tên hướng tới vạch đứng dùng để bỏ qua. Đọc tên bước trước khi chọn. Dấu tích cho biết thao tác vừa được ghi nhận.'],
+    result: 'Có thể kiểm tra và sửa dấu trước khi chuyển bước.',
+    note: 'Dấu tích của một bước không có nghĩa là cả bộ ảnh đã lưu. Chờ thông báo lưu thành công.',
+  },
+  region: {
+    title: 'Chỉnh sửa hoặc xóa vùng mô',
+    quick: ['Chọn vùng đã khoanh để chỉnh.', 'Kéo điểm hoặc mở ⋯ để chọn “Đổi loại mô” hay “Xóa vùng”.', 'Kiểm tra lại các vùng còn lại rồi chọn “Tiếp tục”.'],
+    purpose: 'Sửa một vùng cụ thể mà vẫn giữ những vùng khác.',
+    steps: ['Trong danh sách vùng mô, chọn đúng vùng theo số thứ tự. Kiểm tra phần được đánh dấu trên ảnh.', 'Để sửa bờ, kéo các điểm rồi xác nhận vùng. Để sửa loại mô, mở menu ⋯ khi đang chỉnh, chọn “Đổi loại mô” rồi chọn lại loại phù hợp.', 'Để loại bỏ vùng, chọn ⋯, chọn “Xóa vùng”, kiểm tra số thứ tự vùng trong hộp thoại rồi mới xác nhận.'],
+    result: 'Các vùng khác được giữ lại. Đối chiếu danh sách với ảnh trước khi lưu bộ ảnh.',
+    note: 'Nếu chỉ cần chỉnh bờ hoặc đổi loại mô, không cần xóa vùng.',
+  },
+  experience: {
+    title: 'Khảo sát trải nghiệm ứng dụng',
+    quick: ['Mở “Trải nghiệm ứng dụng” trong “Khảo sát và góp ý”.', 'Bắt đầu lượt riêng hoặc tiếp tục bản nháp của bạn.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
+    purpose: 'Ghi nhận mức độ dễ sử dụng và góp ý sau khi dùng ứng dụng.',
+    steps: ['Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.', 'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.', 'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.'],
+    result: 'Mỗi lượt gửi được lưu riêng trên thiết bị.',
+    note: 'Khi dùng chung tài khoản, không tiếp tục nháp của người khác. Không nhập thông tin nhận diện bệnh nhân vào góp ý.',
+  },
+  criteria: {
+    title: 'Khảo sát bộ tiêu chí đánh giá',
+    quick: ['Mở “Bộ tiêu chí đánh giá” ở trang chủ.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
+    purpose: 'Góp ý về bộ tiêu chí sau khi đã sử dụng để đánh giá vết thương.',
+    steps: ['Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.', 'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.', 'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.'],
+    result: 'Ứng dụng lưu từng lượt riêng trên thiết bị, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
+    note: 'Góp ý trong khảo sát không làm thay đổi phiếu đánh giá đã lưu.',
+  },
+  storage: {
+    title: 'Lưu trữ và bảo vệ dữ liệu',
+    quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Tiếp tục công việc trên cùng thiết bị. Dữ liệu không tự đồng bộ với máy chủ.'],
+    purpose: 'Biết dữ liệu được lưu ở đâu và tránh mất dữ liệu khi đổi máy.',
+    steps: ['Ảnh, nhãn, phiếu đánh giá, bản nháp và khảo sát được lưu cục bộ. Đăng xuất vẫn giữ dữ liệu trên máy.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Không coi nháp là hồ sơ đã hoàn tất.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
+    result: 'Có thể kiểm tra dữ liệu đã lưu trên thiết bị đang dùng. Máy khác không tự nhận dữ liệu này.',
+    note: 'Không có bản sao lưu tự động trên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
+  },
+  visitDetail: {
+    title: 'Chi tiết lần khám',
+    quick: ['Đối chiếu mã lần khám, ngày giờ và vết thương.', 'Chọn ảnh để xem đúng vết thương trong lượt này.', 'Kiểm tra trạng thái phiếu trước khi mở lại hoặc điền tiếp.'],
+    purpose: 'Tìm lại ảnh và phiếu của từng vết thương trong một lần khám.',
+    steps: ['Đối chiếu mã bệnh nhân, mã lần khám và thời gian. Nếu có nhiều vết thương, chọn đúng vị trí và bên cơ thể.', 'Chạm ảnh cần xem. Nếu có “Ảnh đã thay”, mở mục này để đối chiếu với ảnh cũ.', 'Chọn “Xem phiếu”, “Tiếp tục nhập” hoặc “Điền phiếu” tùy trạng thái và quyền hiện có.'],
+    result: 'Có thể đối chiếu ảnh, nguồn số đo và phiếu của cùng một lượt khám.',
+    note: 'Nếu cùng ngày có nhiều lượt, hãy phân biệt bằng mã lần khám và giờ bắt đầu.',
+  },
   records: {
     title: 'Danh sách bệnh nhân',
     quick: [
@@ -139,7 +248,7 @@ export const lessons = {
     steps: [
       iosDemoScan ? 'Tìm bệnh nhân theo mã trong ứng dụng hoặc quét mã thử nghiệm.' : 'Tìm bệnh nhân theo mã trong ứng dụng hoặc dùng mã vạch bệnh viện. Kiểm tra hồ sơ tìm được.',
       'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mã vết thương và ảnh cũ.',
-      'Chạm “Chụp vết thương này”. Nếu có lựa chọn về lần khám, đọc kỹ ngày và thông tin bộ ảnh trước khi xác nhận.',
+      'Chạm “Chụp vết thương này”. Chọn “Thêm vào lần khám đang có” khi tiếp tục cùng lượt hoặc “Bắt đầu lần khám mới” cho lượt khác.',
     ],
     result: 'Buồng chụp mở với thông tin nhận diện của vết thương đã chọn.',
     note: 'Nếu thông tin ở đầu buồng chụp không khớp, quay lại chọn đúng vết thương trước khi chụp.',
@@ -176,7 +285,7 @@ export const lessons = {
       'Khi ảnh phù hợp đang hiển thị, chạm nút “Chọn ảnh này”. Kiểm tra lại phạm vi vết thương ở bước tiếp theo.',
     ],
     result: 'Chỉ ảnh đại diện được đo và gán nhãn. Các ảnh còn lại dùng để đối chiếu.',
-    note: 'Nếu không có ảnh phù hợp, quay lại chụp thêm hoặc chụp lại trước khi đo.',
+    note: 'Nếu cần đổi ảnh đã đánh dấu, chọn “Giữ ảnh cũ” để giữ công việc hoặc “Đổi và đo lại” để bỏ hiệu chuẩn, đường viền, vùng mô và số đo trên ảnh cũ.',
   },
   fit: {
     title: 'Kiểm tra ảnh',
@@ -271,6 +380,7 @@ export const lessons = {
     steps: [
       'Chọn loại mô cần đánh dấu và chọn “Khoanh vùng”. Xác định ranh giới của một vùng mô bên trong đường viền toàn vết thương.',
       'Khoanh theo ranh giới vừa xác định. Kiểm tra loại mô và hình vừa vẽ rồi xác nhận vùng đó.',
+      'Chạm một vùng đã lưu để chỉnh bờ. Khi đang chỉnh, mở menu ⋯ để đổi loại mô hoặc xóa riêng vùng đó.',
       'Chọn “Thêm vùng” nếu còn vùng khác. Có thể giữ loại mô cũ hoặc chọn loại khác trước khi khoanh. Chọn “Tiếp tục” khi xong.',
     ],
     result: 'Ảnh hiển thị các vùng đã xác nhận để bác sĩ kiểm tra trước khi lưu.',
@@ -355,6 +465,14 @@ export const lessons = {
     ],
     result: 'Có thể xem lại phiếu đã hoàn thành trong thẻ “Đã đánh giá”.',
     note: 'Ứng dụng ghi nhận đánh giá của bác sĩ. Các số đo trên ảnh không tự xác định tình trạng vết thương.',
+  },
+  comparison: {
+    title: 'So sánh ảnh theo lần khám',
+    quick: ['Mở lần khám và chọn đúng vết thương.', 'Chọn “So sánh hai ảnh của lượt này” hoặc “So sánh hai lần khám” khi có.', 'Kiểm tra ngày và mã vết thương của từng ảnh.'],
+    purpose: 'Đối chiếu các ảnh trong cùng lượt hoặc ở hai thời điểm khác nhau.',
+    steps: ['Từ chi tiết lần khám, mở vết thương cần xem. Kiểm tra vị trí và bên cơ thể.', 'Để đối chiếu các góc chụp, chọn “So sánh hai ảnh của lượt này”. Để xem thay đổi theo thời gian, chọn “So sánh hai lần khám”.', 'Đối chiếu ngày, ảnh đại diện và nguồn số đo trước khi đọc kết quả.'],
+    result: 'Có thể xem hai ảnh của cùng vết thương khi có đủ dữ liệu.',
+    note: 'Hai ảnh có thể khác góc chụp và tỷ lệ. Không suy ra diện tích chỉ từ kích thước hiển thị.',
   },
   history: {
     title: 'Diễn biến vết thương',
@@ -470,14 +588,18 @@ export const lessons = {
   },
 } as const satisfies Record<StepName, Lesson> & Record<string, Lesson>;
 export type Topic = keyof typeof lessons;
+export const captureTopics = ['capture', 'set', 'fit', 'calib', 'target', 'head', 'outline', 'tissue', 'verify', 'review', 'edit'] as const;
 export const groups = [
+  ['Bắt đầu sử dụng', 'compass-outline', ['start']],
   ['Bệnh nhân', 'people-outline', ['records', 'barcode', 'patient', 'archive']],
-  ['Quản lý vết thương', 'bandage-outline', ['wound', 'location', 'select']],
-  ['Chụp ảnh', 'camera-outline', ['capture', 'set', 'fit', 'calib']],
-  ['Gán nhãn', 'create-outline', ['target', 'head', 'outline', 'tissue', 'verify', 'review', 'edit']],
-  ['Đánh giá', 'clipboard-outline', ['assess', 'history', 'size', 'exudate', 'symptom', 'finish']],
-  ['Album ảnh', 'images-outline', ['album']],
+  ['Vết thương và lần khám', 'bandage-outline', ['wound', 'location', 'position', 'select', 'visit', 'visitDetail']],
+  ['Chụp ảnh và gán nhãn', 'scan-outline', [...captureTopics, 'draft', 'tools', 'region']],
+  ['Đánh giá', 'clipboard-outline', ['assess', 'size', 'exudate', 'symptom', 'finish']],
+  ['Theo dõi diễn biến', 'trending-up-outline', ['history', 'comparison']],
+  ['Album ảnh', 'images-outline', ['album', 'photo']],
   ['Phác đồ', 'document-text-outline', ['plan']],
+  ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
+  ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],
   ['Lỗi thường gặp', 'help-buoy-outline', ['errors']],
 ] as const satisfies readonly (readonly [string, string, readonly Topic[]])[];
 
