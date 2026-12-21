@@ -86,6 +86,118 @@ async function captureNew(s, fit = 'khung-within') {
 const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
 const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
 
+/** Đổi lựa chọn trên cùng ảnh. Chạy độc lập với các dữ liệu đã lưu của nhóm N1 đến N9. */
+async function checkRevisions() {
+  const s = await session();
+  const button = async re => {
+    if (!await s.click(re, 550)) throw Error('Không bấm được ' + re + ' tại ' + await s.step());
+  };
+  const id = async key => {
+    if (!await s.clickId(key, 500)) throw Error('Không bấm được ' + key);
+  };
+  const back = () => id('lui-buoc-chup');
+  const area = s.p.getByPlaceholder('Ví dụ 5,5');
+  const methods = s.vis(s.p.locator('[data-testid="man-so-do-thu-cong"] [role="radio"]'));
+  const confirm = s.p.getByRole('checkbox', { name: /Đây là kết quả đo độc lập/ }).last();
+  await captureNew(s);
+  await button(/^Dùng ảnh này$/);
+  await quaHieuChuan(s.p);
+  await s.tap('anh-chon-vet', 0.47, 0.52);
+  await button(/^Xác nhận điểm$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await button(/^Xác nhận đường viền$/);
+  await check('R7 · Bỏ qua gán vùng mô ngay tại chân màn', await s.inFooter(/^Bỏ qua gán vùng mô$/));
+  await button(/^Bỏ qua gán vùng mô$/);
+  await check('R7 · Bỏ qua tới Kiểm chứng', await s.step() === 'Kiểm chứng');
+  await back();
+  await id('loai-mo-granulation');
+  await button(/^Khoanh vùng mô hạt$/);
+  await button(/^Xác nhận vùng 1$/);
+  await check('R7 · Không bỏ qua khi đã có nhãn', !(await s.btn(/^Bỏ qua gán vùng mô$/).count()));
+  await button(/^Tiếp tục$/);
+  await id('dau-head');
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R5 · Sửa từ Kiểm chứng trở về Kiểm chứng', await s.step() === 'Kiểm chứng');
+  await button(/^Ghi số đo thủ công$/);
+  await area.fill('6,5');
+  await methods.first().click();
+  await button(/^Lưu số đo$/);
+  await button(/^Tiếp$/);
+  await button(/^Phân loại:.*Sửa/);
+  await id('khung-beyond');
+  await button(/^Lưu ảnh$/);
+  await button(/^Bỏ qua chọn vết$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R2 · Không dùng diện tích ảnh trọn cho ảnh một phần', !(await s.text('trang-thai-so-do')).includes('6,5'));
+  await button(/^Ghi số đo thủ công$/);
+  await area.fill('5');
+  await methods.first().click();
+  await confirm.click();
+  await button(/^Lưu số đo$/);
+  await button(/^Sửa số đo thủ công$/);
+  await area.fill('17');
+  await button(/^Lưu số đo$/);
+  await check('R3 · Sửa số đo phải xác nhận lại', !await confirm.isChecked() && (await s.body()).includes('Xác nhận đây là kết quả đo độc lập'));
+  await confirm.click();
+  await methods.last().click();
+  await check('R3 · Đổi phương pháp phải xác nhận lại', !await confirm.isChecked());
+  await confirm.click();
+  await button(/^Lưu số đo$/);
+  await button(/^Tiếp$/);
+  await button(/^Phân loại:.*Sửa/);
+  await id('khung-within');
+  await id('khung-beyond');
+  await button(/^Lưu ảnh$/);
+  await button(/^Bỏ qua chọn vết$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R2 · Giữ số đo độc lập khi đổi qua lại', (await s.text('trang-thai-so-do')).includes('17,0'));
+  await button(/^Tiếp$/);
+  await button(/^Phân loại:.*Sửa/);
+  await id('khung-within');
+  await button(/^Dùng ảnh này$/);
+  await button(/^Tiếp$/);
+  await button(/^Xác nhận điểm$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R2 · Khôi phục đường viền', await s.btn(/^Chỉnh đường viền$/).isVisible());
+  await button(/^Tiếp$/);
+  await button(/^Tiếp tục$/);
+  await check('R2 · Khôi phục vùng mô và số đo đúng nhánh', /1 vùng/.test(await s.text('dau-tissue')) && /6,5/.test(await s.text('trang-thai-so-do')));
+  await button(/^Tiếp$/);
+  await button(/^Hướng đầu:.*Sửa/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R5 · Sửa từ Xem lại trở về Xem lại', await s.step() === 'Xem lại');
+  await button(/^Chọn vết:.*Sửa/);
+  await s.tap('anh-chon-vet', 0.08, 0.08);
+  await button(/^Xác nhận điểm$/);
+  await check('R1 · Đổi điểm bắt buộc kiểm tra viền', await s.step() === 'Đường viền' && await s.has('can-kiem-lai'));
+  await check('R6 · Giữ đúng nhãn khoanh tay', await s.inFooter(/^Khoanh thủ công$/) && !(await s.inFooter(/^Xong, về Xem lại$/)));
+  await button(/^Khoanh thủ công$/);
+  await check('R6 · Mở đúng trình vẽ', await s.has('man-khoanh-tay'));
+  await back();
+  await button(/^Bỏ thay đổi$/);
+  await button(/^Tiếp tục, chưa có đường viền$/);
+  await check('R1 · Giữ nhãn để duyệt lại, không chuyển thẳng sang lưu', await s.has('buoc-vung-mo') && await s.inFooter(/^Xác nhận lại vùng mô$/));
+  await button(/^Xác nhận lại vùng mô$/);
+  await check('R1 · Sau xác nhận mới trở lại Xem lại', await s.step() === 'Xem lại');
+  await button(/^Chọn vết:.*Sửa/);
+  await s.tap('anh-chon-vet', 0.47, 0.52);
+  await button(/^Xác nhận điểm$/);
+  await button(/^Xác nhận đường viền$/);
+  await button(/^Xác nhận lại vùng mô$/);
+  await button(/^Đường viền:.*Sửa/);
+  await button(/^Bỏ đường viền$/);
+  await button(/^Giữ lại$/);
+  await check('R4 · Hủy bỏ viền giữ được viền cũ', await s.btn(/^Bỏ đường viền$/).isVisible());
+  await button(/^Bỏ đường viền$/);
+  await button(/^Bỏ đường viền$/);
+  await check('R4 · Bỏ viền cho chọn lại gợi ý, chỉnh hoặc tiếp tục không viền',
+    await s.btn(/^Xác nhận đường viền$/).isVisible() && await s.btn(/^Chỉnh đường viền$/).isVisible() && await s.btn(/^Tiếp tục, chưa có đường viền$/).isVisible());
+  await button(/^Tiếp tục, chưa có đường viền$/);
+  await button(/^Xác nhận lại vùng mô$/);
+  await check('R4 · Xem lại ghi đúng trạng thái không viền', (await s.body()).includes('Chưa có đường viền'));
+  await s.b.close();
+}
+
 (async () => {
   let s, t, r;
   // ================= N1, N2: phạm vi nền tối, màn camera =================
@@ -400,6 +512,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N1-08 luồng A (vết thương mới) dùng chung nền tối buồng chụp', (await s.bgOf('ngu-canh-chup')) === DARK, await s.bgOf('ngu-canh-chup'));
   await s.b.close();
 
+  await checkRevisions();
   const ok = results.filter((x) => x.ok).length;
   console.log(`\nTỔNG: ${ok}/${results.length} đạt`);
   fs.writeFileSync(path.join(OUT, 'ket-qua.json'), JSON.stringify(results, null, 2));
