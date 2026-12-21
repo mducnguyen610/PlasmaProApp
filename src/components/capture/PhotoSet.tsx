@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, Vie
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { SET_MAX as MAX, SET_RECOMMENDED } from '@/lib/captureSet';
-import { numeric, T } from '@/theme';
+import { numeric, primaryActionWeight, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
 
@@ -134,7 +134,7 @@ export function ReviewActions({ onDelete, onRetake, onClose }: { onDelete: () =>
     <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />
     <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
     <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: K.primary }}>
-      <Text style={{ color: K.bg, fontWeight: '700' }}>Xong</Text>
+      <Text style={{ color: K.bg, fontWeight: primaryActionWeight.doctor }}>Xong</Text>
     </Pressable>
   </View>;
 }

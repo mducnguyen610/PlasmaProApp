@@ -234,6 +234,8 @@ export const T = {
 
 /** Bác sĩ dùng chữ nội dung 18. Cỡ chữ trợ năng vẫn áp dụng sau khi quy đổi. */
 export const FONT_SCALE = 1;
+// Nút chính của bác sĩ dùng đúng tệp Bold. Mức 600 hiện dùng tệp Medium.
+export const primaryActionWeight = { doctor: '700', patient: '600', admin: '600', default: '600' } as const;
 export const ROLE_SCALE = { patient: FONT_SCALE, doctor: 1.125, admin: FONT_SCALE } as const;
 export function displaySize(size: number, scale: number) {
   if (scale === ROLE_SCALE.doctor) {

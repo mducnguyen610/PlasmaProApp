@@ -63,7 +63,7 @@ import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR,
 import { imageSourceLine } from '@/lib/woundImages';
 import { buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
-import { FONT_SCALE, inkFor, numeric, space, T } from '@/theme';
+import { FONT_SCALE, inkFor, numeric, primaryActionWeight, space, T } from '@/theme';
 
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
   const hit = photo?.ar?.centerHit;
@@ -1625,7 +1625,7 @@ export default function CaptureFlow() {
             accessibilityState={{ disabled: !canReview }}
             onPress={finishShooting} style={{ minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
               backgroundColor: !canReview ? K.surfaceMuted : K.primary }}>
-            <Text style={{ color: !canReview ? K.textSoft : K.bg, fontWeight: '700' }}>Tiếp</Text>
+            <Text style={{ color: !canReview ? K.textSoft : K.bg, fontWeight: primaryActionWeight.doctor }}>Tiếp</Text>
           </ActionPressable>
         </View>
       </View>}

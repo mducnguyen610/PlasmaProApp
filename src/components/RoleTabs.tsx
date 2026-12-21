@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useContext, useState, type ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { FontScaleContext, Text } from '@/components/Text';
+import { FontScaleContext, PrimaryActionWeightContext, Text } from '@/components/Text';
 import { TabBarHeight, FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
@@ -131,6 +131,7 @@ type Item = { route: BottomTabBarProps['state']['routes'][number]; index: number
  * hành động của nút giữa thành nút đầu tiên, các mục điều hướng xếp dọc. Cùng tab, cùng sự kiện tabPress như thanh đáy.
  */
 function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'> & { items: Item[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
+  const primaryWeight = useContext(PrimaryActionWeightContext);
   const insets = useSafeAreaInsets();
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: 12, gap: 4, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
@@ -142,7 +143,7 @@ function SideBar({ items, state, emitter, navigateToTab, fab }: Pick<BottomTabBa
         <Pressable onPress={fab.onPress} accessibilityRole="button" accessibilityLabel={fab.label}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.m, backgroundColor: pressed ? C.primaryPressed : C.primary, marginBottom: 16 })}>
           <Ionicons name={fab.icon} size={20} color={C.onPrimary} />
-          <Text style={{ color: C.onPrimary, fontWeight: '600', fontSize: T.small }}>{fab.title}</Text>
+          <Text style={{ color: C.onPrimary, fontWeight: primaryWeight, fontSize: T.small }}>{fab.title}</Text>
         </Pressable>
       ) : null}
       {items.filter((x) => !x.def.hidden).map((x) => {

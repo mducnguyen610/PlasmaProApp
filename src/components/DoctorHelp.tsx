@@ -11,7 +11,7 @@ import { NavCircle } from './NavCircle';
 import { FontScaleContext, Text, TextInput } from './Text';
 import { DEVICE_THRESHOLDS } from '@/lib/deviceCheck';
 import { doctorIssues, findHelp, groups, lessons, type Topic } from '@/lib/doctorHelp';
-import { C, doctorGroup, FONT_SCALE, inkFor, radius, T } from '@/theme';
+import { C, doctorGroup, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
 
 type Props = { topic?: Topic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -208,7 +208,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
           </View>}
         </ScrollView>
         {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.primary, marginHorizontal: 16, marginTop: 8 }]} onPress={close}>
-          <Text style={{ color: C.onPrimary, fontSize: T.titleM, fontWeight: '700' }}>Đã hiểu</Text>
+          <Text style={{ color: C.onPrimary, fontSize: T.titleM, fontWeight: primaryActionWeight.doctor }}>Đã hiểu</Text>
         </Pressable>}
       </View>
     </KeyboardAvoidingView>
