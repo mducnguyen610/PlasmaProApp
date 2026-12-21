@@ -472,13 +472,14 @@ export const lessons = {
     quick: [
       'Trong “Hình ảnh”, tìm theo mã bệnh nhân hoặc lọc theo khoảng thời gian chụp.',
       'Mở bộ ảnh đúng vị trí vết thương và lần khám.',
-      'Chạm từng ảnh thu nhỏ để xem chi tiết. Kiểm tra ảnh đại diện trước khi xem số đo.',
+      'Vuốt ngang hoặc chọn ảnh thu nhỏ. Chạm ảnh lớn để xem toàn màn hình.',
     ],
     purpose: 'Tìm lại ảnh của một lần khám và phân biệt ảnh dùng để đo với các ảnh bổ sung trong cùng bộ.',
     steps: [
       'Mở “Hình ảnh”. Nhập mã bệnh nhân hoặc lọc theo khoảng thời gian chụp. Nếu kết quả trống, kiểm tra lại bộ lọc đang dùng.',
       'Đối chiếu mã vết thương, vị trí và ngày khám trên kết quả trước khi mở bộ ảnh.',
-      'Chạm từng ảnh thu nhỏ để kiểm tra. Tìm ảnh được đánh dấu là ảnh đại diện khi cần đối chiếu đường viền và số đo.',
+      'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
+      'Chạm ảnh để phóng to. Trong chế độ toàn màn hình, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
     ],
     result: 'Các ảnh bổ sung cung cấp góc nhìn khác của cùng vết thương. Số đo của bộ ảnh gắn với ảnh đại diện.',
     note: 'Khi đổi ảnh đại diện, kiểm tra yêu cầu đo lại và xác nhận lại phiếu đánh giá.',

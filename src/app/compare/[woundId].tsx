@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { FullWoundPhoto } from '@/components/PhotoGallery';
+import { ExpandBadge } from '@/components/PhotoViewer';
 import { Text } from '@/components/Text';
 
 import { woundShortName } from '@/lib/woundLocation';
@@ -30,6 +32,7 @@ export default function Compare() {
   const { wound, patient, imagesOf, account } = useLookups();
   const { data } = useStore();
   const { width } = useWindowDimensions();
+  const [expanded, setExpanded] = useState<number | null>(null);
   const [align, setAlign] = useState(true);
   const [overlay, setOverlay] = useState(true);
   const stacked = width < 360;
@@ -42,7 +45,7 @@ export default function Compare() {
 
   // 08/12/2026: hai kiểu so sánh. "lan-kham": hai lượt khác nhau của cùng vết (chọn theo mã lượt, ngày, giờ, rồi ảnh);
   // "anh" kèm lanKham: hai ảnh (hai góc chụp) của cùng một lượt. Không có kiểu: như trước (mọi ảnh của vết).
-  const allImages = imagesOf(w.id);
+  const allImages = imagesOf(w.id).filter(i => i.patientId === p.id);
   const visits = woundVisits(w.id, allImages, data.evaluations, data.visits ?? []);
   const visitOf = (id: string) => visits.find((v) => v.imageIds.includes(id));
   const byVisit = kieu === 'lan-kham';
@@ -171,9 +174,10 @@ export default function Compare() {
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
               <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
-            <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
+            <Pressable onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
               <View style={{ overflow: 'hidden', borderRadius: 14 }}>
-                <OverlayPhoto im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={overlay} rotate={i === 1 ? rotation : 0} />
+                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={overlay} rotate={i === 1 ? rotation : 0} />
+                <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
@@ -187,6 +191,11 @@ export default function Compare() {
           </View>
         ))}
       </View>
+      {expanded !== null && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setExpanded(null)}>
+        <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={overlay}
+          title={`${expanded ? 'Sau' : 'Trước'} · ${w.code} · ${dayText(expanded ? B : A)}`}
+          close={() => setExpanded(null)} swipe={step => setExpanded(Math.min(1, Math.max(0, expanded + step)))} />
+      </Modal>}
     </Screen>
   );
 }

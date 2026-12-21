@@ -34,26 +34,45 @@ function Canvas({ source, title, ratio, layer, onRatio }: Photo & { onRatio?: (r
   </View>;
 }
 
-export function PhotoLightbox({ onClose, closeLabel, ...photo }: Photo & { onClose: () => void; closeLabel?: string }) {
+type ViewerProps = {
+  title: string; onClose: () => void; closeLabel?: string;
+  children: ReactNode; onSwipe?: (step: number) => void; imageKey?: string; testID?: string;
+};
+
+export function FullscreenPhoto({ title, onClose, closeLabel, children, onSwipe, imageKey, testID }: ViewerProps) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const [visible, setVisible] = useState(true);
+  return <SurfaceContext.Provider value="stage">
+    <View testID="xem-anh-lon" style={{ flex: 1, backgroundColor: stage.bg, paddingTop: insets.top,
+      paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
+      {visible && <View testID="thanh-xem-anh" style={styles.bar}>
+        <Text style={[styles.label, { flex: 1 }]}>{title}</Text>
+        <NavCircle action="close" dark label={closeLabel ?? 'Đóng ảnh'} onPress={onClose} />
+      </View>}
+      <ZoomSurface key={width + ':' + height + ':' + imageKey} controls={visible} testID={testID ?? 'anh-phong-to'}
+        onSwipe={onSwipe} onTap={() => setVisible(v => !v)}>
+        {children}
+      </ZoomSurface>
+    </View>
+  </SurfaceContext.Provider>;
+}
+
+export function PhotoLightbox({ onClose, closeLabel, ...photo }: Photo & { onClose: () => void; closeLabel?: string }) {
   return <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-    <SurfaceContext.Provider value="stage">
-      <View testID="xem-anh-lon" style={{ flex: 1, backgroundColor: stage.bg, paddingTop: insets.top,
-        paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
-        <View style={styles.bar}>
-          <Text style={[styles.label, { flex: 1 }]}>{photo.title}</Text>
-          <NavCircle action="close" dark label={closeLabel ?? 'Đóng ảnh'} onPress={onClose} />
-        </View>
-        <ZoomSurface key={width + ':' + height} controls testID="anh-phong-to">
-          <Canvas {...photo} />
-        </ZoomSurface>
-      </View>
-    </SurfaceContext.Provider>
+    <FullscreenPhoto title={photo.title} onClose={onClose} closeLabel={closeLabel}>
+      <Canvas {...photo} />
+    </FullscreenPhoto>
   </Modal>;
 }
 
-type PreviewProps = Photo & { label: string; testID?: string; titleID?: string; compact?: boolean | 'grid'; onOpen?: () => void };
+export function ExpandBadge({ compact, testID }: { compact?: boolean; testID?: string }) {
+  return <View testID={testID} pointerEvents="none" style={[styles.badge, compact && styles.small]}>
+    <Ionicons name="expand-outline" size={compact ? 16 : 21} color={stage.text} />
+  </View>;
+}
+
+type PreviewProps = Photo & { label: string; testID?: string; compact?: boolean | 'grid'; onOpen?: () => void };
 
 export function PhotoPreview(props: PreviewProps) {
   const { source } = props;
@@ -61,21 +80,17 @@ export function PhotoPreview(props: PreviewProps) {
   return <Preview key={id} {...props} />;
 }
 
-function Preview({ label, testID, titleID, compact, onOpen, ...photo }: PreviewProps) {
+function Preview({ label, testID, compact, ...photo }: PreviewProps) {
   const [open, setOpen] = useState(false);
   const [aspect, setAspect] = useState(photo.ratio ?? 4 / 3);
   const { height } = useWindowDimensions();
   return <>
-    <Pressable testID={testID} accessibilityRole={onOpen ? 'button' : 'imagebutton'} accessibilityLabel={label}
-      onPress={onOpen ?? (() => setOpen(true))} style={({ pressed }) => [styles.frame, compact === 'grid' ? styles.grid : compact && styles.compact, pressed && { opacity: 0.8 }]}>
+    <Pressable testID={testID} accessibilityRole="imagebutton" accessibilityLabel={label}
+      onPress={() => setOpen(true)} style={({ pressed }) => [styles.frame, compact === 'grid' ? styles.grid : compact && styles.compact, pressed && { opacity: 0.8 }]}>
       <View style={compact ? { flex: 1 } : { width: '100%', aspectRatio: Math.min(2, Math.max(0.75, aspect)), maxHeight: Math.max(192, height * 0.48) }}>
         <Canvas {...photo} onRatio={setAspect} />
       </View>
-      {compact ? <View style={styles.badge}><Ionicons name="expand-outline" size={16} color={stage.text} /></View> :
-        <View style={styles.bar}>
-          <Text testID={titleID} style={[styles.label, { flex: 1 }]}>{photo.title}</Text>
-          <Ionicons name={onOpen ? 'chevron-forward' : 'expand-outline'} size={20} color={stage.text} />
-        </View>}
+      <ExpandBadge compact={!!compact} />
     </Pressable>
     {open && <PhotoLightbox {...photo} onClose={() => setOpen(false)} />}
   </>;
@@ -85,7 +100,8 @@ const styles = StyleSheet.create({
   frame: { borderRadius: 16, overflow: 'hidden', backgroundColor: stage.surface },
   grid: { width: '100%', aspectRatio: 1, borderRadius: 12 },
   compact: { width: 72, height: 72, alignSelf: 'center', marginVertical: 6, borderRadius: 10 },
-  badge: { position: 'absolute', bottom: 2, right: 2, backgroundColor: stage.surface, borderRadius: 6, padding: 3 },
+  badge: { position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(12,20,28,0.7)', borderRadius: 20, padding: 9 },
+  small: { top: 3, right: 3, borderRadius: 8, padding: 4 },
   canvas: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: stage.bg },
   bar: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, minHeight: 46, alignItems: 'center', backgroundColor: stage.surface },
   label: { color: stage.text, fontWeight: '600', fontSize: T.small, paddingVertical: 8 },

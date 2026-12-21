@@ -5,7 +5,7 @@ const [base, out] = process.argv.slice(2);
 async function run() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ hasTouch: true });
     page.setDefaultTimeout(8000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -34,6 +34,56 @@ async function run() {
       }
       localStorage.setItem(key, JSON.stringify(d));
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
+    const touch = await page.context().newCDPSession(page);
+    async function swipe(element, dir) {
+      const box = await element.boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      for (let i = -5; i <= 5; i++) {
+        await touch.send('Input.dispatchTouchEvent', { type: i === -5 ? 'touchStart' : 'touchMove', touchPoints: [{ x: x + dir*i*14, y }] });
+        await page.waitForTimeout(22);
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(450);
+    }
+    for (const [width, height] of [[320,568], [390,844]]) {
+      await page.setViewportSize({ width, height });
+      const gallery = page.getByTestId('anh-xem-truoc');
+      const modal = page.getByTestId('xem-anh-lon');
+      const controls = page.getByTestId('thanh-xem-anh');
+      const canvas = page.getByTestId('anh-toan-man-hinh');
+      const info = page.getByTestId('thong-tin-xem-truoc');
+      const button = name => page.getByRole('button', { name, exact: true });
+      await page.goto(base + '/wound-history/w-3/anh/IMG9105');
+      await gallery.waitFor();
+      await page.waitForTimeout(450);
+      if (out) await page.screenshot({ path: out + '/album-' + width + '.png' });
+      assert.equal(await page.getByTestId('album-mini-IMG9102').count(), 0);
+      await gallery.tap();
+      await controls.waitFor();
+      await canvas.tap();
+      await controls.waitFor({ state: 'hidden' });
+      await canvas.tap();
+      await controls.waitFor();
+      await button('Phóng 2 lần').tap();
+      await swipe(canvas, -1);
+      assert((await info.innerText()).includes('IMG9105'));
+      assert((await canvas.locator('img').first().boundingBox()).height > height);
+      await button('Phóng 1 lần').tap();
+      await swipe(canvas, -1);
+      assert((await info.innerText()).includes('IMG9101'), await info.innerText());
+      assert(await modal.isVisible());
+      await button('Đóng ảnh').tap();
+      await modal.waitFor({ state: 'hidden' });
+      await swipe(gallery, 1);
+      assert(!(await modal.isVisible()));
+      assert((await info.innerText()).includes('IMG9105'), await info.innerText());
+      await page.getByTestId('album-mini-IMG9104').click();
+      await page.getByTestId('anh-lon-IMG9104').waitFor();
+      assert(await button('Ảnh sau').isDisabled());
+      await button('Xem chi tiết').click();
+      await page.waitForURL('**/images/IMG9104');
+      console.log('PASS album, vuốt và ẩn điều khiển', width);
+    }
     for (const [width, height] of [[320,568], [390,844]]) {
       await page.setViewportSize({ width, height });
       for (const id of ['IMG9105','IMG9104','IMG9103']) {
@@ -79,6 +129,61 @@ async function run() {
       await page.waitForFunction(w => Math.abs(document.querySelector('[data-testid="anh-toan-man-hinh"] svg').getBoundingClientRect().width - 2*w) < 1, size.width);
       console.log('PASS lớp nhãn', id);
     }
+    await page.goto(base + '/compare/w-3?truoc=IMG9105&sau=IMG9104');
+    await page.getByTestId('khung-anh-truoc').click();
+    const header = page.getByTestId('thanh-xem-anh');
+    await header.waitFor();
+    assert((await header.innerText()).includes('Trước'));
+    await swipe(page.getByTestId('anh-toan-man-hinh'), -1);
+    assert((await header.innerText()).includes('Sau'));
+    await page.getByRole('button', { name: 'Đóng ảnh' }).click();
+    await page.getByTestId('khung-anh-sau').waitFor();
+    console.log('PASS cặp ảnh so sánh');
+
+    await page.evaluate(() => {
+      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+      const ids = ['IMG9105', 'IMG9104'];
+      ids.forEach((id, i) => Object.assign(d.images.find(x => x.id === id), {
+        captureSetId: 'SET-TEST', visitId: 'V-S', setRole: i ? 'supporting' : 'representative', setSeq: i+1,
+      }));
+      d.captureSets = [{ id: 'SET-TEST', patientId: 'p-3', woundId: 'w-3', visitId: 'V-S', imageIds: ids,
+        representativeImageId: ids[0], status: 'active' }];
+      localStorage.setItem(key, JSON.stringify(d));
+    });
+    await page.goto(base + '/wound-history/w-3/anh/IMG9105?album=1');
+    await page.getByTestId('anh-xem-truoc').tap();
+    await header.waitFor();
+    await swipe(page.getByTestId('anh-toan-man-hinh'), -1);
+    assert.match(await header.innerText(), /Bổ\s+sung/);
+    await page.getByRole('button', { name: 'Đóng ảnh' }).tap();
+    assert.equal(await page.getByTestId('album-mini-IMG9101').count(), 0);
+    await page.getByRole('button', { name: 'Về ảnh đại diện' }).tap();
+    await page.getByTestId('anh-lon-IMG9105').waitFor();
+    console.log('PASS bộ ảnh, vai trò và ảnh đại diện');
+
+    const patient = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    patient.setDefaultTimeout(8000);
+    patient.on('pageerror', e => errors.push(e.message));
+    await patient.goto(base);
+    await require('./chon-vai-tro.cjs')(patient, 'benhnhan');
+    await patient.evaluate(() => {
+      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+      const baseImage = d.images[0];
+      d.images = [0,1,2,3,4].map(i => ({ ...baseImage, id: 'PAT' + i, woundId: 'w-1',
+        patientId: i === 4 ? 'p-2' : 'p-1', status: i === 3 ? 'excluded' : 'labeled',
+        sharedWithPatientAt: i === 2 ? undefined : new Date().toISOString() }));
+      localStorage.setItem(key, JSON.stringify(d));
+    });
+    await patient.goto(base + '/wound-history/w-1/anh/PAT0');
+    await patient.getByTestId('album-mini-PAT1').waitFor();
+    assert.equal(await patient.locator('[data-testid^="album-mini-"]').count(), 2);
+    assert.equal(await patient.getByTestId('screen-footer').count(), 0);
+    await patient.getByTestId('anh-xem-truoc').click();
+    await patient.getByTestId('thanh-xem-anh').waitFor();
+    await patient.goto(base + '/wound-history/w-1/anh/PAT2');
+    await patient.getByText('Không tìm thấy', { exact: true }).first().waitFor();
+    assert.equal(await patient.getByTestId('anh-xem-truoc').count(), 0);
+    console.log('PASS quyền xem của bệnh nhân');
     const admin = await browser.newPage({ viewport: { width: 320, height: 568 } });
     admin.setDefaultTimeout(8000);
     admin.on('pageerror', e => errors.push(e.message));

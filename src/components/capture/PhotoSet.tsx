@@ -73,15 +73,18 @@ export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: strin
   </ZoomSurface>;
 }
 
-export function ZoomSurface({ children, testID, onSwipe, controls }: {
-  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean;
+export function ZoomSurface({ children, testID, onSwipe, onTap, controls }: {
+  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean; onTap?: () => void;
 }) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const bounds = useRef({ width: 0, height: 0 });
   const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
+  const moved = useRef(false);
   const move = (event: GestureResponderEvent, begin = false) => {
     const [a, b] = event.nativeEvent.touches;
     if (!a) return;
+    if (begin) moved.current = false;
+    if (b || (!begin && Math.hypot(a.pageX - start.current.px, a.pageY - start.current.py) > 10)) moved.current = true;
     const distance = b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
     const base = start.current;
     if (begin || !!distance !== !!base.distance) {
@@ -101,12 +104,16 @@ export function ZoomSurface({ children, testID, onSwipe, controls }: {
   const K = useInk();
   return <View style={{ flex: 1 }}>
     <View testID={testID} style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}
+    accessibilityRole={onTap ? 'button' : undefined} accessibilityLabel={onTap ? 'Ẩn hoặc hiện điều khiển' : undefined}
+    onAccessibilityTap={onTap}
     onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}
     onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
     onResponderMove={(e) => move(e)} onResponderRelease={(e) => {
       const base = start.current;
-      const dx = e.nativeEvent.pageX - base.px;
-      const dy = e.nativeEvent.pageY - base.py;
+      const end = e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent;
+      const dx = end.pageX - base.px;
+      const dy = end.pageY - base.py;
+      if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) onTap?.();
       if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) onSwipe?.(dx < 0 ? 1 : -1);
     }}>
     <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
