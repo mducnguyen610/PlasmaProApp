@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
-import { AppIcon } from './AppIcon';
+import { AppIcon, type AppIconName } from './AppIcon';
 import { GuideSteps, reading } from './GuideSteps';
 import { CaptureDocument } from './CaptureDocument';
 import { NavCircle } from './NavCircle';
@@ -13,7 +13,6 @@ import { DEVICE_THRESHOLDS } from '@/lib/deviceCheck';
 import { doctorIssues, findHelp, groups, lessons, type Topic } from '@/lib/doctorHelp';
 import { C, doctorGroup, FONT_SCALE, inkFor, radius, T } from '@/theme';
 
-type Icon = ComponentProps<typeof Ionicons>['name'];
 type Props = { topic?: Topic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const row = { flexDirection: 'row', alignItems: 'center', gap: 10 } as const;
@@ -46,7 +45,7 @@ function Illustration({ id }: { id: Topic }) {
     </View>
   </View>;
   if (!['capture','fit','calib','head','target','outline','tissue','verify'].includes(id))
-    return <Ionicons name={groups[groupOf(id)][1]} size={44} color={C.primary} />;
+    return <AppIcon name={groups[groupOf(id)][1]} size={44} color={C.primary} />;
   const points = id === 'calib' ? [] : id === 'outline' ? [[30,47],[69,21],[108,47],[69,73]] : [[69,47]];
   return <Svg width={158} height={92} viewBox="0 0 158 92">
     <Rect x={5} y={3} width={148} height={86} rx={12} fill={C.card} />
@@ -100,10 +99,10 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
     push({ screen: 'chapter', chapter: index, articleId: start });
   }
   const heading = documentOpen ? 'Tài liệu buồng chụp' : sheet ? lessons[sheet].title : screen === 'chapter' ? chapters[chapter][0] : 'Hướng dẫn sử dụng';
-  const link = (label: string, icon: Icon, onPress: () => void) =>
-    <Pressable key={label} accessibilityRole="button" onPress={onPress} style={({pressed}) => [row, { minHeight: 60, padding: 12,
+  const link = (label: string, icon: AppIconName, onPress: () => void) =>
+    <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed}) => [row, { minHeight: 60, padding: 12,
       backgroundColor: pressed ? K.primarySoft : K.card, borderRadius: radius.m }]}>
-      <Ionicons name={icon} color={K.primary} size={23} />
+      <AppIcon name={icon} color={K.primary} size={23} />
       <Text style={{ color: K.text, flex: 1, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
       <Ionicons name="chevron-forward" color={K.textSoft} size={19} />
     </Pressable>;
@@ -179,7 +178,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 </View>)}
                 {paragraph(`Ứng dụng cảnh báo khi pin còn ${Math.round(DEVICE_THRESHOLDS.batteryLowFraction * 100)}% trở xuống hoặc bộ nhớ trống dưới ${DEVICE_THRESHOLDS.storageLowBytes / (1024 * 1024)} MB.`)}
               </View>}
-            </> : <View style={card}>{ids.map(id => link(lessons[id].title, 'book-outline', () => read(chapter, id)))}</View>}
+            </> : <View style={card}>{ids.map(id => link(lessons[id].title, groups[groupOf(id)][1], () => read(chapter, id)))}</View>}
           </> : <>
             <View style={[row, { borderWidth: 1, borderColor: K.border, borderRadius: radius.m, paddingHorizontal: 12 }]}>
               <Ionicons name="search-outline" size={22} color={K.textSoft} />
@@ -187,7 +186,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 placeholderTextColor={K.textSoft} style={{ color: K.text, fontSize: T.titleM, flex: 1, minHeight: 48 }} />
               {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa tìm kiếm" style={touch} onPress={() => setQuery('')}><Ionicons name="close-circle" size={22} color={K.textSoft} /></Pressable>}
             </View>
-            {query.trim() ? (matches.length ? <View style={card}>{matches.map(id => link(lessons[id].title, 'book-outline', () => read(groupOf(id), id)))}</View> :
+            {query.trim() ? (matches.length ? <View style={card}>{matches.map(id => link(lessons[id].title, groups[groupOf(id)][1], () => read(groupOf(id), id)))}</View> :
               <Text style={{ ...reading, color: K.text }}>Không tìm thấy hướng dẫn phù hợp. Hãy thử từ khóa khác.</Text>) : <>
               <View style={{ ...card, padding: 12, gap: 8 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Chụp ảnh và gán nhãn" onPress={() => read(captureIndex)} style={[row, { flexWrap: 'wrap' }]}>
@@ -205,7 +204,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
           {!documentOpen && !sheet && showDocument && <View style={card}>{documentLink()}</View>}
           {!!sheet && related[sheet] && <View style={{ gap: 8 }}>
             {section('Xem thêm')}
-            <View style={card}>{related[sheet]?.map(id => link(lessons[id].title, 'book-outline', () => read(groupOf(id), id)))}</View>
+            <View style={card}>{related[sheet]?.map(id => link(lessons[id].title, groups[groupOf(id)][1], () => read(groupOf(id), id)))}</View>
           </View>}
         </ScrollView>
         {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.primary, marginHorizontal: 16, marginTop: 8 }]} onPress={close}>

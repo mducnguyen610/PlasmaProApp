@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon';
 import { confirm, notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -9,7 +10,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { CARE_ITEMS, LIFECYCLE } from '@/lib/maintenance';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, size, space, T } from '@/theme';
 
 /**
  * Giai đoạn B (CN4 D1, D3, D5, XN-09): việc của bác sĩ với máy: xem trạng thái, đánh dấu Đã khử khuẩn sau thu hồi (máy về Sẵn sàng),
@@ -34,7 +35,10 @@ export function DeviceManageCard({ device }: { device: Device }) {
   const faultOwner = patient(device.fault?.patientId);
   return (
     <Card testID="quan-ly-may" style={{ gap: 10 }}>
-      <SectionTitle icon="plasma-device">Trạng thái thiết bị</SectionTitle>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        <AppIcon name="plasma-device" size={size.icon.l} color={C.primary} />
+        <Text accessibilityRole="header" style={{ flex: 1, fontSize: T.titleM, fontWeight: '700', color: C.text }}>Trạng thái thiết bị</Text>
+      </View>
       <View style={{ flexDirection: 'row' }}><Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} icon={st === 'fault' ? 'warning-outline' : undefined} /></View>
       <InfoRow label="Số sê-ri" value={device.serial || '—'} />
       <InfoRow label="Dòng máy" value={device.model} />
