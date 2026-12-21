@@ -1,7 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 import { recognizeV5, V5_ID, V5_VERSION } from './v5';
-export { forTarget, V5_ID } from './v5';
 
 import { detectInPhoto } from '@/lib/capture/analyzeImage';
 import { detectWound, DETECTOR_ID } from '@/lib/capture/woundDetect';
@@ -9,6 +8,7 @@ import { detectWound, DETECTOR_ID } from '@/lib/capture/woundDetect';
 import type { WoundRecognizer } from './recognizer';
 import { fromColorDetection } from './result';
 
+export { forTarget, V5_ID } from './v5';
 export type { RecognitionResult } from './result';
 export type { WoundRecognizer } from './recognizer';
 
