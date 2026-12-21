@@ -1,5 +1,6 @@
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Image } from 'expo-image';
 import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -144,8 +145,8 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
           badges,
         }} />
       {!mode ? <View testID="cong-cu-vung-mo" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
-        <IconAct testID="hoan-tac-vung" icon="arrow-undo-outline" label="Hoàn tác" disabled={!history.length} onPress={() => travel(true)} />
-        <IconAct testID="lam-lai-vung" icon="arrow-redo-outline" label="Làm lại" disabled={!future.length} onPress={() => travel(false)} />
+        <IconAct testID="hoan-tac-vung" icon="capture-undo" label="Hoàn tác" disabled={!history.length} onPress={() => travel(true)} />
+        <IconAct testID="lam-lai-vung" icon="capture-redo" label="Làm lại" disabled={!future.length} onPress={() => travel(false)} />
       </View> : null}
     </View>;
   }
@@ -228,13 +229,13 @@ function Legend({ regions, outline }: { regions: TissueRegion[]; outline: boolea
 }
 
 /** Nút biểu tượng vuông 48 (Phóng, Hoàn tác, Làm lại); tên đầy đủ ở nhãn trợ năng. */
-function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; disabled?: boolean; testID?: string }) {
+function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: AppIconName; onPress: () => void; disabled?: boolean; testID?: string }) {
   const C = useInk();
   const onStage = useSurface() === 'stage';
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
       style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? C.primarySoft : C.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
-      <Ionicons name={icon} size={22} color={onStage ? stage.text : C.primary} />
+      <AppIcon name={icon} size={22} color={onStage ? stage.text : C.primary} />
     </Pressable>
   );
 }
