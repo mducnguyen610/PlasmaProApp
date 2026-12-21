@@ -14,7 +14,7 @@ import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, radius, shadow, space, T } from '@/theme';
+import { C, primaryActionWeight, radius, shadow, space, T } from '@/theme';
 
 // Chỉ lỗi máy dùng số đỏ trên ô chức năng.
 const tilesFor = (t: { faults: number }): HomeTile[] => [
@@ -54,7 +54,7 @@ export default function DoctorHome() {
           style={({ pressed }) => ({ ...shadow, minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
           <Ionicons name="barcode-outline" size={30} color={C.onPrimary} />
-          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>Quét mã bệnh nhân</Text>
+          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>Quét mã bệnh nhân</Text>
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>

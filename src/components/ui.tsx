@@ -14,7 +14,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { useInk, useSurface } from '@/components/surface';
-import { MONO, Text, TextInput } from '@/components/Text';
+import { MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { Role, WoundImage } from '@/lib/types';
@@ -519,6 +519,7 @@ export function Button({
   armAfterMs?: number;
 }) {
   // 30/11/2026: nút phụ dùng nền trắng viền xanh (outline). 01/12/2026: áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
+  const primaryWeight = useContext(PrimaryActionWeightContext);
   const inFooter = !!useContext(ActionLock);
   const Target = inFooter && variantProp !== 'dangerSolid' && variantProp !== 'danger' ? ActionPressable : Pressable;
   const neutral = inFooter && (variantProp === 'secondary' || variantProp === 'ghost');
@@ -535,7 +536,7 @@ export function Button({
   const inner = (
     <>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <AppIcon name={icon} size={18} color={fg} /> : null}
-      <Text style={[s.btnText, { color: fg }]}>{label}</Text>
+      <Text style={[s.btnText, { color: fg }, variant === 'primary' && { fontWeight: primaryWeight }]}>{label}</Text>
     </>
   );
   const btn = (
@@ -612,13 +613,14 @@ export function Field({ label, hint, error, optional, ...props }: TextInputProps
 export function Choices<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; a11y?: string }[]; onChange: (v: T) => void }) {
   const K = useInk();
   const onStage = useSurface() === 'stage';
+  const primaryWeight = useContext(PrimaryActionWeightContext);
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityLabel={o.a11y ?? o.label} accessibilityState={{ checked: on, selected: on }} aria-checked={on} style={[s.choice, onStage && { backgroundColor: stage.surface, borderColor: stage.border }, on && { backgroundColor: C.primary, borderColor: onStage ? stage.accent : C.primary }]}>
-            <Text style={{ color: on ? C.onPrimary : K.textBody, fontWeight: on ? '600' : '500', fontSize: T.small }}>{o.label}</Text>
+            <Text style={{ color: on ? C.onPrimary : K.textBody, fontWeight: on ? primaryWeight : '500', fontSize: T.small }}>{o.label}</Text>
           </Pressable>
         );
       })}

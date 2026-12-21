@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 
 import { displayText, readingLine } from '@/lib/typography';
 import { useInk } from '@/components/surface';
-import { displaySize, F, FONT_SCALE, T } from '@/theme';
+import { displaySize, F, FONT_SCALE, primaryActionWeight, T } from '@/theme';
 
 /** Font đơn cách: Menlo chỉ có trên iOS; Android dùng họ 'monospace' của hệ thống. */
 export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -21,6 +21,8 @@ function withGoogleSansFlex(style: TextProps['style'], base: TextStyle): TextSty
 
 /** Hệ số cỡ chữ (ROLE_SCALE, FONT_SCALE trong theme.ts). Mặc định FONT_SCALE để màn chưa đăng nhập cùng thang chữ. */
 export const FontScaleContext = createContext<number>(FONT_SCALE);
+// Tách khỏi cỡ chữ và màu nền để giữ độ đậm cả trong hộp thoại, hướng dẫn và buồng chụp.
+export const PrimaryActionWeightContext = createContext<'600' | '700'>(primaryActionWeight.default);
 /** Cỡ chữ hiển thị cho chữ vẽ ngoài Text (nhãn SVG của biểu đồ), cùng quy tắc với Text. */
 export function useScaledSize(size: number): number {
   const k = useContext(FontScaleContext);

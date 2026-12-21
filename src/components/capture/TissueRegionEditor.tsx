@@ -12,7 +12,7 @@ import { Text } from '@/components/Text';
 import { pointInPolygon } from '@/lib/captureSteps';
 import { clamp01, type Point } from '@/lib/imageLabel';
 import { centroid, newRegionId, polygonProblem, REGION_TISSUES, starterPolygon, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
-import { C as LIGHT, stage, T } from '@/theme';
+import { C as LIGHT, primaryActionWeight, stage, T } from '@/theme';
 
 const OFFSETS: Point[] = [[0, 0], [0.2, 0], [0, 0.2], [0.2, 0.2], [-0.2, 0], [0, -0.2]];
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -247,7 +247,7 @@ function Act({ label, icon, onPress, disabled, primary, testID, wide }: { label:
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={{ flex: wide ? undefined : 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, borderRadius: wide ? 14 : 10, borderWidth: 1, borderColor: primary ? LIGHT.primary : C.cardBorder, backgroundColor: primary ? LIGHT.primary : onStage ? 'transparent' : C.card, opacity: disabled ? 0.5 : 1 }}>
       <Ionicons name={icon} size={18} color={primary ? C.onPrimary : onStage ? stage.textBody : C.primary} />
-      <Text style={{ color: primary ? C.onPrimary : onStage ? stage.text : C.primary, fontWeight: '600', flexShrink: 1, fontSize: wide ? T.body : T.small }}>{label}</Text>
+      <Text style={{ color: primary ? C.onPrimary : onStage ? stage.text : C.primary, fontWeight: primary ? primaryActionWeight.doctor : '600', flexShrink: 1, fontSize: wide ? T.body : T.small }}>{label}</Text>
     </Pressable>
   );
 }
