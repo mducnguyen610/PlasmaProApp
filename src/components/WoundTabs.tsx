@@ -35,7 +35,7 @@ import type { Patient, Wound } from '@/lib/types';
 import { areaStats, openVisit, photoVisits, type CompareLine } from '@/lib/visits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { imageSourceLine } from '@/lib/woundImages';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, stage, numeric, radius, space, T } from '@/theme';
 
 export function useWoundSelection(w: Wound, photo: boolean, initialImage?: string) {
   const { visits, loose, images } = useWoundVisits(w);
@@ -99,7 +99,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
     router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', ...(openRec ? { visitId: openRec.id } : { lanKham: 'moi' }) } });
   };
   const canCapture = canEdit && w.status !== 'closed';
-  const maxH = Math.max(192, Math.round(useWindowDimensions().height * 0.31));
+  const maxH = Math.max(192, Math.round(useWindowDimensions().height * 0.43));
   const overlayable = !!im && hasOverlay(im);
   const comparable = choices.length >= 2;
   const history = choices.map(c => c.visit).reverse().filter(v => v !== visit);
@@ -115,7 +115,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Bắt đầu lần khám mới', icon: 'add', onPress: work.start });
   }
   const enlarge = () => im && router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id, full: '1', overlay: overlay ? '1' : '0' } });
-  const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' } as const;
+  const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: stage.surfaceHi, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 16 }} testID="tab-anh">
       {comparable ? <>
@@ -151,25 +151,23 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
           {menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null}
         </View>
         {im ? <>
-        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)} style={{ borderRadius: radius.card, overflow: 'hidden' }}>
+        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)} style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: stage.bg }}>
           {pageW > 0 ? <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={64} testID="vuot-anh"
             accessibilityLabel={`Ảnh ${idx + 1} trên ${list.length}, vuốt ngang để chuyển ảnh`}
             onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== chosen && Math.abs(e.nativeEvent.contentOffset.x - i * pageW) < 1) select(t.id); }}>
-            {list.map((x) => <Pressable accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh" onPress={enlarge} key={x.id}><OverlayPhoto testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} /></Pressable>)}
+            {list.map((x) => <Pressable accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh" onPress={enlarge} style={{ justifyContent: 'center' }} key={x.id}><OverlayPhoto testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} /></Pressable>)}
           </ScrollView> : null}
-          <View style={{ position: 'absolute', bottom: 10, right: 10, gap: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, gap: 8, backgroundColor: stage.surface }}>
+            <Text style={[{ flex: 1, color: stage.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{`Ảnh ${idx + 1}/${list.length}`}</Text>
             <Pressable testID="phong-to-anh" accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}`} style={roundBtn}
               onPress={enlarge}>
-              <Ionicons name="expand-outline" size={22} color={C.text} />
+              <Ionicons name="expand-outline" size={22} color={stage.text} />
             </Pressable>
             {overlayable ? <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }} aria-checked={overlay}
               accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(!overlay)} style={[roundBtn, overlay ? { backgroundColor: C.primary } : null]}>
-              <Ionicons name="layers-outline" size={22} color={overlay ? C.onPrimary : C.text} />
+              <Ionicons name="layers-outline" size={22} color={stage.text} />
             </Pressable> : null}
           </View>
-          {list.length > 1 ? <View style={{ position: 'absolute', left: 10, top: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: C.scrim }}>
-            <Text style={[{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }, numeric]}>{`${idx + 1}/${list.length}`}</Text>
-          </View> : null}
         </View>
         {list.length > 1 ? <ScrollView horizontal testID="dai-anh" contentContainerStyle={{ gap: 8 }}>
           {list.map((x,i) => <Pressable key={x.id} testID={`bo-anh-${x.setSeq ?? i + 1}`} accessibilityRole="imagebutton"

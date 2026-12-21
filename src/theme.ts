@@ -199,8 +199,9 @@ export const shadow = {
 // 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
 export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
-/** Nhóm chức năng bác sĩ trên nền trắng, không dùng bóng. */
-export const doctorGroup = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
+/** Bóng cho nhóm ngoài cùng. Các ô lựa chọn bên trong vẫn dùng viền. */
+export const doctorGroup = { ...raised, borderRadius: radius.card } as const;
+export const doctorOption = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
 
 export const F = {
   regular: 'GoogleSansFlex-Regular',
@@ -231,13 +232,17 @@ export const T = {
   timerLarge: 56,
 } as const;
 
-/**
- * Hệ số cỡ chữ hiển thị. 15/12/2026 (chủ dự án chốt khi duyệt PR 98): đưa từ 1,125 về 1,0 cho cả ba vai trò và màn chưa đăng nhập,
- * cỡ hiển thị = token T (body 16, small 15, caption 14, titleM 18, titleL 20, screenTitle 22). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
- * (Text không tắt allowFontScaling). Trước đó (02/12..15/12/2026) là 1,125: body hiển thị 18.
- */
+/** Bác sĩ dùng chữ nội dung 18. Cỡ chữ trợ năng vẫn áp dụng sau khi quy đổi. */
 export const FONT_SCALE = 1;
-export const ROLE_SCALE = { patient: FONT_SCALE, doctor: FONT_SCALE, admin: FONT_SCALE } as const;
+export const ROLE_SCALE = { patient: FONT_SCALE, doctor: 1.125, admin: FONT_SCALE } as const;
+export function displaySize(size: number, scale: number) {
+  if (scale === ROLE_SCALE.doctor) {
+    if (size <= T.small) return T.body;
+    if (size === T.screenTitle) return T.stat;
+    if (size === T.titleL) return T.screenTitle;
+  }
+  return Math.max(scale >= FONT_SCALE ? MIN_DISPLAY_FONT : 0, Math.round(size * scale));
+}
 /** Áp dụng cho cả ba vai trò, kể cả các màn còn đặt cỡ chữ trực tiếp. */
 export const MIN_DISPLAY_FONT = T.caption;
 

@@ -25,7 +25,8 @@ import { IssueNotice } from '@/components/RecordParts';
 import { OutlineEditor } from '@/components/OutlineEditor';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { NavCircle } from '@/components/NavCircle';
+import { FontScaleContext, Text } from '@/components/Text';
 import { ActionPressable, BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { ReferencePhoto } from '@/components/assessment/ReferencePhoto';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
@@ -61,7 +62,7 @@ import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR,
 import { imageSourceLine } from '@/lib/woundImages';
 import { buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
-import { inkFor, numeric, space, T } from '@/theme';
+import { FONT_SCALE, inkFor, numeric, space, T } from '@/theme';
 
 function roiFrom(d: RecognitionResult | null): Roi {
   if (!d?.found || !d.box) return DEFAULT_ROI;
@@ -1698,7 +1699,7 @@ export default function CaptureFlow() {
   const title = preview ? 'Xem ảnh' : annotating ? tissueTitle : drawingNow ? 'Chỉnh đường viền'
     : manualNow ? 'Nhập diện tích' : shortStep ?? STEP_LABEL[name];
   const identity = <Header back onBack={previousStep} disabled={pending} title={title} titleTestID="ten-buoc"
-    backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Đóng' : 'Quay lại'}
+    backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Quay lại bộ ảnh' : 'Quay lại'}
     help={resumeDraft ? 'draft' : candidate ? 'photo' : name === 'capture' && (visitUndecided || changingVisit) ? 'visit' : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
     rightInline right={hasMenu ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
       accessibilityState={{ expanded: draftMenu, disabled: pending }} disabled={pending} onPress={() => setDraftMenu(true)}
@@ -1718,6 +1719,10 @@ export default function CaptureFlow() {
       <View style={{ flex: 1, backgroundColor: K.scrim, paddingTop: insets.top + space.l, paddingHorizontal: space.l, paddingBottom: insets.bottom + space.l }}>
         <Pressable accessibilityLabel="Đóng danh sách thao tác" accessibilityRole="button" style={{ position: 'absolute', inset: 0 }} onPress={() => setDraftMenu(false)} />
         <ScrollView style={{ flexGrow: 0, backgroundColor: K.card, borderRadius: 16 }} contentContainerStyle={{ padding: space.l, gap: space.s }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text accessibilityRole="header" style={{ color: K.text, fontSize: T.titleL, fontWeight: '700', flex: 1 }}>Tùy chọn</Text>
+            <NavCircle action="close" dark={dark} onPress={() => setDraftMenu(false)} />
+          </View>
           {!choosingSet ? <>
             {name === 'fit' && !blurry && !analyzing ? <>
               {(['closed', 'skipped'] as const).map((v) => <Button key={v} label={FRAME_FIT_LABEL[v]} variant="ghost"
@@ -1775,7 +1780,7 @@ export default function CaptureFlow() {
       </View>
     </Modal>
   </Header>;
-  return <SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
+  return <FontScaleContext.Provider value={FONT_SCALE}><SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
     <CaptureBack onBack={previousStep} />
     <Screen scrollRef={scrollRef} footer={resumeDraft ? null : footer} header={identity}
       renderList={name === 'set' && browsing ? (style) => <View style={[style, { flex: 1, gap: space.l }]}>
@@ -1806,7 +1811,7 @@ export default function CaptureFlow() {
     </Card> : null}
     {setMode && !restoring && name === 'capture' && !visitUndecided && (shots.length > 0 || !cameraActions?.needsPermission) ? <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={setPickedShot} /> : null}
     {resumeDraft ? null : body}
-  </Screen></SurfaceContext.Provider>;
+  </Screen></SurfaceContext.Provider></FontScaleContext.Provider>;
 }
 
 // Chỉ nhận Back trên màn đang mở. Modal tự xử lý onRequestClose.

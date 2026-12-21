@@ -5,11 +5,11 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { Text } from '@/components/Text';
+import { FontScaleContext, Text } from '@/components/Text';
 import { TabBarHeight, FAB_RISE, TAB_BAR_HEIGHT, useLayoutTier, type IconName } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
-import { C, radius, radiusExtra, size, T } from '@/theme';
+import { C, FONT_SCALE, radius, radiusExtra, size, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 /** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh. */
@@ -27,10 +27,11 @@ const FAB_SLOT = 80;
 function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }: BottomTabBarProps & { onHeight: (height: number) => void; role: Role; tabs: TabDef[]; fab?: { icon: IconName; onPress: () => void; label: string; title: string } }) {
   const insets = useSafeAreaInsets();
   // Máy hẹp (dưới 380 pt, ví dụ 360 pt): thu ô nút giữa, giữ nguyên cỡ nhãn và cho phép xuống dòng.
-  const winW = useWindowDimensions().width;
+  const { width: winW, fontScale } = useWindowDimensions();
   const pill = role === 'doctor';
   const narrow = winW < 380;
-  const labelSize = T.caption;
+  const labelSize = pill ? (winW < 420 ? T.small : T.body) : T.caption;
+  const twoLines = pill && winW / Math.min(fontScale, 1.3) < 380;
   // Stage 9A: dưới 340 pt (máy 320) nhãn mục chọn không in đậm (đã có vạch chỉ báo, biểu tượng đặc, màu), ô chữ của nút giữa thu còn 60 để "Trang chủ", "Bệnh nhân" không bị cắt; nút tròn vẫn 56 nhô trên thanh.
   const fabSlot = winW < 340 ? 60 : narrow ? 72 : FAB_SLOT;
   const tier = useLayoutTier();
@@ -53,7 +54,7 @@ function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }:
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={pill ? { flex: narrow && x.def.name === 'index' ? 1.13 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 } : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
+        style={pill ? { flex: !twoLines && x.def.name === 'patients' ? 1.12 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 } : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 10, ...(fab ? {} : { marginVertical: 4, marginHorizontal: 2, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : 'transparent' }) }}>
         {!pill && <View style={{ position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? C.primary : 'transparent' }} />}
         <View>
           {pill && on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
@@ -66,7 +67,12 @@ function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }:
             </View>
           ) : null}
         </View>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: !pill && on && winW >= 340 ? '700' : '500' }}>{winW < 420 && x.def.title === 'Hồ sơ và lịch sử' ? 'Hồ sơ' : x.def.title}</Text>
+        {pill ? <FontScaleContext.Provider value={FONT_SCALE}>
+          <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, lineHeight: 20, textAlign: 'center', color: on ? C.primary : C.textSoft, fontWeight: '500' }}>
+            {twoLines ? x.def.title.replace(' ', '\n') : x.def.title}
+          </Text>
+        </FontScaleContext.Provider> :
+          <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, textAlign: 'center', color: on ? C.primary : C.textFaint, fontWeight: on && winW >= 340 ? '700' : '500' }}>{winW < 420 && x.def.title === 'Hồ sơ và lịch sử' ? 'Hồ sơ' : x.def.title}</Text>}
         {!pill && <View style={{ height: 5 }} />}
       </Pressable>
     );
@@ -78,7 +84,7 @@ function BottomBar({ onHeight, role, state, emitter, navigateToTab, tabs, fab }:
       <View style={{ width: '100%', maxWidth: 1080 }}>
       <View
         style={{
-          flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: pill && narrow ? 4 : BAR_SIDE, minHeight: TAB_BAR_HEIGHT + insets.bottom,
+          flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: pill ? 4 : BAR_SIDE, minHeight: TAB_BAR_HEIGHT + insets.bottom,
           borderTopWidth: 1, borderTopColor: C.border,
           ...(!pill && { shadowColor: C.navy, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: -2 }, elevation: 12 }),
         }}>

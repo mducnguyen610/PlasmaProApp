@@ -1,4 +1,5 @@
-import { Image } from 'expo-image';
+import { PhotoPreview } from '@/components/PhotoViewer';
+import { SurfaceContext } from '@/components/surface';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SetThumbnail } from '@/components/SetThumbnail';
@@ -21,16 +22,10 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, numeric, radius, space, stage, T } from '@/theme';
 
-// Giai đoạn 4 giao diện theo tác vụ: xem một ảnh của vết thương ở màn riêng (không dùng modal), ảnh gốc hiển thị đủ khung (contain),
-// không cắt, không xử lý lại. Phóng to và kéo bằng hai ngón như ở B11 (ScrollView maximumZoomScale, iOS); trên Android và web
-// ScrollView không hỗ trợ chụm, giống B11 hiện nay. "Ảnh trước"/"Ảnh sau" đi trong cùng vết (neighbourImages) bằng setParams
-// nên Back luôn về màn đã mở trình xem (Lịch sử, chi tiết bản ghi hoặc So sánh), không đi lùi qua từng ảnh.
-// 02/12/2026 (album ảnh ba tầng): đây là tầng 2 "Xem ảnh" dùng chung cho album bác sĩ, thẻ Ảnh của vết thương và lịch sử.
-// Ảnh lớn, contain (không kéo giãn); dưới ảnh chỉ có mã ảnh, ngày, "BN · VT" và trạng thái đo. Bác sĩ chạm ảnh lần nữa hoặc bấm
-// "Xem chi tiết" để mở Chi tiết ảnh (tầng 3); đây là hai lần chạm qua hai màn, không phải chạm đúp. Ứng dụng không có chạm đúp phóng to
-// nên không có xung đột; phóng to vẫn là chụm hai ngón của ScrollView (iOS). Bệnh nhân không có màn chi tiết nên ảnh không chạm được.
+// Đổi ảnh trong cùng vết bằng setParams để Quay lại luôn về màn đã mở album.
+// Bác sĩ chạm ảnh để xem chi tiết. Bệnh nhân chỉ mở ảnh được phép xem trong PhotoLightbox.
 export default function PhotoViewer() {
   const { woundId, imageId, album, full, overlay } = useLocalSearchParams<{ full?: string; overlay?: string; album?: string; woundId: string; imageId: string }>();
   const { me, data } = useStore();
@@ -77,45 +72,40 @@ export default function PhotoViewer() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Header help={isDoctor ? "album" : undefined} back title={isDoctor ? 'Xem ảnh' : `Ảnh ${im.id}`} subtitle={isDoctor ? undefined : `${w.code} · ${photoDay(im)}`} />
-      <View style={{ flex: 1, backgroundColor: '#000' }} testID="trinh-xem-anh">
-        <ScrollView maximumZoomScale={5} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1 }}>
-          {isDoctor
-            ? <Pressable testID="anh-xem-truoc" onPress={openDetail} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id}, ${photoDay(im)}. Chạm để xem chi tiết`} style={{ flex: 1 }}>
-              <Image source={source} style={{ flex: 1, width: '100%', minHeight: 240 }} contentFit="contain" />
-            </Pressable>
-            : <Image source={source} style={{ flex: 1, width: '100%', minHeight: 240 }} contentFit="contain" accessibilityLabel={`Ảnh ${im.id}, ${photoDay(im)}`} />}
-        </ScrollView>
-        {isDoctor && im.patientId === p.id && <ExpandPhoto image={im} overlay={false} />}
-        <Text style={{ position: 'absolute', bottom: 8, alignSelf: 'center', color: C.onDarkSoft, fontSize: T.caption }}>{isDoctor ? 'Chạm ảnh để xem chi tiết' : 'Chụm hai ngón để phóng to'}</Text>
-      </View>
-      <View style={{ gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.card }}>
-        <View testID="thong-tin-xem-truoc" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1, gap: 1 }}>
-            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${im.id} · ${photoDay(im)}`}</Text>
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{isDoctor ? `${patientTitle(p) !== p.code ? `${patientTitle(p)} · ` : ''}${p.code} · ${w.code}` : `Ảnh ${pos} trên ${order.length}`}</Text>
-          </View>
-          <Chip label={im.setRole === 'supporting' || area === null ? missingMeasure(im) : 'Bác sĩ đo ' + formatAreaDisplay(area)} tone={im.setRole === 'supporting' ? 'gray' : area === null ? 'amber' : 'green'} />
-          {im.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, gap: 10 }}>
+        <View testID="trinh-xem-anh" style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: stage.surface }}>
+          <PhotoPreview source={source} testID="anh-xem-truoc" title={isDoctor ? 'Xem chi tiết' : `Ảnh ${im.id}`}
+            label={`Ảnh ${im.id}, ${photoDay(im)}. ${isDoctor ? 'Chạm để xem chi tiết' : 'Phóng to ảnh'}`} onOpen={isDoctor ? openDetail : undefined} />
+          {isDoctor && im.patientId === p.id && <ExpandPhoto image={im} overlay={false} />}
         </View>
-        {/* 07/12/2026 (FR15, FR18): điều kiện xuất theo quy tắc chung; ảnh chờ xác nhận nhãn mở thẳng phần gán nhãn. */}
-        {isDoctor && (() => {
-          const st = dataStatus(data, im);
-          return <View testID="dieu-kien-xuat-xem" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} />
-            {st === 'awaiting_label' && <View style={{ flex: 1, minWidth: 140 }}><Button label="Gán nhãn" icon="pricetags-outline" variant="secondary"
-              onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id, nhan: '1' } })} /></View>}
-          </View>;
-        })()}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={!prev} onPress={() => prev && router.setParams({ imageId: prev.id })} />
+        <View style={{ gap: 8, paddingBottom: insets.bottom + 12 }}>
+          <View testID="thong-tin-xem-truoc" style={{ flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 155, gap: 1 }}>
+              <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${im.id} · ${photoDay(im)}`}</Text>
+              <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{isDoctor ? `${patientTitle(p) !== p.code ? `${patientTitle(p)} · ` : ''}${p.code} · ${w.code}` : `Ảnh ${pos} trên ${order.length}`}</Text>
+            </View>
+            <Chip label={im.setRole === 'supporting' || area === null ? missingMeasure(im) : 'Bác sĩ đo ' + formatAreaDisplay(area)} tone={im.setRole === 'supporting' ? 'gray' : area === null ? 'amber' : 'green'} />
+            {im.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
           </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={!next} onPress={() => next && router.setParams({ imageId: next.id })} />
+          {/* 07/12/2026 (FR15, FR18): điều kiện xuất theo quy tắc chung; ảnh chờ xác nhận nhãn mở thẳng phần gán nhãn. */}
+          {isDoctor && (() => {
+            const st = dataStatus(data, im);
+            return <View testID="dieu-kien-xuat-xem" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} />
+              {st === 'awaiting_label' && <View style={{ flex: 1, minWidth: 140 }}><Button label="Gán nhãn" icon="pricetags-outline" variant="secondary"
+                onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id, nhan: '1' } })} /></View>}
+            </View>;
+          })()}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={!prev} onPress={() => prev && router.setParams({ imageId: prev.id })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={!next} onPress={() => next && router.setParams({ imageId: next.id })} />
+            </View>
           </View>
         </View>
-        {isDoctor && <Button label="Xem chi tiết" icon="document-text-outline" onPress={openDetail} />}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -135,7 +125,7 @@ function AlbumViewer({ title, visit, members, image, representative, replaced, d
   return <Screen header={<Header help="album" back title={title} subtitle={[photoDay(image), visit].filter(Boolean).join(' · ')} />}>
     {replaced && <Chip label="Bộ ảnh đã được thay thế" tone="gray" />}
     {image.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
-    <View testID="trinh-xem-anh" style={{ aspectRatio: 1, width: '100%', overflow: 'hidden', borderRadius: radius.card, justifyContent: 'center', backgroundColor: C.text }}
+    <View testID="trinh-xem-anh" style={{ width: '100%', overflow: 'hidden', borderRadius: radius.card, justifyContent: 'center', backgroundColor: stage.bg }}
       onLayout={e => setWidth(e.nativeEvent.layout.width)}
       onTouchStart={e => { const t = e.nativeEvent; start.current = t.touches.length === 1 ? { x: t.pageX, y: t.pageY } : null; }}
       onTouchEnd={e => {
@@ -169,8 +159,9 @@ function AlbumViewer({ title, visit, members, image, representative, replaced, d
 function ExpandPhoto({ image, overlay }: { image: WoundImage; overlay: boolean }) {
   return <Pressable testID="album-phong-to" accessibilityRole="button" accessibilityLabel="Xem toàn màn hình"
     onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: image.woundId, imageId: image.id, full: '1', overlay: overlay ? '1' : '0' } })}
-    style={{ position: 'absolute', bottom: space.s, right: space.s, width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
-    <Ionicons name="expand-outline" size={22} color={C.text} />
+    style={{ flexDirection: 'row', gap: 8, minHeight: 46, backgroundColor: stage.surface, alignItems: 'center', justifyContent: 'center' }}>
+    <Text style={{ fontSize: T.small, color: stage.text, fontWeight: '600' }}>Toàn màn hình</Text>
+    <Ionicons name="expand-outline" size={20} color={stage.text} />
   </Pressable>;
 }
 
@@ -178,13 +169,15 @@ function FullPhoto({ image, title, overlay, visit, replaced }: { visit?: string;
   const insets = useSafeAreaInsets();
   const [box, setBox] = useState({ width: 0, height: 0 });
   const role = image.setRole === 'supporting' ? 'Ảnh bổ sung' : image.setRole === 'representative' ? 'Ảnh đại diện' : '';
-  return <View style={{ flex: 1, backgroundColor: C.card, paddingBottom: insets.bottom }}>
+  return <View style={{ flex: 1, backgroundColor: stage.bg, paddingBottom: insets.bottom }}>
     <Header help="album" back title={title} subtitle={[photoDay(image), visit, role, replaced && 'Bộ ảnh đã được thay thế', image.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
+    <SurfaceContext.Provider value="stage">
     <ZoomSurface controls testID="anh-toan-man-hinh">
-      <View style={{ width: '100%', height: '100%', justifyContent: 'center', backgroundColor: C.text }}
+      <View style={{ width: '100%', height: '100%', justifyContent: 'center', backgroundColor: stage.bg }}
         onLayout={e => setBox(e.nativeEvent.layout)}>
         {box.width > 0 && <OverlayPhoto im={image} width={box.width} maxHeight={box.height} overlay={overlay} />}
       </View>
     </ZoomSurface>
+    </SurfaceContext.Provider>
   </View>;
 }

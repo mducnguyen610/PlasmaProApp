@@ -1,3 +1,4 @@
+import { NavCircle } from '@/components/NavCircle';
 import { DoctorHelp } from '@/components/DoctorHelp';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
 // tiêu đề trái ở màn chính, căn giữa ở màn chi tiết, khối phẳng viền mảnh, nút đặc không gradient.
@@ -39,6 +40,7 @@ export function Header({
   const { me } = useStore();
   const dark = useSurface() === 'stage';
   const ink = dark ? stage.text : C.text;
+  const doctorPage = me?.role === 'doctor' && !dark;
   const showHelp = me?.role === 'doctor' && !!help;
   const { width, fontScale } = useWindowDimensions();
   const inline = !!right && !!rightInline;
@@ -54,17 +56,12 @@ export function Header({
         <View testID="thanh-tieu-de" style={{ minHeight: navigation.height, flexDirection: 'row', alignItems: 'center',
           paddingHorizontal: inset, paddingLeft: back ? inset : space.l }}>
           {back && <View style={{ width: side, minWidth: navigation.touch, flexShrink: 1 }}>
-            <Pressable testID={backTestID} disabled={disabled} accessibilityRole="button" accessibilityLabel={backLabel}
-              accessibilityState={{ disabled: !!disabled }} onPress={goBack} style={s.navAction}>
-              {({ pressed }) => <View style={[s.backCircle, { backgroundColor: dark ? C.onNavyTint : C.neutralSoft, opacity: pressed || disabled ? 0.55 : 1 }]}>
-                <Ionicons name="chevron-back" size={22} color={ink} />
-              </View>}
-            </Pressable>
+            <NavCircle action="back" dark={dark} testID={backTestID} disabled={disabled} label={backLabel} onPress={goBack} />
           </View>}
           <Text testID={titleTestID} accessibilityRole="header"
             accessibilityLabel={me ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : title}
             style={{ flexGrow: 1, flexShrink: back ? 0 : 1, maxWidth: back ? titleWidth : undefined, minWidth: 0, textAlign: back ? 'center' : 'left', color: ink,
-              fontSize: back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>
+              fontSize: doctorPage ? T.screenTitle : back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>
           <View style={{ width: back ? side : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
             {home && !back && <Pressable testID="ve-trang-chu" onPress={() => router.navigate(home as never)}
               accessibilityRole="button" accessibilityLabel="Về Trang chủ" style={s.navAction}>
@@ -82,7 +79,7 @@ export function Header({
             <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
         </View>}
         {subtitle || identity?.location ? <Text testID={identity ? undefined : subtitleTestID}
-          style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, color: dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
+          style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, fontWeight: doctorPage && !back ? '600' : '400', color: doctorPage && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
         {children}
       </View>
@@ -246,7 +243,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
           scrollEventThrottle={32} onScroll={rememberScroll ? e => {
             if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
           } : undefined}
-          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: doctor ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>}
       {footer ? (
@@ -275,7 +272,7 @@ function CardInner({ children, style, onPress, accessibilityLabel, testID, neste
   // 14/12/2026: buồng chụp nền tối: khối tối phẳng, viền mảnh, không bóng.
   const onStage = useSurface() === 'stage';
   const doctor = useContext(DoctorPage);
-  const shape = [cardShape(), onStage ? s.cardStage : doctor ? doctorGroup : nested ? s.cardFlat : s.cardRaised];
+  const shape = [cardShape(), onStage ? s.cardStage : nested ? s.cardFlat : doctor ? doctorGroup : s.cardRaised];
   // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
   // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
   const items = Children.toArray(children);
@@ -289,7 +286,16 @@ function CardInner({ children, style, onPress, accessibilityLabel, testID, neste
         {body.length ? <View style={[s.cardBody, inner]}>{body}</View> : null}
       </InCardContext.Provider>
     );
+    // Trên iOS, lớp cắt góc cũng cắt bóng nếu đặt cả hai trên cùng một View.
     const framed = [s.cardFramed, shape, s.cardSection, outer];
+    if (doctor && !nested) {
+      const clipped = <View style={[s.cardFramed, cardShape()]}>{content}</View>;
+      const raisedFrame = [doctorGroup, { backgroundColor: C.card }, outer];
+      return onPress
+        ? <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+            style={({ pressed }) => [raisedFrame, pressed && { opacity: 0.85 }]}>{clipped}</Pressable>
+        : <View testID={testID} style={raisedFrame}>{clipped}</View>;
+    }
     if (onPress) {
       return (
         <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [framed, pressed && { opacity: 0.85 }]}>
@@ -437,7 +443,7 @@ export function SectionTitle({ children, right, action, actionLabel, onAction, c
   const doctor = useContext(DoctorPage);
   const row = (
     <View style={[s.sectionRow, caption ? { marginTop: 0 } : null]}>
-      <Text style={[s.sectionTitle, { color: K.text }, doctor && { fontWeight: '500' }]} accessibilityRole="header">{children}</Text>
+      <Text style={[s.sectionTitle, { color: K.text }, doctor && { fontWeight: '700' }]} accessibilityRole="header">{children}</Text>
       <View style={{ flex: 1 }} />
       {right}
       {action && (
@@ -621,6 +627,23 @@ export function Choices<T extends string>({ value, options, onChange }: { value:
 }
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const doctor = useContext(DoctorPage);
+  if (doctor) return (
+    <View testID="tab-noi-dung-bac-si" accessibilityRole="tablist"
+      style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>
+      {options.map(o => {
+        const selected = value === o.value;
+        return <Pressable key={o.value} accessibilityRole="tab" accessibilityLabel={o.label}
+          accessibilityState={{ selected }} aria-selected={selected} onPress={() => onChange(o.value)}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, padding: space.xs,
+            justifyContent: 'center', alignItems: 'center', borderRadius: radius.m,
+            backgroundColor: selected ? C.primarySoft : pressed ? C.neutralSoft : C.card })}>
+          <Text style={{ fontSize: options.length > 2 ? T.small : T.body, textAlign: 'center',
+            color: selected ? C.primary : C.textSoft, fontWeight: selected ? '700' : '500' }}>{o.label}</Text>
+        </Pressable>;
+      })}
+    </View>
+  );
   return (
     <View style={s.seg} accessibilityRole="tablist">
       {options.map((o) => (
@@ -876,7 +899,7 @@ export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessi
       style={({ pressed }) => ({ minHeight: 52, paddingVertical: doctor ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
       <IconBadge icon={icon} tone={tone} size={36} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: doctor ? '500' : '700', color: C.text }}>{title}</Text>
+        <Text style={{ fontWeight: doctor ? '600' : '700', color: C.text }}>{title}</Text>
         {sub ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text> : null}
         {below ? <View style={{ flexDirection: 'row', marginTop: 4 }}>{below}</View> : null}
       </View>
@@ -934,7 +957,7 @@ export function H({ children, size = 16 }: { children: ReactNode; size?: number 
 export const s = StyleSheet.create({
   // Màn chi tiết: thanh trắng phẳng, viền mảnh dưới, không bo góc (Stage 9A).
   navAction: { width: navigation.touch, height: navigation.touch, alignItems: 'center', justifyContent: 'center' },
-  backCircle: { width: navigation.circle, height: navigation.circle, borderRadius: navigation.circle / 2, alignItems: 'center', justifyContent: 'center' },
+
   identity: { marginHorizontal: space.l, marginBottom: space.s, minHeight: navigation.circle, borderRadius: radius.m,
     backgroundColor: C.primarySoft, flexDirection: 'row', alignItems: 'center', paddingVertical: space.xs },
   identityItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingHorizontal: space.xs },

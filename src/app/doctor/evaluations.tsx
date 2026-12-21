@@ -3,12 +3,12 @@ import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
 import { DoctorSearchRow } from '@/components/DoctorSearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { DoctorTabActions } from '@/components/DoctorTabActions';
 import { Text } from '@/components/Text';
-import { LookupRow, Empty, Header, Screen } from '@/components/ui';
+import { LookupRow, Empty, Header, Screen, Segmented } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { localDay } from '@/lib/course';
@@ -16,9 +16,9 @@ import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 
-const tabs = ['Cần đánh giá', 'Đã đánh giá'] as const;
+const tabs = [{ value: 'pending', label: 'Cần đánh giá' }, { value: 'done', label: 'Đã đánh giá' }];
 const states = { none: 'Chưa đánh giá', draft: 'Bản nháp', reconfirm: 'Cần xác nhận lại' };
 
 function openRow({ action, wound }: EvaluationRow) {
@@ -104,16 +104,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
           onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border }}>
-      {tabs.map((label, i) => {
-        const selected = done === (i === 1);
-        return <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} accessibilityState={{ selected }}
-          onPress={() => setDone(i === 1)} style={{ flex: 1, minHeight: 46, padding: space.xs, alignItems: 'center', justifyContent: 'center',
-            borderRadius: radius.m, backgroundColor: selected ? C.primarySoft : C.card }}>
-          <Text style={{ color: selected ? C.primary : C.textSoft, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
-        </Pressable>;
-      })}
-    </View>
+    <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs} />
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>

@@ -165,7 +165,7 @@ export default function PatientDetail() {
 
       {tab === 'vet' && <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: isDoctor ? '500' : '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
         {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
       </View>
       {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)}

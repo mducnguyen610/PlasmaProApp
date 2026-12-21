@@ -7,7 +7,7 @@ import type { Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
-import { C } from '@/theme';
+import { stage } from '@/theme';
 
 const pts = (arr: readonly (readonly [number, number])[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
@@ -29,7 +29,7 @@ export function OverlayPhoto({ im, width, maxHeight, overlay, testID, rotate = 0
   const outline = im.label?.outline && im.label.outline.length >= 3 ? im.label.outline : null;
   const regions = im.tissue?.regions ?? [];
   return (
-    <View style={{ width, height: boxH, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: C.text }}>
+    <View style={{ width, height: boxH, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: stage.bg }}>
       <View testID={testID} style={{ width: w, height: h, transform: rad ? [{ rotate: `${rotate}deg` }] : undefined }}>
         <Image source={source} style={{ width: w, height: h }} contentFit="fill" accessibilityLabel={`Ảnh ${im.id}`}
           onLoad={(e) => { if (!im.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />

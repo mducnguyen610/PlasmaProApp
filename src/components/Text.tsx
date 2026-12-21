@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 
 import { displayText, readingLine } from '@/lib/typography';
 import { useInk } from '@/components/surface';
-import { F, FONT_SCALE, MIN_DISPLAY_FONT, T } from '@/theme';
+import { displaySize, F, FONT_SCALE, T } from '@/theme';
 
 /** Font đơn cách: Menlo chỉ có trên iOS; Android dùng họ 'monospace' của hệ thống. */
 export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -24,16 +24,16 @@ export const FontScaleContext = createContext<number>(FONT_SCALE);
 /** Cỡ chữ hiển thị cho chữ vẽ ngoài Text (nhãn SVG của biểu đồ), cùng quy tắc với Text. */
 export function useScaledSize(size: number): number {
   const k = useContext(FontScaleContext);
-  return Math.max(k >= FONT_SCALE ? MIN_DISPLAY_FONT : 0, Math.round(size * k));
+  return displaySize(size, k);
 }
 
 /**
- * Nhân hệ số, làm tròn số nguyên (hệ số hiện 1,0: cỡ hiển thị = token), chặn dưới MIN_DISPLAY_FONT khi hệ số đạt FONT_SCALE;
+ * Quy đổi cỡ chữ theo vai trò,
  * lineHeight nhân theo để chữ tiếng Việt có dấu không chồng dòng. Không tắt allowFontScaling: cỡ chữ trợ năng của máy vẫn nhân thêm.
  */
 function scaled(style: TextStyle, k: number, reading = false): TextStyle {
   const size = style.fontSize ?? T.body;
-  const out = Math.max(k >= FONT_SCALE ? MIN_DISPLAY_FONT : 0, Math.round(size * k));
+  const out = displaySize(size, k);
   const ratio = out / size;
   const line = style.lineHeight != null ? Math.round(style.lineHeight * ratio)
     : reading && !style.height && style.fontFamily !== MONO ? readingLine(out) : undefined;

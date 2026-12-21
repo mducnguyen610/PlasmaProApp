@@ -34,21 +34,20 @@ export function DeviceManageCard({ device }: { device: Device }) {
   const faultOwner = patient(device.fault?.patientId);
   return (
     <Card testID="quan-ly-may" style={{ gap: 10 }}>
-      <SectionTitle icon="plasma-device">Trạng thái máy</SectionTitle>
+      <SectionTitle icon="plasma-device">Trạng thái thiết bị</SectionTitle>
       <View style={{ flexDirection: 'row' }}><Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} icon={st === 'fault' ? 'warning-outline' : undefined} /></View>
       <InfoRow label="Số sê-ri" value={device.serial || '—'} />
       <InfoRow label="Dòng máy" value={device.model} />
-      {owner && <InfoRow label="Bệnh nhân đang giữ" value={owner.code} />}
-      {owner && device.assignedAt && <InfoRow label="Giao lúc" value={`${fmtDateTime(device.assignedAt)} · ${account(device.assignedBy)?.name ?? '—'}`} />}
+      <InfoRow label="Bệnh nhân đang giữ" value={owner?.code ?? 'Chưa giao'} />
+      {owner && device.assignedAt && <InfoRow label="Thời điểm giao" value={`${fmtDateTime(device.assignedAt)} · ${account(device.assignedBy)?.name ?? '—'}`} />}
       {device.fault && (
         <View style={{ gap: 8 }}>
           <Notice tone="red" icon="warning-outline">{`Máy báo lỗi lúc ${fmtDateTime(device.fault.at)}. ${device.fault.message}`}</Notice>
-          <InfoRow label="Thời điểm" value={fmtDateTime(device.fault.at)} />
-          <InfoRow label="Bệnh nhân đang giữ khi lỗi" value={faultOwner?.code ?? '—'} />
+          <InfoRow label="Bệnh nhân giữ máy khi xảy ra lỗi" value={faultOwner?.code ?? '—'} />
           <Muted>Ứng dụng không gửi lệnh khắc phục đến máy. Hãy kiểm tra máy theo hướng dẫn của nhà sản xuất rồi ghi lại cách xử lý.</Muted>
           <Field label="Ghi chú xử lý lỗi" value={note} onChangeText={setNote} placeholder="Ví dụ: đã kiểm tra cáp, máy hoạt động lại" />
-          <Button label="Ghi đã xử lý lỗi" icon="checkmark-done-outline" variant="secondary" loading={working} disabled={!note.trim()} reason="Nhập ghi chú xử lý trước."
-            onPress={() => confirm('Ghi đã xử lý lỗi', 'Máy bỏ trạng thái Lỗi. Nhật ký máy giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />
+          <Button label="Ghi nhận đã xử lý lỗi" icon="checkmark-done-outline" variant="secondary" loading={working} disabled={!note.trim()} reason="Nhập ghi chú xử lý trước."
+            onPress={() => confirm('Ghi nhận đã xử lý lỗi', 'Máy bỏ trạng thái Lỗi. Nhật ký máy giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />
         </View>
       )}
       {(lc === 'returned' || lc === 'disinfected') && (
@@ -58,8 +57,8 @@ export function DeviceManageCard({ device }: { device: Device }) {
             onPress={() => confirm(LIFECYCLE[lc].action!, `Ghi nhận ${device.code} đã khử khuẩn. Máy chuyển sang Sẵn sàng.`, () => run(() => setLifecycle(device.id, 'ready'), 'Máy đã sẵn sàng'), 'Xác nhận')} />
         </View>
       )}
-      {lc === 'in_use' && <Muted>Thu hồi máy trên hồ sơ bệnh nhân đang giữ máy.</Muted>}
-      <Disclosure icon="construct-outline" title="Chăm sóc máy" summary={CARE_ITEMS.map((c) => `${c.label}: ${device.care?.[c.id] ? fmtDate(device.care[c.id]) : 'chưa ghi'}`).join(' · ')}>
+      {lc === 'in_use' && <Muted>Để thu hồi thiết bị, mở hồ sơ bệnh nhân đang giữ máy.</Muted>}
+      <Disclosure icon="construct-outline" title="Chăm sóc thiết bị" summary={CARE_ITEMS.map((c) => `${c.label}: ${device.care?.[c.id] ? fmtDate(device.care[c.id]) : 'chưa ghi'}`).join(' · ')}>
         {CARE_ITEMS.map((c) => (
           <View key={c.id} style={{ gap: 4, paddingVertical: 4 }}>
             <Text style={{ fontWeight: '600', color: C.text, fontSize: T.small }}>{c.label}</Text>
@@ -74,19 +73,20 @@ export function DeviceManageCard({ device }: { device: Device }) {
 }
 
 /** Giai đoạn B (CN4 D4, AU-27): lịch sử máy: giao, thu hồi, khử khuẩn, kết nối, ngắt kết nối, nạp phác đồ, phiên, lỗi. Chỉ xem. */
-export function DeviceHistoryCard({ device }: { device: Device }) {
+export function DeviceHistoryCard({ device, eventsOnly }: { device: Device; eventsOnly?: boolean }) {
   const { data } = useStore();
   const { patient, account } = useLookups();
-  const rows = deviceHistory(device.id, data.deviceEvents ?? [], data.sessions, data.deviceLinks ?? []);
+  const rows = deviceHistory(device.id, data.deviceEvents ?? [], eventsOnly ? [] : data.sessions, eventsOnly ? [] : data.deviceLinks ?? []);
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, 10);
   return (
     <Card testID="lich-su-may" style={{ gap: 6 }}>
       <SectionTitle icon="time-outline">{`Lịch sử máy (${rows.length})`}</SectionTitle>
-      {rows.length === 0 && <Muted>Chưa có sự kiện nào.</Muted>}
+      {rows.length === 0 && <Muted>Chưa ghi nhận sự kiện nào.</Muted>}
       {shown.map((r) => (
-        <View key={r.key} accessible style={{ gap: 2, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border }}>
-          <Text style={{ fontSize: T.small, fontWeight: '600', color: r.kind === 'error' ? C.red : C.text }}>{`${fmtDateTime(r.at)} · ${DEVICE_EVENT_LABEL[r.kind]}`}</Text>
+        <View key={r.key} accessible style={{ gap: 4, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border }}>
+          <Text style={{ fontSize: T.body, fontWeight: '700', color: r.kind === 'error' ? C.red : C.text }}>{DEVICE_EVENT_LABEL[r.kind]}</Text>
+          <Muted>{fmtDateTime(r.at)}</Muted>
           {[r.patientId ? `Bệnh nhân ${patient(r.patientId)?.code ?? '—'}` : '', r.by ? `Người ghi ${account(r.by)?.name ?? '—'}` : '', r.detail ?? '']
             .filter(Boolean).map((t, i) => <Muted key={i}>{t}</Muted>)}
         </View>

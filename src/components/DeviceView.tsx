@@ -32,15 +32,16 @@ function lastDays(n: number, end: string): string[] {
 /**
  * Mức chi tiết theo vai trò:
  * - patient: trạng thái kết nối, số lần hôm nay, 7 ngày gần nhất.
- * - doctor: thêm tuân thủ liệu trình, điều khiển nguồn, danh sách phiên rút gọn.
+ * - doctor: trạng thái và tiến độ trong Tổng quan, phiên sử dụng và sự kiện trong Nhật ký.
  * - tech: đầy đủ thông số (mẫu, firmware, mã phiên, năng lượng, nguồn bản ghi) và mô phỏng thiết bị.
  */
 export type DeviceViewLevel = 'patient' | 'doctor' | 'tech';
 
 /** Nhật ký thiết bị: online/offline, đồng bộ, phiên sử dụng đã bỏ trùng lặp, điều khiển nguồn có xác nhận. */
-export function DeviceView({ device, level }: { device: Device; level: DeviceViewLevel }) {
+export function DeviceView({ device, level, doctorLog = false }: { device: Device; level: DeviceViewLevel; doctorLog?: boolean }) {
   const tech = level === 'tech';
   const patientView = level === 'patient';
+  const doctorView = level === 'doctor';
   // Bật tắt nguồn từ xa trái phương án S1 (nạp qua USB tại nhà); chỉ giữ trong bản phát triển để minh họa.
   // Giai đoạn B (AU-03): bác sĩ không điều khiển thiết bị, nút bật tắt nguồn của bác sĩ đã bỏ.
   // Giai đoạn B (CN4 XN-09): quản trị chỉ xem; chăm sóc, khử khuẩn, xử lý lỗi do bác sĩ ở thẻ Trạng thái máy (DeviceManage.tsx).
@@ -69,7 +70,7 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
   const [allSessions, setAllSessions] = useState(false);
   const [now] = useState(() => Date.now());
   const cloud = CLOUD_LINK[cloudState(device.online, device.lastSync, now)];
-  const show = (t: typeof tab) => !tech || tab === t;
+  const show = (t: typeof tab) => tech ? tab === t : !doctorView || (doctorLog ? t === 'log' : t === 'overview');
   const doCare = (itemId: string, label: string) =>
     confirm(label, 'Ghi nhận đã làm xong; bộ đếm của mục này bắt đầu lại từ 0.', async () => {
       try { await markCareDone(device.id, itemId); } catch (e) { notify('Chưa ghi được', e instanceof Error ? e.message : String(e)); }
@@ -90,10 +91,6 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
           ? `Thiết bị chưa gửi dữ liệu từ ngày ${fmtDate(oldest).slice(0, 5)} đến nay. Khi điều trị, hãy kết nối thiết bị với điện thoại qua cáp USB.`
           : `Chưa có dữ liệu từ ${fmtDate(oldest).slice(0, 5)} đến nay (chưa đồng bộ). Không tính là không sử dụng.`;
 
-  // Stage 9A (bố cục riêng B13, chỉ mức bác sĩ): câu hỏi chính của bác sĩ là bệnh nhân làm đủ buổi chưa, nên thẻ tiến độ đợt lên đầu
-  // (thẻ chính), rồi 7 ngày gần nhất và phiên sử dụng (tổng số phiên và phút ghi ở đầu danh sách thay cho hai ô số), thông tin máy
-  // xuống cuối. Mức kỹ thuật (Q06) và bệnh nhân (N07) dùng bố cục riêng của chúng; dữ liệu và câu chữ không đổi.
-  const doctorView = level === 'doctor';
   const progressCard = (
     <Card hero>
       <SectionTitle icon="ribbon-outline">Tiến độ đợt điều trị</SectionTitle>
@@ -111,7 +108,7 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
   const techGroup = { color: C.textSoft, fontSize: T.caption, fontWeight: '700' as const, letterSpacing: 0.6, marginTop: 4 };
   const powerLabel = device.power === 'pending' ? 'Đang chờ thiết bị xác nhận…' : device.power === 'on' ? 'Đang bật' : 'Đang tắt';
 
-  const overviewCard = show('overview') ? (
+  const overviewCard = !doctorView && show('overview') ? (
     <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Text style={{ fontSize: T.cardTitle, fontWeight: '800', color: C.text, flex: 1 }}>{device.code}</Text>
@@ -154,8 +151,18 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
       {device.simulated && <SimBadge />}
       {tech && <Segmented value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Tổng quan' }, { value: 'care', label: 'Bảo trì' }, { value: 'log', label: 'Nhật ký' }]} />}
       {!doctorView && overviewCard}
-      {doctorView && <DeviceManageCard device={device} />}
-      {doctorView && progressCard}
+      {/* Giữ ghi chú chưa gửi và trạng thái thao tác khi bác sĩ xem nhật ký. */}
+      {doctorView && <View style={{ display: doctorLog ? 'none' : 'flex' }}>
+        <DeviceManageCard device={device} />
+      </View>}
+      {doctorView && !doctorLog && owner && progressCard}
+      {doctorView && !doctorLog && <Card>
+        <SectionTitle>Thông tin thiết bị</SectionTitle>
+        <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
+        <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
+        <InfoRow label="Trạng thái nguồn" value={powerLabel} />
+        <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
+      </Card>}
       {/* Chăm sóc thiết bị (mẫu myAir). Bệnh nhân chỉ thấy mục đến hạn; kỹ thuật thấy đủ thanh tuổi thọ. */}
       {patientView && patientDue.map((c) => (
         <Card key={c.item.id} style={{ borderWidth: 1.5, borderColor: C.amber }}>
@@ -187,7 +194,7 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
               <View accessible accessibilityRole="progressbar" accessibilityLabel={`${c.item.label}: còn ${Math.max(0, c.remaining)} trên ${c.item.everySessions} lần`} style={{ height: 6, borderRadius: 3, backgroundColor: C.surfaceMuted, overflow: 'hidden' }}>
                 <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: color }} />
               </View>
-              <Text style={{ fontSize: T.caption, color: C.textFaint }}>
+              <Text style={{ fontSize: T.caption, color: doctorView ? C.textSoft : C.textFaint }}>
                 {c.item.everySessions === 1 ? 'Sau mỗi phiên' : `Chu kỳ ${c.item.everySessions} phiên`}, {c.item.doneBy === 'patient' ? 'bệnh nhân tự làm' : 'bác sĩ làm'}.{'\n'}Lần gần nhất: {c.lastDone ? fmtDate(c.lastDone) : 'chưa ghi nhận'}
               </Text>
             </View>
@@ -239,7 +246,7 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
         <Muted>Đã bỏ {rawCount - sessions.length} bản ghi thiết bị gửi lại trùng mã phiên.</Muted>
       )}
 
-      {show('log') && <Card>
+      {show('log') && (!doctorView || owner) && <Card>
         <SectionTitle icon="calendar-outline">{patientView ? 'Số lần điều trị 7 ngày qua' : '7 ngày gần nhất'}</SectionTitle>
         {/* Ngày sau lần đồng bộ cuối là "chưa có dữ liệu", không phải "không sử dụng" (đặc tả 7.2).
             Các ngày này luôn liền nhau ở cuối khoảng, nên gộp thành một câu thay vì lặp từng dòng. */}
@@ -252,12 +259,12 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
           const kind = n > 0 ? `${n} lần` : rest ? 'Nghỉ theo lịch' : plan ? 'Bỏ lỡ' : 'Không sử dụng';
           return (
             <View key={d} accessible accessibilityLabel={`${fmtDate(d)}: ${kind}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ width: 46, color: C.textSoft, fontSize: T.caption }}>{fmtDate(d).slice(0, 5)}</Text>
+              <Text style={{ minWidth: 46, color: C.textSoft, fontSize: T.caption }}>{fmtDate(d).slice(0, 5)}</Text>
               <View style={{ flex: 1, height: 22, backgroundColor: C.surfaceMuted, borderRadius: 8, overflow: 'hidden', justifyContent: 'center' }}>
                 {n > 0 && <View style={{ width: `${(n / maxN) * 100}%`, height: '100%', backgroundColor: C.primary, borderRadius: 8 }} />}
                 {n === 0 && <Ionicons name={rest ? 'moon-outline' : 'alert-circle'} size={16} color={rest ? C.textFaint : C.amber} style={{ marginLeft: 8 }} />}
               </View>
-              <Text style={{ width: 28, textAlign: 'right', fontWeight: '700', color: C.text }}>{n > 0 ? `${n}×` : ''}</Text>
+              <Text style={{ minWidth: 28, textAlign: 'right', fontWeight: '700', color: C.text }}>{n > 0 ? `${n}×` : ''}</Text>
             </View>
           );
         })}
@@ -268,18 +275,19 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
         </View>
         {!patientView && <>
         <Divider />
-        <SectionTitle icon="list-outline" right={doctorView ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${sessions.length} phiên · ${totalMin} phút`}</Text> : undefined}>Phiên sử dụng</SectionTitle>
+        <SectionTitle icon="list-outline">Phiên sử dụng</SectionTitle>
+        {doctorView && owner && <Muted>{`${owner.code} · ${sessions.length} phiên · ${totalMin} phút`}</Muted>}
         {sessions.length === 0 && <Empty text="Chưa có phiên nào được ghi nhận." />}
-        {sessions.slice(0, allSessions ? 30 : 5).map((s) => (
+        {sessions.slice(0, allSessions ? (doctorView ? sessions.length : 30) : 5).map((s) => (
           <View key={s.sessionId} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, gap: space.xxs }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.s }}>
               <Text style={{ fontWeight: '600', color: C.text }}>{fmtDateTime(s.start)}</Text>
               <Text style={{ color: C.textSoft }}>{s.durationMin} phút</Text>
             </View>
-            <Text style={{ fontSize: T.caption, color: C.textFaint }}>
+            <Text style={{ fontSize: T.caption, color: doctorView ? C.textSoft : C.textFaint }}>
               {tech
                 ? `Mã phiên ${s.sessionId} · ${STATUS[s.status]} · ${SOURCE[s.source]}${s.energyWh !== null ? ` · ${s.energyWh} Wh` : ''}`
-                : STATUS[s.status]}
+                : doctorView ? STATUS[s.status] + ' · ' + SOURCE[s.source] : STATUS[s.status]}
               {(() => {
                 const n = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
                 return n ? ` · ${noteText(n)}` : '';
@@ -287,12 +295,14 @@ export function DeviceView({ device, level }: { device: Device; level: DeviceVie
             </Text>
           </View>
         ))}
-        {sessions.length > 5 && <Button label={allSessions ? 'Thu gọn' : `Xem thêm (${Math.min(sessions.length, 30) - 5})`} variant="ghost" onPress={() => setAllSessions(!allSessions)} />}
+        {sessions.length > 5 && <Button label={allSessions ? 'Thu gọn' : `Xem thêm (${(doctorView ? sessions.length : Math.min(sessions.length, 30)) - 5})`} variant="ghost" onPress={() => setAllSessions(!allSessions)} />}
         </>}
       </Card>}
-      {(doctorView || (tech && tab === 'log')) && <DeviceHistoryCard device={device} />}
-      {doctorView && <SectionTitle>Thông tin thiết bị</SectionTitle>}
-      {doctorView && overviewCard}
+      {doctorView && doctorLog && !owner && <Card>
+        <SectionTitle>Phiên sử dụng</SectionTitle>
+        <Muted>Thiết bị chưa được giao cho bệnh nhân. Xem các sự kiện của thiết bị bên dưới.</Muted>
+      </Card>}
+      {(doctorView && doctorLog || tech && tab === 'log') && <DeviceHistoryCard device={device} eventsOnly={doctorView} />}
     </>
   );
 }
