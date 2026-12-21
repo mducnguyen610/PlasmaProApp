@@ -16,7 +16,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { visitPhoto, confirmedArea, visitTime, woundVisits } from '@/lib/visits';
+import { visitPhoto, confirmedArea, indepArea, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -110,17 +110,20 @@ export default function Compare() {
 
   const same = A.id === B.id;
   // 15/12/2026: chỉ số đo bác sĩ đã xác nhận (confirmedArea); số AI/AR chưa xác nhận không dùng để so.
-  const areaA = confirmedArea(A), areaB = confirmedArea(B);
+  const areaOf = (im: typeof A) => im.status === 'excluded' || im.setRole === 'supporting' || im.replacedBy
+    ? null : im.frameFit === 'beyond' ? indepArea(im) : confirmedArea(im);
+  const areaA = areaOf(A), areaB = areaOf(B);
   const diff = !same && areaA !== null && areaB !== null ? areaB - areaA : null;
   // P0 DS-05: chỉ nêu điều đọc được từ dữ liệu, không đổi cách tính chênh lệch.
-  const methodOf = (i: typeof A) => i.measureMethod?.trim() || null;
+  const methodOf = (i: typeof A) => (i.frameFit === 'beyond' ? i.independentArea?.method : i.measureMethod)?.trim() || null;
   const methodsDiffer = diff !== null && methodOf(A) !== methodOf(B);
   const dateKnown = (i: typeof A) => i.capture?.sourceDateKnown !== false;
   const reversed = !same && dateKnown(A) && dateKnown(B) && A.captureDate > B.captureDate;
   const gapDays = !same && dateKnown(A) && dateKnown(B) ? daysBetween(A.captureDate, B.captureDate) : null;
   // P1-04a: người nhập số đo, cùng hàm với B11.
   const sourceText = (i: typeof A) => {
-    const src = measurementSource(i);
+    const src = i.frameFit === 'beyond' && i.independentArea
+      ? { by: i.independentArea.confirmedBy, at: i.independentArea.confirmedAt } : measurementSource(i);
     return src ? `Nhập bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : 'Chưa có thông tin người nhập';
   };
   // 08/12/2026: hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
@@ -182,10 +185,10 @@ export default function Compare() {
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
-              <Text style={[{ color: confirmedArea(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{confirmedArea(im) === null ? 'Chưa đo' : formatAreaDisplay(confirmedArea(im)!)}</Text>
-              {confirmedArea(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label="Đã xác nhận" /></View>}
-              {confirmedArea(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
-              {confirmedArea(im) !== null && <Muted>{sourceText(im)}</Muted>}
+              <Text style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
+              {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
+              {areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
+              {areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>
           </View>

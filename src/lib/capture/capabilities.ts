@@ -2,6 +2,7 @@ import * as Device from 'expo-device';
 import { CameraView } from 'expo-camera';
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
+import { getRecognizer, V5_ID } from '../ai';
 import type { DeviceCapabilities } from './types';
 
 interface ARProbe {
@@ -17,7 +18,7 @@ export async function inspectCapabilities(permission: string): Promise<DeviceCap
     platform: Platform.OS, model: Device.modelName, osVersion: Device.osVersion, cameraSupported, cameraPermission: permission,
     arAdapter: Platform.OS === 'web' ? 'unavailable' : 'not_in_build', arFramework: null, arcoreStatus: null,
     worldTracking: null, depth: null, depthConfidence: null, sceneMesh: null,
-    measurementProfileAvailable: false, segmentationModelAvailable: false,
+    measurementProfileAvailable: false, segmentationModelAvailable: getRecognizer().id === V5_ID,
   };
   // Module chỉ có trong bản cài riêng (development build); Expo Go trả về null.
   const native = Platform.OS === 'web' ? null : requireOptionalNativeModule<ARProbe>('PlasmaAR');

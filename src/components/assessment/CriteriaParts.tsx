@@ -1,4 +1,4 @@
-import { ExpandBadge, PhotoLightbox } from '@/components/PhotoViewer';
+import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/PhotoViewer';
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
  * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
@@ -8,7 +8,6 @@ import { ExpandBadge, PhotoLightbox } from '@/components/PhotoViewer';
  * Lựa chọn đang chọn có viền đậm và chữ đậm, không chỉ dựa vào màu. Vùng chạm tối thiểu 48.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
@@ -64,7 +63,10 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
   const [zoom, setZoom] = useState(false);
   const [boxW, setBoxW] = useState(0);
   const auto = usePhotoHeight();
-  const ratio = image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
+  const [loaded, setLoaded] = useState<{ id: string; ratio: number }>();
+  const id = image.uri ?? image.id;
+  const ratio = loaded?.id === id ? loaded.ratio
+    : image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const outline = showOutline && image.label?.outline && image.label.outline.length >= 3 ? image.label.outline : null;
   const regions = showRegions ? image.tissue?.regions ?? [] : [];
@@ -73,15 +75,15 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
     {outline ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.006 * sw} strokeDasharray="0.016,0.01" /> : null}
   </Svg> : null;
   // Khung ảnh giữ đúng tỷ lệ ảnh gốc (không kéo giãn, không cắt): cao tối đa maxHeight, rộng theo tỷ lệ, căn giữa.
-  const h = collapsed ? 56 : Math.min(maxHeight ?? auto, boxW ? boxW / ratio : maxHeight ?? auto);
+  const h = collapsed ? Math.min(56, 96 / ratio) : Math.min(maxHeight ?? auto, boxW ? boxW / ratio : maxHeight ?? auto);
   const toggle = <Pressable testID={`${testID}-thu-gon`} accessibilityRole="button" accessibilityLabel={collapsed ? 'Mở rộng ảnh' : 'Thu gọn ảnh'} onPress={() => setCollapsed(!collapsed)}
     style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
     <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={20} color={C.primary} />
   </Pressable>;
   const photo = <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${caption ?? image.id}`}
     style={{ width: h * ratio, height: h, borderRadius: collapsed ? 8 : 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder, alignSelf: collapsed ? 'flex-start' : 'center' }}>
-    <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-    {layer(collapsed ? 2 : 1)}
+    <PhotoCanvas key={id} source={source} title={image.id} ratio={ratio}
+      onRatio={value => setLoaded({ id, ratio: value })} layer={layer(collapsed ? 2 : 1)} />
     {!collapsed && <ExpandBadge compact />}
   </Pressable>;
   return <View testID={testID} style={{ gap: 6 }}>
