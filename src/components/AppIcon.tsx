@@ -2,10 +2,32 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
+type CaptureIcon = 'capture-undo' | 'capture-redo' | 'capture-skip' | 'capture-edit-outline' | 'capture-tap' | 'capture-done';
+
+const capturePaths: Record<CaptureIcon, string> = {
+  'capture-undo': 'M9 4 3 10l6 6 M4 10h10a7 7 0 0 1 7 7v2',
+  'capture-redo': 'M15 4l6 6-6 6 M20 10H10a7 7 0 0 0-7 7v2',
+  'capture-skip': 'M3 12h13 M10 6l6 6-6 6 M21 5v14',
+  // Ba điểm điều khiển trên một đường viền khép kín.
+  'capture-edit-outline': 'M5 8Q6 4 11 4 M15 4Q22 6 20 14 M18 18Q6 24 4 12 M6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  'capture-tap': 'M5 9a5.5 5.5 0 1 1 10 0 M8.5 14V7a1.7 1.7 0 0 1 3.4 0v4l6.4 1.6a3 3 0 0 1 2.2 3.5L19 22h-9l-6-7a1.8 1.8 0 0 1 2.5-2.5L8.5 14Z',
+  'capture-done': 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7 12l3.5 3.5L17 9',
+};
+
+function isCaptureIcon(name: string): name is CaptureIcon {
+  return Object.prototype.hasOwnProperty.call(capturePaths, name);
+}
+
 /** Biểu tượng Ionicons và các biểu tượng SVG riêng của ứng dụng. */
-export type AppIconName = ComponentProps<typeof Ionicons>['name'] | 'plasma-device' | 'assessment-list';
+export type AppIconName = ComponentProps<typeof Ionicons>['name'] | 'plasma-device' | 'assessment-list' | CaptureIcon;
 
 export function AppIcon({ name, size = 24, color }: { name: AppIconName; size?: number; color: string }) {
+  if (isCaptureIcon(name)) return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9}
+      strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d={capturePaths[name]} />
+    </Svg>
+  );
   // Máy Plasma có dây. Giữ hai nút điều khiển khi thu nhỏ trên thanh tab.
   if (name === 'plasma-device') return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6}
