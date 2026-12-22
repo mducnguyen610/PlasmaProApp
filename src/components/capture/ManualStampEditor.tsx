@@ -92,7 +92,7 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners }: {
       <IconAct testID="lam-lai-tem" icon="capture-redo" label="Làm lại" disabled={future.length === 0} onPress={redo} />
       <IconAct testID="dat-lai-tem" icon="refresh-outline" label="Đặt lại" disabled={corners.length === 0} onPress={reset} />
     </View>
-    <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt.text} tone={prompt.tone} />
+    <StepPrompt gesture={problem ? undefined : corners.length === 4 ? 'corner' : 'stamp'} testID="cau-nhac-hieu-chuan" text={prompt.text} tone={prompt.tone} />
   </View>;
 }
 

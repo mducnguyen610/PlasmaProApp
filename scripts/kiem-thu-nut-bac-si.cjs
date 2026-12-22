@@ -84,7 +84,7 @@ async function run() {
     await patient.goto(base);
     await require('./chon-vai-tro.cjs')(patient, 'benhnhan');
     await patient.goto(base + '/onboarding');
-    await check('Tiếp', 'Medium', '16px', patient);
+    await check('Tiếp tục', 'Bold', '18px', patient);
     assert.deepEqual(errors, []);
     console.log('PASS nút hành động bác sĩ');
   } finally { await browser.close(); }

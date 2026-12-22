@@ -45,7 +45,7 @@ const summaries: readonly (readonly [string, readonly string[]])[] = [
   ['Kiểm tra đường viền', [lessons.outline.steps[0], lessons.outline.note]],
   ['Khoanh viền thủ công', lessons.outline.steps.slice(1)],
   [lessons.tissue.title, lessons.tissue.quick],
-  ['Thêm hoặc sửa vùng mô', [...lessons.region.quick.slice(0, 2), lessons.tissue.quick[2]]],
+  ['Thêm hoặc sửa vùng mô', [...lessons.region.quick.slice(0, 2), 'Nút “Thêm vùng” trong tài liệu hiện có tên “Thêm vùng mô”.', lessons.tissue.quick[2]]],
   [lessons.verify.title, lessons.verify.quick],
   [lessons.review.title, lessons.review.quick],
   ['Kiểm tra trước khi kết thúc', [
