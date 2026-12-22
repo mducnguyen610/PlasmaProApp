@@ -8,7 +8,7 @@ export const requiredStamps = (mode: Framing['mode']) => mode === 'large' ? 2 : 
 
 export function distinct(a: Point[], b: Point[]) {
   // Hai đa giác lồi tách biệt khi tồn tại một trục phân cách.
-  return [...[a,b]].some(q => q.some(([x,y], i) => {
+  return [a,b].some(q => q.some(([x,y], i) => {
     const [u,v] = q[(i+1)%q.length];
     const dot = ([s,t]: Point) => s*(v-y)-t*(u-x);
     return Math.max(...a.map(dot)) < Math.min(...b.map(dot)) || Math.max(...b.map(dot)) < Math.min(...a.map(dot));
@@ -16,7 +16,7 @@ export function distinct(a: Point[], b: Point[]) {
 }
 
 export function framingProblem(f: Framing | undefined, w: number, h: number) {
-  if (!f || !['large','standard'].includes(f.mode) || !f.whole || f.stamps.length < requiredStamps(f.mode)) return 'Cần thấy trọn vết thương và đủ tem.';
+  if (!f || !['large','standard'].includes(f.mode) || f.whole !== true || !Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode)) return 'Cần thấy trọn vết thương và đủ tem.';
   for (const [i,q] of f.stamps.entries()) {
     const error = quadProblem(q, w, h);
     if (error) return error;
@@ -28,7 +28,8 @@ export function framingProblem(f: Framing | undefined, w: number, h: number) {
 export function protocolProblem(caps: CaptureMetadata[]) {
   if (caps.length !== ANGLES.length) return 'Cần đủ 5 ảnh trước khi lưu.';
   for (const c of caps) {
-    if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static') return 'Chỉ dùng ảnh chụp trực tiếp.';
+    if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
+    if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
     if (c.framing?.mode !== caps[0].framing?.mode) return 'Chế độ chụp không đồng nhất.';
     const issue = framingProblem(c.framing, c.width, c.height);
     if (issue) return issue;
@@ -40,7 +41,8 @@ export function otherAreas(quads: Quad[], outline: Point[], width: number, heigh
   return quads.map(corners => {
     try {
       const c = buildStampCalibration({ imageId: '', corners, size: FIXED_STAMP, imageWidth: width, imageHeight: height, by: '', at: '' });
-      return polygonCm2ByStamp(outline,c);
+      const area = polygonCm2ByStamp(outline,c);
+      return area === null ? null : Math.round(area * 100) / 100;
     } catch { return null; }
   });
 }

@@ -292,7 +292,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (lErr) fail(lErr);
     if (isOtherSite(input.wound.locationCode.site) && !input.wound.locationDetail?.trim()) fail('Nhập tên vị trí.');
     if (input.wound.cause) { const cErr = causeProblem(input.wound.cause); if (cErr) fail(cErr); }
-    if (input.wound.onsetDate && (!/^\d{4}-\d{2}(-\d{2})?$/.test(input.wound.onsetDate) || input.wound.onsetDate > today)) fail('Thời điểm khởi phát không hợp lệ.');
+    if (input.wound.onsetDate && parseOnset(input.wound.onsetDate.split('-').reverse().join('/'), today).value !== input.wound.onsetDate) fail('Thời điểm khởi phát không hợp lệ.');
     const cause: WoundCause | undefined = input.wound.cause ? { ...input.wound.cause, at: now, by: actor!.id } : undefined;
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
@@ -468,6 +468,8 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
   const framing = next.capture?.framing;
   if (framing && (!measurableFit || !next.stamp?.corners ||
     JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))) fail('Kiểm tra lại tem chính trên ảnh.');
+  if (framing && !review?.accepted && next.verification?.referenceAreaCm2 == null && next.areaCm2 == null)
+    fail('Cần xác nhận ước tính theo tem hoặc ghi diện tích đo độc lập.');
   if (review && (review.accepted || review.segment)) {
     const stamp = next.stamp ?? fail('Chưa xác nhận tem.');
     const area = est?.areaCm2 ?? fail('Chưa có diện tích từ tem.');
@@ -519,6 +521,7 @@ export function recordReference(im: WoundImage, area: number | null, method: str
     researchReady: false,
     history: [...im.history, { at, by, fromName: im.filename, toName: filename, fromArea: im.areaCm2, toArea: area,
       fromMethod: im.measureMethod, toMethod: m ?? undefined, note }] };
+  if (area !== null && next.stampReview?.accepted) next.stampReview = { ...next.stampReview, accepted: false, by, at };
   if (next.verification) next.verification = { ...next.verification, referenceAreaCm2: area, referenceMethod: m };
   if (im.capture) next.capture = { ...im.capture, manualReference: { areaCm2: area, method: m,
     confirmedBy: area === null ? null : by, confirmedAt: area === null ? null : at } };

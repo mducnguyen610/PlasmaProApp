@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Field, Header, Muted, Screen } from '@/components/ui';
-import { difficulties, questions, toggleIssue, type Experience } from '@/lib/experienceSurvey';
+import { issuesFor, questions, toggleIssue, type Experience } from '@/lib/experienceSurvey';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { C, radius, size, space, T } from '@/theme';
@@ -31,7 +31,7 @@ export default function ExperienceSurvey() {
     const now = new Date().toISOString();
     setStatus(''); setError('');
     setForm({ accountId: me.id, id: Crypto.randomUUID(), createdAt: now, updatedAt: now,
-      version: 'UX-1', appVersion: Constants.expoConfig?.version ?? '', page: 0, answers: {}, issues: [], other: '', comment: '' });
+      version: 'UX-2', appVersion: Constants.expoConfig?.version ?? '', page: 0, answers: {}, issues: [], other: '', comment: '' });
   };
   if (!form) return <Screen header={<Header help="experience" back title="Trải nghiệm ứng dụng" />}>
     <Card style={{gap: 12}}>
@@ -68,6 +68,7 @@ export default function ExperienceSurvey() {
     } finally { if (submit) { sending.current = false; setBusy(false); } }
   };
   const {page, issues, answers} = form;
+  const difficulties = issuesFor(form.version);
   const items = questions.slice(bounds[page], bounds[page+1]);
   const other = issues.includes(difficulties.length - 1);
   const ready = page === 4 ? issues.length > 0 && (!other || !!form.other.trim()) : items.every((_, j) => answers[bounds[page]+j] !== undefined);

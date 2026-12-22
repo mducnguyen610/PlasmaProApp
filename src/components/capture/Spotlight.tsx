@@ -59,7 +59,7 @@ export function GuideOptions({ close }: { close: () => void }) {
 
 // Only the illustration receives animation data. The full-screen Modal absorbs touches.
 // The underlying editor stays mounted.
-const tour: Gesture[] = ['capture', 'set', 'fit', 'target', 'head', 'outline', 'drag', 'points', 'free', 'pick', 'tissue', 'verify', 'review'];
+const tour: Gesture[] = ['capture', 'fit', 'set', 'corner', 'target', 'outline', 'free', 'verify', 'pick', 'tissue', 'review'];
 type Demo = Gesture | 'tour';
 
 function Overlay({ demo, control, close }: { demo: Demo; control: Control; close: () => void }) {

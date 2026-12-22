@@ -47,12 +47,12 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | --- | --- | --- |
 | Chụp ảnh | Vị trí, mã bệnh nhân, mã vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng lần khám | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
-| Kiểm tra ảnh | Phạm vi và tem | Với ảnh trọn vết, “Dùng ảnh này” xác nhận luôn vị trí tem. Khi không nhận diện được, cho phép chỉnh tem hoặc bỏ qua có lý do. |
+| Kiểm tra ảnh | Phạm vi và tem | Xác nhận trọn bờ và đủ tem. Cho phép chỉnh góc thủ công hoặc chụp lại. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
-Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và Tiếp bên phải. Chừa ít nhất `space.xl` (24) giữa vùng bấm của nút chụp và từng nút bên. Khuyến nghị 3–5 ảnh. Mở Tiếp sau khi lưu nháp thành công từ 1 ảnh hợp lệ. Nếu chỉ có 1 ảnh, dùng ảnh đó làm đại diện. Cho phép chọn nhiều ảnh từ thư viện theo số ô còn trống, kể cả khi chưa cấp quyền camera. Ảnh đủ sáng và rõ nét vẫn được khoanh thủ công nếu không nhận diện được vết thương. Khóa Tiếp khi chụp lại. Đủ 5 ảnh thì chuyển sang chọn ảnh đại diện. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem trước khi chụp. Kiểm tra toàn bộ bờ và tem trên từng ảnh, vết lớn cần ít nhất hai tem. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Phóng đến từng tem để kiểm tra trước khi đo. Sau khi chọn vết, cho phép vẽ tay, xác nhận diện tích rồi gán nhãn mô. Lưu xong mở phiếu ngay. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
@@ -66,7 +66,7 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 - Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
 - Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
 - Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của lần khám phải dùng đúng lần khám đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
-- Buồng chụp giữ Thư viện và Tiếp ở hai bên. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
+- Buồng chụp đặt nút chụp ở giữa. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
 - Khi vuốt quá 10 dp, hủy lần nhấn. Chặn nhấn lặp trong 350 ms giữa các bước, tiếp tục dùng trạng thái bận trong khi lưu. Không trì hoãn nút dừng điều trị.
 
 ### 1.3 Màn sáng của ba vai trò
@@ -434,4 +434,4 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `
 - Lớp hướng dẫn làm tối cả màn hình. Hình mẫu chuyển động nằm trong hộp ở giữa màn hình. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
 - Mặc định bật. Mỗi thao tác chỉ tự hiện một lần trên máy, tính từ lúc chạm “Đã hiểu”. Tắt rồi bật lại công tắc thì hiện lại từ đầu. Công tắc “Hướng dẫn thao tác” trong menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
 - Chỉ hướng dẫn đánh dấu bốn góc trong trình chỉnh tem thủ công. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
-- Kiểm thử web bằng `scripts/kiem-thu-dong-tac.cjs`, `scripts/kiem-thu-gop-tem.cjs` và `scripts/kiem-thu-huong-dan.cjs`. Tạo ảnh hình học cho bài thử tem bằng `scripts/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.
+- Kiểm thử luồng 5 ảnh bằng `scripts/kiem-thu-nam-anh.cjs` với camera giả lập. Tạo ảnh hình học cho bài thử tem bằng `scripts/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.

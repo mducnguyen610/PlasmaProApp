@@ -1,5 +1,5 @@
 /**
- * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh 1 đến 5 ảnh của một vết trong một lần khám.
+ * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh của một vết trong một lần khám.
  * Hàm thuần, chạy được bằng node.
  *
  * - Mỗi bộ có đúng 5 ảnh hợp lệ, đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.

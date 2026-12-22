@@ -125,7 +125,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
 
   const regions = im.tissue?.regions ?? [];
   const partial = im.frameFit && im.frameFit !== 'within';
-  const area = partial ? (im.frameFit === 'beyond' ? im.independentArea?.areaCm2 : null) : im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt ? im.stampReview.areaCm2 : im.areaCm2;
+  const area = partial ? (im.frameFit === 'beyond' ? im.independentArea?.areaCm2 : null) : im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2 ? im.stampReview.areaCm2 : im.areaCm2;
   const areaText = area != null ? formatAreaDisplay(area) : partial ? 'Không đo' : 'Chưa nhập';
   const traitCount = TRAITS.filter(t => draft.traits?.[t.key]?.level).length;
   const outlineSource = draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited'

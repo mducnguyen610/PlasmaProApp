@@ -85,7 +85,8 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
     ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
     'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
     // 16/12/2026: liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
-    'capture_set_id', 'set_seq', 'image_role', 'criteria_version'];
+    'capture_set_id', 'set_seq', 'image_role', 'criteria_version',
+    'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm'];
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -97,7 +98,9 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
       referenceArea(im) !== null ? formatAreaForName(referenceArea(im)!) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
       // Ô trống là chưa chấm hoặc không có; không bao giờ thành 0.
       pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? '',
-      im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im)];
+      im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im),
+      im.capture?.framing?.mode, im.capture?.framing?.stamps.length, im.stampEstimate?.areaCm2,
+      im.capture?.framing ? (im.stampReview?.accepted ? 1 : 0) : '', im.stampReview?.secondaryCm2.join('|'), im.stampReview?.distanceCm];
   });
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -155,6 +158,9 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
         capture_mode: im.capture.framing.mode,
         stamp_count: im.capture.framing.stamps.length,
         stamp_size_mm: 15,
+        stamp_corners: im.capture.framing.stamps,
+        stamp_algorithm: im.stampReview?.version ?? null,
+        check_segment: im.stampReview?.segment ?? null,
         stamp_estimate_cm2: im.stampEstimate?.areaCm2 ?? null,
         stamp_confirmed: im.stampReview?.accepted ?? false,
         stamp_comparison_cm2: im.stampReview?.secondaryCm2 ?? [],
