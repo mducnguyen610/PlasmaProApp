@@ -60,6 +60,15 @@ Commit 0e6def2 thêm lớp hướng dẫn lần đầu và gộp xác nhận tem
 
 Kiểm thử đã phát hiện và sửa một lỗi mới: đường dẫn cũ tới ảnh của bệnh nhân chuyển sang tab Ảnh nhưng chưa lọc ảnh gắn nhầm mã bệnh nhân. Tab Ảnh hiện lọc theo cả mã vết và mã bệnh nhân.
 
+## Sửa sau đợt rà soát 22/12/2026
+
+- Ảnh sau điều trị của bệnh nhân: quay lại khi camera đang mở chỉ đóng camera. Ảnh tạm bị xóa khi chọn lại hoặc rời màn.
+- Khoảng cách chụp dùng chung 15–20 cm cho bác sĩ và bệnh nhân, theo chủ dự án chốt.
+- Minh họa thao tác trong buồng chụp chỉ tự hiện một lần cho mỗi thao tác.
+- Số buổi đã làm không còn bị ngắt giữa chừng ở màn 320 px, chữ 130%.
+- Tem hiệu chuẩn chỉ dùng cỡ 15 × 15 mm, theo chủ dự án chốt. Xác nhận lại tem trên ảnh cũ sẽ ghi cỡ 15 × 15 mm.
+- Kiểm bằng `scripts/kiem-thu-sua-loi-ra-soat.cjs <thư mục web>`.
+
 ## Vấn đề còn lại
 
 - Chưa có trạng thái đã đọc và chưa đọc của thông báo ở cả ba vai trò. Danh sách được tính từ dữ liệu hiện có. Muốn thêm phải đổi cấu trúc lưu trữ.

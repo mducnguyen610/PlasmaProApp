@@ -422,6 +422,6 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `
 ### Hướng dẫn động tác của bác sĩ
 
 - Lớp hướng dẫn làm tối màn hình và giữ sáng vùng thao tác. Hình mẫu chuyển động nằm trên thẻ hướng dẫn riêng. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
-- Mặc định bật. Hiện một lần cho từng thao tác trong lần mở buồng chụp. Công tắc “Hướng dẫn thao tác” trong menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
+- Mặc định bật. Mỗi thao tác chỉ tự hiện một lần trên máy, tính từ lúc chạm “Đã hiểu”. Tắt rồi bật lại công tắc thì hiện lại từ đầu. Công tắc “Hướng dẫn thao tác” trong menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
 - Chỉ hướng dẫn đánh dấu bốn góc trong trình chỉnh tem thủ công. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
 - Kiểm thử web bằng `scripts/kiem-thu-dong-tac.cjs`, `scripts/kiem-thu-gop-tem.cjs` và `scripts/kiem-thu-huong-dan.cjs`. Tạo ảnh hình học cho bài thử tem bằng `scripts/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.

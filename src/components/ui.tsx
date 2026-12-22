@@ -695,7 +695,8 @@ export function StatGrid({ items }: { items: { label: string; value: string | nu
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((it) => (
         <View key={it.label} accessible accessibilityLabel={`${it.label}: ${it.value}`} style={{ flexGrow: 1, flexBasis: '45%', paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.m, borderLeftWidth: 3, borderLeftColor: it.tone === 'amber' ? bar.amber : it.tone === 'red' ? bar.red : it.tone === 'green' ? bar.green : C.cardBorder, backgroundColor: it.tone === 'amber' ? C.amberSoft : it.tone === 'red' ? C.redSoft : it.tone === 'green' ? C.greenSoft : C.surfaceMuted }}>
-          <Text style={[{ fontSize: typeScale.statCompact.size, lineHeight: typeScale.statCompact.line, fontWeight: '700', color: it.tone === 'amber' ? C.amber : it.tone === 'red' ? C.red : it.tone === 'green' ? C.green : C.text }, numeric]}>{it.value}</Text>
+          {/* Số dùng cả lề phải của ô để không bị ngắt giữa chừng ở màn 320 px, chữ lớn. */}
+          <Text style={[{ marginRight: -12, fontSize: typeScale.statCompact.size, lineHeight: typeScale.statCompact.line, fontWeight: '700', color: it.tone === 'amber' ? C.amber : it.tone === 'red' ? C.red : it.tone === 'green' ? C.green : C.text }, numeric]}>{it.value}</Text>
           <Text style={{ fontSize: T.small, color: C.textSoft }}>{it.label}</Text>
         </View>
       ))}
