@@ -50,7 +50,7 @@ async function checkRole(browser, role, viewport) {
   await checkText(p);
   if (role === 'benhnhan') {
     await p.goto(base + '/patient/schedule');
-    const more = p.getByText(/^Xem thêm \d+ phiên$/);
+    const more = text('Xem các ngày tiếp theo');
     await more.waitFor();
     await checkFlatHeader(p);
     await checkText(p);
