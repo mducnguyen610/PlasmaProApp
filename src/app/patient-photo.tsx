@@ -1,8 +1,10 @@
 import { PhotoPreview } from '@/components/PhotoViewer';
-import { router, useLocalSearchParams, useIsFocused, useFocusEffect } from 'expo-router';
+import { router, useLocalSearchParams, useIsFocused, useFocusEffect, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { squarePhoto, discardShot } from '@/lib/capture/squarePhoto';
+import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
+import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import { localDay } from '@/lib/course';
 import { View, useWindowDimensions } from 'react-native';
 
@@ -52,6 +54,11 @@ export default function PatientPhoto() {
   const [device, setDevice] = useState<DeviceReading | null>(null);
   useEffect(() => { let alive = true; void readDevice().then((r) => { if (alive) setDevice(r); }); return () => { alive = false; }; }, []);
   const allowLeave = useDiscardGuard(photo !== null && !savedId);
+  // 22/12/2026: quay lại khi camera đang mở chỉ đóng camera, giống nút "Hủy". Đang chụp thì chờ chụp xong.
+  usePreventRemove(live && focused, () => { if (!lock.current) setLive(false); });
+  // Ảnh tạm được xóa khi chọn lại hoặc rời màn (ảnh đã lưu là bản chép riêng). Đang lưu dở thì không xóa.
+  const tempUri = photo?.uri;
+  useEffect(() => () => { if (tempUri && !lock.current) void discardTempPhoto([tempUri]); }, [tempUri]);
 
   if (me?.role !== 'patient' || !p) return <NoAccess />;
   // Mở từ menu (không kèm phiên): chọn phiên trước, chỉ gồm phiên của chính bệnh nhân đã gắn vết thương.
@@ -106,7 +113,7 @@ export default function PatientPhoto() {
         <CameraView ref={camera} style={{ flex: 1 }} facing="back" onCameraReady={() => setReady(true)}
           onMountError={() => { setLive(false); notify('Không mở được camera', 'Hãy thử lại hoặc chọn ảnh từ thư viện.'); }} />
       </View>
-      <Muted>Đặt trọn vết thương trong khung vuông.</Muted>
+      <Muted>{`Đặt trọn vết thương trong khung vuông, cách ${CAPTURE_DISTANCE}.`}</Muted>
     </Screen>;
   }
   const saved = savedId ? data.images.find((i) => i.id === savedId) : undefined;
@@ -167,7 +174,7 @@ export default function PatientPhoto() {
       </View> : null}
       {photo
         ? <PhotoPreview source={{ uri: photo.uri }} title="Ảnh vừa chọn" label="Phóng to ảnh vừa chọn" />
-        : <Notice tone="blue" icon="camera-outline">Lau ống kính. Chụp thẳng, đủ sáng, cách vết thương khoảng 30 cm.</Notice>}
+        : <Notice tone="blue" icon="camera-outline">{`Lau ống kính. Chụp thẳng, đủ sáng, cách vết thương ${CAPTURE_DISTANCE}.`}</Notice>}
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
         <Card>

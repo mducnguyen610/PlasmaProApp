@@ -1783,7 +1783,16 @@ export function useLookups() {
 
 // Tùy chọn giao diện của thiết bị, độc lập với hồ sơ, bản nháp và dữ liệu xuất.
 const guideKey = 'plasmapro.capture.guidance.v1';
+const guideSeenKey = 'plasmapro.capture.guidance.seen.v1';
 export const captureGuidance = {
   read: async () => (await AsyncStorage.getItem(guideKey)) !== 'off',
   write: (enabled: boolean) => AsyncStorage.setItem(guideKey, enabled ? 'on' : 'off'),
+  /** Các thao tác đã xem hướng dẫn trên máy này. Dữ liệu hỏng thì coi như chưa xem. */
+  readSeen: async (): Promise<string[]> => {
+    try {
+      const seen: unknown = JSON.parse((await AsyncStorage.getItem(guideSeenKey)) ?? '[]');
+      return Array.isArray(seen) ? seen.filter((x) => typeof x === 'string') : [];
+    } catch { return []; }
+  },
+  writeSeen: (seen: string[]) => AsyncStorage.setItem(guideSeenKey, JSON.stringify(seen)),
 };

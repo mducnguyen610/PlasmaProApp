@@ -404,7 +404,7 @@ async function session(b, video = 'wound.y4m') {
   await s.full('17-quan-tri-ket-qua-khao-sat');
   check('C-UI-19', 'Kết quả: tiêu chí có tử số, mẫu số, số hợp lệ ("Cốt lõi 1/1 (100%)")', /Cốt lõi 1\/1 \(100%\)/.test(await s.text('kq-size-area')) && /Hợp lệ 1/.test(await s.text('kq-size-area')), (await s.text('kq-size-area')).replace(/\n/g, ' '));
   check('C-UI-20', 'Kết quả Likert: dưới 3 phản hồi hợp lệ không tính trung vị (–), D8 "chưa đủ cơ sở 1"', /Trung vị –/.test(await s.text('kq-D1')) && /chưa đủ cơ sở 1/.test(await s.text('kq-D8')));
-  check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /chỉ gồm dữ liệu lưu trên thiết bị này/.test(await s.p.locator('body').innerText()));
+  check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /Chỉ thống kê dữ liệu trên máy này/.test(await s.p.locator('body').innerText()));
   const dl = s.p.waitForEvent('download', { timeout: 5000 }).catch(() => null);
   await s.clickBtn('Xuất CSV', 800);
   await s.p.getByTestId('dialog-success').getByRole('button',{name:'Xong'}).click();

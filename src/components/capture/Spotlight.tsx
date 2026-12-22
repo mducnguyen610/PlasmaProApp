@@ -147,14 +147,16 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
   const [failed, setFailed] = useState(false);
   const [visible, show] = useState<Demo>();
   const [requested, request] = useState<Demo>();
-  const seen = useRef(new Set<Gesture>());
+  const seen = useRef(new Set<string>());
   const writing = useRef(false);
   const kind = tool ?? fallback;
   useFocusEffect(useCallback(() => {
     let active = true;
     setFocused(true);
-    captureGuidance.read().then(value => {
-      if (active) { setEnabled(value); setFailed(false); }
+    Promise.all([captureGuidance.read(), captureGuidance.readSeen()]).then(([value, kinds]) => {
+      if (!active) return;
+      kinds.forEach(k => seen.current.add(k));
+      setEnabled(value); setFailed(false);
     }).catch(() => { if (active) { setEnabled(false); setFailed(true); } });
     return () => { active = false; setFocused(false); show(undefined); };
   }, []));
@@ -167,6 +169,7 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
       setEnabled(next);
       if (next) seen.current.clear();
       if (visible && visible !== 'tour') seen.current.add(visible);
+      if (next) await captureGuidance.writeSeen([...seen.current]);
     } catch { setFailed(true); }
     finally { writing.current = false; }
   };
@@ -185,9 +188,14 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
     }, requested ? 350 : 180);
     return () => clearTimeout(timer);
   }, [kind, focused, enabled, automatic, menu, paused, requested, visible]);
+  // Mỗi thao tác chỉ tự hiện một lần trên máy. Bật lại công tắc thì hiện lại từ đầu.
+  const close = () => {
+    if (visible && visible !== 'tour') captureGuidance.writeSeen([...seen.current]).catch(() => undefined);
+    show(undefined);
+  };
   const control = { anchor, tool: setTool, replay: (fromStart = false) => request(fromStart ? 'tour' : kind), enabled, toggle, failed, kind: paused ? undefined : kind };
   return <Coach.Provider value={control}>
     {children}
-    {focused && visible && <Overlay demo={visible} control={control} close={() => show(undefined)} />}
+    {focused && visible && <Overlay demo={visible} control={control} close={close} />}
   </Coach.Provider>;
 }
