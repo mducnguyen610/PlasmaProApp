@@ -1,3 +1,4 @@
+import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -13,7 +14,7 @@ import { Sheet } from '@/components/Sheet';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
+import { BottomActionBar, boxText, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
   aiArea, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
@@ -133,7 +134,6 @@ export default function Evaluate() {
   const [showRegions, setShowRegions] = useState(true);
   const [error, setError] = useState('');
   const [viewer, setViewer] = useState<number | null>(null);
-  const [zoom, setZoom] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -202,7 +202,7 @@ export default function Evaluate() {
       return id;
     } catch (e) {
       setSaveFailed(true);
-      setError(`Chưa lưu được nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
+      setError(`Chưa lưu được phiếu nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
       throw e;
     }
   }
@@ -263,7 +263,7 @@ export default function Evaluate() {
     const targetSet = setOf(data, im?.captureSetId);
     const existing = targetSet ? setDraft(data, targetSet) : undefined;
     if (existing && existing.id !== draftId) {
-      notify('Bộ ảnh đã có phiếu nháp', 'Chọn ảnh khác hoặc mở phiếu nháp của bộ này trong mục Đánh giá.');
+      notify('Bộ ảnh đã có phiếu nháp', 'Chọn ảnh khác hoặc mở phiếu nháp của bộ ảnh này trong mục “Đánh giá”.');
       return;
     }
     // Lần khám đi theo ảnh: ảnh không thuộc lần khám nào thì bỏ lần khám cũ. Không ảnh: giữ ngữ cảnh lần khám đang mở.
@@ -278,14 +278,14 @@ export default function Evaluate() {
     const clinical = Object.keys(cd.entries).some((cid) => cat.criteria.find((c) => c.id === cid)?.kind !== 'linked');
     if (clinical && nextVisit !== visit) {
       const code = (v: string | null) => (v ? records.find((x) => x.id === v)?.code ?? 'lần khám khác' : 'không thuộc lần khám nào');
-      confirm('Đổi sang ảnh của lần khám khác?', `Các mục đã nhập sẽ gắn với ảnh ${id} (${code(nextVisit)}) thay vì ${code(visit)}. Số đo và tỷ lệ mô lấy lại từ ảnh mới.`, apply, 'Đổi ảnh', 'Giữ ảnh cũ');
+      confirm('Đổi sang ảnh của lần khám khác?', `Các mục đã nhập sẽ chuyển từ ${code(visit)} sang ảnh ${id} của ${code(nextVisit)}. Số đo và tỷ lệ mô được lấy lại từ ảnh mới.`, apply, 'Đổi ảnh', 'Giữ ảnh cũ');
     } else apply();
   };
   const dropDraft = () => {
     setMenu(false);
     if (lock.current) return;
     if (!writer.hasDraft()) { lock.current = true; setLeaving(true); allowLeave(); router.back(); return; }
-    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo, vùng mô không bị xóa.`, async () => {
+    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
       if (lock.current) return;
       lock.current = true; setBusy(true);
       try {
@@ -293,7 +293,7 @@ export default function Evaluate() {
         if (saved) await discardEvaluationDraft(saved);
         setDone(true); allowLeave(); router.back();
       }
-      catch (e) { lock.current = false; setBusy(false); notify('Chưa bỏ được nháp', e instanceof Error ? e.message : undefined); }
+      catch (e) { lock.current = false; setBusy(false); notify('Chưa xóa được phiếu nháp', e instanceof Error ? e.message : undefined); }
     }, 'Bỏ nháp', 'Giữ nháp');
   };
   const finish = async () => {
@@ -315,7 +315,7 @@ export default function Evaluate() {
     const t = setTimeout(() => {
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
       if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
-      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
+      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Dữ liệu vừa nhập sẽ mất nếu rời màn này.', repeat, 'Rời màn', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -406,7 +406,7 @@ export default function Evaluate() {
 
   const noImage = () => <Card testID="chua-co-anh" style={{ gap: 10 }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
-    <Button label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
+    <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
     {measureBlock()}
   </Card>;
@@ -538,7 +538,7 @@ export default function Evaluate() {
             {!comp ? <Notice tone="gray">{`${linkedValue('tissue.granulation', image, comp).note}: chưa tính được tỷ lệ mô.`}</Notice> : null}
             {comp ? linked.map(c => tissueRow(c)) : null}
             {st === 'none'
-              ? <Button label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
+              ? <Button variant="secondary" label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
               : <Button label={st === 'draft' ? 'Chỉnh vùng mô' : 'Chỉnh sửa vùng mô'} icon="create-outline" variant="secondary" onPress={() => void openTool('tissue')} />}
           </Card></View> : null}
           {!image || !comp ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{ paddingVertical: 4, gap: 0 }}>{linked.map(c => tissueRow(c))}</Card></View> : null}
@@ -633,16 +633,14 @@ export default function Evaluate() {
         </Pressable>)}
       </ScrollView>
       {set.needsReconfirm ? <Notice icon="alert-circle-outline">Ảnh đại diện vừa được đổi. Kiểm tra lại số đo và vùng mô trước khi lưu.</Notice> : null}
-      <Sheet visible={viewer !== null} title={viewer !== null && list[viewer] ? `Ảnh ${list[viewer].seq} · ${list[viewer].representative ? 'Ảnh đại diện' : 'Ảnh bổ sung, chỉ xem'}` : 'Ảnh tham khảo'} testID="xem-anh-tham-khao" onClose={() => { setViewer(null); setZoom(false); }}>
+      <Sheet visible={viewer !== null} title={viewer !== null && list[viewer] ? `Ảnh ${list[viewer].seq} · ${list[viewer].representative ? 'Ảnh đại diện' : 'Ảnh bổ sung, chỉ xem'}` : 'Ảnh tham khảo'} testID="xem-anh-tham-khao" onClose={() => { setViewer(null); }}>
         {viewer !== null && list[viewer] ? <View style={{ gap: 10 }}>
-          {list[viewer].representative ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : <Pressable testID="anh-tham-khao" accessibilityRole="imagebutton" accessibilityLabel={zoom ? 'Thu nhỏ ảnh' : 'Phóng to ảnh'} onPress={() => setZoom(!zoom)}
-            style={{ height: 320, borderRadius: radius.m, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
-            <Image source={list[viewer].image.uri ? { uri: list[viewer].image.uri! } : DEMO_ASSETS[list[viewer].image.demoAsset ?? 1]} style={{ width: '100%', height: '100%', transform: [{ scale: zoom ? 2 : 1 }] }} contentFit="contain" />
-          </Pressable>}
-          {!list[viewer].representative ? <Muted>{zoom ? 'Chạm ảnh để thu nhỏ.' : 'Chạm ảnh để phóng to.'} Ảnh này chỉ dùng để tham khảo. Ảnh đại diện, số đo và nội dung đang nhập vẫn được giữ nguyên.</Muted> : <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />}
+          {list[viewer].representative ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : <PhotoPreview testID="anh-tham-khao" label="Phóng to ảnh"
+            source={photoSource(list[viewer].image)} title={`Ảnh bổ sung ${list[viewer].seq}`} />}
+          {!list[viewer].representative ? <Muted>Ảnh này chỉ dùng để tham khảo. Ảnh đại diện, số đo và nội dung đang nhập vẫn được giữ nguyên.</Muted> : <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />}
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); setZoom(false); }} /></View>
-            <View testID="anh-tham-khao-sau" style={{ flex: 1 }}><Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={viewer >= list.length - 1} onPress={() => { setViewer(viewer + 1); setZoom(false); }} /></View>
+            <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); }} /></View>
+            <View testID="anh-tham-khao-sau" style={{ flex: 1 }}><Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={viewer >= list.length - 1} onPress={() => { setViewer(viewer + 1); }} /></View>
           </View>
         </View> : null}
       </Sheet>
@@ -747,7 +745,7 @@ export default function Evaluate() {
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}
       {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: 8 }}>
         <Notice icon="alert-circle-outline">{srcProblem}</Notice>
-        {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
+        {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === REVIEW ? review() : stepBody()}
@@ -762,12 +760,12 @@ export default function Evaluate() {
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>
       </Sheet>
-      <Sheet visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
+      <Sheet centered visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
         {missingByGroup.map((g) => <View key={g.code} style={{ gap: 2 }}>
-          <Text style={{ color: C.text, fontWeight: '700' }}>{g.code === 'review' ? g.title : `${pageOf(g.code) + 1}. ${g.title}`}</Text>
+          <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{g.code === 'review' ? g.title : `${pageOf(g.code) + 1}. ${g.title}`}</Text>
           {g.items.map((x, i) => <Pressable key={i} testID={`thieu-${x.criterionId ?? `${g.code}-${i}`}`} accessibilityRole="button" accessibilityLabel={`${x.message} Chạm để mở`} onPress={() => jumpTo(x)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-            <Text style={{ flex: 1, color: C.textBody }}>{x.message}</Text>
+            <Text style={{ ...boxText.body, flex: 1, color: C.textBody }}>{x.message}</Text>
             <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
           </Pressable>)}
         </View>)}

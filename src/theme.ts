@@ -199,8 +199,9 @@ export const shadow = {
 // 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
 export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
-/** Nhóm chức năng bác sĩ trên nền trắng, không dùng bóng. */
-export const doctorGroup = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
+/** Bóng cho nhóm ngoài cùng, dùng chung ba vai trò. Các ô lựa chọn bên trong vẫn dùng viền. */
+export const groupCard = { ...raised, borderRadius: radius.card } as const;
+export const doctorOption = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
 
 export const F = {
   regular: 'GoogleSansFlex-Regular',
@@ -231,13 +232,21 @@ export const T = {
   timerLarge: 56,
 } as const;
 
-/**
- * Hệ số cỡ chữ hiển thị. 15/12/2026 (chủ dự án chốt khi duyệt PR 98): đưa từ 1,125 về 1,0 cho cả ba vai trò và màn chưa đăng nhập,
- * cỡ hiển thị = token T (body 16, small 15, caption 14, titleM 18, titleL 20, screenTitle 22). Cỡ chữ trợ năng của hệ điều hành vẫn nhân thêm
- * (Text không tắt allowFontScaling). Trước đó (02/12..15/12/2026) là 1,125: body hiển thị 18.
- */
+/** Màn chưa đăng nhập dùng hệ số 1. Cỡ chữ trợ năng vẫn áp dụng sau khi quy đổi. */
 export const FONT_SCALE = 1;
-export const ROLE_SCALE = { patient: FONT_SCALE, doctor: FONT_SCALE, admin: FONT_SCALE } as const;
+/** 22/12/2026: cả ba vai trò dùng chung thang chữ của giao diện bác sĩ (chữ nội dung 18). */
+export const APP_SCALE = 1.125;
+export const ROLE_SCALE = { patient: APP_SCALE, doctor: APP_SCALE, admin: APP_SCALE } as const;
+// Nút chính của ba vai trò dùng đúng tệp Bold. Mức 600 hiện dùng tệp Medium.
+export const primaryActionWeight = { doctor: '700', patient: '700', admin: '700', default: '600' } as const;
+export function displaySize(size: number, scale: number) {
+  if (scale === APP_SCALE) {
+    if (size <= T.small) return T.body;
+    if (size === T.screenTitle) return T.stat;
+    if (size === T.titleL) return T.screenTitle;
+  }
+  return Math.max(scale >= FONT_SCALE ? MIN_DISPLAY_FONT : 0, Math.round(size * scale));
+}
 /** Áp dụng cho cả ba vai trò, kể cả các màn còn đặt cỡ chữ trực tiếp. */
 export const MIN_DISPLAY_FONT = T.caption;
 
@@ -294,6 +303,9 @@ export const typeScale = {
   stat: { size: 28, line: 34, weight: '700' },
   statCompact: { size: T.stat, line: 30, weight: '700' },
   body: { size: T.body, line: 24, weight: '400' },
+  /** Hộp thông báo giữa màn hình: tiêu đề 20/28, nội dung 18/26 sau hệ số 1,125. Chỉ nút chính dùng chữ đậm. */
+  boxTitle: { size: T.titleM, line: 25, weight: '600' },
+  boxBody: { size: T.body, line: 23, weight: '400' },
   bodyStrong: { size: T.body, line: 24, weight: '500' },
   label: { size: T.label, line: 24, weight: '500' },
   small: { size: T.small, line: 22, weight: '400' },

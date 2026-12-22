@@ -1,19 +1,21 @@
 import { confirm, notify, success } from '@/lib/dialog';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { AppIcon } from '@/components/AppIcon';
 import { OutlineEditor } from '@/components/OutlineEditor';
 import { Text } from '@/components/Text';
-import { Button, Chip, Choices, Disclosure, Divider, Field, InfoRow, Muted, Notice, SectionTitle, StepRow } from '@/components/ui';
+import { Button, Chip, Choices, Disclosure, Divider, Field, InfoRow, Muted, Notice, StepRow, TextLink } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import {
-  defaultOutline, IMAGE_TYPE_LABEL, IMAGE_TYPES, LABEL_STATE, labelState, missingForConfirm, missingLabelParts, QUALITY_REASONS, simplifyOutline,
-  suggestImageType, TRAIT_LEVEL_LABEL, TRAIT_LEVELS, TRAITS, type ImageLabel, type ImageType, type Point, type TraitKey, type TraitLevel,
+  defaultOutline, IMAGE_TYPE_LABEL, IMAGE_TYPES, LABEL_STATE, labelState, missingForConfirm, QUALITY_REASONS, simplifyOutline,
+  suggestImageType, TRAIT_LEVEL_LABEL, TRAIT_LEVELS, TRAITS, type ImageLabel, type Point, type TraitKey, type TraitLevel,
 } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, WoundImage } from '@/lib/types';
-import { C, T } from '@/theme';
+import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
+import { C, radius, size, space, T } from '@/theme';
 
 type Draft = Omit<ImageLabel, 'confirmedAt' | 'confirmedBy' | 'updatedAt' | 'updatedBy'>;
 const toDraft = (l: ImageLabel | undefined): Draft => {
@@ -23,7 +25,7 @@ const toDraft = (l: ImageLabel | undefined): Draft => {
 const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Logic chốt 25/11/2026 (mục 6, G4): 5 màn nối tiếp; phải xong bước trước mới sang bước sau; mọi bước có Lưu nháp. */
-export const LABEL_STEPS = ['Loại ảnh', 'Vùng vết và diện tích', 'Năm tính chất', 'Chất lượng và tin cậy', 'Xem lại'];
+export const LABEL_STEPS = ['Loại ảnh', 'Đường viền và diện tích', 'Tính chất vết thương', 'Chất lượng và độ tin cậy', 'Xem lại nhãn'];
 /** 02/12/2026 (tối ưu 22 màn, màn 15): nhãn ngắn trên thanh bước để không vỡ chữ ở máy 320 px; tên đầy đủ vẫn là LABEL_STEPS. */
 const LABEL_STEPS_SHORT = ['Loại', 'Vùng vết', 'Tính chất', 'Chất lượng', 'Xem lại'];
 /** Bước đã xong của bản đang gán (0..3). Bước 4 là xem lại. */
@@ -44,7 +46,8 @@ const lastStep = new Map<string, number>();
  * "Lưu nhãn" lưu bản đang gán; "Xác nhận nhãn" chỉ bật khi đủ điều kiện. Sửa nhãn đã xác nhận đưa về Đang gán (store ghi lịch sử).
  * Bác sĩ khác xem nhãn, không sửa.
  */
-export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEditArea }: {
+export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEditArea, editing, onEditing, onStepChange }: {
+  editing: boolean; onEditing: (open: boolean) => void; onStepChange: () => void;
   im: WoundImage; patient: Patient; canEdit: boolean; onDirty: (dirty: boolean) => void; onRetake: (reason: string) => void;
   /** Mở khối nhập diện tích của màn ảnh (bước 2). Bản nháp nhãn được lưu trước. */
   onEditArea?: () => void;
@@ -58,17 +61,26 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const outlineBefore = useRef<{ outline?: Point[]; outlineSource?: ImageLabel['outlineSource'] } | null>(null);
   const busy = useRef(false);
   const [working, setWorking] = useState(false);
-  const dirty = canEdit && !same(draft, saved);
+  const dirty = canEdit && editing && !same(draft, saved);
   const done = labelStepDone(draft);
   const firstOpen = done.findIndex((x) => !x);
-  const [step, setStepState] = useState(() => lastStep.get(im.id) ?? (firstOpen < 0 ? 4 : firstOpen));
-  const setStep = (n: number) => { lastStep.set(im.id, n); setStepState(n); };
+  const [step, setStepState] = useState(() => Math.min(lastStep.get(im.id) ?? 4, firstOpen < 0 ? 4 : firstOpen));
+  const setStep = (n: number) => { lastStep.set(im.id, n); setStepState(n); onStepChange(); };
   // Bước được mở khi mọi bước trước đã xong.
   const reachable = (n: number) => done.slice(0, n).every(Boolean);
   // 02/12/2026 (tối ưu 22 màn, màn 15): nhãn đã xác nhận mở ở dạng tóm tắt chỉ đọc; bấm "Sửa nhãn" mới hiện các bước gán.
   // Hành vi lưu và quy tắc "sửa nhãn đã xác nhận đưa về Đang gán" giữ nguyên (store).
-  const [reopened, setReopened] = useState(false);
-  const editable = canEdit && (!im.label?.confirmedAt || reopened || dirty);
+  const editable = canEdit && im.status !== 'excluded' && editing;
+  const close = () => {
+    setDraft(saved);
+    setEditingOutline(false);
+    outlineBefore.current = null;
+    onEditing(false);
+    onStepChange();
+  };
+  const closeEditor = () => dirty
+    ? confirm('Bỏ thay đổi nhãn?', 'Các thay đổi chưa lưu sẽ mất. Nhãn đã lưu được giữ nguyên.', close, 'Bỏ thay đổi', 'Ở lại')
+    : close();
   const show = (n: number) => editable && step === n;
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
 
@@ -89,10 +101,14 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
     catch (e) { notify('Chưa lưu được nhãn', e instanceof Error ? e.message : String(e)); }
     finally { busy.current = false; setWorking(false); }
   };
-  const save = () => run(() => saveImageLabel(im.id, draft), 'Đã lưu nháp');
-  const doConfirm = () => confirm('Xác nhận nhãn',
-    'Nhãn đã xác nhận sẽ vào tập huấn luyện nếu bệnh nhân đồng ý dùng dữ liệu. Bác sĩ đã kiểm tra ảnh không chứa khuôn mặt, tên, giấy tờ hoặc thông tin nhận dạng cá nhân?',
-    () => run(async () => { if (!same(draft, saved)) await saveImageLabel(im.id, draft); await confirmImageLabel(im.id); }, 'Đã xác nhận nhãn'), 'Xác nhận nhãn');
+  const save = () => run(async () => {
+    await saveImageLabel(im.id, draft);
+    setEditingOutline(false);
+    outlineBefore.current = null;
+  }, 'Đã lưu nháp');
+  const doConfirm = () => confirm('Xác nhận nhãn?',
+    'Bác sĩ đã kiểm tra ảnh không chứa khuôn mặt, tên, giấy tờ hoặc thông tin nhận dạng cá nhân.\nNhãn sẽ vào tập huấn luyện nếu bệnh nhân đồng ý dùng dữ liệu.',
+    () => run(async () => { if (!same(draft, saved)) await saveImageLabel(im.id, draft); await confirmImageLabel(im.id); onEditing(false); onStepChange(); }, 'Đã xác nhận nhãn'), 'Xác nhận nhãn');
 
   const outline = draft.outline ?? [];
   const openOutline = () => { if (!editingOutline) outlineBefore.current = { outline: draft.outline, outlineSource: draft.outlineSource }; setEditingOutline(true); };
@@ -107,32 +123,62 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const history = [...(im.labelHistory ?? [])].reverse();
   const by = (id?: string) => (id ? account(id)?.name ?? 'Tài khoản không còn trong danh sách' : '—');
 
+  const regions = im.tissue?.regions ?? [];
+  const partial = im.frameFit && im.frameFit !== 'within';
+  const area = partial ? (im.frameFit === 'beyond' ? im.independentArea?.areaCm2 : null) : im.areaCm2;
+  const areaText = area != null ? formatAreaDisplay(area) : partial ? 'Không đo' : 'Chưa nhập';
+  const traitCount = TRAITS.filter(t => draft.traits?.[t.key]?.level).length;
+  const outlineSource = draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited'
+    ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền theo điểm chọn' : 'Bác sĩ khoanh';
+  const action = im.label?.confirmedAt || state === 'rejected' ? 'Sửa nhãn'
+    : state === 'unlabeled' ? 'Gán nhãn' : firstOpen < 0 ? 'Xem lại nhãn' : 'Tiếp tục gán nhãn';
+  const reviewRows = <>
+    {TRAITS.map(({ key, label }) => {
+      const value = draft.traits?.[key];
+      return <View key={key}>
+        <InfoRow label={label} value={value?.level ? TRAIT_LEVEL_LABEL[value.level] : 'Chưa gán'} />
+        {!!value?.note && <Muted>{value.note}</Muted>}
+      </View>;
+    })}
+    {!!draft.note && <InfoRow label="Ghi chú chung" stack value={draft.note} />}
+  </>;
+  const heading = { color: C.text, fontSize: T.body, fontWeight: '700' } as const;
+  const editButton = !editable && canEdit && !unused && <Button label={action}
+    variant={im.label?.confirmedAt ? 'secondary' : 'primary'} icon="create-outline"
+    onPress={() => { onEditing(true); setStep(im.label?.confirmedAt ? 0 : firstOpen < 0 ? 4 : firstOpen); }} />;
   return (
-    <View testID="the-gan-nhan" style={{ gap: 10 }}>
-      <SectionTitle icon="pricetags-outline">Nhãn ảnh</SectionTitle>
-      {/* Trạng thái nhãn là dòng nổi nhất của thẻ; người xác nhận và thời điểm là chữ phụ ngay dưới. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-        <Chip label={st.label} tone={st.tone} icon={im.label?.confirmedAt ? 'checkmark-circle-outline' : undefined} />
-        {dirty && <Chip label="Có thay đổi chưa lưu" tone="amber" icon="create-outline" />}
+    <View testID="the-gan-nhan" style={{ gap: space.m }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s, alignItems: 'center' }}>
+        <Text accessibilityRole="header" style={{ ...heading, fontSize: T.titleM }}>Nhãn ảnh</Text>
+        {dirty ? <Chip label="Chưa lưu" tone="amber" icon="create-outline" /> :
+          <Chip label={st.label} tone={st.tone} icon={state === 'confirmed' ? 'checkmark-circle-outline' :
+            state === 'rejected' ? 'alert-circle-outline' : 'pricetags-outline'} />}
       </View>
-      {im.label?.confirmedAt && <Muted>{`Xác nhận bởi ${by(im.label.confirmedBy)} · ${fmtDateTime(im.label.confirmedAt)}`}</Muted>}
-      {unused && <Notice tone="gray" icon="eye-off-outline">{`Ảnh đã đánh dấu Không sử dụng${im.excludeReason ? `: ${im.excludeReason}` : ''}. Ảnh được giữ lại nhưng không tính cho phác đồ, biểu đồ và tập huấn luyện.`}</Notice>}
-      {!patient.researchConsent && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn vẫn lưu trong hồ sơ. Ảnh không được đưa vào tập huấn luyện.</Muted>}
+      {unused && <Notice tone="gray" icon="eye-off-outline">{`Ảnh không sử dụng${im.excludeReason ? '. ' + im.excludeReason : ''}. Ảnh vẫn được lưu nhưng không tính vào phác đồ, biểu đồ và tập huấn luyện.`}</Notice>}
 
-      {editable && <StepRow steps={LABEL_STEPS_SHORT} step={step + 1} onStep={(n) => { if (reachable(n - 1)) setStep(n - 1); }} marks={[...done.map((x) => (x ? 'ok' as const : null)), null]} />}
-      {/* L1 loại ảnh */}
-      {show(0) && <>
-      <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Loại ảnh</Text>
-      {editable ? <>
-        <Choices<ImageType> value={draft.imageType ?? ('' as ImageType)} onChange={(v) => set({ imageType: v })} options={IMAGE_TYPES} />
-        {!draft.imageType && <Muted>{`Gợi ý: ${IMAGE_TYPE_LABEL[suggested]}.`}</Muted>}
-      </> : <Muted>{draft.imageType ? IMAGE_TYPE_LABEL[draft.imageType] : 'Chưa chọn'}</Muted>}
-      </>}
+      {editable && <View style={{ gap: space.xs }}>
+        <StepRow compact steps={LABEL_STEPS_SHORT} step={step + 1} onStep={(n) => { if (!working && reachable(n - 1)) setStep(n - 1); }}
+          marks={[...done.map((x, i) => x && i !== step ? 'ok' as const : null), null]} />
+        <Text accessibilityRole="header" style={heading}>{`Bước ${step + 1}/5 · ${LABEL_STEPS[step]}`}</Text>
+      </View>}
+      {show(0) && <View accessibilityRole="radiogroup" style={{ gap: space.s }}>
+        {IMAGE_TYPES.map(({ label, value }) => {
+          const selected = draft.imageType === value;
+          return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }}
+            onPress={() => set({ imageType: value })}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.input,
+              padding: space.m, borderWidth: 1, borderRadius: radius.m, borderColor: selected ? C.primary : C.border,
+              backgroundColor: selected || pressed ? C.primarySoft : C.card })}>
+            <AppIcon name={selected ? 'radio-button-on' : 'radio-button-off'} size={size.icon.m} color={selected ? C.primary : C.textSoft} />
+            <Text style={{ flex: 1, fontSize: T.body, fontWeight: selected ? '700' : '500', color: selected ? C.primary : C.text }}>{label}</Text>
+          </Pressable>;
+        })}
+        {!draft.imageType && <Muted>{`Gợi ý theo hồ sơ · ${IMAGE_TYPE_LABEL[suggested]}`}</Muted>}
+      </View>}
 
       {/* N4, XN-08 vùng vết */}
       {show(1) && <>
-      <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Vùng vết</Text>
-      {editable ? <Muted>Chỉ khoanh viền vết. AI chỉ gợi ý; bác sĩ xác nhận, chỉnh hoặc khoanh thủ công.</Muted> : null}
+      <Muted>Kiểm tra đường viền gợi ý hoặc tự khoanh theo bờ vết thương.</Muted>
       {outline.length >= 3 || editingOutline ? (
         <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly={!editable || !editingOutline} onChange={moveOutline} />
       ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}
@@ -145,94 +191,114 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           {editingOutline && <Button label="Xong chỉnh viền" variant="secondary" icon="checkmark" onPress={() => { outlineBefore.current = null; setEditingOutline(false); }} />}
         </View>
       )}
-      {draft.outlineSource && outline.length >= 3 && <Muted>{`Nguồn viền: ${draft.outlineSource === 'ai' ? 'viền AI giữ nguyên' : draft.outlineSource === 'ai_edited' ? 'viền AI đã chỉnh' : 'bác sĩ khoanh'} · ${outline.length} điểm`}</Muted>}
-      <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Diện tích</Text>
-      <Muted>{im.areaCm2 !== null ? `${formatAreaDisplay(im.areaCm2)} (bác sĩ nhập)` : 'Chưa nhập diện tích. Diện tích không bắt buộc để đủ nhãn.'}</Muted>
+      {draft.outlineSource && outline.length >= 3 && <Muted>{`${outlineSource} · ${outline.length} điểm`}</Muted>}
+      <InfoRow label={partial ? 'Số đo độc lập' : 'Diện tích'} value={areaText} />
+      {!partial && area == null && <Muted>Có thể tiếp tục gán nhãn khi chưa nhập diện tích.</Muted>}
       {editable && onEditArea && <Button label={im.areaCm2 !== null ? 'Sửa diện tích' : 'Nhập diện tích'} variant="secondary" icon="resize-outline"
         onPress={() => run(async () => { if (dirty) await saveImageLabel(im.id, draft); onEditArea(); })} />}
       </>}
 
       {/* G1, G2 năm tính chất */}
       {show(2) && <>
-      <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Tính chất vết</Text>
       {TRAITS.map((t) => {
         const v = draft.traits?.[t.key];
-        return (
-          <View key={t.key} style={{ gap: 6 }}>
-            <Text style={{ color: C.text, fontSize: T.small }}>{t.label}</Text>
-            {editable ? <>
-              <Choices<TraitLevel> value={v?.level ?? ('' as TraitLevel)} onChange={(level) => setTrait(t.key, { level })}
-                options={TRAIT_LEVELS.map((l) => ({ ...l, a11y: `${t.label}: ${l.label}` }))} />
-              <Field label={`Ghi chú ${t.label.toLowerCase()}`} optional value={v?.note ?? ''} onChangeText={(note) => setTrait(t.key, { note })} />
-            </> : <Muted>{`${v?.level ? TRAIT_LEVEL_LABEL[v.level] : 'Chưa gán'}${v?.note ? ` · ${v.note}` : ''}`}</Muted>}
+        return <View key={t.key} style={{ gap: space.s }}>
+          <Divider />
+          <Text style={heading}>{t.label}</Text>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+            {TRAIT_LEVELS.map(({ label, value }) => {
+              const selected = v?.level === value;
+              return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={`${t.label}: ${label}`}
+                accessibilityState={{ checked: selected }} onPress={() => setTrait(t.key, { level: value })}
+                style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minHeight: size.input, padding: space.s,
+                  justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: selected ? C.primary : C.border,
+                  backgroundColor: selected ? C.primary : pressed ? C.primarySoft : C.card })}>
+                <Text style={{ textAlign: 'center', color: selected ? C.onPrimary : C.text, fontSize: T.small,
+                  fontWeight: selected ? '700' : '500' }}>{label}</Text>
+              </Pressable>;
+            })}
           </View>
-        );
+          <Disclosure icon="create-outline" title={`Ghi chú ${t.label.toLowerCase()}`} initiallyOpen={!!v?.note}>
+            <Field label={`Ghi chú ${t.label.toLowerCase()}`} optional value={v?.note ?? ''} onChangeText={note => setTrait(t.key, { note })} />
+          </Disclosure>
+        </View>;
       })}
-
-      {editable ? <Field label="Ghi chú chung" optional value={draft.note ?? ''} onChangeText={(note) => set({ note })} />
-        : draft.note ? <InfoRow label="Ghi chú chung" value={draft.note} /> : null}
+      <Field label="Ghi chú chung" optional value={draft.note ?? ''} onChangeText={note => set({ note })} />
       </>}
 
       {/* K4 mức tin cậy, K2 chất lượng */}
       {show(3) && <>
-      <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Mức tin cậy của nhãn</Text>
-      {editable ? <Choices<'certain' | 'uncertain'> value={draft.confidence ?? ('' as 'certain')} onChange={(confidence) => set({ confidence })}
+      <Text style={heading}>Mức tin cậy của nhãn</Text>
+      <Choices<'certain' | 'uncertain'> value={draft.confidence ?? ('' as 'certain')} onChange={(confidence) => set({ confidence })}
         options={[{ value: 'certain', label: 'Chắc chắn' }, { value: 'uncertain', label: 'Không chắc' }]} />
-        : <Muted>{draft.confidence === 'certain' ? 'Chắc chắn' : draft.confidence === 'uncertain' ? 'Không chắc' : 'Chưa chọn'}</Muted>}
-      <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>Chất lượng ảnh</Text>
-      {editable ? <>
+      <Text style={heading}>Chất lượng ảnh</Text>
         <Choices<'pass' | 'fail'> value={draft.quality ?? ('' as 'pass')} onChange={(quality) => set({ quality, qualityReason: quality === 'pass' ? undefined : draft.qualityReason })}
           options={[{ value: 'pass', label: 'Đạt' }, { value: 'fail', label: 'Không đạt' }]} />
         {draft.quality === 'fail' && <>
           <Choices<string> value={draft.qualityReason ?? ''} onChange={(qualityReason) => set({ qualityReason })} options={QUALITY_REASONS.map((r) => ({ value: r, label: r }))} />
           {/* XN-14: ảnh không đạt thì gợi ý yêu cầu chụp lại; ảnh vẫn được giữ. */}
-          <Notice icon="refresh-outline">{'Ảnh Không đạt không vào tập huấn luyện và không xác nhận được. Nên yêu cầu chụp lại.'}</Notice>
+          <Notice icon="refresh-outline">Ảnh không đạt nên chưa thể xác nhận nhãn hoặc đưa vào tập huấn luyện. Hãy yêu cầu chụp lại.</Notice>
           {!im.retakeRequested && <Button label="Yêu cầu chụp lại" variant="secondary" icon="refresh" disabled={!draft.qualityReason} reason="Chọn lý do Không đạt trước khi yêu cầu chụp lại." onPress={() => onRetake(draft.qualityReason ?? '')} />}
         </>}
-      </> : <Muted>{draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? `Không đạt${draft.qualityReason ? ` (${draft.qualityReason})` : ''}` : 'Chưa đánh giá'}</Muted>}
       </>}
 
-      {/* Bước 5: xem lại toàn bộ nhãn rồi "Xác nhận nhãn" (K1). */}
-      {/* Bước 5 (xem lại) và dạng tóm tắt chỉ đọc dùng chung một bảng: nhãn ngắn, giá trị bên phải. */}
-      {(!editable || step === 4) && (
-        <View testID="xem-lai-nhan" style={{ gap: 2 }}>
-          <InfoRow label="Loại ảnh" value={draft.imageType ? IMAGE_TYPE_LABEL[draft.imageType] : 'Chưa chọn'} />
-          <InfoRow label="Vùng vết" value={outline.length >= 3 ? `${outline.length} điểm viền` : 'Chưa khoanh'} />
-          <InfoRow label="Diện tích" value={im.areaCm2 !== null ? formatAreaDisplay(im.areaCm2) : 'Chưa nhập'} />
-          {TRAITS.map((t) => <InfoRow key={t.key} label={t.label} value={`${draft.traits?.[t.key]?.level ? TRAIT_LEVEL_LABEL[draft.traits[t.key]!.level!] : 'Chưa gán'}${draft.traits?.[t.key]?.note ? ` · ${draft.traits[t.key]!.note}` : ''}`} />)}
-          {!editable && draft.note ? <InfoRow label="Ghi chú chung" value={draft.note} /> : null}
-          <InfoRow label="Chất lượng" value={draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? `Không đạt (${draft.qualityReason ?? ''})` : 'Chưa đánh giá'} />
-          <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : draft.confidence === 'uncertain' ? 'Không chắc' : 'Chưa chọn'} />
-          {!editable && outline.length >= 3 ? (
-            <Disclosure icon="scan-outline" title="Xem vùng khoanh" summary={draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited' ? 'Viền AI đã chỉnh' : 'Bác sĩ khoanh'}>
-              <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly onChange={moveOutline} />
-            </Disclosure>
-          ) : null}
-        </View>
-      )}
-
-      {editable && !unused && (
-        <View style={{ gap: 6 }}>
-          <Divider />
-          {step === 4 && missingLabelParts(draft).length > 0 && <Muted>{`Còn thiếu để đủ nhãn: ${missingLabelParts(draft).join('; ')}.`}</Muted>}
-          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            {step > 0 && <Button style={{ flex: 1, minWidth: 100 }} label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} />}
-            <Button style={{ flex: 1, minWidth: 120 }} label="Lưu nháp" variant="secondary" icon="save-outline" loading={working} disabled={!dirty} onPress={save} />
-            {step < 4 && <Button style={{ flex: 1, minWidth: 100 }} label="Tiếp" icon="arrow-forward" disabled={!done[step]} onPress={() => setStep(step + 1)} />}
+      {(!editable || step === 4) && <View testID="xem-lai-nhan" style={{ gap: space.s }}>
+        {state !== 'unlabeled' || editable || regions.length > 0 ? <>
+          <View style={{ backgroundColor: C.surfaceMuted, padding: space.m, borderRadius: radius.m, gap: space.s }}>
+            <Text style={heading}>{draft.imageType ? IMAGE_TYPE_LABEL[draft.imageType] : 'Chưa chọn loại ảnh'}</Text>
+            <View style={{ flexDirection: 'row', gap: space.m, flexWrap: 'wrap' }}>
+              <View style={{ flexGrow: 1, flexBasis: size.albumCaption, gap: space.xxs }}>
+                <Muted>{partial ? 'Số đo độc lập' : 'Diện tích'}</Muted>
+                <Text style={{ ...heading, fontSize: T.titleM }}>{areaText}</Text>
+              </View>
+              <View style={{ flexGrow: 1, flexBasis: size.albumCaption, gap: space.xxs }}>
+                <Muted>Đường viền</Muted>
+                <Text style={{ ...heading, fontSize: T.titleM }}>{outline.length >= 3 ? `${outline.length} điểm` : 'Chưa khoanh'}</Text>
+              </View>
+            </View>
           </View>
-          {step === 4 && <View style={{ flexDirection: 'row' }}>
-            <Button style={{ flex: 1 }} label={im.label?.confirmedAt && !dirty ? 'Đã xác nhận' : 'Xác nhận nhãn'} icon="checkmark-done-outline" loading={working}
-              disabled={draftMissing.length > 0 || (!!im.label?.confirmedAt && !dirty)}
-              reason={draftMissing.length ? `Còn thiếu: ${draftMissing.join('; ')}.` : 'Nhãn đã xác nhận.'} onPress={doConfirm} />
+          {regions.length > 0 && <View testID="chu-thich-vung-mo" style={{ gap: space.s }}>
+            <Text style={heading}>{`${regions.length} vùng mô · ${tissueState(im.tissue) === 'confirmed' ? 'Đã xác nhận' : 'Chưa xác nhận'}`}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
+              {REGION_TISSUES.map(({ code, label }) => {
+                const count = regions.filter(r => r.tissue === code).length;
+                return count ? <View key={code} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%' }}>
+                  <View style={{ width: size.icon.s, height: size.icon.s, borderRadius: radius.s, backgroundColor: TISSUE_COLOR[code] }} />
+                  <Text style={{ flexShrink: 1, fontSize: T.small, color: C.textBody }}>{count > 1 ? `${label} (${count})` : label}</Text>
+                </View> : null;
+              })}
+            </View>
           </View>}
-          {im.label?.confirmedAt && <Muted>Nhãn đã xác nhận, sửa thì cần xác nhận lại.</Muted>}
+          <InfoRow label="Chất lượng ảnh" value={draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? 'Không đạt' : 'Chưa đánh giá'} />
+          {draft.quality === 'fail' && !!draft.qualityReason && <Notice tone="amber">{draft.qualityReason}</Notice>}
+          <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : draft.confidence === 'uncertain' ? 'Không chắc' : 'Chưa chọn'} />
+          {editButton}
+          {editable ? <>
+            <Divider />
+            <Text style={heading}>Tính chất vết thương</Text>
+            {reviewRows}
+          </> : <Disclosure icon="list-outline" title="Tính chất vết thương" summary={`Đã gán ${traitCount}/${TRAITS.length}${draft.note ? ' · Có ghi chú' : ''}`}>
+            {reviewRows}
+          </Disclosure>}
+          {outline.length >= 3 && <Disclosure icon="scan-outline" title="Xem vùng khoanh" summary={outlineSource}>
+            <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly />
+          </Disclosure>}
+          {!!im.label?.confirmedAt && !dirty && <Muted>{`${by(im.label.confirmedBy)} xác nhận lúc ${fmtDateTime(im.label.confirmedAt)}`}</Muted>}
+        </> : <><Muted>Ảnh này chưa có thông tin gán nhãn.</Muted>{editButton}</>}
+      </View>}
+      {!patient.researchConsent && (!editable || step === 4) && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không vào tập huấn luyện.</Muted>}
+      {editable && <View style={{ gap: space.s }}>
+        {im.label?.confirmedAt && <Muted>Sau khi sửa, cần xác nhận lại nhãn.</Muted>}
+        {step < 4 ? <Button label="Tiếp" icon="arrow-forward" disabled={!done[step] || working} onPress={() => setStep(step + 1)} />
+          : <Button label={im.label?.confirmedAt && !dirty ? 'Đã xác nhận' : 'Xác nhận nhãn'} icon="checkmark-done-outline" loading={working}
+            disabled={draftMissing.length > 0 || (!!im.label?.confirmedAt && !dirty)}
+            reason={draftMissing.length ? `Còn thiếu: ${draftMissing.join(', ')}.` : 'Nhãn đã xác nhận.'} onPress={doConfirm} />}
+        <View style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
+          {step > 0 && <Button style={{ flexGrow: 1, flexBasis: size.albumCaption }} label="Quay lại" variant="ghost" onPress={() => setStep(step - 1)} />}
+          <Button style={{ flexGrow: 1, flexBasis: size.albumCaption }} label="Lưu nháp" variant="secondary" icon="save-outline" loading={working} disabled={!dirty} onPress={save} />
         </View>
-      )}
-
-      {canEdit && !editable && !unused && (
-        <Button label="Sửa nhãn" variant="secondary" icon="create-outline" onPress={() => { setReopened(true); setStep(0); }} />
-      )}
-      {canEdit && !editable && !unused && <Muted>Sửa nhãn đã xác nhận thì cần xác nhận lại.</Muted>}
+        {!working && <View style={{ alignItems: 'center' }}><TextLink label="Đóng phần gán nhãn" onPress={closeEditor} /></View>}
+      </View>}
 
       <Disclosure icon="time-outline" title="Lịch sử nhãn" summary={history.length ? `${history.length} thay đổi` : 'Chưa có thay đổi'}>
         {history.length === 0 && <Muted>Chưa có thay đổi.</Muted>}

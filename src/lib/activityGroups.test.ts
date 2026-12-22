@@ -6,7 +6,7 @@ import { evaluationList } from './evaluationList.ts';
 const today = '2026-01-02';
 const days = [today, '2026-01-01', '2025-12-30', '2025-12-29', '2025-12-26', '2025-12-25'];
 assert.deepEqual(byPeriod(days, activityTime, today).map(g => [g.label, g.items.length]),
-  [['Vừa thực hiện', 1], ['3 ngày qua', 2], ['7 ngày qua', 2], ['Trước đó', 1]]);
+  [['Vừa thực hiện', 1], ['3 ngày qua', 2], ['7 ngày qua', 2], ['Gần đây', 1]]);
 assert.equal(periodOf(activityTime('2026-01-01T17:00:00Z'), today), periods[0]);
 assert.equal(periodOf(activityTime('2026-01-01T16:59:59Z'), today), periods[1]);
 assert.deepEqual(byPeriod([], activityTime, today), []);

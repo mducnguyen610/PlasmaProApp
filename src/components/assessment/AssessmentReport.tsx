@@ -1,67 +1,20 @@
+import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo, useState } from 'react';
-import { Modal, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
+import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
 import { catalogAt, catalogName, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
 import { FOLLOW_UP_PLANS } from '@/lib/clinicalCatalog';
 import { fmtDate } from '@/lib/format';
 import type { AppData, WoundImage } from '@/lib/types';
-import { C, numeric, radius, T } from '@/theme';
-
-function limit(n: number, size: number, zoom: number) {
-  const bound = size * (zoom - 1) / 2;
-  return Math.min(bound, Math.max(-bound, n));
-}
+import { C, numeric, T } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0, startX: 0, startY: 0 });
-  const resize = (scale: number) => { setZoom(scale); setOffset({ x: 0, y: 0, startX: 0, startY: 0 }); };
-  const close = () => { setOpen(false); resize(1); };
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: () => zoom > 1,
-    onPanResponderGrant: () => setOffset(prev => ({ ...prev, startX: prev.x, startY: prev.y })),
-    onPanResponderMove: (_, { dx, dy }) => setOffset(prev => ({
-      ...prev, x: limit(prev.startX + dx, width, zoom), y: limit(prev.startY + dy, height, zoom),
-    })),
-  }), [width, height, zoom]);
-  return <>
-    <Pressable style={compact ? { width: 72, height: 72, alignSelf: 'center', marginVertical: 6 } : undefined} testID="anh-phieu" accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh đại diện" onPress={() => setOpen(true)}>
-      <WoundPhoto image={image} fit="contain" style={{ width: '100%', aspectRatio: compact ? 1 : 16 / 9, borderRadius: compact ? radius.s : 16 }} />
-      <View style={{ position: 'absolute', bottom: compact ? 2 : 8, right: compact ? 2 : 8, backgroundColor: '#0008', padding: compact ? 4 : 8, borderRadius: compact ? radius.s : 12 }}>
-        <Ionicons name="expand-outline" size={compact ? 16 : 22} color="#fff" />
-      </View>
-    </Pressable>
-    {open && <Modal visible animationType="fade" onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <View {...pan.panHandlers} style={{ flex: 1, overflow: 'hidden' }}>
-          <View style={{ transform: [{ translateX: limit(offset.x, width, zoom) }, { translateY: limit(offset.y, height, zoom) }, { scale: zoom }] }}>
-            <WoundPhoto image={image} fit="contain" style={{ width, height, backgroundColor: '#000' }} />
-          </View>
-        </View>
-        <View style={{ position: 'absolute', bottom: insets.bottom + 16, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', backgroundColor: '#000b', borderRadius: 24 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Thu nhỏ" disabled={zoom === 1} onPress={() => resize(zoom - 1)} style={{ padding: 12 }}>
-            <Ionicons name="remove" size={24} color={zoom === 1 ? '#888' : '#fff'} />
-          </Pressable>
-          <Text style={{ color: '#fff', fontWeight: '700' }}>{zoom}×</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Phóng to" disabled={zoom === 5} onPress={() => resize(zoom + 1)} style={{ padding: 12 }}>
-            <Ionicons name="add" size={24} color={zoom === 5 ? '#888' : '#fff'} />
-          </Pressable>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đóng ảnh" onPress={close}
-          style={{ position: 'absolute', top: insets.top + 10, right: 12, padding: 12, borderRadius: 24, backgroundColor: '#0009' }}>
-          <Ionicons name="close" size={24} color="#fff" />
-        </Pressable>
-      </View>
-    </Modal>}
-  </>;
+  return <PhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh đại diện"
+    title="Ảnh đại diện" source={photoSource(image)} />;
 }
 
 type Group = ReturnType<typeof savedGroups>[number];

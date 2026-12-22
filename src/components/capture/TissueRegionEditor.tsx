@@ -1,5 +1,6 @@
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Image } from 'expo-image';
 import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -11,7 +12,7 @@ import { Text } from '@/components/Text';
 import { pointInPolygon } from '@/lib/captureSteps';
 import { clamp01, type Point } from '@/lib/imageLabel';
 import { centroid, newRegionId, polygonProblem, REGION_TISSUES, starterPolygon, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
-import { C as LIGHT, stage, T } from '@/theme';
+import { C as LIGHT, primaryActionWeight, stage, T } from '@/theme';
 
 const OFFSETS: Point[] = [[0, 0], [0.2, 0], [0, 0.2], [0.2, 0.2], [-0.2, 0], [0, -0.2]];
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -144,8 +145,8 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
           badges,
         }} />
       {!mode ? <View testID="cong-cu-vung-mo" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
-        <IconAct testID="hoan-tac-vung" icon="arrow-undo-outline" label="Hoàn tác" disabled={!history.length} onPress={() => travel(true)} />
-        <IconAct testID="lam-lai-vung" icon="arrow-redo-outline" label="Làm lại" disabled={!future.length} onPress={() => travel(false)} />
+        <IconAct testID="hoan-tac-vung" icon="capture-undo" label="Hoàn tác" disabled={!history.length} onPress={() => travel(true)} />
+        <IconAct testID="lam-lai-vung" icon="capture-redo" label="Làm lại" disabled={!future.length} onPress={() => travel(false)} />
       </View> : null}
     </View>;
   }
@@ -188,7 +189,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
         <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
       </Pressable>)}
     </View> : null}
-    {phase === 'done' ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng" onPress={() => setPicking(true)} wide /> : null}
+    {phase === 'done' ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng mô" onPress={() => setPicking(true)} wide /> : null}
     {phase === 'pick' || changing ? <View style={{ gap: 12 }}>
       <Text testID="chon-mot-loai-mo" style={{ color: C.text, fontWeight: '700' }}>{changing ? 'Đổi loại mô' : 'Chọn một loại mô'}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
@@ -228,13 +229,13 @@ function Legend({ regions, outline }: { regions: TissueRegion[]; outline: boolea
 }
 
 /** Nút biểu tượng vuông 48 (Phóng, Hoàn tác, Làm lại); tên đầy đủ ở nhãn trợ năng. */
-function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; disabled?: boolean; testID?: string }) {
+function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: AppIconName; onPress: () => void; disabled?: boolean; testID?: string }) {
   const C = useInk();
   const onStage = useSurface() === 'stage';
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
       style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? C.primarySoft : C.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
-      <Ionicons name={icon} size={22} color={onStage ? stage.text : C.primary} />
+      <AppIcon name={icon} size={22} color={onStage ? stage.text : C.primary} />
     </Pressable>
   );
 }
@@ -246,7 +247,7 @@ function Act({ label, icon, onPress, disabled, primary, testID, wide }: { label:
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={{ flex: wide ? undefined : 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, borderRadius: wide ? 14 : 10, borderWidth: 1, borderColor: primary ? LIGHT.primary : C.cardBorder, backgroundColor: primary ? LIGHT.primary : onStage ? 'transparent' : C.card, opacity: disabled ? 0.5 : 1 }}>
       <Ionicons name={icon} size={18} color={primary ? C.onPrimary : onStage ? stage.textBody : C.primary} />
-      <Text style={{ color: primary ? C.onPrimary : onStage ? stage.text : C.primary, fontWeight: '600', flexShrink: 1, fontSize: wide ? T.body : T.small }}>{label}</Text>
+      <Text style={{ color: primary ? C.onPrimary : onStage ? stage.text : C.primary, fontWeight: primary ? primaryActionWeight.doctor : '600', flexShrink: 1, fontSize: wide ? T.body : T.small }}>{label}</Text>
     </Pressable>
   );
 }

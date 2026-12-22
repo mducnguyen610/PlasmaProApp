@@ -14,10 +14,38 @@ export function unknownQuality(reason = 'Chưa phân tích được ảnh. Hãy 
 }
 export function evaluatePixels(data: Uint8Array | Uint8ClampedArray, width: number, height: number, roi: Roi): CaptureQuality {
   if (!validRoi(roi) || width < 4 || height < 4 || data.length !== width * height * 4) return unknownQuality();
-  const left = Math.max(1, Math.floor(roi.x * width)), top = Math.max(1, Math.floor(roi.y * height));
-  const right = Math.min(width - 1, Math.ceil((roi.x + roi.width) * width)), bottom = Math.min(height - 1, Math.ceil((roi.y + roi.height) * height));
+  return regionQuality(luminance(data, width, height), width, height, roi);
+}
+
+function luminance(data: Uint8Array | Uint8ClampedArray, width: number, height: number) {
   const gray = new Float32Array(width * height);
   for (let i=0;i<gray.length;i++) gray[i] = 0.2126*data[i*4] + 0.7152*data[i*4+1] + 0.0722*data[i*4+2];
+  return gray;
+}
+
+// Chưa chọn điểm thì cần ít nhất một vùng đạt. Giải mã ảnh và tính độ sáng từng pixel một lần.
+export type CheckedQuality = CaptureQuality & { checkedRoi?: Roi };
+export function evaluateCandidates(data: Uint8Array | Uint8ClampedArray, width: number, height: number,
+  roi: Roi, alternatives: Roi[]): CheckedQuality {
+  if (!alternatives.length) return evaluatePixels(data, width, height, roi);
+  if (width < 4 || height < 4 || data.length !== width * height * 4) return unknownQuality();
+  const gray = luminance(data, width, height);
+  const first = regionQuality(gray, width, height, roi);
+  let best: CheckedQuality = first;
+  for (const candidate of alternatives) {
+    if (best.metrics && best.sharpness !== 'warn' && best.lighting !== 'warn') break;
+    const q = regionQuality(gray, width, height, candidate);
+    if (q.metrics && q.sharpness !== 'warn' && (!best.metrics || best.sharpness === 'warn' || q.lighting !== 'warn')) {
+      best = { ...q, checkedRoi: candidate };
+    }
+  }
+  return best;
+}
+
+function regionQuality(gray: Float32Array, width: number, height: number, roi: Roi): CaptureQuality {
+  if (!validRoi(roi)) return unknownQuality();
+  const left = Math.max(1, Math.floor(roi.x * width)), top = Math.max(1, Math.floor(roi.y * height));
+  const right = Math.min(width - 1, Math.ceil((roi.x + roi.width) * width)), bottom = Math.min(height - 1, Math.ceil((roi.y + roi.height) * height));
   let count=0,sum=0,dark=0,clipped=0,lap=0,lap2=0;
   for(let y=top;y<bottom;y++) for(let x=left;x<right;x++) {
     const i=y*width+x, g=gray[i];

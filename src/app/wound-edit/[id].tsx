@@ -53,7 +53,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}>
+      <Screen header={<Header help="position" back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -67,7 +67,7 @@ export default function WoundEdit() {
     try {
       await updateWound(w.id, patch);
       allowLeave();
-      success('Đã lưu vị trí', `${w.code} giữ nguyên mã vết, ảnh, số đo và lịch sử điều trị.`);
+      success('Đã lưu vị trí', `Mã vết, ảnh, số đo và lịch sử điều trị của ${w.code} giữ nguyên.`);
       leave();
     } catch (e) {
       notify('Chưa lưu được vị trí', e instanceof Error ? e.message : String(e), () => void doSave(patch));
@@ -92,9 +92,9 @@ export default function WoundEdit() {
     if (groupChanged) patch.group = group.trim();
     setError(null);
     const lines = [
-      patch.location ? `Vị trí: "${w.location}" thành "${patch.location}".` : '',
-      patch.group !== undefined ? `Nhóm tổn thương: "${w.group ?? 'chưa ghi'}" thành "${patch.group || 'chưa ghi'}".` : '',
-      'Đây là sửa thông tin của cùng vết thương; ảnh, số đo, đánh giá và buổi điều trị vẫn gắn với vết này.',
+      patch.location ? `Vị trí: đổi “${w.location}” thành “${patch.location}”.` : '',
+      patch.group !== undefined ? `Nhóm tổn thương: đổi “${w.group ?? 'chưa ghi'}” thành “${patch.group || 'chưa ghi'}”.` : '',
+      'Ảnh, số đo, đánh giá và buổi điều trị vẫn gắn với vết này.',
     ].filter(Boolean);
     confirm(`Lưu thay đổi cho ${w.code}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
   };
@@ -103,7 +103,7 @@ export default function WoundEdit() {
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}
+      header={<Header help="position" back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}
       footer={
         <View style={{ gap: 8 }}>
           <BottomActionBar>

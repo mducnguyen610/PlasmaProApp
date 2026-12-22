@@ -11,12 +11,12 @@ import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Field, WoundPhoto } from '@/components/ui';
+import { boxText, Button, Field, Muted, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
 import { areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
-import { C, doctorGroup, T } from '@/theme';
+import { C, groupCard, doctorOption, T } from '@/theme';
 
 const R = 16;
 
@@ -35,7 +35,7 @@ function OptionCard({ label, on, onPress, testID, wide, minHeight = 64 }: { labe
   return <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} aria-checked={on} accessibilityLabel={on ? `${label}, đang chọn` : label} onPress={onPress}
     style={({ pressed }) => ({
       width: wide ? '100%' : '48.5%', minHeight, borderRadius: R, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorGroup), opacity: pressed ? 0.8 : 1,
+      backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption), opacity: pressed ? 0.8 : 1,
     })}>
     <Text style={{ flex: 1, color: on ? C.primary : C.text, fontWeight: '700', fontSize: T.cardTitle, textAlign: wide ? 'center' : 'left' }}>{label}</Text>
     {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
@@ -59,7 +59,7 @@ export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d:
   if (!area) return null;
   const rule = sideRuleOf(area, draft.site);
   const summary = draftSummary(draft);
-  const card = { backgroundColor: C.card, padding: 16, gap: 12, ...doctorGroup };
+  const card = { backgroundColor: C.card, padding: 16, gap: 12, ...groupCard };
   return <View testID="chon-vi-tri-cu-the" style={{ gap: 16 }}>
     <Text testID="vung-da-chon" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>{area.label}</Text>
     <View style={card}>
@@ -90,21 +90,21 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
   visible: boolean; wounds: Wound[]; lastImage: (woundId: string) => WoundImage | undefined;
   onContinue: (w: Wound) => void; onCreate: () => void; onClose: () => void; busy?: boolean;
 }) {
-  return <Sheet visible={visible} title="Đã có vết thương tại vị trí này" onClose={onClose} testID="bang-trung-vi-tri"
+  return <Sheet centered visible={visible} title="Đã có vết thương tại vị trí này" onClose={onClose} testID="bang-trung-vi-tri"
     footer={<View style={{ gap: 10 }}>
       <Button label="Tạo vết thương mới" icon="add" variant="secondary" loading={busy} onPress={onCreate} />
       <Button label="Quay lại" variant="ghost" onPress={onClose} />
     </View>}>
-    <Text style={{ color: C.textBody }}>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi, hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này, hoặc tạo vết thương mới.'}</Text>
+    <Muted>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này hoặc tạo vết thương mới.'}</Muted>
     {wounds.map((w) => {
       const im = lastImage(w.id);
-      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...doctorGroup }}>
+      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...groupCard }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 12 }} />
             : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{w.code}</Text>
-            <Text style={{ color: C.textBody }}>{woundShortName(w)}</Text>
+            <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{w.code}</Text>
+            <Text style={{ ...boxText.body, color: C.textBody }}>{woundShortName(w)}</Text>
             <Text style={{ color: C.textSoft, fontSize: T.small }}>{im ? `Ghi nhận gần nhất ${fmtDate(im.captureDate)}` : `Chưa có ảnh · bắt đầu ${fmtDate(w.startDate)}`}</Text>
           </View>
         </View>

@@ -82,7 +82,7 @@ export default function ScanPatient() {
   return <Screen header={header} footer={<Button label={patient ? (previous ? 'Quét và thay ảnh' : 'Quét và liên kết') : 'Quét mã'}
     icon="barcode-outline" loading={busy} disabled={!ready} onPress={() => void scan()} />}>
     {patient && <Text style={{ color: C.text, fontWeight: '700' }}>Hồ sơ {patient.code}</Text>}
-    <Muted>Đưa trọn một mã bệnh nhân vào khung. Tránh mã lượt khám và thông tin cá nhân.</Muted>
+    <Muted>Đưa trọn một mã bệnh nhân vào khung. Không để mã lần khám hoặc thông tin cá nhân lọt vào khung.</Muted>
     <View style={{ aspectRatio: 1, backgroundColor: C.text, overflow: 'hidden', borderRadius: radius.card }}>
       {focused && active && <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off"
         onCameraReady={() => setReady(true)} onMountError={() => { setReady(false); setError('Không mở được camera. Hãy quay lại và thử lại.'); }} />}
@@ -91,6 +91,6 @@ export default function ScanPatient() {
     </View>
     {error ? <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text> :
       <Muted>{lookup ? 'Chỉ tra cứu mã đã liên kết. Không tạo hồ sơ mới.' : previous ? 'Chỉ thay ảnh nếu mã trùng với hồ sơ.' : patient ? 'Kiểm tra đúng hồ sơ trước khi liên kết.' :
-        'Mã mới sẽ tạo hồ sơ trên máy này. Mã đã lưu sẽ mở lại hồ sơ.'}</Muted>}
+        'Với mã mới, ứng dụng sẽ tạo hồ sơ trên thiết bị này. Với mã đã lưu, ứng dụng sẽ mở lại hồ sơ tương ứng.'}</Muted>}
   </Screen>;
 }

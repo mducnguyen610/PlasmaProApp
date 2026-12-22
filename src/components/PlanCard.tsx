@@ -42,13 +42,13 @@ export function usePlanCard(p: Patient, w: Wound) {
   return { state, action: planCardAction(state, { viewer, archived }), viewer };
 }
 
-function lines(s: PlanCardState, w: Wound): { title: string; sub: string[] } {
+function lines(s: PlanCardState, w: Wound, next = 'Buổi'): { title: string; sub: string[] } {
   switch (s.kind) {
     case 'active': return {
       title: s.title,
       sub: [
         `${PLAN_STATUS[s.status].label} · Phiên bản ${s.version.version}`,
-        s.next ? `Buổi kế tiếp · ${ddmm(s.next.date)}${s.next.time ? ` lúc ${s.next.time}` : ''}` : `${ddmm(s.startDate)} đến ${fmtDate(s.endDate)}`,
+        s.next ? `${next} kế tiếp · ${ddmm(s.next.date)}${s.next.time ? ` lúc ${s.next.time}` : ''}` : `${ddmm(s.startDate)} đến ${fmtDate(s.endDate)}`,
         ...(s.pendingFrom ? [`Phiên bản mới áp dụng từ ${fmtDate(s.pendingFrom)}`] : []),
         ...(s.ackNeeded ? ['Bệnh nhân chưa xác nhận đã đọc'] : []),
       ],
@@ -64,7 +64,7 @@ const ICON = { view: 'document-text-outline', create: 'add', resume: 'create-out
 
 export function PlanCard({ patient: p, wound: w, testID }: { patient: Patient; wound: Wound; testID?: string }) {
   const { state, action, viewer } = usePlanCard(p, w);
-  const { title, sub } = lines(state, w);
+  const { title, sub } = lines(state, w, viewer === 'patient' ? 'Phiên' : undefined);
   const live = state.kind === 'active' || state.kind === 'scheduled';
   const go = () => {
     if (action === 'view' && (state.kind === 'active' || state.kind === 'scheduled')) {

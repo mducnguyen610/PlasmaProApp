@@ -10,6 +10,7 @@ export interface Reminder {
   kind: 'photo' | 'review' | 'retake' | 'plan' | 'followup';
   title: string;
   body: string;
+  shortBody?: string;
 }
 
 const addDays = (iso: string, n: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -42,7 +43,7 @@ export function computeReminders(data: AppData, patientId: string, today: string
       const base = imgs[0]?.captureDate ?? w.startDate;
       let due = addDays(base, every);
       if (due < today) due = today;
-      out.push({ id: `photo-${w.id}`, date: due, kind: 'photo', title: `Hẹn bác sĩ chụp ảnh ${w.code}`, body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
+      out.push({ id: `photo-${w.id}`, date: due, kind: 'photo', shortBody: `${w.location} · Lần trước ${fmtDate(base)}`, title: `Hẹn bác sĩ chụp ảnh ${w.code}`, body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
     }
     for (const im of imgs.filter((i) => i.retakeRequested)) {
       out.push({ id: `retake-${im.id}`, date: today, kind: 'retake', title: `Hẹn bác sĩ chụp lại ${w.code}`, body: im.retakeRequested! });
@@ -51,11 +52,11 @@ export function computeReminders(data: AppData, patientId: string, today: string
       .filter((e) => e.woundId === w.id && e.visibleToPatient && e.nextReview)
       .sort((a, b) => b.date.localeCompare(a.date))[0];
     if (ev?.nextReview && ev.nextReview >= today) {
-      out.push({ id: `review-${ev.id}`, date: ev.nextReview, kind: 'review', title: 'Tái đánh giá với bác sĩ', body: `Lịch tái đánh giá ${w.code} ngày ${fmtDate(ev.nextReview)}.` });
+      out.push({ id: `review-${ev.id}`, date: ev.nextReview, kind: 'review', shortBody: w.code, title: 'Tái đánh giá với bác sĩ', body: `Lịch tái đánh giá ${w.code} ngày ${fmtDate(ev.nextReview)}.` });
     }
   }
   if (plan && plan.endDate >= today) {
-    out.push({ id: `plan-${plan.id}`, date: plan.endDate, kind: 'plan', title: 'Bác sĩ xem lại đợt điều trị', body: `Ngày dự kiến của đợt v${plan.version} (${fmtDate(plan.endDate)}). Đợt kết thúc khi bác sĩ xác nhận vết thương đã liền, không tự dừng theo ngày.` });
+    out.push({ id: `plan-${plan.id}`, date: plan.endDate, kind: 'plan', shortBody: "Tiếp tục theo lời dặn của bác sĩ.", title: 'Bác sĩ xem lại phác đồ', body: `Ngày dự kiến ${fmtDate(plan.endDate)}. Hãy tiếp tục theo lời dặn của bác sĩ.` });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

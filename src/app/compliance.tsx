@@ -9,8 +9,7 @@ import { HARDWARE_STANDARDS, LEGAL_GROUPS, type LegalRef } from '@/lib/complianc
 import { C, T } from '@/theme';
 
 /**
- * C05 Căn cứ pháp lý. Stage 9A (bố cục riêng): mỗi nhóm văn bản là một danh sách; mỗi dòng cho thấy ngay số hiệu, tên,
- * cơ quan, ngày và trạng thái đối chiếu, chạm để mở phần áp dụng và lối mở nguồn. Ghi chú sửa đổi (màu hổ phách) vẫn hiện
+ * C05 Căn cứ pháp lý. Stage 9A (bố cục riêng): mỗi nhóm văn bản là một danh sách; mỗi dòng cho thấy ngay số hiệu, tên và trạng thái đối chiếu, chạm để xem cơ quan, ngày, phần áp dụng và lối mở nguồn. Ghi chú sửa đổi (màu hổ phách) vẫn hiện
  * ngay dưới dòng vì ảnh hưởng tới việc trích dẫn. Trang ngắn từ khoảng 5,7 còn dưới 2 màn ở 390 px khi chưa mở mục nào.
  */
 function LegalItem({ it }: { it: LegalRef }) {
@@ -23,7 +22,6 @@ function LegalItem({ it }: { it: LegalRef }) {
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={{ fontWeight: '700', color: C.text }}>{it.id}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 20 }}>{it.title}</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.caption, lineHeight: 18 }}>{meta}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Ionicons name={it.verified ? 'checkmark-circle' : 'alert-circle'} size={15} color={it.verified ? C.green : C.amber} />
             <Text style={{ fontSize: T.caption, color: it.verified ? C.green : C.amber, fontWeight: '600' }}>{it.verified ? 'Đã đối chiếu nguồn' : 'Chưa xác minh'}</Text>
@@ -34,6 +32,7 @@ function LegalItem({ it }: { it: LegalRef }) {
       {it.note ? <Text style={{ color: C.amber, fontSize: T.small, lineHeight: 20 }}>{it.note}</Text> : null}
       {open && (
         <View style={{ gap: 8, paddingTop: 2 }}>
+          <Text style={{ color: C.textSoft, fontSize: T.caption, lineHeight: 18 }}>{meta}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 21 }}><Text style={{ fontWeight: '700', color: C.text }}>Áp dụng: </Text>{it.appliesTo}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 21 }}><Text style={{ fontWeight: '700', color: C.text }}>Trong ứng dụng: </Text>{it.inApp}</Text>
           <TextLink label="Mở nguồn" accessibilityLabel={`Mở nguồn ${it.id}`} onPress={() => WebBrowser.openBrowserAsync(it.source)} />

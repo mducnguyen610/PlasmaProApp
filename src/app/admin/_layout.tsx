@@ -1,25 +1,25 @@
 import { RoleTabs } from '@/components/RoleTabs';
+import { PendingCount } from '@/components/TabActions';
+import { adminTasks } from '@/lib/adminTasks';
 import { useStore } from '@/lib/store';
 
-/**
- * 01/12/2026: điều hướng quản trị theo mẫu bác sĩ. Trang chủ (index) không có thanh dưới; vào một chức năng thì thanh dưới có 5 mục,
- * cùng thứ tự với các ô ở Trang chủ, mục đang mở được tô nền. Danh sách tài khoản chuyển từ /admin sang /admin/accounts.
- * Tên tuyến "account" giữ nguyên; tên hiển thị là Cài đặt như bác sĩ và bệnh nhân.
- */
+/** Năm tab chính, cùng thanh điều hướng với bác sĩ. Cài đặt mở từ biểu tượng ba chấm. */
 export default function AdminTabs() {
   const { data } = useStore();
-  const open = data.syncErrors.filter((e) => !e.resolved).length;
+  const tasks = adminTasks(data);
   return (
-    <RoleTabs
-      role="admin"
-      tabs={[
-        { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home', hidden: true },
-        { name: 'accounts', title: 'Tài khoản', icon: 'people-outline', iconOn: 'people' },
-        { name: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', iconOn: 'layers' },
-        { name: 'devices', title: 'Thiết bị', icon: 'plasma-device', iconOn: 'plasma-device' },
-        { name: 'logs', title: 'Lỗi', icon: 'warning-outline', iconOn: 'warning', badge: open },
-        { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings' },
-      ]}
-    />
+    <PendingCount.Provider value={tasks.total}>
+      <RoleTabs
+        role="admin"
+        tabs={[
+          { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home' },
+          { name: 'accounts', title: 'Tài khoản', icon: 'people-outline', iconOn: 'people' },
+          { name: 'devices', title: 'Thiết bị', icon: 'plasma-device', iconOn: 'plasma-device' },
+          { name: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', iconOn: 'layers' },
+          { name: 'logs', title: 'Lỗi đồng bộ', short: 'Lỗi', icon: 'warning-outline', iconOn: 'warning', badge: tasks.errors.length },
+          { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings', hidden: true },
+        ]}
+      />
+    </PendingCount.Provider>
   );
 }

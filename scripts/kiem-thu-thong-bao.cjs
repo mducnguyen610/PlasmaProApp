@@ -9,6 +9,11 @@ async function check(browser,width,height,role) {
   p.on('pageerror',e=>errors.push(e.message));
   p.on('dialog',d=>{errors.push('Native '+d.type());void d.dismiss();});
   const button=(label,scope=p)=>scope.getByRole('button',{name:label,exact:true}).last().click();
+  // 22/12/2026: thao tác ít dùng của ba vai trò nằm trong menu ba chấm.
+  const menu=async(item,trigger='menu-tai-khoan')=>{
+    await p.getByTestId(trigger).last().click();
+    await p.getByTestId(item).last().click();
+  };
   const centered=async name=>{
     const dialog=p.getByTestId(name);
     await dialog.waitFor();
@@ -25,19 +30,20 @@ async function check(browser,width,height,role) {
     if(role==='quantri') {
       await p.goto(base+'/admin-account/u-bs2');
       const locked=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')).accounts.find(x=>x.id==='u-bs2').locked);
-      await button('Khóa tài khoản');
+      await menu('khoa-tai-khoan');
       await button('Hủy',await centered('dialog-danger'));
       assert.equal(await locked(),false);
-      await button('Khóa tài khoản');
+      await menu('khoa-tai-khoan');
       await button('Khóa tài khoản',await centered('dialog-danger'));
       await button('Xong',await centered('dialog-success'));
       assert.equal(await locked(),true);
-      await button('Mở khóa tài khoản');
+      await menu('mo-khoa');
       await button('Mở khóa',await centered('dialog-confirm'));
       await button('Xong',await centered('dialog-success'));
       assert.equal(await locked(),false);
       await p.goto(base+'/admin/devices');
-      await button('Đăng ký thiết bị mới');
+      await p.getByTestId('menu-thiet-bi').last().click();
+      await button('Đăng ký thiết bị');
       const form=p.getByTestId('bang-dang-ky-thiet-bi');
       await form.waitFor();
       await p.waitForTimeout(380);
@@ -46,7 +52,8 @@ async function check(browser,width,height,role) {
     } else if(role==='benhnhan') {
       if(p.url().includes('/onboarding')) await button('Bỏ qua');
       await p.waitForURL(url=>url.pathname.startsWith('/patient'));
-      await button('Bật nhắc lịch hẹn trên điện thoại');
+      await p.goto(base+'/notifications');
+      await button('Bật nhắc lịch');
       await button('Đóng',await centered('dialog-error'));
     } else {
       await p.goto(base+'/doctor/account');

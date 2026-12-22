@@ -3,47 +3,55 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Chip, Muted } from '@/components/ui';
-import { fmtDate } from '@/lib/format';
+import { Chip, ListCard } from '@/components/ui';
+import { fmtDate, longDay } from '@/lib/format';
+import { timeWindowText } from '@/lib/patientToday';
 import { SLOT_STATUS, type ScheduleItem } from '@/lib/sessionSchedule';
 import type { Wound } from '@/lib/types';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 
-/** Trạng thái còn có thể nạp liệu trình cho phiên (bệnh nhân bấm để nạp). */
-export const LOADABLE = new Set(['due_today', 'upcoming']);
+/** Trạng thái còn có thể nạp phác đồ cho phiên (bệnh nhân bấm để nạp). */
+const LOADABLE = new Set(['due_today', 'upcoming']);
+
+/** Phiên theo lịch, chia theo ngày để không lặp ngày ở từng dòng. */
+export function scheduleDays(items: ScheduleItem[]): { date: string; items: ScheduleItem[] }[] {
+  const days: { date: string; items: ScheduleItem[] }[] = [];
+  for (const item of items) {
+    const last = days.at(-1);
+    if (last?.date === item.date) last.items.push(item); else days.push({ date: item.date, items: [item] });
+  }
+  return days;
+}
 
 /**
- * 27/11/2026 (FR6, UR1): danh sách phiên theo lịch của mọi vết, mỗi dòng một phiên xác định bằng (mã phác đồ, ngày) do bác sĩ lập.
- * Thứ tự theo ngày rồi mã vết, chỉ để dễ đọc; ứng dụng không chọn vết nào phải điều trị trước.
- * Bấm một phiên hôm nay mở màn nạp liệu trình với đúng vết, đúng phiên bản phác đồ, đúng ngày (không đổi sang vết khác).
+ * Các phiên của một ngày, mỗi vết một dòng. Xếp theo mã vết để dễ đọc, không phải thứ tự ưu tiên.
+ * Chạm phiên hôm nay để chuẩn bị đúng vết, đúng phiên bản phác đồ và đúng ngày.
  */
-export function ScheduleItemList({ items, wounds, today, showDate, empty }: { items: ScheduleItem[]; wounds: Wound[]; today: string; showDate?: boolean; empty?: string }) {
-  if (!items.length) return <Muted>{empty ?? 'Không có phiên theo lịch.'}</Muted>;
+export function ScheduleItemList({ items, wounds, today }: { items: ScheduleItem[]; wounds: Wound[]; today: string }) {
   return (
-    <View style={{ gap: 2 }}>
+    <ListCard>
       {items.map((it) => {
-        const w = wounds.find((x) => x.id === it.woundId);
+        const location = wounds.find((x) => x.id === it.woundId)?.location;
         const st = SLOT_STATUS[it.status];
         const canLoad = it.date === today && LOADABLE.has(it.status) && !!it.versionId;
-        const label = `${showDate ? fmtDate(it.date) + ', ' : ''}vết ${it.woundCode}${w ? ', ' + w.location : ''}, phác đồ phiên bản ${it.version ?? ''}, ${st.label}${canLoad ? '. Chạm để nạp liệu trình' : ''}`;
+        const note = [it.timeWindow && timeWindowText(it.timeWindow), it.originDate && `Hoãn từ ${fmtDate(it.originDate)}`, it.extra && 'Ngoài lịch'].filter(Boolean).join(' · ');
         return (
-          <Pressable key={it.key} testID={`lich-${it.woundCode}-${it.date}`} disabled={!canLoad} accessibilityRole={canLoad ? 'button' : undefined} accessibilityLabel={label}
+          <Pressable key={it.key} testID={`lich-${it.woundCode}-${it.date}`} disabled={!canLoad} accessibilityRole={canLoad ? 'button' : undefined}
+            accessibilityLabel={[longDay(it.date, today), `vết ${it.woundCode}`, location, note, st.label, canLoad && 'Chạm để chuẩn bị phiên'].filter(Boolean).join(', ')}
             onPress={() => router.push({ pathname: '/connect-device', params: { woundId: it.woundId, planId: it.versionId!, date: it.date } })}
-            style={({ pressed }) => ({ minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: pressed ? C.surfaceMuted : 'transparent' })}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: C.text, fontWeight: '700' }}>{`${it.woundCode}${w ? ': ' + w.location : ''}`}</Text>
-              <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>
-                {`${showDate ? fmtDate(it.date) + ' · ' : ''}Phác đồ phiên bản ${it.version ?? '?'}${it.originDate ? ` · hoãn từ ${fmtDate(it.originDate)}` : ''}${it.extra ? ' · ngoài lịch' : ''}`}
-              </Text>
-              {/* 02/12/2026 (chữ lớn hơn): trạng thái nằm dưới tên vết, không chiếm cột bên phải làm tên vết xuống dòng từng chữ. */}
-              <View style={{ flexDirection: 'row', marginTop: 2 }}><Chip label={st.label} tone={st.tone} /></View>
+            style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
+            <View style={{ flex: 1, gap: space.xs }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
+                <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{it.woundCode}</Text>
+                <Chip label={st.label} tone={st.tone} />
+              </View>
+              {location ? <Text style={{ color: C.text, fontWeight: '500' }}>{location}</Text> : null}
+              {note ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{note}</Text> : null}
             </View>
-            {canLoad && <Ionicons name="chevron-forward" size={18} color={C.primary} />}
+            {canLoad && <Ionicons name="chevron-forward" size={20} color={C.textSoft} />}
           </Pressable>
         );
       })}
-      {/* 01/12/2026: chỉ cần khi danh sách có từ hai vết. */}
-      {new Set(items.map((it) => it.woundId)).size > 1 && <Muted>Thứ tự theo mã vết, không phải thứ tự ưu tiên điều trị.</Muted>}
-    </View>
+    </ListCard>
   );
 }

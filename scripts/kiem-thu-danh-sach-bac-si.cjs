@@ -86,7 +86,7 @@ async function check(browser, width) {
         await rows.last().evaluate(el => el.scrollIntoView({ block: 'start' }));
         await p.waitForTimeout(300);
         const last = await rows.last().boundingBox();
-        const bar = await p.getByTestId('dieu-huong-bac-si').boundingBox();
+        const bar = await p.getByTestId('dieu-huong').boundingBox();
         assert.ok(last.y + last.height <= bar.y + 1, 'Thanh điều hướng che phiếu cuối');
         await p.setViewportSize({width, height:height-180});
         await p.getByPlaceholder('Tìm theo mã').fill('BN99999');
@@ -94,7 +94,7 @@ async function check(browser, width) {
         const empty = p.getByText('Không có phiếu phù hợp.');
         await empty.waitFor();
         await p.waitForTimeout(300);
-        const tab = await p.getByTestId('dieu-huong-bac-si').boundingBox();
+        const tab = await p.getByTestId('dieu-huong').boundingBox();
         const box = await empty.boundingBox();
         assert.ok(box.y + box.height <= tab.y, 'Thanh điều hướng che thông báo');
         await shot('ban-phim');

@@ -1,3 +1,4 @@
+import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { useActivityDay } from '@/components/ActivityHeading';
@@ -16,7 +17,7 @@ import { customSummary } from '@/lib/deptTemplate';
 import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle, WoundPhoto } from '@/components/ui';
+import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
 import { canManagePatient } from '@/lib/access';
 import { reconfirmReasons, setOf } from '@/lib/captureSet';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
@@ -77,7 +78,7 @@ export default function EvaluationDetail() {
       </Card>
       {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel={`Ảnh tham chiếu ${img.id}`}>
         <SectionTitle>{`Ảnh tham chiếu ${img.id}`}</SectionTitle>
-        {!a && <WoundPhoto image={img} style={{ width: '100%', height: 200, borderRadius: 12 }} fit="contain" />}
+        {!a && <PhotoPreview source={photoSource(img)} title="Ảnh đánh giá" label="Phóng to ảnh đánh giá" />}
         {s ? <>
           <InfoRow label="Nguồn ảnh" value={s.captureProfile ? CAPTURE_PROFILE_LABEL[s.captureProfile] : 'Ảnh cũ'} />
           <InfoRow label="Nhận diện" value={s.detection ? (s.detection.found ? `Có vùng khoanh (${s.detection.detector})` : 'Không có kết quả') : 'Không có dữ liệu'} />
@@ -155,7 +156,7 @@ export default function EvaluationDetail() {
       </Card>
       </>}
       {prompt && survey.campaign?.status === 'open' && e.criteria?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed &&
-        <Sheet centered leading={<Ionicons name="checkmark-circle" size={26} color={C.green} />} testID="survey-after-save" visible title="Đã lưu đánh giá" onClose={dismiss}>
+        <Sheet centered leading={<Ionicons name="checkmark-circle" size={24} color={C.green} />} testID="survey-after-save" visible title="Đã lưu đánh giá" onClose={dismiss}>
           <Muted>Bác sĩ có muốn góp ý về bộ tiêu chí vừa sử dụng không?</Muted>
           <Button label="Thực hiện khảo sát" onPress={() => { dismiss(); router.push('/criteria-survey'); }} />
           <Button label="Để sau" variant="secondary" onPress={dismiss} />

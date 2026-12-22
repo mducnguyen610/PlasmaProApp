@@ -55,12 +55,14 @@ export default function WoundAssessments() {
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last && !isDoctor ? totalOf(last) : null;
-  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Nháp của ${w.code} (${title}, ${when}) sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
-    try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được nháp', e instanceof Error ? e.message : String(e)); }
+  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${w.code}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
+    try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được phiếu nháp', e instanceof Error ? e.message : String(e)); }
   }, 'Bỏ nháp', 'Giữ nháp');
 
   return (
-    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
+      footer={isDoctor ? <Button label="Thêm đánh giá mới" icon="add" variant={draft ? 'secondary' : 'primary'} disabled={!canEdit} reason={canEdit ? undefined : blocked}
+        onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}>
       {/* Đánh giá gần nhất: chạm để đọc phiếu đã hoàn tất. */}
       {last ? (
         <Pressable testID="danh-gia-gan-nhat" accessibilityRole="button" onPress={() => isDoctor ? openEval(last.id) : router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: w.id, recordId: last.id, loai: 'danh-gia' } })}
@@ -113,9 +115,6 @@ export default function WoundAssessments() {
           </Pressable> : null}
         </Card>;
       })}
-
-      {isDoctor ? <Button label="Thêm đánh giá mới" icon="add" variant={draft ? 'secondary' : 'primary'} disabled={!canEdit} reason={canEdit ? undefined : blocked}
-        onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}
 
       {all.length > 0 ? (
         <Card testID="lich-su-danh-gia" style={{ gap: 0 }}>

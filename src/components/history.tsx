@@ -3,11 +3,13 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { Chip, WoundPhoto } from '@/components/ui';
+import { activityTime, recordTime } from '@/lib/activityGroups';
+import { localDay } from '@/lib/course';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { WoundImage } from '@/lib/types';
 import type { RecordKind, SaveState } from '@/lib/woundHistory';
-import { C, T, radius, type Tone } from '@/theme';
+import { C, T, radius, space, type Tone } from '@/theme';
 import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -43,8 +45,8 @@ export const photoDay = (im: Pick<WoundImage, 'captureDate' | 'capture'>) => (im
  * Ô ảnh trong Lịch sử vết thương. Chạm mở ảnh ở chế độ xem riêng; ở chế độ chọn thì chọn hoặc bỏ chọn để so sánh.
  * `pick` là nhãn vai trò khi đang được chọn ("Trước"/"Sau"). Ảnh gốc hiển thị, không cắt sửa.
  */
-export function HistoryPhotoTile({ albumCount, image, width, onPress, selecting, pick, disabledNote, role = 'button', title, sub, label, testID }: {
-  albumCount?: number; image: WoundImage; width: number; onPress: () => void; selecting?: boolean; pick?: string | null; disabledNote?: string; role?: 'button' | 'checkbox' | 'radio';
+export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, selecting, pick, disabledNote, role = 'button', title, sub, label, testID }: {
+  grouped?: boolean; albumCount?: number; image: WoundImage; width: number; onPress: () => void; selecting?: boolean; pick?: string | null; disabledNote?: string; role?: 'button' | 'checkbox' | 'radio';
   /** 02/12/2026 (album ảnh): dòng chữ dưới ảnh do màn gọi đặt (album bác sĩ: ngày chụp, rồi "BN · VT"); bỏ trống thì giữ "IMG · ngày". */
   title?: string; sub?: string; label?: string; testID?: string;
 }) {
@@ -53,30 +55,35 @@ export function HistoryPhotoTile({ albumCount, image, width, onPress, selecting,
     : image.status === 'excluded' ? 'Không sử dụng' : image.frameFit === 'beyond' ? 'Ảnh một phần' : undefined;
   const area = image.areaCm2 === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : formatAreaDisplay(image.areaCm2);
   const checked = !!pick;
+  // Không lấy giờ tải lên hoặc giờ lượt khám thay cho giờ chụp.
+  const time = grouped && image.capture?.sourceDateKnown !== false
+    ? [image.capture?.capturedAt, image.capturedAt, image.captureDate].find(at =>
+        recordTime(at) && localDay(activityTime(at)) === localDay(activityTime(image.captureDate)))
+    : undefined;
+  const caption = grouped ? [image.id, recordTime(time)].filter(Boolean).join(' · ') : `${image.id} · ${day}`;
+  const when = [day, recordTime(time)].filter(Boolean).join(', ');
   const a11y = label ?? (role === 'button'
-    ? `Xem ảnh ${image.id}, ${day}, ${area}`
-    : `Ảnh ${image.id}, ${day}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
+    ? `Xem ảnh ${image.id}, ${when}, ${area}`
+    : `Ảnh ${image.id}, ${when}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
         <WoundPhoto image={image} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 0.75 : 1), borderRadius: radius.m - 2 }} />
-        {albumCount !== undefined ? <>
-          {albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
+        {albumCount !== undefined && albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
             flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 4 }}>
             <Ionicons name="layers-outline" size={16} color={C.onPrimary} />
             <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{albumCount}</Text>
-          </View>}
-        </> : <View style={{ position: 'absolute', top: 6, left: 6 }}>
-          {/* 09/12/2026: ảnh một phần (vượt khung) ghi rõ, không dùng nhãn "Chưa đo" chung. */}
-          <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : photoKindText(image.frameFit) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
         </View>}
         {selecting && (
-          <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, height: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>
+          <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>
             {checked ? <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{pick}</Text> : <Ionicons name="ellipse-outline" size={16} color={C.textSoft} />}
           </View>
         )}
       </View>
-      <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{title ?? `${image.id} · ${day}`}</Text>
+      {albumCount === undefined && <View style={{ marginTop: space.xs }}>
+        <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : photoKindText(image.frameFit) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
+      </View>}
+      <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}
       {note && <Text style={{ fontSize: T.caption, fontWeight: '500', color: C.amber }}>{note}</Text>}
       {disabledNote ? <Text style={{ fontSize: T.caption, color: C.textSoft }}>{disabledNote}</Text> : null}

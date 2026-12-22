@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { InfoRow, type IconName } from '@/components/ui';
+import { type IconName } from '@/components/ui';
 import { DEVICE_STATUS_LABEL, type DeviceStatusKey } from '@/lib/deviceStatusView';
 import { LINK_LABEL } from '@/lib/device/labels';
 import type { LinkState } from '@/lib/device/transport';
@@ -41,7 +41,8 @@ export function DeviceStatusBar({ status, deviceCode, linkState, simulated, sess
   const st = STYLE[status];
   const label = DEVICE_STATUS_LABEL[status];
   const at = time(updatedAt);
-  const line = `${deviceCode ?? 'Chưa giao máy'} · Cáp USB: ${LINK_LABEL[linkState]} · Phiên: ${sessionText} · ${at ? `Cập nhật ${at}` : 'Chưa có cập nhật'}`;
+  const line = [deviceCode ?? 'Chưa giao máy', LINK_LABEL[linkState] !== label && `USB · ${LINK_LABEL[linkState]}`,
+    sessionText !== label && sessionText, at && `Cập nhật ${at}`].filter(Boolean).join(' · ');
   return (
     <View testID="device-status-bar" accessible accessibilityRole="summary" accessibilityLiveRegion="polite"
       accessibilityLabel={`Trạng thái thiết bị: ${label}. Máy ${deviceCode ?? 'chưa giao'}. Cáp USB: ${LINK_LABEL[linkState]}. Phiên: ${sessionText}.${at ? ` Cập nhật lúc ${at}.` : ''}${simulated ? ' Thiết bị giả lập.' : ''}`}
@@ -54,27 +55,6 @@ export function DeviceStatusBar({ status, deviceCode, linkState, simulated, sess
         </Text>
         <Text style={{ fontSize: typeScale.caption.size, color: C.textSoft }}>{line}</Text>
       </View>
-    </View>
-  );
-}
-
-/** Bảng tổng quan thiết bị trong thân màn T01 (bước kết nối): đủ sáu mục theo đặc tả Stage 7, chỉ dữ liệu đang có. */
-export function DeviceOverviewRows({ deviceCode, linkState, readyText, sessionText, errorText, updatedAt }: {
-  deviceCode: string | null;
-  linkState: LinkState;
-  readyText: string;
-  sessionText: string;
-  errorText: string | null;
-  updatedAt: string | null;
-}) {
-  return (
-    <View testID="device-overview" style={{ gap: 2 }}>
-      <InfoRow label="Thiết bị" value={deviceCode ?? 'Chưa giao máy'} />
-      <InfoRow label="Kết nối cáp USB" value={LINK_LABEL[linkState]} />
-      <InfoRow label="Sẵn sàng nạp" value={readyText} />
-      <InfoRow label="Phiên trên máy" value={sessionText} />
-      {errorText && <InfoRow label="Lỗi" value={errorText} />}
-      <InfoRow label="Cập nhật gần nhất" value={time(updatedAt) ?? 'Chưa có'} />
     </View>
   );
 }

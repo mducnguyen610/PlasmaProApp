@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
-import { Button, Disclosure, Empty, Header, LinkRow, ListCard, Screen, SectionTitle } from '@/components/ui';
+import { AdminNotices, PatientNotices } from '@/components/RoleNotices';
+import { Button, Card, Disclosure, Empty, Header, LinkRow, ListCard, Screen, SectionTitle } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { reportTitle } from '@/lib/reportView';
@@ -17,6 +18,13 @@ import { space } from '@/theme';
  * 09/12/2026: thêm báo cáo bất thường (triệu chứng, sự cố máy) chưa xử lý, mở màn /reports/[id].
  */
 export default function Notifications() {
+  const { me } = useStore();
+  if (me?.role === 'patient') return <PatientNotices />;
+  if (me?.role === 'admin') return <AdminNotices />;
+  return <DoctorNotifications />;
+}
+
+function DoctorNotifications() {
   const { group } = useLocalSearchParams<{ group?: string }>();
   const [limit, setLimit] = useState(20);
   const { data, me } = useStore();
@@ -78,17 +86,17 @@ export default function Notifications() {
   const alerts = groups.slice(0, 2).filter(g => g.n);
   if (group === 'reports') alerts.reverse();
   const other = groups.slice(2).filter(g => g.n);
-  return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back title="Thông báo" />}>
-    {!t.total && <Empty icon="notifications-off-outline" text="Không có việc nào đang chờ." />}
+  return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back help="notifications" title="Thông báo" />}>
+    {!t.total && <Empty icon="notifications-off-outline" text="Không có việc cần xử lý." />}
     {alerts.map(g => <View key={g.key} style={{ gap: space.s }} testID={`nhom-${g.key}`}>
       <SectionTitle>{`${g.title} (${g.n})`}</SectionTitle>
-      {g.body}
+      <Card style={{ paddingVertical: space.xs }}>{g.body}</Card>
     </View>)}
-    {other.map(g => <View key={g.key} testID={`nhom-${g.key}`} style={{ paddingVertical: space.xs }}>
+    {other.map(g => <Card key={g.key} testID={`nhom-${g.key}`} style={{ paddingVertical: space.xs }}>
       <Disclosure title={`${g.title} (${g.n})`} initiallyOpen={alerts.length === 0 && g === other[0]}
         icon={g.key === 'chup-lai' ? 'camera-reverse-outline' : g.key === 'chua-nhan' ? 'pricetag-outline' : 'document-text-outline'}>
         {g.body}
       </Disclosure>
-    </View>)}
+    </Card>)}
   </Screen>;
 }

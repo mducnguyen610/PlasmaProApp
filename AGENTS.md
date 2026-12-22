@@ -25,6 +25,14 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Mỗi tệp
 - `DESIGN_SYSTEM.md` là chuẩn giao diện. Màu, cỡ chữ, khoảng cách lấy theo tên từ `src/theme.ts` và `src/theme.status.ts`; giá trị mới thêm vào `theme.ts` rồi gọi theo tên. Component dùng chung ở `src/components/ui.tsx`, không thêm thư viện UI ngoài.
 - Chữ trên giao diện bằng tiếng Việt; gọi người được điều trị là "bệnh nhân" (không dùng "người bệnh").
 
+### Nhất quán giữa ba vai trò
+
+Bác sĩ, bệnh nhân và quản trị viên dùng một bộ component và một chuẩn ở mục 1.6 của `DESIGN_SYSTEM.md`. Giao diện bác sĩ là chuẩn về bố cục, phân cấp thông tin và tương tác.
+
+- Mở rộng component chung bằng props hoặc biến thể. Không tạo bản sao cho từng vai trò. Khi sửa component chung, so lại ảnh màn của cả ba vai trò.
+- Khác biệt giữa các vai trò chỉ ở nội dung, quyền và nhiệm vụ. Không mở rộng quyền xem ảnh, hồ sơ hoặc thao tác khi đồng bộ giao diện.
+- Hướng dẫn viết riêng theo vai trò trong `doctorHelp.ts`, `patientHelp.ts`, `adminHelp.ts`. Tên nút trong hướng dẫn phải trùng nhãn trên màn hình.
+
 ### Hai quy tắc về văn bản cho mọi vai trò
 
 1. **Câu từ.** Viết mỗi câu một ý. Nêu tình trạng rồi chỉ rõ cách xử lý. Nút bắt đầu bằng động từ, số lượng và giải thích thuộc dòng phụ. Dùng dấu chấm giữa các câu, chỉ dùng dấu giữa dòng cho dữ liệu ngắn. Giữ nguyên nghĩa lâm sàng, nội dung đồng ý, cảnh báo và điều kiện thao tác.

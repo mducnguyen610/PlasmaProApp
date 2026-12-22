@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { FullWoundPhoto } from '@/components/PhotoGallery';
+import { ExpandBadge } from '@/components/PhotoViewer';
 import { Text } from '@/components/Text';
 
 import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
-import { Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
 import { InfoTip } from '@/components/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { alignRotation } from '@/lib/photoMarks';
@@ -14,7 +16,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { visitPhoto, confirmedArea, visitTime, woundVisits } from '@/lib/visits';
+import { visitPhoto, confirmedArea, indepArea, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -28,8 +30,9 @@ import { SOURCE } from '@/theme.status';
 export default function Compare() {
   const { woundId, truoc, sau, chon, kieu, lanKham } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string; kieu?: string; lanKham?: string }>();
   const { wound, patient, imagesOf, account } = useLookups();
-  const { data } = useStore();
+  const { data, me } = useStore();
   const { width } = useWindowDimensions();
+  const [expanded, setExpanded] = useState<number | null>(null);
   const [align, setAlign] = useState(true);
   const [overlay, setOverlay] = useState(true);
   const stacked = width < 360;
@@ -42,7 +45,7 @@ export default function Compare() {
 
   // 08/12/2026: hai kiểu so sánh. "lan-kham": hai lượt khác nhau của cùng vết (chọn theo mã lượt, ngày, giờ, rồi ảnh);
   // "anh" kèm lanKham: hai ảnh (hai góc chụp) của cùng một lượt. Không có kiểu: như trước (mọi ảnh của vết).
-  const allImages = imagesOf(w.id);
+  const allImages = imagesOf(w.id).filter(i => i.patientId === p.id);
   const visits = woundVisits(w.id, allImages, data.evaluations, data.visits ?? []);
   const visitOf = (id: string) => visits.find((v) => v.imageIds.includes(id));
   const byVisit = kieu === 'lan-kham';
@@ -60,7 +63,7 @@ export default function Compare() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+      <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
         <Empty icon="images-outline" text={byVisit ? 'Cần hai lần khám có ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
@@ -84,7 +87,7 @@ export default function Compare() {
       <Screen
         header={<Header back title={byVisit ? (picking === 0 ? 'Chọn lần khám trước' : 'Chọn lần khám sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
-        <Muted>{`Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).`}</Muted>
+        <Muted>{me?.role === 'doctor' ? `Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
         {/* 08/12/2026: so sánh lần khám nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
         {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
@@ -93,7 +96,7 @@ export default function Compare() {
             <Text style={{ color: byVisit ? C.text : C.textSoft, fontWeight: '700', fontSize: byVisit ? T.body : T.small }}>{g.label} · {g.images.length} ảnh</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {g.images.map((im) => (
-                <HistoryPhotoTile key={im.id} image={im} width={tileW} selecting role="radio"
+                <HistoryPhotoTile key={im.id} image={im} width={tileW} grouped={!byVisit && me?.role === 'doctor'} selecting role="radio"
                   pick={im.id === current.id ? (picking === 0 ? 'Trước' : 'Sau') : null}
                   disabledNote={im.id === other.id ? `đang là ảnh ${picking === 0 ? '"Sau"' : '"Trước"'}` : undefined}
                   onPress={() => pick(picking, im.id)} />
@@ -106,18 +109,23 @@ export default function Compare() {
   }
 
   const same = A.id === B.id;
+  // Lớp nhãn, hướng đầu và phương pháp đo là thông tin chuyên môn, chỉ hiện với bác sĩ.
+  const doctor = me?.role === 'doctor';
   // 15/12/2026: chỉ số đo bác sĩ đã xác nhận (confirmedArea); số AI/AR chưa xác nhận không dùng để so.
-  const areaA = confirmedArea(A), areaB = confirmedArea(B);
+  const areaOf = (im: typeof A) => im.status === 'excluded' || im.setRole === 'supporting' || im.replacedBy
+    ? null : im.frameFit === 'beyond' ? indepArea(im) : confirmedArea(im);
+  const areaA = areaOf(A), areaB = areaOf(B);
   const diff = !same && areaA !== null && areaB !== null ? areaB - areaA : null;
   // P0 DS-05: chỉ nêu điều đọc được từ dữ liệu, không đổi cách tính chênh lệch.
-  const methodOf = (i: typeof A) => i.measureMethod?.trim() || null;
+  const methodOf = (i: typeof A) => (i.frameFit === 'beyond' ? i.independentArea?.method : i.measureMethod)?.trim() || null;
   const methodsDiffer = diff !== null && methodOf(A) !== methodOf(B);
   const dateKnown = (i: typeof A) => i.capture?.sourceDateKnown !== false;
   const reversed = !same && dateKnown(A) && dateKnown(B) && A.captureDate > B.captureDate;
   const gapDays = !same && dateKnown(A) && dateKnown(B) ? daysBetween(A.captureDate, B.captureDate) : null;
   // P1-04a: người nhập số đo, cùng hàm với B11.
   const sourceText = (i: typeof A) => {
-    const src = measurementSource(i);
+    const src = i.frameFit === 'beyond' && i.independentArea
+      ? { by: i.independentArea.confirmedBy, at: i.independentArea.confirmedAt } : measurementSource(i);
     return src ? `Nhập bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : 'Chưa có thông tin người nhập';
   };
   // 08/12/2026: hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
@@ -127,18 +135,15 @@ export default function Compare() {
 
   return (
     <Screen
-      header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
+      header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
       footer={
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <BottomActionBar>
           {[A, B].map((im, i) => (
-            <View key={i} style={{ flex: 1 }}>
-              <Pressable onPress={() => router.setParams({ truoc: A.id, sau: B.id, chon: i === 0 ? 'truoc' : 'sau' })} accessibilityRole="button" accessibilityLabel={changeLabel(i as 0 | 1, im)}
-                style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.7 : 1 })}>
-                <Text style={{ color: C.primary, fontWeight: '700' }}>{byVisit ? `Đổi lần ${i === 0 ? 'trước' : 'sau'}` : `Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}</Text>
-              </Pressable>
-            </View>
+            <Button key={i} variant="secondary" accessibilityLabel={changeLabel(i as 0 | 1, im)}
+              label={byVisit ? `Đổi lần ${i === 0 ? 'trước' : 'sau'}` : `Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}
+              onPress={() => router.setParams({ truoc: A.id, sau: B.id, chon: i === 0 ? 'truoc' : 'sau' })} />
           ))}
-        </View>
+        </BottomActionBar>
       }>
       {/* P0 G1: bệnh nhân và vết thương của hai ảnh. */}
       {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${w.code} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${w.code}.`}</Notice>}
@@ -160,8 +165,8 @@ export default function Compare() {
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
-      </View> : !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
-      {hasOverlay(A) || hasOverlay(B) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
+      </View> : doctor && !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
+      {doctor && (hasOverlay(A) || hasOverlay(B)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
       {/* 15/12/2026: hai ảnh cạnh nhau (máy hẹp dưới 360: xếp dọc), nhãn Trước/Sau rõ, ngày chụp, nguồn ảnh, diện tích đã xác nhận;
           ảnh giữ tỉ lệ gốc, chạm ảnh mở trình xem phóng to. Mã ảnh chỉ ở nhãn đọc màn hình và màn chi tiết ảnh. */}
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 16 : 10 }}>
@@ -171,22 +176,28 @@ export default function Compare() {
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
               <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
-            <Pressable onPress={() => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id } })} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
+            <Pressable onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
               <View style={{ overflow: 'hidden', borderRadius: 14 }}>
-                <OverlayPhoto im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={overlay} rotate={i === 1 ? rotation : 0} />
+                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
+                <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
-              <Text style={[{ color: confirmedArea(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{confirmedArea(im) === null ? 'Chưa đo' : formatAreaDisplay(confirmedArea(im)!)}</Text>
-              {confirmedArea(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label="Đã xác nhận" /></View>}
-              {confirmedArea(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
-              {confirmedArea(im) !== null && <Muted>{sourceText(im)}</Muted>}
+              <Text style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
+              {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
+              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
+              {doctor && areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>
           </View>
         ))}
       </View>
+      {expanded !== null && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setExpanded(null)}>
+        <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={doctor && overlay}
+          title={`${expanded ? 'Sau' : 'Trước'} · ${w.code} · ${dayText(expanded ? B : A)}`}
+          close={() => setExpanded(null)} swipe={step => setExpanded(Math.min(1, Math.max(0, expanded + step)))} />
+      </Modal>}
     </Screen>
   );
 }

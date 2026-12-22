@@ -5,20 +5,29 @@ import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { stage } from '@/theme';
 
+// Chừa chỗ cho thanh tiêu đề, hai lựa chọn phạm vi, công cụ tem và nút xác nhận.
+export const CHECK_RESERVED = 498;
+
+// Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng một hệ số.
+export function usePhotoFrame(ratio: number, reservedHeight: number) {
+  const { height, fontScale } = useWindowDimensions();
+  const limit = Math.max(180, height - reservedHeight - Math.max(0, fontScale - 1) * 72);
+  return { width: '100%', maxWidth: limit * ratio, aspectRatio: ratio, alignSelf: 'center' } as const;
+}
+
 /** Cùng một cửa sổ cho hiệu chuẩn và đánh dấu. Chỉ ảnh thật bên trong nhận điểm chạm. */
-export function MarkingFrame({ ratio, zoom = 1, compact, locked, children, testID }: {
-  ratio: number; zoom?: number; compact?: boolean; locked?: boolean; children: ReactNode; testID?: string;
+export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, children, testID }: {
+  ratio: number; zoom?: number; compact?: boolean; checking?: boolean; locked?: boolean; children: ReactNode; testID?: string;
 }) {
   const [width, setWidth] = useState(0);
-  const { height: windowHeight, fontScale } = useWindowDimensions();
-  const maxWidth = compact ? Math.max(180, windowHeight - 360 - Math.max(0, fontScale - 1) * 72) : undefined;
+  const frame = usePhotoFrame(ratio, checking ? CHECK_RESERVED : compact ? 360 : 290);
   const horizontal = useRef<ScrollViewInstance>(null);
   const vertical = useRef<ScrollViewInstance>(null);
-  const height = width;
-  const w = Math.min(width, height * ratio) * zoom;
+  const height = width / ratio;
+  const w = width * zoom;
   const h = w / ratio;
   return <View testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
-    style={{ width: '100%', maxWidth, alignSelf: 'center', aspectRatio: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}>
+    style={{ ...frame, overflow: 'hidden', borderRadius: 12 }}>
     {width > 0 ? <ScrollView ref={vertical} testID={testID}
       onContentSizeChange={compact ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, (contentH - height) / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}
       style={{ width, height }} contentContainerStyle={{ minHeight: height, justifyContent: 'center' }}>
@@ -38,7 +47,7 @@ export function ZoomButton({ zoom, onChange, testID }: {
   const K = useInk();
   return (
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={zoom === 3 ? 'Thu về 1×' : `Phóng ${zoom + 1}×`} accessibilityValue={{ text: `${zoom}×` }}
-        onPress={() => onChange(zoom === 3 ? 1 : zoom === 1 ? 2 : 3)}
+        onPress={() => { onChange(zoom === 3 ? 1 : zoom === 1 ? 2 : 3); }}
         style={({ pressed }) => ({ width: 54, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: zoom > 1 ? K.primarySoft : stage.surfaceHi, opacity: pressed ? 0.65 : 1 })}>
         <View style={{ width: 34, height: 28, justifyContent: 'center', alignItems: 'center' }}>
           {[0, 1, 2, 3].map(i => <View key={i} style={{ position: 'absolute', width: 8, height: 8, borderColor: zoom > 1 ? K.primary : K.text,

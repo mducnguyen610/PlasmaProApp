@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } from '@/components/history';
 import { Card, Chip, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
@@ -40,10 +39,10 @@ export default function HistoryRecord() {
   if (!entry) return <NoAccess notFound />;
 
   const meta = KIND_META[entry.kind];
-  const openPhoto = (id: string) => router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: id } });
+  const openPhoto = (id: string) => !isDoctor ? router.push({ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: id } }) : router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: id, full: '1' } });
   const day = entry.dateKnown ? fmtDate(entry.at) : 'ngày chụp chưa rõ';
-  // Stage 9A: thanh ngữ cảnh ngay dưới đã ghi mã vết, nên tiêu đề không lặp lại dòng phụ "Vết thương VTxx".
-  const head = <Header back title={`${meta.label} ${day}`} />;
+  const head = <Header back title={isDoctor ? `${meta.label} ${day}` : entry.kind === 'danh-gia' ? 'Nhận xét của bác sĩ' : meta.label}
+    identity={{ patient: p.code, wound: w.code, location: w.location }} />;
   const stateRow = <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><SaveStateChip kind={entry.kind} state={entry.state} /></View>;
 
   if (entry.kind === 'danh-gia') {
@@ -52,7 +51,6 @@ export default function HistoryRecord() {
     const linked = e.imageId ? images.find((i) => i.id === e.imageId) : undefined;
     return (
       <Screen header={head}>
-        <ClinicalContext patient={p} wound={w} />
         {/* Stage 9A (bố cục riêng B08c): đầu thẻ là người đánh giá, diễn biến và trạng thái; hai số cần đọc nhanh (diện tích, ngày tái đánh giá)
             thành hai ô cạnh nhau; lời dặn bệnh nhân là khối nổi bật riêng; đặc điểm, triệu chứng xếp sau. Ảnh dùng cho đánh giá thu thành
             một dòng có ảnh nhỏ, chạm để xem. Cùng trường và câu chữ như trước. */}
@@ -62,7 +60,7 @@ export default function HistoryRecord() {
             <StatusChip status={TREND_ROLE[e.trend]} label={TREND[e.trend].label} />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <SaveStateChip kind="danh-gia" state={entry.state} />
+            {isDoctor && <SaveStateChip kind="danh-gia" state={entry.state} />}
             {isDoctor && <Chip label={e.visibleToPatient ? 'Bệnh nhân xem được' : 'Chỉ nội bộ'} tone={e.visibleToPatient ? 'blue' : 'gray'} />}
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -77,13 +75,13 @@ export default function HistoryRecord() {
           </View>
           {e.instructions ? (
             <View style={{ padding: 12, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: C.primary, backgroundColor: C.primarySoft, gap: 4 }}>
-              <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '700' }}>HƯỚNG DẪN</Text>
-              <Text style={{ color: C.text }}>Hướng dẫn: {e.instructions}</Text>
+              <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '700' }}>{isDoctor ? 'HƯỚNG DẪN' : 'Lời dặn'}</Text>
+              <Text style={{ color: C.text }}>{isDoctor ? `Hướng dẫn: ${e.instructions}` : e.instructions}</Text>
             </View>
           ) : null}
           {isDoctor && e.assessment ? <Text style={{ color: C.text }}>{assessmentSummary(e.assessment)}</Text> : null}
           {e.characteristics ? <Muted>Đặc điểm: {e.characteristics}</Muted> : null}
-          {e.symptoms ? <Muted>Triệu chứng: {e.symptoms} (nguồn: {e.symptomSource || 'chưa ghi'})</Muted> : null}
+          {e.symptoms ? <Muted>Triệu chứng: {e.symptoms} {isDoctor ? `(nguồn: ${e.symptomSource || 'chưa ghi'})` : ''}</Muted> : null}
         </Card>
         {linked && (
           <Card>
@@ -92,7 +90,7 @@ export default function HistoryRecord() {
               <WoundPhoto image={linked} style={{ width: 80, height: 60, borderRadius: 10 }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: C.text }}>Ảnh dùng cho lần đánh giá</Text>
-                <Muted>{`${linked.id} · ${photoDay(linked)}`}</Muted>
+                <Muted>{isDoctor ? `${linked.id} · ${photoDay(linked)}` : `Chụp: ${photoDay(linked)}`}</Muted>
               </View>
               <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
             </Pressable>
@@ -111,7 +109,6 @@ export default function HistoryRecord() {
     const replaced = im.history.filter((h) => h.fromArea !== null).reverse();
     return (
       <Screen header={head}>
-        <ClinicalContext patient={p} wound={w} />
         <Card hero>
           <Pressable onPress={() => openPhoto(im.id)} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${im.id} ở chế độ xem riêng`}>
             <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} />
@@ -158,7 +155,6 @@ export default function HistoryRecord() {
     const pl = data.plans.find((x) => x.id === entry.id)!;
     return (
       <Screen header={head}>
-        <ClinicalContext patient={p} wound={w} />
         <Card hero>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Chip label={PLAN_STATUS[pl.status].label} tone={PLAN_STATUS[pl.status].tone} />
@@ -181,7 +177,6 @@ export default function HistoryRecord() {
   const s = sessions.find((x) => x.sessionId === entry.id)!;
   return (
     <Screen header={head}>
-      <ClinicalContext patient={p} wound={w} />
       <Card hero>
         {stateRow}
         <InfoRow label="Bắt đầu" value={fmtDateTime(s.start)} />
