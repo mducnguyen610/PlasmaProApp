@@ -189,7 +189,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
         <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
       </Pressable>)}
     </View> : null}
-    {phase === 'done' ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng" onPress={() => setPicking(true)} wide /> : null}
+    {phase === 'done' ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng mô" onPress={() => setPicking(true)} wide /> : null}
     {phase === 'pick' || changing ? <View style={{ gap: 12 }}>
       <Text testID="chon-mot-loai-mo" style={{ color: C.text, fontWeight: '700' }}>{changing ? 'Đổi loại mô' : 'Chọn một loại mô'}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>

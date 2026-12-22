@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { AppIcon, type AppIconName } from './AppIcon';
+import { GestureGuide, hasGestureGuide, stopGestureHint } from './capture/GestureGuide';
 import { GuideSteps, reading } from './GuideSteps';
 import { CaptureDocument } from './CaptureDocument';
 import { NavCircle } from './NavCircle';
@@ -63,7 +64,7 @@ export function DoctorHelp(props: Props) {
   const [open, setOpen] = useState(false);
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={props.topic ? 'Hướng dẫn: ' + lessons[props.topic].title : 'Hướng dẫn sử dụng'}
-      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
+      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); stopGestureHint(); setOpen(true); }}>
       <Ionicons name="help-circle-outline" size={26} color={props.color} />
     </Pressable>
     {open && <Guide {...props} close={() => setOpen(false)} />}
@@ -139,7 +140,8 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
             scroll.current?.scrollTo({ y: offsets.current.get(current) ?? 0, animated: false });
           }} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 16, paddingTop: sheet ? 6 : 16, gap: sheet ? 12 : 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
           {documentOpen ? <CaptureDocument topic={context} dark={dark} /> : sheet ? <>
-            {!showDocument && <View accessible={false} style={[center, { minHeight: 106, borderRadius: radius.card, backgroundColor: K.primarySoft }]}><Illustration id={sheet} /></View>}
+            {!showDocument && !hasGestureGuide(sheet) && <View accessible={false} style={[center, { minHeight: 106, borderRadius: radius.card, backgroundColor: K.primarySoft }]}><Illustration id={sheet} /></View>}
+            <GestureGuide key={sheet} topic={sheet} dark={dark} />
             <GuideSteps lines={lessons[sheet].quick} dark={dark} />
             {showDocument && <View style={card}>{documentLink()}</View>}
             {sheet === 'photo' || sheet === 'draft' || sheet === 'region' ? paragraph(lessons[sheet].note) : null}
@@ -150,6 +152,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
           </> : screen === 'chapter' ? <>
             {article ? <>
               {article.title !== heading && <Text accessibilityRole="header" style={[title, { color: K.text }]}>{article.title}</Text>}
+              {selected && <GestureGuide key={selected} topic={selected} dark={dark} />}
               {selected === 'tools' && symbols.map(([icon, label]) => <View key={icon} style={row}>
                 <AppIcon name={icon} size={24} color={K.primary} />{paragraph(label)}
               </View>)}
@@ -197,8 +200,9 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 </Pressable>
                 {documentLink()}
               </View>
+              <View style={card}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf('start'), 'start'))}</View>
               <Text style={[title, { color: K.text }]}>Theo chức năng</Text>
-              <View style={card}>{groups.map(([label, icon], i) => i === captureIndex ? null : link(label, icon, () => read(i)))}</View>
+              <View style={card}>{groups.map(([label, icon], i) => i === captureIndex || label === 'Bắt đầu sử dụng' ? null : link(label, icon, () => read(i)))}</View>
             </>}
           </>}
           {!documentOpen && !sheet && showDocument && <View style={card}>{documentLink()}</View>}
