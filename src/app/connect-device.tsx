@@ -11,7 +11,6 @@ import { DeviceStatusBar, LinkDiagram } from '@/components/DeviceStatus';
 import { Button, Card, Choices, Header, InfoRow, Muted, Notice, Screen, Section, StepRow, TextLink, type IconName } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
 import { fmtDate } from '@/lib/format';
-import { modeLabel } from '@/lib/device/capabilities';
 import { planToConfig, PROTOCOL } from '@/lib/device';
 import { SESSION_LABEL } from '@/lib/device/labels';
 import type { SendResult } from '@/lib/device/sender';
@@ -205,10 +204,8 @@ export default function ConnectDevice() {
         <Card testID="phien-chuan-bi">
           <InfoRow label="Vết thương" value={`${selected.wound.code}: ${selected.wound.location}`} />
           {params.date ? <InfoRow label="Ngày theo lịch" value={fmtDate(params.date)} /> : null}
-          {/* Cùng tên và thứ tự nhãn với phác đồ ở hồ sơ vết để một thông số chỉ có một tên (A10). */}
+          {/* Thông số đầy đủ nằm ở màn Phác đồ. Ở đây chỉ cần vết, thời gian và phiên bản để đối chiếu trước khi nạp. */}
           {cfg && <InfoRow label="Thời gian mỗi lần điều trị" value={fmtDuration(cfg.minTreatmentTimeSec)} />}
-          {cfg && <InfoRow label="Mức năng lượng" value={`Mức ${cfg.energyLevel}`} />}
-          {cfg && <InfoRow label="Chế độ điều trị" value={modeLabel(cfg.treatmentMode)} />}
           {plan && <InfoRow label="Phiên bản phác đồ" value={`${plan.version}, đã đọc`} />}
           {errors.map((e) => <Notice key={e} tone="red">{PATIENT_CONFIG_ERROR[e]}</Notice>)}
         </Card>

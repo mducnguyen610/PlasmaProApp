@@ -21,6 +21,7 @@
 
 | Ngày | Tài liệu |
 | --- | --- |
+| 22/12 | [Đồng bộ giao diện Bác sĩ, Bệnh nhân và Quản trị viên](PLASMA_PRO_DONG_BO_BA_VAI_TRO.md) |
 | 16/12 | [Quy trình chụp 3–5 ảnh, bộ tiêu chí phiên bản 1.0 và khảo sát](PLASMA_PRO_BO_ANH_TIEU_CHI_KHAO_SAT.md) |
 | 15/12 | [Chọn vị trí vết thương trước khi chụp](PLASMA_PRO_CHON_VI_TRI_LUONG_CHUP.md) |
 | 15/12 | [Cải tiến giao diện dành cho bác sĩ](PLASMA_PRO_GIAO_DIEN_BAC_SI.md) |

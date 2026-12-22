@@ -104,7 +104,7 @@ const rec = (id, name, pass, detail) => { results.push({ id, name, pass, detail 
     const onlyDigits = cellTexts.every((t) => /^\d{1,2}$/.test(t.replace(/[\s\uE000-\uF8FF]/g, '')));
     rec('TC05a', 'Ô lịch chỉ hiện số ngày (trạng thái bằng biểu tượng)', n >= 28 && onlyDigits, `${n} ô; ví dụ chữ trong ô: ${JSON.stringify(cellTexts.slice(0, 3))}`);
     rec('TC05b', 'Ô lịch có nhãn trợ năng nêu trạng thái', !!done, done || JSON.stringify(labels.slice(0, 4)));
-    const legend = ['Lịch hẹn', 'Đã điều trị', 'Có lịch', 'Nghỉ', 'Lệch lịch'];
+    const legend = ['Mốc dự kiến', 'Đã điều trị', 'Có lịch', 'Nghỉ', 'Lệch lịch'];
     const miss = []; for (const t of legend) if (!(await visible(p, t))) miss.push(t);
     rec('TC05c', 'Chú giải lịch gộp còn các nhóm chính', miss.length === 0, miss.length ? 'thiếu ' + miss.join(', ') : legend.join(', '));
     // Ghi cảm giác sau phiên: có bốn lựa chọn dung nạp

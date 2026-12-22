@@ -44,7 +44,8 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   const { imagesOf, account, sessionsOfPatient } = useLookups();
   const today = useActivityDay();
   const tab: Tab = TABS.some((t) => t.value === the) ? (the as Tab) : 'tong-quan';
-  const photos = [...imagesOf(w.id)].sort((a, b) => b.captureDate.localeCompare(a.captureDate) || a.id.localeCompare(b.id));
+  // Chỉ nhận ảnh đúng bệnh nhân của vết, kể cả khi dữ liệu gắn nhầm mã vết.
+  const photos = imagesOf(w.id).filter((i) => i.patientId === w.patientId).sort((a, b) => b.captureDate.localeCompare(a.captureDate) || a.id.localeCompare(b.id));
   const evals = data.evaluations
     .filter((e) => e.woundId === w.id && e.visibleToPatient)
     .sort((a, b) => b.date.localeCompare(a.date) || data.evaluations.indexOf(b) - data.evaluations.indexOf(a));
