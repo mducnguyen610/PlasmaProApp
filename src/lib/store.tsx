@@ -1780,3 +1780,10 @@ export function useLookups() {
     return { patient, wound, account, device, woundsOf, imagesOf, activePlan, sessionsOf, sessionsOfPatient, ownerOf, coursePlan };
   }, [data, viewerIsPatient, viewerIsDoctor]);
 }
+
+// Tùy chọn giao diện của thiết bị, độc lập với hồ sơ, bản nháp và dữ liệu xuất.
+const guideKey = 'plasmapro.capture.guidance.v1';
+export const captureGuidance = {
+  read: async () => (await AsyncStorage.getItem(guideKey)) !== 'off',
+  write: (enabled: boolean) => AsyncStorage.setItem(guideKey, enabled ? 'on' : 'off'),
+};

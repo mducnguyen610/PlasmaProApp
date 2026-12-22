@@ -6,7 +6,11 @@ import { Text } from '@/components/Text';
 import type { Topic } from '@/lib/doctorHelp';
 import { inkFor, radius, T } from '@/theme';
 
-const captions = {
+export const captions = {
+  fit: 'Kiểm tra đủ bờ vết thương. Nếu thấy trọn vết, kiểm tra cả khung vàng quanh tem trước khi chọn “Dùng ảnh này”.',
+  pick: 'Chọn một loại mô rồi chọn “Khoanh vùng”. Mỗi vùng chỉ gán một loại mô.',
+  review: 'Kiểm tra đúng hồ sơ, ảnh đại diện và nhãn trước khi lưu. Chạm “Sửa” để quay lại.',
+  outline: 'Kiểm tra đường viền gợi ý nếu có. Chỉnh đường viền hoặc khoanh thủ công khi cần.',
   stamp: 'Chạm lần lượt bốn góc theo một chiều quanh tem.',
   corner: 'Kéo từng điểm về đúng góc tem.',
   target: 'Chạm bên trong vết thương, cách xa bờ.',
@@ -32,20 +36,19 @@ const captions = {
 } as const;
 export type Gesture = keyof typeof captions;
 const clips: Partial<Record<Topic, Gesture[]>> = {
-  capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], target: ['target'], head: ['head'],
+  fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], target: ['target'], head: ['head'],
   outline: ['drag', 'points', 'free', 'vertex', 'add', 'remove', 'zoom', 'pan'],
   tissue: ['tissue', 'points', 'free', 'vertex', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
   verify: ['verify'], tools: ['zoom', 'pan', 'drag'], album: ['pinch', 'pan', 'swipe'], photo: ['pinch', 'pan'],
   location: ['position'], position: ['position'], barcode: ['scan'], records: ['scan', 'menu'], devices: ['menu'], history: ['trend'],
 };
 
-// The automatic cue is session-local. Replaying the help sheet never consumes a cue.
 export const hasGestureGuide = (topic: Topic) => !!clips[topic];
-const seen = new Set<Gesture>();
-const stops = new Set<() => void>();
-export function stopGestureHint() { stops.forEach(stop => stop()); }
 
-function useMotion() {
+
+
+
+export function useMotion() {
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -75,7 +78,7 @@ const points: Pair[] = [[30, 40], [48, 18], [90, 17], [110, 38], [90, 59], [52, 
 const loop: Pair[] = Array.from({ length: 49 }, (_, i) => [70 - 40 * Math.cos(i * Math.PI / 24), 39 - 23 * Math.sin(i * Math.PI / 24)]);
 
 // A separate schematic only. No patient image, measurements or editor callbacks.
-function Diagram({ kind, t, dark, small }: { kind: Gesture; t: number; dark: boolean; small: boolean }) {
+function Diagram({ kind, t, dark }: { kind: Gesture; t: number; dark: boolean }) {
   const K = inkFor(dark ? 'stage' : 'light');
   const line = K.primary;
   const p = Math.min(1, t * 1.25);
@@ -88,6 +91,10 @@ function Diagram({ kind, t, dark, small }: { kind: Gesture; t: number; dark: boo
   const node = (a: number, b: number, key = 0) => <Circle key={key} cx={a} cy={b} r={4} fill={K.card} stroke={line} strokeWidth={2.5} />;
   let shape: ReactNode = oval;
   switch (kind) {
+    case 'fit':
+      shape = <>{oval}<Rect x={15} y={8} width={16} height={16} stroke={line} strokeWidth={2} fill={K.card} /></>;
+      x = p < 0.5 ? 70 : 23; y = p < 0.5 ? 39 : 16;
+      break;
     case 'stamp': case 'corner':
       [x, y] = kind === 'stamp' ? path[i] : [78 + 16 * p, 29 - 14 * p];
       shape = <><Rect x={44} y={15} width={50} height={50} fill={K.card} stroke={line} strokeWidth={2} />
@@ -149,11 +156,11 @@ function Diagram({ kind, t, dark, small }: { kind: Gesture; t: number; dark: boo
       shape = <><Path d="M15 8V68H130M25 26L65 50L105 36" stroke={line} strokeWidth={2} fill="none" />
         {node(25,26,1)}{node(65,50,2)}{node(105,36,3)}{node(x,y,4)}</>;
       break;
-    case 'set': case 'verify': case 'menu':
+    case 'set': case 'pick': case 'review': case 'verify': case 'menu':
       shape = [0,1,2].map(j => kind === 'menu' ? <Circle key={j} cx={54+j*16} cy={39} r={4} fill={line} /> :
         <Rect key={j} x={kind === 'set' ? 17+j*37 : 22} y={kind === 'set' ? 22 : 12+j*20} width={kind === 'set' ? 32 : 96} height={kind === 'set' ? 32 : 14} rx={4} stroke={line} strokeWidth={2} fill={j === 1 && p > 0.5 ? line : K.card} />);
   }
-  return <Svg width={small ? 48 : '100%'} height={small ? 40 : 100} viewBox="0 0 144 96">
+  return <Svg width="100%" height={100} viewBox="0 0 144 96">
     {shape}
     {!['capture','scan','trend'].includes(kind) && <G transform={`translate(${x} ${y})`}>
       <Circle r={5+9*pulse} stroke={line} strokeWidth={2} fill="none" opacity={1-pulse} />
@@ -162,22 +169,20 @@ function Diagram({ kind, t, dark, small }: { kind: Gesture; t: number; dark: boo
   </Svg>;
 }
 
-function Player({ kind, small, dark, fallback }: { kind: Gesture; small?: boolean; dark: boolean; fallback?: ReactNode }) {
+export function Player({ kind, dark }: { kind: Gesture; dark: boolean }) {
   const motion = useMotion();
-  const [ended, setEnded] = useState(() => !!small && seen.has(kind));
+  const [ended, setEnded] = useState(false);
   const [t, setT] = useState(0);
   useEffect(() => {
     if (ended) return;
     const stop = () => setEnded(true);
-    if (small) stops.add(stop);
     let frame = 0;
-    if (motion && (!small || !seen.has(kind))) {
+    if (motion) {
       let start = -1, last = -100;
-      const duration = small ? 2700 : 5400;
+      const duration = 5400;
       const tick = (now: number) => {
         if (start < 0) {
           start = now;
-          if (small) seen.add(kind);
         }
         const elapsed = now - start;
         if (elapsed >= duration * 2) { stop(); return; }
@@ -186,18 +191,11 @@ function Player({ kind, small, dark, fallback }: { kind: Gesture; small?: boolea
       };
       frame = requestAnimationFrame(tick);
     }
-    return () => { cancelAnimationFrame(frame); stops.delete(stop); };
-  }, [kind, motion, small, ended]);
-  if (small && (!motion || ended)) return fallback;
+    return () => cancelAnimationFrame(frame);
+  }, [kind, motion, ended]);
   return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={'minh-hoa-' + kind}>
-    <Diagram kind={kind} t={motion && !ended ? t : 1} dark={dark} small={!!small} />
+    <Diagram kind={kind} t={motion && !ended ? t : 1} dark={dark} />
   </View>;
-}
-
-export function GestureHint({ kind, children }: { kind?: Gesture; children: ReactNode }) {
-  return kind ? <View style={{ width: 48, alignItems: 'center', justifyContent: 'center' }}>
-    <Player key={kind} kind={kind} dark small fallback={children} />
-  </View> : children;
 }
 
 export function GestureGuide({ topic, dark }: { topic: Topic; dark?: boolean }) {

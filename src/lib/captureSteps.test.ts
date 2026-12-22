@@ -8,7 +8,7 @@ let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
 
 t('CS-01 nằm trọn khung (luồng B): đánh dấu từng màn → Kiểm chứng → Xem lại (phiếu đánh giá mở sau khi lưu ảnh)', () => {
-  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'calib', 'target', 'head', 'outline', 'tissue', 'verify', 'review']);
+  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'target', 'head', 'outline', 'tissue', 'verify', 'review']);
 });
 t('CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (chọn vết, hướng đầu), không đo toàn vết', () => {
   assert.deepEqual(captureSteps('B', 'beyond', true), ['capture', 'fit', 'verify', 'review']);
@@ -25,14 +25,16 @@ t('CS-04 (15/12/2026) luồng A chọn bệnh nhân, vị trí trước khi ch�
   assert.deepEqual(captureSteps('A', 'closed', false), ['capture', 'fit', 'review']);
   assert.ok(!captureSteps('A', 'beyond', true, true).some((s) => s === 'patient' || s === 'wound'));
 });
-t('CS-TEM (15/12/2026) Hiệu chuẩn ngay sau Kiểm tra ảnh, trước Chọn vết; chỉ nhánh nằm trọn khung', () => {
+t('CS-TEM (15/12/2026) Xác nhận tem trong Kiểm tra ảnh, mở nháp cũ tại đúng bước', () => {
   for (const l of [captureSteps('A', 'within', false), captureSteps('B', null, false), labelEditSteps('within', false)]) {
-    assert.equal(l[l.indexOf('fit') + 1], 'calib'); assert.equal(l[l.indexOf('calib') + 1], 'target');
+    assert.equal(l[l.indexOf('fit') + 1], 'target');
+    assert.ok(!l.includes('calib'));
+    assert.equal(resumeMarkStep(l, 'calib'), 'fit');
   }
   for (const f of ['beyond', 'closed', 'skipped'] as const) { assert.ok(!captureSteps('B', f, true, true).includes('calib')); assert.ok(!labelEditSteps(f, true, true).includes('calib')); }
 });
 t('CS-BO (16/12/2026) bộ ảnh: Xem lại bộ ảnh ngay sau Chụp ảnh, trước Kiểm tra ảnh đại diện; chỉnh nhãn ảnh đã có không có bước này', () => {
-  assert.deepEqual(withSetReview(captureSteps('B', 'within', false)).slice(0, 4), ['capture', 'set', 'fit', 'calib']);
+  assert.deepEqual(withSetReview(captureSteps('B', 'within', false)).slice(0, 4), ['capture', 'set', 'fit', 'target']);
   assert.deepEqual(withSetReview(captureSteps('A', 'closed', false)), ['capture', 'set', 'fit', 'review']);
   assert.deepEqual(withSetReview(withSetReview(captureSteps('B', null, false))), withSetReview(captureSteps('B', null, false)));
   assert.ok(!withSetReview(labelEditSteps('within', false)).includes('set'));
@@ -68,7 +70,7 @@ t('CS-VM gán vùng mô ngay sau Đường viền, chỉ ở nhánh nằm trọn
     assert.equal(resumeMarkStep(labelEditSteps('beyond', true), old), 'fit');
   }
   assert.equal(resumeMarkStep(a, 'verify'), 'verify');
-  assert.deepEqual(labelEditSteps('within', false), ['fit', 'calib', 'target', 'head', 'outline', 'tissue', 'verify', 'review']);
+  assert.deepEqual(labelEditSteps('within', false), ['fit', 'target', 'head', 'outline', 'tissue', 'verify', 'review']);
   assert.deepEqual(labelEditSteps('beyond', true), ['fit', 'verify', 'review']);
   assert.deepEqual(labelEditSteps('beyond', true, true), ['fit', 'target', 'head', 'verify', 'review']);
   assert.deepEqual(labelEditSteps('closed', false), ['fit', 'review']);

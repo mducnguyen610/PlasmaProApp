@@ -1,4 +1,5 @@
-import { GestureHint, type Gesture } from './GestureGuide';
+import type { Gesture } from './GestureGuide';
+import { ToolHint } from './Spotlight';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { View } from 'react-native';
 
@@ -31,7 +32,7 @@ export function StepPrompt({ gesture, text, tone = 'todo', tap = false, testID =
     <View testID={testID} accessibilityRole="text" accessibilityLiveRegion="polite"
       accessibilityLabel={`${tone === 'done' ? 'Đã xong. ' : tone === 'warn' ? 'Chú ý. ' : ''}${text}`}
       style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
-      <GestureHint kind={gesture}><AppIcon name={icon} size={22} color={STAGE_FG[tone]} /></GestureHint>
+      <ToolHint kind={gesture} /><AppIcon name={icon} size={22} color={STAGE_FG[tone]} />
       <Text testID={`${testID}-${tone}`} style={{ flexShrink: 1, color: stage.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26, textAlign: 'center' }}>{text}</Text>
     </View>
   );

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { AppIcon, type AppIconName } from './AppIcon';
-import { GestureGuide, hasGestureGuide, stopGestureHint } from './capture/GestureGuide';
+import { GestureGuide, hasGestureGuide } from './capture/GestureGuide';
 import { GuideSteps, reading } from './GuideSteps';
 import { CaptureDocument } from './CaptureDocument';
 import { NavCircle } from './NavCircle';
@@ -25,7 +25,7 @@ const captureIndex = groups.findIndex(g => g[2].some(id => id === 'capture'));
 const related: Partial<Record<Topic, readonly Topic[]>> = {
   devices: ['deviceLog'], deviceLog: ['devices', 'errors'],
   capture: ['visit', 'draft', 'storage'], select: ['visit'], visit: ['draft'], set: ['photo', 'draft'], photo: ['set', 'edit'],
-  fit: ['photo'], calib: ['tools'], target: ['tools'], head: ['tools'], outline: ['tools', 'draft'],
+  fit: ['calib', 'photo'], calib: ['tools'], target: ['tools'], head: ['tools'], outline: ['tools', 'draft'],
   tissue: ['region', 'tools', 'draft'], review: ['draft', 'storage'], edit: ['region', 'draft'],
   album: ['photo', 'visitDetail'], visitDetail: ['visit', 'photo'], wound: ['position', 'visitDetail'],
 };
@@ -64,7 +64,7 @@ export function DoctorHelp(props: Props) {
   const [open, setOpen] = useState(false);
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={props.topic ? 'Hướng dẫn: ' + lessons[props.topic].title : 'Hướng dẫn sử dụng'}
-      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); stopGestureHint(); setOpen(true); }}>
+      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
       <Ionicons name="help-circle-outline" size={26} color={props.color} />
     </Pressable>
     {open && <Guide {...props} close={() => setOpen(false)} />}
