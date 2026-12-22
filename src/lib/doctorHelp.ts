@@ -1,5 +1,5 @@
 import { FIXED_STAMP_LABEL } from './stampCalibration';
-import { iosDemoScan } from './barcodeVault';
+import { demoBarcodeMode } from './barcodeVault';
 import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
@@ -29,7 +29,7 @@ export const lessons = {
   devices: {
     title: 'Tìm và kiểm tra thiết bị',
     quick: [
-      'Nhập mã máy, số sê-ri hoặc mã bệnh nhân. Có thể chạm biểu tượng mã vạch để quét mã máy.',
+      'Nhập mã máy hoặc số sê-ri. Có thể chạm biểu tượng mã vạch để quét mã máy.',
       'Chạm nút ba chấm và chọn “Máy báo lỗi” để xem các máy đang báo lỗi.',
       'Chạm vào máy cần xem để mở thông tin và nhật ký.',
     ],
@@ -53,7 +53,7 @@ export const lessons = {
   },
   start: {
     title: 'Bắt đầu sử dụng',
-    quick: ['Chọn vai trò “Bác sĩ” trên thiết bị thử nghiệm.', 'Quét mã thử nghiệm hoặc tìm hồ sơ ở mục “Bệnh nhân”.', 'Kiểm tra mã bệnh nhân, và vị trí vết thương trước khi chụp.'],
+    quick: ['Chọn vai trò “Bác sĩ” trên thiết bị thử nghiệm.', 'Quét mã thử nghiệm hoặc tìm hồ sơ ở mục “Bệnh nhân”.', 'Kiểm tra mã bệnh nhân và vị trí vết thương trước khi chụp.'],
     purpose: 'Ghi nhận một vết thương từ lúc chọn hồ sơ đến lúc lưu phiếu.',
     steps: [
       'Trên bản trình diễn, chỉ dùng hồ sơ, mã và ảnh thử nghiệm. Không nhập thông tin nhận diện bệnh nhân thật.',
@@ -165,27 +165,27 @@ export const lessons = {
   records: {
     title: 'Danh sách bệnh nhân',
     quick: [
-      'Nhập mã bệnh nhân vào ô “Tìm theo mã”.',
-      iosDemoScan ? 'Chạm biểu tượng mã vạch để quét mã thử nghiệm.' : 'Nếu có mã vạch bệnh viện, chạm biểu tượng mã vạch để quét.',
+      'Chạm “Quét mã bệnh nhân” hoặc chọn hồ sơ trong danh sách.',
+      'Đưa một mã thử nghiệm vào khung và giữ yên.',
       'Đối chiếu mã trên hồ sơ trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ để các lần ghi nhận của cùng một bệnh nhân được lưu cùng nhau. Mã bệnh nhân trong ứng dụng và mã vạch bệnh viện có thể khác nhau.',
     steps: [
-      'Nếu đã biết mã bệnh nhân trong ứng dụng, nhập mã vào ô “Tìm theo mã”.',
-      iosDemoScan ? 'Quét mã thử nghiệm đã liên kết trên iPhone này.' : 'Nếu chỉ có mã bệnh viện, mở trình quét bằng biểu tượng mã vạch rồi quét mã trên hồ sơ bệnh viện.',
+      'Chọn “Quét mã bệnh nhân”. Kiểm tra mã BN trước khi tiếp tục.',
+      'Nếu bệnh nhân đã có hồ sơ nhưng chưa gắn mã, hãy mở hồ sơ đó và liên kết mã.',
       'Mở kết quả phù hợp. Kiểm tra mã bệnh nhân và danh sách vết thương trước khi chụp ảnh.',
     ],
     result: 'Hồ sơ hiển thị các vết thương đã ghi nhận cho bệnh nhân vừa chọn.',
     note: 'Nếu không thấy hồ sơ, kiểm tra bộ lọc và danh sách đã lưu trữ trước khi quét lại.',
   },
-  barcode: iosDemoScan ? {
+  barcode: demoBarcodeMode ? {
     title: 'Quét mã bệnh nhân',
     quick: [
       'Chỉ dùng mã thử nghiệm, ví dụ DEMO-001.',
       'Đưa một mã vạch hoặc mã QR vào camera.',
       'Kiểm tra ảnh cắt và phần cuối mã trước khi lưu.',
     ],
-    purpose: 'Thử tạo và tìm hồ sơ trên iPhone bằng Expo Go.',
+    purpose: 'Thử tạo và tìm hồ sơ trên điện thoại bằng mã thử nghiệm.',
     steps: [
       'Cho phép dùng camera. Quét một mã mẫu, sau đó chọn “Tạo hồ sơ” hoặc “Mở hồ sơ”.',
       'Với hồ sơ mới, chọn giới tính và nhập tuổi tại ngày ghi nhận. Chọn “Tiếp tục”.',
@@ -198,29 +198,29 @@ export const lessons = {
     title: 'Quét mã bệnh nhân',
     quick: [
       'Cho phép ứng dụng dùng camera khi được hỏi.',
-      'Đưa trọn mã vạch bệnh viện vào khung rồi chọn nút quét.',
+      'Đưa trọn một mã thử nghiệm vào giữa khung và giữ yên.',
       'Kiểm tra mã bệnh nhân và hồ sơ tương ứng trước khi tiếp tục.',
     ],
     purpose: 'Dùng mã vạch bệnh viện để tìm hồ sơ trong ứng dụng. Khi liên kết mã với hồ sơ đang mở, cần kiểm tra cả mã và hồ sơ.',
     steps: [
       'Kiểm tra mã vạch thuộc đúng bệnh nhân. Giữ điện thoại ổn định để thấy rõ toàn bộ mã.',
-      'Chọn “Quét mã” để tra cứu. Nếu đang gắn mã vào hồ sơ có sẵn, chọn “Quét và liên kết”.',
+      'Đợi ứng dụng kiểm tra mã. Với mã mới, kiểm tra ảnh trước khi chọn “Tạo hồ sơ”. Nếu đã có hồ sơ, mở hồ sơ đó và chọn “Liên kết mã bệnh viện”.',
       'Khi hồ sơ mới mở, chọn giới tính và nhập tuổi tại ngày ghi nhận. Có thể cập nhật trong hồ sơ.',
-      'Đối chiếu kết quả với hồ sơ bệnh viện. Chỉ chọn “Quét và thay ảnh” khi cần cập nhật ảnh mã của chính bệnh nhân này.',
+      'Đối chiếu mã BN. Chọn “Quét lại” nếu sai. Chỉ chọn “Thay ảnh mã” khi cần cập nhật ảnh của cùng mã.',
     ],
     result: 'Ứng dụng dùng mã đã đọc để nhận diện hồ sơ trong những lần chụp tiếp theo.',
-    note: 'Nếu thiết bị không hỗ trợ quét, tìm hồ sơ đã lưu bằng mã bệnh nhân trong ứng dụng.',
+    note: 'Nếu thiếu sáng, chọn “Bật đèn”. Nếu quét tự động gặp khó khăn, chọn “Chuyển sang chụp mã” rồi “Chụp mã”.',
   },
   archive: {
     title: 'Hồ sơ đã lưu trữ',
     quick: [
-      'Tìm hồ sơ bằng mã bệnh nhân.',
+      'Chọn hồ sơ đã lưu trữ hoặc quét mã đã liên kết.',
       'Mở hồ sơ và đối chiếu các vết thương đã ghi nhận.',
       'Nếu bệnh nhân tiếp tục theo dõi, khôi phục hồ sơ trước khi ghi nhận bộ ảnh mới.',
     ],
     purpose: 'Tra cứu bệnh nhân đã được đưa ra khỏi danh sách đang theo dõi và sử dụng lại hồ sơ khi bệnh nhân quay lại.',
     steps: [
-      'Mở “Hồ sơ đã lưu trữ” từ danh sách bệnh nhân. Nhập mã của hồ sơ cần tìm.',
+      'Mở “Hồ sơ đã lưu trữ” từ danh sách bệnh nhân. Chọn “Quét mã bệnh nhân” để mở đúng hồ sơ đã lưu trữ.',
       'Kiểm tra mã bệnh nhân, vị trí vết thương và lịch sử các lần ghi nhận. Nếu chỉ cần xem dữ liệu cũ, có thể dừng tại đây.',
       'Để tiếp tục theo dõi, chọn thao tác khôi phục và kiểm tra lại hồ sơ trong danh sách đang theo dõi.',
     ],
@@ -278,13 +278,13 @@ export const lessons = {
   select: {
     title: 'Chọn vết thương để chụp',
     quick: [
-      'Tìm hồ sơ bằng mã bệnh nhân hoặc quét mã vạch.',
+      'Quét mã hoặc chọn hồ sơ đã lưu.',
       'Đối chiếu mã và vị trí vết thương với tổn thương sắp chụp.',
       'Chạm “Chụp vết thương này” để chuẩn bị chụp.',
     ],
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
-      iosDemoScan ? 'Tìm bệnh nhân theo mã trong ứng dụng hoặc quét mã thử nghiệm.' : 'Tìm bệnh nhân theo mã trong ứng dụng hoặc dùng mã vạch bệnh viện. Kiểm tra hồ sơ tìm được.',
+      'Chạm “Quét mã bệnh nhân” và kiểm tra kết quả. Nếu đã chọn hồ sơ, chạm “Đổi” để chọn bệnh nhân khác.',
       'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mã vết thương và ảnh cũ.',
       'Chạm “Chụp vết thương này” để mở hướng dẫn dán tem.',
     ],
@@ -471,13 +471,13 @@ export const lessons = {
   album: {
     title: 'Album ảnh',
     quick: [
-      'Trong “Hình ảnh”, tìm theo mã bệnh nhân hoặc lọc theo khoảng thời gian chụp.',
+      'Trong “Hình ảnh”, quét mã đã liên kết hoặc lọc theo thời gian chụp.',
       'Mở bộ ảnh đúng và vị trí vết thương.',
       'Vuốt ngang hoặc chọn ảnh thu nhỏ. Chạm ảnh lớn để xem toàn màn hình.',
     ],
     purpose: 'Tìm ảnh theo thời gian và phân biệt ảnh dùng để đo với các ảnh bổ sung trong cùng bộ.',
     steps: [
-      'Mở “Hình ảnh”. Nhập mã bệnh nhân hoặc lọc theo khoảng thời gian chụp. Nếu kết quả trống, kiểm tra lại bộ lọc đang dùng.',
+      'Chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ lọc” để xem các bệnh nhân khác.',
       'Đối chiếu mã vết thương, vị trí và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
       'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
@@ -494,7 +494,7 @@ export const lessons = {
     ],
     purpose: 'Mỗi bộ ảnh có một phiếu đánh giá tình trạng vết thương tại thời điểm chụp.',
     steps: [
-      'Trong “Cần đánh giá”, chọn bộ ảnh theo mã bệnh nhân, vị trí vết thương và ngày chụp. Nếu đã có bản nháp, mở lại để tiếp tục.',
+      'Chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ lọc” để xem lại các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
       'Xem lại nội dung và chọn “Lưu phiếu”. Nếu chưa hoàn tất, chọn “Lưu nháp”.',
     ],

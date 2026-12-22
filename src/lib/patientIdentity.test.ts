@@ -2,7 +2,7 @@
 // Giai đoạn B (CN1 H1, H3, H5, H8; XN-11): ngày sinh, trùng hồ sơ, tìm theo mã, phân trang, nhật ký sửa.
 import assert from 'node:assert/strict';
 import { demoCrop, demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts';
-import { barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
+import { checkPatientPayload, barcodeFrame, scanStability, assertSameScan, nativeDecision, barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
 import type { AppData, Patient } from './types.ts';
 import {
   birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
@@ -156,6 +156,20 @@ console.log('patientIdentity.test: đạt');
   const archived = { ...created, patients: [{ ...candidate, archivedAt: TODAY }] };
   assert.equal(barcodePlan(archived, doctor, site, scan.digest).kind, 'open');
   assert.throws(() => barcodePlan(archived, doctor, site, scan.digest, target));
+  const lookup = nativeDecision(created, doctor, site, scan.digest, 'active');
+  assert.equal(lookup.action, 'open');
+  assert.throws(() => nativeDecision(d, doctor, site, scan.digest, 'active'));
+  assert.throws(() => nativeDecision(d, doctor, site, scan.digest, 'archive'));
+  assert.throws(() => nativeDecision(created, doctor, site, scan.digest, 'archive'));
+  assert.throws(() => nativeDecision(archived, doctor, site, scan.digest, 'active'));
+  assert.equal(nativeDecision(archived, doctor, site, scan.digest, 'archive').action, 'open');
+  assert.throws(() => nativeDecision(created, doctor, site, scan.digest, 'active', target));
+  assert.throws(() => assertSameScan({ action: 'create' }, lookup));
+  assert.throws(() => assertSameScan(lookup, { action: 'open', patient: legacy.patients[1] }));
+  assert.throws(() => assertSameScan(lookup, nativeDecision(archived, doctor, site, scan.digest, 'record')));
+  assert.throws(() => nativeDecision({ ...created, barcodeLinks: [...created.barcodeLinks!, ...created.barcodeLinks!] },
+    doctor, site, scan.digest, 'record'));
+  assertSameScan(lookup, nativeDecision(created, doctor, site, scan.digest, 'record'));
   console.log('Barcode: tạo, mở lại, liên kết, thay ảnh, phân quyền và lưu trữ đạt');
 }
 
@@ -166,6 +180,23 @@ console.log('patientIdentity.test: đạt');
   const bounds = { origin: { x: 100, y: 150 }, size: { width: 200, height: 100 } };
   assert.deepEqual(demoCrop(bounds, 400, 1200, 1200), { originX: 228, originY: 378, width: 744, height: 444 });
   assert.throws(() => demoCrop(bounds, 400, 1200, 1600));
+  assert.deepEqual(demoCrop(bounds,400,1200,1600,true), { originX:228, originY:578, width:744, height:444 });
+  assert.equal(barcodeFrame(bounds, 400), 'inside');
+  assert.equal(barcodeFrame({ ...bounds, origin: { x: 100, y: 0 } }, 400), 'frame');
+  assert.equal(barcodeFrame({ ...bounds, size: { width: 40, height: 18 } }, 400), 'near');
+  assert.equal(barcodeFrame({ origin:{x:8,y:140}, size:{width:380,height:120} }, 400), 'far');
+  assert.equal(barcodeFrame(bounds, 0), 'frame');
+  checkPatientPayload('000123-A');
+  for (const bad of ['  ', 'https://invalid.test', '{"a":1}', 'BEGIN:VCARD', 'ID\nBN', '0'.repeat(257)])
+    assert.throws(() => checkPatientPayload(bad));
+  const reading = { value: '00123', type: 'code128', at: 300, bounds };
+  assert.equal(scanStability(null, reading, 400), 'start');
+  assert.equal(scanStability(reading, { ...reading, at: 350 }, 400), 'hold');
+  assert.equal(scanStability(reading, { ...reading, at: 850 }, 400), 'ready');
+  assert.equal(scanStability(reading, { ...reading, at: 850, value: '123' }, 400), 'multiple');
+  assert.equal(scanStability(reading, { ...reading, at: 850, type: 'qr' }, 400), 'multiple');
+  assert.equal(scanStability(reading, { ...reading, at: 850, bounds: { ...bounds, origin: { x: 160, y: 150 } } }, 400), 'start');
+  assert.equal(scanStability(reading, { ...reading, at: 2800 }, 400), 'start');
   assert.throws(() => demoCrop(bounds, 0, 1200, 1200));
   assert.throws(() => demoCrop({ ...bounds, origin: { x: -1, y: 25 } }, 400, 1200, 1200));
   assert.throws(() => demoCrop({ ...bounds, size: { width: 0, height: 0 } }, 400, 1200, 1200));
@@ -209,5 +240,8 @@ console.log('patientIdentity.test: đạt');
   assert.equal(linked.demoBarcodeLinks?.[1].patientId, 'existing');
   const archived = { ...linked, patients: linked.patients.map(p => ({ ...p, archivedAt: TODAY })) };
   assert.throws(() => demoPlan(archived, 'doc', site, { ...other, lookupOnly: true }));
+  assert.throws(() => demoPlan(created, 'doc', site, { ...scan, lookupOnly: true, archiveOnly: true }));
+  assert.throws(() => demoPlan(d, 'doc', site, { ...scan, archiveOnly: true }));
+  assert.equal(demoPlan(archived, 'doc', site, { ...other, lookupOnly: true, archiveOnly: true }).action, 'open');
   assert.throws(() => demoPlan(archived, 'doc', site, { ...other, target: 'existing' }));
 }

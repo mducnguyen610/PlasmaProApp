@@ -45,7 +45,7 @@ async function check(browser, width) {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
         assert.match(await header.innerText(), /Bệnh\s+nhân/);
-        const scroll = p.getByPlaceholder('Tìm theo mã').last().locator('xpath=ancestor::div').filter({visible:true});
+        const scroll = p.getByRole('button',{name:'Quét mã bệnh nhân',exact:true}).last().locator('xpath=ancestor::div').filter({visible:true});
         const moved = await scroll.evaluateAll(nodes => {
           const view = nodes.find(e => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight);
           if (!view) return false;
@@ -59,7 +59,7 @@ async function check(browser, width) {
           return [s.boxShadow, s.borderBottomWidth];
         }), ['none', '0px']);
         await shot('benh-nhan-cuon');
-        await p.getByPlaceholder('Tìm theo mã').last().scrollIntoViewIfNeeded();
+        await p.getByRole('button',{name:'Quét mã bệnh nhân',exact:true}).last().scrollIntoViewIfNeeded();
       }
       if (route === 'doctor/evaluations') assert.match(await rows.first().innerText(), /BN-2026-1234567890/);
       for (const scale of [1,1.15,1.3]) {
@@ -89,7 +89,7 @@ async function check(browser, width) {
         const bar = await p.getByTestId('dieu-huong').boundingBox();
         assert.ok(last.y + last.height <= bar.y + 1, 'Thanh điều hướng che phiếu cuối');
         await p.setViewportSize({width, height:height-180});
-        await p.getByPlaceholder('Tìm theo mã').fill('BN99999');
+        await go('/doctor/evaluations?scanned=absent&scanAt=2');
         await rows.first().waitFor({ state: 'hidden' });
         const empty = p.getByText('Không có phiếu phù hợp.');
         await empty.waitFor();

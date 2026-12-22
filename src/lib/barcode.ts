@@ -61,3 +61,68 @@ export function linkBarcode(d: AppData, actor: string, site: string, scan: Scan,
     barcodeLinks: [...(d.barcodeLinks ?? []).filter(b => b.patientId !== patientId), link],
   };
 }
+
+// Chỉ luồng mở hồ sơ hoặc chụp ảnh được tạo bệnh nhân mới.
+export type ScanScope = 'record' | 'active' | 'archive';
+export type ScanDecision = { action: 'create' } |
+  { action: 'open' | 'link' | 'photo'; patient: Patient };
+
+export function checkScanScope(scope: ScanScope, plan: ScanDecision) {
+  if (scope === 'record') return;
+  if (plan.action !== 'open' || Boolean(plan.patient.archivedAt) !== (scope === 'archive'))
+    throw new BarcodeError(scope === 'archive'
+      ? 'Không tìm thấy hồ sơ đã lưu trữ cho mã này.'
+      : 'Không tìm thấy hồ sơ đang theo dõi cho mã này.');
+}
+
+// Không cho thay đổi đối tượng hoặc thao tác giữa lúc xem trước và lúc ghi.
+export function assertSameScan(expected: ScanDecision, actual: ScanDecision) {
+  if (expected.action !== actual.action || (expected.action !== 'create' &&
+    (actual.action === 'create' || expected.patient.id !== actual.patient.id ||
+      expected.patient.code !== actual.patient.code || expected.patient.archivedAt !== actual.patient.archivedAt)))
+    throw new BarcodeError('Hồ sơ đã thay đổi. Hãy quét lại.');
+}
+
+export function nativeDecision(d: Index, actor: string, site: string, digest: string,
+  scope: ScanScope, target?: BarcodeTarget): ScanDecision {
+  const plan = barcodePlan(d, actor, site, digest, target);
+  const result: ScanDecision = plan.kind === 'create' ? { action: 'create' }
+    : { action: plan.kind === 'replace' ? 'photo' : plan.kind, patient: plan.patient };
+  checkScanScope(scope, result);
+  return result;
+}
+
+export type NativeReview = {
+  scan: Scan; plan: ScanDecision; target?: BarcodeTarget; scope: ScanScope; first: boolean;
+};
+
+// Loại đường dẫn và dữ liệu nhiều trường, không biến đổi mã hợp lệ.
+export function checkPatientPayload(value: string) {
+  if (!value.trim() || value.length > 256 || /^(?:[a-z][a-z0-9+.-]*:\/\/|https?:|mailto:|BEGIN:VCARD|\[|\{)/i.test(value.trim()) ||
+    Array.from(value).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127))
+    throw new BarcodeError('Mã này không phải mã định danh đơn. Hãy quét mã bệnh nhân.');
+}
+
+export type CodeBounds = { origin: { x: number; y: number }; size: { width: number; height: number } };
+export type CodeReading = { value: string; type: string; at: number; bounds: CodeBounds };
+export function barcodeFrame(bounds: CodeBounds, side: number) {
+  const x = bounds?.origin?.x, y = bounds?.origin?.y;
+  const w = bounds?.size?.width, h = bounds?.size?.height;
+  if (![x,y,w,h,side].every(Number.isFinite) || side <= 0 || Math.min(w,h) < 2 ||
+    x < 0 || y < 0 || x + w > side || y + h > side) return 'frame';
+  if (Math.max(w,h) < side * 0.2) return 'near';
+  if (Math.max(w,h) > side * 0.88) return 'far';
+  if (Math.abs(x + w/2 - side/2) > side * 0.22 || Math.abs(y + h/2 - side/2) > side * 0.22)
+    return 'frame';
+  return 'inside';
+}
+
+// Expo có thể giới hạn hai sự kiện giống nhau cách nhau 500 ms.
+export function scanStability(first: CodeReading | null, next: CodeReading, side: number) {
+  if (!first || next.at - first.at > 2000) return 'start';
+  if (first.value !== next.value || first.type !== next.type) return 'multiple';
+  const a = first.bounds, b = next.bounds;
+  if (Math.abs(a.origin.x - b.origin.x) > side * 0.08 || Math.abs(a.origin.y - b.origin.y) > side * 0.08 ||
+    Math.abs(a.size.width - b.size.width) > side * 0.12 || Math.abs(a.size.height - b.size.height) > side * 0.12) return 'start';
+  return next.at - first.at < 350 ? 'hold' : 'ready';
+}

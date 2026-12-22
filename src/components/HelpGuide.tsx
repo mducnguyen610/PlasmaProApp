@@ -37,7 +37,7 @@ function Illustration({ id, icon, clinical }: { id: string; icon: AppIconName; c
   if (!clinical) return <AppIcon name={icon} size={44} color={C.primary} />;
   if (id === 'records' || id === 'barcode') return <View style={row}>
     <View style={[row, { backgroundColor: C.card, borderRadius: radius.m, padding: 12 }]}>
-      <Ionicons name="search" color={C.textSoft} size={22} />
+      <Ionicons name="person-outline" color={C.textSoft} size={22} />
       <Text style={{ fontSize: T.titleM, color: C.text }}>BN-003</Text>
     </View>
     <View style={{ backgroundColor: C.primary, padding: 10, borderRadius: radius.m }}>

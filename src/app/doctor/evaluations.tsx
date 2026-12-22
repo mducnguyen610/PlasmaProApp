@@ -1,6 +1,6 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
-import { SearchRow } from '@/components/SearchRow';
+import { PatientScanRow } from '@/components/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -13,7 +13,6 @@ import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/cr
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { localDay } from '@/lib/course';
 import { inRange, type RangeKey } from '@/lib/imageRows';
-import { matchesCode } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
@@ -61,13 +60,12 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const { data, me } = useStore();
   const [done, setDone] = useState(history);
   const [exact, setExact] = useState(scanned);
-  const [q, setQ] = useState(() => data.patients.find(p => p.id === scanned && p.doctorId === me?.id && !p.archivedAt)?.code ?? '');
   const [filters, setFilters] = useState<FilterValues>({ range: 'all', wound: 'all', status: 'all' });
   const [sheet, setSheet] = useState(false);
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const remind = survey && surveyReminder(survey);
   const all = useMemo(() => evaluationList(data, me?.id), [data, me?.id]);
-  const matching = all.filter(r => exact ? r.patient.id === exact : matchesCode(r.patient, q));
+  const matching = exact ? all.filter(r => r.patient.id === exact) : all;
   const wounds = new Map(matching.map(r => [r.wound.id, r]));
   const defs: FilterDef[] = [
     { key: 'range', label: 'Ngày ghi nhận', options: [{ value: 'all', label: 'Mọi thời điểm' },
@@ -83,11 +81,11 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const today = useActivityDay();
   const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
     && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
-  // Lọc, sắp xếp và nhóm đều dựa trên ngày khám, kể cả khi nhập phiếu muộn.
+  // Lọc, sắp xếp và nhóm đều dựa trên ngày chụp, kể cả khi nhập phiếu muộn.
   const at = (r: EvaluationRow) => activityTime(r.date);
-  const grouped = !q.trim() && !exact;
+  const grouped = !exact;
   const groups = grouped ? byPeriod(rows, at, today) : [];
-  const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
+  const emptyMessage = exact || count ? 'Không có phiếu phù hợp.'
     : done ? 'Chưa có phiếu đánh giá nào được lưu.'
     : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
@@ -100,8 +98,9 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'),
     }]} />;
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
-    <SearchRow label="Lọc theo mã bệnh nhân" value={q}
-          onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
+    <PatientScanRow
+      selected={exact ? data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)?.code ?? 'Hồ sơ không khả dụng' : undefined}
+      onClear={() => { setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
     <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs} />

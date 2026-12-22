@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { SearchField } from '@/components/ui';
+import { Text } from './Text';
+import { Button, SearchField } from '@/components/ui';
 import { C, radius, space } from '@/theme';
 
 type Props = ComponentProps<typeof SearchField> & {
@@ -24,7 +25,7 @@ export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered
   return (
     <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
-        <SearchField placeholder="Tìm theo mã" {...input} />
+        <SearchField {...input} />
       </View>
       {onScan && <Pressable testID={scanTestID} accessibilityRole="button" accessibilityLabel={scanLabel}
         style={({ pressed }) => [button, pressed && { backgroundColor: C.primarySoft }]} onPress={onScan}>
@@ -36,4 +37,31 @@ export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered
       </Pressable>
     </View>
   );
+}
+
+
+// Lọc theo đúng hồ sơ đã quét, không suy từ phần mã trùng nhau.
+export function PatientScanRow({ scanLabel, onScan, filterLabel, filtered, onFilter, selected, onClear }:
+  Required<Pick<Props, 'scanLabel' | 'onScan' | 'filterLabel' | 'filtered' | 'onFilter'>> &
+  { selected?: string; onClear?: () => void }) {
+  return <View style={{ gap: space.s }}>
+    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
+      <View style={{ flex: 1 }}>
+        <Button label="Quét mã bệnh nhân" accessibilityLabel={scanLabel} icon="barcode-outline" onPress={onScan} />
+      </View>
+      <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel={filterLabel}
+        accessibilityState={{ selected: filtered }} onPress={onFilter}
+        style={({ pressed }) => [button, (filtered || pressed) && { backgroundColor: C.primarySoft }]}>
+        <Ionicons name="options-outline" size={24} color={C.primary} />
+      </Pressable>
+    </View>
+    {selected && <Pressable testID="bo-loc-benh-nhan" accessibilityRole="button" accessibilityLabel={'Bỏ lọc bệnh nhân ' + selected}
+      onPress={onClear} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m,
+        borderRadius: radius.m, backgroundColor: C.primarySoft }}>
+      <Ionicons name="person-outline" size={20} color={C.primary} />
+      <Text style={{ color: C.navy, flex: 1, fontWeight: '700' }}>{selected}</Text>
+      <Text style={{ color: C.primary }}>Bỏ lọc</Text>
+      <Ionicons name="close-circle" size={20} color={C.primary} />
+    </Pressable>}
+  </View>;
 }

@@ -30,7 +30,7 @@ async function check(browser, width, height) {
     }, seed());
     await go('/doctor/');
     await tid('o-evaluations').waitFor();
-    assert.match(await tid('dang-thuc-hien').innerText(), /Không có công việc đang thực hiện/);
+    assert.equal(await tid('dang-thuc-hien').count(), 0);
     await shot('empty');
     await p.evaluate(src => {
       const key = 'plasmapro.demo.v2';
@@ -57,23 +57,14 @@ async function check(browser, width, height) {
       assert.equal(await p.locator('[data-testid^="dang-lam-"]').count(), 4);
       await shot('all');
       await tap(p.getByText('Thu gọn', { exact: true }).last());
-      const search = p.getByPlaceholder('Tìm mã bệnh nhân', { exact: true }).filter({visible:true});
-      await search.fill('xyz');
-      await p.getByText('Không tìm thấy hồ sơ phù hợp.').waitFor();
-      await search.fill('bn003');
-      await tap(tid('tim-p-3'));
-      await tid('the-vet-VT02').waitFor();
-      await tap(button('Quay lại'));
-      assert.equal(await search.inputValue(), 'bn003');
-      await tap(p.getByText('Hủy',{exact:true}).last());
+      assert.equal(await p.getByRole('textbox').count(), 0);
       await tap(tid('quet-ma-bn'));
       assert.match(p.url(), /patients\/new.*from=capture/);
       await tap(button('Quay lại'));
       await p.addStyleTag({content:'[dir=auto],input{font-size:21px!important}'});
       await p.setViewportSize({width,height:height-200});
-      await search.fill('BN003');
-      await tid('tim-p-3').waitFor();
-      await shot('keyboard');
+      await tid('quet-ma-bn').waitFor();
+      await shot('large');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     if (!before) {
@@ -82,12 +73,14 @@ async function check(browser, width, height) {
       await tid('nhom-may-in_use').getByTestId('may-TB-001').waitFor();
       await tid('nhom-may-maintenance').getByTestId('may-TB-003').waitFor();
       await shot('devices');
-      const q = p.getByLabel('Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân').last();
-      for (const key of ['tb001', 'BN001', 'HFP-0001']) {
+      const q = p.getByLabel('Tìm theo mã máy hoặc số sê-ri').last();
+      for (const key of ['tb001', 'HFP-0001']) {
         await q.fill(key);
         await tid('may-TB-001').waitFor();
         await tid('may-TB-002').waitFor({ state: 'hidden' });
       }
+      await q.fill('BN001');
+      await tid('may-TB-001').waitFor({ state: 'hidden' });
       await q.fill('');
       await tap(tid('nut-loc'));
       await tap(tid('loc-status'));

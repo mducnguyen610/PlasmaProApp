@@ -1,4 +1,5 @@
-import { scanFromURLAsync, type CameraView, type BarcodeScanningResult } from 'expo-camera';
+import { Platform } from 'react-native';
+import { scanFromURLAsync, type CameraView, type BarcodeScanningResult, type BarcodeType } from 'expo-camera';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { BarcodeError } from './barcode';
@@ -7,7 +8,7 @@ import { demoCrop } from './demoBarcode';
 export async function captureDemoCode(camera: CameraView, event: BarcodeScanningResult, side: number) {
   const picture = await camera.takePictureAsync({ pictureRef: true, quality: 1, exif: false });
   try {
-    const rect = demoCrop(event.bounds, side, picture.width, picture.height);
+    const rect = demoCrop(event.bounds, side, picture.width, picture.height, Platform.OS === 'android');
     const context = ImageManipulator.manipulate(picture);
     try {
       context.crop(rect);
@@ -19,10 +20,10 @@ export async function captureDemoCode(camera: CameraView, event: BarcodeScanning
         try {
           if (!result.base64) throw new BarcodeError('Không tạo được ảnh mã. Hãy quét lại.');
           // Bộ đọc ảnh tĩnh của Expo Camera trên iOS chỉ hỗ trợ QR.
-          if (event.type === 'qr') {
-            const codes = await scanFromURLAsync(result.uri, ['qr']);
-            if (codes.length !== 1 || codes[0].data !== event.data)
-              throw new BarcodeError('Ảnh chưa khớp mã QR. Giữ yên máy và quét lại.');
+          if (Platform.OS === 'android' || event.type === 'qr') {
+            const codes = await scanFromURLAsync(result.uri, [event.type as BarcodeType]);
+            if (codes.length !== 1 || (codes[0].raw ?? codes[0].data) !== (event.raw ?? event.data))
+              throw new BarcodeError('Ảnh chưa khớp mã vừa quét. Giữ yên máy và quét lại.');
           }
           return result.base64;
         } finally { new File(result.uri).delete(); }
