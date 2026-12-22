@@ -1,6 +1,6 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityLabel, byPeriod, patientActivity } from '@/lib/activityGroups';
-import { DoctorSearchRow } from '@/components/DoctorSearchRow';
+import { SearchRow } from '@/components/SearchRow';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { BackHandler, View } from 'react-native';
@@ -13,7 +13,7 @@ import { useStore } from '@/lib/store';
 import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
-import { DoctorTabActions } from '@/components/DoctorTabActions';
+import { TabActions } from '@/components/TabActions';
 import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
@@ -98,12 +98,12 @@ export default function PatientList() {
 
   return (
     <Screen rememberScroll="active" header={<Header title="Bệnh nhân" rightInline right={
-      <DoctorTabActions topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
+      <TabActions topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} />
     } />}>
-      <DoctorSearchRow label="Tìm theo mã bệnh nhân" value={q} onChangeText={v => { setQ(v); setPage(1); }}
+      <SearchRow label="Tìm theo mã bệnh nhân" value={q} onChangeText={v => { setQ(v); setPage(1); }}
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
         filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}

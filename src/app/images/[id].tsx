@@ -4,7 +4,7 @@ import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { markSourceProblem } from '@/lib/captureSet';
 import { CaptureQualityCard } from '@/components/CaptureQualityCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { MONO, Text } from '@/components/Text';
@@ -110,6 +110,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   if (!canView) return <NoAccess />;
   // 27/11/2026 (FR14, UR18): bệnh nhân chỉ mở được ảnh bác sĩ phụ trách đã duyệt cho xem, kể cả khi vào bằng đường dẫn trực tiếp.
   if (me?.role === 'patient' && !patientCanSeeImage(im)) return <NoAccess notFound />;
+  // Bệnh nhân xem ảnh trong hồ sơ vết thương: cùng trình xem, không có thông số chụp và tên tệp.
+  if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
   const isDoctor = me?.role === 'doctor';
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.

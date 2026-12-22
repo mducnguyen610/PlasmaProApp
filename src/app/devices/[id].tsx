@@ -1,8 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { DeviceView } from '@/components/DeviceView';
+import { DeviceForm } from '@/components/DeviceForm';
+import { DeviceView, type DeviceTab } from '@/components/DeviceView';
 import { NoAccess } from '@/components/Guard';
+import { MoreMenu } from '@/components/MoreMenu';
 import { Card, Header, InfoRow, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { reportsVisibleTo } from '@/lib/access';
 import { fmtDateTime } from '@/lib/format';
@@ -11,29 +13,31 @@ import { useLookups, useStore } from '@/lib/store';
 // BS07 – Lịch sử thiết bị: phiên sử dụng, thời gian, thông số thiết bị cung cấp.
 export default function DeviceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [tab, setTab] = useState<'overview' | 'log'>('overview');
+  const [tab, setTab] = useState<DeviceTab>('overview');
+  const [edit, setEdit] = useState(false);
   const { me, data } = useStore();
   const { device, patient } = useLookups();
   const d = device(id);
   const owner = patient(d?.patientId);
   // Giai đoạn B (CN4 D1): bác sĩ xem danh sách và trạng thái mọi máy (máy đã thu hồi không còn gắn bệnh nhân nào để khử khuẩn).
   // Thao tác vẫn do store kiểm: máy đang giao chỉ bác sĩ phụ trách bệnh nhân giữ máy.
-  const allowed =
-    !!d && !!me &&
-    (me.role === 'admin' || me.role === 'doctor' || (me.role === 'patient' && me.patientId === owner?.id));
   if (!d) return <NoAccess notFound />;
-  if (!allowed) return <NoAccess />;
+  if (!me || (me.role === 'patient' && me.patientId !== owner?.id)) return <NoAccess />;
+  // Bệnh nhân xem máy của mình ở tab Thiết bị; đường dẫn này không mở thêm thông tin.
+  if (me.role === 'patient') return <Redirect href="/patient/device" />;
   const doctor = me.role === 'doctor';
-  const log = doctor && tab === 'log';
   return (
-    <Screen rememberScroll={doctor ? d.id + tab : undefined} header={
-      <Header back title="Thiết bị và nhật ký" subtitle={d.code} help={doctor ? 'deviceLog' : undefined} />
+    <Screen rememberScroll={d.id + tab} header={
+      <Header back title="Thiết bị và nhật ký" subtitle={d.code} help="deviceLog" rightInline={!doctor}
+        right={doctor ? undefined : <MoreMenu title="Thiết bị" label="Thao tác khác với thiết bị" testID="menu-may" items={[
+          { label: 'Sửa thông tin máy', icon: 'create-outline', testID: 'sua-may', onPress: () => setEdit(true) },
+        ]} />} />
     }>
-      {doctor && <Segmented<'overview' | 'log'> value={tab} onChange={setTab} options={[
-        { value: 'overview', label: 'Tổng quan' }, { value: 'log', label: 'Nhật ký' },
-      ]} />}
+      {doctor
+        ? <Segmented<DeviceTab> value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Tổng quan' }, { value: 'log', label: 'Nhật ký' }]} />
+        : <Segmented<DeviceTab> value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Tổng quan' }, { value: 'care', label: 'Bảo trì' }, { value: 'log', label: 'Nhật ký' }]} />}
       {/* 27/11/2026 (FR15): báo cáo sự cố thiết bị của người đang giữ máy; quản trị và bác sĩ phụ trách thấy, bác sĩ khác không thấy. */}
-      {!log && me.role !== 'patient' && (() => {
+      {tab === 'overview' && (() => {
         // 30/11/2026: theo mã máy lưu lúc báo, không theo người đang giữ máy (máy giao lại không kéo theo báo cáo của người trước).
         const list = reportsVisibleTo(me, data).filter((r) => r.kind === 'device' && r.deviceId === d.id)
           .sort((a, b) => Number(!!a.handled) - Number(!!b.handled) || b.date.localeCompare(a.date));
@@ -45,7 +49,8 @@ export default function DeviceScreen() {
           </Card>
         </>;
       })()}
-      <DeviceView key={d.id} device={d} doctorLog={log} level={me.role === 'admin' ? 'tech' : doctor ? 'doctor' : 'patient'} />
+      <DeviceView key={d.id} device={d} level={doctor ? 'doctor' : 'tech'} tab={tab} />
+      {!doctor && <DeviceForm visible={edit} device={d} onClose={() => setEdit(false)} />}
     </Screen>
   );
 }

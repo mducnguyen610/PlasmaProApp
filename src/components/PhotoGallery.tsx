@@ -14,6 +14,8 @@ type Props = {
   images: WoundImage[]; selected: WoundImage; select: (id: string) => void;
   representative?: string; withLabels?: boolean; initialOverlay?: boolean;
   context: 'album' | 'visit' | 'wound'; title: string; replaced?: boolean;
+  /** Bệnh nhân: không ghi vai trò ảnh trong bộ, vốn chỉ có nghĩa với bác sĩ. */
+  plain?: boolean;
 };
 
 export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: {
@@ -28,7 +30,7 @@ export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: 
   </FullscreenPhoto>;
 }
 
-export function PhotoGallery({ images, selected, select, representative, context, withLabels, initialOverlay, title, replaced }: Props) {
+export function PhotoGallery({ images, selected, select, representative, context, withLabels, initialOverlay, title, replaced, plain }: Props) {
   const [open, setOpen] = useState(false);
   const [overlay, setOverlay] = useState(!!initialOverlay);
   const [width, setWidth] = useState(0);
@@ -40,7 +42,7 @@ export function PhotoGallery({ images, selected, select, representative, context
   const index = images.findIndex(i => i.id === selected.id);
   const multiple = images.length > 1;
   const labelled = !!withLabels && hasOverlay(selected) && (!representative || selected.id === representative);
-  const role = representative ? selected.id === representative ? 'Đại diện' : 'Bổ sung'
+  const role = plain ? '' : representative ? selected.id === representative ? 'Đại diện' : 'Bổ sung'
     : selected.setRole === 'representative' ? 'Đại diện' : selected.setRole === 'supporting' ? 'Bổ sung' : '';
   const count = `${index + 1}/${images.length}`;
   const change = (direction: number) => {

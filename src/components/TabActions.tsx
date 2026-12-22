@@ -3,16 +3,16 @@ import { router } from 'expo-router';
 import { createContext, useContext } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { DoctorHelp } from './DoctorHelp';
+import { HelpButton } from './HelpGuide';
 import { MoreMenu, type MenuItem } from './MoreMenu';
-import type { Topic } from '@/lib/doctorHelp';
+import type { HelpTopic } from '@/lib/help';
 import { C, radius, space } from '@/theme';
 
 // Dùng cùng số việc cần xử lý từ bố cục tab, kể cả khi đổi tab mà màn cũ vẫn được giữ.
 export const PendingCount = createContext(0);
 
 type Props = {
-  topic?: Topic;
+  topic?: HelpTopic;
   title: string;
   label: string;
   testID: string;
@@ -23,10 +23,10 @@ type Props = {
 const touch = { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' } as const;
 const actionStyle = ({ pressed }: { pressed: boolean }) => ({ ...touch, backgroundColor: pressed ? C.primarySoft : 'transparent' });
 
-export function DoctorTabActions({ topic, title, label, testID, items, remind }: Props) {
+export function TabActions({ topic, title, label, testID, items, remind }: Props) {
   const total = useContext(PendingCount);
-  return <View testID="thao-tac-tab-bac-si" style={{ flexDirection: 'row', alignItems: 'center' }}>
-    <DoctorHelp topic={topic} color={C.text} />
+  return <View testID="thao-tac-tab" style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <HelpButton topic={topic} color={C.text} />
     <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
       accessibilityLabel={total ? `Thông báo, có ${total} việc cần xử lý` : 'Thông báo, không có việc cần xử lý'} style={actionStyle}>
       <Ionicons name="notifications-outline" size={24} color={C.text} />

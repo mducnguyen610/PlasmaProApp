@@ -16,7 +16,7 @@ import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
 import { areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
-import { C, doctorGroup, doctorOption, T } from '@/theme';
+import { C, groupCard, doctorOption, T } from '@/theme';
 
 const R = 16;
 
@@ -59,7 +59,7 @@ export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d:
   if (!area) return null;
   const rule = sideRuleOf(area, draft.site);
   const summary = draftSummary(draft);
-  const card = { backgroundColor: C.card, padding: 16, gap: 12, ...doctorGroup };
+  const card = { backgroundColor: C.card, padding: 16, gap: 12, ...groupCard };
   return <View testID="chon-vi-tri-cu-the" style={{ gap: 16 }}>
     <Text testID="vung-da-chon" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>{area.label}</Text>
     <View style={card}>
@@ -98,7 +98,7 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
     <Text style={{ color: C.textBody }}>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi, hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này, hoặc tạo vết thương mới.'}</Text>
     {wounds.map((w) => {
       const im = lastImage(w.id);
-      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...doctorGroup }}>
+      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...groupCard }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 12 }} />
             : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}

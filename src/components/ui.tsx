@@ -1,5 +1,5 @@
 import { NavCircle } from '@/components/NavCircle';
-import { DoctorHelp } from '@/components/DoctorHelp';
+import { HelpButton } from '@/components/HelpGuide';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
 // tiêu đề trái ở màn chính, căn giữa ở màn chi tiết, khối phẳng viền mảnh, nút đặc không gradient.
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -15,10 +15,11 @@ import Svg, { Circle } from 'react-native-svg';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { useInk, useSurface } from '@/components/surface';
 import { MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
+import { hasHelp, type HelpTopic } from '@/lib/help';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { Role, WoundImage } from '@/lib/types';
-import { navigation, bar, C, doctorGroup, cardShape, stage, type Ink, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
+import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -28,11 +29,11 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
 
 /** Không tính vùng an toàn vào chiều cao hàng điều hướng. */
 export function Header({
-  help, title, subtitle, back, home, right, children, titleTestID, subtitleTestID, rightInline, onBack,
+  help, title, subtitle, back, right, children, titleTestID, subtitleTestID, rightInline, onBack,
   backTestID, backLabel = 'Quay lại', disabled, identity,
 }: {
-  title: string; subtitle?: string; back?: boolean; home?: string; right?: ReactNode; children?: ReactNode;
-  help?: import('@/lib/doctorHelp').Topic; titleTestID?: string; subtitleTestID?: string;
+  title: string; subtitle?: string; back?: boolean; right?: ReactNode; children?: ReactNode;
+  help?: HelpTopic; titleTestID?: string; subtitleTestID?: string;
   rightInline?: boolean; onBack?: () => void; backTestID?: string; backLabel?: string; disabled?: boolean;
   identity?: { patient: string; wound?: string; location?: string };
 }) {
@@ -40,8 +41,9 @@ export function Header({
   const { me } = useStore();
   const dark = useSurface() === 'stage';
   const ink = dark ? stage.text : C.text;
-  const doctorPage = me?.role === 'doctor' && !dark;
-  const showHelp = me?.role === 'doctor' && !!help;
+  // 22/12/2026: ba vai trò dùng chung thanh tiêu đề. Nút trợ giúp chỉ hiện khi vai trò có bài cho mục đó.
+  const inApp = !!me && !dark;
+  const showHelp = !!help && hasHelp(me?.role, help);
   const { width, fontScale } = useWindowDimensions();
   const inline = !!right && !!rightInline;
   const side = navigation.touch * (showHelp && inline ? 2 : 1);
@@ -61,13 +63,9 @@ export function Header({
           <Text testID={titleTestID} accessibilityRole="header"
             accessibilityLabel={me ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : title}
             style={{ flexGrow: 1, flexShrink: back ? 0 : 1, maxWidth: back ? titleWidth : undefined, minWidth: 0, textAlign: back ? 'center' : 'left', color: ink,
-              fontSize: doctorPage ? T.screenTitle : back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>
+              fontSize: inApp ? T.screenTitle : back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>
           <View style={{ width: back ? side : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-            {home && !back && <Pressable testID="ve-trang-chu" onPress={() => router.navigate(home as never)}
-              accessibilityRole="button" accessibilityLabel="Về Trang chủ" style={s.navAction}>
-              <Ionicons name="home-outline" size={22} color={ink} />
-            </Pressable>}
-            {showHelp && <DoctorHelp topic={help} dark={dark} color={dark ? ink : C.primary} />}
+            {showHelp && <HelpButton topic={help} dark={dark} color={dark ? ink : C.primary} />}
             {inline && right}
           </View>
         </View>
@@ -79,7 +77,7 @@ export function Header({
             <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
         </View>}
         {subtitle || identity?.location ? <Text testID={identity ? undefined : subtitleTestID}
-          style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, fontWeight: doctorPage && !back ? '600' : '400', color: doctorPage && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
+          style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
         {children}
       </View>
@@ -124,13 +122,14 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?:
   );
 }
 
-/** Chiều cao thanh tab (không kể vùng an toàn) và phần nút giữa nhô lên trên thanh. Dùng chung với RoleTabs. */
+/** Chiều cao thanh tab (không kể vùng an toàn). Dùng chung với RoleTabs. */
 export const TAB_BAR_HEIGHT = 62;
 export const TabBarHeight = createContext(TAB_BAR_HEIGHT);
-export const FAB_RISE = 30;
 
 /** Vai trò có thanh tab nổi ở đáy (RoleTabs); màn hình trong các nhóm này cần chừa chỗ cho thanh tab. */
 const TAB_GROUPS = ['patient', 'doctor', 'admin'];
+/** Màn mở từ menu, có nút quay lại và không có thanh tab (hidden trong RoleTabs). */
+const NO_TAB_BAR = ['doctor/account', 'doctor/dataset', 'patient/account', 'admin/account'];
 
 /**
  * Màn có thanh tiêu đề và vùng cuộn. `footer` (tùy chọn, giao diện theo tác vụ GĐ-0): vùng nút cố định ở đáy, ngoài vùng cuộn.
@@ -193,7 +192,8 @@ export function BottomActionBar({ children }: { children: ReactNode }) {
   </View>;
 }
 
-const DoctorPage = createContext(false);
+/** true ở mọi màn sau đăng nhập, trừ buồng chụp nền tối: bật kiểu trình bày chung của ba vai trò. */
+const AppPage = createContext(false);
 
 export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -215,14 +215,10 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const inTabGroup = TAB_GROUPS.includes(segments[0] ?? '');
   // Stage 9A: từ 1024 px, nhóm có thanh tab dùng thanh bên trái (RoleTabs); không còn thanh tab ở đáy.
   const sidebar = inTabGroup && tier === 'desktop';
-  const patientHome = segments[0] === 'patient' && (segments.length === 1 || segments[1] === 'index');
   const tabBarHeight = useContext(TabBarHeight);
-  const hasTabBar = inTabGroup && !sidebar && !patientHome &&
-    !(segments[0] === 'doctor' && ['account', 'dataset'].includes(segments[1] ?? ''));
+  const hasTabBar = inTabGroup && !sidebar && !NO_TAB_BAR.includes(segments.slice(0, 2).join('/'));
   const gutter = layout.gutter[tier];
-  // Thanh tab cao TAB_BAR_HEIGHT + vùng an toàn, nút giữa nhô thêm FAB_RISE: chừa đủ để mục cuối không nằm dưới nút.
-  // Kéo hết trang: mục cuối dừng ngay trên thanh tab (và trên phần nút giữa nhô lên, kể cả viền 4, nếu vai trò có nút giữa), chỉ chừa 8.
-  // 30/11/2026: bệnh nhân bỏ nút giữa (đã có mục Lịch điều trị trên thanh), không vai trò nào còn nút giữa nên không cộng FAB_RISE. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
+  // Có thanh tab: mục cuối dừng ngay trên thanh, chừa thêm 8. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
   // Có footer: vùng an toàn đáy do footer chừa, nội dung chỉ cần khoảng thở 16 trên footer.
   const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? tabBarHeight + insets.bottom + space.s : insets.bottom + 16;
   // Giai đoạn 2: màn có footer và ô nhập (B07) cần đẩy footer lên trên bàn phím; ứng dụng edge-to-edge nên cửa sổ không tự co.
@@ -232,9 +228,9 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   // Bề rộng nội dung: điện thoại và máy tính bảng giữ một cột đọc được (size.maxContent); máy tính rộng hơn (layout.maxContentWide).
   const maxContent = tier === 'desktop' ? layout.maxContentWide : size.maxContent;
   const onStage = useSurface() === 'stage';
-  const doctor = useStore().me?.role === 'doctor' && !onStage;
+  const inApp = !!useStore().me && !onStage;
   return (
-    <DoctorPage.Provider value={doctor}>
+    <AppPage.Provider value={inApp}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
@@ -243,7 +239,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
           scrollEventThrottle={32} onScroll={rememberScroll ? e => {
             if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
           } : undefined}
-          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: doctor ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>}
       {footer ? (
@@ -252,7 +248,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
         </View>
       ) : null}
     </Wrap>
-    </DoctorPage.Provider>
+    </AppPage.Provider>
   );
 }
 
@@ -271,8 +267,8 @@ const CardDepthContext = createContext(false);
 function CardInner({ children, style, onPress, accessibilityLabel, testID, nested }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string; nested: boolean }) {
   // 14/12/2026: buồng chụp nền tối: khối tối phẳng, viền mảnh, không bóng.
   const onStage = useSurface() === 'stage';
-  const doctor = useContext(DoctorPage);
-  const shape = [cardShape(), onStage ? s.cardStage : nested ? s.cardFlat : doctor ? doctorGroup : s.cardRaised];
+  const inApp = useContext(AppPage);
+  const shape = [cardShape(), onStage ? s.cardStage : nested ? s.cardFlat : inApp ? groupCard : s.cardRaised];
   // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
   // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
   const items = Children.toArray(children);
@@ -288,9 +284,9 @@ function CardInner({ children, style, onPress, accessibilityLabel, testID, neste
     );
     // Trên iOS, lớp cắt góc cũng cắt bóng nếu đặt cả hai trên cùng một View.
     const framed = [s.cardFramed, shape, s.cardSection, outer];
-    if (doctor && !nested) {
+    if (inApp && !nested) {
       const clipped = <View style={[s.cardFramed, cardShape()]}>{content}</View>;
-      const raisedFrame = [doctorGroup, { backgroundColor: C.card }, outer];
+      const raisedFrame = [groupCard, { backgroundColor: C.card }, outer];
       return onPress
         ? <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
             style={({ pressed }) => [raisedFrame, pressed && { opacity: 0.85 }]}>{clipped}</Pressable>
@@ -438,12 +434,20 @@ export function Ring({ value, max, label, sub, size = 108, color = C.accent }: {
  * Tiêu đề nhóm nội dung. Stage 9A: 18 pt đậm màu navy, liên kết hành động nhỏ có mũi tên;
  * `caption` (tùy chọn) là một dòng giải thích ngay dưới tiêu đề, thay cho đoạn chữ xám rời nằm giữa tiêu đề và nội dung.
  */
+/** Một mục của màn: tiêu đề và nội dung đi liền nhau, tách khỏi mục khác bằng khoảng cách chung của Screen. */
+export function Section({ title, right, caption, children, testID }: { title: string; right?: ReactNode; caption?: string; children: ReactNode; testID?: string }) {
+  return <View testID={testID} style={{ gap: space.s }}>
+    <SectionTitle right={right} caption={caption}>{title}</SectionTitle>
+    {children}
+  </View>;
+}
+
 export function SectionTitle({ children, right, action, actionLabel, onAction, caption }: { icon?: AppIconName; children: ReactNode; right?: ReactNode; action?: string; actionLabel?: string; onAction?: () => void; caption?: string }) {
   const K = useInk();
-  const doctor = useContext(DoctorPage);
+  const inApp = useContext(AppPage);
   const row = (
     <View style={[s.sectionRow, caption ? { marginTop: 0 } : null]}>
-      <Text style={[s.sectionTitle, { color: K.text }, doctor && { fontWeight: '700' }]} accessibilityRole="header">{children}</Text>
+      <Text style={[s.sectionTitle, { color: K.text }, inApp && { fontWeight: '700' }]} accessibilityRole="header">{children}</Text>
       <View style={{ flex: 1 }} />
       {right}
       {action && (
@@ -629,9 +633,9 @@ export function Choices<T extends string>({ value, options, onChange }: { value:
 }
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
-  const doctor = useContext(DoctorPage);
-  if (doctor) return (
-    <View testID="tab-noi-dung-bac-si" accessibilityRole="tablist"
+  const inApp = useContext(AppPage);
+  if (inApp) return (
+    <View testID="tab-noi-dung" accessibilityRole="tablist"
       style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>
       {options.map(o => {
         const selected = value === o.value;
@@ -716,8 +720,8 @@ export function Stat({ value, label, tone = 'blue', unit }: { value: string | nu
 
 export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName; text: string }) {
   const { height } = useWindowDimensions();
-  const doctor = useContext(DoctorPage);
-  if (doctor && height < 480) return <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small }}>{text}</Text>;
+  const inApp = useContext(AppPage);
+  if (inApp && height < 480) return <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small }}>{text}</Text>;
   return (
     <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16, gap: space.m }}>
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -895,13 +899,13 @@ export function ListCard({ children, flat }: { children: ReactNode; flat?: boole
  * Chuyển từ B04 (patients/[id].tsx) sang đây để B05 dùng chung (giao diện theo tác vụ, giai đoạn 1); hiển thị giữ nguyên.
  */
 export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessibilityLabel, testID }: { icon: AppIconName; tone: Tone; title: string; sub?: string; right?: ReactNode; below?: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
-  const doctor = useContext(DoctorPage);
+  const inApp = useContext(AppPage);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} testID={testID}
-      style={({ pressed }) => ({ minHeight: 52, paddingVertical: doctor ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, paddingVertical: inApp ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
       <IconBadge icon={icon} tone={tone} size={36} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: doctor ? '600' : '700', color: C.text }}>{title}</Text>
+        <Text style={{ fontWeight: inApp ? '600' : '700', color: C.text }}>{title}</Text>
         {sub ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text> : null}
         {below ? <View style={{ flexDirection: 'row', marginTop: 4 }}>{below}</View> : null}
       </View>

@@ -7,14 +7,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
+import { SessionNotePanel } from '@/components/SessionHistory';
+import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';
-import { Card, Chip, Header, InfoRow, LinkRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
+import { recordMoment } from '@/lib/activityGroups';
 import { LINK_ISSUE_TEXT, sessionResultLabel, sessionsOfPatient, syncText } from '@/lib/patientSessions';
 import { sessionEndedAt } from '@/lib/sessionSchedule';
+import { woundShortName } from '@/lib/woundLocation';
 import { useLookups, useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { C, space } from '@/theme';
 
 const RESULT = { done: 'Thiết bị báo hoàn thành', stopped: 'Thiết bị báo dừng trước khi hoàn thành', error: 'Thiết bị báo lỗi' } as const;
 
@@ -22,6 +26,7 @@ export default function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, me } = useStore();
   const { device, patient, wound, ownerOf } = useLookups();
+  const today = useActivityDay();
   const s = data.sessions.find((x) => x.sessionId === id);
   const w = wound(s?.woundId);
   const dev = device(s?.deviceId);
@@ -44,10 +49,40 @@ export default function SessionDetail() {
     .filter((x) => x.sessionId !== s.sessionId && (s.woundId ? x.woundId === s.woundId : !x.woundId) && x.start < s.start)
     .sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
 
+  // 22/12/2026: bệnh nhân xem kết quả bằng lời thường; phần đối soát kỹ thuật chỉ còn ở giao diện nhân viên.
+  if (me?.role === 'patient') {
+    const outcome = s.status === 'unknown' ? 'Ứng dụng chưa nhận được kết quả cuối từ máy. Phiên này không tính là hoàn thành và cũng không tính là bỏ lỡ.'
+      : s.status === 'completed' ? 'Phiên đã đủ thời gian.'
+      : s.endState === 'error' ? 'Máy báo lỗi nên phiên dừng trước khi đủ thời gian.'
+      : s.stopCause === 'patient_stop' ? 'Bạn đã dừng phiên trước khi đủ thời gian.' : 'Phiên dừng trước khi đủ thời gian.';
+    return (
+      <Screen header={<Header back help="sessionNote" title="Kết quả phiên điều trị" identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa gắn vết thương' }} />}>
+        <Card testID="chi-tiet-phien">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+            <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>{recordMoment(s.start, today)}</Text>
+            <Chip label={status} tone={tone} />
+          </View>
+          <Text style={{ color: C.textBody }}>{outcome}</Text>
+          <InfoRow label="Thời lượng" value={fmtDuration(Math.round(s.durationMin * 60))} />
+          <InfoRow label="Máy đã dùng" value={dev?.code ?? 'Không rõ'} />
+          {!w && <Muted>Phiên này chưa gắn với vết thương nào nên chưa tính vào tiến độ. Bác sĩ sẽ kiểm tra lại.</Muted>}
+          <Muted>{syncText(s, 'patient')}</Muted>
+        </Card>
+        <Section title="Cảm giác sau phiên"><Card><SessionNotePanel session={s} onDone={() => router.back()} /></Card></Section>
+        {earlier.length > 0 && <Section title="Các phiên trước">
+          <ListCard>
+            {earlier.map((x) => <LinkRow key={x.sessionId} icon="pulse-outline" tone={x.status === 'completed' ? 'green' : x.status === 'unknown' ? 'gray' : 'amber'} title={recordMoment(x.start, today)}
+              sub={`${sessionResultLabel(x)} · ${fmtDuration(Math.round(x.durationMin * 60))}`}
+              onPress={() => router.replace({ pathname: '/session-detail/[id]', params: { id: x.sessionId } })} />)}
+          </ListCard>
+        </Section>}
+      </Screen>
+    );
+  }
+
   return (
     <Screen header={<Header back title="Chi tiết phiên"
-      identity={me?.role === 'doctor' ? { patient: p.code, wound: w?.code } : undefined}
-      subtitle={me?.role === 'doctor' ? undefined : `${p.code}${w ? ` · ${w.code}` : ''}`} />}>
+      identity={{ patient: p.code, wound: w?.code }} />}>
       <Card testID="chi-tiet-phien">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Trạng thái</Text>
@@ -63,9 +98,8 @@ export default function SessionDetail() {
         <InfoRow label="Vết thương" value={w ? `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />
         {s.linkIssue && <InfoRow label="Lý do chưa gắn" value={LINK_ISSUE_TEXT[s.linkIssue]} />}
         <InfoRow label="Phiên bản phác đồ đã nạp" value={s.planVersion ? `Phiên bản ${s.planVersion}` : 'Không rõ'} />
-        <InfoRow label="Đồng bộ" value={syncText(s, me?.role === 'patient' ? 'patient' : 'doctor')} />
+        <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />
         <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Thiết bị'} />
-        {me?.role !== 'doctor' ? <Muted>Chỉ xem. Ứng dụng không tự gửi lại lệnh hay khởi động lại phiên.</Muted> : null}
       </Card>
       <Card>
         <SectionTitle>Các phiên trước</SectionTitle>

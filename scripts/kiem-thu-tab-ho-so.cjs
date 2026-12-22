@@ -12,7 +12,7 @@ async function run() {
     await page.goto(base);
     await require('./chon-vai-tro.cjs')(page,'bacsi');
     await page.getByTestId('menu-trang-chu').waitFor();
-    const tabs = page.getByTestId('tab-noi-dung-bac-si').first();
+    const tabs = page.getByTestId('tab-noi-dung').first();
     const choose = async name => {
       const tab = tabs.getByRole('tab', { name, exact: true });
       await tab.click();

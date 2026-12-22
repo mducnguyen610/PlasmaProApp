@@ -58,3 +58,13 @@ export function maskDateInput(v: string): string {
   if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
   return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
 }
+
+const WEEKDAY = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+/** Tên ngày trong lịch: "Hôm nay", "Ngày mai" hoặc "Thứ năm, 24/12". Kèm năm khi khác năm hiện tại. */
+export function longDay(date: string, today: string): string {
+  if (date === today) return 'Hôm nay';
+  const at = Date.parse(`${date}T00:00:00Z`);
+  if (at - Date.parse(`${today}T00:00:00Z`) === 86400000) return 'Ngày mai';
+  const [y, m, d] = date.split('-');
+  return `${WEEKDAY[new Date(at).getUTCDay()]}, ${d}/${m}${y === today.slice(0, 4) ? '' : `/${y}`}`;
+}

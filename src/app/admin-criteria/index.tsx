@@ -5,13 +5,14 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
+import { MoreMenu } from '@/components/MoreMenu';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { canConfigureCatalog, catalogList, catalogName, CRITERIA_GROUPS, currentCatalog, preparedCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { fmtDateTime } from '@/lib/format';
 import { lockedVersions } from '@/lib/criteriaSurvey';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 
 /**
  * 14/12/2026: quản trị "Tiêu chí đánh giá". Xem 6 nhóm và tiêu chí của danh mục chung, thêm, sửa, sắp xếp, ngừng hoặc dùng lại,
@@ -32,9 +33,10 @@ export default function AdminCriteria() {
   const run = async (f: () => Promise<number>, ok: string) => {
     try { const v = await f(); success(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
+  const openCriterion = (id: string) => router.push({ pathname: '/admin-criteria/[id]', params: { id } });
   const row = (c: CatalogCriterion, i: number, n: number) => (
-    <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: c.active ? 1 : 0.75 }}>
-      <Pressable testID={`sua-${c.id}`} accessibilityRole="button" accessibilityLabel={`Sửa ${c.name}${c.active ? '' : ', đã ngừng'}`} onPress={() => router.push({ pathname: '/admin-criteria/[id]', params: { id: c.id } })}
+    <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
+      <Pressable testID={`sua-${c.id}`} accessibilityRole="button" accessibilityLabel={`Sửa ${c.name}${c.active ? '' : ', đã ngừng'}`} onPress={() => openCriterion(c.id)}
         style={({ pressed }) => ({ flex: 1, gap: 2, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           {c.link ? <Ionicons name="lock-closed" size={14} color={C.textSoft} accessibilityLabel="Liên kết khóa" /> : null}
@@ -43,18 +45,15 @@ export default function AdminCriteria() {
         </View>
         <Text style={{ color: C.textBody, fontSize: T.small }}>{`${c.link ? `Liên kết: ${LINK_LABEL[c.link]}` : KIND_LABEL[c.kind]}${c.unit ? ` · ${c.unit}` : ''} · ${c.required ? 'Bắt buộc' : 'Tùy chọn'}${c.applyIf ? ' · có điều kiện' : ''}`}</Text>
       </Pressable>
-      <Pressable testID={`len-${c.id}`} disabled={i === 0} accessibilityRole="button" accessibilityLabel={`Đưa ${c.name} lên`} onPress={() => void run(() => editCriteriaCatalog({ type: 'move', id: c.id, dir: -1 }), 'Đã đổi thứ tự')}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: i === 0 ? 0.3 : 1 }}>
-        <Ionicons name="arrow-up" size={20} color={C.primary} />
-      </Pressable>
-      <Pressable testID={`xuong-${c.id}`} disabled={i === n - 1} accessibilityRole="button" accessibilityLabel={`Đưa ${c.name} xuống`} onPress={() => void run(() => editCriteriaCatalog({ type: 'move', id: c.id, dir: 1 }), 'Đã đổi thứ tự')}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: i === n - 1 ? 0.3 : 1 }}>
-        <Ionicons name="arrow-down" size={20} color={C.primary} />
-      </Pressable>
+      <MoreMenu title={c.name} label={`Thao tác với ${c.name}`} testID={`menu-${c.id}`} items={[
+        { label: 'Sửa tiêu chí', icon: 'create-outline', onPress: () => openCriterion(c.id) },
+        { label: 'Đưa lên', icon: 'arrow-up', testID: `len-${c.id}`, disabledReason: i === 0 ? 'Đang ở đầu nhóm' : undefined, onPress: () => void run(() => editCriteriaCatalog({ type: 'move', id: c.id, dir: -1 }), 'Đã đổi thứ tự') },
+        { label: 'Đưa xuống', icon: 'arrow-down', testID: `xuong-${c.id}`, disabledReason: i === n - 1 ? 'Đang ở cuối nhóm' : undefined, onPress: () => void run(() => editCriteriaCatalog({ type: 'move', id: c.id, dir: 1 }), 'Đã đổi thứ tự') },
+      ]} />
     </View>
   );
   return (
-    <Screen header={<Header back title="Tiêu chí đánh giá" subtitle={`Danh mục chung · ${catalogName(live)}${prep ? ` · đang chuẩn bị phiên bản ${prep.version}` : ''}`} />}>
+    <Screen header={<Header back help="criteria" title="Tiêu chí đánh giá" subtitle={`Danh mục chung · ${catalogName(live)}${prep ? ` · đang chuẩn bị phiên bản ${prep.version}` : ''}`} />}>
       {locked || prep ? <View testID="ban-chuan-bi"><Notice icon="lock-closed-outline">
         {prep
           ? `Đang sửa bản chuẩn bị (phiên bản ${prep.version}). Phiếu mới vẫn dùng ${catalogName(live)}${locked ? ' vì phiên bản này đang được khảo sát. Đóng đợt khảo sát rồi phát hành.' : '. Phát hành để áp dụng cho phiếu mới.'}`
@@ -76,11 +75,11 @@ export default function AdminCriteria() {
             </Disclosure>
           </Card>;
         })}
-        <Disclosure title="Quy tắc chỉnh sửa">
+        <Card style={{ gap: 0, paddingVertical: space.xs }}><Disclosure icon="information-circle-outline" title="Quy tắc chỉnh sửa">
           <Muted>Mỗi lần lưu tạo một phiên bản mới. Phiếu mới dùng phiên bản hiện hành.</Muted>
           <Muted>Biểu tượng khóa đánh dấu tiêu chí lấy số đo hoặc vùng mô từ ảnh. Bạn có thể sửa tên, mô tả, thứ tự và yêu cầu bắt buộc.</Muted>
           <Muted>Không thể xóa tiêu chí đã liên kết hoặc thay đổi kiểu dữ liệu, đơn vị và nguồn liên kết.</Muted>
-        </Disclosure>
+        </Disclosure></Card>
       </> : view === 'preview' ? <>
         <Muted>Bản xem trước chỉ hiển thị các tiêu chí đang dùng trên phiếu của bác sĩ.</Muted>
         {CRITERIA_GROUPS.map((g, gi) => <Card key={g.code} testID={`xem-truoc-${gi + 1}`} style={{ gap: 6 }}>
@@ -107,11 +106,10 @@ export default function AdminCriteria() {
           <Text style={{ color: C.textBody }}>{v.note}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.publishedAt)} · ${v.publishedBy === 'he-thong' ? 'Mặc định' : account(v.publishedBy)?.name ?? v.publishedBy} · ${v.criteria.filter((c) => c.active).length} tiêu chí đang dùng`}</Text>
         </Card>)}
-        <Disclosure title="Phiếu dùng từng phiên bản">
+        <Card style={{ gap: 0, paddingVertical: space.xs }}><Disclosure icon="document-text-outline" title="Phiếu dùng từng phiên bản">
           {versions.map((v) => <Muted key={v.version}>{`Phiên bản ${v.version}: ${data.evaluations.filter((e) => e.criteria?.catalogVersion === v.version).length} phiếu đã lưu, ${(data.evaluationDrafts ?? []).filter((x) => x.criteria?.version === v.version).length} phiếu nháp`}</Muted>)}
-        </Disclosure>
+        </Disclosure></Card>
       </>}
-      <Button label="Về Trang chủ quản trị" variant="secondary" onPress={() => router.replace('/admin')} />
     </Screen>
   );
 }

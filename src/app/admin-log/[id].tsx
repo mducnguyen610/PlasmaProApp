@@ -1,11 +1,11 @@
 import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
+import { useActivityDay } from '@/components/ActivityHeading';
 import { NoAccess } from '@/components/Guard';
-import { Button, Card, Chip, Header, InfoRow, Muted, Screen } from '@/components/ui';
-import { fmtDateTime } from '@/lib/format';
+import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
+import { recordMoment } from '@/lib/activityGroups';
 import { useStore } from '@/lib/store';
 import { Text } from '@/components/Text';
 import { C, T } from '@/theme';
@@ -14,6 +14,7 @@ import { C, T } from '@/theme';
 export default function AdminLogDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, me, resolveSyncError } = useStore();
+  const today = useActivityDay();
   if (!me || me.role !== 'admin') return <NoAccess />;
   const e = data.syncErrors.find((x) => x.id === id);
   if (!e) return <NoAccess notFound />;
@@ -25,27 +26,23 @@ export default function AdminLogDetail() {
       notify('Chưa đánh dấu được', x instanceof Error ? x.message : String(x));
       return;
     }
-    success('Đã đánh dấu lỗi là đã xử lý');
+    success('Đã đánh dấu đã xử lý');
   };
-  // Stage 9A (bố cục riêng Q04b): nội dung lỗi là tiêu đề của thẻ chính, trạng thái cạnh đó; thời điểm chỉ còn ở một chỗ (bỏ phụ đề
-  // trùng). Nút "Đánh dấu đã xử lý" ở chân màn nên luôn thấy; lối sang nhật ký thiết bị ngay dưới thẻ. Thao tác không đổi.
   return (
-    <Screen header={<Header back title="Chi tiết lỗi" />}
+    <Screen header={<Header back help="logs" title="Chi tiết lỗi" subtitle={dev?.code} />}
       footer={!e.resolved ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" onPress={resolve} /> : undefined}>
-      <Card hero>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-          <Ionicons name={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'} size={26} color={e.resolved ? C.green : C.red} style={{ marginTop: 1 }} />
-          <View style={{ flex: 1, gap: 8 }}>
-            <Text selectable style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 24 }}>{e.message}</Text>
-            <View style={{ flexDirection: 'row' }}><Chip label={e.resolved ? 'Đã xử lý' : 'Chưa xử lý'} tone={e.resolved ? 'green' : 'red'} /></View>
-          </View>
+      <Card testID={`chi-tiet-loi-${e.id}`}>
+        <View style={{ flexDirection: 'row' }}>
+          <Chip label={e.resolved ? 'Đã xử lý' : 'Chưa xử lý'} tone={e.resolved ? 'green' : 'red'} icon={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'} />
         </View>
-        <InfoRow label="Thời điểm" value={fmtDateTime(e.at)} />
+        <Text selectable style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26 }}>{e.message}</Text>
+        <InfoRow label="Thời điểm" value={recordMoment(e.at, today)} />
         <InfoRow label="Thiết bị" value={dev ? dev.code : 'Không gắn thiết bị'} />
-        <InfoRow label="Mã bản ghi" value={e.id} mono />
-        <Muted>Bản ghi lỗi được giữ nguyên, không xóa được trong ứng dụng.</Muted>
+        <Muted>Bản ghi lỗi được giữ lại sau khi xử lý.</Muted>
       </Card>
-      {dev && <Button label={`Xem nhật ký ${dev.code}`} variant="secondary" icon="list-outline" onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })} />}
+      {dev && <Section title="Liên quan"><ListCard>
+        <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={dev.code} sub="Xem trạng thái và nhật ký máy" onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })} />
+      </ListCard></Section>}
     </Screen>
   );
 }

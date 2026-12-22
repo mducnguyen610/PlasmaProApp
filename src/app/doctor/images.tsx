@@ -1,7 +1,7 @@
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
-import { DoctorSearchRow } from '@/components/DoctorSearchRow';
+import { SearchRow } from '@/components/SearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { HistoryPhotoTile, photoDay } from '@/components/history';
 import { Text } from '@/components/Text';
-import { DoctorTabActions } from '@/components/DoctorTabActions';
+import { TabActions } from '@/components/TabActions';
 import { Sheet } from '@/components/Sheet';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
@@ -184,7 +184,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const countActive = activeFilterCount(defs, shown);
   const close = () => setOverview(false);
   const head = <View style={{ gap: space.s, marginBottom: space.m }}>
-    <DoctorSearchRow label="Lọc theo mã bệnh nhân" value={q} onChangeText={value => {
+    <SearchRow label="Lọc theo mã bệnh nhân" value={q} onChangeText={value => {
           setExact('');
           setQ(value);
           setF(x => ({ ...x, wound: 'all', visit: 'all' }));
@@ -218,7 +218,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
 
   return (
     <Screen header={<Header title="Hình ảnh" rightInline right={
-      <DoctorTabActions topic="album" testID="menu-album" label="Thao tác khác trong mục Hình ảnh" title="Hình ảnh" items={[
+      <TabActions topic="album" testID="menu-album" label="Thao tác khác trong mục Hình ảnh" title="Hình ảnh" items={[
         { label: individual ? 'Xem theo bộ ảnh' : 'Xem tất cả ảnh', icon: 'images-outline', testID: 'doi-kieu-album', onPress: () => setIndividual(!individual) },
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },
       ]} />

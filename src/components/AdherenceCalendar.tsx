@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { PainScale } from '@/components/PainScale';
 import { Text } from '@/components/Text';
 import { Button, Card, HeaderButton, Muted } from '@/components/ui';
 import { monthCells, type DayCell, type DayKind } from '@/lib/adherence';
@@ -79,7 +80,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <NavBtn icon="chevron-back" label="Tháng trước" onPress={() => { setMonth(shiftMonth(month, -1)); setSelected(null); }} />
-          <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: C.text }}>Tháng {Number(m)}/{y}</Text>
+          <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>Tháng {Number(m)}/{y}</Text>
           <NavBtn icon="chevron-forward" label="Tháng sau" onPress={() => { setMonth(shiftMonth(month, 1)); setSelected(null); }} />
         </View>
         {/* Lưới ngày lấn 10 pt vào lề thẻ mỗi bên để ô ngày rộng tối thiểu 44 pt trên máy 360 pt (vùng chạm Apple HIG). */}
@@ -99,10 +100,10 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
                 onPress={() => { setSelected(c.date); setEditing(null); }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`Ngày ${day} tháng ${Number(m)}${k ? `: ${k.detail ?? k.label}${c.kind !== 'unsynced' ? `, ${c.count} lần` : ''}` : ''}${hasReminder ? ', có lịch hẹn' : ''}`}
+                accessibilityLabel={`Ngày ${day} tháng ${Number(m)}${k ? `: ${k.detail ?? k.label}${c.kind !== 'unsynced' ? `, ${c.count} lần` : ''}` : ''}${hasReminder ? ', có mốc dự kiến' : ''}`}
                 style={{ width: `${100 / 7}%`, height: 52, padding: 2 }}>
                 <View style={{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? k.bg : 'transparent', borderWidth: on ? 2 : 0, borderColor: C.primary }}>
-                  {hasReminder && <Ionicons name="calendar" size={12} color={C.violet} style={{ position: 'absolute', top: 3, right: 4 }} />}
+                  {hasReminder && <Ionicons name="calendar" size={12} color={C.primary} style={{ position: 'absolute', top: 3, right: 4 }} />}
                   {/* Ô lịch: số ngày cỡ 15 và một biểu tượng thay cho chữ cỡ 10 (đề xuất 3); chữ đầy đủ ở accessibilityLabel và ô chi tiết. */}
                   <Text maxFontSizeMultiplier={1.3} style={{ fontSize: T.label, fontWeight: '700', color: k && c.kind !== 'rest' ? C.text : C.textFaint }}>{day}</Text>
                   {k && <CellMark kind={c.kind} color={k.color} text={cellText(c, target)} />}
@@ -114,8 +115,8 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {reminders.length > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <Ionicons name="calendar" size={14} color={C.violet} />
-              <Text style={{ fontSize: T.small, color: C.textSoft }}>Lịch hẹn</Text>
+              <Ionicons name="calendar" size={14} color={C.primary} />
+              <Text style={{ fontSize: T.small, color: C.textSoft }}>Mốc dự kiến</Text>
             </View>
           )}
           {(['met', 'planned', 'rest', 'none', 'unsynced'] as const).map((kind) => (
@@ -135,23 +136,23 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
         <Card>
           <Text style={{ fontWeight: '700', fontSize: T.body, color: C.text }}>{fmtDate(selected)}</Text>
           {reminders.filter((r) => r.date === selected).map((r) => (
-            <View key={r.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: C.violetSoft, borderRadius: radius.m, padding: 12 }}>
-              <Ionicons name="calendar" size={18} color={C.violet} />
+            <View key={r.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: C.primarySoft, borderRadius: radius.m, padding: 12 }}>
+              <Ionicons name="calendar" size={18} color={C.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: C.text }}>{r.title}</Text>
                 <Text style={{ color: C.textSoft, fontSize: T.small }}>{r.body}</Text>
               </View>
             </View>
           ))}
-          {selected > today && !reminders.some((r) => r.date === selected) && <Muted>Chưa có lịch hẹn ngày này.</Muted>}
-          {selectedCell?.kind === 'unsynced' && <Muted>Điện thoại chưa có đủ dữ liệu của ngày này. Ứng dụng chưa tính là bỏ lỡ buổi điều trị.</Muted>}
+          {selected > today && !reminders.some((r) => r.date === selected) && <Muted>Chưa có mốc nào trong ngày này.</Muted>}
+          {selectedCell?.kind === 'unsynced' && <Muted>Điện thoại chưa có đủ dữ liệu của ngày này. Ứng dụng chưa tính là bỏ lỡ phiên điều trị.</Muted>}
           {selectedCell?.kind === 'none' && <Muted>Ngày có lịch nhưng thiết bị không ghi nhận phiên điều trị nào.</Muted>}
-          {selectedCell?.kind === 'over' && <Muted>Có phiên điều trị ngoài lịch hoặc nhiều hơn số lần của buổi. Hãy báo bác sĩ phụ trách.</Muted>}
-          {selectedCell?.kind === 'partial' && <Muted>Chưa điều trị đủ số lần của buổi.</Muted>}
+          {selectedCell?.kind === 'over' && <Muted>Có phiên điều trị ngoài lịch hoặc nhiều hơn số lần theo lịch. Hãy báo bác sĩ phụ trách.</Muted>}
+          {selectedCell?.kind === 'partial' && <Muted>Chưa điều trị đủ số lần theo lịch.</Muted>}
           {selectedCell?.kind === 'rest' && <Muted>Ngày nghỉ theo lịch, máy không phát.</Muted>}
-          {selectedCell?.kind === 'planned' && <Muted>Có buổi điều trị theo lịch.</Muted>}
+          {selectedCell?.kind === 'planned' && <Muted>Có phiên điều trị theo lịch.</Muted>}
           {/* Hôm nay chưa có phiên: nói rõ là có buổi và dữ liệu có thể chưa về, không ghi "Không có phiên" (cùng ý với cảnh báo đồng bộ ở Trang chủ). */}
-          {selectedCell?.kind === 'today' && daySessions.length === 0 && <Muted>{lastSyncDay !== today ? 'Hôm nay có buổi điều trị. Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.' : 'Hôm nay có buổi điều trị, thiết bị chưa ghi nhận lần điều trị nào.'}</Muted>}
+          {selectedCell?.kind === 'today' && daySessions.length === 0 && <Muted>{lastSyncDay !== today ? 'Hôm nay có phiên điều trị. Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.' : 'Hôm nay có phiên điều trị, thiết bị chưa ghi nhận lần điều trị nào.'}</Muted>}
           {daySessions.length === 0 && !['unsynced', 'rest', 'planned', 'today'].includes(selectedCell?.kind ?? '') && selected <= today && <Muted>Không có phiên điều trị.</Muted>}
           {daySessions.map((s) => {
             const n = note(s.sessionId);
@@ -201,13 +202,13 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
     try {
       await setSessionPain(sessionId, { painBefore: before, painAfter: after, ...flags });
       if (flags.rednessNextDay || flags.swellingNextDay) {
-        success('Đã ghi phản ứng da', 'Bác sĩ sẽ thấy ghi chú này trong hồ sơ của bạn. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+        success('Đã ghi phản ứng da', 'Ghi chú chỉ lưu trên thiết bị này. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
       } else if (!((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN)) {
-        success('Đã lưu cảm giác của buổi điều trị');
+        success('Đã lưu cảm giác của phiên điều trị');
       }
       onDone(true);
       if ((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN) {
-        notify('Mức đau cao', 'Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Có thể gửi thêm báo cáo triệu chứng cho bác sĩ.');
+        notify('Mức đau cao', 'Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Báo cáo trong ứng dụng không được gửi đến bác sĩ.');
       }
     } catch (e) {
       notify('Chưa lưu được', e instanceof Error ? e.message : String(e));
@@ -217,7 +218,7 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
     <View style={{ gap: space.s }}>
       <PainRow label="Đau trước phiên" value={before} onChange={setBefore} />
       <PainRow label="Đau sau phiên" value={after} onChange={setAfter} />
-      <Muted>0 = không đau, 10 = đau nhất. Có thể bỏ trống một trong hai.</Muted>
+      <Muted>Có thể bỏ trống một trong hai mức đau.</Muted>
       <Text style={{ fontSize: T.small, fontWeight: '600', color: C.text }}>Trong lúc điều trị</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Toggle label="Nóng rát" on={!!flags.burning} onPress={() => setFlags({ ...flags, burning: !flags.burning })} />
@@ -261,19 +262,7 @@ function PainRow({ label, value, onChange }: { label: string; value?: number; on
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: T.small, fontWeight: '600', color: C.text }}>{label}{value !== undefined ? `: ${value}/10` : ''}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-        {Array.from({ length: 11 }, (_, i) => (
-          <Pressable
-            key={i}
-            onPress={() => onChange(value === i ? undefined : i)}
-            accessibilityRole="radio"
-            accessibilityLabel={`${label} ${i}`}
-            accessibilityState={{ checked: value === i }}
-            style={{ width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: value === i ? C.primary : C.surfaceMuted }}>
-            <Text style={{ color: value === i ? C.onPrimary : C.text, fontWeight: '700' }}>{i}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <PainScale label={label} value={value} onChange={(n) => onChange(value === n ? undefined : n)} />
     </View>
   );
 }

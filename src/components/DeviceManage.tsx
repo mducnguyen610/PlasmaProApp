@@ -14,9 +14,9 @@ import { C, size, space, T } from '@/theme';
 
 /**
  * Giai đoạn B (CN4 D1, D3, D5, XN-09): việc của bác sĩ với máy: xem trạng thái, đánh dấu Đã khử khuẩn sau thu hồi (máy về Sẵn sàng),
- * chăm sóc máy, ghi đã xử lý lỗi. Không kết nối, không gửi lệnh xuống máy (D6). Thu hồi làm trên hồ sơ bệnh nhân giữ máy.
+ * chăm sóc máy, ghi đã xử lý lỗi. `readOnly`: quản trị viên xem cùng thẻ trạng thái, không có thao tác của bác sĩ. Không kết nối, không gửi lệnh xuống máy (D6). Thu hồi làm trên hồ sơ bệnh nhân giữ máy.
  */
-export function DeviceManageCard({ device }: { device: Device }) {
+export function DeviceManageCard({ device, readOnly }: { device: Device; readOnly?: boolean }) {
   const { setLifecycle, markCareDone, clearDeviceFault } = useStore();
   const { patient, account } = useLookups();
   const [note, setNote] = useState('');
@@ -48,21 +48,23 @@ export function DeviceManageCard({ device }: { device: Device }) {
         <View style={{ gap: 8 }}>
           <Notice tone="red" icon="warning-outline">{`Máy báo lỗi lúc ${fmtDateTime(device.fault.at)}. ${device.fault.message}`}</Notice>
           <InfoRow label="Bệnh nhân giữ máy khi xảy ra lỗi" value={faultOwner?.code ?? '—'} />
+          {readOnly ? <Muted>Bác sĩ phụ trách kiểm tra máy và ghi nhận cách xử lý.</Muted> : <>
           <Muted>Ứng dụng không gửi lệnh khắc phục đến máy. Hãy kiểm tra máy theo hướng dẫn của nhà sản xuất rồi ghi lại cách xử lý.</Muted>
           <Field label="Ghi chú xử lý lỗi" value={note} onChangeText={setNote} placeholder="Ví dụ: đã kiểm tra cáp, máy hoạt động lại" />
           <Button label="Ghi nhận đã xử lý lỗi" icon="checkmark-done-outline" variant="secondary" loading={working} disabled={!note.trim()} reason="Nhập ghi chú xử lý trước."
             onPress={() => confirm('Ghi nhận đã xử lý lỗi', 'Máy bỏ trạng thái Lỗi. Nhật ký máy giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />
+          </>}
         </View>
       )}
-      {(lc === 'returned' || lc === 'disinfected') && (
+      {!readOnly && (lc === 'returned' || lc === 'disinfected') && (
         <View style={{ gap: 8 }}>
           <Muted>Khử khuẩn theo hướng dẫn nhà sản xuất rồi đánh dấu; máy về Sẵn sàng. Đầu phát cũ không cấp lại.</Muted>
           <Button label={LIFECYCLE[lc].action!} icon="sparkles-outline" variant="secondary" loading={working}
             onPress={() => confirm(LIFECYCLE[lc].action!, `Ghi nhận ${device.code} đã khử khuẩn. Máy chuyển sang Sẵn sàng.`, () => run(() => setLifecycle(device.id, 'ready'), 'Máy đã sẵn sàng'), 'Xác nhận')} />
         </View>
       )}
-      {lc === 'in_use' && <Muted>Để thu hồi thiết bị, mở hồ sơ bệnh nhân đang giữ máy.</Muted>}
-      <Disclosure icon="construct-outline" title="Chăm sóc thiết bị" summary={CARE_ITEMS.map((c) => `${c.label}: ${device.care?.[c.id] ? fmtDate(device.care[c.id]) : 'chưa ghi'}`).join(' · ')}>
+      {!readOnly && lc === 'in_use' && <Muted>Để thu hồi thiết bị, mở hồ sơ bệnh nhân đang giữ máy.</Muted>}
+      {!readOnly && <Disclosure icon="construct-outline" title="Chăm sóc thiết bị" summary={CARE_ITEMS.map((c) => `${c.label}: ${device.care?.[c.id] ? fmtDate(device.care[c.id]) : 'chưa ghi'}`).join(' · ')}>
         {CARE_ITEMS.map((c) => (
           <View key={c.id} style={{ gap: 4, paddingVertical: 4 }}>
             <Text style={{ fontWeight: '600', color: C.text, fontSize: T.small }}>{c.label}</Text>
@@ -71,7 +73,7 @@ export function DeviceManageCard({ device }: { device: Device }) {
               onPress={() => confirm(c.label, 'Ghi nhận đã làm xong; bộ đếm của mục này bắt đầu lại từ 0.', () => run(() => markCareDone(device.id, c.id), 'Đã ghi'), 'Đã làm xong')} />
           </View>
         ))}
-      </Disclosure>
+      </Disclosure>}
     </Card>
   );
 }

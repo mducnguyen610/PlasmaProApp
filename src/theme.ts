@@ -199,8 +199,8 @@ export const shadow = {
 // 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
 export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
-/** Bóng cho nhóm ngoài cùng. Các ô lựa chọn bên trong vẫn dùng viền. */
-export const doctorGroup = { ...raised, borderRadius: radius.card } as const;
+/** Bóng cho nhóm ngoài cùng, dùng chung ba vai trò. Các ô lựa chọn bên trong vẫn dùng viền. */
+export const groupCard = { ...raised, borderRadius: radius.card } as const;
 export const doctorOption = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
 
 export const F = {
@@ -232,13 +232,15 @@ export const T = {
   timerLarge: 56,
 } as const;
 
-/** Bác sĩ dùng chữ nội dung 18. Cỡ chữ trợ năng vẫn áp dụng sau khi quy đổi. */
+/** Màn chưa đăng nhập dùng hệ số 1. Cỡ chữ trợ năng vẫn áp dụng sau khi quy đổi. */
 export const FONT_SCALE = 1;
-// Nút chính của bác sĩ dùng đúng tệp Bold. Mức 600 hiện dùng tệp Medium.
-export const primaryActionWeight = { doctor: '700', patient: '600', admin: '600', default: '600' } as const;
-export const ROLE_SCALE = { patient: FONT_SCALE, doctor: 1.125, admin: FONT_SCALE } as const;
+/** 22/12/2026: cả ba vai trò dùng chung thang chữ của giao diện bác sĩ (chữ nội dung 18). */
+export const APP_SCALE = 1.125;
+export const ROLE_SCALE = { patient: APP_SCALE, doctor: APP_SCALE, admin: APP_SCALE } as const;
+// Nút chính của ba vai trò dùng đúng tệp Bold. Mức 600 hiện dùng tệp Medium.
+export const primaryActionWeight = { doctor: '700', patient: '700', admin: '700', default: '600' } as const;
 export function displaySize(size: number, scale: number) {
-  if (scale === ROLE_SCALE.doctor) {
+  if (scale === APP_SCALE) {
     if (size <= T.small) return T.body;
     if (size === T.screenTitle) return T.stat;
     if (size === T.titleL) return T.screenTitle;

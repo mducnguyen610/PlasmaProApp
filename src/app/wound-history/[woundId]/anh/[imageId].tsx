@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
 import { View } from 'react-native';
 
@@ -29,6 +29,8 @@ export default function PhotoViewer() {
   if (!w || !p || (canView && !im)) return <NoAccess notFound />;
   if (!canView || !im) return <NoAccess />;
 
+  // Bệnh nhân xem ảnh ngay trong hồ sơ vết thương, thẻ Ảnh.
+  if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
   const doctor = me?.role === 'doctor';
   const title = doctor ? p.code + ' · ' + w.code : w.code;
   const visit = data.visits?.find(v => v.patientId === p.id && v.id === im.visitId);

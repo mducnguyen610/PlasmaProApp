@@ -30,7 +30,7 @@ async function run() {
       await page.setViewportSize({ width, height });
       for (const [name, menu, heading] of tabs) {
         await page.getByRole('tab', { name: new RegExp('^' + name + '(,|$)') }).click();
-        const actions = page.getByTestId('thao-tac-tab-bac-si').filter({ has: page.getByTestId(menu) });
+        const actions = page.getByTestId('thao-tac-tab').filter({ has: page.getByTestId(menu) });
         const bell = actions.getByTestId('chuong-thong-bao');
         await actions.waitFor();
         await page.waitForTimeout(350);

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
+import { AdminNotices, PatientNotices } from '@/components/RoleNotices';
 import { Button, Card, Disclosure, Empty, Header, LinkRow, ListCard, Screen, SectionTitle } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
@@ -17,6 +18,13 @@ import { space } from '@/theme';
  * 09/12/2026: thêm báo cáo bất thường (triệu chứng, sự cố máy) chưa xử lý, mở màn /reports/[id].
  */
 export default function Notifications() {
+  const { me } = useStore();
+  if (me?.role === 'patient') return <PatientNotices />;
+  if (me?.role === 'admin') return <AdminNotices />;
+  return <DoctorNotifications />;
+}
+
+function DoctorNotifications() {
   const { group } = useLocalSearchParams<{ group?: string }>();
   const [limit, setLimit] = useState(20);
   const { data, me } = useStore();

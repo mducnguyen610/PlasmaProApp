@@ -90,12 +90,12 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, result: 
     // Rời màn khi đang chạy: hỏi ngay trong chân màn, không có hộp thoại; nút Dừng vẫn thấy và không bị che.
     const d0 = p.dialogs.length;
     await back(p);
-    const askShown = (await p.getByTestId('leave-ask').count()) > 0 && await has(p, 'Rời màn theo dõi?');
+    const askShown = (await p.getByTestId('leave-ask').count()) > 0 && await has(p, 'Rời màn hình theo dõi?');
     const stopAfterAsk = [];
     for (const [w, h] of [[320, 640], [360, 740], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); const r = await visibleNoCover(p, 'Dừng phiên'); stopAfterAsk.push(`${w}x${h}:${r.ok ? 'thấy' : 'LỖI'} ${r.why}`); }
     await p.setViewportSize({ width: 360, height: 740 });
-    rec('TB7-13', 'Bấm quay lại khi đang điều trị: câu hỏi "Rời màn theo dõi?" hiện trong chân màn, không có hộp thoại; nút Dừng vẫn thấy, không bị che', askShown && p.dialogs.length === d0 && stopAfterAsk.every((x) => x.includes('thấy')), stopAfterAsk.join(', '));
-    await p.getByText('Ở lại màn theo dõi', { exact: true }).click(); await p.waitForTimeout(500);
+    rec('TB7-13', 'Bấm quay lại khi đang điều trị: câu hỏi "Rời màn hình theo dõi?" hiện trong chân màn, không có hộp thoại; nút Dừng vẫn thấy, không bị che', askShown && p.dialogs.length === d0 && stopAfterAsk.every((x) => x.includes('thấy')), stopAfterAsk.join(', '));
+    await p.getByText('Ở lại', { exact: true }).click(); await p.waitForTimeout(500);
     rec('TB7-14', 'Chọn "Ở lại": câu hỏi đóng, vẫn ở T02, đồng hồ vẫn chạy', (await p.getByTestId('leave-ask').count()) === 0 && await liveRunning(p), '');
     // Dừng: phản hồi chỉ theo bản tin máy gửi về.
     const stopBox = await p.getByText('Dừng phiên', { exact: true }).last().boundingBox();

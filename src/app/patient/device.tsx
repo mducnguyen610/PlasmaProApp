@@ -1,66 +1,95 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { DeviceView } from '@/components/DeviceView';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { AppIcon } from '@/components/AppIcon';
+import { NoAccess } from '@/components/Guard';
+import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
-import { Button, Card, Chip, Empty, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
-import { fmtDateTime } from '@/lib/format';
-import { monitorTarget } from '@/lib/monitorTarget';
+import { Button, Card, Chip, Empty, Header, InfoRow, Muted, Notice, Screen, Section } from '@/components/ui';
+import { recordMoment } from '@/lib/activityGroups';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
+import { confirm, notify, success } from '@/lib/dialog';
+import { CARE_ITEMS, careStatus } from '@/lib/maintenance';
+import { monitorTarget } from '@/lib/monitorTarget';
 import { useLookups, useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, numeric, size, space, T } from '@/theme';
+
+const LINK = {
+  connected: { label: 'Đã kết nối', tone: 'green' }, connecting: { label: 'Đang kết nối', tone: 'blue' },
+  error: { label: 'Lỗi kết nối', tone: 'red' }, idle: { label: 'Chưa kết nối', tone: 'gray' },
+} as const;
 
 /**
- * 30/11/2026: tab Thiết bị của bệnh nhân. Trên cùng là máy được giao và trạng thái kết nối, rồi phiên hôm nay cần nạp hoặc bắt đầu
- * (cùng danh sách Việc hôm nay ở Trang chủ, mỗi vết một khối), rồi lối báo sự cố thiết bị. Số liệu máy (DeviceView) ở dưới.
+ * Tab Thiết bị của bệnh nhân: máy được giao, lỗi và bước cần làm, phiên hôm nay, việc vệ sinh máy, lối báo sự cố.
+ * Không hiện thông số kỹ thuật. Trạng thái cáp lấy từ kết nối dùng chung của ứng dụng, chỉ đọc.
  */
 export default function PatientDevice() {
-  const { data, me } = useStore();
-  const { patient, device, woundsOf, coursePlan } = useLookups();
+  const { data, me, markCareDone } = useStore();
+  const { patient, device, woundsOf, coursePlan, sessionsOfPatient } = useLookups();
+  const today = useActivityDay();
   const p = patient(me?.patientId);
   const d = device(p?.deviceId);
   const tasks = usePatientToday(p?.id);
-  // Trạng thái cáp USB lấy từ kết nối dùng chung của ứng dụng (cùng kết nối với màn chuẩn bị phiên), chỉ đọc, không mở kết nối.
   const link = useDeviceLink();
-  const cable = link.state === 'connected' ? { label: 'Đã kết nối cáp', tone: 'green' as const } : link.state === 'connecting' ? { label: 'Đang kết nối', tone: 'blue' as const } : link.state === 'error' ? { label: 'Lỗi kết nối', tone: 'red' as const } : { label: 'Chưa kết nối cáp', tone: 'gray' as const };
-  const live = p ? (data.liveSessions ?? []).find((l) => l.patientId === p.id) : undefined;
-  const lastConn = d ? [...(data.deviceEvents ?? [])].filter((e) => e.deviceId === d.id && (e.kind === 'connect' || e.kind === 'disconnect')).sort((a, b) => b.at.localeCompare(a.at))[0] : undefined;
+  if (me?.role !== 'patient' || !p) return <NoAccess />;
+
+  const cable = link.state === 'connected' || link.state === 'connecting' || link.state === 'error' ? LINK[link.state] : LINK.idle;
+  const live = (data.liveSessions ?? []).find((l) => l.patientId === p.id);
+  const care = d ? CARE_ITEMS.map((it) => careStatus(it, sessionsOfPatient(p.id).filter((s) => s.deviceId === d.id), d.care?.[it.id])).filter((c) => c.due) : [];
+  const report = () => router.push({ pathname: '/report', params: { kind: 'device' } });
   const openMonitor = () => {
     if (live?.woundId) { router.push({ pathname: '/session-monitor', params: { woundId: live.woundId } }); return; }
-    const t = p ? monitorTarget(woundsOf(p.id).map((w) => ({ woundId: w.id, plan: coursePlan(w.id, { patientView: true }) }))) : { kind: 'none' as const };
+    const t = monitorTarget(woundsOf(p.id).map((w) => ({ woundId: w.id, plan: coursePlan(w.id, { patientView: true }) })));
     if (t.kind === 'monitor') router.push({ pathname: '/session-monitor', params: { woundId: t.woundId } });
     else if (t.kind === 'choose') router.push('/connect-device');
     else router.push('/session-monitor');
   };
+  const doCare = (id: string, label: string) => confirm(label, 'Xác nhận đã làm xong sau phiên gần nhất.', async () => {
+    try { await markCareDone(d!.id, id); success('Đã ghi nhận'); } catch (e) { notify('Chưa ghi được', e instanceof Error ? e.message : String(e)); }
+  }, 'Đã làm xong');
+
   return (
-    <Screen header={<Header home="/patient" title="Thiết bị" />}>
-      {/* Máy được giao và trạng thái kết nối. */}
-      <Card hero testID="may-duoc-giao">
-        <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Máy được giao</Text>
-        {d ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={{ flex: 1, color: C.text, fontSize: T.cardTitle, fontWeight: '800' }}>{d.code}</Text>
-              <Chip label={live ? 'Đang thực hiện phiên' : cable.label} tone={live ? 'teal' : cable.tone} />
-            </View>
-            <InfoRow label="Kết nối cáp gần nhất" value={lastConn ? `${lastConn.kind === 'connect' ? 'Kết nối' : 'Ngắt'} lúc ${fmtDateTime(lastConn.at)}` : 'Chưa có'} />
-            <Muted>Cắm cáp USB rồi chạm Nạp phác đồ ở phiên hôm nay.</Muted>
-          </>
-        ) : <Empty icon="plasma-device" text="Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách." />}
-      </Card>
-      {p && d && (
-        <>
-          <SectionTitle>Phiên hôm nay</SectionTitle>
-          <Card testID="n07-hom-nay">
-            {tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có phiên theo lịch.</Muted>}
-          </Card>
-        </>
-      )}
-      {/* 01/12/2026: hai nút phụ xếp dọc, toàn chiều ngang (như bác sĩ), để nhãn không bị ngắt dòng. "Đồng bộ gần nhất" ở thẻ máy bên dưới. */}
-      {p && d && <Button label="Theo dõi phiên điều trị" variant="secondary" icon="pulse-outline" onPress={openMonitor} />}
-      <Button label="Báo sự cố thiết bị" variant="secondary" icon="warning-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />
-      {d && <DeviceView device={d} level="patient" />}
+    <Screen rememberScroll="device" header={<Header title="Thiết bị" rightInline right={
+      <TabActions topic="device" title="Thiết bị" label="Thao tác khác trong mục Thiết bị" testID="menu-thiet-bi" items={[
+        ...(d ? [{ label: 'Theo dõi phiên điều trị', icon: 'pulse-outline' as const, testID: 'menu-theo-doi', onPress: openMonitor }] : []),
+        { label: 'Báo sự cố thiết bị', icon: 'warning-outline', testID: 'menu-bao-su-co', onPress: report },
+      ]} />} />}>
+      {!d ? <Card testID="may-duoc-giao"><Empty icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy liên hệ bác sĩ phụ trách." /></Card> : <Card testID="may-duoc-giao">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          <AppIcon name="plasma-device" size={size.icon.l} color={C.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.textSoft, fontSize: T.small }}>Máy được giao</Text>
+            <Text style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{d.code}</Text>
+          </View>
+          <Chip label={live ? 'Đang điều trị' : d.fault ? 'Có lỗi' : cable.label} tone={live ? 'teal' : d.fault ? 'red' : cable.tone} />
+        </View>
+        {d.fault && <View testID="may-loi" style={{ gap: space.m }}>
+          <Notice tone="red" icon="warning-outline">{`Máy báo lỗi ${recordMoment(d.fault.at, today)}. ${d.fault.message}`}</Notice>
+          <Text style={{ color: C.text }}>Hãy báo sự cố, rồi gọi cho bác sĩ phụ trách để được hướng dẫn.</Text>
+          <Button label="Báo sự cố thiết bị" icon="warning-outline" onPress={report} />
+        </View>}
+        <View>
+          <InfoRow label="Nhận dữ liệu gần nhất" value={d.lastSync ? recordMoment(d.lastSync, today) : 'Chưa có'} />
+          {d.tip && <InfoRow label="Đầu phát riêng của bạn" value={d.tip.code} />}
+        </View>
+      </Card>}
+
+      {d && <Section title="Phiên hôm nay" testID="n07-hom-nay">
+        <Card>{tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có phiên theo lịch.</Muted>}</Card>
+      </Section>}
+
+      {care.length > 0 && <Section title="Vệ sinh máy" testID="cham-soc-may">
+        {care.map(({ item }) => <Card key={item.id}>
+          <Text style={{ color: C.text, fontWeight: '700' }}>{item.label}</Text>
+          <Muted>{item.howTo}</Muted>
+          {item.doneBy === 'patient' ? <Button label="Tôi đã làm xong" icon="checkmark" variant="secondary" onPress={() => doCare(item.id, item.label)} />
+            : <Muted>Bác sĩ sẽ làm khi tái khám.</Muted>}
+        </Card>)}
+      </Section>}
+
+      {!d?.fault && <Button label="Báo sự cố thiết bị" variant="secondary" icon="warning-outline" onPress={report} />}
     </Screen>
   );
 }

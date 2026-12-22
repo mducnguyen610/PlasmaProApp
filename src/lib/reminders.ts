@@ -55,7 +55,7 @@ export function computeReminders(data: AppData, patientId: string, today: string
     }
   }
   if (plan && plan.endDate >= today) {
-    out.push({ id: `plan-${plan.id}`, date: plan.endDate, kind: 'plan', title: 'Bác sĩ xem lại đợt điều trị', body: `Ngày dự kiến của đợt v${plan.version} (${fmtDate(plan.endDate)}). Đợt kết thúc khi bác sĩ xác nhận vết thương đã liền, không tự dừng theo ngày.` });
+    out.push({ id: `plan-${plan.id}`, date: plan.endDate, kind: 'plan', title: 'Bác sĩ xem lại phác đồ', body: `Ngày dự kiến ${fmtDate(plan.endDate)}. Hãy tiếp tục theo lời dặn của bác sĩ.` });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

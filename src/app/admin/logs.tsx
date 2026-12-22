@@ -1,60 +1,65 @@
-import { notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+
+import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { AppIcon } from '@/components/AppIcon';
+import { NoAccess } from '@/components/Guard';
+import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-
-import { Chip, Empty, Header, LinkRow, ListCard, Screen, SectionTitle, Segmented } from '@/components/ui';
-import { groupErrorsByDay } from '@/lib/adminView';
-import { fmtDate, fmtDateTime } from '@/lib/format';
+import { Chip, Empty, Header, LookupRow, Muted, Screen, SearchField, Segmented } from '@/components/ui';
+import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
 import { useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, size, space } from '@/theme';
 
-type Filter = 'all' | 'open' | 'resolved';
+type Part = 'open' | 'resolved';
 
-// Q04 Quản trị: lỗi đồng bộ / lỗi hệ thống. Stage 6: lọc theo trạng thái, nhóm theo ngày (mới nhất trước), mở chi tiết từng bản ghi.
-// Không xóa hay sửa bản ghi; thao tác duy nhất vẫn là "Đánh dấu đã xử lý".
+/**
+ * Lỗi đồng bộ (Q04): việc chưa xử lý đứng trước, việc đã xử lý ở thẻ riêng; chia nhóm thời gian như danh sách bên bác sĩ.
+ * Bản ghi không xóa, không sửa được. Đánh dấu đã xử lý ở màn chi tiết, sau khi đã xem nội dung.
+ */
 export default function AdminLogs() {
-  const { data, resolveSyncError } = useStore();
-  const [filter, setFilter] = useState<Filter>('all');
+  const { data, me } = useStore();
+  const today = useActivityDay();
+  const [part, setPart] = useState<Part>('open');
+  const [query, setQuery] = useState('');
+  if (me?.role !== 'admin') return <NoAccess />;
+  const codeOf = (id?: string) => data.devices.find((d) => d.id === id)?.code;
   const open = data.syncErrors.filter((e) => !e.resolved).length;
-  const groups = groupErrorsByDay(data.syncErrors, filter);
-  const deviceCode = (id?: string) => data.devices.find((d) => d.id === id)?.code;
+  const q = query.trim().toLocaleLowerCase('vi');
+  const rows = data.syncErrors.filter((e) => (part === 'open') === !e.resolved)
+    .filter((e) => !q || e.message.toLocaleLowerCase('vi').includes(q) || !!codeOf(e.deviceId)?.toLocaleLowerCase('vi').includes(q))
+    .sort((a, b) => b.at.localeCompare(a.at));
   return (
-    <Screen header={<Header home="/admin" title="Lỗi đồng bộ" />}>
-      {data.syncErrors.length > 0 && (
-        <Segmented<Filter> value={filter} onChange={setFilter} options={[
-          { value: 'all', label: `Tất cả (${data.syncErrors.length})` },
-          { value: 'open', label: `Chưa xử lý (${open})` },
-          { value: 'resolved', label: 'Đã xử lý' },
-        ]} />
-      )}
-      {groups.length === 0 && (
-        <Empty icon="checkmark-done-outline" text={data.syncErrors.length === 0 ? 'Không có lỗi.' : filter === 'open' ? 'Không còn lỗi chưa xử lý.' : 'Chưa có lỗi nào được đánh dấu đã xử lý.'} />
-      )}
-      {groups.map((g) => (
-        <View key={g.day} style={{ gap: 8 }}>
-          {/* Stage 9A (bố cục riêng Q04): tiêu đề ngày có số lỗi và số lỗi chưa xử lý của ngày đó ở cuối dòng, để thấy ngày nào còn việc. */}
-          <SectionTitle right={<Text style={{ color: g.items.some((e) => !e.resolved) ? C.red : C.textSoft, fontSize: T.small, fontWeight: '600' }}>
-            {`${g.items.length} lỗi${g.items.some((e) => !e.resolved) ? `, ${g.items.filter((e) => !e.resolved).length} chưa xử lý` : ''}`}</Text>}>{fmtDate(g.day)}</SectionTitle>
-          <ListCard>
-            {g.items.map((e) => (
-              <View key={e.id} style={{ gap: 4, paddingVertical: 8 }}>
-                <LinkRow testID={`loi-${e.id}`} icon={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'} tone={e.resolved ? 'green' : 'red'}
-                  title={e.message} sub={`${fmtDateTime(e.at)}${deviceCode(e.deviceId) ? ` · ${deviceCode(e.deviceId)}` : ''}`}
-                  below={<Chip label={e.resolved ? 'Đã xử lý' : 'Chưa xử lý'} tone={e.resolved ? 'green' : 'red'} />}
-                  accessibilityLabel={`${e.message}, ${fmtDateTime(e.at)}, ${e.resolved ? 'đã xử lý' : 'chưa xử lý'}. Mở chi tiết`}
-                  onPress={() => router.push({ pathname: '/admin-log/[id]', params: { id: e.id } })} />
-                {!e.resolved && (
-                  <Pressable onPress={async () => { try { await resolveSyncError(e.id); success('Đã đánh dấu lỗi là đã xử lý'); } catch (x) { notify('Chưa đánh dấu được', x instanceof Error ? x.message : String(x)); } }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingLeft: 48 }}>
-                    <Text style={{ color: C.primary, fontWeight: '600' }}>Đánh dấu đã xử lý</Text>
-                  </Pressable>
-                )}
+    <Screen rememberScroll={`logs-${part}`} header={<Header title="Lỗi đồng bộ" rightInline right={
+      <TabActions topic="logs" title="Lỗi đồng bộ" label="Thao tác khác trong mục Lỗi đồng bộ" testID="menu-loi" items={[
+        { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', testID: 'chan-doan-ket-noi', onPress: () => router.push('/device-diagnostics') },
+      ]} />} />}>
+      <Segmented<Part> value={part} onChange={setPart} options={[
+        { value: 'open', label: `Chưa xử lý (${open})` }, { value: 'resolved', label: `Đã xử lý (${data.syncErrors.length - open})` },
+      ]} />
+      <SearchField label="Tìm theo nội dung lỗi hoặc mã máy" placeholder="Tìm nội dung, mã máy" value={query} onChangeText={setQuery} />
+      {!rows.length && <Empty icon={q ? 'search' : 'checkmark-done-outline'} text={q ? 'Không tìm thấy lỗi phù hợp.' : part === 'open' ? 'Không còn lỗi chưa xử lý.' : 'Chưa có lỗi nào được đánh dấu đã xử lý.'} />}
+      {rows.length > 0 && <View>
+        {byPeriod(rows, (e) => activityTime(e.at), today).map((g, i) => <View key={g.label}>
+          <ActivityHeading label={g.label} count={g.items.length} first={i === 0} />
+          <ActivityCard>{g.items.map((e) => {
+            const code = codeOf(e.deviceId);
+            const st = e.resolved ? 'Đã xử lý' : 'Chưa xử lý';
+            return <LookupRow key={e.id} testID={`loi-${e.id}`} accessibilityLabel={[e.message, code, recordMoment(e.at, today), st, 'Mở chi tiết'].filter(Boolean).join(', ')}
+              onPress={() => router.push({ pathname: '/admin-log/[id]', params: { id: e.id } })}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
+                <AppIcon name={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'} size={size.icon.l} color={e.resolved ? C.green : C.red} />
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Text style={{ color: C.text, fontWeight: '600' }}>{e.message}</Text>
+                  <Muted>{[code, recordMoment(e.at, today)].filter(Boolean).join(' · ')}</Muted>
+                  <View style={{ flexDirection: 'row' }}><Chip label={st} tone={e.resolved ? 'green' : 'red'} /></View>
+                </View>
               </View>
-            ))}
-          </ListCard>
-        </View>
-      ))}
+            </LookupRow>;
+          })}</ActivityCard>
+        </View>)}
+      </View>}
     </Screen>
   );
 }
