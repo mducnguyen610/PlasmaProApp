@@ -7,9 +7,9 @@ export const ANGLES = ['Chính diện', 'Nghiêng trái', 'Nghiêng phải', 'T�
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
-  if (mode !== 'sections') return ANGLES[index] + (mode === 'large' ? ' · Trọn vết và 2 tem' : ' · Trọn vết và tem');
+  if (mode !== 'sections') return { title: ANGLES[index], detail: mode === 'large' ? 'Lấy trọn vết và 2 tem' : 'Lấy trọn vết và 1 tem' };
   const part = index === 0 ? 'Bắt đầu từ bờ trái' : index === 4 ? 'Giữ vùng chung và bờ cuối' : 'Dịch sang phải, giữ vùng chung';
-  return `Phần ${index + 1}/5 · ${part} · 2 tem`;
+  return { title: `Phần ${index + 1}/5`, detail: `${part} · 2 tem` };
 }
 
 export function distinct(a: Point[], b: Point[]) {

@@ -61,8 +61,8 @@ export function useMarkInk() {
  * 09/12/2026: khung ảnh dùng chung cho các màn đánh dấu. Giữ đúng tỉ lệ ảnh gốc nên tọa độ chạm đổi thẳng sang 0..1 của ảnh gốc;
  * mở lại hoặc xoay màn hình vẫn vẽ đúng chỗ. onTap nhận điểm chạm; children là các tay nắm (đầu mút đường đo).
  */
-export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID, label, prompt }: {
-  uri: string; width: number; height: number; marks: PhotoMarks; prompt?: ReactNode; onTap?: (p: Point, size: { w: number; h: number }) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
+export function MarkedPhoto({ uri, width, height, compact, marks, onTap, children, testID, label, prompt }: {
+  uri: string; width: number; height: number; compact?: boolean; marks: PhotoMarks; prompt?: ReactNode; onTap?: (p: Point, size: { w: number; h: number }) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
 }) {
   const ratio = width && height ? width / height : 4 / 3;
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -75,7 +75,7 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
     {k.lined ? <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={k.underlay} strokeWidth={(on ? 0.018 : 0.012) / zoom} strokeDasharray={on ? undefined : '0.02,0.012'} /> : null}
     <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={(on ? 0.01 : 0.006) / zoom} strokeDasharray={on ? undefined : '0.02,0.012'} />
   </> : null;
-  return <><MarkingFrame ratio={ratio} zoom={zoom} compact={!!prompt}><View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+  return <><MarkingFrame ratio={ratio} zoom={zoom} compact={compact || !!prompt}><View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     onStartShouldSetResponder={() => !!onTap}
     onResponderGrant={({ nativeEvent: e }) => { down.current = [e.pageX, e.pageY]; }}
     onResponderMove={({ nativeEvent: e }) => {

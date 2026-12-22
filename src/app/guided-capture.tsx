@@ -488,6 +488,7 @@ export default function CaptureFlow() {
   // ---- 16/12/2026: bộ ảnh ----
   const coverageScreen = sections && name === 'set' && shots.length === SET_MAX && (!covered || reviewedSet !== shotKey);
   const position = retakeKey ? shots.findIndex(s=>s.key===retakeKey) : shots.length;
+  const guidance = position >= 0 && position < SET_MAX ? shotInstruction(mode ?? 'standard', position) : undefined;
   const preparing = !mode && !restoring && name === 'capture';
   const representative = shots.find(s => s.key === measuredKey);
   const currentFrame = revisedFrame ?? editIm?.capture?.framing ?? representative?.capture.framing;
@@ -1134,7 +1135,7 @@ export default function CaptureFlow() {
             previous={sections && position>0 ? shots[position-1]?.uri : undefined}
             direction={mode === 'sections' ? (position ? 'arrow-forward-outline' : undefined)
               : ([undefined, 'arrow-back-outline', 'arrow-forward-outline', 'arrow-up-outline', 'arrow-down-outline'] as const)[position]}
-            instruction={shotInstruction(mode ?? 'standard',position)} /> : null}
+            instruction={guidance?.detail} /> : null}
           {setMode && resumedAt && !restoring && !shotMsg && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
         </>;
       case 'set':
@@ -1301,7 +1302,7 @@ export default function CaptureFlow() {
           {errText}
         </>;
         return <>
-          <MarkedPhoto testID="anh-kiem-chung" uri={photo!.uri} width={photo!.width} height={photo!.height}
+          <MarkedPhoto compact={!!currentFrame && !remeasure && screenHeight < 700} testID="anh-kiem-chung" uri={photo!.uri} width={photo!.width} height={photo!.height}
             marks={{ ...marksFor('verify'), ...(ab && remeasure ? { length: ab, active: 'length' as const } : {}) }} label="Ảnh có các dấu đã đặt">
             {ab && remeasure ? size => (['a','b'] as const).map(k => <View key={k} pointerEvents="box-none" style={{position:'absolute',inset:0}}>
               <EndHandle label={'Điểm ' + k.toUpperCase()} point={ab[k]} size={size} color={K.primary} onMove={p => setAB({ ...ab, [k]: p })} />
@@ -1310,8 +1311,10 @@ export default function CaptureFlow() {
           </MarkedPhoto>
           {currentFrame && !sections && <Card>
             <SectionTitle>{estText ?? 'Chưa có đường viền để tính diện tích'}</SectionTitle>
+            <View testID="doi-chieu-tem">
             {comparisons.map((v,i) => <InfoRow key={i} label={'Tem đối chiếu ' + (i+2)} value={v && stampEst?.areaCm2 ?
               formatAreaDisplay(v) + ' · Lệch ' + formatAreaDisplay(Math.abs(v-stampEst.areaCm2)) : 'Cần kiểm tra lại'} />)}
+            </View>
             <Muted>Ước tính theo tem chính. Nếu thấy chênh lệch bất thường, hãy kiểm tra tem và đường viền.</Muted>
             {remeasure && <>
               {!!distance && <Muted>{'AB = ' + distance.toFixed(2).replace('.',',') + ' cm. Kéo A hoặc B để chỉnh khoảng cách đối chiếu.'}</Muted>}
@@ -1736,7 +1739,7 @@ export default function CaptureFlow() {
         <Button label="Bắt đầu lại" icon="refresh-outline" variant="secondary" onPress={restart} style={{ flex: 1 }} />
       </View>
     </Card> : null}
-    {setMode && !candidate && !preparing && !restoring && name === 'capture' && (shots.length > 0 || !cameraActions?.needsPermission) ? <ShotStrip shots={shots} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={setPickedShot} /> : null}
+    {setMode && !candidate && !preparing && !restoring && name === 'capture' && (shots.length > 0 || !cameraActions?.needsPermission) ? <ShotStrip shots={shots} instructionTitle={guidance?.title} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={setPickedShot} /> : null}
     {resumeDraft ? null : body}
   </Screen></Spotlight></SurfaceContext.Provider></FontScaleContext.Provider>;
 }

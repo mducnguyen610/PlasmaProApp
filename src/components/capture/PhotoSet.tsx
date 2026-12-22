@@ -12,13 +12,13 @@ import { numeric, primaryActionWeight, T } from '@/theme';
 export interface ShotView { key: string; uri: string }
 
 /** Dải 5 ô phía trên ảnh. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, activeKey, checking, locked = false, selectedKey, onPress }: {
-  shots: ShotView[]; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
+export function ShotStrip({ shots, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
+  shots: ShotView[]; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
-  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n < MAX ? `Cần thêm ${MAX - n} ảnh` : `Đã đủ ${MAX} ảnh`;
+  const hint = instructionTitle ?? (activeKey ? 'Chụp lại ô đã đánh dấu' : n < MAX ? `Cần thêm ${MAX - n} ảnh` : `Đã đủ ${MAX} ảnh`);
   return <View testID="dai-anh" style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{index >= 0 ? `Ảnh ${index + 1} / ${n}` : `${n}/${MAX} ảnh`}</Text>
