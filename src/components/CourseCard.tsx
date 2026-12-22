@@ -17,9 +17,10 @@ export function PhaseList({ plan, current }: { plan: TreatmentPlan; current?: nu
       {ps.map((p, i) => {
         const on = i === current;
         return (
-          <View key={i} accessible accessibilityLabel={`Giai đoạn ${i + 1}: ${phaseLabel(p)}, từ ${fmtDate(p.from)} đến ${fmtDate(p.to)}${on ? ', đang áp dụng' : ''}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 12, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : C.surfaceMuted }}>
+          <View key={i} accessible accessibilityLabel={`Giai đoạn ${i + 1}: ${phaseLabel(p)}, từ ${fmtDate(p.from)} đến ${fmtDate(p.to)}${on ? ', đang áp dụng' : ''}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: 12, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : C.surfaceMuted }}>
             <Text style={{ fontWeight: '700', color: on ? C.primary : C.textSoft, width: 22 }}>{i + 1}</Text>
-            <View style={{ flex: 1 }}>
+            {/* Chữ hệ thống lớn: nhãn "Hiện tại" xuống dòng để ngày không bị ngắt giữa chừng. */}
+            <View style={{ flex: 1, minWidth: 110 }}>
               <Text style={{ fontWeight: '600', color: C.text }}>{phaseLabel(p)}</Text>
               <Text style={{ fontSize: T.caption, color: C.textSoft }}>{fmtDate(p.from)} đến {fmtDate(p.to)}</Text>
             </View>

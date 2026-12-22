@@ -88,7 +88,8 @@ function serve(dir) {
 async function open(browser, base, role, { width = 390, height = 844, seed, scale = 1 } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, locale: 'vi-VN', hasTouch: true, permissions: ['camera'] });
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(NOW);
+  // Đồng hồ vẫn chạy: khóa chống bấm hai lần và thời gian chờ của nút dùng performance.now.
+  await page.clock.install({ time: NOW });
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e.message).split('\n')[0]));
   await page.goto(base + '/'); await page.waitForTimeout(700);
@@ -103,7 +104,7 @@ async function open(browser, base, role, { width = 390, height = 844, seed, scal
     return {
       patient: me.patientId, wound: d.wounds.find((w) => w.patientId === me.patientId)?.id,
       session: d.sessions.find((s) => s.patientId === me.patientId)?.sessionId, doctor: d.accounts.filter((a) => a.role === 'doctor').at(-1).id,
-      device: d.devices[0].id, log: d.syncErrors[0]?.id, criterion: (crit?.groups || crit?.criteria || [])[0]?.id || 'size-area',
+      device: d.devices[0]?.id, log: d.syncErrors[0]?.id, criterion: (crit?.groups || crit?.criteria || [])[0]?.id || 'size-area',
     };
   }, KEY);
   const go = async (url, t = 900) => { await page.goto(base + url); await page.waitForTimeout(t); };

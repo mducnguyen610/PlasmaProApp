@@ -63,7 +63,7 @@ export default function Compare() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back help={me.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+      <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
         <Empty icon="images-outline" text={byVisit ? 'Cần hai lần khám có ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
@@ -135,7 +135,7 @@ export default function Compare() {
 
   return (
     <Screen
-      header={<Header back help={me.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
+      header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
       footer={
         <BottomActionBar>
           {[A, B].map((im, i) => (
