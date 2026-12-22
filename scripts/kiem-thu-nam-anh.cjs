@@ -153,6 +153,11 @@ const large = process.env.STANDARD !== '1';
      if(!await p.getByTestId('ve-vien-moi').count()) await click(await btn('Chỉnh đường viền').count()?'Chỉnh đường viền':'Khoanh thủ công');
      await draw(.21); await shot('draw'); await click('Lưu đường viền'); await click('Tiếp');
    } else await click('Xác nhận đường viền');
+   if(large) {
+     const result = await p.getByTestId('doi-chieu-tem').boundingBox();
+     const action = await btn('Đo lại').boundingBox();
+     assert.ok(result && action && result.y + result.height <= action.y, 'Tem đối chiếu phải nằm trên nút Đo lại');
+   }
    await shot('estimate'); await click('Đo lại'); await info(); await shot('area');
    assert.match(await p.locator('body').innerText(),/AB =/);
    if(process.env.RECHECK) {
