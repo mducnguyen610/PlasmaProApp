@@ -29,23 +29,23 @@ const pages = [
 // Tóm tắt bằng chữ theo thứ tự trang để đọc được ở cỡ chữ của điện thoại.
 const summaries: readonly (readonly [string, readonly string[]])[] = [
   ['Chụp 5 ảnh và đánh giá vết thương', ['Mỗi bộ gồm 5 ảnh của một vết thương, xếp theo thời điểm chụp.', 'Đo và gán nhãn trên một ảnh đại diện.']],
-  ['Mục lục', ['Trang 3–7 hướng dẫn dán tem, chụp, chọn ảnh và hiệu chuẩn.', 'Trang 8–12 hướng dẫn vẽ, đo và gán nhãn mô.', 'Trang 13–14 hướng dẫn lưu và đánh giá.']],
+  ['Mục lục', ['Trang 3–7 hướng dẫn dán tem, chụp, chọn ảnh và hiệu chuẩn.', 'Trang 8–12 hướng dẫn vẽ, đo và gán nhãn mô.', 'Trang 13–14 hướng dẫn điền phiếu và lưu.']],
   ['Chuẩn bị tem', lessons.capture.quick],
   ['Chụp 5 góc nhìn', lessons.capture.steps],
   [lessons.fit.title, lessons.fit.quick],
   [lessons.set.title, lessons.set.quick],
   [lessons.calib.title, lessons.calib.quick],
-  [lessons.target.title, lessons.target.quick],
   [lessons.outline.title, lessons.outline.quick],
   ['Vẽ đường bao', lessons.outline.steps.slice(1)],
-  [lessons.verify.title, lessons.verify.quick],
+  ['Đối chiếu diện tích', lessons.verify.quick],
+  ['Đo lại', lessons.verify.steps],
   [lessons.tissue.title, lessons.tissue.quick],
   [lessons.review.title, lessons.review.quick],
-  ['Hoàn thành phiếu', lessons.review.steps],
+  ['Lưu ảnh và phiếu', lessons.review.steps],
 ];
 const firstPage: Partial<Record<Topic, number>> = {
-  select: 3, visit: 3, capture: 3, fit: 5, set: 6, photo: 6, calib: 7, target: 8, outline: 9,
-  verify: 11, tissue: 12, region: 12, edit: 13, review: 13, assess: 14,
+  select: 3, visit: 3, capture: 3, fit: 5, set: 6, photo: 6, calib: 7, outline: 8,
+  verify: 10, tissue: 12, region: 12, edit: 13, review: 13, assess: 13,
 };
 
 export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean }) {

@@ -293,7 +293,7 @@ export interface CaptureSet {
  * Tiếp tục đúng bệnh nhân, vết thương (hoặc vị trí vết mới) và lần khám; lưu bộ ảnh thì xóa nháp.
  */
 export interface CaptureSetDraft {
-  annotation?: { captureId: string; state: string };
+  annotation?: { captureId: string; state: string; criteria?: import('./criteriaAssessment').CriteriaDraft };
   id: string;
   by: string;
   /** Tham số mở buồng chụp (luồng, bệnh nhân, vết, vị trí, nguyên nhân, lần khám) để mở lại đúng ngữ cảnh. */

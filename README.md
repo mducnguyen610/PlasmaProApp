@@ -17,15 +17,18 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 1. Quét mã thử nghiệm hoặc chọn hồ sơ đã lưu. Khi tạo hồ sơ bằng mã, ghi tuổi tại ngày ghi nhận và giới tính.
 2. Chọn vết thương hoặc tìm vị trí mới bằng từ khóa, ví dụ “got trai”. Ghi nguyên nhân, mức xác nhận và thời điểm xuất hiện.
 3. Dán tem 15 × 15 mm và chụp trực tiếp đủ 5 ảnh của cùng vết thương. Vết lớn cần thấy trọn bờ và ít nhất hai tem trong mỗi ảnh.
-4. Chọn ảnh đại diện, kiểm tra từng tem và chạm bên trong vết thương. Kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.
-5. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
-6. Khoanh vùng mô và chọn **Lưu và đánh giá**. Phiếu của bộ ảnh được mở ngay, có thể tiếp tục từ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
+4. Chọn ảnh đại diện, kiểm tra từng tem và xác nhận hiệu chuẩn.
+5. Kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.
+6. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
+7. Khoanh và xác nhận từng vùng mô rồi chọn **Điền phiếu**.
+8. Điền đủ các mục bắt buộc và kế hoạch theo dõi.
+9. Chọn **Lưu ảnh và phiếu** để ghi cả bộ ảnh và phiếu vào hồ sơ. Trước đó, ứng dụng chỉ giữ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
 
 Mỗi bộ ảnh được lưu riêng, kể cả khi chụp cùng vết thương nhiều lần trong ngày. Lịch sử xếp theo giờ chụp sớm nhất trong bộ. Đổi ảnh đại diện hoặc hoàn thành phiếu sau đó vẫn giữ nguyên mốc chụp.
 
 ## Gợi ý đường viền bằng V5
 
-Bản Android có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, chạm vào vết thương, kiểm tra đường viền rồi xác nhận hoặc chỉnh sửa. Nếu không có gợi ý phù hợp, chọn **Khoanh thủ công**.
+Bản Android có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, kiểm tra đường viền gợi ý rồi xác nhận hoặc chỉnh sửa. Nếu có nhiều vùng, chọn vùng phù hợp. Khi thiếu gợi ý, di ngón tay theo bờ để vẽ trực tiếp.
 
 V5 chưa được kiểm chứng lâm sàng. Tem 15 × 15 mm dùng để quy đổi diện tích sau khi xác nhận đường viền. Expo Go trên iPhone và bản web vẫn dùng bộ dò màu thử nghiệm. Xem [cách kiểm tra V5 và các giới hạn](modules/plasma-seg/README.md).
 

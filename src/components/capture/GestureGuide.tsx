@@ -36,7 +36,7 @@ export const captions = {
 } as const;
 export type Gesture = keyof typeof captions;
 const clips: Partial<Record<Topic, Gesture[]>> = {
-  fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], target: ['target'], head: ['head'],
+  fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], head: ['head'],
   outline: ['free', 'pinch', 'zoom'],
   tissue: ['free', 'pinch', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
   verify: ['verify'], tools: ['zoom', 'pan', 'drag'], album: ['pinch', 'pan', 'swipe'], photo: ['pinch', 'pan'],
