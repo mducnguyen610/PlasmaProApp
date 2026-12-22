@@ -47,7 +47,8 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | --- | --- | --- |
 | Chụp ảnh | Vị trí, mã bệnh nhân, mã vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng lần khám | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
-| Hiệu chuẩn, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
+| Kiểm tra ảnh | Phạm vi và tem | Với ảnh trọn vết, “Dùng ảnh này” xác nhận luôn vị trí tem. Khi không nhận diện được, cho phép chỉnh tem hoặc bỏ qua có lý do. |
+| Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
@@ -389,8 +390,7 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `
 
 ### Hướng dẫn động tác của bác sĩ
 
-- Minh họa nằm trong câu nhắc dưới ảnh hoặc trong mục trợ giúp. Dùng hình mẫu độc lập, không vẽ lên ảnh bệnh nhân hay sửa tọa độ đánh dấu.
-- Trong buồng chụp, minh họa tự chạy lần đầu dùng công cụ trong phiên ứng dụng, mỗi lượt 2,7 giây, tối đa hai lượt. Chạm vào ảnh để thao tác sẽ dừng minh họa. Câu nhắc vẫn hiện.
-- Mở dấu hỏi để xem lại. Dùng Trước và Tiếp để chuyển thao tác. Mỗi lượt minh họa chi tiết dài 5,4 giây. Khi bật giảm chuyển động, giữ hình tĩnh và chỉ dẫn chữ.
-- Khi đánh dấu, dùng nút mức phóng. Chỉ minh họa thao tác tách hai ngón trong trình xem ảnh có hỗ trợ.
-- Kiểm tra trên bản web bằng `node scripts/kiem-thu-dong-tac.cjs http://localhost:8090` và `node scripts/kiem-thu-huong-dan.cjs http://localhost:8090`.
+- Lớp hướng dẫn làm tối màn hình và giữ sáng vùng thao tác. Hình mẫu chuyển động nằm trên thẻ hướng dẫn riêng. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
+- Mặc định bật. Hiện một lần cho từng thao tác trong lần mở buồng chụp. Công tắc “Hướng dẫn thao tác” trong menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
+- Chỉ hướng dẫn đánh dấu bốn góc trong trình chỉnh tem thủ công. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
+- Kiểm thử web bằng `scripts/kiem-thu-dong-tac.cjs`, `scripts/kiem-thu-gop-tem.cjs` và `scripts/kiem-thu-huong-dan.cjs`. Tạo ảnh hình học cho bài thử tem bằng `scripts/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.

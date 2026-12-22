@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
@@ -19,8 +19,8 @@ const messages = {
   skipped: 'Ảnh này không dùng tem.',
 };
 
-export function StampEditor({ uri, width, height, corners, status, compact }: {
-  compact?: boolean; uri: string; width: number; height: number; corners: Point[];
+export function StampEditor({ uri, width, height, corners, status, compact, action }: {
+  action?: ReactNode; compact?: boolean; uri: string; width: number; height: number; corners: Point[];
   status: StampResult['status'] | 'scanning' | 'saved' | 'skipped';
 }) {
   const ratio = width && height ? width / height : 4 / 3;
@@ -37,7 +37,10 @@ export function StampEditor({ uri, width, height, corners, status, compact }: {
         </Svg>}
       </View>
     </MarkingFrame>
-    <View style={{ alignItems: 'center' }}><ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} /></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+      <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
+      {action ? <View style={{ flexShrink: 1 }}>{action}</View> : null}
+    </View>
     {!compact && <StepPrompt gesture={corners.length === 4 ? zoom === 1 ? 'zoom' : 'pan' : undefined} testID="cau-nhac-hieu-chuan" text={prompt} tone={corners.length === 4 ? 'done' : status === 'scanning' || status === 'skipped' ? 'todo' : 'warn'} />}
   </View>;
 }

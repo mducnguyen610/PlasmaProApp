@@ -1,5 +1,5 @@
 // 15/12/2026 (PR 98, cập nhật theo yêu cầu 12:01 và 12:03 của chủ dự án): kiểm thử web cho
-//  - màn Hiệu chuẩn: nhận diện tem tự động, xác nhận và lưu nháp.
+//  - màn Kiểm tra ảnh: nhận diện tem tự động, xác nhận và lưu nháp.
 //  - tab Đánh giá: lần khám mới nhất chưa đo; ảnh bìa thẻ vết ngang, dọc, vuông (contain, nhãn không đè ảnh);
 //  - lịch phác đồ: chú giải đủ trạng thái, chạm ngày xem chi tiết; so sánh ảnh xoay 90/180/270;
 //  - ba vai trò ở 360 × 800, 390 × 844, 430 × 932 sau khi đổi FONT_SCALE về 1,0.
@@ -25,7 +25,7 @@ const check = async (id, ok, note = '') => { results.push({ id, ok: !!ok, note }
 const want = (k) => !ONLY || ONLY.split(',').includes(k);
 
 async function session(user = 'bacsi', W = 390, H = 844, extra = '') {
-  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(MEDIA, 'wound.y4m')}`] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(MEDIA, 'wound.y4m')}`] });
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, locale: 'vi-VN', permissions: ['camera'] });
   const p = await ctx.newPage();
   await p.clock.setFixedTime(NOW);
@@ -47,6 +47,7 @@ async function session(user = 'bacsi', W = 390, H = 844, extra = '') {
   const shot = async (name, id) => { if (id && (await has(id))) await tid(id).screenshot({ path: path.join(SHOTS, name + '.png') }); else await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
   await require('./chon-vai-tro.cjs')(p, user);
+  await p.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
   const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
   if (user === 'bacsi') await patch(seed().replace(/return d;\s*$/, `${extra}\n  return d;`));
   return { b, p, vis, tid, has, text, go, clickId, btn, click, patch, store, overflow, step, box, tapAt, shot };
@@ -61,8 +62,10 @@ async function walkTo(s, name, max = 12) {
   for (let i = 0; i < max; i++) {
     const st = await s.step();
     if (st === name) return true;
-    if (st === 'Kiểm tra ảnh') { if (await s.has('khung-within')) await s.clickId('khung-within', 300); await s.click(/^Dùng ảnh này$/, 900); }
-    else if (st === 'Hiệu chuẩn') { if (!(await s.click(/^Tiếp$/, 800))) { await s.click(/^Bỏ qua hiệu chuẩn$/, 300); await s.click(/^Không có tem$/, 800); } }
+    if (st === 'Kiểm tra ảnh') {
+      if (await s.has('khung-within')) await s.clickId('khung-within', 700);
+      if (!(await s.click(/^Dùng ảnh này$/, 900))) { await s.click(/^Bỏ qua hiệu chuẩn$/, 450); await s.click(/^Không có tem$/, 800); }
+    }
     else if (st === 'Chọn điểm trên vết') { if (!(await s.has('dau-chon-vet'))) await s.tapAt('anh-chon-vet', 0.45, 0.5); await s.click(/^Xác nhận điểm$/, 800); }
     else if (st === 'Xác định hướng đầu') await s.click(/^Bỏ qua hướng đầu$/, 800);
     else if (st === 'Đường viền') { if (await s.click(/^Khoanh lại$/, 800)) { await s.click(/^Lưu đường viền$/, 700); await s.click(/^Tiếp$/, 800); } else if (!(await s.click(/^Tiếp$/, 800))) if (!(await s.click(/^Xác nhận đường viền$/, 800))) { await s.click(/^Khoanh thủ công$/, 800); await s.click(/^Lưu đường viền$/, 700); await s.click(/^Tiếp$/, 800); } }
@@ -77,14 +80,13 @@ async function walkTo(s, name, max = 12) {
 }
 
 (async () => {
-  // ===== HC. Màn Hiệu chuẩn trên ảnh dựng sẵn 1600 × 900, tem 20 × 20 mm (200 px) xoay 20°, sát mép phải =====
+  // ===== HC. Màn Kiểm tra ảnh trên ảnh dựng sẵn 1600 × 900, tem 20 × 20 mm (200 px) xoay 20°, sát mép phải =====
   if (want('hc')) {
     const s = await session('bacsi', 390, 844, TEM_IMG);
     await s.go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2400);
-    await s.click(/^Dùng ảnh này$/, 900);
     await s.p.getByTestId('vung-tem').last().waitFor();
-    await check('HC-01 tự nhận diện tem, không yêu cầu chấm góc', (await s.step()) === 'Hiệu chuẩn' && !(await s.has('dem-goc-tem')));
-    await s.click(/^Xác nhận tem$/, 1200);
+    await check('HC-01 tự nhận diện tem, không yêu cầu chấm góc', (await s.step()) === 'Kiểm tra ảnh' && !(await s.has('dem-goc-tem')));
+    await s.click(/^Dùng ảnh này$/, 1200);
     await check('HC-02 xác nhận một lần để chuyển bước', (await s.step()) === 'Chọn điểm trên vết');
     const draft = (await s.store()).labelDrafts.find(d => d.imageId === 'IMG9303');
     const state = JSON.parse(draft?.state ?? '{}');
@@ -92,13 +94,13 @@ async function walkTo(s, name, max = 12) {
       GEO.corners.every(([x,y]) => state.stampCorners.some(([u,v]) => Math.hypot(x-u,y-v) < 0.01)));
     await s.click(/^Bước trước$/, 800);
     await check('HC-04 giữ tem khi quay lại', await s.has('vung-tem') &&
-      (await s.text('cau-nhac-hieu-chuan')).includes('Vị trí tem đã xác nhận'));
-    await s.click(/^Chỉnh thủ công$/);
+      await s.has('tem-da-xac-nhan'));
+    await s.click(/^Chỉnh tem$/);
     await check('HC-05 mở lại bốn góc đã xác nhận', await s.has('goc-tem-4'));
     await s.clickId('dat-lai-tem');
     await s.click(/^Hủy$/);
     await check('HC-06 hủy giữ khung đã xác nhận', await s.has('vung-tem') && !(await s.has('goc-tem-1')));
-    await s.click(/^Chỉnh thủ công$/);
+    await s.click(/^Chỉnh tem$/);
     await s.clickId('dat-lai-tem');
     const points = [[0.25,0.22],[0.65,0.22],[0.65,0.78],[0.25,0.78]];
     for (const i of [0,2,1,3]) await s.tapAt('khung-hieu-chuan', ...points[i]);
@@ -127,8 +129,9 @@ async function walkTo(s, name, max = 12) {
     let on = false;
     for (let i = 0; i < 30 && !on; i++) { await s.p.waitForTimeout(500); on = (await s.btn(/^Chụp ảnh$/).count()) > 0; }
     if (on) { await s.click(/^Chụp ảnh$/, 3500); await quaBoAnh(s.p); }
-    await walkTo(s, 'Hiệu chuẩn');
-    await check('NS-01 chụp mới: Hiệu chuẩn có "Bỏ qua hiệu chuẩn" và "Chụp lại"', (await s.step()) === 'Hiệu chuẩn' && (await s.has('khong-co-tem')) && (await s.has('chup-lai-tem')));
+    await walkTo(s, 'Kiểm tra ảnh');
+    await s.clickId('khung-within', 800);
+    await check('NS-01 chụp mới: Kiểm tra ảnh có "Bỏ qua hiệu chuẩn" và "Chụp lại"', (await s.step()) === 'Kiểm tra ảnh' && (await s.has('khong-co-tem')) && (await s.has('chup-lai-tem')));
     await s.click(/^Bỏ qua hiệu chuẩn$/, 400);
     await s.shot('hc-12-chon-ly-do');
     await s.click(/^Tem không sử dụng được$/, 900);
