@@ -84,7 +84,7 @@ export default function ScanPatient() {
   return <Screen header={header} footer={<Button label={patient ? (previous ? 'Quét và thay ảnh' : 'Quét và liên kết') : 'Quét mã'}
     icon="barcode-outline" loading={busy} disabled={!ready} onPress={() => void scan()} />}>
     {patient && <Text style={{ color: C.text, fontWeight: '700' }}>Hồ sơ {patient.code}</Text>}
-    <Muted>Đưa trọn một mã bệnh nhân vào khung. Không để mã lần khám hoặc thông tin cá nhân lọt vào khung.</Muted>
+    <Muted>Đưa trọn một mã bệnh nhân vào khung. Không để mã khác hoặc thông tin cá nhân lọt vào khung.</Muted>
     <View style={{ aspectRatio: 1, backgroundColor: C.text, overflow: 'hidden', borderRadius: radius.card }}>
       {focused && active && <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off"
         onCameraReady={() => setReady(true)} onMountError={() => { setReady(false); setError('Không mở được camera. Hãy quay lại và thử lại.'); }} />}

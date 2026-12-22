@@ -1,5 +1,5 @@
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
+import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
 import { SearchRow } from '@/components/SearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -61,7 +61,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
     const list = draft.wound === wf ? visits : visitsFor(draft.wound);
     return list.length ? [{ value: 'all', label: 'Tất cả' }, ...list.map(({ visit: v }) => ({
       value: v.key, short: v.code ?? fmtDate(v.date),
-      label: [v.code, fmtDate(v.date), v.at && !v.inferred ? visitTime(v.at) : null].filter(Boolean).join(' · '),
+      label: [fmtDate(v.date), v.at && !v.inferred ? visitTime(v.at) : null].filter(Boolean).join(' · '),
     }))] : [];
   };
   const counts = datasetCounts(data, all);
@@ -83,7 +83,6 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
     .sort((a, b) => b.row.capturedAt.localeCompare(a.row.capturedAt) || b.im.id.localeCompare(a.im.id));
   // Chỉ gộp theo bộ đã lưu. Ảnh lẻ và ảnh cũ không suy đoán theo ngày.
   const sets = new Map(data.captureSets?.map(set => [set.id, set]));
-  const visitsById = new Map(data.visits?.map(v => [v.id, v]));
   const byId = new Map(all.map(im => [im.id, im]));
   const matching = new Set(rows.map(r => r.im.id));
   const seen = new Set<string>();
@@ -102,11 +101,9 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
     const cover = eligible.find(x => x?.id === set.representativeImageId) ?? eligible[0] ?? im;
     return [{ ...r, im: cover, count: members.length }];
   });
-  // Phân biệt nhiều bộ cùng vết, kể cả khi tiêu đề nhóm đã thay ngày hôm nay.
-  const setCounts = new Map<string, number>();
-  for (const { im, count } of tiles) {
-    if (count) setCounts.set(im.woundId, (setCounts.get(im.woundId) ?? 0) + 1);
-  }
+  const tileAt = (im: (typeof all)[number], count: number) =>
+    (count && im.captureSetId ? sets.get(im.captureSetId)?.capturedAt : undefined) ?? im.capture?.capturedAt ?? im.capturedAt;
+  const tileTime = (im: (typeof all)[number], count: number) => activityTime(tileAt(im,count)) || photoTime(im);
   const grouped = !q.trim() && !exact;
   const gutter = layout.gutter[tier];
   const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
@@ -127,7 +124,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   };
   if (!grouped) append(tiles);
   else {
-    const at = (t: Tile) => photoTime(t.im);
+    const at = (t: Tile) => tileTime(t.im,t.count);
     for (const group of byPeriod(tiles.sort((a, b) => at(b) - at(a)), at, today)) append(group.items, group.label);
   }
   const filtered = !!q.trim() || range !== 'all' || wf !== 'all' || cause !== 'all' || verify !== 'all' || status !== 'all';
@@ -135,7 +132,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const defs: FilterDef[] = [
     { key: 'range', label: 'Ngày chụp', options: [{ value: 'all', label: 'Mọi thời điểm' }, { value: '7', label: '7 ngày gần nhất', short: '7 ngày' }, { value: '30', label: '30 ngày gần nhất', short: '30 ngày' }, { value: '90', label: '90 ngày gần nhất', short: '90 ngày' }] },
     { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: `${w.code}${w.location ? ` · ${w.location}` : ''}`, short: w.code }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
-    { key: 'visit', label: 'Lần khám', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết thương đã có ảnh' },
+    { key: 'visit', label: 'Thời điểm chụp', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết thương đã có ảnh' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
     { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
     { key: 'status', label: 'Điều kiện xuất', options: [{ value: 'all', label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))] },
@@ -242,17 +239,13 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
           renderItem={({ item, index }) => {
             const rowView = <View style={{ flexDirection: 'row', gap }}>
               {item.cells.map(({ im, row, count }) => {
-                const visit = im.visitId ? visitsById.get(im.visitId) : undefined;
                 const compact = tileW < size.albumCaption * fontScale;
                 const title = [row.patientCode, row.woundCode].join(compact ? '\n' : ' · ');
-                const code = visit?.patientId === im.patientId ? visit.code : undefined;
-                const at = photoTime(im);
+                const at = tileTime(im,count);
                 const day = grouped && at && im.capture?.sourceDateKnown !== false ? localDay(at) : undefined;
                 const date = day ? (day === today ? '' : fmtDate(day).slice(0, 5)) : photoDay(im);
-                const repeated = count > 0 && (setCounts.get(im.woundId) ?? 0) > 1;
-                const visitTime = repeated && code ? recordTime(visit?.startedAt) : '';
-                const caption = repeated ? [code, visitTime].filter(Boolean).join(' · ') : code;
-                const sub = [date, caption].filter(Boolean).join(compact || visitTime || date.length > 5 ? '\n' : ' ');
+                const caption = recordTime(tileAt(im,count));
+                const sub = [date, caption].filter(Boolean).join(compact || date.length > 5 ? '\n' : ' · ');
                 const detail = [row.patientCode, row.woundCode, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
                   title={title} sub={sub} label={detail}

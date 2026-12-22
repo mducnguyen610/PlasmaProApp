@@ -1,4 +1,5 @@
 // node scripts/kiem-thu-nam-anh.cjs <web URL> <camera.y4m có 2 tem> <thư mục ảnh chụp màn hình>
+// TWICE=1 kiểm tra hai bộ cùng vết trong ngày và mở lại đúng phiếu nháp từ lịch sử.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [base,media,out] = process.argv.slice(2);
@@ -22,6 +23,7 @@ const large = process.env.STANDARD !== '1';
    await p.evaluate(()=>localStorage.setItem('plasmapro.capture.guidance.v1','off'));
    const skip = p.getByText('Bỏ qua');
    if(await skip.count()) await skip.first().click();
+   const before=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {
      // Hồ sơ mô phỏng, không dùng mã bệnh viện thật.
      await p.evaluate(()=>{
@@ -39,9 +41,13 @@ const large = process.env.STANDARD !== '1';
      await p.getByText('Chọn',{exact:true}).first().click();
      await p.getByText('Chưa xác định',{exact:true}).first().click();
      await click('Tiếp tục chụp');
-     if(await btn('Bắt đầu lần khám mới').count()) await click('Bắt đầu lần khám mới');
      await btn('Bắt đầu chụp').waitFor();
-   } else await go('/guided-capture?woundId=w-1&lanKham=moi');
+   } else await go('/guided-capture?woundId=w-1');
+   const savedSets=[];
+   for(let cycle=0;cycle<(process.env.TWICE?2:1);cycle++) {
+   if (cycle) await go('/guided-capture?woundId=w-1');
+   await btn('Bắt đầu chụp').waitFor();
+   assert.equal(await p.getByTestId('chon-lan-kham').count(),0);
    await shot('prepare');
    if (process.env.BEFORE) return;
    if (large) await click('Vết thương lớn · Ít nhất 2 tem');
@@ -112,6 +118,7 @@ const large = process.env.STANDARD !== '1';
    await draw(.09); await shot('tissue');
    await p.getByRole('button',{name:/^Xác nhận( vùng 1)?$/}).last().click();
    await p.waitForTimeout(550); await click('Tiếp tục'); await shot('review'); await info();
+   assert.doesNotMatch(await p.locator('body').innerText(),/lần khám|LK\d+/i);
    await click('Lưu và đánh giá');
    await p.waitForURL(/\/evaluate\//); await p.waitForTimeout(1800); await shot('evaluate');
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
@@ -130,8 +137,27 @@ const large = process.env.STANDARD !== '1';
    assert.equal(rep.capture.manualReference.areaCm2,process.env.MANUAL?12.5:null);
    assert.equal(rep.tissue.regions.length,1);
    assert.ok(p.url().includes(rep.id));
-   assert.ok(data.evaluationDrafts?.some(d=>d.imageId===rep.id && d.visitId===rep.visitId));
+   assert.deepEqual(data.visits,before.visits);
+   assert.ok(set.capturedAt && !set.visitId && !rep.visitId);
+   savedSets.push(set);
+   assert.equal(new Set(savedSets.map(x=>x.id)).size,cycle+1);
+   for(const current of savedSets) {
+     assert.ok(data.captureSets.some(x=>x.id===current.id && x.status==='complete'));
+     assert.ok(data.evaluationDrafts.some(d=>d.imageId===current.representativeImageId && d.captureSetId===current.id && !d.visitId));
+     assert.ok(data.images.filter(i=>current.imageIds.includes(i.id)).every(i=>!i.visitId && i.status!=='excluded'));
+   }
    console.log('PASS',rep.id,rep.stampReview.areaCm2);
+   }
+   if(process.env.TWICE) {
+     await go('/patients/p-1');
+     await p.getByText('Lịch sử ghi nhận',{exact:true}).first().click();
+     await p.getByTestId('lan-kham-'+savedSets[1].id).waitFor();
+     await shot('history');
+     await p.getByTestId('lan-kham-'+savedSets[0].id).click();
+     await p.getByText('Tiếp tục nhập',{exact:true}).first().click();
+     await p.waitForURL(/nhap=/);
+     console.log('PASS hai bộ trong ngày có hai phiếu nháp riêng');
+   }
  } catch(e) { await info(); await shot('error'); throw e; }
  finally {await browser.close();}
  assert.deepEqual(errors,[]);

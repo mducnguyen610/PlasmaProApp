@@ -52,9 +52,8 @@ export function imageSourceLine(im: WImg, visits: WVisit[] = []): string {
   if (im.source === 'demo') return im.demoAsset && im.demoAsset > 6
     ? 'Md Masudul Islam · CC BY 4.0' : 'Ảnh mẫu cũ';
   const w = imageWhen(im, visits);
-  const v = im.visitId ? visits.find((x) => x.id === im.visitId) : undefined;
   const when = w.iso ? `${vnDate(w.iso)} · ${visitTime(w.iso)}` : ymdText(w.date);
   if (im.source === 'patient') return w.kind === 'captured' ? `Bệnh nhân tự chụp · ${when}` : `Bệnh nhân gửi · Gửi lúc ${w.iso ? `${vnDate(w.iso)} ${visitTime(w.iso)}` : ymdText(w.date)}`;
-  if (v) return `Ảnh lần khám · ${when} · ${v.code}`;
+
   return `Ảnh bác sĩ chụp · ${when}`;
 }

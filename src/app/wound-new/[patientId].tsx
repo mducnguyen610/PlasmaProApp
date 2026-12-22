@@ -17,7 +17,7 @@ import { draftToLocation, parseOnset, siteDraftProblem, type SiteDraft } from '@
 
 
 export default function WoundLocationScreen() {
-  const { patientId, chup, visitId } = useLocalSearchParams<{ patientId: string; chup?: string; visitId?: string }>();
+  const { patientId, chup } = useLocalSearchParams<{ patientId: string; chup?: string }>();
   const { data, me, addWound } = useStore();
   const { patient, imagesOf } = useLookups();
   const capture = chup === '1';
@@ -61,7 +61,7 @@ export default function WoundLocationScreen() {
     const c = { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! };
     if (capture) {
       router.push({ pathname: '/guided-capture', params: {
-        luong: 'moi', bn: p.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}), ...(visitId ? { visitId } : {}),
+        luong: 'moi', bn: p.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}),
         ng: c.group, ...(c.subtype ? { ngc: c.subtype } : {}), xn: c.confirmation, ...(on.value ? { kp: on.value } : {}),
       } });
       return;
@@ -83,7 +83,7 @@ export default function WoundLocationScreen() {
   };
   const continueExisting = (w: Wound) => {
     setDupes(null);
-    if (capture) router.replace({ pathname: '/guided-capture', params: { woundId: w.id, ...(visitId ? { visitId } : {}) } });
+    if (capture) router.replace({ pathname: '/guided-capture', params: { woundId: w.id } });
     else router.replace({ pathname: '/wounds/[id]', params: { id: w.id } });
   };
 

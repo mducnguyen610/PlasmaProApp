@@ -105,7 +105,7 @@ export default function Evaluate() {
       // Ảnh được chỉ định (vừa chụp, vừa chọn) luôn được dùng. Nháp của chính ảnh đó thì tiếp tục; nháp của ảnh khác thì hỏi, không tự thay.
       const same = mine.find((x) => x.imageId === asked);
       if (same) return { ...fromDraft(same), conflict: null };
-      return { ...fresh(asked), conflict: visitId ? mine.find(d => d.visitId === visitId) ?? null : mine[0] ?? null };
+      return { ...fresh(asked), conflict: st || tuChup === '1' ? null : visitId ? mine.find(d => d.visitId === visitId) ?? null : mine[0] ?? null };
     }
     // Không có mã nháp, ảnh hay lần khám là yêu cầu tạo mới, kể cả khi vết đã có nháp.
     const matching = visitId ? mine.find(d => d.visitId === visitId) : undefined;
@@ -276,9 +276,8 @@ export default function Evaluate() {
       void persist(d, id, nextVisit).catch(() => undefined);
     };
     const clinical = Object.keys(cd.entries).some((cid) => cat.criteria.find((c) => c.id === cid)?.kind !== 'linked');
-    if (clinical && nextVisit !== visit) {
-      const code = (v: string | null) => (v ? records.find((x) => x.id === v)?.code ?? 'lần khám khác' : 'không thuộc lần khám nào');
-      confirm('Đổi sang ảnh của lần khám khác?', `Các mục đã nhập sẽ chuyển từ ${code(visit)} sang ảnh ${id} của ${code(nextVisit)}. Số đo và tỷ lệ mô được lấy lại từ ảnh mới.`, apply, 'Đổi ảnh', 'Giữ ảnh cũ');
+    if (clinical && id !== imgId) {
+      confirm('Đổi ảnh đánh giá?', `Các mục đã nhập sẽ chuyển sang ảnh ${id}. Số đo và tỷ lệ mô sẽ lấy từ ảnh mới.`, apply, 'Đổi ảnh', 'Giữ ảnh cũ');
     } else apply();
   };
   const dropDraft = () => {
@@ -351,8 +350,7 @@ export default function Evaluate() {
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
 
-  const visitCode = records.find(v => v.id === visit && v.patientId === p.id)?.code;
-  const identity = { patient: p.code, wound: w.code, location: [visitCode, woundShortName(w)].filter(Boolean).join(' · ') };
+  const identity = { patient: p.code, wound: w.code, location: woundShortName(w) };
 
   if (historical) {
     const plan = FOLLOW_UP_PLANS.find(f => f.code === cd.followUp)?.label;
@@ -370,11 +368,10 @@ export default function Evaluate() {
   if (conflict) {
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
     const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
-    const cv = conflict.visitId ? records.find((v) => v.id === conflict.visitId)?.code : undefined;
     return <Screen header={<Header back title="Đánh giá vết thương" identity={identity} />}>
       <Card testID="nhap-khac" style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu nháp khác</Text>
-        <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ?? 'chưa gắn ảnh'}${cv ? ` · ${cv}` : ''} · đang ở ${st}.`}</Text>
+        <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ?? 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
         {image ? <AssessPhoto image={image} initiallyCollapsed caption={`Ảnh vừa chọn · ${compactCaption(image, records)}`} /> : null}
         <View testID="chon-tao-moi"><Button label="Tạo đánh giá cho ảnh vừa chọn" icon="add" onPress={() => setConflict(null)} /></View>
         <View testID="chon-tiep-tuc-nhap"><Button label="Tiếp tục phiếu nháp" icon="create-outline" variant="secondary" onPress={() => {
@@ -406,7 +403,7 @@ export default function Evaluate() {
 
   const noImage = () => <Card testID="chua-co-anh" style={{ gap: 10 }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
-    <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, ...(visit ? { visitId: visit } : {}), tu: 'ho-so' } }); }} />
+    <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
     {measureBlock()}
   </Card>;
@@ -820,8 +817,5 @@ const stripUsage = (c: CriteriaDraft): CriteriaDraft => { const { usage: _u, ...
 
 /** Chú thích ảnh gọn: mã lần khám đứng trước ngày giờ, bỏ tiền tố "Ảnh lần khám" để không xuống ba dòng ở màn 360. */
 function compactCaption(im: WoundImage, records: NonNullable<Parameters<typeof imageSourceLine>[1]>): string {
-  const line = imageSourceLine(im, records);
-  const code = im.visitId ? records.find((r) => r.id === im.visitId)?.code : undefined;
-  const prefix = 'Ảnh lần khám · ';
-  return code && line.startsWith(prefix) && line.endsWith(` · ${code}`) ? `${code} · ${line.slice(prefix.length, line.length - code.length - 3)}` : line;
+  return imageSourceLine(im, records);
 }

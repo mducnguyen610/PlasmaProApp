@@ -107,7 +107,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   // là điều kiện thực hiện nên chuyển vào mục thu gọn.
   const draft = planDraftOf(data, w.id, me?.id);
   const eligible = planPhotoCandidates(data.images, w.id, today).length > 0;
-  const capture = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', lanKham: 'moi' } });
+  const capture = () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so' } });
   const empty = (
     <Card testID="phac-do-trong">
       <SectionTitle>{history.length ? 'Chưa có phác đồ đang áp dụng' : 'Chưa có phác đồ'}</SectionTitle>

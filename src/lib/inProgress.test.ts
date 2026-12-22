@@ -30,18 +30,17 @@ const data = {
 
 const items = doctorInProgress(data, 'bs1', '2026-12-10');
 // Chỉ việc của chính bác sĩ, hồ sơ chưa lưu trữ; mới trước.
-assert.deepEqual(items.map((i) => i.key), ['nhap-D1', 'nhan-IMG1', 'luot-V1', 'nhap-D4']);
+assert.ok(items.every(i=>i.kind!=='open_visit'));
+assert.deepEqual(items.map((i) => i.key), ['nhap-D1', 'nhan-IMG1', 'nhap-D4']);
 assert.equal(items[0].identity, 'BN001 · VT01');
-assert.equal(items[0].detail, 'Gót chân trái · LK02');
-assert.equal(items[2].identity, 'BN001 · LK02');
-assert.equal(items[0].context, 'BN001 · Gót chân trái VT01 · LK02');
+assert.equal(items[0].detail, 'Gót chân trái');
+assert.equal(items[0].context, 'BN001 · Gót chân trái VT01');
 assert.equal(items[0].step, 'Bước 2/6');
 assert.deepEqual(items[0].href, { pathname: '/evaluate/[woundId]', params: { woundId: 'w1', nhap: 'D1' } });
-assert.equal(items[3].step, 'Xem lại');
+assert.equal(items[2].step, 'Xem lại');
 assert.equal(items[1].step, 'Gán vùng mô');
 assert.deepEqual(items[1].href.params, { woundId: 'w1', anh: 'IMG1', tu: 'ho-so' });
 // Lượt hôm qua không còn mở.
-assert.equal(items[2].context, 'BN001 · LK02 · bắt đầu 15:00');
 assert.equal(doctorInProgress(data, 'bs1', '2026-12-11').filter((i) => i.kind === 'open_visit').length, 0);
 // Không có dữ liệu: mảng rỗng (Trang chủ ẩn khối).
 assert.deepEqual(doctorInProgress({ ...(data as object), evaluationDrafts: [], labelDrafts: [], visits: [] } as never, 'bs1', '2026-12-10'), []);
