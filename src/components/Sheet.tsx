@@ -9,7 +9,8 @@ import { C, elevation, radius, size, T } from '@/theme';
 /**
  * Bảng trượt từ đáy cho thao tác phụ ngắn (Stage 6, quản trị). Một lớp duy nhất: không mở hộp thoại khác bên trong.
  * Dữ liệu nhập do màn cha giữ, nên đóng bảng (chạm nền, nút Đóng, Back Android) không làm mất phần đang nhập.
- * Dùng centered cho thông báo hoàn tất. Các bảng thao tác giữ vị trí dưới cùng.
+ * 22/12/2026: mọi hộp thông báo (kết quả, cảnh báo, giải thích, hỏi xác nhận) dùng centered để luôn ở giữa màn hình.
+ * Bảng chọn, bộ lọc, biểu mẫu và menu giữ vị trí dưới cùng.
  */
 /**
  * 02/12/2026 (bộ lọc thu gọn): thêm headerRight (ví dụ nút Đặt lại) và footer cố định dưới vùng cuộn (ví dụ nút Áp dụng),
@@ -31,7 +32,7 @@ export function Sheet({ leading, centered = false, visible, title, onClose, chil
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: footer ? 12 : centered ? 20 : insets.bottom + 20, gap: 14 }}>
             {children}
           </ScrollView>
-          {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: C.border }}>{footer}</View> : null}
+          {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: centered ? 16 : insets.bottom + 16, borderTopWidth: 1, borderTopColor: C.border }}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>

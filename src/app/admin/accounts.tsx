@@ -145,7 +145,7 @@ function Accounts({ loc }: { loc?: string }) {
           })}
         </>
       )}
-      <Sheet visible={rights} title="Quyền của từng vai trò" onClose={() => setRights(false)} testID="bang-quyen">
+      <Sheet centered visible={rights} title="Quyền của từng vai trò" onClose={() => setRights(false)} testID="bang-quyen">
         {ROLES.map((r) => <View key={r} style={{ gap: space.xs }}>
           <Text style={{ fontWeight: '700', color: C.text }}>{ROLE_LABEL[r]}</Text>
           {ROLE_PERMISSIONS[r].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}

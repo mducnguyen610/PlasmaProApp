@@ -299,7 +299,7 @@ Không dựng bảng nhiều cột trên điện thoại; báo cáo PDF (`src/li
 
 ### Dialog (`confirm`, `notify` trong `src/lib/dialog.ts`)
 
-Ba vai trò dùng chung hộp thoại trong ứng dụng, xếp hàng lần lượt. Việc có hậu quả lớn dùng `confirmDanger`. Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Nếu kết quả chưa rõ từ trạng thái trên màn hình, dùng một `Notice` ngắn để báo thành công.
+Ba vai trò dùng chung hộp thoại trong ứng dụng, xếp hàng lần lượt. Hộp kết quả, cảnh báo, giải thích, hỏi xác nhận, hướng dẫn nhanh và minh họa thao tác luôn ở giữa màn hình (`Sheet centered`). Menu, bộ lọc, bảng chọn và biểu mẫu mở từ dưới lên. Kiểm bằng `scripts/kiem-thu-hop-giua-man.cjs`. Việc có hậu quả lớn dùng `confirmDanger`. Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Nếu kết quả chưa rõ từ trạng thái trên màn hình, dùng một `Notice` ngắn để báo thành công.
 
 ### Badge (`Chip`, `SimBadge`, `RoleBadge`, `IconBadge`)
 
@@ -421,7 +421,7 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `
 
 ### Hướng dẫn động tác của bác sĩ
 
-- Lớp hướng dẫn làm tối màn hình và giữ sáng vùng thao tác. Hình mẫu chuyển động nằm trên thẻ hướng dẫn riêng. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
+- Lớp hướng dẫn làm tối cả màn hình. Hình mẫu chuyển động nằm trong hộp ở giữa màn hình. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
 - Mặc định bật. Mỗi thao tác chỉ tự hiện một lần trên máy, tính từ lúc chạm “Đã hiểu”. Tắt rồi bật lại công tắc thì hiện lại từ đầu. Công tắc “Hướng dẫn thao tác” trong menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
 - Chỉ hướng dẫn đánh dấu bốn góc trong trình chỉnh tem thủ công. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
 - Kiểm thử web bằng `scripts/kiem-thu-dong-tac.cjs`, `scripts/kiem-thu-gop-tem.cjs` và `scripts/kiem-thu-huong-dan.cjs`. Tạo ảnh hình học cho bài thử tem bằng `scripts/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.

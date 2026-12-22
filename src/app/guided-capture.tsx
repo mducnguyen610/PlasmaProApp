@@ -1,5 +1,5 @@
 import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
-import { GuideOptions, Spotlight, SpotlightArea } from '@/components/capture/Spotlight';
+import { GuideOptions, Spotlight } from '@/components/capture/Spotlight';
 import { confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
@@ -1256,9 +1256,9 @@ export default function CaptureFlow() {
             <StampEditor compact action={editStampButton} uri={photo!.uri} width={imgW} height={imgH}
               corners={stampDecision === 'stamp' ? stampCorners : stampDecision ? [] : suggestion ?? []}
               status={stampDecision === 'stamp' ? 'saved' : stampDecision ? 'skipped' : candidateStamp?.status ?? 'scanning'} />
-          </View> : <SpotlightArea style={checkFrame}><View testID="anh-vua-chup" style={{ flex: 1 }}>
+          </View> : <View style={checkFrame}><View testID="anh-vua-chup" style={{ flex: 1 }}>
             <ShotPreview photo={photo!} title="Ảnh cần kiểm tra" />
-          </View></SpotlightArea>}
+          </View></View>}
           {analyzing ? <Muted>Đang kiểm tra ảnh…</Muted>
             : blurry ? <View testID="anh-mo" accessibilityRole="alert" style={{ alignItems: 'center', gap: 8 }}>
               <Text style={{ color: K.amber, fontSize: T.titleM, fontWeight: '700' }}><Ionicons name="warning-outline" size={22} /> {missingQuality ? 'Chưa kiểm tra được độ nét' : 'Ảnh bị mờ'}</Text>
@@ -1822,7 +1822,7 @@ export default function CaptureFlow() {
     <CaptureBack onBack={previousStep} />
     <Screen scrollRef={scrollRef} footer={resumeDraft ? null : footer} header={identity}
       renderList={name === 'set' && browsing ? (style) => <View style={[style, { flex: 1, gap: space.l }]}>
-        <SpotlightArea><RepresentativeStrip shots={shots} index={browseIndex} select={setBrowseKey} /></SpotlightArea>
+        <RepresentativeStrip shots={shots} index={browseIndex} select={setBrowseKey} />
         <ShotPreview key={browsing.key} photo={browsing} title={seqText(browsing.key)} onSwipe={(step) => {
           const adjacent = shots[browseIndex + step];
           if (adjacent) setBrowseKey(adjacent.key);
