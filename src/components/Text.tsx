@@ -21,6 +21,8 @@ function withGoogleSansFlex(style: TextProps['style'], base: TextStyle): TextSty
 
 /** Hệ số cỡ chữ (ROLE_SCALE, FONT_SCALE trong theme.ts). Mặc định FONT_SCALE để màn chưa đăng nhập cùng thang chữ. */
 export const FontScaleContext = createContext<number>(FONT_SCALE);
+/** Bên trong hộp thông báo giữa màn hình: Muted và Notice dùng cùng cỡ chữ nội dung của hộp. */
+export const BoxTextContext = createContext(false);
 // Tách khỏi cỡ chữ và màu nền để giữ độ đậm cả trong hộp thoại, hướng dẫn và buồng chụp.
 export const PrimaryActionWeightContext = createContext<'600' | '700'>(primaryActionWeight.default);
 /** Cỡ chữ hiển thị cho chữ vẽ ngoài Text (nhãn SVG của biểu đồ), cùng quy tắc với Text. */

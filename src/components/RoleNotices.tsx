@@ -29,7 +29,7 @@ export function PatientNotices() {
     setBusy(true);
     try {
       const r = await scheduleReminders(reminders);
-      if (r.denied) notify('Chưa bật được nhắc lịch', 'Hãy cho phép thông báo trong cài đặt của điện thoại. Trình duyệt không hỗ trợ nhắc lịch.');
+      if (r.denied) notify('Chưa bật được nhắc lịch', 'Hãy cho phép thông báo trong Cài đặt của điện thoại. Trình duyệt web không hỗ trợ nhắc lịch.');
       else success('Đã bật nhắc lịch', `Điện thoại sẽ nhắc lúc 8:00 vào ${r.scheduled} ngày hẹn.`);
     } catch (e) { notify('Chưa bật được nhắc lịch', e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }

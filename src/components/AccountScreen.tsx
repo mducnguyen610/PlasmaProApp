@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { DialogActions } from '@/components/DialogHost';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, SwitchRow, type IconName } from '@/components/ui';
@@ -82,20 +83,17 @@ export function AccountScreen() {
         <Disclosure icon="server-outline" title="Dữ liệu trình diễn" summary="Khôi phục dữ liệu mô phỏng ban đầu">
           <Muted>Xóa mọi thay đổi của cả ba vai trò trên thiết bị này. Không thể hoàn tác.</Muted>
           <Button label="Khôi phục dữ liệu mô phỏng" variant="danger" icon="refresh"
-            onPress={() => confirmDanger('Khôi phục dữ liệu mô phỏng?', 'Mọi thay đổi của bác sĩ, bệnh nhân và quản trị viên trên thiết bị này sẽ bị xóa. Không thể hoàn tác.', resetDemo, 'Khôi phục')} />
+            onPress={() => confirmDanger('Khôi phục dữ liệu mô phỏng?', 'Mọi thay đổi của bác sĩ, bệnh nhân và quản trị viên trên thiết bị này sẽ bị xóa. Thao tác này không thể hoàn tác.', resetDemo, 'Khôi phục')} />
           <View style={{ height: space.s }} />
         </Disclosure>
       </Card>}
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
-      <Sheet centered visible={askLogout} title="Đăng xuất khỏi ứng dụng?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
-        {doctor && <Button variant="secondary" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
-        <Muted>Dữ liệu vẫn được lưu trên thiết bị này sau khi đăng xuất.</Muted>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Button label="Hủy" variant="secondary" onPress={() => setAskLogout(false)} /></View>
-          <View style={{ flex: 1 }}><Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => { setAskLogout(false); logout(); router.replace('/'); }} /></View>
-        </View>
+      <Sheet centered visible={askLogout} title="Đăng xuất?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+        <Muted>Dữ liệu vẫn được lưu trên thiết bị này.</Muted>
+        <DialogActions ok="Đăng xuất" cancel="Hủy" danger onCancel={() => setAskLogout(false)} onOk={() => { setAskLogout(false); logout(); router.replace('/'); }} />
+        {doctor && <Button variant="ghost" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
       </Sheet>
     </Screen>
   );

@@ -51,12 +51,12 @@ export default function Report() {
     } catch (e) {
       // Stage 9C (gói D): chưa lưu được thì giữ nguyên nội dung đang nhập, mở lại nút Lưu, không rời màn.
       setSent(false);
-      notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)} Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
+      notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)}\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
       return;
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    success('Đã lưu báo cáo', 'Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho bác sĩ để thông báo. Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.');
+    success('Đã lưu báo cáo', 'Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho bác sĩ để thông báo.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.');
     router.back();
   };
 

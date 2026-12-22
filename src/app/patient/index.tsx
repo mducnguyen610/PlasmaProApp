@@ -77,10 +77,10 @@ export default function PatientHome() {
     try {
       await addReport({ patientId: p.id, kind: 'symptom', woundId: followUp.w.id, content: `Vết thương ${followUp.w.code} (${followUp.w.location}) có dấu hiệu mở lại.` });
     } catch (e) {
-      notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)} Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
+      notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)}\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
       return;
     }
-    success('Đã lưu báo cáo', 'Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho bác sĩ để hẹn khám. Nếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.');
+    success('Đã lưu báo cáo', 'Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.');
   };
 
   return (
@@ -111,7 +111,7 @@ export default function PatientHome() {
             <Muted>Nội dung tham khảo. Hãy làm theo hướng dẫn của bác sĩ.</Muted>
           </Disclosure>}
           {stale && <TextLink label="Chưa nhận dữ liệu hôm nay" onPress={() => inform('Chưa nhận dữ liệu hôm nay',
-            `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'} Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />}
+            `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nPhiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />}
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
         </Card>}
         {visit && <Pressable testID="lich-hen" accessibilityRole="button" onPress={() => router.push('/notifications')}

@@ -14,7 +14,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { useInk, useSurface } from '@/components/surface';
-import { MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
+import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
 import { hasHelp, type HelpTopic } from '@/lib/help';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
@@ -525,6 +525,8 @@ export function Button({
   // 30/11/2026: nút phụ dùng nền trắng viền xanh (outline). 01/12/2026: áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
   const primaryWeight = useContext(PrimaryActionWeightContext);
   const inFooter = !!useContext(ActionLock);
+  // Trong hộp thông báo, nút nguy hiểm đứng cạnh nút Hủy nên cao bằng nhau.
+  const inBox = useContext(BoxTextContext);
   const Target = inFooter && variantProp !== 'dangerSolid' && variantProp !== 'danger' ? ActionPressable : Pressable;
   const neutral = inFooter && (variantProp === 'secondary' || variantProp === 'ghost');
   const variant = variantProp === 'secondary' ? 'outline' : variantProp;
@@ -554,12 +556,12 @@ export function Button({
       style={({ pressed }) => [{ opacity: pressed && !off ? interaction.pressedOpacity : 1 }, !reason && style]}>
       {/* Nút khóa: nền neutral, chữ textSoft (6,58:1), không bóng; bản cũ giảm độ mờ còn 2,2:1. */}
       {off ? (
-        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, { backgroundColor: variant === 'ghost' ? 'transparent' : onStage ? stage.surfaceHi : interaction.disabled.bg }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, { backgroundColor: variant === 'ghost' ? 'transparent' : onStage ? stage.surfaceHi : interaction.disabled.bg }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       ) : (
         // Stage 9A: nút chính là nền đặc màu primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? C.primary : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? C.primary : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
@@ -746,11 +748,12 @@ export function WoundPhoto({ image, style, fit = 'cover' }: { image: WoundImage;
 /** Khung lưu ý có biểu tượng (cảnh báo đồng bộ, dữ liệu chưa đủ). Không dùng màu làm tín hiệu duy nhất (WCAG 1.4.1). */
 export function Notice({ children, tone = 'amber', icon = 'alert-circle-outline' }: { children: ReactNode; tone?: Tone; icon?: AppIconName }) {
   const K = useInk();
+  const box = useContext(BoxTextContext);
   const [bg, fg] = tonesOf(K)[tone];
   return (
     <View accessible accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12, paddingRight: 12, paddingLeft: 11, borderRadius: radius.s, borderLeftWidth: 3, borderLeftColor: tone === 'gray' ? K.cardBorder : TONE_BAR[tone], backgroundColor: bg }}>
       <View style={{ marginTop: 1 }}><AppIcon name={icon} size={20} color={fg} /></View>
-      <Text style={{ flex: 1, color: K.text, fontSize: T.small, lineHeight: 22 }}>{children}</Text>
+      <Text style={[{ flex: 1, color: K.text, fontSize: T.small, lineHeight: 22 }, box && boxText.body]}>{children}</Text>
     </View>
   );
 }
@@ -954,7 +957,25 @@ export function PatientAvatar({ name, size: d = 40, muted }: { name: string; siz
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: object }) {
-  return <Text style={[{ color: useInk().textSoft, fontSize: T.small, lineHeight: 22 }, style]}>{children}</Text>;
+  const K = useInk();
+  const box = useContext(BoxTextContext);
+  return <Text style={[{ color: K.textSoft, fontSize: T.small, lineHeight: 22 }, box && { ...boxText.body, color: K.textBody }, style]}>{children}</Text>;
+}
+
+/** Kiểu chữ của hộp thông báo giữa màn hình (DESIGN_SYSTEM.md, mục Dialog). */
+export const boxText = {
+  title: { fontSize: typeScale.boxTitle.size, lineHeight: typeScale.boxTitle.line, fontWeight: typeScale.boxTitle.weight },
+  body: { fontSize: typeScale.boxBody.size, lineHeight: typeScale.boxBody.line, fontWeight: typeScale.boxBody.weight },
+} as const;
+
+/** Danh sách gạch đầu dòng thụt lề treo: dòng xuống hàng thẳng với chữ, không lùi về dấu chấm. */
+export function Bullets({ items }: { items: readonly string[] }) {
+  return <View style={{ gap: space.xs }}>
+    {items.map((line) => <View key={line} style={{ flexDirection: 'row', gap: space.s }}>
+      <Muted>•</Muted>
+      <Muted style={{ flex: 1 }}>{line}</Muted>
+    </View>)}
+  </View>;
 }
 
 export function H({ children, size = 16 }: { children: ReactNode; size?: number }) {

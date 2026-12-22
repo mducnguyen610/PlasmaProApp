@@ -46,7 +46,7 @@ export default function PatientDevice() {
     else if (t.kind === 'choose') router.push('/connect-device');
     else router.push('/session-monitor');
   };
-  const doCare = (id: string, label: string) => confirm(label, 'Xác nhận đã làm xong sau phiên gần nhất.', async () => {
+  const doCare = (id: string, label: string) => confirm(`Đã làm xong “${label}”?`, 'Chỉ ghi nhận khi đã làm sau phiên gần nhất.', async () => {
     try { await markCareDone(d!.id, id); success('Đã ghi nhận'); } catch (e) { notify('Chưa ghi được', e instanceof Error ? e.message : String(e)); }
   }, 'Đã làm xong');
 

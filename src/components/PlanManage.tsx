@@ -83,9 +83,9 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
             placeholder={plan.status === 'active' ? 'Ví dụ: da quanh vết kích ứng, theo dõi thêm' : 'Ví dụ: hết kích ứng'} />
           <Button label={plan.status === 'active' ? 'Tạm dừng phác đồ' : 'Tiếp tục phác đồ'} icon={plan.status === 'active' ? 'pause-outline' : 'play-outline'} variant="secondary"
             loading={working} disabled={!reason.trim()} reason="Nhập lý do trước."
-            onPress={() => confirm(plan.status === 'active' ? 'Tạm dừng phác đồ' : 'Tiếp tục phác đồ',
-              plan.status === 'active' ? 'Bệnh nhân không nạp liệu trình và không bắt đầu phiên cho tới khi bác sĩ tiếp tục. Trạng thái vết thương không đổi.' : 'Bệnh nhân điều trị lại theo phiên bản này.',
-              () => run(async () => { await setPlanPaused(plan.id, plan.status === 'active', reason); setReason(''); }, plan.status === 'active' ? 'Đã tạm dừng' : 'Đã tiếp tục'),
+            onPress={() => confirm(plan.status === 'active' ? 'Tạm dừng phác đồ?' : 'Tiếp tục phác đồ?',
+              plan.status === 'active' ? 'Bệnh nhân không nạp được phác đồ và không bắt đầu được phiên cho tới khi bác sĩ tiếp tục.\nTrạng thái vết thương không đổi.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản này.',
+              () => run(async () => { await setPlanPaused(plan.id, plan.status === 'active', reason); setReason(''); }, plan.status === 'active' ? 'Đã tạm dừng phác đồ' : 'Đã tiếp tục phác đồ'),
               plan.status === 'active' ? 'Tạm dừng' : 'Tiếp tục')} />
         </>
       )}
@@ -106,7 +106,7 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
             <Muted>Nhật ký vẫn lưu mã phác đồ, người xóa, thời điểm và lý do.</Muted>
             <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
             <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" loading={working} disabled={!delReason.trim()} reason="Nhập lý do xóa."
-              onPress={() => confirmDanger('Xóa phác đồ', `Xóa ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này. Không hoàn tác được.`,
+              onPress={() => confirmDanger('Xóa phác đồ?', `Cả ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này sẽ bị xóa. Thao tác này không thể hoàn tác.`,
                 () => run(async () => { await deletePlan(plan.protocolId!, delReason); setDelReason(''); }, 'Đã xóa phác đồ'), 'Xóa')} />
           </View>
         )}

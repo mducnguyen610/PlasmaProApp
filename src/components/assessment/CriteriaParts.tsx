@@ -14,7 +14,7 @@ import Svg, { Polygon } from 'react-native-svg';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button } from '@/components/ui';
+import { boxText, Button } from '@/components/ui';
 import { STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
@@ -220,7 +220,7 @@ export function InfoButton({ title, text, testID }: { title: string; text: strin
       style={{ minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name="information-circle-outline" size={20} color={C.textSoft} />
     </Pressable>
-    <Sheet centered visible={open} title={title} onClose={() => setOpen(false)}><Text style={{ color: C.textBody }}>{text}</Text></Sheet>
+    <Sheet centered visible={open} title={title} onClose={() => setOpen(false)}><Text style={{ ...boxText.body, color: C.textBody }}>{text}</Text></Sheet>
   </>;
 }
 

@@ -54,7 +54,7 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
       const bytes = await readBarcode(patient.id);
       const uri = await saf.createFileAsync(dest.directoryUri, patient.code + '-barcode', 'image/jpeg');
       await saf.writeAsStringAsync(uri, bytes, { encoding: EncodingType.Base64 });
-      success('Đã xuất ảnh đối chiếu của ' + patient.code + '.');
+      success('Đã xuất ảnh đối chiếu', `Hồ sơ ${patient.code}.`);
     } catch { notify('Chưa xuất được ảnh', 'Kiểm tra quyền ghi vào thư mục đã chọn.'); }
     finally { setBusy(false); }
   };
@@ -65,11 +65,11 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
         {preview && <Image style={{ width: '100%', height: 180 }} resizeMode="contain" source={{ uri: preview }} accessibilityLabel="Ảnh mã đối chiếu" />}
         <Button label={preview ? 'Ẩn ảnh mã' : 'Xem ảnh mã'} variant="secondary" disabled={busy} onPress={() => void view()} />
         <Button label="Xuất ảnh đối chiếu" variant="secondary" disabled={busy} onPress={() =>
-          confirm('Bàn giao ảnh ' + patient.code, 'Bản JPEG xuất ra không được mã hóa. Chỉ chọn thư mục bàn giao được bệnh viện cho phép. Không dùng thư mục dữ liệu AI.', () => void handover(), 'Chọn thư mục')} />
+          confirm(`Xuất ảnh đối chiếu của ${patient.code}?`, 'Ảnh xuất ra không được mã hóa.\nChỉ chọn thư mục bàn giao được bệnh viện cho phép, không chọn thư mục dữ liệu AI.', () => void handover(), 'Chọn thư mục')} />
         {link.history.slice().reverse().map((h, i) => <Muted key={i}>{h.action === 'link' ? 'Liên kết' : 'Thay ảnh'} · {fmtDateTime(h.at)} · {data.accounts.find(a => a.id === h.doctorId)?.name ?? h.doctorId}</Muted>)}
       </>}
       {!patient.archivedAt && <Button variant="ghost" disabled={busy} label={link ? 'Thay ảnh mã' : 'Liên kết mã bệnh viện'} onPress={() =>
-        confirm(patient.code, link ? 'Ảnh cũ sẽ được thay sau khi quét đúng mã đã liên kết.' : 'Kiểm tra đúng bệnh nhân trước khi gắn mã vào hồ sơ này.', scan, 'Tiếp tục')} />}
+        confirm(link ? `Thay ảnh mã của ${patient.code}?` : `Gắn mã vào hồ sơ ${patient.code}?`, link ? 'Ảnh cũ được thay sau khi quét đúng mã đã liên kết.' : 'Kiểm tra đúng bệnh nhân trước khi gắn mã.', scan, 'Tiếp tục')} />}
     </View>
   );
 }

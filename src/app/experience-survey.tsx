@@ -56,7 +56,7 @@ export default function ExperienceSurvey() {
       setStatus(submit ? '' : 'Đã lưu nháp');
       if (submit) {
         setForm(undefined);
-        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị. Cảm ơn bác sĩ!');
+        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
       }
     } catch (e) {
       if (seq.current === n) {

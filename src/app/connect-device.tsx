@@ -94,7 +94,7 @@ export default function ConnectDevice() {
     // 27/11/2026 (FR7): kiểm lại trên dữ liệu mới nhất ngay trước khi gửi (bác sĩ có thể vừa ban hành phiên bản mới, thu hồi máy).
     const why = loadBlockerNow({ patientId: p.id, woundId: selected.wound.id, planId: plan.id, deviceId: p.deviceId });
     if (why) {
-      notify('Chưa nạp phác đồ', why);
+      notify('Chưa nạp được phác đồ', why);
       return;
     }
     const key = ctxKey;

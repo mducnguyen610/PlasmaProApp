@@ -7,7 +7,7 @@ import { ClinicalContext } from '@/components/ClinicalContext';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Button, Card, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
 import { localDay } from '@/lib/course';
-import { confirm, notify } from '@/lib/dialog';
+import { confirm, success } from '@/lib/dialog';
 import { maskDateInput } from '@/lib/format';
 import { isoToVn, patientFormDirty, validatePatientEdit, type PatientFormErrors } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
@@ -54,7 +54,7 @@ export default function PatientEdit() {
     if (Object.keys(errs).length) return;
     // CN1 H3: chỉ trùng số điện thoại thì hỏi lại, vẫn cho lưu.
     if (warnings.phone && !force) {
-      confirm('Số điện thoại đã có', `${warnings.phone} Vẫn lưu số này cho ${p.code}?`, () => { void save(true); }, 'Vẫn lưu', 'Sửa lại');
+      confirm(`Lưu số này cho ${p.code}?`, warnings.phone, () => { void save(true); }, 'Vẫn lưu', 'Sửa lại');
       return;
     }
     saving.current = true;
@@ -63,7 +63,7 @@ export default function PatientEdit() {
       const iso = birthDate.trim().split('/').reverse().join('-');
       await updatePatient(p.id, { name, birthDate: iso, phone: phone.trim() });
       allowLeave();
-      notify('Đã lưu hồ sơ', `Thông tin của ${p.code} đã cập nhật. Mã hồ sơ, vết thương và lịch sử điều trị giữ nguyên.`);
+      success('Đã lưu hồ sơ', `Thông tin của ${p.code} đã được cập nhật. Vết thương và lịch sử điều trị giữ nguyên.`);
       leave();
     } catch (e) {
       // Lưu lỗi: dữ liệu đã lưu không đổi, nội dung đang nhập giữ nguyên để sửa rồi lưu lại.

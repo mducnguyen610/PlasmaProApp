@@ -31,7 +31,7 @@ export default function AdminCriteria() {
   const locked = lockedVersions(data).includes(live.version);
   const versions = [...catalogList(data)].sort((a, b) => b.version - a.version);
   const run = async (f: () => Promise<number>, ok: string) => {
-    try { const v = await f(); success(ok, `Danh mục hiện hành: phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
+    try { const v = await f(); success(ok, `Danh mục hiện hành là phiên bản ${v}.`); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
   const openCriterion = (id: string) => router.push({ pathname: '/admin-criteria/[id]', params: { id } });
   const row = (c: CatalogCriterion, i: number, n: number) => (

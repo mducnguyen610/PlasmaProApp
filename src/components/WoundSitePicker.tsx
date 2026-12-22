@@ -11,7 +11,7 @@ import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Field, WoundPhoto } from '@/components/ui';
+import { boxText, Button, Field, Muted, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
@@ -95,7 +95,7 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
       <Button label="Tạo vết thương mới" icon="add" variant="secondary" loading={busy} onPress={onCreate} />
       <Button label="Quay lại" variant="ghost" onPress={onClose} />
     </View>}>
-    <Text style={{ color: C.textBody }}>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi, hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này, hoặc tạo vết thương mới.'}</Text>
+    <Muted>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này hoặc tạo vết thương mới.'}</Muted>
     {wounds.map((w) => {
       const im = lastImage(w.id);
       return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...groupCard }}>
@@ -103,8 +103,8 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
           {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 12 }} />
             : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{w.code}</Text>
-            <Text style={{ color: C.textBody }}>{woundShortName(w)}</Text>
+            <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{w.code}</Text>
+            <Text style={{ ...boxText.body, color: C.textBody }}>{woundShortName(w)}</Text>
             <Text style={{ color: C.textSoft, fontSize: T.small }}>{im ? `Ghi nhận gần nhất ${fmtDate(im.captureDate)}` : `Chưa có ảnh · bắt đầu ${fmtDate(w.startDate)}`}</Text>
           </View>
         </View>
