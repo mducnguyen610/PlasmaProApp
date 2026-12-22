@@ -83,7 +83,7 @@ export const lessons = {
     purpose: 'Tạm dừng mà vẫn giữ được ảnh và phần gán nhãn đang làm.',
     steps: [
       'Khi đang chụp, chạm nút ba chấm để kiểm tra trạng thái lưu bộ ảnh. Nếu còn đang lưu, chờ hoàn tất.',
-      'Khi đang đánh dấu, chọn “Lưu nháp và thoát”. Việc tự lưu bộ ảnh không bảo đảm giữ các dấu vừa chỉnh.',
+      'Khi đang đánh dấu, chọn “Lưu nháp và thoát”. Khi đang điền phiếu của bộ ảnh mới, mở menu ba chấm và chọn “Tạm dừng và thoát”.',
       'Ở “Đang thực hiện”, chọn “Xem tất cả” nếu cần. Đối chiếu mã và vị trí, mở đúng nháp và kiểm tra ảnh đại diện. Với nháp chỉnh nhãn, chọn “Tiếp tục” để giữ phần đang làm hoặc “Bắt đầu lại” để trở về nhãn đã lưu.',
       'Nếu muốn đặt lại các dấu, đọc hộp xác nhận “Làm lại từ đầu”. Với bộ ảnh đang chụp, thao tác này giữ ảnh và bỏ phần đánh dấu đang làm.',
     ],
@@ -116,7 +116,7 @@ export const lessons = {
   },
   tools: {
     title: 'Biểu tượng và thao tác trên ảnh',
-    quick: ['Chạm để chọn vết. Di một ngón để vẽ đường bao.', 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.', 'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.'],
+    quick: ['Di một ngón liên tục dọc bờ vết thương để vẽ đường bao.', 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.', 'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.'],
     purpose: 'Nhận biết biểu tượng trên nút và dấu nhắc bên dưới ảnh.',
     steps: ['Hình bàn tay minh họa thao tác trên ảnh mẫu. Chạm nút 1× để phóng to. Kéo phần ảnh trống để di chuyển khi đang phóng to. Thu nhỏ về 1× để xem toàn bộ ảnh.', 'Chọn “Chỉnh đường viền” để di ngón tay theo bờ. Dùng mũi tên cong trái để hoàn tác hoặc mũi tên cong phải để làm lại khi có thể.', 'Mũi tên hướng tới vạch đứng dùng để bỏ qua. Đọc tên bước trước khi chọn. Dấu tích cho biết thao tác vừa được ghi nhận.'],
     result: 'Có thể kiểm tra và sửa dấu trước khi chuyển bước.',
@@ -124,7 +124,7 @@ export const lessons = {
   },
   region: {
     title: 'Chỉnh sửa hoặc xóa vùng mô',
-    quick: ['Chọn vùng đã khoanh để chỉnh.', 'Kéo điểm hoặc chạm nút ba chấm để chọn “Đổi loại mô” hay “Xóa vùng”.', 'Kiểm tra lại các vùng còn lại rồi chọn “Tiếp tục”.'],
+    quick: ['Chọn vùng đã khoanh để chỉnh.', 'Kéo điểm hoặc chạm nút ba chấm để chọn “Đổi loại mô” hay “Xóa vùng”.', 'Kiểm tra lại các vùng rồi chọn “Điền phiếu” khi chụp mới.'],
     purpose: 'Sửa một vùng cụ thể mà vẫn giữ những vùng khác.',
     steps: ['Trong danh sách vùng mô, chọn đúng vùng theo số thứ tự. Kiểm tra phần được đánh dấu trên ảnh.', 'Để chỉnh đường viền, kéo các điểm rồi xác nhận vùng. Để sửa loại mô, chạm nút ba chấm khi đang chỉnh, chọn “Đổi loại mô” rồi chọn lại loại phù hợp.', 'Để xóa vùng, chạm nút ba chấm, chọn “Xóa vùng”, kiểm tra số thứ tự vùng trong hộp thoại rồi mới xác nhận.'],
     result: 'Các vùng khác được giữ lại. Đối chiếu danh sách với ảnh trước khi lưu bộ ảnh.',
@@ -355,22 +355,6 @@ export const lessons = {
     result: 'Ứng dụng dùng tem 1 để ước tính diện tích.',
     note: 'Nếu tem bị khuất, sai cỡ hoặc lóa, chụp lại.',
   },
-  target: {
-    title: 'Chọn điểm trên vết thương',
-    quick: [
-      'Xác định vết thương cần theo dõi nếu ảnh có nhiều tổn thương.',
-      'Chạm vào một điểm bên trong vết thương. Chạm lại để đổi vị trí.',
-      'Kiểm tra điểm vừa đặt rồi chọn “Xác nhận điểm”.',
-    ],
-    purpose: 'Đánh dấu tổn thương cần khoanh trên ảnh đại diện, đặc biệt khi có nhiều vết thương gần nhau.',
-    steps: [
-      'Đối chiếu vị trí tổn thương trong ảnh với vị trí đã ghi trong hồ sơ. Phóng to nếu khó phân biệt các bờ.',
-      'Chạm vào vùng nằm rõ bên trong vết thương cần theo dõi. Tránh đặt điểm trên bờ hoặc vùng da xung quanh.',
-      'Kiểm tra dấu chấm trên ảnh. Nếu chưa đúng, chạm lại vào vị trí mới rồi chọn “Xác nhận điểm”.',
-    ],
-    result: 'Điểm đã chọn giúp xác định vết thương cần khoanh.',
-    note: 'Nếu đổi điểm sau khi đã khoanh, kiểm tra lại đường viền trước khi lưu.',
-  },
   head: {
     title: 'Hướng đầu trên ảnh cũ',
     quick: [
@@ -390,8 +374,8 @@ export const lessons = {
   outline: {
     title: 'Kiểm tra đường viền',
     quick: [
-      'So sánh đường viền gợi ý với bờ vết thương.',
-      'Nếu lệch, chọn “Chỉnh đường viền”. Khi thiếu gợi ý, chọn “Khoanh thủ công”.',
+      'Nếu có nhiều đường viền gợi ý, chọn vùng cần đo và đối chiếu với bờ vết thương.',
+      'Nếu lệch, chọn “Chỉnh đường viền”. Khi thiếu gợi ý, vẽ trực tiếp trên ảnh.',
       'Di ngón tay quanh bờ, khép nét và lưu đường viền.',
     ],
     purpose: 'Xác định vùng cần đo trên ảnh đại diện.',
@@ -409,7 +393,7 @@ export const lessons = {
     quick: [
       'Chọn loại mô cần đánh dấu.',
       'Di ngón tay quanh vùng mô rồi xác nhận.',
-      'Thêm vùng tiếp theo nếu cần, sau đó chọn “Tiếp tục”.',
+      'Thêm vùng nếu cần rồi chọn “Điền phiếu” để đánh giá bộ ảnh mới.',
     ],
     purpose: 'Gắn loại mô với từng vùng trên ảnh đại diện.',
     steps: [
@@ -437,20 +421,20 @@ export const lessons = {
     note: 'Đoạn AB chỉ biểu diễn khoảng cách. Diện tích được tính theo đường bao.',
   },
   review: {
-    title: 'Lưu và đánh giá',
+    title: 'Điền phiếu và lưu bộ ảnh',
     quick: [
-      'Kiểm tra bệnh nhân, vết thương và thời điểm chụp.',
-      'Kiểm tra ảnh đại diện, đường viền, diện tích và vùng mô.',
-      'Chọn “Lưu và đánh giá” để mở phiếu.',
+      'Sau khi gán mô, chọn “Điền phiếu”.',
+      'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
+      'Hoàn thành kế hoạch theo dõi rồi chọn “Lưu ảnh và phiếu”.',
     ],
-    purpose: 'Gắn phiếu với đúng bộ ảnh của vết thương.',
+    purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
-      'Chạm mục cần chỉnh và kiểm tra lại kết quả.',
-      'Chọn “Lưu và đánh giá”. Chờ màn phiếu mở đúng ảnh đại diện.',
-      'Hoàn thành phiếu hoặc kiểm tra trạng thái lưu nháp trước khi thoát.',
+      'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
+      'Chọn hướng theo dõi và ngày tái đánh giá. Nếu còn thiếu, chọn “Bổ sung”.',
+      'Khi đã đủ thông tin, chọn “Lưu ảnh và phiếu”.',
     ],
-    result: 'Sau khi hoàn tất phiếu, có thể chụp vết khác của cùng bệnh nhân hoặc trở về hồ sơ.',
-    note: 'Bộ ảnh đã lưu và phiếu đã xác nhận là hai trạng thái riêng.',
+    result: 'Cả 5 ảnh và phiếu được ghi vào hồ sơ cùng lúc.',
+    note: 'Khi chưa hoàn tất, tìm bộ ảnh nháp trong mục “Đang thực hiện”.',
   },
   edit: {
     title: 'Lưu nhãn đã sửa',
@@ -490,13 +474,13 @@ export const lessons = {
     quick: [
       'Mở “Cần đánh giá” và chọn bộ ảnh đúng vết thương, đúng thời điểm.',
       'Điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần.',
-      'Chọn “Lưu phiếu” để hoàn tất hoặc “Lưu nháp” để tiếp tục sau.',
+      'Chọn “Lưu ảnh và phiếu” cho bộ mới hoặc “Lưu phiếu” cho ảnh đã có.',
     ],
     purpose: 'Mỗi bộ ảnh có một phiếu đánh giá tình trạng vết thương tại thời điểm chụp.',
     steps: [
       'Chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ lọc” để xem lại các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
-      'Xem lại nội dung và chọn “Lưu phiếu”. Nếu chưa hoàn tất, chọn “Lưu nháp”.',
+      'Xem lại nội dung rồi chọn “Lưu ảnh và phiếu” hoặc “Lưu phiếu”.',
     ],
     result: 'Có thể xem lại phiếu đã hoàn thành trong thẻ “Đã đánh giá”.',
     note: 'Ứng dụng ghi nhận đánh giá của bác sĩ. Các số đo trên ảnh không tự xác định tình trạng vết thương.',
@@ -623,7 +607,7 @@ export const lessons = {
   },
 } as const satisfies Record<StepName, Lesson> & Record<string, Lesson>;
 export type Topic = keyof typeof lessons;
-export const captureTopics = ['capture', 'fit', 'set', 'calib', 'target', 'outline', 'verify', 'tissue', 'review', 'edit'] as const;
+export const captureTopics = ['capture', 'fit', 'set', 'calib', 'outline', 'verify', 'tissue', 'review', 'edit'] as const;
 export const groups = [
   ['Bắt đầu sử dụng', 'compass-outline', ['start']],
   ['Bệnh nhân', 'people-outline', ['records', 'barcode', 'patient', 'archive']],
@@ -644,7 +628,7 @@ export const groups = [
 export const related: Partial<Record<Topic, readonly Topic[]>> = {
   devices: ['deviceLog'], deviceLog: ['devices', 'errors'],
   capture: ['visit', 'draft', 'storage'], select: ['visit'], visit: ['draft'], set: ['photo', 'draft'], photo: ['set', 'edit'],
-  fit: ['calib', 'photo'], calib: ['tools'], target: ['tools'], head: ['tools'], outline: ['tools', 'draft'],
+  fit: ['calib', 'photo'], calib: ['tools'], head: ['tools'], outline: ['tools', 'draft'],
   tissue: ['region', 'tools', 'draft'], review: ['draft', 'storage'], edit: ['region', 'draft'],
   album: ['photo', 'visitDetail'], visitDetail: ['visit', 'photo'], wound: ['position', 'visitDetail'],
 };

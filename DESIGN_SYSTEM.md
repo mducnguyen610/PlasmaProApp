@@ -52,11 +52,11 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
-Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem trước khi chụp. Kiểm tra toàn bộ bờ và tem trên từng ảnh, vết lớn cần ít nhất hai tem. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Phóng đến từng tem để kiểm tra trước khi đo. Sau khi chọn vết, cho phép vẽ tay, xác nhận diện tích rồi gán nhãn mô. Lưu xong mở phiếu ngay. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem trước khi chụp. Kiểm tra toàn bộ bờ và tem trên từng ảnh, vết lớn cần ít nhất hai tem. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Phóng đến từng tem để kiểm tra trước khi đo. Từ hiệu chuẩn chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các mục bắt buộc. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
-- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, chọn điểm, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
+- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
 - Đặt công cụ dưới ảnh. Tại Hiệu chuẩn và Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
 

@@ -23,7 +23,8 @@ import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
 import { protocolProblem } from './capture/protocol';
-import { applyCaptureRecord, applyImageMarks, recordReference, reconcileReference, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { applyCompletedCapture, type DraftRef } from './captureAssessment';
+import { applyImageMarks, recordReference, reconcileReference, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { causeProblem } from './clinicalCatalog';
@@ -162,7 +163,7 @@ interface Store {
   /** 09/12/2026: giữ hoặc xóa (null) phần gán nhãn đang làm dở của một ảnh. */
   setLabelDraft: (imageId: string, draft: { step: string; state: string } | null) => Promise<void>;
   /** 16/12/2026: input.set (nếu có) để mã bộ, mã ảnh hỗ trợ trống: kho cấp mã. */
-  saveCaptureRecord: (input: CaptureRecordInput) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean; captureSetId?: string }>;
+  saveCaptureRecord: (input: CaptureRecordInput, ref: DraftRef) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean; captureSetId?: string }>;
   /** 16/12/2026: tự lưu nháp bộ ảnh sau mỗi ảnh hợp lệ (chép tệp ảnh vào bộ nhớ ứng dụng để mở lại được). Trả nháp đã lưu. */
   saveCaptureDraft: (draft: CaptureSetDraft) => Promise<CaptureSetDraft>;
   restoreCaptureDraft: (draft: CaptureSetDraft) => Promise<{ draft: CaptureSetDraft; missing: number[] }>;
@@ -823,7 +824,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...d, labelDrafts: draft ? [...rest, { imageId, by: actor.id, at: nowIso(), step: draft.step, state: draft.state }] : rest };
     });
   };
-  const saveCaptureRecord: Store['saveCaptureRecord'] = async (input) => {
+  const saveCaptureRecord: Store['saveCaptureRecord'] = async (input, ref) => {
     const issue = protocolProblem([input.photo.capture, ...(input.set?.supporting ?? []).map(s => s.photo.capture)]);
     if (issue) throw new Error(issue);
     if (input.marks?.frameFit !== 'within' || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và toàn bộ vết thương trước khi lưu.');
@@ -837,7 +838,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const last = n + (setIn?.supporting.length ?? 0);
     const now = nowIso(), today = todayIso();
     const actor = actorNow();
-    const checked = applyCaptureRecord(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor, now, today, ids });
+    const checked = applyCompletedCapture(d0, { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } }, { actor, now, today, ids }, ref);
     if (checked.duplicate) return { patientId: checked.patientId, woundId: checked.woundId, imageId: checked.imageId, evaluationId: checked.evaluationId, duplicate: true };
     update(d => ({ ...d, counters: { ...d.counters, image: Math.max(d.counters.image, last) } }));
     // Theo dõi cả ảnh bổ sung và tệp độ sâu nếu việc chép dừng giữa chừng.
@@ -847,7 +848,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (file !== uri) copied.push(file);
       return file;
     };
-    let result: ReturnType<typeof applyCaptureRecord> | null = null;
+    let result: ReturnType<typeof applyCompletedCapture> | null = null;
     let committed = false;
     try {
       const stored = await copy(input.photo.uri, ids.imageId, input.photo.ext);
@@ -863,10 +864,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       await commit((d) => {
         if (actorNow()?.id !== actor?.id) throw new Error('Phiên lưu ảnh đã kết thúc.');
-        result = applyCaptureRecord(d, { ...input, set: setFinal, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids });
+        result = applyCompletedCapture(d, { ...input, set: setFinal, photo: { ...input.photo, uri: stored, capture } }, { actor: actorNow(), now, today, ids }, ref);
         return result.data;
       });
       committed = !result!.duplicate;
+      const dr = d0.captureDrafts?.find(x => x.id === ref.id);
+      if (committed && dr) {
+        for (const uri of draftFiles(dr, officialUris())) void draftImageBackend.remove(uri).catch(() => undefined);
+      }
     } finally {
       if (!committed) {
         for (const uri of copied) await removeImageFile(uri);

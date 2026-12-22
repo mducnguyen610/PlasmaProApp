@@ -331,7 +331,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       const label: ImageLabel = { outline: o.points.map(([x, y]) => [x, y] as Point), outlineSource: o.source, updatedAt: now, updatedBy: actor!.id };
       const ev: LabelEvent = {
         at: now, by: actor!.id, action: 'save',
-        detail: `Vùng vết: ${o.source === 'seeded' ? 'viền theo điểm chọn' : o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
+        detail: `Vùng vết: ${o.source === 'seeded' ? 'viền gợi ý' : o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
         outlineBefore: o.start, outlineAfter: label.outline!,
       };
       return { label, labelHistory: [ev] };

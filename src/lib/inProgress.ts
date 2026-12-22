@@ -57,7 +57,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const identity = [p.code, w?.code].filter(Boolean).join(' · ');
     const detail = w ? woundShortName(w) : d.params.mt || 'Vết thương mới';
     out.push({ key: 'chup-' + d.id, kind: 'capture_draft', title: 'Bộ ảnh nháp', context: identity + ' · ' + detail,
-      identity, detail, step: d.shots.length + ' ảnh', at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
+      identity, detail, step: d.annotation?.criteria ? 'Đang điền phiếu' : d.shots.length + ' ảnh', at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
   }
 
   for (const d of data.evaluationDrafts ?? []) {

@@ -1,5 +1,5 @@
 // node scripts/kiem-thu-nam-anh.cjs <web URL> <camera.y4m có 2 tem> <thư mục ảnh chụp màn hình>
-// TWICE=1 kiểm tra hai bộ cùng vết trong ngày và mở lại đúng phiếu nháp từ lịch sử.
+// TWICE=1 kiểm tra hai bộ cùng vết trong ngày và kiểm tra phiếu từ lịch sử.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [base,media,out] = process.argv.slice(2);
@@ -72,8 +72,8 @@ const large = process.env.STANDARD !== '1';
    await shot('stamp'); await click('Xác nhận tem 1');
    if(large) await click('Xác nhận tem 2');
    await click('Xác nhận hiệu chuẩn');
-   await p.getByTestId('anh-chon-vet').click(); await p.waitForTimeout(1000);
-   await shot('target'); await click('Xác nhận điểm'); await shot('outline');
+   assert.equal(await p.getByTestId('anh-chon-vet').count(),0);
+   await p.getByTestId('anh-duong-vien').or(p.getByTestId('ve-vien-moi')).first().waitFor(); await shot('outline');
    const draw = async r => {
      const field = p.getByTestId('ve-vien-moi').last();
      await field.scrollIntoViewIfNeeded();
@@ -86,10 +86,10 @@ const large = process.env.STANDARD !== '1';
      await p.mouse.up(); await p.waitForTimeout(500);
    };
    if(process.env.DRAW || !await btn('Xác nhận đường viền').count()){
-     await click(await btn('Chỉnh đường viền').count()?'Chỉnh đường viền':'Khoanh thủ công');
+     if(!await p.getByTestId('ve-vien-moi').count()) await click(await btn('Chỉnh đường viền').count()?'Chỉnh đường viền':'Khoanh thủ công');
      await draw(.21); await shot('draw'); await click('Lưu đường viền'); await click('Tiếp');
    } else await click('Xác nhận đường viền');
-   await click('Đo lại'); await info(); await shot('area');
+   await shot('estimate'); await click('Đo lại'); await info(); await shot('area');
    assert.match(await p.locator('body').innerText(),/AB =/);
    if(process.env.RECHECK) {
      await click('Kiểm tra lại tem'); await click('Kiểm tra từng tem');
@@ -117,10 +117,44 @@ const large = process.env.STANDARD !== '1';
    await p.getByRole('button',{name:/^Khoanh vùng/}).last().click();
    await draw(.09); await shot('tissue');
    await p.getByRole('button',{name:/^Xác nhận( vùng 1)?$/}).last().click();
-   await p.waitForTimeout(550); await click('Tiếp tục'); await shot('review'); await info();
-   assert.doesNotMatch(await p.locator('body').innerText(),/lần khám|LK\d+/i);
-   await click('Lưu và đánh giá');
-   await p.waitForURL(/\/evaluate\//); await p.waitForTimeout(1800); await shot('evaluate');
+   await p.waitForTimeout(550); await click('Điền phiếu');
+   await p.waitForTimeout(1300); await shot('evaluate'); await info();
+   const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
+   assert.equal(draft.images.length,before.images.length+cycle*5);
+   assert.equal(draft.evaluations.length,before.evaluations.length+cycle);
+   assert.equal(draft.wounds.length,before.wounds.length);
+   assert.ok(draft.captureDrafts.at(-1).annotation.criteria);
+   assert.equal(await btn('Lưu ảnh và phiếu').count(),0);
+   const tap=async id=>{await p.getByTestId(id).last().click();await p.waitForTimeout(240);};
+   const pick=async(id,option)=>{await tap(id+'-mo-bang');await tap(id+'-'+option);};
+   await pick('tc-size-edge','rolled');
+   if(process.env.FORM_RESUME) {
+     await click('Tùy chọn phiếu'); await click('Tạm dừng và thoát');
+     await go('/guided-capture?woundId=w-1');
+     if(await btn('Tiếp').count()) await click('Tiếp');
+     await click('Chọn ảnh này'); await p.waitForTimeout(2000); await click('Điền phiếu');
+     await p.waitForTimeout(1000);
+     await click('Quay lại'); await click('Điền phiếu');
+     assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
+   }
+   if(process.env.BACK) {
+     await click('Chỉnh vùng mô'); await click('Điền phiếu');
+     await p.waitForTimeout(1000);
+     assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1).annotation.criteria.entries['size-edge'].value,'rolled');
+   }
+   await pick('tc-bed-necrotic-pct','none');await pick('tc-bed-gran-pct','estimate');
+   await p.getByTestId('tc-bed-gran-pct-uoc-luong-o-so').fill('18');
+   await click('Tiếp tục'); await tap('tc-exu-amount-none');await tap('tc-peri-skin-intact');
+   await click('Tiếp tục');await pick('nguon','doctor_exam');await tap('tc-sym-pain-3');
+   await tap('tc-sym-infection-none_observed');
+   if(await p.getByTestId('tc-course-progress-insufficient').count()) await tap('tc-course-progress-insufficient');
+   await click('Xem lại'); await info();
+   assert.equal(await btn('Lưu ảnh và phiếu').count(),0);
+   await btn('Bổ sung').waitFor();
+   await pick('huong','continue');await tap('ngay-undetermined');
+   await shot('review');await info();
+   await click('Lưu ảnh và phiếu');
+   await p.waitForURL(/\/evaluations\//); await p.waitForTimeout(900);
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {
      const demographic=data.patients.find(x=>x.id==='p-1').demographics.at(-1);
@@ -136,14 +170,19 @@ const large = process.env.STANDARD !== '1';
    assert.equal(rep.stampReview.secondaryCm2.length,large?1:0);
    assert.equal(rep.capture.manualReference.areaCm2,process.env.MANUAL?12.5:null);
    assert.equal(rep.tissue.regions.length,1);
-   assert.ok(p.url().includes(rep.id));
+   assert.ok(!rep.target);
+   assert.ok(p.url().includes(set.assessmentId));
+   assert.equal(data.images.length,draft.images.length+5);
+   assert.equal(data.evaluations.length,draft.evaluations.length+1);
+   assert.ok(!data.captureDrafts.some(x=>x.id===draft.captureDrafts.at(-1).id));
    assert.deepEqual(data.visits,before.visits);
    assert.ok(set.capturedAt && !set.visitId && !rep.visitId);
    savedSets.push(set);
    assert.equal(new Set(savedSets.map(x=>x.id)).size,cycle+1);
    for(const current of savedSets) {
      assert.ok(data.captureSets.some(x=>x.id===current.id && x.status==='complete'));
-     assert.ok(data.evaluationDrafts.some(d=>d.imageId===current.representativeImageId && d.captureSetId===current.id && !d.visitId));
+     assert.ok(!data.evaluationDrafts.some(d=>d.captureSetId===current.id));
+     assert.ok(data.evaluations.some(e=>e.id===current.assessmentId && e.imageId===current.representativeImageId && e.criteria.captureSetId===current.id && !e.visitId));
      assert.ok(data.images.filter(i=>current.imageIds.includes(i.id)).every(i=>!i.visitId && i.status!=='excluded'));
    }
    console.log('PASS',rep.id,rep.stampReview.areaCm2);
@@ -154,9 +193,8 @@ const large = process.env.STANDARD !== '1';
      await p.getByTestId('lan-kham-'+savedSets[1].id).waitFor();
      await shot('history');
      await p.getByTestId('lan-kham-'+savedSets[0].id).click();
-     await p.getByText('Tiếp tục nhập',{exact:true}).first().click();
-     await p.waitForURL(/nhap=/);
-     console.log('PASS hai bộ trong ngày có hai phiếu nháp riêng');
+     await info();
+     console.log('PASS hai bộ trong ngày có hai phiếu chính thức riêng');
    }
  } catch(e) { await info(); await shot('error'); throw e; }
  finally {await browser.close();}

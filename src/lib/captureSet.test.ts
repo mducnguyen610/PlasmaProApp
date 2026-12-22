@@ -1,5 +1,7 @@
 // Chạy: node src/lib/captureSet.test.ts
 // 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
+import { applyCompletedCapture, previewCapture } from './captureAssessment.ts';
+import { currentCatalog, newCriteriaDraft, type CriteriaDraft } from './criteriaAssessment.ts';
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
 import { isHistoricalSource, captureDraftVisit, assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
@@ -63,6 +65,46 @@ const setInput = (count: number, rep: number, prefix = 'S', extra: Partial<Captu
   };
 };
 const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { patientId: 'x', researchCode: 'x', woundId: 'x', imageId: img, evaluationId: 'e-' + img, ...(visitId ? { visitId } : {}) } });
+
+t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đúng ảnh đại diện', () => {
+  const input = setInput(5, 2);
+  const ctx = sctx('IMG0021');
+  const dr = chooseRepresentative(fill(5), 'S2', now);
+  const d = applySaveCaptureDraft(base(), dr, doctor);
+  const snapshot = JSON.stringify(d);
+  const preview = previewCapture(d, input, doctor, now, ctx.today);
+  assert.equal(preview.data.images.length, d.images.length + 5);
+  assert.equal(JSON.stringify(d), snapshot);
+  assert.throws(() => applyCompletedCapture(d, input, ctx, dr), /Bộ ảnh đã thay đổi/);
+  const empty = newCriteriaDraft(currentCatalog(d));
+  const withForm = (criteria?: CriteriaDraft) => applySaveCaptureDraft(d, {
+    ...dr, annotation: { state: '{}', captureId: input.photo.capture.captureId, criteria },
+  }, doctor);
+  assert.throws(() => applyCompletedCapture(withForm(), input, ctx, dr), /Điền phiếu/);
+  const partial = withForm(empty);
+  assert.throws(() => applyCompletedCapture(partial, input, ctx, dr), /chưa|thiếu/i);
+  assert.equal(partial.images.length, d.images.length);
+  assert.equal(partial.evaluations.length, d.evaluations.length);
+  assert.equal(partial.captureDrafts?.length, 1);
+  const ready = withForm({
+    ...empty, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined',
+    entries: Object.fromEntries(currentCatalog(d).criteria.filter(c => c.required).map(c => [c.id, { status: 'unable', value: null }])),
+  });
+  assert.throws(() => applyCompletedCapture(ready, input, ctx, { ...dr, updatedAt: 'stale' }), /Bộ ảnh đã thay đổi/);
+  assert.throws(() => applyCompletedCapture(ready, setInput(5, 1), ctx, dr), /Bộ ảnh đã thay đổi/);
+  const result = applyCompletedCapture(ready, input, ctx, dr);
+  const data = result.data;
+  assert.equal(data.images.length, d.images.length + 5);
+  assert.equal(data.evaluations.length, d.evaluations.length + 1);
+  assert.equal(data.captureSets?.[0].assessmentId, result.evaluationId);
+  assert.equal(data.evaluations.find(e => e.id === result.evaluationId)?.imageId, result.imageId);
+  assert.equal(data.captureDrafts?.length, 0);
+  assert.equal(data.evaluationDrafts?.length, 0);
+  const repeat = applyCompletedCapture(data, input, ctx, dr);
+  assert.equal(repeat.duplicate, true);
+  assert.equal(repeat.evaluationId, result.evaluationId);
+  assert.equal(repeat.data, data);
+});
 
 t('A01 chưa có ảnh: bộ trống, không hoàn tất được', () => {
   assert.equal(setStage(0), 'empty'); assert.equal(canFinish(0), false); assert.equal(counterText(0), '0/5 ảnh');

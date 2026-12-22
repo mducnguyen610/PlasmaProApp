@@ -129,7 +129,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const areaText = area != null ? formatAreaDisplay(area) : partial ? 'Không đo' : 'Chưa nhập';
   const traitCount = TRAITS.filter(t => draft.traits?.[t.key]?.level).length;
   const outlineSource = draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited'
-    ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền theo điểm chọn' : 'Bác sĩ khoanh';
+    ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền gợi ý' : 'Bác sĩ khoanh';
   const action = im.label?.confirmedAt || state === 'rejected' ? 'Sửa nhãn'
     : state === 'unlabeled' ? 'Gán nhãn' : firstOpen < 0 ? 'Xem lại nhãn' : 'Tiếp tục gán nhãn';
   const reviewRows = <>
