@@ -1,7 +1,10 @@
 import { PhotoPreview } from '@/components/PhotoViewer';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { router, useLocalSearchParams, useIsFocused, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { squarePhoto, discardShot } from '@/lib/capture/squarePhoto';
+import { localDay } from '@/lib/course';
+import { View, useWindowDimensions } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { useActivityDay } from '@/components/ActivityHeading';
@@ -36,6 +39,13 @@ export default function PatientPhoto() {
   const ses = data.sessions.find((s) => s.sessionId === sessionId);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
+  const [permission, ask] = useCameraPermissions();
+  const focused = useIsFocused();
+  const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
+  const camera = useRef<CameraView>(null);
+  const { width, height } = useWindowDimensions();
+  useFocusEffect(useCallback(() => () => { setLive(false); setReady(false); }, []));
   const lock = useRef(false);
   // 08/12/2026: ảnh đã lưu trên máy (mã ảnh); màn ở lại để hiện trạng thái gửi thật, không quay về ngay.
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -59,9 +69,46 @@ export default function PatientPhoto() {
   const w = wound(woundId);
 
   const pick = async (source: 'camera' | 'library') => {
-    try { const r = await pickPhoto(source); if (r) setPhoto(r); }
+    try {
+      if (source === 'camera') {
+        if (permission?.granted || (await ask()).granted) { setReady(false); setLive(true); }
+        else notify('Chưa được cấp quyền', 'Cho phép dùng camera trong Cài đặt hoặc chọn ảnh từ thư viện.');
+        return;
+      }
+      const r = await pickPhoto(source);
+      if (r) setPhoto(r);
+    }
     catch { notify('Không đọc được ảnh', 'Hãy chọn lại ảnh.'); }
   };
+  if (live && focused && woundId) {
+    const capture = async () => {
+      const current = camera.current;
+      if (!current || !ready || lock.current) return;
+      lock.current = true;
+      setBusy(true);
+      try {
+        const captureDate = localDay(new Date().toISOString());
+        const shot = await current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false });
+        if (!shot?.uri) throw new Error();
+        const result = await squarePhoto({ uri: shot.uri, width: shot.width, height: shot.height, ext: 'jpg', captureDate, sourceDateKnown: true });
+        if (camera.current !== current) { await discardShot(result); return; }
+        setPhoto(result);
+        setLive(false);
+      } catch { if (camera.current === current) notify('Chưa chụp được ảnh', 'Hãy thử lại hoặc chọn ảnh từ thư viện.'); }
+      finally { lock.current = false; setBusy(false); }
+    };
+    return <Screen header={<Header title="Chụp ảnh" identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : '' }} />}
+      footer={<BottomActionBar>
+        <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => setLive(false)} />
+        <Button label="Chụp ảnh" icon="camera" disabled={!ready} loading={busy} onPress={capture} />
+      </BottomActionBar>}>
+      <View testID="patient-camera-square" style={{ width: Math.min(width - 32, Math.max(146, height - 300)), maxWidth: '100%', aspectRatio: 1, alignSelf: 'center', overflow: 'hidden', borderRadius: 12 }}>
+        <CameraView ref={camera} style={{ flex: 1 }} facing="back" onCameraReady={() => setReady(true)}
+          onMountError={() => { setLive(false); notify('Không mở được camera', 'Hãy thử lại hoặc chọn ảnh từ thư viện.'); }} />
+      </View>
+      <Muted>Đặt trọn vết thương trong khung vuông.</Muted>
+    </Screen>;
+  }
   const saved = savedId ? data.images.find((i) => i.id === savedId) : undefined;
   const state = saved ? sendStateOf(saved) : null;
   const doctor = account(p.doctorId);
@@ -120,11 +167,11 @@ export default function PatientPhoto() {
       </View> : null}
       {photo
         ? <PhotoPreview source={{ uri: photo.uri }} title="Ảnh vừa chọn" label="Phóng to ảnh vừa chọn" />
-        : <Notice tone="blue" icon="camera-outline">Chụp thẳng vết thương, đủ sáng, cách khoảng 30 cm. Lau sạch ống kính trước khi chụp.</Notice>}
+        : <Notice tone="blue" icon="camera-outline">Lau ống kính. Chụp thẳng, đủ sáng, cách vết thương khoảng 30 cm.</Notice>}
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
         <Card>
-          <Text style={{ color: C.textBody }}>Ảnh chỉ lưu trên thiết bị này. Nếu cần bác sĩ xem ảnh, hãy liên hệ trực tiếp.</Text>
+          <Text style={{ color: C.textBody }}>Ảnh chỉ lưu trên máy. Liên hệ trực tiếp nếu cần bác sĩ xem ảnh.</Text>
           <Text style={{ color: C.textBody }}>{`Vết thương đau hơn, sưng đỏ, chảy dịch hoặc có mùi bất thường: hãy liên hệ ${contact}.`}</Text>
           <Muted>Lưu ảnh không thay thế lần khám. Hãy tái khám đúng hẹn.</Muted>
         </Card>

@@ -254,7 +254,7 @@ export default function ConnectDevice() {
           {/* Ngắt kết nối là thao tác phụ, đặt trong thẻ thiết bị, tách khỏi nút chính ở chân màn để tránh bấm nhầm. */}
           {link.state === 'connected'
             ? <Button label="Ngắt kết nối" variant="secondary" icon="close-circle-outline" onPress={link.disconnect} />
-            : <Muted>Bật máy, cắm cáp USB từ máy vào điện thoại, rồi chạm “Kết nối” ở cuối màn hình.</Muted>}
+            : <Muted>Bật máy, nối cáp USB với điện thoại rồi chọn “Kết nối”.</Muted>}
         </Card>
       </Section>
     </Screen>

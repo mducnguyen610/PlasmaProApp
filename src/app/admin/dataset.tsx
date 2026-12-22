@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { TabActions } from '@/components/TabActions';
 import { MONO, Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Empty, Header, Muted, Screen, Section, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Choices, Disclosure, Header, Muted, Screen, Section, SectionTitle } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { buildCsv, exportDataset } from '@/lib/export';
 import { canExportResearch, eligibleImages, IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
@@ -61,12 +61,11 @@ export default function TechnicalDataset() {
       {mode === 'all' && <Muted>Tệp ZIP có thể chứa ba bản của mỗi ảnh.</Muted>}
       {mode === 'area' && <Muted>Chỉ gồm ảnh có diện tích đã xác nhận.</Muted>}
       {mode === 'assessment' && <Muted>Chỉ gồm ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
-      <Text style={{ color: C.textBody }}>{shown.length} ảnh phù hợp với lựa chọn</Text>
       <Button label="Tải bộ dữ liệu" icon="download-outline" disabled={!shown.length || !allowed} loading={busy} onPress={download}
-        reason={!allowed ? 'Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu.' : 'Không có ảnh phù hợp với lựa chọn.'} />
+        reason={!allowed ? 'Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu.' : filtered.length ? "Chọn cách đặt tên khác để tìm ảnh." : "Chưa có ảnh phù hợp. Kiểm tra điều kiện xuất."} />
     </Card></Section>
     <Card style={{ paddingVertical: space.xs, gap: 0 }}>
-      <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu" summary="Ảnh nào được xuất, thông tin nào được bỏ">
+      <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
         <Muted>Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.</Muted>
         <Muted>Tệp dùng mã nghiên cứu và nhóm tuổi 10 năm. Không có họ tên, số điện thoại, năm sinh hay hồ sơ lâm sàng.</Muted>
         <Muted>Ảnh trong tệp đã bỏ thông tin đính kèm (metadata). Ảnh gốc giữ nguyên.</Muted>
@@ -81,8 +80,7 @@ export default function TechnicalDataset() {
         <View style={{ height: space.s }} />
       </Disclosure>
     </Card>
-    <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Ảnh sẽ xuất</SectionTitle>
-    {shown.length === 0 && <Empty text={filtered.length ? 'Không có ảnh phù hợp. Hãy chọn cách đặt tên khác.' : allowed ? 'Chưa có ảnh đủ điều kiện. Bác sĩ cần xác nhận nhãn của ảnh trước.' : 'Cấp quyền xuất cho tài khoản này để xem ảnh.'} />}
+    {shown.length > 0 && <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Ảnh sẽ xuất</SectionTitle>}
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       {shown.map(im => <Card key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: 10, gap: 6 }}>

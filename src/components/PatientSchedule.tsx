@@ -119,7 +119,7 @@ export function PatientSchedule() {
       </Section>}
 
       <Section title="Mốc dự kiến" caption="Hãy xác nhận lại ngày với bác sĩ." testID="moc-du-kien">
-        {upcoming.length ? <Milestones rows={upcoming} today={today} /> : <Card><Muted>Chưa có mốc dự kiến.</Muted></Card>}
+        {upcoming.length ? <Milestones rows={upcoming.map(r => ({ ...r, body: r.shortBody ?? r.body }))} today={today} /> : <Card><Muted>Chưa có mốc dự kiến.</Muted></Card>}
       </Section>
     </View>
 
