@@ -1,5 +1,5 @@
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -88,19 +88,19 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners }: {
         <Text style={[{ color: corners.length === 4 && !problem ? K.green : K.text, fontWeight: '700' }, numeric]}>{`${corners.length}/4`}</Text>
       </View>
       <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
-      <IconAct testID="hoan-tac-tem" icon="arrow-undo-outline" label="Hoàn tác" disabled={past.length === 0} onPress={undo} />
-      <IconAct testID="lam-lai-tem" icon="arrow-redo-outline" label="Làm lại" disabled={future.length === 0} onPress={redo} />
+      <IconAct testID="hoan-tac-tem" icon="capture-undo" label="Hoàn tác" disabled={past.length === 0} onPress={undo} />
+      <IconAct testID="lam-lai-tem" icon="capture-redo" label="Làm lại" disabled={future.length === 0} onPress={redo} />
       <IconAct testID="dat-lai-tem" icon="refresh-outline" label="Đặt lại" disabled={corners.length === 0} onPress={reset} />
     </View>
-    <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt.text} tone={prompt.tone} />
+    <StepPrompt gesture={problem ? undefined : corners.length === 4 ? 'corner' : 'stamp'} testID="cau-nhac-hieu-chuan" text={prompt.text} tone={prompt.tone} />
   </View>;
 }
 
-function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; disabled?: boolean; testID?: string }) {
+function IconAct({ label, icon, onPress, disabled, testID }: { label: string; icon: AppIconName; onPress: () => void; disabled?: boolean; testID?: string }) {
   const K = useInk();
   const onStage = useSurface() === 'stage';
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={2}
     style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? K.primarySoft : K.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
-    <Ionicons name={icon} size={22} color={onStage ? stage.text : K.primary} />
+    <AppIcon name={icon} size={22} color={onStage ? stage.text : K.primary} />
   </Pressable>;
 }

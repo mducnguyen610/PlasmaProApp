@@ -23,9 +23,9 @@ export function DateTile({ date, today }: { date: string; today: string }) {
   const isToday = date === today;
   const [, m, d] = date.split('-');
   return (
-    <View accessible accessibilityLabel={isToday ? 'Hôm nay' : `Ngày ${Number(d)} tháng ${Number(m)}`} style={{ width: 56, paddingVertical: 6, borderRadius: radius.m, alignItems: 'center', backgroundColor: isToday ? C.redSoft : C.card, borderWidth: 1, borderColor: isToday ? C.redBorder : C.border }}>
-      <Text style={[{ fontSize: 22, lineHeight: 26, fontWeight: '700', color: isToday ? C.red : C.text }, numeric]}>{Number(d)}</Text>
-      <Text style={{ fontSize: T.caption, fontWeight: '600', color: isToday ? C.red : C.textSoft }}>{isToday ? 'Hôm nay' : `Th${Number(m)}`}</Text>
+    <View accessible accessibilityLabel={isToday ? 'Hôm nay' : `Ngày ${Number(d)} tháng ${Number(m)}`} style={{ minWidth: 56, paddingHorizontal: space.xs, paddingVertical: 6, borderRadius: radius.m, alignItems: 'center', backgroundColor: isToday ? C.primarySoft : C.card, borderWidth: 1, borderColor: isToday ? C.primary : C.border }}>
+      <Text style={[{ fontSize: 22, lineHeight: 26, fontWeight: '700', color: isToday ? C.primary : C.text }, numeric]}>{Number(d)}</Text>
+      <Text style={{ fontSize: T.caption, fontWeight: '600', color: isToday ? C.primary : C.textSoft }}>{isToday ? 'Hôm nay' : `Th${Number(m)}`}</Text>
     </View>
   );
 }

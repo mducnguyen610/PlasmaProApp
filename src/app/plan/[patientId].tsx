@@ -14,14 +14,15 @@ import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
 import { PLAN } from '@/theme.status';
-import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Divider, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StepRow, TextLink, StatusChip } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Empty, Field, Header, InfoRow, Muted, Notice, Screen, Section, StepRow, TextLink, StatusChip } from '@/components/ui';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
-import { addDays, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, suggestDurationSec } from '@/lib/course';
+import { addDays, courseProgress, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound, suggestDurationSec } from '@/lib/course';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
+import { reconciledThrough } from '@/lib/patientSessions';
 import { useLookups, useStore } from '@/lib/store';
 import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, space, T } from '@/theme';
 
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {
@@ -64,43 +65,44 @@ function PlanDetails({ plan, editorName }: { plan: TreatmentPlan; editorName?: s
 }
 
 /**
- * Stage 9A (bố cục riêng N06): thứ tự theo điều bệnh nhân cần biết: liều máy đã khóa (kèm câu "không cần
- * chỉnh gì trên thiết bị" ngay cạnh, trước đây ở cuối màn), lịch theo giai đoạn có đánh dấu giai đoạn hiện tại, các mốc xem lại,
- * ghi chú của bác sĩ. Người sửa, lý do sửa (thông tin quản lý phiên bản) thu vào một mục. Cùng dữ liệu như thẻ cũ.
+ * Phác đồ của bệnh nhân: lịch và tiến độ, liều máy đã khóa (kèm câu "không cần chỉnh gì trên máy"), ghi chú của bác sĩ,
+ * mốc xem lại. Người sửa và lý do sửa thu vào một mục. Chỉ hiển thị giá trị bác sĩ đã xác nhận.
  */
-function PatientPlanCard({ plan, editorName }: { plan: TreatmentPlan; editorName?: string }) {
+function PatientPlanCard({ plan, editorName, progress }: { plan: TreatmentPlan; editorName?: string; progress: { done: number; total: number } }) {
   const today = localDay();
   const current = phasesOf(plan).findIndex((ph) => ph.from <= today && today <= ph.to);
-  return (
-    <Card hero style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>{`Phiên bản ${plan.version}`}</Text>
-        <StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />
-      </View>
-      <Text accessibilityRole="header" style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>LIỀU TRÊN MÁY</Text>
-      <View><DoseRows plan={plan} />{plan.minIntervalMin != null && <InfoRow label="Giãn cách giữa hai lần" value={`${plan.minIntervalMin} phút`} />}</View>
-      <Notice tone="blue" icon="lock-closed-outline">Thiết bị đã được khóa theo mức năng lượng và thời gian bác sĩ đặt. Bạn không cần chỉnh gì trên thiết bị.</Notice>
-      <Divider />
-      <Text accessibilityRole="header" style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>LỊCH THEO GIAI ĐOẠN</Text>
-      <PhaseList plan={plan} current={current >= 0 ? current : undefined} />
-      <Divider />
-      <Text accessibilityRole="header" style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>MỐC XEM LẠI</Text>
-      <View>
-        <InfoRow label="Ngày dự kiến xem lại đợt" value={fmtDate(plan.endDate)} />
-        <InfoRow label="Mốc xem lại hiệu quả" value={`Ngày thứ ${plan.reviewAtDay ?? DEFAULT_REVIEW_DAY}`} />
-        {plan.endReason && <InfoRow label="Lý do kết thúc" value={END_REASON[plan.endReason]} />}
-        <InfoRow label="Lịch tái khám" value={plan.reviewSchedule || '—'} />
-      </View>
-      {plan.notes ? <View style={{ gap: 4 }}>
-        <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '700' }}>GHI CHÚ CỦA BÁC SĨ</Text>
-        <Text style={{ color: C.text }}>{plan.notes}</Text>
-      </View> : null}
-      <Disclosure title="Thông tin phiên bản" summary={plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'}>
-        <Muted>Sửa bởi {editorName ?? '—'} lúc {fmtDateTime(plan.editedAt)} · Lý do: {plan.reason || '—'}</Muted>
-        <View style={{ flexDirection: 'row' }}><Chip label={plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'} tone={plan.confirmed ? 'green' : 'gray'} /></View>
-      </Disclosure>
-    </Card>
-  );
+  return <>
+    <Section title="Lịch điều trị" right={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
+      <Card>
+        <View>
+          <InfoRow label="Thời gian" value={`${fmtDate(plan.startDate)} đến ${fmtDate(plan.endDate)}`} />
+          <InfoRow label="Đã thực hiện" value={`${progress.done}/${progress.total} phiên`} />
+        </View>
+        <PhaseList plan={plan} current={current >= 0 ? current : undefined} />
+      </Card>
+    </Section>
+    {plan.notes ? <Section title="Ghi chú của bác sĩ"><Card><Text style={{ color: C.text }}>{plan.notes}</Text></Card></Section> : null}
+    <Section title="Liều đã đặt trên máy">
+      <Card>
+        <View><DoseRows plan={plan} />{plan.minIntervalMin != null && <InfoRow label="Giãn cách giữa hai lần" value={`${plan.minIntervalMin} phút`} />}</View>
+        <Notice tone="blue" icon="lock-closed-outline">Máy đã khóa liều theo phác đồ của bác sĩ.</Notice>
+      </Card>
+    </Section>
+    <Section title="Tái khám">
+      <Card>
+        <View>
+          <InfoRow label="Lịch tái khám" value={plan.reviewSchedule || 'Chưa có'} />
+          <InfoRow label="Bác sĩ xem lại phác đồ" value={fmtDate(plan.endDate)} />
+          {plan.endReason && <InfoRow label="Lý do kết thúc" value={END_REASON[plan.endReason]} />}
+        </View>
+        <Disclosure title={`Phiên bản ${plan.version}`} summary={plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'}>
+          <InfoRow label="Bác sĩ cập nhật" value={editorName ?? 'Chưa rõ'} />
+          <InfoRow label="Thời điểm" value={fmtDateTime(plan.editedAt)} />
+          <InfoRow label="Lý do" value={plan.reason || 'Không ghi'} />
+        </Disclosure>
+      </Card>
+    </Section>
+  </>;
 }
 
 /**
@@ -177,7 +179,7 @@ export default function Plan() {
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
   const { width, fontScale } = useWindowDimensions();
   const { data, me, savePlan, savePlanDraft, discardPlanDraft } = useStore();
-  const { patient, account, woundsOf, imagesOf, device } = useLookups();
+  const { patient, account, woundsOf, imagesOf, device, sessionsOfPatient } = useLookups();
   const p = patient(patientId);
   // Mức và chế độ chọn trong năng lực của mẫu thiết bị gán cho người bệnh; ứng dụng không tự đặt giá trị.
   // Giai đoạn B (AU-01, XN G-b): luôn khóa mức năng lượng theo bảng mức 1..5 của dòng máy, kể cả khi hồ sơ chưa được giao máy
@@ -249,13 +251,15 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     // Mở không kèm woundId (lối vào cũ) vẫn hiện mọi vết như trước.
     const only = woundParam ? perWound.filter((x) => x.w.id === woundParam) : [];
     const shown = only.length ? only : perWound;
+    const single = shown.length === 1 ? shown[0].w : undefined;
+    const mine = sessionsOfPatient(p.id);
     return (
-      <Screen header={<Header back title="Đợt điều trị của tôi" subtitle={only.length ? `${only[0].w.code}: ${only[0].w.location}` : undefined} />}>
-        {shown.length === 0 ? <Card><Muted>Chưa có đợt điều trị được bác sĩ xác nhận.</Muted></Card> : shown.map(({ w, plan }) => (
-          <View key={w.id} style={{ gap: 8 }}>
-            {shown.length > 1 && <SectionTitle icon="bandage-outline">{`${w.code}: ${w.location}`}</SectionTitle>}
-            <PatientPlanCard plan={plan} editorName={account(plan.editedBy)?.name} />
+      <Screen header={<Header back help="plan" title="Phác đồ" identity={{ patient: p.code, wound: single?.code, location: single && woundShortName(single) }} />}>
+        {shown.length === 0 ? <Empty icon="document-text-outline" text="Chưa có phác đồ được bác sĩ xác nhận." /> : shown.map(({ w, plan }) => (
+          <View key={w.id} style={{ gap: space.xl }}>
+            {shown.length > 1 && <Text accessibilityRole="header" style={{ color: C.navy, fontSize: T.titleL, fontWeight: '700' }}>{`${w.code} · ${w.location}`}</Text>}
             {needsPatientAck(plan) && <Card><PlanAckCard plan={plan} wound={w} showDetailLink={false} /></Card>}
+            <PatientPlanCard plan={plan} editorName={account(plan.editedBy)?.name} progress={courseProgress(plan, sessionsForWound(mine, w.id), localDay(), reconciledThrough())} />
           </View>
         ))}
       </Screen>
@@ -321,7 +325,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const changeWound = (v: string) => {
     if (v === woundId) return;
     if (!dirty) { setWoundId(v); return; }
-    confirmDanger('Đổi vết thương?', `Dữ liệu đang nhập cho ${w?.code ?? 'vết thương này'} chưa lưu sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
+    confirmDanger('Đổi vết thương?', `Dữ liệu chưa lưu của ${w?.code ?? 'vết thương này'} sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
   };
   /** Bỏ dấu xác nhận khi lịch hoặc liều đổi (UX-02); ghi lại để báo bác sĩ ở bước Xác nhận. */
   const unconfirm = () => {
@@ -394,7 +398,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     });
     } catch (e) {
       // Lưu thất bại: giữ nguyên dữ liệu đã nhập và dấu xác nhận để bác sĩ thử lại.
-      return notify('Chưa lưu được phiên bản', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}. Dữ liệu vẫn còn, hãy thử lại.`);
+      return notify('Chưa lưu được phiên bản', `${e instanceof Error ? e.message.replace(/[.\s]+$/, '') : 'Lỗi không xác định'}. Dữ liệu vẫn còn. Hãy thử lại.`);
     } finally {
       saving.current = false;
     }
@@ -403,7 +407,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, review, notes, reason: '', confirmed: false }));
-    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản áp dụng từ ${fmtDate(eff)}; phiên bản cũ còn hiệu lực tới ngày đó. ` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp liệu trình xuống máy.`);
+    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản mới áp dụng từ ${fmtDate(eff)}. Phiên bản cũ còn hiệu lực tới ngày đó.\n` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp được phác đồ xuống máy.`);
   };
 
   // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
@@ -411,9 +415,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
       setInitial(snapshot);
-      success('Đã lưu nháp', `Nháp phác đồ của ${w?.code ?? 'vết này'} chỉ bác sĩ phụ trách thấy. Mở lại từ thẻ vết bằng "Tiếp tục bản nháp".`);
+      success('Đã lưu nháp', `Chỉ bác sĩ phụ trách thấy bản nháp của ${w?.code ?? 'vết này'}. Chọn “Tiếp tục bản nháp” ở thẻ vết để mở lại.`);
     } catch (e) {
-      notify('Chưa lưu được nháp', `Chi tiết: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
+      notify('Chưa lưu được nháp', e instanceof Error ? e.message : 'Lỗi không xác định.');
     }
   };
 

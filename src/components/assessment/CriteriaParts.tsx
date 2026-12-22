@@ -1,3 +1,4 @@
+import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/PhotoViewer';
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
  * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
@@ -7,22 +8,20 @@
  * Lựa chọn đang chọn có viền đậm và chữ đậm, không chỉ dựa vào màu. Vùng chạm tối thiểu 48.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button } from '@/components/ui';
+import { boxText, Button } from '@/components/ui';
 import { STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
-import { C, numeric, radius, T } from '@/theme';
+import { C, numeric, radius, size, T } from '@/theme';
 
 type Pt = readonly (readonly [number, number])[];
 const pts = (arr: Pt) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -37,7 +36,7 @@ export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS }: { c
       const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã hoàn thành' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
       const color = on ? C.primary : m === 'missing' ? C.amber : m === 'done' ? C.green : C.border;
       return <Pressable key={g.code ?? g.title} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
-        style={{ flex: 1, minHeight: 28, justifyContent: 'center', alignItems: 'center' }}>
+        style={{ flex: 1, minHeight: size.touch, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ alignSelf: 'stretch', height: on ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
         {/* Dấu bằng hình (không chỉ màu): tích = xong, chấm than = còn thiếu. */}
         {!on && m === 'done' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
@@ -63,9 +62,11 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [zoom, setZoom] = useState(false);
   const [boxW, setBoxW] = useState(0);
-  const insets = useSafeAreaInsets();
   const auto = usePhotoHeight();
-  const ratio = image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
+  const [loaded, setLoaded] = useState<{ id: string; ratio: number }>();
+  const id = image.uri ?? image.id;
+  const ratio = loaded?.id === id ? loaded.ratio
+    : image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const outline = showOutline && image.label?.outline && image.label.outline.length >= 3 ? image.label.outline : null;
   const regions = showRegions ? image.tissue?.regions ?? [] : [];
@@ -74,18 +75,16 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
     {outline ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.006 * sw} strokeDasharray="0.016,0.01" /> : null}
   </Svg> : null;
   // Khung ảnh giữ đúng tỷ lệ ảnh gốc (không kéo giãn, không cắt): cao tối đa maxHeight, rộng theo tỷ lệ, căn giữa.
-  const h = collapsed ? 56 : Math.min(maxHeight ?? auto, boxW ? boxW / ratio : maxHeight ?? auto);
+  const h = collapsed ? Math.min(56, 96 / ratio) : Math.min(maxHeight ?? auto, boxW ? boxW / ratio : maxHeight ?? auto);
   const toggle = <Pressable testID={`${testID}-thu-gon`} accessibilityRole="button" accessibilityLabel={collapsed ? 'Mở rộng ảnh' : 'Thu gọn ảnh'} onPress={() => setCollapsed(!collapsed)}
     style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
     <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={20} color={C.primary} />
   </Pressable>;
   const photo = <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${caption ?? image.id}`}
     style={{ width: h * ratio, height: h, borderRadius: collapsed ? 8 : 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder, alignSelf: collapsed ? 'flex-start' : 'center' }}>
-    <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-    {layer(collapsed ? 2 : 1)}
-    {!collapsed ? <View style={{ position: 'absolute', right: 6, bottom: 6, backgroundColor: C.scrim, borderRadius: 8, padding: 6 }}>
-      <Ionicons name="expand" size={16} color={C.onPrimary} />
-    </View> : null}
+    <PhotoCanvas key={id} source={source} title={image.id} ratio={ratio}
+      onRatio={value => setLoaded({ id, ratio: value })} layer={layer(collapsed ? 2 : 1)} />
+    {!collapsed && <ExpandBadge compact />}
   </Pressable>;
   return <View testID={testID} style={{ gap: 6 }}>
     {collapsed
@@ -106,20 +105,8 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
         </View>
         <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>{photo}</View>
       </>}
-    <Modal visible={zoom} animationType="fade" onRequestClose={() => setZoom(false)}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <ScrollView maximumZoomScale={5} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-          <View style={{ width: '100%', aspectRatio: ratio }}>
-            <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-            {layer(1)}
-          </View>
-          <Text style={[{ color: C.onPrimary, textAlign: 'center', padding: 12 }, numeric]}>{`${image.id}${caption ? ` · ${caption}` : ''}`}</Text>
-        </ScrollView>
-        <Pressable onPress={() => setZoom(false)} style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 24, padding: 10 }} accessibilityRole="button" accessibilityLabel="Đóng ảnh phóng to">
-          <Ionicons name="close" size={24} color={C.onPrimary} />
-        </Pressable>
-      </View>
-    </Modal>
+    {zoom && <PhotoLightbox source={source} title={`${image.id}${caption ? ` · ${caption}` : ''}`}
+      layer={layer(1)} ratio={ratio} onClose={() => setZoom(false)} closeLabel="Đóng ảnh phóng to" />}
   </View>;
 }
 
@@ -233,7 +220,7 @@ export function InfoButton({ title, text, testID }: { title: string; text: strin
       style={{ minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name="information-circle-outline" size={20} color={C.textSoft} />
     </Pressable>
-    <Sheet visible={open} title={title} onClose={() => setOpen(false)}><Text style={{ color: C.textBody }}>{text}</Text></Sheet>
+    <Sheet centered visible={open} title={title} onClose={() => setOpen(false)}><Text style={{ ...boxText.body, color: C.textBody }}>{text}</Text></Sheet>
   </>;
 }
 
@@ -340,7 +327,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     </View> : body()}
     {showLinks ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4 }}>
       {extra.map((x) => <Pressable key={x.code} testID={`tc-${c.id}-${x.code}`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${x.label}`} onPress={() => onChange({ status: x.code, value: null })}
-        style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 }}>
+        style={{ minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 4 }}>
         <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{x.label}</Text>
       </Pressable>)}
     </View> : null}

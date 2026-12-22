@@ -111,7 +111,7 @@ export default function PlanDetail() {
                 <Muted>Nhật ký ghi người xóa, thời điểm và lý do.</Muted>
                 <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
                 <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" disabled={!delReason.trim()} reason="Nhập lý do xóa."
-                  onPress={() => confirmDanger('Xóa phác đồ', `Xóa ${view.versions.length} phiên bản của phác đồ này. Không hoàn tác được.`, async () => {
+                  onPress={() => confirmDanger('Xóa phác đồ?', `Cả ${view.versions.length} phiên bản của phác đồ này sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
                     try { await deletePlan(protocolId, delReason); success('Đã xóa phác đồ'); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
                   }, 'Xóa')} />
               </View>

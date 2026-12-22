@@ -38,8 +38,10 @@ export default function ReportDetail() {
     setBusy(true);
     try { await setReportHandled(r.id); success('Đã xử lý báo cáo'); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
+  const identity = p ? { patient: p.code, wound: w?.patientId === p.id ? w.code : undefined, ...(me?.role === 'admin' && d ? { location: `Máy ${d.code}` } : {}) } : undefined;
   return (
-    <Screen header={<Header back title="Báo cáo bất thường" subtitle={p ? `Hồ sơ ${p.code}` : undefined} />}>
+    <Screen header={<Header back title="Báo cáo bất thường" identity={identity} />}
+      footer={canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}>
       <Card testID={`bao-cao-${r.id}`} style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label={r.kind === 'device' ? 'Sự cố thiết bị' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
@@ -51,19 +53,20 @@ export default function ReportDetail() {
         {/* 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định". */}
         {r.kind === 'device' && <InfoRow label="Máy" value={d?.code ?? 'Chưa xác định'} />}
         {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={`${w.code} · ${w.location}`} />}
-        {canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}
         {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu đã xử lý.</Muted> : null}
       </Card>
 
+      {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>
       <SectionTitle>Liên quan</SectionTitle>
       <ListCard>
-        {p ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title={`Hồ sơ ${p.code}`}
+        {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title={`Hồ sơ ${p.code}`}
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
-        {w ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={`${woundShortName(w)} · ${w.code}`}
+        {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={`${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
-        {d ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
+        {d && me?.role !== 'patient' ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}
       </ListCard>
+      </>}
 
       {others.length > 0 && <>
         <SectionTitle>{`Báo cáo khác của ${p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>

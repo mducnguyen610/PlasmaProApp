@@ -1,10 +1,9 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityLabel, byPeriod, patientActivity } from '@/lib/activityGroups';
-import { DoctorSearchRow } from '@/components/DoctorSearchRow';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { SearchRow } from '@/components/SearchRow';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
@@ -14,7 +13,7 @@ import { useStore } from '@/lib/store';
 import { matchesCode, paginate } from '@/lib/patientIdentity';
 import { CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
-import { MoreMenu } from '@/components/MoreMenu';
+import { TabActions } from '@/components/TabActions';
 import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
@@ -74,7 +73,7 @@ export default function PatientList() {
   // Giá trị lấy từ CARE_STATUS (4 trạng thái H7); số trong ngoặc tính trên kết quả tìm mã trước khi lọc.
   const defs: FilterDef[] = [
     { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map(value =>
-      ({ value, label: value === 'default' ? 'Mới cập nhật' : PATIENT_SORT_LABEL[value] })) },
+      ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
     { key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
     { key: 'plan', label: 'Phác đồ', options: [{ value: 'all', label: 'Tất cả' },
@@ -82,13 +81,13 @@ export default function PatientList() {
   ];
 
   const countActive = activeFilterCount(defs, f);
-  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Khám gần nhất</Text>;
+  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Lần khám gần nhất</Text>;
   if (showArchived) {
     const found = archivedList.filter(p => matchesCode(p, archiveQuery));
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
         <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={archiveQuery} onChangeText={setArchiveQuery} placeholder="Tìm mã bệnh nhân" />
-        <Muted>Chỉ xem. Mở hồ sơ để khôi phục.</Muted>
+        <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
         {found.length ? heading : <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
           {found.map(p => <DoctorPatientCard key={p.id} patient={p} />)}
@@ -98,18 +97,13 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" header={<Header help="records" title="Bệnh nhân" rightInline right={
-      <MoreMenu title="Bệnh nhân" items={[{
+    <Screen rememberScroll="active" header={<Header title="Bệnh nhân" rightInline right={
+      <TabActions topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
-      }]} renderTrigger={open => (
-        <Pressable testID="menu-ho-so-bn" accessibilityRole="button" accessibilityLabel="Menu danh sách bệnh nhân" onPress={open}
-          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
-        </Pressable>
-      )} />
+      }]} />
     } />}>
-      <DoctorSearchRow label="Tìm bệnh nhân theo mã" value={q} onChangeText={v => { setQ(v); setPage(1); }}
+      <SearchRow label="Tìm theo mã bệnh nhân" value={q} onChangeText={v => { setQ(v); setPage(1); }}
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
         filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}

@@ -1,10 +1,10 @@
 import type { Point } from '../imageLabel';
 import { seedContour } from './seedContour';
-import { evaluatePixels, unknownQuality } from './quality';
+import { evaluateCandidates, unknownQuality, type CheckedQuality } from './quality';
 import { detectWound, type WoundDetection } from './woundDetect';
-import type { CaptureQuality, Roi } from './types';
+import type { Roi } from './types';
 
-export async function analyzeImage(uri: string, roi: Roi): Promise<CaptureQuality> {
+export async function analyzeImage(uri: string, roi: Roi, alternatives: Roi[] = []): Promise<CheckedQuality> {
   try {
     const image = new window.Image();
     image.src=uri;
@@ -13,7 +13,7 @@ export async function analyzeImage(uri: string, roi: Roi): Promise<CaptureQualit
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     if(!ctx) return unknownQuality();
     ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    return evaluatePixels(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,roi);
+    return evaluateCandidates(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,roi,alternatives);
   } catch { return unknownQuality(); }
 }
 

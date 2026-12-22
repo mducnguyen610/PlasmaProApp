@@ -123,9 +123,9 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   t = await s.prompt();
   await check('H1-05 Đường viền có gợi ý phù hợp: "Kiểm tra đường viền quanh vết" + Xác nhận đường viền, Khoanh lại', t === 'Kiểm tra đường viền quanh vết' && (await s.btn(/^Xác nhận đường viền$/).count()) > 0 && (await s.btn(/^Khoanh lại$/).count()) > 0, t);
   await s.click(/^Khoanh lại$/, 800);
-  await check('H1-06 Khoanh lại: "Kéo các điểm theo mép vết thương", có mũi tên minh họa kéo', (await s.prompt()) === 'Kéo các điểm theo mép vết thương' && (await s.has('goi-y-keo')), await s.prompt());
+  await check('H1-06 Khoanh lại: "Kéo các điểm sát mép vết thương", có minh họa kéo dưới ảnh', (await s.prompt()) === 'Kéo các điểm sát mép vết thương' && (await s.has('minh-hoa-drag')), await s.prompt());
   await s.drag(s.vis(s.p.locator('[aria-label^="Điểm viền 1"]')).first(), 15, 0);
-  await check('H1-07 sau lần kéo đầu tiên: mũi tên minh họa ẩn, điểm đang kéo được chọn', !(await s.has('goi-y-keo')) && (await s.p.locator('[aria-label="Điểm viền 1, đang chọn"]').count()) === 1);
+  await check('H1-07 sau lần kéo đầu tiên: mũi tên minh họa ẩn, điểm đang kéo được chọn', !(await s.has('minh-hoa-drag')) && (await s.p.locator('[aria-label="Điểm viền 1, đang chọn"]').count()) === 1);
   for (let k = 0; k < 14; k++) {
     if ((await s.vis(s.p.locator('[aria-label^="Điểm viền"]')).count()) <= 3) break;
     await s.vis(s.p.locator('[aria-label^="Điểm viền"]')).last().click(); await s.p.waitForTimeout(150);
@@ -181,7 +181,7 @@ const img = (d, id) => d.images.find((i) => i.id === id);
   await s.click(/^Xong vùng này$/, 500);
   await check('H2-05 Xong vùng này: "Đã ghi nhận vùng 1", thu điểm kéo, có "Thêm vùng" và "Tiếp tục"',
     (await s.tissuePrompt()) === 'Đã ghi nhận vùng 1' && (await s.has('cau-nhac-vung-mo-done')) && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0
-    && (await s.text('them-vung-khac')).endsWith('Thêm vùng') && (await s.btn(/^Tiếp tục$/).count()) > 0 && (await s.has('da-khoanh-R1')), await s.tissuePrompt());
+    && (await s.text('them-vung-khac')).endsWith('Thêm vùng mô') && (await s.btn(/^Tiếp tục$/).count()) > 0 && (await s.has('da-khoanh-R1')), await s.tissuePrompt());
   await s.clickId('them-vung-khac', 400);
   await check('H2-06 Thêm vùng: thoát sửa, "Chọn loại mô và khoanh vùng", không vùng nào đang sửa', (await s.tissuePrompt()) === 'Chọn loại mô và khoanh vùng' && !(await s.has('ten-vung-dang-chon')) && !(await s.has('vung-dang-sua')));
   await s.clickId('loai-mo-slough', 300);

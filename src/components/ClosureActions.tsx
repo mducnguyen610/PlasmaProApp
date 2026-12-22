@@ -33,7 +33,7 @@ export function ClosureActions({ woundId, status, check1, followUpFrom, today, h
         {/* "Đánh dấu đã lành" là lần 1 của quy trình hai lần khám (bước check1, không đổi). Trạng thái đã liền chỉ ghi ở lần 2,
             do bác sĩ bấm; ứng dụng không tự suy ra đã lành từ diện tích, AI, so sánh ảnh hay thời gian. */}
         <Button label="Đánh dấu đã lành" icon="checkmark-circle-outline" variant="secondary"
-          onPress={() => run('check1', 'Đánh dấu đã lành', `Ghi nhận lần 1: biểu mô đã khép. Đợt điều trị tạm dừng, thiết bị không phát trong thời gian chờ. Vết thương chuyển sang "Chờ xác nhận liền"; trạng thái đã liền chỉ được ghi khi bác sĩ xác nhận lần 2, cách lần 1 ít nhất ${CLOSURE_CONFIRM_DAYS} ngày. Ảnh, số đo, đánh giá và buổi điều trị giữ nguyên.`, 'Ghi nhận lần 1')} />
+          onPress={() => run('check1', 'Đánh dấu đã lành?', `Ghi nhận lần 1 rằng biểu mô đã khép. Vết thương chuyển sang “Chờ xác nhận liền”.\nĐợt điều trị tạm dừng và thiết bị không phát trong thời gian chờ.\nBác sĩ xác nhận lần 2 sau ít nhất ${CLOSURE_CONFIRM_DAYS} ngày thì vết mới được ghi là đã liền. Dữ liệu cũ giữ nguyên.`, 'Ghi nhận lần 1')} />
         {!compact && <Muted>{`Lần 1 trong 2 lần xác nhận liền thương (cách ${CLOSURE_CONFIRM_DAYS} ngày).`}</Muted>}
         {/* Giai đoạn B (CN3 P8, AU-08): tạm dừng, tiếp tục phác đồ chuyển sang màn Đợt điều trị, bắt buộc lý do, không đổi trạng thái vết. */}
         {hasPlan && !compact && <Button label="Tạm dừng hoặc quản lý phác đồ" icon="options-outline" variant="ghost" onPress={onNewCourse} />}
@@ -51,8 +51,8 @@ export function ClosureActions({ woundId, status, check1, followUpFrom, today, h
       <View style={{ gap: 8 }}>
         <Muted>Lần 1 ngày {fmtDate(check1)}. Xác nhận lần 2 được từ {fmtDate(from)} (cách {CLOSURE_CONFIRM_DAYS} ngày).</Muted>
         <Button label="Xác nhận đã liền (lần 2)" icon="checkmark-done-outline" disabled={!can}
-          onPress={() => run('confirm', 'Xác nhận đã liền', 'Kết thúc đợt điều trị (lý do: đã liền thương) và chuyển sang theo dõi sau điều trị. Thu hồi thiết bị do quản trị kỹ thuật thực hiện.', 'Xác nhận')} />
-        <Button label="Chưa liền, tiếp tục đợt" icon="refresh-outline" variant="ghost" onPress={() => run('not_healed', 'Tiếp tục đợt', 'Vết thương chưa liền: đợt điều trị được áp dụng lại.', 'Tiếp tục')} />
+          onPress={() => run('confirm', 'Xác nhận đã liền?', 'Đợt điều trị kết thúc với lý do đã liền thương. Vết chuyển sang theo dõi sau điều trị.\nQuản trị kỹ thuật sẽ thu hồi thiết bị.', 'Xác nhận')} />
+        <Button label="Chưa liền, tiếp tục đợt" icon="refresh-outline" variant="ghost" onPress={() => run('not_healed', 'Tiếp tục đợt điều trị?', 'Vết thương chưa liền. Đợt điều trị sẽ được áp dụng lại.', 'Tiếp tục')} />
       </View>
     );
   }
@@ -61,8 +61,8 @@ export function ClosureActions({ woundId, status, check1, followUpFrom, today, h
       <View style={{ gap: 8 }}>
         {followUpFrom && <Muted>Đã liền ngày {fmtDate(followUpFrom)}. Mốc kiểm tra: {followUpDates(followUpFrom).map((x) => `${fmtDate(x.date)} (${x.days} ngày)`).join(', ')}. Mốc là giá trị giả định, chờ bác sĩ chọn.</Muted>}
         <Button label="Vết thương mở lại: lập đợt mới" icon="add-circle-outline" variant="secondary"
-          onPress={() => run('reopen', 'Mở đợt mới', 'Vết thương chuyển về đang điều trị. Lịch sử các đợt trước được giữ.', 'Mở đợt', onNewCourse)} />
-        <Button label="Kết thúc theo dõi" icon="archive-outline" variant="ghost" onPress={onEndTracking ?? (() => run('end_follow_up', 'Kết thúc theo dõi', 'Vết thương được đóng hồ sơ.', 'Kết thúc'))} />
+          onPress={() => run('reopen', 'Mở đợt điều trị mới?', 'Vết thương chuyển về đang điều trị. Lịch sử các đợt trước được giữ nguyên.', 'Mở đợt', onNewCourse)} />
+        <Button label="Kết thúc theo dõi" icon="archive-outline" variant="ghost" onPress={onEndTracking ?? (() => run('end_follow_up', 'Kết thúc theo dõi?', 'Hồ sơ của vết thương này sẽ được đóng.', 'Kết thúc'))} />
       </View>
     );
   }

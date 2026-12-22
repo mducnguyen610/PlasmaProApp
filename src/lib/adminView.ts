@@ -1,4 +1,6 @@
 // Hàm thuần cho khu vực quản trị (Stage 6): lọc, tìm, nhóm theo ngày. Chỉ đọc dữ liệu, không đổi quyền hay dữ liệu.
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
+import { deviceHistory, type DeviceHistoryRow } from './deviceState.ts';
 import type { Account, AppData, Role, SyncError } from './types';
 
 /** Ngày theo giờ Việt Nam (UTC+7), cùng mốc với localDay trong course.ts; viết lại ở đây để tệp chạy được bằng node khi kiểm thử. */
@@ -52,17 +54,31 @@ export function groupErrorsByDay(list: SyncError[], status: 'open' | 'resolved' 
  */
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   doctor: [
-    'Xem và quản lý hồ sơ bệnh nhân mình phụ trách: vết thương, ảnh, đo, đánh giá, đợt điều trị.',
+    'Xem và quản lý hồ sơ bệnh nhân mình phụ trách: vết thương, ảnh, số đo, đánh giá, phác đồ.',
     'Giao và thu hồi thiết bị cho bệnh nhân mình phụ trách.',
-    'Xuất dữ liệu nghiên cứu khi được quản trị cấp quyền.',
+    'Xuất dữ liệu nghiên cứu khi được quản trị viên cấp quyền.',
   ],
   patient: [
-    'Xem hồ sơ và đợt điều trị của chính mình.',
-    'Nạp liệu trình vào thiết bị được giao, báo triệu chứng, chọn đồng ý nghiên cứu.',
+    'Xem hồ sơ và phác đồ của chính mình.',
+    'Nạp phác đồ vào thiết bị được giao, báo bất thường, chọn đồng ý nghiên cứu.',
   ],
   admin: [
     'Duyệt và khóa tài khoản, cấp quyền xuất dữ liệu, đổi bác sĩ phụ trách.',
-    'Đăng ký thiết bị, xem lỗi đồng bộ, chẩn đoán USB/UART.',
-    'Không mở hồ sơ lâm sàng; chỉ thấy mã hồ sơ.',
+    'Đăng ký thiết bị, xem lỗi đồng bộ, chẩn đoán kết nối.',
+    'Chỉ thấy mã hồ sơ, không mở được hồ sơ lâm sàng.',
   ],
 };
+
+export interface AdminActivity { key: string; at: string; deviceId?: string; kind: DeviceHistoryRow['kind'] | 'sync'; }
+
+/**
+ * Hoạt động gần đây ở Trang chủ quản trị: sự kiện máy và lỗi đồng bộ, mới trước.
+ * Chỉ lấy nguồn mà quản trị viên đã xem được ở nhật ký máy và danh sách lỗi; không lấy nhật ký thao tác lâm sàng.
+ */
+export function recentAdminActivity(data: Pick<AppData, 'devices' | 'deviceEvents' | 'sessions' | 'deviceLinks' | 'syncErrors'>, limit: number): AdminActivity[] {
+  return [
+    ...data.devices.flatMap((d) => deviceHistory(d.id, data.deviceEvents ?? [], data.sessions, data.deviceLinks ?? []).slice(0, limit)
+      .map((r) => ({ key: r.key, at: r.at, deviceId: d.id, kind: r.kind }))),
+    ...data.syncErrors.map((e) => ({ key: `e-${e.id}`, at: e.at, deviceId: e.deviceId, kind: 'sync' as const })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+}

@@ -51,6 +51,8 @@ async function session(b, video = 'wound.y4m') {
   s.login = async (user = 'bacsi', seed = true) => {
     await s.go('/', 800); await p.evaluate(() => localStorage.clear()); await s.go('/', 1000);
     await require('./chon-vai-tro.cjs')(p, user);
+    // Lớp hướng dẫn lần đầu có kịch bản riêng (kiem-thu-dong-tac), tắt ở đây để thao tác thẳng.
+    await p.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
     const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
     if (seed) await s.patch(seedHsv(TODAY));
   };
@@ -66,7 +68,7 @@ async function session(b, video = 'wound.y4m') {
       const t = await s.title();
       if (onStep) await onStep(t);
       if (/^Xem lại$/.test(t)) return true;
-      if (/Kiểm tra ảnh/.test(t)) { await s.clickId('khung-within', 300); await s.clickBtn('Dùng ảnh này', 800); continue; }
+      if (/Kiểm tra ảnh/.test(t)) { await s.clickId('khung-within', 700); if (!(await s.clickBtn('Dùng ảnh này', 800))) await quaHieuChuan(p); continue; }
       if (/Hiệu chuẩn/.test(t)) { await quaHieuChuan(p); continue; }
       if (/Chọn điểm/.test(t)) { await s.tap('anh-chon-vet', 0.47, 0.52); await s.clickBtn('Xác nhận điểm', 700); continue; }
       if (/hướng/i.test(t)) { await s.tap('anh-huong-dau', 0.5, 0.08); await s.clickBtn('Xác nhận hướng', 700); continue; }
@@ -402,7 +404,7 @@ async function session(b, video = 'wound.y4m') {
   await s.full('17-quan-tri-ket-qua-khao-sat');
   check('C-UI-19', 'Kết quả: tiêu chí có tử số, mẫu số, số hợp lệ ("Cốt lõi 1/1 (100%)")', /Cốt lõi 1\/1 \(100%\)/.test(await s.text('kq-size-area')) && /Hợp lệ 1/.test(await s.text('kq-size-area')), (await s.text('kq-size-area')).replace(/\n/g, ' '));
   check('C-UI-20', 'Kết quả Likert: dưới 3 phản hồi hợp lệ không tính trung vị (–), D8 "chưa đủ cơ sở 1"', /Trung vị –/.test(await s.text('kq-D1')) && /chưa đủ cơ sở 1/.test(await s.text('kq-D8')));
-  check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /chỉ gồm dữ liệu lưu trên thiết bị này/.test(await s.p.locator('body').innerText()));
+  check('C-UI-21', 'Có đề xuất tiêu chí mới và ý kiến; ghi rõ kết quả chỉ trên thiết bị này', /Mùi hôi sau thay băng/.test(await s.p.locator('body').innerText()) && /Chỉ thống kê dữ liệu trên máy này/.test(await s.p.locator('body').innerText()));
   const dl = s.p.waitForEvent('download', { timeout: 5000 }).catch(() => null);
   await s.clickBtn('Xuất CSV', 800);
   await s.p.getByTestId('dialog-success').getByRole('button',{name:'Xong'}).click();

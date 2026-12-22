@@ -1,15 +1,14 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
-import { DoctorSearchRow } from '@/components/DoctorSearchRow';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { SearchRow } from '@/components/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { MoreMenu } from '@/components/MoreMenu';
+import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { LookupRow, Empty, Header, Screen } from '@/components/ui';
+import { LookupRow, Empty, Header, Screen, Segmented } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { localDay } from '@/lib/course';
@@ -17,10 +16,10 @@ import { inRange, type RangeKey } from '@/lib/imageRows';
 import { matchesCode } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 
-const tabs = ['Cần đánh giá', 'Đã đánh giá'] as const;
-const states = { none: 'Chưa đánh giá', draft: 'Nháp', reconfirm: 'Cần xác nhận lại' };
+const tabs = [{ value: 'pending', label: 'Cần đánh giá' }, { value: 'done', label: 'Đã đánh giá' }];
+const states = { none: 'Chưa đánh giá', draft: 'Bản nháp', reconfirm: 'Cần xác nhận lại' };
 
 function openRow({ action, wound }: EvaluationRow) {
   if (action.kind === 'read') return router.push({ pathname: '/evaluations/[id]', params: { id: action.id } });
@@ -89,35 +88,23 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const grouped = !q.trim() && !exact;
   const groups = grouped ? byPeriod(rows, at, today) : [];
   const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
-    : done ? 'Chưa có phiếu đã lưu.'
-    : all.length ? 'Đã xử lý tất cả phiếu trong danh sách.'
+    : done ? 'Chưa có phiếu đánh giá nào được lưu.'
+    : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
-  const menu = survey && survey.status !== 'none' ? <MoreMenu title="Đánh giá" items={[{
-    label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
-    icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
-  }]} renderTrigger={open => <Pressable testID="menu-danh-gia" accessibilityRole="button"
-    accessibilityLabel={remind ? 'Menu đánh giá, có khảo sát cần thực hiện' : 'Menu đánh giá'} onPress={open}
-    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-    <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
-    {remind && <View testID="nhac-khao-sat" style={{ position: 'absolute', top: space.xs, right: space.xs, backgroundColor: C.onPrimary, borderRadius: radius.m }}>
-      <Ionicons name="alert-circle" color={C.amber} size={16} />
-    </View>}
-  </Pressable>} /> : undefined;
-  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header help="assess" title="Đánh giá" rightInline right={menu} />}>
-    <DoctorSearchRow label="Lọc theo mã bệnh nhân" value={q}
+  const menu = <TabActions topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
+    label={remind ? 'Thao tác khác trong mục Đánh giá, có khảo sát cần thực hiện' : 'Thao tác khác trong mục Đánh giá'}
+    items={survey && survey.status !== 'none' ? [{
+      label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
+      icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
+    }] : [{
+      label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'),
+    }]} />;
+  return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
+    <SearchRow label="Lọc theo mã bệnh nhân" value={q}
           onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
-      scanLabel="Quét mã tìm đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
+      scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border }}>
-      {tabs.map((label, i) => {
-        const selected = done === (i === 1);
-        return <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} accessibilityState={{ selected }}
-          onPress={() => setDone(i === 1)} style={{ flex: 1, minHeight: 46, padding: space.xs, alignItems: 'center', justifyContent: 'center',
-            borderRadius: radius.m, backgroundColor: selected ? C.primarySoft : C.card }}>
-          <Text style={{ color: selected ? C.primary : C.textSoft, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
-        </Pressable>;
-      })}
-    </View>
+    <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs} />
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>

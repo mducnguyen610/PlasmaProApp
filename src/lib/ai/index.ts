@@ -1,4 +1,6 @@
-// Giai đoạn 1: bản cài tạm bọc bộ dò màu hiện có. Khi biết dạng mô-đun AI có sẵn, thay ở đây.
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
+import { recognizeV5, V5_ID, V5_VERSION } from './v5';
 
 import { detectInPhoto } from '@/lib/capture/analyzeImage';
 import { detectWound, DETECTOR_ID } from '@/lib/capture/woundDetect';
@@ -6,6 +8,7 @@ import { detectWound, DETECTOR_ID } from '@/lib/capture/woundDetect';
 import type { WoundRecognizer } from './recognizer';
 import { fromColorDetection } from './result';
 
+export { forTarget, V5_ID } from './v5';
 export type { RecognitionResult } from './result';
 export type { WoundRecognizer } from './recognizer';
 
@@ -17,8 +20,20 @@ const colorRecognizer: WoundRecognizer = {
   trackFrame: (data, width, height, channels) => detectWound(data, width, height, channels),
 };
 
+const native = Platform.OS === 'android'
+  ? requireOptionalNativeModule<{ segment(uri: string): Promise<string> }>('PlasmaSeg')
+  : null;
+
+// Camera trực tiếp vẫn dùng bộ dò màu nhẹ. V5 chỉ xử lý ảnh tĩnh trên Android.
+const v5Recognizer: WoundRecognizer | null = native && {
+  ...colorRecognizer,
+  id: V5_ID,
+  version: V5_VERSION,
+  recognize: (uri, opts) => recognizeV5(() => native.segment(uri), () => colorRecognizer.recognize(uri, opts)),
+};
+
 export function getRecognizer(): WoundRecognizer {
-  return colorRecognizer;
+  return v5Recognizer ?? colorRecognizer;
 }
 
 /**

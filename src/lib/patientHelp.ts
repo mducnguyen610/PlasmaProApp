@@ -1,0 +1,260 @@
+import type { HelpGroup, Lesson } from './helpBook';
+
+/**
+ * Hướng dẫn cho bệnh nhân. Chỉ mô tả thao tác trong ứng dụng và những việc bệnh nhân được làm.
+ * Không nêu liều, thông số máy hay cách điều trị: các nội dung đó do bác sĩ hướng dẫn.
+ */
+export const lessons = {
+  start: {
+    title: 'Trang chủ',
+    quick: [
+      'Xem cảnh báo và phiên điều trị gần nhất ở đầu trang.',
+      'Làm các mục trong “Việc cần làm”.',
+      'Chọn mục ở thanh dưới để xem lịch, hồ sơ hoặc thiết bị.',
+    ],
+    purpose: 'Cho biết hôm nay cần làm gì và nơi xem thông tin của bạn.',
+    steps: [
+      'Đọc cảnh báo ở đầu trang, nếu có.',
+      'Xem “Phiên hôm nay” hoặc “Phiên sắp tới”. Chạm nút trong thẻ để làm bước tiếp theo.',
+      'Hoàn thành các mục trong “Việc cần làm”, chẳng hạn đọc phác đồ mới.',
+      'Chọn “Lịch điều trị”, “Hồ sơ” hoặc “Thiết bị” ở thanh dưới khi cần xem thêm.',
+    ],
+    result: 'Việc đã xong không còn trong “Việc cần làm”.',
+    note: 'Ứng dụng không thay thế cấp cứu. Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.',
+  },
+  schedule: {
+    title: 'Lịch điều trị',
+    quick: [
+      'Xem các phiên của ngày gần nhất ở đầu trang.',
+      'Chạm “Xem các ngày tiếp theo” để xem lịch 7 ngày tới.',
+      'Chọn “Đã thực hiện” để xem các phiên trước.',
+    ],
+    purpose: 'Xem ngày điều trị theo lịch bác sĩ đặt và các phiên đã thực hiện.',
+    steps: [
+      'Trong “Sắp tới”, xem ngày và vết thương của phiên gần nhất.',
+      'Chạm phiên hôm nay để chuẩn bị điều trị.',
+      'Chạm “Xem lịch tháng” để xem cả tháng. Chạm một ngày để đọc chi tiết.',
+      'Chọn “Đã thực hiện” để xem kết quả hoặc ghi cảm giác sau phiên.',
+    ],
+    result: 'Bạn biết ngày điều trị tiếp theo và những phiên đã hoàn tất.',
+    note: 'Các mốc tái khám là ngày dự kiến. Hãy xác nhận lại với bác sĩ.',
+  },
+  prepare: {
+    title: 'Chuẩn bị phiên điều trị',
+    quick: [
+      'Đọc phác đồ và xác nhận đã đọc.',
+      'Cắm cáp USB từ máy vào điện thoại, rồi chạm “Kết nối”.',
+      'Chạm “Nạp phác đồ vào máy”. Chờ thông báo “Máy đã nhận phác đồ”.',
+    ],
+    purpose: 'Chuyển phác đồ bác sĩ đã xác nhận từ điện thoại sang máy.',
+    steps: [
+      'Kiểm tra vết thương và ngày điều trị ở đầu trang.',
+      'Đọc phác đồ. Chạm nút xác nhận đã đọc nếu bác sĩ vừa cập nhật.',
+      'Bật máy, cắm cáp USB vào điện thoại và chạm “Kết nối”.',
+      'Chạm “Nạp phác đồ vào máy” và chờ máy xác nhận.',
+      'Chạm “Theo dõi phiên điều trị”, sau đó mới bấm nút bắt đầu trên máy.',
+    ],
+    result: 'Máy đã nhận phác đồ và sẵn sàng cho phiên điều trị.',
+    note: 'Bạn không cần nhập thông số. Nếu ứng dụng báo máy không nhận phác đồ, hãy báo bác sĩ.',
+  },
+  monitor: {
+    title: 'Theo dõi phiên điều trị',
+    quick: [
+      'Giữ cáp USB cắm chặt và giữ màn hình này mở.',
+      'Xem thời gian còn lại trên màn hình.',
+      'Chờ thông báo đã ghi phiên rồi mới rời màn hình.',
+    ],
+    purpose: 'Theo dõi máy trong lúc điều trị và ghi lại kết quả của phiên.',
+    steps: [
+      'Bấm nút bắt đầu trên máy sau khi đã mở màn hình theo dõi.',
+      'Giữ cáp và màn hình ở trạng thái mở đến hết phiên.',
+      'Nếu mất kết nối, cắm lại cáp rồi chạm “Kết nối”.',
+      'Khi phiên kết thúc, chạm “Ghi cảm giác sau khi điều trị”.',
+    ],
+    result: 'Phiên điều trị được ghi trên điện thoại này.',
+    note: 'Rời màn hình không làm máy dừng. Muốn dừng ngay, dùng nút dừng trên máy.',
+  },
+  sessionNote: {
+    title: 'Ghi cảm giác sau phiên',
+    quick: [
+      'Mở “Lịch điều trị”, chọn “Đã thực hiện”.',
+      'Chạm một phiên để ghi cảm giác.',
+      'Chọn mức đau và triệu chứng, rồi lưu.',
+    ],
+    purpose: 'Ghi lại cảm giác sau mỗi phiên để bác sĩ xem khi tái khám.',
+    steps: [
+      'Mở “Lịch điều trị” và chọn “Đã thực hiện”.',
+      'Chạm phiên có dòng “Chưa ghi cảm giác”.',
+      'Chọn cảm giác của bạn và lưu ghi chú.',
+    ],
+    result: 'Ghi chú hiện trong phiên tương ứng. Bạn có thể sửa lại sau.',
+    note: 'Ghi chú không gửi ngay đến bác sĩ. Khi có dấu hiệu bất thường, hãy liên hệ trực tiếp với bác sĩ.',
+  },
+  records: {
+    title: 'Hồ sơ và lịch sử',
+    quick: [
+      'Chọn vết thương để xem ảnh và nhận xét của bác sĩ.',
+      'Chọn “Phiên điều trị” để xem các phiên đã ghi.',
+      'Mở “Thông tin cá nhân” để kiểm tra thông tin của bạn.',
+    ],
+    purpose: 'Xem vết thương, phiên điều trị và thông tin cá nhân của bạn.',
+    steps: [
+      'Trong “Vết thương”, chạm một thẻ để mở hồ sơ vết thương.',
+      'Trong “Phiên điều trị”, chạm một phiên để xem hoặc ghi cảm giác.',
+      'Nếu thông tin cá nhân chưa đúng, hãy báo bác sĩ phụ trách.',
+    ],
+    result: 'Bạn xem được các thông tin bác sĩ đã chia sẻ.',
+    note: 'Bạn chỉ xem được hồ sơ của chính mình.',
+  },
+  wound: {
+    title: 'Theo dõi vết thương',
+    quick: [
+      'Xem ảnh gần nhất, vị trí và ngày cập nhật.',
+      'Chọn “Ảnh” để xem các ảnh bác sĩ đã chia sẻ.',
+      'Chọn “Nhận xét” để đọc lời dặn của bác sĩ.',
+    ],
+    purpose: 'Xem quá trình theo dõi của một vết thương.',
+    steps: [
+      'Kiểm tra vị trí vết thương ở đầu trang.',
+      'Trong “Tổng quan”, xem ảnh gần nhất và phác đồ đang áp dụng.',
+      'Trong “Ảnh”, chạm một ảnh để phóng to hoặc vuốt sang ảnh khác.',
+      'Trong “Nhận xét”, đọc nhận xét và lời dặn của bác sĩ.',
+    ],
+    result: 'Bạn xem được ảnh, nhận xét và các phiên của vết thương này.',
+    note: 'Diện tích chỉ là số đo trên ảnh, không cho biết vết thương tốt hay xấu hơn. Hãy hỏi bác sĩ để được giải thích.',
+  },
+  plan: {
+    title: 'Phác đồ',
+    quick: [
+      'Đọc lịch và ghi chú của bác sĩ.',
+      'Chạm nút xác nhận đã đọc nếu có phiên bản mới.',
+      'Hỏi bác sĩ nếu có điều chưa rõ.',
+    ],
+    purpose: 'Xem kế hoạch điều trị bác sĩ đã xác nhận cho vết thương của bạn.',
+    steps: [
+      'Mở phác đồ từ hồ sơ vết thương hoặc từ “Việc cần làm”.',
+      'Đọc lịch, thời gian áp dụng và ghi chú.',
+      'Chạm nút xác nhận sau khi đã đọc xong.',
+    ],
+    result: 'Phác đồ đã đọc có thể được nạp vào máy vào ngày điều trị.',
+    note: 'Bạn không thể tự thay đổi phác đồ. Chỉ bác sĩ được chỉnh sửa.',
+  },
+  afterPhoto: {
+    title: 'Ảnh sau điều trị',
+    quick: [
+      'Chọn đúng phiên vừa thực hiện.',
+      'Chạm “Chụp ảnh” hoặc “Chọn ảnh”.',
+      'Xem lại ảnh rồi chạm “Lưu ảnh”.',
+    ],
+    purpose: 'Lưu ảnh vết thương sau một phiên điều trị tại nhà.',
+    steps: [
+      'Kiểm tra phiên và vết thương ở đầu trang.',
+      'Chụp thẳng vết thương ở nơi đủ sáng, hoặc chọn ảnh có sẵn.',
+      'Xem lại ảnh. Chạm “Chọn lại” nếu ảnh bị mờ.',
+      'Chạm “Lưu ảnh”.',
+    ],
+    result: 'Ảnh được lưu cùng phiên điều trị trên điện thoại này.',
+    note: 'Ảnh không tự gửi đến bác sĩ. Nếu cần bác sĩ xem ảnh, hãy liên hệ trực tiếp.',
+  },
+  device: {
+    title: 'Thiết bị của bạn',
+    quick: [
+      'Xem mã máy và trạng thái ở đầu trang.',
+      'Chạm nút trong “Phiên hôm nay” để chuẩn bị điều trị.',
+      'Chạm “Báo sự cố thiết bị” nếu máy không hoạt động đúng.',
+    ],
+    purpose: 'Xem máy được giao và báo sự cố khi cần.',
+    steps: [
+      'Kiểm tra mã máy trên màn hình có trùng với mã trên máy.',
+      'Xem trạng thái máy. Nếu có lỗi, làm theo bước được nêu ngay dưới thông báo.',
+      'Nếu có mục cần vệ sinh máy, làm xong rồi chạm “Tôi đã làm xong”.',
+      'Chạm “Báo sự cố thiết bị” để ghi lại lỗi.',
+    ],
+    result: 'Bạn biết máy đã sẵn sàng hay cần báo bác sĩ.',
+    note: 'Không tự tháo hoặc sửa máy.',
+  },
+  report: {
+    title: 'Báo bất thường',
+    quick: [
+      'Chọn mức đau hoặc nhập mô tả ngắn.',
+      'Chạm “Lưu báo cáo”.',
+      'Gọi cho bác sĩ để thông báo trực tiếp.',
+    ],
+    purpose: 'Ghi lại triệu chứng của vết thương hoặc sự cố của máy.',
+    steps: [
+      'Mở “Báo bất thường” từ Trang chủ hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Thiết bị”.',
+      'Chọn mức đau, hoặc nhập điều bạn nhận thấy.',
+      'Chạm “Lưu báo cáo”, rồi liên hệ trực tiếp với bác sĩ.',
+    ],
+    result: 'Báo cáo hiện trong “Báo cáo đã lưu” kèm trạng thái xử lý.',
+    note: 'Báo cáo chỉ lưu trên điện thoại này, không tự gửi đến bác sĩ. Khi khẩn cấp, hãy gọi 115.',
+  },
+  notifications: {
+    title: 'Thông báo',
+    quick: [
+      'Chạm biểu tượng chuông ở đầu trang.',
+      'Xem các mục trong “Cần thực hiện” trước.',
+      'Chạm một mục để mở đúng nơi cần làm.',
+    ],
+    purpose: 'Xem các việc cần làm và các mốc sắp tới ở cùng một nơi.',
+    steps: [
+      'Chạm biểu tượng chuông. Chấm đỏ cho biết còn việc cần làm.',
+      'Chạm từng mục trong “Cần thực hiện” để xử lý.',
+      'Xem “Mốc sắp tới” để biết các ngày tái khám dự kiến.',
+      'Chạm “Bật nhắc lịch” nếu muốn điện thoại nhắc vào ngày hẹn.',
+    ],
+    result: 'Mục đã xử lý xong sẽ tự rời khỏi “Cần thực hiện”.',
+    note: 'Nhắc lịch cần quyền thông báo và chỉ hoạt động trên điện thoại, không hoạt động trên trình duyệt.',
+  },
+  storage: {
+    title: 'Dữ liệu và quyền riêng tư',
+    quick: [
+      'Dữ liệu của bạn chỉ lưu trên điện thoại này.',
+      'Mở “Cài đặt” để cho phép hoặc ngừng dùng ảnh cho nghiên cứu.',
+      'Đăng xuất khi cho người khác mượn điện thoại.',
+    ],
+    purpose: 'Biết dữ liệu được lưu ở đâu và cách kiểm soát việc dùng ảnh.',
+    steps: [
+      'Mở “Cài đặt” từ biểu tượng ba chấm hoặc từ cuối Trang chủ.',
+      'Bật hoặc tắt “Dùng ảnh cho nghiên cứu”.',
+      'Đọc “Điều khoản sử dụng” để biết thêm.',
+    ],
+    result: 'Lựa chọn của bạn được lưu ngay.',
+    note: 'Đây là bản trình diễn dùng dữ liệu mô phỏng. Ứng dụng chưa đồng bộ với máy chủ.',
+  },
+  errors: {
+    title: 'Lỗi thường gặp',
+    quick: [
+      'Đọc thông báo đang hiện trên màn hình.',
+      'Làm theo cách xử lý được nêu trong thông báo.',
+      'Nếu vẫn lỗi, chạm “Báo sự cố thiết bị” hoặc gọi cho bác sĩ.',
+    ],
+    purpose: 'Tìm cách xử lý khi ứng dụng hoặc máy báo lỗi.',
+    steps: [
+      'Nếu không kết nối được máy, kiểm tra máy đã bật và cáp đã cắm chặt.',
+      'Nếu chưa lưu được, giữ màn hình đang mở và thử lại.',
+      'Với lỗi camera hoặc bộ nhớ, tìm thông báo tương ứng trong bảng bên dưới.',
+    ],
+    result: 'Ứng dụng không còn báo lỗi và bạn có thể tiếp tục.',
+    note: 'Khi báo lỗi, hãy ghi lại mã máy và nội dung thông báo.',
+  },
+} as const satisfies Record<string, Lesson>;
+
+export type PatientTopic = keyof typeof lessons;
+
+export const groups = [
+  ['Bắt đầu sử dụng', 'compass-outline', ['start']],
+  ['Lịch điều trị', 'calendar-outline', ['schedule', 'sessionNote']],
+  ['Phiên điều trị', 'pulse-outline', ['prepare', 'monitor', 'afterPhoto']],
+  ['Hồ sơ và vết thương', 'bandage-outline', ['records', 'wound', 'plan']],
+  ['Thiết bị', 'plasma-device', ['device']],
+  ['Báo bất thường', 'warning-outline', ['report']],
+  ['Thông báo', 'notifications-outline', ['notifications']],
+  ['Dữ liệu và quyền riêng tư', 'lock-closed-outline', ['storage']],
+  ['Lỗi thường gặp', 'help-buoy-outline', ['errors']],
+] as const satisfies readonly (readonly [string, string, readonly PatientTopic[]])[] & readonly HelpGroup[];
+
+export const related = {
+  schedule: ['sessionNote', 'prepare'], prepare: ['monitor', 'errors'], monitor: ['sessionNote', 'errors'],
+  records: ['wound', 'sessionNote'], wound: ['plan', 'report'], device: ['prepare', 'report'], report: ['errors'],
+} as const satisfies Partial<Record<PatientTopic, readonly PatientTopic[]>>;

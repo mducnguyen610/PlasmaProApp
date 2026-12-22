@@ -1,69 +1,13 @@
-import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Redirect, router } from 'expo-router';
 
-import { Guide } from '@/components/DoctorHelp';
-import { Text } from '@/components/Text';
-import { Card, Disclosure, Header, LinkRow, Muted, Screen } from '@/components/ui';
-import type { IconName } from '@/components/ui';
-import { DEVICE_THRESHOLDS } from '@/lib/deviceCheck';
-import { ISSUES } from '@/lib/errorCatalog';
+import { Guide } from '@/components/HelpGuide';
 import { useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C } from '@/theme';
 
-type Topic = { id: string; icon: IconName; title: string; screen: string; lines: string[] };
-
-const adminTopics: Topic[] = [
-  {
-    id: 'phan-cong', icon: 'people-outline', title: 'Phân công bác sĩ phụ trách', screen: 'Quản lý tài khoản, Phân công',
-    lines: ['Đổi bác sĩ phụ trách cho từng hồ sơ. Hồ sơ chỉ đổi sau khi xác nhận.'],
-  },
-];
-
+/** Hướng dẫn sử dụng của ba vai trò, cùng một bố cục. Nội dung lấy theo vai trò đang đăng nhập (lib/help.ts). */
 export default function Help() {
   const { me } = useStore();
-  const role = me?.role;
-  if (role === 'doctor') {
-    return <Guide color={C.primary} close={() => router.canGoBack() ? router.back() : router.replace('/doctor/account')} />;
-  }
-  const topics = role === 'admin' ? adminTopics : [];
-  return (
-    <Screen header={<Header back title="Trợ giúp" />}>
-      {role === 'patient' && (
-        <Card>
-          <LinkRow icon="help-circle-outline" tone="blue" title="Hướng dẫn sử dụng" sub="Năm bước: thiết bị, đợt điều trị, nạp liệu trình, báo triệu chứng, khẩn cấp"
-            onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />
-        </Card>
-      )}
-      {/* 02/12/2026 (tối ưu 22 màn, màn 22): bỏ đoạn giới thiệu; mỗi nhóm là một mục thu gọn, tiêu đề đủ nghĩa, không lặp tên màn. */}
-      {topics.length > 0 && (
-        <Card style={{ paddingVertical: 4 }}>
-          {topics.map((t, i) => (
-            <View key={t.id} testID={`huong-dan-${t.id}`} style={i > 0 ? { borderTopWidth: 1, borderTopColor: C.border } : undefined}>
-              <Disclosure icon={t.icon} title={t.title}>
-                <View style={{ gap: 6, paddingBottom: 10 }}>
-                  {t.lines.map((l) => <Text key={l} style={{ color: C.textBody, fontSize: T.body, lineHeight: 23 }}>{l}</Text>)}
-                </View>
-              </Disclosure>
-            </View>
-          ))}
-        </Card>
-      )}
-      {/* 08/12/2026: bảng tra cứu sự cố dùng chung (Sự cố / Ý nghĩa / Cách xử lý); màn gặp lỗi dùng đúng các thông điệp này. */}
-      {role ? <Card style={{ paddingVertical: 4 }}>
-        <Disclosure icon="build-outline" title="Tra cứu sự cố" summary="Camera, đo, pin, bộ nhớ, lưu, gửi ảnh">
-          <View testID="bang-su-co" style={{ gap: 12, paddingBottom: 10 }}>
-            {ISSUES.filter((x) => x.who === 'both' || (role === 'patient' ? x.who === 'patient' : x.who === 'doctor')).map((x) => (
-              <View key={x.code} testID={`su-co-tra-cuu-${x.code}`} style={{ gap: 2 }}>
-                <Text style={{ color: C.text, fontWeight: '700' }}>{x.problem}</Text>
-                <Text style={{ color: C.textBody, fontSize: T.small }}>{`Ý nghĩa: ${x.meaning}`}</Text>
-                <Text style={{ color: C.textBody, fontSize: T.small }}>{`Cách xử lý: ${x.fix}`}</Text>
-              </View>
-            ))}
-            <Muted>{`Ngưỡng cảnh báo: pin từ ${Math.round(DEVICE_THRESHOLDS.batteryLowFraction * 100)}% trở xuống, bộ nhớ trống dưới ${DEVICE_THRESHOLDS.storageLowBytes / (1024 * 1024)} MB.`}</Muted>
-          </View>
-        </Disclosure>
-      </Card> : null}
-      <Muted>Điều khoản và căn cứ pháp lý: xem ở Cài đặt.</Muted>
-    </Screen>
-  );
+  if (!me) return <Redirect href="/" />;
+  const home = ({ doctor: '/doctor/account', patient: '/patient', admin: '/admin' } as const)[me.role];
+  return <Guide color={C.primary} close={() => router.canGoBack() ? router.back() : router.replace(home)} />;
 }

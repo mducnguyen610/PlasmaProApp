@@ -1,0 +1,229 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+
+import { AppIcon, type AppIconName } from './AppIcon';
+import { GestureGuide, hasGestureGuide } from './capture/GestureGuide';
+import { GuideSteps, reading } from './GuideSteps';
+import { CaptureDocument } from './CaptureDocument';
+import { NavCircle } from './NavCircle';
+import { FontScaleContext, Text, TextInput } from './Text';
+import { DEVICE_THRESHOLDS } from '@/lib/deviceCheck';
+import { captureTopics, type Topic } from '@/lib/doctorHelp';
+import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
+import { searchBook, type HelpBook } from '@/lib/helpBook';
+import { useStore } from '@/lib/store';
+import { C, groupCard, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
+
+type Props = { topic?: HelpTopic; color: string; dark?: boolean };
+const center = { alignItems: 'center', justifyContent: 'center' } as const;
+const row = { flexDirection: 'row', alignItems: 'center', gap: 10 } as const;
+const touch = { ...center, height: 48, width: 48 } as const;
+/** Hộp hướng dẫn dùng hệ số chữ 1 nên đặt sẵn cỡ 20/28 như tiêu đề các hộp thông báo khác. */
+const boxTitle = { fontSize: T.titleL, lineHeight: 28, fontWeight: '600', paddingVertical: 10 } as const;
+const title = { fontSize: T.titleL, fontWeight: '700' } as const;
+const button = { ...center, borderRadius: radius.m, padding: 12, minHeight: 50 } as const;
+const symbols = [
+  ['capture-tap', 'Chạm một lần'], ['capture-done', 'Đã ghi nhận'], ['capture-skip', 'Bỏ qua'],
+  ['capture-edit-outline', 'Chỉnh đường viền'], ['capture-undo', 'Hoàn tác'], ['capture-redo', 'Làm lại'],
+] as const;
+const groupOf = (book: HelpBook, id: string) => book.groups.findIndex(g => g[2].includes(id));
+const CAPTURE: readonly string[] = [...captureTopics, 'draft', 'tools', 'region'];
+
+/** Hình minh họa riêng chỉ có ở bài của bác sĩ. Các bài khác dùng biểu tượng của nhóm. */
+function Illustration({ id, icon, clinical }: { id: string; icon: AppIconName; clinical: boolean }) {
+  if (!clinical) return <AppIcon name={icon} size={44} color={C.primary} />;
+  if (id === 'records' || id === 'barcode') return <View style={row}>
+    <View style={[row, { backgroundColor: C.card, borderRadius: radius.m, padding: 12 }]}>
+      <Ionicons name="search" color={C.textSoft} size={22} />
+      <Text style={{ fontSize: T.titleM, color: C.text }}>BN-003</Text>
+    </View>
+    <View style={{ backgroundColor: C.primary, padding: 10, borderRadius: radius.m }}>
+      <Ionicons name="barcode-outline" color={C.onPrimary} size={26} />
+    </View>
+  </View>;
+  if (!['capture','fit','calib','head','target','outline','tissue','verify'].includes(id))
+    return <AppIcon name={icon} size={44} color={C.primary} />;
+  const points = id === 'calib' ? [] : id === 'outline' ? [[30,47],[69,21],[108,47],[69,73]] : [[69,47]];
+  return <Svg width={158} height={92} viewBox="0 0 158 92">
+    <Rect x={5} y={3} width={148} height={86} rx={12} fill={C.card} />
+    <Ellipse cx={69} cy={47} rx={39} ry={26} fill={C.redBorder} stroke={id === 'outline' ? C.primary : C.red} strokeWidth={2} />
+    {id === 'calib' ? <Rect x={112} y={10} width={28} height={28} fill={C.card} stroke={C.onNavyWarn} strokeWidth={3} /> : <>
+    <Rect x={112} y={10} width={28} height={28} fill={C.navy} />
+    <Circle cx={126} cy={24} r={8} fill={C.card} /></>}
+    {id === 'tissue' && <Ellipse cx={84} cy={45} rx={15} ry={12} fill={C.onNavyWarn} stroke={C.navy} />}
+    {id === 'head' && <Path d="M69 47 L42 10 L43 23 M42 10 L55 14" stroke={C.primary} strokeWidth={3} fill="none" />}
+    {points.map(([x,y]) => <Circle key={x+'-'+y} cx={x} cy={y} r={5} fill={C.primary} stroke={C.card} strokeWidth={2} />)}
+  </Svg>;
+}
+
+export function HelpButton(props: Props) {
+  const role = useStore().me?.role;
+  const topic = props.topic && hasHelp(role, props.topic) ? props.topic : undefined;
+  const [open, setOpen] = useState(false);
+  return <>
+    <Pressable accessibilityRole="button" accessibilityLabel={topic && role ? 'Hướng dẫn: ' + helpBook(role).lessons[topic].title : 'Hướng dẫn sử dụng'}
+      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
+      <Ionicons name="help-circle-outline" size={26} color={props.color} />
+    </Pressable>
+    {open && <Guide {...props} topic={topic} close={() => setOpen(false)} />}
+  </>;
+}
+
+// Một modal duy nhất để không đổi route, mất vị trí cuộn hoặc khởi động lại camera.
+export function Guide({ topic, dark, close }: Props & { close: () => void }) {
+  const safe = useSafeAreaInsets();
+  const role = useStore().me?.role ?? 'doctor';
+  const book = helpBook(role);
+  const { lessons } = book;
+  const chapters = book.groups;
+  const doctor = role === 'doctor';
+  // Minh họa động tác chỉ có trong sách của bác sĩ; bài cùng tên của vai trò khác không dùng.
+  const gesture = (id: string) => doctor && hasGestureGuide(id as Topic);
+  const captureIndex = doctor ? groupOf(book, 'capture') : -1;
+  const iconOf = (id: string) => chapters[groupOf(book, id)][1] as AppIconName;
+  type Page = { screen: 'sheet' | 'library' | 'chapter'; chapter?: number; articleId?: string; documentOpen?: boolean };
+  const [pages, setPages] = useState<Page[]>([{ screen: topic ? 'sheet' : 'library' }]);
+  const current = pages[pages.length - 1];
+  const { screen, chapter = 0, articleId, documentOpen } = current;
+  const [query, setQuery] = useState('');
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offsets = useRef(new WeakMap<Page, number>());
+  const restore = useRef<Page | null>(null);
+  const sheet = !documentOpen && screen === 'sheet' && topic;
+  const K = inkFor(dark ? 'stage' : 'light');
+  const card = dark ? { backgroundColor: K.card, borderRadius: radius.card } : { ...groupCard, backgroundColor: K.card };
+  const back = () => {
+    if (pages.length === 1) return close();
+    Keyboard.dismiss();
+    offsets.current.delete(current);
+    restore.current = pages[pages.length - 2];
+    setPages(pages.slice(0, -1));
+  };
+  function push(page: Page) {
+    Keyboard.dismiss();
+    setPages([...pages, page]);
+  }
+  function read(index: number, start?: string) {
+    push({ screen: 'chapter', chapter: index, articleId: start });
+  }
+  const heading = documentOpen ? 'Tài liệu buồng chụp' : sheet ? lessons[sheet].title : screen === 'chapter' ? chapters[chapter][0] : 'Hướng dẫn sử dụng';
+  const link = (label: string, icon: AppIconName, onPress: () => void) =>
+    <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed}) => [row, { minHeight: 60, padding: 12,
+      backgroundColor: pressed ? K.primarySoft : K.card, borderRadius: radius.m }]}>
+      <AppIcon name={icon} color={K.primary} size={23} />
+      <Text style={{ color: K.text, flex: 1, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
+      <Ionicons name="chevron-forward" color={K.textSoft} size={19} />
+    </Pressable>;
+  const matches = query.trim() ? searchBook(book, query) : [];
+  const ids: readonly string[] = chapters[chapter][2];
+  const selected = articleId ?? (ids.length === 1 ? ids[0] : undefined);
+  const article = selected && lessons[selected];
+  const section = (label: string) => <Text accessibilityRole="header" style={{ color: K.text, ...title }}>{label}</Text>;
+  const paragraph = (line: string) => <Text style={{ ...reading, color: K.text, flexShrink: 1 }}>{line}</Text>;
+  const context = screen === 'sheet' ? topic : screen === 'chapter' ? selected : undefined;
+  const showDocument = doctor && ((context && (CAPTURE.includes(context) || ['photo', 'select', 'visit'].includes(context))) ||
+    (screen === 'chapter' && chapter === captureIndex));
+  const documentLink = () => link('Xem tài liệu', 'document-text-outline', () => push({ ...current, documentOpen: true }));
+  return <FontScaleContext.Provider value={FONT_SCALE}><Modal transparent animationType="fade" visible onRequestClose={back}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', paddingHorizontal: sheet ? 20 : 0, backgroundColor: C.scrimSheet }}>
+      <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
+      <View testID={sheet ? 'hop-huong-dan-nhanh' : undefined} accessibilityViewIsModal style={{ backgroundColor: K.bg, paddingBottom: sheet ? 20 : safe.bottom + 10, paddingTop: sheet ? 8 : safe.top + 6,
+        ...(sheet ? { maxHeight: '85%', borderRadius: radius.sheet } : { flex: 1 }),
+        width: '100%', maxWidth: sheet ? 480 : undefined, alignSelf: 'center' }}>
+        <View style={[row, { paddingLeft: sheet ? 20 : 8, paddingRight: 8, paddingVertical: sheet ? 0 : 4, maxWidth: 720, width: '100%', alignSelf: 'center' }, sheet && { alignItems: 'flex-start' }]}>
+          {pages.length > 1
+            ? <NavCircle action="back" label="Quay lại hướng dẫn" dark={dark} onPress={back} />
+            : !sheet && <View style={touch} />}
+          <Text accessibilityRole="header" style={[title, sheet ? boxTitle : { fontSize: T.stat, textAlign: 'center' }, { color: K.text, flex: 1 }]}>{heading}</Text>
+          <NavCircle action="close" label="Đóng hướng dẫn" dark={dark} onPress={close} />
+        </View>
+        <ScrollView key={pages.length} ref={scroll} testID="noi-dung-huong-dan"
+          scrollEventThrottle={16}
+          onScroll={e => offsets.current.set(current, Math.max(0, e.nativeEvent.contentOffset.y))}
+          onContentSizeChange={() => {
+            if (restore.current !== current) return;
+            restore.current = null;
+            scroll.current?.scrollTo({ y: offsets.current.get(current) ?? 0, animated: false });
+          }} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ padding: sheet ? 20 : 16, paddingTop: sheet ? 4 : 16, gap: sheet ? 12 : 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+          {documentOpen ? <CaptureDocument topic={context as Topic | undefined} dark={dark} /> : sheet ? <>
+            {!showDocument && !gesture(sheet) && <View accessible={false} style={[center, { minHeight: 106, borderRadius: radius.card, backgroundColor: K.primarySoft }]}><Illustration id={sheet} icon={iconOf(sheet)} clinical={doctor} /></View>}
+            {gesture(sheet) && <GestureGuide key={sheet} topic={sheet as Topic} dark={dark} />}
+            <GuideSteps box lines={lessons[sheet].quick} dark={dark} />
+            {showDocument && <View style={card}>{documentLink()}</View>}
+            {doctor && ['photo', 'draft', 'region'].includes(sheet) ? paragraph(lessons[sheet].note) : null}
+            <Pressable accessibilityRole="button" style={button} onPress={() => read(groupOf(book, sheet), sheet)}>
+              <Text style={{ color: K.primary, fontWeight: '600', fontSize: T.titleM }}>Xem hướng dẫn đầy đủ</Text>
+            </Pressable>
+            <View style={card}>{link('Tất cả hướng dẫn', 'book-outline', () => push({ screen: 'library' }))}</View>
+          </> : screen === 'chapter' ? <>
+            {article ? <>
+              {article.title !== heading && <Text accessibilityRole="header" style={[title, { color: K.text }]}>{article.title}</Text>}
+              {selected && gesture(selected) && <GestureGuide key={selected} topic={selected as Topic} dark={dark} />}
+              {doctor && selected === 'tools' && symbols.map(([icon, label]) => <View key={icon} style={row}>
+                <AppIcon name={icon} size={24} color={K.primary} />{paragraph(label)}
+              </View>)}
+              <View style={{ ...card, gap: 6, padding: 14 }}>
+                {section('Mục đích')}
+                {paragraph(article.purpose)}
+              </View>
+              <View style={{ ...card, gap: 12, padding: 14 }}>
+                {section('Cách thực hiện')}
+                <GuideSteps lines={article.steps} dark={dark} />
+              </View>
+              <View style={{ ...card, gap: 6, padding: 14 }}>
+                {section('Kết quả')}
+                {paragraph(article.result)}
+              </View>
+              <View style={{ gap: 6, padding: 14, backgroundColor: K.primarySoft, borderRadius: radius.m }}>
+                {section('Lưu ý')}
+                {paragraph(article.note)}
+              </View>
+              {selected === 'errors' && <View testID="bang-su-co" style={{ gap: 14 }}>
+                {section('Tra cứu sự cố')}
+                {book.issues.map(x => <View key={x.code} testID={'su-co-tra-cuu-' + x.code} style={{ gap: 6 }}>
+                  <Text style={{ color: K.text, fontWeight: '700', fontSize: T.titleM }}>{x.problem}</Text>
+                  {paragraph(x.meaning)}
+                  {paragraph(x.fix)}
+                </View>)}
+                {paragraph(`Ứng dụng cảnh báo khi pin còn ${Math.round(DEVICE_THRESHOLDS.batteryLowFraction * 100)}% trở xuống hoặc bộ nhớ trống dưới ${DEVICE_THRESHOLDS.storageLowBytes / (1024 * 1024)} MB.`)}
+              </View>}
+            </> : <View style={card}>{ids.map(id => link(lessons[id].title, iconOf(id), () => read(chapter, id)))}</View>}
+          </> : <>
+            <View style={[row, { borderWidth: 1, borderColor: K.border, borderRadius: radius.m, paddingHorizontal: 12 }]}>
+              <Ionicons name="search-outline" size={22} color={K.textSoft} />
+              <TextInput value={query} onChangeText={setQuery} placeholder="Tìm hướng dẫn" accessibilityLabel="Tìm hướng dẫn"
+                placeholderTextColor={K.textSoft} style={{ color: K.text, fontSize: T.titleM, flex: 1, minHeight: 48 }} />
+              {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa tìm kiếm" style={touch} onPress={() => setQuery('')}><Ionicons name="close-circle" size={22} color={K.textSoft} /></Pressable>}
+            </View>
+            {query.trim() ? (matches.length ? <View style={card}>{matches.map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))}</View> :
+              <Text style={{ ...reading, color: K.text }}>Không tìm thấy hướng dẫn phù hợp. Hãy thử từ khóa khác.</Text>) : <>
+              {doctor && <View style={{ ...card, padding: 12, gap: 8 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Chụp ảnh và gán nhãn" onPress={() => read(captureIndex)} style={[row, { flexWrap: 'wrap' }]}>
+                  <Illustration id="capture" icon="scan-outline" clinical />
+                  <View style={{ flexGrow: 1, flexBasis: 145, gap: 4 }}>
+                    <Text style={[title, { color: K.text }]}>Chụp ảnh và gán nhãn</Text>
+                  </View>
+                </Pressable>
+                {documentLink()}
+              </View>}
+              {'start' in lessons && <View style={card}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}
+              <Text style={[title, { color: K.text }]}>Theo chức năng</Text>
+              <View style={card}>{chapters.map(([label, icon], i) => i === captureIndex || label === 'Bắt đầu sử dụng' ? null : link(label, icon as AppIconName, () => read(i)))}</View>
+            </>}
+          </>}
+          {!documentOpen && !sheet && showDocument && <View style={card}>{documentLink()}</View>}
+          {!!sheet && book.related[sheet] && <View style={{ gap: 8 }}>
+            <Text accessibilityRole="header" style={{ color: K.textSoft, fontSize: T.body }}>Xem thêm</Text>
+            <View style={card}>{book.related[sheet].map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))}</View>
+          </View>}
+        </ScrollView>
+        {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.primary, marginHorizontal: 20, marginTop: 8 }]} onPress={close}>
+          <Text style={{ color: C.onPrimary, fontSize: T.titleM, fontWeight: primaryActionWeight.doctor }}>Đã hiểu</Text>
+        </Pressable>}
+      </View>
+    </KeyboardAvoidingView>
+  </Modal></FontScaleContext.Provider>;
+}

@@ -17,8 +17,14 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 1. Quét mã thử nghiệm hoặc chọn hồ sơ bệnh nhân đã lưu.
 2. Chọn vết thương cần theo dõi hoặc tạo hồ sơ vết thương mới.
 3. Chụp ảnh vết thương. Mỗi bộ gồm 1–5 ảnh. Nên chụp 3–5 ảnh cho mỗi vết thương trong một lần khám.
-4. Chọn một ảnh đại diện để hiệu chuẩn bằng tem 25 × 25 mm và đánh dấu vết thương.
+4. Chọn một ảnh đại diện để hiệu chuẩn bằng tem 15 × 15 mm và đánh dấu vết thương.
 5. Hoàn thành một phiếu đánh giá cho vết thương trong lần khám đó. Mở mục **Đánh giá** để xem lại phiếu.
+
+## Gợi ý đường viền bằng V5
+
+Bản Android có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, chạm vào vết thương, kiểm tra đường viền rồi xác nhận hoặc chỉnh sửa. Nếu không có gợi ý phù hợp, chọn **Khoanh thủ công**.
+
+V5 chưa được kiểm chứng lâm sàng. Tem 15 × 15 mm dùng để quy đổi diện tích sau khi xác nhận đường viền. Expo Go trên iPhone và bản web vẫn dùng bộ dò màu thử nghiệm. Xem [cách kiểm tra V5 và các giới hạn](modules/plasma-seg/README.md).
 
 ## Cài đặt và chạy thử
 

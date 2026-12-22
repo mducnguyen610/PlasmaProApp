@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, Vie
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { SET_MAX as MAX, SET_RECOMMENDED } from '@/lib/captureSet';
-import { numeric, T } from '@/theme';
+import { numeric, primaryActionWeight, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
 
@@ -67,21 +67,35 @@ export function RepresentativeStrip({ shots, index, select }: { shots: ShotView[
 }
 
 /** Một ảnh mỗi lần. Gắn key theo ảnh để đặt lại mức zoom khi đổi ảnh. */
-export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: string; onSwipe?: (step: number) => void }) {
-  return <ZoomSurface onSwipe={onSwipe} testID="xem-anh-chup">
-    <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title} style={{ flex: 1, width: '100%' }} />
-  </ZoomSurface>;
+export function ShotPreview({ photo, title, onSwipe }: {
+  photo: { uri: string; width?: number; height?: number }; title: string; onSwipe?: (step: number) => void;
+}) {
+  const { uri, width, height } = photo;
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const ratio = width && height ? width / height : 4 / 3;
+  const fittedWidth = Math.min(box.width, box.height * ratio);
+  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
+    onLayout={e => setBox(e.nativeEvent.layout)}>
+    {fittedWidth > 0 && <View style={{ width: fittedWidth, height: fittedWidth / ratio }}>
+      <ZoomSurface fitted key={uri} onSwipe={onSwipe} testID="xem-anh-chup">
+        <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title} style={{ flex: 1, width: '100%' }} />
+      </ZoomSurface>
+    </View>}
+  </View>;
 }
 
-export function ZoomSurface({ children, testID, onSwipe, controls }: {
-  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean;
+export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted }: {
+  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean; fitted?: boolean; onTap?: () => void;
 }) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const bounds = useRef({ width: 0, height: 0 });
   const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
+  const moved = useRef(false);
   const move = (event: GestureResponderEvent, begin = false) => {
     const [a, b] = event.nativeEvent.touches;
     if (!a) return;
+    if (begin) moved.current = false;
+    if (b || (!begin && Math.hypot(a.pageX - start.current.px, a.pageY - start.current.py) > 10)) moved.current = true;
     const distance = b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
     const base = start.current;
     if (begin || !!distance !== !!base.distance) {
@@ -100,22 +114,26 @@ export function ZoomSurface({ children, testID, onSwipe, controls }: {
   };
   const K = useInk();
   return <View style={{ flex: 1 }}>
-    <View testID={testID} style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}
+    <View testID={testID} style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: fitted ? 'transparent' : '#000000' }}
+    accessibilityRole={onTap ? 'button' : undefined} accessibilityLabel={onTap ? 'Ẩn hoặc hiện điều khiển' : undefined}
+    onAccessibilityTap={onTap}
     onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}
     onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
     onResponderMove={(e) => move(e)} onResponderRelease={(e) => {
       const base = start.current;
-      const dx = e.nativeEvent.pageX - base.px;
-      const dy = e.nativeEvent.pageY - base.py;
+      const end = e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent;
+      const dx = end.pageX - base.px;
+      const dy = end.pageY - base.py;
+      if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) onTap?.();
       if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) onSwipe?.(dx < 0 ? 1 : -1);
     }}>
     <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
       transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }}>{children}</View>
     </View>
     {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-      {([1, 2, 4] as const).map(scale => <Pressable key={scale} accessibilityRole="button" accessibilityLabel={`Phóng ${scale} lần`}
+      {([1, 2, 4] as const).map(scale => <Pressable key={scale} accessibilityRole="button" accessibilityLabel={`Phóng ${scale} lần`} accessibilityState={{ selected: view.scale === scale }}
         onPress={() => setView({ scale, x: 0, y: 0 })} style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontWeight: '700', color: view.scale === scale ? K.primary : K.text }}>{scale}×</Text>
+        <Text style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, overflow: 'hidden', backgroundColor: view.scale === scale ? K.primary : 'transparent', fontWeight: '700', color: view.scale === scale ? K.bg : K.text }}>{scale}×</Text>
       </Pressable>)}
     </View>}
   </View>;
@@ -127,7 +145,7 @@ export function ReviewActions({ onDelete, onRetake, onClose }: { onDelete: () =>
     <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />
     <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
     <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: K.primary }}>
-      <Text style={{ color: K.bg, fontWeight: '700' }}>Xong</Text>
+      <Text style={{ color: K.bg, fontWeight: primaryActionWeight.doctor }}>Xong</Text>
     </Pressable>
   </View>;
 }

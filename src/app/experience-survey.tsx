@@ -33,10 +33,10 @@ export default function ExperienceSurvey() {
     setForm({ accountId: me.id, id: Crypto.randomUUID(), createdAt: now, updatedAt: now,
       version: 'UX-1', appVersion: Constants.expoConfig?.version ?? '', page: 0, answers: {}, issues: [], other: '', comment: '' });
   };
-  if (!form) return <Screen header={<Header back title="Trải nghiệm ứng dụng" />}>
+  if (!form) return <Screen header={<Header help="experience" back title="Trải nghiệm ứng dụng" />}>
     <Card style={{gap: 12}}>
       <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
-      <Muted>Hãy đánh giá trải nghiệm vừa qua. Bạn không cần nhập tên. Mỗi lượt gửi được lưu riêng trên máy.</Muted>
+      <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên máy.</Muted>
       <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
     </Card>
     {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
@@ -56,13 +56,13 @@ export default function ExperienceSurvey() {
       setStatus(submit ? '' : 'Đã lưu nháp');
       if (submit) {
         setForm(undefined);
-        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị. Cảm ơn bác sĩ!');
+        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
       }
     } catch (e) {
       if (seq.current === n) {
         setStatus('');
         const message = e instanceof Error ? e.message : 'Chưa lưu được.';
-        if (submit) notify('Chưa lưu được phản hồi', message, () => void update({}, true));
+        if (submit) notify('Chưa lưu được câu trả lời', message, () => void update({}, true));
         else setError(message);
       }
     } finally { if (submit) { sending.current = false; setBusy(false); } }
@@ -72,15 +72,15 @@ export default function ExperienceSurvey() {
   const other = issues.includes(difficulties.length - 1);
   const ready = page === 4 ? issues.length > 0 && (!other || !!form.other.trim()) : items.every((_, j) => answers[bounds[page]+j] !== undefined);
   const back = () => { if (busy) return; if (page) void update({ page: page-1 }); else {setForm(undefined); setStatus('');} };
-  return <Screen key={page} header={<Header back onBack={back} title="Trải nghiệm ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
-    footer={<BottomActionBar>
-      {!!error && <Text accessibilityRole="alert" style={{color:C.red}}>{error}</Text>}
-      <View style={{flexDirection:'row',gap:8}}>
-        {page > 0 && <View style={{flex:1}}><Button label="Bước trước" variant="secondary" disabled={busy} onPress={back}/></View>}
-        <View style={{flex:1}}><Button label={page === 4 ? 'Gửi khảo sát' : 'Tiếp tục'} disabled={busy || !ready}
-          onPress={() => page === 4 ? void update({}, true) : void update({page: page+1})}/></View>
-      </View>
-    </BottomActionBar>}>
+  return <Screen key={page} header={<Header help="experience" back onBack={back} title="Trải nghiệm ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
+    footer={<View style={{ gap: space.s }}>
+      {!!error && <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text>}
+      <BottomActionBar>
+        {page > 0 && <Button label="Bước trước" variant="secondary" disabled={busy} onPress={back} />}
+        <Button key={page} label={page === 4 ? 'Gửi khảo sát' : 'Tiếp tục'} disabled={busy || !ready}
+          onPress={() => page === 4 ? void update({}, true) : void update({ page: page + 1 })} />
+      </BottomActionBar>
+    </View>}>
     {page < 4 && <Muted>1 · Hoàn toàn không đồng ý đến 5 · Hoàn toàn đồng ý</Muted>}
     {items.map((q,j) => {
       const i = bounds[page]+j, value = answers[i];
@@ -89,13 +89,18 @@ export default function ExperienceSurvey() {
         <Text style={{color:C.text,fontWeight:'600'}}>{i+1}. {q}</Text>
         <View style={{flexDirection:'row',gap:4}}>
           {labels.map((label,k) => <Pressable key={label} testID={`ux-${i}-${k+1}`} accessibilityRole="radio" accessibilityLabel={q+' '+label}
-            accessibilityState={{checked:value===k+1}} onPress={() => pick(k+1)}
+            accessibilityState={{ checked: value === k + 1 }} aria-checked={value === k + 1} onPress={() => pick(k+1)}
             style={{flex:1,minHeight:48,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:value===k+1?C.primary:C.border}}>
             <Text style={{fontWeight:'700',color:value===k+1?C.onPrimary:C.text}}>{k+1}</Text>
           </Pressable>)}
         </View>
         {typeof value==='number' && <Muted>{labels[value-1]}</Muted>}
-        {i>=10 && <Button label="Chưa sử dụng" variant={value==='NA'?'primary':'secondary'} onPress={() => pick('NA')}/>}
+        {i >= 10 && <Pressable accessibilityRole="radio" accessibilityLabel={q + ' Chưa sử dụng'}
+          accessibilityState={{ checked: value === 'NA' }} aria-checked={value === 'NA'} onPress={() => pick('NA')}
+          style={{ minHeight: size.input, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center',
+            borderWidth: 1, borderColor: value === 'NA' ? C.primary : C.border, backgroundColor: value === 'NA' ? C.primarySoft : C.card }}>
+          <Text style={{ color: value === 'NA' ? C.primary : C.text, fontWeight: value === 'NA' ? '700' : '500' }}>Chưa sử dụng</Text>
+        </Pressable>}
       </Card>;
     })}
     {page===4 && <>

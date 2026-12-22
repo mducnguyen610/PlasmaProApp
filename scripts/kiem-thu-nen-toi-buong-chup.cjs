@@ -86,6 +86,118 @@ async function captureNew(s, fit = 'khung-within') {
 const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
 const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
 
+/** Đổi lựa chọn trên cùng ảnh. Chạy độc lập với các dữ liệu đã lưu của nhóm N1 đến N9. */
+async function checkRevisions() {
+  const s = await session();
+  const button = async re => {
+    if (!await s.click(re, 550)) throw Error('Không bấm được ' + re + ' tại ' + await s.step());
+  };
+  const id = async key => {
+    if (!await s.clickId(key, 500)) throw Error('Không bấm được ' + key);
+  };
+  const back = () => id('lui-buoc-chup');
+  const area = s.p.getByPlaceholder('Ví dụ 5,5');
+  const methods = s.vis(s.p.locator('[data-testid="man-so-do-thu-cong"] [role="radio"]'));
+  const confirm = s.p.getByRole('checkbox', { name: /Đây là kết quả đo độc lập/ }).last();
+  await captureNew(s);
+  await button(/^Dùng ảnh này$/);
+  await quaHieuChuan(s.p);
+  await s.tap('anh-chon-vet', 0.47, 0.52);
+  await button(/^Xác nhận điểm$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await button(/^Xác nhận đường viền$/);
+  await check('R7 · Bỏ qua gán vùng mô ngay tại chân màn', await s.inFooter(/^Bỏ qua gán vùng mô$/));
+  await button(/^Bỏ qua gán vùng mô$/);
+  await check('R7 · Bỏ qua tới Kiểm chứng', await s.step() === 'Kiểm chứng');
+  await back();
+  await id('loai-mo-granulation');
+  await button(/^Khoanh vùng mô hạt$/);
+  await button(/^Xác nhận vùng 1$/);
+  await check('R7 · Không bỏ qua khi đã có nhãn', !(await s.btn(/^Bỏ qua gán vùng mô$/).count()));
+  await button(/^Tiếp tục$/);
+  await id('dau-head');
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R5 · Sửa từ Kiểm chứng trở về Kiểm chứng', await s.step() === 'Kiểm chứng');
+  await button(/^Ghi số đo thủ công$/);
+  await area.fill('6,5');
+  await methods.first().click();
+  await button(/^Lưu số đo$/);
+  await button(/^Tiếp$/);
+  await button(/^Phân loại:.*Sửa/);
+  await id('khung-beyond');
+  await button(/^Lưu ảnh$/);
+  await button(/^Bỏ qua chọn vết$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R2 · Không dùng diện tích ảnh trọn cho ảnh một phần', !(await s.text('trang-thai-so-do')).includes('6,5'));
+  await button(/^Ghi số đo thủ công$/);
+  await area.fill('5');
+  await methods.first().click();
+  await confirm.click();
+  await button(/^Lưu số đo$/);
+  await button(/^Sửa số đo thủ công$/);
+  await area.fill('17');
+  await button(/^Lưu số đo$/);
+  await check('R3 · Sửa số đo phải xác nhận lại', !await confirm.isChecked() && (await s.body()).includes('Xác nhận đây là kết quả đo độc lập'));
+  await confirm.click();
+  await methods.last().click();
+  await check('R3 · Đổi phương pháp phải xác nhận lại', !await confirm.isChecked());
+  await confirm.click();
+  await button(/^Lưu số đo$/);
+  await button(/^Tiếp$/);
+  await button(/^Phân loại:.*Sửa/);
+  await id('khung-within');
+  await id('khung-beyond');
+  await button(/^Lưu ảnh$/);
+  await button(/^Bỏ qua chọn vết$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R2 · Giữ số đo độc lập khi đổi qua lại', (await s.text('trang-thai-so-do')).includes('17,0'));
+  await button(/^Tiếp$/);
+  await button(/^Phân loại:.*Sửa/);
+  await id('khung-within');
+  await button(/^Dùng ảnh này$/);
+  await button(/^Tiếp$/);
+  await button(/^Xác nhận điểm$/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R2 · Khôi phục đường viền', await s.btn(/^Chỉnh đường viền$/).isVisible());
+  await button(/^Tiếp$/);
+  await button(/^Tiếp tục$/);
+  await check('R2 · Khôi phục vùng mô và số đo đúng nhánh', /1 vùng/.test(await s.text('dau-tissue')) && /6,5/.test(await s.text('trang-thai-so-do')));
+  await button(/^Tiếp$/);
+  await button(/^Hướng đầu:.*Sửa/);
+  await button(/^Bỏ qua hướng đầu$/);
+  await check('R5 · Sửa từ Xem lại trở về Xem lại', await s.step() === 'Xem lại');
+  await button(/^Chọn vết:.*Sửa/);
+  await s.tap('anh-chon-vet', 0.08, 0.08);
+  await button(/^Xác nhận điểm$/);
+  await check('R1 · Đổi điểm bắt buộc kiểm tra viền', await s.step() === 'Đường viền' && await s.has('can-kiem-lai'));
+  await check('R6 · Giữ đúng nhãn khoanh tay', await s.inFooter(/^Khoanh thủ công$/) && !(await s.inFooter(/^Xong, về Xem lại$/)));
+  await button(/^Khoanh thủ công$/);
+  await check('R6 · Mở đúng trình vẽ', await s.has('man-khoanh-tay'));
+  await back();
+  await button(/^Bỏ thay đổi$/);
+  await button(/^Tiếp tục, chưa có đường viền$/);
+  await check('R1 · Giữ nhãn để duyệt lại, không chuyển thẳng sang lưu', await s.has('buoc-vung-mo') && await s.inFooter(/^Xác nhận lại vùng mô$/));
+  await button(/^Xác nhận lại vùng mô$/);
+  await check('R1 · Sau xác nhận mới trở lại Xem lại', await s.step() === 'Xem lại');
+  await button(/^Chọn vết:.*Sửa/);
+  await s.tap('anh-chon-vet', 0.47, 0.52);
+  await button(/^Xác nhận điểm$/);
+  await button(/^Xác nhận đường viền$/);
+  await button(/^Xác nhận lại vùng mô$/);
+  await button(/^Đường viền:.*Sửa/);
+  await button(/^Bỏ đường viền$/);
+  await button(/^Giữ lại$/);
+  await check('R4 · Hủy bỏ viền giữ được viền cũ', await s.btn(/^Bỏ đường viền$/).isVisible());
+  await button(/^Bỏ đường viền$/);
+  await button(/^Bỏ đường viền$/);
+  await check('R4 · Bỏ viền cho chọn lại gợi ý, chỉnh hoặc tiếp tục không viền',
+    await s.btn(/^Xác nhận đường viền$/).isVisible() && await s.btn(/^Chỉnh đường viền$/).isVisible() && await s.btn(/^Tiếp tục, chưa có đường viền$/).isVisible());
+  await button(/^Tiếp tục, chưa có đường viền$/);
+  await button(/^Xác nhận lại vùng mô$/);
+  await check('R4 · Xem lại ghi đúng trạng thái không viền', (await s.body()).includes('Chưa có đường viền'));
+  await s.b.close();
+}
+
 (async () => {
   let s, t, r;
   // ================= N1, N2: phạm vi nền tối, màn camera =================
@@ -109,18 +221,18 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N3-01 Kiểm tra ảnh: hiện trọn ảnh gốc theo tỷ lệ 640:480, không cắt', near(r.width / r.height, 640 / 480, 0.01), (r.width / r.height).toFixed(3));
   await s.clickId('khung-within', 400);
   await s.click(/^Dùng ảnh này$/, 900);
-  await check('Hiện cỡ tem cố định trước khi xác nhận', /25 × 25\s+mm/.test(await s.body()));
+  await check('Hiện cỡ tem cố định trước khi xác nhận', /15 × 15\s+mm/.test(await s.body()));
   await check('Có thể chọn hiệu chuẩn thủ công', await s.click(/^Chỉnh thủ công$/, 600));
   const stamp = 'khung-hieu-chuan';
-  const square = () => s.box('vung-anh-chung');
-  const viewport = await square();
+  const frameBox = () => s.box('vung-anh-chung');
+  const viewport = await frameBox();
   const original = await s.box(stamp);
   await s.clickId('phong-to-tem', 300);
   const doubled = await s.box(stamp);
   await s.clickId('phong-to-tem', 300);
   const enlarged = await s.box(stamp);
-  const zoomed = await square();
-  await check('Hiệu chuẩn: khung vuông không đổi khi zoom', near(viewport.width, viewport.height) && near(zoomed.height, viewport.height) && near(zoomed.width, viewport.width));
+  const zoomed = await frameBox();
+  await check('Hiệu chuẩn: khung theo tỷ lệ ảnh không đổi khi zoom', near(viewport.width / viewport.height, 640 / 480, 0.01) && near(zoomed.height, viewport.height) && near(zoomed.width, viewport.width));
   await check('Tem 1×, 2×, 3×, không yêu cầu chọn kích thước', !await s.has('kich-thuoc-tem') && near(doubled.width, original.width * 2) && near(enlarged.width, original.width * 3));
   for (const [x, y] of [[0.1, 0.1], [0.16, 0.1], [0.16, 0.18], [0.1, 0.18]]) await s.tap(stamp, x, y);
   await check('Đặt đủ bốn góc ở mức 3×', await s.has('vung-tem') && await s.has('goc-tem-4'));
@@ -130,18 +242,18 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('Trở về 1× giữ tọa độ góc trên ảnh gốc', near(restored.width, original.width) &&
     near(corner[0], restored.x + restored.width * 0.16) && near(corner[1], restored.y + restored.height * 0.18));
   await s.click(/^Xác nhận tem$/, 700);
-  await check('Xác nhận tem 25 × 25 mm chuyển sang chọn điểm', await s.has('anh-chon-vet'));
+  await check('Xác nhận tem 15 × 15 mm chuyển sang chọn điểm', await s.has('anh-chon-vet'));
   await s.click(/^Bước trước$/, 500);
   // quaHieuChuan chọn "Không có tem" khi có nút bỏ qua. Ở đây phải giữ tem vừa xác nhận.
   const keepStamp = async () => {
-    await check('Giữ tem đã xác nhận khi quay lại', /25 × 25\s+mm/.test(await s.text('tem-da-xac-nhan')));
+    await check('Giữ tem đã xác nhận khi quay lại', /15 × 15\s+mm/.test(await s.text('tem-da-xac-nhan')));
     await s.click(/^Tiếp$/, 700);
   };
   await keepStamp();
   r = await s.box('anh-chon-vet');
   await check('N3-02 Chọn vết: khung ảnh đúng tỷ lệ gốc, ảnh ở giữa', near(r.width / r.height, 640 / 480, 0.01) && near(r.x, 390 - r.x - r.width, 1), `${(r.width / r.height).toFixed(3)} x=${r.x}`);
   // N4: câu nhắc dưới ảnh, đổi theo thao tác, ảnh không dời
-  const mark = await square();
+  const mark = await frameBox();
   await check('Khung chọn vết cùng kích thước với hiệu chuẩn', near(mark.height, viewport.height) && near(mark.width, viewport.width));
   const pb = await s.box('cau-nhac');
   await check('N4-01 câu nhắc chính chữ trắng ngay dưới ảnh', (await s.prompt()) === 'Chạm một điểm bên trong vết thương' && pb.y >= mark.y + mark.height - 1 && pb.y - (mark.y + mark.height) < 24 && (await s.colorOf('cau-nhac-todo')) === 'rgb(255, 255, 255)', await s.prompt());
@@ -200,7 +312,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.clickId('menu-gan-nhan');
   await check('N9-05b tùy chọn gán nhãn có nút thoát', await s.has('thoat-quy-trinh'));
   await s.click(/^Đóng$/);
-  const tissueFrame = await square();
+  const tissueFrame = await frameBox();
   await check('Khung mô cùng kích thước với hiệu chuẩn', near(tissueFrame.height, viewport.height) && near(tissueFrame.width, viewport.width));
   const fy = (await s.box('khung-vung-mo')).y;
   await s.clickId('loai-mo-granulation', 300);
@@ -241,7 +353,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.drag(s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm 1"]')).first(), 10, 6);
   await s.click(/^Xác nhận vùng 1$/, 500);
   const themBg = await s.p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="them-vung-khac"]')].pop(); return e ? getComputedStyle(e).backgroundColor : ''; });
-  await check('N5-04 đã khoanh vùng 1, thu điểm kéo và công cụ, có Thêm vùng', (await s.step()) === 'Xem lại 1 vùng mô' && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0 && !(await s.has('cong-cu-vung-mo')) && (await s.text('them-vung-khac')).endsWith('Thêm vùng'));
+  await check('N5-04 đã khoanh vùng 1, thu điểm kéo và công cụ, có Thêm vùng', (await s.step()) === 'Xem lại 1 vùng mô' && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0 && !(await s.has('cong-cu-vung-mo')) && (await s.text('them-vung-khac')).endsWith('Thêm vùng mô'));
   await check('N5-05 "Tiếp tục" là nút chính ở chân màn, "Thêm vùng" là nút phụ (không nền đặc)', (await s.inFooter(/^Tiếp tục$/)) && (themBg === 'rgba(0, 0, 0, 0)' || themBg === 'transparent'), themBg);
   await s.clickId('them-vung-khac', 400);
   await check('N5-06 Thêm vùng: thoát sửa vùng 1 trước khi chọn loại mô mới', (await s.step()) === 'Chọn mô cho vùng 2' && (await s.btn(/^Khoanh vùng$/).isDisabled()) && !(await s.has('ten-vung-dang-chon')));
@@ -277,8 +389,8 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await s.click(/^Chụp lại ảnh$/, 1800);
   let d = await s.store();
   const saved = d.images.find((i) => !before.has(i.id));
-  await check('Lưu tem 25 × 25 mm, phép quy đổi và nguồn thủ công', saved?.stamp?.size?.kind === '25x25' &&
-    saved.stamp.size.widthMm === 25 && saved.stamp.size.heightMm === 25 && saved.stamp.method === 'manual' &&
+  await check('Lưu tem 15 × 15 mm, phép quy đổi và nguồn thủ công', saved?.stamp?.size?.kind === '15x15' &&
+    saved.stamp.size.widthMm === 15 && saved.stamp.size.heightMm === 15 && saved.stamp.method === 'manual' &&
     saved.stamp.methodValidated === false && !!saved.stamp.homography);
   const regs = saved?.tissue?.regions ?? [];
   await check('Lưu mới không tự xác nhận nhãn mô', !!saved?.tissue && saved.tissue.confirmedVersion == null);
@@ -362,6 +474,29 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N9-04 thoát buồng chụp chưa chụp: về hồ sơ vết nền trắng', /\/wounds\//.test(s.p.url()) && (await s.pageBg()) === WHITE, s.p.url().replace(BASE, ''));
   // Ảnh chỉ chụp được một phần vết: cảnh báo riêng ở Kiểm chứng.
   await captureNew(s, 'khung-beyond');
+  const fitSelected = async (partial) => {
+    if (!(await s.has('khung-within')) || !(await s.has('khung-beyond'))) return false;
+    return (await s.tid('khung-within').getAttribute('aria-checked')) === String(!partial)
+      && (await s.tid('khung-beyond').getAttribute('aria-checked')) === String(partial)
+      && (await s.has('nhanh-vuot-khung')) === partial;
+  };
+  await check('Khung 01 · Ảnh một phần vẫn hiện hai thẻ, cảnh báo và hai thao tác',
+    await fitSelected(true) && await s.btn(/^Lưu ảnh$/).isVisible() && await s.btn(/^Chụp lại$/).isVisible()
+    && !(await s.btn(/^Thay đổi phân loại$/).count()));
+  await s.clickId('khung-within', 300);
+  await check('Khung 02 · Đổi sang nằm trọn, bỏ cảnh báo và cho dùng ảnh',
+    await fitSelected(false) && await s.btn(/^Dùng ảnh này$/).isEnabled());
+  await s.clickId('khung-beyond', 300);
+  await check('Khung 03 · Chọn lại ảnh một phần', await fitSelected(true));
+  await s.click(/^Lưu ảnh$/, 800);
+  await s.clickId('lui-buoc-chup', 500);
+  await check('Khung 04 · Quay lại từ Chọn vết vẫn giữ lựa chọn', await fitSelected(true));
+  await s.clickId('khung-within', 300);
+  await s.click(/^Dùng ảnh này$/, 800);
+  await check('Khung 05 · Đổi về nằm trọn đi qua Hiệu chuẩn', (await s.step()) === 'Hiệu chuẩn');
+  await s.click(/^Bước trước$/, 500);
+  await check('Khung 06 · Lùi từ Hiệu chuẩn vẫn chọn nằm trọn', await fitSelected(false));
+  await s.clickId('khung-beyond', 300);
   await s.click(/^Lưu ảnh$/, 800);
   await s.click(/^Bỏ qua chọn vết$/, 800);
   await s.click(/^Bỏ qua hướng đầu$/, 800);
@@ -377,6 +512,7 @@ const centerOf = (r) => [r.x + r.width / 2, r.y + r.height / 2];
   await check('N1-08 luồng A (vết thương mới) dùng chung nền tối buồng chụp', (await s.bgOf('ngu-canh-chup')) === DARK, await s.bgOf('ngu-canh-chup'));
   await s.b.close();
 
+  await checkRevisions();
   const ok = results.filter((x) => x.ok).length;
   console.log(`\nTỔNG: ${ok}/${results.length} đạt`);
   fs.writeFileSync(path.join(OUT, 'ket-qua.json'), JSON.stringify(results, null, 2));

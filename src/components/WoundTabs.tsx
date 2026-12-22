@@ -3,11 +3,11 @@ import { confirmDanger, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { ClosureActions } from '@/components/ClosureActions';
-import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
+import { PhotoGallery } from '@/components/PhotoGallery';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
@@ -63,13 +63,10 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const records = data.visits ?? [];
   const [choosingVisit, setChoosingVisit] = useState(false);
   const { rep, set } = work;
-  const list = set ? setImages(data, set).map(x => x.image).filter(i => i.status !== 'excluded')
-    : images.filter(i => visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
+  const list = set ? setImages(data, set).map(x => x.image).filter(i => i.patientId === p.id && i.woundId === w.id && i.captureSetId === set.id && i.visitId === set.visitId && i.status !== 'excluded')
+    : images.filter(i => i.patientId === p.id && i.woundId === w.id && visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
   const [selId, setSelId] = useState<string | undefined>(initialImage);
   const [swap, setSwap] = useState(false);
-  const [overlay, setOverlay] = useState(true);
-  const [pageW, setPageW] = useState(0);
-  const scroll = useRef<ScrollViewInstance>(null);
   const chosen = list.some(i => i.id === selId) ? selId : rep?.id;
   const idx = Math.max(0, list.findIndex(i => i.id === chosen));
   const im = list[idx];
@@ -78,7 +75,6 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   if (initialImage !== lastInit) { setLastInit(initialImage); if (initialImage && list.some((i) => i.id === initialImage)) setSelId(initialImage); }
   // Giữ mã ảnh đang xem trên đường dẫn: quay lại từ luồng gán nhãn vẫn đúng ảnh đó.
   const select = (id: string) => { setSelId(id); router.setParams({ anh: id }); };
-  useEffect(() => { if (pageW) scroll.current?.scrollTo({ x: idx * pageW, animated: false }); }, [idx, pageW]);
 
   const today = useActivityDay();
   const openRec = openVisit(records, p.id, today);
@@ -87,20 +83,18 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const capture = () => {
     if (inOpen && openRec) {
       if (openSet) {
-        confirmDanger(`Chụp lại toàn bộ ảnh của ${openRec.code}?`,
-          `Khi lưu, bộ mới sẽ thay cả ${openSet.imageIds.length} ảnh của vết ${w.code}. Bộ cũ và nhãn được giữ trong lịch sử. Hủy để giữ bộ đang dùng.`,
+        confirmDanger(`Chụp lại cả bộ ảnh của ${openRec.code}?`,
+          `Khi lưu, bộ mới sẽ thay cả ${openSet.imageIds.length} ảnh của vết ${w.code}. Bộ cũ và nhãn vẫn được giữ trong lịch sử.`,
           () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại cả bộ', 'Hủy');
         return;
       }
-      confirmDanger(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Lần khám ${openRec.code} đã có ảnh ${inOpen.id}. Ảnh mới sẽ thay ảnh này khi lưu; ảnh cũ chuyển Không sử dụng, không bị xóa. Hủy giữa chừng thì ảnh và nhãn cũ giữ nguyên.`,
-        () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại', 'Không');
+      confirmDanger(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Khi lưu, ảnh mới sẽ thay ảnh ${inOpen.id}. Ảnh cũ chuyển sang Không sử dụng và không bị xóa.\nNếu thoát giữa chừng, ảnh và nhãn cũ giữ nguyên.`,
+        () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại', 'Hủy');
       return;
     }
     router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', ...(openRec ? { visitId: openRec.id } : { lanKham: 'moi' }) } });
   };
   const canCapture = canEdit && w.status !== 'closed';
-  const maxH = Math.max(192, Math.round(useWindowDimensions().height * 0.31));
-  const overlayable = !!im && hasOverlay(im);
   const comparable = choices.length >= 2;
   const history = choices.map(c => c.visit).reverse().filter(v => v !== visit);
   const menu: MenuItem[] = [];
@@ -114,8 +108,6 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
     if (openRec && !inOpen) menu.push({ label: `Chụp ảnh cho ${openRec.code}`, icon: 'camera-outline', onPress: capture });
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Bắt đầu lần khám mới', icon: 'add', onPress: work.start });
   }
-  const enlarge = () => im && router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: im.id, full: '1', overlay: overlay ? '1' : '0' } });
-  const roundBtn = { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 16 }} testID="tab-anh">
       {comparable ? <>
@@ -151,33 +143,8 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
           {menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null}
         </View>
         {im ? <>
-        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)} style={{ borderRadius: radius.card, overflow: 'hidden' }}>
-          {pageW > 0 ? <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={64} testID="vuot-anh"
-            accessibilityLabel={`Ảnh ${idx + 1} trên ${list.length}, vuốt ngang để chuyển ảnh`}
-            onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / pageW); const t = list[i]; if (t && t.id !== chosen && Math.abs(e.nativeEvent.contentOffset.x - i * pageW) < 1) select(t.id); }}>
-            {list.map((x) => <Pressable accessibilityRole="imagebutton" accessibilityLabel="Phóng to ảnh" onPress={enlarge} key={x.id}><OverlayPhoto testID={`anh-lon-${x.id}`} im={x} width={pageW} maxHeight={maxH} overlay={overlay} /></Pressable>)}
-          </ScrollView> : null}
-          <View style={{ position: 'absolute', bottom: 10, right: 10, gap: 16 }}>
-            <Pressable testID="phong-to-anh" accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}`} style={roundBtn}
-              onPress={enlarge}>
-              <Ionicons name="expand-outline" size={22} color={C.text} />
-            </Pressable>
-            {overlayable ? <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }} aria-checked={overlay}
-              accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(!overlay)} style={[roundBtn, overlay ? { backgroundColor: C.primary } : null]}>
-              <Ionicons name="layers-outline" size={22} color={overlay ? C.onPrimary : C.text} />
-            </Pressable> : null}
-          </View>
-          {list.length > 1 ? <View style={{ position: 'absolute', left: 10, top: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: C.scrim }}>
-            <Text style={[{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }, numeric]}>{`${idx + 1}/${list.length}`}</Text>
-          </View> : null}
-        </View>
-        {list.length > 1 ? <ScrollView horizontal testID="dai-anh" contentContainerStyle={{ gap: 8 }}>
-          {list.map((x,i) => <Pressable key={x.id} testID={`bo-anh-${x.setSeq ?? i + 1}`} accessibilityRole="imagebutton"
-            accessibilityState={{ selected: im.id === x.id }} accessibilityLabel={`Ảnh ${i+1}${x.id === rep?.id ? ', đại diện' : ''}`}
-            style={{ width: 68 }} onPress={() => select(x.id)}>
-            <SetThumbnail image={x} representative={rep?.id === x.id} selected={im.id === x.id} />
-          </Pressable>)}
-        </ScrollView> : null}
+        <PhotoGallery context="wound" images={list} selected={im} select={select} representative={rep?.id}
+          title={p.code + ' · ' + w.code} withLabels initialOverlay />
         <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
@@ -204,7 +171,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
           disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
             setSwap(false);
-            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ được giữ trong lịch sử. Cần kiểm tra lại số đo và phiếu trên ảnh mới.', async () => {
+            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
               try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
               catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
             }, 'Đổi ảnh đại diện', 'Giữ nguyên');
@@ -309,7 +276,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
         </Pressable>)}
         {list.map((e, i) => {
           const set = setOf(data, e.criteria?.captureSetId);
-          const status = set?.status === 'replaced' ? 'Bộ ảnh đã thay' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
+          const status = set?.status === 'replaced' ? 'Bộ ảnh đã được thay thế' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
           const v = e.visitId ? records.find((x) => x.id === e.visitId && x.patientId === p.id) : undefined;
           const when = v ? recordMoment(v.startedAt, today) : recordMoment(e.evaluatedAt || e.date, today);
           const { shown, more } = tagsShown(clinicalTags(e));

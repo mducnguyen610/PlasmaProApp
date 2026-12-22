@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { ActivityCard } from '@/components/ActivityHeading';
+import { AppIcon } from '@/components/AppIcon';
 import { NoAccess } from '@/components/Guard';
-import { Text } from '@/components/Text';
+import { MONO, Text } from '@/components/Text';
 import { UsbLinkStatus } from '@/components/UsbLinkStatus';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, Screen, SectionTitle, Empty } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, Screen, Section, TextLink, Empty } from '@/components/ui';
 import { PROTOCOL, setTransportPreference, transportPreference, usbAndroidAvailable } from '@/lib/device';
 import { LINK_LABEL, sendResultLabel } from '@/lib/device/labels';
 import { checkSpec } from '@/lib/device/spec-check';
@@ -12,11 +14,11 @@ import type { TraceEntry } from '@/lib/device/trace';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { C, numeric, size, space, T } from '@/theme';
 
 /**
  * Màn chẩn đoán kết nối cho quản trị viên: đặc tả đang dùng, hỏi máy, bản ghi byte.
- * Với máy thật, màn này chỉ hỏi (INF, CAP), không nạp cấu hình điều trị: giá trị điều trị chỉ đến từ liệu trình
+ * Với máy thật, màn này chỉ hỏi (INF, CAP), không nạp cấu hình điều trị: giá trị điều trị chỉ đến từ phác đồ
  * bác sĩ đã xác nhận (FR2, KT5) và mỗi lần nạp phải có nhật ký (DR15). Cấu hình thử chỉ gửi được tới thiết bị giả lập.
  */
 export default function DeviceDiagnostics() {
@@ -45,20 +47,17 @@ export default function DeviceDiagnostics() {
     setNote(sendResultLabel(r));
   };
 
-  // Stage 9A (bố cục riêng Q05): việc chính là kết nối và hỏi máy, nên thẻ "Đường truyền" (trạng thái, nút Kết nối/Ngắt, chọn USB
-  // thật hay giả lập) lên đầu; kết quả hỏi máy ngay dưới; bản ghi byte tiếp theo. Đặc tả đang dùng là thông tin tham chiếu, thu vào một
-  // mục có tóm tắt (phiên bản, đã/chưa xác nhận); đặc tả có lỗi thì báo đỏ ở đầu màn. Lệnh gửi, điều kiện và câu chữ giữ nguyên.
+  // Thứ tự theo việc: nối máy, hỏi thông tin, xem dữ liệu đã truyền; đặc tả là thông tin tham chiếu nên thu gọn. Lệnh gửi và điều kiện giữ nguyên.
   const specSummary = `Giao thức ${PROTOCOL.protocolVersion} · ${PROTOCOL.confirmed ? 'đã xác nhận' : 'chưa được firmware xác nhận'}${problems.length ? ` · ${problems.length} lỗi` : ''}`;
   return (
-    <Screen header={<Header back title="Chẩn đoán kết nối" subtitle={LINK_LABEL[link.state]} />}>
+    <Screen header={<Header back help="diagnostics" title="Chẩn đoán kết nối" subtitle={LINK_LABEL[link.state]} />}>
       {problems.length > 0 && <Notice tone="red" icon="alert-circle-outline">{problems.join('\n')}</Notice>}
-      <Card hero>
-        <Text style={{ fontWeight: '700', color: C.text }}>Đường truyền</Text>
+      <Section title="Kết nối máy"><Card>
         <UsbLinkStatus state={link.state} simulated={link.kind === 'simulated'} />
         <InfoRow label="Đang dùng" value={link.kind === 'usb-android' ? 'USB thật (Android)' : link.kind === 'simulated' ? 'Thiết bị giả lập' : link.kind} />
         {link.detail ? <Muted>{link.detail}</Muted> : null}
         {link.state === 'connected' ? (
-          <Button label="Ngắt" variant="secondary" icon="close-circle-outline" onPress={link.disconnect} />
+          <Button label="Ngắt kết nối" variant="secondary" icon="close-circle-outline" onPress={link.disconnect} />
         ) : (
           <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} />
         )}
@@ -69,39 +68,43 @@ export default function DeviceDiagnostics() {
             <Button label="Dùng USB thật" variant="ghost" icon="plasma-device" onPress={() => void setTransportPreference('auto')} />
           )
         ) : (
-          <Muted>Chỉ bản cài đặt Android hỗ trợ kết nối USB trực tiếp. Expo Go và bản web không hỗ trợ kết nối này.</Muted>
+          <Muted>Chỉ bản cài đặt trên Android nối được máy thật qua USB. Expo Go và trình duyệt dùng máy giả lập.</Muted>
         )}
-      </Card>
+      </Card></Section>
 
       {link.state === 'connected' && (
-        <Card>
-          <Text style={{ fontWeight: '700', color: C.text }}>Máy đang kết nối</Text>
+        <Section title="Thông tin máy"><Card>
           <InfoRow label="Giao thức của máy" value={idInfo ? String(idInfo.protocolVersion) : link.identity?.kind === 'no_reply' ? 'Máy không trả lời' : 'Không rõ'} />
           {idInfo && <InfoRow label="Firmware" value={idInfo.firmwareVersion} />}
-          {idInfo && <InfoRow label="Mã mẫu" value={idInfo.model} />}
-          <InfoRow label="Năng lực" value={link.caps ? `Mức ${link.caps.energyLevels.join(', ')}; chế độ ${link.caps.treatmentModes.map((m) => m.label).join(', ')} (${link.capsSource === 'device' ? 'từ máy' : 'bảng dự phòng'})` : 'Chưa có'} stack />
+          {idInfo && <InfoRow label="Dòng máy" value={idInfo.model} />}
+          <InfoRow label="Mức và chế độ hỗ trợ" value={link.caps ? `Mức ${link.caps.energyLevels.join(', ')}; chế độ ${link.caps.treatmentModes.map((m) => m.label).join(', ')} (${link.capsSource === 'device' ? 'máy báo về' : 'theo bảng có sẵn'})` : 'Chưa có'} stack />
           <Button label="Hỏi thông tin máy" variant="secondary" icon="help-circle-outline" onPress={link.identify} />
           {simulated ? (
-            <Button label="Gửi cấu hình thử tới thiết bị giả lập (TEST01)" variant="secondary" icon="send-outline" onPress={sendTest} />
+            <Button label="Gửi cấu hình thử tới máy giả lập" variant="secondary" icon="send-outline" onPress={sendTest} />
           ) : (
-            <Muted>Với máy thật, thử nạp cấu hình bằng luồng của bệnh nhân (Thiết bị, Kết nối máy và nạp liệu trình) để lần nạp có nhật ký.</Muted>
+            <Muted>Với máy thật, hãy nạp phác đồ từ tài khoản bệnh nhân để có nhật ký nạp.</Muted>
           )}
           {note && <Notice tone="blue" icon="information-circle-outline">{note}</Notice>}
-        </Card>
+        </Card></Section>
       )}
 
-      <SectionTitle action="Xóa bản ghi" onAction={() => { transport.clearTrace(); setTrace([]); }}>Byte gửi và nhận</SectionTitle>
-      {trace.length === 0 ? (
-        <Empty icon="swap-vertical-outline" text={link.state === 'connected' ? 'Chưa có byte gửi hoặc nhận. Bấm Hỏi thông tin máy để thử.' : 'Chưa có byte gửi hoặc nhận. Kết nối máy để bắt đầu.'} />
-      ) : (
-        [...trace].reverse().map((e, i) => (
-          <Card key={trace.length - i}>
-            <Text style={{ fontWeight: '700', color: e.dir === 'tx' ? C.primary : C.green }}>{`${e.dir === 'tx' ? 'Gửi' : 'Nhận'} · ${fmtDateTime(e.at)}`}</Text>
-            <Text style={{ fontFamily: 'monospace', color: C.text }}>{e.hex}</Text>
-            <Text style={{ fontFamily: 'monospace', color: C.textSoft }}>{e.ascii}</Text>
-          </Card>
-        ))
-      )}
+      <Section title="Dữ liệu đã truyền" right={trace.length ? <TextLink label="Xóa" accessibilityLabel="Xóa dữ liệu đã truyền trên màn hình này" onPress={() => { transport.clearTrace(); setTrace([]); }} /> : undefined}>
+        {trace.length === 0 ? (
+          <Empty icon="swap-vertical-outline" text={link.state === 'connected' ? 'Chưa có dữ liệu. Chạm “Hỏi thông tin máy” để thử.' : 'Chưa có dữ liệu. Hãy kết nối máy trước.'} />
+        ) : (
+          <ActivityCard>{[...trace].reverse().map((e, i) => (
+            <View key={trace.length - i} style={{ gap: space.xs, paddingVertical: space.m, borderBottomWidth: 1, borderBottomColor: C.divider }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+                <AppIcon name={e.dir === 'tx' ? 'arrow-up-outline' : 'arrow-down-outline'} size={size.icon.m} color={C.primary} />
+                <Text style={{ fontWeight: '700', color: C.text }}>{e.dir === 'tx' ? 'Đã gửi' : 'Đã nhận'}</Text>
+                <Text style={[{ marginLeft: 'auto', color: C.textSoft, fontSize: T.small }, numeric]}>{fmtDateTime(e.at)}</Text>
+              </View>
+              <Text style={{ fontFamily: MONO, fontSize: T.small, color: C.text }}>{e.hex}</Text>
+              <Text style={{ fontFamily: MONO, fontSize: T.small, color: C.textSoft }}>{e.ascii}</Text>
+            </View>
+          ))}</ActivityCard>
+        )}
+      </Section>
       <Card style={{ paddingVertical: 4 }}>
         <Disclosure icon="document-text-outline" title="Đặc tả đang dùng" summary={specSummary}>
           <View style={{ gap: 8, paddingBottom: 10 }}>

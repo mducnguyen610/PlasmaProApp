@@ -23,7 +23,7 @@ import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } 
 import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
-import { applyCaptureRecord, applyImageMarks, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { applyCaptureRecord, applyImageMarks, recordReference, reconcileReference, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { causeProblem } from './clinicalCatalog';
@@ -33,7 +33,7 @@ import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } fro
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
 import { saveExperience, type Experience } from './experienceSurvey';
 import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscardResponseEdit, applySaveResponse, applySubmitResponse, ensureDefaultCampaign, lockedVersions, type SurveyResponse } from './criteriaSurvey';
-import { applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canAccessCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
+import { applyRefreshReconfirm, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canAccessCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
 import { draftImageBackend, webSetImages } from './draftImageBackend';
 import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
 import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
@@ -348,7 +348,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           saved.patients = saved.patients.map(p => ({ ...p, researchCode: p.researchCode ?? 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() }));
           // Giai đoạn B (AU-05): gán vết thương và mã phác đồ cho phiên bản cũ (xác định, không xóa bản ghi).
           const plans = migratePlans(saved.plans, saved.wounds);
-          const migrated = plans.some((x, i) => x !== saved.plans[i]);
+          saved.images = saved.images.map(reconcileReference);
+          const migrated = saved.images.some((im, i) => im !== original.images[i]) || plans.some((x, i) => x !== saved.plans[i]);
           saved.plans = plans;
           // 27/11/2026 (NFR3): phiên cũ chưa ghi bệnh nhân: gán khi lịch sử giao máy xác định được duy nhất; còn lại để trống (cần đối soát).
           // Không suy theo người đang giữ máy. Chỉ thêm trường, không xóa bản ghi; ghi lại cùng lần ghi nền kế tiếp.
@@ -705,35 +706,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   });
 
   const labelImage: Store['labelImage'] = (imageId, area, method, note) =>
-    commitMarks(imageId, (d) => ({
-      ...d,
-      images: d.images.map((im) => {
-        if (im.id !== imageId) return im;
-        requireDoctor(im.patientId);
-        if (area !== null && (!Number.isFinite(area) || area < 0)) throw new Error('Diện tích không hợp lệ.');
-        if (im.capture && area !== null && !method?.trim()) throw new Error('Hãy ghi phương pháp đo để truy xuất số đo tham chiếu.');
-        // 09/12/2026: ảnh một phần, vết đã đóng, chỉ ghi nhận ảnh: không ghi diện tích toàn vết lên chính ảnh.
-        if (area !== null && im.frameFit && im.frameFit !== 'within') throw new Error('Ảnh này không dùng để đo diện tích toàn vết.');
-        const wound = d.wounds.find((w) => w.id === im.woundId)!;
-        const patient = d.patients.find((p) => p.id === im.patientId)!;
-        const toName = buildFilename(patient.code, wound.code, im.id, area, im.ext);
-        return {
-          ...im,
-          // Tên tệp và trường diện tích luôn được cập nhật cùng lúc (đặc tả 4.4, 5.1).
-          filename: toName,
-          areaCm2: area,
-          capture: im.capture ? { ...im.capture, manualReference: { areaCm2: area, method: area === null ? null : method!.trim(), confirmedBy: area === null ? null : meRef.current!.id, confirmedAt: area === null ? null : nowIso() } } : undefined,
-          researchReady: false,
-          measureMethod: method ?? im.measureMethod,
-          status: im.status === 'excluded' ? 'excluded' : area === null ? 'unlabeled' : 'labeled',
-          retakeRequested: undefined,
-          history: [
-            ...im.history,
-            { at: nowIso(), by: meRef.current?.id ?? 'unknown', fromName: im.filename, toName, fromArea: im.areaCm2, toArea: area, note },
-          ],
-        };
-      }),
-    }));
+    commitMarks(imageId, (d) => {
+      const im = d.images.find(i => i.id === imageId);
+      if (!im) throw new Error('Không tìm thấy ảnh.');
+      const actor = requireDoctor(im.patientId);
+      const wound = d.wounds.find(w => w.id === im.woundId && w.patientId === im.patientId);
+      const patient = d.patients.find(p => p.id === im.patientId);
+      if (!wound || !patient) throw new Error('Ảnh không khớp hồ sơ.');
+      const at = nowIso();
+      const filename = buildFilename(patient.code, wound.code, im.id, area, im.ext);
+      const updated = recordReference(im, area, method, filename, actor.id, at, note);
+      updated.retakeRequested = undefined;
+      const next = { ...d, images: d.images.map(i => i.id === imageId ? updated : i) };
+      return im.captureSetId ? applyRefreshReconfirm(next, im.captureSetId, at) : next;
+    });
 
   const setExcluded: Store['setExcluded'] = async (imageId, reason) => {
     const image = dataRef.current.images.find(i => i.id === imageId);
@@ -1631,7 +1617,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
     if (actor.role === 'patient') {
       if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được nhật ký cho hồ sơ của mình.');
-    } else throw new Error('Chỉ bệnh nhân nạp liệu trình xuống máy của mình. Bác sĩ không điều khiển thiết bị.');
+    } else throw new Error('Chỉ bệnh nhân nạp phác đồ xuống máy của mình. Bác sĩ không điều khiển thiết bị.');
     // Giai đoạn B (AU-04): chỉ ghi lần nạp của phiên bản bệnh nhân đã xác nhận đọc. Điều kiện "đang áp dụng" kiểm trước khi gửi
     // (loadBlockerNow); ở đây ghi đúng sự việc máy đã trả lời, kể cả khi bác sĩ vừa ban hành phiên bản mới trong lúc chờ ACK.
     const d0 = dataRef.current;
@@ -1794,3 +1780,19 @@ export function useLookups() {
     return { patient, wound, account, device, woundsOf, imagesOf, activePlan, sessionsOf, sessionsOfPatient, ownerOf, coursePlan };
   }, [data, viewerIsPatient, viewerIsDoctor]);
 }
+
+// Tùy chọn giao diện của thiết bị, độc lập với hồ sơ, bản nháp và dữ liệu xuất.
+const guideKey = 'plasmapro.capture.guidance.v1';
+const guideSeenKey = 'plasmapro.capture.guidance.seen.v1';
+export const captureGuidance = {
+  read: async () => (await AsyncStorage.getItem(guideKey)) !== 'off',
+  write: (enabled: boolean) => AsyncStorage.setItem(guideKey, enabled ? 'on' : 'off'),
+  /** Các thao tác đã xem hướng dẫn trên máy này. Dữ liệu hỏng thì coi như chưa xem. */
+  readSeen: async (): Promise<string[]> => {
+    try {
+      const seen: unknown = JSON.parse((await AsyncStorage.getItem(guideSeenKey)) ?? '[]');
+      return Array.isArray(seen) ? seen.filter((x) => typeof x === 'string') : [];
+    } catch { return []; }
+  },
+  writeSeen: (seen: string[]) => AsyncStorage.setItem(guideSeenKey, JSON.stringify(seen)),
+};

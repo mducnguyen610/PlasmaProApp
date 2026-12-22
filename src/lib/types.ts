@@ -148,6 +148,8 @@ export interface LabelChange {
   toName: string;
   fromArea: number | null;
   toArea: number | null;
+  fromMethod?: string;
+  toMethod?: string;
   note?: string;
 }
 

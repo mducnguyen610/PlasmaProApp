@@ -5,14 +5,16 @@ import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
+import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
+import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Text } from '@/components/Text';
-import { Button, Card, Choices, Field, Header, Muted, Notice, Screen, SwitchRow } from '@/components/ui';
+import { Button, Card, Choices, Disclosure, Field, Header, Muted, Notice, Screen, SwitchRow } from '@/components/ui';
 import {
   canConfigureCatalog, criterionProblems, CRITERIA_GROUPS, currentCatalog, preparedCatalog, GROUP_TITLE, KIND_LABEL, LINK_LABEL, usedCriteria,
   type CatalogCriterion, type CriterionKind, type CriterionOption, type GroupCode,
 } from '@/lib/criteriaCatalog';
 import { useStore } from '@/lib/store';
-import { C, radius, T } from '@/theme';
+import { C, radius, space, T } from '@/theme';
 
 /**
  * 14/12/2026: thêm hoặc sửa một tiêu chí của danh mục chung (chỉ quản trị viên). Tên, mô tả, kiểu dữ liệu, đơn vị, lựa chọn, bắt buộc,
@@ -36,6 +38,8 @@ export default function AdminCriterion() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const [first] = useState(() => JSON.stringify(f));
+  const allowLeave = useDiscardGuard(JSON.stringify(f) !== first && !busy);
   if (!canConfigureCatalog(me)) return <NoAccess />;
   if (!isNew && !orig) return <NoAccess notFound />;
   const linked = !!f.link;
@@ -61,20 +65,26 @@ export default function AdminCriterion() {
       const v = isNew
         ? await editCriteriaCatalog({ type: 'add', criterion: (({ id: _id, active: _a, ...rest }) => rest)(clean) })
         : await editCriteriaCatalog({ type: 'update', id: clean.id, patch: (({ id: _id, ...rest }) => rest)(clean) });
-      success('Đã lưu tiêu chí', `Danh mục hiện hành: phiên bản ${v}.`);
-      router.back();
+      success('Đã lưu tiêu chí', `Danh mục hiện hành là phiên bản ${v}.`);
+      allowLeave(); router.back();
     } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); lock.current = false; }
     finally { setBusy(false); }
   };
-  const remove = () => confirmDanger(`Xóa "${f.name}"?`, 'Chỉ xóa được tiêu chí chưa có dữ liệu và chưa có trong phiên bản đã phát hành trước đó. Lưu thành phiên bản mới.', async () => {
-    try { await editCriteriaCatalog({ type: 'delete', id: f.id }); success('Đã xóa tiêu chí'); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
+  const remove = () => confirmDanger(`Xóa “${f.name}”?`, 'Tiêu chí sẽ bị bỏ khỏi danh mục và danh mục có phiên bản mới.\nKhông xóa được tiêu chí đã có trong phiên bản phát hành trước.', async () => {
+    try { await editCriteriaCatalog({ type: 'delete', id: f.id }); success('Đã xóa tiêu chí'); allowLeave(); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   }, 'Xóa');
   const toggleActive = async () => {
-    try { await editCriteriaCatalog({ type: 'setActive', id: f.id, active: !orig!.active }); success(orig!.active ? 'Đã ngừng sử dụng tiêu chí' : 'Đã bật tiêu chí'); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
+    try { await editCriteriaCatalog({ type: 'setActive', id: f.id, active: !orig!.active }); success(orig!.active ? 'Đã ngừng sử dụng tiêu chí' : 'Đã dùng lại tiêu chí'); allowLeave(); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   };
 
+  // Ngừng và xóa là thao tác ít dùng, tác động tới danh mục nên nằm trong menu ba chấm, tách khỏi nút lưu.
+  const actions: MenuItem[] = isNew ? [] : [
+    { label: orig!.active ? 'Ngừng sử dụng tiêu chí' : 'Dùng lại tiêu chí', icon: orig!.active ? 'pause-circle-outline' : 'play-circle-outline', testID: 'ngung-tieu-chi', onPress: () => void toggleActive() },
+    { label: 'Xóa tiêu chí', icon: 'trash-outline', danger: true, testID: 'xoa-tieu-chi', onPress: remove,
+      disabledReason: linked ? 'Tiêu chí liên kết với ảnh, không xóa được' : hasData ? 'Tiêu chí đã có dữ liệu, chỉ có thể ngừng sử dụng' : undefined },
+  ];
   return (
-    <Screen header={<Header back title={isNew ? 'Thêm tiêu chí' : 'Sửa tiêu chí'} subtitle={`${GROUP_TITLE[f.group]} · danh mục phiên bản ${cat.version}`} />}
+    <Screen header={<Header back help="criteria" rightInline right={<MoreMenu title={isNew ? 'Thêm tiêu chí' : 'Tiêu chí'} label="Thao tác khác với tiêu chí" testID="menu-tieu-chi" items={actions} />} title={isNew ? 'Thêm tiêu chí' : 'Sửa tiêu chí'} subtitle={`${GROUP_TITLE[f.group]} · danh mục phiên bản ${cat.version}`} />}
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={isNew ? 'Thêm vào danh mục' : 'Lưu thay đổi'} icon="save-outline" loading={busy} onPress={() => void save()} />
@@ -106,7 +116,7 @@ export default function AdminCriterion() {
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>Lựa chọn</Text>
         {(f.options ?? []).map((o, i) => {
           const usedOpt = optionUsed(o);
-          return <View key={o.code} testID={`lua-chon-${i + 1}`} style={{ gap: 4, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: o.inactive ? 0.7 : 1 }}>
+          return <View key={o.code} testID={`lua-chon-${i + 1}`} style={{ gap: 4, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <TextInput accessibilityLabel={`Lựa chọn ${i + 1}`} value={o.label} onChangeText={(t) => setOpt(i, { label: t })} placeholder={`Lựa chọn ${i + 1}`} placeholderTextColor={C.textFaint}
                 style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: C.cardBorder, borderRadius: radius.s, paddingHorizontal: 12, fontSize: T.body, color: C.text }} />
@@ -125,12 +135,12 @@ export default function AdminCriterion() {
         <Button label="Thêm lựa chọn" variant="secondary" icon="add" onPress={() => set({ options: [...(f.options ?? []), { code: newCode(), label: '' }] })} />
       </Card> : null}
       <Card style={{ gap: 4 }}>
-        <SwitchRow label="Bắt buộc" detail="Phải có kết quả (kể cả Không áp dụng, Chưa đánh giá được) trước khi xác nhận phiếu." value={f.required} onChange={(v) => set({ required: v })} />
+        <SwitchRow label="Bắt buộc" detail="Bác sĩ phải ghi kết quả trước khi xác nhận phiếu." value={f.required} onChange={(v) => set({ required: v })} />
         {!linked ? <SwitchRow label="Cho phép “Không áp dụng”" value={f.allowNA} onChange={(v) => set({ allowNA: v })} /> : null}
       </Card>
-      {!linked ? <Card testID="dieu-kien" style={{ gap: 8 }}>
-        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>Điều kiện áp dụng</Text>
-        <Muted>Không thỏa điều kiện thì tiêu chí tự là “Không áp dụng” trên phiếu.</Muted>
+      {!linked ? <Card testID="dieu-kien" style={{ gap: 0, paddingVertical: space.xs }}>
+        <Disclosure title="Điều kiện áp dụng" summary={src ? `Khi “${src.name}” có giá trị phù hợp` : 'Luôn áp dụng'} initiallyOpen={!!f.applyIf}>
+        <Muted>Khi không đúng điều kiện, phiếu tự ghi “Không áp dụng”.</Muted>
         <Choices value={f.applyIf?.criterionId ?? ''} options={[{ value: '', label: 'Luôn áp dụng' }, ...others.map((c) => ({ value: c.id, label: c.name }))]}
           onChange={(v) => set({ applyIf: v ? { criterionId: v, values: [] } : undefined })} />
         {src ? <View style={{ gap: 6 }}>
@@ -144,10 +154,8 @@ export default function AdminCriterion() {
             </Pressable>; })}
           </View>
         </View> : null}
-      </Card> : null}
-      {!isNew ? <Card style={{ gap: 8 }}>
-        <Button label={orig!.active ? 'Ngừng sử dụng tiêu chí' : 'Dùng lại tiêu chí'} variant="secondary" icon={orig!.active ? 'pause-circle-outline' : 'play-circle-outline'} onPress={() => void toggleActive()} />
-        {!linked && !hasData ? <Button label="Xóa tiêu chí" variant="danger" icon="trash-outline" onPress={remove} /> : <Muted>{linked ? 'Tiêu chí liên kết không xóa được.' : 'Tiêu chí đã có dữ liệu. Bạn chỉ có thể ngừng sử dụng tiêu chí này.'}</Muted>}
+        <View style={{ height: space.s }} />
+        </Disclosure>
       </Card> : null}
     </Screen>
   );

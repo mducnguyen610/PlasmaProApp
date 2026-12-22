@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Button, Chip, Muted } from '@/components/ui';
+import { Button, Chip } from '@/components/ui';
 import { localDay } from '@/lib/course';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { SLOT_STATUS } from '@/lib/sessionSchedule';
 import { timeWindowText, todayTasks, type TodayTask } from '@/lib/patientToday';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 
 const ACTION: Record<TodayTask['step'], { label: string; icon: 'book-outline' | 'arrow-down-circle-outline' | 'play-circle-outline' | 'pulse-outline' | 'document-text-outline' } | null> = {
   read: { label: 'Đọc phác đồ', icon: 'book-outline' },
@@ -19,7 +19,7 @@ const ACTION: Record<TodayTask['step'], { label: string; icon: 'book-outline' | 
   closed: null,
 };
 
-/** Việc hôm nay của bệnh nhân đang đăng nhập (Trang chủ, Thiết bị dùng chung một cách tính). */
+/** Phiên hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
 export function usePatientToday(patientId?: string): TodayTask[] {
   const { data, me } = useStore();
   const { patient, sessionsOfPatient } = useLookups();
@@ -29,12 +29,14 @@ export function usePatientToday(patientId?: string): TodayTask[] {
 }
 
 /**
- * 30/11/2026: danh sách "Việc hôm nay". Mỗi phiên một khối: vết (mã, vị trí), khung giờ, phiên bản phác đồ, trạng thái, bước tiếp theo
- * và một nút. Hai vết đến lịch cùng ngày thì có hai khối riêng; thứ tự theo mã vết, không phải thứ tự ưu tiên.
+ * Phiên hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
+ * Thứ tự theo mã vết, không phải thứ tự ưu tiên; ứng dụng không chọn vết thay bệnh nhân.
  */
 export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
+  // Chỉ một nút chính trên màn: phiên đang chạy, nếu không có thì phiên đầu tiên còn việc.
+  const main = tasks.find((t) => t.step === 'running') ?? tasks.find((t) => t.step !== 'done' && t.step !== 'closed' && !t.reason);
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: space.m }}>
       {tasks.map((t, i) => {
         const st = SLOT_STATUS[t.item.status];
         const a = ACTION[t.step];
@@ -45,25 +47,22 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
           else if (t.step === 'done') router.push({ pathname: '/wounds/[id]', params: { id: t.item.woundId } });
         };
         return (
-          <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: 8 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.divider, paddingTop: 12 }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{`${t.item.woundCode}: ${t.location}`}</Text>
-                <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>
-                <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Phác đồ phiên bản ${t.item.version ?? '?'}`}</Text>
-                <View style={{ flexDirection: 'row', marginTop: 2 }}><Chip label={st.label} tone={st.tone} /></View>
+          <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: space.s }, i > 0 && { borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.m }]}>
+            <View style={{ gap: space.xxs }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.s }}>
+                <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{t.item.woundCode}</Text>
+                {t.item.timeWindow && <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
               </View>
+              <Text style={{ color: C.text, fontWeight: '700' }}>{t.location}</Text>
             </View>
-            <Text style={{ color: C.text, fontSize: T.small }}>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>Bước tiếp theo: </Text>
-              <Text style={{ fontWeight: '700', fontSize: T.small }}>{t.stepLabel}</Text>
-            </Text>
-            {a && <Button label={a.label} icon={a.icon} variant={t.step === 'done' ? 'secondary' : 'primary'} disabled={!!t.reason} reason={t.reason ?? undefined}
-              onPress={go} />}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+              <Chip label={st.label} tone={st.tone} />
+              {t.step === 'loaded' && <Chip label={t.stepLabel} tone="green" icon="checkmark" />}
+            </View>
+            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, vết ${t.item.woundCode}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
           </View>
         );
       })}
-      {tasks.length > 1 && <Muted>Xếp theo mã vết, không theo mức ưu tiên.</Muted>}
     </View>
   );
 }
