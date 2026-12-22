@@ -20,7 +20,13 @@ export interface DeviceCapabilities {
   worldTracking: boolean | null; depth: boolean | null; depthConfidence: boolean | null; sceneMesh: boolean | null;
   measurementProfileAvailable: false; segmentationModelAvailable: boolean;
 }
+export interface Framing {
+  mode: 'standard' | 'large';
+  whole: true;
+  stamps: import('../stampCalibration').Quad[];
+}
 export interface CaptureMetadata {
+  framing?: Framing;
   schemaVersion: '1.0' | '1.1'; captureId: string; sessionId: string; selectedFrameId: string;
   imageSource: 'live_camera' | 'gallery'; mode: 'guided_photo' | 'ar_photo';
   shutter?: { trigger: 'manual' | 'gallery' | 'steady_auto'; stabilitySource: 'device_motion' | 'preview_frames' | null; holdMs: number | null; sceneConfirmed: boolean };

@@ -11,10 +11,10 @@ import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { pointInPolygon } from '@/lib/captureSteps';
 import { clamp01, type Point } from '@/lib/imageLabel';
-import { centroid, newRegionId, polygonProblem, REGION_TISSUES, starterPolygon, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
+import { centroid, newRegionId, polygonProblem, REGION_TISSUES, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { C as LIGHT, primaryActionWeight, stage, T } from '@/theme';
 
-const OFFSETS: Point[] = [[0, 0], [0.2, 0], [0, 0.2], [0.2, 0.2], [-0.2, 0], [0, -0.2]];
+
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 const edge = '#F5EADB';
@@ -27,7 +27,7 @@ export interface TissueEditorControl {
 export const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Chỉ chuyển vùng đang vẽ vào danh sách khi người dùng xác nhận. */
-export function TissueRegionEditor({ source, width, height, outline, value: saved, onChange, near, readOnly, onPhase, control, initial, compactTitle }: {
+export function TissueRegionEditor({ source, width, height, outline, value: saved, onChange, readOnly, onPhase, control, initial, compactTitle }: {
   compactTitle?: boolean;
   source: { uri: string } | number; width: number; height: number; outline?: Point[] | null;
   value: TissueRegion[]; onChange?: (next: TissueRegion[]) => void;
@@ -79,9 +79,8 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   };
   const add = () => {
     if (!tissue || sel) return;
-    const off = OFFSETS[saved.length % OFFSETS.length];
-    const base = near ?? [0.5, 0.5];
-    edit({ id: newRegionId(saved), tissue, polygon: starterPolygon(base[0] + off[0], base[1] + off[1], compact ? 0.12 : 0.08) });
+    edit({ id: newRegionId(saved), tissue, polygon: [] });
+    setMode('free');
   };
   const finish = () => {
     if (!sel || mode) return;

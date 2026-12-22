@@ -231,6 +231,10 @@ export interface WoundImage {
    * không vào biểu đồ diễn tiến chính thức. Tính lại mỗi khi tem, đường đo hoặc đường viền đổi.
    */
   stampEstimate?: StampEstimate;
+  stampReview?: {
+    areaCm2: number; accepted: boolean; by: string; at: string; version: string;
+    secondaryCm2: (number | null)[]; segment?: import('./photoMarks').Segment; distanceCm?: number;
+  };
   /**
    * 08/12/2026: trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn lưu trên máy trước. 'sent' chỉ khi máy chủ xác nhận đã nhận
    * (sentAt); dự án chưa có máy chủ nên ảnh dừng ở "Đã lưu trên máy" hoặc "Gửi thất bại" (photoSend.ts).

@@ -47,7 +47,10 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
   const handle = 36;
   const selected = selection !== null && selection < value.length ? selection : null;
-  const [zoom, setZoom] = useState<1 | 2 | 3>(1);
+  const [detail, setDetail] = useState(false);
+  const [focus, setFocus] = useState<Point>([0.5,0.5]);
+  const pinch = useRef<{ distance: number; zoom: number; x: number; y: number; focus: Point } | null>(null);
+  const [zoom, setZoom] = useState<number>(1);
   const [draft, setDraft] = useState<Point[]>([]);
   const stroke = useRef<Point[]>([]);
   const start = useRef<Point | null>(null);
@@ -55,22 +58,36 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const [warning, setWarning] = useState('');
   const point = ({ nativeEvent: e }: GestureResponderEvent): Point =>
     [clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)];
+  const navigate = (e: GestureResponderEvent) => {
+    const [a,b] = e.nativeEvent.touches;
+    if (!a || !b) return false;
+    start.current = null; stroke.current = []; setDraft([]);
+    const d = Math.hypot(a.pageX-b.pageX, a.pageY-b.pageY);
+    const x = (a.pageX+b.pageX)/2, y = (a.pageY+b.pageY)/2;
+    if (!pinch.current) pinch.current = { distance: Math.max(1,d), zoom, x, y, focus };
+    const init = pinch.current;
+    const z = Math.min(4,Math.max(1,init.zoom*d/init.distance));
+    const bound = (v: number) => Math.min(1-0.5/z,Math.max(0.5/z,v));
+    setZoom(z);
+    setFocus([bound(init.focus[0]-(x-init.x)/size.w),bound(init.focus[1]-(y-init.y)/size.h)]);
+    return true;
+  };
   const reset = () => {
     stroke.current = []; setDraft([]); setWarning(''); setSelected(null); setMinWarn(false);
   };
   const accept = (points: Point[]) => {
     if (points.length < 3) { setWarning('Cần ít nhất 3 điểm để khép viền.'); return; }
-    onReplace?.(points); reset();
+    onReplace?.(points); setDetail(false); reset();
   };
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const gesture = correction ?? mode ?? (value.length ? region ? 'tissue' : 'drag' : undefined);
   const hint = mode === 'points' ? draft.length >= 3 ? 'Chạm thêm điểm hoặc chọn “Khép viền”.' : `Chạm lần lượt theo ${boundary}` : mode === 'free'
-    ? `Vẽ theo ${boundary} rồi trở về điểm đầu.` : !region && !value.length ? 'Chọn cách khoanh theo bờ vết thương.' : `Kéo các điểm sát ${boundary}`;
+    ? `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.` : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường bao hoặc vẽ lại.';
 
 
   return (
     <View style={{ gap: 8 }}>
-      <MarkingFrame ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      <MarkingFrame focus={mode === 'free' ? focus : undefined} ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image draggable={false} pointerEvents="none" source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
@@ -94,10 +111,13 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
           onResponderTerminationRequest={() => mode !== 'free'}
           onResponderTerminate={() => { start.current = null; if (mode === 'free') reset(); }}
           onResponderGrant={(e) => {
+            pinch.current = null;
+            if (navigate(e)) return;
             start.current = point(e); setWarning('');
             if (mode === 'free') { stroke.current = [start.current]; setDraft(stroke.current); }
           }}
           onResponderMove={(e) => {
+            if (navigate(e) || pinch.current) return;
             if (!start.current) return;
             const p = point(e);
             if (mode === 'points' || correction) {
@@ -110,6 +130,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
             }
           }}
           onResponderRelease={(e) => {
+            if (pinch.current) { pinch.current = null; reset(); return; }
             if (!start.current) return;
             start.current = null;
             if (correction) {
@@ -129,7 +150,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
               else setDraft([...draft, p]);
             }
           }} /> : null}
-        {!readOnly && !mode && !correction && size.w > 0 && value.map((p, i) => (
+        {!readOnly && (!onMode || detail) && !mode && !correction && size.w > 0 && value.map((p, i) => (
           <DragHandle label={region ? `${region.label}, điểm ${i + 1}` : undefined} key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
             onSelect={() => { setSelected(i); setMinWarn(false); }}
             onDragStart={onEditStart} onMove={(np) => { onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
@@ -138,7 +159,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       {below && onMode ? below : null}
       {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><StepPrompt gesture={warning || region?.message ? undefined : gesture} testID={region ? 'cau-nhac-vung-mo' : undefined} text={warning || region?.message || (correction === 'add' ? 'Chạm ngay ngoài viền để thêm phần còn thiếu.' : correction === 'remove' ? 'Chạm ngay trong viền để loại phần thừa.' : hint)} tone={warning || region?.message ? 'warn' : 'todo'} /></View>
-        {mode !== 'free' ? <ZoomButton zoom={zoom} onChange={setZoom} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
+        {mode !== 'free' ? <ZoomButton zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3} onChange={setZoom} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
       </View> : below}
       {mode ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <SmallAction label="Hủy vẽ" onPress={() => { reset(); onMode?.(); }} />
@@ -147,7 +168,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
           <SmallAction label="Khép viền" disabled={draft.length < 3} onPress={() => accept(draft)} />
         </> : null}
       </View> : null}
-      {!readOnly && !mode && !correction && value.length > 0 && (
+      {!readOnly && (!onMode || detail) && !mode && !correction && value.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {!region && onMode && value.length >= 3 ? <>
             <SmallAction label="Mở rộng đường viền" onPress={() => { reset(); setCorrection('add'); }} />
@@ -178,8 +199,8 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       )}
       {correction ? <SmallAction label="Hủy chỉnh vùng" onPress={() => { setCorrection(null); reset(); }} /> : null}
       {onMode && !mode && !correction ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <SmallAction label="Khoanh bằng điểm" onPress={() => { reset(); onMode('points'); }} />
-        <SmallAction label="Vẽ tự do" onPress={() => { reset(); onMode('free'); }} />
+        {!!value.length && <SmallAction label={detail ? 'Ẩn điểm' : 'Chỉnh chi tiết'} onPress={() => setDetail(!detail)} />}
+        <SmallAction label={value.length ? "Vẽ lại" : "Vẽ tự do"} onPress={() => { reset(); onMode('free'); }} />
       </View> : null}
       {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Đường bao cần ít nhất 3 điểm</Text> : null}
       {!onMode ? <Text style={{ color: C.textSoft, fontSize: T.caption }}>

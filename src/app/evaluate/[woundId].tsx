@@ -493,7 +493,7 @@ export default function Evaluate() {
     switch (code) {
       case 'size': {
         const ai = aiArea(image);
-        const stamp = image?.frameFit === 'within' && image.stamp?.status === 'stamp_unvalidated' && !image.stamp.invalidatedAt
+        const stamp = !image?.stampReview?.accepted && image?.frameFit === 'within' && image.stamp?.status === 'stamp_unvalidated' && !image.stamp.invalidatedAt
           ? image.stampEstimate?.areaCm2 ?? null : null;
         return <>
           {ackBanner('measure')}

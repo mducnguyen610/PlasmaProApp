@@ -33,6 +33,7 @@ import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/eval
 /** 01/12/2026 (mục 12.3): chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
 export default function EvaluationDetail() {
   const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
+  const [justSaved] = useState(saved === '1');
   const [prompt, setPrompt] = useState(saved === '1');
   const dismiss = () => { setPrompt(false); router.setParams({saved: undefined}); };
   const { data, me } = useStore();
@@ -112,6 +113,10 @@ export default function EvaluationDetail() {
           <Text style={{ color: C.textBody, fontSize: T.small }}>{account(e.doctorId)?.name ?? e.doctorId}</Text>
         </View>
         {warning}
+        {justSaved && canEdit && <>
+          <Button label="Chụp vết thương khác" onPress={() => router.replace({ pathname: '/capture', params: { bn: p.id, visitId: set.visitId } })} />
+          <Button variant="secondary" label="Về hồ sơ bệnh nhân" onPress={() => router.replace({ pathname: '/patients/[id]', params: { id: p.id } })} />
+        </>}
         {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
         <AssessmentReport key={e.id} data={data} a={a} />
         <Button label="Xem lịch sử vết thương" icon="time-outline" variant="secondary"

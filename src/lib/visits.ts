@@ -14,7 +14,7 @@
  * Mọi diện tích trong ứng dụng là cm² nên phép so sánh luôn cùng đơn vị.
  */
 
-type VImg = { id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean }; independentArea?: { areaCm2: number; method: string } };
+type VImg = { stampReview?: { accepted: boolean; areaCm2: number }; stamp?: { invalidatedAt?: string }; stampEstimate?: { areaCm2: number | null }; id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; visitId?: string; capture?: { sourceDateKnown?: boolean }; independentArea?: { areaCm2: number; method: string } };
 type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string };
 /** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
 export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
@@ -46,8 +46,9 @@ const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toIS
 export const visitTime = (iso: string) => vn(iso).slice(11, 16);
 
 /** Diện tích đã xác nhận của một ảnh: chỉ ảnh bác sĩ đã gán số đo. */
-export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2' | 'frameFit'>): number | null {
+export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2' | 'frameFit' | 'stampReview' | 'stamp' | 'stampEstimate'>): number | null {
   if (im.frameFit && im.frameFit !== 'within') return null;
+  if (im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2) return im.stampReview.areaCm2;
   return im.status === 'labeled' && im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? im.areaCm2 : null;
 }
 

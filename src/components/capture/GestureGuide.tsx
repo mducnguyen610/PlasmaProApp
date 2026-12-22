@@ -16,7 +16,7 @@ export const captions = {
   target: 'Chạm bên trong vết thương, cách xa bờ.',
   head: 'Chạm về phía đầu bệnh nhân. Kéo đầu mũi tên để chỉnh hướng.',
   drag: 'Kéo điểm trên đường viền đến sát bờ vết thương.',
-  tissue: 'Kéo các điểm của vùng mẫu sát bờ mô đã chọn.',
+  tissue: 'Di tay theo bờ mô rồi khép nét.',
   points: 'Chạm theo bờ. Đặt ít nhất ba điểm rồi chọn “Khép viền”.',
   vertex: 'Chạm điểm cần sửa. “Thêm điểm” chèn một điểm ở cạnh kế tiếp. “Xóa điểm” bỏ điểm đã chọn.',
   free: 'Vẽ một nét liên tục trở về gần điểm đầu.',
@@ -29,7 +29,7 @@ export const captions = {
   set: 'Chạm ảnh thu nhỏ để xem trước khi chọn ảnh đại diện.',
   capture: 'Giữ điện thoại song song với bề mặt cần chụp. Lấy trọn vết thương và tem.',
   scan: 'Đưa toàn bộ mã vạch vào khung rồi giữ máy ổn định.',
-  verify: 'Chạm dòng cần sửa để trở về đúng bước.',
+  verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần chỉnh tem hoặc đường viền.',
   menu: 'Chạm nút ba chấm để xem thêm thao tác.',
   position: 'Chọn vùng cơ thể, vị trí cụ thể và bên cơ thể nếu có.',
   trend: 'Đọc ngày và diện tích từng lần đo. Kiểm tra cùng vết thương và phương pháp đo.',
@@ -37,8 +37,8 @@ export const captions = {
 export type Gesture = keyof typeof captions;
 const clips: Partial<Record<Topic, Gesture[]>> = {
   fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], target: ['target'], head: ['head'],
-  outline: ['drag', 'points', 'free', 'vertex', 'add', 'remove', 'zoom', 'pan'],
-  tissue: ['tissue', 'points', 'free', 'vertex', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
+  outline: ['free', 'drag', 'vertex', 'add', 'remove', 'zoom', 'pan'],
+  tissue: ['free', 'vertex', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
   verify: ['verify'], tools: ['zoom', 'pan', 'drag'], album: ['pinch', 'pan', 'swipe'], photo: ['pinch', 'pan'],
   location: ['position'], position: ['position'], barcode: ['scan'], records: ['scan', 'menu'], devices: ['menu'], history: ['trend'],
 };

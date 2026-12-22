@@ -6,7 +6,7 @@ import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, Vie
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { SET_MAX as MAX, SET_RECOMMENDED } from '@/lib/captureSet';
+import { SET_MAX as MAX } from '@/lib/captureSet';
 import { numeric, primaryActionWeight, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
@@ -18,7 +18,7 @@ export function ShotStrip({ shots, activeKey, checking, locked = false, selected
   const K = useInk();
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
-  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n === 0 ? `Nên chụp ${SET_RECOMMENDED}–${MAX} ảnh.` : n < SET_RECOMMENDED ? 'Đã có thể nhấn Tiếp.' : n < MAX ? 'Chụp thêm hoặc nhấn Tiếp' : `Đã đủ ${MAX} ảnh`;
+  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n < MAX ? `Cần thêm ${MAX - n} ảnh` : `Đã đủ ${MAX} ảnh`;
   return <View testID="dai-anh" style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{index >= 0 ? `Ảnh ${index + 1} / ${n}` : `${n}/${MAX} ảnh`}</Text>

@@ -151,6 +151,15 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       confidence: l.confidence ?? null,
       quality: l.quality ?? null,
       area_reference_cm2: referenceArea(im),
+      ...(im.capture?.framing ? {
+        capture_mode: im.capture.framing.mode,
+        stamp_count: im.capture.framing.stamps.length,
+        stamp_size_mm: 15,
+        stamp_estimate_cm2: im.stampEstimate?.areaCm2 ?? null,
+        stamp_confirmed: im.stampReview?.accepted ?? false,
+        stamp_comparison_cm2: im.stampReview?.secondaryCm2 ?? [],
+        check_distance_cm: im.stampReview?.distanceCm ?? null,
+      } : {}),
       // 08/12/2026: phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
       frame_fit: im.frameFit ?? null,
       head_angle_deg: im.head?.deg ?? null,

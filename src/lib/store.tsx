@@ -23,6 +23,7 @@ import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } 
 import { woundDeleteBlocker } from './woundStatus';
 import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
+import { protocolProblem } from './capture/protocol';
 import { applyCaptureRecord, applyImageMarks, recordReference, reconcileReference, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
@@ -824,6 +825,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   };
   const saveCaptureRecord: Store['saveCaptureRecord'] = async (input) => {
+    const issue = protocolProblem([input.photo.capture, ...(input.set?.supporting ?? []).map(s => s.photo.capture)]);
+    if (issue) throw new Error(issue);
+    if (input.marks?.frameFit !== 'within' || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và toàn bộ vết thương trước khi lưu.');
     const d0 = dataRef.current;
     // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };

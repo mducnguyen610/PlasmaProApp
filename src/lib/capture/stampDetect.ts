@@ -1,8 +1,8 @@
 import type { Point } from '../photoMarks';
 import type { Quad } from '../stampCalibration';
 
-export const STAMP_DETECTOR = 'bright-square-v1';
-export type StampResult = { status: 'found'; corners: Quad } | { status: 'missing' | 'ambiguous' | 'error' };
+export const STAMP_DETECTOR = 'bright-square-v2';
+export type StampResult = { status: 'found'; corners: Quad } | { status: 'multiple'; candidates: Quad[] } | { status: 'missing' | 'error' };
 
 /** Ứng viên tem vuông có nền sáng và viền ngoài tương phản. Không suy ra kích thước vật lý. */
 export function detectStamp(data: Uint8Array | Uint8ClampedArray, w: number, h: number): StampResult {
@@ -22,7 +22,7 @@ export function detectStamp(data: Uint8Array | Uint8ClampedArray, w: number, h: 
     const j = 4 * (Math.floor(y) * w + Math.floor(x));
     return (data[j] + data[j + 1] + data[j + 2]) / 3;
   };
-  let found: Quad | null = null;
+  const found: Quad[] = [];
   for (let start = 0; start < n; start++) {
     if (!mask[start]) continue;
     let count = 1, sx = 0, sy = 0, clipped = false;
@@ -70,8 +70,7 @@ export function detectStamp(data: Uint8Array | Uint8ClampedArray, w: number, h: 
       return votes >= 7;
     });
     if (!fits) continue;
-    if (found) return { status: 'ambiguous' };
-    found = q.map(([x, y]) => [x / w, y / h]) as Quad;
+    found.push(q.map(([x, y]) => [x / w, y / h]) as Quad);
   }
-  return found ? { status: 'found', corners: found } : { status: 'missing' };
+  return found.length > 1 ? { status: 'multiple', candidates: found } : found.length ? { status: 'found', corners: found[0] } : { status: 'missing' };
 }

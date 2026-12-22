@@ -67,13 +67,13 @@ const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2
 t('A01 chưa có ảnh: bộ trống, không hoàn tất được', () => {
   assert.equal(setStage(0), 'empty'); assert.equal(canFinish(0), false); assert.equal(counterText(0), '0/5 ảnh');
 });
-t('A02 có thể hoàn tất với một hoặc hai ảnh, không nhận bộ trống hoặc quá 5 ảnh', () => {
-  assert.match(measureBlocker(fill(0))!, /tối thiểu 1/);
+t('A02 chỉ đọc bộ cũ với một hoặc hai ảnh, không nhận bộ trống hoặc quá 5 ảnh', () => {
+  assert.match(measureBlocker(fill(0))!, /tối thiểu 5/);
   assert.equal(canFinish(6), false);
   for (const n of [1, 2]) {
     assert.equal(setStage(n), 'ready');
-    assert.equal(canFinish(n), true);
-    assert.equal(measureBlocker(chooseRepresentative(fill(n), 'S1', now)), null);
+    assert.equal(canFinish(n), false);
+    assert.ok(measureBlocker(chooseRepresentative(fill(n), 'S1', now)));
     const { data } = applyCaptureRecord(base(), setInput(n, 1), sctx('IMG0010', 'V-1'));
     const set = data.captureSets![0];
     assert.equal(set.status, 'complete');
@@ -82,7 +82,7 @@ t('A02 có thể hoàn tất với một hoặc hai ảnh, không nhận bộ tr
     assert.equal(assessmentSourceProblem(data, { woundId: 'w-1', visitId: 'V-1', imageId: 'IMG0010' }), null);
   }
 });
-t('A03 3 ảnh: được hoàn tất hoặc chụp thêm', () => { assert.equal(setStage(3), 'ready'); assert.equal(canFinish(3), true); assert.equal(counterText(3), '3/5 ảnh'); });
+t('A03 3 ảnh: chỉ lưu nháp hoặc chụp thêm', () => { assert.equal(setStage(3), 'ready'); assert.equal(canFinish(3), false); assert.equal(counterText(3), '3/5 ảnh'); });
 t('A04 4 ảnh: vẫn chụp thêm được', () => { assert.equal(setStage(4), 'ready'); assert.doesNotThrow(() => addShot(fill(4), shot('S5'), now)); });
 t('A05 5 ảnh: đủ, không có ảnh thứ 6', () => {
   assert.equal(setStage(5), 'full');
@@ -102,11 +102,11 @@ t('A07 còn 2 ảnh sau khi xóa ảnh đại diện thì chọn lại', () => {
   let d = chooseRepresentative(fill(3), 'S3', now);
   d = removeShot(d, 'S3', now);
   assert.equal(d.shots.length, 2); assert.equal(d.representativeKey, null);
-  assert.equal(measureBlocker(d), 'Chọn một ảnh đại diện.');
+  assert.match(measureBlocker(d)!, /tối thiểu 5/);
 });
 t('A08 chưa chọn ảnh đại diện thì chưa sang Đo và gán nhãn; chọn ảnh ngoài bộ bị từ chối', () => {
-  assert.equal(measureBlocker(fill(3)), 'Chọn một ảnh đại diện.');
-  assert.equal(measureBlocker(chooseRepresentative(fill(3), 'S1', now)), null);
+  assert.equal(measureBlocker(fill(5)), 'Chọn một ảnh đại diện.');
+  assert.equal(measureBlocker(chooseRepresentative(fill(5), 'S1', now)), null);
   assert.throws(() => chooseRepresentative(fill(3), 'X', now), /không thuộc bộ/);
 });
 t('A09 nháp tự lưu, mở lại đúng ngữ cảnh, không tạo nháp trùng, bỏ nháp được', () => {
