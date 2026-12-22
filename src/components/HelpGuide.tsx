@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { AppIcon, type AppIconName } from './AppIcon';
-import { GestureGuide, hasGestureGuide, stopGestureHint } from './capture/GestureGuide';
+import { GestureGuide, hasGestureGuide } from './capture/GestureGuide';
 import { GuideSteps, reading } from './GuideSteps';
 import { CaptureDocument } from './CaptureDocument';
 import { NavCircle } from './NavCircle';
@@ -63,7 +63,7 @@ export function HelpButton(props: Props) {
   const [open, setOpen] = useState(false);
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={topic && role ? 'Hướng dẫn: ' + helpBook(role).lessons[topic].title : 'Hướng dẫn sử dụng'}
-      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); stopGestureHint(); setOpen(true); }}>
+      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
       <Ionicons name="help-circle-outline" size={26} color={props.color} />
     </Pressable>
     {open && <Guide {...props} topic={topic} close={() => setOpen(false)} />}

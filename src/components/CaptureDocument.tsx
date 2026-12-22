@@ -96,6 +96,7 @@ export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean
   const controls = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
   return <View style={{ gap: 12 }} testID="tai-lieu-buong-chup">
     <Text accessibilityLiveRegion="polite" style={{ fontSize: T.titleM, color: K.text, fontWeight: '700' }}>Trang {page} / {pages.length}</Text>
+    {page === 5 || page === 6 ? <Text style={{ ...reading, color: K.text }}>Kiểm tra ảnh và xác nhận tem hiện nằm trên cùng một màn hình. Khi khung vàng khớp tem, chọn “Dùng ảnh này”. Chọn “Chỉnh tem” nếu cần sửa.</Text> : null}
     <View style={controls}>
       {control('Trang trước', () => setPage(page - 1), page === 1)}
       {control('Trang sau', () => setPage(page + 1), page === pages.length)}
