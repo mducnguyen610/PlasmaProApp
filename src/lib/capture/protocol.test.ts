@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { diameter, framingProblem, otherAreas, protocolProblem } from './protocol.ts';
+import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
+import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
+import { confirmedArea as timelineArea } from '../visits.ts';
+import { issuesFor } from '../experienceSurvey.ts';
+import { ageGroup } from '../research.ts';
+import { searchSites, parseOnset } from '../woundSites.ts';
+import { causeProblem } from '../clinicalCatalog.ts';
+import { recordReference, applyWoundCause } from '../captureRecord.ts';
+import type { AppData, WoundImage, Account } from '../types';
+import type { CaptureMetadata, Framing } from './types';
+
+const q1: Quad = [[.1,.1],[.2,.1],[.2,.2],[.1,.2]];
+const q2: Quad = [[.7,.7],[.8,.7],[.8,.8],[.7,.8]];
+const frame: Framing = {mode:'large',whole:true,stamps:[q1,q2]};
+const capture = { framing:frame,width:1000,height:1000,imageSource:'live_camera' } as CaptureMetadata;
+const photos = Array.from({length:5},(_,i)=>({...capture,captureId:String(i)}));
+assert.equal(protocolProblem(photos),null);
+assert.equal(protocolProblem(photos.map(c=>({...c,framing:{...frame,mode:'standard',stamps:[q1]}}))),null);
+assert.ok(protocolProblem(photos.slice(1)));
+assert.ok(protocolProblem([...photos,capture]));
+for (const patch of [{imageSource:'gallery'},{gate:{profile:'gallery_static'}},{framing:undefined},
+  {framing:{...frame,mode:'standard'}},{framing:{...frame,whole:false}},
+  {framing:{...frame,stamps:[q1]}},{framing:{...frame,stamps:[q1,q1]}}]) {
+  for(let i=0;i<5;i++) assert.ok(protocolProblem(photos.map((c,j)=>i===j?{...c,...patch} as CaptureMetadata:c)));
+}
+assert.ok(framingProblem({...frame,stamps:[q1,[[.15,.15],[.25,.15],[.25,.25],[.15,.25]]]},1000,1000));
+const stamp=buildStampCalibration({imageId:'i',corners:q1,size:FIXED_STAMP,imageWidth:1000,imageHeight:1000,by:'d',at:'t'});
+const outline: Quad=[[.25,.25],[.55,.25],[.55,.65],[.25,.65]];
+assert.deepEqual(otherAreas([q1,q2],outline,1000,1000),[27,27]);
+assert.ok(Math.abs(segmentCmByStamp(diameter(outline,stamp),stamp)!-7.5)<1e-6);
+assert.equal(diameter([],stamp),null);
+const im = {capture,stamp,areaCm2:null,status:'unlabeled',history:[],frameFit:'within',
+  stampReview:{accepted:true,areaCm2:27,secondaryCm2:[27]},stampEstimate:{areaCm2:27}} as unknown as WoundImage;
+assert.equal(confirmedArea(im).value,27);
+assert.equal(measureVersionOf(im), measureVersionOf({...im,stampReview:{...im.stampReview!,at:'t2'}}));
+assert.notEqual(measureVersionOf(im), measureVersionOf({...im,stampReview:{...im.stampReview!,accepted:false}}));
+assert.match(issuesFor('UX-1')[7],/hướng đầu/);
+assert.match(issuesFor('UX-2')[9],/diện tích/);
+assert.equal(timelineArea(im),27);
+for (const invalid of [{...im,status:'excluded' as const},{...im,stampEstimate:undefined},
+  {...im,stamp:{...stamp,invalidatedAt:'t'}},{...im,stampReview:undefined}]) {
+  assert.equal(confirmedArea(invalid).value,null);
+  assert.equal(timelineArea(invalid),null);
+}
+const manual=recordReference(im,23,'Đo độc lập','a.jpg','d','t');
+assert.equal(confirmedArea(manual).value,23);
+assert.equal(manual.stampEstimate?.areaCm2,27);
+assert.equal(manual.capture?.manualReference.areaCm2,23);
+assert.notEqual(measureVersionOf(manual),measureVersionOf(im));
+assert.deepEqual(searchSites('GÓT trái'),searchSites('got trai'));
+assert.ok(searchSites('got trai').some(s=>s.draft.side==='left'));
+assert.deepEqual(searchSites('got phai trai'),[]);
+const today='2026-12-22';
+assert.ok(parseOnset('29/02/2026',today).error);
+assert.ok(parseOnset('23/12/2026',today).error);
+assert.equal(parseOnset('11/2026',today).value,'2026-11');
+const cause={group:'unknown_cause',subtype:null,confirmation:'insufficient'} as const;
+assert.ok(causeProblem({...cause,confirmation:'confirmed'}));
+const actor={id:'d',role:'doctor',locked:false} as Account;
+const d={patients:[{id:'p',doctorId:'d'}],wounds:[{id:'w',patientId:'p',onsetDate:'2026-10'}]} as AppData;
+const update=(onset:string|null)=>applyWoundCause(d,'w',cause,{actor,now:today,onset});
+assert.equal(update('2026-11').wounds[0].onsetHistory?.[0].before,'2026-10');
+assert.equal(update(null).wounds[0].onsetDate,undefined);
+assert.throws(()=>update('2026-02-30'));
+const person={demographics:[{date:today,age:43,sex:'Nữ' as const,by:'d'}]};
+assert.equal(ageGroup(person,'2026-12-21'),null);
+assert.equal(ageGroup(person,today),'40-49');
+console.log('PASS bộ 5 ảnh, nhiều tem, đối chiếu AB, nguồn số đo, vị trí, thời điểm và nhóm tuổi');

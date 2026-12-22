@@ -62,7 +62,7 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 export default function Evaluate() {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 365;
-  const { woundId, imageId: imageParam, visitId, nhap, sua } = useLocalSearchParams<{ woundId: string; imageId?: string; nhap?: string; visitId?: string; sua?: string }>();
+  const { woundId, imageId: imageParam, visitId, nhap, sua, tuChup } = useLocalSearchParams<{ tuChup?: string; woundId: string; imageId?: string; nhap?: string; visitId?: string; sua?: string }>();
   const { data, me, saveCriteriaDraft, finalizeCriteria, discardEvaluationDraft } = useStore();
   const { wound, patient, imagesOf } = useLookups();
   const w = wound(woundId);
@@ -120,7 +120,7 @@ export default function Evaluate() {
   const [draftId, setDraftId] = useState<string | null>(init.draftId);
   const [writer] = useState(() => createDraftWriter(init.draftId));
   const [savedAt, setSavedAt] = useState<string | null>(init.savedAt);
-  const [savedSnap, setSavedSnap] = useState(JSON.stringify([init.cd, init.img, init.visit]));
+  const [savedSnap, setSavedSnap] = useState(tuChup === '1' && !init.draftId && init.img === imageId ? '' : JSON.stringify([init.cd, init.img, init.visit]));
   const [fromReview, setFromReview] = useState(false);
   const [returnStep, setReturnStep] = useState<number | null>(null);
   const [showErrors, setShowErrors] = useState(false);

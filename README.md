@@ -14,11 +14,12 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 
 ## Quy trình dành cho bác sĩ
 
-1. Quét mã thử nghiệm hoặc chọn hồ sơ bệnh nhân đã lưu.
-2. Chọn vết thương cần theo dõi hoặc tạo hồ sơ vết thương mới.
-3. Chụp ảnh vết thương. Mỗi bộ gồm 1–5 ảnh. Nên chụp 3–5 ảnh cho mỗi vết thương trong một lần khám.
-4. Chọn một ảnh đại diện để hiệu chuẩn bằng tem 15 × 15 mm và đánh dấu vết thương.
-5. Hoàn thành một phiếu đánh giá cho vết thương trong lần khám đó. Mở mục **Đánh giá** để xem lại phiếu.
+1. Quét mã thử nghiệm hoặc chọn hồ sơ đã lưu. Khi tạo hồ sơ bằng mã, ghi tuổi tại ngày ghi nhận và giới tính.
+2. Chọn vết thương hoặc tìm vị trí mới bằng từ khóa, ví dụ “got trai”. Ghi nguyên nhân, mức xác nhận và thời điểm xuất hiện.
+3. Dán tem 15 × 15 mm và chụp trực tiếp đủ 5 ảnh của cùng vết thương. Vết lớn cần thấy trọn bờ và ít nhất hai tem trong mỗi ảnh.
+4. Chọn ảnh đại diện, kiểm tra từng tem và chạm bên trong vết thương. Kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.
+5. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
+6. Khoanh vùng mô và chọn **Lưu và đánh giá**. Phiếu của bộ ảnh được mở ngay, có thể tiếp tục từ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
 
 ## Gợi ý đường viền bằng V5
 

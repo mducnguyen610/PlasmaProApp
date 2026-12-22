@@ -1,6 +1,6 @@
 /**
  * 09/12/2026: luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
- * Mỗi màn một nhiệm vụ: Chụp → Phân loại → Chọn vết → Hướng đầu → Đường viền → Gán vùng mô → Kiểm chứng → Xem lại.
+ * Chụp đủ bộ → Kiểm tra tem → Chọn vết → Đường viền → Xác nhận diện tích → Gán mô → Xem lại.
  * Tọa độ đều chuẩn hóa 0..1 theo ảnh gốc (không theo khung hiển thị), nên mở lại hoặc xoay màn vẫn khớp.
  */
 import type { FrameFit } from './photoMarks.ts';
@@ -26,17 +26,7 @@ export const STEP_LABEL: Record<StepName, string> = {
 };
 
 /**
- * Các màn theo phân loại khung hình (09/12/2026, giữ nghiệp vụ luồng B của bản thuyết trình, tách đánh dấu thành từng màn).
- * - 15/12/2026 (PR 98, mục 6.1): Hiệu chuẩn (bốn góc tem tham chiếu, stampCalibration.ts) trong Kiểm tra ảnh, chỉ ở nhánh
- *   nằm trọn khung (nhánh có đo từ ảnh). Bỏ qua được bằng "Không có tem / Không sử dụng được".
- * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Gán vùng mô → Kiểm chứng.
- *   Gán vùng mô chỉ có ở nhánh nằm trọn khung: ảnh một phần, đã đóng, chỉ ghi nhận không có vùng mô.
- * - Vết thương quá lớn, "Lưu ảnh": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
- *   Không có bước khoanh đường viền (không đo toàn vết từ ảnh này).
- * - Vết thương quá lớn chưa quyết định: dừng ở Phân loại (Chụp lại hoặc Lưu ảnh).
- * - Vết đã đóng, Chỉ ghi nhận ảnh: bỏ đánh dấu, đo và Kiểm chứng.
- * Sau đó: Xem lại (15/12/2026: luồng A không còn bước Bệnh nhân, Vết thương sau khi chụp). Lưu ảnh xong mở phiếu đánh giá 6 bước (14/12/2026),
- * hoặc chỉ lưu ảnh.
+ * Bộ mới chỉ chấp nhận ảnh trọn vết. Các nhánh khác phục vụ ảnh lịch sử.
  */
 export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
   // 14/12/2026: phiếu đánh giá tách khỏi luồng chụp: lưu ảnh và dấu xong mới mở phiếu 6 bước của đúng ảnh (evaluate/[woundId]).

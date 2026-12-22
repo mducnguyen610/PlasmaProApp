@@ -4,7 +4,9 @@ import type { WoundImage } from './types';
 export function measureVersionOf(im: WoundImage | undefined): string | null {
   if (!im) return null;
   const src = JSON.stringify([im.label?.outline ?? null, im.verification?.referenceAreaCm2 ?? im.areaCm2 ?? null, im.dims ?? null, im.independentArea?.areaCm2 ?? null, im.frameFit ?? null,
-    ...(im.stampReview ? [im.stampReview, im.stamp?.corners, im.capture?.framing] : [])]);
+    ...(im.stampReview ? [im.stampReview.accepted, im.stampReview.version, im.stampReview.areaCm2,
+      im.stampReview.secondaryCm2, im.stampReview.segment, im.stampReview.distanceCm,
+      im.stamp?.corners, im.stamp?.invalidatedAt, im.capture?.framing] : [])]);
   let h = 5381;
   for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
   return `m${(h >>> 0).toString(36)}`;

@@ -7,7 +7,7 @@ import type { Topic } from '@/lib/doctorHelp';
 import { inkFor, radius, T } from '@/theme';
 
 export const captions = {
-  fit: 'Kiểm tra đủ bờ vết thương. Nếu thấy trọn vết, kiểm tra cả khung vàng quanh tem trước khi chọn “Dùng ảnh này”.',
+  fit: 'Kiểm tra toàn bộ bờ và các khung vàng trước khi chọn “Ảnh đủ vết và tem”.',
   pick: 'Chọn một loại mô rồi chọn “Khoanh vùng”. Mỗi vùng chỉ gán một loại mô.',
   review: 'Kiểm tra đúng hồ sơ, ảnh đại diện và nhãn trước khi lưu. Chạm “Sửa” để quay lại.',
   outline: 'Kiểm tra đường viền gợi ý nếu có. Chỉnh đường viền hoặc khoanh thủ công khi cần.',
@@ -31,14 +31,14 @@ export const captions = {
   scan: 'Đưa toàn bộ mã vạch vào khung rồi giữ máy ổn định.',
   verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần chỉnh tem hoặc đường viền.',
   menu: 'Chạm nút ba chấm để xem thêm thao tác.',
-  position: 'Chọn vùng cơ thể, vị trí cụ thể và bên cơ thể nếu có.',
+  position: 'Tìm vị trí theo từ khóa và bên cơ thể hoặc chọn theo vùng.',
   trend: 'Đọc ngày và diện tích từng lần đo. Kiểm tra cùng vết thương và phương pháp đo.',
 } as const;
 export type Gesture = keyof typeof captions;
 const clips: Partial<Record<Topic, Gesture[]>> = {
   fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], target: ['target'], head: ['head'],
-  outline: ['free', 'drag', 'vertex', 'add', 'remove', 'zoom', 'pan'],
-  tissue: ['free', 'vertex', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
+  outline: ['free', 'pinch', 'zoom'],
+  tissue: ['free', 'pinch', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
   verify: ['verify'], tools: ['zoom', 'pan', 'drag'], album: ['pinch', 'pan', 'swipe'], photo: ['pinch', 'pan'],
   location: ['position'], position: ['position'], barcode: ['scan'], records: ['scan', 'menu'], devices: ['menu'], history: ['trend'],
 };
