@@ -340,6 +340,11 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {/* 02/12/2026 (tối ưu 22 màn, màn 15): một thẻ "Đo và kiểm chứng" thay hai thẻ. Số bác sĩ đo (lớn, có nguồn), kiểm chứng của bác sĩ,
             gợi ý AI (nền tím, ghi "chưa kiểm chứng") tách bằng nhãn rõ. Nguồn ảnh, thời điểm chụp, nhận diện chuyển vào "Thông tin lần chụp". */}
         {!measuring && <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>}
+        {im.stampReview && im.status !== 'excluded' && !im.stamp?.invalidatedAt && <>
+          <InfoRow label={im.stampReview.accepted ? 'Ước tính theo tem đã xác nhận' : 'Ước tính theo tem'} value={formatAreaDisplay(im.stampReview.areaCm2)} />
+          {im.stampReview.secondaryCm2.map((v,i) => v ? <InfoRow key={i} label={'Tem đối chiếu '+(i+2)} value={formatAreaDisplay(v)} /> : null)}
+          {im.stampReview.distanceCm ? <InfoRow label="Khoảng cách AB" value={im.stampReview.distanceCm.toFixed(2).replace('.',',') + ' cm'} /> : null}
+        </>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {(!partialPhoto || im.status === 'excluded') && <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />}
           {im.retakeRequested && <Chip label="Đã yêu cầu chụp lại" tone="amber" icon="refresh" />}

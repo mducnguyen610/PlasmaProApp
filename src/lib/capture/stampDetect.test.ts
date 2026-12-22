@@ -34,7 +34,9 @@ for (const angle of [0, 20, 45, 75, 90]) {
 }
 const pair = scene();
 pair.draw(80, 100, 10);
-assert.equal(detectStamp(pair.draw(300, 100, 20), W, H).status, 'ambiguous');
+const multi = detectStamp(pair.draw(300, 100, 20), W, H);
+assert.equal(multi.status, 'multiple');
+assert.equal(multi.candidates.length, 2);
 for (const image of [scene().rgba, scene().draw(5, 50, 0), scene().draw(50, 50, 0, 8), scene().draw(60, 60, 0, 60, true)]) {
   assert.equal(detectStamp(image, W, H).status, 'missing');
 }

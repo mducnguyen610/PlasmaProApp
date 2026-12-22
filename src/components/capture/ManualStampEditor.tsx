@@ -16,14 +16,14 @@ import { C, numeric, stage, T } from '@/theme';
 const CORNER_COLOR = '#FFB020';
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
-export function ManualStampEditor({ uri, width, height, corners, onCorners }: {
-  uri: string; width: number; height: number; corners: Point[]; onCorners: (c: Point[]) => void;
+export function ManualStampEditor({ uri, width, height, corners, onCorners, focus }: {
+  focus?: Point; uri: string; width: number; height: number; corners: Point[]; onCorners: (c: Point[]) => void;
 }) {
   const K = useInk();
   const onStage = useSurface() === 'stage';
   const ratio = width && height ? width / height : 4 / 3;
   const [box, setBox] = useState(0);
-  const [zoom, setZoom] = useState<1 | 2 | 3>(1);
+  const [zoom, setZoom] = useState<1 | 2 | 3>(focus ? 3 : 1);
   const [past, setPast] = useState<Point[][]>([]);
   const [future, setFuture] = useState<Point[][]>([]);
   const [active, setActive] = useState<number | null>(null);
@@ -48,7 +48,7 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners }: {
     : problem ? { text: problem, tone: 'warn' }
     : { text: 'Kéo từng góc cho khớp với mép tem.', tone: 'done' };
 
-  const frame = <MarkingFrame ratio={ratio} zoom={zoom} testID="vung-xem-tem">
+  const frame = <MarkingFrame focus={focus} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
     <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
       {box > 0 ? <View testID="khung-hieu-chuan" accessibilityLabel={`Ảnh hiệu chuẩn, phóng ${zoom} lần. ${prompt.text}`}
         onStartShouldSetResponder={() => true}

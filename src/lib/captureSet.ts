@@ -2,7 +2,7 @@
  * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh 1 đến 5 ảnh của một vết trong một lần khám.
  * Hàm thuần, chạy được bằng node.
  *
- * - Mỗi bộ có 1 đến 5 ảnh hợp lệ (khuyến nghị 3–5 ảnh), đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.
+ * - Mỗi bộ có đúng 5 ảnh hợp lệ, đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.
  * - Chỉ ảnh đại diện được hiệu chuẩn, đo và gán nhãn. Không chép tọa độ, viền, vùng mô, hiệu chuẩn sang ảnh hỗ trợ.
  * - Bộ chưa xác nhận lưu vẫn là nháp, không vào hồ sơ, biểu đồ, phiếu đánh giá. Nháp tự lưu sau mỗi ảnh hợp lệ, mở lại đúng ngữ cảnh.
  * - Đổi ảnh đại diện sau khi đã đo: kết quả cũ ở lại với ảnh cũ (lịch sử), ảnh mới không thừa kế; phải xác nhận lại.
@@ -13,15 +13,15 @@ import { canManagePatient } from './access.ts';
 import { confirmedArea, indepArea } from './visits.ts';
 import type { Account, AppData, CaptureSet, CaptureSetDraft, CaptureShot, ShotEvent, WoundImage } from './types.ts';
 
-export const SET_MIN = 1;
-export const SET_RECOMMENDED = 3;
+export const SET_MIN = 5;
+export const SET_RECOMMENDED = 5;
 export const SET_MAX = 5;
 
 export class CaptureSetError extends Error {}
 const fail = (m: string): never => { throw new CaptureSetError(m); };
 
 export type SetStage = 'empty' | 'ready' | 'full';
-/** 0: chưa chụp; 1..4: được Hoàn tất hoặc Chụp thêm; 5: đủ, sang Xem lại bộ ảnh. */
+/** 0: chưa chụp; 1..4: lưu nháp hoặc chụp thêm; 5: đủ, sang Xem lại bộ ảnh. */
 export function setStage(n: number): SetStage {
   if (n <= 0) return 'empty';
   if (n < SET_MAX) return 'ready';
@@ -263,7 +263,8 @@ export function assessmentSourceProblem(d: Pick<AppData, 'images' | 'captureSets
       member.visitId !== set.visitId || member.captureSetId !== set.id);
   })) return 'Bộ ảnh có ảnh không khớp hồ sơ, vết thương hoặc lần khám.';
   const valid = set.imageIds.filter((id) => { const i = d.images.find((y) => y.id === id); return !!i && usable(i) && i.captureSetId === set.id; });
-  if (valid.length < SET_MIN || valid.length > SET_MAX) return `Bộ ảnh cần ${SET_MIN} đến ${SET_MAX} ảnh hợp lệ (hiện có ${valid.length}).`;
+  const minimum = im.capture?.framing ? SET_MIN : 1; // Bộ ảnh trước 22/12 vẫn đọc và đánh giá được.
+  if (valid.length < minimum || valid.length > SET_MAX) return `Bộ ảnh cần ${minimum === SET_MAX ? SET_MAX : '1 đến 5'} ảnh hợp lệ (hiện có ${valid.length}).`;
   if (!set.imageIds.includes(im.id)) return 'Ảnh không thuộc bộ ảnh.';
   if (set.representativeImageId !== im.id || im.setRole !== 'representative') return 'Ảnh đại diện của bộ đã đổi. Cập nhật nguồn ảnh sang ảnh đại diện hiện hành trước khi tiếp tục.';
   return null;

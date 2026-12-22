@@ -18,7 +18,7 @@ export const STEP_LABEL: Record<StepName, string> = {
   head: 'Xác định hướng đầu',
   outline: 'Đường viền',
   tissue: 'Gán vùng mô',
-  verify: 'Kiểm chứng',
+  verify: 'Xác nhận diện tích',
   assess: 'Đánh giá',
   patient: 'Bệnh nhân',
   wound: 'Vết thương',
@@ -43,8 +43,8 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
   // 15/12/2026 (chọn vị trí trước khi chụp): luồng A đã chọn bệnh nhân và vị trí trước khi mở camera, nên hai luồng dùng chung một chuỗi bước
   // từ Chụp ảnh tới Xem lại. Tham số flow giữ để tương thích nơi gọi. Xác nhận tem ngay tại Kiểm tra ảnh.
   const after: StepName[] = ['review'];
-  const marks: StepName[] = ['target', 'head', 'outline', 'tissue'];
-  if (fit === null || fit === 'within') return ['capture', 'fit', ...marks, 'verify', ...after];
+  const marks: StepName[] = ['target', 'outline'];
+  if (fit === null || fit === 'within') return ['capture', 'fit', ...marks, 'verify', 'tissue', ...after];
   if (fit === 'beyond') {
     if (!partialKept) return ['capture', 'fit', 'verify', ...after];
     return ['capture', 'fit', ...(partialMarking ? (['target', 'head'] as StepName[]) : []), 'verify', ...after];
@@ -58,7 +58,9 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
  * Sau Kiểm chứng đi thẳng Xem lại (Lưu nhãn). Giữ nhánh vượt khung, đã đóng, chỉ ghi nhận ảnh của luồng chụp.
  */
 export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
-  return captureSteps('B', fit, partialKept, partialMarking).filter((s) => s !== 'capture' && s !== 'assess');
+  const steps = captureSteps('B', fit, partialKept, partialMarking).filter((s) => s !== 'capture' && s !== 'assess');
+  if (steps.includes('outline')) steps.splice(steps.indexOf('outline'),0,'head');
+  return steps;
 }
 
 /**

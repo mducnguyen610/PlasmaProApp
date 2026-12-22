@@ -21,7 +21,7 @@ import { useWoundTracker } from '@/lib/capture/useWoundTracker';
 import { waitForFrame } from '@/lib/capture/waitForFrame';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { localDay } from '@/lib/course';
-import { pickPhotos, type PickedPhoto } from '@/lib/photos';
+import type { PickedPhoto } from '@/lib/photos';
 import { C, radius, space, stage, T, type Ink } from '@/theme';
 
 /** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
@@ -77,16 +77,14 @@ function GateList({ checks }: { checks: GateCheck[] }) {
 /**
  * 01/12/2026 (mục 7): bước chụp dùng chung cho luồng A và luồng B. Tách từ guided-capture cũ; đã bỏ hẳn nút chụp không qua điều kiện của bản cũ.
  * Nút chụp chỉ bật khi cổng điều kiện của đúng chế độ đạt; hàm chụp kiểm lại cổng ngay lúc bấm (guardedCapture).
- * Ảnh thư viện qua cổng ảnh tĩnh riêng và mang nhãn nguồn "Ảnh từ thư viện".
  */
 /**
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
- * 'library': ảnh trước lấy từ thư viện; nút "Chọn ảnh khác" thành thao tác chính (trình duyệt chỉ mở hộp chọn tệp khi người dùng chạm).
  */
-export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPickerError, onCapabilities, prefer, framingHint, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
+export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, framingHint, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
   onControls?: (controls: SetControls | null) => void;
-  limit: number; feedback: boolean; onPickerError: (message: string) => void;
-  onLibrary: (photos: PickedPhoto[], sessionId: string) => void;
+  feedback: boolean;
+
   onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   instruction?: string;
@@ -120,7 +118,6 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const insets = useSafeAreaInsets();
-  // Máy thấp cần chừa thêm chỗ khi nhãn Thư viện xuống dòng.
   const controlsHeight = winH <= 600 ? 344 : 330;
   const cameraSide = compact && onStage
     ? Math.max(146, Math.min(winW - 32, winH - insets.top - insets.bottom - controlsHeight - Math.max(0, fontScale - 1) * 110 - (feedback ? 76 : 0)))
@@ -243,23 +240,14 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
     finally { if (mounted.current) setBusy(false); }
   };
 
-  const fromLibrary = async () => {
-    generation.current++; setLive(false); setReady(false); setError(''); setBlocked([]); setIssueCode(null); setBusy(true);
-    try {
-      const photos = await pickPhotos('library', limit);
-      if (mounted.current && photos.length) onLibrary(photos, session.current);
-    } catch { onPickerError('Không đọc được ảnh. Hãy chọn lại.'); }
-    finally { if (mounted.current) setBusy(false); }
-  };
-
   const K = useInk();
   const TONE_COLOR = toneColor(K);
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
   const firstBlock = gate.checks.find((c) => c.required ? c.ok !== true : c.key === 'angle' && c.ok === false);
   const statusText = !ready ? 'Đang mở camera…' : gate.allowed ? 'Đạt yêu cầu · có thể chụp' : firstBlock?.detail ?? readiness.headline;
   // Giữ các thao tác ở chân màn, không chuyển camera hoặc bộ kiểm tra chất lượng ra ngoài.
-  const actions = useRef({ start, take, fromLibrary });
-  useLayoutEffect(() => { actions.current = { start, take, fromLibrary }; });
+  const actions = useRef({ start, take });
+  useLayoutEffect(() => { actions.current = { start, take }; });
   const allowed = gate.allowed;
   const needsPermission = compact && !live && !issueCode && !permission?.granted;
   const opening = compact && !live && !issueCode && !!permission?.granted;
@@ -268,11 +256,6 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
     if (!onControls) return;
     onControls({
       busy, needsPermission,
-      library: <ActionPressable accessibilityRole="button" accessibilityLabel={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'}
-        disabled={busy} onPress={() => actions.current.fromLibrary()} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
-        <Ionicons name="images-outline" size={26} color={stage.text} />
-        <Text style={{ color: stage.textSoft, fontSize: T.body, textAlign: 'center', fontWeight: '500' }}>Thư viện</Text>
-      </ActionPressable>,
       shutter: <ActionPressable testID="nut-chup-bo" accessibilityRole="button"
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
         accessibilityState={{ disabled: opening || busy || (live && !allowed), busy }}
@@ -286,7 +269,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
     });
     return () => onControls(null);
   }, [onControls, needsPermission, opening, live, allowed, busy, useAr, prefer, adding]);
-  const shootRow = onControls ? null : <CameraActions {...{ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }} />;
+  const shootRow = onControls ? null : <CameraActions {...{ live, allowed, busy, useAr, adding, start, take }} />;
   if (needsPermission && !permission) return <View />;
   if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
     <Text style={{ color: K.text, fontWeight: '700', textAlign: 'center', fontSize: T.titleM }}>Cho phép sử dụng camera</Text>
@@ -332,7 +315,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
     {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Camera thường không đo khoảng cách.'}`}</Muted>}
     {!compact && live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
-    {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start(), pick_library: () => void fromLibrary() }} /> : null}
+    {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start() }} /> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     {onStage ? null : shootRow}
     {liveVisible && ready && (!compact || !gate.allowed) && <Card>
@@ -344,18 +327,17 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   </View>;
 }
 
-export type SetControls = { needsPermission: boolean; busy: boolean; library: ReactNode; shutter: ReactNode };
+export type SetControls = { needsPermission: boolean; busy: boolean; shutter: ReactNode };
 
-function CameraActions({ live, allowed, busy, useAr, prefer, adding, start, take, fromLibrary }: {
+function CameraActions({ live, allowed, busy, useAr, adding, start, take }: {
   live: boolean; allowed: boolean; busy: boolean; useAr: boolean; prefer?: 'camera' | 'library'; adding: boolean;
-  start: () => void; take: () => void; fromLibrary: () => void;
+  start: () => void; take: () => void;
 }) {
   return (
     <View testID="camera-actions" style={{ flexDirection: 'row', gap: 10 }}>
-      <Button label={prefer === 'library' ? 'Chọn ảnh khác' : 'Chọn ảnh có sẵn'} icon="images-outline" variant={prefer === 'library' && !live ? 'primary' : 'secondary'} disabled={busy} onPress={fromLibrary} style={{ flex: 1 }} />
       {live
         ? <Button label={allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={!allowed} onPress={() => void take()} style={{ flex: 1 }} />
-        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant={prefer === 'library' ? 'secondary' : 'primary'} loading={busy} onPress={start} style={{ flex: 1 }} />}
+        : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant="primary" loading={busy} onPress={start} style={{ flex: 1 }} />}
     </View>
   );
 }

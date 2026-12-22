@@ -1,0 +1,57 @@
+import type { CaptureMetadata, Framing } from './types';
+import type { Point, Segment } from '../photoMarks';
+// @ts-ignore TS5097: Node
+import { buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
+
+export const ANGLES = ['Chính diện', 'Nghiêng trái', 'Nghiêng phải', 'Từ phía trên', 'Từ phía dưới'] as const;
+export const requiredStamps = (mode: Framing['mode']) => mode === 'large' ? 2 : 1;
+
+export function distinct(a: Point[], b: Point[]) {
+  // Hai đa giác lồi tách biệt khi tồn tại một trục phân cách.
+  return [...[a,b]].some(q => q.some(([x,y], i) => {
+    const [u,v] = q[(i+1)%q.length];
+    const dot = ([s,t]: Point) => s*(v-y)-t*(u-x);
+    return Math.max(...a.map(dot)) < Math.min(...b.map(dot)) || Math.max(...b.map(dot)) < Math.min(...a.map(dot));
+  }));
+}
+
+export function framingProblem(f: Framing | undefined, w: number, h: number) {
+  if (!f || !['large','standard'].includes(f.mode) || !f.whole || f.stamps.length < requiredStamps(f.mode)) return 'Cần thấy trọn vết thương và đủ tem.';
+  for (const [i,q] of f.stamps.entries()) {
+    const error = quadProblem(q, w, h);
+    if (error) return error;
+    if (f.stamps.slice(0,i).some(p => !distinct(p,q))) return 'Hai tem trùng nhau. Kiểm tra lại vị trí.';
+  }
+  return null;
+}
+
+export function protocolProblem(caps: CaptureMetadata[]) {
+  if (caps.length !== ANGLES.length) return 'Cần đủ 5 ảnh trước khi lưu.';
+  for (const c of caps) {
+    if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static') return 'Chỉ dùng ảnh chụp trực tiếp.';
+    if (c.framing?.mode !== caps[0].framing?.mode) return 'Chế độ chụp không đồng nhất.';
+    const issue = framingProblem(c.framing, c.width, c.height);
+    if (issue) return issue;
+  }
+  return null;
+}
+
+export function otherAreas(quads: Quad[], outline: Point[], width: number, height: number) {
+  return quads.map(corners => {
+    try {
+      const c = buildStampCalibration({ imageId: '', corners, size: FIXED_STAMP, imageWidth: width, imageHeight: height, by: '', at: '' });
+      return polygonCm2ByStamp(outline,c);
+    } catch { return null; }
+  });
+}
+
+// Tìm cặp xa nhất trên mặt phẳng đã hiệu chuẩn, giữ tọa độ ảnh để vẽ.
+export function diameter(points: Point[], stamp: StampCalibration): Segment | null {
+  let result: Segment | null = null, max = 0;
+  for (let i=0;i<points.length;i++) for (let j=i+1;j<points.length;j++) {
+    const segment = { a: points[i], b: points[j] };
+    const distance = segmentCmByStamp(segment,stamp);
+    if (distance && distance > max) { max = distance; result = segment; }
+  }
+  return result;
+}
