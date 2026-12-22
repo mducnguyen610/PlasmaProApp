@@ -7,8 +7,8 @@ import type { Topic } from '@/lib/doctorHelp';
 import { inkFor, radius, T } from '@/theme';
 
 export const captions = {
-  fit: 'Kiểm tra toàn bộ bờ và các khung vàng trước khi chọn “Ảnh đủ vết và tem”.',
-  pick: 'Chọn một loại mô rồi chọn “Khoanh vùng”. Mỗi vùng chỉ gán một loại mô.',
+  fit: 'Kiểm tra phạm vi ảnh và các khung vàng. Chọn “Dùng ảnh này” hoặc “Dùng phần này”.',
+  pick: 'Chọn loại mô rồi di ngón tay theo bờ vùng mô. Mỗi vùng chỉ gán một loại mô.',
   review: 'Kiểm tra đúng hồ sơ, ảnh đại diện và nhãn trước khi lưu. Chạm “Sửa” để quay lại.',
   outline: 'Kiểm tra đường viền gợi ý nếu có. Chỉnh đường viền hoặc khoanh thủ công khi cần.',
   stamp: 'Chạm lần lượt bốn góc theo một chiều quanh tem.',

@@ -128,7 +128,7 @@ const base = {
 } as unknown as AppData;
 assert.throws(() => applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: d0, imageId: 'IMG1', visitId: 'V-1' }, { actor: other, now, ids: { draftId: 'D1', evaluationId: 'E1' } }), /bác sĩ phụ trách/);
 const full: CriteriaDraft = {
-  ...d0, step: 6, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined',
+  ...d0, step: 6, symptomSource: 'doctor_exam',
   ack: { measure: measureVersionOf(im), tissue: tissueVersionOf(im) },
   entries: {
     'size-edge': entryFor(crit('size-edge'), 'attached'), 'bed-necrotic-pct': { status: 'no_sign', value: null },
@@ -189,6 +189,7 @@ assert.equal(ev.id, 'E1');
 assert.equal(ev.visitId, 'V-1');
 assert.equal(ev.areaCm2, 4.2);
 assert.equal(ev.criteria!.catalogVersion, 1);
+assert.ok(!('followUp' in ev.criteria!) && !('reviewDate' in ev.criteria!) && !('nextReview' in ev));
 assert.equal(ev.criteria!.results.length, 23);
 assert.ok(ev.criteria!.results.every(r => !['size-length', 'size-width'].includes(r.criterionId)));
 assert.ok(ev.criteria!.results.some(r => r.criterionId === 'size-area'));

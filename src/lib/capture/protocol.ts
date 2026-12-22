@@ -8,7 +8,7 @@ export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode !== 'sections') return ANGLES[index] + (mode === 'large' ? ' · Trọn vết và 2 tem' : ' · Trọn vết và tem');
-  const part = index === 0 ? 'Bắt đầu từ một bờ' : index === 4 ? 'Lấy hết bờ còn lại' : 'Chồng lên phần trước';
+  const part = index === 0 ? 'Bắt đầu từ bờ trái' : index === 4 ? 'Giữ vùng chung và bờ cuối' : 'Dịch sang phải, giữ vùng chung';
   return `Phần ${index + 1}/5 · ${part} · 2 tem`;
 }
 

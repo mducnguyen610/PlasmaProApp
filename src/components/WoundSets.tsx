@@ -41,7 +41,7 @@ export function visitFooter(work: ReturnType<typeof useVisitWork>, canEdit: bool
     : draft ? { label: 'Tiếp tục đánh giá', onPress: work.assess }
     : marking ? { label: 'Tiếp tục gán nhãn', onPress: work.mark }
     : evaluation ? { label: 'Chụp bộ ảnh mới', onPress: work.start }
-    : !rep ? { label: photo ? 'Chụp ảnh' : 'Chụp ảnh và đánh giá', onPress: work.start }
+    : !rep ? { label: photo ? 'Chụp vết thương này' : 'Chụp ảnh và đánh giá', onPress: work.start }
     : photo && !marked ? { label: 'Gán nhãn', onPress: work.mark }
     : { label: photo ? 'Đánh giá vết thương' : 'Tạo phiếu đánh giá', onPress: work.assess };
   return action ? <Button label={action.label} onPress={action.onPress} /> : null;

@@ -24,7 +24,7 @@ import { localDay } from '@/lib/course';
 import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { clinicalTags, evaluationsOf, scaleName, tagsShown } from '@/lib/evaluationView';
-import { fmtDate, TREND } from '@/lib/format';
+import { TREND } from '@/lib/format';
 
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { DEMO_ASSETS } from '@/lib/seed';
@@ -206,7 +206,6 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
         {draft ? <Muted>{phase == null ? 'Phiếu đang nhập' : !pages[phase] ? 'Xem lại đánh giá' : `Bước ${phase + 1}/${pages.length} · ${pages[phase].title}`}</Muted>
           : evaluation ? <>
             <Text style={{ color: C.text }}>{progress(evaluation)}</Text>
-            {evaluation.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(evaluation.nextReview)} /> : null}
           </> : null}
         <VisitLink work={work} />
       </Card>

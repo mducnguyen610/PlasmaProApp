@@ -21,7 +21,7 @@ import { applyRefreshReconfirm, isHistoricalSource, assessmentSourceProblem, set
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { snapshotOf } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { FOLLOW_UP_PLANS, PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
+import { PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { activeOptions, onAssessmentForm, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -96,8 +96,8 @@ export interface CriteriaAssessment {
   /** Phần trăm diện tích vết đã gán vùng mô lúc lưu; null khi chưa có đường bao. */
   tissueCoverage: number | null;
   symptomSource: SymptomSourceCode | null;
-  followUp: FollowUpCode;
-  reviewDate: string;
+  followUp?: FollowUpCode;
+  reviewDate?: string;
   visibleToPatient: boolean;
   confirmedBy: string;
   confirmedAt: string;
@@ -286,7 +286,7 @@ export function toggleOption(c: CatalogCriterion, cur: CriterionValue, code: str
   return ns ? [code] : [...arr.filter((x) => !c.options?.find((o) => o.code === x)?.noSign), code];
 }
 
-export interface Problem { criterionId: string | null; group: GroupCode | 'review'; message: string }
+export interface Problem { criterionId: string | null; group: GroupCode; message: string }
 /** Mục còn thiếu hoặc sai trước khi xác nhận cuối. Chuyển bước không cần đủ; chỉ lần lưu cuối kiểm. */
 export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext & { today: string; measureNow: string | null; tissueNow: number | null }): Problem[] {
   const out: Problem[] = [];
@@ -307,9 +307,6 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
     if (draft.ack && draft.ack.measure !== null && draft.ack.measure !== ctx.measureNow) out.push({ criterionId: null, group: 'size', message: 'Số đo đã thay đổi sau khi xem: xác nhận lại kết quả đo.' });
     if (draft.ack && draft.ack.tissue !== ctx.tissueNow && draft.ack.tissue !== null) out.push({ criterionId: null, group: 'bed', message: 'Vùng mô hoặc đường bao đã thay đổi: xác nhận lại tỷ lệ mô.' });
   }
-  if (!draft.followUp || !FOLLOW_UP_PLANS.some((f) => f.code === draft.followUp)) out.push({ criterionId: null, group: 'review', message: 'Chọn hướng theo dõi.' });
-  if (!draft.reviewDate) out.push({ criterionId: null, group: 'review', message: 'Chọn ngày tái đánh giá hoặc "Chưa xác định".' });
-  else if (draft.reviewDate !== 'undetermined' && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.reviewDate) || draft.reviewDate < ctx.today)) out.push({ criterionId: null, group: 'review', message: 'Ngày tái đánh giá không được trước hôm nay.' });
   return out;
 }
 
@@ -450,7 +447,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const area = confirmedArea(image).value;
   const criteria: CriteriaAssessment = {
     kind: 'criteria', catalogVersion: cat.version, results, imageId: image?.id ?? null, measureVersion: mv, tissueVersion: tv,
-    tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null, followUp: draft.followUp!, reviewDate: draft.reviewDate!,
+    tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null,
     visibleToPatient: false, confirmedBy: by, confirmedAt: ctx.now,
     ...(draft.usage ? { usage: draft.usage } : {}),
     ...(image?.captureSetId ? { captureSetId: image.captureSetId } : {}),
@@ -462,7 +459,6 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
     symptomSource: draft.symptomSource ? SYMPTOM_SOURCES.find((s) => s.code === draft.symptomSource)!.label : 'Không ghi',
     // Ánh xạ một chiều để màn cũ (danh sách, bệnh nhân) đọc được; không suy mức độ.
     trend: PROGRESS_TO_TREND[pv],
-    ...(draft.reviewDate !== 'undetermined' ? { nextReview: draft.reviewDate } : {}),
     visibleToPatient: false, criteria, snapshot: snapshotOf(wound, image),
   };
   if (image?.visitId) ev.visitId = image.visitId;
@@ -514,7 +510,7 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
   }
   return {
     version: a.catalogVersion, step: 0, entries, ack: { measure: a.measureVersion, tissue: a.tissueVersion },
-    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), followUp: a.followUp, reviewDate: a.reviewDate, visibleToPatient: false,
+    ...(a.symptomSource ? { symptomSource: a.symptomSource } : {}), visibleToPatient: false,
   };
 }
 

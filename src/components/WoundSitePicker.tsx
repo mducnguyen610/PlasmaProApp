@@ -114,12 +114,16 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
   </Sheet>;
 }
 
-export function SiteChooser({ draft, onChange }: { draft: SiteDraft; onChange: (v: SiteDraft) => void }) {
+export function SiteChooser({ draft, onChange, recent = [] }: { recent?: SiteDraft[]; draft: SiteDraft; onChange: (v: SiteDraft) => void }) {
   const [q, setQ] = useState('');
   const found = searchSites(q);
   return <View style={{ gap: 12 }}>
     <Field label="Tìm vị trí vết thương" placeholder="Ví dụ gót trái, vùng cùng cụt" value={q}
       onChangeText={v => { setQ(v); if (v.trim() && draft.area) onChange({}); }} />
+    {!q.trim() && !draft.area && recent.length > 0 && <>
+      <Muted>Vị trí vừa dùng</Muted>
+      {recent.map(hit => <Button key={draftSummary(hit)} label={draftSummary(hit)!} icon="location-outline" variant="secondary" onPress={()=>onChange(hit)} />)}
+    </>}
     {q.trim() ? <>
       {found.map(({draft: hit, label}) => <Button key={hit.area + label} label={label} variant="secondary"
         onPress={() => { setQ(''); onChange(hit); }} />)}

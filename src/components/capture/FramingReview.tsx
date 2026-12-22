@@ -1,63 +1,73 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { View } from 'react-native';
-import Svg, { Ellipse, Polygon, Rect, Text as NumberLabel } from 'react-native-svg';
-import { Button, Card, Muted, SectionTitle } from '@/components/ui';
+import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import Svg, { G, Circle, Ellipse, Polygon, Rect, Text as NumberLabel } from 'react-native-svg';
+import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
 import { ManualStampEditor } from './ManualStampEditor';
-import { MarkingFrame } from './MarkingFrame';
+import { Text } from '@/components/Text';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { PartPair } from './CoverageReview';
+import type { CaptureShot } from '@/lib/types';
 import { distinct, framingProblem, requiredStamps } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
 import type { Point } from '@/lib/photoMarks';
 import { orderCorners, quadProblem, type Quad } from '@/lib/stampCalibration';
-import { stage } from '@/theme';
+import { stage, radius, space, T } from '@/theme';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
   const [mode, select] = useState<Framing['mode']>();
   const parts = mode === 'sections';
-  return <View style={{ gap: 12 }}>
-    <SectionTitle>Có chụp trọn vết thương trong một ảnh không?</SectionTitle>
-    <Muted>Chọn theo phần bờ vết thương nhìn thấy khi lấy nét rõ.</Muted>
-    {(['standard', 'sections'] as const).map(m => {
-      const selected = mode && (m === 'sections' ? parts : !parts);
-      return <Card key={m}>
-        <Svg width="100%" height={64} viewBox="0 0 260 70">
-          <Rect x={8} y={1} width={244} height={68} rx={12} fill={stage.surfaceHi} />
-          <Ellipse cx={130} cy={35} rx={m === 'sections' ? 106 : 48} ry={20} fill={stage.red} opacity={0.7} />
-          {(m === 'sections' ? [16, 60, 104, 148, 192] : [44]).map(x =>
-            <Rect key={x} x={x} y={5} width={m === 'sections' ? 52 : 172} height={60} rx={5} stroke={stage.text} strokeWidth={1.5} fill="none" />)}
-        </Svg>
-        <Button label={m === 'sections' ? 'Không, chụp từng phần' : 'Có, chụp toàn vết'}
-          variant={selected ? 'primary' : 'secondary'} onPress={() => select(m)} />
-        {selected && !parts ? <View style={{gap: 8}}>
-          <Muted>Dán tem 15 × 15 mm. Chụp 5 góc, mỗi ảnh thấy trọn bờ và đủ tem.</Muted>
-          <View style={{flexDirection:'row', gap:8}}>
-            <Button label="1 tem" variant={mode === 'standard' ? 'primary' : 'secondary'} style={{flex:1}} onPress={() => select('standard')} />
-            <Button label="2 tem" variant={mode === 'large' ? 'primary' : 'secondary'} style={{flex:1}} onPress={() => select('large')} />
-          </View>
-        </View> : null}
-        {selected && parts ? <Muted>Dán nhiều tem 15 × 15 mm dọc hai bên. Chụp 5 phần liên tiếp, có vùng chồng lấn. Mỗi ảnh cần thấy ít nhất 2 tem. Cả bộ phải bao phủ toàn vết.</Muted> : null}
-      </Card>;
-    })}
-    <Button label="Bắt đầu chụp" disabled={!mode} onPress={() => mode && start(mode)} />
-  </View>;
+  return <>
+    <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
+      <SectionTitle>Có chụp trọn vết thương trong một ảnh không?</SectionTitle>
+      {(['standard','sections'] as const).map(m => {
+        const split = m === 'sections', selected = !!mode && split === parts;
+        const label = split ? 'Không, chụp từng phần' : 'Có, chụp toàn vết';
+        return <View key={m} style={{gap:space.s,padding:space.m,borderRadius:radius.card,borderWidth:2,
+          backgroundColor:selected?stage.accentSoft:stage.surface,borderColor:selected?stage.accent:stage.border}}>
+          <Pressable accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={label}
+            style={{gap:space.s}} onPress={()=>{if(!selected)select(m);}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
+              <Ionicons name={selected?'radio-button-on':'radio-button-off'} color={selected?stage.accent:stage.text} size={22}/>
+              <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
+            </View>
+            <Svg width="100%" height={82} viewBox="0 0 300 82">
+              <Rect width={300} height={82} rx={10} fill={stage.surfaceHi}/>
+              <Ellipse cx={150} cy={41} rx={split?133:59} ry={16} fill={stage.red} opacity={0.85}/>
+              {split && [3,59,115,171,227].map((x,i)=><Rect key={i} x={x} y={3} width={70} height={76} rx={6} stroke={stage.accent} strokeWidth={2} fill="none"/>)}
+              {(split?[10,66,122,178,234,290]:mode==='large'?[78,222]:[78]).map((x,i)=>
+                <Rect key={i} x={x-5} y={i%2?61:11} width={10} height={10} fill={stage.text}/>)}
+            </Svg>
+            <Muted>{split?'Dán nhiều tem 15 × 15 mm. Chụp 5 phần chồng lấn, mỗi ảnh thấy ít nhất 2 tem.':'Chụp 5 góc. Dùng 1 tem 15 × 15 mm để đo hoặc 2 tem để đối chiếu.'}</Muted>
+          </Pressable>
+          {selected && !split && <View style={{flexDirection:'row',gap:space.s}}>
+            {(['standard','large'] as const).map((kind,i)=><Button key={kind} label={`${i+1} tem`} variant={mode===kind?'secondary':'ghost'}
+              icon={mode===kind?'radio-button-on':'radio-button-off'} style={{flex:1}} onPress={()=>select(kind)}/>)}
+          </View>}
+        </View>;
+      })}
+    </ScrollView>
+    <Button label="Bắt đầu chụp" icon="camera-outline" disabled={!mode} onPress={()=>mode && start(mode)} />
+  </>;
 }
 
 const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4) as Point;
 
-export function FramingReview({ uri, width, height, mode, candidates, detailed, accept, retake }: {
+export function FramingReview({ uri, width, height, mode, candidates, detailed, accept, retake, adjacent, position = 0, replacing }: {
+  adjacent?: {shot:CaptureShot; index:number}[]; position?: number; replacing?: boolean;
   uri: string; width: number; height: number; mode: Framing['mode']; candidates: Quad[]; detailed?: boolean;
   accept: (framing: Framing) => void; retake?: () => void;
 }) {
   const count = requiredStamps(mode);
-  const [quads,setQuads] = useState<Quad[]>(candidates.slice(0,count));
+  const [quads,setQuads] = useState<Quad[]>(()=>candidates.slice(0,count).map(q=>orderCorners(q,width,height)));
   const [index, setIndex] = useState<number | null>(null);
   const [points,setPoints] = useState<Point[]>([]);
-  const [checked,setChecked] = useState(false);
+  const [side,setSide] = useState(0);
   const begin = (i: number, all = quads) => { setPoints(all[i] ?? []); setIndex(i); };
   if (index !== null) {
     const error = quadProblem(points,width,height) ??
       (quads.some((q,i) => i !== index && !distinct(q,points)) ? 'Đã chọn trùng tem. Hãy chọn tem khác.' : null);
-    return <View style={{ gap: 10 }}>
+    return <ScrollView key={index} contentContainerStyle={{gap:space.s}}>
       <SectionTitle>{index ? 'Tem 2 · Đối chiếu' : 'Tem 1 · Hiệu chuẩn'}</SectionTitle>
       <ManualStampEditor key={index} uri={uri} width={width} height={height} focus={quads[index] ? center(quads[index]) : undefined} corners={points} onCorners={setPoints} />
       {error && points.length === 4 && <Muted>{error}</Muted>}
@@ -65,30 +75,74 @@ export function FramingReview({ uri, width, height, mode, candidates, detailed, 
         const next = quads.slice();
         next[index] = orderCorners(points,width,height);
         setQuads(next);
-        if (index+1 < count) begin(index+1,next);
-        else { setChecked(true); setIndex(null); }
+        if (next.length < count) begin(next.length,next);
+        else setIndex(null);
       }} />
       <Button label="Về toàn ảnh" variant="ghost" onPress={() => setIndex(null)} />
-    </View>;
+    </ScrollView>;
   }
   const parts = mode === 'sections';
   const framing: Framing = { mode, whole: !parts, stamps: quads };
   const problem = framingProblem(framing,width,height);
-  const inspect = problem || (detailed && !checked) || (candidates.length > count && !checked);
-  return <View style={{ gap: 12 }}>
-    <SectionTitle>{detailed ? 'Kiểm tra tem trên ảnh đại diện' : 'Kiểm tra ảnh vừa chụp'}</SectionTitle>
-    <MarkingFrame ratio={width/height} checking>
-      <Image source={{uri}} contentFit="fill" style={{position:'absolute', inset:0}} />
-      <Svg width="100%" height="100%" viewBox="0 0 1000 1000" preserveAspectRatio="none">
-        {quads.map((q,i) => <Polygon key={i} points={q.map(([x,y]) => [x*1000,y*1000].join(',')).join(' ')} fill="none" stroke={stage.amber} strokeWidth={8} />)}
-        {quads.map((q,i) => <NumberLabel key={i} x={center(q)[0]*1000} y={center(q)[1]*1000+22} textAnchor="middle" fill={stage.bg} fontSize={60}>{i+1}</NumberLabel>)}
+  const neighbor=adjacent?.[side];
+  const part={uri,width,height};
+  const action=detailed?(count===2?'Xác nhận hai tem':'Xác nhận tem'):parts?'Dùng phần này':'Dùng ảnh này';
+  return <>
+    <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
+      {replacing && <Muted>{`Chỉ thay ảnh ${position+1} khi xác nhận ảnh mới.`}</Muted>}
+      {neighbor && parts && <>
+        <SectionTitle>Hai phần có vùng chung?</SectionTitle>
+        <PartPair first={neighbor.index<position?neighbor.shot:part} second={neighbor.index<position?part:neighbor.shot} index={Math.min(position,neighbor.index)} />
+        {adjacent && adjacent.length>1 && <Button variant="secondary" label={side?'So với phần trước':'So với phần sau'} onPress={()=>setSide(side?0:1)}/>}
+      </>}
+      {!neighbor && <SectionTitle>{detailed?'Ảnh đại diện':parts?`Phần ${position+1}/5`:`Ảnh ${position+1}/5`}</SectionTitle>}
+      <StampView uri={uri} ratio={width/height} quads={quads} compact={detailed || !!neighbor} />
+      {problem ? <Text accessibilityRole="alert" style={{color:stage.amber}}>{problem}</Text> : <>
+        <Muted>{detailed?'Kiểm tra bốn góc mỗi khung vàng trước khi xác nhận.':parts?'Kiểm tra hai tem và phần bờ vừa chụp.':'Kiểm tra toàn bộ bờ và khung vàng quanh từng tem.'}</Muted>
+        {candidates.length>count && <Muted>Ảnh có nhiều vùng giống tem. Kiểm tra các tem được đánh số.</Muted>}
+      </>}
+      {!problem && <View style={{flexDirection:'row',gap:space.s}}>
+        {quads.map((q,i)=><View key={i} style={{flex:1,gap:space.s}}>
+          {detailed && <StampView uri={uri} ratio={width/height} quads={quads} focus={q} />}
+          <Button label={`Chỉnh tem ${i+1}`} variant="secondary" onPress={()=>begin(i)} />
+        </View>)}
+      </View>}
+    </ScrollView>
+    <BottomActionBar>
+      {retake && <Button variant="secondary" label="Chụp lại" onPress={retake}/>}
+      {problem ? <Button label="Xác định tem thủ công" onPress={()=>begin(0)}/> :
+        <Button label={action} onPress={()=>accept(framing)} />}
+    </BottomActionBar>
+  </>;
+}
+
+/** Dùng chung phép biến đổi cho ảnh và lớp khung, kể cả tem gần mép ảnh. */
+function StampView({uri,ratio,quads,focus,compact}:{compact?:boolean;uri:string;ratio:number;quads:Quad[];focus?:Quad}){
+  const { height: screenHeight } = useWindowDimensions();
+  const [w,resize]=useState(0);
+  const h=w/ratio;
+  const [cx,cy]=focus?center(focus):[0.5,0.5];
+  const z=focus?Math.max(1,Math.min(15,0.33/Math.max(...focus.flatMap(([x,y])=>[Math.abs(cx-x),Math.abs(cy-y)])))):1;
+  const left=w*(.5-z*cx),top=h*(.5-z*cy);
+  return <View onLayout={e=>resize(e.nativeEvent.layout.width)} style={{width:'100%',aspectRatio:ratio,alignSelf:'center',
+    maxWidth: focus ? 180 : compact ? Math.min(206, Math.max(116, screenHeight - 545)) : Math.min(360, Math.max(180, screenHeight - 355)),borderRadius:radius.m,overflow:'hidden',backgroundColor:stage.surfaceHi}}>
+    {w>0 && <>
+      <Image source={{uri}} contentFit="fill" style={{position:'absolute',width:w*z,height:h*z,left,top}} />
+      <Svg testID="khung-tem" pointerEvents="none" width={w} height={h} style={{position:'absolute',left:0,top:0}}>
+        {quads.map((q,i)=>{
+          const pts=q.map(([x,y])=>[left+x*w*z,top+y*h*z]);
+          const line=pts.map(p=>p.join(',')).join(' ');
+          const x=Math.min(w-13,Math.max(13,Math.max(...pts.map(p=>p[0])))),y=Math.max(13,Math.min(...pts.map(p=>p[1])));
+          return <G key={i}>
+            <Polygon points={line} stroke={stage.bg} strokeWidth={5} fill="none"/>
+            <Polygon points={line} stroke={stage.guide} strokeWidth={3} fill="none"/>
+            {focus ? pts.map(([px,py],j)=><Circle key={j} cx={px} cy={py} r={5} fill={stage.text} stroke={stage.bg}/>) : <>
+              <Circle cx={x} cy={y} r={12} fill={stage.guide} stroke={stage.bg} />
+              <NumberLabel x={x} y={y+5} fontSize={T.small} fontWeight="bold" textAnchor="middle" fill={stage.bg}>{i+1}</NumberLabel>
+            </>}
+          </G>;
+        })}
       </Svg>
-    </MarkingFrame>
-    <Muted>{problem ?? (inspect ? 'Kiểm tra lần lượt bốn góc từng tem. Có thể chỉnh góc khi phóng to.' : parts ? 'Kiểm tra phần vừa chụp và hai tem. Các phần liền kề phải có vùng chung.' : 'Chỉ dùng ảnh khi thấy trọn bờ vết thương và khung vàng khớp từng tem.')}</Muted>
-    {inspect ? <Button label={problem ? 'Xác định tem thủ công' : 'Kiểm tra từng tem'} onPress={() => begin(0)} /> : <>
-      <Button label={detailed ? 'Xác nhận hiệu chuẩn' : parts ? 'Dùng phần này' : 'Ảnh đủ vết và tem'} onPress={() => accept(framing)} />
-      <Button variant="secondary" label="Chỉnh tem" onPress={() => begin(0)} />
     </>}
-    {retake && <Button variant="ghost" label="Chụp lại" onPress={retake} />}
   </View>;
 }

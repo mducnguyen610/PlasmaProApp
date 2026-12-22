@@ -116,7 +116,7 @@ export const lessons = {
   },
   tools: {
     title: 'Biểu tượng và thao tác trên ảnh',
-    quick: ['Di một ngón liên tục dọc bờ vết thương để vẽ đường bao.', 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.', 'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.'],
+    quick: ['Di một ngón liên tục dọc bờ vết thương để vẽ đường viền.', 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.', 'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.'],
     purpose: 'Nhận biết biểu tượng trên nút và dấu nhắc bên dưới ảnh.',
     steps: ['Hình bàn tay minh họa thao tác trên ảnh mẫu. Chạm nút 1× để phóng to. Kéo phần ảnh trống để di chuyển khi đang phóng to. Thu nhỏ về 1× để xem toàn bộ ảnh.', 'Chọn “Chỉnh đường viền” để di ngón tay theo bờ. Dùng mũi tên cong trái để hoàn tác hoặc mũi tên cong phải để làm lại khi có thể.', 'Mũi tên hướng tới vạch đứng dùng để bỏ qua. Đọc tên bước trước khi chọn. Dấu tích cho biết thao tác vừa được ghi nhận.'],
     result: 'Có thể kiểm tra và sửa dấu trước khi chuyển bước.',
@@ -302,16 +302,16 @@ export const lessons = {
     steps: [
       'Đối chiếu mã bệnh nhân và vị trí. Chọn chế độ phù hợp rồi bấm “Bắt đầu chụp”.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
-      'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ một bờ, lấy lại một phần ảnh trước và tiến dần đến bờ còn lại.',
+      'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ bờ trái và dịch sang phải. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
-    result: 'Đủ 5 ảnh hợp lệ, ứng dụng mở màn chọn ảnh đại diện.',
+    result: 'Sau 5 ảnh, kiểm tra độ phủ nếu chụp từng phần rồi chọn ảnh đại diện.',
     note: 'Ảnh có sẵn chỉ để xem lại trong hồ sơ cũ.',
   },
   set: {
     title: 'Chọn ảnh đại diện',
     quick: [
       'Xem lại cả 5 ảnh của cùng vết thương.',
-      'Nếu chụp từng phần, xác nhận các phần liền kề có vùng chung và cả bộ phủ đủ vết.',
+      'Nếu chụp từng phần, so từng cặp ảnh. Xác nhận các phần có vùng chung và phủ đủ vết rồi bấm “Chọn ảnh đại diện”.',
       'Bấm “Chọn ảnh này” để bắt đầu hiệu chuẩn.',
     ],
     purpose: 'Chọn ảnh để kiểm tra tem. Chỉ đo theo đường viền trên ảnh toàn vết.',
@@ -328,13 +328,13 @@ export const lessons = {
     quick: [
       'Kiểm tra toàn bộ bờ hoặc phần cần chụp và vùng chung với ảnh trước.',
       'Đếm khung vàng và kiểm tra từng tem.',
-      'Chọn “Ảnh đủ vết và tem” hoặc “Dùng phần này” theo chế độ.',
+      'Chọn “Dùng ảnh này” hoặc “Dùng phần này” theo chế độ.',
     ],
     purpose: 'Kiểm tra phạm vi và tem ngay sau mỗi lần chụp.',
     steps: [
       'Khi chụp toàn vết, kiểm tra bờ có bị cắt hoặc che khuất.',
       'Khi chụp từng phần, mỗi ảnh cần ít nhất hai tem khác nhau.',
-      'Nếu khung lệch, chọn “Chỉnh tem”. Nếu thiếu tem trong ảnh, chọn “Chụp lại”.',
+      'Nếu khung lệch, chọn “Chỉnh tem 1” hoặc “Chỉnh tem 2”. Nếu thiếu tem trong ảnh, chọn “Chụp lại”.',
     ],
     result: 'Chỉ ảnh đã được kiểm tra mới được tính vào bộ.',
     note: 'Không ghép các ảnh chụp từng phần để suy ra diện tích toàn vết.',
@@ -342,17 +342,17 @@ export const lessons = {
   calib: {
     title: 'Kiểm tra và hiệu chuẩn tem',
     quick: [
-      'Chọn “Kiểm tra từng tem” trên ảnh đại diện.',
-      'Kiểm tra bốn góc ở vùng đã phóng to rồi xác nhận từng tem.',
-      'Xem lại toàn ảnh rồi chọn “Xác nhận hiệu chuẩn”.',
+      'Đối chiếu các khung vàng trên ảnh đại diện với vùng tem đã phóng to.',
+      'Nếu khung lệch, chọn tem cần chỉnh rồi kéo góc về đúng mép.',
+      'Chọn “Xác nhận tem” hoặc “Xác nhận hai tem”.',
     ],
     purpose: 'Kiểm tra vị trí các tem trên ảnh đại diện.',
     steps: [
       'Nếu chưa nhận ra tem, chọn “Xác định tem thủ công” và chạm bốn góc quanh tem.',
       'Kéo góc lệch về đúng mép. Thu nhỏ để tìm lại tem khi cần.',
-      'Xác nhận tem 1 rồi tem 2 nếu có. Hai khung phải thuộc hai tem khác nhau.',
+      'Nếu có hai khung, kiểm tra hai khung thuộc hai tem khác nhau.',
     ],
-    result: 'Ảnh toàn vết dùng tem 1 để quy đổi. Với bộ từng phần, chỉ nhập số đo độc lập toàn vết nếu có, rồi điền phiếu.',
+    result: 'Ảnh toàn vết dùng tem 1 để quy đổi. Với bộ từng phần, chọn “Nhập số đo độc lập” nếu có hoặc “Chưa có số đo”, rồi điền phiếu.',
     note: 'Nếu tem bị khuất, sai cỡ hoặc lóa, chụp lại.',
   },
   head: {
@@ -383,7 +383,7 @@ export const lessons = {
       'Nếu đường viền sát bờ, chọn “Xác nhận đường viền”.',
       'Để vẽ tay, đặt ngón tay ở bờ vết thương và di liên tục quanh bờ về điểm bắt đầu.',
       'Dùng hai ngón để phóng hoặc di chuyển ảnh. Có thể hoàn tác rồi vẽ lại.',
-      'Chọn “Lưu đường viền” và kiểm tra toàn bộ đường bao.',
+      'Chọn “Lưu đường viền” và kiểm tra toàn bộ đường viền.',
     ],
     result: 'Đường viền được dùng để tính diện tích theo tem.',
     note: 'Sau khi chỉnh đường viền, cần xác nhận lại diện tích và kiểm tra vùng mô.',
@@ -397,7 +397,7 @@ export const lessons = {
     ],
     purpose: 'Gắn loại mô với từng vùng trên ảnh đại diện.',
     steps: [
-      'Chọn loại mô rồi chọn khoanh vùng.',
+      'Chọn loại mô để bắt đầu khoanh. Chọn loại mô tiếp theo để thêm vùng.',
       'Di ngón tay theo bờ vùng mô và khép nét. Kiểm tra vùng trước khi xác nhận.',
       'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng.',
     ],
@@ -409,7 +409,7 @@ export const lessons = {
     quick: [
       'Đối chiếu bờ vết thương với diện tích ước tính theo tem.',
       'Chọn “Đo lại” để xem hai điểm xa nhất, chỉnh đường viền hoặc kiểm tra tem.',
-      'Chọn “Đồng ý với kết quả” hoặc ghi diện tích đo độc lập.',
+      'Chọn “Xác nhận diện tích” hoặc ghi diện tích đo độc lập.',
     ],
     purpose: 'Phân biệt ước tính theo tem với số đo thủ công.',
     steps: [
@@ -418,19 +418,19 @@ export const lessons = {
       'Kiểm tra lại tem hoặc sửa đường viền nếu cần. Muốn dùng số đo độc lập, chọn “Ghi số đo thủ công” và nhập phương pháp đo.',
     ],
     result: 'Phiếu đánh giá hiển thị số đo kèm nguồn.',
-    note: 'Đoạn AB chỉ biểu diễn khoảng cách. Diện tích được tính theo đường bao.',
+    note: 'Đoạn AB chỉ biểu diễn khoảng cách. Diện tích được tính theo đường viền.',
   },
   review: {
     title: 'Điền phiếu và lưu bộ ảnh',
     quick: [
-      'Sau khi gán mô, chọn “Điền phiếu”.',
+      'Chọn “Điền phiếu” sau khi gán vùng mô hoặc kiểm tra số đo toàn vết nếu chụp từng phần.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
-      'Hoàn thành kế hoạch theo dõi rồi chọn “Lưu ảnh và phiếu”.',
+      'Mở từng nhóm để kiểm tra. Chọn “Sửa” nếu cần hoặc “Lưu ảnh và phiếu” khi đã đủ thông tin.',
     ],
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
       'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
-      'Chọn hướng theo dõi và ngày tái đánh giá. Nếu còn thiếu, chọn “Bổ sung”.',
+      'Nếu còn mục bắt buộc chưa điền, chọn “Bổ sung”.',
       'Khi đã đủ thông tin, chọn “Lưu ảnh và phiếu”.',
     ],
     result: 'Cả 5 ảnh và phiếu được ghi vào hồ sơ cùng lúc.',
@@ -561,13 +561,13 @@ export const lessons = {
     title: 'Xem lại đánh giá',
     quick: [
       'Mở các mục được đánh dấu còn thiếu để bổ sung.',
-      'Chọn hướng theo dõi. Nếu chưa ấn định ngày tái đánh giá, chọn “Chưa xác định”.',
+      'Kiểm tra số đo và kết quả đánh giá mô.',
       'Chọn “Lưu phiếu” để hoàn tất hoặc “Lưu nháp” để làm tiếp sau.',
     ],
     purpose: 'Rà soát nội dung của cả phiếu và phân biệt việc lưu một bản đang làm dở với xác nhận kết quả chính thức.',
     steps: [
       'Kiểm tra đúng vết thương và bộ ảnh. Mở từng mục cần sửa, bổ sung thông tin rồi quay lại màn xem lại.',
-      'Chọn “Hướng theo dõi”. Trong “Ngày tái đánh giá”, chọn thời điểm phù hợp hoặc “Chưa xác định” nếu chưa ấn định ngày.',
+      'Khi đã đủ các mục bắt buộc, kiểm tra nội dung lần cuối.',
       'Chọn “Lưu phiếu” khi đã hoàn tất. Nếu cần bổ sung sau, chọn “Lưu nháp”.',
     ],
     result: 'Phiếu đã xác nhận nằm trong “Đã đánh giá”. Bản nháp vẫn cần được hoàn thành.',

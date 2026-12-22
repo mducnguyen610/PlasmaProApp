@@ -19,11 +19,11 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 3. Chọn có chụp trọn vết thương trong một ảnh được không. Dán tem 15 × 15 mm và chụp trực tiếp đúng 5 ảnh.
    * **Có**. Chụp 5 góc, mỗi ảnh thấy toàn bộ bờ và đủ 1 hoặc 2 tem theo lựa chọn.
    * **Không**. Chụp 5 phần liên tiếp, mỗi ảnh thấy ít nhất 2 tem riêng biệt. Phần sau phải có vùng chung với phần trước. Xem lại và xác nhận cả bộ phủ đủ vết thương.
-4. Chọn ảnh đại diện và xác nhận từng tem. Nếu chụp từng phần, chỉ nhập diện tích toàn vết khi có số đo độc lập. Nếu chưa có, chọn “Không thể đo” trên phiếu. Chuyển đến bước 8, đánh giá mô trên phiếu. Không cộng diện tích các phần.
+4. Chọn ảnh đại diện và kiểm tra các khung vàng rồi xác nhận cùng lúc. Nếu chụp từng phần, chỉ nhập diện tích toàn vết khi có số đo độc lập. Nếu chưa có, chọn “Chưa có số đo” để phiếu ghi nhận “Không thể đo”. Chuyển đến bước 8, đánh giá mô trên phiếu. Không cộng diện tích các phần.
 5. Với ảnh toàn vết, kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.
 6. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
 7. Khoanh và xác nhận từng vùng mô rồi chọn **Điền phiếu**.
-8. Điền đủ các mục bắt buộc và kế hoạch theo dõi.
+8. Điền đủ các mục bắt buộc rồi chọn **Xem lại**.
 9. Chọn **Lưu ảnh và phiếu** để ghi cả bộ ảnh và phiếu vào hồ sơ. Trước đó, ứng dụng chỉ giữ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
 
 Mỗi bộ ảnh được lưu riêng, kể cả khi chụp cùng vết thương nhiều lần trong ngày. Lịch sử xếp theo giờ chụp sớm nhất trong bộ. Đổi ảnh đại diện hoặc hoàn thành phiếu sau đó vẫn giữ nguyên mốc chụp.
