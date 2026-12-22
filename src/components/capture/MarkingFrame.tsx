@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
-import { useSpotlightAnchor } from './Spotlight';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { stage } from '@/theme';
@@ -20,7 +19,6 @@ export function usePhotoFrame(ratio: number, reservedHeight: number) {
 export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, children, testID }: {
   ratio: number; zoom?: number; compact?: boolean; checking?: boolean; locked?: boolean; children: ReactNode; testID?: string;
 }) {
-  const anchor = useSpotlightAnchor();
   const [width, setWidth] = useState(0);
   const frame = usePhotoFrame(ratio, checking ? CHECK_RESERVED : compact ? 360 : 290);
   const horizontal = useRef<ScrollViewInstance>(null);
@@ -28,7 +26,7 @@ export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, child
   const height = width / ratio;
   const w = width * zoom;
   const h = w / ratio;
-  return <View ref={anchor} collapsable={false} testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
+  return <View testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
     style={{ ...frame, overflow: 'hidden', borderRadius: 12 }}>
     {width > 0 ? <ScrollView ref={vertical} testID={testID}
       onContentSizeChange={compact ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, (contentH - height) / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}

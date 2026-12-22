@@ -760,7 +760,7 @@ export default function Evaluate() {
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>
       </Sheet>
-      <Sheet visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
+      <Sheet centered visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
         {missingByGroup.map((g) => <View key={g.code} style={{ gap: 2 }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{g.code === 'review' ? g.title : `${pageOf(g.code) + 1}. ${g.title}`}</Text>
           {g.items.map((x, i) => <Pressable key={i} testID={`thieu-${x.criterionId ?? `${g.code}-${i}`}`} accessibilityRole="button" accessibilityLabel={`${x.message} Chạm để mở`} onPress={() => jumpTo(x)}

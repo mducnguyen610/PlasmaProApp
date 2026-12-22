@@ -104,7 +104,7 @@ export function ReasonSheet({ visible, title, target, consequence, suggestions, 
     finally { setBusy(false); }
   };
   return (
-    <Sheet visible={visible} title={title} onClose={onClose} testID={testID}
+    <Sheet centered visible={visible} title={title} onClose={onClose} testID={testID}
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={confirmLabel} loading={busy} onPress={() => void submit()} />
@@ -155,7 +155,7 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
   const consequence: ReactNode = `Hồ sơ ${code} rời danh sách đang theo dõi và chỉ xem được: không thêm ảnh, phiếu đánh giá, vết thương, phác đồ hay giao máy. `
     + 'Dữ liệu lâm sàng giữ nguyên. Trạng thái từng vết giữ nguyên, không vết nào bị đánh dấu đã lành. Có thể khôi phục hồ sơ sau; khôi phục không tự giao lại máy hay khởi động lại điều trị.';
   return (
-    <Sheet visible={visible} title={`Lưu trữ hồ sơ ${code}`} onClose={onClose} testID="hop-luu-tru"
+    <Sheet centered visible={visible} title={`Lưu trữ hồ sơ ${code}`} onClose={onClose} testID="hop-luu-tru"
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu trữ hồ sơ" variant="danger" loading={busy} disabled={!!blocker} reason={blocker ?? undefined} onPress={() => void submit()} />

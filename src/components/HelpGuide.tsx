@@ -126,12 +126,11 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
     (screen === 'chapter' && chapter === captureIndex));
   const documentLink = () => link('Xem tài liệu', 'document-text-outline', () => push({ ...current, documentOpen: true }));
   return <FontScaleContext.Provider value={FONT_SCALE}><Modal transparent animationType="fade" visible onRequestClose={back}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: C.scrimSheet }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', paddingHorizontal: sheet ? 20 : 0, backgroundColor: C.scrimSheet }}>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
-      <View accessibilityViewIsModal style={{ backgroundColor: K.bg, paddingBottom: safe.bottom + 10, paddingTop: sheet ? 10 : safe.top + 6,
-        ...(sheet ? { maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24 } : { flex: 1 }),
-        width: '100%', maxWidth: sheet ? 620 : undefined, alignSelf: 'center' }}>
-        {sheet && <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 4, backgroundColor: K.border }} />}
+      <View testID={sheet ? 'hop-huong-dan-nhanh' : undefined} accessibilityViewIsModal style={{ backgroundColor: K.bg, paddingBottom: sheet ? 10 : safe.bottom + 10, paddingTop: sheet ? 8 : safe.top + 6,
+        ...(sheet ? { maxHeight: '85%', borderRadius: radius.sheet } : { flex: 1 }),
+        width: '100%', maxWidth: sheet ? 480 : undefined, alignSelf: 'center' }}>
         <View style={[row, { paddingHorizontal: 8, paddingVertical: 4, maxWidth: 720, width: '100%', alignSelf: 'center' }]}>
           {pages.length > 1
             ? <NavCircle action="back" label="Quay lại hướng dẫn" dark={dark} onPress={back} />

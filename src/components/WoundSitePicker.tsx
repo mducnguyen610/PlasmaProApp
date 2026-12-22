@@ -90,7 +90,7 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
   visible: boolean; wounds: Wound[]; lastImage: (woundId: string) => WoundImage | undefined;
   onContinue: (w: Wound) => void; onCreate: () => void; onClose: () => void; busy?: boolean;
 }) {
-  return <Sheet visible={visible} title="Đã có vết thương tại vị trí này" onClose={onClose} testID="bang-trung-vi-tri"
+  return <Sheet centered visible={visible} title="Đã có vết thương tại vị trí này" onClose={onClose} testID="bang-trung-vi-tri"
     footer={<View style={{ gap: 10 }}>
       <Button label="Tạo vết thương mới" icon="add" variant="secondary" loading={busy} onPress={onCreate} />
       <Button label="Quay lại" variant="ghost" onPress={onClose} />

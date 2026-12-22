@@ -204,7 +204,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         </Card>
       )}
 
-      <Sheet visible={!!ask} onClose={close} testID="bang-phac-do"
+      <Sheet centered visible={!!ask} onClose={close} testID="bang-phac-do"
         title={askTitle(ask)}>
         {ask?.kind === 'extend' && <Muted>{`Chỉ đổi ngày kết thúc (hiện là ${fmtDate(ask.view.current.endDate)}), không tạo phiên bản mới. Bệnh nhân phải xác nhận đã đọc ngày kết thúc mới; chưa xác nhận thì không chạy được phiên sau ngày kết thúc cũ.`}</Muted>}
         {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Khi tạm dừng, các phiên sắp tới không chạy được. Ứng dụng không gửi lệnh dừng xuống máy.' : 'Bệnh nhân điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
