@@ -83,6 +83,16 @@ async function phien({ page: p, go, ids }) {
   rec('PH-03', 'Máy xác nhận: bước 3 và nút Theo dõi phiên điều trị', /Bước 3\/4 · Máy đã nhận phác đồ/.test(await body(p)), await body(p));
   await wait(p, 900); await btn(p, 'Theo dõi phiên điều trị').click(); await wait(p, 1200);
   rec('PH-04', 'Mở màn Theo dõi phiên điều trị', new URL(p.url()).pathname === '/session-monitor' && await has(p, 'Theo dõi phiên điều trị'), p.url());
+  await btn(p, 'Bắt đầu điều trị').click(); await wait(p, 600);
+  const ask = btn(p, /^(Bắt đầu|Đồng ý|Xác nhận)$/, true); if (await ask.count()) { await ask.click(); await wait(p, 600); }
+  await id(p, 'dung-phien').waitFor({ timeout: 6000 }).catch(() => {});
+  const stop = await id(p, 'dung-phien').boundingBox().catch(() => null);
+  rec('PH-05', 'Đang điều trị: đồng hồ và nút Dừng phiên nằm trọn trong màn', !!stop && stop.y + stop.height <= 844 && await id(p, 'dong-ho-phien').isVisible(), await body(p));
+  await id(p, 'dung-phien').click(); await wait(p, 600);
+  const yes = vis(p.getByRole('button', { name: /^Dừng/ })).last(); if (await yes.count()) { await yes.click().catch(() => {}); }
+  await wait(p, 2500);
+  const end = await body(p);
+  rec('PH-06', 'Dừng sớm: báo rõ chưa đủ thời gian, có lối Báo bất thường', /dừng trước khi đủ thời gian/.test(end) && /Báo bất thường/.test(end), end);
 }
 
 async function quanTri({ page: p, go, ids }) {
