@@ -38,6 +38,6 @@ export function StampEditor({ uri, width, height, corners, status, compact }: {
       </View>
     </MarkingFrame>
     <View style={{ alignItems: 'center' }}><ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} /></View>
-    {!compact && <StepPrompt testID="cau-nhac-hieu-chuan" text={prompt} tone={corners.length === 4 ? 'done' : status === 'scanning' || status === 'skipped' ? 'todo' : 'warn'} />}
+    {!compact && <StepPrompt gesture={corners.length === 4 ? zoom === 1 ? 'zoom' : 'pan' : undefined} testID="cau-nhac-hieu-chuan" text={prompt} tone={corners.length === 4 ? 'done' : status === 'scanning' || status === 'skipped' ? 'todo' : 'warn'} />}
   </View>;
 }
