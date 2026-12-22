@@ -10,6 +10,8 @@
  * - Thiếu giá trị là null, không đổi thành 0.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { parseOnset } from './woundSites.ts';
+// @ts-ignore TS5097: Node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { SET_MAX, applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
@@ -627,16 +629,20 @@ export function applyCustomEvaluation(d: AppData, input: { woundId: string; cust
 }
 
 /** Sửa nguyên nhân của vết thương. Nguyên nhân cũ vào causeHistory; đánh giá cũ giữ snapshot nên lịch sử không mất. */
-export function applyWoundCause(d: AppData, woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, ctx: { actor: Account | null; now: string }): AppData {
+export function applyWoundCause(d: AppData, woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, ctx: { actor: Account | null; now: string; today?: string; onset?: string | null }): AppData {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
   const wound = d.wounds.find((w) => w.id === woundId) ?? fail('Không tìm thấy vết thương.');
   if (!canManagePatient(ctx.actor, d.patients.find((p) => p.id === wound.patientId))) fail('Chỉ bác sĩ phụ trách được sửa nguyên nhân.');
   const err = causeProblem(cause);
   if (err) fail(err);
+  const after = ctx.onset ?? undefined;
+  if (after && parseOnset(after.split('-').reverse().join('/'), ctx.today ?? ctx.now.slice(0,10)).value !== after) fail('Thời điểm xuất hiện không hợp lệ.');
+  const change = ctx.onset !== undefined && after !== wound.onsetDate
+    ? { onsetDate: after, onsetHistory: [...(wound.onsetHistory ?? []), { before: wound.onsetDate, after, by: ctx.actor!.id, at: ctx.now }] } : {};
   const next: WoundCause = { ...cause, at: ctx.now, by: ctx.actor!.id };
   return {
     ...d,
-    wounds: d.wounds.map((w) => (w.id !== woundId ? w : { ...w, cause: next, causeHistory: w.cause ? [...(w.causeHistory ?? []), w.cause] : w.causeHistory, updatedAt: ctx.now })),
+    wounds: d.wounds.map((w) => (w.id !== woundId ? w : { ...w, ...change, cause: next, causeHistory: w.cause ? [...(w.causeHistory ?? []), w.cause] : w.causeHistory, updatedAt: ctx.now })),
   };
 }
 

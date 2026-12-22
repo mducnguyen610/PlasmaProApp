@@ -182,3 +182,19 @@ export function onsetText(v: string | undefined | null): string {
   if (!v) return 'Chưa rõ';
   return v.length === 7 ? `Tháng ${v.slice(5, 7)}/${v.slice(0, 4)}` : `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
 }
+
+const plain = (s: string) => clean(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+export function searchSites(text: string) {
+  const terms = plain(text).split(' ');
+  const side = terms.includes('trai') ? 'left' : terms.includes('phai') ? 'right' : undefined;
+  const words = terms.filter(t => t !== 'trai' && t !== 'phai');
+  if (!plain(text) || (terms.includes('trai') && terms.includes('phai'))) return [];
+  return BODY_AREAS.flatMap(area => area.sites.flatMap(s => {
+    if (side && !SIDE_CHOICES[s.sides].includes(side)) return [];
+    const label = siteLabel(area.region, s.site);
+    const full = plain([area.label, label, siteButtonLabel(area, s)].join(' '));
+    if (!words.every(t => full.includes(t))) return [];
+    const draft: SiteDraft = { area: area.code, site: s.site, side };
+    return [{ draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label }];
+  }));
+}

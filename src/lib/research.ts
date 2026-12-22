@@ -30,7 +30,12 @@ export function researchFilename(data: AppData, im: WoundImage, mode?: DatasetMo
  * Nhóm tuổi 10 năm lúc chụp ảnh ("40-49"); từ 90 tuổi gộp "90+" để nhóm cao tuổi ít người không lộ danh tính.
  * Có ngày sinh đầy đủ thì tính đúng tuổi, chỉ có năm sinh thì lấy năm chụp trừ năm sinh. Thiếu hoặc sai thì null.
  */
-export function ageGroup(p: { birthYear?: number; birthDate?: string }, captureDate: string): string | null {
+export function ageGroup(p: { birthYear?: number; birthDate?: string; demographics?: import('./types').Patient['demographics'] }, captureDate: string): string | null {
+  const record = p.demographics?.slice().reverse().find(r => r.date <= captureDate.slice(0, 10));
+  if (record) {
+    const lo = Math.floor(record.age / 10) * 10;
+    return lo >= 90 ? '90+' : `${lo}-${lo + 9}`;
+  }
   const birth = p.birthDate && /^\d{4}-\d{2}-\d{2}/.test(p.birthDate) ? p.birthDate.slice(0, 10) : null;
   const year = birth ? Number(birth.slice(0, 4)) : p.birthYear;
   if (!year || !Number.isInteger(year) || !/^\d{4}-\d{2}-\d{2}/.test(captureDate)) return null;

@@ -78,12 +78,12 @@ export function CausePicker({ value, onChange, error }: { value: CauseDraft; onC
   const g = CAUSE_GROUPS.find((x) => x.code === value.group);
   return <View style={{ gap: 20 }} testID="chon-nguyen-nhan">
     <CauseSelect<CauseGroupCode> title="Nguyên nhân" options={CAUSE_GROUPS} value={value.group}
-      select={(group) => onChange({ group, subtype: CAUSE_GROUPS.find((x) => x.code === group)!.subtypes.length ? undefined : null })} />
+      select={(group) => onChange({ group, confirmation: group === 'unknown_cause' ? 'insufficient' : undefined, subtype: CAUSE_GROUPS.find((x) => x.code === group)!.subtypes.length ? undefined : null })} />
     {g?.subtypes.length ? <CauseSelect<CauseSubtypeCode> title="Loại chi tiết" options={g.subtypes} value={value.subtype ?? undefined}
-      select={(subtype) => onChange({ ...value, subtype })} /> : null}
+      select={(subtype) => onChange({ ...value, subtype, confirmation: undefined })} /> : null}
     <View accessibilityRole="radiogroup">
-      <FieldTitle error={error}>Trạng thái xác nhận</FieldTitle>
-      {CAUSE_CONFIRMATIONS.map(({ code, label }) => <Pressable key={code} accessibilityRole="radio" accessibilityLabel={label}
+      <FieldTitle error={error}>Mức độ xác định nguyên nhân</FieldTitle>
+      {CAUSE_CONFIRMATIONS.filter(c => value.group !== 'unknown_cause' || c.code === 'insufficient').map(({ code, label }) => <Pressable key={code} accessibilityRole="radio" accessibilityLabel={label}
         accessibilityState={{ checked: code === value.confirmation }} onPress={() => onChange({ ...value, confirmation: code })}
         style={{ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Ionicons name={code === value.confirmation ? 'radio-button-on' : 'radio-button-off'} size={22} color={code === value.confirmation ? C.primary : C.textSoft} />

@@ -213,7 +213,8 @@ interface Store {
   /** 08/12/2026: gửi (hoặc gửi lại) ảnh bệnh nhân chụp tại nhà; trả trạng thái sau lần gửi. */
   sendPatientImage: (imageId: string) => Promise<SendState>;
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
-  setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }) => Promise<void>;
+  recordDemographics: (id: string, age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<void>;
+  setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, onset?: string | null) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
   confirmDemoScan: (scan: DemoScan, active: () => boolean, photo?: string) => Promise<Patient>;
   scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget, lookupOnly?: boolean) => Promise<Patient>;
@@ -1018,9 +1019,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Từ chối ở tầng dữ liệu, không chỉ ẩn nút. Hàm thuần applySaveTemplate, applyCustomEvaluation giữ lại để đọc, kiểm thử dữ liệu cũ.
   const saveDeptTemplate: Store['saveDeptTemplate'] = async () => { throw new TemplateError(DEPT_TEMPLATES_RETIRED); };
   const addCustomEvaluation: Store['addCustomEvaluation'] = async () => { throw new TemplateError(DEPT_TEMPLATES_RETIRED); };
-  const setWoundCause: Store['setWoundCause'] = async (woundId, cause) => {
+  const recordDemographics: Store['recordDemographics'] = async (id, age, sex) => {
+    const actor = requireDoctor(id);
+    if (!Number.isInteger(age) || age < 0 || age > 130 || !['Nam', 'Nữ', 'Chưa rõ'].includes(sex)) throw new Error('Kiểm tra tuổi và giới tính.');
+    await commit(d => {
+      const patient = d.patients.find(p => p.id === id);
+      if (!patient || patient.identity !== 'code_only' || patient.archivedAt || !canManagePatient(actorNow(), patient) || actorNow()?.id !== actor.id)
+        throw new Error('Hồ sơ không còn cho phép cập nhật.');
+      return { ...d, patients: d.patients.map(p => p.id !== id ? p : { ...p,
+        demographics: [...(p.demographics ?? []), { age, sex, date: todayIso(), by: actor.id }] }) };
+    });
+  };
+  const setWoundCause: Store['setWoundCause'] = async (woundId, cause, onset) => {
+    const w = dataRef.current.wounds.find(item => item.id === woundId);
+    if (!w) throw new Error('Không tìm thấy vết thương.');
+    requireDoctor(w.patientId);
     const now = nowIso();
-    await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now }));
+    await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now, onset, today: todayIso() }));
   };
   const confirmDemoScan: Store['confirmDemoScan'] = async (scan, active, photo) => {
     const actor = actorNow();
@@ -1713,7 +1728,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready, data, me, loginDemo, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, setWoundCause, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setWoundCause, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
