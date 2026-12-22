@@ -6,9 +6,10 @@ import { SearchField } from '@/components/ui';
 import { C, radius, space } from '@/theme';
 
 type Props = ComponentProps<typeof SearchField> & {
-  scanLabel: string;
+  /** Có quét mã thì truyền cả nhãn và hàm mở máy quét. Danh sách không quét được thì bỏ cả hai. */
+  scanLabel?: string;
   scanTestID?: string;
-  onScan: () => void;
+  onScan?: () => void;
   filterLabel: string;
   filtered: boolean;
   onFilter: () => void;
@@ -19,16 +20,16 @@ const button = {
   borderRadius: radius.m, borderWidth: 1, borderColor: C.border,
 } as const;
 
-export function DoctorSearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered, onFilter, ...input }: Props) {
+export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered, onFilter, ...input }: Props) {
   return (
     <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
         <SearchField placeholder="Tìm theo mã" {...input} />
       </View>
-      <Pressable testID={scanTestID} accessibilityRole="button" accessibilityLabel={scanLabel}
+      {onScan && <Pressable testID={scanTestID} accessibilityRole="button" accessibilityLabel={scanLabel}
         style={({ pressed }) => [button, pressed && { backgroundColor: C.primarySoft }]} onPress={onScan}>
         <Ionicons name="barcode-outline" size={26} color={C.primary} />
-      </Pressable>
+      </Pressable>}
       <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel={filterLabel}
         style={({ pressed }) => [button, (filtered || pressed) && { backgroundColor: C.primarySoft }]} onPress={onFilter}>
         <Ionicons name="options-outline" size={24} color={C.primary} />

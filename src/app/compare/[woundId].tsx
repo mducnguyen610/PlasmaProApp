@@ -63,7 +63,7 @@ export default function Compare() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+      <Screen header={<Header back help={me.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
         <Empty icon="images-outline" text={byVisit ? 'Cần hai lần khám có ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
@@ -87,7 +87,7 @@ export default function Compare() {
       <Screen
         header={<Header back title={byVisit ? (picking === 0 ? 'Chọn lần khám trước' : 'Chọn lần khám sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
-        <Muted>{`Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).`}</Muted>
+        <Muted>{me?.role === 'doctor' ? `Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
         {/* 08/12/2026: so sánh lần khám nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
         {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
@@ -109,6 +109,8 @@ export default function Compare() {
   }
 
   const same = A.id === B.id;
+  // Lớp nhãn, hướng đầu và phương pháp đo là thông tin chuyên môn, chỉ hiện với bác sĩ.
+  const doctor = me?.role === 'doctor';
   // 15/12/2026: chỉ số đo bác sĩ đã xác nhận (confirmedArea); số AI/AR chưa xác nhận không dùng để so.
   const areaOf = (im: typeof A) => im.status === 'excluded' || im.setRole === 'supporting' || im.replacedBy
     ? null : im.frameFit === 'beyond' ? indepArea(im) : confirmedArea(im);
@@ -133,7 +135,7 @@ export default function Compare() {
 
   return (
     <Screen
-      header={<Header back title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
+      header={<Header back help={me.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
       footer={
         <BottomActionBar>
           {[A, B].map((im, i) => (
@@ -163,8 +165,8 @@ export default function Compare() {
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
-      </View> : !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
-      {hasOverlay(A) || hasOverlay(B) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
+      </View> : doctor && !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
+      {doctor && (hasOverlay(A) || hasOverlay(B)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
       {/* 15/12/2026: hai ảnh cạnh nhau (máy hẹp dưới 360: xếp dọc), nhãn Trước/Sau rõ, ngày chụp, nguồn ảnh, diện tích đã xác nhận;
           ảnh giữ tỉ lệ gốc, chạm ảnh mở trình xem phóng to. Mã ảnh chỉ ở nhãn đọc màn hình và màn chi tiết ảnh. */}
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 16 : 10 }}>
@@ -176,7 +178,7 @@ export default function Compare() {
             </View>
             <Pressable onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
               <View style={{ overflow: 'hidden', borderRadius: 14 }}>
-                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={overlay} rotate={i === 1 ? rotation : 0} />
+                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
                 <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
@@ -184,15 +186,15 @@ export default function Compare() {
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
               <Text style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
-              {areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
-              {areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}
+              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
+              {doctor && areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>
           </View>
         ))}
       </View>
       {expanded !== null && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setExpanded(null)}>
-        <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={overlay}
+        <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={doctor && overlay}
           title={`${expanded ? 'Sau' : 'Trước'} · ${w.code} · ${dayText(expanded ? B : A)}`}
           close={() => setExpanded(null)} swipe={step => setExpanded(Math.min(1, Math.max(0, expanded + step)))} />
       </Modal>}

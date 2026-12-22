@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Disclosure, TextLink } from '@/components/ui';
-import { methodLabel } from '@/lib/areaProgress';
-import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
+import { TextLink } from '@/components/ui';
+import { recordMoment } from '@/lib/activityGroups';
+import { TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { DeviceSession, Evaluation, WoundImage } from '@/lib/types';
 import { C, T } from '@/theme';
@@ -17,7 +17,6 @@ const SESSION_STATUS = { completed: 'Đủ thời gian', interrupted: 'Bị ng�
 /**
  * P2-07a (R2-07): dòng thời gian CHỈ của một vết thương, chỉ đọc. Gồm lần đo và ảnh chưa đo (từ WoundImage),
  * nhận xét của bác sĩ đã công bố, buổi điều trị có woundId đúng vết. Buổi không gắn vết không đưa vào (A26).
- * Mặc định thu gọn, 10 mục gần nhất, "Xem thêm".
  */
 type TimelineInput = { images: WoundImage[]; evaluations: Evaluation[]; sessions: DeviceSession[]; doctorName: (id: string) => string | undefined };
 
@@ -29,29 +28,29 @@ export function woundTimelineItems({ images, evaluations, sessions, doctorName }
       // Người phụ trách: chỉ ghi khi uploadedBy là tài khoản có thật; không đoán.
       const by = doctorName(im.uploadedBy);
       return im.status === 'labeled' && im.areaCm2 !== null
-        ? { key: 'i' + im.id, at: date ?? '', icon: 'analytics-outline', kind: 'Lần đo', text: `Đo ${formatAreaDisplay(im.areaCm2)}`, sub: [date ? fmtDate(date) : 'Ngày chụp chưa rõ', methodLabel(im.measureMethod), by].filter(Boolean).join(' · '), imageId: im.id }
-        : { key: 'i' + im.id, at: date ?? '', icon: 'image-outline', kind: 'Ảnh', text: 'Ảnh, chưa có số đo', sub: [date ? fmtDate(date) : 'Ngày chụp chưa rõ', by].filter(Boolean).join(' · '), imageId: im.id };
+        ? { key: 'i' + im.id, at: date ?? '', icon: 'analytics-outline', kind: 'Lần đo', text: `Ảnh, diện tích ${formatAreaDisplay(im.areaCm2)}`, sub: by, imageId: im.id }
+        : { key: 'i' + im.id, at: date ?? '', icon: 'image-outline', kind: 'Ảnh', text: 'Ảnh, chưa đo', sub: by, imageId: im.id };
     }),
-    ...evaluations.map((e): Item => ({ key: 'e' + e.id, at: e.date, icon: 'clipboard-outline', kind: 'Nhận xét', text: `Nhận xét của bác sĩ: ${TREND[e.trend].label.toLowerCase()}`, sub: `${fmtDate(e.date)} · ${doctorName(e.doctorId) ?? 'Bác sĩ'}`, evaluation: { id: e.id, woundId: e.woundId } })),
-    ...sessions.map((s): Item => ({ key: 's' + s.sessionId + s.start, at: s.start, icon: 'flash-outline', kind: 'Buổi điều trị', text: `Buổi điều trị ${s.durationMin} phút`, sub: `${fmtDateTime(s.start)} · ${SESSION_STATUS[s.status]}` })),
+    ...evaluations.map((e): Item => ({ key: 'e' + e.id, at: e.date, icon: 'clipboard-outline', kind: 'Nhận xét', text: `Nhận xét của bác sĩ: ${TREND[e.trend].label.toLowerCase()}`, sub: doctorName(e.doctorId) ?? 'Bác sĩ', evaluation: { id: e.id, woundId: e.woundId } })),
+    ...sessions.map((s): Item => ({ key: 's' + s.sessionId + s.start, at: s.start, icon: 'flash-outline', kind: 'Phiên điều trị', text: `Phiên điều trị ${s.durationMin} phút`, sub: SESSION_STATUS[s.status] })),
   ].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
 }
 
-/** limit: số mục hiện trước khi bấm "Xem thêm" (mặc định 10; N05 dùng 5). expanded: hiện danh sách ngay, không bọc mục thu gọn (thẻ Lịch sử của bệnh nhân ở /wound-history). Mặc định như cũ. */
-export function WoundTimeline({ expanded, limit = 10, ...input }: TimelineInput & { expanded?: boolean; limit?: number }) {
+/** limit: số mục hiện trước khi bấm "Xem thêm". onPhoto: mở ảnh ở thẻ Ảnh của cùng hồ sơ vết. */
+export function WoundTimeline({ limit = 10, today, onPhoto, ...input }: TimelineInput & { limit?: number; today: string; onPhoto: (imageId: string) => void }) {
   const [all, setAll] = useState(false);
   const items = woundTimelineItems(input);
   const shown = all ? items : items.slice(0, limit);
-  const list = (
+  return (
     <>
-      {items.length === 0 && expanded ? <Text style={{ color: C.textSoft }}>Chưa có mục nào.</Text> : null}
+      {items.length === 0 ? <Text style={{ color: C.textSoft }}>Chưa có mục nào.</Text> : null}
       {shown.map((it, i) => {
         const body = (
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Ionicons name={it.icon} size={22} color={C.textSoft} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ color: C.text, fontWeight: '600' }}>{it.text}</Text>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${it.kind} · ${it.sub ?? ''}`}</Text>
+              <Text style={{ color: C.textSoft, fontSize: T.small }}>{[it.at ? recordMoment(it.at, today) : 'Ngày chụp chưa rõ', it.sub].filter(Boolean).join(' · ')}</Text>
             </View>
             {it.imageId || it.evaluation ? <Ionicons name="chevron-forward" size={18} color={C.textFaint} /> : null}
           </View>
@@ -60,19 +59,13 @@ export function WoundTimeline({ expanded, limit = 10, ...input }: TimelineInput 
         // Nhận xét mở màn chi tiết bản ghi (cùng màn "Xem đầy đủ"); buổi điều trị chỉ đọc tại chỗ (màn bản ghi buổi chỉ dành cho bác sĩ).
         if (it.evaluation) {
           const ev = it.evaluation;
-          return <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.kind}: ${it.text}, ${it.sub}. Mở chi tiết`} onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: ev.woundId, recordId: ev.id, loai: 'danh-gia' } })} style={style}>{body}</Pressable>;
+          return <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.text}, ${it.at ? recordMoment(it.at, today) : 'ngày chụp chưa rõ'}. Mở chi tiết`} onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: ev.woundId, recordId: ev.id, loai: 'danh-gia' } })} style={style}>{body}</Pressable>;
         }
         return it.imageId
-          ? <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.kind}: ${it.text}, ${it.sub}. Mở ảnh`} onPress={() => router.push({ pathname: '/images/[id]', params: { id: it.imageId! } })} style={style}>{body}</Pressable>
-          : <View key={it.key} testID="muc-lich-su" accessible accessibilityLabel={`${it.kind}: ${it.text}, ${it.sub}`} style={style}>{body}</View>;
+          ? <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.text}, ${it.at ? recordMoment(it.at, today) : 'ngày chụp chưa rõ'}. Mở ảnh`} onPress={() => onPhoto(it.imageId!)} style={style}>{body}</Pressable>
+          : <View key={it.key} testID="muc-lich-su" accessible accessibilityLabel={`${it.text}, ${it.at ? recordMoment(it.at, today) : 'ngày chụp chưa rõ'}`} style={style}>{body}</View>;
       })}
       {items.length > limit && <TextLink label={all ? 'Thu gọn' : `Xem thêm (${items.length - limit})`} onPress={() => setAll(!all)} />}
     </>
-  );
-  if (expanded) return list;
-  return (
-    <Disclosure icon="git-commit-outline" title={`Lịch sử vết thương (${items.length})`} summary={items[0] ? `Gần nhất: ${items[0].kind.toLowerCase()} ${items[0].sub?.split(' · ')[0] ?? ''}` : 'Chưa có mục nào'}>
-      {list}
-    </Disclosure>
   );
 }

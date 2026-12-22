@@ -3,7 +3,7 @@
  * Mỗi phiên theo lịch hôm nay của mọi vết là một dòng riêng (định danh bằng mã phác đồ và ngày); hai vết đến lịch cùng ngày thì
  * có hai dòng để bệnh nhân tự chọn, ứng dụng không chọn thay.
  * Bước tiếp theo của mỗi dòng phân biệt: Đọc phác đồ (phiên bản hoặc gia hạn chưa xác nhận đã đọc), Nạp phác đồ (máy chưa nhận
- * đúng phiên bản), Máy đã nhận cấu hình (lần nạp đã ACK khớp hồ sơ, vết, phiên bản và còn đủ điều kiện bắt đầu), Đang thực hiện.
+ * đúng phiên bản), Máy đã nhận phác đồ (lần nạp đã ACK khớp hồ sơ, vết, phiên bản và còn đủ điều kiện bắt đầu), Đang thực hiện.
  * Không thêm quy tắc lâm sàng: khung giờ chỉ hiện nếu bác sĩ đã đặt.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
@@ -29,7 +29,7 @@ export interface TodayTask {
 export const STEP_LABEL: Record<TodayStep, string> = {
   read: 'Đọc phác đồ',
   load: 'Nạp phác đồ',
-  loaded: 'Máy đã nhận cấu hình',
+  loaded: 'Máy đã nhận phác đồ',
   running: 'Đang thực hiện',
   done: 'Đã xong',
   closed: 'Không cần làm',

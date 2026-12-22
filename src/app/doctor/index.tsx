@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
-import { HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
-import { DoctorTabActions } from '@/components/DoctorTabActions';
+import { HomeAlert, HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
+import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { matchesCode } from '@/lib/patientIdentity';
 import { Screen, SearchField, TextLink, Muted, LookupRow, ListCard, LinkRow, SectionTitle } from '@/components/ui';
@@ -41,7 +41,7 @@ export default function DoctorHome() {
   return (
     <Screen rememberScroll={searching ? 'search' : 'home'} header={
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
-        <DoctorTabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
+        <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
             { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } }), testID: 'menu-may-loi' },
@@ -80,14 +80,9 @@ export default function DoctorHome() {
         ))}
         {found.length > limit && <TextLink label="Xem thêm" onPress={() => setLimit(n => n + 10)} />}
       </View> : <>
-        {tasks.reports.length > 0 && <Pressable accessibilityRole="button" testID="canh-bao-bao-cao"
-          onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48, backgroundColor: C.amberSoft, padding: space.m, borderRadius: radius.card }}>
-          <Ionicons name="warning-outline" size={22} color={C.amber} />
-          <Text style={{ color: C.amber, flex: 1, fontSize: T.body, fontWeight: '700' }}>{`${tasks.reports.length} báo cáo bất thường chưa xử lý`}</Text>
-          <Ionicons name="chevron-forward" size={18} color={C.amber} />
-        </Pressable>}
-        <HomeTiles tiles={tiles} compact />
+        {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
+          onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
+        <HomeTiles tiles={tiles} />
         {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>

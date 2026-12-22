@@ -136,10 +136,10 @@ const rec = (id, name, pass, detail = '') => { results.push({ id, name, pass, de
     // Nhấn nhầm quay lại, rồi chọn ở lại.
     // Stage 7 (PR 57) đổi hộp thoại window.confirm thành khung hỏi trong chân màn (data-testid="leave-ask"); Stage 8 cập nhật ca này theo giao diện đã duyệt.
     const askBox = () => p.locator('[data-testid="leave-ask"]:visible');
-    const stay = async () => { await p.getByText('Ở lại màn theo dõi', { exact: true }).last().click(); await p.waitForTimeout(300); };
+    const stay = async () => { await p.getByText('Ở lại', { exact: true }).last().click(); await p.waitForTimeout(300); };
     p.answer = false; const n1 = p.dialogs.length;
     await p.locator('[aria-label="Quay lại"]:visible').first().click(); await p.waitForTimeout(800);
-    const asked = (await askBox().count()) > 0 && (await askBox().getByText('Rời màn theo dõi?').count()) > 0 && p.dialogs.length === n1;
+    const asked = (await askBox().count()) > 0 && (await askBox().getByText('Rời màn hình theo dõi?').count()) > 0 && p.dialogs.length === n1;
     await stay();
     const stayed = await has(p, 'Đang điều trị, còn lại') && (await askBox().count()) === 0;
     const stopVisible = await p.getByText('Dừng điều trị').isVisible();

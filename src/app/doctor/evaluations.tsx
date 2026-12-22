@@ -1,12 +1,12 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
-import { DoctorSearchRow } from '@/components/DoctorSearchRow';
+import { SearchRow } from '@/components/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { DoctorTabActions } from '@/components/DoctorTabActions';
+import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { LookupRow, Empty, Header, Screen, Segmented } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
@@ -91,7 +91,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     : done ? 'Chưa có phiếu đánh giá nào được lưu.'
     : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
-  const menu = <DoctorTabActions topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
+  const menu = <TabActions topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
     label={remind ? 'Thao tác khác trong mục Đánh giá, có khảo sát cần thực hiện' : 'Thao tác khác trong mục Đánh giá'}
     items={survey && survey.status !== 'none' ? [{
       label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
@@ -100,7 +100,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'),
     }]} />;
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
-    <DoctorSearchRow label="Lọc theo mã bệnh nhân" value={q}
+    <SearchRow label="Lọc theo mã bệnh nhân" value={q}
           onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />

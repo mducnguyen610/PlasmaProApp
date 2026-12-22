@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Options } from '@/components/assessment/CriteriaParts';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, Header, Muted, Notice, Screen, Section, SectionTitle, Segmented } from '@/components/ui';
 import { catalogAt, catalogList, catalogName, currentCatalog } from '@/lib/criteriaCatalog';
 import {
   campaignsOf, canManageSurvey, likertResults, minLockReason, responseRate, LIKERT_LEVELS, OPEN_FIELDS, pct, placementResults, submittedResponses, surveyCsv, campaignUsage,
@@ -15,7 +15,7 @@ import { exportTextFile } from '@/lib/export';
 import { experienceCsv } from '@/lib/experienceSurvey';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { C, numeric, radius, T } from '@/theme';
+import { bar, C, numeric, radius, space, T } from '@/theme';
 
 /**
  * 16/12/2026 (biên bản 15/12/2026, mục VIII): "Khảo sát tiêu chí" cho quản trị viên.
@@ -94,12 +94,12 @@ export default function AdminSurvey() {
           </Disclosure>
         </View> : null}
         <Muted>{`Mỗi tài khoản đủ điều kiện chỉ được tính một lần, theo khoa ở lần gửi đầu tiên. Không tính tài khoản bị khóa trước khi gửi phản hồi. Số lượt gửi được thống kê riêng.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text style={[{ flex: 1, minWidth: 160, color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
-          {c.status === 'open' && !minLockReason(data, c) ? <>
-            <Button label="Giảm" icon="remove" variant="secondary" disabled={c.minEvaluations <= 1} onPress={() => void run(() => setSurveyCampaignMin(c.id, c.minEvaluations - 1), 'Đã cập nhật số phiếu tối thiểu.')} style={{ paddingHorizontal: 12 }} />
-            <Button label="Tăng" icon="add" variant="secondary" onPress={() => void run(() => setSurveyCampaignMin(c.id, c.minEvaluations + 1), 'Đã cập nhật số phiếu tối thiểu.')} style={{ paddingHorizontal: 12 }} />
-          </> : null}
+        <View style={{ gap: space.s }}>
+          <Text style={[{ color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
+          {c.status === 'open' && !minLockReason(data, c) ? <View style={{ flexDirection: 'row', gap: space.s }}>
+            <Button label="Giảm" icon="remove" variant="secondary" disabled={c.minEvaluations <= 1} onPress={() => void run(() => setSurveyCampaignMin(c.id, c.minEvaluations - 1), 'Đã cập nhật số phiếu tối thiểu.')} style={{ flex: 1 }} />
+            <Button label="Tăng" icon="add" variant="secondary" onPress={() => void run(() => setSurveyCampaignMin(c.id, c.minEvaluations + 1), 'Đã cập nhật số phiếu tối thiểu.')} style={{ flex: 1 }} />
+          </View> : null}
         </View>
         {minLockReason(data, c) ? <View testID={`dot-${c.id}-khoa-dieu-kien`}><Notice icon="lock-closed-outline" tone="gray">{minLockReason(data, c)!}</Notice></View> : null}
         {c.status === 'open'
@@ -148,7 +148,7 @@ export default function AdminSurvey() {
           <Muted>{'Tỷ lệ tính trên số phản hồi hợp lệ (đã trả lời, trừ "Chưa đủ cơ sở nhận xét").'}</Muted>
           {rows.filter((r) => r.tier === tier).map((r) => <View key={r.criterionId} testID={`kq-${r.criterionId}`} style={{ gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ color: C.text, fontWeight: '600' }}>{r.name}</Text>
-            <StackBar parts={[{ n: r.core, color: C.primary }, { n: r.extra, color: C.green }, { n: r.remove, color: C.red }]} total={r.valid} />
+            <StackBar parts={[{ n: r.core, color: C.primary }, { n: r.extra, color: C.brandMint }, { n: r.remove, color: C.red }]} total={r.valid} />
             <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Cốt lõi ${r.core}/${r.valid} (${fmtPct(r.core, r.valid)}) · Bổ sung ${r.extra}/${r.valid} (${fmtPct(r.extra, r.valid)}) · Loại bỏ ${r.remove}/${r.valid} (${fmtPct(r.remove, r.valid)})`}</Text>
             <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Hợp lệ ${r.valid} · Chưa đủ cơ sở ${r.noBasis} · Đã trả lời ${r.answered}/${responses.length}`}</Text>
             {r.notes.length ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Ghi chú: ${r.notes.join(' | ')}`}</Text> : null}
@@ -206,22 +206,22 @@ export default function AdminSurvey() {
   })();
 
   const ux = (data.experienceResponses ?? []).filter(x => x.submittedAt);
-  return <Screen header={<Header back title="Khảo sát và góp ý" subtitle="Đợt khảo sát, kết quả, thống kê sử dụng" />}>
+  return <Screen header={<Header back help="survey" title="Khảo sát và góp ý" />}>
     <Notice icon="phone-portrait-outline" tone="gray">Kết quả chỉ gồm dữ liệu lưu trên thiết bị này. Đây là thống kê mô tả, không dùng để kết luận chung.</Notice>
-    <Card style={{ gap: 8 }}>
-      <Text style={{color: C.text, fontWeight: '700'}}>Trải nghiệm ứng dụng · {ux.length} lượt</Text>
+    <Section title="Trải nghiệm ứng dụng"><Card>
+      <Text style={{ color: C.text }}>{ux.length ? `${ux.length} lượt góp ý` : 'Chưa có góp ý nào.'}</Text>
       {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}
       {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(
         () => exportTextFile('trai-nghiem-' + Date.now() + '.csv', experienceCsv(ux)), 'Đã xuất phản hồi trải nghiệm.')} />}
-    </Card>
-    <Text style={{color: C.text, fontWeight: '700'}}>Khảo sát bộ tiêu chí</Text>
+    </Card></Section>
+    <SectionTitle>Khảo sát bộ tiêu chí</SectionTitle>
     <Segmented value={view} onChange={setView} options={[{ value: 'campaigns', label: 'Đợt' }, { value: 'results', label: 'Kết quả' }, { value: 'usage', label: 'Sử dụng' }]} />
     {view !== 'campaigns' ? filters : null}
     {view === 'campaigns' ? campaignsView : view === 'results' ? resultsView : usageView}
   </Screen>;
 }
 
-const LIKERT_COLORS = ['#B42318', '#E8804B', '#98A2B3', '#4C8FD6', '#1F5FAD'];
+const LIKERT_COLORS = [bar.red, bar.amber, C.textFaint, C.brandMint, C.primary];
 
 function Stat({ label, value, testID }: { label: string; value: string; testID?: string }) {
   return <View testID={testID} style={{ flexGrow: 1, flexBasis: '45%', padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted, gap: 2 }}>

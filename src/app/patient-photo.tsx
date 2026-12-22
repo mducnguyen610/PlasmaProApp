@@ -4,19 +4,21 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
+import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { IssueNotice } from '@/components/RecordParts';
-import { BottomActionBar, Button, Card, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
+import { BottomActionBar, Button, Card, Empty, Header, InfoRow, LinkRow, ListCard, Muted, Notice, Screen, Section } from '@/components/ui';
 import { deviceWarnings, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
 import { SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
-import { fmtDateTime } from '@/lib/format';
+import { recordMoment } from '@/lib/activityGroups';
 import { notify } from '@/lib/dialog';
 import { issue } from '@/lib/errorCatalog';
 import { pickPhoto, type PickedPhoto } from '@/lib/photos';
 import { useLookups, useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { woundShortName } from '@/lib/woundLocation';
+import { C, space } from '@/theme';
 
 /**
  * Giai đoạn B (CN2 A9): bệnh nhân chụp ảnh vết sau một phiên điều trị tại nhà. Ảnh gắn đúng phiên (DeviceSession.sessionId)
@@ -29,6 +31,7 @@ export default function PatientPhoto() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const { me, data, addImage, sendPatientImage } = useStore();
   const { patient, wound, ownerOf, account } = useLookups();
+  const today = useActivityDay();
   const p = patient(me?.patientId);
   const ses = data.sessions.find((s) => s.sessionId === sessionId);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
@@ -41,18 +44,28 @@ export default function PatientPhoto() {
   const allowLeave = useDiscardGuard(photo !== null && !savedId);
 
   if (me?.role !== 'patient' || !p) return <NoAccess />;
+  // Mở từ menu (không kèm phiên): chọn phiên trước, chỉ gồm phiên của chính bệnh nhân đã gắn vết thương.
+  if (!sessionId) {
+    const own = data.sessions.filter((s) => ownerOf(s) === p.id && !!s.woundId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
+    return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p.code }} />}>
+      {own.length ? <Section title="Chọn phiên điều trị" testID="chon-phien"><ListCard>
+        {own.map((s) => { const x = wound(s.woundId); return <LinkRow key={s.sessionId} testID={`chon-phien-${s.sessionId}`} icon="camera-outline" tone="blue" title={recordMoment(s.start, today)}
+          sub={x ? `${woundShortName(x)} · ${x.code}` : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
+      </ListCard></Section> : <Empty icon="camera-outline" text="Chưa có phiên điều trị nào để lưu ảnh." />}
+    </Screen>;
+  }
   if (!ses || ownerOf(ses) !== p.id) return <NoAccess notFound />;
   const woundId = ses.woundId;
   const w = wound(woundId);
 
   const pick = async (source: 'camera' | 'library') => {
     try { const r = await pickPhoto(source); if (r) setPhoto(r); }
-    catch { notify('Không đọc được ảnh', 'Vui lòng chọn lại ảnh.'); }
+    catch { notify('Không đọc được ảnh', 'Hãy chọn lại ảnh.'); }
   };
   const saved = savedId ? data.images.find((i) => i.id === savedId) : undefined;
   const state = saved ? sendStateOf(saved) : null;
   const doctor = account(p.doctorId);
-  const contact = doctor ? `bác sĩ ${doctor.name}` : 'bác sĩ hoặc cơ sở điều trị';
+  const contact = doctor ? doctor.name : 'bác sĩ hoặc cơ sở điều trị';
   // Lưu trên máy trước (một lần), rồi gửi. Gửi lại chỉ gửi ảnh đã lưu, không tạo ảnh mới.
   const send = async () => {
     if (!photo || !woundId || lock.current) return;
@@ -74,8 +87,9 @@ export default function PatientPhoto() {
   };
 
   return (
-    <Screen header={<Header back title="Ảnh sau điều trị" subtitle="Ảnh chỉ lưu trên thiết bị này" />}
-      footer={<View style={{ gap: 8 }}>
+    <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị"
+      identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa xác định vết thương' }} />}
+      footer={<View style={{ gap: space.s }}>
         {saved ? <BottomActionBar>
             {state === 'failed' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} onPress={send} /> : null}
             <Button label="Xong" icon="checkmark" variant="primary" disabled={busy} onPress={() => router.back()} />
@@ -83,39 +97,38 @@ export default function PatientPhoto() {
           : photo
           ? <BottomActionBar>
             <Button label="Chọn lại" variant="secondary" disabled={busy} onPress={() => setPhoto(null)} />
-            <Button label="Lưu ảnh" icon="save-outline" loading={busy} disabled={!woundId} reason="Phiên chưa xác định được vết thương." onPress={send} />
+            <Button label="Lưu ảnh" icon="save-outline" loading={busy} disabled={!woundId} reason="Phiên này chưa gắn với vết thương nào." onPress={send} />
           </BottomActionBar>
           : !woundId ? null : <BottomActionBar>
-            <Button label="Chọn ảnh có sẵn" icon="images-outline" variant="secondary" onPress={() => void pick('library')} />
+            <Button label="Chọn ảnh" icon="images-outline" variant="secondary" onPress={() => void pick('library')} />
             <Button label="Chụp ảnh" icon="camera" onPress={() => void pick('camera')} />
           </BottomActionBar>}
       </View>}>
       <Card>
-        <InfoRow label="Phiên điều trị" value={fmtDateTime(ses.start)} />
+        <InfoRow label="Phiên điều trị" value={recordMoment(ses.start, today)} />
         <InfoRow label="Thời lượng" value={`${ses.durationMin} phút`} />
-        <InfoRow label="Vết thương" value={w ? `${w.code}: ${w.location}` : 'Chưa xác định'} />
-        {ses.planVersion ? <InfoRow label="Phác đồ áp dụng" value={`Phiên bản ${ses.planVersion}`} /> : null}
       </Card>
-      {!woundId && <Notice icon="link-outline">Chưa thể lưu ảnh. Vui lòng chờ bác sĩ xác định vết thương của phiên này.</Notice>}
+      {!woundId && <Notice icon="link-outline">Chưa lưu được ảnh vì phiên này chưa gắn với vết thương nào. Hãy liên hệ bác sĩ.</Notice>}
       {device ? deviceWarnings(device).map((c) => <IssueNotice key={c} code={c} />) : null}
-      {saved && state ? <View testID="trang-thai-gui" style={{ gap: 8 }}>
+      {saved && state ? <View testID="trang-thai-gui" style={{ gap: space.s }}>
         <Notice tone={state === 'sent' || state === 'saved_local' ? 'green' : state === 'failed' ? 'red' : state === 'sending' ? 'blue' : 'amber'} icon={state === 'failed' ? 'alert-circle-outline' : state === 'sending' ? 'time-outline' : 'checkmark-circle-outline'}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{state === 'sending' ? 'Đang xử lý' : SEND_STATE_LABEL[state]}</Text>
           {'\n'}
-          <Text style={{ color: C.textBody }}>{state === 'sent' ? 'Nơi nhận đã xác nhận nhận được ảnh.' : state === 'sending' ? 'Vui lòng giữ ứng dụng mở.' : 'Ảnh chỉ lưu trên thiết bị này. Ứng dụng không gửi ảnh đến bác sĩ.'}</Text>
+          <Text style={{ color: C.textBody }}>{state === 'sent' ? 'Nơi nhận đã xác nhận nhận được ảnh.' : state === 'sending' ? 'Hãy giữ ứng dụng mở.' : 'Ảnh chỉ lưu trên thiết bị này. Ứng dụng không gửi ảnh đến bác sĩ.'}</Text>
         </Notice>
         {state === 'failed' ? <IssueNotice code="send_failed" actions={['resend']} onAction={{ resend: () => void send() }} /> : null}
       </View> : null}
       {photo
         ? <PhotoPreview source={{ uri: photo.uri }} title="Ảnh vừa chọn" label="Phóng to ảnh vừa chọn" />
-        : <Notice tone="blue" icon="camera-outline">Chụp thẳng vết thương, đủ sáng, cách khoảng 30 cm, lau sạch ống kính trước khi chụp.</Notice>}
+        : <Notice tone="blue" icon="camera-outline">Chụp thẳng vết thương, đủ sáng, cách khoảng 30 cm. Lau sạch ống kính trước khi chụp.</Notice>}
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
-      <Card testID="huong-dan-tai-nha" style={{ gap: 4 }}>
-        <Text style={{ color: C.text, fontWeight: '700' }}>Lưu ý khi chụp tại nhà</Text>
-        <Muted>• Nếu cần bác sĩ xem ảnh, hãy liên hệ trực tiếp.</Muted>
-        <Muted>{`• Vết thương đau hơn, sưng đỏ, chảy dịch hay có mùi bất thường, hãy liên hệ ${contact}.`}</Muted>
-        <Muted>• Hãy tái khám đúng hẹn. Việc lưu ảnh không thay thế lần khám.</Muted>
-      </Card>
+      <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
+        <Card>
+          <Text style={{ color: C.textBody }}>Ảnh chỉ lưu trên thiết bị này. Nếu cần bác sĩ xem ảnh, hãy liên hệ trực tiếp.</Text>
+          <Text style={{ color: C.textBody }}>{`Vết thương đau hơn, sưng đỏ, chảy dịch hoặc có mùi bất thường: hãy liên hệ ${contact}.`}</Text>
+          <Muted>Lưu ảnh không thay thế lần khám. Hãy tái khám đúng hẹn.</Muted>
+        </Card>
+      </Section>
     </Screen>
   );
 }

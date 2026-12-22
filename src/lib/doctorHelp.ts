@@ -3,17 +3,9 @@ import { iosDemoScan } from './barcodeVault';
 import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
+import type { Lesson } from './helpBook';
 
 export const doctorIssues = ISSUES.filter(issue => issue.who !== 'patient');
-
-type Lesson = {
-  title: string;
-  quick: readonly [string, string, string];
-  purpose: string;
-  steps: readonly string[];
-  result: string;
-  note: string;
-};
 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
@@ -640,12 +632,11 @@ export const groups = [
   ['Lỗi thường gặp', 'help-buoy-outline', ['errors']],
 ] as const satisfies readonly (readonly [string, string, readonly Topic[]])[];
 
-export function findHelp(query: string) {
-  const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
-  const q = fold(query.trim());
-  return groups.flatMap(([title, , ids]) => ids.filter(id => {
-    const { title: name, quick, purpose, steps, result, note } = lessons[id];
-    const issues = id === 'errors' ? doctorIssues.flatMap(x => [x.problem, x.meaning, x.fix]) : [];
-    return fold([title, name, ...quick, purpose, ...steps, result, note, ...issues].join(' ')).includes(q);
-  }));
-}
+/** Bài liên quan, hiện ở cuối hướng dẫn theo màn. */
+export const related: Partial<Record<Topic, readonly Topic[]>> = {
+  devices: ['deviceLog'], deviceLog: ['devices', 'errors'],
+  capture: ['visit', 'draft', 'storage'], select: ['visit'], visit: ['draft'], set: ['photo', 'draft'], photo: ['set', 'edit'],
+  fit: ['photo'], calib: ['tools'], target: ['tools'], head: ['tools'], outline: ['tools', 'draft'],
+  tissue: ['region', 'tools', 'draft'], review: ['draft', 'storage'], edit: ['region', 'draft'],
+  album: ['photo', 'visitDetail'], visitDetail: ['visit', 'photo'], wound: ['position', 'visitDetail'],
+};

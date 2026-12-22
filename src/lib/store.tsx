@@ -1617,7 +1617,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
     if (actor.role === 'patient') {
       if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được nhật ký cho hồ sơ của mình.');
-    } else throw new Error('Chỉ bệnh nhân nạp liệu trình xuống máy của mình. Bác sĩ không điều khiển thiết bị.');
+    } else throw new Error('Chỉ bệnh nhân nạp phác đồ xuống máy của mình. Bác sĩ không điều khiển thiết bị.');
     // Giai đoạn B (AU-04): chỉ ghi lần nạp của phiên bản bệnh nhân đã xác nhận đọc. Điều kiện "đang áp dụng" kiểm trước khi gửi
     // (loadBlockerNow); ở đây ghi đúng sự việc máy đã trả lời, kể cả khi bác sĩ vừa ban hành phiên bản mới trong lúc chờ ACK.
     const d0 = dataRef.current;

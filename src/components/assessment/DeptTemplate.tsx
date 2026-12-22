@@ -9,7 +9,7 @@ import {
   criterionValues, ITEM_STATE_LABEL, itemState, resultText, type CustomAssessment, type DeptCriterion, type ItemResult,
 } from '@/lib/deptTemplate';
 import { PWAT_MAX } from '@/lib/pwat';
-import { C, T, doctorGroup } from '@/theme';
+import { C, T, groupCard } from '@/theme';
 
 /**
  * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
@@ -24,7 +24,7 @@ export type Scale = 'push' | 'pwat' | 'dept';
  */
 export const PUSH_UNAVAILABLE = 'Chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
 
-const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, ...doctorGroup } as const;
+const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, ...groupCard } as const;
 
 function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string; onPress: () => void; testID: string }) {
   return (

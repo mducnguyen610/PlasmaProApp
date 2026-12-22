@@ -8,10 +8,9 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { useConnectionLog } from '@/components/useConnectionLog';
 import { needsPatientAck } from '@/lib/planVersion';
 import { Text } from '@/components/Text';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { DeviceStatusBar } from '@/components/DeviceStatus';
 import { LiveHeader, LiveParams, LiveStatus, SessionOrb, StopPill } from '@/components/LiveSession';
-import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Header, InfoRow, Muted, Notice, Screen, Section } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtRemaining, SESSION_LABEL } from '@/lib/device/labels';
@@ -34,7 +33,7 @@ import { woundShortName } from '@/lib/woundLocation';
 const STALE_AFTER_SEC = 5;
 
 export default function SessionMonitor() {
-  // linkId (27/11/2026): lần nạp màn Nạp liệu trình vừa thực hiện; phiên gắn với đúng lần nạp đó nếu máy chưa nhận lần nạp nào khác.
+  // linkId (27/11/2026): lần nạp màn Chuẩn bị phiên vừa thực hiện; phiên gắn với đúng lần nạp đó nếu máy chưa nhận lần nạp nào khác.
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; linkId?: string }>();
   const { data, me, recordDeviceSession, setSessionLive, startBlockerNow } = useStore();
   const { patient, wound, device, coursePlan } = useLookups();
@@ -148,7 +147,7 @@ export default function SessionMonitor() {
   const [liveFooterH, setLiveFooterH] = useState(0);
   const [liveRestH, setLiveRestH] = useState(0);
 
-  // Giai đoạn B (AU-03): chỉ bệnh nhân kết nối máy, nạp liệu trình và theo dõi phiên. Bác sĩ xem lịch sử phiên ở hồ sơ và thiết bị.
+  // Giai đoạn B (AU-03): chỉ bệnh nhân kết nối máy, nạp phác đồ và theo dõi phiên. Bác sĩ xem lịch sử phiên ở hồ sơ và thiết bị.
   if (!p || !canView || me?.role !== 'patient') return <NoAccess />;
 
   const isPatient = me?.role === 'patient';
@@ -166,10 +165,10 @@ export default function SessionMonitor() {
   const deviceCode = p.deviceId ? device(p.deviceId)?.code ?? p.deviceId : null;
   const status = deviceStatusView({ linkState: link.state, sessionState: st?.state ?? null, sessionView: shown.view, readyToSend: null });
   const sessionText = !st ? 'Chưa nhận trạng thái' : unknownNow ? 'Không rõ' : SESSION_LABEL[st.state];
-  // Liệu trình của đợt (bác sĩ đã xác nhận), chỉ để đọc; máy không gửi lại thông số nên không ghi là "máy đang chạy".
+  // Phác đồ (bác sĩ đã xác nhận), chỉ để đọc; máy không gửi lại thông số nên không ghi là "máy đang chạy".
   const plan = w && w.patientId === p.id ? coursePlan(w.id, isPatient ? { patientView: true } : undefined) : undefined;
   const canStop = !!link.startSession && !!link.stopSession && link.state === 'connected' && st?.state === 'running';
-  // Stage 9B (S8-B07): máy giả lập chưa có liệu trình (ví dụ sau khi tải lại trang) thì không hiện nút Bắt đầu, nói rõ lý do.
+  // Stage 9B (S8-B07): máy giả lập chưa có phác đồ (ví dụ sau khi tải lại trang) thì không hiện nút Bắt đầu, nói rõ lý do.
   const startGate = simStartGate({ simControls: !!link.startSession && !!link.stopSession, connected: link.state === 'connected', running: st?.state === 'running', configLoaded: link.simConfigLoaded });
   // Giai đoạn B (AU-04): phiên bản mới chưa được xác nhận đọc thì không bắt đầu phiên trên máy giả lập.
   const ackMissing = needsPatientAck(plan);
@@ -197,15 +196,15 @@ export default function SessionMonitor() {
 
   const leaveAskBox = askOpen && (
         <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
-          <Text style={{ fontWeight: '700', color: C.text }}>Rời màn theo dõi?</Text>
+          <Text style={{ fontWeight: '700', color: C.text }}>Rời màn hình theo dõi?</Text>
           <Text style={{ color: C.text }}>{linkLost
             ? 'Đã mất kết nối với máy nên không biết máy còn đang điều trị hay không. Phiên này được ghi là "Chưa đủ dữ liệu".'
             : isPatient
-            ? 'Máy vẫn đang điều trị. Nếu rời màn này, buổi điều trị chỉ được ghi là "Chưa đủ dữ liệu" vì ứng dụng không nhận được kết quả cuối.'
+            ? 'Máy vẫn đang điều trị. Nếu rời màn hình này, phiên chỉ được ghi là “Chưa đủ dữ liệu” vì ứng dụng không nhận được kết quả cuối.'
             : 'Phiên đang chạy. Nếu rời màn này, phiên chỉ được ghi là "Chưa đủ dữ liệu".'}</Text>
-          <Muted>Rời màn không dừng máy.</Muted>
+          <Muted>Rời màn hình không làm máy dừng.</Muted>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Ở lại màn theo dõi" variant="secondary" onPress={() => setLeaveAsk(false)} style={{ flex: 1 }} />
+            <Button label="Ở lại" variant="secondary" onPress={() => setLeaveAsk(false)} style={{ flex: 1 }} />
             <Button label="Vẫn rời màn" variant="ghost" onPress={() => { setLeaveAsk(false); setLeaving(true); }} style={{ flex: 1 }} />
           </View>
         </View>
@@ -263,7 +262,7 @@ export default function SessionMonitor() {
             { label: 'Thời lượng', value: plan?.durationSec != null ? fmtDuration(plan.durationSec) : '–' },
           ]} />
           {saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
-          {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Buổi điều trị chưa đủ thời gian. ${saved.text}`}</Notice>}
+          {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị chưa đủ thời gian. ${saved.text}`}</Notice>}
         </View>
       </Screen>
     );
@@ -286,7 +285,7 @@ export default function SessionMonitor() {
       {!running && !linkLost && st?.state === 'done' && isPatient && justRecorded && (
         <Button label="Chụp ảnh vết sau điều trị" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: justRecorded.sessionId } })} />
       )}
-      {!running && st?.state === 'stopped' && isPatient && <Button label="Báo triệu chứng" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push('/report')} />}
+      {!running && st?.state === 'stopped' && isPatient && <Button label="Báo bất thường" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom', ...(w && w.patientId === p.id ? { woundId: w.id } : {}) } })} />}
       {!running && st?.state === 'error' && isPatient && <Button label="Báo sự cố thiết bị" variant="secondary" icon="construct-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />}
       {/* Phản hồi yêu cầu dừng đặt cuối chân màn: nút Dừng biến mất khi máy xác nhận, chỗ đó thành dòng thông báo,
           nên bấm thêm một lần vào chỗ cũ không mở màn khác hay bắt đầu phiên mới. */}
@@ -298,13 +297,12 @@ export default function SessionMonitor() {
   return (
     <Screen
       header={
-        <Header back title="Theo dõi phiên điều trị">
-          <DeviceStatusBar status={status} deviceCode={deviceCode} linkState={link.state} simulated={link.kind === 'simulated'} sessionText={sessionText} updatedAt={link.lastStatusAt} />
+        <Header back help="monitor" title="Theo dõi phiên điều trị"
+          identity={{ patient: p.code, ...(w && w.patientId === p.id ? { wound: w.code, location: woundShortName(w) } : { location: 'Chưa chọn vết thương' }) }}>
+          <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><DeviceStatusBar status={status} deviceCode={deviceCode} linkState={link.state} simulated={link.kind === 'simulated'} sessionText={sessionText} updatedAt={link.lastStatusAt} /></View>
         </Header>
       }
       footer={footer}>
-      {/* P0 G1 (ID-07): phiên được ghi theo vết thương này. */}
-      <ClinicalContext patient={p} wound={w && w.patientId === p.id ? w : null} />
       {lost && shown.view === 'lost' && <Notice tone="red">{st?.state === 'running' ? 'Mất kết nối với máy trong lúc phiên đang chạy. Hãy cắm lại cáp.' : 'Mất kết nối với máy. Hãy cắm lại cáp.'}</Notice>}
       {stale && <Notice>{`Chưa nhận trạng thái từ máy ${staleSec} giây. Kiểm tra cáp còn cắm chặt.`}</Notice>}
       {/* Stage 9A: bảng điều khiển phiên riêng cho thao tác thiết bị (không phải thẻ số liệu chung): phần trên nền navy hiện
@@ -344,9 +342,9 @@ export default function SessionMonitor() {
             <InfoRow label="Nhật ký ứng dụng" value={!saved ? 'Chưa ghi phiên này' : saved.kind === 'fail' ? 'Chưa ghi được' : saved.kind === 'done' ? 'Đã ghi (đủ thời gian)' : 'Đã ghi (gián đoạn)'} />
           </>
         )}
-        {!st && <Muted>Bắt đầu phiên trên máy. Giữ màn này mở tới khi xong để phiên được ghi lại.</Muted>}
+        {!st && <Muted>Bắt đầu phiên trên máy. Giữ màn hình này mở đến khi xong để phiên được ghi lại.</Muted>}
         {/* Chỉ thiết bị giả lập có nút bắt đầu trên ứng dụng. Nút này ở thân màn, không ở chỗ nút Dừng (chân màn). */}
-        {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã áp dụng phiên bản mới của đợt điều trị. Hãy đọc, xác nhận và nạp lại liệu trình trước khi điều trị.</Notice>}
+        {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
         {startGate.show && (startWhy || ackMissing) && (
           <View testID="ly-do-chua-bat-dau" style={{ gap: 6 }}>
@@ -356,7 +354,7 @@ export default function SessionMonitor() {
         {canStart && (
           <View style={{ gap: 6 }}>
             <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" onPress={requestStart} />
-            <Muted>Nút này thay cho thao tác trên máy, chỉ có với thiết bị giả lập.</Muted>
+            <Muted>Nút này chỉ có khi dùng máy giả lập. Với máy thật, hãy bấm nút bắt đầu trên máy.</Muted>
           </View>
         )}
         </View>
@@ -367,33 +365,34 @@ export default function SessionMonitor() {
         <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved.text}</Notice>
       )}
       {saved?.kind === 'interrupted' && st?.state !== 'stopped' && st?.state !== 'error' && (
-        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Buổi điều trị chưa đủ thời gian. ${saved.text}`}</Notice>
+        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị chưa đủ thời gian. ${saved.text}`}</Notice>
       )}
       {/* Việc tiếp theo sau khi phiên kết thúc (wireframe T02, P1 đến P3); nút đi kèm nằm ở chân màn. */}
       {st?.state === 'done' && isPatient && (
-        <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved?.kind === 'done' ? `Đã xong buổi điều trị hôm nay. ${saved.text}` : 'Đã xong buổi điều trị hôm nay.'}</Notice>
+        <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved?.kind === 'done' ? `Đã xong phiên điều trị. ${saved.text}` : 'Đã xong phiên điều trị.'}</Notice>
       )}
       {st?.state === 'stopped' && (
-        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Buổi điều trị dừng trước khi đủ thời gian.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Nếu do đau hoặc khó chịu, hãy báo bác sĩ.`}</Notice>
+        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị dừng trước khi đủ thời gian.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Nếu bạn đau hoặc khó chịu, hãy liên hệ bác sĩ.`}</Notice>
       )}
       {st?.state === 'error' && (
-        <Notice tone={semantic.danger.tone}>{`Máy báo lỗi.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Tắt máy, bật lại. Nếu vẫn lỗi, báo sự cố thiết bị.`}</Notice>
+        <Notice tone={semantic.danger.tone}>{`Máy báo lỗi.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Tắt máy rồi bật lại. Nếu vẫn lỗi, chạm “Báo sự cố thiết bị”.`}</Notice>
       )}
-      {/* Thiết bị và liệu trình của phiên: chỉ đọc. Thông số là của đợt bác sĩ đã xác nhận, không phải số máy gửi về. */}
-      <Card>
-        <SectionTitle icon="plasma-device">Thiết bị và liệu trình</SectionTitle>
-        <InfoRow label="Thiết bị" value={deviceCode ?? 'Chưa giao máy'} />
-        {plan ? (
-          <>
-            <InfoRow label="Mức năng lượng" value={plan.doseLevel != null ? `Mức ${plan.doseLevel}` : '–'} />
-            <InfoRow label="Chế độ điều trị" value={plan.treatmentMode ? modeLabel(plan.treatmentMode) : '–'} />
-            <InfoRow label="Thời gian mỗi lần điều trị" value={plan.durationSec != null ? fmtDuration(plan.durationSec) : '–'} />
-            <Muted>{`Theo đợt điều trị phiên bản ${plan.version}. Máy không gửi lại thông số này qua cáp.`}</Muted>
-          </>
-        ) : (
-          <Muted>{'Chưa chọn vết thương nên không hiện liệu trình. Mở màn này từ bước "Nạp liệu trình" để xem.'}</Muted>
-        )}
-      </Card>
+      {/* Máy và phác đồ của phiên: chỉ đọc. Thông số là của phác đồ bác sĩ đã xác nhận, không phải số máy gửi về. */}
+      <Section title="Phác đồ của phiên">
+        <Card>
+          <InfoRow label="Máy" value={deviceCode ?? 'Chưa giao máy'} />
+          {plan ? (
+            <>
+              <InfoRow label="Thời gian mỗi lần điều trị" value={plan.durationSec != null ? fmtDuration(plan.durationSec) : '–'} />
+              <InfoRow label="Mức năng lượng" value={plan.doseLevel != null ? `Mức ${plan.doseLevel}` : '–'} />
+              <InfoRow label="Chế độ điều trị" value={plan.treatmentMode ? modeLabel(plan.treatmentMode) : '–'} />
+              <Muted>{`Theo phác đồ phiên bản ${plan.version}. Đây không phải số máy gửi về.`}</Muted>
+            </>
+          ) : (
+            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy mở phiên từ Lịch điều trị.</Muted>
+          )}
+        </Card>
+      </Section>
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { ClinicalContext } from '@/components/ClinicalContext';
@@ -26,6 +26,8 @@ export default function WoundCourse() {
   const canView = useCanView(p);
   if (!w || !p) return <NoAccess notFound />;
   if (!canView) return <NoAccess />;
+  // Bệnh nhân có một màn phác đồ duy nhất (lịch, tiến độ, liều đã khóa).
+  if (me?.role === 'patient') return <Redirect href={{ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } }} />;
   const isDoctor = me?.role === 'doctor';
   const today = localDay();
   const plan = coursePlan(w.id, { patientView: !isDoctor });

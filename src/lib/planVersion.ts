@@ -147,7 +147,7 @@ export function loadBlocker(
   actor: { role: string; locked: boolean; patientId?: string } | null | undefined,
   input: { patientId: string; woundId: string; planId: string; deviceId: string; today?: string; changes?: SessionChange[] },
 ): string | null {
-  if (!actor || actor.locked || actor.role !== 'patient' || actor.patientId !== input.patientId) return 'Chỉ bệnh nhân của hồ sơ nạp được liệu trình.';
+  if (!actor || actor.locked || actor.role !== 'patient' || actor.patientId !== input.patientId) return 'Chỉ bệnh nhân của hồ sơ nạp được phác đồ.';
   const wound = d.wounds.find((w) => w.id === input.woundId);
   if (!wound || wound.patientId !== input.patientId) return 'Vết thương không thuộc hồ sơ của bạn.';
   const plan = d.plans.find((p) => p.id === input.planId);

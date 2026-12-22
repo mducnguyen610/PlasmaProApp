@@ -1,90 +1,102 @@
-import { confirmDanger, notify } from '@/lib/dialog';
-import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+
+import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-
-import { Button, Card, Divider, Chip, Disclosure, Header, InfoRow, Muted, Screen, SwitchRow, type IconName, PatientAvatar } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, SwitchRow, type IconName } from '@/components/ui';
+import { adminTasks } from '@/lib/adminTasks';
+import { ROLE_LABEL } from '@/lib/adminView';
 import { localDay } from '@/lib/course';
+import { confirmDanger, notify } from '@/lib/dialog';
+import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate } from '@/lib/format';
+import { patientTasks } from '@/lib/patientTasks';
 import { useStore } from '@/lib/store';
-import { C, T } from '@/theme';
+import { C, space, T } from '@/theme';
 
-
-/** Một dòng cài đặt: biểu tượng, tên, giá trị ngắn, mũi tên. Cao tối thiểu 52. */
-function SettingRow({ icon, title, value, onPress, last }: { icon: IconName; title: string; value?: string; onPress: () => void; last?: boolean }) {
+function Row({ icon, title, value, onPress, last }: { icon: IconName; title: string; value?: string; onPress?: () => void; last?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${title}, ${value}` : title}
+    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={value ? `${title}, ${value}` : title}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={22} color={C.primary} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.text, fontWeight: '600' }}>{title}</Text>
         {value ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{value}</Text> : null}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={C.textFaint} />
+      {onPress ? <Ionicons name="chevron-forward" size={20} color={C.textFaint} /> : null}
     </Pressable>
   );
 }
 
+/**
+ * Cài đặt dùng chung cho ba vai trò: thẻ tài khoản, thông báo, mục riêng của vai trò, thông tin ứng dụng, đăng xuất có hỏi lại.
+ */
 export function AccountScreen() {
   const { data, me, logout, resetDemo, setResearchConsent } = useStore();
+  const [askLogout, setAskLogout] = useState(false);
   if (!me) return null;
+  const doctor = me.role === 'doctor';
+  const total = doctor ? doctorTasks(data, me.id).total : me.role === 'admin' ? adminTasks(data).total : patientTasks(data, me.patientId).total;
+  const own = me.role === 'patient' ? data.patients.find((p) => p.id === me.patientId) : undefined;
+  const consent = !!own?.researchConsent;
+  const setConsent = async (v: boolean) => {
+    try { await setResearchConsent(v); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
+  };
+  const mine = doctor ? 'việc cần xử lý' : me.role === 'admin' ? 'việc đang chờ' : 'việc cần làm';
   return (
-    // 30/11/2026: bệnh nhân gọi mục này là Cài đặt (cùng tên với bác sĩ), có nút về Trang chủ. 01/12/2026: quản trị cũng vậy.
-    <Screen header={<Header home={me.role === 'admin' ? '/admin' : '/patient'} title="Cài đặt" />}>
-      <Card hero>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <PatientAvatar name={me.name.replace(/^(BS|KTV)\.?\s+/i, '')} size={52} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>{me.name}</Text>
-            <Text style={{ color: C.textSoft }}>@{me.username}{me.title ? ` · ${me.title}` : ''}</Text>
-          </View>
-        </View>
-        {me.role === 'doctor' && (
-          <InfoRow
-            label="Quyền xuất dữ liệu nghiên cứu"
-            value={<Chip label={me.researchAccess ? 'Được cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />}
-          />
-        )}
-        {/* Một thẻ: hồ sơ, các dòng cài đặt và (bệnh nhân) đồng ý nghiên cứu, tách bằng đường kẻ. */}
-        <Divider />
-        <View>
-        <SettingRow icon="shield-checkmark-outline" title="Điều khoản và quyền riêng tư" value={me.termsAcceptedAt ? `Đã đồng ý ${fmtDate(localDay(me.termsAcceptedAt))}` : 'Chưa đồng ý bản mới'} onPress={() => router.push('/terms')} />
-        {me.role === 'patient' && <SettingRow icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
-        {me.role === 'admin' && <SettingRow icon="help-circle-outline" title="Hướng dẫn và giải thích" onPress={() => router.push('/help')} />}
-        <SettingRow icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
-        </View>
-      {me.role === 'patient' && <>
-        <Divider />
-        <SwitchRow label="Dùng ảnh cho nghiên cứu" detail={data.patients.find(p => p.id === me.patientId)?.researchConsent ? 'Đang cho phép' : 'Không cho phép'} value={!!data.patients.find(p => p.id === me.patientId)?.researchConsent} onChange={async (v: boolean) => { try { await setResearchConsent(v); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); } }} />
-        <Disclosure title="Điều gì được chia sẻ?">
-          <Muted>Bạn có thể chọn chia sẻ ảnh. Chỉ những ảnh đã được bác sĩ kiểm tra và loại bỏ thông tin nhận dạng mới được chia sẻ.</Muted>
-          <Muted>Khi bạn rút lại sự đồng ý, ứng dụng sẽ ngừng chia sẻ ảnh mới. Các tệp đã tải không tự động được thu hồi.</Muted>
-        </Disclosure>
-      </>}
+    <Screen rememberScroll="settings" header={<Header back title="Cài đặt" help={doctor ? undefined : 'storage'} />}>
+      <Card style={{ gap: 8 }}>
+        {!doctor && <InfoRow label="Tài khoản" value={me.name} />}
+        <InfoRow label="Vai trò" value={`${ROLE_LABEL[me.role]} · Bản trình diễn`} />
+        {own && <InfoRow label="Mã hồ sơ" value={own.code} />}
+        {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
+        {me.role !== 'patient' && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
+        <Muted>Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.</Muted>
       </Card>
-
-      {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy, nên chỉ quản trị kỹ thuật được thấy. */}
-      {me?.role === 'admin' && <Card>
-        <Text style={{ fontWeight: '700', color: C.text }}>Bản trình diễn</Text>
-        <Muted>Dữ liệu chỉ lưu trên thiết bị này. Ứng dụng không đồng bộ với máy chủ.</Muted>
-        <Button
-          label="Khôi phục dữ liệu mô phỏng"
-          variant="secondary"
-          icon="refresh"
-          onPress={() => confirmDanger('Khôi phục dữ liệu', 'Mọi thay đổi trong bản demo sẽ mất.', resetDemo, 'Khôi phục')}
-        />
+      <Card style={{ paddingVertical: space.xs, gap: 0 }}>
+        <Row last={doctor} icon="notifications-outline" title="Thông báo" value={total ? `${total} ${mine}` : `Không có ${mine}`} onPress={() => router.push('/notifications')} />
+        {!doctor && <Row last={me.role === 'admin'} icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />}
+        {me.role === 'patient' && <Row last icon="play-circle-outline" title="Xem lại hướng dẫn lần đầu" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
+      </Card>
+      {own && <Card testID="dong-y-nghien-cuu">
+        <SwitchRow label="Dùng ảnh cho nghiên cứu" detail={consent ? 'Đang cho phép' : 'Không cho phép'} value={consent} onChange={setConsent} />
+        <Disclosure title="Ảnh được dùng như thế nào?">
+          <Muted>Chỉ dùng ảnh bác sĩ đã kiểm tra và đã bỏ thông tin nhận dạng.</Muted>
+          <Muted>Khi bạn tắt lựa chọn này, ứng dụng ngừng dùng ảnh mới. Tệp đã tải trước đó không tự thu hồi được.</Muted>
+        </Disclosure>
       </Card>}
-
-      <Button
-        label="Đăng xuất"
-        variant="danger"
-        icon="log-out-outline"
-        onPress={() => {
-          logout();
-          router.replace('/');
-        }}
-      />
+      <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
+        <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`Plasma Pro ${Constants.expoConfig?.version ?? ''}`}>
+          <InfoRow label="Ngôn ngữ" value="Tiếng Việt" />
+          <InfoRow label="Giao diện" value={doctor ? 'Sáng, trừ buồng chụp' : 'Sáng'} />
+          <InfoRow label="Thông báo trong ứng dụng" value="Luôn bật" />
+          <Row icon="shield-checkmark-outline" title="Điều khoản sử dụng" value={!doctor && me.termsAcceptedAt ? `Đã đồng ý ngày ${fmtDate(localDay(me.termsAcceptedAt))}` : undefined} onPress={() => router.push('/terms')} />
+          <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
+        </Disclosure>
+      </Card>
+      {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy: chỉ quản trị viên thấy, nằm trong mục thu gọn, tách khỏi nút Đăng xuất. */}
+      {me.role === 'admin' && <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="du-lieu-trinh-dien">
+        <Disclosure icon="server-outline" title="Dữ liệu trình diễn" summary="Khôi phục dữ liệu mô phỏng ban đầu">
+          <Muted>Xóa mọi thay đổi của cả ba vai trò trên thiết bị này. Không thể hoàn tác.</Muted>
+          <Button label="Khôi phục dữ liệu mô phỏng" variant="danger" icon="refresh"
+            onPress={() => confirmDanger('Khôi phục dữ liệu mô phỏng?', 'Mọi thay đổi của bác sĩ, bệnh nhân và quản trị viên trên thiết bị này sẽ bị xóa. Không thể hoàn tác.', resetDemo, 'Khôi phục')} />
+          <View style={{ height: space.s }} />
+        </Disclosure>
+      </Card>}
+      <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
+      {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
+      <View style={{ height: 12 }} />
+      <Sheet centered visible={askLogout} title="Đăng xuất khỏi ứng dụng?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+        {doctor && <Button variant="secondary" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
+        <Muted>Dữ liệu vẫn được lưu trên thiết bị này sau khi đăng xuất.</Muted>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Button label="Hủy" variant="secondary" onPress={() => setAskLogout(false)} /></View>
+          <View style={{ flex: 1 }}><Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => { setAskLogout(false); logout(); router.replace('/'); }} /></View>
+        </View>
+      </Sheet>
     </Screen>
   );
 }
