@@ -1,3 +1,4 @@
+import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
@@ -36,7 +37,8 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
     const track = getRecognizer().trackFrame;
     if (!track) return;
-    const raw = track(frame.data, frame.width, frame.height, frame.channels);
+    const visible = squareFrame(frame);
+    const raw = track(visible.data, visible.width, visible.height, visible.channels);
     // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
     const next = smoothDetection(previous.current, raw, 0.75);
     previous.current = next.found ? next : null;

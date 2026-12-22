@@ -41,7 +41,8 @@ export function DeviceStatusBar({ status, deviceCode, linkState, simulated, sess
   const st = STYLE[status];
   const label = DEVICE_STATUS_LABEL[status];
   const at = time(updatedAt);
-  const line = `${deviceCode ?? 'Chưa giao máy'} · Cáp USB: ${LINK_LABEL[linkState]} · Phiên: ${sessionText} · ${at ? `Cập nhật ${at}` : 'Chưa có cập nhật'}`;
+  const line = [deviceCode ?? 'Chưa giao máy', LINK_LABEL[linkState] !== label && `USB · ${LINK_LABEL[linkState]}`,
+    sessionText !== label && sessionText, at && `Cập nhật ${at}`].filter(Boolean).join(' · ');
   return (
     <View testID="device-status-bar" accessible accessibilityRole="summary" accessibilityLiveRegion="polite"
       accessibilityLabel={`Trạng thái thiết bị: ${label}. Máy ${deviceCode ?? 'chưa giao'}. Cáp USB: ${LINK_LABEL[linkState]}. Phiên: ${sessionText}.${at ? ` Cập nhật lúc ${at}.` : ''}${simulated ? ' Thiết bị giả lập.' : ''}`}

@@ -24,7 +24,6 @@ import { patientTasks } from '@/lib/patientTasks';
 import { computeReminders } from '@/lib/reminders';
 import { scheduleItems } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
-import { woundDisplayName } from '@/lib/woundLocation';
 import { C, space, T } from '@/theme';
 
 // Nội dung có sẵn của bản trình diễn, cần bác sĩ trong nhóm duyệt. Không tự thêm bước mới ở đây.
@@ -143,7 +142,7 @@ export default function PatientHome() {
         <Card accessibilityLabel={`Ghi chú của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${recordDay(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
           onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: noteWound.id, recordId: note.id, loai: 'danh-gia' } })}>
           <Text numberOfLines={4} style={{ color: C.text }}>{note.instructions}</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>{[account(note.doctorId)?.name ?? 'Bác sĩ', woundDisplayName(noteWound, data.wounds), recordDay(note.date, today)].join(' · ')}</Text>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{[account(note.doctorId)?.name ?? 'Bác sĩ', noteWound.code, recordDay(note.date, today)].join(' · ')}</Text>
         </Card>
       </Section>}
 
@@ -151,8 +150,8 @@ export default function PatientHome() {
 
       <Section title="Hỗ trợ">
         <ListCard>
-          <LinkRow testID="loi-vao-huong-dan" icon="help-circle-outline" tone="blue" title="Hướng dẫn sử dụng" sub="Cách dùng từng mục trong ứng dụng" onPress={() => router.push('/help')} />
-          <LinkRow testID="loi-vao-cai-dat" icon="settings-outline" tone="blue" title="Cài đặt" sub="Quyền dùng ảnh, điều khoản và đăng xuất" onPress={() => router.navigate('/patient/account')} />
+          <LinkRow testID="loi-vao-huong-dan" icon="help-circle-outline" tone="blue" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />
+          <LinkRow testID="loi-vao-cai-dat" icon="settings-outline" tone="blue" title="Cài đặt" onPress={() => router.navigate('/patient/account')} />
         </ListCard>
       </Section>
       <SimBadge />

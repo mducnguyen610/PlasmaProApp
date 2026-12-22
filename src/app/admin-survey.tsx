@@ -76,7 +76,6 @@ export default function AdminSurvey() {
           <Text style={{ flex: 1, minWidth: 160, color: C.text, fontWeight: '700', fontSize: T.label }}>{c.name}</Text>
           <Chip label={c.status === 'open' ? 'Đang mở' : 'Đã đóng'} tone={c.status === 'open' ? 'green' : 'gray'} />
         </View>
-        <Text style={[{ color: C.textBody }, numeric]}>{`Bộ tiêu chí ${cc ? catalogName(cc) : c.catalogVersion} · phiên bản kỹ thuật ${c.catalogVersion} · khảo sát ${c.surveyVersion}`}</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`Tạo ${fmtDate(c.createdAt.slice(0, 10))}${c.closedAt ? ` · đóng ${fmtDate(c.closedAt.slice(0, 10))}` : ''}`}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Stat testID={`dot-${c.id}-du-dk`} label="Tài khoản đủ điều kiện" value={String(s.denominator)} />
@@ -93,7 +92,11 @@ export default function AdminSurvey() {
             </View>; })}
           </Disclosure>
         </View> : null}
-        <Muted>{`Mỗi tài khoản đủ điều kiện chỉ được tính một lần, theo khoa ở lần gửi đầu tiên. Không tính tài khoản bị khóa trước khi gửi phản hồi. Số lượt gửi được thống kê riêng.${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>
+        <Disclosure title="Phiên bản và cách tính">
+          <Muted>{`Bộ tiêu chí ${cc ? catalogName(cc) : c.catalogVersion} · bản kỹ thuật ${c.catalogVersion} · khảo sát ${c.surveyVersion}`}</Muted>
+          <Muted>Mỗi tài khoản tính một lần theo khoa ở lần gửi đầu. Loại tài khoản bị khóa trước khi gửi. Lượt gửi tính riêng.</Muted>
+        </Disclosure>
+        {!!(s.editing || s.asOf) && <Muted>{`${s.editing ? ` ${s.editing} bác sĩ đang sửa phản hồi đã gửi (chưa tính thay đổi).` : ''}${s.asOf ? ` Số liệu chốt lúc đóng đợt ${fmtDate(s.asOf.slice(0, 10))}.` : ''}`}</Muted>}
         <View style={{ gap: space.s }}>
           <Text style={[{ color: C.text }, numeric]}>{`Số phiếu tối thiểu để mở khảo sát: ${c.minEvaluations}`}</Text>
           {c.status === 'open' && !minLockReason(data, c) ? <View style={{ flexDirection: 'row', gap: space.s }}>
@@ -109,7 +112,7 @@ export default function AdminSurvey() {
     })}
     {campaigns.length === 0 ? <Card><Muted>Chưa có đợt khảo sát.</Muted></Card> : null}
     <Card testID="tao-dot" style={{ paddingVertical: 4 }}>
-      <Disclosure icon="add-circle-outline" title="Tạo đợt khảo sát" summary="Chọn phiên bản bộ tiêu chí, số phiếu tối thiểu" open={creating} onToggle={setCreating}>
+      <Disclosure icon="add-circle-outline" title="Tạo đợt khảo sát" open={creating} onToggle={setCreating}>
         <View style={{ gap: 10, paddingBottom: 12 }}>
           <Field label="Tên đợt" value={name} onChangeText={setName} placeholder="Ví dụ: Khảo sát V1.0 đợt 2" />
           <Text style={{ color: C.text, fontWeight: '700' }}>Phiên bản bộ tiêu chí</Text>
@@ -207,7 +210,7 @@ export default function AdminSurvey() {
 
   const ux = (data.experienceResponses ?? []).filter(x => x.submittedAt);
   return <Screen header={<Header back help="survey" title="Khảo sát và góp ý" />}>
-    <Notice icon="phone-portrait-outline" tone="gray">Kết quả chỉ gồm dữ liệu lưu trên thiết bị này. Đây là thống kê mô tả, không dùng để kết luận chung.</Notice>
+    <Notice icon="phone-portrait-outline" tone="gray">Chỉ thống kê dữ liệu trên máy này. Không dùng để kết luận chung.</Notice>
     <Section title="Trải nghiệm ứng dụng"><Card>
       <Text style={{ color: C.text }}>{ux.length ? `${ux.length} lượt góp ý` : 'Chưa có góp ý nào.'}</Text>
       {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}

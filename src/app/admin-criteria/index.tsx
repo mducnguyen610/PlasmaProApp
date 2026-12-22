@@ -61,7 +61,7 @@ export default function AdminCriteria() {
       </Notice>{prep && !locked ? <Button label="Phát hành bản chuẩn bị" icon="checkmark-done-outline" onPress={() => void run(() => publishPreparedCatalog(), 'Đã phát hành')} /> : null}</View> : null}
       <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'Tiêu chí' }, { value: 'preview', label: 'Xem trước' }, { value: 'versions', label: 'Phiên bản' }]} />
       {view === 'list' ? <>
-        <Muted>Thay đổi chỉ lưu trên máy này. Phiếu đã lưu và bản nháp vẫn dùng phiên bản ban đầu.</Muted>
+        <Muted>Chỉ lưu trên máy này. Phiếu và bản nháp cũ giữ nguyên phiên bản.</Muted>
         {CRITERIA_GROUPS.map((g, gi) => {
           const items = groupCriteria(cat, g.code, true);
           return <Card key={g.code} testID={`nhom-qt-${gi + 1}`} style={{ gap: 0, paddingVertical: 6 }}>

@@ -85,7 +85,7 @@ function PatientPlanCard({ plan, editorName, progress }: { plan: TreatmentPlan; 
     <Section title="Liều đã đặt trên máy">
       <Card>
         <View><DoseRows plan={plan} />{plan.minIntervalMin != null && <InfoRow label="Giãn cách giữa hai lần" value={`${plan.minIntervalMin} phút`} />}</View>
-        <Notice tone="blue" icon="lock-closed-outline">Máy đã khóa theo liều bác sĩ đặt. Bạn không cần chỉnh gì trên máy.</Notice>
+        <Notice tone="blue" icon="lock-closed-outline">Máy đã khóa liều theo phác đồ của bác sĩ.</Notice>
       </Card>
     </Section>
     <Section title="Tái khám">

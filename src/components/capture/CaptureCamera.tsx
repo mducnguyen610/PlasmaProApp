@@ -1,3 +1,4 @@
+import { squarePhoto, discardShot } from '@/lib/capture/squarePhoto';
 import { useSpotlightAnchor } from './Spotlight';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -40,7 +41,7 @@ const toneColor = (K: Ink): Record<ARTone, string> => ({ green: K.green, amber: 
  * Chỉ là lớp phủ hướng dẫn trên màn hình (pointerEvents none); ảnh chụp lấy từ camera nên không chứa lớp phủ này.
  */
 export function Viewfinder({ testID = 'khung-ngam' }: { testID?: string }) {
-  const inset = { x: '9%', y: '11%' } as const;
+  const inset = { x: '10%', y: '10%' } as const;
   const arm = 30, thick = 3;
   const corner = (pos: 'tl' | 'tr' | 'bl' | 'br') => {
     const top = pos[0] === 't', left = pos[1] === 'l';
@@ -122,8 +123,8 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   const insets = useSafeAreaInsets();
   // Máy thấp cần chừa thêm chỗ khi nhãn Thư viện xuống dòng.
   const controlsHeight = winH <= 600 ? 344 : 330;
-  const cameraH = compact && onStage
-    ? Math.max(146, Math.min((winW - 32) * 1.17, winH - insets.top - insets.bottom - controlsHeight - Math.max(0, fontScale - 1) * 110 - (feedback ? 76 : 0)))
+  const cameraSide = compact && onStage
+    ? Math.max(146, Math.min(winW - 32, winH - insets.top - insets.bottom - controlsHeight - Math.max(0, fontScale - 1) * 110 - (feedback ? 76 : 0)))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
@@ -234,8 +235,9 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
         if (out.reason === 'blocked') setBlocked(out.gate?.reasons ?? []);
         return;
       }
-      if (token !== generation.current || !mounted.current) return;
-      const { g, capturedAt, photo } = out.value;
+      const { g, capturedAt } = out.value;
+      const photo = await squarePhoto(out.value.photo);
+      if (token !== generation.current || !mounted.current) { await discardShot(photo); return; }
       generation.current++; setLive(false); setReady(false);
       onCaptured({ ...photo, imageSource: 'live_camera', takenAt: capturedAt, sessionId: session.current, gate: gateRecord(g, capturedAt) });
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.'); }
@@ -305,7 +307,7 @@ export function CaptureCamera({ onCaptured, onLibrary, limit, feedback, onPicker
   return <View style={{ gap: 12 }}>
     {/* Trong buồng chụp chỉ hiện một hướng dẫn, ngay trong khung ngắm. */}
     {onStage ? null : instructionText}
-    <View ref={anchor} collapsable={false} onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ height: compact && issueCode ? 0 : cameraH, backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? 12 : 24, overflow: 'hidden' }}>
+    <View ref={anchor} collapsable={false} onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ width: compact && issueCode ? 0 : cameraSide, maxWidth: '100%', aspectRatio: 1, alignSelf: 'center', backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? 12 : 24, overflow: 'hidden' }}>
       {liveVisible ? useAr
         ? <ARCameraView ref={arCamera} style={{ flex: 1 }} focusPoint={focusPoint} onTracking={onTracking} onError={onARError} />
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />

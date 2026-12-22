@@ -5,7 +5,7 @@ import { useActivityDay } from '@/components/ActivityHeading';
 import { NoAccess } from '@/components/Guard';
 import { HomeAlert, HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
 import { TabActions } from '@/components/TabActions';
-import { Card, LinkRow, ListCard, Muted, Screen, Section, StatGrid } from '@/components/ui';
+import { LinkRow, ListCard, Muted, Screen, Section, StatGrid } from '@/components/ui';
 import { recordMoment } from '@/lib/activityGroups';
 import { adminTasks } from '@/lib/adminTasks';
 import { recentAdminActivity } from '@/lib/adminView';
@@ -49,14 +49,16 @@ export default function AdminHome() {
         {t.reports.length > 0 && <HomeAlert testID="canh-bao-su-co" text={`${t.reports.length} sự cố máy do bệnh nhân báo`} onPress={() => router.push('/notifications')} />}
       </View>}
 
-      <Section title="Việc đang chờ" testID="viec-dang-cho">
-        {t.pending.length + t.unassigned.length === 0 ? <Card><Muted>Không có việc đang chờ.</Muted></Card> : <ListCard>
-          {t.pending.length > 0 && <LinkRow testID="cho-duyet" icon="person-add-outline" tone="amber" title={`${t.pending.length} tài khoản chờ duyệt`} sub="Kiểm tra và duyệt đăng ký"
+      {t.pending.length + t.unassigned.length === 0
+        ? <View testID="viec-dang-cho"><Muted>Không có việc đang chờ.</Muted></View>
+        : <Section title="Việc đang chờ" testID="viec-dang-cho">
+        <ListCard>
+          {t.pending.length > 0 && <LinkRow testID="cho-duyet" icon="person-add-outline" tone="amber" title={`${t.pending.length} tài khoản chờ duyệt`}
             onPress={() => router.navigate({ pathname: '/admin/accounts', params: { loc: 'pending', request: String(Date.now()) } })} />}
-          {t.unassigned.length > 0 && <LinkRow testID="cho-phan-cong" icon="people-outline" tone="amber" title={`${t.unassigned.length} hồ sơ chưa có bác sĩ`} sub="Phân công bác sĩ phụ trách"
+          {t.unassigned.length > 0 && <LinkRow testID="cho-phan-cong" icon="people-outline" tone="amber" title={`${t.unassigned.length} hồ sơ chưa có bác sĩ`}
             onPress={() => router.navigate({ pathname: '/admin/accounts', params: { loc: 'assign', request: String(Date.now()) } })} />}
-        </ListCard>}
-      </Section>
+        </ListCard>
+      </Section>}
 
       <Section title="Tổng quan" testID="tong-quan">
         <StatGrid items={[
