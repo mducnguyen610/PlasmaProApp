@@ -20,9 +20,9 @@ type Control = {
 };
 const Coach = createContext<Control | null>(null);
 export const useSpotlightAnchor = () => useContext(Coach)?.anchor;
-export function SpotlightArea({ children }: { children: ReactNode }) {
+export function SpotlightArea({ children, style }: { children: ReactNode; style?: import('react-native').ViewStyle }) {
   const anchor = useSpotlightAnchor();
-  return <View ref={anchor} collapsable={false}>{children}</View>;
+  return <View ref={anchor} style={style} collapsable={false}>{children}</View>;
 }
 export function ToolHint({ kind }: { kind?: Gesture }) {
   const tool = useContext(Coach)?.tool;

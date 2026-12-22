@@ -56,8 +56,8 @@ Riêng buồng chụp, giữ Thư viện bên trái, nút chụp ở giữa và 
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
-- Dùng chung `MarkingFrame` vuông 1:1, rộng bằng vùng nội dung ở các bước Hiệu chuẩn, Chọn vết, Hướng đầu, Đường viền và Gán vùng mô. Giữ nguyên kích thước khung khi chuyển bước hoặc phóng ảnh.
-- Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Phần nền đệm không nhận điểm. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
+- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, chọn điểm, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
+- Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
 - Đặt công cụ dưới ảnh. Tại Hiệu chuẩn và Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
 
 ### Vị trí nút thao tác
