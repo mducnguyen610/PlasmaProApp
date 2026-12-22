@@ -67,14 +67,25 @@ export function RepresentativeStrip({ shots, index, select }: { shots: ShotView[
 }
 
 /** Một ảnh mỗi lần. Gắn key theo ảnh để đặt lại mức zoom khi đổi ảnh. */
-export function ShotPreview({ uri, title, onSwipe }: { uri: string; title: string; onSwipe?: (step: number) => void }) {
-  return <ZoomSurface onSwipe={onSwipe} testID="xem-anh-chup">
-    <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title} style={{ flex: 1, width: '100%' }} />
-  </ZoomSurface>;
+export function ShotPreview({ photo, title, onSwipe }: {
+  photo: { uri: string; width?: number; height?: number }; title: string; onSwipe?: (step: number) => void;
+}) {
+  const { uri, width, height } = photo;
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const ratio = width && height ? width / height : 4 / 3;
+  const fittedWidth = Math.min(box.width, box.height * ratio);
+  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
+    onLayout={e => setBox(e.nativeEvent.layout)}>
+    {fittedWidth > 0 && <View style={{ width: fittedWidth, height: fittedWidth / ratio }}>
+      <ZoomSurface fitted key={uri} onSwipe={onSwipe} testID="xem-anh-chup">
+        <Image draggable={false} source={{ uri }} contentFit="contain" accessibilityLabel={title} style={{ flex: 1, width: '100%' }} />
+      </ZoomSurface>
+    </View>}
+  </View>;
 }
 
-export function ZoomSurface({ children, testID, onSwipe, onTap, controls }: {
-  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean; onTap?: () => void;
+export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted }: {
+  children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean; fitted?: boolean; onTap?: () => void;
 }) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const bounds = useRef({ width: 0, height: 0 });
@@ -103,7 +114,7 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls }: {
   };
   const K = useInk();
   return <View style={{ flex: 1 }}>
-    <View testID={testID} style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}
+    <View testID={testID} style={{ ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}), flex: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: fitted ? 'transparent' : '#000000' }}
     accessibilityRole={onTap ? 'button' : undefined} accessibilityLabel={onTap ? 'Ẩn hoặc hiện điều khiển' : undefined}
     onAccessibilityTap={onTap}
     onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}

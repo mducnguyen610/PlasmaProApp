@@ -1,3 +1,4 @@
+import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
 import { GuideOptions, Spotlight, SpotlightArea } from '@/components/capture/Spotlight';
 import { confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -373,6 +374,7 @@ export default function CaptureFlow() {
   const [assessShown, setAssessShown] = useState(false);
   const drawingOpen = drawing !== null;
   const manualOpen = manual !== null;
+  const checkFrame = usePhotoFrame(photo?.width && photo.height ? photo.width / photo.height : 4 / 3, CHECK_RESERVED);
   const editingStamp = !!stampEdit;
   useEffect(() => { if (name === 'fit') scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, frameFit, editingStamp]);
   useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, drawingOpen, drawing?.mode, manualOpen, tissuePhase, tissueUi.drawing]);
@@ -1236,7 +1238,7 @@ export default function CaptureFlow() {
           {setMode && !restoring && !visitUndecided && shots.length >= SET_MAX && !retakeKey ? <View testID="du-5-anh" style={{ gap: 10 }}>
             <Muted>Chạm ảnh phía trên để xem, chụp lại hoặc xóa.</Muted>
             <View style={{ height: Math.max(180, screenHeight - 360) }}>
-              <ShotPreview uri={shots[SET_MAX - 1].uri} title="Ảnh cuối bộ" />
+              <ShotPreview photo={shots[SET_MAX - 1]} title="Ảnh cuối bộ" />
             </View>
           </View> : null}
           {!visitUndecided && !checking && !restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} feedback={!!error || shotMsg?.tone === 'warn'} onPickerError={setError} limit={retakeKey || !setMode ? 1 : SET_MAX - shots.length} onLibrary={onLibrary} compact={setMode} adding={shots.length >= SET_MIN && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
@@ -1254,8 +1256,8 @@ export default function CaptureFlow() {
             <StampEditor compact action={editStampButton} uri={photo!.uri} width={imgW} height={imgH}
               corners={stampDecision === 'stamp' ? stampCorners : stampDecision ? [] : suggestion ?? []}
               status={stampDecision === 'stamp' ? 'saved' : stampDecision ? 'skipped' : candidateStamp?.status ?? 'scanning'} />
-          </View> : <SpotlightArea><View testID="anh-vua-chup" style={{ width: '100%', aspectRatio: imgW / imgH, maxHeight: Math.max(160, screenHeight - 420) }}>
-            <ShotPreview uri={photo!.uri} title="Ảnh cần kiểm tra" />
+          </View> : <SpotlightArea style={checkFrame}><View testID="anh-vua-chup" style={{ flex: 1 }}>
+            <ShotPreview photo={photo!} title="Ảnh cần kiểm tra" />
           </View></SpotlightArea>}
           {analyzing ? <Muted>Đang kiểm tra ảnh…</Muted>
             : blurry ? <View testID="anh-mo" accessibilityRole="alert" style={{ alignItems: 'center', gap: 8 }}>
@@ -1821,7 +1823,7 @@ export default function CaptureFlow() {
     <Screen scrollRef={scrollRef} footer={resumeDraft ? null : footer} header={identity}
       renderList={name === 'set' && browsing ? (style) => <View style={[style, { flex: 1, gap: space.l }]}>
         <SpotlightArea><RepresentativeStrip shots={shots} index={browseIndex} select={setBrowseKey} /></SpotlightArea>
-        <ShotPreview key={browsing.key} uri={browsing.uri} title={seqText(browsing.key)} onSwipe={(step) => {
+        <ShotPreview key={browsing.key} photo={browsing} title={seqText(browsing.key)} onSwipe={(step) => {
           const adjacent = shots[browseIndex + step];
           if (adjacent) setBrowseKey(adjacent.key);
         }} />
@@ -1830,7 +1832,7 @@ export default function CaptureFlow() {
           {`Thay ${seqText(retakeKey)} bằng ảnh mới?`}
           {shotSet?.representativeKey === retakeKey ? ' Cần chọn lại ảnh đại diện. Các nhãn nháp trên ảnh cũ sẽ bị bỏ.' : ''}
         </Text> : <ShotStrip shots={shots} activeKey={null} checking={false} selectedKey={pickedShot} onPress={setPickedShot} />}
-        <ShotPreview key={preview.key} uri={preview.uri} title={candidate ? 'Ảnh mới' : seqText(preview.key)}
+        <ShotPreview key={preview.key} photo={preview} title={candidate ? 'Ảnh mới' : seqText(preview.key)}
           onSwipe={candidate ? undefined : (step) => {
             const adjacent = shots[previewIndex + step];
             if (adjacent) setPickedShot(adjacent.key);

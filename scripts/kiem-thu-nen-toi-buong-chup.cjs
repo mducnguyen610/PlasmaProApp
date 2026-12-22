@@ -224,15 +224,15 @@ async function checkRevisions() {
   await check('Hiện cỡ tem cố định trước khi xác nhận', /15 × 15\s+mm/.test(await s.body()));
   await check('Có thể chọn hiệu chuẩn thủ công', await s.click(/^Chỉnh thủ công$/, 600));
   const stamp = 'khung-hieu-chuan';
-  const square = () => s.box('vung-anh-chung');
-  const viewport = await square();
+  const frameBox = () => s.box('vung-anh-chung');
+  const viewport = await frameBox();
   const original = await s.box(stamp);
   await s.clickId('phong-to-tem', 300);
   const doubled = await s.box(stamp);
   await s.clickId('phong-to-tem', 300);
   const enlarged = await s.box(stamp);
-  const zoomed = await square();
-  await check('Hiệu chuẩn: khung vuông không đổi khi zoom', near(viewport.width, viewport.height) && near(zoomed.height, viewport.height) && near(zoomed.width, viewport.width));
+  const zoomed = await frameBox();
+  await check('Hiệu chuẩn: khung theo tỷ lệ ảnh không đổi khi zoom', near(viewport.width / viewport.height, 640 / 480, 0.01) && near(zoomed.height, viewport.height) && near(zoomed.width, viewport.width));
   await check('Tem 1×, 2×, 3×, không yêu cầu chọn kích thước', !await s.has('kich-thuoc-tem') && near(doubled.width, original.width * 2) && near(enlarged.width, original.width * 3));
   for (const [x, y] of [[0.1, 0.1], [0.16, 0.1], [0.16, 0.18], [0.1, 0.18]]) await s.tap(stamp, x, y);
   await check('Đặt đủ bốn góc ở mức 3×', await s.has('vung-tem') && await s.has('goc-tem-4'));
@@ -253,7 +253,7 @@ async function checkRevisions() {
   r = await s.box('anh-chon-vet');
   await check('N3-02 Chọn vết: khung ảnh đúng tỷ lệ gốc, ảnh ở giữa', near(r.width / r.height, 640 / 480, 0.01) && near(r.x, 390 - r.x - r.width, 1), `${(r.width / r.height).toFixed(3)} x=${r.x}`);
   // N4: câu nhắc dưới ảnh, đổi theo thao tác, ảnh không dời
-  const mark = await square();
+  const mark = await frameBox();
   await check('Khung chọn vết cùng kích thước với hiệu chuẩn', near(mark.height, viewport.height) && near(mark.width, viewport.width));
   const pb = await s.box('cau-nhac');
   await check('N4-01 câu nhắc chính chữ trắng ngay dưới ảnh', (await s.prompt()) === 'Chạm một điểm bên trong vết thương' && pb.y >= mark.y + mark.height - 1 && pb.y - (mark.y + mark.height) < 24 && (await s.colorOf('cau-nhac-todo')) === 'rgb(255, 255, 255)', await s.prompt());
@@ -312,7 +312,7 @@ async function checkRevisions() {
   await s.clickId('menu-gan-nhan');
   await check('N9-05b tùy chọn gán nhãn có nút thoát', await s.has('thoat-quy-trinh'));
   await s.click(/^Đóng$/);
-  const tissueFrame = await square();
+  const tissueFrame = await frameBox();
   await check('Khung mô cùng kích thước với hiệu chuẩn', near(tissueFrame.height, viewport.height) && near(tissueFrame.width, viewport.width));
   const fy = (await s.box('khung-vung-mo')).y;
   await s.clickId('loai-mo-granulation', 300);

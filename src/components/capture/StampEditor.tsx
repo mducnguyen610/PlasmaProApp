@@ -28,7 +28,7 @@ export function StampEditor({ uri, width, height, corners, status, compact, acti
   const points = corners.map(([x, y]) => `${x},${y}`).join(' ');
   const prompt = messages[status];
   return <View testID="man-hieu-chuan" style={{ gap: 10 }}>
-    <MarkingFrame compact={compact} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
+    <MarkingFrame checking compact={compact} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
       <View testID="khung-hieu-chuan" style={{ width: '100%', aspectRatio: ratio }}>
         <Image draggable={false} source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="fill" accessibilityLabel="Ảnh gốc" />
         {corners.length === 4 && <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
