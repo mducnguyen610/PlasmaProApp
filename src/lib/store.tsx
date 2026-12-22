@@ -1,8 +1,7 @@
-import type { PictureRef } from 'expo-camera';
-import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type BarcodeTarget } from './barcode';
+import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type NativeReview, nativeDecision, assertSameScan, type ScanDecision } from './barcode';
 import { writeDemoPhoto, removeDemoPhoto, readDemoPhoto, pruneDemoPhotos } from './demoBarcodePhoto';
 import { demoPlan, saveDemoLink, type DemoScan } from './demoBarcode';
-import { barcodeVault, hospitalSite, iosDemoScan } from './barcodeVault';
+import { barcodeVault, hospitalSite, demoBarcodeMode } from './barcodeVault';
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError } from './access';
@@ -217,8 +216,8 @@ interface Store {
   recordDemographics: (id: string, age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<void>;
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, onset?: string | null) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
-  confirmDemoScan: (scan: DemoScan, active: () => boolean, photo?: string) => Promise<Patient>;
-  scanPatient: (picture: PictureRef, active: () => boolean, target?: BarcodeTarget, lookupOnly?: boolean) => Promise<Patient>;
+  confirmDemoScan: (scan: DemoScan, expected: ScanDecision, active: () => boolean, photo?: string) => Promise<Patient>;
+  scanPatient: (review: NativeReview, active: () => boolean) => Promise<Patient>;
   readBarcode: (id: string) => Promise<string>;
   /**
    * Giai đoạn B (CN3 P2, P6, P7): vết đang có phác đồ mở (nháp, đang áp dụng, tạm dừng) thì lưu thành phiên bản mới của phác đồ đó.
@@ -367,7 +366,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           setData(saved);
           dataRef.current = saved;
-          if (iosDemoScan && !readFailedRef.current) pruneDemoPhotos(saved.demoBarcodeLinks ?? []);
+          if (demoBarcodeMode && !readFailedRef.current) pruneDemoPhotos(saved.demoBarcodeLinks ?? []);
           // Vừa đọc từ bộ nhớ máy: không cần ghi lại, trừ khi vừa chuyển đổi (đã sao lưu) thì để hiệu ứng ghi nền ghi bản mới.
           persistedRef.current = migrated && backedUp ? null : saved;
         }
@@ -473,7 +472,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const resetDemo = () => {
     if (meRef.current?.role !== 'admin') throw new Error('Cần quyền quản trị.');
-    if (iosDemoScan) {
+    if (demoBarcodeMode) {
       const links = dataRef.current.demoBarcodeLinks;
       void commit(() => createSeed()).then(() => {
         for (const link of links ?? []) if (link.fileId) removeDemoPhoto(link.fileId);
@@ -1041,21 +1040,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso();
     await commit((d) => applyWoundCause(d, woundId, cause, { actor: actorNow(), now, onset, today: todayIso() }));
   };
-  const confirmDemoScan: Store['confirmDemoScan'] = async (scan, active, photo) => {
+  const confirmDemoScan: Store['confirmDemoScan'] = async (scan, expected, active, photo) => {
     const actor = actorNow();
-    if (!iosDemoScan || !actor) throw new BarcodeError('Chỉ hỗ trợ mã thử nghiệm trên Expo Go iPhone.');
+    if (!demoBarcodeMode || !actor) throw new BarcodeError('Chỉ hỗ trợ mã thử nghiệm trên bản trình diễn.');
     const current = (d: AppData, request = scan) => {
       if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
       return demoPlan(d, actor.id, hospitalSite, request);
     };
     const plan = current(dataRef.current);
+    assertSameScan(expected, plan);
     if (plan.action === 'open') return plan.patient;
     if (!photo) throw new BarcodeError('Cần quét lại để lưu ảnh mã.');
     const fileId = Crypto.randomUUID();
     await writeDemoPhoto(fileId, photo);
     try {
       await commit(d => {
-        if (current(d).action !== plan.action) throw new BarcodeError('Hồ sơ đã thay đổi. Hãy quét lại.');
+        assertSameScan(expected, current(d));
         return saveDemoLink(d, actor.id, hospitalSite, scan, nowIso(), () => ({
           id: 'p-' + Crypto.randomUUID(), today: todayIso(),
           researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
@@ -1071,39 +1071,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return resolved.patient;
   };
 
-  const scanPatient: Store['scanPatient'] = async (picture, active, target, lookupOnly) => {
+  const scanPatient: Store['scanPatient'] = async ({ scan, plan, target, scope, first }, active) => {
     const vault = barcodeVault;
     const actor = actorNow();
     if (!vault || !actor || actor.role !== 'doctor' || actor.locked || actor.pendingApproval) throw new BarcodeError('Không thể quét mã.');
     const ensureActive = () => {
       if (!active() || meRef.current?.id !== actor.id) throw new BarcodeError('Phiên quét đã kết thúc.');
     };
-    const first = !dataRef.current.barcodeLinks?.length;
-    if (lookupOnly && first) throw new BarcodeError('Chưa có mã đã liên kết trên máy.');
-    const scan = await vault.inspect(picture, hospitalSite, first);
-    if (!scan) throw new BarcodeError('Chỉ đặt một mã trong khung. Giữ máy ổn định và quét lại.');
+    const check = (d: AppData) => {
+      ensureActive();
+      const current = nativeDecision(d, actor.id, hospitalSite, scan.digest, scope, target);
+      assertSameScan(plan, current);
+      return current;
+    };
     let saved = false;
     try {
-      ensureActive();
-      const plan = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest, target);
-      if (lookupOnly && (plan.kind !== 'open' || plan.patient.archivedAt))
-        throw new BarcodeError('Không tìm thấy hồ sơ đang theo dõi cho mã này.');
-      if (plan.kind === 'open') return plan.patient;
-      const id = plan.kind === 'create' ? 'p-' + Crypto.randomUUID() : plan.patient.id;
+      const current = check(dataRef.current);
+      if (current.action === 'open') return current.patient;
+      const id = plan.action === 'create' ? 'p-' + Crypto.randomUUID() : plan.patient.id;
       const candidate = codeOnlyPatient({ id, code: '', doctorId: actor.id, today: todayIso(),
         researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() });
       const at = nowIso();
       saved = await vault.save(scan.token, id, scan.digest, first);
       if (!saved) throw new BarcodeError('Chưa lưu được ảnh mã.');
       await commit(d => {
-        ensureActive();
+        check(d);
         return linkBarcode(d, actor.id, hospitalSite, scan, target, candidate, at,
           () => nextPatientCode(d.patients, d.counters.patient));
       });
+      if (target?.previous) await vault.remove(target.previous).catch(() => false);
       ensureActive();
       const resolved = barcodePlan(dataRef.current, actor.id, hospitalSite, scan.digest);
       if (resolved.kind !== 'open') throw new BarcodeError('Chưa xác định được hồ sơ.');
-      if (target?.previous) await vault.remove(target.previous).catch(() => false);
       return resolved.patient;
     } finally {
       await vault.discard(scan.token).catch(() => {});
@@ -1114,7 +1113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const readBarcode: Store['readBarcode'] = async id => {
     const actor = meRef.current?.id;
-    if (iosDemoScan) {
+    if (demoBarcodeMode) {
       const allowed = () => {
         if (!actor || meRef.current?.id !== actor) throw new BarcodeError('Phiên đã kết thúc.');
         barcodeOwner(dataRef.current, actor, id);

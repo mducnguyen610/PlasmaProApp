@@ -1,20 +1,22 @@
 # Quét mã bệnh nhân trên Android
 
-Hướng dẫn này áp dụng cho bản Android có mô-đun `plasma-barcode`. Khi thử trên iPhone, xem [hướng dẫn quét mã bằng Expo Go](../../README.md#quét-mã-thử-nghiệm-trên-iphone).
+Hướng dẫn này áp dụng cho bản Android có mô-đun `plasma-barcode`. Khi thử trên iPhone hoặc Expo Go Android, xem [hướng dẫn quét mã bằng Expo Go](../../README.md#quét-mã-thử-nghiệm-trên-iphone-và-expo-go-android).
 
-**Chỉ dùng mã thử nghiệm.** Ứng dụng lưu hồ sơ trên điện thoại và không truy vấn cơ sở dữ liệu của bệnh viện. Chức năng quét không tự phân biệt mã bệnh nhân với mã lượt khám hoặc mã vật tư. Hãy dùng mã giả có định dạng phù hợp với cơ sở thử nghiệm và giữ nguyên mã cho từng bệnh nhân qua các lần khám.
+**Chỉ dùng mã thử nghiệm.** Ứng dụng lưu hồ sơ trên điện thoại và không truy vấn cơ sở dữ liệu của bệnh viện. Chức năng quét không tự phân biệt mã bệnh nhân với mã lượt khám hoặc mã vật tư. Hãy dùng mã giả có định dạng phù hợp với cơ sở thử nghiệm và giữ nguyên mã cho từng bệnh nhân qua các lần chụp.
 
 ## Phạm vi sử dụng
 
 - Mỗi điện thoại dùng một kho hồ sơ cho một cơ sở. Biến môi trường `EXPO_PUBLIC_HOSPITAL_ID` xác định cơ sở khi tạo bản cài đặt. Giá trị mặc định là `local-single-site`. Giữ nguyên giá trị này trong suốt thời gian sử dụng kho hồ sơ.
 - Mỗi điện thoại có khóa và bộ đếm mã bệnh nhân (BN) riêng. Không ghép hồ sơ từ nhiều điện thoại chỉ dựa trên mã BN.
-- Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất khả năng đối chiếu mã. Khi thay đổi mô-đun quét mã, cần tạo lại bản cài đặt Android. Trên Android dùng Expo Go và trên trình duyệt, chỉ có thể tra cứu hồ sơ có sẵn bằng mã BN.
+- Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất khả năng đối chiếu mã. Khi thay đổi mô-đun quét mã, cần tạo lại bản cài đặt Android. Bản web cho phép chọn hồ sơ từ danh sách.
 
 ## Quét và liên kết mã
 
-1. Nếu đã có hồ sơ chưa liên kết mã, hãy mở đúng hồ sơ trước khi quét. Trong **Quản lý**, chọn **Mã bệnh viện** rồi chọn **Liên kết mã bệnh viện** để tránh tạo hồ sơ trùng.
-2. Để tìm hồ sơ hoặc tạo hồ sơ mới, vào **Hồ sơ bệnh nhân** hoặc **Chụp ảnh mới**, chọn **Quét mã bệnh nhân**. Đưa một mã vào khung hình rồi chọn **Quét mã**.
-3. Nếu mã chưa được liên kết, ứng dụng tạo hồ sơ mới. Nếu mã đã được liên kết, ứng dụng mở hồ sơ tương ứng và giữ nguyên ảnh mã.
+1. Nếu bệnh nhân đã có hồ sơ chưa gắn mã, hãy mở hồ sơ đó. Chọn **Ảnh mã vạch bệnh viện** trong trình đơn rồi **Liên kết mã bệnh viện** để tránh tạo hồ sơ trùng.
+2. Từ **Bệnh nhân**, chọn **Quét mã bệnh nhân** để tìm hoặc tạo hồ sơ. Từ Trang chủ hoặc **Chụp ảnh mới**, thao tác quét đưa đến bước chọn vết thương.
+3. Đưa trọn một mã vào giữa khung, che các mã khác và giữ yên. Chọn **Bật đèn** khi thiếu sáng. Nếu khó nhận diện, chọn **Chuyển sang chụp mã** khi gợi ý xuất hiện, rồi bấm **Chụp mã**. Kiểm tra ảnh cắt trước khi lưu.
+4. Với mã mới, chỉ chọn **Tạo hồ sơ** khi đã kiểm tra đúng mã và bệnh nhân chưa có hồ sơ. Với mã đã liên kết, đối chiếu mã BN và chọn **Mở hồ sơ** hoặc **Tiếp tục**. Chọn **Quét lại** nếu sai. Quét lại không thay ảnh đối chiếu.
+5. **Hình ảnh** và **Đánh giá** chỉ lọc theo bệnh nhân đang theo dõi. Chọn **Bỏ lọc** để bỏ giới hạn theo bệnh nhân. Trong **Hồ sơ đã lưu trữ**, quét chỉ mở hồ sơ đã lưu trữ. Cả ba màn đều không tạo hồ sơ mới.
 
 ## Xem và bàn giao ảnh đối chiếu
 
@@ -26,7 +28,7 @@ Bác sĩ phụ trách có thể xem ảnh, thay ảnh của cùng một mã và 
 
 ## Cách ứng dụng xử lý mã
 
-Ứng dụng xử lý ảnh toàn khung trong bộ nhớ. ML Kit đọc mã, cắt vùng chứa mã và đọc lại ảnh JPEG. Hai lần đọc phải cho cùng giá trị và định dạng.
+Ở chế độ tự động, ứng dụng đợi hai lần đọc ổn định rồi đối chiếu mã trên khung xem trước với mã trong ảnh chụp. Ứng dụng xử lý ảnh toàn khung trong bộ nhớ. ML Kit đọc mã, cắt vùng chứa mã và đọc lại ảnh JPEG. Hai lần đọc trên ảnh và bản cắt phải cho cùng giá trị và định dạng. Bản cắt chỉ được lưu khi bác sĩ xác nhận liên kết, tạo hồ sơ hoặc thay ảnh.
 
 Ứng dụng dùng HMAC-SHA256 để tra cứu và giữ nguyên sự khác biệt về số 0 ở đầu, chữ hoa, chữ thường và dấu phân cách. Hồ sơ không lưu chuỗi mã gốc. Ảnh đối chiếu được mã hóa bằng AES-GCM với khóa riêng trong Android Keystore và được lưu tại `noBackupFilesDir`.
 

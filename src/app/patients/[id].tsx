@@ -9,7 +9,7 @@ import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
-import { iosDemoScan } from '@/lib/barcodeVault';
+import { demoBarcodeMode } from '@/lib/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -34,7 +34,7 @@ import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIN
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
 type RecordTab = 'vet' | 'lan-kham';
-const barcodeTitle = iosDemoScan ? 'Mã thử nghiệm' : 'Ảnh mã vạch bệnh viện';
+const barcodeTitle = demoBarcodeMode ? 'Mã thử nghiệm' : 'Ảnh mã vạch bệnh viện';
 type Panel = 'Thông tin hồ sơ' | typeof barcodeTitle | 'Thiết bị' | 'Lưu trữ hồ sơ';
 const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử ghi nhận' }];
 

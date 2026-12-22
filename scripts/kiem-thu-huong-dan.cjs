@@ -106,8 +106,8 @@ async function run() {
       assert.equal(await search.inputValue(),'duong vien');
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/patients');
-      const code = page.getByPlaceholder('Tìm theo mã').last();
-      await code.fill('BN');
+      await button('Quét mã bệnh nhân').waitFor();
+      assert.equal(await page.getByRole('textbox').count(),0);
       await open();
       await readable();
       await check('ho-so-'+width);
@@ -124,7 +124,7 @@ async function run() {
       await text('Theo chức năng').waitFor();
       await button('Quay lại hướng dẫn').click();
       await text('Đã hiểu').click();
-      assert.equal(await code.inputValue(),'BN');
+      await button('Quét mã bệnh nhân').waitFor();
       await page.goto(base+'/guided-capture?woundId=w-1&lanKham=moi');
       await open();
       await page.getByText(/Nên chụp 3–5\s+ảnh/).waitFor();

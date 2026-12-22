@@ -2,7 +2,7 @@ import { confirm, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Image, View } from 'react-native';
-import { iosDemoScan } from '@/lib/barcodeVault';
+import { demoBarcodeMode } from '@/lib/barcodeVault';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
@@ -32,7 +32,7 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
     } catch { notify('Không đọc được ảnh đối chiếu', 'Kiểm tra ảnh đã lưu trên thiết bị.', view); }
     finally { setBusy(false); }
   };
-  if (iosDemoScan) {
+  if (demoBarcodeMode) {
     const demo = data.demoBarcodeLinks?.find(b => b.patientId === patient.id);
     return <View style={{ gap: space.m }}>
       <Muted>{demo?.fileId ? `Đã lưu ảnh mã lúc ${fmtDateTime(demo.at)}.` :
@@ -41,7 +41,7 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
         {preview && <Image style={{ width: '100%', height: 180 }} resizeMode="contain" source={{ uri: preview }} accessibilityLabel="Ảnh mã đối chiếu" />}
         <Button label={preview ? 'Ẩn ảnh mã' : 'Xem ảnh mã'} variant="secondary" disabled={busy} onPress={() => void view()} />
       </>}
-      <Muted>Chỉ dùng mã thử nghiệm. Ảnh được lưu cục bộ trên iPhone.</Muted>
+      <Muted>Chỉ dùng mã thử nghiệm. Ảnh được lưu cục bộ trên thiết bị.</Muted>
       {!patient.archivedAt && <Button disabled={busy} label={demo?.fileId ? 'Thay ảnh mã' : demo ? 'Bổ sung ảnh mã' : 'Liên kết mã thử nghiệm'} onPress={scan} />}
     </View>;
   }

@@ -1,14 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Keyboard, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
 import { HomeAlert, HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { matchesCode } from '@/lib/patientIdentity';
-import { Screen, SearchField, TextLink, Muted, LookupRow, ListCard, LinkRow, SectionTitle } from '@/components/ui';
+import { Screen, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
@@ -29,17 +28,12 @@ export default function DoctorHome() {
   const tasks = doctorTasks(data, me?.id);
   const doing = doctorInProgress(data, me?.id, localDay());
   const tiles = tilesFor({ faults: tasks.faults.length });
-  const [query, setQuery] = useState('');
-  const [limit, setLimit] = useState(10);
   const [expanded, setExpanded] = useState(false);
-  const searching = !!query.trim();
-  const found = searching ? data.patients.filter(p => !!p.doctorId && !p.archivedAt && matchesCode(p, query))
-    .sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id) || a.code.localeCompare(b.code)) : [];
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   return (
-    <Screen rememberScroll={searching ? 'search' : 'home'} header={
+    <Screen rememberScroll="home" header={
       <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
         <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
           items={[
@@ -50,72 +44,48 @@ export default function DoctorHome() {
     }>
       <View style={{ gap: space.s }}>
         <Pressable testID="quet-ma-bn" accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân"
-          onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
+          onPress={() => { router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
           style={({ pressed }) => ({ ...shadow, minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
           <Ionicons name="barcode-outline" size={30} color={C.onPrimary} />
           <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>Quét mã bệnh nhân</Text>
         </Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <SearchField label="Tìm mã bệnh nhân" placeholder="Tìm mã bệnh nhân" value={query} returnKeyType="search"
-              onChangeText={v => { setQuery(v); setLimit(10); }} onSubmitEditing={() => Keyboard.dismiss()} />
-          </View>
-          {!!query && <TextLink label="Hủy" onPress={() => { setQuery(''); Keyboard.dismiss(); }} />}
-        </View>
       </View>
-      {searching ? <View key={query}>
-        {!found.length && <Muted>Không tìm thấy hồ sơ phù hợp.</Muted>}
-        {found.slice(0, limit).map(p => (
-          <LookupRow key={p.id} accessibilityLabel={p.code + (p.doctorId !== me?.id ? ', chỉ xem' : '')} testID={'tim-' + p.id} onPress={() => {
-            Keyboard.dismiss();
-            router.push({ pathname: '/patients/[id]', params: { id: p.id } });
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{p.code}</Text>
-              {p.doctorId !== me?.id && <Muted>Chỉ xem</Muted>}
-              <Ionicons name="chevron-forward" color={C.textSoft} size={18} />
-            </View>
-          </LookupRow>
-        ))}
-        {found.length > limit && <TextLink label="Xem thêm" onPress={() => setLimit(n => n + 10)} />}
-      </View> : <>
-        {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
-          onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
-        <HomeTiles tiles={tiles} />
-        {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
-            {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
-          </View>
-          <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
-            <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
-              accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
-              onPress={() => router.push(d.href as never)}>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <AppIcon name={d.kind === 'capture_draft' ? 'camera-outline' : d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
-                  <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
-                  <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-              </View>
-            </Pressable>
-          ))}</ListCard>
-        </View>}
-        <View style={{ gap: space.s }}>
-          <SectionTitle>Khảo sát và góp ý</SectionTitle>
-          <ListCard>
-            <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
-              sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Tiếp tục bản nháp hoặc bắt đầu lại' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
-            <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
-              sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
-          </ListCard>
+      {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
+        onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
+      <HomeTiles tiles={tiles} />
+      {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
+          {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
         </View>
-      </>}
+        <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
+          <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
+            accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
+            onPress={() => router.push(d.href as never)}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <AppIcon name={d.kind === 'capture_draft' ? 'camera-outline' : d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
+                <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
+                <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+            </View>
+          </Pressable>
+        ))}</ListCard>
+      </View>}
+      <View style={{ gap: space.s }}>
+        <SectionTitle>Khảo sát và góp ý</SectionTitle>
+        <ListCard>
+          <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
+            sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Tiếp tục bản nháp hoặc bắt đầu lại' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
+          <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
+            sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
+        </ListCard>
+      </View>
     </Screen>
   );
 }

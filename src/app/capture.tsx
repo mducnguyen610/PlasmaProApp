@@ -5,10 +5,10 @@ import { Pressable, View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Header, ListCard, Muted, Screen, SearchField, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Header, ListCard, Muted, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { coverImage } from '@/lib/woundImages';
 import { fmtDate } from '@/lib/format';
-import { matchesCode, patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { C, doctorOption, T } from '@/theme';
@@ -27,9 +27,7 @@ export default function PickCaptureTarget() {
   const patients = data.patients.filter((p) => p.doctorId === me?.id && !p.archivedAt);
   const [pid, setPid] = useState(bn && patients.some((p) => p.id === bn) ? bn : '');
   const [wid, setWid] = useState('');
-  const [q, setQ] = useState('');
   if (me?.role !== 'doctor') return <NoAccess />;
-  const found = patients.filter((x) => matchesCode(x, q));
   const wounds = pid ? data.wounds.filter((w) => w.patientId === pid && w.status !== 'closed') : [];
   const woundId = wounds.some((w) => w.id === wid) ? wid : wounds.length === 1 ? wounds[0].id : '';
   const chosen = patients.find((x) => x.id === pid);
@@ -53,10 +51,9 @@ export default function PickCaptureTarget() {
         </Card>
       ) : <>
         <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'capture' } })} />
-        <SearchField label="Tìm bệnh nhân theo mã" value={q} onChangeText={setQ} placeholder="Ví dụ BN001 hoặc BN-010" />
-        <View accessibilityRole="radiogroup">
+        {patients.length ? <View accessibilityRole="radiogroup">
           <ListCard>
-            {found.map((x) => {
+            {patients.map((x) => {
               const n = data.wounds.filter((w) => w.patientId === x.id && w.status !== 'closed').length;
               return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: false, selected: false }} accessibilityLabel={x.code}
                 onPress={() => { setPid(x.id); setWid(''); }}
@@ -69,8 +66,7 @@ export default function PickCaptureTarget() {
               </Pressable>;
             })}
           </ListCard>
-        </View>
-        {found.length === 0 && <Muted>{patients.length ? 'Không có hồ sơ phù hợp.' : 'Chưa có hồ sơ được phân công.'}</Muted>}
+        </View> : <Muted>Chưa có hồ sơ được phân công.</Muted>}
       </>}
       {pid ? <>
         <SectionTitle>2. Vết thương</SectionTitle>

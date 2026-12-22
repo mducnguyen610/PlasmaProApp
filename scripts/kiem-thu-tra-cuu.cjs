@@ -37,9 +37,10 @@ async function check(browser, width, height) {
       localStorage.setItem(key, JSON.stringify(d));
     }, seed());
     await go('/doctor/patients');
-    const search = p.getByPlaceholder('Tìm theo mã', { exact: true });
+    const scan = button('Quét mã bệnh nhân');
     await shot('list');
-    await search.fill('BN003');
+    if (before) await p.getByPlaceholder('Tìm theo mã', { exact: true }).fill('BN003');
+    else { await scan.waitFor(); assert.equal(await p.getByRole('textbox').count(), 0); }
     await shot('patients');
     if (!before) {
       const patient = tid('the-bn-BN003');
@@ -52,36 +53,36 @@ async function check(browser, width, height) {
       await tid('loc-chip-sort').waitFor();
       await tap(tid('menu-ho-so-bn'));
       await tap(tid('loi-vao-luu-tru'));
-      await search.fill('BN00');
+      await scan.waitFor();
       await tap(button('Quay lại'));
-      assert.equal(await search.inputValue(), 'BN003');
+      await scan.waitFor();
     }
-    await tap(tid('ds-the-bn').getByRole('button').first());
+    await tap(tid('the-bn-BN003'));
     await tap(tid('the-vet-VT02').getByTestId('dong-vet'));
     await tid('bo-anh-theo-lan-kham').waitFor();
     await shot('wound');
     if (!before) {
-      await tap(button('Chọn lần khám'));
+      await tap(button('Chọn bộ ảnh'));
       await shot('visits');
-      await tap(p.getByRole('radio', { name: /LK02.*08:30/ }));
-      assert.match(await tid('bo-anh-theo-lan-kham').innerText(), /LK02/);
+      await tap(p.getByRole('radio', { name: /08:30/ }));
+      assert.match(await tid('bo-anh-theo-lan-kham').innerText(), /08:30/);
       await tap(tid('bo-anh-2'));
       await tap(p.getByText('Đánh giá', { exact: true }).filter({ visible: true }).first());
       await tap(p.getByText('Ảnh', { exact: true }).filter({ visible: true }).first());
       await tap(tid('phong-to-anh'));
       assert.match(p.url(), /IMG9302/);
       await tap(button('Quay lại'));
-      assert.match(await tid('bo-anh-theo-lan-kham').innerText(), /LK02/);
+      assert.match(await tid('bo-anh-theo-lan-kham').innerText(), /08:30/);
       await tap(button('Quay lại'));
       await tid('the-vet-VT02').waitFor();
       await tap(button('Quay lại'));
-      assert.equal(await search.inputValue(), 'BN003');
+      await scan.waitFor();
     }
     if (!before) {
       await tid('loc-chip-sort').waitFor();
       await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
       await p.setViewportSize({ width, height: height - 180 });
-      await search.focus();
+      await scan.focus();
       await shot('large');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await p.setViewportSize({ width, height });
@@ -114,15 +115,14 @@ async function check(browser, width, height) {
       const tab = name => p.getByRole('tab', { name, exact: true }).last();
       assert.equal(await tab('Cần đánh giá').getAttribute('aria-selected'), 'true');
       assert.equal(await button('Đánh giá mới').count(), 0);
-      assert.match(await tid('danh-gia-bo-test-V-3').innerText(), /LK03.*Nháp/s);
-      assert.match(await tid('danh-gia-bo-test-V-2').innerText(), /LK02.*Chưa đánh\s+giá/s);
+      assert.match(await tid('danh-gia-bo-test-V-3').innerText(), /Nháp/);
+      assert.match(await tid('danh-gia-bo-test-V-2').innerText(), /Chưa đánh\s+giá/s);
       await shot('eval');
       await tap(tid('menu-danh-gia'));
       await tid('the-khao-sat').waitFor();
       await tap(tid('the-khao-sat'));
       assert.match(p.url(), /criteria-survey/);
-      await go('/doctor/evaluations');
-      await search.fill('BN003');
+      await go('/doctor/evaluations?scanned=p-3&scanAt=3');
       await tap(tid('nut-loc'));
       await choose('status', /Nháp/);
       await tap(button('Áp dụng'));
@@ -132,7 +132,7 @@ async function check(browser, width, height) {
       await tap(tid('danh-gia-e-lk-3'));
       await tid('phieu-dang-xem').waitFor();
       await tap(button('Quay lại'));
-      assert.equal(await search.inputValue(), 'BN003');
+      assert.match(await tid('bo-loc-benh-nhan').innerText(), /BN003/);
       assert.equal(await tab('Đã đánh giá').getAttribute('aria-selected'), 'true');
       await tap(tab('Cần đánh giá'));
       await tid('loc-chip-status').waitFor();
@@ -140,7 +140,7 @@ async function check(browser, width, height) {
       assert.match(p.url(), /nhap=nhap-lk-1/);
       await tid('ten-nhom').waitFor();
       await go('/doctor/evaluations?scanned=p-3&scanAt=1');
-      assert.equal(await search.inputValue(), 'BN003');
+      assert.match(await tid('bo-loc-benh-nhan').innerText(), /BN003/);
       await tap(tid('danh-gia-bo-test-V-2'));
       assert.match(p.url(), /imageId=IMG9301/);
       assert.match(p.url(), /visitId=V-2/);
@@ -148,28 +148,29 @@ async function check(browser, width, height) {
       assert.equal(await tab('Đã đánh giá').getAttribute('aria-selected'), 'true');
       await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
       await p.setViewportSize({ width, height: height - 180 });
-      await search.focus();
+      await tid('bo-loc-benh-nhan').focus();
       await p.waitForTimeout(500);
       await shot('eval-large');
-      assert.ok((await search.boundingBox()).x >= 0);
+      assert.ok((await tid('bo-loc-benh-nhan').boundingBox()).x >= 0);
       assert.ok((await tab('Cần đánh giá').boundingBox()).x >= 0);
-      await search.fill('BN99999');
+      await go('/doctor/evaluations?scanned=absent&scanAt=4');
       await p.getByText('Không có phiếu phù hợp.').last().waitFor();
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await p.setViewportSize({ width, height });
     }
     await go('/doctor/images');
     await shot('grid');
-    await p.getByPlaceholder(before ? 'Tìm mã bệnh nhân' : 'Tìm theo mã').fill('BN003');
+    if (before) await p.getByPlaceholder('Tìm mã bệnh nhân').fill('BN003');
+    else await go('/doctor/images?scanned=p-3&scanAt=3');
     await shot('grid-bn');
     await tap(tid('nut-loc'));
     await choose('wound', /VT02/);
     await shot('album');
     if (!before) {
-      await choose('visit', /LK02/);
+      await choose('visit', /08:30/);
       await tap(button('Áp dụng'));
       assert.match(await tid('dem-anh').innerText(), /^1 kết\s+quả/);
-      assert.match(await tid('anh-IMG9301').innerText(), /LK02/);
+      assert.match(await tid('anh-IMG9301').innerText(), /08:30/);
       await shot('set');
       await tap(tid('anh-IMG9301'));
       await tid('album-mini-IMG9302').waitFor();
@@ -193,18 +194,18 @@ async function check(browser, width, height) {
       await tap(button('Quay lại'));
       await p.getByText('Ảnh bổ sung', { exact: true }).last().waitFor();
       await tap(button('Quay lại'));
-      assert.match(await tid('loc-chip-visit').innerText(), /LK02/);
+      assert.match(await tid('loc-chip-visit').innerText(), /08:30/);
       await tap(tid('nut-loc'));
       await choose('wound', /VT03/);
       assert.match(await tid('loc-visit').innerText(), /Tất cả/);
-      await choose('visit', /LK01/);
+      await choose('visit', /09:10/);
       await tap(button('Áp dụng'));
       await tid('anh-IMG9305').waitFor();
       await tap(tid('menu-album'));
       await tap(tid('tong-quan-du-lieu'));
       await tid('so-tong').waitFor();
       await go('/doctor/images?scanned=p-3&scanAt=1');
-      assert.equal(await p.getByPlaceholder('Tìm theo mã').inputValue(), 'BN003');
+      assert.match(await tid('bo-loc-benh-nhan').innerText(), /BN003/);
       await tap(tid('menu-album'));
       await tap(tid('doi-kieu-album'));
       await tid('anh-IMG9302').waitFor();
@@ -213,7 +214,7 @@ async function check(browser, width, height) {
       await tid('anh-IMG9302').waitFor({ state: 'hidden' });
       await p.addStyleTag({ content: '[dir=auto],input{font-size:21px!important}' });
       await p.setViewportSize({ width, height: height - 180 });
-      await p.getByPlaceholder('Tìm theo mã').fill('BN99999');
+      await go('/doctor/images?scanned=absent&scanAt=4');
       await p.getByText('Không có ảnh phù hợp với bộ lọc.').last().waitFor();
       await shot('album-large');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

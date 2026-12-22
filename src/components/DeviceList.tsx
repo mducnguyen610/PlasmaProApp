@@ -62,14 +62,15 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
  * Màn gọi kiểm quyền và truyền thao tác riêng của vai trò qua `actions`.
  */
 export function DeviceList({ tab, initial, actions, children }: { tab?: boolean; initial: 'fault' | 'all'; actions?: MenuItem[]; children?: ReactNode }) {
-  const { data } = useStore();
+  const { data, me } = useStore();
+  const admin = me?.role === 'admin';
   const { patient } = useLookups();
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState(false);
   const search = useRef<import('react-native').TextInputInstance>(null);
   const [scan, setScan] = useState(false);
-  const list = data.devices.filter(d => deviceMatches(d, query, patient(d.patientId)?.code))
+  const list = data.devices.filter(d => deviceMatches(d, query, admin ? patient(d.patientId)?.code : undefined))
     .sort((a, b) => order.indexOf(deviceStatus(a)) - order.indexOf(deviceStatus(b)) || a.code.localeCompare(b.code));
   const shown = filter === 'all' ? list : list.filter(d => deviceStatus(d) === filter);
   const faults = data.devices.filter(d => deviceStatus(d) === 'fault').length;
@@ -88,7 +89,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
         ]} />
       } />
     : <Header back help="devices" title="Thiết bị" />}>
-    <SearchRow inputRef={search} label="Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân" placeholder="Tìm mã" value={query} onChangeText={setQuery}
+    <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder={admin ? 'Tìm mã' : 'Mã máy, số sê-ri'} value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {faults > 0 && <Pressable accessibilityRole="button" onPress={() => show('fault')}
