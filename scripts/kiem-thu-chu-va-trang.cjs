@@ -42,6 +42,8 @@ async function checkRole(browser, role, viewport) {
   const text = name => p.getByText(name, { exact: true }).last();
   await p.goto(base);
   await login(p, role);
+  // Lớp hướng dẫn lần đầu có kịch bản riêng (kiem-thu-dong-tac), tắt ở đây để kiểm khung ngắm.
+  await p.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
   if (role === 'benhnhan' && p.url().includes('/onboarding')) {
     await text('Bỏ qua').click();
     await p.waitForURL('**/patient');

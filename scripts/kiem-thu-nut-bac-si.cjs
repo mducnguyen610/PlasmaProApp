@@ -40,6 +40,8 @@ async function run() {
     };
     await go('/');
     await require('./chon-vai-tro.cjs')(page, 'bacsi');
+    // Lớp hướng dẫn lần đầu có kịch bản riêng (kiem-thu-dong-tac), tắt ở đây để thao tác thẳng.
+    await page.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
     await page.getByTestId('menu-trang-chu').waitFor();
     await page.evaluate(src => {
       const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
@@ -66,7 +68,8 @@ async function run() {
     await go('/guided-capture?woundId=w-3&anh=IMG9101');
     await page.getByTestId('khung-within').click();
     // Buồng chụp dùng cỡ gốc để chừa chỗ cho ảnh và công cụ.
-    await check('Dùng ảnh này', 'Bold', '16px');
+    // Ảnh này không có tem nên hành động chính là chỉnh tem (22/12/2026, gộp tem vào Kiểm tra ảnh).
+    await check('Chỉnh tem', 'Bold', '16px');
     await go('/experience-survey');
     await check('Bắt đầu khảo sát');
     await button('Bắt đầu khảo sát').click();

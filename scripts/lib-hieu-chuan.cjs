@@ -3,8 +3,11 @@
 // nếu ảnh đã có quyết định hiệu chuẩn. Kiểm thử riêng của màn Hiệu chuẩn ở kiem-thu-hieu-chuan-tem.cjs.
 async function quaHieuChuan(p, t = 700) {
   const title = p.locator('[data-testid="ten-buoc"]:visible').last();
-  if (!(await title.count()) || (await title.innerText()).trim() !== 'Hiệu chuẩn') return false;
+  if (!(await title.count())) return false;
   const btn = (name) => p.getByRole('button', { name, exact: true }).locator('visible=true').last();
+  // Từ 22/12/2026 xác nhận tem nằm trong Kiểm tra ảnh. Ảnh không có tem hiện "Bỏ qua hiệu chuẩn" ngay tại bước này.
+  const step = (await title.innerText()).trim();
+  if (step !== 'Hiệu chuẩn' && !(step === 'Kiểm tra ảnh' && await btn('Bỏ qua hiệu chuẩn').count())) return false;
   if (await btn('Bỏ qua hiệu chuẩn').count()) {
     // Cả hai nút có thể nằm cùng thanh thao tác, có khóa nhấn lặp 350 ms.
     await btn('Bỏ qua hiệu chuẩn').click(); await p.waitForTimeout(450);
