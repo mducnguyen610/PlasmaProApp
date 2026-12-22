@@ -15,6 +15,8 @@ async function run() {
     const tid = id => page.getByTestId(id);
     await go('/');
     await require('./chon-vai-tro.cjs')(page, 'bacsi');
+    // Lớp hướng dẫn lần đầu có kịch bản riêng (kiem-thu-dong-tac), tắt ở đây để thao tác thẳng.
+    await page.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
     await tid('menu-trang-chu').waitFor();
     const png = await page.evaluate(src => {
       const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));

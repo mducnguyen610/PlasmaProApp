@@ -50,10 +50,13 @@ Kiểm trên bản web tĩnh bằng Chromium và dữ liệu mô phỏng, ngày 
 | `npm test` | Đạt. Thêm `roleHelp.test.ts`, `roleTasks.test.ts` |
 | `node scripts/kiem-thu-ba-vai-tro-bo-cuc.cjs <thư mục web>` | 615 lượt màn, 0 lỗi. 41 màn của bệnh nhân và quản trị viên, 5 khung, chữ 100, 115 và 130% mô phỏng bằng CSS. Kiểm tràn chữ, vùng chạm 44 px, tương phản, ngắt giữa từ, tiêu đề đè nút, thanh tab che nội dung |
 | `node scripts/kiem-thu-ba-vai-tro.cjs <thư mục web>` | 89/89. Luồng bệnh nhân, phiên điều trị với máy giả lập, quản trị, quyền truy cập ba vai trò, 200 tài khoản, dữ liệu trống |
-| Ảnh 13 màn bác sĩ trước và sau | Trùng nhau. Sai khác lớn nhất 2/255 trên một kênh màu |
-| 34 kịch bản web cũ | 13 đạt. 21 không đạt và dừng ở cùng chỗ với bản gốc 875f977 |
+| Ảnh 13 màn bác sĩ trước và sau | So với 0e6def2: chữ giống hệt, 12 màn trùng từng điểm ảnh, màn Hình ảnh lệch tối đa 1/255 trên một kênh màu |
+| 15 kịch bản web cũ còn dùng được, chạy lại sau khi gộp 0e6def2 | 14 đạt. `kiem-thu-hieu-chuan-tem` đạt 11 ca rồi dừng ở NS-03, giống bản gốc 0e6def2 |
+| 20 kịch bản web cũ khác, chạy trước khi gộp 0e6def2 | Không đạt, cùng kết quả trên bản gốc 875f977 |
 
-Trong 21 kịch bản không đạt, phần lớn tìm nhãn hoặc nút đã đổi ở các đợt trước. Các kịch bản chụp ảnh dùng ảnh và video giả tạo lại trong lần kiểm này, có thể khác bộ mẫu cũ. 45 kịch bản khác còn đăng nhập bằng form đã bỏ nên không chạy được. Cần một đợt riêng để cập nhật hoặc bỏ các kịch bản này.
+Trong các kịch bản không đạt, phần lớn tìm nhãn hoặc nút đã đổi ở các đợt trước. Các kịch bản chụp ảnh dùng ảnh và video giả tạo lại trong lần kiểm này, có thể khác bộ mẫu cũ. 45 kịch bản khác còn đăng nhập bằng form đã bỏ nên không chạy được. Cần một đợt riêng để cập nhật hoặc bỏ các kịch bản này.
+
+Commit 0e6def2 thêm lớp hướng dẫn lần đầu và gộp xác nhận tem vào Kiểm tra ảnh, làm bốn kịch bản cũ không chạy qua được buồng chụp, kể cả trên bản gốc. Bốn kịch bản (`bo-anh-khao-sat`, `nut-bac-si`, `so-do-va-anh`, `chu-va-trang`) và `lib-hieu-chuan.cjs` đã được cập nhật theo luồng mới: tắt lớp hướng dẫn trước khi thao tác, đi qua tem ngay ở Kiểm tra ảnh. `nut-bac-si` kiểm nút “Chỉnh tem” thay cho “Dùng ảnh này” vì ảnh thử không có tem.
 
 Kiểm thử đã phát hiện và sửa một lỗi mới: đường dẫn cũ tới ảnh của bệnh nhân chuyển sang tab Ảnh nhưng chưa lọc ảnh gắn nhầm mã bệnh nhân. Tab Ảnh hiện lọc theo cả mã vết và mã bệnh nhân.
 
