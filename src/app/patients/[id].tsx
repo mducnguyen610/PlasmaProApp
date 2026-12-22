@@ -140,8 +140,7 @@ export default function PatientDetail() {
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
   return (
-    <Screen footer={tab === 'vet' && canEdit && wounds.some((w) => w.status !== 'closed') && <Button label="Chụp ảnh" icon="camera-outline"
-        onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} />}
+    <Screen
       rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
       rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -168,7 +167,7 @@ export default function PatientDetail() {
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
         {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
       </View>
-      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)}
+      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
       {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
 
       </>}

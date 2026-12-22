@@ -20,7 +20,7 @@ const partial: Framing = {...frame,mode:'sections',whole:false};
 const parts = photos.map(c=>({...c,framing:partial}));
 assert.equal(protocolProblem(parts),null);
 assert.ok(protocolProblem(parts.slice(1)));
-assert.match(shotInstruction('sections',1),/Phần 2.*Chồng.*2 tem/);
+assert.match(shotInstruction('sections',1),/Phần 2.*vùng chung.*2 tem/);
 for (const patch of [{framing:frame},{framing:{...partial,whole:true}},
   {framing:{...partial,stamps:[q1]}},{framing:{...partial,stamps:[q1,q1]}},
   {automaticMeasurement:{areaCm2:4}},{wound:{areaCm2:4}},{manualReference:{areaCm2:4}}]) {

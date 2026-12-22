@@ -79,14 +79,17 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     if (points.length < 3) { setWarning('Cần ít nhất 3 điểm để khép viền.'); return; }
     onReplace?.(points); setDetail(false); reset();
   };
+  const cursor = mode === 'free' && !warning ? draft.at(-1) : null;
+  const lens = Math.max(60,Math.min(112, size.w / zoom * .34));
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const gesture = correction ?? mode ?? (value.length ? region ? 'tissue' : 'drag' : undefined);
   const hint = mode === 'points' ? draft.length >= 3 ? 'Chạm thêm điểm hoặc chọn “Khép viền”.' : `Chạm lần lượt theo ${boundary}` : mode === 'free'
-    ? `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.` : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường bao hoặc vẽ lại.';
+    ? `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.` : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường viền hoặc vẽ lại.';
 
 
   return (
     <View style={{ gap: 8 }}>
+      <View style={{alignItems:"center"}}>
       <MarkingFrame focus={mode === 'free' ? focus : undefined} ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image draggable={false} pointerEvents="none" source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
@@ -156,6 +159,15 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
             onDragStart={onEditStart} onMove={(np) => { onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
         ))}
       </View></MarkingFrame>
+      {cursor && size.w>0 && <View testID="kinh-lup" pointerEvents="none" style={{position:'absolute',top:6,
+        ...(cursor[0]<focus[0]?{right:6}:{left:6}),width:lens,height:lens,borderRadius:lens/2,overflow:'hidden',borderWidth:2,borderColor:C.text,backgroundColor:k.bg}}>
+        <Image source={source} contentFit="fill" style={{position:'absolute',width:size.w*2,height:size.h*2,left:lens/2-2-cursor[0]*size.w*2,top:lens/2-2-cursor[1]*size.h*2}}/>
+        <Svg width={lens-4} height={lens-4} style={{position:'absolute',left:0,top:0}}>
+          <Polyline points={draft.slice(-48).map(([x,y])=>`${lens/2-2+(x-cursor[0])*size.w*2},${lens/2-2+(y-cursor[1])*size.h*2}`).join(' ')} stroke={k.outline} strokeWidth={3} fill="none"/>
+          <Circle cx={lens/2-2} cy={lens/2-2} r={5} stroke={C.text} fill={k.outline}/>
+        </Svg>
+      </View>}
+      </View>
       {below && onMode ? below : null}
       {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><StepPrompt gesture={warning || region?.message ? undefined : gesture} testID={region ? 'cau-nhac-vung-mo' : undefined} text={warning || region?.message || (correction === 'add' ? 'Chạm ngay ngoài viền để thêm phần còn thiếu.' : correction === 'remove' ? 'Chạm ngay trong viền để loại phần thừa.' : hint)} tone={warning || region?.message ? 'warn' : 'todo'} /></View>
@@ -199,10 +211,10 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       )}
       {correction ? <SmallAction label="Hủy chỉnh vùng" onPress={() => { setCorrection(null); reset(); }} /> : null}
       {onMode && !mode && !correction ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {!!value.length && <SmallAction label={detail ? 'Ẩn điểm' : 'Chỉnh chi tiết'} onPress={() => setDetail(!detail)} />}
+        {!!value.length && <SmallAction label={detail ? 'Ẩn điểm' : 'Sửa một đoạn'} onPress={() => setDetail(!detail)} />}
         <SmallAction label={value.length ? "Vẽ lại" : "Vẽ tự do"} onPress={() => { reset(); onMode('free'); }} />
       </View> : null}
-      {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Đường bao cần ít nhất 3 điểm</Text> : null}
+      {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Vẽ một đường viền khép kín quanh vùng cần đo.</Text> : null}
       {!onMode ? <Text style={{ color: C.textSoft, fontSize: T.caption }}>
         {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ' (trước đó chưa có viền)'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
       </Text> : null}
@@ -210,7 +222,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   );
 }
 
-/** Điểm kéo của đường bao. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
+/** Điểm kéo của đường viền. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
 export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, label, color = LIGHT.primary }: {
   index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {

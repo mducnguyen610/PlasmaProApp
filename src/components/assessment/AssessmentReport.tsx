@@ -1,14 +1,11 @@
 import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
-import { catalogAt, catalogName, type GroupCode } from '@/lib/criteriaCatalog';
+import { assessmentPages, catalogAt, catalogName, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
-import { FOLLOW_UP_PLANS } from '@/lib/clinicalCatalog';
-import { fmtDate } from '@/lib/format';
 import type { AppData, WoundImage } from '@/lib/types';
 import { C, numeric, T } from '@/theme';
 
@@ -66,6 +63,12 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
     ? resultText({ ...length, unit: null }, undefined) + ' × ' + value('size-width')
     : length ? 'Dài ' + value('size-length') : breadth ? 'Rộng ' + value('size-width')
     : a.results.some(r => (r.criterionId === 'size-width' || r.criterionId === 'size-length') && r.status === 'unable') ? 'Không thể đo' : null;
+  // Khi sửa, mỗi thẻ tương ứng đúng một bước nhập phiếu.
+  const groups = savedGroups(data, a);
+  const sections = edit && cat ? assessmentPages(cat).map(page => ({
+    group: { code: page.groups[0], title: page.title },
+    rows: groups.filter(g => page.groups.includes(g.group.code)).flatMap(g => g.rows),
+  })) : groups;
   const progress = find('course-progress');
   const badge = progress ? <Chip label={value('course-progress')} tone={progress.value === 'improving' ? 'green' : progress.value === 'deteriorating' ? 'amber' : 'gray'} /> : null;
   // Khi có ảnh thu nhỏ, dành riêng hàng đầu cho diện tích và ảnh.
@@ -97,22 +100,12 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
       <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>
-      {savedGroups(data, a).map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit}
+      {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit}
         badge={g.group.code === 'course' ? badge : null} />)}
     </View>
   </>;
 }
 
 export function AssessmentReport({ data, a }: { data: AppData; a: CriteriaAssessment }) {
-  return <>
-    <ReportResults data={data} a={a} />
-    <Card>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <Ionicons name="calendar-outline" color={C.primary} size={22} />
-        <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Hướng theo dõi</Text>
-      </View>
-      <Text style={{ color: C.textBody }}>{FOLLOW_UP_PLANS.find(x => x.code === a.followUp)?.label ?? a.followUp}</Text>
-      <InfoRow label="Tái đánh giá" value={a.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDate(a.reviewDate)} />
-    </Card>
-  </>;
+  return <ReportResults data={data} a={a} />;
 }

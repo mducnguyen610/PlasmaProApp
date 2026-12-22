@@ -1,3 +1,5 @@
+import { woundShortName } from '@/lib/woundLocation';
+import { woundUpdatedAt } from '@/lib/woundStatus';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -159,8 +161,10 @@ export function DoctorPatientCard({ patient, readOnly, activity }: { patient: Pa
   const { data } = useStore();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const last = activity ? null : lastVisitDate(wounds.map(w => w.id), data.images, data.evaluations, data.visits ?? []);
-  const date = activity?.text ?? (last ? fmtDate(last) : 'Chưa ghi nhận');
-  const count = wounds.length + ' vết thương';
+  const date = activity?.text || (activity?.full ? 'Hôm nay' : last ? fmtDate(last) : 'Chưa ghi nhận');
+  const mostRecent = !readOnly && wounds.map(w => ({w, at:woundUpdatedAt(w,data.images,data.plans,data.sessions)}))
+    .sort((a,b)=>b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code))[0];
+  const count = [mostRecent && woundShortName(mostRecent.w), wounds.length + ' vết thương'].filter(Boolean).join(' · ');
   return (
     <LookupRow testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
       accessibilityLabel={[patient.code, count, activity ? (activity.full ? 'Cập nhật ' + activity.full : null) : last ? 'Khám gần nhất ' + date : date,

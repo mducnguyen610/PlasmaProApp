@@ -73,6 +73,11 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     setFuture([]); setNote('');
   };
   const pickTissue = (t: RegionTissue) => {
+    if (!sel && onStage) {
+      edit({id:newRegionId(saved),tissue:t,polygon:[]});
+      setMode('free');
+      return;
+    }
     if (!sel) return setTissue(t);
     if (sel.tissue !== t) { push(); setWorking({ ...sel, tissue: t }); }
     setChanging(false);
@@ -177,20 +182,10 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
 
   return <View style={{ gap: compact ? 8 : 16 }}>
     {frame}
-    {!sel && saved.length && !(compact && picking) ? <View testID="danh-sach-vung">
-      {saved.map((r, i) => <Pressable key={r.id} testID={`vung-${r.id}`} accessibilityRole="button" accessibilityLabel={`Sửa ${name(r)}`} onPress={() => edit(r)}
-        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: C.border }}>
-        <View style={{ minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: TISSUE_COLOR[r.tissue], borderWidth: 1, borderColor: edge }}>
-          <Text style={{ color: ink(r.tissue), fontWeight: '700', fontSize: T.small }}>{i + 1}</Text>
-        </View>
-        <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{TISSUE_LABEL[r.tissue]}</Text>
-        <Text testID={`da-khoanh-${r.id}`} style={{ color: C.green, fontSize: T.small }}>Đã khoanh</Text>
-        <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-      </Pressable>)}
-    </View> : null}
-    {phase === 'done' ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng mô" onPress={() => setPicking(true)} wide /> : null}
-    {phase === 'pick' || changing ? <View style={{ gap: 12 }}>
-      <Text testID="chon-mot-loai-mo" style={{ color: C.text, fontWeight: '700' }}>{changing ? 'Đổi loại mô' : 'Chọn một loại mô'}</Text>
+    {saved.length>0 && !sel && <Text style={{fontWeight:'700',color:C.text}}>{`${saved.length} vùng đã xác nhận`}</Text>}
+    {phase === 'done' && !onStage ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng mô" onPress={() => setPicking(true)} wide /> : null}
+    {phase === 'pick' || changing || (phase === 'done' && onStage) ? <View style={{ gap: 12 }}>
+      <Text testID="chon-mot-loai-mo" style={{ color: C.text, fontWeight: '700' }}>{changing ? 'Đổi loại mô' : saved.length ? 'Chọn loại mô để thêm vùng' : 'Chọn một loại mô'}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
         {REGION_TISSUES.map((t) => {
           const on = active === t.code;
@@ -202,6 +197,17 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
           </Pressable>;
         })}
       </View>
+    </View> : null}
+    {!sel && saved.length && !(compact && picking) ? <View testID="danh-sach-vung">
+      {saved.map((r, i) => <Pressable key={r.id} testID={`vung-${r.id}`} accessibilityRole="button" accessibilityLabel={`Sửa ${name(r)}`} onPress={() => edit(r)}
+        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: C.border }}>
+        <View style={{ minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: TISSUE_COLOR[r.tissue], borderWidth: 1, borderColor: edge }}>
+          <Text style={{ color: ink(r.tissue), fontWeight: '700', fontSize: T.small }}>{i + 1}</Text>
+        </View>
+        <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{TISSUE_LABEL[r.tissue]}</Text>
+        <Text testID={`da-khoanh-${r.id}`} style={{ color: C.green, fontSize: T.small }}>Đã khoanh</Text>
+        <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+      </Pressable>)}
     </View> : null}
   </View>;
 }

@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
-import { HomeAlert, HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
+import { HomeAlert, HomeBar } from '@/components/HomeShell';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { Screen, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
@@ -15,19 +15,22 @@ import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
 import { C, primaryActionWeight, radius, shadow, space, T } from '@/theme';
 
-// Chỉ lỗi máy dùng số đỏ trên ô chức năng.
-const tilesFor = (t: { faults: number }): HomeTile[] => [
-  { key: 'patients', title: 'Bệnh nhân', icon: 'people-outline', href: '/doctor/patients' },
-  { key: 'images', title: 'Hình ảnh', icon: 'images-outline', href: '/doctor/images' },
-  { key: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', href: '/doctor/evaluations' },
-  { key: 'devices', title: 'Thiết bị', icon: 'plasma-device', href: '/doctor/devices', badge: t.faults, badgeLabel: 'máy báo lỗi' },
-];
+import { DoctorPatientCard } from '@/components/items';
+import { activityLabel, patientActivity } from '@/lib/activityGroups';
+import { useActivityDay } from '@/components/ActivityHeading';
 
 export default function DoctorHome() {
   const { data, me } = useStore();
   const tasks = doctorTasks(data, me?.id);
   const doing = doctorInProgress(data, me?.id, localDay());
-  const tiles = tilesFor({ faults: tasks.faults.length });
+  const today = useActivityDay();
+  const recent = useMemo(() => {
+    const stamps = patientActivity(data, me?.id ?? '');
+    return data.patients.filter(p => me && p.doctorId === me.id && !p.archivedAt)
+      .map(patient => ({ patient, stamp: stamps.get(patient.id) }))
+      .filter(x => x.stamp?.time)
+      .sort((a,b) => b.stamp!.time - a.stamp!.time).slice(0,3);
+  }, [data, me]);
   const [expanded, setExpanded] = useState(false);
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
@@ -51,9 +54,6 @@ export default function DoctorHome() {
           <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>Quét mã bệnh nhân</Text>
         </Pressable>
       </View>
-      {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
-        onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
-      <HomeTiles tiles={tiles} />
       {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
@@ -72,12 +72,25 @@ export default function DoctorHome() {
                 <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
                 <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+              <Text style={{color:C.primary,fontWeight:primaryActionWeight.doctor,fontSize:T.small}}>Tiếp tục</Text>
             </View>
           </Pressable>
         ))}</ListCard>
       </View>}
       <View style={{ gap: space.s }}>
+      {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
+        onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
+        {!!tasks.faults.length && <HomeAlert text={`${tasks.faults.length} máy báo lỗi`} testID="may-bao-loi"
+          onPress={() => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
+        {recent.length > 0 && <>
+          <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:space.s}}>
+            <SectionTitle>Vừa cập nhật</SectionTitle>
+            <TextLink label="Xem tất cả" onPress={() => router.navigate('/doctor/patients')} />
+          </View>
+          <ListCard>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={activityLabel(stamp!,today)} />)}</ListCard>
+        </>}
+      </View>
+      <View style={{gap:space.s}}>
         <SectionTitle>Khảo sát và góp ý</SectionTitle>
         <ListCard>
           <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
