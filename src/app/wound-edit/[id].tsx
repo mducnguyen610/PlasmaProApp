@@ -7,7 +7,7 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
 import { validateWoundLocation } from '@/lib/patientRecord';
-import { AreaGrid, SitePanel } from '@/components/WoundSitePicker';
+import { SiteChooser } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
 import { sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
 import { draftToLocation, isOtherSite, locationToDraft, type SiteDraft } from '@/lib/woundSites';
@@ -115,8 +115,7 @@ export default function WoundEdit() {
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
       <Card style={{ gap: 14 }}>
         <InfoRow label="Vị trí đang lưu" value={w.location} />
-        <AreaGrid value={draft.area} onPick={(a) => setLoc(a === draft.area ? draft : { area: a })} />
-        {draft.area ? <SitePanel draft={draft} onChange={setLoc} /> : null}
+        <SiteChooser draft={draft} onChange={setLoc} />
         {dupes.length ? <Notice icon="copy-outline">{`Vị trí này đã có ${dupes.map((x) => x.code).join(', ')}. Vẫn lưu được; mỗi vết giữ mã riêng.`}</Notice> : null}
         {error ? <Notice>{error}</Notice> : null}
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />

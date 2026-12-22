@@ -56,6 +56,8 @@ export default function ScanPatient() {
     if (evaluations) router.dismissTo({ pathname: '/doctor/evaluations', params: { scanned: p.id, scanAt: String(Date.now()), history: from === 'evaluated' ? '1' : '0' } });
     else if (album) router.dismissTo({ pathname: '/doctor/images', params: { scanned: p.id, scanAt: String(Date.now()) } });
     else if (patient && router.canGoBack()) router.back();
+    else if (!patient && !p.archivedAt && p.identity === 'code_only' && !p.demographics?.length)
+      router.replace({ pathname: '/patient-info', params: { id: p.id, from: from === 'capture' ? 'capture' : 'scan' } });
     else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/capture', params: { bn: p.id } });
     else router.replace({ pathname: '/patients/[id]', params: { id: p.id } });
   };

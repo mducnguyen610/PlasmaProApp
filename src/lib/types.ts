@@ -79,6 +79,7 @@ export interface Patient {
   /** Giai đoạn B (CN1 H1): ngày sinh đầy đủ yyyy-mm-dd. Hồ sơ cũ chỉ có năm thì trống (hiện "Chưa đủ ngày sinh"). */
   birthDate?: string;
   sex?: 'Nam' | 'Nữ';
+  demographics?: { age: number; sex: 'Nam' | 'Nữ' | 'Chưa rõ'; date: string; by: string }[];
   phone?: string;
   doctorId: string;
   deviceId?: string;
@@ -126,6 +127,7 @@ export interface Wound {
    * Khác startDate (ngày bắt đầu theo dõi trong ứng dụng).
    */
   onsetDate?: string;
+  onsetHistory?: { before?: string; after?: string; by: string; at: string }[];
 }
 
 /** 01/12/2026: kiểm chứng kết quả nhận diện và diện tích AI/AR của bác sĩ. */

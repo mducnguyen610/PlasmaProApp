@@ -6,7 +6,7 @@
  * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, mã vết, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
@@ -15,7 +15,7 @@ import { boxText, Button, Field, Muted, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
-import { areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
+import { searchSites, areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
 import { C, groupCard, doctorOption, T } from '@/theme';
 
 const R = 16;
@@ -112,4 +112,22 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
       </View>;
     })}
   </Sheet>;
+}
+
+export function SiteChooser({ draft, onChange }: { draft: SiteDraft; onChange: (v: SiteDraft) => void }) {
+  const [q, setQ] = useState('');
+  const found = searchSites(q);
+  return <View style={{ gap: 12 }}>
+    <Field label="Tìm vị trí vết thương" placeholder="Ví dụ gót trái, vùng cùng cụt" value={q}
+      onChangeText={v => { setQ(v); if (v.trim() && draft.area) onChange({}); }} />
+    {q.trim() ? <>
+      {found.map(({draft: hit, label}) => <Button key={hit.area + label} label={label} variant="secondary"
+        onPress={() => { setQ(''); onChange(hit); }} />)}
+      {!found.length && <Muted>Không tìm thấy vị trí. Thử từ khác hoặc chọn theo vùng.</Muted>}
+      <Button label="Chọn theo vùng" variant="ghost" onPress={() => setQ('')} />
+    </> : draft.area ? <>
+      <SitePanel draft={draft} onChange={onChange} />
+      <Button label="Đổi vùng cơ thể" variant="ghost" onPress={() => onChange({})} />
+    </> : <AreaGrid onPick={area => onChange({ area })} />}
+  </View>;
 }

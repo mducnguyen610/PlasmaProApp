@@ -227,6 +227,11 @@ export default function PatientDetail() {
           <InfoRow label="Mã hồ sơ" value={p.code} mono />
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
+          {isOwner && p.identity === 'code_only' && <>
+            <InfoRow label="Giới tính" value={p.demographics?.at(-1)?.sex ?? 'Chưa ghi'} />
+            <InfoRow label="Tuổi" value={p.demographics?.length ? `${p.demographics.at(-1)!.age} tuổi · ${fmtDate(p.demographics.at(-1)!.date)}` : 'Chưa ghi'} />
+            {!p.archivedAt && <Button variant="secondary" label="Cập nhật tuổi và giới tính" onPress={() => { closePanel(); router.push({ pathname: '/patient-info', params: { id: p.id, from: 'edit' } }); }} />}
+          </>}
           <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
           {isDoctor && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
