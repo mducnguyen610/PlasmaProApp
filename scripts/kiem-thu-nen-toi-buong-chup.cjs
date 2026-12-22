@@ -353,7 +353,7 @@ async function checkRevisions() {
   await s.drag(s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm 1"]')).first(), 10, 6);
   await s.click(/^Xác nhận vùng 1$/, 500);
   const themBg = await s.p.evaluate(() => { const e = [...document.querySelectorAll('[data-testid="them-vung-khac"]')].pop(); return e ? getComputedStyle(e).backgroundColor : ''; });
-  await check('N5-04 đã khoanh vùng 1, thu điểm kéo và công cụ, có Thêm vùng', (await s.step()) === 'Xem lại 1 vùng mô' && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0 && !(await s.has('cong-cu-vung-mo')) && (await s.text('them-vung-khac')).endsWith('Thêm vùng'));
+  await check('N5-04 đã khoanh vùng 1, thu điểm kéo và công cụ, có Thêm vùng', (await s.step()) === 'Xem lại 1 vùng mô' && (await s.vis(s.p.locator('[aria-label^="Vùng 1 · Mô hạt, điểm"]')).count()) === 0 && !(await s.has('cong-cu-vung-mo')) && (await s.text('them-vung-khac')).endsWith('Thêm vùng mô'));
   await check('N5-05 "Tiếp tục" là nút chính ở chân màn, "Thêm vùng" là nút phụ (không nền đặc)', (await s.inFooter(/^Tiếp tục$/)) && (themBg === 'rgba(0, 0, 0, 0)' || themBg === 'transparent'), themBg);
   await s.clickId('them-vung-khac', 400);
   await check('N5-06 Thêm vùng: thoát sửa vùng 1 trước khi chọn loại mô mới', (await s.step()) === 'Chọn mô cho vùng 2' && (await s.btn(/^Khoanh vùng$/).isDisabled()) && !(await s.has('ten-vung-dang-chon')));

@@ -1283,7 +1283,7 @@ export default function CaptureFlow() {
           {/* 14/12/2026: ảnh ở giữa, câu nhắc ngay dưới ảnh, đổi theo thao tác vừa làm; ảnh giữ vị trí ổn định, chữ không đè lên ảnh. */}
           <MarkedPhoto key="target" testID="anh-chon-vet" uri={photo!.uri} width={photo!.width} height={photo!.height} marks={{ target }} onTap={moveTarget}
             label={target ? 'Đã chọn điểm. Chạm nơi khác để đổi' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'}
-            prompt={<StepPrompt tap text={target ? 'Đã chọn điểm. Chạm nơi khác để đổi' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'} tone={target ? 'done' : 'todo'} />} />
+            prompt={<StepPrompt gesture={target ? undefined : 'target'} tap text={target ? 'Đã chọn điểm. Chạm nơi khác để đổi' : frameFit === 'beyond' ? 'Chạm vào phần vết thương nhìn thấy' : 'Chạm một điểm bên trong vết thương'} tone={target ? 'done' : 'todo'} />} />
           {targetProblem && <Text accessibilityRole="alert" style={{ color: selected ? K.red : K.text }}>{targetProblem}</Text>}
           {stale.length ? <View testID="can-kiem-lai"><Notice icon="refresh-outline">Đã đổi điểm chọn vết. Kiểm tra lại đường viền.</Notice></View> : null}
           {errText}
@@ -1295,8 +1295,8 @@ export default function CaptureFlow() {
           {/* 14/12/2026: mũi tên đi từ dấu chọn vết theo hướng đã chạm (góc vẫn so với ảnh gốc). */}
           <MarkedPhoto key="head" testID="anh-huong-dau" uri={photo!.uri} width={photo!.width} height={photo!.height}
             marks={{ target, head: head?.deg ?? null, headFromTarget: true }}
-            label={head ? 'Đã chọn hướng. Chạm nơi khác để đổi' : 'Chạm trên ảnh về phía đầu bệnh nhân'}
-            prompt={<StepPrompt tap text={head ? 'Đã chọn hướng. Chạm nơi khác để đổi' : 'Chạm trên ảnh về phía đầu bệnh nhân'} tone={head ? 'done' : 'todo'} />}
+            label={head ? 'Kéo đầu mũi tên để chỉnh hướng' : 'Chạm trên ảnh về phía đầu bệnh nhân'}
+            prompt={<StepPrompt gesture={head ? 'head' : undefined} tap text={head ? 'Kéo đầu mũi tên để chỉnh hướng' : 'Chạm trên ảnh về phía đầu bệnh nhân'} tone={head ? 'done' : 'todo'} />}
             onTap={(pt) => {
               const origin: Point = target ?? [0.5, 0.5];
               if (Math.hypot((pt[0] - origin[0]) * ratio, pt[1] - origin[1]) < 0.01) {

@@ -386,3 +386,11 @@ Màn bác sĩ dùng chung `Segmented` cho các tab hồ sơ, đánh giá và thi
 Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
 
 Ảnh nằm trọn trong khung nền tối. Khi xem toàn màn hình, chạm để ẩn hoặc hiện các nút. Vuốt ngang ở 1× để đổi ảnh trong danh sách hiện tại. Khi đã phóng to, kéo để di chuyển ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.
+
+### Hướng dẫn động tác của bác sĩ
+
+- Minh họa nằm trong câu nhắc dưới ảnh hoặc trong mục trợ giúp. Dùng hình mẫu độc lập, không vẽ lên ảnh bệnh nhân hay sửa tọa độ đánh dấu.
+- Trong buồng chụp, minh họa tự chạy lần đầu dùng công cụ trong phiên ứng dụng, mỗi lượt 2,7 giây, tối đa hai lượt. Chạm vào ảnh để thao tác sẽ dừng minh họa. Câu nhắc vẫn hiện.
+- Mở dấu hỏi để xem lại. Dùng Trước và Tiếp để chuyển thao tác. Mỗi lượt minh họa chi tiết dài 5,4 giây. Khi bật giảm chuyển động, giữ hình tĩnh và chỉ dẫn chữ.
+- Khi đánh dấu, dùng nút mức phóng. Chỉ minh họa thao tác tách hai ngón trong trình xem ảnh có hỗ trợ.
+- Kiểm tra trên bản web bằng `node scripts/kiem-thu-dong-tac.cjs http://localhost:8090` và `node scripts/kiem-thu-huong-dan.cjs http://localhost:8090`.

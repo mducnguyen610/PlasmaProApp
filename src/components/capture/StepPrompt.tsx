@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { GestureHint, type Gesture } from './GestureGuide';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { View } from 'react-native';
 
@@ -22,7 +22,7 @@ const STAGE_FG: Record<PromptTone, string> = { todo: stage.accent, done: stage.g
  * bàn tay (cần làm), dấu ✓ tròn (đã ghi nhận), dấu chấm than (cần chú ý). Ảnh nằm trên câu nhắc để giữ vị trí khi nội dung đổi.
  * Trình đọc màn hình đọc lại câu nhắc khi câu đổi (accessibilityLiveRegion).
  */
-export function StepPrompt({ text, tone = 'todo', tap = false, testID = 'cau-nhac' }: { text: string; tone?: PromptTone; tap?: boolean; testID?: string }) {
+export function StepPrompt({ gesture, text, tone = 'todo', tap = false, testID = 'cau-nhac' }: { gesture?: Gesture; text: string; tone?: PromptTone; tap?: boolean; testID?: string }) {
   const l = LOOK[tone];
   const icon = tap && tone === 'todo' ? 'capture-tap' : l.icon;
   // 14/12/2026 (nền tối buồng chụp): một câu chữ trắng ngay DƯỚI ảnh, không khung màu; biểu tượng giữ hình theo trạng thái.
@@ -31,7 +31,7 @@ export function StepPrompt({ text, tone = 'todo', tap = false, testID = 'cau-nha
     <View testID={testID} accessibilityRole="text" accessibilityLiveRegion="polite"
       accessibilityLabel={`${tone === 'done' ? 'Đã xong. ' : tone === 'warn' ? 'Chú ý. ' : ''}${text}`}
       style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
-      <AppIcon name={icon} size={22} color={STAGE_FG[tone]} />
+      <GestureHint kind={gesture}><AppIcon name={icon} size={22} color={STAGE_FG[tone]} /></GestureHint>
       <Text testID={`${testID}-${tone}`} style={{ flexShrink: 1, color: stage.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26, textAlign: 'center' }}>{text}</Text>
     </View>
   );
@@ -41,20 +41,6 @@ export function StepPrompt({ text, tone = 'todo', tap = false, testID = 'cau-nha
       style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.m, borderLeftWidth: 4, borderLeftColor: l.border, backgroundColor: l.bg }}>
       <AppIcon name={icon} size={22} color={l.fg} />
       <Text testID={`${testID}-${tone}`} style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26 }}>{text}</Text>
-    </View>
-  );
-}
-
-/**
- * Mũi tên minh họa thao tác kéo, hiện cạnh điểm kéo đầu tiên một lần rồi ẩn sau lần kéo đầu tiên.
- * Không nhận chạm (pointerEvents none) để không cản điểm kéo bên dưới.
- */
-export function DragHint({ x, y, testID = 'goi-y-keo' }: { x: number; y: number; testID?: string }) {
-  return (
-    <View pointerEvents="none" testID={testID} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', left: x + 10, top: y + 16, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, height: 24, borderRadius: 12, backgroundColor: C.text + 'CC' }}>
-      <Ionicons name="hand-left" size={13} color={C.onPrimary} />
-      <Ionicons name="arrow-forward" size={14} color={C.onPrimary} />
     </View>
   );
 }

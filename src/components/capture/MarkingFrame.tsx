@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
+import { stopGestureHint } from './GestureGuide';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { stage } from '@/theme';
@@ -17,7 +18,7 @@ export function MarkingFrame({ ratio, zoom = 1, compact, locked, children, testI
   const height = width;
   const w = Math.min(width, height * ratio) * zoom;
   const h = w / ratio;
-  return <View testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
+  return <View onTouchStart={stopGestureHint} onPointerDown={stopGestureHint} testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
     style={{ width: '100%', maxWidth, alignSelf: 'center', aspectRatio: 1, overflow: 'hidden', borderRadius: 12, backgroundColor: '#000000' }}>
     {width > 0 ? <ScrollView ref={vertical} testID={testID}
       onContentSizeChange={compact ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, (contentH - height) / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}
@@ -38,7 +39,7 @@ export function ZoomButton({ zoom, onChange, testID }: {
   const K = useInk();
   return (
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={zoom === 3 ? 'Thu về 1×' : `Phóng ${zoom + 1}×`} accessibilityValue={{ text: `${zoom}×` }}
-        onPress={() => onChange(zoom === 3 ? 1 : zoom === 1 ? 2 : 3)}
+        onPress={() => { stopGestureHint(); onChange(zoom === 3 ? 1 : zoom === 1 ? 2 : 3); }}
         style={({ pressed }) => ({ width: 54, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: zoom > 1 ? K.primarySoft : stage.surfaceHi, opacity: pressed ? 0.65 : 1 })}>
         <View style={{ width: 34, height: 28, justifyContent: 'center', alignItems: 'center' }}>
           {[0, 1, 2, 3].map(i => <View key={i} style={{ position: 'absolute', width: 8, height: 8, borderColor: zoom > 1 ? K.primary : K.text,
