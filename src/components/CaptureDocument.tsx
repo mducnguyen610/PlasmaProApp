@@ -28,7 +28,7 @@ const pages = [
 ];
 // Tóm tắt bằng chữ theo thứ tự trang để đọc được ở cỡ chữ của điện thoại.
 const summaries: readonly (readonly [string, readonly string[]])[] = [
-  ['Chụp 5 ảnh và đánh giá vết thương', ['Mỗi bộ gồm 5 ảnh của một vết thương trong một lần khám.', 'Đo và gán nhãn trên một ảnh đại diện.']],
+  ['Chụp 5 ảnh và đánh giá vết thương', ['Mỗi bộ gồm 5 ảnh của một vết thương, xếp theo thời điểm chụp.', 'Đo và gán nhãn trên một ảnh đại diện.']],
   ['Mục lục', ['Trang 3–7 hướng dẫn dán tem, chụp, chọn ảnh và hiệu chuẩn.', 'Trang 8–12 hướng dẫn vẽ, đo và gán nhãn mô.', 'Trang 13–14 hướng dẫn lưu và đánh giá.']],
   ['Chuẩn bị tem', lessons.capture.quick],
   ['Chụp 5 góc nhìn', lessons.capture.steps],

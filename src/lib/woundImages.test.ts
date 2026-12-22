@@ -20,8 +20,8 @@ assert.equal(coverImage([a, b, home, gone], 'w-4', visits)?.id, 'IMG9309', 'ản
 assert.equal(coverImage([a, b, home, sentOnly], 'w-4', visits)?.id, 'IMG9309');
 assert.equal(coverImage([sentOnly], 'w-4', visits)?.id, 'IMG9320');
 assert.equal(imageWhen(sentOnly).kind, 'sent');
-assert.equal(imageSourceLine(b, visits), 'Ảnh lần khám · 08/12/2026 · 15:00 · LK03');
-assert.equal(imageSourceLine(a, visits), 'Ảnh lần khám · 08/12/2026 · 08:30 · LK02');
+assert.equal(imageSourceLine(b, visits), 'Ảnh bác sĩ chụp · 08/12/2026 · 15:00');
+assert.equal(imageSourceLine(a, visits), 'Ảnh bác sĩ chụp · 08/12/2026 · 08:30');
 assert.equal(imageSourceLine(home, visits), 'Bệnh nhân tự chụp · 09/12/2026 · 08:00');
 assert.equal(imageSourceLine(sentOnly, visits), 'Bệnh nhân gửi · Gửi lúc 10/12/2026 09:05');
 // Ảnh thư viện không rõ ngày chụp: không dùng capture.capturedAt.

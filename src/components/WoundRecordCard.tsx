@@ -38,7 +38,7 @@ export function WoundRecordCard({ wound, today }: { wound: Wound; today: string 
   // Bệnh nhân chỉ thấy ngày của ảnh và nhận xét bác sĩ đã chia sẻ.
   const evaluations = ownFile ? data.evaluations.filter((e) => e.visibleToPatient) : data.evaluations;
   const latest = woundVisits(wound.id, images, evaluations, ownFile ? [] : data.visits).at(-1);
-  const date = latest ? visitMoment(latest, today) : ownFile ? 'Chưa có ảnh hoặc nhận xét' : 'Chưa có lần khám';
+  const date = latest ? visitMoment(latest, today) : ownFile ? 'Chưa có ảnh hoặc nhận xét' : 'Chưa có ghi nhận';
   const name = woundDisplayName(wound, data.wounds);
   const status = ownFile ? wound.status === 'active' ? null : WOUND_STATUS[wound.status].label : wound.status === 'closed' || wound.status === 'awaiting_closure'
     ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;

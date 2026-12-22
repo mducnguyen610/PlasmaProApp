@@ -337,11 +337,14 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       return { label, labelHistory: [ev] };
     })() : {}),
   };
-  // 09/12/2026: lượt khám. Có visitId thì phải là lượt của chính hồ sơ này; không có thì bắt đầu lượt mới (không tự nhập vào lượt cũ).
+  // Bộ ảnh theo quy trình mới có mã riêng. Chỉ luồng cũ còn sử dụng VisitRecord.
   const visitRecords = d.visits ?? [];
   let newVisit: VisitRecord | undefined;
-  let visitId: string;
-  if (input.visitId) {
+  let visitId: string | undefined;
+  const timedSet = !!input.set && !!input.photo.capture.framing;
+  if (timedSet) {
+    if (input.visitId || input.replaces) fail('Bộ ảnh mới phải được lưu riêng.');
+  } else if (input.visitId) {
     const ownVisit = visitRecords.some((v) => v.id === input.visitId && v.patientId === patient.id)
       || d.images.some((i) => i.patientId === patient.id && i.visitId === input.visitId)
       || d.evaluations.some((e) => e.visitId === input.visitId && d.wounds.some((w) => w.id === e.woundId && w.patientId === patient.id));
@@ -351,7 +354,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     visitId = ids.visitId ?? `V-${ids.evaluationId}`;
     if (!visitRecords.some((v) => v.id === visitId)) newVisit = { id: visitId, patientId: patient.id, code: nextVisitCode(visitRecords, patient.id), startedAt: now, startedBy: actor!.id };
   }
-  image.visitId = visitId;
+  if (visitId) image.visitId = visitId;
   // 09/12/2026: một vết, một lượt khám, một ảnh mới. Đã có ảnh thì chỉ lưu khi là "Chụp lại" thay đúng ảnh đó.
   const existing = visitWoundImage(d.images, wound.id, visitId);
   let replaced: WoundImage | undefined;
@@ -375,11 +378,13 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       captureDate: sp.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor' as const,
       capturedAt: sp.photo.capture.capturedAt ?? now, areaCm2: null, status: 'unlabeled' as const, history: [],
       capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
-      visitId, captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
+      ...(visitId ? { visitId } : {}), captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
     }));
     const ordered = [{ id: image.id, seq: st.repSeq }, ...st.supporting.map((x) => ({ id: x.id, seq: x.seq }))].sort((a, b) => a.seq - b.seq);
+    const capturedAt = [image, ...supporting].map(i => i.capture?.capturedAt ?? i.capturedAt)
+      .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
-      id: st.id, patientId: patient.id, woundId: wound.id, visitId, doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
+      id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -401,7 +406,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (!stamped.stampEstimate) delete image.stampEstimate;
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
   if (evaluation) {
-    evaluation.visitId = visitId;
+    if (visitId) evaluation.visitId = visitId;
     // Vết thương quá lớn: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
     if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
   }

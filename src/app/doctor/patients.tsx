@@ -81,7 +81,7 @@ export default function PatientList() {
   ];
 
   const countActive = activeFilterCount(defs, f);
-  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Lần khám gần nhất</Text>;
+  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Gần nhất</Text>;
   if (showArchived) {
     const found = archivedList.filter(p => matchesCode(p, archiveQuery));
     return (

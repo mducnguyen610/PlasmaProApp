@@ -46,13 +46,13 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Nhiệm vụ | Nội dung ưu tiên | Cách bố trí |
 | --- | --- | --- |
 | Chụp ảnh | Vị trí, mã bệnh nhân, mã vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
-| Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng lần khám | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
+| Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng bộ | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
 | Kiểm tra ảnh | Phạm vi và tem | Xác nhận trọn bờ và đủ tem. Cho phép chỉnh góc thủ công hoặc chụp lại. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
-Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem trước khi chụp. Kiểm tra toàn bộ bờ và tem trên từng ảnh, vết lớn cần ít nhất hai tem. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Phóng đến từng tem để kiểm tra trước khi đo. Sau khi chọn vết, cho phép vẽ tay, xác nhận diện tích rồi gán nhãn mô. Lưu xong mở phiếu ngay. Khi đã có ảnh, đặt thao tác lưu nháp và thoát, đổi lần khám nếu có và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem trước khi chụp. Kiểm tra toàn bộ bờ và tem trên từng ảnh, vết lớn cần ít nhất hai tem. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Phóng đến từng tem để kiểm tra trước khi đo. Sau khi chọn vết, cho phép vẽ tay, xác nhận diện tích rồi gán nhãn mô. Lưu xong mở phiếu ngay. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
@@ -65,7 +65,7 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem 
 - Mỗi màn có tối đa một nút chính nền xanh. Nút quét mã ở trang chủ vẫn đặt đầu trang. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
 - Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
 - Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
-- Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của lần khám phải dùng đúng lần khám đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
+- Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của bộ ảnh phải dùng đúng bộ ảnh đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
 - Buồng chụp đặt nút chụp ở giữa. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
 - Khi vuốt quá 10 dp, hủy lần nhấn. Chặn nhấn lặp trong 350 ms giữa các bước, tiếp tục dùng trạng thái bận trong khi lưu. Không trì hoãn nút dừng điều trị.
 
@@ -73,7 +73,7 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem 
 
 Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho cả bệnh nhân, quản trị viên từ 22/12/2026. Buồng chụp và đánh dấu giữ nền tối, chữ nhắc thao tác 18 và kích thước vùng ảnh hiện có.
 
-- Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và lần khám cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
+- Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và thời điểm chụp cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
 - Trang chủ, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Trang chủ dùng lưới 2 × 2, ô cao tối thiểu 100 dp, biểu tượng 34 dp. Ẩn nhóm công việc khi trống.
 - Google Sans Flex. Sau quy đổi cỡ chữ bác sĩ, tiêu đề màn 24 Bold, tiêu đề nhóm 20 Bold, mã chính 18 Bold, nội dung và nút 18, dòng phụ 16, nhãn điều hướng 15–16. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Thông báo có nút quay lại.
@@ -86,14 +86,14 @@ Chỉ dùng cho việc đã xảy ra: ba màn tra cứu của bác sĩ, phiên �
 
 - Tính theo lịch Việt Nam. “Vừa thực hiện” là hôm nay, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Không phân nhóm khi tìm mã bệnh nhân.
 - Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn.
-- Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày khám vẫn theo lượt khám gốc.
-- Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo ngày chụp ảnh bìa đang hiển thị. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
+- Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày ghi nhận lấy ngày chụp của bộ ảnh hoặc ngày đánh giá khi không có ảnh.
+- Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo thời gian chụp ảnh đầu tiên của bộ mới. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
 
-- Hồ sơ và Đánh giá căn phải mốc thời gian bằng chữ 13 Regular màu xám. Hôm nay chỉ hiện HH:mm nếu có giờ thực. Từ 1 đến 7 ngày trước hiện DD/MM. Cũ hơn hiện DD/MM/YYYY. Ảnh chụp hôm nay không lặp ngày dưới ảnh, các nhóm ảnh khác hiện DD/MM. Giữ mã lần khám và cảnh báo ngày chưa rõ. Khi tìm mã không có nhóm, giữ ngày đầy đủ. Trình đọc màn hình vẫn có ngày đầy đủ.
+- Hồ sơ và Đánh giá căn phải mốc thời gian bằng chữ 13 Regular màu xám. Hôm nay hiện HH:mm nếu có giờ thực. Trong lịch sử bệnh nhân và biểu đồ, hiện thêm giây khi hai bộ trùng phút. Từ 1 đến 7 ngày trước hiện DD/MM. Cũ hơn hiện DD/MM/YYYY. Ảnh chụp hôm nay không lặp ngày dưới ảnh, các nhóm ảnh khác hiện DD/MM. Hiện giờ chụp khi có và giữ cảnh báo ngày chưa rõ. Khi tìm mã không có nhóm, giữ ngày đầy đủ. Trình đọc màn hình vẫn có ngày đầy đủ.
 
 ### 1.5 Ngày giờ trong hồ sơ bác sĩ
 
-Trong hồ sơ bệnh nhân và hồ sơ vết thương, dùng “Hôm nay”, DD/MM cho 1 đến 7 ngày trước và DD/MM/YYYY cho mốc cũ hơn. Nếu có giờ thực, ghép HH:mm theo giờ Việt Nam của cùng lượt khám. Dưới tiêu đề ngày chỉ hiện giờ mỗi lượt. Không tự thêm giờ cho dữ liệu chỉ có ngày. Giữ đầy đủ ngày hẹn, thời hạn phác đồ và nhật ký thay đổi.
+Trong hồ sơ bệnh nhân và hồ sơ vết thương, dùng “Hôm nay”, DD/MM cho 1 đến 7 ngày trước và DD/MM/YYYY cho mốc cũ hơn. Nếu có giờ thực, ghép HH:mm theo giờ Việt Nam của cùng bộ ảnh. Dưới tiêu đề ngày chỉ hiện giờ chụp mỗi bộ. Không tự thêm giờ cho dữ liệu chỉ có ngày. Giữ đầy đủ ngày hẹn, thời hạn phác đồ và nhật ký thay đổi.
 
 ### 1.6 Chuẩn chung cho Bác sĩ, Bệnh nhân và Quản trị viên
 
@@ -192,7 +192,7 @@ Số đếm thời gian dùng `fontVariant: ['tabular-nums']` để không nhả
 
 #### Hai quy tắc cho mọi màn hình
 
-1. **Câu từ và ngắt câu.** Dùng tiếng Việt tự nhiên. Mỗi câu diễn đạt một ý. Thông báo lỗi nêu việc chưa thực hiện được và cách khắc phục. Ví dụ “Chưa lưu được phiếu. Kiểm tra bộ nhớ rồi thử lại.” Tách hướng dẫn dài thành các đoạn theo thao tác. Chỉ dùng dấu · giữa dữ liệu ngắn như mã vết và ngày khám. Dùng động từ cho nút và đặt số lượng ở dòng phụ. Giữ rõ chủ thể, phủ định, điều kiện, cảnh báo và mức độ chắc chắn.
+1. **Câu từ và ngắt câu.** Dùng tiếng Việt tự nhiên. Mỗi câu diễn đạt một ý. Thông báo lỗi nêu việc chưa thực hiện được và cách khắc phục. Ví dụ “Chưa lưu được phiếu. Kiểm tra bộ nhớ rồi thử lại.” Tách hướng dẫn dài thành các đoạn theo thao tác. Chỉ dùng dấu · giữa dữ liệu ngắn như mã vết và ngày chụp. Dùng động từ cho nút và đặt số lượng ở dòng phụ. Giữ rõ chủ thể, phủ định, điều kiện, cảnh báo và mức độ chắc chắn.
 2. **Xuống dòng và khoảng cách dòng.** Dùng thang chữ trên. Nút dùng cỡ 16, dòng 22. Ưu tiên nhãn một dòng, tiêu đề tối đa hai dòng nếu đủ chỗ. Cho phép khung giãn theo nội dung. Khi nhãn dài, đổi số cột hoặc xếp dọc trước khi cân nhắc rút gọn câu. Không thu nhỏ chữ để ép vừa khung, không cắt mã nhận diện, số đo, cảnh báo hay hành động. Tránh ngắt giữa cụm từ và tránh để một từ đứng riêng cuối đoạn. Không chèn ký tự xuống dòng để căn theo chiều rộng thiết bị.
 
 Khoảng trắng không ngắt chỉ dùng ở lớp hiển thị cho số đi với đơn vị hoặc từ đếm, ví dụ 12,5 cm² và 3 ảnh. Không thay đổi dữ liệu nhập, mã kỹ thuật, tên tệp và nội dung xuất. Đồng hồ và số liệu lớn giữ quy tắc riêng. Kiểm tra dấu tiếng Việt ở cả chữ thường và chữ đậm.
@@ -425,7 +425,7 @@ Khi sửa buồng chụp, dùng thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` và
 
 Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
 
-Dùng `PhotoGallery` cho album, hồ sơ vết thương và lần khám. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
+Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
 
 Ảnh nằm trọn trong khung nền tối. Khi xem toàn màn hình, chạm để ẩn hoặc hiện các nút. Vuốt ngang ở 1× để đổi ảnh trong danh sách hiện tại. Khi đã phóng to, kéo để di chuyển ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.
 

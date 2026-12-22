@@ -266,7 +266,9 @@ export interface CaptureSet {
   id: string;
   patientId: string;
   woundId: string;
-  visitId: string;
+  /** Chỉ có trên dữ liệu cũ. Bộ mới liên kết bằng id và xếp theo thời gian chụp. */
+  visitId?: string;
+  capturedAt?: string;
   doctorId: string;
   /** Theo thứ tự chụp (setSeq 1..5). */
   imageIds: string[];

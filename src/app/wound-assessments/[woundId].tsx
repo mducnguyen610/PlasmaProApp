@@ -44,12 +44,10 @@ export default function WoundAssessments() {
   const drafts = isOwner ? draftsOf(data, w.id, me?.id) : [];
   const draft = drafts.find(d => !isHistoricalSource(data, d));
   const draftCaption = (item: typeof drafts[number]) => {
-    const visitId = item.visitId ?? data.images.find(im => im.id === item.imageId && im.woundId === w.id)?.visitId;
-    const visit = data.visits?.find(v => v.id === visitId && v.patientId === item.patientId);
     const form = item.criteria;
     const count = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
     const step = form ? form.step >= count ? 'Xem lại' : `Bước\u00a0${form.step + 1}/${count}` : '';
-    const title = visit?.code ?? (item.imageId || 'Phiếu đánh giá');
+    const title = item.imageId || 'Phiếu đánh giá';
     return { title, step, when: recordMoment(item.updatedAt, today) };
   };
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });

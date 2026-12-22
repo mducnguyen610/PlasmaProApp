@@ -100,7 +100,7 @@ export default function EvaluationDetail() {
           <Text style={[{ color: i === 0 ? C.primary : C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.revision ?? 1}${i === 0 ? ' · đang hiệu lực' : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.updatedAt ?? v.evaluatedAt ?? v.date)} · ${account(v.updatedBy ?? v.doctorId)?.name ?? v.updatedBy ?? v.doctorId} · ảnh ${v.imageId ?? 'không gắn'} · ${v.areaCm2 != null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}</Text>
         </View>)}
-        <Muted>Bản cũ chỉ dùng để tra cứu. Ứng dụng không tính bản này là lần khám mới và không đưa vào thống kê.</Muted>
+        <Muted>Bản cũ chỉ dùng để tra cứu. Bản này không được đưa vào thống kê.</Muted>
       </Card> : null}
   </>;
   const when = evaluationWhen(data, e, today);
@@ -114,7 +114,7 @@ export default function EvaluationDetail() {
         </View>
         {warning}
         {justSaved && canEdit && <>
-          <Button label="Chụp vết thương khác" onPress={() => router.replace({ pathname: '/capture', params: { bn: p.id, visitId: set.visitId } })} />
+          <Button label="Chụp vết thương khác" onPress={() => router.replace({ pathname: '/capture', params: { bn: p.id } })} />
           <Button variant="secondary" label="Về hồ sơ bệnh nhân" onPress={() => router.replace({ pathname: '/patients/[id]', params: { id: p.id } })} />
         </>}
         {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}

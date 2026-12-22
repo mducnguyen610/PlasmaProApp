@@ -52,8 +52,8 @@ export default function Compare() {
   const oneVisit = kieu === 'anh' && lanKham ? visits.find((v) => v.key === lanKham) : undefined;
   const representatives = visits.flatMap(v => visitPhoto(v, allImages) ?? []);
   const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? representatives : allImages;
-  const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.code && v.at ? `${v.code} · ${fmtDate(v.date).slice(0, 5)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
-  const title = byVisit ? 'So sánh hai lần khám' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
+  const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.at ? `${fmtDate(v.date)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
+  const title = byVisit ? 'So sánh hai bộ ảnh' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
   const withVisit = visits.filter(v => representatives.some(i => v.imageIds.includes(i.id)));
   const repId = (id?: string) => id && representatives.find(i => visitOf(id)?.imageIds.includes(i.id))?.id;
   const right = repId(sau);
@@ -64,7 +64,7 @@ export default function Compare() {
   if (images.length < 2) {
     return (
       <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
-        <Empty icon="images-outline" text={byVisit ? 'Cần hai lần khám có ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
+        <Empty icon="images-outline" text={byVisit ? 'Cần hai bộ ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
     );
@@ -85,11 +85,11 @@ export default function Compare() {
     const tileW = Math.floor((content - 12 * (cols - 1)) / cols);
     return (
       <Screen
-        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn lần khám trước' : 'Chọn lần khám sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
+        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn bộ ảnh trước' : 'Chọn bộ ảnh sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
         <Muted>{me?.role === 'doctor' ? `Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
-        {/* 08/12/2026: so sánh lần khám nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
+        {/* 08/12/2026: so sánh bộ ảnh nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
         {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
           : groupImagesByDay(images, w.id).map((g) => ({ key: g.key, label: g.date ? `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ', images: g.images }))).map((g) => (
           <View key={g.key} testID={`nhom-chon-${g.key}`} style={{ gap: 8 }}>

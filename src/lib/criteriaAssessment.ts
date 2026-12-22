@@ -396,7 +396,7 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   if (input.visitId) rec.visitId = input.visitId; else delete rec.visitId;
   if (set) {
     rec.captureSetId = set.id;
-    rec.visitId = set.visitId;
+    if (set.visitId) rec.visitId = set.visitId; else delete rec.visitId;
     // Bộ đã có phiếu chính thức: nháp là chỉnh sửa phiếu đó (cùng mã phiếu), không phải phiếu độc lập.
     const active = set.assessmentId ? d.evaluations.find((e) => e.id === set.assessmentId) : undefined;
     if (active && rec.revisionOf?.evaluationId !== active.id) { rec.revisionOf = { evaluationId: active.id, revision: active.revision ?? 1 }; rec.evaluationId = active.id; }
@@ -556,12 +556,19 @@ export interface PreviousBaseline {
  */
 export function previousOf(d: Pick<AppData, 'evaluations' | 'images' | 'visits'>, woundId: string, image: WoundImage | undefined, now: string): PreviousBaseline {
   const visits = (d.visits ?? []) as Visits;
-  const anchor = image ? imageAt(image, visits) ?? now : now;
+  const bySet = new Map<string, string>();
+  for (const i of d.images) {
+    if (i.woundId !== woundId || !i.captureSetId || i.replacedBy || i.status === 'excluded') continue;
+    const at = imageAt(i, visits);
+    if (at && at < (bySet.get(i.captureSetId) ?? 'Z')) bySet.set(i.captureSetId, at);
+  }
+  const atImage = (i: WoundImage) => (i.captureSetId && bySet.get(i.captureSetId)) || imageAt(i, visits);
+  const anchor = image ? atImage(image) ?? now : now;
   const visit = image?.visitId;
   const imgOf = (id?: string) => (id ? d.images.find((i) => i.id === id && i.woundId === woundId) : undefined);
   const otherVisit = (vid?: string) => !visit || !vid || vid !== visit;
   // Mốc của một phiếu là thời điểm ảnh của phiếu (ảnh lần khám thường không có capturedAt); phiếu không ảnh thì giờ chụp hoặc giờ đánh giá.
-  const atOf = (e: Evaluation) => { const im = imgOf(e.imageId); return (im ? imageAt(im, visits) : null) ?? evaluationAt(e); };
+  const atOf = (e: Evaluation) => { const im = imgOf(e.imageId); return (im ? atImage(im) : null) ?? evaluationAt(e); };
   const evs = d.evaluations.filter((e) => e.woundId === woundId && atOf(e) < anchor && e.imageId !== image?.id && otherVisit(e.visitId) && otherVisit(imgOf(e.imageId)?.visitId))
     // Cùng mốc ảnh (ví dụ đánh giá lại cùng một ảnh): phiếu lưu sau cùng đứng trước.
     .sort((a, b) => atOf(b).localeCompare(atOf(a)) || (b.evaluatedAt ?? '').localeCompare(a.evaluatedAt ?? ''));
@@ -570,10 +577,10 @@ export function previousOf(d: Pick<AppData, 'evaluations' | 'images' | 'visits'>
   if (withImg) {
     const im = imgOf(withImg.imageId)!;
     // Diện tích ghi trên phiếu trước; phiếu cũ không ghi thì lấy diện tích đã xác nhận của chính ảnh đó (đo cùng lượt).
-    return { evaluation, image: im, area: withImg.areaCm2 ?? confirmedArea(im).value, at: imageAt(im, visits) ?? evaluationAt(withImg) };
+    return { evaluation, image: im, area: withImg.areaCm2 ?? confirmedArea(im).value, at: atImage(im) ?? evaluationAt(withImg) };
   }
-  const older = d.images.filter((i) => i.woundId === woundId && i.status !== 'excluded' && i.id !== image?.id && otherVisit(i.visitId) && confirmedArea(i).value !== null)
-    .map((i) => ({ i, at: imageAt(i, visits) })).filter((x) => x.at !== null && x.at < anchor).sort((a, b) => b.at!.localeCompare(a.at!))[0];
+  const older = d.images.filter((i) => i.woundId === woundId && i.status !== 'excluded' && i.id !== image?.id && i.setRole !== 'supporting' && !i.replacedBy && otherVisit(i.visitId) && confirmedArea(i).value !== null)
+    .map((i) => ({ i, at: atImage(i) })).filter((x) => x.at !== null && x.at < anchor).sort((a, b) => b.at!.localeCompare(a.at!))[0];
   return older ? { evaluation, image: older.i, area: confirmedArea(older.i).value, at: older.at } : { evaluation, image: undefined, area: null, at: null };
 }
 /** Thay đổi diện tích so với lần trước: chỉ khi hai diện tích hợp lệ, diện tích trước lớn hơn 0 và biết hai thời điểm. */

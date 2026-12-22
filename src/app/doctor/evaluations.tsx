@@ -29,16 +29,16 @@ function openRow({ action, wound }: EvaluationRow) {
 }
 
 function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
-  const { patient, wound, visit, date, state } = row;
+  const { patient, wound, date, state } = row;
   const right = recordMoment(date, today, row.at);
   const updated = activityTime(row.activityAt);
   const updateLabel = updated && localDay(updated) !== date ? `Cập nhật ${recordMoment(row.activityAt, today)}` : '';
   const title = patient.code + ' · ' + wound.code;
-  const sub = [woundShortName(wound), visit].filter(Boolean).join('\u00a0·\u00a0');
+  const sub = woundShortName(wound);
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
-    accessibilityLabel={[title, sub, `Ngày khám ${right}`, updateLabel, tag].filter(Boolean).join(', ')}>
+    accessibilityLabel={[title, sub, `Thời điểm ${right}`, updateLabel, tag].filter(Boolean).join(', ')}>
     <View style={line}>
       <Text style={{ maxWidth: '100%', color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
       {!!right && <Text style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{right}</Text>}
@@ -70,7 +70,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const matching = all.filter(r => exact ? r.patient.id === exact : matchesCode(r.patient, q));
   const wounds = new Map(matching.map(r => [r.wound.id, r]));
   const defs: FilterDef[] = [
-    { key: 'range', label: 'Ngày khám', options: [{ value: 'all', label: 'Mọi thời điểm' },
+    { key: 'range', label: 'Ngày ghi nhận', options: [{ value: 'all', label: 'Mọi thời điểm' },
       ...['7', '30', '90'].map(value => ({ value, label: value + ' ngày gần nhất', short: value + ' ngày' }))] },
     { key: 'wound', label: 'Vết thương', options: [{ value: 'all', label: 'Tất cả' },
       ...Array.from(wounds.values(), r => ({ value: r.wound.id, short: r.patient.code + ' · ' + r.wound.code,

@@ -159,7 +159,7 @@ export function DoctorPatientCard({ patient, readOnly, activity }: { patient: Pa
   const { data } = useStore();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const last = activity ? null : lastVisitDate(wounds.map(w => w.id), data.images, data.evaluations, data.visits ?? []);
-  const date = activity?.text ?? (last ? fmtDate(last) : 'Chưa khám');
+  const date = activity?.text ?? (last ? fmtDate(last) : 'Chưa ghi nhận');
   const count = wounds.length + ' vết thương';
   return (
     <LookupRow testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}

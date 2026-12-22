@@ -1,6 +1,6 @@
 # Plasma Pro
 
-Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gán nhãn và theo dõi vết thương qua từng lần khám. Ứng dụng được phát triển bằng React Native, TypeScript và Expo SDK 58.
+Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gán nhãn và theo dõi vết thương theo thời gian. Ứng dụng được phát triển bằng React Native, TypeScript và Expo SDK 58.
 
 > **Bản trình diễn chỉ dùng dữ liệu mô phỏng.** Không nhập thông tin, mã định danh hoặc ảnh của bệnh nhân thật. Trên màn hình đầu tiên, chọn **Bác sĩ**, **Bệnh nhân** hoặc **Quản trị viên**. Thao tác chọn vai trò không xác thực danh tính.
 
@@ -20,6 +20,8 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 4. Chọn ảnh đại diện, kiểm tra từng tem và chạm bên trong vết thương. Kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.
 5. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
 6. Khoanh vùng mô và chọn **Lưu và đánh giá**. Phiếu của bộ ảnh được mở ngay, có thể tiếp tục từ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
+
+Mỗi bộ ảnh được lưu riêng, kể cả khi chụp cùng vết thương nhiều lần trong ngày. Lịch sử xếp theo giờ chụp sớm nhất trong bộ. Đổi ảnh đại diện hoặc hoàn thành phiếu sau đó vẫn giữ nguyên mốc chụp.
 
 ## Gợi ý đường viền bằng V5
 

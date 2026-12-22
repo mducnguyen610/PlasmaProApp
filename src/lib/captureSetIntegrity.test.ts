@@ -437,5 +437,38 @@ t('Dữ liệu nghiên cứu tách mã đối chiếu, đúng quyền, đúng �
   assert.equal(trainingImages(d, admin).length, 0);
 });
 
+t('Hai bộ cùng ngày, mỗi bộ một phiếu và một số đo, không tạo mã lần khám', () => {
+  let d = base();
+  d.images = []; d.visits = []; d.captureSets = [];
+  const later = '2026-12-16T10:00:00.000Z';
+  const earlier = '2026-12-16T02:00:00.000Z';
+  for (const [id,at,area] of [['cs-2',later,6],['cs-1',earlier,8]] as const) {
+    const ids = Array.from({length:5},(_,i)=>id+'-'+i);
+    const rep = ids[3];
+    d.captureSets!.push({...set0,id,visitId:undefined,capturedAt:at,imageIds:ids,representativeImageId:rep});
+    ids.forEach((key,i)=>{
+      const attrs = {visitId:undefined,captureSetId:id,captureDate:'2026-12-16',setSeq:i+1,
+        capturedAt:new Date(Date.parse(at)+i*5000).toISOString()};
+      d.images.push(key===rep ? measured(key,area,{...attrs,setRole:'representative'}) : raw(key,i+1,attrs));
+    });
+    const saved = CA.applySaveCriteriaDraft(d,{woundId:'w-1',imageId:rep,visitId:null,criteria:fullDraft(img(d,rep))},
+      {actor:doctor,now,ids:{draftId:'D'+id,evaluationId:'E'+id}});
+    assert.equal(saved.data.evaluationDrafts!.at(-1)?.captureSetId,id);
+    d = CA.applyFinalizeCriteria(saved.data,saved.draftId,{actor:doctor,now,today}).data;
+  }
+  assert.equal(d.visits?.length,0);
+  assert.ok(d.evaluations.every(e=>!e.visitId));
+  assert.deepEqual(evaluationList(d,doctor.id).map(row=>[row.key,row.at]),[['Ecs-2',later],['Ecs-1',earlier]]);
+  const groups = () => woundVisits('w-1',d.images,d.evaluations,d.visits);
+  assert.deepEqual(groups().map(v=>[v.key,v.at,v.imageIds.length,v.evaluationIds,v.areaCm2]),[
+    ['cs-1',earlier,5,['Ecs-1'],8],['cs-2',later,5,['Ecs-2'],6],
+  ]);
+  assert.equal(CA.previousOf(d,'w-1',img(d,'cs-2-3'),now).image?.id,'cs-1-3');
+  d = change(d,'cs-1-1');
+  assert.deepEqual(groups().map(v=>[v.key,v.at,v.areaCm2]),[['cs-1',earlier,null],['cs-2',later,6]]);
+  const atOnce = d.images.map(i=>({...i,capturedAt:earlier}));
+  assert.equal(woundVisits('w-1',atOnce,d.evaluations,[]).length,2);
+});
+
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);
 if (fails.length) { console.log('Ca lỗi:', fails.join('; ')); process.exit(1); }
