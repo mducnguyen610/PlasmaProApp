@@ -17,7 +17,7 @@ export function PainScale({ label, value, onChange }: { label: string; value: nu
             {row.map((n, i) => n === null ? <View key={`trong-${i}`} style={{ flex: 1, minWidth: size.touch }} /> : (
               <Pressable key={n} onPress={() => onChange(n)} accessibilityRole="radio"
                 accessibilityLabel={`${label} ${n}${n === 0 ? ', không đau' : n === 10 ? ', đau nhất' : ''}`}
-                accessibilityState={{ checked: value === n, selected: value === n }}
+                accessibilityState={{ checked: value === n, selected: value === n }} aria-checked={value === n}
                 style={{ flex: 1, minWidth: size.touch, height: size.touch, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: value === n ? C.primary : C.surfaceMuted, borderWidth: 1, borderColor: value === n ? C.primary : C.cardBorder }}>
                 <Text style={{ color: value === n ? C.onPrimary : C.text, fontWeight: '700' }}>{n}</Text>

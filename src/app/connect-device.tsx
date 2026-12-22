@@ -24,7 +24,7 @@ import { PATIENT_CONFIG_ERROR, PATIENT_MISSING_LABEL, PATIENT_UNIDENTIFIED, pati
 import { notify } from '@/lib/dialog';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, semantic, space } from '@/theme';
+import { C, semantic, space, T } from '@/theme';
 import { SEND_RESULT } from '@/theme.status';
 
 /** Chuẩn bị phiên: nạp phác đồ bác sĩ đã xác nhận xuống máy qua USB/UART (giai đoạn 1: thiết bị giả lập). Chỉ bệnh nhân vào được.
@@ -225,7 +225,10 @@ export default function ConnectDevice() {
         </Header>
       }
       footer={footer}>
-      <StepRow steps={PATIENT_STEPS} step={patientStep} />
+      <View style={{ gap: space.s }}>
+        <Text style={{ fontSize: T.body, color: C.text, fontWeight: '500' }}>{`Bước ${patientStep}/${PATIENT_STEPS.length} · ${PATIENT_STEPS[patientStep - 1]}`}</Text>
+        <StepRow compact steps={PATIENT_STEPS} step={patientStep} />
+      </View>
       {noDevice && <Notice tone="red">Hồ sơ của bạn chưa có máy. Hãy liên hệ bác sĩ phụ trách để được giao máy.</Notice>}
       {unidentified && <Notice tone="red">{PATIENT_UNIDENTIFIED}</Notice>}
       {versionMismatch && idInfo && <Notice tone="red">{patientIncompatible(idInfo.protocolVersion, PROTOCOL.protocolVersion)}</Notice>}

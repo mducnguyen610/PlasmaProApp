@@ -62,7 +62,7 @@ export const lessons = {
     ],
     purpose: 'Quản lý danh mục máy và xem trạng thái của từng máy.',
     steps: [
-      'Xem nhóm “Báo lỗi” trước.',
+      'Xem nhóm “Lỗi” trước.',
       'Chạm một máy để mở chi tiết.',
       'Để thêm máy, mở biểu tượng ba chấm và chọn “Đăng ký thiết bị”.',
       'Để sửa mã hoặc số sê-ri, mở chi tiết máy rồi chọn “Sửa thông tin máy” trong biểu tượng ba chấm.',

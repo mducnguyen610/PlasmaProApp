@@ -2,7 +2,7 @@ import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { PainScale } from '@/components/PainScale';
@@ -12,7 +12,7 @@ import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { recordMoment } from '@/lib/activityGroups';
 import { woundShortName } from '@/lib/woundLocation';
 import { useLookups, useStore } from '@/lib/store';
-import { C, radius, size, space, T } from '@/theme';
+import { C, space, T } from '@/theme';
 
 // Báo triệu chứng / sự cố gửi cho người phụ trách (đặc tả mục 6).
 // Ngưỡng đau 7/10 để hiện cảnh báo là đề xuất cho bản demo, cần bác sĩ xác nhận.

@@ -250,7 +250,7 @@ export function noteText(n: SessionNote): string {
 
 function Toggle({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label}
+    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label}
       style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.primary : C.surfaceMuted }}>
       <Ionicons name={on ? 'checkbox' : 'square-outline'} size={18} color={on ? C.onPrimary : C.textSoft} />
       <Text style={{ color: on ? C.onPrimary : C.text, fontWeight: '600' }}>{label}</Text>
