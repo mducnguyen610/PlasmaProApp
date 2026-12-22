@@ -12,20 +12,33 @@ import { orderCorners, quadProblem, type Quad } from '@/lib/stampCalibration';
 import { stage } from '@/theme';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
-  const [mode, select] = useState<Framing['mode']>('standard');
-  return <View style={{ gap: 14 }}>
-    <SectionTitle>Chuẩn bị chụp ảnh</SectionTitle>
-    <Muted>Dán tem 15 × 15 mm theo hướng dẫn của khoa. Giữ trọn bờ vết thương và các góc tem trong cả 5 ảnh.</Muted>
-    {(['standard','large'] as const).map(m => <Card key={m}>
-      <Svg width="100%" height={82} viewBox="0 0 260 82">
-        <Rect x={8} y={1} width={244} height={80} rx={12} fill={stage.surfaceHi} />
-        <Ellipse cx={130} cy={41} rx={m === 'large' ? 74 : 36} ry={25} fill={stage.red} opacity={0.7} />
-        {[30,...(m === 'large' ? [214] : [])].map(x => <Rect key={x} x={x} y={31} width={18} height={18} fill={stage.text} stroke={stage.amber} />)}
-      </Svg>
-      <Button label={m === 'large' ? 'Vết thương lớn · Ít nhất 2 tem' : 'Thông thường · 1 tem'}
-        variant={m === mode ? 'primary' : 'secondary'} onPress={() => select(m)} />
-    </Card>)}
-    <Button label="Bắt đầu chụp" onPress={() => start(mode)} />
+  const [mode, select] = useState<Framing['mode']>();
+  const parts = mode === 'sections';
+  return <View style={{ gap: 12 }}>
+    <SectionTitle>Có chụp trọn vết thương trong một ảnh không?</SectionTitle>
+    <Muted>Chọn theo phần bờ vết thương nhìn thấy khi lấy nét rõ.</Muted>
+    {(['standard', 'sections'] as const).map(m => {
+      const selected = mode && (m === 'sections' ? parts : !parts);
+      return <Card key={m}>
+        <Svg width="100%" height={64} viewBox="0 0 260 70">
+          <Rect x={8} y={1} width={244} height={68} rx={12} fill={stage.surfaceHi} />
+          <Ellipse cx={130} cy={35} rx={m === 'sections' ? 106 : 48} ry={20} fill={stage.red} opacity={0.7} />
+          {(m === 'sections' ? [16, 60, 104, 148, 192] : [44]).map(x =>
+            <Rect key={x} x={x} y={5} width={m === 'sections' ? 52 : 172} height={60} rx={5} stroke={stage.text} strokeWidth={1.5} fill="none" />)}
+        </Svg>
+        <Button label={m === 'sections' ? 'Không, chụp từng phần' : 'Có, chụp toàn vết'}
+          variant={selected ? 'primary' : 'secondary'} onPress={() => select(m)} />
+        {selected && !parts ? <View style={{gap: 8}}>
+          <Muted>Dán tem 15 × 15 mm. Chụp 5 góc, mỗi ảnh thấy trọn bờ và đủ tem.</Muted>
+          <View style={{flexDirection:'row', gap:8}}>
+            <Button label="1 tem" variant={mode === 'standard' ? 'primary' : 'secondary'} style={{flex:1}} onPress={() => select('standard')} />
+            <Button label="2 tem" variant={mode === 'large' ? 'primary' : 'secondary'} style={{flex:1}} onPress={() => select('large')} />
+          </View>
+        </View> : null}
+        {selected && parts ? <Muted>Dán nhiều tem 15 × 15 mm dọc hai bên. Chụp 5 phần liên tiếp, có vùng chồng lấn. Mỗi ảnh cần thấy ít nhất 2 tem. Cả bộ phải bao phủ toàn vết.</Muted> : null}
+      </Card>;
+    })}
+    <Button label="Bắt đầu chụp" disabled={!mode} onPress={() => mode && start(mode)} />
   </View>;
 }
 
@@ -58,7 +71,8 @@ export function FramingReview({ uri, width, height, mode, candidates, detailed, 
       <Button label="Về toàn ảnh" variant="ghost" onPress={() => setIndex(null)} />
     </View>;
   }
-  const framing: Framing = { mode, whole: true, stamps: quads };
+  const parts = mode === 'sections';
+  const framing: Framing = { mode, whole: !parts, stamps: quads };
   const problem = framingProblem(framing,width,height);
   const inspect = problem || (detailed && !checked) || (candidates.length > count && !checked);
   return <View style={{ gap: 12 }}>
@@ -70,9 +84,9 @@ export function FramingReview({ uri, width, height, mode, candidates, detailed, 
         {quads.map((q,i) => <NumberLabel key={i} x={center(q)[0]*1000} y={center(q)[1]*1000+22} textAnchor="middle" fill={stage.bg} fontSize={60}>{i+1}</NumberLabel>)}
       </Svg>
     </MarkingFrame>
-    <Muted>{problem ?? (inspect ? 'Kiểm tra lần lượt bốn góc từng tem. Có thể chỉnh góc khi phóng to.' : 'Chỉ dùng ảnh khi thấy trọn bờ vết thương và khung vàng khớp từng tem.')}</Muted>
+    <Muted>{problem ?? (inspect ? 'Kiểm tra lần lượt bốn góc từng tem. Có thể chỉnh góc khi phóng to.' : parts ? 'Kiểm tra phần vừa chụp và hai tem. Các phần liền kề phải có vùng chung.' : 'Chỉ dùng ảnh khi thấy trọn bờ vết thương và khung vàng khớp từng tem.')}</Muted>
     {inspect ? <Button label={problem ? 'Xác định tem thủ công' : 'Kiểm tra từng tem'} onPress={() => begin(0)} /> : <>
-      <Button label={detailed ? 'Xác nhận hiệu chuẩn' : 'Ảnh đủ vết và tem'} onPress={() => accept(framing)} />
+      <Button label={detailed ? 'Xác nhận hiệu chuẩn' : parts ? 'Dùng phần này' : 'Ảnh đủ vết và tem'} onPress={() => accept(framing)} />
       <Button variant="secondary" label="Chỉnh tem" onPress={() => begin(0)} />
     </>}
     {retake && <Button variant="ghost" label="Chụp lại" onPress={retake} />}

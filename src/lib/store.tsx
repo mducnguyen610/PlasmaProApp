@@ -827,7 +827,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveCaptureRecord: Store['saveCaptureRecord'] = async (input, ref) => {
     const issue = protocolProblem([input.photo.capture, ...(input.set?.supporting ?? []).map(s => s.photo.capture)]);
     if (issue) throw new Error(issue);
-    if (input.marks?.frameFit !== 'within' || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và toàn bộ vết thương trước khi lưu.');
+    const fit = input.photo.capture.framing?.mode === 'sections' ? 'beyond' : 'within';
+    if (input.marks?.frameFit !== fit || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và phạm vi ảnh trước khi lưu.');
     const d0 = dataRef.current;
     // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };

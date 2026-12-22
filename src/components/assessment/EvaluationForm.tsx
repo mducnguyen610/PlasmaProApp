@@ -162,6 +162,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const rowY = useRef<Record<string, { card: string; y: number }>>({});
   const dirty = JSON.stringify([cd, imgId, visit]) !== savedSnap;
   const image: WoundImage | undefined = imgId ? data.images.find((i) => i.id === imgId) : undefined;
+  const sectioned = image?.capture?.framing?.mode === 'sections';
   const comp = useMemo(() => compositionOf(image), [image]);
   // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
   const record = data.evaluationDrafts?.find(r => r.id === draftId);
@@ -522,7 +523,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const groupBody = (code: GroupCode): ReactNode => {
     switch (code) {
       case 'size': {
-        const ai = aiArea(image);
+        const ai = sectioned ? null : aiArea(image);
         const stamp = !image?.stampReview?.accepted && image?.frameFit === 'within' && image.stamp?.status === 'stamp_unvalidated' && !image.stamp.invalidatedAt
           ? image.stampEstimate?.areaCm2 ?? null : null;
         return <>
@@ -534,7 +535,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {stamp !== null ? <Text testID="tham-khao-tem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Theo tem và đường viền đã lưu: ${formatAreaDisplay(stamp)}`}</Text> : null}
               {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AR theo viền tự động: ${formatAreaDisplay(ai)}`}</Text> : null}
             </View> : null}
-            <Button label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />
+            {sectioned ? <>
+              <Muted>5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.</Muted>
+              {pending && <Button label="Xem lại số đo" variant="secondary" onPress={() => void openTool('outline')} />}
+            </> : <Button label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />}
           </Card> : noImage()}
           {listCard('size', crit('size').filter((c) => !c.link))}
         </>;
@@ -565,9 +569,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {comp.overlap > 0 && comp.outside > 0 ? ' ' : null}
               {comp.outside > 0 ? <Text testID="vung-ngoai-bao">{`${comma(comp.outside)}% vùng mô nằm ngoài đường bao, không tính.`}</Text> : null}
             </Notice> : null}
-            {!comp ? <Notice tone="gray">{`${linkedValue('tissue.granulation', image, comp).note}: chưa tính được tỷ lệ mô.`}</Notice> : null}
+            {!comp && !sectioned ? <Notice tone="gray">{`${linkedValue('tissue.granulation', image, comp).note}: chưa tính được tỷ lệ mô.`}</Notice> : null}
             {comp ? linked.map(c => tissueRow(c)) : null}
-            {st === 'none'
+            {sectioned ? <Muted>Đánh giá mô trên toàn bộ vết thương. Không suy ra tỷ lệ từ ảnh đại diện.</Muted> : st === 'none'
               ? <Button variant="secondary" label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
               : <Button label={st === 'draft' ? 'Chỉnh vùng mô' : 'Chỉnh sửa vùng mô'} icon="create-outline" variant="secondary" onPress={() => void openTool('tissue')} />}
           </Card></View> : null}
@@ -788,7 +792,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
         {pending ? <>
           <Muted>Bộ ảnh và phiếu vẫn là bản nháp. Có thể mở lại trong mục “Đang thực hiện”.</Muted>
-          <Button label="Về gán mô" variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
+          <Button label={sectioned ? 'Về số đo toàn vết' : 'Về gán mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
           <Button label="Tạm dừng và thoát" variant="ghost" disabled={busy} onPress={() => void pauseCapture()} />
         </> : null}
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}

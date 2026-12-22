@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { diameter, framingProblem, otherAreas, protocolProblem } from './protocol.ts';
+import { diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -16,6 +16,16 @@ const q2: Quad = [[.7,.7],[.8,.7],[.8,.8],[.7,.8]];
 const frame: Framing = {mode:'large',whole:true,stamps:[q1,q2]};
 const capture = { framing:frame,width:1000,height:1000,imageSource:'live_camera' } as CaptureMetadata;
 const photos = Array.from({length:5},(_,i)=>({...capture,captureId:String(i)}));
+const partial: Framing = {...frame,mode:'sections',whole:false};
+const parts = photos.map(c=>({...c,framing:partial}));
+assert.equal(protocolProblem(parts),null);
+assert.ok(protocolProblem(parts.slice(1)));
+assert.match(shotInstruction('sections',1),/Phần 2.*Chồng.*2 tem/);
+for (const patch of [{framing:frame},{framing:{...partial,whole:true}},
+  {framing:{...partial,stamps:[q1]}},{framing:{...partial,stamps:[q1,q1]}},
+  {automaticMeasurement:{areaCm2:4}},{wound:{areaCm2:4}},{manualReference:{areaCm2:4}}]) {
+  for(let i=0;i<5;i++) assert.ok(protocolProblem(parts.map((c,j)=>i===j?{...c,...patch} as CaptureMetadata:c)));
+}
 assert.equal(protocolProblem(photos),null);
 assert.equal(protocolProblem(photos.map(c=>({...c,framing:{...frame,mode:'standard',stamps:[q1]}}))),null);
 assert.ok(protocolProblem(photos.slice(1)));

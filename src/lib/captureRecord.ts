@@ -183,7 +183,7 @@ export interface CaptureRecordInput {
    * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
-  set?: { id: string; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
+  set?: { id: string; coverageConfirmed?: boolean; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
@@ -241,6 +241,12 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (!gateRecordValid(input.photo.capture.gate)) fail('Ảnh chưa qua đủ điều kiện chụp bắt buộc nên không lưu được.');
   if ((input.photo.capture.gate!.profile === 'gallery_static') !== (input.photo.capture.imageSource === 'gallery')) fail('Nguồn ảnh không khớp với kiểm tra đã chạy.');
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
+  if (input.photo.capture.framing?.mode === 'sections') {
+    if (input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
+    if (input.marks?.frameFit !== 'beyond' || input.verification.status !== 'no_result' ||
+        input.verification.referenceAreaCm2 != null || input.outline || input.tissue?.regions.length)
+      fail('Ảnh từng phần chỉ nhận số đo toàn vết từ phương pháp độc lập.');
+  }
   const vErr = verificationProblem(input.verification, input.photo.capture);
   if (vErr) fail(vErr);
   if (input.outline) {
@@ -377,6 +383,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       filename: buildFilename(patient.code, wound.code, sp.id, null, sp.photo.ext),
       captureDate: sp.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor' as const,
       capturedAt: sp.photo.capture.capturedAt ?? now, areaCm2: null, status: 'unlabeled' as const, history: [],
+      ...(sp.photo.capture.framing?.mode === 'sections' ? { frameFit: 'beyond' as const } : {}),
       capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
       ...(visitId ? { visitId } : {}), captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
     }));
@@ -385,6 +392,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
       id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
+      ...(capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now } } : {}),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -471,6 +479,14 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
     next.capture = { ...next.capture, framing: review.framing };
   }
   const framing = next.capture?.framing;
+  if (framing?.mode === 'sections') {
+    if (next.frameFit !== 'beyond' || review?.accepted || review?.segment || next.areaCm2 != null ||
+        next.verification?.referenceAreaCm2 != null || next.label?.outline?.length || next.tissue?.regions?.length)
+      fail('Không suy ra diện tích toàn vết từ một phần ảnh.');
+    if (!next.stamp?.corners || JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))
+      fail('Kiểm tra lại tem chính trên ảnh từng phần.');
+    return next;
+  }
   if (framing && (!measurableFit || !next.stamp?.corners ||
     JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))) fail('Kiểm tra lại tem chính trên ảnh.');
   if (framing && !review?.accepted && next.verification?.referenceAreaCm2 == null && next.areaCm2 == null)

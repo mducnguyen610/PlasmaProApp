@@ -21,8 +21,9 @@ export interface DeviceCapabilities {
   measurementProfileAvailable: false; segmentationModelAvailable: boolean;
 }
 export interface Framing {
-  mode: 'standard' | 'large';
-  whole: true;
+  /** large vẫn là ảnh toàn vết hai tem của các bộ trước. */
+  mode: 'standard' | 'large' | 'sections';
+  whole: boolean;
   stamps: import('../stampCalibration').Quad[];
 }
 export interface CaptureMetadata {
