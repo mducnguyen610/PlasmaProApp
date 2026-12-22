@@ -7,13 +7,13 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { Button, Field, Muted, Notice } from '@/components/ui';
+import { boxText, Bullets, Button, Field, Muted, Notice } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
 import { fmtDate } from '@/lib/format';
@@ -110,13 +110,13 @@ export function ReasonSheet({ visible, title, target, consequence, suggestions, 
         <Button label={confirmLabel} loading={busy} onPress={() => void submit()} />
       </View>}>
       <View testID="doi-tuong" style={{ padding: 12, borderRadius: 12, backgroundColor: C.surfaceMuted, gap: 2 }}>
-        <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Kiểm tra đúng đối tượng</Text>
-        <Text style={{ color: C.text, fontWeight: '700' }}>{target}</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Kiểm tra đúng đối tượng</Text>
+        <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{target}</Text>
       </View>
       <Muted>{consequence}</Muted>
       <Field label="Lý do (bắt buộc)" value={reason} onChangeText={(v) => { setReason(v); setError(''); }} placeholder="Nhập hoặc chọn gợi ý bên dưới" />
       {suggestions?.length ? <>
-        <Text style={{ color: C.textSoft, fontSize: T.small }}>Gợi ý (danh mục lý do chờ duyệt):</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Gợi ý, danh mục lý do đang chờ duyệt</Text>
         <Suggestions items={suggestions} onPick={(s) => { setReason(s); setError(''); }} />
       </> : null}
       {withNote ? <Field label="Ghi chú" optional value={note} onChangeText={setNote} multiline placeholder="Thông tin thêm nếu cần" /> : null}
@@ -146,31 +146,38 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
     const iso = toIso(date);
     if (reason.trim().length < 3) { setError('Nhập lý do lưu trữ.'); return; }
     if (!iso) { setError('Ngày hiệu lực theo dạng dd/mm/yyyy.'); return; }
-    if (!confirmed) { setError('Đánh dấu ô xác nhận hệ quả.'); return; }
+    if (!confirmed) { setError('Đánh dấu ô đồng ý lưu trữ.'); return; }
     setBusy(true); setError('');
     try { await onConfirm({ reason: reason.trim(), effectiveDate: iso, confirmed }); setReason(''); setConfirmed(false); onClose(); }
     catch (e) { notify('Chưa lưu trữ được', e instanceof Error ? e.message : undefined); }
     finally { setBusy(false); }
   };
-  const consequence: ReactNode = `Hồ sơ ${code} rời danh sách đang theo dõi và chỉ xem được: không thêm ảnh, phiếu đánh giá, vết thương, phác đồ hay giao máy. `
-    + 'Dữ liệu lâm sàng giữ nguyên. Trạng thái từng vết giữ nguyên, không vết nào bị đánh dấu đã lành. Có thể khôi phục hồ sơ sau; khôi phục không tự giao lại máy hay khởi động lại điều trị.';
+  const consequences = [
+    'Hồ sơ rời danh sách đang theo dõi và chỉ xem được. Không thêm được ảnh, phiếu đánh giá, vết thương, phác đồ hay giao máy.',
+    'Dữ liệu lâm sàng giữ nguyên. Không vết nào bị đánh dấu đã lành.',
+    'Có thể khôi phục hồ sơ sau. Khôi phục không tự giao lại máy hay khởi động lại điều trị.',
+  ];
   return (
-    <Sheet centered visible={visible} title={`Lưu trữ hồ sơ ${code}`} onClose={onClose} testID="hop-luu-tru"
+    <Sheet centered visible={visible} title={`Lưu trữ hồ sơ ${code}?`} onClose={onClose} testID="hop-luu-tru"
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu trữ hồ sơ" variant="danger" loading={busy} disabled={!!blocker} reason={blocker ?? undefined} onPress={() => void submit()} />
       </View>}>
       {blocker ? <Notice tone="red" icon="plasma-device">{blocker}</Notice> : null}
-      {openPlans.length ? <Notice icon="medkit-outline">{`Phác đồ đang mở: ${openPlans.join('; ')}. Phác đồ bị khóa chỉnh sửa cùng hồ sơ; bệnh nhân đã trả máy nên không điều trị được. Muốn dừng hẳn, kết thúc phác đồ ở thẻ Phác đồ trước.`}</Notice> : null}
-      {woundLines.length ? <View testID="vet-khi-luu-tru" style={{ gap: 2 }}>
-        <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Trạng thái vết thương (giữ nguyên)</Text>
-        {woundLines.map((l) => <Text key={l} style={{ color: C.textBody, fontSize: T.small }}>{`• ${l}`}</Text>)}
+      {openPlans.length ? <Notice icon="medkit-outline">{`Đang mở: ${openPlans.join(', ')}. Phác đồ sẽ bị khóa chỉnh sửa cùng hồ sơ và bệnh nhân không điều trị được vì đã trả máy. Muốn dừng hẳn, hãy kết thúc phác đồ trước ở thẻ Phác đồ.`}</Notice> : null}
+      {woundLines.length ? <View testID="vet-khi-luu-tru" style={{ gap: 4 }}>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Trạng thái vết thương được giữ nguyên</Text>
+        <Bullets items={woundLines} />
       </View> : null}
       <Field label="Lý do (bắt buộc)" value={reason} onChangeText={(v) => { setReason(v); setError(''); }} placeholder="Nhập hoặc chọn gợi ý bên dưới" />
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>Gợi ý (danh mục lý do chờ duyệt):</Text>
+      <Text style={{ color: C.textSoft, fontSize: T.small }}>Gợi ý, danh mục lý do đang chờ duyệt</Text>
       <Suggestions items={suggestions} onPick={(s) => { setReason(s); setError(''); }} />
       <Field label="Ngày hiệu lực" value={date} onChangeText={(v) => { setDate(v); setError(''); }} placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" />
-      <CheckBox testID="xac-nhan-luu-tru" on={confirmed} onToggle={() => setConfirmed(!confirmed)} label={consequence as string} />
+      <View style={{ gap: 4 }}>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Khi lưu trữ</Text>
+        <Bullets items={consequences} />
+      </View>
+      <CheckBox testID="xac-nhan-luu-tru" on={confirmed} onToggle={() => setConfirmed(!confirmed)} label={`Đã đọc các thay đổi trên và đồng ý lưu trữ hồ sơ ${code}`} />
     </Sheet>
   );
 }

@@ -52,7 +52,7 @@ export function DeviceManageCard({ device, readOnly }: { device: Device; readOnl
           <Muted>Ứng dụng không gửi lệnh khắc phục đến máy. Hãy kiểm tra máy theo hướng dẫn của nhà sản xuất rồi ghi lại cách xử lý.</Muted>
           <Field label="Ghi chú xử lý lỗi" value={note} onChangeText={setNote} placeholder="Ví dụ: đã kiểm tra cáp, máy hoạt động lại" />
           <Button label="Ghi nhận đã xử lý lỗi" icon="checkmark-done-outline" variant="secondary" loading={working} disabled={!note.trim()} reason="Nhập ghi chú xử lý trước."
-            onPress={() => confirm('Ghi nhận đã xử lý lỗi', 'Máy bỏ trạng thái Lỗi. Nhật ký máy giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />
+            onPress={() => confirm('Ghi nhận đã xử lý lỗi?', 'Máy sẽ hết trạng thái Lỗi. Nhật ký vẫn giữ lỗi và ghi chú này.', () => run(async () => { await clearDeviceFault(device.id, note); setNote(''); }, 'Đã ghi xử lý lỗi'), 'Ghi lại')} />
           </>}
         </View>
       )}
@@ -60,7 +60,7 @@ export function DeviceManageCard({ device, readOnly }: { device: Device; readOnl
         <View style={{ gap: 8 }}>
           <Muted>Khử khuẩn theo hướng dẫn nhà sản xuất rồi đánh dấu; máy về Sẵn sàng. Đầu phát cũ không cấp lại.</Muted>
           <Button label={LIFECYCLE[lc].action!} icon="sparkles-outline" variant="secondary" loading={working}
-            onPress={() => confirm(LIFECYCLE[lc].action!, `Ghi nhận ${device.code} đã khử khuẩn. Máy chuyển sang Sẵn sàng.`, () => run(() => setLifecycle(device.id, 'ready'), 'Máy đã sẵn sàng'), 'Xác nhận')} />
+            onPress={() => confirm(`Đã khử khuẩn máy ${device.code}?`, 'Máy sẽ chuyển sang trạng thái Sẵn sàng.', () => run(() => setLifecycle(device.id, 'ready'), 'Máy đã sẵn sàng'), 'Xác nhận')} />
         </View>
       )}
       {!readOnly && lc === 'in_use' && <Muted>Để thu hồi thiết bị, mở hồ sơ bệnh nhân đang giữ máy.</Muted>}
@@ -70,7 +70,7 @@ export function DeviceManageCard({ device, readOnly }: { device: Device; readOnl
             <Text style={{ fontWeight: '600', color: C.text, fontSize: T.small }}>{c.label}</Text>
             <Muted>{`${c.howTo} Lần gần nhất: ${device.care?.[c.id] ? fmtDateTime(device.care[c.id]) : 'chưa ghi nhận'}.`}</Muted>
             <Button label="Đánh dấu đã làm" variant="ghost" icon="checkmark-done-outline" disabled={working}
-              onPress={() => confirm(c.label, 'Ghi nhận đã làm xong; bộ đếm của mục này bắt đầu lại từ 0.', () => run(() => markCareDone(device.id, c.id), 'Đã ghi'), 'Đã làm xong')} />
+              onPress={() => confirm(`Đã làm xong “${c.label}”?`, 'Bộ đếm của mục này sẽ bắt đầu lại từ 0.', () => run(() => markCareDone(device.id, c.id), 'Đã ghi nhận'), 'Đã làm xong')} />
           </View>
         ))}
       </Disclosure>}

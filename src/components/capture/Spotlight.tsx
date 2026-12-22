@@ -3,9 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@/components/Text';
+import { FontScaleContext, Text } from '@/components/Text';
+import { boxText } from '@/components/ui';
 import { captureGuidance } from '@/lib/store';
-import { radius, stage, T } from '@/theme';
+import { APP_SCALE, primaryActionWeight, radius, stage, T } from '@/theme';
 import { captions, Player, type Gesture, useMotion } from './GestureGuide';
 
 type Control = {
@@ -71,16 +72,17 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
   const [run, setRun] = useState(0);
   const top = insets.top + 8;
   const bottom = insets.bottom + 8;
-  const maxHeight = Math.min(height-top-bottom, Math.max(210, height*0.55));
-  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+  const maxHeight = Math.min(height-top-bottom, height*0.85);
+  // Buồng chụp dùng hệ số chữ 1; hộp này dùng cùng cỡ chữ với mọi hộp thông báo khác.
+  return <FontScaleContext value={APP_SCALE}><Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
     <View testID="lop-huong-dan" accessibilityViewIsModal
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Math.max(top, bottom), paddingHorizontal: 20 }}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.78)' }]} />
-      <View testID="hop-minh-hoa" style={{ width: '100%', maxWidth: 480, maxHeight: overview ? height-top-bottom : maxHeight, backgroundColor: stage.surfaceHi, borderRadius: radius.card, paddingHorizontal: 14, paddingVertical: 6 }}>
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 4 }}>
-          <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color: stage.accent }}>{overview ? `Hướng dẫn · ${index+1}/${tour.length}` : 'Minh họa thao tác'}</Text>
+      <View testID="hop-minh-hoa" style={{ width: '100%', maxWidth: 480, maxHeight: overview ? height-top-bottom : maxHeight, backgroundColor: stage.surfaceHi, borderRadius: radius.card, paddingHorizontal: 20, paddingVertical: 16 }}>
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ ...boxText.title, color: stage.text }}>{overview ? `Hướng dẫn · ${index+1}/${tour.length}` : 'Minh họa thao tác'}</Text>
           <Player key={kind + run} kind={kind} dark />
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: T.body, color: stage.text, lineHeight: 23 }}>{captions[kind]}</Text>
+          <Text accessibilityLiveRegion="polite" style={{ ...boxText.body, color: stage.text }}>{captions[kind]}</Text>
           {overview ? <View style={{ flexDirection: 'row', gap: 8 }}>
             {([-1,1] as const).map(delta => {
               const disabled = !tour[index + delta];
@@ -91,19 +93,19 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
             })}
           </View> : <Toggle control={control} />}
         </ScrollView>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
           {motion && <Pressable accessibilityRole="button" onPress={() => setRun(n => n+1)}
             style={{ flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 48 }}>
-            <Text style={{ color: stage.accent, fontSize: T.body, fontWeight: '700' }}>Xem lại</Text>
+            <Text style={{ color: stage.accent, fontSize: T.body, fontWeight: '600' }}>Xem lại</Text>
           </Pressable>}
           <Pressable testID="dong-huong-dan-thao-tac" accessibilityRole="button" onPress={close}
             style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: stage.accent, borderRadius: radius.m, minHeight: 48 }}>
-            <Text style={{ color: stage.bg, fontWeight: '700', fontSize: T.body }}>Đã hiểu</Text>
+            <Text style={{ color: stage.bg, fontWeight: primaryActionWeight.doctor, fontSize: T.body }}>Đã hiểu</Text>
           </Pressable>
         </View>
       </View>
     </View>
-  </Modal>;
+  </Modal></FontScaleContext>;
 }
 
 export function Spotlight({ children, fallback, paused, menu, automatic }: {

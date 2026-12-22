@@ -603,7 +603,7 @@ export default function CaptureFlow() {
     setRetakeKey(key); setPickedShot(null); retakeReturn.current = fromSet; setShotMsg(null);
     setCameraKey((k) => k + 1); setName('capture');
   };
-  const askRemove = (key: string) => confirmDanger(`Xóa ${seqText(key)}?`, shots.length - 1 < SET_MIN ? `Bộ ảnh sẽ còn ${shots.length - 1} ảnh, chưa đủ ${SET_MIN} ảnh để hoàn tất.` : 'Ảnh bị xóa khỏi bộ ảnh đang chụp.', () => {
+  const askRemove = (key: string) => confirmDanger(`Xóa ${seqText(key)}?`, shots.length - 1 < SET_MIN ? `Bộ ảnh sẽ còn ${shots.length - 1} ảnh, chưa đủ ${SET_MIN} ảnh để hoàn tất.` : 'Ảnh sẽ bị xóa khỏi bộ ảnh đang chụp.', () => {
     const next = removeShot(baseSet(), key, new Date().toISOString());
     applySet(next); setPickedShot(null);
     if (key === retakeKey) setRetakeKey(null);
@@ -639,7 +639,7 @@ export default function CaptureFlow() {
       setError(''); setName('fit');
     };
     const marked = !!photo && measuredKey !== null && (measuredKey !== rep.key || photo.uri !== rep.uri) && frameFit !== null;
-    if (marked || (shotSet.annotation && nextSet !== shotSet)) confirmDanger('Đổi ảnh đại diện?', 'Hiệu chuẩn, đường viền, vùng mô và số đo đã đặt trên ảnh đại diện cũ sẽ bỏ; ảnh mới không thừa kế. Các ảnh trong bộ giữ nguyên.', go, 'Đổi và đo lại', 'Giữ ảnh cũ');
+    if (marked || (shotSet.annotation && nextSet !== shotSet)) confirmDanger('Đổi ảnh đại diện?', 'Hiệu chuẩn, đường viền, vùng mô và số đo trên ảnh cũ sẽ bị bỏ và cần làm lại trên ảnh mới.\nCác ảnh trong bộ giữ nguyên.', go, 'Đổi và đo lại', 'Giữ ảnh cũ');
     else go();
   };
   const discardSet = () => confirmDanger('Bỏ bộ ảnh nháp?', 'Các ảnh chưa lưu của bộ này sẽ bị xóa. Hồ sơ không thay đổi.', () => {
@@ -690,7 +690,7 @@ export default function CaptureFlow() {
         setError(rejected.length === 1 ? `Ảnh ${rejected[0]} ${reason}. Hãy chọn ảnh khác.` :
           `Ảnh ${rejected.join(', ')} chưa đạt chất lượng. Hãy chọn ảnh khác.`);
       }
-    } catch { notify('Chưa thể thêm ảnh', 'Hãy chọn lại.'); }
+    } catch { notify('Chưa thêm được ảnh', 'Hãy chọn lại ảnh.'); }
     finally { setChecking(false); setCameraKey(k => k + 1); }
   };
   const onCaptured = (shot: CapturedPhoto) => {
@@ -711,7 +711,7 @@ export default function CaptureFlow() {
   };
   const retakeNow = () => (setMode && measuredKey ? startRetake(measuredKey, true) : dropPhoto(photo?.imageSource === 'gallery' ? 'library' : 'camera'));
   const retake = () => setMode || blurry || frameFit === 'beyond' ? retakeNow()
-    : confirmDanger('Bỏ ảnh vừa chụp?', 'Ảnh này chưa được lưu và sẽ bị xóa cùng các dấu đã đặt.', () => dropPhoto(undefined), 'Bỏ và chụp lại', 'Ở lại');
+    : confirmDanger('Bỏ ảnh vừa chụp?', 'Ảnh chưa lưu và các dấu đã đặt sẽ bị xóa.', () => dropPhoto(undefined), 'Bỏ và chụp lại', 'Ở lại');
   const leave = () => {
     allowLeave();
     if (router.canGoBack()) router.back();
@@ -723,14 +723,14 @@ export default function CaptureFlow() {
       // Hủy: bỏ phần đang gán (kể cả nháp làm dở), nhãn đã lưu của ảnh giữ nguyên.
       const drop = () => { void setLabelDraft(editIm!.id, null).catch(() => undefined); leave(); };
       if (!editDirty && !resumeDraft) { drop(); return; }
-      confirmDanger('Hủy chỉnh nhãn?', 'Phần vừa sửa chưa được lưu sẽ bị bỏ. Nhãn đã lưu của ảnh giữ nguyên.', drop, 'Hủy chỉnh nhãn', 'Ở lại');
+      confirmDanger('Hủy chỉnh nhãn?', 'Phần vừa sửa sẽ bị bỏ. Nhãn đã lưu được giữ nguyên.', drop, 'Hủy chỉnh nhãn', 'Ở lại');
       return;
     }
     if (!photo || saved) { leave(); return; }
     // 16/12/2026: bộ ảnh đã tự lưu nháp; chỉ các dấu trên ảnh đại diện chưa lưu.
     if (setMode && shots.length && draftSave !== 'saved') { setDraftMenu(true); return; }
-    if (setMode && shots.length) { confirmDanger('Thoát buồng chụp?', 'Bộ ảnh đã lưu nháp, mở lại để tiếp tục. Các dấu đang đặt trên ảnh đại diện chưa được lưu.', leave, 'Thoát', 'Ở lại'); return; }
-    confirmDanger('Hủy lần chụp?', 'Ảnh và phần đã nhập chưa được lưu sẽ bị bỏ.', leave, 'Hủy lần chụp', 'Ở lại');
+    if (setMode && shots.length) { confirmDanger('Thoát buồng chụp?', 'Bộ ảnh đã được lưu nháp để tiếp tục sau. Các dấu đang đặt trên ảnh đại diện chưa được lưu và sẽ mất.', leave, 'Thoát', 'Ở lại'); return; }
+    confirmDanger('Hủy lần chụp?', 'Ảnh và thông tin chưa lưu sẽ bị xóa.', leave, 'Hủy lần chụp', 'Ở lại');
   };
   const parsedArea = () => {
     if (!areaText.trim()) return { ok: true as const, value: null };
@@ -908,7 +908,7 @@ export default function CaptureFlow() {
     if (drawing?.before?.points !== pts) setTissueDone(false);
     setVerify(detected ? (outline.source === 'ai_edited' ? 'mismatch' : 'not_reviewed') : 'no_result'); setOutlineFor(targetVersion); setDrawing(null); setError('');
   };
-  const dropOutline = () => confirmDanger('Bỏ đường viền?', 'Giữ điểm chọn và các vùng mô để kiểm tra lại. Bạn có thể khoanh lại hoặc tiếp tục mà không có đường viền.', () => {
+  const dropOutline = () => confirmDanger('Bỏ đường viền?', 'Điểm chọn và các vùng mô được giữ lại để kiểm tra. Có thể khoanh lại hoặc tiếp tục mà không có đường viền.', () => {
     setOutline(null); setOutlineFor(null); setVerify(''); setTissueDone(false);
     setError(''); setErrors({});
   }, 'Bỏ đường viền', 'Giữ lại');
@@ -1050,7 +1050,7 @@ export default function CaptureFlow() {
       if (!photoOnly) router.replace({ pathname: '/evaluate/[woundId]', params: { woundId: r.woundId, imageId: r.imageId } });
     } catch (e) {
       setSaveFailed(true);
-      notify('Chưa lưu được', `Lỗi khi lưu${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}. Ảnh và các dấu vẫn giữ; bấm lưu để thử lại.`);
+      notify('Chưa lưu được', `Lỗi khi lưu${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}. Ảnh và các dấu vẫn còn. Hãy thử lưu lại.`);
       saveLock.current = false;
     } finally { setBusy(false); }
   };
@@ -1353,7 +1353,7 @@ export default function CaptureFlow() {
             </View>}
           {keptOutline || verify === 'match' ? <Button label="Bỏ đường viền" variant="ghost" onPress={dropOutline} /> : null}
           {keptOutline && outlineUndecided && proposed ? <Button label="Xem viền theo điểm mới" variant="secondary"
-            onPress={() => confirmDanger('Thay đường viền đã chỉnh?', 'Viền cũ sẽ được thay bằng gợi ý theo điểm mới.', () => {
+            onPress={() => confirmDanger('Thay đường viền đã chỉnh?', 'Viền cũ sẽ được thay bằng viền gợi ý theo điểm mới.', () => {
               setOutline(null); setOutlineFor(null); setVerify(''); setError('');
             }, 'Thay viền', 'Giữ lại')} /> : null}
           {/* 08/12/2026: nhập diện tích thủ công trong mục thu gọn của màn Đường viền; nguồn số đo giữ như cũ (bác sĩ đo, kèm phương pháp). */}
@@ -1548,7 +1548,7 @@ export default function CaptureFlow() {
   const backTissue = () => {
     if (tissueCtl.current?.back()) return;
     if (tissuePhase === 'edit') {
-      confirmDanger('Bỏ thay đổi ở vùng này?', 'Các vùng đã xác nhận vẫn được giữ lại.', () => {
+      confirmDanger('Bỏ thay đổi ở vùng này?', 'Các vùng đã xác nhận được giữ nguyên.', () => {
         setInitialRegion(null); setEditorKey((k) => k + 1);
       }, 'Bỏ thay đổi');
     } else back();
@@ -1564,7 +1564,7 @@ export default function CaptureFlow() {
     if (setMode && draftSave === 'error' && shots.length) { setDraftMenu(true); return; }
     if (resumeDraft || (editing && !editDirty)) { leave(); return; }
     if (editing) {
-      confirmDanger('Thoát gán nhãn?', 'Các thay đổi chưa lưu sẽ mất. Chạm nút ba chấm để lưu nháp trước khi thoát.', leave, 'Thoát', 'Ở lại');
+      confirmDanger('Thoát gán nhãn?', 'Các thay đổi chưa lưu sẽ mất. Muốn giữ lại, hãy lưu nháp trong menu ba chấm trước khi thoát.', leave, 'Thoát', 'Ở lại');
       return;
     }
     cancel();
@@ -1587,7 +1587,7 @@ export default function CaptureFlow() {
       return exitFlow();
     }
     if (subFooter) {
-      confirmDanger('Bỏ thay đổi ở bước này?', 'Phần đang chỉnh chưa lưu sẽ bị bỏ.', subFooter.cancel, 'Bỏ thay đổi', 'Ở lại');
+      confirmDanger('Bỏ thay đổi ở bước này?', 'Phần đang chỉnh sẽ bị bỏ.', subFooter.cancel, 'Bỏ thay đổi', 'Ở lại');
       return;
     }
     if (name === 'fit' && stampEdit) { setStampEdit(null); setError(''); return; }
@@ -1704,14 +1704,14 @@ export default function CaptureFlow() {
         await saveCaptureDraft({ ...shotRef.current, annotation: { captureId: captureId.current, state }, updatedAt: new Date().toISOString() });
       } else throw new Error();
       leave();
-    } catch { notify('Không lưu được nháp', 'Hãy thử lại trước khi thoát.'); }
+    } catch { notify('Chưa lưu được nháp', 'Hãy thử lại trước khi thoát.'); }
     finally { setBusy(false); }
   };
   const startOver = () => {
     setDraftMenu(false);
     confirmDanger('Làm lại từ đầu?', editIm
-      ? 'Bỏ các dấu và số đo đang chỉnh để kiểm tra lại ảnh gốc. Hồ sơ đã lưu chỉ thay đổi khi lưu lại.'
-      : singlePhoto ? 'Giữ ảnh và bỏ các dấu đang chỉnh.' : 'Bỏ số đo và vùng mô đang gán. Giữ nguyên bộ ảnh và quay lại chọn ảnh đại diện.', () => {
+      ? 'Các dấu và số đo đang chỉnh sẽ bị bỏ. Hồ sơ đã lưu chỉ thay đổi khi lưu lại.'
+      : singlePhoto ? 'Các dấu đang chỉnh sẽ bị bỏ. Ảnh được giữ nguyên.' : 'Số đo và vùng mô đang gán sẽ bị bỏ. Bộ ảnh được giữ nguyên để chọn lại ảnh đại diện.', () => {
       resetMarks(); setError(''); setErrors({});
       if (editIm) { restart(); setName('fit'); }
       else {
@@ -1788,7 +1788,7 @@ export default function CaptureFlow() {
               if (editing) return cancel();
               confirmDanger('Hủy lần ghi nhận?', 'Bộ ảnh nháp và các dấu chưa lưu sẽ bị xóa.', async () => {
                 try { if (shotRef.current) await dropCaptureDraft(shotRef.current.id); leave(); }
-                catch { notify('Không xóa được nháp', 'Hãy thử lại.'); }
+                catch { notify('Chưa xóa được nháp', 'Hãy thử lại.'); }
               }, 'Hủy lần ghi nhận', 'Ở lại');
             }} />
           </> : !shots.length ? null : <>

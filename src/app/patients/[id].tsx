@@ -90,7 +90,7 @@ export default function PatientDetail() {
   const giveDevice = (deviceId: string, code: string) =>
     confirm(
       `Giao máy ${code} cho ${p.code}?`,
-      `Đối chiếu mã máy ${code} và mã bệnh nhân ${p.code} trước khi giao. Liệu trình nạp xuống máy và các phiên điều trị sẽ gắn với hồ sơ này. Nếu giao nhầm, thu hồi sẽ chuyển máy sang chờ khử khuẩn.`,
+      `Đối chiếu mã máy và mã bệnh nhân trước khi giao. Phác đồ nạp xuống máy và các phiên điều trị sẽ gắn với hồ sơ này.\nNếu giao nhầm, máy phải thu hồi và chờ khử khuẩn.`,
       async () => {
         try {
           await assignDevice(deviceId, p.id);
@@ -102,7 +102,7 @@ export default function PatientDetail() {
       `Giao ${code}`,
     );
   const takeBack = () =>
-    confirmDanger(`Thu hồi máy ${dev?.code ?? ''} từ ${p.code}?`, `Đối chiếu mã máy ${dev?.code ?? ''} và mã bệnh nhân ${p.code}. Máy được gỡ khỏi hồ sơ này, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.`, async () => {
+    confirmDanger(`Thu hồi máy ${dev?.code ?? ''} từ ${p.code}?`, 'Đối chiếu mã máy và mã bệnh nhân trước khi thu hồi.\nMáy sẽ được gỡ khỏi hồ sơ, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.', async () => {
       try {
         if (dev) { await setLifecycle(dev.id, 'returned'); success(`Đã thu hồi máy ${dev.code}`); }
       } catch (e) {
@@ -311,8 +311,8 @@ export default function PatientDetail() {
 
       {isOwner && <ArchiveSheet visible={archiveOpen} code={p.code} today={localDay()} blocker={archiveWhy} openPlans={openPlans} woundLines={woundLines}
         suggestions={ARCHIVE_REASON_SUGGESTIONS} onClose={() => setArchiveOpen(false)} onConfirm={doArchive} />}
-      {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ ${p.code}`} testID="hop-khoi-phuc" target={`${p.code} · ${woundsOf(p.id).length} vết thương`}
-        consequence="Hồ sơ trở lại danh sách đang theo dõi và thêm được dữ liệu mới. Trạng thái từng vết giữ như trước khi lưu trữ. Không tự giao lại máy, không khởi động lại điều trị."
+      {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ ${p.code}?`} testID="hop-khoi-phuc" target={`${p.code} · ${woundsOf(p.id).length} vết thương`}
+        consequence="Hồ sơ trở lại danh sách đang theo dõi và thêm được dữ liệu mới. Trạng thái từng vết giữ như trước khi lưu trữ. Máy không được tự giao lại và điều trị không tự khởi động lại."
         confirmLabel="Khôi phục hồ sơ" onClose={() => setRestoreOpen(false)} onConfirm={async (reason) => { await restorePatient({ patientId: p.id, reason }); }} />}
     </Screen>
   );

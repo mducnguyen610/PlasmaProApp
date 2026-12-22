@@ -79,7 +79,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
     onStepChange();
   };
   const closeEditor = () => dirty
-    ? confirm('Bỏ thay đổi nhãn?', 'Các thay đổi chưa lưu sẽ bị mất. Nhãn đã lưu vẫn được giữ.', close, 'Bỏ thay đổi', 'Tiếp tục sửa')
+    ? confirm('Bỏ thay đổi nhãn?', 'Các thay đổi chưa lưu sẽ mất. Nhãn đã lưu được giữ nguyên.', close, 'Bỏ thay đổi', 'Ở lại')
     : close();
   const show = (n: number) => editable && step === n;
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
@@ -106,8 +106,8 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
     setEditingOutline(false);
     outlineBefore.current = null;
   }, 'Đã lưu nháp');
-  const doConfirm = () => confirm('Xác nhận nhãn',
-    'Nhãn đã xác nhận sẽ vào tập huấn luyện nếu bệnh nhân đồng ý dùng dữ liệu. Bác sĩ đã kiểm tra ảnh không chứa khuôn mặt, tên, giấy tờ hoặc thông tin nhận dạng cá nhân?',
+  const doConfirm = () => confirm('Xác nhận nhãn?',
+    'Bác sĩ đã kiểm tra ảnh không chứa khuôn mặt, tên, giấy tờ hoặc thông tin nhận dạng cá nhân.\nNhãn sẽ vào tập huấn luyện nếu bệnh nhân đồng ý dùng dữ liệu.',
     () => run(async () => { if (!same(draft, saved)) await saveImageLabel(im.id, draft); await confirmImageLabel(im.id); onEditing(false); onStepChange(); }, 'Đã xác nhận nhãn'), 'Xác nhận nhãn');
 
   const outline = draft.outline ?? [];

@@ -14,7 +14,7 @@ import { Sheet } from '@/components/Sheet';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
+import { BottomActionBar, boxText, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
   aiArea, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
@@ -278,14 +278,14 @@ export default function Evaluate() {
     const clinical = Object.keys(cd.entries).some((cid) => cat.criteria.find((c) => c.id === cid)?.kind !== 'linked');
     if (clinical && nextVisit !== visit) {
       const code = (v: string | null) => (v ? records.find((x) => x.id === v)?.code ?? 'lần khám khác' : 'không thuộc lần khám nào');
-      confirm('Đổi sang ảnh của lần khám khác?', `Các mục đã nhập sẽ gắn với ảnh ${id} (${code(nextVisit)}) thay vì ${code(visit)}. Số đo và tỷ lệ mô lấy lại từ ảnh mới.`, apply, 'Đổi ảnh', 'Giữ ảnh cũ');
+      confirm('Đổi sang ảnh của lần khám khác?', `Các mục đã nhập sẽ chuyển từ ${code(visit)} sang ảnh ${id} của ${code(nextVisit)}. Số đo và tỷ lệ mô được lấy lại từ ảnh mới.`, apply, 'Đổi ảnh', 'Giữ ảnh cũ');
     } else apply();
   };
   const dropDraft = () => {
     setMenu(false);
     if (lock.current) return;
     if (!writer.hasDraft()) { lock.current = true; setLeaving(true); allowLeave(); router.back(); return; }
-    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo, vùng mô không bị xóa.`, async () => {
+    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
       if (lock.current) return;
       lock.current = true; setBusy(true);
       try {
@@ -315,7 +315,7 @@ export default function Evaluate() {
     const t = setTimeout(() => {
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
       if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
-      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Rời màn thì mất dữ liệu vừa nhập.', repeat, 'Rời màn', 'Ở lại'));
+      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Dữ liệu vừa nhập sẽ mất nếu rời màn này.', repeat, 'Rời màn', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -762,10 +762,10 @@ export default function Evaluate() {
       </Sheet>
       <Sheet centered visible={missingSheet} title={`Còn ${problems.length} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
         {missingByGroup.map((g) => <View key={g.code} style={{ gap: 2 }}>
-          <Text style={{ color: C.text, fontWeight: '700' }}>{g.code === 'review' ? g.title : `${pageOf(g.code) + 1}. ${g.title}`}</Text>
+          <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{g.code === 'review' ? g.title : `${pageOf(g.code) + 1}. ${g.title}`}</Text>
           {g.items.map((x, i) => <Pressable key={i} testID={`thieu-${x.criterionId ?? `${g.code}-${i}`}`} accessibilityRole="button" accessibilityLabel={`${x.message} Chạm để mở`} onPress={() => jumpTo(x)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-            <Text style={{ flex: 1, color: C.textBody }}>{x.message}</Text>
+            <Text style={{ ...boxText.body, flex: 1, color: C.textBody }}>{x.message}</Text>
             <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
           </Pressable>)}
         </View>)}

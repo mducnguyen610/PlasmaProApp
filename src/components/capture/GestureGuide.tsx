@@ -208,7 +208,7 @@ export function GestureGuide({ topic, dark }: { topic: Topic; dark?: boolean }) 
   const K = inkFor(dark ? 'stage' : 'light');
   const action = (label: string, go: () => void) => <Pressable accessibilityRole="button" onPress={go}
     style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10 }}>
-    <Text style={{ fontSize: T.body, color: K.primary, fontWeight: '700' }}>{label}</Text>
+    <Text style={{ fontSize: T.body, color: K.primary, fontWeight: '600' }}>{label}</Text>
   </Pressable>;
   return <View testID="huong-dan-dong-tac" style={{ backgroundColor: K.primarySoft, borderRadius: radius.m, padding: 12 }}>
     <Text style={{ fontSize: T.body, color: K.textSoft }}>Minh họa{items.length > 1 ? ` · ${index+1}/${items.length}` : ''}</Text>

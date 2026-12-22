@@ -294,7 +294,7 @@ export default function CriteriaSurvey() {
     try {
       queue.take();
       await submitSurveyResponse(r);
-      success('Đã lưu phản hồi', 'Khảo sát bộ tiêu chí đã được lưu trên thiết bị. Cảm ơn bác sĩ!');
+      success('Đã lưu phản hồi', 'Khảo sát bộ tiêu chí đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
       setForm(false); setShowErrors(false);
     } catch (e) { notify('Chưa lưu được phản hồi', e instanceof Error ? e.message : undefined, submit); }
     finally { setBusy(false); }

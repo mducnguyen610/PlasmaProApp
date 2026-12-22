@@ -65,12 +65,12 @@ export default function AdminCriterion() {
       const v = isNew
         ? await editCriteriaCatalog({ type: 'add', criterion: (({ id: _id, active: _a, ...rest }) => rest)(clean) })
         : await editCriteriaCatalog({ type: 'update', id: clean.id, patch: (({ id: _id, ...rest }) => rest)(clean) });
-      success('Đã lưu tiêu chí', `Danh mục hiện hành: phiên bản ${v}.`);
+      success('Đã lưu tiêu chí', `Danh mục hiện hành là phiên bản ${v}.`);
       allowLeave(); router.back();
     } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); lock.current = false; }
     finally { setBusy(false); }
   };
-  const remove = () => confirmDanger(`Xóa "${f.name}"?`, 'Tiêu chí bị bỏ khỏi danh mục và danh mục có phiên bản mới. Không xóa được tiêu chí đã có trong phiên bản phát hành trước.', async () => {
+  const remove = () => confirmDanger(`Xóa “${f.name}”?`, 'Tiêu chí sẽ bị bỏ khỏi danh mục và danh mục có phiên bản mới.\nKhông xóa được tiêu chí đã có trong phiên bản phát hành trước.', async () => {
     try { await editCriteriaCatalog({ type: 'delete', id: f.id }); success('Đã xóa tiêu chí'); allowLeave(); router.back(); } catch (e) { notify('Chưa cập nhật được tiêu chí', e instanceof Error ? e.message : String(e)); }
   }, 'Xóa');
   const toggleActive = async () => {

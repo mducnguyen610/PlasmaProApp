@@ -206,12 +206,15 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
 
       <Sheet centered visible={!!ask} onClose={close} testID="bang-phac-do"
         title={askTitle(ask)}>
-        {ask?.kind === 'extend' && <Muted>{`Chỉ đổi ngày kết thúc (hiện là ${fmtDate(ask.view.current.endDate)}), không tạo phiên bản mới. Bệnh nhân phải xác nhận đã đọc ngày kết thúc mới; chưa xác nhận thì không chạy được phiên sau ngày kết thúc cũ.`}</Muted>}
-        {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Khi tạm dừng, các phiên sắp tới không chạy được. Ứng dụng không gửi lệnh dừng xuống máy.' : 'Bệnh nhân điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
+        {ask?.kind === 'extend' && <>
+          <Muted>{`Ngày kết thúc hiện tại là ${fmtDate(ask.view.current.endDate)}. Gia hạn không tạo phiên bản mới.`}</Muted>
+          <Muted>Bệnh nhân cần xác nhận đã đọc ngày mới thì mới chạy được các phiên sau ngày kết thúc cũ.</Muted>
+        </>}
+        {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Các phiên sắp tới sẽ không chạy được. Ứng dụng không gửi lệnh dừng xuống máy.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
         {(ask?.kind === 'end' || ask?.kind === 'endThenNew') && <Muted>{ask.kind === 'endThenNew'
-          ? `Mỗi vết chỉ có một phác đồ đang hoạt động. Kết thúc ${ask.view.title} rồi mở màn tạo phác đồ mới, nội dung sao chép từ phác đồ cũ.`
-          : `${ask.view.title} chuyển xuống Lịch sử phác đồ. Lịch sử và phiên đã ghi giữ nguyên. Kết thúc phác đồ không tự dừng thiết bị.`}</Muted>}
-        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển phiên sang ngày khác. Bệnh nhân chỉ thấy kết quả.' : 'Phiên không còn cần thực hiện. Phiên đã hủy vẫn giữ trong lịch.'}</Muted>}
+          ? `Mỗi vết chỉ có một phác đồ đang hoạt động. ${ask.view.title} sẽ kết thúc, phác đồ mới được sao chép từ phác đồ này để chỉnh sửa.`
+          : `${ask.view.title} sẽ chuyển xuống Lịch sử phác đồ, các phiên đã ghi giữ nguyên. Kết thúc phác đồ không tự dừng thiết bị.`}</Muted>}
+        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển phiên sang ngày khác. Bệnh nhân chỉ thấy kết quả.' : 'Bệnh nhân không cần thực hiện phiên này nữa. Phiên đã hủy vẫn hiện trong lịch.'}</Muted>}
         {(ask?.kind === 'extend' || (ask?.kind === 'slot' && ask.change === 'postpone')) && (
           <Field label={ask.kind === 'extend' ? 'Ngày kết thúc mới' : 'Ngày mới'} value={date} onChangeText={(v) => setDate(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
         )}
@@ -226,10 +229,10 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
 
 function askTitle(ask: Ask | null): string {
   if (!ask) return '';
-  if (ask.kind === 'slot') return `${ask.change === 'postpone' ? 'Hoãn' : 'Hủy'} phiên ${fmtDate(ask.slot.date)}`;
-  if (ask.kind === 'pause') return ask.view.current.status === 'active' ? 'Tạm dừng phác đồ' : 'Tiếp tục phác đồ';
-  if (ask.kind === 'end' && ask.view.current.status === 'expired') return 'Kết thúc phác đồ';
-  return { extend: 'Gia hạn phác đồ', end: 'Kết thúc sớm phác đồ', endThenNew: 'Kết thúc phác đồ hiện tại' }[ask.kind];
+  if (ask.kind === 'slot') return `${ask.change === 'postpone' ? 'Hoãn' : 'Hủy'} phiên ${fmtDate(ask.slot.date)}?`;
+  if (ask.kind === 'pause') return ask.view.current.status === 'active' ? 'Tạm dừng phác đồ?' : 'Tiếp tục phác đồ?';
+  if (ask.kind === 'end' && ask.view.current.status === 'expired') return 'Kết thúc phác đồ?';
+  return { extend: 'Gia hạn phác đồ', end: 'Kết thúc sớm phác đồ?', endThenNew: 'Kết thúc phác đồ hiện tại?' }[ask.kind];
 }
 
 function askButton(ask: Ask | null): string {

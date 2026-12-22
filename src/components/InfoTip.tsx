@@ -5,6 +5,7 @@ import { Pressable } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
+import { boxText } from '@/components/ui';
 import { C as LIGHT } from '@/theme';
 
 /**
@@ -21,7 +22,7 @@ export function InfoTip({ title, text, testID }: { title: string; text: string; 
       <Ionicons name="information-circle-outline" size={22} color={K.textSoft} />
     </Pressable>
     <Sheet centered visible={open} title={title} onClose={() => setOpen(false)} testID={testID ? `${testID}-bang` : undefined}>
-      <Text style={{ color: LIGHT.textBody }}>{text}</Text>
+      <Text style={{ ...boxText.body, color: LIGHT.textBody }}>{text}</Text>
     </Sheet>
   </>;
 }

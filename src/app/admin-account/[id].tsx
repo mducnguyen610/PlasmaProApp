@@ -37,33 +37,33 @@ export default function AdminAccountDetail() {
 
   const lock = () => confirmDanger(
     `Khóa tài khoản ${a.name}?`,
-    `${a.name} sẽ không đăng nhập được.${managed ? ` Tài khoản đang phụ trách ${managed} bệnh nhân. Hãy phân công bác sĩ khác nếu cần.` : ''}`,
-    () => run({ locked: true }, 'Đã khóa tài khoản.'),
+    `${a.name} sẽ không đăng nhập được.${managed ? `\nTài khoản này đang phụ trách ${managed} bệnh nhân. Hãy phân công bác sĩ khác nếu cần.` : ''}`,
+    () => run({ locked: true }, 'Đã khóa tài khoản'),
     'Khóa tài khoản',
   );
   // Người dùng chốt 14/11/2026: duyệt, mở khóa, thu quyền cũng hỏi xác nhận như khóa và cấp quyền.
   const approve = () => confirm(
     `Duyệt tài khoản ${a.name}?`,
-    `${a.name} (${ROLE_LABEL[a.role].toLowerCase()}) sẽ đăng nhập và dùng được ứng dụng.`,
-    () => run({ pendingApproval: false, locked: false }, 'Đã duyệt tài khoản.'),
+    `${a.name} sẽ đăng nhập được với vai trò ${ROLE_LABEL[a.role].toLowerCase()}.`,
+    () => run({ pendingApproval: false, locked: false }, 'Đã duyệt tài khoản'),
     'Duyệt tài khoản',
   );
   const unlock = () => confirm(
     `Mở khóa tài khoản ${a.name}?`,
     `${a.name} sẽ đăng nhập lại được.`,
-    () => run({ locked: false }, 'Đã mở khóa tài khoản.'),
+    () => run({ locked: false }, 'Đã mở khóa tài khoản'),
     'Mở khóa',
   );
   const revoke = () => confirmDanger(
     `Thu quyền xuất dữ liệu của ${a.name}?`,
-    `${a.name} sẽ không tải được bộ dữ liệu nghiên cứu nữa. Tệp đã tải trước đó không bị thu hồi.`,
-    () => run({ researchAccess: false }, 'Đã thu quyền xuất dữ liệu nghiên cứu.'),
+    `Tài khoản này sẽ không tải được bộ dữ liệu nghiên cứu nữa. Tệp đã tải trước đó không bị thu hồi.`,
+    () => run({ researchAccess: false }, 'Đã thu quyền xuất dữ liệu'),
     'Thu quyền',
   );
   const grant = () => confirmDanger(
     `Cấp quyền xuất dữ liệu cho ${a.name}?`,
-    `${a.name} sẽ tải được ảnh vết thương và diện tích của các bệnh nhân đã đồng ý nghiên cứu.`,
-    () => run({ researchAccess: true }, 'Đã cấp quyền xuất dữ liệu nghiên cứu.'),
+    `Tài khoản này sẽ tải được ảnh vết thương và diện tích của các bệnh nhân đã đồng ý nghiên cứu.`,
+    () => run({ researchAccess: true }, 'Đã cấp quyền xuất dữ liệu'),
     'Cấp quyền',
   );
 

@@ -21,6 +21,8 @@ type Props = { topic?: HelpTopic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const row = { flexDirection: 'row', alignItems: 'center', gap: 10 } as const;
 const touch = { ...center, height: 48, width: 48 } as const;
+/** Hộp hướng dẫn dùng hệ số chữ 1 nên đặt sẵn cỡ 20/28 như tiêu đề các hộp thông báo khác. */
+const boxTitle = { fontSize: T.titleL, lineHeight: 28, fontWeight: '600', paddingVertical: 10 } as const;
 const title = { fontSize: T.titleL, fontWeight: '700' } as const;
 const button = { ...center, borderRadius: radius.m, padding: 12, minHeight: 50 } as const;
 const symbols = [
@@ -128,14 +130,14 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   return <FontScaleContext.Provider value={FONT_SCALE}><Modal transparent animationType="fade" visible onRequestClose={back}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', paddingHorizontal: sheet ? 20 : 0, backgroundColor: C.scrimSheet }}>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
-      <View testID={sheet ? 'hop-huong-dan-nhanh' : undefined} accessibilityViewIsModal style={{ backgroundColor: K.bg, paddingBottom: sheet ? 10 : safe.bottom + 10, paddingTop: sheet ? 8 : safe.top + 6,
+      <View testID={sheet ? 'hop-huong-dan-nhanh' : undefined} accessibilityViewIsModal style={{ backgroundColor: K.bg, paddingBottom: sheet ? 20 : safe.bottom + 10, paddingTop: sheet ? 8 : safe.top + 6,
         ...(sheet ? { maxHeight: '85%', borderRadius: radius.sheet } : { flex: 1 }),
         width: '100%', maxWidth: sheet ? 480 : undefined, alignSelf: 'center' }}>
-        <View style={[row, { paddingHorizontal: 8, paddingVertical: 4, maxWidth: 720, width: '100%', alignSelf: 'center' }]}>
+        <View style={[row, { paddingLeft: sheet ? 20 : 8, paddingRight: 8, paddingVertical: sheet ? 0 : 4, maxWidth: 720, width: '100%', alignSelf: 'center' }, sheet && { alignItems: 'flex-start' }]}>
           {pages.length > 1
             ? <NavCircle action="back" label="Quay lại hướng dẫn" dark={dark} onPress={back} />
-            : <View style={touch} />}
-          <Text accessibilityRole="header" style={[title, { fontSize: T.stat, textAlign: 'center', color: K.text, flex: 1 }]}>{heading}</Text>
+            : !sheet && <View style={touch} />}
+          <Text accessibilityRole="header" style={[title, sheet ? boxTitle : { fontSize: T.stat, textAlign: 'center' }, { color: K.text, flex: 1 }]}>{heading}</Text>
           <NavCircle action="close" label="Đóng hướng dẫn" dark={dark} onPress={close} />
         </View>
         <ScrollView key={pages.length} ref={scroll} testID="noi-dung-huong-dan"
@@ -145,15 +147,15 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
             if (restore.current !== current) return;
             restore.current = null;
             scroll.current?.scrollTo({ y: offsets.current.get(current) ?? 0, animated: false });
-          }} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 16, paddingTop: sheet ? 6 : 16, gap: sheet ? 12 : 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+          }} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ padding: sheet ? 20 : 16, paddingTop: sheet ? 4 : 16, gap: sheet ? 12 : 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
           {documentOpen ? <CaptureDocument topic={context as Topic | undefined} dark={dark} /> : sheet ? <>
             {!showDocument && !gesture(sheet) && <View accessible={false} style={[center, { minHeight: 106, borderRadius: radius.card, backgroundColor: K.primarySoft }]}><Illustration id={sheet} icon={iconOf(sheet)} clinical={doctor} /></View>}
             {gesture(sheet) && <GestureGuide key={sheet} topic={sheet as Topic} dark={dark} />}
-            <GuideSteps lines={lessons[sheet].quick} dark={dark} />
+            <GuideSteps box lines={lessons[sheet].quick} dark={dark} />
             {showDocument && <View style={card}>{documentLink()}</View>}
             {doctor && ['photo', 'draft', 'region'].includes(sheet) ? paragraph(lessons[sheet].note) : null}
             <Pressable accessibilityRole="button" style={button} onPress={() => read(groupOf(book, sheet), sheet)}>
-              <Text style={{ color: K.primary, fontWeight: '700', fontSize: T.titleM }}>Xem hướng dẫn đầy đủ</Text>
+              <Text style={{ color: K.primary, fontWeight: '600', fontSize: T.titleM }}>Xem hướng dẫn đầy đủ</Text>
             </Pressable>
             <View style={card}>{link('Tất cả hướng dẫn', 'book-outline', () => push({ screen: 'library' }))}</View>
           </> : screen === 'chapter' ? <>
@@ -214,11 +216,11 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
           </>}
           {!documentOpen && !sheet && showDocument && <View style={card}>{documentLink()}</View>}
           {!!sheet && book.related[sheet] && <View style={{ gap: 8 }}>
-            {section('Xem thêm')}
+            <Text accessibilityRole="header" style={{ color: K.textSoft, fontSize: T.body }}>Xem thêm</Text>
             <View style={card}>{book.related[sheet].map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))}</View>
           </View>}
         </ScrollView>
-        {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.primary, marginHorizontal: 16, marginTop: 8 }]} onPress={close}>
+        {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.primary, marginHorizontal: 20, marginTop: 8 }]} onPress={close}>
           <Text style={{ color: C.onPrimary, fontSize: T.titleM, fontWeight: primaryActionWeight.doctor }}>Đã hiểu</Text>
         </Pressable>}
       </View>

@@ -156,7 +156,7 @@ export default function EvaluationDetail() {
       </Card>
       </>}
       {prompt && survey.campaign?.status === 'open' && e.criteria?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed &&
-        <Sheet centered leading={<Ionicons name="checkmark-circle" size={26} color={C.green} />} testID="survey-after-save" visible title="Đã lưu đánh giá" onClose={dismiss}>
+        <Sheet centered leading={<Ionicons name="checkmark-circle" size={24} color={C.green} />} testID="survey-after-save" visible title="Đã lưu đánh giá" onClose={dismiss}>
           <Muted>Bác sĩ có muốn góp ý về bộ tiêu chí vừa sử dụng không?</Muted>
           <Button label="Thực hiện khảo sát" onPress={() => { dismiss(); router.push('/criteria-survey'); }} />
           <Button label="Để sau" variant="secondary" onPress={dismiss} />

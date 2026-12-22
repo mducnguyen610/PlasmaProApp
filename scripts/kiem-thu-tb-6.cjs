@@ -84,14 +84,14 @@ const KEY = 'plasmapro.demo.v2';
     const askG = p.dialogs.length - n === 1 && p.dialogs[n].includes('Cấp quyền xuất dữ liệu cho BS. Lê Thu Hà?') && !(await acc(p, 'u-bs2')).researchAccess;
     p.answer = true; n = p.dialogs.length;
     await p.getByText('Cấp quyền xuất dữ liệu', { exact: true }).click(); await p.waitForTimeout(400);
-    const granted = (await acc(p, 'u-bs2')).researchAccess === true && await has(p, 'Đã cấp quyền xuất dữ liệu nghiên cứu.') && await has(p, 'Được cấp');
+    const granted = (await acc(p, 'u-bs2')).researchAccess === true && await has(p, 'Đã cấp quyền xuất dữ liệu') && await has(p, 'Được cấp');
     n = p.dialogs.length;
     p.answer = false;
     await p.getByText('Thu quyền xuất dữ liệu', { exact: true }).click(); await p.waitForTimeout(300);
     const askR = p.dialogs.length - n === 1 && p.dialogs[n].includes('Thu quyền xuất dữ liệu của BS. Lê Thu Hà?') && (await acc(p, 'u-bs2')).researchAccess === true;
     p.answer = true;
     await p.getByText('Thu quyền xuất dữ liệu', { exact: true }).click(); await p.waitForTimeout(400);
-    const revoked = askR && (await acc(p, 'u-bs2')).researchAccess === false && await has(p, 'Đã thu quyền xuất dữ liệu nghiên cứu.');
+    const revoked = askR && (await acc(p, 'u-bs2')).researchAccess === false && await has(p, 'Đã thu quyền xuất dữ liệu');
     rec('TB6-04', 'Q01b: chi tiết đúng tài khoản; cấp quyền hỏi xác nhận (Hủy không đổi, Đồng ý đổi, có thông báo thành công); thu quyền cũng hỏi xác nhận (Hủy không đổi, Đồng ý đổi)',
       onDetail && askG && granted && revoked, `${onDetail}/${askG}/${granted}/${revoked}`);
     // TB6-05: khóa có xác nhận; mở khóa đổi ngay; tài khoản đang đăng nhập không khóa được.

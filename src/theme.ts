@@ -303,6 +303,9 @@ export const typeScale = {
   stat: { size: 28, line: 34, weight: '700' },
   statCompact: { size: T.stat, line: 30, weight: '700' },
   body: { size: T.body, line: 24, weight: '400' },
+  /** Hộp thông báo giữa màn hình: tiêu đề 20/28, nội dung 18/26 sau hệ số 1,125. Chỉ nút chính dùng chữ đậm. */
+  boxTitle: { size: T.titleM, line: 25, weight: '600' },
+  boxBody: { size: T.body, line: 23, weight: '400' },
   bodyStrong: { size: T.body, line: 24, weight: '500' },
   label: { size: T.label, line: 24, weight: '500' },
   small: { size: T.small, line: 22, weight: '400' },

@@ -202,13 +202,13 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
     try {
       await setSessionPain(sessionId, { painBefore: before, painAfter: after, ...flags });
       if (flags.rednessNextDay || flags.swellingNextDay) {
-        success('Đã ghi phản ứng da', 'Ghi chú chỉ lưu trên thiết bị này. Nếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+        success('Đã ghi phản ứng da', 'Ghi chú chỉ lưu trên thiết bị này.\nNếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
       } else if (!((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN)) {
-        success('Đã lưu cảm giác của phiên điều trị');
+        success('Đã lưu cảm giác sau phiên');
       }
       onDone(true);
       if ((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN) {
-        notify('Mức đau cao', 'Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế. Báo cáo trong ứng dụng không được gửi đến bác sĩ.');
+        notify('Mức đau cao', 'Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.\nỨng dụng không gửi báo cáo này đến bác sĩ.');
       }
     } catch (e) {
       notify('Chưa lưu được', e instanceof Error ? e.message : String(e));

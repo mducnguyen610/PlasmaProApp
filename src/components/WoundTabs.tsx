@@ -83,13 +83,13 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const capture = () => {
     if (inOpen && openRec) {
       if (openSet) {
-        confirmDanger(`Chụp lại toàn bộ ảnh của ${openRec.code}?`,
-          `Khi lưu, bộ mới sẽ thay cả ${openSet.imageIds.length} ảnh của vết ${w.code}. Bộ cũ và nhãn được giữ trong lịch sử. Hủy để giữ bộ đang dùng.`,
+        confirmDanger(`Chụp lại cả bộ ảnh của ${openRec.code}?`,
+          `Khi lưu, bộ mới sẽ thay cả ${openSet.imageIds.length} ảnh của vết ${w.code}. Bộ cũ và nhãn vẫn được giữ trong lịch sử.`,
           () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại cả bộ', 'Hủy');
         return;
       }
-      confirmDanger(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Lần khám ${openRec.code} đã có ảnh ${inOpen.id}. Ảnh mới sẽ thay ảnh này khi lưu; ảnh cũ chuyển Không sử dụng, không bị xóa. Hủy giữa chừng thì ảnh và nhãn cũ giữ nguyên.`,
-        () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại', 'Không');
+      confirmDanger(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Khi lưu, ảnh mới sẽ thay ảnh ${inOpen.id}. Ảnh cũ chuyển sang Không sử dụng và không bị xóa.\nNếu thoát giữa chừng, ảnh và nhãn cũ giữ nguyên.`,
+        () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại', 'Hủy');
       return;
     }
     router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', ...(openRec ? { visitId: openRec.id } : { lanKham: 'moi' }) } });
@@ -171,7 +171,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
           disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
             setSwap(false);
-            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ được giữ trong lịch sử. Cần kiểm tra lại số đo và phiếu trên ảnh mới.', async () => {
+            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
               try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
               catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
             }, 'Đổi ảnh đại diện', 'Giữ nguyên');

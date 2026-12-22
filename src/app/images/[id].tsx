@@ -182,11 +182,11 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
     if (!preview || newArea === null) return;
     if (im.capture && !method.trim()) { notify('Thiếu phương pháp đo', 'Ghi cách bác sĩ lấy số đo tham chiếu trước khi lưu.'); return; }
     if (needsZero) {
-      confirm('Diện tích bằng 0', 'Giá trị 0 là số đo có chủ ý, không dùng thay cho dữ liệu thiếu. Bác sĩ đã kiểm tra lại?', doSave, 'Lưu giá trị 0');
+      confirm('Lưu diện tích bằng 0?', 'Giá trị 0 là số đo thật, không dùng thay cho dữ liệu thiếu. Hãy kiểm tra lại trước khi lưu.', doSave, 'Lưu giá trị 0');
       return;
     }
     if (warning) {
-      confirm('Kiểm tra lại diện tích', warning, doSave, 'Vẫn lưu');
+      confirm('Lưu diện tích này?', warning, doSave, 'Vẫn lưu', 'Sửa lại');
       return;
     }
     doSave();
@@ -214,7 +214,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
     if (!reason) return;
     // R-06: "Loại" có hộp xác nhận; ô lý do vẫn bắt buộc như trước.
     // Giai đoạn B (CN2 A5): "Không sử dụng" giữ ảnh, không tính cho phác đồ, biểu đồ và tập huấn luyện. Có thể dùng lại sau.
-    confirmDanger('Đánh dấu Không sử dụng', `Ảnh ${im.id} được giữ lại nhưng không tính cho phác đồ, biểu đồ và tập huấn luyện. Lý do: ${reason}. Có thể dùng lại sau.`, () => {
+    confirmDanger('Đánh dấu Không sử dụng?', `Ảnh ${im.id} vẫn được giữ nhưng không tính vào phác đồ, biểu đồ và tập huấn luyện. Có thể dùng lại sau.\nLý do: ${reason}.`, () => {
       persist(() => setExcluded(im.id, reason), () => setExcludeReason(''));
     }, 'Không sử dụng');
   };
@@ -303,7 +303,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <ImageLabelCard im={im} patient={p} canEdit={canEditImg} onDirty={onLabelDirty}
           editing={openEditor} onEditing={setOpenEditor} onStepChange={() => requestAnimationFrame(() => goToLabel())}
           onEditArea={canEditImg && !partialPhoto ? () => startEdit() : undefined}
-          onRetake={(reason) => confirm('Yêu cầu chụp lại', `Trên thiết bị này, bệnh nhân sẽ thấy yêu cầu chụp lại ảnh ${im.id}${reason ? ` (${reason})` : ''}.`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
+          onRetake={(reason) => confirm('Yêu cầu chụp lại?', `Bệnh nhân sẽ thấy yêu cầu chụp lại ảnh ${im.id} trên thiết bị này.${reason ? `\nLý do: ${reason}.` : ''}`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
       </Card></View>}
 
       {/* 08/12/2026: phân loại khung, hướng đầu, đường đo, số đo nhập tay (khi có). Vẽ trên ảnh đúng tỉ lệ gốc nên khớp vị trí đã đặt. */}
@@ -443,7 +443,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                 accessibilityRole="button"
                 style={{ minHeight: 44, justifyContent: 'center' }}
                 onPress={() =>
-                  confirmDanger('Gỡ nhãn diện tích', 'Ảnh sẽ trở về trạng thái "Chưa có nhãn diện tích" (không đặt thành 0).', () => {
+                  confirmDanger('Gỡ nhãn diện tích?', 'Ảnh trở về trạng thái “Chưa có nhãn diện tích”. Diện tích không bị đặt thành 0.', () => {
                     persist(() => labelImage(im.id, null, undefined, 'Gỡ nhãn'), () => {
                       setEditing(false);
                       setJustSaved(false);
@@ -516,7 +516,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                     onPress={() => {
                       persist(() => requestRetake(im.id, retakeNote.trim()), () => {
                         setRetakeNote('');
-                        success('Đã lưu yêu cầu', 'Yêu cầu chỉ hiển thị trên trang chủ của bệnh nhân trên thiết bị này.');
+                        success('Đã lưu yêu cầu', 'Yêu cầu chỉ hiện ở trang chủ của bệnh nhân trên thiết bị này.');
                       });
                     }}
                   />

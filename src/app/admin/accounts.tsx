@@ -9,7 +9,7 @@ import { SearchRow } from '@/components/SearchRow';
 import { Sheet } from '@/components/Sheet';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { Button, Chip, Choices, Empty, Header, LookupRow, Muted, Notice, Screen, SearchField, Section, Segmented, TextLink } from '@/components/ui';
+import { boxText, Bullets, Button, Chip, Choices, Empty, Header, LookupRow, Muted, Notice, Screen, SearchField, Section, Segmented, TextLink } from '@/components/ui';
 import { ACCOUNT_STATUS, accountDisplayName, accountStatus, filterAccounts, ROLE_LABEL, ROLE_PERMISSIONS, type AccountStatus } from '@/lib/adminView';
 import { confirm } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
@@ -55,7 +55,7 @@ function Accounts({ loc }: { loc?: string }) {
     const facts = [open ? `${open} báo cáo chưa xử lý` : '', active ? 'phác đồ đang áp dụng' : ''].filter(Boolean).join(' và ');
     confirm(
       `Đổi bác sĩ phụ trách ${p.code}?`,
-      `Hiện tại: ${nameOf(p.doctorId)}\nChuyển sang: ${nameOf(to)}\n\n${facts ? `${p.code} có ${facts}. ` : ''}${nameOf(p.doctorId)} sẽ không còn thấy hồ sơ này.`,
+      `Hiện tại: ${nameOf(p.doctorId)}\nChuyển sang: ${nameOf(to)}\n${facts ? `${p.code} có ${facts}. ` : ''}${nameOf(p.doctorId)} sẽ không còn thấy hồ sơ này.`,
       () => {
         updatePatient(p.id, { doctorId: to });
         setLastChange({ patientId: p.id, from: p.doctorId, to });
@@ -147,8 +147,8 @@ function Accounts({ loc }: { loc?: string }) {
       )}
       <Sheet centered visible={rights} title="Quyền của từng vai trò" onClose={() => setRights(false)} testID="bang-quyen">
         {ROLES.map((r) => <View key={r} style={{ gap: space.xs }}>
-          <Text style={{ fontWeight: '700', color: C.text }}>{ROLE_LABEL[r]}</Text>
-          {ROLE_PERMISSIONS[r].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}
+          <Text style={{ ...boxText.body, fontWeight: '600', color: C.text }}>{ROLE_LABEL[r]}</Text>
+          <Bullets items={ROLE_PERMISSIONS[r]} />
         </View>)}
         <Muted>Không thể đổi vai trò của tài khoản trong ứng dụng.</Muted>
       </Sheet>

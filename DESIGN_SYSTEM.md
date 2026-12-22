@@ -177,6 +177,8 @@ Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.
 | `timer` | 44 / (không đặt) | 700 | Đồng hồ đếm ngược T02 (PP-17, giữ cỡ đang hiển thị) | Đúng |
 | `screenTitle` | 22 / 30 | 700 | Tiêu đề thanh trên | Đúng |
 | `sectionTitle` | 18 / 26 | 700 | Tiêu đề mục (`SectionTitle`) | Đúng |
+| `boxTitle` | 18 / 25 (hiển thị 20 / 28) | 600 | Tiêu đề hộp thông báo giữa màn hình | Đúng |
+| `boxBody` | 16 / 23 (hiển thị 18 / 26) | 400 | Nội dung hộp thông báo giữa màn hình | Đúng |
 | `cardTitle` | 16 / 24 | 700 | Tiêu đề thẻ (bằng `T.cardTitle`) | Đúng |
 | `stat` | 28 / 34 | 700 | Số trong ô số liệu (`NumberTile`) | Đúng |
 | `statCompact` | 24 / 30 | 700 | Số trong vòng tiến độ (`Ring`) và `StatGrid` (bằng `T.stat`) | Đúng |
@@ -300,6 +302,14 @@ Không dựng bảng nhiều cột trên điện thoại; báo cáo PDF (`src/li
 ### Dialog (`confirm`, `notify` trong `src/lib/dialog.ts`)
 
 Ba vai trò dùng chung hộp thoại trong ứng dụng, xếp hàng lần lượt. Hộp kết quả, cảnh báo, giải thích, hỏi xác nhận, hướng dẫn nhanh và minh họa thao tác luôn ở giữa màn hình (`Sheet centered`). Menu, bộ lọc, bảng chọn và biểu mẫu mở từ dưới lên. Kiểm bằng `scripts/kiem-thu-hop-giua-man.cjs`. Việc có hậu quả lớn dùng `confirmDanger`. Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Nếu kết quả chưa rõ từ trạng thái trên màn hình, dùng một `Notice` ngắn để báo thành công.
+
+Chữ trong hộp giữa màn hình dùng một bộ kiểu duy nhất (`boxText` trong `ui.tsx`, token `boxTitle`, `boxBody`):
+
+- Tiêu đề 20/28 độ đậm vừa, nội dung 18/26 độ đậm thường, nhãn phụ 16. Chữ đậm chỉ dùng cho nhãn nút chính. Tên nhóm, tên nút được trích và số bước dùng độ đậm vừa.
+- Tiêu đề và nội dung căn trái cùng một mép. Biểu tượng, dòng đầu của tiêu đề và nút đóng thẳng hàng. Danh sách dùng `Bullets` để dòng xuống hàng thẳng với chữ.
+- `Muted`, `Notice` trong hộp tự lấy cỡ chữ nội dung qua `BoxTextContext`. Cỡ chữ không đổi trong buồng chụp.
+- Hai nút dùng `DialogActions`: cạnh nhau khi đủ chỗ, xếp dọc khi máy hẹp hoặc nhãn dài, luôn nằm ở chân hộp để không bị cuộn mất.
+- Câu chữ: tiêu đề hỏi kết thúc bằng dấu hỏi, kết quả bắt đầu bằng "Đã", lỗi bắt đầu bằng "Chưa ... được" và không có dấu chấm cuối. Mỗi câu một ý, không dùng dấu chấm phẩy hay ngoặc đơn để nối ý. Hệ quả và lời khuyên khẩn cấp tách thành đoạn riêng (ngăn bằng `\n`). Nút hủy là "Hủy", hoặc "Ở lại" khi rời màn.
 
 ### Badge (`Chip`, `SimBadge`, `RoleBadge`, `IconBadge`)
 

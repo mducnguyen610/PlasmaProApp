@@ -79,7 +79,7 @@ export default function PatientPhoto() {
     try {
       if (source === 'camera') {
         if (permission?.granted || (await ask()).granted) { setReady(false); setLive(true); }
-        else notify('Chưa được cấp quyền', 'Cho phép dùng camera trong Cài đặt hoặc chọn ảnh từ thư viện.');
+        else notify('Chưa được cấp quyền', 'Hãy cho phép dùng camera trong Cài đặt hoặc chọn ảnh từ thư viện.');
         return;
       }
       const r = await pickPhoto(source);

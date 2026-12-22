@@ -141,8 +141,8 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           variant="secondary"
           onPress={() => {
             const r = simulateSession(device.id);
-            if (r.ok) success('Phiên hoàn tất (mô phỏng)', r.message);
-            else notify('Thiết bị ngắt / chưa đồng bộ (mô phỏng)', r.message);
+            if (r.ok) success('Đã hoàn tất phiên mô phỏng', r.message);
+            else notify('Chưa đồng bộ được phiên mô phỏng', r.message);
           }}
         />
       </Card>}

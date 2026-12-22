@@ -1,10 +1,10 @@
 import { NavCircle } from '@/components/NavCircle';
-import type { ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@/components/Text';
-import { C, elevation, radius, size, T } from '@/theme';
+import { BoxTextContext, FontScaleContext, Text } from '@/components/Text';
+import { APP_SCALE, C, elevation, radius, size, T, typeScale } from '@/theme';
 
 /**
  * Bảng trượt từ đáy cho thao tác phụ ngắn (Stage 6, quản trị). Một lớp duy nhất: không mở hộp thoại khác bên trong.
@@ -18,23 +18,35 @@ import { C, elevation, radius, size, T } from '@/theme';
  */
 export function Sheet({ leading, centered = false, visible, title, onClose, children, testID, headerRight, footer }: { leading?: ReactNode; centered?: boolean; visible: boolean; title: string; onClose: () => void; children: ReactNode; testID?: string; headerRight?: ReactNode; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  // Hộp thông báo giữ một cỡ chữ ở mọi màn, kể cả buồng chụp (hệ số chữ 1).
+  const scale = useContext(FontScaleContext);
+  // Hộp ngắn không cần vạch ngăn chân; chỉ kẻ khi nội dung dài hơn khung và còn phải cuộn.
+  const [frame, setFrame] = useState(0);
+  const [content, setContent] = useState(0);
+  const divider = !centered || content > frame + 1;
   return (
-    <Modal visible={visible} transparent animationType={centered ? 'fade' : 'slide'} onRequestClose={onClose}>
+    <FontScaleContext value={centered ? APP_SCALE : scale}><BoxTextContext value={centered}><Modal visible={visible} transparent animationType={centered ? 'fade' : 'slide'} onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: centered ? 'center' : 'flex-end', paddingHorizontal: centered ? 20 : 0 }}>
         <Pressable accessibilityLabel="Đóng bảng" onPress={onClose} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.scrimSheet }} />
         <View testID={testID} accessibilityViewIsModal style={{ ...elevation[3], backgroundColor: C.card, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, width: '100%', maxWidth: centered ? 400 : size.maxContent + 40, ...(centered ? { borderRadius: radius.sheet } : {}), alignSelf: 'center', maxHeight: '85%' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 8, paddingTop: 8 }}>
+          {centered ? <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingLeft: 20, paddingRight: 8, paddingTop: 8 }}>
+            {/* Biểu tượng, dòng đầu của tiêu đề và nút đóng thẳng hàng, kể cả khi tiêu đề xuống dòng. */}
+            {leading && <View style={{ height: 48, justifyContent: 'center' }}>{leading}</View>}
+            <Text accessibilityRole="header" style={{ flex: 1, paddingVertical: 10, color: C.text, fontSize: typeScale.boxTitle.size, lineHeight: typeScale.boxTitle.line, fontWeight: typeScale.boxTitle.weight }}>{title}</Text>
+            {headerRight}
+            <NavCircle action="close" onPress={onClose} />
+          </View> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 8, paddingTop: 8 }}>
             {leading ?? (!headerRight && <View style={{ width: 48 }} />)}
             <Text accessibilityRole="header" style={{ flex: 1, textAlign: !headerRight && !leading ? 'center' : 'left', fontSize: T.titleM, fontWeight: '700', color: C.text }}>{title}</Text>
             {headerRight}
             <NavCircle action="close" onPress={onClose} />
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: footer ? 12 : centered ? 20 : insets.bottom + 20, gap: 14 }}>
+          </View>}
+          <ScrollView keyboardShouldPersistTaps="handled" onLayout={(e) => setFrame(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: footer ? 12 : centered ? 20 : insets.bottom + 20, gap: 14 }}>
             {children}
           </ScrollView>
-          {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: centered ? 16 : insets.bottom + 16, borderTopWidth: 1, borderTopColor: C.border }}>{footer}</View> : null}
+          {footer ? <View style={{ paddingHorizontal: 20, paddingTop: centered && !divider ? 4 : 12, paddingBottom: centered ? 20 : insets.bottom + 16, borderTopWidth: divider ? 1 : 0, borderTopColor: C.border }}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </Modal></BoxTextContext></FontScaleContext>
   );
 }
