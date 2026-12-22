@@ -15,6 +15,12 @@ t('CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh
   assert.deepEqual(captureSteps('B', 'beyond', true, true), ['capture', 'fit', 'head', 'verify', 'review']);
   assert.ok(!captureSteps('B', 'beyond', true, true).some((s) => s === 'outline' || s === 'tissue'));
 });
+t('Chụp từng phần không suy ra đường viền, diện tích hay vùng mô toàn vết từ ảnh đại diện', () => {
+  const steps = captureSteps('B', 'beyond', true, false, true);
+  assert.deepEqual(steps, ['capture', 'fit', 'verify', 'assess']);
+  assert.deepEqual(labelEditSteps('beyond', true, false, true, true), ['fit', 'verify', 'review']);
+  assert.equal(resumeMarkStep(steps, 'tissue'), 'verify');
+});
 t('CS-03 vết đã đóng, chỉ ghi nhận ảnh: bỏ đánh dấu, đo, Kiểm chứng; đi thẳng Xem lại', () => {
   assert.deepEqual(captureSteps('B', 'closed', false), ['capture', 'fit', 'review']);
   assert.deepEqual(captureSteps('B', 'skipped', false), ['capture', 'fit', 'review']);

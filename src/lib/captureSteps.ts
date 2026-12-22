@@ -25,9 +25,10 @@ export const STEP_LABEL: Record<StepName, string> = {
 };
 
 /**
- * Bộ mới chỉ chấp nhận ảnh trọn vết. Các nhánh khác phục vụ ảnh lịch sử.
+ * Bộ chụp từng phần dùng số đo độc lập toàn vết. Các nhánh khác ngoài ảnh toàn vết phục vụ ảnh lịch sử.
  */
-export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
+export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false, sections = false): StepName[] {
+  if (sections) return ['capture', 'fit', 'verify', 'assess'];
   if (fit === null || fit === 'within') return ['capture', 'fit', 'outline', 'verify', 'tissue', 'assess'];
   const after: StepName[] = ['review'];
   if (fit === 'beyond') {
@@ -42,8 +43,8 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
  * Cùng các bước đánh dấu với luồng chụp mới, bắt đầu ở Kiểm tra ảnh; không Chụp ảnh, không Đánh giá, không chọn Bệnh nhân hay Vết thương.
  * Sau Kiểm chứng đi thẳng Xem lại (Lưu nhãn). Giữ nhánh vượt khung, đã đóng, chỉ ghi nhận ảnh của luồng chụp.
  */
-export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false, framed = false): StepName[] {
-  const steps = captureSteps('B', fit, partialKept, partialMarking).filter((s) => s !== 'capture').map((s): StepName => s === 'assess' ? 'review' : s);
+export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false, framed = false, sections = false): StepName[] {
+  const steps = captureSteps('B', fit, partialKept, partialMarking, sections).filter((s) => s !== 'capture').map((s): StepName => s === 'assess' ? 'review' : s);
   if (!framed && steps.includes('outline')) steps.splice(steps.indexOf('outline'), 0, 'head');
   return steps;
 }
@@ -85,6 +86,7 @@ export function staleMarks(m: { targetVersion: number; outlineFor: number | null
 
 /** Nháp của phiên bản cũ có thể dừng ở một trong hai bước đo đã bỏ. */
 export function resumeMarkStep(steps: StepName[], saved: string): StepName {
+  if (!steps.includes('outline') && steps.includes('assess') && saved !== 'fit') return 'verify';
   if (saved === 'target' && steps.includes('outline')) return 'outline';
   if ((saved === 'review' || saved === 'assess') && steps.includes('assess')) return 'tissue';
   if ((saved === 'length' || saved === 'width') && steps.includes('tissue')) return 'tissue';

@@ -4,7 +4,13 @@ import type { Point, Segment } from '../photoMarks';
 import { buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
 
 export const ANGLES = ['Chính diện', 'Nghiêng trái', 'Nghiêng phải', 'Từ phía trên', 'Từ phía dưới'] as const;
-export const requiredStamps = (mode: Framing['mode']) => mode === 'large' ? 2 : 1;
+export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
+
+export function shotInstruction(mode: Framing['mode'], index: number) {
+  if (mode !== 'sections') return ANGLES[index] + (mode === 'large' ? ' · Trọn vết và 2 tem' : ' · Trọn vết và tem');
+  const part = index === 0 ? 'Bắt đầu từ một bờ' : index === 4 ? 'Lấy hết bờ còn lại' : 'Chồng lên phần trước';
+  return `Phần ${index + 1}/5 · ${part} · 2 tem`;
+}
 
 export function distinct(a: Point[], b: Point[]) {
   // Hai đa giác lồi tách biệt khi tồn tại một trục phân cách.
@@ -16,7 +22,10 @@ export function distinct(a: Point[], b: Point[]) {
 }
 
 export function framingProblem(f: Framing | undefined, w: number, h: number) {
-  if (!f || !['large','standard'].includes(f.mode) || f.whole !== true || !Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode)) return 'Cần thấy trọn vết thương và đủ tem.';
+  if (!f || !['large','standard','sections'].includes(f.mode) || f.whole !== (f.mode !== 'sections'))
+    return 'Kiểm tra lại chế độ chụp và phạm vi ảnh.';
+  if (!Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode))
+    return f.mode === 'sections' ? 'Mỗi phần cần thấy rõ ít nhất 2 tem.' : 'Cần thấy trọn vết thương và đủ tem.';
   for (const [i,q] of f.stamps.entries()) {
     const error = quadProblem(q, w, h);
     if (error) return error;
@@ -31,6 +40,8 @@ export function protocolProblem(caps: CaptureMetadata[]) {
     if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
     if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
     if (c.framing?.mode !== caps[0].framing?.mode) return 'Chế độ chụp không đồng nhất.';
+    if (c.framing.mode === 'sections' && (c.automaticMeasurement?.areaCm2 != null || c.wound?.areaCm2 != null || c.manualReference?.areaCm2 != null))
+      return 'Không ghi diện tích toàn vết từ ảnh từng phần.';
     const issue = framingProblem(c.framing, c.width, c.height);
     if (issue) return issue;
   }

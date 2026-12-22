@@ -28,13 +28,13 @@ const pages = [
 ];
 // Tóm tắt bằng chữ theo thứ tự trang để đọc được ở cỡ chữ của điện thoại.
 const summaries: readonly (readonly [string, readonly string[]])[] = [
-  ['Chụp 5 ảnh và đánh giá vết thương', ['Mỗi bộ gồm 5 ảnh của một vết thương, xếp theo thời điểm chụp.', 'Đo và gán nhãn trên một ảnh đại diện.']],
-  ['Mục lục', ['Trang 3–7 hướng dẫn dán tem, chụp, chọn ảnh và hiệu chuẩn.', 'Trang 8–12 hướng dẫn vẽ, đo và gán nhãn mô.', 'Trang 13–14 hướng dẫn điền phiếu và lưu.']],
-  ['Chuẩn bị tem', lessons.capture.quick],
-  ['Chụp 5 góc nhìn', lessons.capture.steps],
+  ['Chụp 5 ảnh và đánh giá vết thương', ['Mỗi bộ gồm 5 ảnh của một vết thương, xếp theo thời điểm chụp.', 'Nếu chụp từng phần, chỉ ghi diện tích toàn vết khi có số đo độc lập.']],
+  ['Mục lục', ['Trang 3–7 hướng dẫn dán tem, chụp, chọn ảnh và hiệu chuẩn.', 'Trang 8–12 dành cho ảnh toàn vết. Với bộ từng phần, chuyển từ trang 7 đến trang 13.', 'Trang 13–14 hướng dẫn điền phiếu và lưu.']],
+  ['Chọn cách chụp và dán tem', lessons.capture.quick],
+  ['Chụp 5 ảnh', lessons.capture.steps],
   [lessons.fit.title, lessons.fit.quick],
-  [lessons.set.title, lessons.set.quick],
-  [lessons.calib.title, lessons.calib.quick],
+  [lessons.set.title, [...lessons.set.quick, ...lessons.calib.quick]],
+  ['Diện tích toàn vết', [lessons.calib.result, 'Nếu không có số đo độc lập cho bộ từng phần, chọn “Không thể đo” trên phiếu.']],
   [lessons.outline.title, lessons.outline.quick],
   ['Vẽ đường bao', lessons.outline.steps.slice(1)],
   ['Đối chiếu diện tích', lessons.verify.quick],
@@ -44,7 +44,7 @@ const summaries: readonly (readonly [string, readonly string[]])[] = [
   ['Lưu ảnh và phiếu', lessons.review.steps],
 ];
 const firstPage: Partial<Record<Topic, number>> = {
-  select: 3, visit: 3, capture: 3, fit: 5, set: 6, photo: 6, calib: 7, outline: 8,
+  select: 3, visit: 3, capture: 3, fit: 5, set: 6, photo: 6, calib: 6, outline: 8,
   verify: 10, tissue: 12, region: 12, edit: 13, review: 13, assess: 13,
 };
 

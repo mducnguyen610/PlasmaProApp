@@ -3,6 +3,9 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [base,media,out] = process.argv.slice(2);
+// SECTIONS=1 chụp 5 phần. MANUAL=1 có thêm số đo độc lập toàn vết.
+const sections = !!process.env.SECTIONS;
+const useShot = sections ? 'Dùng phần này' : 'Ảnh đủ vết và tem';
 const large = process.env.STANDARD !== '1';
 (async () => {
  const browser = await chromium.launch({executablePath:process.env.CHROME, args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+media]});
@@ -50,15 +53,19 @@ const large = process.env.STANDARD !== '1';
    assert.equal(await p.getByTestId('chon-lan-kham').count(),0);
    await shot('prepare');
    if (process.env.BEFORE) return;
-   if (large) await click('Vết thương lớn · Ít nhất 2 tem');
+   assert.ok(await btn('Bắt đầu chụp').isDisabled());
+   await click(sections ? 'Có, chụp toàn vết' : 'Không, chụp từng phần');
+   await click(sections ? 'Không, chụp từng phần' : 'Có, chụp toàn vết');
+   if (!sections && large) await click('2 tem');
+   await shot('mode');
    await click('Bắt đầu chụp');
    assert.equal(await btn('Chọn ảnh có sẵn').count(),0);
    await p.getByTestId('nut-chup-bo').waitFor(); await shot('camera');
    for(let i=1;i<=5;i++) {
      await p.getByTestId('nut-chup-bo').click();
-     await btn('Ảnh đủ vết và tem').waitFor();
+     await btn(useShot).waitFor();
      if(i===1) { await shot('full'); await info(); }
-     await click('Ảnh đủ vết và tem');
+     await click(useShot);
      if(i<5) assert.equal(await btn('Chọn ảnh này').count(),0);
      console.log('Ảnh',i);
    }
@@ -67,12 +74,34 @@ const large = process.env.STANDARD !== '1';
      await p.reload(); await p.waitForTimeout(1500);
      if(await btn('Tiếp').count()) await click('Tiếp');
    }
-   await shot('set'); await click('Chọn ảnh này');
+   await shot('set');
+   const coverage=async()=> {
+     assert.ok(await btn('Chọn ảnh này').isDisabled());
+     const confirm=p.getByText(/Các phần liền kề có vùng chung/).last();
+     await confirm.click();
+     await confirm.click();
+     assert.ok(await btn('Chọn ảnh này').isDisabled());
+     await confirm.click();
+   };
+   if(sections) await coverage();
+   await click('Chọn ảnh này');
    await click('Kiểm tra từng tem');
    await shot('stamp'); await click('Xác nhận tem 1');
    if(large) await click('Xác nhận tem 2');
    await click('Xác nhận hiệu chuẩn');
    assert.equal(await p.getByTestId('anh-chon-vet').count(),0);
+   if(sections) {
+     await btn('Nhập số đo độc lập').waitFor();
+     await shot('partial');
+     assert.equal(await btn('Đồng ý với kết quả').count(),0);
+     if(process.env.MANUAL) {
+       await click('Nhập số đo độc lập');
+       await p.getByPlaceholder('Ví dụ 5,5').fill('12,5');
+       await p.getByText('Thước đo trên vết thương',{exact:true}).last().click();
+       await p.getByText(/Đây là kết quả đo độc lập/).last().click();
+       await click('Lưu số đo');
+     }
+   } else {
    await p.getByTestId('anh-duong-vien').or(p.getByTestId('ve-vien-moi')).first().waitFor(); await shot('outline');
    const draw = async r => {
      const field = p.getByTestId('ve-vien-moi').last();
@@ -117,6 +146,7 @@ const large = process.env.STANDARD !== '1';
    await p.getByRole('button',{name:/^Khoanh vùng/}).last().click();
    await draw(.09); await shot('tissue');
    await p.getByRole('button',{name:/^Xác nhận( vùng 1)?$/}).last().click();
+   }
    await p.waitForTimeout(550); await click('Điền phiếu');
    await p.waitForTimeout(1300); await shot('evaluate'); await info();
    const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
@@ -127,18 +157,23 @@ const large = process.env.STANDARD !== '1';
    assert.equal(await btn('Lưu ảnh và phiếu').count(),0);
    const tap=async id=>{await p.getByTestId(id).last().click();await p.waitForTimeout(240);};
    const pick=async(id,option)=>{await tap(id+'-mo-bang');await tap(id+'-'+option);};
+   if(sections) {
+     assert.equal(await btn('Khoanh vết thương').count(),0);
+     if(!process.env.MANUAL) await tap('tc-size-area-unable');
+   }
    await pick('tc-size-edge','rolled');
    if(process.env.FORM_RESUME) {
      await click('Tùy chọn phiếu'); await click('Tạm dừng và thoát');
      await go('/guided-capture?woundId=w-1');
      if(await btn('Tiếp').count()) await click('Tiếp');
+     if(sections) await coverage();
      await click('Chọn ảnh này'); await p.waitForTimeout(2000); await click('Điền phiếu');
      await p.waitForTimeout(1000);
      await click('Quay lại'); await click('Điền phiếu');
      assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
    }
    if(process.env.BACK) {
-     await click('Chỉnh vùng mô'); await click('Điền phiếu');
+     await click(sections?'Xem lại số đo':'Chỉnh vùng mô'); await click('Điền phiếu');
      await p.waitForTimeout(1000);
      assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1).annotation.criteria.entries['size-edge'].value,'rolled');
    }
@@ -165,11 +200,24 @@ const large = process.env.STANDARD !== '1';
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
    const rep=data.images.find(im=>im.id===set.representativeImageId);
+   if(sections) {
+     assert.ok(set.coverageReview?.by);
+     const independent=process.env.MANUAL?12.5:null;
+     assert.equal(rep.independentArea?.areaCm2??null,independent);
+     assert.equal(data.evaluations.find(e=>e.id===set.assessmentId).areaCm2??null,independent);
+     for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
+       assert.equal(im.frameFit,'beyond');assert.equal(im.capture.framing.whole,false);
+       assert.equal(im.capture.framing.stamps.length,2);
+       assert.ok(!im.stampReview && !im.stampEstimate && !im.label?.outline);
+       assert.equal(im.areaCm2,null);assert.equal(im.capture.automaticMeasurement.areaCm2,null);
+     }
+   } else {
    assert.equal(rep.stampReview.accepted,!process.env.MANUAL);
    assert.ok(rep.stampReview.distanceCm>0);
    assert.equal(rep.stampReview.secondaryCm2.length,large?1:0);
    assert.equal(rep.capture.manualReference.areaCm2,process.env.MANUAL?12.5:null);
    assert.equal(rep.tissue.regions.length,1);
+   }
    assert.ok(!rep.target);
    assert.ok(p.url().includes(set.assessmentId));
    assert.equal(data.images.length,draft.images.length+5);
@@ -185,7 +233,7 @@ const large = process.env.STANDARD !== '1';
      assert.ok(data.evaluations.some(e=>e.id===current.assessmentId && e.imageId===current.representativeImageId && e.criteria.captureSetId===current.id && !e.visitId));
      assert.ok(data.images.filter(i=>current.imageIds.includes(i.id)).every(i=>!i.visitId && i.status!=='excluded'));
    }
-   console.log('PASS',rep.id,rep.stampReview.areaCm2);
+   console.log('PASS',rep.id,rep.stampReview?.areaCm2 ?? rep.independentArea?.areaCm2 ?? null);
    }
    if(process.env.TWICE) {
      await go('/patients/p-1');

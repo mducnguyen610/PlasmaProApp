@@ -52,7 +52,12 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
-Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Hướng dẫn dán tem trước khi chụp. Kiểm tra toàn bộ bờ và tem trên từng ảnh, vết lớn cần ít nhất hai tem. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Phóng đến từng tem để kiểm tra trước khi đo. Từ hiệu chuẩn chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các mục bắt buộc. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Kiểm tra từng tem ở chế độ phóng to.
+
+- Chụp toàn vết ở 5 góc. Mỗi ảnh thấy trọn bờ và đủ số tem đã chọn. Sau hiệu chuẩn, chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô.
+- Chụp 5 phần chồng lấn. Mỗi phần thấy ít nhất 2 tem riêng biệt. Yêu cầu bác sĩ xác nhận vùng chung và độ phủ cả bộ. Kiểm tra lại khi thay ảnh. Chỉ nhận số đo độc lập toàn vết nếu có. Chuyển sang phiếu để đánh giá mô.
+
+Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các mục bắt buộc. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
