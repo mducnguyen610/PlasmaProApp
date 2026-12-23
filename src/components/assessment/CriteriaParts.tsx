@@ -228,8 +228,7 @@ export function InfoButton({ title, text, testID }: { title: string; text: strin
 
 export function CriterionField({ c, ef, onChange, error, previous, locked, lockedNote, extraNote }: {
   c: CatalogCriterion; ef: Effective; onChange: (e: DraftEntry | null) => void; error?: string;
-  /** Kết quả lần trước (chỉ để xem, không tự điền). */
-  previous?: string | null;
+  previous?: ReactNode;
   /** Lần đầu: tiêu chí so sánh chỉ có "Chưa đủ dữ liệu". */
   locked?: boolean; lockedNote?: string;
   /** Dòng tham khảo ngắn dưới tên (ví dụ dấu hiệu đã ghi ở bước trước). */
@@ -322,12 +321,13 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     }
   };
   const showLinks = !locked && !extraOn && !yesNoRow;
-  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 6, paddingVertical: 8 }}>
+  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 4, paddingVertical: 6 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
       <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.id === 'peri-skin' && /^Tình trạng da quanh vết( thương)?$/.test(c.name) ? 'Da quanh vết thương' : c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
       {/* Mô tả tiêu chí (hướng dẫn đo, phạm vi) vào nút (i); chọn trong bảng chọn thì mô tả đã ở đầu bảng. */}
       {c.description && c.kind !== 'yes_no' && !(c.kind === 'single' || c.kind === 'multi') ? <InfoButton testID={`tc-${c.id}-huong-dan`} title={c.name} text={c.description} /> : null}
     </View>
+    {typeof previous === 'string' ? <Text style={{color:C.textBody,fontSize:T.small}}>Lần trước · {previous}</Text> : previous}
     {lockedNote ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lockedNote}</Text> : null}
     {extraNote ? <Text testID={`tc-${c.id}-tham-khao`} style={{ color: C.textBody, fontSize: T.small }}>{extraNote}</Text> : null}
     {extraOn && !yesNoRow ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: C.surfaceMuted }}>
@@ -343,7 +343,6 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
         <Text style={{ color: C.textSoft, fontWeight: '500', fontSize: T.small }}>{x.label}</Text>
       </Pressable>)}
     </View> : null}
-    {previous ? <Text testID={`tc-${c.id}-lan-truoc`} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lần trước: ${previous}`}</Text> : null}
     {error ? <Text accessibilityLiveRegion="polite" style={{ color: C.red, fontWeight: '600', fontSize: T.small }}>{error}</Text> : null}
   </View>;
 }

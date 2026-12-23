@@ -535,7 +535,7 @@ export const lessons = {
   exudate: {
     title: 'Dịch tiết và da quanh vết thương',
     quick: [
-      'Chọn lượng dịch tiết quan sát được.',
+      'Chọn lượng dịch tiết quan sát được. Chỉ chọn “Giữ nguyên” nếu đã kiểm tra và thấy giống lần trước.',
       'Nếu có dịch, ghi nhận tính chất dịch theo các lựa chọn trên phiếu.',
       'Chọn những biểu hiện đã quan sát ở da quanh vết thương. Mở “Đánh giá bổ sung” nếu cần.',
     ],
@@ -568,7 +568,7 @@ export const lessons = {
     title: 'Xem lại đánh giá',
     quick: [
       'Mở các mục được đánh dấu còn thiếu để bổ sung.',
-      'Kiểm tra số đo và kết quả đánh giá mô.',
+      'Kiểm tra số đo và kết quả đánh giá mô. Chọn “Chỉ xem mục thay đổi” để đối chiếu, sau đó chọn “Xem toàn bộ phiếu”.',
       'Chọn “Lưu phiếu” để hoàn tất hoặc “Lưu nháp” để làm tiếp sau.',
     ],
     purpose: 'Rà soát nội dung của cả phiếu và phân biệt việc lưu một bản đang làm dở với xác nhận kết quả chính thức.',
