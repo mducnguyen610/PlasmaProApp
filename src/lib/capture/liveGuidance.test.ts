@@ -1,3 +1,5 @@
+import { estimateOverlap, imageMotion } from './registration.ts';
+import { relativePose } from './relativePose.ts';
 import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
 import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
 import assert from 'node:assert/strict';
@@ -198,3 +200,168 @@ for (const edge of [0, 1, 2, 3] as const) {
 }
 assert.equal(layer.edge, 0);
 console.log('PASS camera guidance contract, drift, AR freshness, marker evidence and four reference edges');
+
+const rhombus: Quad = [
+  [0.2, 0.3],
+  [0.5, 0.3],
+  [0.68, 0.54],
+  [0.38, 0.54],
+];
+const skewed = stampPreview([rhombus], [false], 100).markers[0];
+assert.ok(skewed.sideRatio > 0.999);
+assert.ok(skewed.maxAngleErrorDeg! > 36);
+assert.deepEqual(skewed.issues, ['skew']);
+for (const q of [
+  [marker[0], marker[2], marker[1], marker[3]],
+  Array(4).fill([0.3, 0.3]),
+  [marker[0], marker[1], [0.4, 0.4], marker[3]],
+]) {
+  assert.equal(stampPreview([q as Quad], [false], 0).markers[0].valid, false);
+}
+assert.equal(stampPreview([[...marker].reverse() as Quad], [false], 0).hint, undefined);
+assert.ok(stampPreview([marker], [false], 0, texture).markers[0].issues.includes('unclear'));
+assert.ok(
+  stampPreview(
+    [marker],
+    [false],
+    0,
+    frame(() => 120),
+  ).markers[0].issues.includes('unclear'),
+);
+
+// Reproducible pairs, with different content outside the intersection.
+let seed = 1742;
+function randomByte() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return 20 + ((seed >>> 24) % 190);
+}
+const source = Uint8Array.from({ length: 2500 }, randomByte);
+function offsetGrid(dx: number, dy: number) {
+  return source.map((_, i) => {
+    const x = (i % 50) + dx,
+      y = Math.floor(i / 50) + dy;
+    return x >= 0 && x < 50 && y >= 0 && y < 50 ? source[x + 50 * y] * 0.89 + 18 + (randomByte() % 5) : randomByte();
+  });
+}
+let matched = 0;
+for (const edge of [0, 1, 2, 3] as const)
+  for (const width of [8, 10, 11, 12, 13, 14, 20, 30, 40])
+    for (const cross of [-5, 0, 4]) {
+      const shift = (edge < 2 ? 1 : -1) * (50 - width);
+      const dx = edge % 2 ? cross : shift,
+        dy = edge % 2 ? shift : cross;
+      const result = estimateOverlap(source, offsetGrid(dx, dy), edge)!;
+      assert.equal(result.status, 'matched', JSON.stringify({ edge, width, cross, result }));
+      assert.equal(result.dx, dx / 50);
+      assert.equal(result.dy, dy / 50);
+      assert.equal(result.fraction, (width * (50 - Math.abs(cross))) / 2500);
+      assert.equal(result.support, 3);
+      matched++;
+    }
+const stripes = source.map((_, i) => (i % 5 < 2 ? 90 : 180));
+assert.equal(estimateOverlap(stripes, stripes, 0)?.status, 'ambiguous');
+assert.equal(estimateOverlap(source, source, 0)?.status, 'duplicate');
+// Same field after resampling/compression can have substantially lower correlation.
+const degraded = source.map(v => 0.55*v + 0.45*randomByte());
+const stationary = estimateOverlap(source, degraded, 0)!;
+assert.equal(stationary.status, 'duplicate');
+assert.ok(stationary.correlation < 0.9 && stationary.correlation > 0.7);
+assert.equal(stationary.fraction, 1);
+assert.equal(estimateOverlap(source, offsetGrid(-38, 0), 0)?.status, 'weak');
+assert.equal(estimateOverlap(source, offsetGrid(90, 90), 1)?.status, 'weak');
+assert.equal(estimateOverlap(source, new Uint8Array(2500), 1)?.status, 'insufficient');
+assert.equal(estimateOverlap(source, new Uint8Array(2499), 1), null);
+const local = source.map((v, i) => (i < 650 ? v : 110));
+assert.equal(estimateOverlap(local, local, 0)?.status, 'insufficient');
+const section: Partial<GuidanceInput> = {
+  mode: 'sections',
+  referenceVisible: true,
+  referenceGrid: source,
+  guide: { ...quiet, band: offsetGrid(40, 0) },
+};
+assert.equal(derive(section).overlap?.status, 'matched');
+for (const change of [
+  { holding: true },
+  { referenceVisible: false },
+  { busy: true },
+  { now: 2000 },
+  { mode: 'standard' },
+] as const) {
+  assert.equal(derive({ ...section, ...change }).overlap, null);
+}
+console.log('PASS', matched, 'cặp chồng lấn, 4 hướng, lệch ngang, ánh sáng, ảnh trùng và tín hiệu yếu');
+
+const shiftedGrid = offsetGrid(-5, 3);
+const trackedMotion = imageMotion(source, shiftedGrid)!;
+assert.equal(trackedMotion.status, 'tracked');
+assert.ok(Math.abs(trackedMotion.dx - 0.1) < 0.001 && Math.abs(trackedMotion.dy + 0.06) < 0.001);
+assert.equal(imageMotion(stripes, stripes)?.status, 'insufficient');
+assert.notEqual(imageMotion(source, offsetGrid(80, 80))?.status, 'tracked');
+assert.equal(imageMotion(source, null), null);
+function rotated(degrees: number, scale: number) {
+  const r = (degrees * Math.PI) / 180;
+  return source.map((_, i) => {
+    const x = (i % 50) - 24.5,
+      y = Math.floor(i / 50) - 24.5;
+    const u = Math.round(24.5 + (x * Math.cos(r) + y * Math.sin(r)) / scale),
+      v = Math.round(24.5 + (y * Math.cos(r) - x * Math.sin(r)) / scale);
+    return u >= 0 && u < 50 && v >= 0 && v < 50 ? source[50 * v + u] : randomByte();
+  });
+}
+for (const degrees of [-5, 5])
+  for (const scale of [0.96, 1, 1.04]) {
+    const pose = imageMotion(source, rotated(degrees, scale))!;
+    assert.equal(pose.status, 'tracked', JSON.stringify({ degrees, scale, pose }));
+    assert.ok(Math.abs(pose.rotationDeg - degrees) < 1.6 && Math.abs(pose.scale - scale) < 0.035, JSON.stringify(pose));
+  }
+const standard = { primaryGrid: source, guide: { ...quiet, band: shiftedGrid } };
+assert.equal(derive(standard).pose?.source, 'image');
+assert.equal(derive({ ...standard, index: 0 }).pose, null);
+assert.equal(derive({ ...standard, now: 2000 }).pose, null);
+console.log('PASS bám ảnh 2D, xoay, thu phóng, mất ảnh và reset');
+
+// Independently construct a world-to-camera transform with a known optical centre.
+function view(x: number, y: number, z: number, yaw = 0) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, -c * x - s * z, -y, s * x - c * z, 1];
+}
+const anchor = { sessionId: 'test', frameTimestampNs: 10, viewMatrix: view(1, 2, 3) };
+const event = { ...ar.event, timestampNs: 11, viewMatrix: view(0.95, 2, 2.98, Math.PI / 12) };
+const result = relativePose(anchor, event, 1)!;
+assert.ok(Math.abs(result.rightM + 0.05) < 1e-6 && Math.abs(result.forwardM - 0.02) < 1e-6);
+assert.ok(Math.abs(result.angleDeg - 15) < 1e-6 && Math.abs(result.yawDeg - 15) < 1e-6);
+assert.equal(result.direction, 'expected');
+assert.equal(relativePose(anchor, event, 2)?.direction, 'opposite');
+assert.equal(relativePose(anchor, event, 3)?.direction, 'off_axis');
+assert.equal(relativePose(anchor, { ...event, viewMatrix: view(1, 2, 3, Math.PI / 9) }, 2)?.direction, 'stationary');
+for (const [index, x, y] of [
+  [1, -0.03, 0],
+  [2, 0.03, 0],
+  [3, 0, 0.03],
+  [4, 0, -0.03],
+]) {
+  assert.equal(relativePose(anchor, { ...event, viewMatrix: view(1 + x, 2 + y, 3) }, index)?.direction, 'expected');
+}
+const rotatedBase = { ...anchor, viewMatrix: view(1, 2, 3, Math.PI / 2) };
+assert.equal(
+  relativePose(rotatedBase, { ...event, viewMatrix: view(1, 2, 3.04, Math.PI / 2) }, 2)?.direction,
+  'expected',
+);
+for (const change of [
+  { state: 'limited' },
+  { sessionId: 'new' },
+  { timestampNs: 9 },
+  { timestampNs: NaN },
+  { viewMatrix: [] },
+  { viewMatrix: Array(16).fill(0) },
+  { viewMatrix: view(1, NaN, 1) },
+] as const) {
+  assert.equal(relativePose(anchor, { ...event, ...change }, 1), null);
+}
+const measured = { anchor, tracking: { event, at: 1100 } };
+assert.equal(derive(measured).pose?.source, 'ar');
+assert.equal(derive({ ...measured, now: 3000 }).pose, null);
+assert.equal(derive({ ...measured, busy: true }).pose, null);
+assert.equal(derive({ ...measured, mode: 'sections' }).pose, null);
+console.log('PASS tư thế AR, bốn hướng, quay tại chỗ, mất tín hiệu, ma trận lỗi và đổi phiên');

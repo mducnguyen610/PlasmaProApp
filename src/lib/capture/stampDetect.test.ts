@@ -1,7 +1,8 @@
+import { seamQuality, markerGeometry } from './markerQuality.ts';
 import assert from 'node:assert/strict';
 import { FIXED_STAMP, stampFromInput } from '../stampCalibration.ts';
 import { detectStamp, STAMP_DETECTOR } from './stampDetect.ts';
-import { colorGrids, readCharts, stampCrop } from './colorGrid.ts';
+import { colorGrids, inspectCharts, readCharts, stampCrop } from './colorGrid.ts';
 import { fitSamples, calibrateColor, correctPixels, STAMP_SRGB } from './stampColor.ts';
 import { detectWound } from './woundDetect.ts';
 
@@ -71,6 +72,9 @@ for (const angle of [0,13,30,45,60,90,135,180,270]) {
   const quads=colorGrids(im);
   assert.equal(quads.length,1,'Thiếu tem xoay '+angle);
   for (const [x,y] of quads[0]) assert.ok(Math.abs(Math.hypot(x*W-100,y*H-130)-45*Math.SQRT2)<2.5);
+  const seams=seamQuality(im,quads[0]);
+  assert.equal(seams?.unclear,false,JSON.stringify({angle,seams}));
+  assert.equal(markerGeometry(quads[0],W,H).skew,false);
   const color=calibrateColor(im,quads);
   assert.equal(color.status,'estimated');
   if (color.status!=='estimated') throw Error('Không hiệu chỉnh được màu');
@@ -123,7 +127,13 @@ for (const angle of [0,45,90,180,270]) {
   const im=chart();
   im.print(100,angle,cast,angle===90);
   const [auto]=readCharts(im,W,H);
-  const [assisted]=readCharts(im,1600,1040,{originX:500,originY:260,width:800,height:520});
+  const check=inspectCharts(im,1600,1040,{originX:500,originY:260,width:800,height:520});
+  const [assisted]=check.readings;
+  assert.equal(check.evidence.length,1);
+  assert.equal(check.evidence[0].geometry.skew,false);
+  assert.equal(check.evidence[0].seams?.unclear,false);
+  assert.equal('evidence' in assisted,false);
+  assert.deepEqual(check.color,calibrateColor(im,[auto.corners]));
   assert.equal(auto.method,'automatic');
   assert.equal(assisted.method,'assisted');
   assert.deepEqual(assisted.samples,auto.samples);
@@ -150,3 +160,18 @@ assert.equal(saved.length,2);
 assert.equal(fitSamples(saved).reason,'inconsistent');
 assert.ok(saved.every(r=>r.samples.length===9));
 console.log('PASS giữ 9 ô theo chiều bảng màu, quy đổi vùng chọn, lưu cả hai tem lệch màu');
+
+// Independently damage the interior of a chart whose corners are still known.
+{
+  const im=chart();
+  im.print(100,0);
+  const [q]=colorGrids(im);
+  const before=im.data.slice();
+  assert.equal(seamQuality(im,q)?.unclear,false);
+  assert.deepEqual(im.data,before);
+  for(let y=91;y<169;y++)for(let x=83;x<=90;x++)im.data.fill(175,4*(y*W+x),4*(y*W+x)+3);
+  assert.equal(seamQuality(im,q)?.unclear,true);
+  assert.equal(seamQuality({...im,data:new Uint8Array(0)},q),null);
+  assert.equal(seamQuality(im,[[0,0],[0.02,0],[0.02,0.02],[0,0.02]]),null);
+}
+console.log('PASS kiểm tra khe màu, xoay, lật, sai lệch kênh và mất chi tiết');

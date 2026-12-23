@@ -1,8 +1,8 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { detectStamp, type StampResult } from './stampDetect';
-import { readCharts, type Crop } from './colorGrid';
-import { fitSamples, type Raster } from './stampColor';
+import { inspectCharts, type Crop } from './colorGrid';
+import type { Raster } from './stampColor';
 import { discardTempPhoto } from './tempPhoto';
 
 async function withRaster<T>(uri: string, w: number, h: number, processRaster: (raster: Raster) => T, region?: Crop): Promise<T> {
@@ -35,8 +35,5 @@ export function readStamp(uri: string, w: number, h: number): Promise<StampResul
 }
 
 export function readColorStamps(uri: string, w: number, h: number, region?: Crop) {
-  return withRaster(uri, w, h, image => {
-    const readings = readCharts(image,w,h,region);
-    return { readings, stamps:readings.map(r=>r.corners), color:fitSamples(readings) };
-  }, region);
+  return withRaster(uri, w, h, image => inspectCharts(image, w, h, region), region);
 }

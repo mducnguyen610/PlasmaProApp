@@ -37,8 +37,7 @@ export function bandGeometry(edge: Edge, holding: boolean) {
   };
 }
 
-// Downsample all four edges once per frame. Correlation compares only the displayed strip,
-// not the actual area covered. It is deliberately not part of the capture gate.
+// Average a small footprint to limit aliasing between the photo thumbnail and the live preview.
 export function luminanceGrid(frame: {
   data: Uint8Array | Uint8ClampedArray;
   width: number;
@@ -51,8 +50,16 @@ export function luminanceGrid(frame: {
   const grid = new Uint8Array(50 * 50);
   for (let y = 0; y < 50; y++)
     for (let x = 0; x < 50; x++) {
-      const i = channels * (Math.floor(((y + 0.5) * height) / 50) * width + Math.floor(((x + 0.5) * width) / 50));
-      grid[y * 50 + x] = (data[i] + 2 * data[i + 1] + data[i + 2]) >> 2;
+      const x0 = Math.floor(((x + 0.25) * width) / 50),
+        x1 = Math.floor(((x + 0.75) * width) / 50);
+      const y0 = Math.floor(((y + 0.25) * height) / 50),
+        y1 = Math.floor(((y + 0.75) * height) / 50);
+      let sum = 0;
+      for (let k = 0; k < 4; k++) {
+        const i = channels * ((k < 2 ? y0 : y1) * width + (k % 2 ? x1 : x0));
+        sum += data[i] + 2 * data[i + 1] + data[i + 2];
+      }
+      grid[y * 50 + x] = sum >> 4;
     }
   return grid;
 }

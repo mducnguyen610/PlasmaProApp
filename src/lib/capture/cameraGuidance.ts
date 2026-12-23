@@ -5,6 +5,11 @@ import { bandCorrelation, type Edge } from './ghostFrame.ts';
 // @ts-ignore TS5097: Node test imports.
 import { AR_EVENT_MAX_AGE_MS, RECOMMENDED_MAX_M, tiltCos, type ARTrackingEvent } from './ar.ts';
 
+// @ts-ignore TS5097: Node test imports.
+import { estimateOverlap, imageMotion } from './registration.ts';
+// @ts-ignore TS5097: Node test imports.
+import { relativePose, type PoseAnchor } from './relativePose.ts';
+
 export interface GuidanceInput {
   now: number;
   mode: 'standard' | 'sections';
@@ -15,6 +20,8 @@ export interface GuidanceInput {
   referenceVisible: boolean;
   holding: boolean;
   fallback: boolean;
+  anchor?: PoseAnchor | null;
+  primaryGrid?: Uint8Array | null;
   referenceGrid: Uint8Array | null;
   guide: (GuideSample & { band?: Uint8Array | null }) | null;
   preview: StampPreview | null;
@@ -24,7 +31,17 @@ export interface GuidanceInput {
   instruction: string;
 }
 
-export function cameraGuidance(input: GuidanceInput) {
+// Kept separate so the controller can memoize registration across timer and UI updates.
+export function registerFrame(
+  previous: Uint8Array | null,
+  primary: Uint8Array | null,
+  current: Uint8Array | null,
+  edge: Edge,
+) {
+  return { overlap: estimateOverlap(previous, current, edge), motion: imageMotion(primary, current) };
+}
+
+export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typeof registerFrame>) {
   const { now, mode, index, edge, allowed, holding, busy, referenceVisible, preview, tracking } = input;
   const sample = input.guide && now >= input.guide.at && now - input.guide.at <= MAX_GAP ? input.guide : null;
   const chart = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
@@ -90,6 +107,20 @@ export function cameraGuidance(input: GuidanceInput) {
           : progress === 1
             ? 'Khung hình ổn định'
             : 'Giữ yên khi đã căn khung');
+  const comparing = split && referenceVisible && !holding && !busy && !!sample?.band && !!input.referenceGrid;
+  const comparingPrimary = !split && !!index && !busy && !!sample?.band && !!input.primaryGrid;
+  const result =
+    registered ??
+    registerFrame(
+      comparing ? input.referenceGrid : null,
+      comparingPrimary ? (input.primaryGrid ?? null) : null,
+      sample?.band ?? null,
+      edge,
+    );
+  const pose =
+    !split && !busy && index
+      ? (relativePose(input.anchor, ar, index) ?? (comparingPrimary ? result.motion : null))
+      : null;
   const correlation =
     split && referenceVisible && !holding && sample?.band
       ? bandCorrelation(input.referenceGrid, sample.band, edge)
@@ -118,6 +149,8 @@ export function cameraGuidance(input: GuidanceInput) {
       // Only draw corners that were found after the most recent movement.
       overlay: chart && sample && sample.since <= chart.at ? chart : null,
     },
+    pose,
+    overlap: comparing ? result.overlap : null,
     bandCorrelation: correlation,
   } as const;
 }

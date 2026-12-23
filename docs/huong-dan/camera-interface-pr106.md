@@ -57,14 +57,49 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 | Trường | Miền giá trị và cách hiểu |
 | --- | --- |
 | `mode`, `index` | `standard` hoặc `sections`, chỉ số ảnh từ 0. |
-| `direction`, `move` | `left/right/up/down/null` và hướng tiếng Việt. Đây là hướng gợi ý theo bước hoặc cạnh, chưa đo dịch chuyển điện thoại trong không gian. |
+| `direction`, `move` | `left/right/up/down/null` và hướng tiếng Việt. Hướng theo bước hoặc cạnh. Dùng `pose` để đọc chuyển động quan sát được. |
 | `tip`, `correction`, `message`, `warning` | Lời hướng dẫn chính, chỉnh khung, thông báo phụ và cảnh báo. Ưu tiên `statusText` khi cổng bị chặn. |
 | `stability`, `progress` | `unknown/acquiring/holding/steady/paused`, tiến độ 0–1. So khung liền kề và khung bắt đầu để phát hiện trôi chậm. Mốc 900 ms, mất mẫu quá 800 ms thì đặt lại. Vòng đầy không kích hoạt chụp. |
 | `quality` | Có thể null. `code` là `dark/overexposed/glare/low_detail/insufficient/null`. `darkFraction` và `whiteFraction` trong 0–1. `smoothTiles` trong 0–16. null là chưa có dữ liệu hoặc chưa có cảnh báo. |
 | `stamps` | `required` là 1 hoặc 2. `count = null` chưa có tín hiệu, 0 là đã dò và chưa thấy. `status` là `unknown/missing/review/detected`. `label` dùng để hiển thị. Bản dò hết hạn sau 1.400 ms. |
-| `stamps.overlay` | null thì bỏ khung tem. Mỗi phần tử `markers` có `corners` chuẩn hóa 0–1, `margin`, `sideRatio`, `issues` gồm `near_edge/skew/uneven`. Vẽ theo kích thước vùng vuông. Kết quả nhận diện ảnh lưu vẫn do luồng sau chụp quyết định. |
+| `stamps.overlay` | null thì bỏ khung tem. Mỗi phần tử `markers` có `corners` chuẩn hóa 0–1, `margin`, `sideRatio`, `issues` gồm `near_edge/skew/uneven/unclear`. Vẽ theo kích thước vùng vuông. Kết quả nhận diện ảnh lưu vẫn do luồng sau chụp quyết định. |
 | `ar` | `distanceM` tính bằng mét và `tiltDeg` tính từ hướng camera với pháp tuyến bề mặt AR. Thiếu tín hiệu để null. Không suy góc từ tỷ lệ cạnh tem. |
 | `bandCorrelation` | Hệ số tương quan độ sáng đã trừ trung bình trên hai dải đối diện, từ −1 tới 1. null nếu thiếu dữ liệu, thiếu tương phản, ẩn lớp hoặc đang giữ xem toàn ảnh. Họa tiết lặp và tem có thể gây tương đồng giả. Không hiển thị như phần trăm độ phủ. |
+
+## Kết quả xử lý ảnh và tư thế
+
+Các trường dưới đây được tính trong hook. Chỉ đọc dữ liệu có mặt ở lần cập nhật hiện tại. Không dùng chúng để tự chụp, tự duyệt ảnh hay thay thế xác nhận của bác sĩ.
+
+### Tem màu
+
+`guidance.stamps.overlay?.markers[i]` bổ sung `valid` (tứ giác lồi), `diagonalRatio`, `maxAngleErrorDeg` (độ lệch lớn nhất của góc trong so với 90°), `minSide` và `seams`. Độ dài cạnh tính bằng pixel khi có raster, bằng phần cạnh khung khi chỉ truyền bốn góc chuẩn hóa. Góc trong ảnh không cho biết góc nghiêng máy. `skew` đánh dấu biến dạng. `unclear` báo thiếu chi tiết hoặc thiếu mẫu để đọc khe. `uneven` là cảnh báo từ các ô màu.
+
+`seams` trả `support` và `weakest` trong khoảng 0–1, `medianContrast` theo thang độ sáng 8 bit và `unclear`. Trả null nếu mẫu không dùng được. Kiểm tra 36 vị trí dọc bốn khe sau khi chiếu thiết kế 15 mm lên ảnh. Cần trên 18 vị trí có độ tương phản ít nhất 18, mỗi khe đạt ít nhất 3/9. Đây là các ngưỡng thử nghiệm.
+
+Sau chụp, `readColorStamps(...).evidence[i]` trả `geometry`, `seams`, `uneven` cùng thứ tự với `readings`, kể cả khi chọn vùng và khi chụp AR. Kết quả này nằm ngoài bản ghi lưu trữ. Khung AR nhỏ không đủ để kiểm tra tem trực tiếp.
+
+### Từng phần
+
+`guidance.overlap` dùng ảnh trước và mẫu hiện tại. Trả null khi thiếu ảnh, đang bận, mẫu hết hạn, đang giữ xem toàn ảnh hoặc đã ẩn lớp tham chiếu. `bandCorrelation` vẫn là điểm của dải cố định, độc lập với phép tìm vùng chung.
+
+| `status` | Cách đọc |
+| --- | --- |
+| `matched` | `dx`, `dy` là vị trí gốc khung mới so với ảnh trước, chuẩn hóa theo cạnh, dương sang phải và xuống. `fraction` là phần diện tích giao hai khung ước tính từ tịnh tiến, trong khoảng 0–1. |
+| `duplicate` | Độ dịch tối đa một ô lưới, có thể chụp trùng. Cùng trường dữ liệu với `matched`. |
+| `insufficient`, `weak`, `ambiguous` | Thiếu chi tiết, khớp yếu hoặc nhiều vị trí tương đương. Không trả tỷ lệ. |
+
+Tìm trên lưới 50×50, tối đa 42 ô dọc hướng đã chọn và 8 ô lệch ngang. `correlation` là tương quan độ sáng tại vị trí khớp. `support` là số dải con đồng thuận (2 hoặc 3). Xoay mạnh, thay khoảng cách hoặc bề mặt cong có thể làm sai kết quả. Không dùng `fraction` làm phần trăm vết thương đã chụp.
+
+### Toàn vết
+
+`guidance.pose` so với ảnh chính diện của cùng lượt chụp, từ ảnh 2 đến 5. Trả null khi thiếu mốc, mất phiên, không có mẫu mới hoặc đang chụp. Mở lại giữa bộ có thể thiếu mốc. Chỉ đọc `source` khi `status === 'tracked'`.
+
+| Nguồn | Dữ liệu |
+| --- | --- |
+| `ar` | `rightM`, `upM`, `forwardM` tính bằng mét theo các trục camera ảnh đầu. `yawDeg`, `pitchDeg`, `angleDeg` mô tả hướng nhìn tương đối. `direction` là `expected/opposite/off_axis/stationary` so với bước. Dịch ngang và dọc dưới 1,5 cm tính theo độ dài vector được coi là đứng yên dù có quay máy. |
+| `image` | `dx`, `dy` là dịch chuyển của **nội dung ảnh** tại tâm theo phần cạnh khung, dương sang phải và xuống. `rotationDeg` xoay trong mặt ảnh, dương theo chiều kim đồng hồ. `scale` là tỷ lệ phóng, `inliers` là số điểm khớp đồng thuận. Thiếu căn cứ trả `insufficient/ambiguous/weak`. Không quy đổi ra chuyển động 3D. |
+
+AR cần bản dựng native mới gửi `ARTrackingEvent.viewMatrix`. Ma trận phải hợp lệ, cùng `sessionId` và mới hơn mốc ảnh đầu. `ar.tiltDeg` vẫn là góc với pháp tuyến bề mặt. Các tín hiệu mới không thay đổi `gate`, `canTake`, `onControls` hoặc `onCaptured`.
 
 ## Lớp ảnh trước
 
