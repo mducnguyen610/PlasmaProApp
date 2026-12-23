@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
+import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
+import { coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -81,3 +82,25 @@ const person={demographics:[{date:today,age:43,sex:'Nữ' as const,by:'d'}]};
 assert.equal(ageGroup(person,'2026-12-21'),null);
 assert.equal(ageGroup(person,today),'40-49');
 console.log('PASS bộ 5 ảnh, nhiều tem, đối chiếu AB, nguồn số đo, vị trí, thời điểm và nhóm tuổi');
+
+const ids = ['1','2','3','4','5'];
+const checked = coveragePairs(ids);
+assert.ok(coverageComplete(ids,checked));
+assert.ok(!coverageComplete(ids,checked.slice(1)));
+assert.ok(!coverageComplete(ids,[checked[0],checked[0],checked[2],checked[3]]));
+for (let i=0;i<5;i++) {
+  const changed = ids.map((id,index)=>index===i?'new':id);
+  assert.ok(!coverageComplete(changed,checked));
+  assert.equal(coveragePairs(changed).filter(k=>checked.includes(k)).length,i===0||i===4?3:2);
+}
+assert.ok(tissueDecisionProblem(0,'   '));
+assert.ok(tissueDecisionProblem(1,'Không rõ'));
+assert.equal(tissueDecisionProblem(0,'Ranh giới không rõ'),null);
+assert.equal(tissueDecisionProblem(1),null);
+assert.deepEqual(areaDifference(20,18),{absolute:2,percent:10});
+assert.equal(areaDifference(0,18),null);
+const pixels = new Uint8Array(32*32*4);
+const testGrid = (v:number)=>evaluateCandidates(pixels.fill(v),32,32,DEFAULT_ROI,[]).previewGrid;
+assert.ok(similarPreview(testGrid(90),testGrid(92)));
+assert.ok(!similarPreview(testGrid(90),testGrid(120)));
+assert.ok(!similarPreview(undefined,undefined));

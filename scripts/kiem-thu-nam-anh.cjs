@@ -76,6 +76,7 @@ const large = process.env.STANDARD !== '1';
      }
      await p.getByTestId('nut-chup-bo').click();
      await btn(useShot).waitFor();
+     if(i===2 && process.env.SIMILAR) await p.getByTestId('anh-tuong-tu').waitFor();
      if(i===2 && sections) await shot('adjacent');
      if(i===1) { await shot('full'); await info(); }
      await click(useShot);
@@ -88,7 +89,16 @@ const large = process.env.STANDARD !== '1';
      if(await btn('Tiếp').count()) await click('Tiếp');
    }
    await shot('set');
+   const inspectPairs=async()=> {
+     for(let i=1;i<=4;i++) {
+       const check=p.getByRole('checkbox',{name:`Phần ${i} và ${i+1} có vùng chung`}).last();
+       if(!await check.isChecked()) await check.click();
+       if(i<4) await click('Cặp sau');
+     }
+     for(let i=1;i<=3;i++) await click('Cặp trước');
+   };
    const coverage=async()=> {
+     await inspectPairs();
      assert.ok(await btn('Chọn ảnh đại diện').isDisabled());
      const confirm=p.getByText(/Các phần liền kề có vùng chung/).last();
      await confirm.click();
@@ -103,11 +113,15 @@ const large = process.env.STANDARD !== '1';
      await click('Chọn ảnh đại diện');
    };
    if(sections && process.env.RETAKE) {
+     await inspectPairs();
      await p.getByText(/Các phần liền kề có vùng chung/).last().click();
-     await click('Chụp lại phần 1');
+     if(process.env.MIDDLE) await click('Cặp sau');
+     await click(process.env.MIDDLE?'Chụp lại phần 3':'Chụp lại phần 1');
      await p.getByTestId('nut-chup-bo').click();
      await click(useShot);
      await btn('Chọn ảnh đại diện').waitFor();
+     await p.getByText(process.env.MIDDLE?/Đã kiểm tra 2\/4 cặp ảnh/:/Đã kiểm tra 3\/4 cặp ảnh/).last().waitFor();
+     if(process.env.MIDDLE) await click('Cặp trước');
    }
    if(sections) await coverage();
    await click('Chọn ảnh này');
@@ -179,9 +193,16 @@ const large = process.env.STANDARD !== '1';
      await p.getByText('Phần mềm đo trên ảnh',{exact:true}).last().click();
      await click('Lưu số đo'); await click('Tiếp');
    } else await click('Xác nhận diện tích');
+   assert.equal(await btn('Bỏ qua gán vùng mô').count(),0);
+   if(process.env.NO_TISSUE){
+     await click('Không thể xác định mô');
+     assert.ok(await btn('Điền phiếu').isDisabled());
+     await p.getByPlaceholder('Nhập lý do').fill('Ranh giới mô không rõ');
+   } else {
    await p.getByTestId('loai-mo-granulation').click();
    await draw(.09); await shot('tissue');
    await p.getByRole('button',{name:/^Xác nhận( vùng 1)?$/}).last().click();
+   }
    }
    await p.waitForTimeout(550); await shot('beforeform'); await click('Điền phiếu');
    await p.waitForTimeout(1300); await shot('evaluate'); await info();
@@ -247,6 +268,7 @@ const large = process.env.STANDARD !== '1';
    const rep=data.images.find(im=>im.id===set.representativeImageId);
    if(sections) {
      assert.ok(set.coverageReview?.by);
+     assert.equal(set.coverageReview.checkedPairs.length,4);
      const independent=process.env.MANUAL?12.5:null;
      assert.equal(rep.independentArea?.areaCm2??null,independent);
      assert.equal(data.evaluations.find(e=>e.id===set.assessmentId).areaCm2??null,independent);
@@ -261,7 +283,8 @@ const large = process.env.STANDARD !== '1';
    assert.ok(rep.stampReview.distanceCm>0);
    assert.equal(rep.stampReview.secondaryCm2.length,large?1:0);
    assert.equal(rep.capture.manualReference.areaCm2,process.env.MANUAL?12.5:null);
-   assert.equal(rep.tissue.regions.length,1);
+   if(process.env.NO_TISSUE) assert.equal(rep.capture.tissueUnavailableReason,'Ranh giới mô không rõ');
+   else assert.equal(rep.tissue.regions.length,1);
    }
    assert.ok(!rep.target);
    assert.ok(p.url().includes(set.assessmentId));

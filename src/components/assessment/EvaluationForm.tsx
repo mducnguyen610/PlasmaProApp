@@ -535,6 +535,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           {ackBanner('measure')}
           {image ? <Card testID="ket-qua-do" style={{ gap: 8, padding: 12 }}>
             {tiered && setBlock(true)}
+            {image?.capture?.tissueUnavailableReason && <Muted>Chưa gán vùng mô do {image.capture.tissueUnavailableReason}</Muted>}
             {!boundSetId && linkedValue('measure.area', image, comp).value !== null ? photo(true, true, measureBlock()) : <>{!boundSetId ? photo(true, true) : null}{measureBlock()}</>}
             {stamp !== null || ai !== null ? <View testID="uoc-tinh-tham-khao" style={{ backgroundColor: C.surfaceMuted, padding: 12, borderRadius: radius.m, gap: 6 }}>
               <Text style={{ color: C.textBody, fontSize: T.small, fontWeight: '600' }}>Tham khảo · Chưa kiểm chứng</Text>

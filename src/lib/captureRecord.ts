@@ -10,7 +10,7 @@
  * - Thiếu giá trị là null, không đổi thành 0.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { framingProblem, otherAreas, protocolProblem } from './capture/protocol.ts';
+import { coverageComplete, tissueDecisionProblem, framingProblem, otherAreas, protocolProblem } from './capture/protocol.ts';
 // @ts-ignore TS5097: Node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -183,7 +183,7 @@ export interface CaptureRecordInput {
    * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
-  set?: { id: string; coverageConfirmed?: boolean; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
+  set?: { id: string; coverageConfirmed?: boolean; checkedPairs?: string[]; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
@@ -242,10 +242,15 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if ((input.photo.capture.gate!.profile === 'gallery_static') !== (input.photo.capture.imageSource === 'gallery')) fail('Nguồn ảnh không khớp với kiểm tra đã chạy.');
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
   if (input.photo.capture.framing?.mode === 'sections') {
+    if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần không ghi nhận vùng mô toàn vết.');
     if (input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
     if (input.marks?.frameFit !== 'beyond' || input.verification.status !== 'no_result' ||
         input.verification.referenceAreaCm2 != null || input.outline || input.tissue?.regions.length)
       fail('Ảnh từng phần chỉ nhận số đo toàn vết từ phương pháp độc lập.');
+  }
+  if (input.photo.capture.framing?.whole) {
+    const problem = tissueDecisionProblem(input.tissue?.regions.length ?? 0, input.photo.capture.tissueUnavailableReason);
+    if (problem) fail(problem);
   }
   const vErr = verificationProblem(input.verification, input.photo.capture);
   if (vErr) fail(vErr);
@@ -392,7 +397,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
       id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
-      ...(capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now } } : {}),
+      ...(capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs } } : {}),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -444,6 +449,10 @@ export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, inpu
     if (issue) return issue;
   }
   if (!st) return null;
+  if (input.photo.capture.framing?.mode === 'sections') {
+    const ids = [...st.supporting, {seq:st.repSeq, photo:input.photo}].sort((a,b)=>a.seq-b.seq).map(x=>x.photo.capture.captureId);
+    if (!coverageComplete(ids,st.checkedPairs ?? [])) return 'Kiểm tra đủ 4 cặp ảnh liền kề.';
+  }
   const n = 1 + st.supporting.length;
   if (n > SET_MAX) return `Bộ ảnh tối đa ${SET_MAX} ảnh.`;
   if ((d.captureSets ?? []).some((x) => x.id === st.id)) return 'Mã bộ ảnh đã được dùng, hãy lưu lại.';
@@ -620,6 +629,10 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
 
   // Vùng mô: ảnh không nằm trọn khung thì bỏ vùng (ghi thành phiên bản mới, không xóa lịch sử).
   const regions = input.frameFit === 'within' ? input.tissue.regions : [];
+  if (regions.length && next.capture?.tissueUnavailableReason) {
+    next.capture = { ...next.capture };
+    delete next.capture.tissueUnavailableReason;
+  }
   set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
   // 15/12/2026: tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
   const stamped = applyStamp(next, input.stamp, by, now, fail, input.review);

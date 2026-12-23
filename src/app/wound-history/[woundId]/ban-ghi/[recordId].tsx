@@ -108,6 +108,7 @@ export default function HistoryRecord() {
           </Pressable>
           {stateRow}
           <InfoRow label="Mã ảnh" value={im.id} mono />
+          {im.capture?.tissueUnavailableReason && <InfoRow label="Lý do chưa gán mô" value={im.capture.tissueUnavailableReason} />}
           <InfoRow label="Ngày chụp" value={photoDay(im)} />
           <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />
           <TextLink label="Xem ảnh toàn màn" onPress={() => openPhoto(im.id)} />

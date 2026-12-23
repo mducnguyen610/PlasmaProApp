@@ -2,20 +2,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, View } from 'react-native';
+import { ActivityIndicator, Platform, useWindowDimensions, type GestureResponderEvent, Pressable, View } from 'react-native';
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
+import { ANGLES } from '@/lib/capture/protocol';
 import { SET_MAX as MAX } from '@/lib/captureSet';
 import { numeric, primaryActionWeight, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
 
 /** Dải 5 ô phía trên ảnh. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
-  shots: ShotView[]; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
+export function ShotStrip({ shots, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
+  shots: ShotView[]; sections?: boolean; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
+  const { width, fontScale } = useWindowDimensions();
+  const short = width / fontScale < 370;
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
   const hint = instructionTitle ?? (activeKey ? 'Chụp lại ô đã đánh dấu' : n < MAX ? `Cần thêm ${MAX - n} ảnh` : `Đã đủ ${MAX} ảnh`);
@@ -30,15 +33,19 @@ export function ShotStrip({ shots, instructionTitle, activeKey, checking, locked
         const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
-        return <Pressable key={s?.key ?? `trong-${i}`} testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
-          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
+        const label = sections ? `Phần ${i+1}` : short ? ['Thẳng','Trái','Phải','Trên','Dưới'][i] : ANGLES[i];
+        return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:3}}>
+          <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
+          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
           onPress={() => s && onPress(s.key)}
-          style={{ flex: 1, aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width:'100%', aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           {s ? <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={`Ảnh ${i + 1}`} />
             : active && checking ? <ActivityIndicator color={K.primary} />
             : <Text style={[{ color: active ? K.primary : K.textSoft, fontWeight: '700' }, numeric]}>{i + 1}</Text>}
           {s && active && checking ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }}><ActivityIndicator color={K.primary} /></View> : null}
-        </Pressable>;
+        </Pressable>
+        <Text style={{color:active?K.primary:K.textSoft,fontSize:T.caption,textAlign:'center'}}>{label}</Text>
+        </View>;
       })}
     </View>
   </View>;

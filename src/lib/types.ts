@@ -274,7 +274,7 @@ export interface CaptureSet {
   imageIds: string[];
   representativeImageId: string;
   /** Bác sĩ đã đối chiếu vùng chồng lấn và độ phủ toàn vết của bộ ảnh từng phần. */
-  coverageReview?: { by: string; at: string };
+  coverageReview?: { by: string; at: string; checkedPairs?: string[] };
   /** Phiếu đánh giá chính thức đang có hiệu lực của bộ ảnh (nếu đã đánh giá). */
   assessmentId?: string;
   /** complete: đang dùng; replaced: đã được thay bằng bộ chụp lại trong cùng lần khám. */
@@ -316,6 +316,7 @@ export interface CaptureSetDraft {
 export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative' | 'missing'; key: string; oldKey?: string; oldUri?: string }
 /** 16/12/2026: một ảnh hợp lệ trong bộ ảnh đang chụp (đã qua kiểm tra chất lượng). */
 export interface CaptureShot {
+  previewGrid?: number[];
   key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string;
   /**
    * 16/12/2026 (review PR 101, P1-03): nơi lưu bền của ảnh nháp: "idb:nhap-<key>" (IndexedDB trên web) hoặc tệp trong bộ nhớ ứng dụng

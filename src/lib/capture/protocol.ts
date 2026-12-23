@@ -68,3 +68,24 @@ export function diameter(points: Point[], stamp: StampCalibration): Segment | nu
   }
   return result;
 }
+
+// Mỗi cặp gắn với hai lần bấm máy theo đúng thứ tự, kể cả sau khi chụp lại.
+export function coveragePairs(ids: string[]) {
+  return ids.slice(1).map((id,i) => JSON.stringify([ids[i],id]));
+}
+export function coverageComplete(ids: string[], checked: string[]) {
+  return ids.length === ANGLES.length && ids.every(Boolean) && new Set(ids).size === ids.length
+    && coveragePairs(ids).every(key => checked.includes(key));
+}
+
+export function tissueDecisionProblem(count: number, reason?: string) {
+  if (!count && !reason?.trim()) return 'Gán vùng mô hoặc ghi lý do không thể xác định mô.';
+  if (count && reason?.trim()) return 'Kiểm tra lại vùng mô và lý do chưa xác định.';
+  return null;
+}
+
+export function areaDifference(main: number, other: number) {
+  if (![main,other].every(v => Number.isFinite(v) && v > 0)) return null;
+  const absolute = Math.abs(main-other);
+  return {absolute, percent: absolute/main*100};
+}

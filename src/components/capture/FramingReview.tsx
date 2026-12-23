@@ -6,6 +6,7 @@ import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
 import { ManualStampEditor } from './ManualStampEditor';
 import { Text } from '@/components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import { PartPair } from './CoverageReview';
 import type { CaptureShot } from '@/lib/types';
 import { distinct, framingProblem, requiredStamps } from '@/lib/capture/protocol';
@@ -19,6 +20,23 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
   const parts = mode === 'sections';
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
+      <SectionTitle>Kiểm tra tem trước khi chụp</SectionTitle>
+      <Muted>Giữ máy cách vết thương {CAPTURE_DISTANCE}. Dán tem quanh bờ, ngoài vùng cần đo.</Muted>
+      <View style={{gap:space.s}}>
+        <View style={{flexDirection:'row',gap:space.xs}}>
+          {['Đủ 4 góc','Bị che','Nghiêng','Lóa'].map((label,i) => <View key={label} style={{flex:1,alignItems:'center'}}>
+            <Svg width={48} height={48} viewBox="0 0 48 48">
+              <Polygon points={i===2?'12,11 35,15 41,37 6,37':'8,8 40,8 40,40 8,40'} fill={stage.text} />
+              <Rect x={17} y={17} width={14} height={14} fill={stage.bg}/>
+              {i===1 && <Circle cx={39} cy={38} r={15} fill={stage.red}/>}
+              {i===3 && <Ellipse cx={26} cy={23} rx={9} ry={19} fill={stage.text} opacity={0.92}/>}
+            </Svg>
+            <Ionicons name={i===0?'checkmark-circle':'close-circle'} size={18} color={i===0?stage.accent:stage.amber}/>
+            <Text style={{color:stage.text,fontSize:T.small,textAlign:'center'}}>{label}</Text>
+          </View>)}
+        </View>
+        {parts && <Muted>Đặt tem ở vùng chung để cả hai ảnh liền kề đều thấy tem. Mỗi ảnh phải thấy đủ hai tem riêng biệt.</Muted>}
+      </View>
       <SectionTitle>Có chụp trọn vết thương trong một ảnh không?</SectionTitle>
       {(['standard','sections'] as const).map(m => {
         const split = m === 'sections', selected = !!mode && split === parts;
@@ -53,8 +71,8 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
 
 const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4) as Point;
 
-export function FramingReview({ uri, width, height, mode, candidates, detailed, accept, retake, adjacent, position = 0, replacing }: {
-  adjacent?: {shot:CaptureShot; index:number}[]; position?: number; replacing?: boolean;
+export function FramingReview({ similarIndex = -1, uri, width, height, mode, candidates, detailed, accept, retake, adjacent, position = 0, replacing }: {
+  adjacent?: {shot:CaptureShot; index:number}[]; similarIndex?: number; position?: number; replacing?: boolean;
   uri: string; width: number; height: number; mode: Framing['mode']; candidates: Quad[]; detailed?: boolean;
   accept: (framing: Framing) => void; retake?: () => void;
 }) {
@@ -96,6 +114,9 @@ export function FramingReview({ uri, width, height, mode, candidates, detailed, 
         {adjacent && adjacent.length>1 && <Button variant="secondary" label={side?'So với phần trước':'So với phần sau'} onPress={()=>setSide(side?0:1)}/>}
       </>}
       {!neighbor && <SectionTitle>{detailed?'Ảnh đại diện':parts?`Phần ${position+1}/5`:`Ảnh ${position+1}/5`}</SectionTitle>}
+      {similarIndex>=0 && <Text accessibilityRole="alert" testID="anh-tuong-tu" style={{color:stage.amber,fontWeight:'600'}}>
+        {parts ? `Ảnh gần giống phần ${similarIndex+1}. Kiểm tra đã lấy thêm vùng mới.` : `Ảnh gần giống ảnh ${similarIndex+1}. Kiểm tra lại góc chụp.`}
+      </Text>}
       <StampView uri={uri} ratio={width/height} quads={quads} compact={detailed || !!neighbor} />
       {problem ? <Text accessibilityRole="alert" style={{color:stage.amber}}>{problem}</Text> : <>
         <Muted>{detailed?'Kiểm tra bốn góc mỗi khung vàng trước khi xác nhận.':parts?'Kiểm tra hai tem và phần bờ vừa chụp.':'Kiểm tra toàn bộ bờ và khung vàng quanh từng tem.'}</Muted>
