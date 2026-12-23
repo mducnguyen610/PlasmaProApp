@@ -45,16 +45,17 @@ export type ResultStatus = 'assessed' | 'no_sign' | 'not_applicable' | 'unable' 
 export const STATUS_LABEL: Record<ResultStatus, string> = {
   assessed: 'Đã đánh giá', no_sign: 'Không ghi nhận dấu hiệu', not_applicable: 'Không áp dụng', unable: 'Không thể đánh giá', empty: 'Chưa nhập',
 };
-export type ValueSource = 'ai_suggested' | 'measure_confirmed' | 'geometry' | 'manual' | 'estimate' | 'patient' | 'tissue_label';
+export type ValueSource = 'ai_suggested' | 'measure_confirmed' | 'geometry' | 'manual' | 'estimate' | 'patient' | 'tissue_label' | 'region_estimate';
 export const SOURCE_LABEL: Record<ValueSource, string> = {
   ai_suggested: 'AI đề xuất', measure_confirmed: 'Đo đã xác nhận', geometry: 'Tính hình học', manual: 'Nhập tay',
-  estimate: 'Ước lượng', patient: 'Bệnh nhân cung cấp', tissue_label: 'Gán nhãn vùng mô',
+  region_estimate: 'Ước tính từ vùng đã vẽ', estimate: 'Ước lượng', patient: 'Bệnh nhân cung cấp', tissue_label: 'Gán nhãn vùng mô',
 };
 export type CriterionValue = number | string | string[] | boolean | null;
 
 /** Một mục trong nháp (bác sĩ nhập). Tiêu chí liên kết có giá trị từ Scan & Marking thì không đọc mục nháp. */
 export interface DraftEntry { status: ResultStatus; value: CriterionValue; source?: ValueSource }
 export interface CriteriaDraft {
+  tissueReason?: string;
   /** Chỉ dành cho nháp chụp từng phần, kể cả khi chưa nhập xong. */
   independent?: { areaText: string; method: string; confirmedAt?: string };
   /** Thông tin vết mới nhập sau buồng chụp. Chỉ lưu chính thức trên hồ sơ vết. */
@@ -227,13 +228,21 @@ export function conditionMet(c: CatalogCriterion, entries: Record<string, DraftE
   return e.status === 'assessed' || e.status === 'no_sign' ? typeof e.value === 'string' && c.applyIf.values.includes(e.value) : false;
 }
 
-export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entries'>, ctx: EvalContext): Effective {
+export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entries' | 'tissueReason'>, ctx: EvalContext): Effective {
   const unit = c.unit ?? null;
   if (!conditionMet(c, draft.entries)) return { status: 'not_applicable', value: null, source: null, unit, auto: 'condition' };
   if (c.kind === 'linked' && c.link) {
     const lv = linkedValue(c.link, ctx.image, ctx.comp);
     if (lv.value !== null) return { status: 'assessed', value: lv.value, source: lv.source, unit: lv.unit, auto: 'linked' };
     const e = draft.entries[c.id];
+    if (!e && draft.tissueReason?.trim() && c.link.startsWith('tissue.') && ctx.image?.capture?.framing?.whole && !ctx.image.tissue?.regions.length)
+      return {status:'unable',value:null,source:null,unit:lv.unit,auto:null};
+    if (c.link.startsWith('tissue.') && e?.status === 'assessed') {
+      if (ctx.image?.capture?.framing?.mode === 'sections' && e.source === 'manual' && e.value === true)
+        return {status:'assessed',value:true,source:'manual',unit:null,auto:null};
+      if (e.source === 'region_estimate' && !ctx.comp?.overlap && !ctx.comp?.outside && lv.provisional != null && e.value === lv.provisional)
+        return {status:'assessed',value:e.value,source:'region_estimate',unit:'%',auto:null};
+    }
     // Không có số đo: đo lường chỉ có "Chưa đánh giá được"; tỷ lệ mô cho phép "Không có" hoặc ước lượng tay.
     if (e && (e.status === 'unable' || (c.link.startsWith('tissue.') && (e.status === 'no_sign' || (e.status === 'assessed' && e.source === 'estimate'))))) {
       return { status: e.status, value: e.status === 'assessed' ? e.value : null, source: e.status === 'assessed' ? 'estimate' : e.status === 'no_sign' ? 'manual' : null, unit: lv.unit, auto: null };
@@ -294,16 +303,27 @@ export interface Problem { criterionId: string | null; group: GroupCode; message
 /** Mục còn thiếu hoặc sai trước khi xác nhận cuối. Chuyển bước không cần đủ; chỉ lần lưu cuối kiểm. */
 export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext & { today: string; measureNow: string | null; tissueNow: number | null }): Problem[] {
   const out: Problem[] = [];
+  const qualitative = ctx.image?.capture?.framing?.mode === 'sections' && cat.criteria.some(c =>
+    onAssessmentForm(c) && c.link?.startsWith('tissue.') && effective(c,draft,ctx).status === 'assessed');
   for (const c of cat.criteria.filter(onAssessmentForm)) {
     const ef = effective(c, draft, ctx);
     if (ef.status === 'empty') {
+      if (qualitative && c.link?.startsWith('tissue.')) continue;
       const unconfirmed = c.link?.startsWith('tissue.') && linkedValue(c.link, ctx.image, ctx.comp).provisional != null;
       if (c.required) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: ${unconfirmed ? 'vùng mô chưa xác nhận.' : 'chưa nhập.'}` });
       continue;
     }
     if (ef.auto) continue;
+    if (qualitative && c.link?.startsWith('tissue.') && ef.value === true) continue;
     const p = valueProblem(c, { status: ef.status, value: ef.value });
     if (p) out.push({ criterionId: c.id, group: c.group, message: `${c.name}: ${p}` });
+  }
+  if (qualitative) {
+    const total = cat.criteria.filter(c=>onAssessmentForm(c) && c.link?.startsWith('tissue.')).reduce((sum,c)=>{
+      const v=effective(c,draft,ctx).value;
+      return sum+(typeof v==='number'?v:0);
+    },0);
+    if (total>100.000001) out.push({criterionId:null,group:'bed',message:'Tổng tỷ lệ mô vượt 100%. Kiểm tra lại các tỷ lệ đã nhập.'});
   }
   const symptomAssessed = cat.criteria.some((c) => c.active && c.group === 'symptom' && !effective(c, draft, ctx).auto && ['assessed', 'no_sign'].includes(effective(c, draft, ctx).status));
   if (symptomAssessed && !draft.symptomSource) out.push({ criterionId: null, group: 'symptom', message: 'Chọn nguồn thông tin triệu chứng.' });
@@ -509,7 +529,8 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
     // Giá trị lấy từ số đo, vùng mô của ảnh được tính lại theo ảnh nguồn hiện tại. Ở tiêu chí liên kết, mục bác sĩ tự ghi
     // (ví dụ "Không thấy" mô hoại tử, "Không đánh giá được") vẫn giữ để lưu được phiên bản mới mà không phải nhập lại.
     if (r.source === 'measure_confirmed' || r.source === 'tissue_label' || r.source === 'geometry') continue;
-    if (c?.kind === 'linked' && r.source !== 'manual' && r.status !== 'unable') continue;
+    if (c?.kind === 'linked' && r.source !== 'manual' && r.status !== 'unable' &&
+        !(c.link?.startsWith('tissue.') && (r.source==='region_estimate' || r.source==='estimate'))) continue;
     entries[r.criterionId] = { status: r.status, value: r.value, ...(r.source && r.source !== 'patient' ? { source: r.source } : {}) };
   }
   return {
@@ -594,7 +615,7 @@ export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>
   if (r.status !== 'assessed' && r.status !== 'no_sign') return STATUS_LABEL[r.status];
   const v = r.value;
   if (v === null) return STATUS_LABEL[r.status];
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'boolean') return v ? c?.link?.startsWith('tissue.') ? 'Có · chưa ước lượng tỷ lệ' : 'Có' : 'Không';
   if (Array.isArray(v)) return v.map((x) => c?.options?.find((o) => o.code === x)?.label ?? x).join(', ');
   if (typeof v === 'string') return c?.options?.find((o) => o.code === v)?.label ?? v;
   const n = String(v).replace('.', ',');

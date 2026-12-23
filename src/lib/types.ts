@@ -277,7 +277,7 @@ export interface CaptureSet {
   imageIds: string[];
   representativeImageId: string;
   /** Bác sĩ đã đối chiếu vùng chồng lấn và độ phủ toàn vết của bộ ảnh từng phần. */
-  coverageReview?: { by: string; at: string; checkedPairs?: string[] };
+  coverageReview?: { by: string; at: string; checkedPairs?: string[]; status?: 'full' | 'partial'; reason?: string; captureIds?: string[] };
   /** Phiếu đánh giá chính thức đang có hiệu lực của bộ ảnh (nếu đã đánh giá). */
   assessmentId?: string;
   /** complete: đang dùng; replaced: đã được thay bằng bộ chụp lại trong cùng lần khám. */

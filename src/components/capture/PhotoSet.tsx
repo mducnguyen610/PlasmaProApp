@@ -33,7 +33,7 @@ export function ShotStrip({ shots, sections, instructionTitle, activeKey, checki
         const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
-        const label = sections ? `Phần ${i+1}` : short ? ['Thẳng','Trái','Phải','Trên','Dưới'][i] : ANGLES[i];
+        const label = sections ? `Phần ${i+1}` : short ? i === 0 ? 'Thẳng' : `Ảnh ${i+1}` : ANGLES[i];
         return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:3}}>
           <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
           accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}

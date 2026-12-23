@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
-import { quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
+import { alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -19,6 +19,17 @@ const capture = { framing:frame,width:1000,height:1000,imageSource:'live_camera'
 const photos = Array.from({length:5},(_,i)=>({...capture,captureId:String(i)}));
 const partial: Framing = {...frame,mode:'sections',whole:false};
 const good = {...capture, quality:{metrics:{}, warnings:[], sharpness:'unknown'}} as CaptureMetadata;
+const pattern = Array.from({length:256},(_,i)=>(i*73+i*i*37)%251);
+assert.equal(checkOverlap(pattern,undefined),false);
+assert.equal(checkOverlap(pattern,pattern.map((_,i)=>pattern[(i+64)%256])),false);
+assert.equal(checkOverlap(pattern,pattern.map((_,i)=>pattern[(i+6)%256])),false);
+assert.equal(checkOverlap(pattern,pattern.map((_,i)=>Math.round(120+90*Math.cos(i*i)))),true);
+assert.equal(nearEdge({x:0,y:.3,width:.4,height:.2}),true);
+const better = {...good,wound:{box:{x:.2,y:.2,width:.5,height:.5}}} as CaptureMetadata;
+const dim = {...good,quality:{...good.quality,warnings:['light']}};
+assert.equal(alternativePhoto(dim,[{...better,referenceOnly:true},better]),better);
+assert.equal(alternativePhoto(good,[better]),undefined);
+assert.equal(alternativePhoto({...dim,framing:partial},[better]),undefined);
 assert.ok(quickFrame(good,'standard',[q1]));
 assert.ok(quickFrame(good,'large',[q1,q2]));
 assert.deepEqual(quickFrame(good,'sections',[q1,q2]),partial);
@@ -37,8 +48,12 @@ assert.equal(protocolProblem(parts),null);
 assert.ok(protocolProblem(parts.slice(1)));
 assert.equal(shotInstruction('sections',1).title,'Phần 2/5');
 assert.match(shotInstruction('sections',1).detail,/vùng chung.*2 tem/);
-assert.equal(shotInstruction('large',1).title,'Nghiêng trái');
-assert.match(shotInstruction('large',1).detail,/2 tem/);
+assert.equal(shotInstruction('large',1).title,'Góc 2');
+assert.match(shotInstruction('large',0).detail,/2 tem/);
+assert.doesNotMatch(shotInstruction('sections',2).detail,/phải|trái/);
+const refOnly = {...capture,referenceOnly:true,framing:{whole:true,mode:'standard' as const,stamps:[]}};
+assert.equal(protocolProblem([...photos.slice(0,4),refOnly]),null);
+assert.ok(protocolProblem([refOnly,...photos.slice(1)]));
 for (const patch of [{framing:frame},{framing:{...partial,whole:true}},
   {framing:{...partial,stamps:[q1]}},{framing:{...partial,stamps:[q1,q1]}},
   {automaticMeasurement:{areaCm2:4}},{wound:{areaCm2:4}},{manualReference:{areaCm2:4}}]) {

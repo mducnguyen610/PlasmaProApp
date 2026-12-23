@@ -17,12 +17,10 @@ import { orderCorners, quadProblem, type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
-  const [mode, select] = useState<'standard' | 'sections'>();
-  const parts = mode === 'sections';
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
       <SectionTitle>Kiểm tra tem trước khi chụp</SectionTitle>
-      <Muted>Giữ máy cách vết thương {CAPTURE_DISTANCE}. Dán tem quanh bờ, ngoài vùng cần đo.</Muted>
+      <Muted>Khoảng cách gợi ý {CAPTURE_DISTANCE}. Dán tem quanh bờ, ngoài vùng cần đo.</Muted>
       <View style={{gap:space.s}}>
         <View style={{flexDirection:'row',gap:space.xs}}>
           {['Đủ 4 góc','Bị che','Nghiêng','Lóa'].map((label,i) => <View key={label} style={{flex:1,alignItems:'center'}}>
@@ -36,18 +34,18 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
             <Text style={{color:stage.text,fontSize:T.small,textAlign:'center'}}>{label}</Text>
           </View>)}
         </View>
-        {parts && <Muted>Đặt tem ở vùng chung để cả hai ảnh liền kề đều thấy tem. Mỗi ảnh phải thấy đủ hai tem riêng biệt.</Muted>}
+
       </View>
-      <SectionTitle>Ở khoảng cách {CAPTURE_DISTANCE}, có chụp trọn vết thương và tem không?</SectionTitle>
+      <SectionTitle>Chọn cách chụp bộ 5 ảnh</SectionTitle>
       {(['standard','sections'] as const).map(m => {
-        const split = m === 'sections', selected = !!mode && split === parts;
-        const label = split ? 'Không, chụp từng phần' : 'Có, chụp toàn vết';
-        return <View key={m} style={{gap:space.s,padding:space.m,borderRadius:radius.card,borderWidth:2,
-          backgroundColor:selected?stage.accentSoft:stage.surface,borderColor:selected?stage.accent:stage.border}}>
-          <Pressable accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={label}
-            style={{gap:space.s}} onPress={()=>{if(!selected)select(m);}}>
+        const split = m === 'sections';
+        const label = split ? 'Chụp từng phần' : 'Chụp toàn vết';
+        return <View key={m} style={{gap:space.s,padding:space.m,borderRadius:radius.card,borderWidth:1,
+          backgroundColor:stage.surface,borderColor:stage.border}}>
+          <Pressable accessibilityRole="button" accessibilityLabel={label}
+            style={{gap:space.s}} onPress={()=>start(m)}>
             <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
-              <Ionicons name={selected?'radio-button-on':'radio-button-off'} color={selected?stage.accent:stage.text} size={22}/>
+              <Ionicons name="camera-outline" color={stage.accent} size={22}/>
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
             <Svg width="100%" height={82} viewBox="0 0 300 82">
@@ -57,12 +55,12 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               {(split?[10,66,122,178,234,290]:[78,222]).map((x,i)=>
                 <Rect key={i} x={x-5} y={i%2?61:11} width={10} height={10} fill={stage.text}/>)}
             </Svg>
-            <Muted>{split?'Dán nhiều tem 15 × 15 mm. Chụp 5 phần chồng lấn, mỗi ảnh thấy ít nhất 2 tem.':'Chụp 5 góc. Ứng dụng tự nhận 1 hoặc 2 tem 15 × 15 mm. Tem thứ hai dùng để đối chiếu.'}</Muted>
+            <Muted>{split?'Chụp 5 phần theo hướng thuận tiện. Dán tem 15 × 15 mm ở vùng chung, mỗi ảnh thấy ít nhất 2 tem.':'Chụp chính diện đủ bờ và 1 hoặc 2 tem 15 × 15 mm. Chụp thêm 4 góc tùy vị trí vết thương.'}</Muted>
           </Pressable>
         </View>;
       })}
     </ScrollView>
-    <Button label="Bắt đầu chụp" icon="camera-outline" disabled={!mode} onPress={()=>mode && start(mode)} />
+
   </>;
 }
 

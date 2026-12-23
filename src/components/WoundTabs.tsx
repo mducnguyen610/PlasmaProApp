@@ -115,6 +115,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
           ))}
         </Sheet>
       </> : <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Bộ ảnh gần nhất</Text>}
+      {set?.coverageReview?.status === 'partial' && <Text style={{color:C.amber,fontWeight:'700'}}>Ảnh chưa phủ đủ vết thương · {set.coverageReview.reason}</Text>}
       <Card testID="bo-anh-theo-lan-kham" style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -267,7 +268,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
         </Pressable>)}
         {list.map((e, i) => {
           const set = setOf(data, e.criteria?.captureSetId);
-          const status = set?.status === 'replaced' ? 'Bộ ảnh đã được thay thế' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
+          const status = set?.status === 'replaced' ? 'Bộ ảnh đã được thay thế' : set?.needsReconfirm ? 'Cần xác nhận lại' : set?.coverageReview?.status === 'partial' ? 'Ảnh chưa phủ đủ' : 'Đã hoàn tất';
           const when = recordMoment(e.evaluatedAt || e.date, today);
           const { shown, more } = tagsShown(clinicalTags(e));
           return (
