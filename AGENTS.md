@@ -10,10 +10,16 @@ API Expo, EAS, React Native có thể đổi tên, chuyển chỗ hoặc bị b�
 npx expo install <gói>   # thêm thư viện: chọn phiên bản khớp SDK (thay cho npm install <gói>)
 npx tsc --noEmit         # kiểm kiểu
 npx expo lint            # lint
-npm test                 # kiểm thử đơn vị, gồm architecture.test và kiểm tương phản màu
+npm test --silent > /tmp/test.log 2>&1 || tail -40 /tmp/test.log   # kiểm thử đơn vị, chỉ in đoạn cuối khi lỗi
 ```
 
 Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Mỗi tệp kiểm thử chạy bằng `node` và được liệt kê từng tệp trong script `test` của `package.json`: tệp kiểm thử mới phải thêm vào đó.
+
+## Đọc tiết kiệm
+
+- Tệp rất lớn: `src/app/guided-capture.tsx`, `src/lib/store.tsx`, `src/components/ui.tsx`, `src/app/evaluate/[woundId].tsx`, `DESIGN_SYSTEM.md`. Tìm bằng `grep -n` trước, rồi chỉ đọc đoạn cần.
+- `docs/PLASMA_PRO_*`, `docs/stage-*`, `docs/task-based-ui/`, `plans/` là báo cáo lịch sử, không phản ánh mã hiện tại. Chỉ đọc khi được hỏi về đợt đó. Tệp `.ignore` đã loại chúng khỏi `rg`.
+- Lệnh có đầu ra dài (dựng web, kịch bản Playwright) ghi ra tệp rồi lọc dòng lỗi.
 
 ## Cấu trúc và ranh giới tầng
 
@@ -40,7 +46,7 @@ Bác sĩ, bệnh nhân và quản trị viên dùng một bộ component và m�
 
 ### Khi tạo hoặc sửa màn hình
 
-1. Đọc mục 1 và 8 của [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Xác định đối tượng, nhiệm vụ chính và bước tiếp theo. Dùng buồng chụp làm mẫu về khoảng trống, cách phân nhóm và sự rõ ràng của nút chức năng cho mọi vai trò.
+1. Đọc mục 1.1, 1.6 và 8 của [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), thêm mục con khác khi màn liên quan (`grep -n "^##" DESIGN_SYSTEM.md` để lấy số dòng). Xác định đối tượng, nhiệm vụ chính và bước tiếp theo. Dùng buồng chụp làm mẫu về khoảng trống, cách phân nhóm và sự rõ ràng của nút chức năng cho mọi vai trò.
 2. Ưu tiên nội dung đang thao tác và một hành động chính. Bỏ tiêu đề, hướng dẫn và thông báo lặp. Đưa tùy chọn ít dùng vào menu hoặc mục mở rộng. Luôn giữ thông tin nhận diện cần thiết, cảnh báo, lỗi lưu và thao tác dừng dễ thấy.
 3. Tách vùng bấm, giữ vị trí nút ổn định và tránh để thanh cố định che nội dung. Cho phép cuộn khi cần. Giữ nguyên điều kiện chuyển bước, xác nhận trước khi xóa và dữ liệu đã nhập khi tinh gọn bố cục.
 4. So sánh ảnh trước và sau ở 320 × 568 và 390 × 844. Thử chữ lớn, bàn phím và các trạng thái liên quan theo mục 8. Cập nhật kiểm thử khi vị trí hoặc nhãn thay đổi, giữ kiểm tra hành vi. Trong PR, ghi rõ màn hình đã kiểm tra, kết quả, môi trường và phần chưa kiểm chứng trên thiết bị thật.
