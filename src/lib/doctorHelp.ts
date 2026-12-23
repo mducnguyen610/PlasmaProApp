@@ -305,13 +305,13 @@ export const lessons = {
       'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ bờ trái và dịch sang phải. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
     result: 'Sau 5 ảnh, kiểm tra độ phủ nếu chụp từng phần rồi chọn ảnh đại diện.',
-    note: 'Ảnh có sẵn chỉ để xem lại trong hồ sơ cũ.',
+    note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
   },
   set: {
     title: 'Chọn ảnh đại diện',
     quick: [
       'Xem lại cả 5 ảnh của cùng vết thương.',
-      'Nếu chụp từng phần, so từng cặp ảnh. Xác nhận các phần có vùng chung và phủ đủ vết rồi bấm “Chọn ảnh đại diện”.',
+      'Kiểm tra và đánh dấu vùng chung cho từng cặp. Sau 4 cặp, xác nhận độ phủ rồi chọn “Chọn ảnh đại diện”.',
       'Bấm “Chọn ảnh này” để bắt đầu hiệu chuẩn.',
     ],
     purpose: 'Chọn ảnh để kiểm tra tem. Chỉ đo theo đường viền trên ảnh toàn vết.',
@@ -393,13 +393,13 @@ export const lessons = {
     quick: [
       'Chọn loại mô cần đánh dấu.',
       'Di ngón tay quanh vùng mô rồi xác nhận.',
-      'Thêm vùng nếu cần rồi chọn “Điền phiếu” để đánh giá bộ ảnh mới.',
+      'Nếu không nhận diện được mô, chọn “Không thể xác định mô” và nhập lý do trước khi điền phiếu.',
     ],
     purpose: 'Gắn loại mô với từng vùng trên ảnh đại diện.',
     steps: [
       'Chọn loại mô để bắt đầu khoanh. Chọn loại mô tiếp theo để thêm vùng.',
       'Di ngón tay theo bờ vùng mô và khép nét. Kiểm tra vùng trước khi xác nhận.',
-      'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng.',
+      'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng. Khi hoàn tất, chọn “Điền phiếu”.',
     ],
     result: 'Các vùng được lưu cùng ảnh đại diện.',
     note: 'Kiểm tra lại nếu vừa thay đổi đường viền vết thương.',
@@ -418,7 +418,7 @@ export const lessons = {
       'Kiểm tra lại tem hoặc sửa đường viền nếu cần. Muốn dùng số đo độc lập, chọn “Ghi số đo thủ công” và nhập phương pháp đo.',
     ],
     result: 'Phiếu đánh giá hiển thị số đo kèm nguồn.',
-    note: 'Đoạn AB chỉ biểu diễn khoảng cách. Diện tích được tính theo đường viền.',
+    note: 'Phần trăm chênh lệch tính theo diện tích từ tem chính. Đoạn AB chỉ biểu diễn khoảng cách. Diện tích được tính theo đường viền.',
   },
   review: {
     title: 'Điền phiếu và lưu bộ ảnh',

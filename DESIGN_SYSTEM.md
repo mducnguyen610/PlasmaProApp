@@ -54,8 +54,10 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 
 Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Kiểm tra từng tem ở chế độ phóng to.
 
-- Chụp toàn vết ở 5 góc. Mỗi ảnh thấy trọn bờ và đủ số tem đã chọn. Sau hiệu chuẩn, chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô.
-- Chụp 5 phần chồng lấn. Mỗi phần thấy ít nhất 2 tem riêng biệt. Yêu cầu bác sĩ xác nhận vùng chung và độ phủ cả bộ. Kiểm tra lại khi thay ảnh. Chỉ nhận số đo độc lập toàn vết nếu có. Chuyển sang phiếu để đánh giá mô.
+- Chụp toàn vết ở 5 góc. Mỗi ảnh thấy trọn bờ và đủ số tem đã chọn. Sau hiệu chuẩn, chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô. Nếu không thể xác định mô, phải ghi rõ lý do. Không gán tỷ lệ bằng 0 khi thiếu nhãn.
+- Chụp 5 phần chồng lấn. Mỗi phần thấy ít nhất 2 tem riêng biệt. Xác nhận lần lượt 4 cặp liền kề rồi xác nhận độ phủ cả bộ. Khi thay ảnh, kiểm tra lại các cặp có ảnh vừa thay. Chỉ nhận số đo độc lập toàn vết nếu có. Chuyển sang phiếu để đánh giá mô.
+
+Ghi góc chụp hoặc phần cần chụp dưới từng ô. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
 
 Cố định “Đo lại” và “Xác nhận diện tích” ở cuối bước đo toàn vết. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 

@@ -27,6 +27,7 @@ export interface Framing {
   stamps: import('../stampCalibration').Quad[];
 }
 export interface CaptureMetadata {
+  tissueUnavailableReason?: string;
   framing?: Framing;
   schemaVersion: '1.0' | '1.1'; captureId: string; sessionId: string; selectedFrameId: string;
   imageSource: 'live_camera' | 'gallery'; mode: 'guided_photo' | 'ar_photo';
