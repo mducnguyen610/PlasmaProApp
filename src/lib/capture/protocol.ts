@@ -3,12 +3,13 @@ import type { Point, Segment } from '../photoMarks';
 // @ts-ignore TS5097: Node
 import { orderCorners, buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
 
-export const ANGLES = ['Chính diện', 'Nghiêng trái', 'Nghiêng phải', 'Từ phía trên', 'Từ phía dưới'] as const;
+export const ANGLES = ['Chính diện', 'Góc 2', 'Góc 3', 'Góc 4', 'Góc 5'] as const;
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
-  if (mode !== 'sections') return { title: ANGLES[index], detail: 'Lấy trọn vết và 1 hoặc 2 tem' };
-  const part = index === 0 ? 'Bắt đầu từ bờ trái' : index === 4 ? 'Giữ vùng chung và bờ cuối' : 'Dịch sang phải, giữ vùng chung';
+  if (mode !== 'sections') return { title: ANGLES[index], detail: index === 0 ? 'Chính diện, đủ bờ và 1 hoặc 2 tem' :
+    ['','Đổi góc để thấy rõ bờ', 'Chụp từ góc khác thuận tiện', 'Lấy rõ vùng da quanh vết', 'Bổ sung góc còn thiếu'][index] };
+  const part = index === 0 ? 'Bắt đầu từ một đầu vết thương' : index === 4 ? 'Giữ vùng chung và bờ cuối' : 'Chụp phần kế tiếp, giữ vùng chung';
   return { title: `Phần ${index + 1}/5`, detail: `${part} · 2 tem` };
 }
 
@@ -49,14 +50,53 @@ export function quickFrame(c: CaptureMetadata, scope: Framing['mode'], candidate
   return framingProblem(frame, c.width, c.height) ? null : frame;
 }
 
+// Chỉ nhắc bác sĩ đối chiếu. Tương quan giữa hai lưới ảnh không chứng minh độ phủ.
+export function checkOverlap(a?: number[], b?: number[]) {
+  if (a?.length !== 256 || b?.length !== 256) return false;
+  let informative = false;
+  for (let dy=-12;dy<=12;dy++) for (let dx=-12;dx<=12;dx++) {
+    const n = (16-Math.abs(dx))*(16-Math.abs(dy));
+    if (n<64) continue;
+    let x=0,y=0,xx=0,yy=0,xy=0;
+    for(let row=Math.max(0,-dy);row<Math.min(16,16-dy);row++)
+      for(let col=Math.max(0,-dx);col<Math.min(16,16-dx);col++) {
+        const u=a[16*row+col], v=b[16*(row+dy)+col+dx];
+        x+=u; y+=v; xx+=u*u; yy+=v*v; xy+=u*v;
+      }
+    const vx=xx-x*x/n, vy=yy-y*y/n;
+    if (Math.min(vx,vy)<n*100) continue;
+    informative=true;
+    if (xy-x*y/n >= .7*Math.sqrt(vx*vy)) return false;
+  }
+  return informative;
+}
+
+export function nearEdge(b: NonNullable<CaptureMetadata['wound']>['box']) {
+  return Math.min(b.x,b.y,1-b.x-b.width,1-b.y-b.height)<.02;
+}
+
+export function alternativePhoto(main: CaptureMetadata, others: CaptureMetadata[]) {
+  const warned = (c: CaptureMetadata) => !!c.quality.warnings.length ||
+    [c.quality.lighting,c.quality.reflection,c.quality.movement,c.quality.sharpness].some(s=>s==='warn'||s==='fail');
+  if (!main.framing?.whole || !(warned(main) || (main.wound && nearEdge(main.wound.box)))) return;
+  return others.filter(c=>c!==main && c.framing?.whole && !c.referenceOnly && c.wound && !nearEdge(c.wound.box) &&
+    !framingProblem(c.framing,c.width,c.height) && c.quality.metrics && !warned(c))
+    .sort((a,b)=>b.quality.metrics!.laplacianVariance-a.quality.metrics!.laplacianVariance)[0];
+}
+
 export function protocolProblem(caps: CaptureMetadata[]) {
   if (caps.length !== ANGLES.length) return 'Cần đủ 5 ảnh trước khi lưu.';
-  for (const c of caps) {
+  for (const [i,c] of caps.entries()) {
     if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
     if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
     if (c.framing.whole !== caps[0].framing?.whole) return 'Chế độ chụp không đồng nhất.';
     if (c.framing.mode === 'sections' && (c.automaticMeasurement?.areaCm2 != null || c.wound?.areaCm2 != null || c.manualReference?.areaCm2 != null))
       return 'Không ghi diện tích toàn vết từ ảnh từng phần.';
+    if (c.referenceOnly) {
+      if (i === 0 || !c.framing.whole || c.framing.mode !== 'standard' || c.framing.stamps?.length !== 0)
+        return 'Ảnh tham khảo thiếu tem không dùng để đo.';
+      continue;
+    }
     const issue = framingProblem(c.framing, c.width, c.height);
     if (issue) return issue;
   }

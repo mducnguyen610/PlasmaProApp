@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { Button, Muted, SectionTitle } from '@/components/ui';
-import { radius, space, stage, T } from '@/theme';
+import { Button, Field, Muted, SectionTitle } from '@/components/ui';
+import { radius, space, stage } from '@/theme';
 import type { CaptureShot } from '@/lib/types';
 import { CheckRow } from './CheckRow';
 import { ShotPreview } from './PhotoSet';
@@ -39,46 +39,37 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
   </View>;
 }
 
-export function CoverageReview({shots, checked, toggle, retake}: {checked:boolean[]; toggle:(pair:number)=>void; shots:CaptureShot[]; retake:(key:string)=>void}) {
+export type Coverage = {status:'full'|'partial';reason:string;captureIds:string[]};
+
+export function CoverageReview({shots, value, change, retake}: {
+  shots: CaptureShot[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
+}) {
   const K = useInk();
-  const [pair, setPair] = useState(() => Math.max(0,checked.indexOf(false)));
-  const touch = useRef(0);
-  const change = (i:number) => setPair(Math.max(0,Math.min(i,shots.length-2)));
-  return <View style={{gap:space.m,paddingBottom:space.m}}>
-    <SectionTitle>Đã kiểm tra {checked.filter(Boolean).length}/{checked.length} cặp ảnh</SectionTitle>
-    <View style={{flexDirection:'row',gap:space.xs}}>
-      {shots.map((s,i)=><Pressable key={s.key} accessibilityRole="button" accessibilityLabel={`Xem cặp có phần ${i+1}`}
-        onPress={()=>change(i)} style={{flex:1,borderRadius:radius.m,overflow:'hidden',borderWidth:2,
-          borderColor:i===pair||i===pair+1?K.primary:K.border}}>
-        <Image source={{uri:s.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1}} />
-        <Text style={{color:K.text,textAlign:'center',fontSize:T.small}}>{i+1}</Text>
+  const [pair, setPair] = useState<number|null>(null);
+  const captureIds = shots.map(s=>s.capture.captureId);
+  return <View style={{gap:space.s}}>
+    <Muted>Kiểm tra bờ đầu, bờ cuối và vùng chung. Chạm ảnh để xem hai phần liền kề.</Muted>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.s}}>
+      {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem phần ${i+1}`}
+        onPress={()=>setPair(Math.min(i,shots.length-2))} style={{width:'30%',gap:space.xs}}>
+        <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1,borderRadius:radius.m}} />
+        <Text style={{color:K.text,textAlign:'center',fontWeight:'600'}}>Phần {i+1}</Text>
       </Pressable>)}
     </View>
-    <View style={{flexDirection:'row',alignItems:'center',gap:space.xs}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cặp trước" disabled={pair===0} onPress={()=>change(pair-1)}
-        style={{width:44,height:44,alignItems:'center',justifyContent:'center',opacity:pair===0?0.4:1}}>
-        <Ionicons name="chevron-back" size={22} color={K.primary}/>
-      </Pressable>
-      {checked.map((done,i)=><Pressable key={i} accessibilityRole="button" accessibilityState={{selected:i===pair}}
-        accessibilityLabel={`Cặp ${i+1}, ${done?'đã kiểm tra':'chưa kiểm tra'}`} onPress={()=>change(i)}
-        style={{flex:1,minHeight:44,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:space.xs,
-          backgroundColor: i===pair ? stage.accentSoft : stage.surface, borderRadius: radius.m}}>
-        <Ionicons name={done?'checkmark-circle':'ellipse-outline'} size={18} color={done?stage.accent:stage.textSoft}/>
-        <Text style={{color:stage.text,fontSize:T.small}}>{i+1}</Text>
-      </Pressable>)}
-      <Pressable accessibilityRole="button" accessibilityLabel="Cặp sau" disabled={pair===shots.length-2} onPress={()=>change(pair+1)}
-        style={{width:44,height:44,alignItems:'center',justifyContent:'center',opacity:pair===shots.length-2?0.4:1}}>
-        <Ionicons name="chevron-forward" size={22} color={K.primary}/>
-      </Pressable>
-    </View>
-    <View onTouchStart={e=>{touch.current=e.nativeEvent.pageX;}}
-      onTouchEnd={e=>{const dx=e.nativeEvent.pageX-touch.current;if(Math.abs(dx)>50)change(pair+(dx<0?1:-1));}}>
+    {pair!==null && <>
       <PartPair index={pair} first={shots[pair]} second={shots[pair+1]} />
-    </View>
-    <CheckRow on={checked[pair]} label={`Phần ${pair+1} và ${pair+2} có vùng chung`} onPress={()=>toggle(pair)} />
-    <View style={{flexDirection:'row',gap:space.s}}>
-      {[pair,pair+1].map(i=><Button key={i} style={{flex:1}} variant="secondary" label={`Chụp lại phần ${i+1}`} onPress={()=>retake(shots[i].key)} />)}
-    </View>
-    <Muted>Chạm để phóng to. Đối chiếu bờ vết thương và tem của từng cặp ảnh trước khi xác nhận.</Muted>
+      <View style={{flexDirection:'row',gap:space.s}}>
+        {[pair,pair+1].map(i=><Button key={i} style={{flex:1}} variant="secondary" label={`Chụp lại phần ${i+1}`} onPress={()=>retake(shots[i].key)} />)}
+      </View>
+      <Button variant="ghost" label="Thu gọn" onPress={()=>setPair(null)} />
+    </>}
+    <CheckRow on={value?.status==='full'} label="Đã phủ đủ toàn vết, các phần có vùng chung"
+      onPress={()=>change(value?.status==='full'?undefined:{captureIds,status:'full',reason:''})} />
+    <Button variant="ghost" label="Chưa phủ hết vết thương" onPress={()=>change({captureIds,status:'partial',reason:value?.reason??''})}/>
+    {value?.status==='partial' && <>
+      <Field label="Lý do chưa phủ đủ" placeholder="Ví dụ không thể xoay chân" value={value.reason}
+        onChangeText={reason=>change({...value,reason})}/>
+      <Muted>Bộ 5 ảnh sẽ được ghi rõ là chưa phủ đủ vết thương.</Muted>
+    </>}
   </View>;
 }

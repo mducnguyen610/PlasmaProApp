@@ -183,7 +183,7 @@ export interface CaptureRecordInput {
    * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
-  set?: { id: string; coverSeq?: number; coverageConfirmed?: boolean; checkedPairs?: string[]; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
+  set?: { id: string; coverSeq?: number; coverageConfirmed?: boolean; checkedPairs?: string[]; coverage?: {status:'full'|'partial'; reason?:string; captureIds:string[]}; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
@@ -252,12 +252,12 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
   if (input.photo.capture.framing?.mode === 'sections') {
     if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần không ghi nhận vùng mô toàn vết.');
-    if (!preview && input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
+    if (!preview && !input.set?.coverage && input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
     if (input.marks?.frameFit !== 'beyond' || input.verification.status !== 'no_result' ||
         input.verification.referenceAreaCm2 != null || input.outline || input.tissue?.regions.length)
       fail('Ảnh từng phần chỉ nhận số đo toàn vết từ phương pháp độc lập.');
   }
-  if (input.photo.capture.framing?.whole) {
+  if (input.photo.capture.framing?.whole && !preview) {
     const problem = tissueDecisionProblem(input.tissue?.regions.length ?? 0, input.photo.capture.tissueUnavailableReason);
     if (problem) fail(problem);
   }
@@ -411,7 +411,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
       .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
       id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
-      ...(!preview && capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs } } : {}),
+      ...(!preview && capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } } : {}),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -467,7 +467,12 @@ export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, inpu
   if (!st) return null;
   if (input.photo.capture.framing?.mode === 'sections') {
     const ids = [...st.supporting, {seq:st.repSeq, photo:input.photo}].sort((a,b)=>a.seq-b.seq).map(x=>x.photo.capture.captureId);
-    if (!preview && !coverageComplete(ids,st.checkedPairs ?? [])) return 'Kiểm tra đủ 4 cặp ảnh liền kề.';
+    if (!preview && st.coverage) {
+      const {status,reason,captureIds} = st.coverage;
+      if (JSON.stringify(ids) !== JSON.stringify(captureIds) || !['full','partial'].includes(status) ||
+          (status === 'partial' && !reason?.trim()) || st.coverageConfirmed !== (status === 'full'))
+        return 'Kiểm tra lại độ phủ của 5 ảnh hiện tại.';
+    } else if (!preview && !coverageComplete(ids,st.checkedPairs ?? [])) return 'Kiểm tra độ phủ của bộ ảnh.';
   }
   const n = 1 + st.supporting.length;
   if (n > SET_MAX) return `Bộ ảnh tối đa ${SET_MAX} ảnh.`;

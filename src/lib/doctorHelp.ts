@@ -124,7 +124,7 @@ export const lessons = {
   },
   region: {
     title: 'Chỉnh sửa hoặc xóa vùng mô',
-    quick: ['Chọn vùng đã khoanh để chỉnh.', 'Kéo điểm hoặc chạm nút ba chấm để chọn “Đổi loại mô” hay “Xóa vùng”.', 'Kiểm tra lại các vùng rồi chọn “Điền phiếu” khi chụp mới.'],
+    quick: ['Chọn vùng đã khoanh để chỉnh.', 'Kéo điểm hoặc chạm nút ba chấm để chọn “Đổi loại mô” hay “Xóa vùng”.', 'Kiểm tra lại các vùng rồi chọn “Về phiếu đánh giá” khi chụp mới.'],
     purpose: 'Sửa một vùng cụ thể mà vẫn giữ những vùng khác.',
     steps: ['Trong danh sách vùng mô, chọn đúng vùng theo số thứ tự. Kiểm tra phần được đánh dấu trên ảnh.', 'Để chỉnh đường viền, kéo các điểm rồi xác nhận vùng. Để sửa loại mô, chạm nút ba chấm khi đang chỉnh, chọn “Đổi loại mô” rồi chọn lại loại phù hợp.', 'Để xóa vùng, chạm nút ba chấm, chọn “Xóa vùng”, kiểm tra số thứ tự vùng trong hộp thoại rồi mới xác nhận.'],
     result: 'Các vùng khác được giữ lại. Đối chiếu danh sách với ảnh trước khi lưu bộ ảnh.',
@@ -300,11 +300,11 @@ export const lessons = {
     ],
     purpose: 'Ghi đủ vết thương bằng 5 góc nhìn hoặc 5 phần có vùng chồng lấn.',
     steps: [
-      'Đối chiếu mã bệnh nhân và vị trí. Chọn chế độ phù hợp rồi bấm “Bắt đầu chụp”.',
+      'Đối chiếu mã bệnh nhân và vị trí. Chọn “Chụp toàn vết” hoặc “Chụp từng phần” để mở máy ảnh.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
       'Với vết mới, chọn “Chụp trước, bổ sung trong phiếu” nếu chưa nhập nguyên nhân và thời điểm xuất hiện. Hoàn thiện ở bước đầu của phiếu.',
-      'Ảnh toàn vết đủ điều kiện được thêm vào nháp. Xem lại từng ảnh trong bộ và chụp lại nếu thiếu bờ hoặc tem.',
-      'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ bờ trái và dịch sang phải. Bật lớp ảnh trước để căn vùng chồng lấn.',
+      'Ảnh toàn vết đủ điều kiện được thêm vào nháp. Ảnh chính cần đủ bờ và tem. Bốn góc bổ sung có thể thiếu tem.',
+      'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, di chuyển theo hình dạng vết thương. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
     result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở thẳng phiếu đánh giá tình trạng.',
     note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
@@ -384,7 +384,7 @@ export const lessons = {
     ],
     purpose: 'Xác định vùng cần đo trên ảnh đại diện.',
     steps: [
-      'Nếu đường viền sát bờ, chọn “Xác nhận đường viền”.',
+      'Nếu đường viền sát bờ và diện tích phù hợp, chọn “Xác nhận và tiếp tục”.',
       'Để vẽ tay, đặt ngón tay ở bờ vết thương và di liên tục quanh bờ về điểm bắt đầu.',
       'Dùng hai ngón để phóng hoặc di chuyển ảnh. Có thể hoàn tác rồi vẽ lại.',
       'Chọn “Lưu đường viền” và kiểm tra toàn bộ đường viền.',
@@ -403,7 +403,7 @@ export const lessons = {
     steps: [
       'Chọn loại mô để bắt đầu khoanh. Chọn loại mô tiếp theo để thêm vùng.',
       'Di ngón tay theo bờ vùng mô và khép nét. Kiểm tra vùng trước khi xác nhận.',
-      'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng. Khi hoàn tất, chọn “Điền phiếu”.',
+      'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng. Khi hoàn tất, chọn “Về phiếu đánh giá”.',
     ],
     result: 'Các vùng được lưu cùng ảnh đại diện.',
     note: 'Kiểm tra lại nếu vừa thay đổi đường viền vết thương.',
@@ -413,7 +413,7 @@ export const lessons = {
     quick: [
       'Đối chiếu bờ vết thương với diện tích ước tính theo tem.',
       'Chọn “Đo lại” để xem hai điểm xa nhất, chỉnh đường viền hoặc kiểm tra tem.',
-      'Chọn “Xác nhận diện tích” hoặc ghi diện tích đo độc lập.',
+      'Chọn “Xác nhận và tiếp tục” hoặc ghi diện tích đo độc lập.',
     ],
     purpose: 'Phân biệt ước tính theo tem với số đo thủ công.',
     steps: [
@@ -428,13 +428,13 @@ export const lessons = {
   review: {
     title: 'Điền phiếu và lưu bộ ảnh',
     quick: [
-      'Chụp toàn vết thì chọn “Điền phiếu” sau khi gán vùng mô. Chụp từng phần mở thẳng phiếu để chọn “Nhập số đo độc lập” hoặc “Chưa có số đo”.',
+      'Chụp toàn vết thì gán vùng mô ngay từ phiếu. Với 5 phần, nhập số đo độc lập hoặc chọn “Chưa có số đo”, chọn loại mô quan sát được và chỉ nhập tỷ lệ nếu có.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
       'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”.',
     ],
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
-      'Xem đủ bờ, độ nét và tem trên từng ảnh. Khi chụp từng phần, đối chiếu vùng chung của 4 cặp và kiểm tra độ phủ toàn vết.',
+      'Kiểm tra ảnh chính và các góc bổ sung. Với 5 phần, chạm ảnh để đối chiếu khi cần. Xác nhận độ phủ cả bộ hoặc ghi lý do chưa phủ hết.',
       'Chụp lại ảnh chưa đạt. Thay ảnh đo cần đo và gán nhãn lại.',
       'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
       'Nếu còn mục bắt buộc chưa điền, chọn “Bổ sung”.',

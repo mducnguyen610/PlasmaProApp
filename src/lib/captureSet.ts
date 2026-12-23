@@ -188,6 +188,7 @@ export function applyChangeRepresentative(d: AppData, setId: string, imageId: st
   const { actor, now } = ctx;
   const set = editableSet(d, setId, imageId, actor);
   if (set.representativeImageId === imageId) return d;
+  if (d.images.find(i=>i.id===imageId)?.capture?.referenceOnly) fail('Ảnh tham khảo thiếu tem không dùng để đo.');
   const from = set.representativeImageId;
   const fromImg = d.images.find((i) => i.id === from);
   const measured = !!fromImg && hasGeometry(fromImg);
