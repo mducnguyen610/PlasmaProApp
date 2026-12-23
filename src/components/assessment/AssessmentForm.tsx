@@ -6,9 +6,9 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { Card, InfoRow, Muted, SectionHeader } from '@/components/ui';
 import {
-  ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_CONFIRMATIONS, CAUSE_GROUPS, draftFromLabels, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
+  ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_GROUPS, draftFromLabels, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
   assessmentProblems, INFECTION_SIGNS, isPwatLabels, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SKIN_OPTIONS, SYMPTOM_SOURCES,
-  toggleMulti, type AssessmentDraft, type AssessmentField, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode,
+  toggleMulti, type AssessmentDraft, type AssessmentField, type AssessmentLabels, type CauseGroupCode,
   type CauseSubtypeCode, type LocationCode, type Option, type PwatPick, type RegionCode, type SideCode, type SiteCode,
 } from '@/lib/clinicalCatalog';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -50,46 +50,35 @@ export function LocationPicker({ value, onChange, error }: { value: Partial<Loca
   </View>;
 }
 
-export type CauseDraft = { group?: CauseGroupCode; subtype?: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode };
-function CauseSelect<Code extends string>({ title, options, value, select }: {
-  title: string; options: readonly Option<Code>[]; value?: Code; select: (code: Code) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const label = options.find((o) => o.code === value)?.label;
-  return <View style={{ gap: 8 }}>
-    <FieldTitle>{title}</FieldTitle>
-    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityValue={{ text: label ?? 'Chưa chọn' }}
-      onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, padding: 12, borderWidth: 1, borderColor: C.border, borderRadius: 12 }}>
-      <Text style={{ flex: 1, color: label ? C.text : C.textSoft }}>{label ?? 'Chọn'}</Text>
-      <Ionicons name="chevron-down" size={20} color={C.text} />
-    </Pressable>
-    <Sheet visible={open} title={'Chọn ' + title.toLowerCase()} onClose={() => setOpen(false)}>
-      {options.map((o) => <Pressable key={o.code} accessibilityRole="radio" accessibilityState={{ checked: value === o.code }} accessibilityLabel={o.label}
-        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, borderBottomWidth: 1, borderColor: C.border }}
-        onPress={() => { setOpen(false); if (value !== o.code) select(o.code); }}>
-        <Text style={{ flex: 1, color: value === o.code ? C.primary : C.text }}>{o.label}</Text>
-        {value === o.code ? <Ionicons name="checkmark" size={22} color={C.primary} /> : null}
-      </Pressable>)}
-    </Sheet>
-  </View>;
-}
+const groups = [...CAUSE_GROUPS].sort((a,b)=>Number(a.code!=='unknown_cause')-Number(b.code!=='unknown_cause'));
+export type CauseDraft = { group?: CauseGroupCode; subtype?: CauseSubtypeCode | null };
 
 export function CausePicker({ value, onChange, error }: { value: CauseDraft; onChange: (v: CauseDraft) => void; error?: string }) {
-  const g = CAUSE_GROUPS.find((x) => x.code === value.group);
-  return <View style={{ gap: 20 }} testID="chon-nguyen-nhan">
-    <CauseSelect<CauseGroupCode> title="Nguyên nhân" options={CAUSE_GROUPS} value={value.group}
-      select={(group) => onChange({ group, confirmation: group === 'unknown_cause' ? 'insufficient' : undefined, subtype: CAUSE_GROUPS.find((x) => x.code === group)!.subtypes.length ? undefined : null })} />
-    {g?.subtypes.length ? <CauseSelect<CauseSubtypeCode> title="Loại chi tiết" options={g.subtypes} value={value.subtype ?? undefined}
-      select={(subtype) => onChange({ ...value, subtype, confirmation: undefined })} /> : null}
-    <View accessibilityRole="radiogroup">
-      <FieldTitle error={error}>Mức độ xác định nguyên nhân</FieldTitle>
-      {CAUSE_CONFIRMATIONS.filter(c => value.group !== 'unknown_cause' || c.code === 'insufficient').map(({ code, label }) => <Pressable key={code} accessibilityRole="radio" accessibilityLabel={label}
-        accessibilityState={{ checked: code === value.confirmation }} onPress={() => onChange({ ...value, confirmation: code })}
-        style={{ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Ionicons name={code === value.confirmation ? 'radio-button-on' : 'radio-button-off'} size={22} color={code === value.confirmation ? C.primary : C.textSoft} />
-        <Text style={{ flex: 1, color: C.text }}>{label}</Text>
-      </Pressable>)}
-    </View>
+  const [open,setOpen] = useState(false);
+  const group = CAUSE_GROUPS.find(g=>g.code===value.group);
+  const detail = group?.subtypes.find(s=>s.code===value.subtype);
+  const pick = (group:CauseGroupCode, subtype:CauseSubtypeCode|null) => {
+    onChange({group,subtype});
+    setOpen(false);
+  };
+  return <View style={{gap:8}} testID="chon-nguyen-nhan">
+    <FieldTitle error={error}>Nguyên nhân</FieldTitle>
+    <Pressable accessibilityRole="button" accessibilityLabel="Chọn nguyên nhân" onPress={()=>setOpen(true)}
+      style={{flexDirection:'row',alignItems:'center',minHeight:50,padding:12,borderWidth:1,borderColor:C.border,borderRadius:12}}>
+      <Text style={{flex:1,color:group?C.text:C.textSoft}}>{group ? detail && detail.label!==group.label ? group.label+' · '+detail.label : group.label : 'Chọn nguyên nhân'}</Text>
+      <Ionicons name="chevron-down" size={20} color={C.textSoft}/>
+    </Pressable>
+    <Sheet visible={open} title="Chọn nguyên nhân" onClose={()=>setOpen(false)}>
+      {groups.map(g=><View key={g.code} style={{gap:6,paddingVertical:6}}>
+        {g.subtypes.length ? <>
+          <Text style={{fontWeight:'700',color:C.text}}>{g.label}</Text>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+            {g.subtypes.map(s=><OptionChip key={s.code} kind="radio" label={s.label}
+              on={value.group===g.code && value.subtype===s.code} onPress={()=>pick(g.code,s.code)}/>)}
+          </View>
+        </> : <OptionChip kind="radio" label={g.label} on={value.group===g.code} onPress={()=>pick(g.code,null)}/>}
+      </View>)}
+    </Sheet>
   </View>;
 }
 

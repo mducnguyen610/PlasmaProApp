@@ -8,13 +8,13 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
 
 import { SiteChooser, DuplicateSheet, SiteProgress } from '@/components/WoundSitePicker';
-import { BottomActionBar, Button, Header, Notice, Screen } from '@/components/ui';
+import { BottomActionBar, Button, Field, Header, Notice, Screen } from '@/components/ui';
 import { causeProblem } from '@/lib/clinicalCatalog';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { Wound } from '@/lib/types';
-import { trackedSameLocation, woundLocationText } from '@/lib/woundLocation';
-import { draftSummary, locationToDraft, draftToLocation, parseOnset, siteDraftProblem, type SiteDraft } from '@/lib/woundSites';
+import { DETAIL_MAX, trackedSameLocation, woundLocationText } from '@/lib/woundLocation';
+import { isOtherSite, draftSummary, locationToDraft, draftToLocation, readOnset, siteDraftProblem, type SiteDraft } from '@/lib/woundSites';
 
 
 export default function WoundLocationScreen() {
@@ -27,7 +27,9 @@ export default function WoundLocationScreen() {
   const canManage = useCanManage(p);
   const [step, setStep] = useState<1 | 3>(1);
   const [cause, setCause] = useState<CauseDraft>({});
+  const [unknown,setUnknown] = useState(false);
   const [onset, setOnset] = useState('');
+  const [note, setNote] = useState('');
   const [draft, setDraft] = useState<SiteDraft>({});
   const [dupes, setDupes] = useState<Wound[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,34 +57,35 @@ export default function WoundLocationScreen() {
     .map(w=>locationToDraft(w.locationCode))
     .filter((d,i,all)=>draftSummary(d) && !siteDraftProblem(d) && all.findIndex(x=>draftSummary(x)===draftSummary(d))===i).slice(0,3);
   const problem = siteDraftProblem(draft);
-  const on = parseOnset(onset, todayIso());
+  const on = readOnset(onset, todayIso(),unknown);
   const cProblem = causeProblem(cause) ?? on.error;
   const lastImage = (woundId: string) => coverImage(imagesOf(woundId), woundId, data.visits);
 
-  // Vị trí đã xác nhận (đã qua bảng trùng nếu có): sang Bước 3 Nguyên nhân.
-  const proceed = () => { setDupes(null); setStep(3); };
-  // Đi tiếp với vị trí và nguyên nhân đã khai báo.
-  const finish = async (later = false) => {
-    const r = draftToLocation(draft);
-    if (!r || saving.current || (later ? !capture || !!cause.group || !!onset : !!cProblem)) return;
-    const c = { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! };
-    if (capture) {
-      router.push({ pathname: '/guided-capture', params: {
-        luong: 'moi', bn: p.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}),
-        ...(later ? {} : {ng: c.group, ...(c.subtype ? { ngc: c.subtype } : {}), xn: c.confirmation}), ...(on.value ? { kp: on.value } : {}),
-      } });
-      return;
-    }
+  const selected = draftToLocation(draft);
+  const site = selected && {...selected,detail:selected.detail || note.trim().replace(/\s+/g,' ')};
+  const proceed = () => {
+    if (!site) return;
+    setDupes(null);
+    if (!capture) { setStep(3); return; }
+    const {loc,detail} = site;
+    router.push({pathname:'/guided-capture',params:{
+      luong:'moi',bn:p.id,vung:loc.area!,kv:loc.region,vt:loc.site,ben:loc.side,...(detail ? {mt:detail} : {}),
+    }});
+  };
+  const finish = async () => {
+    const r = site;
+    if (!r || saving.current || capture || cProblem) return;
+    const c = {group:cause.group!,subtype:cause.subtype ?? null};
     saving.current = true; setBusy(true);
     try {
-      const w = await addWound(p!.id, woundLocationText(r.loc, r.detail), undefined, r.loc, { cause: c, ...(on.value ? { onsetDate: on.value } : {}) });
+      const w = await addWound(p!.id, woundLocationText(r.loc, r.detail), undefined, r.loc, { cause: c, ...(on.value ? { onsetDate: on.value } : {onsetUnknown:true}) });
       router.replace({ pathname: '/wounds/[id]', params: { id: w.id } });
     } catch (e) {
       notify('Chưa thêm được vết thương', e instanceof Error ? e.message : String(e));
     } finally { saving.current = false; setBusy(false); }
   };
   const confirmSite = () => {
-    const r = draftToLocation(draft);
+    const r = site;
     if (!r) return;
     const same = trackedSameLocation(data.wounds, p.id, r.loc, r.detail);
     if (same.length) { setDupes(same); return; }
@@ -94,21 +97,23 @@ export default function WoundLocationScreen() {
     else router.replace({ pathname: '/wounds/[id]', params: { id: w.id } });
   };
 
-  const site = step === 3 ? draftToLocation(draft) : undefined;
+
   return (
     <Screen header={<Header help="location" back title="Thêm vết thương"
-      identity={{ patient: who, location: site ? woundLocationText(site.loc, site.detail) : undefined }} onBack={step > 1 ? back : undefined} />}
+      identity={{ patient: who, location: step===3 && site ? woundLocationText(site.loc, site.detail) : undefined }} onBack={step > 1 ? back : undefined} />}
       footer={step === 1 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
         : step === 3 ? <BottomActionBar>
           <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} />
-          <Button label={capture ? 'Tiếp tục chụp' : 'Tạo vết thương'} loading={busy} disabled={!!cProblem} onPress={() => void finish()} />
+          <Button label="Tạo vết thương" loading={busy} disabled={!!cProblem} onPress={() => void finish()} />
         </BottomActionBar> : undefined}>
-      <SiteProgress step={step === 1 ? 1 : 2} total={2} />
-      {step === 1 ? <SiteChooser recent={recent} draft={draft} onChange={setDraft} /> : <View style={{ gap: 14 }}>
-        {capture && !cause.group && !onset && <Button label="Chụp trước, bổ sung trong phiếu"
-          variant="secondary" onPress={() => void finish(true)} />}
+      {!capture && <SiteProgress step={step === 1 ? 1 : 2} total={2} />}
+      {step === 1 ? <>
+        <SiteChooser recent={recent} draft={draft} onChange={next=>{setDraft(next);setNote('');}} />
+        {site && !isOtherSite(site.loc.site) && <Field label="Mô tả phân biệt" optional
+          value={note} onChangeText={setNote} placeholder="Ví dụ cách mắt cá 3 cm" maxLength={DETAIL_MAX} />}
+      </> : <View style={{ gap: 14 }}>
         <CausePicker value={cause} onChange={setCause} />
-        <Onset onset={onset} setOnset={setOnset} />
+        <Onset onset={onset} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);}} />
       </View>}
       <DuplicateSheet visible={!!dupes} wounds={dupes ?? []} lastImage={lastImage} busy={busy}
         onContinue={continueExisting} onCreate={() => void proceed()} onClose={() => setDupes(null)} />

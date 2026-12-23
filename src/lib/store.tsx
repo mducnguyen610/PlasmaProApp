@@ -141,7 +141,7 @@ interface Store {
   setPatientArchived: (id: string, archived: boolean) => Promise<void>;
   /** 09/12/2026: locationCode khi chọn bằng sơ đồ cơ thể, danh mục (location là câu đã ghép, kèm mô tả). */
   /** 16/12/2026: extra.cause, extra.onsetDate khai báo khi tạo vết (không bắt buộc). */
-  addWound: (patientId: string, location: string, group?: string, locationCode?: LocationCode, extra?: { cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }; onsetDate?: string }) => Promise<Wound>;
+  addWound: (patientId: string, location: string, group?: string, locationCode?: LocationCode, extra?: { cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode }; onsetDate?: string; onsetUnknown?:boolean }) => Promise<Wound>;
   /** Sửa vị trí (và nhóm tổn thương) của vết thương; giữ woundId, patientId, mã vết. Trạng thái chỉ đổi qua recordClosure. */
   updateWound: (id: string, patch: Partial<Wound>) => Promise<void>;
   deleteWound: (woundId: string) => Promise<void>;
@@ -216,7 +216,7 @@ interface Store {
   sendPatientImage: (imageId: string) => Promise<SendState>;
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   recordDemographics: (id: string, age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<void>;
-  setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, onset?: string | null) => Promise<void>;
+  setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode }, onset?: string | null) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
   confirmDemoScan: (scan: DemoScan, expected: ScanDecision, active: () => boolean, photo?: string) => Promise<Patient>;
   scanPatient: (review: NativeReview, active: () => boolean) => Promise<Patient>;
@@ -602,7 +602,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const wound: Wound = {
       id: 'w-' + Crypto.randomUUID(), patientId, code: `VT${String(Math.max(0, ...used) + 1).padStart(2, '0')}`,
       location, group, startDate: todayIso(), status: 'active', ...(locationCode ? { locationCode } : {}),
-      ...(extra?.cause ? { cause: { ...extra.cause, at: nowIso(), by: actor.id } } : {}), ...(extra?.onsetDate ? { onsetDate: extra.onsetDate } : {}),
+      ...(extra?.cause ? { cause: { ...extra.cause, at: nowIso(), by: actor.id } } : {}), ...(extra?.onsetDate ? { onsetDate: extra.onsetDate } : extra?.onsetUnknown ? {onsetUnknown:true} : {}),
     };
     await commit((d) => ({ ...d, wounds: [...d.wounds, wound] }));
     return wound;

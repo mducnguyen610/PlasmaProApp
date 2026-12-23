@@ -198,3 +198,22 @@ export function searchSites(text: string) {
     return [{ draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label }];
   }));
 }
+
+/** Dữ liệu tháng/năm chỉ dành cho hồ sơ cũ. Ngày mới phải đủ ngày, tháng, năm. */
+export function readOnset(text: string, today: string, unknown = false) {
+  if (unknown && !text) return {value:null,error:null};
+  if (!text) return {value:null,error:'Nhập ngày xuất hiện hoặc chọn “Không rõ ngày”.'};
+  if (unknown || !/^\d{2}\/\d{2}\/\d{4}$/.test(text))
+    return {value:null,error:'Nhập đủ ngày/tháng/năm.'};
+  return parseOnset(text,today);
+}
+
+/** Dùng ngày lịch, không phụ thuộc múi giờ. Khi lùi tháng, giới hạn ở ngày cuối tháng. */
+export function onsetBefore(today: string, amount: number, unit: 'ngày'|'tuần'|'tháng') {
+  if (!Number.isSafeInteger(amount) || amount<0 || amount>100000) return '';
+  const [y,m,d]=today.split('-').map(Number);
+  const date = unit==='tháng'
+    ? new Date(Date.UTC(y,m-1-amount,Math.min(d,new Date(Date.UTC(y,m-amount,0)).getUTCDate())))
+    : new Date(Date.UTC(y,m-1,d-amount*(unit==='tuần'?7:1)));
+  return date.getUTCFullYear()<1900 ? '' : date.toISOString().slice(0,10).split('-').reverse().join('/');
+}

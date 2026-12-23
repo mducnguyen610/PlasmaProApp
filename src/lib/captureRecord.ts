@@ -132,10 +132,10 @@ export type PatientChoice = { kind: 'existing'; id: string } | { kind: 'new' };
 export type WoundChoice =
   | { kind: 'existing'; id: string }
   | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string;
-      /** 15/12/2026: không bắt buộc. Vị trí chọn trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (như "Thêm vết thương"). Có thì phải hợp lệ. */
-      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode };
-      /** 16/12/2026: thời điểm khởi phát nếu biết (yyyy-mm-dd hoặc yyyy-mm). */
-      onsetDate?: string };
+      /** Nháp có thể để trống. Khi lưu bộ ảnh vết mới, lấy nguyên nhân từ đầu phiếu. */
+      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode };
+      /** Ngày xuất hiện theo yyyy-mm-dd hoặc bác sĩ chủ động chọn không rõ. */
+      onsetDate?: string; onsetUnknown?: boolean };
 
 export interface CaptureRecordInput {
   flow: 'new_wound' | 'existing_wound';
@@ -311,13 +311,18 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
     const lErr = locationProblem(input.wound.locationCode);
     if (lErr) fail(lErr);
     if (isOtherSite(input.wound.locationCode.site) && !input.wound.locationDetail?.trim()) fail('Nhập tên vị trí.');
+    if (input.set && !preview && input.photo.capture.framing) {
+      if (!input.wound.cause) fail('Chọn nguyên nhân vết thương.');
+      if (input.wound.onsetUnknown ? input.wound.onsetDate != null : input.wound.onsetDate?.length !== 10)
+        fail('Nhập đủ ngày/tháng/năm hoặc chọn “Không rõ ngày”.');
+    }
     if (input.wound.cause) { const cErr = causeProblem(input.wound.cause); if (cErr) fail(cErr); }
     if (input.wound.onsetDate && parseOnset(input.wound.onsetDate.split('-').reverse().join('/'), today).value !== input.wound.onsetDate) fail('Thời điểm khởi phát không hợp lệ.');
     const cause: WoundCause | undefined = input.wound.cause ? { ...input.wound.cause, at: now, by: actor!.id } : undefined;
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
       location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode,
-      ...(cause ? { cause } : {}), ...(input.wound.onsetDate ? { onsetDate: input.wound.onsetDate } : {}), startDate: today, status: 'active', updatedAt: now,
+      ...(cause ? { cause } : {}), ...(input.wound.onsetDate ? { onsetDate: input.wound.onsetDate } : input.wound.onsetUnknown ? {onsetUnknown:true} : {}), startDate: today, status: 'active', updatedAt: now,
     };
     wound = newWound;
   }
@@ -721,7 +726,7 @@ export function applyCustomEvaluation(d: AppData, input: { woundId: string; cust
 }
 
 /** Sửa nguyên nhân của vết thương. Nguyên nhân cũ vào causeHistory; đánh giá cũ giữ snapshot nên lịch sử không mất. */
-export function applyWoundCause(d: AppData, woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, ctx: { actor: Account | null; now: string; today?: string; onset?: string | null }): AppData {
+export function applyWoundCause(d: AppData, woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode }, ctx: { actor: Account | null; now: string; today?: string; onset?: string | null }): AppData {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
   const wound = d.wounds.find((w) => w.id === woundId) ?? fail('Không tìm thấy vết thương.');
   if (!canManagePatient(ctx.actor, d.patients.find((p) => p.id === wound.patientId))) fail('Chỉ bác sĩ phụ trách được sửa nguyên nhân.');
@@ -729,8 +734,8 @@ export function applyWoundCause(d: AppData, woundId: string, cause: { group: Cau
   if (err) fail(err);
   const after = ctx.onset ?? undefined;
   if (after && parseOnset(after.split('-').reverse().join('/'), ctx.today ?? ctx.now.slice(0,10)).value !== after) fail('Thời điểm xuất hiện không hợp lệ.');
-  const change = ctx.onset !== undefined && after !== wound.onsetDate
-    ? { onsetDate: after, onsetHistory: [...(wound.onsetHistory ?? []), { before: wound.onsetDate, after, by: ctx.actor!.id, at: ctx.now }] } : {};
+  const change = ctx.onset !== undefined && (after !== wound.onsetDate || (!after && !wound.onsetUnknown))
+    ? { onsetDate: after, onsetUnknown: !after, onsetHistory: [...(wound.onsetHistory ?? []), { before: wound.onsetDate, after, by: ctx.actor!.id, at: ctx.now }] } : {};
   const next: WoundCause = { ...cause, at: ctx.now, by: ctx.actor!.id };
   return {
     ...d,

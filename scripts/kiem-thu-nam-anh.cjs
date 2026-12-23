@@ -39,18 +39,11 @@ const large = process.env.STANDARD !== '1';
      await go('/wound-new/p-1?chup=1');
      await p.getByPlaceholder('Ví dụ gót trái, vùng cùng cụt').fill('got trai');
      await p.getByText(/gót.*trái.*·/i).first().click();
+     await p.getByPlaceholder('Ví dụ cách mắt cá 3 cm').fill('Sát bờ ngoài');
+     await shot('site');
      await click('Xác nhận vị trí');
      if(await btn('Tạo vết thương mới').count()) await click('Tạo vết thương mới');
-     if(process.env.LATER) await click('Chụp trước, bổ sung trong phiếu');
-     else {
-     await click('Ngày');
-     await p.getByTestId('thoi-diem-khoi-phat').last().waitFor();
-     await click('Không rõ');
-     assert.equal(await p.getByTestId('thoi-diem-khoi-phat').count(),0);
-     await p.getByText('Chọn',{exact:true}).filter({visible:true}).first().click();
-     await p.getByText('Chưa xác định',{exact:true}).filter({visible:true}).first().click();
-     await click('Tiếp tục chụp');
-     }
+     assert.equal(await p.getByTestId('chon-nguyen-nhan').count(),0);
      await btn('Chụp toàn vết').waitFor();
    } else await go('/guided-capture?woundId=w-1');
    const savedSets=[];
@@ -204,14 +197,36 @@ const large = process.env.STANDARD !== '1';
    if(sections) {
      assert.equal(await btn('Khoanh vết thương').count(),0);
    }
-   if (process.env.LATER) {
-     await p.getByText('Chọn',{exact:true}).filter({visible:true}).first().click();
-     await p.getByText('Chưa xác định',{exact:true}).filter({visible:true}).first().click();
-   }
+   if (process.env.NEW) {
+     const date=p.getByTestId('thoi-diem-khoi-phat').last();
+     await date.waitFor();
+     assert.equal(await date.inputValue(),'');
+     assert.equal(await p.getByText('Mức độ xác định nguyên nhân').count(),0);
+     await shot('intake');
+     await click('Chọn nguyên nhân');
+     await shot('causes');
+     await p.getByRole('radio',{name:process.env.UNKNOWN?'Chưa xác định':'Bỏng nhiệt',exact:true}).last().click();
+     if(process.env.BLANK) {
+       assert.ok(process.env.UNKNOWN);
+     } else if(process.env.UNKNOWN) {
+       await click('Không rõ ngày');
+       assert.equal(await date.count(),0);
+     } else {
+       await click('Tính lùi');
+       await p.getByRole('textbox').last().fill('2');
+       await click('tuần');
+       await p.getByRole('button',{name:/Dùng ngày [0-9]/}).last().click();
+       assert.match(await date.inputValue(),/^\d{2}\/\d{2}\/\d{4}$/);
+       await date.fill('29022024');
+       assert.equal(await date.inputValue(),'29/02/2024');
+     }
+     await shot('entered');
+   } else assert.equal(await p.getByTestId('chon-nguyen-nhan').count(),0);
    await pick('tc-size-edge','rolled');
    if(process.env.FORM_RESUME) {
+     const resumeUrl = p.url();
      await click('Tùy chọn phiếu'); await click('Tạm dừng và thoát');
-     await go('/guided-capture?woundId=w-1');
+     await go(resumeUrl.slice(base.length));
      if(await btn('Tiếp').count()) await click('Tiếp');
      await p.getByTestId('so-buoc').waitFor();
      await p.waitForTimeout(1000);
@@ -242,6 +257,13 @@ const large = process.env.STANDARD !== '1';
    await tap('tc-sym-infection-none_observed');
    if(await p.getByTestId('tc-course-progress-insufficient').count()) await tap('tc-course-progress-insufficient');
    await click('Xem lại'); await info();
+   if(process.env.BLANK) {
+     await btn('Bổ sung').waitFor();
+     assert.equal(await btn('Lưu ảnh và phiếu').count(),0);
+     await click('Bổ sung');
+     await click('Không rõ ngày');
+     await click('Xem lại');
+   }
    await btn('Lưu ảnh và phiếu').waitFor();
    assert.equal(await p.getByTestId('ke-hoach-theo-doi').count(),0);
    assert.doesNotMatch(await p.locator('body').innerText(),/Hướng theo dõi|Ngày tái đánh giá/);
@@ -286,7 +308,13 @@ const large = process.env.STANDARD !== '1';
    if(process.env.NEW) {
      const demographic=data.patients.find(x=>x.id==='p-1').demographics.at(-1);
      assert.equal(demographic.age,43); assert.equal(demographic.sex,'Nữ');
-     assert.equal(data.wounds.at(-1).cause.confirmation,'insufficient');
+     const created=data.wounds.at(-1);
+     assert.ok(!('confirmation' in created.cause));
+     assert.equal(created.cause.group,process.env.UNKNOWN?'unknown_cause':'burn');
+     assert.equal(created.cause.subtype,process.env.UNKNOWN?null:'thermal_burn');
+     assert.equal(created.onsetDate,process.env.UNKNOWN?undefined:'2024-02-29');
+     assert.equal(!!created.onsetUnknown,!!process.env.UNKNOWN);
+     assert.match(created.location,/Sát bờ ngoài/);
      assert.equal(data.wounds.at(-1).locationCode.side,'left');
    }
    const set=data.captureSets.at(-1);

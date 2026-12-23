@@ -1,46 +1,45 @@
 import { useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
-import { Text } from '@/components/Text';
-import { Button, Field, SectionTitle } from '@/components/ui';
-import { parseOnset } from '@/lib/woundSites';
+import { Button, Field, Muted, SectionTitle } from '@/components/ui';
+import { onsetBefore, readOnset } from '@/lib/woundSites';
 import { todayIso } from '@/lib/store';
-import { C } from '@/theme';
 
-export function Onset({ onset, setOnset }: { onset: string; setOnset: (text: string) => void }) {
-  const [calendar, setCalendar] = useState(false);
-  const [year, setYear] = useState(Number(todayIso().slice(0, 4)));
-  const [kind, setKind] = useState(onset.split('/').length === 3 ? 'Ngày' : onset ? 'Tháng' : 'Không rõ');
-  const on = parseOnset(onset, todayIso());
-  return <View style={{ gap: 8 }}>
-    <SectionTitle>Thời điểm xuất hiện</SectionTitle>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {['Ngày','Tháng','Không rõ'].map(k => <Button key={k} label={k} variant={kind === k ? 'primary' : 'secondary'}
-        onPress={() => { if (k !== kind) setOnset(''); setKind(k); if (k === 'Tháng') setCalendar(true); }} />)}
+export function Onset({ onset, unknown, setOnset, legacy }: {
+  onset:string; unknown:boolean; setOnset:(text:string,unknown:boolean)=>void; legacy?:string;
+}) {
+  const [open,setOpen]=useState(false);
+  const [amount,setAmount]=useState('');
+  const [unit,setUnit]=useState<'ngày'|'tuần'|'tháng'>('ngày');
+  const today=todayIso();
+  const calculated=amount ? onsetBefore(today,Number(amount),unit) : '';
+  const old=legacy && onset===legacy;
+  const change=(value:string)=>setOnset(value,false);
+  return <View style={{gap:8}}>
+    <SectionTitle>Ngày xuất hiện</SectionTitle>
+    {old && <Muted>Hồ sơ cũ chỉ ghi tháng {legacy}. Giữ nguyên hoặc nhập đủ ngày/tháng/năm.</Muted>}
+    {!unknown && <Field testID="thoi-diem-khoi-phat" label="Ngày/tháng/năm" placeholder="DD/MM/YYYY"
+      keyboardType="number-pad" value={onset} onChangeText={v=>{
+        const digits=v.replace(/\D/g,'').slice(0,8);
+        change([digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/'));
+      }} error={!old && onset.length===10 ? readOnset(onset,today).error : null}/>}
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+      <Button label="Hôm nay" variant="secondary" onPress={()=>change(onsetBefore(today,0,'ngày'))}/>
+      <Button label="Hôm qua" variant="secondary" onPress={()=>change(onsetBefore(today,1,'ngày'))}/>
+      <Button label="Tính lùi" variant="secondary" onPress={()=>setOpen(true)}/>
+      <Button label="Không rõ ngày" variant={unknown?'primary':'secondary'} icon={unknown?'radio-button-on':'radio-button-off'}
+        onPress={()=>setOnset('',!unknown)}/>
     </View>
-    {kind !== 'Không rõ' && <Field testID="thoi-diem-khoi-phat" label={kind === 'Ngày' ? 'Ngày/tháng/năm' : 'Tháng/năm'}
-      keyboardType="number-pad" value={onset} onChangeText={v => {
-        const digits = v.replace(/\D/g, '').slice(0, kind === 'Ngày' ? 8 : 6);
-        const parts = kind === 'Ngày' ? [digits.slice(0,2), digits.slice(2,4), digits.slice(4)] : [digits.slice(0,2), digits.slice(2)];
-        setOnset(parts.filter(Boolean).join('/'));
-      }} error={on.error} />}
-          <Sheet visible={calendar} title="Thời điểm xuất hiện" onClose={() => setCalendar(false)}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Button label="Năm trước" variant="ghost" disabled={year <= 1900} onPress={() => setYear(year - 1)} />
-              <Text style={{ fontWeight: '700', color: C.text }}>{year}</Text>
-              <Button label="Năm sau" variant="ghost" disabled={year >= Number(todayIso().slice(0, 4))} onPress={() => setYear(year + 1)} />
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {Array.from({ length: 12 }, (_, i) => {
-                const month = String(i + 1).padStart(2, '0');
-                const future = `${year}-${month}` > todayIso().slice(0, 7);
-                return <Pressable key={month} accessibilityRole="button" disabled={future} accessibilityLabel={`Tháng ${i + 1}`}
-                  style={{ width: '25%', alignItems: 'center', paddingVertical: 16, opacity: future ? 0.4 : 1 }}
-                  onPress={() => { setOnset(`${month}/${year}`); setCalendar(false); }}>
-                  <Text style={{ color: C.primary }}>{month}</Text>
-                </Pressable>;
-              })}
-            </View>
-          </Sheet>
+    {unknown && <Muted>Đã chọn không rõ ngày. Chạm lại để nhập ngày cụ thể.</Muted>}
+    <Sheet visible={open} title="Tính lùi từ hôm nay" onClose={()=>setOpen(false)}>
+      <Field label="Số ngày, tuần hoặc tháng trước" value={amount} keyboardType="number-pad"
+        onChangeText={v=>setAmount(v.replace(/\D/g,'').slice(0,5))}/>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+        {(['ngày','tuần','tháng'] as const).map(u=><Button key={u} label={u} variant={unit===u?'primary':'secondary'} onPress={()=>setUnit(u)}/>)}
+      </View>
+      <Muted>Kiểm tra ngày tính được trước khi dùng. Nếu chỉ nhớ khoảng thời gian, hãy chọn “Không rõ ngày”.</Muted>
+      <Button label={calculated?'Dùng ngày '+calculated:'Dùng ngày đã tính'} disabled={!calculated}
+        onPress={()=>{change(calculated);setOpen(false);}}/>
+    </Sheet>
   </View>;
 }

@@ -165,7 +165,7 @@ export interface WoundCause {
   group: CauseGroupCode;
   /** null khi nhóm không có loại chi tiết (Chưa xác định). */
   subtype: CauseSubtypeCode | null;
-  confirmation: CauseConfirmationCode;
+  confirmation?: CauseConfirmationCode;
   at: string;
   by: string;
 }
@@ -364,6 +364,8 @@ export function causeProblem(c: { group?: string; subtype?: string | null; confi
   if (!g) return 'Chọn nhóm nguyên nhân.';
   if (g.subtypes.length > 0 && !(g.subtypes as readonly Option[]).some((s) => s.code === c?.subtype)) return 'Chọn loại nguyên nhân chi tiết.';
   if (g.subtypes.length === 0 && c?.subtype) return 'Nhóm này không có loại chi tiết.';
+  // Các bản ghi cũ có thể kèm mức xác định. Không gán mặc định cho lần ghi mới.
+  if (c?.confirmation === undefined) return null;
   if (g.code === 'unknown_cause' && c?.confirmation !== 'insufficient') return 'Chưa xác định nguyên nhân, chọn Chưa đủ thông tin.';
   if (!CAUSE_CONFIRMATIONS.some((x) => x.code === c?.confirmation)) return 'Chọn trạng thái xác nhận nguyên nhân.';
   return null;

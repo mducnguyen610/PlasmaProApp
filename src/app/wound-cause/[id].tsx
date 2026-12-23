@@ -1,5 +1,5 @@
 import { Onset } from '@/components/Onset';
-import { parseOnset, onsetText } from '@/lib/woundSites';
+import { readOnset, onsetText } from '@/lib/woundSites';
 import { router, useLocalSearchParams } from 'expo-router';
 import { notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
@@ -22,7 +22,9 @@ export default function WoundCauseEdit() {
   const w = wound(id);
   const p = patient(w?.patientId);
   const canManage = useCanManage(p);
-  const [cause, setCause] = useState<CauseDraft>(w?.cause ? { group: w.cause.group, subtype: w.cause.subtype, confirmation: w.cause.confirmation } : {});
+  const [cause, setCause] = useState<CauseDraft>(w?.cause ? { group: w.cause.group, subtype: w.cause.subtype } : {});
+  const [unknown,setUnknown]=useState(!!w?.onsetUnknown);
+  const legacy=w?.onsetDate?.length===7 ? w.onsetDate.split('-').reverse().join('/') : undefined;
   const [onset, setOnset] = useState(w?.onsetDate?.split('-').reverse().join('/') ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,12 +32,12 @@ export default function WoundCauseEdit() {
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
   const save = async () => {
-    const parsed = parseOnset(onset, todayIso());
+    const parsed = legacy && onset===legacy ? {value:undefined,error:null} : readOnset(onset,todayIso(),unknown);
     const e = causeProblem(cause) ?? parsed.error;
     if (e) { setError(e); return; }
     if (lock.current) return;
     lock.current = true; setBusy(true);
-    try { await setWoundCause(w.id, { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! }, parsed.value); success('Đã lưu nguyên nhân vết thương'); router.back(); }
+    try { await setWoundCause(w.id, { group: cause.group!, subtype: cause.subtype ?? null }, parsed.value); success('Đã lưu nguyên nhân vết thương'); router.back(); }
     catch (x) { lock.current = false; notify('Chưa lưu được nguyên nhân', x instanceof Error ? x.message : undefined, save); }
     finally { setBusy(false); }
   };
@@ -44,7 +46,7 @@ export default function WoundCauseEdit() {
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
-      <Card><Onset onset={onset} setOnset={setOnset} />
+      <Card><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
         {w.onsetHistory?.map(h => <InfoRow key={h.at} label={fmtDateTime(h.at)} value={onsetText(h.before) + ' → ' + onsetText(h.after)} />)}
       </Card>
       {w.causeHistory?.length || w.cause ? <Card>

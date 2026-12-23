@@ -264,13 +264,13 @@ export const lessons = {
     quick: [
       'Tìm theo vị trí và bên cơ thể, ví dụ “got trai”, hoặc chọn theo vùng.',
       'Kiểm tra các vết thương đã có ở cùng vị trí.',
-      'Ghi nguyên nhân, mức xác nhận và thời điểm xuất hiện.',
+      'Khi chụp vết mới, xác nhận vị trí để vào buồng chụp.',
     ],
     purpose: 'Tạo mục theo dõi riêng cho một tổn thương mới và tránh ghi nhận trùng một vết thương đã có.',
     steps: [
       'Kiểm tra tuổi và giới tính trên hồ sơ. Tìm vị trí có hoặc không dấu hoặc chọn theo vùng. Chọn vị trí cụ thể và bên cơ thể khi có lựa chọn này.',
       'Xem lại mô tả vị trí. Nếu ứng dụng hiển thị vết thương cùng vị trí, đối chiếu với tổn thương đang khám trước khi tiếp tục.',
-      'Ghi nguyên nhân, mức xác nhận và ngày hoặc tháng xuất hiện. Nếu chưa biết, chọn chưa rõ. Kiểm tra lại các thông tin trước khi hoàn tất.',
+      'Có thể thêm mô tả phân biệt các vết cùng vị trí. Chọn nguyên nhân và ghi đủ ngày/tháng/năm hoặc chọn “Không rõ ngày”.',
     ],
     result: 'Vết thương mới có mã riêng trong hồ sơ bệnh nhân.',
     note: 'Nếu nhận ra đây là vết đã theo dõi, quay lại và mở vết đó để giữ liền mạch lịch sử.',
@@ -302,7 +302,7 @@ export const lessons = {
     steps: [
       'Đối chiếu mã bệnh nhân và vị trí. Chọn “Chụp toàn vết” hoặc “Chụp từng phần” để mở máy ảnh.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
-      'Với vết mới, chọn “Chụp trước, bổ sung trong phiếu” nếu chưa nhập nguyên nhân và thời điểm xuất hiện. Hoàn thiện ở bước đầu của phiếu.',
+      'Với vết mới, điền nguyên nhân và ngày xuất hiện ở đầu phiếu sau khi chụp. Chọn “Tính lùi” để kiểm tra ngày theo số ngày, tuần hoặc tháng đã qua.',
       'Ảnh toàn vết đủ điều kiện được thêm vào nháp. Ảnh chính cần đủ bờ và tem. Bốn góc bổ sung có thể thiếu tem.',
       'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, di chuyển theo hình dạng vết thương. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
