@@ -1,68 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { decode } from 'jpeg-js';
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
-
-import { base64ToBytes } from '@/lib/capture/grabFrame';
-import { BAND, movement, outlinePath, type StampPreview } from '@/lib/capture/liveGuidance';
-import { smallJpeg } from '@/lib/capture/smallJpeg';
+import type { CameraReference } from '@/lib/capture/useGhostFrame';
+import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
+import type { StampPreview } from '@/lib/capture/liveGuidance';
 import { stage } from '@/theme';
 
-export type Layer = 'Mờ' | 'Đậm' | 'Viền';
-
-export function useReferenceLines(uri?: string) {
-  const [result, setResult] = useState<{ uri: string; path: string } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    if (!uri) return;
-    // A square thumbnail lives only in the view. Reject late results after a retake.
-    void smallJpeg(uri, 160, 0.9)
-      .then((bytes) => {
-        if (cancelled) return;
-        const path = bytes
-          ? outlinePath({
-              ...decode(base64ToBytes(bytes), {
-                useTArray: true,
-                maxMemoryUsageInMB: 16,
-                maxResolutionInMP: 1,
-              }),
-              channels: 4,
-            })
-          : '';
-        setResult({ uri, path });
-      })
-      .catch(() => {
-        if (!cancelled) setResult({ uri, path: '' });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [uri]);
-  return result && result.uri === uri ? result.path : null;
-}
-
-export function ReferenceBand({
-  uri,
-  edge,
-  side,
-  holding,
-  layer,
-  lines,
-}: {
-  uri: string;
-  edge: number;
-  side: number;
-  holding: boolean;
-  layer: Layer;
-  lines: string | null;
-}) {
-  const offset = side * (1 - BAND);
-  const left = !holding && edge === 2 ? offset : 0;
-  const top = !holding && edge === 3 ? offset : 0;
-  const width = !holding && edge % 2 === 0 ? side * BAND : side;
-  const height = !holding && edge % 2 === 1 ? side * BAND : side;
+export function ReferenceBand({ uri, side, reference }: { uri: string; side: number; reference: CameraReference }) {
+  const { edge, holding, path: lines, opacity, geometry } = reference;
+  const left = side * geometry.left,
+    top = side * geometry.top,
+    width = side * geometry.width,
+    height = side * geometry.height;
   const border = ['borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderTopWidth'][edge];
   return (
     <View
@@ -75,21 +25,17 @@ export function ReferenceBand({
           position: 'absolute',
           width: side,
           height: side,
-          left: !holding && edge === 0 ? -offset : 0,
-          top: !holding && edge === 1 ? -offset : 0,
+          left: -side * geometry.sourceX,
+          top: -side * geometry.sourceY,
         }}
       >
-        {layer === 'Viền' && !!lines && !holding ? (
+        {!!lines ? (
           <Svg width={side} height={side} viewBox="0 0 160 160">
             <Path d={lines} stroke={stage.bg} strokeWidth={1.6} fill="none" />
             <Path d={lines} stroke={stage.guide} strokeWidth={0.85} fill="none" />
           </Svg>
         ) : (
-          <Image
-            source={{ uri }}
-            contentFit="cover"
-            style={{ width: side, height: side, opacity: holding ? 0.75 : layer === 'Đậm' ? 0.58 : 0.3 }}
-          />
+          <Image source={{ uri }} contentFit="cover" style={{ width: side, height: side, opacity }} />
         )}
       </View>
       {!holding && <View style={[StyleSheet.absoluteFill, { borderColor: stage.marker, [border]: 2 }]} />}
@@ -102,19 +48,18 @@ const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up',
 export function LiveGuide({
   side,
   split,
-  index,
+  move,
   edge,
   progress,
   preview,
 }: {
   side: number;
   split: boolean;
-  index: number;
+  move: CameraGuidance['move'];
   edge: number;
   progress: number;
   preview: StampPreview | null;
 }) {
-  const move = movement(split, index, edge);
   const r = Math.max(14, Math.min(26, side * 0.075));
   const mid = side / 2;
   return (
@@ -134,7 +79,7 @@ export function LiveGuide({
             key={i}
             points={q.map(([x, y]) => [x * side, y * side].join(',')).join(' ')}
             fill="none"
-            stroke={preview.hint ? stage.amber : stage.marker}
+            stroke={preview.markers[i].issues.length ? stage.amber : stage.marker}
             strokeWidth={2}
           />
         ))}

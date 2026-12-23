@@ -1,5 +1,6 @@
+import { luminanceGrid } from './ghostFrame';
 import { colorGrids } from './colorGrid';
-import { inspectPreview, markerHint, type GuideSample, type StampPreview } from './liveGuidance';
+import { inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
 import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
@@ -25,11 +26,11 @@ export interface TrackedWound { detection: WoundDetection; at: number }
  * - Camera thường: lấy khung định kỳ (web đọc video, Expo Go chụp ảnh nhỏ im lặng).
  */
 export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
-  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: number) {
+  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: string, referenceUri?: string) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
   const [preview, setPreview] = useState<StampPreview | null>(null);
   const lastChart = useRef<StampPreview | null>(null);
-  const [guide, setGuide] = useState<GuideSample | null>(null);
+  const [guide, setGuide] = useState<(GuideSample & {band:Uint8Array|null}) | null>(null);
   const prior = useRef<GuideSample | null>(null);
   const lastPreview = useRef(0);
   const previous = useRef<WoundDetection | null>(null);
@@ -47,20 +48,20 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
 
     let visible = squareFrame(frame);
     // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
-    if (visible.width>=320 && visible.channels===4 && Date.now()-lastPreview.current>=900) {
+    if (visible.width>=320 && visible.channels===4 && Date.now()-lastPreview.current>=SCAN_INTERVAL) {
       lastPreview.current=Date.now();
       const raster = visible;
       const corners = colorGrids(raster);
-      const uneven = corners.some(q => readPatch(raster,q)?.bad);
-      lastChart.current = {count:corners.length, corners, at:Date.now(), hint:markerHint(corners,uneven)};
+      const uneven = corners.map(q => readPatch(raster,q)?.bad === true);
+      lastChart.current = stampPreview(corners,uneven,Date.now());
       setPreview(lastChart.current);
     }
     if (guideKey !== undefined) {
       const at=Date.now();
       const chart=lastChart.current;
-      const next=inspectPreview(visible, prior.current, at, chart && at-chart.at<1400 ? chart.corners : []);
+      const next=inspectPreview(visible, prior.current, at, chart && at-chart.at<STAMP_TTL ? chart.corners : []);
       prior.current=next;
-      setGuide(next);
+      setGuide(next ? {...next,band:luminanceGrid(visible)} : null);
     }
     if (!track) return;
     if (visible.width>120 && visible.channels===4) {
@@ -114,9 +115,9 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
         }
       }
       if (cancelled || shutter.current.locked || current !== camera.current) return;
-      const scan = Date.now()-lastPreview.current>=900;
+      const scan = Date.now()-lastPreview.current>=SCAN_INTERVAL;
       const frame = await grabFrame(current,scan);
-      if (frame && !cancelled && !shutter.current.locked) accept(frame);
+      if (frame && !cancelled && current === camera.current && !shutter.current.locked) accept(frame);
     };
     const loop = async () => {
       await Promise.resolve();
@@ -134,7 +135,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     };
     void loop();
     return () => { cancelled = true; };
-  }, [accept, active, camera, mode, shutter, view.height, view.width]);
+  }, [accept, active, camera, mode, shutter, view.height, view.width, referenceUri]);
 
   return { waitForIdle, guide: active ? guide : null, preview: active ? preview : null, tracked: active ? tracked : null, pushBase64Frame };
 }
