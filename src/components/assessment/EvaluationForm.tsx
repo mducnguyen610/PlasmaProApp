@@ -20,7 +20,7 @@ import { Text } from '@/components/Text';
 import { BottomActionBar, boxText, Button, Card, Chip, Choices, Field, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/Onset';
-import { parseOnset, onsetText } from '@/lib/woundSites';
+import { readOnset, onsetText } from '@/lib/woundSites';
 import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
   aiArea, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
@@ -152,7 +152,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [cd, setCd] = useState<CriteriaDraft>(() => {
     const { entries, ...rest } = init.cd;
     const clean = { ...rest, entries:{...entries} };
-    if (pending?.completeWound) clean.newWound ??= { cause: {}, onset: '' };
+    if (pending?.completeWound && !clean.newWound) {
+      const w = pending.preview.data.wounds.find(x=>x.id===pending.preview.woundId);
+      clean.newWound = {cause:w?.cause ? {group:w.cause.group,subtype:w.cause.subtype} : {},
+        onset:w?.onsetDate?.length===10 ? w.onsetDate.split('-').reverse().join('/') : ''};
+    }
     delete clean.followUp;
     delete clean.reviewDate;
     const previous = pending?.preview.data.images.find(i => i.id === pending.preview.imageId);
@@ -250,7 +254,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     else problems.unshift({group:'size', criterionId:'size-area', message});
   }
   const intake = pending?.completeWound ? cd.newWound : undefined;
-  const onset = parseOnset(intake?.onset ?? '', today);
+  const onset = readOnset(intake?.onset ?? '', today,intake?.onsetUnknown);
   const intakeError = intake ? causeProblem(intake.cause) ?? onset.error : null;
   if (intakeError) problems.unshift({ group: pages[0].groups[0], criterionId: null, message: intakeError });
   const warn = showErrors || step === REVIEW;
@@ -896,7 +900,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {dirty ? <Text testID="nhap-chua-luu" style={{ color: C.amber, fontSize: T.caption }}>Chưa lưu thay đổi</Text>
                 : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{savedLabel(savedAt, nowIso)}</Text> : null}
             </View>
-            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: narrow ? T.body : T.titleM }}>{tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
+            {page ? <Text testID="ten-nhom" accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: narrow ? T.body : T.titleM }}>{step===0 && intake ? 'Vết thương mới' : tiered && page.groups.includes('exudate') ? 'Dịch tiết và da quanh vết' : page.title}</Text> : null}
           </View>
           {image && page && !page.groups.includes('size') ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={() => setPhotoOpen(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="images-outline" size={23} color={C.primary} />
@@ -922,14 +926,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === 0 && intake && <Card>
-        <Text style={{color:C.text,fontWeight:'700'}}>Thông tin vết thương mới</Text>
         <CausePicker value={intake.cause} onChange={cause => setCd({...cd, newWound:{...intake,cause}})} />
-        <Onset onset={intake.onset} setOnset={value => setCd({...cd,newWound:{...intake,onset:value}})} />
+        <Onset onset={intake.onset} unknown={!!intake.onsetUnknown} setOnset={(value,onsetUnknown) => setCd({...cd,newWound:{...intake,onset:value,onsetUnknown}})} />
         {warn && intakeError && <Text accessibilityRole="alert" style={{color:C.red}}>{intakeError}</Text>}
       </Card>}
       {step === REVIEW && intake && <Card>
-        <Muted>{intakeError ?? causeText({group:intake.cause.group!, subtype:intake.cause.subtype ?? null, confirmation:intake.cause.confirmation!})}</Muted>
-        <Muted>{`Thời điểm xuất hiện · ${onsetText(onset.value ?? undefined)}`}</Muted>
+        <Muted>{causeProblem(intake.cause) ?? causeText({group:intake.cause.group!, subtype:intake.cause.subtype ?? null})}</Muted>
+        <Muted>{`Ngày xuất hiện · ${onset.error ?? (intake.onsetUnknown?'Không rõ ngày':onsetText(onset.value))}`}</Muted>
         <TextLink label="Sửa thông tin vết thương" onPress={() => void goTo(0)} />
       </Card>}
       {step === REVIEW ? review() : stepBody()}

@@ -59,7 +59,7 @@ export interface CriteriaDraft {
   /** Chỉ dành cho nháp chụp từng phần, kể cả khi chưa nhập xong. */
   independent?: { areaText: string; method: string; confirmedAt?: string };
   /** Thông tin vết mới nhập sau buồng chụp. Chỉ lưu chính thức trên hồ sơ vết. */
-  newWound?: { cause: Partial<Pick<import('./clinicalCatalog').WoundCause, 'group' | 'subtype' | 'confirmation'>>; onset: string };
+  newWound?: { cause: Partial<Pick<import('./clinicalCatalog').WoundCause, 'group' | 'subtype'>>; onset: string; onsetUnknown?: boolean };
   /** Phiên bản danh mục lúc mở phiếu; giữ nguyên tới khi lưu. */
   version: number;
   /** Bước đang làm (0..5) hoặc 6 = Xem lại. Mở lại nháp tiếp tục đúng bước. */

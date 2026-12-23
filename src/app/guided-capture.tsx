@@ -53,8 +53,8 @@ import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, STEP_LABEL, resumeMarkStep, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
 import { missingText } from '@/lib/draftImages';
 import { captureDraftVisit, addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
-import { woundLocationProblem, woundShortName } from '@/lib/woundLocation';
-import { naturalLocation, onsetText, parseOnset } from '@/lib/woundSites';
+import { woundLocationText, woundLocationProblem, woundShortName } from '@/lib/woundLocation';
+import { onsetText, readOnset } from '@/lib/woundSites';
 import { causeProblem, causeText, locationProblem, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type AssessmentField, type LocationCode, type RegionCode, type SideCode, type SiteCode } from '@/lib/clinicalCatalog';
 import { deviceWarnings, readingText, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
@@ -532,7 +532,7 @@ export default function CaptureFlow() {
 
   const visitText = editIm ? imageSourceLine(editIm, data.visits ?? []) : '';
   // 15/12/2026: khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003 · VT02" (mã thật của hồ sơ; vết mới ghi mã sẽ cấp khi lưu).
-  const placeName = flow === 'B' ? woundShortName(w!) : locationProblem(loc) ? 'Chưa chọn vị trí' : naturalLocation(loc as LocationCode, locDetail);
+  const placeName = flow === 'B' ? woundShortName(w!) : locationProblem(loc) ? 'Chưa chọn vị trí' : woundShortName({locationCode:loc as LocationCode, location:woundLocationText(loc as LocationCode,locDetail)});
   const patientCode = flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : newCode;
   const paramCause = flow === 'A' && ng && !causeProblem({ group: ng, subtype: ngc ?? null, confirmation: xn }) ? { group: ng as CauseGroupCode, subtype: (ngc ?? null) as CauseSubtypeCode | null, confirmation: xn as CauseConfirmationCode } : undefined;
   const idLine = `${patientCode} · ${woundCode}${flow === 'A' ? ' (vết thương mới)' : ''}`;
@@ -1123,7 +1123,7 @@ export default function CaptureFlow() {
         if (!sections && key === measuredKey) confirmDanger('Chụp lại ảnh đo?', 'Thay ảnh đo sẽ xóa số đo, vùng mô và phiếu nháp gắn với ảnh cũ.', start, 'Chụp lại', 'Giữ ảnh');
         else start();
       },
-      completeWound: assessment.input.wound.kind === 'new' && !assessment.input.wound.cause,
+      completeWound: assessment.input.wound.kind === 'new',
       unmeasured: sections ? noMeasure && !indep : !!unavailableReason.trim(), preview: assessment.preview, criteria: assessment.criteria, pause: leave,
       persist: async criteria => {
         const dr = shotRef.current;
@@ -1162,13 +1162,14 @@ export default function CaptureFlow() {
           input.independentArea = reading.value;
         }
         const intake = dr.annotation?.criteria?.newWound;
-        if (input.wound.kind === 'new' && !input.wound.cause) {
-          const onset = parseOnset(intake?.onset ?? '', todayIso());
+        if (input.wound.kind === 'new') {
+          const onset = readOnset(intake?.onset ?? '', todayIso(),intake?.onsetUnknown);
           const issue = causeProblem(intake?.cause) ?? onset.error;
           if (!intake || issue) throw new Error(issue ?? 'Hoàn thiện thông tin vết thương.');
-          const {group, subtype, confirmation} = intake.cause;
-          const wound = {...input.wound, cause: {group:group!, subtype:subtype ?? null, confirmation:confirmation!},
-            ...(onset.value ? {onsetDate:onset.value} : {})};
+          const {group, subtype} = intake.cause;
+          const wound = {kind:'new' as const, locationCode:input.wound.locationCode, locationDetail:input.wound.locationDetail,
+            cause: {group:group!, subtype:subtype ?? null},
+            ...(onset.value ? {onsetDate:onset.value} : {onsetUnknown:true})};
           const result = await saveCaptureRecord({...input,wound}, dr);
           setSaved(true);
           return result;
@@ -1658,7 +1659,7 @@ export default function CaptureFlow() {
             <Muted>Nguồn ảnh và thời điểm chụp được giữ nguyên.</Muted>
           </Card> : null}
           {!editing ? <View testID="tom-tat-danh-gia" style={{ gap: 6 }}>
-            <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : paramCause ? causeText(paramCause) : 'Chưa ghi, bổ sung ở hồ sơ vết'} />
+            <InfoRow label="Nguyên nhân" value={flow === 'B' ? `${causeText(w!.cause)} (từ hồ sơ vết)` : paramCause ? causeText(paramCause) : 'Bổ sung ở đầu phiếu đánh giá'} />
             {flow === 'A' ? <InfoRow label="Thời điểm xuất hiện" value={onsetText(kp)} /> : null}
             <Muted>Sau khi lưu bộ ảnh và nhãn, ứng dụng sẽ mở phiếu đánh giá.</Muted>
           </View> : null}

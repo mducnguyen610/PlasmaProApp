@@ -123,10 +123,11 @@ export interface Wound {
   /** Các lần ghi nguyên nhân trước đó (chỉ thêm), để sửa nguyên nhân không làm mất lịch sử. */
   causeHistory?: WoundCause[];
   /**
-   * 16/12/2026: thời điểm xuất hiện vết thương nếu biết: yyyy-mm-dd hoặc yyyy-mm (chỉ biết tháng). Trống là không rõ.
+   * Ngày xuất hiện yyyy-mm-dd. Giữ yyyy-mm của hồ sơ cũ. onsetUnknown chỉ bật khi bác sĩ chọn không rõ.
    * Khác startDate (ngày bắt đầu theo dõi trong ứng dụng).
    */
   onsetDate?: string;
+  onsetUnknown?: boolean;
   onsetHistory?: { before?: string; after?: string; by: string; at: string }[];
 }
 
