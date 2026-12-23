@@ -45,7 +45,7 @@ export function detectedMode(mode: Framing['mode'], count: number): Framing['mod
 export function quickFrame(c: CaptureMetadata, scope: Framing['mode'], candidates: Quad[]): Framing | null {
   const mode = detectedMode(scope, candidates.length);
   const q = c.quality;
-  if (candidates.length !== requiredStamps(mode) || c.imageSource !== 'live_camera' ||
+  if ((mode === 'sections' ? candidates.length < 2 : candidates.length !== requiredStamps(mode)) || c.imageSource !== 'live_camera' ||
       !q.metrics || q.sharpness === 'warn' || q.sharpness === 'fail') return null;
   const frame = { mode, whole: mode !== 'sections', stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
   return framingProblem(frame, c.width, c.height) ? null : frame;
@@ -87,17 +87,13 @@ export function alternativePhoto(main: CaptureMetadata, others: CaptureMetadata[
 
 export function protocolProblem(caps: CaptureMetadata[]) {
   if (caps.length !== ANGLES.length) return 'Cần đủ 5 ảnh trước khi lưu.';
-  for (const [i,c] of caps.entries()) {
+  for (const c of caps) {
     if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
     if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
     if (c.framing.whole !== caps[0].framing?.whole) return 'Chế độ chụp không đồng nhất.';
     if (c.framing.mode === 'sections' && (c.automaticMeasurement?.areaCm2 != null || c.wound?.areaCm2 != null || c.manualReference?.areaCm2 != null))
       return 'Không ghi diện tích toàn vết từ ảnh từng phần.';
-    if (c.referenceOnly) {
-      if (i === 0 || !c.framing.whole || c.framing.mode !== 'standard' || c.framing.stamps?.length !== 0)
-        return 'Ảnh tham khảo thiếu tem không dùng để đo.';
-      continue;
-    }
+    if (c.referenceOnly) return 'Ảnh thiếu tem. Chụp lại ảnh này trước khi lưu.';
     const issue = framingProblem(c.framing, c.width, c.height);
     if (issue) return issue;
   }

@@ -43,8 +43,8 @@ async function run() {
       './tempPhoto': { discardTempPhoto: async uris => deleted.push(...uris) },
       './seedContour': {},
       './stampDetect': {},
-      './colorGrid': { colorGrids: () => [] },
-      './stampColor': { correctPixels() {}, calibrateColor: () => ({ status: 'unavailable' }) },
+      './colorGrid': { readCharts: () => [] },
+      './stampColor': { correctPixels() {}, fitSamples: () => ({ status: 'unavailable' }) },
       './quality': { evaluateCandidates: () => true, unknownQuality: () => false },
       './woundDetect': { detectWound: () => true },
       'jpeg-js': { decode() {

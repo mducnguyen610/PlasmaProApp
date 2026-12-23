@@ -47,14 +47,14 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | --- | --- | --- |
 | Chụp ảnh | Vị trí, mã bệnh nhân, mã vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng bộ | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
-| Kiểm tra ảnh | Phạm vi và tem | Xác nhận trọn bờ và đủ tem. Cho phép chỉnh góc thủ công hoặc chụp lại. |
+| Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
-Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Kiểm tra từng tem ở chế độ phóng to.
+Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Khi thiếu tem, cho phép kéo, phóng ảnh và chọn vùng để ứng dụng dò lại trên ảnh đã chụp. Giữ tem đã nhận diện được. Không yêu cầu bác sĩ chỉnh góc hoặc hiệu chuẩn màu.
 
-- Chụp toàn vết ở 5 góc. Mỗi ảnh thấy trọn bờ và đủ số tem đã chọn. Sau hiệu chuẩn, chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô. Nếu không thể xác định mô, phải ghi rõ lý do. Không gán tỷ lệ bằng 0 khi thiếu nhãn.
+- Chụp toàn vết ở 5 góc. Mỗi ảnh thấy trọn bờ và một hoặc hai tem. Sau hiệu chuẩn, chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô. Nếu không thể xác định mô, phải ghi rõ lý do. Không gán tỷ lệ bằng 0 khi thiếu nhãn.
 - Chụp 5 phần chồng lấn. Mỗi phần thấy ít nhất 2 tem riêng biệt. Xác nhận lần lượt 4 cặp liền kề rồi xác nhận độ phủ cả bộ. Khi thay ảnh, kiểm tra lại các cặp có ảnh vừa thay. Chỉ nhận số đo độc lập toàn vết nếu có. Chuyển sang phiếu để đánh giá mô.
 
 Ghi góc chụp hoặc phần cần chụp dưới từng ô. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
@@ -65,7 +65,7 @@ Cố định “Đo lại” và “Xác nhận diện tích” ở cuối bư�
 
 - Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
-- Đặt công cụ dưới ảnh. Tại Hiệu chuẩn và Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
+- Đặt công cụ dưới ảnh. Tại Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
 
 ### Vị trí nút thao tác
 

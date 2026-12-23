@@ -9,7 +9,7 @@ function load(file) {
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(name), mod, mod.exports);
+  new Function('require', 'module', 'exports', code)(name => load(path.resolve(path.dirname(full), name)), mod, mod.exports);
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -159,4 +159,27 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
   criteria.results = [];
   assert.equal(selectedName(d,im,'assessment'),null);
   console.log('PASS 25 tiêu chí, tên ZIP/CSV/JSON, đổi phiếu, thiếu dữ liệu và quyền riêng tư');
+}
+
+{
+  const readings = Array.from({length:5},(_,i)=>({
+    detector:'plasma-grid-v1', method:i%2?'assisted':'automatic',
+    crop:{originX:0,originY:0,width:640,height:480},rasterSize:[640,480],
+    centers:Array.from({length:9},(_,j)=>[j/10,0.5]), samples:Array.from({length:9},(_,j)=>[i,j,111]),
+    corners:[[0,0],[.5,0],[.5,.5],[0,.5]],bad:true,note:'PRIVATE_NOTE',
+  }));
+  const images=readings.map((r,i)=>({...image,id:'test'+i,capture:{...capture,framing:{
+    mode:'standard',whole:true,stamps:[r.corners],readings:[r],color:{version:'plasma15-srgb-1',status:'unavailable',reason:'quality'}
+  }}}));
+  const exported=researchCaptureMetadata(JSON.parse(JSON.stringify(images)));
+  assert.equal(exported.length,5);
+  exported.forEach(({capture},i)=>{
+    const meta=capture.color_calibration;
+    assert.equal(meta.reference_srgb_hex.length,9);
+    assert.equal(meta.reason,'quality');
+    assert.deepEqual(meta.readings[0].samples_rgb8,readings[i].samples);
+    assert.deepEqual(meta.readings[0].centers,readings[i].centers);
+    assert.equal(meta.readings[0].method,readings[i].method);
+    assert.ok(!JSON.stringify(meta).includes('PRIVATE_NOTE'));
+  });
 }

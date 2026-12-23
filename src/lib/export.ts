@@ -104,6 +104,8 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'tissue_regions = [{region_id, tissue_code, polygon}] chi khi phien ban hien tai da duoc bac si xac nhan (null neu nhap hoac chua gan).',
       'polygon la toa do 0..1 theo anh goc: x_px = x * image_width, y_px = y * image_height. Ve cac da giac theo thu tu de dung lai mat na (vung sau de vung truoc).',
       'tissue-codes.json: bang ma mo. Dich tiet, dau hieu nhiem trung o phieu danh gia, khong phai vung.',
+      'color_calibration.readings lưu từng tem 15 mm. method là automatic hoặc assisted. corners và centers là tọa độ 0..1 trên ảnh lưu. crop_px là [x,y,rộng,cao] theo pixel.',
+      'samples_rgb8 và reference_srgb_hex theo thứ tự A1 đến C3. quality_flag=true khi mẫu có vấn đề. Khi status=unavailable, chỉ dùng dữ liệu để kiểm tra lại. Ma trận ước tính chưa được kiểm chứng.',
       'capture-quality.json: nguon anh, ROI, chat luong thu nghiem va so do tham chieu; khong co ID thiet bi/bac si, thoi gian hay ghi chu tu do.',
       'automatic_area_cm2: uoc luong AR (vung khoanh theo mau + khoang cach + noi tham so camera), CHUA KIEM CHUNG; null neu khong co AR. Nhan chuan la area_reference_cm2 do bac si xac nhan. Nhan synthetic_demo chi la du lieu mo phong.',
       `Xuat luc: ${new Date().toISOString()}`,

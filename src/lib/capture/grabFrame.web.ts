@@ -8,12 +8,12 @@ export function base64ToBytes(base64: string): Uint8Array {
 }
 
 // Trình duyệt: đọc thẳng khung từ thẻ video của camera.
-export async function grabFrame(_camera: unknown): Promise<SmallFrame | null> {
+export async function grabFrame(_camera: unknown, forChart = false): Promise<SmallFrame | null> {
   const video = document.querySelector('video');
   if (!video || video.readyState < 2 || !video.videoWidth) return null;
   const canvas = document.createElement('canvas');
-  canvas.width = 120;
-  canvas.height = Math.round(120 * video.videoHeight / video.videoWidth);
+  canvas.width = forChart ? 512 : 120;
+  canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   // Camera trước/webcam được hiển thị lật gương; lật khung theo đúng hình người dùng thấy.

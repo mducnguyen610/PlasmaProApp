@@ -1,14 +1,14 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { detectStamp, type StampResult } from './stampDetect';
-import type { Quad } from '../stampCalibration';
-import { colorGrids } from './colorGrid';
-import { calibrateColor, type Raster } from './stampColor';
+import { readCharts, type Crop } from './colorGrid';
+import { fitSamples, type Raster } from './stampColor';
 import { discardTempPhoto } from './tempPhoto';
 
-async function withRaster<T>(uri: string, w: number, h: number, processRaster: (raster: Raster) => T): Promise<T> {
+async function withRaster<T>(uri: string, w: number, h: number, processRaster: (raster: Raster) => T, region?: Crop): Promise<T> {
   const context = ImageManipulator.manipulate(uri);
   try {
+    if (region) { context.crop(region); w=region.width; h=region.height; }
     if (Math.max(w, h) > 800) context.resize(w >= h ? { width: 800 } : { height: 800 });
     const image = await context.renderAsync();
     try {
@@ -34,9 +34,9 @@ export function readStamp(uri: string, w: number, h: number): Promise<StampResul
   return withRaster(uri, w, h, (image) => detectStamp(image.data, image.width, image.height));
 }
 
-export function readColorStamps(uri: string, w: number, h: number, manual?: Quad[]) {
-  return withRaster(uri, w, h, (image) => {
-    const stamps = manual ?? colorGrids(image);
-    return { stamps, color: calibrateColor(image, stamps) };
-  });
+export function readColorStamps(uri: string, w: number, h: number, region?: Crop) {
+  return withRaster(uri, w, h, image => {
+    const readings = readCharts(image,w,h,region);
+    return { readings, stamps:readings.map(r=>r.corners), color:fitSamples(readings) };
+  }, region);
 }

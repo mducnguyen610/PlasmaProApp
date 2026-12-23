@@ -3,19 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Svg, { G, Circle, Ellipse, Polygon, Rect, Text as NumberLabel } from 'react-native-svg';
 import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
-import { ManualStampEditor } from './ManualStampEditor';
+import { ZoomSurface } from './PhotoSet';
+import { stampCrop, type StampReading } from '@/lib/capture/colorGrid';
 import { Text } from '@/components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { readColorStamps } from '@/lib/capture/readStamp';
-import { noColor, STAMP_SRGB } from '@/lib/capture/stampColor';
+import { fitSamples, STAMP_SRGB } from '@/lib/capture/stampColor';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
-import { CheckRow } from './CheckRow';
-import { PartPair } from './CoverageReview';
 import type { CaptureShot } from '@/lib/types';
-import { distinct, framingProblem, requiredStamps } from '@/lib/capture/protocol';
+import { distinct, quickFrame } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
 import type { Point } from '@/lib/photoMarks';
-import { orderCorners, quadProblem, type Quad } from '@/lib/stampCalibration';
+import { type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
 function ChartIcon() {
@@ -79,83 +78,80 @@ export function PreparePhoto({ start, first }: { first: boolean; start: (mode: F
 
 const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4) as Point;
 
-export function FramingReview({ similarIndex = -1, uri, width, height, mode, candidates, existing, detailed, accept, retake, adjacent, position = 0, replacing }: {
-  adjacent?: {shot:CaptureShot; index:number}[]; similarIndex?: number; position?: number; replacing?: boolean;
-  uri: string; width: number; height: number; mode: Framing['mode']; candidates: Quad[]; existing?: Framing; detailed?: boolean;
-  accept: (framing: Framing, overlap?: boolean) => void; retake?: () => void;
+export function StampRetry({shot,mode,initial,accept,retake,position}: {
+  shot: CaptureShot; mode: Framing['mode']; initial: StampReading[]; position:number;
+  accept: (framing: Framing) => void; retake: () => void;
 }) {
-  const [reading,setReading]=useState(false);
-  const active=useRef(true);
+  const {uri,width,height} = shot;
+  const [known,keep] = useState(() => mode==='sections' && initial.length===1 ? initial : []);
+  const [reading,setReading] = useState(false);
+  const [error,setError] = useState('');
+  const active = useRef(true);
+  const lock = useRef(false);
+  const selection = useRef({scale:1,x:0,y:0});
+  const win = useWindowDimensions();
+  const side = Math.min(win.width-64,Math.max(158,win.height-420),360);
   useEffect(()=>{active.current=true;return ()=>{active.current=false;};},[]);
-  const count = requiredStamps(mode);
-  const [quads,setQuads] = useState<Quad[]>(()=>candidates.slice(0,count).map(q=>orderCorners(q,width,height)));
-  const [index, setIndex] = useState<number | null>(null);
-  const [points,setPoints] = useState<Point[]>([]);
-  const [overlap, setOverlap] = useState(false);
-  const [side,setSide] = useState(0);
-  const begin = (i: number, all = quads) => { setPoints(all[i] ?? []); setIndex(i); };
-  if (index !== null) {
-    const error = quadProblem(points,width,height) ??
-      (quads.some((q,i) => i !== index && !distinct(q,points)) ? 'Đã chọn trùng tem. Hãy chọn tem khác.' : null);
-    return <ScrollView key={index} contentContainerStyle={{gap:space.s}}>
-      <SectionTitle>{index ? 'Tem 2 · Đối chiếu' : 'Tem 1 · Hiệu chuẩn'}</SectionTitle>
-      <ManualStampEditor key={index} uri={uri} width={width} height={height} focus={quads[index] ? center(quads[index]) : undefined} corners={points} onCorners={setPoints} />
-      {error && points.length === 4 && <Muted>{error}</Muted>}
-      <Button label={'Xác nhận tem ' + (index+1)} disabled={!!error} onPress={() => {
-        const next = quads.slice();
-        next[index] = orderCorners(points,width,height);
-        setQuads(next);
-        if (next.length < count) begin(next.length,next);
-        else setIndex(null);
-      }} />
-      <Button label="Về toàn ảnh" variant="ghost" onPress={() => setIndex(null)} />
-    </ScrollView>;
-  }
-  const parts = mode === 'sections';
-  const framing: Framing = { mode, whole: !parts, stamps: quads };
-  const problem = framingProblem(framing,width,height);
-  const confirm = async () => {
-    if (reading || problem) return;
-    if (existing?.color && JSON.stringify(existing.stamps)===JSON.stringify(quads)) return accept(existing,overlap);
-    setReading(true);
-    const {color}=await readColorStamps(uri,width,height,quads).catch(()=>({color:noColor('error')}));
-    if (!active.current) return;
-    setReading(false);
-    accept({...framing,color},overlap);
+  const retry = async () => {
+    if(lock.current) return;
+    const region=stampCrop(width,height,side,selection.current);
+    if(!region) {setError('Đưa trọn tem vào khung.');return;}
+    lock.current=true; setReading(true); setError('');
+    try {
+      const found=await readColorStamps(uri,width,height,region);
+      if (!active.current) return;
+      const fresh=found.readings.filter(r=>known.every(k=>distinct(k.corners,r.corners)));
+      if (!fresh.length) {
+        setError(found.readings.length?'Đã nhận diện tem này. Chọn tem còn lại.':'Chưa tìm thấy tem. Chỉnh khung hoặc chụp lại.');
+        return;
+      }
+      const readings=[...known,...fresh];
+      if(mode==='sections' && readings.length===1) { keep(readings); return; }
+      const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners));
+      if(!frame) { setError('Chọn riêng một tem rõ đủ bốn góc hoặc chụp lại.');return; }
+      accept({...frame,readings,color:fitSamples(readings)});
+    } catch { if(active.current) setError('Không đọc được ảnh. Thử lại hoặc chụp lại.'); }
+    finally { lock.current=false; if(active.current) setReading(false); }
   };
-  const neighbor=adjacent?.[side];
-  const part={uri,width,height};
-  const action=detailed?(count===2?'Xác nhận hai tem':'Xác nhận tem'):parts?'Dùng phần này':'Dùng ảnh này';
+  return <ScrollView contentContainerStyle={{gap:space.s,paddingBottom:space.m}}>
+    <SectionTitle>{`Ảnh ${position+1}/5 · ${known.length?'Đã tìm thấy 1/2 tem':'Chưa nhận diện đủ tem'}`}</SectionTitle>
+    <Muted>{known.length?'Đưa tem còn lại vào khung.':'Đưa trọn một tem vào khung.'} Phóng ảnh rồi chạm vào tâm tem hoặc kéo ảnh.</Muted>
+    <View style={{width:side,height:side+48,alignSelf:'center'}} pointerEvents={reading?'none':'auto'}>
+      <ZoomSurface key={side} selectionRef={selection} testID="chon-vung-tem" controls>
+        <Image draggable={false} pointerEvents="none" source={{uri}} contentFit="contain" style={{width:side,height:side}}/>
+        {known.map((r,i)=>{
+          const scale=side/Math.max(width,height);
+          const points=r.corners.map(([x,y])=>[side/2+(x-.5)*width*scale,side/2+(y-.5)*height*scale].join(',')).join(' ');
+          return <Svg key={i} pointerEvents="none" width={side} height={side} style={{position:'absolute'}}>
+            <Polygon points={points} stroke={stage.accent} strokeWidth={2} fill="none"/>
+          </Svg>;
+        })}
+      </ZoomSurface>
+      <View pointerEvents="none" style={{position:'absolute',left:side/4,top:side/4,width:side/2,height:side/2,borderWidth:2,borderColor:stage.guide}}/>
+    </View>
+    {!!error && <Text accessibilityRole="alert" style={{color:stage.amber}}>{error}</Text>}
+    <Button label={reading?'Đang tìm tem…':'Nhận diện lại'} disabled={reading} onPress={retry}/>
+    <Button variant="secondary" label="Chụp lại" disabled={reading} onPress={retake}/>
+  </ScrollView>;
+}
+
+export function FramingReview({uri,width,height,existing,accept,retake}: {
+  uri:string; width:number; height:number; existing:Framing; accept:(framing:Framing)=>void; retake?:()=>void;
+}) {
   return <>
-    <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
-      {replacing && <Muted>{`Chỉ thay ảnh ${position+1} khi xác nhận ảnh mới.`}</Muted>}
-      {neighbor && parts && <>
-        <SectionTitle>Hai phần có vùng chung?</SectionTitle>
-        <PartPair first={neighbor.index<position?neighbor.shot:part} second={neighbor.index<position?part:neighbor.shot} index={Math.min(position,neighbor.index)} />
-        {adjacent && adjacent.length>1 && <Button variant="secondary" label={side?'So với phần trước':'So với phần sau'} onPress={()=>setSide(side?0:1)}/>}
-      </>}
-      {neighbor && parts && !replacing && <CheckRow label={`Phần ${position} và ${position+1} có vùng chung`}
-        on={overlap} onPress={() => setOverlap(!overlap)} />}
-      {!neighbor && <SectionTitle>{detailed?'Ảnh đại diện':parts?`Phần ${position+1}/5`:`Ảnh ${position+1}/5`}</SectionTitle>}
-      {similarIndex>=0 && <Text accessibilityRole="alert" testID="anh-tuong-tu" style={{color:stage.amber,fontWeight:'600'}}>
-        {parts ? `Ảnh gần giống phần ${similarIndex+1}. Kiểm tra đã lấy thêm vùng mới.` : `Ảnh gần giống ảnh ${similarIndex+1}. Kiểm tra lại góc chụp.`}
-      </Text>}
-      <StampView uri={uri} ratio={width/height} quads={quads} compact={detailed || !!neighbor} />
-      {problem ? <Text accessibilityRole="alert" style={{color:stage.amber}}>{problem}</Text> : <>
-        <Muted>{detailed?'Kiểm tra bốn góc mỗi khung vàng trước khi xác nhận.':parts?'Kiểm tra hai tem và phần bờ vừa chụp.':'Kiểm tra toàn bộ bờ và khung vàng quanh từng tem.'}</Muted>
-        {candidates.length>count && <Muted>Ảnh có nhiều vùng giống tem. Kiểm tra các tem được đánh số.</Muted>}
-      </>}
-      {!problem && <View style={{flexDirection:'row',gap:space.s}}>
-        {quads.map((q,i)=><View key={i} style={{flex:1,gap:space.s}}>
-          {detailed && <StampView uri={uri} ratio={width/height} quads={quads} focus={q} />}
-          <Button label={`Chỉnh tem ${i+1}`} disabled={reading} variant="secondary" onPress={()=>begin(i)} />
+    <ScrollView contentContainerStyle={{gap:space.s}}>
+      <SectionTitle>Ảnh đại diện</SectionTitle>
+      <StampView uri={uri} ratio={width/height} quads={existing.stamps} compact/>
+      <Muted>Ứng dụng đã xác định vị trí tem. Nếu khung lệch, hãy chụp lại.</Muted>
+      <View style={{flexDirection:'row',gap:space.s}}>
+        {existing.stamps.map((q,i)=><View key={i} style={{flex:1}}>
+          <StampView uri={uri} ratio={width/height} quads={existing.stamps} focus={q}/>
         </View>)}
-      </View>}
+      </View>
     </ScrollView>
     <BottomActionBar>
-      {retake && <Button variant="secondary" label="Chụp lại" disabled={reading} onPress={retake}/>}
-      {problem ? <Button label="Xác định tem thủ công" onPress={()=>begin(0)}/> :
-        <Button label={reading?"Đang đọc màu tem…":action} disabled={reading} onPress={confirm} />}
+      {retake && <Button variant="secondary" label="Chụp lại" onPress={retake}/>}
+      <Button label="Tiếp tục" onPress={()=>accept(existing)}/>
     </BottomActionBar>
   </>;
 }

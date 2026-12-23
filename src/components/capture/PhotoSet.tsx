@@ -1,7 +1,7 @@
 /** Dải ảnh và chế độ xem từng ảnh dùng chung trong buồng chụp và bước chọn ảnh đại diện. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, useWindowDimensions, type GestureResponderEvent, Pressable, View } from 'react-native';
 
 import { useInk } from '@/components/surface';
@@ -93,10 +93,12 @@ export function ShotPreview({ photo, title, onSwipe }: {
   </View>;
 }
 
-export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted }: {
+export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted, selectionRef }: {
+  selectionRef?: { current: {scale:number;x:number;y:number} };
   children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean; fitted?: boolean; onTap?: () => void;
 }) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  useEffect(() => { if (selectionRef) selectionRef.current = view; }, [selectionRef, view]);
   const bounds = useRef({ width: 0, height: 0 });
   const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
   const moved = useRef(false);
@@ -111,12 +113,12 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
       start.current = { ...view, px: a.pageX, py: a.pageY, distance, pinch: !!distance || (!begin && base.pinch) };
       return;
     }
-    const scale = distance ? Math.max(1, Math.min(4, base.scale * distance / base.distance)) : base.scale;
+    const scale = distance ? Math.max(1, Math.min(selectionRef ? 12 : 4, base.scale * distance / base.distance)) : base.scale;
     const clamp = (offset: number, size: number) => {
-      const max = size * (scale - 1) / 2;
+      const max = size * (scale - (selectionRef ? 0 : 1)) / 2;
       return Math.max(-max, Math.min(max, offset));
     };
-    if (distance || scale > 1) setView({
+    if (selectionRef || distance || scale > 1) setView({
       scale, x: clamp(base.x + (distance ? 0 : a.pageX - base.px), bounds.current.width),
       y: clamp(base.y + (distance ? 0 : a.pageY - base.py), bounds.current.height),
     });
@@ -127,16 +129,25 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
     accessibilityRole={onTap ? 'button' : undefined} accessibilityLabel={onTap ? 'Ẩn hoặc hiện điều khiển' : undefined}
     onAccessibilityTap={onTap}
     onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}
-    onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
+    onResponderTerminationRequest={selectionRef ? () => false : undefined} onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
     onResponderMove={(e) => move(e)} onResponderRelease={(e) => {
       const base = start.current;
       const end = e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent;
       const dx = end.pageX - base.px;
       const dy = end.pageY - base.py;
-      if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) onTap?.();
+      if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) {
+        if (selectionRef) {
+          const {width,height}=bounds.current;
+          const center=(offset:number,at:number,size:number)=>{
+            const limit=size*base.scale/2;
+            return Math.max(-limit,Math.min(limit,offset+size/2-at));
+          };
+          setView({scale:base.scale,x:center(base.x,end.locationX,width),y:center(base.y,end.locationY,height)});
+        } else onTap?.();
+      }
       if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) onSwipe?.(dx < 0 ? 1 : -1);
     }}>
-    <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
+    <View pointerEvents={selectionRef?'none':undefined} style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
       transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }}>{children}</View>
     </View>
     {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
