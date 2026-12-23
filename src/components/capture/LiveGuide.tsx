@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path, Polygon } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
 import type { CameraReference } from '@/lib/capture/useGhostFrame';
 import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
 import type { StampPreview } from '@/lib/capture/liveGuidance';
@@ -13,7 +13,9 @@ export function ReferenceBand({ uri, side, reference }: { uri: string; side: num
     top = side * geometry.top,
     width = side * geometry.width,
     height = side * geometry.height;
-  const border = ['borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderTopWidth'][edge];
+  // Trace the inside edge without scaling the previous photograph.
+  const vertical = edge === 0 || edge === 2;
+  const boundary = edge === 0 ? width - 1 : edge === 1 ? height - 1 : 1;
   return (
     <View
       pointerEvents="none"
@@ -38,7 +40,17 @@ export function ReferenceBand({ uri, side, reference }: { uri: string; side: num
           <Image source={{ uri }} contentFit="cover" style={{ width: side, height: side, opacity }} />
         )}
       </View>
-      {!holding && <View style={[StyleSheet.absoluteFill, { borderColor: stage.marker, [border]: 2 }]} />}
+      {!holding && (
+        <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+          <Rect width={width} height={height} fill={stage.marker} opacity={0.1} />
+          <Line x1={vertical ? boundary : 0} y1={vertical ? 0 : boundary}
+            x2={vertical ? boundary : width} y2={vertical ? height : boundary}
+            stroke={stage.underlay} strokeWidth={3} />
+          <Line x1={vertical ? boundary : 0} y1={vertical ? 0 : boundary}
+            x2={vertical ? boundary : width} y2={vertical ? height : boundary}
+            stroke={stage.marker} strokeWidth={2} strokeDasharray={[7, 4]} />
+        </Svg>
+      )}
     </View>
   );
 }
@@ -51,6 +63,7 @@ export function LiveGuide({
   move,
   edge,
   progress,
+  stability,
   preview,
 }: {
   side: number;
@@ -58,17 +71,22 @@ export function LiveGuide({
   move: CameraGuidance['move'];
   edge: number;
   progress: number;
+  stability: CameraGuidance['stability'];
   preview: StampPreview | null;
 }) {
   const r = Math.max(14, Math.min(26, side * 0.075));
   const mid = side / 2;
+  // The arrow suggests a direction, never a measured distance to a target.
+  const offset = r + 24;
+  const dx = move === 'trái' ? offset : move === 'phải' ? -offset : 0;
+  const dy = move === 'lên' ? offset : move === 'xuống' ? -offset : 0;
   return (
     <View
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
       accessible
       accessibilityLabel={
-        [move && 'Gợi ý dịch máy sang hướng ' + move, progress === 1 && 'Khung hình ổn định']
+        [move && 'Gợi ý dịch máy sang hướng ' + move, stability === 'steady' && 'Khung hình ổn định']
           .filter(Boolean)
           .join('. ') || 'Tâm ngắm'
       }
@@ -102,17 +120,17 @@ export function LiveGuide({
         <View
           style={{
             position: 'absolute',
-            left: mid - 15,
-            top: edge === 1 && split ? side - 35 : 5,
+            left: mid - 15 + (split ? 0 : dx),
+            top: split ? (edge === 1 ? side - 38 : 8) : mid - 15 + dy,
             borderRadius: 15,
             width: 30,
             height: 30,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: stage.surface,
+            backgroundColor: stage.underlay,
           }}
         >
-          <Ionicons name={arrows[move]} size={22} color={stage.guide} />
+          <Ionicons name={arrows[move]} size={22} color={stage.marker} />
         </View>
       )}
     </View>
