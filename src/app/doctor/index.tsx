@@ -16,7 +16,7 @@ import { useStore } from '@/lib/store';
 import { C, primaryActionWeight, radius, shadow, space, T } from '@/theme';
 
 import { DoctorPatientCard } from '@/components/items';
-import { activityLabel, patientActivity } from '@/lib/activityGroups';
+import { activityLabel, activityStamp, patientActivity } from '@/lib/activityGroups';
 import { useActivityDay } from '@/components/ActivityHeading';
 
 export default function DoctorHome() {
@@ -61,7 +61,7 @@ export default function DoctorHome() {
         </View>
         <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
           <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
-            accessibilityLabel={[d.title, d.context, d.step, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
+            accessibilityLabel={[d.title, d.context, d.step, d.kind === 'capture_draft' ? activityLabel(activityStamp(d.at),today).full : null, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
             onPress={() => router.push(d.href as never)}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -70,6 +70,7 @@ export default function DoctorHome() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
                 <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
+                {d.kind === 'capture_draft' && <Text style={{color:C.textSoft,fontSize:T.caption}}>Lưu nháp · {activityLabel(activityStamp(d.at),today).text}</Text>}
                 <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
               </View>
               <Text style={{color:C.primary,fontWeight:primaryActionWeight.doctor,fontSize:T.small}}>Tiếp tục</Text>

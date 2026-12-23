@@ -7,7 +7,7 @@ import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { Button, Field, Muted, SectionTitle } from '@/components/ui';
 import { radius, space, stage } from '@/theme';
-import type { CaptureShot } from '@/lib/types';
+import type { CaptureSetDraft, CaptureShot } from '@/lib/types';
 import { CheckRow } from './CheckRow';
 import { ShotPreview } from './PhotoSet';
 
@@ -39,10 +39,10 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
   </View>;
 }
 
-export type Coverage = {status:'full'|'partial';reason:string;captureIds:string[]};
+export type Coverage = NonNullable<CaptureSetDraft['coverage']>;
 
-export function CoverageReview({shots, value, change, retake}: {
-  shots: CaptureShot[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
+export function CoverageReview({shots, value, change, retake, warnings}: {
+  shots: CaptureShot[]; warnings: string[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
 }) {
   const K = useInk();
   const [pair, setPair] = useState<number|null>(null);
@@ -50,10 +50,11 @@ export function CoverageReview({shots, value, change, retake}: {
   return <View style={{gap:space.s}}>
     <Muted>Kiểm tra bờ đầu, bờ cuối và vùng chung. Chạm ảnh để xem hai phần liền kề.</Muted>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.s}}>
-      {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem phần ${i+1}`}
+      {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem phần ${i+1}`} accessibilityHint={warnings[i]}
         onPress={()=>setPair(Math.min(i,shots.length-2))} style={{width:'30%',gap:space.xs}}>
         <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1,borderRadius:radius.m}} />
         <Text style={{color:K.text,textAlign:'center',fontWeight:'600'}}>Phần {i+1}</Text>
+        {!!warnings[i] && <Text testID={'canh-bao-anh-'+(i+1)} style={{color:K.amber,textAlign:'center'}}>{warnings[i]}</Text>}
       </Pressable>)}
     </View>
     {pair!==null && <>

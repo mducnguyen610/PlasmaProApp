@@ -61,13 +61,17 @@ function IconAction({ icon, label, onPress, testID, tone }: { icon: keyof typeof
   </Pressable>;
 }
 
-export function RepresentativeStrip({ shots, index, select }: { shots: ShotView[]; index: number; select: (key: string) => void }) {
+export function RepresentativeStrip({ shots, index, select, warnings }: { warnings?: string[]; shots: ShotView[]; index: number; select: (key: string) => void }) {
   const K = useInk();
   return <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     {shots.map((shot, i) => <Pressable key={shot.key} testID={`chon-dai-dien-${i + 1}`} accessibilityRole="button"
-      accessibilityLabel={`Xem ảnh ${i + 1}`} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
-      style={{ flex: 1, maxWidth: 76, minHeight: 44, aspectRatio: 1.2, overflow: 'hidden', borderRadius: 10, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
-      <Image source={{ uri: shot.uri }} contentFit="cover" style={{ flex: 1, width: '100%' }} />
+      accessibilityLabel={`Xem ảnh ${i + 1}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
+      style={{ flex: 1, maxWidth: 76, minHeight: 44, overflow: 'hidden', borderRadius: 10, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
+      <Image source={{ uri: shot.uri }} contentFit="cover" style={{ width: '100%', aspectRatio:1.2, minHeight:40 }} />
+      {!!warnings && <View style={{flexDirection:'row', justifyContent:'center', alignItems:'center'}}>
+        <Text style={{color:K.text}}>{i+1}</Text>
+        {!!warnings[i] && <Ionicons testID={'canh-bao-anh-'+(i+1)} name="alert-circle" size={18} color={K.amber} />}
+      </View>}
     </Pressable>)}
     <Text testID="so-anh-xem" accessibilityLiveRegion="polite" style={{ marginLeft: 'auto', color: K.text, fontSize: T.small }}>{`${index + 1} / ${shots.length}`}</Text>
   </View>;

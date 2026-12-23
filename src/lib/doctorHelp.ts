@@ -284,7 +284,7 @@ export const lessons = {
     ],
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
-      'Chạm “Quét mã bệnh nhân” và kiểm tra kết quả. Nếu đã chọn hồ sơ, chạm “Đổi” để chọn bệnh nhân khác.',
+      'Quét mã bệnh nhân và kiểm tra hồ sơ. Nếu đang ở đúng hồ sơ, bạn có thể chụp ngay. Chọn “Quét mã khác” để đổi bệnh nhân.',
       'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mã vết thương và ảnh cũ.',
       'Chạm “Chụp vết thương này” để mở hướng dẫn dán tem.',
     ],
@@ -397,7 +397,7 @@ export const lessons = {
     quick: [
       'Chọn loại mô cần đánh dấu.',
       'Di ngón tay quanh vùng mô rồi xác nhận.',
-      'Nếu không nhận diện được mô, chọn “Không thể xác định mô” và nhập lý do trước khi điền phiếu.',
+      'Nếu không thể vẽ vùng mô, chọn “Không thể khoanh vùng mô” và nhập lý do. Phiếu giữ các ước lượng đã nhập.',
     ],
     purpose: 'Gắn loại mô với từng vùng trên ảnh đại diện.',
     steps: [
@@ -428,20 +428,20 @@ export const lessons = {
   review: {
     title: 'Điền phiếu và lưu bộ ảnh',
     quick: [
-      'Chụp toàn vết thì gán vùng mô ngay từ phiếu. Với 5 phần, nhập số đo độc lập hoặc chọn “Chưa có số đo”, chọn loại mô quan sát được và chỉ nhập tỷ lệ nếu có.',
+      'Chụp toàn vết thì gán vùng mô ngay từ phiếu. Với 5 phần, nhập số đo độc lập hoặc chọn “Chưa có số đo” hay “Không thể đo”. Chọn loại mô quan sát được và chỉ nhập tỷ lệ nếu có.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
       'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”.',
     ],
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
       'Kiểm tra ảnh chính và các góc bổ sung. Với 5 phần, chạm ảnh để đối chiếu khi cần. Xác nhận độ phủ cả bộ hoặc ghi lý do chưa phủ hết.',
-      'Chụp lại ảnh chưa đạt. Thay ảnh đo cần đo và gán nhãn lại.',
+      'Chạm ảnh có cảnh báo để xem hoặc chụp lại. Thay ảnh đo cần đo và gán nhãn lại. Phiếu giữ thông tin vết và các mục nhập tay.',
       'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
       'Nếu còn mục bắt buộc chưa điền, chọn “Bổ sung”.',
       'Khi đã đủ thông tin, chọn “Lưu ảnh và phiếu”.',
     ],
     result: 'Cả 5 ảnh và phiếu được ghi vào hồ sơ cùng lúc.',
-    note: 'Khi chưa hoàn tất, tìm bộ ảnh nháp trong mục “Đang thực hiện”.',
+    note: 'Chọn “Tạm dừng và thoát” để tiếp tục từ mục “Đang thực hiện”. Khi thay ảnh từng phần, kiểm tra lại độ phủ.',
   },
   edit: {
     title: 'Lưu nhãn đã sửa',

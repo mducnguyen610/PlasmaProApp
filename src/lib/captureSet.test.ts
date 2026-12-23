@@ -4,7 +4,7 @@ import { applyCompletedCapture, previewCapture, readIndependent } from './captur
 import { currentCatalog, newCriteriaDraft, type CriteriaDraft } from './criteriaAssessment.ts';
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
-import { isHistoricalSource, captureDraftVisit, assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
+import { matchingCoverage, retainClinicalEntries, isHistoricalSource, captureDraftVisit, assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
 import { needsLabel } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { woundVisits } from './visits.ts';
@@ -289,5 +289,34 @@ t('A17 dữ liệu cũ (ảnh đơn lẻ, không có bộ) đọc như trước'
   const v = woundVisits('w-1', base().images, base().evaluations, []);
   assert.equal(v[0].areaCm2, 4);
   void (0 as unknown as Patient | Wound | WoundImage | AppData);
+});
+t('Thay ảnh đo chỉ bỏ kết quả gắn với ảnh và giữ thông tin nhập tay', () => {
+  const original: CriteriaDraft = {
+    version:1, step:3, newWound:{cause:{},onset:'29/02/2024'}, ack:{measure:'m1',tissue:1},
+    tissueReason:'Không rõ vùng mô', symptomSource:'doctor_exam',
+    entries:{
+      'sym-pain':{status:'assessed',value:3,source:'manual'},
+      'bed-necrotic-pct':{status:'assessed',value:20,source:'region_estimate'},
+      'size-area':{status:'unable',value:null},
+      'size-edge':{status:'assessed',value:'rolled',source:'manual'},
+    },
+  };
+  const kept = retainClinicalEntries(original);
+  assert.deepEqual(kept.newWound,original.newWound);
+  assert.equal(kept.step,0);
+  assert.equal(kept.ack,undefined);
+  assert.equal(kept.tissueReason,undefined);
+  assert.equal(kept.symptomSource,original.symptomSource);
+  assert.deepEqual(Object.keys(kept.entries),['sym-pain','size-edge']);
+  assert.equal(Object.keys(original.entries).length,4);
+});
+t('Độ phủ chỉ khôi phục cho cùng 5 ảnh theo đúng thứ tự', () => {
+  const d = fill(5);
+  d.coverage = {status:'partial',reason:'Không đổi tư thế',captureIds:d.shots.map(s=>s.capture.captureId)};
+  assert.deepEqual(matchingCoverage(d),d.coverage);
+  assert.equal(matchingCoverage({...d, shots:[...d.shots].reverse()}),undefined);
+  assert.equal(matchingCoverage({...d, shots:d.shots.slice(1)}),undefined);
+  assert.equal(replaceShot(d,'S1',shot('new'),now).coverage,undefined);
+  assert.equal(removeShot(d,'S2',now).coverage,undefined);
 });
 console.log(`captureSet: đạt ${n} ca`);

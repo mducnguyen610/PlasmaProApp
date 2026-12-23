@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -259,4 +259,17 @@ console.log('visits: đạt');
   const choices = photoVisits(visits, images);
   assert.deepEqual(choices.map(c => [c.visit.code, c.primary.id, [...c.ids]]),
     [['LK02', 'D', ['D']], ['LK01', 'A', ['A', 'B', 'C']]]);
+}
+
+{
+  const visits = woundVisits('w', [
+    img('a','2026-12-01',10,{stampReview:{accepted:true,areaCm2:10},stampEstimate:{areaCm2:10}}),
+    img('b','2026-12-02',null,{frameFit:'beyond',independentArea:{method:'Thước',areaCm2:8}}),
+    img('c','2026-12-03',null,{frameFit:'beyond',independentArea:{method:'Thước',areaCm2:6}}),
+  ],[]);
+  assert.equal(visits[0].areaMethod,'Đo theo tem');
+  assert.equal(visits[1].areaMethod,'Đo độc lập · Thước');
+  assert.equal(compareText(areaStats(visits).first!), 'Phương pháp đo khác hoặc chưa rõ');
+  assert.equal(compareText(areaStats(visits).previous!), 'Giảm 25%');
+  assert.equal(cardArea(visits.slice(0,2)).change?.kind,'insufficient');
 }

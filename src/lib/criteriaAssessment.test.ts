@@ -276,3 +276,14 @@ assert.equal(await lastSave, 'saved');
 assert.deepEqual(writes, [null, 'saved', 'saved']);
 
 console.log('criteriaAssessment: đạt');
+
+{
+  const sections = img({frameFit:'beyond',areaCm2:null,capture:{framing:{mode:'sections'}} as WoundImage['capture']});
+  const area = crit('size-area');
+  for (const status of ['not_measured','unable'] as const) {
+    const ef = effective(area,{entries:{'size-area':{status,value:null}}},{image:sections,hasPrevious:false});
+    assert.equal(ef.status,status);
+    assert.equal(ef.value,null);
+    assert.equal(resultText(ef,area),status==='not_measured'?'Chưa có số đo':'Không thể đo');
+  }
+}

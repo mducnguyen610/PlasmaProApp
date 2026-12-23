@@ -69,9 +69,9 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
   const x = (i: number) => (i + 0.5) * column;
   const y = (v: number) => base - (v / top) * (base - space.xxl);
   const segments: { v: Visit; i: number }[][] = [];
-  for (const p of pts) { const last = segments[segments.length - 1]; if (last && last[last.length - 1].i === p.i - 1) last.push(p); else segments.push([p]); }
+  for (const p of pts) { const last = segments[segments.length - 1]; if (last && last[last.length - 1].i === p.i - 1 && last[last.length - 1].v.areaMethod === p.v.areaMethod) last.push(p); else segments.push([p]); }
   const multi = segments.filter((g) => g.length > 1);
-  const summary = visits.map((v) => `${visitLabel(v, today)}: ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`).join('; ');
+  const summary = visits.map((v) => `${visitLabel(v, today)}: ${v.areaCm2 !== null ? [formatAreaDisplay(v.areaCm2), v.areaMethod].filter(Boolean).join(', ') : 'chưa có số đo'}`).join('; ');
   return (
     <View testID="bieu-do-dien-tich" style={{ gap: 8 }}>
       <ScrollView horizontal ref={scroll} testID="cuon-dien-tich" showsHorizontalScrollIndicator={visible < visits.length} snapToInterval={column}
@@ -96,7 +96,7 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
             const source = v.areaFrom?.kind === 'evaluation' ? 'phiếu đánh giá' : v.areaFrom?.kind === 'measurement' ? 'bản ghi đo thủ công' : 'ảnh gốc';
             return <Pressable key={v.key} testID={`${measured ? 'diem-dien-tich' : 'moc-chua-do'}-${v.code ?? v.key}`}
               onPress={() => openVisitSource(v, patientId)} accessibilityRole="button"
-              accessibilityLabel={`${visitLabel(v, today)}, ${measured ? formatAreaDisplay(v.areaCm2) : 'chưa đo'}. Mở ${measured ? source : 'chi tiết lần ghi nhận'}`}
+              accessibilityLabel={`${visitLabel(v, today)}, ${measured ? [formatAreaDisplay(v.areaCm2), v.areaMethod].filter(Boolean).join(', ') : 'chưa đo'}. Mở ${measured ? source : 'chi tiết lần ghi nhận'}`}
               style={{ position: 'absolute', left: i * column, width: column, top: 0, height }} />;
           })}
         </View>}
@@ -144,6 +144,7 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
             <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{visitMoment(v, today)}</Text>
           </View>
           {v.areaCm2 != null ? <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{formatAreaDisplay(v.areaCm2)}</Text> : null}
+          {v.areaMethod && <Muted>{v.areaMethod}</Muted>}
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>
         );
