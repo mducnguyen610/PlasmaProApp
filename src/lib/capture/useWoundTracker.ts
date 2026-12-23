@@ -1,4 +1,6 @@
 import { colorGrids } from './colorGrid';
+import { inspectPreview, markerHint, type GuideSample, type StampPreview } from './liveGuidance';
+import { sample as readPatch } from './stampColor';
 import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -23,9 +25,12 @@ export interface TrackedWound { detection: WoundDetection; at: number }
  * - Camera thường: lấy khung định kỳ (web đọc video, Expo Go chụp ảnh nhỏ im lặng).
  */
 export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
-  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>) {
+  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: number) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
-  const [preview, setPreview] = useState<{count:number;at:number} | null>(null);
+  const [preview, setPreview] = useState<StampPreview | null>(null);
+  const lastChart = useRef<StampPreview | null>(null);
+  const [guide, setGuide] = useState<GuideSample | null>(null);
+  const prior = useRef<GuideSample | null>(null);
   const lastPreview = useRef(0);
   const previous = useRef<WoundDetection | null>(null);
   const pending = useRef<Promise<void> | null>(null);
@@ -39,13 +44,25 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
   const accept = useCallback((frame: SmallFrame) => {
     // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
     const track = getRecognizer().trackFrame;
-    if (!track) return;
+
     let visible = squareFrame(frame);
     // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
     if (visible.width>=320 && visible.channels===4 && Date.now()-lastPreview.current>=900) {
       lastPreview.current=Date.now();
-      setPreview({count:colorGrids(visible).length,at:Date.now()});
+      const raster = visible;
+      const corners = colorGrids(raster);
+      const uneven = corners.some(q => readPatch(raster,q)?.bad);
+      lastChart.current = {count:corners.length, corners, at:Date.now(), hint:markerHint(corners,uneven)};
+      setPreview(lastChart.current);
     }
+    if (guideKey !== undefined) {
+      const at=Date.now();
+      const chart=lastChart.current;
+      const next=inspectPreview(visible, prior.current, at, chart && at-chart.at<1400 ? chart.corners : []);
+      prior.current=next;
+      setGuide(next);
+    }
+    if (!track) return;
     if (visible.width>120 && visible.channels===4) {
       const pixels=new Uint8Array(120*120*4);
       for(let y=0;y<120;y++) for(let x=0;x<120;x++) {
@@ -59,7 +76,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     const next = smoothDetection(previous.current, raw, 0.75);
     previous.current = next.found ? next : null;
     setTracked({ detection: next, at: Date.now() });
-  }, []);
+  }, [guideKey]);
 
   const pushBase64Frame = useCallback((frame: { width: number; height: number; channels: number; data: string }) => {
     if (!active || mode !== 'ar' || busy.current) return;
@@ -70,7 +87,9 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
   useEffect(() => {
     previous.current = null;
     lastPreview.current=0;
-    if (!active || mode !== 'camera') return;
+    lastChart.current=null;
+    prior.current=null;
+    if (!active) return;
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
     let last: Metering | null = null;
@@ -101,7 +120,8 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     };
     const loop = async () => {
       await Promise.resolve();
-      if (!cancelled) { setTracked(null); setPreview(null); }
+      if (!cancelled) { setTracked(null); setPreview(null); setGuide(null); }
+      if (mode !== 'camera') return;
       while (!cancelled) {
         const started = Date.now();
         if (!pending.current && !shutter.current.locked) {
@@ -116,5 +136,5 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     return () => { cancelled = true; };
   }, [accept, active, camera, mode, shutter, view.height, view.width]);
 
-  return { waitForIdle, preview: active ? preview : null, tracked: active ? tracked : null, pushBase64Frame };
+  return { waitForIdle, guide: active ? guide : null, preview: active ? preview : null, tracked: active ? tracked : null, pushBase64Frame };
 }
