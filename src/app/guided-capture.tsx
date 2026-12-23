@@ -1394,7 +1394,7 @@ export default function CaptureFlow() {
           {!restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} feedback={!!error || shotMsg?.tone === 'warn' || !!photoHint} needTwo={sections} compact={setMode} adding={shots.length > 0 && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             primaryPhoto={!sections && (retakeKey ? retakeKey===measuredKey : position===0)}
             previous={sections && position>0 ? shots[position-1]?.uri : undefined}
-            instruction={guidance?.detail} /> : null}
+            guideIndex={setMode && guidance ? position : undefined} instruction={guidance?.detail} /> : null}
           {setMode && resumedAt && !restoring && !shotMsg && shots.length && !photo ? <View testID="mo-lai-bo-anh"><Notice tone="blue" icon="albums-outline">{`Đã mở lại bộ ảnh chụp dở lúc ${fmtDateTime(resumedAt)} (${shots.length}/${SET_MAX} ảnh).`}</Notice></View> : null}
         </>;
       case 'set':
