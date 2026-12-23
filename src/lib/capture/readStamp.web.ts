@@ -1,5 +1,4 @@
-import { readCharts, type Crop } from "./colorGrid";
-import { fitSamples } from "./stampColor";
+import { inspectCharts, type Crop } from "./colorGrid";
 import { detectStamp, type StampResult } from './stampDetect';
 
 export async function readStamp(uri: string, _w: number, _h: number): Promise<StampResult> {
@@ -29,6 +28,5 @@ export async function readColorStamps(uri:string,w:number,h:number,region?:Crop)
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx) throw Error('Không đọc được ảnh tem.');
   ctx.drawImage(image,box.originX,box.originY,box.width,box.height,0,0,canvas.width,canvas.height);
-  const readings=readCharts(ctx.getImageData(0,0,canvas.width,canvas.height),w,h,region);
-  return {readings,stamps:readings.map(r=>r.corners),color:fitSamples(readings)};
+  return inspectCharts(ctx.getImageData(0, 0, canvas.width, canvas.height), w, h, region);
 }

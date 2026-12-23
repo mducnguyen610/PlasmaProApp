@@ -1,7 +1,7 @@
 import { useCameraPermissions, type CameraView } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import {
   assessCapture,
@@ -19,8 +19,9 @@ import { waitForFrame } from './waitForFrame';
 import { coverMap } from './woundDetect';
 import { squarePhoto, discardShot } from './squarePhoto';
 import { nearEdge } from './protocol';
-import { useGhostFrame } from './useGhostFrame';
-import { cameraGuidance } from './cameraGuidance';
+import type { PoseAnchor } from './relativePose';
+import { useGhostFrame, usePhotoReference } from './useGhostFrame';
+import { cameraGuidance, registerFrame } from './cameraGuidance';
 import { localDay } from '../course';
 import type { PickedPhoto } from '../photos';
 
@@ -89,6 +90,8 @@ export function useCaptureCamera({
   const [now, setNow] = useState(() => Date.now());
   const [view, setView] = useState({ width: 0, height: 0 });
 
+  const [primary, setPrimary] = useState<{ uri: string; anchor: PoseAnchor | null } | null>(null);
+  const comparePrimary = compact && !needTwo && !!guideIndex && focused && active && live;
   const { reference, dispatch, grid } = useGhostFrame(compact && needTwo ? previous : undefined);
   const guideKey = guideIndex === undefined ? undefined : `${needTwo ? 'sections' : 'standard'}:${guideIndex}`;
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
@@ -102,6 +105,12 @@ export function useCaptureCamera({
     shutter,
     guideKey,
     previous,
+  );
+  const primaryGrid = usePhotoReference(comparePrimary && !useAr ? primary?.uri : undefined)?.grid ?? null;
+  const band = tracker.guide?.band ?? null;
+  const registered = useMemo(
+    () => registerFrame(grid, primaryGrid, band, reference.edge),
+    [grid, primaryGrid, band, reference.edge],
   );
   const pushFrame = useRef(tracker.pushBase64Frame);
   useEffect(() => {
@@ -153,6 +162,7 @@ export function useCaptureCamera({
   const onARError = useCallback((e: ARSessionError) => {
     setLive(false);
     setReady(false);
+    setPrimary(null);
     setTracking(null);
     setError(e.message);
     if (e.code === 'unsupported' || e.code === 'install_declined') setCameraMode('standard');
@@ -165,6 +175,7 @@ export function useCaptureCamera({
     useCallback(
       () => () => {
         generation.current++;
+        setPrimary(null);
         setLive(false);
         setReady(false);
       },
@@ -189,6 +200,7 @@ export function useCaptureCamera({
     const sub = AppState.addEventListener('change', (state) => {
       setActive(state === 'active');
       if (state !== 'active') {
+        setPrimary(null);
         setReady(false);
         generation.current++;
       }
@@ -336,8 +348,20 @@ export function useCaptureCamera({
       // Giữ phiên camera và khóa nút chụp cho tới khi phân tích xong.
       if (!compact) {
         generation.current++;
+        setPrimary(null);
         setLive(false);
         setReady(false);
+      }
+      // Keep only the reference to shot 1 in this mounted camera. The next step
+      // activates it only if the caller accepts the shot and advances the index.
+      if (compact && !needTwo && guideIndex === 0) {
+        const ar = photo.ar;
+        setPrimary({
+          uri: photo.uri,
+          anchor: ar
+            ? { sessionId: ar.sessionId, viewMatrix: ar.viewMatrix, frameTimestampNs: ar.frameTimestampNs }
+            : null,
+        });
       }
       await onCaptured({
         ...photo,
@@ -369,6 +393,7 @@ export function useCaptureCamera({
     generation.current++;
     setLive(false);
     setReady(false);
+    setPrimary(null);
     setTracking(null);
     setCameraMode(useAr ? 'standard' : 'ar');
   };
@@ -388,24 +413,29 @@ export function useCaptureCamera({
                 : allowed
                   ? 'ready'
                   : 'blocked';
-  const guidance = cameraGuidance({
-    now: clock,
-    mode: needTwo ? 'sections' : 'standard',
-    index: guideIndex,
-    allowed,
-    busy,
-    edge: reference.edge,
-    referenceVisible: reference.visible,
-    holding: reference.holding,
-    fallback: reference.status === 'fallback',
-    referenceGrid: grid,
-    guide: tracker.guide,
-    preview: tracker.preview,
-    tracking: useAr ? tracking : null,
-    nearEdge: !!(compact && primaryPhoto && liveWound?.box && nearEdge(liveWound.box)),
-    manualOutline: !compact && allowed && !liveWound?.found,
-    instruction,
-  });
+  const guidance = cameraGuidance(
+    {
+      now: clock,
+      mode: needTwo ? 'sections' : 'standard',
+      index: guideIndex,
+      allowed,
+      busy,
+      edge: reference.edge,
+      referenceVisible: reference.visible,
+      holding: reference.holding,
+      fallback: reference.status === 'fallback',
+      referenceGrid: grid,
+      anchor: comparePrimary && useAr ? primary?.anchor : null,
+      primaryGrid,
+      guide: tracker.guide,
+      preview: tracker.preview,
+      tracking: useAr ? tracking : null,
+      nearEdge: !!(compact && primaryPhoto && liveWound?.box && nearEdge(liveWound.box)),
+      manualOutline: !compact && allowed && !liveWound?.found,
+      instruction,
+    },
+    registered,
+  );
   return {
     phase,
     canTake: allowed && !busy && liveVisible,

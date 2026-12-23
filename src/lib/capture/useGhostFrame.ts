@@ -6,11 +6,8 @@ import { bandGeometry, edgeLabels, ghostReducer, initialGhost, layerLabels, lumi
 import { smallJpeg } from './smallJpeg';
 
 type Reference = { uri: string; grid: Uint8Array | null; path: string };
-export function useGhostFrame(previous?: string) {
-  const [state, dispatch] = useReducer(ghostReducer, initialGhost);
+export function usePhotoReference(previous?: string, withOutline = false) {
   const [result, setResult] = useState<Reference | null>(null);
-  const visible = !!previous && state.visible;
-  const holding = visible && state.holding;
   useEffect(() => {
     if (!previous) return;
     let cancelled = false;
@@ -22,7 +19,7 @@ export function useGhostFrame(previous?: string) {
           ...decode(base64ToBytes(bytes), { useTArray: true, maxMemoryUsageInMB: 16, maxResolutionInMP: 1 }),
           channels: 4,
         };
-        setResult({ uri: previous, grid: luminanceGrid(frame), path: outlinePath(frame) });
+        setResult({ uri: previous, grid: luminanceGrid(frame), path: withOutline ? outlinePath(frame) : '' });
       })
       .catch(() => {
         if (!cancelled) setResult({ uri: previous, grid: null, path: '' });
@@ -30,8 +27,15 @@ export function useGhostFrame(previous?: string) {
     return () => {
       cancelled = true;
     };
-  }, [previous]);
-  const ref = result && result.uri === previous ? result : null;
+  }, [previous, withOutline]);
+  return result && result.uri === previous ? result : null;
+}
+
+export function useGhostFrame(previous?: string) {
+  const [state, dispatch] = useReducer(ghostReducer, initialGhost);
+  const visible = !!previous && state.visible;
+  const holding = visible && state.holding;
+  const ref = usePhotoReference(previous, true);
   const status = !previous
     ? 'unavailable'
     : !visible

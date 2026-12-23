@@ -7,7 +7,7 @@ final class PlasmaARView: ExpoView, ARSessionDelegate {
   let onSessionError = EventDispatcher()
 
   private let sceneView = ARSCNView(frame: .zero)
-  private let sessionId = UUID().uuidString
+  private var sessionId = UUID().uuidString
   private let ciContext = CIContext()
   private var lastEmit: TimeInterval = 0
   private var running = false
@@ -45,6 +45,7 @@ final class PlasmaARView: ExpoView, ARSessionDelegate {
     if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
       config.frameSemantics.insert(.sceneDepth)
     }
+    sessionId = UUID().uuidString
     sceneView.session.run(config, options: [.resetTracking, .removeExistingAnchors])
     running = true
   }
@@ -88,6 +89,7 @@ final class PlasmaARView: ExpoView, ARSessionDelegate {
     if let preview = previewFrame(frame) { result["frame"] = preview }
     if state == "normal" {
       result["cameraForward"] = forward(frame)
+      result["viewMatrix"] = flatten(frame.camera.viewMatrix(for: .portrait))
       if let hit = centerHit(frame) { result.merge(hit) { _, new in new } }
     }
     return result

@@ -22,6 +22,7 @@
 Hệ thống tận dụng khung hình có sẵn của bộ bám. Không có lần chụp phụ, dịch vụ bên ngoài hoặc quyền camera mới. Lớp vẽ không đi vào ảnh lưu. Quy tắc khóa nút, lưu ảnh, đo và xác nhận độ phủ giữ nguyên.
 
 - Lấy mẫu lưới 24×24 ở 75% giữa khung. So sánh độ sáng giữa hai lần lấy mẫu. Cần 900 ms ít thay đổi và khoảng cách giữa hai mẫu tối đa 800 ms. Mất mẫu hoặc chuyển ảnh sẽ đặt lại tiến độ.
-- Camera có ảnh xem trước RGBA đủ lớn mới dò tem trực tiếp. Khung AR nhỏ hoặc RGB vẫn có thể dùng cho vòng ngắm. Với tem nhận diện được, loại vùng bao tem khỏi thống kê ánh sáng. Nhắc xem lại nếu tem nằm sát mép hoặc cạnh ngắn dưới 72% cạnh dài.
-- Dải ảnh rộng 24% cạnh khung là công cụ căn bằng mắt. Kích thước dải không phải tỷ lệ chồng lấn đã đo. Dựng viền từ bản thu nhỏ 160×160 trên thiết bị. Vẫn cần đối chiếu các cặp và xác nhận độ phủ.
-- Các giá trị thử nghiệm nằm trong `src/lib/capture/liveGuidance.ts`. Trước khi dùng làm tiêu chuẩn chấp nhận ảnh cần đánh giá với tem in, điện thoại thật, các điều kiện sáng và bề mặt khác nhau.
+- Camera có ảnh xem trước RGBA đủ lớn mới dò tem trực tiếp. Khung AR nhỏ hoặc RGB vẫn có thể dùng cho vòng ngắm. Với tem nhận diện được, loại vùng bao tem khỏi thống kê ánh sáng. Kiểm tra mép khung, độ lồi, tỷ lệ cạnh và đường chéo, sai lệch góc và độ rõ của các khe màu. Kiểm tra lại trên ảnh sau chụp, kể cả ảnh AR.
+- Dải ảnh rộng 24% cạnh khung là công cụ căn bằng mắt. Kích thước dải không phải tỷ lệ chồng lấn đã đo. Dựng viền từ bản thu nhỏ 160×160 trên thiết bị. Thuật toán tìm riêng độ dịch và phần giao giữa hai khung trên lưới 50×50. Vẫn cần đối chiếu các cặp và xác nhận độ phủ.
+- Ở chế độ toàn vết, lấy ảnh đầu làm mốc. Với AR cùng phiên, so sánh vị trí và hướng nhìn. Camera thường bám điểm ảnh để ước lượng dịch chuyển, xoay trong mặt ảnh và thay đổi tỷ lệ.
+- Xem [đầu ra và giới hạn thuật toán](camera-interface-pr106.md#kết-quả-xử-lý-ảnh-và-tư-thế). Trước khi dùng làm tiêu chuẩn chấp nhận ảnh cần đánh giá với tem in, điện thoại thật, các điều kiện sáng và bề mặt khác nhau.

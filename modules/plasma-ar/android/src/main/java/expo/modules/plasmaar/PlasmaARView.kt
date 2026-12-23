@@ -233,6 +233,7 @@ class PlasmaARView(context: Context, appContext: AppContext) : ExpoView(context,
     previewFrame(s, frame)?.let { status["frame"] = it }
     if (camera.trackingState != TrackingState.TRACKING) return status
     status["cameraForward"] = forward(camera)
+    status["viewMatrix"] = FloatArray(16).also { camera.getViewMatrix(it, 0) }.map { it.toDouble() }
     status["planes"] = s.getAllTrackables(Plane::class.java).count { it.trackingState == TrackingState.TRACKING && it.subsumedBy == null }
     centerHit(frame)?.let { status.putAll(it) }
     return status

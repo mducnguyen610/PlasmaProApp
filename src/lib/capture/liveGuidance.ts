@@ -1,3 +1,6 @@
+// @ts-ignore TS5097: Node runs tests directly on TypeScript.
+import { markerGeometry, seamQuality } from './markerQuality.ts';
+import type { Raster } from './stampColor';
 import type { Quad } from '../stampCalibration';
 
 // Advisory only. Never authorize capture, measure area or replace checks on the original photo.
@@ -26,6 +29,7 @@ export type GuideSample = {
 export const markerHints = {
   near_edge: 'Tem sát mép. Đưa cả tem vào khung.',
   skew: 'Tem có vẻ méo. Kiểm tra góc máy và mặt tem.',
+  unclear: 'Chưa rõ ô tem. Kiểm tra lấy nét.',
   uneven: 'Màu tem chưa rõ. Kiểm tra bóng và lóa.',
 };
 export type MarkerCode = keyof typeof markerHints;
@@ -51,20 +55,23 @@ export function movement(split: boolean, index: number, edge: number) {
 }
 
 // Normalized coordinates on a square frame. Shape is a proxy, not a pose estimate.
-export function markerEvidence(corners: Quad, uneven: boolean) {
+export function markerEvidence(corners: Quad, uneven: boolean, image?: Raster) {
   const margin = Math.min(...corners.map(([x, y]) => Math.min(x, y, 1 - x, 1 - y)));
-  const edges = corners.map(([x, y], i) => Math.hypot(corners[(i + 1) % 4][0] - x, corners[(i + 1) % 4][1] - y));
-  const sideRatio = Math.min(...edges) / Math.max(...edges, Number.EPSILON);
+  const geometry = markerGeometry(corners, image?.width, image?.height);
+  const seams = image ? seamQuality(image, corners) : null;
   const issues: MarkerCode[] = [];
   if (margin < 0.018) issues.push('near_edge');
-  if (sideRatio < 0.72) issues.push('skew');
+  if (geometry.skew) issues.push('skew');
   if (uneven) issues.push('uneven');
-  return { corners, margin, sideRatio, issues };
+  if (image && (!seams || seams.unclear)) issues.push('unclear');
+  return { corners, margin, ...geometry, seams, issues };
 }
 
-export function stampPreview(corners: Quad[], uneven: boolean[], at: number): StampPreview {
-  const markers = corners.map((q, i) => markerEvidence(q, uneven[i]));
-  const code = (['near_edge', 'skew', 'uneven'] as const).find((key) => markers.some((m) => m.issues.includes(key)));
+export function stampPreview(corners: Quad[], uneven: boolean[], at: number, image?: Raster): StampPreview {
+  const markers = corners.map((q, i) => markerEvidence(q, uneven[i], image));
+  const code = (['near_edge', 'skew', 'uneven', 'unclear'] as const).find((key) =>
+    markers.some((m) => m.issues.includes(key)),
+  );
   return { at, count: corners.length, corners, markers, hint: code ? markerHints[code] : undefined };
 }
 

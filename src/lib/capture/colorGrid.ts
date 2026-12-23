@@ -2,7 +2,9 @@ import type { Point } from '../photoMarks';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../stampCalibration.ts';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
-import { matchesChart, sample, type Raster } from './stampColor.ts';
+import { markerGeometry, seamQuality } from './markerQuality.ts';
+// @ts-ignore TS5097: chạy kiểm thử bằng Node
+import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';
 
 type Edge = { slope: number; offset: number };
 
@@ -191,15 +193,27 @@ export function stampCrop(w: number, h: number, side: number, view: {x:number;y:
 }
 
 export function readCharts(image: Raster, w: number, h: number, region?: Crop): StampReading[] {
+  return inspectCharts(image, w, h, region).readings;
+}
+
+// Keep diagnostics alongside the readings, outside the persisted framing record.
+// Use corners in the local raster for seams, including when a subregion is enlarged.
+export function inspectCharts(image: Raster, w: number, h: number, region?: Crop) {
+  const evidence = [];
   const crop = region ?? {originX:0,originY:0,width:w,height:h};
   const original = ([x,y]: Point): Point => [(crop.originX+x*crop.width)/w,(crop.originY+y*crop.height)/h];
   const result: StampReading[] = [];
   for (const quad of colorGrids(image)) {
     const data = sample(image,quad);
     if (!data) continue;
+    evidence.push({
+      geometry: markerGeometry(quad, image.width, image.height),
+      seams: seamQuality(image, quad),
+      uneven: data.bad,
+    });
     result.push({ ...data, detector:'plasma-grid-v1', method:region?'assisted':'automatic',
       crop, rasterSize:[image.width,image.height], corners:quad.map(original) as Quad,
       centers:data.centers.map(original) });
   }
-  return result;
+  return { readings: result, stamps: result.map(r => r.corners), color: fitSamples(result), evidence };
 }

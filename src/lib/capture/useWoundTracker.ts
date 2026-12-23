@@ -4,7 +4,7 @@ import { inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSampl
 import { sample as readPatch } from './stampColor';
 import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { findNodeHandle, Platform } from 'react-native';
 
@@ -28,9 +28,12 @@ export interface TrackedWound { detection: WoundDetection; at: number }
 export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
   view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: string, referenceUri?: string) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
-  const [preview, setPreview] = useState<StampPreview | null>(null);
+  // A new step/reference must never register the last frame of the preceding step,
+  // including the render before the sampling effect has had a chance to reset.
+  const scope = useMemo(() => ({active, mode, guideKey, referenceUri}), [active, mode, guideKey, referenceUri]);
+  const [preview, setPreview] = useState<{scope: typeof scope; value: StampPreview} | null>(null);
   const lastChart = useRef<StampPreview | null>(null);
-  const [guide, setGuide] = useState<(GuideSample & {band:Uint8Array|null}) | null>(null);
+  const [guide, setGuide] = useState<{scope: typeof scope; value: GuideSample & {band:Uint8Array|null}} | null>(null);
   const prior = useRef<GuideSample | null>(null);
   const lastPreview = useRef(0);
   const previous = useRef<WoundDetection | null>(null);
@@ -53,15 +56,15 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
       const raster = visible;
       const corners = colorGrids(raster);
       const uneven = corners.map(q => readPatch(raster,q)?.bad === true);
-      lastChart.current = stampPreview(corners,uneven,Date.now());
-      setPreview(lastChart.current);
+      lastChart.current = stampPreview(corners,uneven,Date.now(),raster);
+      setPreview({scope, value: lastChart.current});
     }
     if (guideKey !== undefined) {
       const at=Date.now();
       const chart=lastChart.current;
       const next=inspectPreview(visible, prior.current, at, chart && at-chart.at<STAMP_TTL ? chart.corners : []);
       prior.current=next;
-      setGuide(next ? {...next,band:luminanceGrid(visible)} : null);
+      setGuide(next ? {scope, value: {...next,band:luminanceGrid(visible)}} : null);
     }
     if (!track) return;
     if (visible.width>120 && visible.channels===4) {
@@ -77,7 +80,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     const next = smoothDetection(previous.current, raw, 0.75);
     previous.current = next.found ? next : null;
     setTracked({ detection: next, at: Date.now() });
-  }, [guideKey]);
+  }, [guideKey, scope]);
 
   const pushBase64Frame = useCallback((frame: { width: number; height: number; channels: number; data: string }) => {
     if (!active || mode !== 'ar' || busy.current) return;
@@ -137,5 +140,11 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     return () => { cancelled = true; };
   }, [accept, active, camera, mode, shutter, view.height, view.width, referenceUri]);
 
-  return { waitForIdle, guide: active ? guide : null, preview: active ? preview : null, tracked: active ? tracked : null, pushBase64Frame };
+  return {
+    waitForIdle,
+    guide: active && guide?.scope === scope ? guide.value : null,
+    preview: active && preview?.scope === scope ? preview.value : null,
+    tracked: active ? tracked : null,
+    pushBase64Frame,
+  };
 }

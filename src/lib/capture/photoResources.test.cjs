@@ -43,7 +43,7 @@ async function run() {
       './tempPhoto': { discardTempPhoto: async uris => deleted.push(...uris) },
       './seedContour': {},
       './stampDetect': {},
-      './colorGrid': { readCharts: () => [] },
+      './colorGrid': { inspectCharts: () => ({ readings: [], stamps: [], evidence: [], color: { status: 'unavailable' } }) },
       './stampColor': { correctPixels() {}, fitSamples: () => ({ status: 'unavailable' }) },
       './quality': { evaluateCandidates: () => true, unknownQuality: () => false },
       './woundDetect': { detectWound: () => true },
@@ -62,6 +62,7 @@ async function run() {
       const call = op === 'color' ? readColorStamps(source, 1024, 768) : op === 'camera' ? grabFrame(camera) : op === 'quality' ? analyzeImage(source, {}) : detectInPhoto(source);
       if (op === 'color' && mode === 'empty') await assert.rejects(call);
       else if ((op === 'camera' || op === 'color') && ['render', 'save', 'decode'].includes(mode)) await assert.rejects(call, new RegExp(mode));
+      else if (op === 'color') assert.deepEqual((await call).evidence, []);
       else assert.equal(!!(await call), mode === 'success' || mode === 'same', op + ' ' + mode);
       assert.deepEqual(released, mode === 'render' ? ['context'] : ['rendered', 'context']);
       const expected = ['render', 'save', 'same'].includes(mode) ? [] : [copy];
