@@ -1,5 +1,7 @@
 import { Asset } from 'expo-asset';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { colorArchive } from './colorDataset';
+import { discardTempPhoto } from './capture/tempPhoto';
 import JSZip from 'jszip';
 import { Platform } from 'react-native';
 
@@ -36,9 +38,15 @@ async function strippedBytes(im: WoundImage): Promise<Uint8Array> {
     throw new Error('Thiếu tệp ảnh nghiên cứu hợp lệ cho ' + im.id);
   if (im.researchUri) return readImageBytes({ ...im, uri: im.researchUri });
   if (!im.uri) throw new Error('Thiếu tệp ảnh gốc ' + im.id);
-  const rendered = await ImageManipulator.manipulate(im.uri).renderAsync();
-  const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
-  return readImageBytes({ ...im, uri: saved.uri });
+  const context = ImageManipulator.manipulate(im.uri);
+  try {
+    const rendered = await context.renderAsync();
+    try {
+      const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
+      try { return await readImageBytes({ ...im, uri: saved.uri }); }
+      finally { if (saved.uri !== im.uri) await discardTempPhoto([saved.uri]); }
+    } finally { rendered.release(); }
+  } finally { context.release(); }
 }
 
 export interface ExportResult {
@@ -111,6 +119,15 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       `Xuat luc: ${new Date().toISOString()}`,
     ].join('\n'),
   );
+  return saveArchive(zip,mode,images.length);
+}
+
+export async function exportColorSets(data: AppData, ids: string[], actorId: string) {
+  const zip = await colorArchive(data, actorId, ids, im => strippedBytes({...im,researchUri:undefined}));
+  return saveArchive(zip,'color',ids.length*5);
+}
+
+async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: number): Promise<ExportResult> {
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '').replace('T', '_');
   const zipName = `plasmapro_dataset_${mode}_${stamp}.zip`;
 
@@ -121,7 +138,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     a.download = zipName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    return { count: images.length, zipName, shared: true, location: 'Thư mục Tải xuống của trình duyệt' };
+    return { count, zipName, shared: true, location: 'Thư mục Tải xuống của trình duyệt' };
   }
 
   const bytes = await zip.generateAsync({ type: 'uint8array' });
@@ -137,7 +154,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     await Sharing.shareAsync(out.uri, { UTI: 'public.zip-archive', mimeType: 'application/zip', dialogTitle: zipName });
     shared = true;
   }
-  return { count: images.length, zipName, shared, location: out.uri };
+  return { count, zipName, shared, location: out.uri };
 }
 
 /**
