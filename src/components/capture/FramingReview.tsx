@@ -26,11 +26,15 @@ function ChartIcon() {
   </>;
 }
 
-export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
+export function PreparePhoto({ start, first }: { first: boolean; start: (mode: Framing['mode']) => void }) {
+  const [guide, setGuide] = useState(first);
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
-      <SectionTitle>Kiểm tra tem trước khi chụp</SectionTitle>
-      <Muted>Khoảng cách gợi ý {CAPTURE_DISTANCE}. Dán tem ngoài bờ vết thương. Giữ rõ 9 ô màu và viền trắng.</Muted>
+      <SectionTitle>Chọn cách chụp 5 ảnh</SectionTitle>
+      <Muted>Dán tem ngoài bờ vết thương. Giữ rõ 9 ô màu và viền trắng.</Muted>
+      <Button label={guide?'Thu gọn hướng dẫn':'Xem cách dán tem'} icon={guide?'chevron-up':'help-circle-outline'} variant="ghost" onPress={()=>setGuide(!guide)} />
+      {guide && <>
+      <Muted>Gợi ý {CAPTURE_DISTANCE}. Giữ trọn bốn góc, tránh bóng và lóa.</Muted>
       <View style={{gap:space.s}}>
         <View style={{flexDirection:'row',gap:space.xs}}>
           {['Đủ 4 góc','Bị che','Nghiêng','Lóa'].map((label,i) => <View key={label} style={{flex:1,alignItems:'center'}}>
@@ -45,7 +49,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
         </View>
 
       </View>
-      <SectionTitle>Chọn cách chụp bộ 5 ảnh</SectionTitle>
+      </>}
       {(['standard','sections'] as const).map(m => {
         const split = m === 'sections';
         const label = split ? 'Chụp từng phần' : 'Chụp toàn vết';
@@ -57,14 +61,14 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Ionicons name="camera-outline" color={stage.accent} size={22}/>
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
-            <Svg width="100%" height={82} viewBox="0 0 300 82">
+            {guide && <Svg width="100%" height={82} viewBox="0 0 300 82">
               <Rect width={300} height={82} rx={10} fill={stage.surfaceHi}/>
               <Ellipse cx={150} cy={41} rx={split?133:59} ry={16} fill={stage.red} opacity={0.85}/>
               {split && [3,59,115,171,227].map((x,i)=><Rect key={i} x={x} y={3} width={70} height={76} rx={6} stroke={stage.accent} strokeWidth={2} fill="none"/>)}
               {(split?[10,66,122,178,234,290]:[78,222]).map((x,i)=>
                 <G key={i} transform={`translate(${x-6} ${i%2?60:10}) scale(0.4)`}><ChartIcon /></G>)}
-            </Svg>
-            <Muted>{split?'Chụp 5 phần theo hướng thuận tiện. Dán tem 15 × 15 mm ở vùng chung, mỗi ảnh thấy ít nhất 2 tem.':'Chụp chính diện đủ bờ và 1 hoặc 2 tem 15 × 15 mm. Chụp thêm 4 góc tùy vị trí vết thương.'}</Muted>
+            </Svg>}
+            <Muted>{split?'Không lấy trọn vết. Chụp 5 phần có vùng chung, mỗi ảnh rõ 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
           </Pressable>
         </View>;
       })}

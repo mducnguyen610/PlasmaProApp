@@ -1,3 +1,4 @@
+import { colorGrids } from './colorGrid';
 import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -24,6 +25,8 @@ export interface TrackedWound { detection: WoundDetection; at: number }
 export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
   view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
+  const [preview, setPreview] = useState<{count:number;at:number} | null>(null);
+  const lastPreview = useRef(0);
   const previous = useRef<WoundDetection | null>(null);
   const pending = useRef<Promise<void> | null>(null);
   const waitForIdle = async () => {
@@ -37,7 +40,20 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
     const track = getRecognizer().trackFrame;
     if (!track) return;
-    const visible = squareFrame(frame);
+    let visible = squareFrame(frame);
+    // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
+    if (visible.width>=320 && visible.channels===4 && Date.now()-lastPreview.current>=900) {
+      lastPreview.current=Date.now();
+      setPreview({count:colorGrids(visible).length,at:Date.now()});
+    }
+    if (visible.width>120 && visible.channels===4) {
+      const pixels=new Uint8Array(120*120*4);
+      for(let y=0;y<120;y++) for(let x=0;x<120;x++) {
+        const j=4*(Math.floor((y+0.5)*visible.width/120)*visible.width+Math.floor((x+0.5)*visible.width/120));
+        pixels.set(visible.data.subarray(j,j+4),4*(120*y+x));
+      }
+      visible={data:pixels,width:120,height:120,channels:4};
+    }
     const raw = track(visible.data, visible.width, visible.height, visible.channels);
     // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
     const next = smoothDetection(previous.current, raw, 0.75);
@@ -53,6 +69,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
 
   useEffect(() => {
     previous.current = null;
+    lastPreview.current=0;
     if (!active || mode !== 'camera') return;
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
@@ -78,12 +95,13 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
         }
       }
       if (cancelled || shutter.current.locked || current !== camera.current) return;
-      const frame = await grabFrame(current);
+      const scan = Date.now()-lastPreview.current>=900;
+      const frame = await grabFrame(current,scan);
       if (frame && !cancelled && !shutter.current.locked) accept(frame);
     };
     const loop = async () => {
       await Promise.resolve();
-      if (!cancelled) setTracked(null);
+      if (!cancelled) { setTracked(null); setPreview(null); }
       while (!cancelled) {
         const started = Date.now();
         if (!pending.current && !shutter.current.locked) {
@@ -98,5 +116,5 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     return () => { cancelled = true; };
   }, [accept, active, camera, mode, shutter, view.height, view.width]);
 
-  return { waitForIdle, tracked: active ? tracked : null, pushBase64Frame };
+  return { waitForIdle, preview: active ? preview : null, tracked: active ? tracked : null, pushBase64Frame };
 }

@@ -5,7 +5,8 @@ import { Button, Field, Muted, SectionTitle } from '@/components/ui';
 import { onsetBefore, readOnset } from '@/lib/woundSites';
 import { todayIso } from '@/lib/store';
 
-export function Onset({ onset, unknown, setOnset, legacy }: {
+export function Onset({ onset, unknown, setOnset, legacy, compact }: {
+  compact?: boolean;
   onset:string; unknown:boolean; setOnset:(text:string,unknown:boolean)=>void; legacy?:string;
 }) {
   const [open,setOpen]=useState(false);
@@ -16,18 +17,18 @@ export function Onset({ onset, unknown, setOnset, legacy }: {
   const old=legacy && onset===legacy;
   const change=(value:string)=>setOnset(value,false);
   return <View style={{gap:8}}>
-    <SectionTitle>Ngày xuất hiện</SectionTitle>
+    {(!compact || unknown) && <SectionTitle>Ngày xuất hiện</SectionTitle>}
     {old && <Muted>Hồ sơ cũ chỉ ghi tháng {legacy}. Giữ nguyên hoặc nhập đủ ngày/tháng/năm.</Muted>}
-    {!unknown && <Field testID="thoi-diem-khoi-phat" label="Ngày/tháng/năm" placeholder="DD/MM/YYYY"
+    {!unknown && <Field testID="thoi-diem-khoi-phat" label={compact?"Ngày xuất hiện":"Ngày/tháng/năm"} placeholder="Ngày/tháng/năm"
       keyboardType="number-pad" value={onset} onChangeText={v=>{
         const digits=v.replace(/\D/g,'').slice(0,8);
         change([digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/'));
       }} error={!old && onset.length===10 ? readOnset(onset,today).error : null}/>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-      <Button label="Hôm nay" variant="secondary" onPress={()=>change(onsetBefore(today,0,'ngày'))}/>
-      <Button label="Hôm qua" variant="secondary" onPress={()=>change(onsetBefore(today,1,'ngày'))}/>
-      <Button label="Tính lùi" variant="secondary" onPress={()=>setOpen(true)}/>
-      <Button label="Không rõ ngày" variant={unknown?'primary':'secondary'} icon={unknown?'radio-button-on':'radio-button-off'}
+      <Button style={{flexGrow:1}} label="Hôm nay" variant="secondary" onPress={()=>change(onsetBefore(today,0,'ngày'))}/>
+      <Button style={{flexGrow:1}} label="Hôm qua" variant="secondary" onPress={()=>change(onsetBefore(today,1,'ngày'))}/>
+      <Button style={{flexGrow:1}} label="Tính lùi" variant="secondary" onPress={()=>setOpen(true)}/>
+      <Button style={{flexGrow:1}} label="Không rõ ngày" variant={unknown?'primary':'secondary'} icon={unknown?'radio-button-on':'radio-button-off'}
         onPress={()=>setOnset('',!unknown)}/>
     </View>
     {unknown && <Muted>Đã chọn không rõ ngày. Chạm lại để nhập ngày cụ thể.</Muted>}

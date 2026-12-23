@@ -21,13 +21,11 @@ export function ShotStrip({ shots, sections, instructionTitle, activeKey, checki
   const short = width / fontScale < 370;
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
-  const hint = instructionTitle ?? (activeKey ? 'Chụp lại ô đã đánh dấu' : n < MAX ? `Cần thêm ${MAX - n} ảnh` : `Đã đủ ${MAX} ảnh`);
-  return <View testID="dai-anh" style={{ gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{index >= 0 ? `Ảnh ${index + 1} / ${n}` : `${n}/${MAX} ảnh`}</Text>
-      {index < 0 ? <Text testID="goi-y-bo-anh" style={{ flex: 1, color: K.textSoft, fontSize: T.small, fontWeight: '600' }}>{hint}</Text> : null}
-    </View>
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+  const current = activeKey ? shots.findIndex(s=>s.key===activeKey) : index>=0 ? index : Math.min(n,MAX-1);
+  return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:6 }}>
+    <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={`${sections?'Phần':'Ảnh'} ${current+1}/${MAX}. ${instructionTitle ?? ''}`}
+      style={[{color:K.text,fontWeight:'700',fontSize:T.small},numeric]}>{current+1}/{MAX}</Text>
+    <View style={{ flex:1, flexDirection: 'row', gap: 5 }}>
       {Array.from({ length: MAX }, (_, i) => {
         const s = shots[i];
         const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
@@ -38,13 +36,13 @@ export function ShotStrip({ shots, sections, instructionTitle, activeKey, checki
           <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
           accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
           onPress={() => s && onPress(s.key)}
-          style={{ width:'100%', aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width:'100%', height:44, borderRadius: 8, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           {s ? <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={`Ảnh ${i + 1}`} />
             : active && checking ? <ActivityIndicator color={K.primary} />
             : <Text style={[{ color: active ? K.primary : K.textSoft, fontWeight: '700' }, numeric]}>{i + 1}</Text>}
           {s && active && checking ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }}><ActivityIndicator color={K.primary} /></View> : null}
         </Pressable>
-        <Text style={{color:active?K.primary:K.textSoft,fontSize:T.caption,textAlign:'center'}}>{label}</Text>
+
         </View>;
       })}
     </View>

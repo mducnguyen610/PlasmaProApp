@@ -520,6 +520,8 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
       fail('Không suy ra diện tích toàn vết từ một phần ảnh.');
     if (!next.stamp?.corners || JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))
       fail('Kiểm tra lại tem chính trên ảnh từng phần.');
+    if (next.independentArea) delete next.unavailableAreaReason;
+    else if (review?.unavailableReason?.trim()) next.unavailableAreaReason = review.unavailableReason.trim();
     return next;
   }
   if (framing && (!measurableFit || !next.stamp?.corners ||

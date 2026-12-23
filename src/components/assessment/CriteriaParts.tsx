@@ -35,7 +35,7 @@ export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS }: { c
       const on = i === current;
       const m = marks[i];
       const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã hoàn thành' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
-      const color = on ? C.primary : m === 'missing' ? C.amber : m === 'done' ? C.green : C.border;
+      const color = on ? C.primary : m === 'missing' ? C.red : m === 'done' ? C.green : C.border;
       return <Pressable key={g.code ?? g.title} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
         style={{ flex: 1, minHeight: size.touch, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ alignSelf: 'stretch', height: on ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
@@ -43,7 +43,7 @@ export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS }: { c
         {!on && m === 'done' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="checkmark" size={11} color={C.onPrimary} />
         </View> : null}
-        {!on && m === 'missing' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.amber, alignItems: 'center', justifyContent: 'center' }}>
+        {!on && m === 'missing' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: C.onPrimary, fontSize: 11, fontWeight: '700', lineHeight: 13 }}>!</Text>
         </View> : null}
       </Pressable>;
@@ -236,6 +236,8 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
   extraNote?: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [filter,setFilter]=useState('');
+  const normalized=(v:string)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
   const status = ef.status;
   const value = status === 'assessed' || status === 'no_sign' ? ef.value : null;
   const pick = (v: CriterionValue) => {
@@ -249,7 +251,16 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
   const opts = activeOptions(c).concat((c.options ?? []).filter((o) => o.inactive && (Array.isArray(value) ? value.includes(o.code) : value === o.code)));
   const extra: { code: ResultStatusExtra; label: string }[] = [...(c.allowNA ? [{ code: 'not_applicable' as const, label: STATUS_LABEL.not_applicable }] : []), { code: 'unable', label: STATUS_LABEL.unable }];
   const extraOn = status === 'not_applicable' || status === 'unable' ? status : null;
-  // Có/Không: "Chưa đánh giá được" là ô thứ ba trên cùng hàng, không phải liên kết riêng.
+  const openSheet = () => { setFilter(''); setOpen(true); };
+  const searchable = (options: typeof opts, multi:boolean, choose:(k:string)=>void) => {
+    const matches=options.filter(o=>normalized(o.label).includes(normalized(filter)));
+    return <>
+      <TextInput accessibilityLabel="Tìm lựa chọn" value={filter} placeholder="Tìm lựa chọn" placeholderTextColor={C.textSoft}
+        onChangeText={setFilter} style={{borderWidth:1,borderColor:C.border,minHeight:48,paddingHorizontal:12,borderRadius:radius.s,color:C.text,fontSize:T.body}}/>
+      {!matches.length && <Text style={{color:C.textSoft}}>Không tìm thấy lựa chọn.</Text>}
+      <Options testID={`tc-${c.id}`} columns={1} items={matches} value={value} multi={multi} onPick={k=>{choose(k);if(!multi){setFilter('');setOpen(false);}}}/>
+    </>;
+  };
   const yesNoRow = c.kind === 'yes_no' && !locked;
   const body = () => {
     if (locked) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: C.surfaceMuted }}>
@@ -272,36 +283,35 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
         const multi = c.kind === 'multi';
         const choose = (k: string) => pick(multi ? toggleOption(c, value, k) : k);
         if (c.id === 'exu-amount' && opts.length === 4) return <Options columns={4} testID={`tc-${c.id}`} items={opts} value={value} onPick={choose} />;
-        if (c.id === 'peri-skin' && multi) return <>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>Chọn nhiều nếu cần.</Text>
-          <Options columns={1} testID={`tc-${c.id}`} items={opts} multi value={value} onPick={choose} />
-        </>;
-        const none = c.id === 'sym-infection' && multi ? opts.find(o => o.code === 'none_observed') : undefined;
+        // Giữ một chạm cho lựa chọn loại trừ. Các dấu hiệu khác có thể chọn nhiều.
+        const skin = c.id === 'peri-skin';
+        const none = multi && (skin || c.id === 'sym-infection')
+          ? opts.find(o => o.code === (skin ? 'intact' : 'none_observed') && o.noSign) : undefined;
         if (none) {
           const selected = Array.isArray(value) ? value : [];
           const signs = opts.filter(o => o !== none);
           return <>
-            <Options columns={2} testID={`tc-${c.id}`} items={[none, { code: 'mo-bang', label: 'Chọn dấu hiệu' }]}
+            <Options columns={2} testID={`tc-${c.id}`} items={[none, { code: 'mo-bang', label: skin ? 'Tình trạng khác' : 'Chọn dấu hiệu' }]}
               value={selected.includes(none.code) ? none.code : selected.length ? 'mo-bang' : null}
-              onPick={k => k === none.code ? choose(k) : setOpen(true)} />
+              onPick={k => k === none.code ? choose(k) : openSheet()} />
             {selected.length && !selected.includes(none.code) ? <Text style={{ color: C.text }}>{valueLabel(c, value)}</Text> : null}
             <Sheet visible={open} title={c.name} testID={`bang-chon-${c.id}`} onClose={() => setOpen(false)} footer={<Button label="Xong" onPress={() => setOpen(false)} />}>
               {c.description ? <Text style={{ color: C.textBody }}>{c.description}</Text> : null}
-              <Options columns={1} testID={`tc-${c.id}`} items={signs} multi value={value} onPick={choose} />
+              {searchable(signs,true,choose)}
             </Sheet>
           </>;
         }
         if (opts.length < SHEET_MIN) return <Options testID={`tc-${c.id}`} items={opts} value={value} multi={multi} onPick={choose} />;
         const shown = valueLabel(c, value);
         return <>
-          <Pressable testID={`tc-${c.id}-mo-bang`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${shown ?? 'chưa chọn'}. Chạm để chọn`} onPress={() => setOpen(true)}
+          <Pressable testID={`tc-${c.id}-mo-bang`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${shown ?? 'chưa chọn'}. Chạm để chọn`} onPress={openSheet}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: error ? 2 : 1, borderColor: error ? C.red : C.cardBorder, backgroundColor: C.card, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }}>{shown ?? (multi ? 'Chọn một hoặc nhiều' : 'Chọn một')}</Text>
             <Ionicons name="chevron-down" size={18} color={C.textSoft} />
           </Pressable>
           <Sheet visible={open} title={c.name} testID={`bang-chon-${c.id}`} onClose={() => setOpen(false)} footer={multi ? <Button label="Xong" icon="checkmark" onPress={() => setOpen(false)} /> : undefined}>
             {c.description ? <Text style={{ color: C.textBody }}>{c.description}</Text> : null}
-            <Options testID={`tc-${c.id}`} columns={1} items={opts} value={value} multi={multi} onPick={(k) => { choose(k); if (!multi) setOpen(false); }} />
+            {searchable(opts,multi,choose)}
           </Sheet>
         </>;
       }
@@ -312,7 +322,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     }
   };
   const showLinks = !locked && !extraOn && !yesNoRow;
-  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 10, paddingVertical: 14 }}>
+  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 6, paddingVertical: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
       <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.id === 'peri-skin' && /^Tình trạng da quanh vết( thương)?$/.test(c.name) ? 'Da quanh vết thương' : c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
       {/* Mô tả tiêu chí (hướng dẫn đo, phạm vi) vào nút (i); chọn trong bảng chọn thì mô tả đã ở đầu bảng. */}
@@ -330,7 +340,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     {showLinks ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4 }}>
       {extra.map((x) => <Pressable key={x.code} testID={`tc-${c.id}-${x.code}`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${x.label}`} onPress={() => onChange({ status: x.code, value: null })}
         style={{ minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 4 }}>
-        <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{x.label}</Text>
+        <Text style={{ color: C.textSoft, fontWeight: '500', fontSize: T.small }}>{x.label}</Text>
       </Pressable>)}
     </View> : null}
     {previous ? <Text testID={`tc-${c.id}-lan-truoc`} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`Lần trước: ${previous}`}</Text> : null}
