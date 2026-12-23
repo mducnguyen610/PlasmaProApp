@@ -1,3 +1,4 @@
+import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
 import assert from 'node:assert/strict';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
 import { alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
@@ -95,6 +96,28 @@ assert.notEqual(measureVersionOf(manual),measureVersionOf(im));
 assert.deepEqual(searchSites('GÓT trái'),searchSites('got trai'));
 assert.ok(searchSites('got trai').some(s=>s.draft.side==='left'));
 assert.deepEqual(searchSites('got phai trai'),[]);
+assert.equal(searchSites('cùi chỏ bên phải')[0].draft.site,'elbow');
+assert.equal(searchSites('co chan trai')[0].draft.site,'ankle');
+assert.equal(searchSites('gan ban chan')[0].draft.site,'sole');
+assert.equal(searchSites('got')[0].draft.side,undefined);
+assert.equal(searchSites('xuong cut')[0].draft.site,'sacrococcygeal');
+for (const [term,code] of [['dtđ','diabetic_foot_ulcer'],['ĐTĐ','diabetic_foot_ulcer'],['tm','venous'],
+  ['tì','pressure_shear'],['mo','incision'],['bong','thermal_burn'],['phong dien','electrical_burn'],['tỳ đè','sustained_pressure']]) {
+  assert.ok(searchCauses(term).some(c=>c.subtype===code),term);
+}
+assert.equal(searchCauses('got trai').length,0);
+assert.equal(searchCauses('bong').length,3);
+const savedCauses = searchCauses('bong').map(({group,subtype},i)=>({group,subtype,by:'d',at:'2026-01-0'+(i+1)}));
+const ranked = frequentCauses([...savedCauses,savedCauses[0],{...savedCauses[1],by:'other'}],'d');
+assert.deepEqual(ranked.map(x=>x.subtype),['thermal_burn','electrical_burn','chemical_burn']);
+assert.deepEqual(frequentCauses(savedCauses,'other'),[]);
+assert.equal(frequentCauses(searchCauses('').map(o=>({...o,by:'d',at:'2026-12-01'})),'d').length,4);
+const locs = ['heel','ankle','toe','foot','sole','heel'].map((site,i)=>({
+  patientId:'p',locationCode:{region:'lower_limb',site,side:'left'},startDate:'2026-01-0'+(i+1),
+}));
+const managed = {patients:[{id:'p',doctorId:'d'}],wounds:[...locs,{...locs[1],locationBy:'other'}]} as AppData;
+assert.deepEqual(frequentSites(managed,'d').map(v=>v.site),['heel','sole','foot','toe']);
+assert.deepEqual(frequentSites(managed,'other'),[]);
 const today='2026-12-22';
 assert.ok(parseOnset('29/02/2026',today).error);
 assert.ok(parseOnset('23/12/2026',today).error);

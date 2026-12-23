@@ -321,7 +321,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
     const cause: WoundCause | undefined = input.wound.cause ? { ...input.wound.cause, at: now, by: actor!.id } : undefined;
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
-      location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode,
+      location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode, locationBy: actor!.id,
       ...(cause ? { cause } : {}), ...(input.wound.onsetDate ? { onsetDate: input.wound.onsetDate } : input.wound.onsetUnknown ? {onsetUnknown:true} : {}), startDate: today, status: 'active', updatedAt: now,
     };
     wound = newWound;

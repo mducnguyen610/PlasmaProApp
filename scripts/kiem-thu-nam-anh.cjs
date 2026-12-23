@@ -29,16 +29,26 @@ const large = process.env.STANDARD !== '1';
    const before=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {
      // Hồ sơ mô phỏng, không dùng mã bệnh viện thật.
-     await p.evaluate(()=>{
+     await p.evaluate(quick=>{
        const k='plasmapro.demo.v2', d=JSON.parse(localStorage.getItem(k));
        d.patients.find(x=>x.id==='p-1').identity='code_only';
+       if(quick) {
+         const by=d.patients.find(x=>x.id==='p-1').doctorId;
+         Object.assign(d.wounds.find(x=>x.id==='w-1'),{
+           location:'Gót chân trái',locationBy:by,locationCode:{region:'lower_limb',site:'heel',area:'ban_chan',side:'left'},
+           cause:{group:'burn',subtype:'thermal_burn',by,at:new Date().toISOString()},
+         });
+       }
        localStorage.setItem(k,JSON.stringify(d));
-     });
+     },!!process.env.QUICK);
      await go('/patient-info?id=p-1&from=capture');
      await click('Nữ'); await p.getByRole('textbox').first().fill('43'); await click('Tiếp tục');
      await go('/wound-new/p-1?chup=1');
-     await p.getByPlaceholder('Ví dụ gót trái, vùng cùng cụt').fill('got trai');
-     await p.getByText(/gót.*trái.*·/i).first().click();
+     if(process.env.QUICK) await click('Gót chân trái');
+     else {
+       await p.getByPlaceholder('Ví dụ gót trái, vùng cùng cụt').fill('got trai');
+       await p.getByText(/gót.*trái.*·/i).first().click();
+     }
      await p.getByPlaceholder('Ví dụ cách mắt cá 3 cm').fill('Sát bờ ngoài');
      await shot('site');
      await click('Xác nhận vị trí');
@@ -203,9 +213,17 @@ const large = process.env.STANDARD !== '1';
      assert.equal(await date.inputValue(),'');
      assert.equal(await p.getByText('Mức độ xác định nguyên nhân').count(),0);
      await shot('intake');
-     await click('Chọn nguyên nhân');
-     await shot('causes');
-     await p.getByRole('radio',{name:process.env.UNKNOWN?'Chưa xác định':'Bỏng nhiệt',exact:true}).last().click();
+     if(process.env.QUICK) {
+       await p.getByTestId('nguyen-nhan-thuong-dung').getByRole('radio',{name:'Bỏng nhiệt'}).click();
+     } else {
+       await click('Chọn nguyên nhân');
+       const search=p.getByTestId('tim-nguyen-nhan').last();
+       await search.fill('tm');
+       await p.getByRole('radio',{name:'Suy tĩnh mạch',exact:true}).last().waitFor();
+       await search.fill(process.env.UNKNOWN?'khong ro':'bong');
+       await shot('causes');
+       await p.getByRole('radio',{name:process.env.UNKNOWN?'Chưa xác định':'Bỏng nhiệt',exact:true}).last().click();
+     }
      if(process.env.BLANK) {
        assert.ok(process.env.UNKNOWN);
      } else if(process.env.UNKNOWN) {

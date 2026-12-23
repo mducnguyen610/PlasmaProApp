@@ -118,6 +118,7 @@ export interface Wound {
   updatedAt?: string;
   /** 01/12/2026: vị trí theo danh mục (clinicalCatalog). location vẫn giữ câu hiển thị. Vết cũ để trống. */
   locationCode?: LocationCode;
+  locationBy?: string;
   /** 01/12/2026: nguyên nhân theo danh mục, thuộc vết thương (không nhập lại mỗi lần chụp). Vết cũ để trống. */
   cause?: WoundCause;
   /** Các lần ghi nguyên nhân trước đó (chỉ thêm), để sửa nguyên nhân không làm mất lịch sử. */

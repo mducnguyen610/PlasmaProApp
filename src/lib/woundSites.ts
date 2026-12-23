@@ -183,20 +183,34 @@ export function onsetText(v: string | undefined | null): string {
   return v.length === 7 ? `Tháng ${v.slice(5, 7)}/${v.slice(0, 4)}` : `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
 }
 
-const plain = (s: string) => clean(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+export const searchText = (s: string) => clean(s).toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g,' ').trim();
+
+const siteAliases: Partial<Record<SiteCode,string>> = {
+  heel:'gót bàn chân', ankle:'cổ chân mắt cá chân', sole:'gan bàn chân lòng chân',
+  foot_dorsum:'mu chân lưng bàn chân', palm:'lòng tay gan bàn tay', hand_dorsum:'mu tay',
+  elbow:'cùi chỏ khuỷu tay mỏm khuỷu', knee:'đầu gối khớp gối',
+  lower_leg:'ống chân bắp chân', sacrococcygeal:'xương cùng xương cụt vùng cùng cụt',
+  scapula:'bả vai xương bả vai', lumbar:'thắt lưng', buttock:'mông',
+};
+
 export function searchSites(text: string) {
-  const terms = plain(text).split(' ');
+  const q = searchText(text);
+  const terms = q.split(' ');
   const side = terms.includes('trai') ? 'left' : terms.includes('phai') ? 'right' : undefined;
-  const words = terms.filter(t => t !== 'trai' && t !== 'phai');
-  if (!plain(text) || (terms.includes('trai') && terms.includes('phai'))) return [];
+  const words = terms.filter(t => !['trai','phai','ben'].includes(t));
+  if (!q || (!words.length && !side) || (terms.includes('trai') && terms.includes('phai'))) return [];
   return BODY_AREAS.flatMap(area => area.sites.flatMap(s => {
     if (side && !SIDE_CHOICES[s.sides].includes(side)) return [];
     const label = siteLabel(area.region, s.site);
-    const full = plain([area.label, label, siteButtonLabel(area, s)].join(' '));
-    if (!words.every(t => full.includes(t))) return [];
+    const specific = searchText([label, siteButtonLabel(area,s), siteAliases[s.site]].join(' ')).split(' ');
+    const all = specific.concat(searchText(area.label).split(' '));
+    const matches = (tokens:string[]) => words.every(t => tokens.some(w=>w.startsWith(t)));
+    if (!matches(all)) return [];
     const draft: SiteDraft = { area: area.code, site: s.site, side };
-    return [{ draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label }];
-  }));
+    const score = searchText(label)===words.join(' ') ? 0 : matches(specific) ? 1 : 2;
+    return [{ draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label, score }];
+  })).sort((a,b)=>a.score-b.score);
 }
 
 /** Dữ liệu tháng/năm chỉ dành cho hồ sơ cũ. Ngày mới phải đủ ngày, tháng, năm. */

@@ -14,7 +14,7 @@ import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { Wound } from '@/lib/types';
 import { DETAIL_MAX, trackedSameLocation, woundLocationText } from '@/lib/woundLocation';
-import { isOtherSite, draftSummary, locationToDraft, draftToLocation, readOnset, siteDraftProblem, type SiteDraft } from '@/lib/woundSites';
+import { isOtherSite, draftToLocation, readOnset, siteDraftProblem, type SiteDraft } from '@/lib/woundSites';
 
 
 export default function WoundLocationScreen() {
@@ -50,12 +50,6 @@ export default function WoundLocationScreen() {
   if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
 
   const who = p.code;
-  // Chỉ gợi ý vị trí chuẩn của hồ sơ bác sĩ đang quản lý, không lấy ghi chú tự do.
-  const mine = new Set(data.patients.filter(x => x.doctorId === me?.id && !x.archivedAt).map(x=>x.id));
-  const recent = data.wounds.filter(w=>mine.has(w.patientId) && !!w.locationCode)
-    .sort((a,b)=>(b.updatedAt ?? b.startDate).localeCompare(a.updatedAt ?? a.startDate))
-    .map(w=>locationToDraft(w.locationCode))
-    .filter((d,i,all)=>draftSummary(d) && !siteDraftProblem(d) && all.findIndex(x=>draftSummary(x)===draftSummary(d))===i).slice(0,3);
   const problem = siteDraftProblem(draft);
   const on = readOnset(onset, todayIso(),unknown);
   const cProblem = causeProblem(cause) ?? on.error;
@@ -108,7 +102,7 @@ export default function WoundLocationScreen() {
         </BottomActionBar> : undefined}>
       {!capture && <SiteProgress step={step === 1 ? 1 : 2} total={2} />}
       {step === 1 ? <>
-        <SiteChooser recent={recent} draft={draft} onChange={next=>{setDraft(next);setNote('');}} />
+        <SiteChooser draft={draft} onChange={next=>{setDraft(next);setNote('');}} />
         {site && !isOtherSite(site.loc.site) && <Field label="Mô tả phân biệt" optional
           value={note} onChangeText={setNote} placeholder="Ví dụ cách mắt cá 3 cm" maxLength={DETAIL_MAX} />}
       </> : <View style={{ gap: 14 }}>
