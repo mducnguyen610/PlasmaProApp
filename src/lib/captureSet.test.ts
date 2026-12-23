@@ -1,6 +1,6 @@
 // Chạy: node src/lib/captureSet.test.ts
 // 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
-import { applyCompletedCapture, previewCapture } from './captureAssessment.ts';
+import { applyCompletedCapture, previewCapture, readIndependent } from './captureAssessment.ts';
 import { currentCatalog, newCriteriaDraft, type CriteriaDraft } from './criteriaAssessment.ts';
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
@@ -65,6 +65,17 @@ const setInput = (count: number, rep: number, prefix = 'S', extra: Partial<Captu
   };
 };
 const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { patientId: 'x', researchCode: 'x', woundId: 'x', imageId: img, evaluationId: 'e-' + img, ...(visitId ? { visitId } : {}) } });
+
+t('Số đo độc lập trong phiếu từng phần phải hợp lệ và đã xác nhận', () => {
+  const valid = {areaText:'12,5', method:'Thước đo trên vết thương', confirmedAt:now};
+  assert.equal(readIndependent(valid).value?.areaCm2,12.5);
+  assert.equal(readIndependent(undefined).value,null);
+  for (const patch of [{areaText:'0'}, {areaText:'-2'}, {areaText:'abc'}, {method:''}, {confirmedAt:undefined}]) {
+    const result = readIndependent({...valid,...patch});
+    assert.ok(result.error);
+    assert.equal(result.value,null);
+  }
+});
 
 t('Phiếu tạm chưa xác nhận ảnh, lưu thật phải kiểm chứng đủ 5 ảnh', () => {
   const input = setInput(5, 1);

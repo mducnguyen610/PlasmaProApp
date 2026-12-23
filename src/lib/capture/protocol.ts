@@ -7,7 +7,7 @@ export const ANGLES = ['Chính diện', 'Nghiêng trái', 'Nghiêng phải', 'T�
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
-  if (mode !== 'sections') return { title: ANGLES[index], detail: mode === 'large' ? 'Lấy trọn vết và 2 tem' : 'Lấy trọn vết và 1 tem' };
+  if (mode !== 'sections') return { title: ANGLES[index], detail: 'Lấy trọn vết và 1 hoặc 2 tem' };
   const part = index === 0 ? 'Bắt đầu từ bờ trái' : index === 4 ? 'Giữ vùng chung và bờ cuối' : 'Dịch sang phải, giữ vùng chung';
   return { title: `Phần ${index + 1}/5`, detail: `${part} · 2 tem` };
 }
@@ -24,7 +24,7 @@ export function distinct(a: Point[], b: Point[]) {
 export function framingProblem(f: Framing | undefined, w: number, h: number) {
   if (!f || !['large','standard','sections'].includes(f.mode) || f.whole !== (f.mode !== 'sections'))
     return 'Kiểm tra lại chế độ chụp và phạm vi ảnh.';
-  if (!Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode))
+  if (!Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode) || (f.whole && f.stamps.length !== requiredStamps(f.mode)))
     return f.mode === 'sections' ? 'Mỗi phần cần thấy rõ ít nhất 2 tem.' : 'Cần thấy trọn vết thương và đủ tem.';
   for (const [i,q] of f.stamps.entries()) {
     const error = quadProblem(q, w, h);
@@ -34,8 +34,14 @@ export function framingProblem(f: Framing | undefined, w: number, h: number) {
   return null;
 }
 
-/** Chỉ thêm vào nháp. Bác sĩ vẫn phải kiểm tra bộ ảnh trước khi đo. */
-export function quickFrame(c: CaptureMetadata, mode: Framing['mode'], candidates: Quad[]): Framing | null {
+/** Tách phạm vi chụp khỏi số tem nhận diện trên ảnh. */
+export function detectedMode(mode: Framing['mode'], count: number): Framing['mode'] {
+  // Giữ mã cũ cho dữ liệu đã lưu. Số tem phụ thuộc vào từng ảnh toàn vết.
+  return mode === 'sections' ? mode : count >= 2 ? 'large' : 'standard';
+}
+
+export function quickFrame(c: CaptureMetadata, scope: Framing['mode'], candidates: Quad[]): Framing | null {
+  const mode = detectedMode(scope, candidates.length);
   const q = c.quality;
   if (candidates.length !== requiredStamps(mode) || c.imageSource !== 'live_camera' ||
       !q.metrics || q.sharpness === 'warn' || q.sharpness === 'fail') return null;
@@ -48,7 +54,7 @@ export function protocolProblem(caps: CaptureMetadata[]) {
   for (const c of caps) {
     if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
     if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
-    if (c.framing?.mode !== caps[0].framing?.mode) return 'Chế độ chụp không đồng nhất.';
+    if (c.framing.whole !== caps[0].framing?.whole) return 'Chế độ chụp không đồng nhất.';
     if (c.framing.mode === 'sections' && (c.automaticMeasurement?.areaCm2 != null || c.wound?.areaCm2 != null || c.manualReference?.areaCm2 != null))
       return 'Không ghi diện tích toàn vết từ ảnh từng phần.';
     const issue = framingProblem(c.framing, c.width, c.height);

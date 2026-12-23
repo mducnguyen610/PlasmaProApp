@@ -296,7 +296,7 @@ export const lessons = {
     quick: [
       `Dán tem ${FIXED_STAMP_LABEL} theo hướng dẫn của khoa.`,
       'Chọn chụp toàn vết nếu lấy đủ bờ trong một ảnh. Nếu không, chọn chụp từng phần.',
-      'Chụp toàn vết cần 1 hoặc 2 tem. Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh.',
+      'Ứng dụng tự nhận 1 hoặc 2 tem khi chụp toàn vết. Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh.',
     ],
     purpose: 'Ghi đủ vết thương bằng 5 góc nhìn hoặc 5 phần có vùng chồng lấn.',
     steps: [
@@ -306,14 +306,14 @@ export const lessons = {
       'Ảnh toàn vết đủ điều kiện được thêm vào nháp. Xem lại từng ảnh trong bộ và chụp lại nếu thiếu bờ hoặc tem.',
       'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ bờ trái và dịch sang phải. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
-    result: 'Sau ảnh thứ 5, đo và gán nhãn trên ảnh chính diện. Với ảnh từng phần, nhập số đo độc lập hoặc chọn chưa có số đo.',
+    result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở thẳng phiếu đánh giá tình trạng.',
     note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
   },
   set: {
     title: 'Chọn ảnh đại diện',
     quick: [
       'Ảnh đầu tiên được chọn sẵn. Chỉ đổi nếu cần đo trên ảnh khác.',
-      'Với ảnh từng phần, chọn ảnh tham chiếu rõ tem. Kiểm tra các cặp ảnh ở cuối phiếu.',
+      'Với ảnh từng phần, kiểm tra vùng chung của các cặp ảnh ở cuối phiếu.',
       'Ưu tiên ảnh chính diện. Chọn “Dùng ảnh này” để tiếp tục.',
     ],
     purpose: 'Chọn ảnh để kiểm tra tem. Chỉ đo theo đường viền trên ảnh toàn vết.',
@@ -356,7 +356,7 @@ export const lessons = {
       'Kéo góc lệch về đúng mép. Thu nhỏ để tìm lại tem khi cần.',
       'Nếu có hai khung, kiểm tra hai khung thuộc hai tem khác nhau.',
     ],
-    result: 'Ảnh toàn vết dùng tem 1 để quy đổi. Với bộ từng phần, chọn “Nhập số đo độc lập” nếu có hoặc “Chưa có số đo”, rồi điền phiếu.',
+    result: 'Ảnh toàn vết dùng tem 1 để quy đổi và tem 2 để đối chiếu nếu có. Khi chụp từng phần, trả lời câu hỏi về số đo độc lập ngay trong phiếu.',
     note: 'Nếu tem bị khuất, sai cỡ hoặc lóa, chụp lại.',
   },
   head: {
@@ -428,7 +428,7 @@ export const lessons = {
   review: {
     title: 'Điền phiếu và lưu bộ ảnh',
     quick: [
-      'Chọn “Điền phiếu” sau khi gán vùng mô hoặc kiểm tra số đo toàn vết nếu chụp từng phần.',
+      'Chụp toàn vết thì chọn “Điền phiếu” sau khi gán vùng mô. Chụp từng phần mở thẳng phiếu để chọn “Nhập số đo độc lập” hoặc “Chưa có số đo”.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
       'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”.',
     ],

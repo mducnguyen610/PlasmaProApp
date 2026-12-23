@@ -63,7 +63,7 @@ const large = process.env.STANDARD !== '1';
    assert.ok(await btn('Bắt đầu chụp').isDisabled());
    await click(sections ? 'Có, chụp toàn vết' : 'Không, chụp từng phần');
    await click(sections ? 'Không, chụp từng phần' : 'Có, chụp toàn vết');
-   if (!sections && large) await click('2 tem');
+   assert.equal(await btn('1 tem').or(btn('2 tem')).count(),0);
    await shot('mode');
    await click('Bắt đầu chụp');
    assert.equal(await btn('Chọn ảnh có sẵn').count(),0);
@@ -114,6 +114,9 @@ const large = process.env.STANDARD !== '1';
    assert.equal(await p.getByTestId('anh-chon-vet').count(),0);
    if(sections) {
      await btn('Nhập số đo độc lập').waitFor();
+     await p.getByTestId('so-buoc').waitFor();
+     assert.equal(await btn('Điền phiếu').count(),0);
+     assert.equal(await btn('Chỉnh vùng mô').count(),0);
      await shot('partial');
      assert.equal(await btn('Xác nhận diện tích').count(),0);
      if(process.env.MANUAL) {
@@ -121,7 +124,6 @@ const large = process.env.STANDARD !== '1';
        await p.getByPlaceholder('Ví dụ 5,5').fill('12,5');
        await p.getByText('Thước đo trên vết thương',{exact:true}).last().click();
        await p.getByText(/Đây là kết quả đo độc lập/).last().click();
-       await click('Lưu số đo');
      } else await click('Chưa có số đo');
    } else {
    await p.getByTestId('anh-duong-vien').or(p.getByTestId('ve-vien-moi')).first().waitFor(); await shot('outline');
@@ -185,7 +187,7 @@ const large = process.env.STANDARD !== '1';
    await p.getByRole('button',{name:/^Xác nhận( vùng 1)?$/}).last().click();
    }
    }
-   await p.waitForTimeout(550); await shot('beforeform'); await click('Điền phiếu');
+   if (!sections) { await p.waitForTimeout(550); await shot('beforeform'); await click('Điền phiếu'); }
    await p.waitForTimeout(1300); await shot('evaluate'); await info();
    const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    assert.equal(draft.images.length,before.images.length+cycle*5);
@@ -207,13 +209,13 @@ const large = process.env.STANDARD !== '1';
      await click('Tùy chọn phiếu'); await click('Tạm dừng và thoát');
      await go('/guided-capture?woundId=w-1');
      if(await btn('Tiếp').count()) await click('Tiếp');
-     await p.waitForTimeout(2000); await click('Điền phiếu');
+     if(!sections) { await p.waitForTimeout(2000); await click('Điền phiếu'); }
      await p.waitForTimeout(1000);
-     await click('Quay lại'); await click('Điền phiếu');
+     await click('Quay lại'); await click(sections?'Về phiếu đánh giá':'Điền phiếu');
      assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
    }
    if(process.env.BACK) {
-     await click(sections?'Xem lại số đo':'Chỉnh vùng mô'); await click('Điền phiếu');
+     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click(sections?'Về phiếu đánh giá':'Điền phiếu');
      await p.waitForTimeout(1000);
      assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1).annotation.criteria.entries['size-edge'].value,'rolled');
    }
@@ -253,11 +255,13 @@ const large = process.env.STANDARD !== '1';
        await p.getByLabel('Phóng to phần 1',{exact:true}).last().click(); await click('Đóng');
      }
      if(process.env.RETAKE) {
-       await click('Cặp sau'); await click('Chụp lại phần 3');
+       if(process.env.FIRST) await click('Chụp lại phần 1');
+       else { await click('Cặp sau'); await click('Chụp lại phần 3'); }
        await p.getByTestId('nut-chup-bo').click();
-       await p.getByText(/Đã kiểm tra 2\/4 cặp ảnh/).last().waitFor();
+       await p.getByText(process.env.FIRST?/Đã kiểm tra 3\/4 cặp ảnh/:/Đã kiểm tra 2\/4 cặp ảnh/).last().waitFor();
        assert.ok(await btn('Lưu ảnh và phiếu').isDisabled());
-       await click('Cặp trước'); await inspectPairs();
+       if(!process.env.FIRST) await click('Cặp trước');
+       await inspectPairs();
      }
    }
    await click('Lưu ảnh và phiếu');
@@ -271,6 +275,7 @@ const large = process.env.STANDARD !== '1';
    }
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
+   for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) assert.equal(im.capture.framing.stamps.length,sections||large?2:1);
    assert.ok(data.images.filter(i=>set.imageIds.includes(i.id)).every(i=>i.capture.visualReview.framing && i.capture.visualReview.reviewedAt));
    const evaluation=data.evaluations.find(e=>e.id===set.assessmentId);
    assert.ok(!('followUp' in evaluation.criteria) && !('reviewDate' in evaluation.criteria) && !('nextReview' in evaluation));
