@@ -38,7 +38,9 @@ import { previewCapture, readIndependent } from '@/lib/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/captureRecord';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, V5_ID, type RecognitionResult } from '@/lib/ai';
-import { readStamp } from '@/lib/capture/readStamp';
+import { noColor } from '@/lib/capture/stampColor';
+import { ColorReview } from '@/components/capture/ColorReview';
+import { readStamp, readColorStamps } from '@/lib/capture/readStamp';
 import { STAMP_DETECTOR, type StampResult } from '@/lib/capture/stampDetect';
 import { similarPreview } from '@/lib/capture/quality';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
@@ -461,12 +463,12 @@ export default function CaptureFlow() {
     if (!editIm && representative?.capture.framing?.mode === 'sections') return;
     if (editIm) {
       if (editIm.capture?.wound) return;
-      void getRecognizer().recognize(photo.uri).then((r) => { if (!cancelled) setPhotoWound(r); }).catch(() => { if (!cancelled) setAiFailed(true); });
+      void getRecognizer().recognize(photo.uri, { framing: editIm.capture?.framing }).then((r) => { if (!cancelled) setPhotoWound(r); }).catch(() => { if (!cancelled) setAiFailed(true); });
       return () => { cancelled = true; };
     }
     void (async () => {
       let failed = false;
-      const found0 = await getRecognizer().recognize(photo.uri).catch(() => { failed = true; return null; });
+      const found0 = await getRecognizer().recognize(photo.uri, { framing: representative?.capture.framing }).catch(() => { failed = true; return null; });
       if (cancelled) return;
       setAiFailed(failed);
       const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
@@ -576,10 +578,11 @@ export default function CaptureFlow() {
     setError('');
     tempUris.current.push(shot.uri, ...(shot.ar?.depth ? [shot.ar.depth.uri, shot.ar.depth.confidenceUri] : []).filter(Boolean) as string[]);
     setChecking(true); setShotMsg(null); setPickedShot(null); setPhotoHint('');
-    const found0 = await getRecognizer().recognize(shot.uri).catch(() => null);
+    const {stamps, color} = await readColorStamps(shot.uri,shot.width,shot.height)
+      .catch(()=>({stamps:[],color:noColor('error')}));
+    const found0 = await getRecognizer().recognize(shot.uri, {framing:{mode:mode ?? 'standard',whole:!sections,stamps,color}}).catch(() => null);
     const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
     const q: CheckedQuality = await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
-    const stamps = await readStamp(shot.uri,shot.width,shot.height).catch(() => null);
     setChecking(false);
     const target = retakeKey;
     if (!q.metrics) {
@@ -597,16 +600,15 @@ export default function CaptureFlow() {
       key: 'S-' + Crypto.randomUUID().slice(0, 8), uri: shot.uri, ext: shot.ext, takenAt: shot.takenAt ?? new Date().toISOString(), width: shot.width, height: shot.height, captureDate: shot.captureDate,
       capture: metadataFor(shot, found, qualityOnly, 'CAP-' + Crypto.randomUUID(), estimateFor(shot, found), !!found?.found),
     };
-    const candidates = stamps?.status === 'multiple' ? stamps.candidates : stamps?.status === 'found' ? [stamps.corners] : [];
-    const framing = mode && quickFrame(cs.capture, mode, candidates);
+    const framing = mode && quickFrame(cs.capture, mode, stamps);
     const referenceOnly = !sections && !framing && position > 0 && (!target || target !== shotSet?.representativeKey);
     if (framing || referenceOnly) {
-      commitShot({...cs, capture: {...cs.capture, referenceOnly, framing:framing || {mode:'standard',whole:true,stamps:[]}, visualReview: {
+      commitShot({...cs, capture: {...cs.capture, referenceOnly, framing:framing ? {...framing,color} : {mode:'standard',whole:true,stamps:[],color:noColor('missing')}, visualReview: {
         framing: false, lighting: false, sharpness: false, reviewedAt: '',
       }}}, target);
       return;
     }
-    setDetectedStamps(candidates);
+    setDetectedStamps(stamps);
     setCandidate(cs);
   };
   const commitShot = (cs: CaptureShot, target: string | null) => {
@@ -617,7 +619,8 @@ export default function CaptureFlow() {
       setCoverage(undefined);
       const neighbor = next.shots[next.shots.findIndex(s=>s.key===cs.key)-1];
       const quality = cs.capture.quality;
-      setPhotoHint(cs.capture.referenceOnly ? 'Ảnh tham khảo không dùng để đo.' :
+      setPhotoHint(cs.capture.framing?.color?.status==='unavailable' && !cs.capture.referenceOnly ?
+        'Chưa hiệu chỉnh màu. Kiểm tra tem và ánh sáng.' : cs.capture.referenceOnly ? 'Ảnh tham khảo không dùng để đo.' :
         quality.lighting==='warn'||quality.reflection==='warn' ? 'Kiểm tra ánh sáng và vùng lóa.' :
         neighbor && similarPreview(cs.previewGrid,neighbor.previewGrid) ?
           (sections ? 'Ảnh vừa chụp gần trùng. Kiểm tra phần mới.' : 'Ảnh gần trùng. Thử góc khác.') :
@@ -1117,6 +1120,7 @@ export default function CaptureFlow() {
       if (duplicate >= 0) issues.push('Gần trùng ảnh ' + (duplicate+1));
       if (sections && i && checkOverlap(shots[i-1].previewGrid, shot.previewGrid)) issues.push('Kiểm tra vùng chung với phần ' + i);
       if (shot.capture.referenceOnly) issues.push('Thiếu tem đo');
+      if (shot.capture.framing?.color?.status==='unavailable') issues.push('Chưa hiệu chỉnh màu');
       const flagged = (state: string) => state === 'warn' || state === 'fail';
       if (flagged(q.lighting)) issues.push('Kiểm tra ánh sáng');
       if (flagged(q.reflection)) issues.push('Kiểm tra vùng lóa');
@@ -1137,6 +1141,7 @@ export default function CaptureFlow() {
             <ShotPreview key={browsing.key} photo={browsing} title={seqText(browsing.key)}
               onSwipe={step=>{const other=shots[browseIndex+step]; if(other)setBrowseKey(other.key);}} />
           </View>
+          <ColorReview uri={browsing.uri} color={browsing.capture.framing?.color} />
           <Muted>{browsing.capture.referenceOnly ? 'Ảnh tham khảo chưa xác định được tem. Không dùng ảnh này để đo.' : `Ảnh đo số ${shots.findIndex(x=>x.key===measuredKey)+1}. Kiểm tra đủ bờ, độ nét, ánh sáng và ${browsing.capture.framing?.stamps.length} tem trên ảnh đang xem.`}</Muted>
           <Button variant="secondary" label="Chụp lại ảnh này" onPress={()=>retake(browsing.key)} />
           <TextLink label={browsing.key===(coverKey ?? measuredKey)?'Ảnh bìa hiện tại':'Đặt làm ảnh bìa'} onPress={()=>setCoverKey(browsing.key)} />
@@ -1383,11 +1388,11 @@ export default function CaptureFlow() {
         return null;
       case 'fit':
         if (currentFrame && !blurry && !analyzing) return <FramingReview key={photo!.uri} detailed uri={photo!.uri} width={imgW} height={imgH}
-          mode={currentFrame.mode} candidates={currentFrame.stamps} retake={editing ? undefined : retakeNow}
+          mode={currentFrame.mode} existing={currentFrame} candidates={currentFrame.stamps} retake={editing ? undefined : retakeNow}
           accept={framing => {
             if (JSON.stringify(framing.stamps) !== JSON.stringify(currentFrame.stamps)) resetReview();
             reviseFrame(framing);
-            if (shotSet && representative && JSON.stringify(framing.stamps) !== JSON.stringify(currentFrame.stamps)) applySet({ ...shotSet, updatedAt: new Date().toISOString(),
+            if (shotSet && representative && framing !== currentFrame) applySet({ ...shotSet, updatedAt: new Date().toISOString(),
               shots: shots.map(x => x.key !== measuredKey ? x : { ...x, capture: { ...x.capture, framing } }) });
             setFrameFit(sections ? 'beyond' : 'within'); setPartialKept(sections); setStampDecision('stamp'); setStampCorners(framing.stamps[0]); setStampSize(FIXED_SIZE);
             setStampDetector(undefined); setError(''); setErrors({}); if (sections && !editing) setReturnToForm(true); goNext('fit');

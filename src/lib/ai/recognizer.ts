@@ -8,7 +8,7 @@ export interface WoundRecognizer {
   version: string;
   kind: 'on_device' | 'remote';
   /** Nhận diện trên ảnh đã chụp. `pixelAreaCm2`: diện tích một điểm ảnh khi có thước đo (AR), để trả areaCm2. */
-  recognize(uri: string, opts?: { pixelAreaCm2?: number | null }): Promise<RecognitionResult>;
+  recognize(uri: string, opts?: { framing?: import('../capture/types').Framing; pixelAreaCm2?: number | null }): Promise<RecognitionResult>;
   /**
    * Bám vết thương trên khung xem trực tiếp để hướng dẫn chụp. Mô-đun không hỗ trợ thì bỏ trống,
    * màn chụp khi đó không vẽ khung bám. Mọi lời gọi bộ dò đi qua giao diện này (TR10).

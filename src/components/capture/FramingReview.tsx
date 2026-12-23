@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Svg, { G, Circle, Ellipse, Polygon, Rect, Text as NumberLabel } from 'react-native-svg';
 import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
 import { ManualStampEditor } from './ManualStampEditor';
 import { Text } from '@/components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { readColorStamps } from '@/lib/capture/readStamp';
+import { noColor, STAMP_SRGB } from '@/lib/capture/stampColor';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import { CheckRow } from './CheckRow';
 import { PartPair } from './CoverageReview';
@@ -16,17 +18,24 @@ import type { Point } from '@/lib/photoMarks';
 import { orderCorners, quadProblem, type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
+function ChartIcon() {
+  return <>
+    <Rect width={30} height={30} fill={stage.text}/>
+    <Rect x={2} y={2} width={26} height={26} fill={stage.bg}/>
+    {STAMP_SRGB.map((fill,j)=><Rect key={fill} x={2+9*(j%3)} y={2+9*Math.floor(j/3)} width={8} height={8} fill={fill}/>)}
+  </>;
+}
+
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
       <SectionTitle>Kiểm tra tem trước khi chụp</SectionTitle>
-      <Muted>Khoảng cách gợi ý {CAPTURE_DISTANCE}. Dán tem quanh bờ, ngoài vùng cần đo.</Muted>
+      <Muted>Khoảng cách gợi ý {CAPTURE_DISTANCE}. Dán tem ngoài bờ vết thương. Giữ rõ 9 ô màu và viền trắng.</Muted>
       <View style={{gap:space.s}}>
         <View style={{flexDirection:'row',gap:space.xs}}>
           {['Đủ 4 góc','Bị che','Nghiêng','Lóa'].map((label,i) => <View key={label} style={{flex:1,alignItems:'center'}}>
             <Svg width={48} height={48} viewBox="0 0 48 48">
-              <Polygon points={i===2?'12,11 35,15 41,37 6,37':'8,8 40,8 40,40 8,40'} fill={stage.text} />
-              <Rect x={17} y={17} width={14} height={14} fill={stage.bg}/>
+              <G transform={i===2?'translate(12 13) skewX(-18) scale(1 0.68)':'translate(9 9)'}><ChartIcon /></G>
               {i===1 && <Circle cx={39} cy={38} r={15} fill={stage.red}/>}
               {i===3 && <Ellipse cx={26} cy={23} rx={9} ry={19} fill={stage.text} opacity={0.92}/>}
             </Svg>
@@ -53,7 +62,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Ellipse cx={150} cy={41} rx={split?133:59} ry={16} fill={stage.red} opacity={0.85}/>
               {split && [3,59,115,171,227].map((x,i)=><Rect key={i} x={x} y={3} width={70} height={76} rx={6} stroke={stage.accent} strokeWidth={2} fill="none"/>)}
               {(split?[10,66,122,178,234,290]:[78,222]).map((x,i)=>
-                <Rect key={i} x={x-5} y={i%2?61:11} width={10} height={10} fill={stage.text}/>)}
+                <G key={i} transform={`translate(${x-6} ${i%2?60:10}) scale(0.4)`}><ChartIcon /></G>)}
             </Svg>
             <Muted>{split?'Chụp 5 phần theo hướng thuận tiện. Dán tem 15 × 15 mm ở vùng chung, mỗi ảnh thấy ít nhất 2 tem.':'Chụp chính diện đủ bờ và 1 hoặc 2 tem 15 × 15 mm. Chụp thêm 4 góc tùy vị trí vết thương.'}</Muted>
           </Pressable>
@@ -66,11 +75,14 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
 
 const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4) as Point;
 
-export function FramingReview({ similarIndex = -1, uri, width, height, mode, candidates, detailed, accept, retake, adjacent, position = 0, replacing }: {
+export function FramingReview({ similarIndex = -1, uri, width, height, mode, candidates, existing, detailed, accept, retake, adjacent, position = 0, replacing }: {
   adjacent?: {shot:CaptureShot; index:number}[]; similarIndex?: number; position?: number; replacing?: boolean;
-  uri: string; width: number; height: number; mode: Framing['mode']; candidates: Quad[]; detailed?: boolean;
+  uri: string; width: number; height: number; mode: Framing['mode']; candidates: Quad[]; existing?: Framing; detailed?: boolean;
   accept: (framing: Framing, overlap?: boolean) => void; retake?: () => void;
 }) {
+  const [reading,setReading]=useState(false);
+  const active=useRef(true);
+  useEffect(()=>{active.current=true;return ()=>{active.current=false;};},[]);
   const count = requiredStamps(mode);
   const [quads,setQuads] = useState<Quad[]>(()=>candidates.slice(0,count).map(q=>orderCorners(q,width,height)));
   const [index, setIndex] = useState<number | null>(null);
@@ -98,6 +110,15 @@ export function FramingReview({ similarIndex = -1, uri, width, height, mode, can
   const parts = mode === 'sections';
   const framing: Framing = { mode, whole: !parts, stamps: quads };
   const problem = framingProblem(framing,width,height);
+  const confirm = async () => {
+    if (reading || problem) return;
+    if (existing?.color && JSON.stringify(existing.stamps)===JSON.stringify(quads)) return accept(existing,overlap);
+    setReading(true);
+    const {color}=await readColorStamps(uri,width,height,quads).catch(()=>({color:noColor('error')}));
+    if (!active.current) return;
+    setReading(false);
+    accept({...framing,color},overlap);
+  };
   const neighbor=adjacent?.[side];
   const part={uri,width,height};
   const action=detailed?(count===2?'Xác nhận hai tem':'Xác nhận tem'):parts?'Dùng phần này':'Dùng ảnh này';
@@ -123,14 +144,14 @@ export function FramingReview({ similarIndex = -1, uri, width, height, mode, can
       {!problem && <View style={{flexDirection:'row',gap:space.s}}>
         {quads.map((q,i)=><View key={i} style={{flex:1,gap:space.s}}>
           {detailed && <StampView uri={uri} ratio={width/height} quads={quads} focus={q} />}
-          <Button label={`Chỉnh tem ${i+1}`} variant="secondary" onPress={()=>begin(i)} />
+          <Button label={`Chỉnh tem ${i+1}`} disabled={reading} variant="secondary" onPress={()=>begin(i)} />
         </View>)}
       </View>}
     </ScrollView>
     <BottomActionBar>
-      {retake && <Button variant="secondary" label="Chụp lại" onPress={retake}/>}
+      {retake && <Button variant="secondary" label="Chụp lại" disabled={reading} onPress={retake}/>}
       {problem ? <Button label="Xác định tem thủ công" onPress={()=>begin(0)}/> :
-        <Button label={action} onPress={()=>accept(framing, overlap)} />}
+        <Button label={reading?"Đang đọc màu tem…":action} disabled={reading} onPress={confirm} />}
     </BottomActionBar>
   </>;
 }

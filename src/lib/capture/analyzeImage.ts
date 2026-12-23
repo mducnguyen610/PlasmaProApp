@@ -6,7 +6,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { evaluateCandidates, unknownQuality, type CheckedQuality } from './quality';
 import { detectWound, type WoundDetection } from './woundDetect';
-import type { Roi } from './types';
+import { correctPixels } from './stampColor';
+import type { Framing, Roi } from './types';
 
 export async function analyzeImage(uri: string, roi: Roi, alternatives: Roi[] = []): Promise<CheckedQuality> {
   try {
@@ -21,14 +22,15 @@ export async function analyzeImage(uri: string, roi: Roi, alternatives: Roi[] = 
 
 
 /** Khoanh vết thương trên ảnh đã chụp (thu về 160 px). */
-export async function detectInPhoto(uri: string): Promise<WoundDetection | null> {
+export async function detectInPhoto(uri: string, framing?: Framing): Promise<WoundDetection | null> {
   try {
     const base64 = await smallJpeg(uri, 160, 0.9);
     if (!base64) return null;
     const binary = atob(base64);
     const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
     const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 4, maxMemoryUsageInMB: 32 });
-    return detectWound(decoded.data, decoded.width, decoded.height);
+    correctPixels(decoded.data, framing?.color);
+    return detectWound(decoded.data, decoded.width, decoded.height, 4, framing?.stamps);
   } catch { return null; }
 }
 

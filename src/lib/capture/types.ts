@@ -21,6 +21,8 @@ export interface DeviceCapabilities {
   measurementProfileAvailable: false; segmentationModelAvailable: boolean;
 }
 export interface Framing {
+  /** Hiệu chỉnh riêng cho lần chụp và các góc tem này. */
+  color?: import('./stampColor').StampColor;
   /** large vẫn là ảnh toàn vết hai tem của các bộ trước. */
   mode: 'standard' | 'large' | 'sections';
   whole: boolean;

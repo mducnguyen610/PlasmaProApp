@@ -43,7 +43,7 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners, focu
   const reset = () => { if (!corners.length) return; commit([]); setActive(null); };
 
   const problem = corners.length === 4 ? quadProblem(corners, width || 1, height || 1) : null;
-  const prompt: { text: string; tone: PromptTone } = corners.length === 0 ? { text: 'Chạm lần lượt vào bốn góc theo thứ tự quanh tem.', tone: 'todo' }
+  const prompt: { text: string; tone: PromptTone } = corners.length === 0 ? { text: 'Chạm lần lượt vào bốn góc ngoài của viền trắng.', tone: 'todo' }
     : corners.length < 4 ? { text: `Chạm góc thứ ${corners.length + 1} của tem.`, tone: 'todo' }
     : problem ? { text: problem, tone: 'warn' }
     : { text: 'Kéo từng góc cho khớp với mép tem.', tone: 'done' };
