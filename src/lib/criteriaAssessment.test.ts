@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG } from './criteriaCatalog.ts';
 import {
-  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, courseComparison, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
+  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compareCriterion, draftFromAssessment, reuseDescription, courseComparison, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
   newCriteriaDraft, previousOf, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
 } from './criteriaAssessment.ts';
 import type { AppData, WoundImage } from './types.ts';
@@ -312,4 +312,35 @@ console.log('criteriaAssessment: đạt');
     assert.equal(ef.value,null);
     assert.equal(resultText(ef,area),status==='not_measured'?'Chưa có số đo':'Không thể đo');
   }
+}
+
+// Tái khám: chỉ xác nhận lại mô tả tương thích, không coi thứ tự chọn là thay đổi.
+{
+  const saved = privateForm.criteria!;
+  const result = (id: string) => saved.results.find(x => x.criterionId === id)!;
+  const exu = crit('exu-amount');
+  const prev = result(exu.id);
+  const version = saved.catalogVersion;
+  const reused = reuseDescription(exu, prev, version, 'prior')!;
+  assert.deepEqual(reused, {status:'no_sign',value:'none',source:'manual',reusedFrom:'prior'});
+  assert.equal(reuseDescription(exu, prev, version + 1, 'prior'), null);
+  assert.equal(reuseDescription(exu, {...prev, status:'unable'}, version, 'prior'), null);
+  assert.equal(reuseDescription({...exu,options:exu.options!.map(o=>({...o,inactive:true}))}, prev, version, 'prior'), null);
+  for (const id of ['sym-pain','sym-infection','bed-gran-pct','size-area','course-progress'])
+    assert.equal(reuseDescription(crit(id), result(id), version, 'prior'), null);
+  const context = { image: im, hasPrevious: true };
+  assert.equal(compareCriterion(exu, effective(exu,d0,context), prev,version), null);
+  assert.equal(compareCriterion(exu, effective(exu,dNone,context), prev,version), 'same');
+  assert.equal(compareCriterion(exu, effective(exu,dLow,context), prev,version), 'changed');
+  const skin = crit('peri-skin');
+  const old = {...result(skin.id),status:'assessed' as const,value:['dry','callus']};
+  const nowSkin = effective(skin,{entries:{[skin.id]:entryFor(skin,['callus','dry'])}},context);
+  assert.equal(compareCriterion(skin,nowSkin,old,version),'same');
+  assert.equal(compareCriterion(skin,nowSkin,old,version+1),null);
+  const updated = {...full,entries:{...full.entries,[exu.id]:reused}};
+  const savedDraft = applySaveCriteriaDraft(base, {woundId:'w-1',criteria:updated,imageId:'IMG1',visitId:'V-1'},
+    {actor:doctor,now,ids:{draftId:'REUSE',evaluationId:'NEW'}});
+  const final = applyFinalizeCriteria(savedDraft.data,'REUSE',{actor:doctor,now,today}).data.evaluations[0].criteria!;
+  assert.equal(draftFromAssessment(final,DEFAULT_CATALOG).entries[exu.id].reusedFrom,'prior');
+  assert.equal(final.results.find(r=>r.criterionId==='exu-type')?.status,'not_applicable');
 }

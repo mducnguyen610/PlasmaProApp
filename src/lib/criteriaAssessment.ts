@@ -53,7 +53,7 @@ export const SOURCE_LABEL: Record<ValueSource, string> = {
 export type CriterionValue = number | string | string[] | boolean | null;
 
 /** Một mục trong nháp (bác sĩ nhập). Tiêu chí liên kết có giá trị từ Scan & Marking thì không đọc mục nháp. */
-export interface DraftEntry { status: ResultStatus; value: CriterionValue; source?: ValueSource }
+export interface DraftEntry { reusedFrom?: string; status: ResultStatus; value: CriterionValue; source?: ValueSource }
 export interface CriteriaDraft {
   tissueReason?: string;
   /** Sau khi thay ảnh đo từ màn cuối, chỉ xem lại phần gắn với ảnh. */
@@ -79,6 +79,8 @@ export interface CriteriaDraft {
   usage?: FormUsage;
 }
 export interface CriterionResult {
+  /** Mã phiếu nguồn khi bác sĩ chủ động xác nhận lại một mô tả. */
+  reusedFrom?: string;
   criterionId: string;
   catalogVersion: number;
   /** Tên lúc lưu (đọc lại đúng nghĩa dù danh mục đổi tên sau đó). */
@@ -469,6 +471,8 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const results: CriterionResult[] = reviewValues(cat, draft, ectx).map(r => {
     const c = cat.criteria.find(x => x.id === r.criterionId)!;
     return {
+      ...(draft.entries[c.id]?.reusedFrom && (r.status === 'assessed' || r.status === 'no_sign')
+        ? { reusedFrom: draft.entries[c.id].reusedFrom } : {}),
       ...r, catalogVersion: cat.version, confirmedBy: by, confirmedAt: ctx.now, imageId: image?.id ?? null,
       measureVersion: c.link?.startsWith('measure.') ? mv : null, tissueVersion: c.link?.startsWith('tissue.') ? tv : null,
     };
@@ -539,7 +543,7 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
     if (r.source === 'measure_confirmed' || r.source === 'tissue_label' || r.source === 'geometry') continue;
     if (c?.kind === 'linked' && r.source !== 'manual' && r.status !== 'unable' && r.status !== 'not_measured' &&
         !(c.link?.startsWith('tissue.') && (r.source==='region_estimate' || r.source==='estimate'))) continue;
-    entries[r.criterionId] = { status: r.status, value: r.value, ...(r.source && r.source !== 'patient' ? { source: r.source } : {}) };
+    entries[r.criterionId] = { ...(r.reusedFrom ? { reusedFrom: r.reusedFrom } : {}), status: r.status, value: r.value, ...(r.source && r.source !== 'patient' ? { source: r.source } : {}) };
   }
   return {
     version: a.catalogVersion, step: 0, entries, ack: { measure: a.measureVersion, tissue: a.tissueVersion },
@@ -676,6 +680,30 @@ export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>
   if (c?.kind === 'scale') return `${n}/${c.max ?? 10}`;
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
 }
+// So theo mã, bỏ qua thứ tự các lựa chọn. Không suy diễn thay đổi từ câu còn trống.
+export function compareCriterion(c: CatalogCriterion, current: Effective, prior: CriterionResult | undefined, version: number) {
+  if (!prior || prior.criterionId !== c.id || prior.catalogVersion !== version ||
+      current.auto === 'condition' || current.auto === 'first' || current.unit !== prior.unit) return null;
+  if (c.link?.startsWith('tissue.') && current.source !== prior.source) return null;
+  const answered = (r: Effective | CriterionResult) => r.status === 'no_sign' ||
+    (r.status === 'assessed' && r.value !== null);
+  if (!answered(prior) || !answered(current)) return null;
+  const normalize = (v: CriterionValue) => Array.isArray(v) ? JSON.stringify([...v].sort()) : v;
+  return current.status === prior.status && normalize(current.value) === normalize(prior.value) ? 'same' : 'changed';
+}
+
+const reusable = new Set(['size-edge', 'exu-amount', 'exu-type', 'peri-skin', 'bed-necrotic-type', 'bed-gran-quality']);
+/** Chỉ gọi khi bác sĩ xác nhận từng mô tả. Không kế thừa phép đo, triệu chứng hay kết luận. */
+export function reuseDescription(c: CatalogCriterion, prior: CriterionResult, version: number, evaluationId: string): DraftEntry | null {
+  if (!evaluationId || !reusable.has(c.id) || c.id !== prior.criterionId || !c.active || c.link ||
+      prior.catalogVersion !== version || prior.source !== 'manual' || !['single','multi'].includes(c.kind) ||
+      !['assessed','no_sign'].includes(prior.status) || valueProblem(c, prior)) return null;
+  const codes = Array.isArray(prior.value) ? prior.value : [prior.value];
+  if (codes.some(code => !activeOptions(c).some(o => o.code === code))) return null;
+  const entry = entryFor(c, Array.isArray(prior.value) ? [...prior.value] : prior.value);
+  return entry.status === prior.status ? { ...entry, reusedFrom: evaluationId } : null;
+}
+
 type ReportValue = Pick<CriterionResult, 'criterionId' | 'name' | 'status' | 'value' | 'unit' | 'source'>;
 export interface ReportData { areaMethod?: string; catalogVersion: number; results: ReportValue[] }
 
