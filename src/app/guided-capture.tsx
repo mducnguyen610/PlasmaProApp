@@ -52,7 +52,7 @@ import type { Framing, CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi 
 import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, STEP_LABEL, resumeMarkStep, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
 import { missingText } from '@/lib/draftImages';
-import { captureDraftVisit, addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
+import { matchingCoverage, retainClinicalEntries, captureDraftVisit, addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
 import { woundLocationText, woundLocationProblem, woundShortName } from '@/lib/woundLocation';
 import { onsetText, readOnset } from '@/lib/woundSites';
 import { causeProblem, causeText, locationProblem, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type AssessmentField, type LocationCode, type RegionCode, type SideCode, type SiteCode } from '@/lib/clinicalCatalog';
@@ -326,7 +326,7 @@ export default function CaptureFlow() {
   const [returnToForm, setReturnToForm] = useState(false);
   const [noMeasure, setNoMeasure] = useState(false);
   const [coverKey, setCoverKey] = useState(shotSet?.coverKey);
-  const [coverage, setCoverage] = useState<Coverage>();
+  const [coverage, setCoverage] = useState<Coverage | undefined>(() => shotSet ? matchingCoverage(shotSet) : undefined);
   const [photoHint, setPhotoHint] = useState('');
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const persistSet = (draft: CaptureSetDraft) => {
@@ -345,6 +345,7 @@ export default function CaptureFlow() {
   useEffect(() => { let alive = true; void readDevice().then((r) => { if (alive) setDevice(r); }); return () => { alive = false; }; }, []);
   // 16/12/2026 (review PR 101, P1-03): mở lại nháp đã lưu (sau khi đóng ứng dụng, tải lại trang): lấy ảnh từ nơi lưu bền, kiểm tra từng tệp.
   // Ảnh mất (dữ liệu trình duyệt bị xóa, tệp bị xóa) được bỏ khỏi bộ và báo chụp lại; thứ tự, ảnh đại diện còn lại giữ nguyên.
+  const [restoredRep, setRestoredRep] = useState<CaptureShot | null>(null);
   const [restoring, setRestoring] = useState(() => !!shotSet);
   useEffect(() => {
     const stored = restoreSource;
@@ -353,7 +354,13 @@ export default function CaptureFlow() {
     void restoreCaptureDraft(stored).then(async ({ draft, missing }) => {
       if (!alive) return;
       shotRef.current = draft; setShotSet(draft); setRestoring(false);
+      if (!missing.length && draft.shots.length === SET_MAX) {
+        const rep = draft.shots.find(s => s.key === draft.representativeKey);
+        if (rep && draft.annotation?.captureId === rep.capture.captureId) setRestoredRep(rep);
+      }
       if (missing.length) {
+        setCoverage(undefined);
+        draft = { ...draft, coverage: undefined };
         setShotMsg({ text: missingText(missing), tone: 'warn' });
         try { const saved = await saveCaptureDraft(draft); if (alive && shotRef.current?.updatedAt === draft.updatedAt) { shotRef.current = saved; setShotSet(saved); } } catch { if (alive) setDraftSave('error'); }
       }
@@ -385,7 +392,7 @@ export default function CaptureFlow() {
   const shots = shotSet?.shots ?? [];
   const representative = shots.find(s => s.key === measuredKey);
   const criteriaForMarks = (cached: CaptureSetDraft['annotation']) => {
-    if (!cached?.criteria || cached.captureId !== representative?.capture.captureId) return undefined;
+    if (!cached?.criteria || cached.captureId !== representative?.capture.captureId) return shotSet?.retainedCriteria;
     // Hai lần dựng ảnh tạm đều bắt đầu ở phiên bản mô 1. So sánh cả vùng vẽ.
     const old = JSON.parse(cached.state) as EditSeed;
     if (JSON.stringify(old.regions) === JSON.stringify(regions) && JSON.stringify(old.outline?.points) === JSON.stringify(outline?.points)) return cached.criteria;
@@ -397,7 +404,11 @@ export default function CaptureFlow() {
   /** Áp thay đổi lên bộ ảnh rồi tự lưu nháp (chép ảnh vào bộ nhớ ứng dụng để mở lại được). */
   const applySet = (next: CaptureSetDraft) => {
     if (next.annotation && !next.shots.some((x) => x.key === next.representativeKey && x.capture.captureId === next.annotation?.captureId)) {
-      next = { ...next, annotation: undefined };
+      const criteria = next.annotation.criteria;
+      next = { ...next, annotation: undefined,
+        retainedCriteria: criteria ? retainClinicalEntries(criteria) : next.retainedCriteria };
+    } else if (next.annotation?.criteria && next.retainedCriteria) {
+      next = { ...next, retainedCriteria: undefined };
     }
     shotRef.current = next; setShotSet(next); setDraftSave('saving');
     void persistSet(next).then((savedDraft) => {
@@ -417,8 +428,8 @@ export default function CaptureFlow() {
       if (!id || !dr || dr.representativeKey !== measuredKey ||
           !dr.shots.some(s => s.key === measuredKey && s.capture.captureId === id)) return;
       const state = draftState();
-      if (dr.annotation?.captureId === id && dr.annotation.state === state) return;
-      const annotation = { captureId: id, state, criteria: criteriaForMarks(dr.annotation) };
+      if (dr.annotation?.captureId === id && dr.annotation.state === state && !dr.annotation.inForm) return;
+      const annotation = { captureId: id, state, inForm: false, criteria: criteriaForMarks(dr.annotation) };
       applySet({...dr, annotation, updatedAt: new Date().toISOString()});
     }, 600);
     return () => clearTimeout(timer);
@@ -679,7 +690,7 @@ export default function CaptureFlow() {
       setPhoto(shotPhoto(rep)); setMeasuredKey(rep.key);
       const dr = batch.annotation;
       if (dr && dr.captureId === rep.capture.captureId && restoreMarks(dr.state)) {
-        if (dr.criteria && (JSON.parse(dr.state) as EditSeed).step === 'tissue') setReturnToForm(true);
+        if (dr.criteria && (dr.inForm ?? ((JSON.parse(dr.state) as EditSeed).step === 'tissue'))) setReturnToForm(true);
         setError(''); return;
       }
     }
@@ -696,7 +707,7 @@ export default function CaptureFlow() {
     if (browsing.capture.referenceOnly) {setError('Chọn ảnh có tem để đo.');return;}
     const select = () => measureRep(shotSet, browsing);
     if (shotSet.representativeKey !== browsing.key && (photo || shotSet.annotation)) {
-      confirmDanger('Đổi ảnh đo?', 'Đường viền, số đo, vùng mô và phiếu nháp của ảnh cũ sẽ bị bỏ.', select, 'Đổi và đo lại', 'Giữ ảnh cũ');
+      confirmDanger('Đổi ảnh đo?', 'Cần đo và gán nhãn lại. Thông tin vết thương và đánh giá nhập tay được giữ lại.', select, 'Đổi và đo lại', 'Giữ ảnh cũ');
     } else select();
   };
   const discardSet = () => confirmDanger('Bỏ bộ ảnh nháp?', 'Các ảnh chưa lưu của bộ này sẽ bị xóa. Hồ sơ không thay đổi.', () => {
@@ -757,7 +768,7 @@ export default function CaptureFlow() {
       const state = draftState(choosingSet ? (sections ? 'verify' : 'outline') : name);
       if (editIm) await setLabelDraft(editIm.id, { step: name, state });
       else if (shotRef.current && captureId.current && sameRepresentative()) {
-        await persistSet({ ...shotRef.current, annotation: { captureId: captureId.current, state, criteria: criteriaForMarks(shotRef.current.annotation) }, updatedAt: new Date().toISOString() });
+        await persistSet({ ...shotRef.current, annotation: { captureId: captureId.current, state, inForm: false, criteria: criteriaForMarks(shotRef.current.annotation) }, updatedAt: new Date().toISOString() });
       } else throw new Error();
       if (another && shotRef.current?.patientId) {
         allowLeave();
@@ -1080,6 +1091,10 @@ export default function CaptureFlow() {
     }
   }
 
+  if (restoredRep && shotSet) return <ReopenAssessment onReady={() => {
+    setRestoredRep(null);
+    measureRep(shotSet, restoredRep);
+  }} />;
   // Mở thẳng phiếu khi chụp từng phần hoặc vừa chụp lại ảnh phụ.
   if (returnToForm && !retakeKey && draftSave === 'error') {
     return <Screen><Muted>Chưa lưu được bộ ảnh nháp.</Muted>
@@ -1094,20 +1109,30 @@ export default function CaptureFlow() {
     return <ReopenAssessment onReady={() => { setReturnToForm(false); openAssessment(); }} />;
   }
   if (assessment && browsing) {
-    const uncertain = sections ? shots.flatMap((s,i)=> i && checkOverlap(shots[i-1].previewGrid,s.previewGrid) ? [i+'–'+(i+1)] : []) : [];
-    const warnings = shots.flatMap((shot, i) => {
-      const similar = shots.findIndex((other,j) => j < i && similarPreview(shot.previewGrid, other.previewGrid));
-      if (similar >= 0 || shot.capture.quality.warnings.length || [shot.capture.quality.lighting,shot.capture.quality.movement,shot.capture.quality.reflection].some(state=>state==='warn'||state==='fail')) return [i+1];
-      return [];
+    const warnings = shots.map((shot, i) => {
+      const q = shot.capture.quality;
+      const issues: string[] = [];
+      let duplicate = i - 1;
+      while (duplicate >= 0 && !similarPreview(shot.previewGrid, shots[duplicate].previewGrid)) duplicate--;
+      if (duplicate >= 0) issues.push('Gần trùng ảnh ' + (duplicate+1));
+      if (sections && i && checkOverlap(shots[i-1].previewGrid, shot.previewGrid)) issues.push('Kiểm tra vùng chung với phần ' + i);
+      if (shot.capture.referenceOnly) issues.push('Thiếu tem đo');
+      const flagged = (state: string) => state === 'warn' || state === 'fail';
+      if (flagged(q.lighting)) issues.push('Kiểm tra ánh sáng');
+      if (flagged(q.reflection)) issues.push('Kiểm tra vùng lóa');
+      if (flagged(q.sharpness) || flagged(q.movement)) issues.push('Kiểm tra độ nét');
+      if (q.warnings.length && ![q.lighting, q.reflection, q.sharpness, q.movement].some(flagged)) issues.push(q.warnings[0]);
+      return issues.join(' · ');
     });
     return <EvaluationForm pending={{
       ready: !sections || coverageReady,
+      reviewKey: JSON.stringify([coverage, coverKey]),
+      missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn tình trạng độ phủ bộ ảnh.',
       reviewSet: retake => <View testID="kiem-chung-bo-anh" style={{gap:space.s}}>
         <SectionTitle>Kiểm chứng 5 ảnh</SectionTitle>
-        {!!uncertain.length && <Muted>{`Khó nhận ra vùng chung ở phần ${uncertain.join(', ')}. Chạm ảnh để đối chiếu.`}</Muted>}
-        {!!warnings.length && <Muted>{`Kiểm tra góc chụp và chất lượng ảnh ${warnings.join(', ')} vì có cảnh báo hoặc góc gần giống nhau.`}</Muted>}
-        {sections ? <CoverageReview shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
-          <RepresentativeStrip shots={shots} index={browseIndex} select={setBrowseKey} />
+        {sections ? <CoverageReview warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
+          <RepresentativeStrip shots={shots} index={browseIndex} select={setBrowseKey} warnings={warnings} />
+          {!!warnings[browseIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>{warnings[browseIndex]}</Text>}
           <View style={{height:240}}>
             <ShotPreview key={browsing.key} photo={browsing} title={seqText(browsing.key)}
               onSwipe={step=>{const other=shots[browseIndex+step]; if(other)setBrowseKey(other.key);}} />
@@ -1116,11 +1141,10 @@ export default function CaptureFlow() {
           <Button variant="secondary" label="Chụp lại ảnh này" onPress={()=>retake(browsing.key)} />
           <TextLink label={browsing.key===(coverKey ?? measuredKey)?'Ảnh bìa hiện tại':'Đặt làm ảnh bìa'} onPress={()=>setCoverKey(browsing.key)} />
         </>}
-        <Muted>{sections && !coverageReady ? 'Chọn tình trạng độ phủ trước khi lưu.' : 'Khi lưu, bạn xác nhận đã kiểm tra bộ ảnh và nội dung phiếu.'}</Muted>
       </View>,
       retake: key => {
         const start = () => { setReturnToForm(true); setAssessment(null); startRetake(key,true); };
-        if (!sections && key === measuredKey) confirmDanger('Chụp lại ảnh đo?', 'Thay ảnh đo sẽ xóa số đo, vùng mô và phiếu nháp gắn với ảnh cũ.', start, 'Chụp lại', 'Giữ ảnh');
+        if (!sections && key === measuredKey) confirmDanger('Chụp lại ảnh đo?', 'Cần đo và gán nhãn lại. Thông tin vết thương và đánh giá nhập tay được giữ lại.', start, 'Chụp lại', 'Giữ ảnh');
         else start();
       },
       completeWound: assessment.input.wound.kind === 'new',
@@ -1129,8 +1153,8 @@ export default function CaptureFlow() {
         const dr = shotRef.current;
         const captureId = assessment.input.photo.capture.captureId;
         if (!dr || !captureId || dr.representativeKey !== measuredKey) throw new Error('Ảnh đại diện đã thay đổi.');
-        const annotation = { captureId, state: draftState(sections ? 'verify' : 'tissue'), criteria };
-        const saved = await persistSet({ ...dr, annotation, coverKey, updatedAt: new Date().toISOString() });
+        const annotation = { captureId, inForm:true, state: draftState(sections ? 'verify' : 'tissue'), criteria };
+        const saved = await persistSet({ ...dr, annotation, retainedCriteria:undefined, coverage:sections ? coverage : undefined, coverKey, updatedAt: new Date().toISOString() });
         shotRef.current = saved;
         setShotSet(saved);
         return saved.id;
@@ -1156,7 +1180,7 @@ export default function CaptureFlow() {
         if (sections) {
           const criteria = dr.annotation?.criteria;
           const reading = readIndependent(criteria?.independent,true);
-          if (reading.error || (!reading.value && criteria?.entries['size-area']?.status !== 'unable')) {
+          if (reading.error || (!reading.value && !['unable','not_measured'].includes(criteria?.entries['size-area']?.status ?? ''))) {
             throw new Error(reading.error ?? 'Chọn có hoặc chưa có số đo độc lập.');
           }
           input.independentArea = reading.value;
@@ -1815,9 +1839,9 @@ export default function CaptureFlow() {
     </> : null}
     {name === 'tissue' && tissuePhase === 'pick' && !regions.length ?
       editing ? <Button label="Tiếp tục" variant="secondary" onPress={next} />
-        : reason === null ? <Button label="Không thể xác định mô" variant="secondary" icon="help-circle-outline" onPress={()=>setReason('')} />
+        : reason === null ? <Button label="Không thể khoanh vùng mô" variant="secondary" icon="help-circle-outline" onPress={()=>setReason('')} />
         : <View style={{gap:space.s}}>
-            <Field label="Lý do không thể xác định mô" placeholder="Nhập lý do" value={reason} onChangeText={setReason} />
+            <Field label="Lý do không thể khoanh vùng mô" placeholder="Nhập lý do" value={reason} onChangeText={setReason} />
             <BottomActionBar>
               <Button label="Hủy" variant="secondary" onPress={()=>setReason(null)} />
               <Button label="Điền phiếu" disabled={!reason.trim()} onPress={next} />

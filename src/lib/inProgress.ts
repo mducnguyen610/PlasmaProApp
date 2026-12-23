@@ -12,7 +12,7 @@
 import { STEP_LABEL, type StepName } from './captureSteps.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { woundShortName } from './woundLocation.ts';
+import { woundShortName, woundLocationText } from './woundLocation.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentPages, catalogAt, currentCatalog } from './criteriaCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -55,9 +55,15 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
     if (v && v.patientId !== p.id) continue;
     const identity = [p.code, w?.code].filter(Boolean).join(' · ');
-    const detail = w ? woundShortName(w) : d.params.mt || 'Vết thương mới';
+    const { kv, vt, ben, vung, mt } = d.params;
+    const locationCode = {region:kv, site:vt, side:ben, area:vung} as Parameters<typeof woundLocationText>[0];
+    const detail = w ? woundShortName(w) : kv && vt && ben
+      ? woundShortName({locationCode, location:woundLocationText(locationCode, mt)}) : mt || 'Vết thương mới';
+    const form = d.annotation?.inForm === false ? undefined : d.annotation?.criteria;
+    const pages = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
+    const stage = form && d.shots.length === 5 ? (form.step >= pages ? 'Đang kiểm chứng' : 'Phiếu bước ' + (form.step+1) + '/' + pages) : d.annotation?.inForm === false ? 'Đo và gán nhãn' : '';
     out.push({ key: 'chup-' + d.id, kind: 'capture_draft', title: 'Bộ ảnh nháp', context: identity + ' · ' + detail,
-      identity, detail, step: d.annotation?.criteria ? 'Đang điền phiếu' : d.shots.length + ' ảnh', at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
+      identity, detail, step: [d.shots.length + '/5 ảnh', stage].filter(Boolean).join(' · '), at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
   }
 
   for (const d of data.evaluationDrafts ?? []) {

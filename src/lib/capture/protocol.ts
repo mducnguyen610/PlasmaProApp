@@ -134,7 +134,7 @@ export function coverageComplete(ids: string[], checked: string[]) {
 }
 
 export function tissueDecisionProblem(count: number, reason?: string) {
-  if (!count && !reason?.trim()) return 'Gán vùng mô hoặc ghi lý do không thể xác định mô.';
+  if (!count && !reason?.trim()) return 'Gán vùng mô hoặc ghi lý do không thể khoanh vùng mô.';
   if (count && reason?.trim()) return 'Kiểm tra lại vùng mô và lý do chưa xác định.';
   return null;
 }

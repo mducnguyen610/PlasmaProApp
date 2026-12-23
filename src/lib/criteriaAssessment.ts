@@ -29,7 +29,7 @@ import { calibrationOf, segmentCm } from './photoMarks.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { REGION_TISSUES, tissueState, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { compareArea } from './visits.ts';
+import { compareArea, methodOfArea } from './visits.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
@@ -41,9 +41,9 @@ export { confirmedArea, measureVersionOf, tissueVersionOf };
 type Point = [number, number];
 
 // ---- Trạng thái và nguồn ----
-export type ResultStatus = 'assessed' | 'no_sign' | 'not_applicable' | 'unable' | 'empty';
+export type ResultStatus = 'not_measured' | 'assessed' | 'no_sign' | 'not_applicable' | 'unable' | 'empty';
 export const STATUS_LABEL: Record<ResultStatus, string> = {
-  assessed: 'Đã đánh giá', no_sign: 'Không ghi nhận dấu hiệu', not_applicable: 'Không áp dụng', unable: 'Không thể đánh giá', empty: 'Chưa nhập',
+  not_measured: 'Chưa có số đo', assessed: 'Đã đánh giá', no_sign: 'Không ghi nhận dấu hiệu', not_applicable: 'Không áp dụng', unable: 'Không thể đánh giá', empty: 'Chưa nhập',
 };
 export type ValueSource = 'ai_suggested' | 'measure_confirmed' | 'geometry' | 'manual' | 'estimate' | 'patient' | 'tissue_label' | 'region_estimate';
 export const SOURCE_LABEL: Record<ValueSource, string> = {
@@ -56,6 +56,8 @@ export type CriterionValue = number | string | string[] | boolean | null;
 export interface DraftEntry { status: ResultStatus; value: CriterionValue; source?: ValueSource }
 export interface CriteriaDraft {
   tissueReason?: string;
+  /** Sau khi thay ảnh đo từ màn cuối, chỉ xem lại phần gắn với ảnh. */
+  reviewAfterRetake?: boolean;
   /** Chỉ dành cho nháp chụp từng phần, kể cả khi chưa nhập xong. */
   independent?: { areaText: string; method: string; confirmedAt?: string };
   /** Thông tin vết mới nhập sau buồng chụp. Chỉ lưu chính thức trên hồ sơ vết. */
@@ -92,6 +94,7 @@ export interface CriterionResult {
 }
 /** Phiếu theo danh mục (Evaluation.criteria). */
 export interface CriteriaAssessment {
+  areaMethod?: string;
   kind: 'criteria';
   catalogVersion: number;
   results: CriterionResult[];
@@ -235,6 +238,8 @@ export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entri
     const lv = linkedValue(c.link, ctx.image, ctx.comp);
     if (lv.value !== null) return { status: 'assessed', value: lv.value, source: lv.source, unit: lv.unit, auto: 'linked' };
     const e = draft.entries[c.id];
+    if (c.id === 'size-area' && e?.status === 'not_measured' && ctx.image?.capture?.framing?.mode === 'sections')
+      return {status:'not_measured',value:null,source:null,unit:lv.unit,auto:null};
     if (!e && draft.tissueReason?.trim() && c.link.startsWith('tissue.') && ctx.image?.capture?.framing?.whole && !ctx.image.tissue?.regions.length)
       return {status:'unable',value:null,source:null,unit:lv.unit,auto:null};
     if (c.link.startsWith('tissue.') && e?.status === 'assessed') {
@@ -257,6 +262,7 @@ export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entri
 
 /** Giá trị nhập hợp lệ theo kiểu dữ liệu; null nếu hợp lệ. */
 export function valueProblem(c: CatalogCriterion, e: Pick<DraftEntry, 'status' | 'value'>): string | null {
+  if (e.status === 'not_measured' && c.id === 'size-area') return null;
   if (e.status === 'empty' || e.status === 'unable') return null;
   if (e.status === 'not_applicable') return c.allowNA ? null : 'Tiêu chí này không có lựa chọn "Không áp dụng".';
   const v = e.value;
@@ -471,6 +477,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const area = confirmedArea(image).value;
   const criteria: CriteriaAssessment = {
     kind: 'criteria', catalogVersion: cat.version, results, imageId: image?.id ?? null, measureVersion: mv, tissueVersion: tv,
+    ...(image && area !== null ? {areaMethod: methodOfArea(image)} : {}),
     tissueCoverage: comp ? comp.coverage : null, symptomSource: draft.symptomSource ?? null,
     visibleToPatient: false, confirmedBy: by, confirmedAt: ctx.now,
     ...(draft.usage ? { usage: draft.usage } : {}),
@@ -529,7 +536,7 @@ export function draftFromAssessment(a: CriteriaAssessment, cat?: CriteriaCatalog
     // Giá trị lấy từ số đo, vùng mô của ảnh được tính lại theo ảnh nguồn hiện tại. Ở tiêu chí liên kết, mục bác sĩ tự ghi
     // (ví dụ "Không thấy" mô hoại tử, "Không đánh giá được") vẫn giữ để lưu được phiên bản mới mà không phải nhập lại.
     if (r.source === 'measure_confirmed' || r.source === 'tissue_label' || r.source === 'geometry') continue;
-    if (c?.kind === 'linked' && r.source !== 'manual' && r.status !== 'unable' &&
+    if (c?.kind === 'linked' && r.source !== 'manual' && r.status !== 'unable' && r.status !== 'not_measured' &&
         !(c.link?.startsWith('tissue.') && (r.source==='region_estimate' || r.source==='estimate'))) continue;
     entries[r.criterionId] = { status: r.status, value: r.value, ...(r.source && r.source !== 'patient' ? { source: r.source } : {}) };
   }
@@ -612,6 +619,7 @@ export function areaChange(prev: PreviousBaseline, now: number | null, nowAt: st
 // ---- Đọc phiếu đã lưu ----
 /** Chữ hiển thị một giá trị. Tiêu chí lấy theo đúng phiên bản của phiếu. */
 export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>, c: CatalogCriterion | undefined): string {
+  if (r.status === 'unable' && c?.id === 'size-area') return 'Không thể đo';
   if (r.status !== 'assessed' && r.status !== 'no_sign') return STATUS_LABEL[r.status];
   const v = r.value;
   if (v === null) return STATUS_LABEL[r.status];
@@ -623,7 +631,7 @@ export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
 }
 type ReportValue = Pick<CriterionResult, 'criterionId' | 'name' | 'status' | 'value' | 'unit' | 'source'>;
-export interface ReportData { catalogVersion: number; results: ReportValue[] }
+export interface ReportData { areaMethod?: string; catalogVersion: number; results: ReportValue[] }
 
 /** Dùng chung phép tính trước và khi lưu. Bản xem lại chưa có thông tin xác nhận. */
 export function reviewValues(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext): ReportValue[] {

@@ -13,6 +13,25 @@ import { canManagePatient } from './access.ts';
 import { confirmedArea, indepArea } from './visits.ts';
 import type { Account, AppData, CaptureSet, CaptureSetDraft, CaptureShot, ShotEvent, WoundImage } from './types.ts';
 
+// Không chuyển các kết quả lấy từ ảnh sang ảnh mới. Giữ thông tin vết và quan sát nhập tay.
+export function retainClinicalEntries(criteria: NonNullable<CaptureSetDraft['retainedCriteria']>) {
+  const entries = { ...criteria.entries };
+  for (const [id, entry] of Object.entries(entries)) {
+    if (['size-area', 'size-length', 'size-width'].includes(id) ||
+        (entry.source && ['region_estimate', 'measure_confirmed', 'geometry', 'tissue_label', 'ai_suggested'].includes(entry.source))) {
+      delete entries[id];
+    }
+  }
+  return { ...criteria, entries, independent: undefined, ack: undefined, tissueReason: undefined,
+    reviewAfterRetake: criteria.step > 0 || criteria.reviewAfterRetake, step: 0 };
+}
+
+export function matchingCoverage(draft: CaptureSetDraft) {
+  const value = draft.coverage;
+  return value && draft.shots.length === SET_MAX && value.captureIds.length === SET_MAX &&
+    draft.shots.every((s,i) => s.capture.captureId === value.captureIds[i]) ? value : undefined;
+}
+
 export const SET_MIN = 5;
 export const SET_RECOMMENDED = 5;
 export const SET_MAX = 5;
@@ -34,7 +53,7 @@ export const canFinish = (n: number) => Number.isInteger(n) && n >= SET_MIN && n
 export function addShot(dr: CaptureSetDraft, shot: CaptureShot, now: string): CaptureSetDraft {
   if (dr.shots.length >= SET_MAX) fail(`Bộ ảnh đã đủ ${SET_MAX} ảnh. Chụp lại hoặc xóa một ảnh để thay.`);
   if (dr.shots.some((s) => s.key === shot.key)) return dr;
-  return { ...dr, shots: [...dr.shots, shot], history: [...dr.history, { at: now, action: 'add', key: shot.key }], updatedAt: now };
+  return { ...dr, coverage: undefined, shots: [...dr.shots, shot], history: [...dr.history, { at: now, action: 'add', key: shot.key }], updatedAt: now };
 }
 
 /** Chụp lại: chỉ thay ảnh đã chọn, và chỉ gọi khi ảnh mới đã hợp lệ. Ảnh cũ giữ trong lịch sử. Ảnh đại diện được thay thì phải chọn lại. */
@@ -45,14 +64,14 @@ export function replaceShot(dr: CaptureSetDraft, key: string, shot: CaptureShot,
   const shots = dr.shots.slice();
   shots[i] = shot;
   const ev: ShotEvent = { at: now, action: 'replace', key: shot.key, oldKey: old.key, oldUri: old.uri };
-  return { ...dr, shots, coverKey: dr.coverKey === key ? shot.key : dr.coverKey, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
+  return { ...dr, coverage: undefined, shots, coverKey: dr.coverKey === key ? shot.key : dr.coverKey, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
 }
 
 /** Xóa một ảnh. Xóa ảnh đại diện thì phải chọn lại. */
 export function removeShot(dr: CaptureSetDraft, key: string, now: string): CaptureSetDraft {
   const old = dr.shots.find((s) => s.key === key) ?? fail('Không tìm thấy ảnh cần xóa.');
   return {
-    ...dr, coverKey: dr.coverKey === key ? undefined : dr.coverKey, shots: dr.shots.filter((s) => s.key !== key), representativeKey: dr.representativeKey === key ? null : dr.representativeKey,
+    ...dr, coverage: undefined, coverKey: dr.coverKey === key ? undefined : dr.coverKey, shots: dr.shots.filter((s) => s.key !== key), representativeKey: dr.representativeKey === key ? null : dr.representativeKey,
     history: [...dr.history, { at: now, action: 'remove', key, oldUri: old.uri }], updatedAt: now,
   };
 }

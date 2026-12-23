@@ -34,8 +34,13 @@ export default function ScanPatient() {
   const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
   if (!barcodeVault && !demoBarcodeMode) return <Screen header={header}><Card>
     <Muted>Bản này chưa hỗ trợ quét mã.</Muted>
+    {from === 'capture' ? <>
+      <Muted>Quét mã trên điện thoại hỗ trợ camera.</Muted>
+      <Button label="Quay lại" onPress={() => router.canGoBack() ? router.back() : router.replace('/doctor')} />
+    </> : <>
     <Muted>Chọn hồ sơ đã lưu trong danh sách bệnh nhân hoặc quét mã trên điện thoại.</Muted>
     <Button label={lookup || patient ? 'Quay lại' : 'Xem danh sách bệnh nhân'} onPress={() => (lookup || patient) && router.canGoBack() ? router.back() : router.replace('/doctor/patients')} />
+    </>}
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
     <Muted>{demoBarcodeMode ? 'Cho phép dùng camera để quét mã thử nghiệm. Không quét mã bệnh nhân thật.' : lookup ? 'Cho phép dùng camera để tra cứu mã đã liên kết.' : 'Cho phép dùng camera để quét mã thử nghiệm. Chỉ lưu ảnh mã sau khi xác nhận.'}</Muted>

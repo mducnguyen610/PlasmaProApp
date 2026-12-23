@@ -61,6 +61,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const { loose, images, choices, latest, visit, work } = selection;
   const [choosingVisit, setChoosingVisit] = useState(false);
   const { rep, set } = work;
+  const areaStatus = work.evaluation?.criteria?.results.find(r => r.criterionId === 'size-area')?.status;
   const list = set ? setImages(data, set).map(x => x.image).filter(i => i.patientId === p.id && i.woundId === w.id && i.captureSetId === set.id && i.visitId === set.visitId && i.status !== 'excluded')
     : images.filter(i => i.patientId === p.id && i.woundId === w.id && visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
   const [selId, setSelId] = useState<string | undefined>(initialImage);
@@ -128,7 +129,9 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         {im ? <>
         <PhotoGallery context="wound" images={list} selected={im} select={select} representative={rep?.id}
           title={p.code + ' · ' + w.code} withLabels initialOverlay />
-        <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích từ ảnh nguồn'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
+        <InfoRow label="Diện tích toàn vết" value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2)
+          : areaStatus === 'not_measured' ? 'Chưa có số đo' : areaStatus === 'unable' && !rep?.unavailableAreaReason ? 'Không thể đo' : missingMeasure(rep ?? im)} />
+        {!!visit?.areaMethod && <Muted>{visit.areaMethod}</Muted>}
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
         <VisitLink work={work} />
@@ -239,7 +242,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           <View testID="chi-so-hien-tai">
             {past && stats.current ? <Muted>Lần đo gần nhất</Muted> : null}
             <Text style={[{ fontSize: T.titleL, fontWeight: '700', color: C.text },numeric]}>{stats.current ? formatAreaDisplay(stats.current.areaCm2!) : 'Chưa có số đo'}</Text>
-            {stats.current ? <Muted>{visitMoment(stats.current, today)}</Muted> : null}
+            {stats.current ? <Muted>{[visitMoment(stats.current, today), stats.current.areaMethod].filter(Boolean).join(' · ')}</Muted> : null}
           </View>
           {stats.previous && <View style={{ flexDirection: 'row', gap: 8 }}>
             <Metric testID="chi-so-lan-truoc" label="So với lần đo trước" change={stats.previous} />
@@ -315,6 +318,9 @@ export function WoundPlanTab({ patient: p, wound: w, canEdit, onEndTracking, onR
 /** Ô số liệu của tab Đánh giá: nhãn nhỏ, số lớn; ô thay đổi có mũi tên chiều tăng giảm (màu trung tính) hoặc "—" khi thiếu số đo. */
 function Metric({ label, value, sub, change, testID }: { label: string; value?: string; sub?: string; change?: CompareLine | null; testID?: string }) {
   const c = change;
+  if (c?.kind === 'insufficient' && c.methodMismatch) return <View testID={testID} style={{flex:1,gap:4,padding:10}}>
+    <Muted>{label}</Muted><Text style={{color:C.amber}}>Phương pháp đo khác hoặc chưa rõ</Text>
+  </View>;
   const shown = value ?? (!c || c.kind === 'insufficient' || c.kind === 'no_baseline' ? '—' : c.kind === 'same' ? '0%' : c.under1 ? '< 1%' : `${c.pct}%`);
   const arrow = c && (c.kind === 'down' || c.kind === 'up') ? (c.kind === 'down' ? 'arrow-down' : 'arrow-up') : null;
   const a11y = value ? `${label}: ${value}${sub ? `, ${sub}` : ''}` : `${label}: ${!c || c.kind === 'insufficient' || c.kind === 'no_baseline' ? 'chưa đủ hai số đo' : c.kind === 'same' ? 'không đổi' : `${c.kind === 'down' ? 'giảm' : 'tăng'} ${c.under1 ? 'dưới 1' : c.pct}%`}`;

@@ -5,7 +5,7 @@
  * Ảnh bệnh nhân gửi và phiếu nháp không tạo mốc trên biểu đồ.
  */
 
-type VImg = { stampReview?: { accepted: boolean; areaCm2: number }; stamp?: { invalidatedAt?: string }; stampEstimate?: { areaCm2: number | null }; id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; capturedAt?: string; captureSetId?: string; setSeq?: number; visitId?: string; capture?: { sourceDateKnown?: boolean; capturedAt?: string | null }; independentArea?: { areaCm2: number; method: string } };
+type VImg = { measureMethod?: string; verification?: {referenceMethod: string|null}; stampReview?: { accepted: boolean; areaCm2: number }; stamp?: { invalidatedAt?: string }; stampEstimate?: { areaCm2: number | null }; id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; capturedAt?: string; captureSetId?: string; setSeq?: number; visitId?: string; capture?: { sourceDateKnown?: boolean; capturedAt?: string | null }; independentArea?: { areaCm2: number; method: string } };
 type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string; criteria?: { captureSetId?: string | null } };
 /** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
 export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
@@ -21,6 +21,7 @@ export interface Visit {
   /** Diện tích bác sĩ đã xác nhận (cm²) hoặc null. */
   areaCm2: number | null;
   /** Nguồn số đo: ảnh toàn cảnh đã xác nhận, bản ghi đo thủ công độc lập (id là mã ảnh đi kèm), hoặc phiếu đánh giá. */
+  areaMethod?: string;
   areaFrom: { kind: 'image' | 'measurement' | 'evaluation'; id: string } | null;
   /** 09/12/2026: mã lượt (LK01...) khi lượt có bản ghi; trống với bản ghi cũ. */
   code?: string;
@@ -119,12 +120,13 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
       return e.areaCm2 !== null && Number.isFinite(e.areaCm2) && (!rep || e.imageId === rep.id);
     });
     const areaFrom = measured ? { kind: 'image' as const, id: measured.id } : independent ? { kind: 'measurement' as const, id: independent.id } : evArea ? { kind: 'evaluation' as const, id: evArea.id } : null;
+    const areaMethod = measured || independent ? methodOfArea(measured ?? independent!) : evArea ? 'Phiếu đánh giá' : undefined;
     const r = recOf.get(key);
     return {
       key, woundId, date: dateOf(key, g),
       imageIds: current.map((i) => i.id), evaluationIds: g.evs.map((e) => e.id),
       areaCm2: measured ? confirmedArea(measured) : independent ? indepArea(independent) : evArea ? evArea.areaCm2 : null,
-      areaFrom,
+      areaFrom, ...(areaMethod ? {areaMethod} : {}),
       ...(r ? { code: r.code } : {}), at: firstShot(g.imgs) ?? r?.startedAt,
       inferred: key.startsWith('d:'),
     };
@@ -205,9 +207,22 @@ export function todayVisits<R extends VRec & { patientId: string }>(records: R[]
   return records.filter((r) => r.patientId === patientId && day(vn(r.startedAt)) === today).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 }
 
+export function methodOfArea(im: VImg): string | undefined {
+  if (im.frameFit === 'beyond' && im.independentArea) return 'Đo độc lập · ' + im.independentArea.method;
+  if (im.stampReview?.accepted && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2) return 'Đo theo tem';
+  if (im.independentArea && confirmedArea(im) === null) return 'Đo độc lập · ' + im.independentArea.method;
+  return im.verification?.referenceMethod || im.measureMethod || undefined;
+}
+
+function compareVisits(current: Visit, base: Visit): CompareLine {
+  if (current.areaCm2 != null && base.areaCm2 != null && current.areaMethod !== base.areaMethod)
+    return {kind:'insufficient', methodMismatch:true};
+  return compareArea(current.areaCm2, base.areaCm2);
+}
+
 export type CompareLine =
   | { kind: 'no_baseline' }
-  | { kind: 'insufficient' }
+  | { kind: 'insufficient'; methodMismatch?: boolean }
   | { kind: 'same' }
   | { kind: 'down' | 'up'; pct: number; under1?: boolean };
 
@@ -240,8 +255,8 @@ export function visitSummary(visits: Visit[]): VisitSummary {
   return {
     count: n,
     unmeasured: visits.filter((v) => v.areaCm2 === null).length,
-    previous: compareArea(latest!.areaCm2, visits[n - 2].areaCm2),
-    first: compareArea(latest!.areaCm2, visits[0].areaCm2),
+    previous: compareVisits(latest!, visits[n - 2]),
+    first: compareVisits(latest!, visits[0]),
     latest,
   };
 }
@@ -259,8 +274,8 @@ export function areaTrend(visits: Visit[]): { measured: number; count: number; h
   const last = visits[n - 1];
   if (n >= 2 && ok(last)) {
     const prev = visits[n - 2];
-    if (ok(prev)) lines.push({ label: 'So với lần trước', text: compareText(compareArea(last.areaCm2, prev.areaCm2)) });
-    if (n >= 3 && ok(visits[0])) lines.push({ label: 'So với lần đầu', text: compareText(compareArea(last.areaCm2, visits[0].areaCm2)) });
+    if (ok(prev)) lines.push({ label: 'So với lần trước', text: compareText(compareVisits(last, prev)) });
+    if (n >= 3 && ok(visits[0])) lines.push({ label: 'So với lần đầu', text: compareText(compareVisits(last, visits[0])) });
   }
   return { measured, count: n, headline: `Đã đo ${measured} trong ${n} lần ghi nhận`, lines };
 }
@@ -268,7 +283,7 @@ export function areaTrend(visits: Visit[]): { measured: number; count: number; h
 export function compareText(c: CompareLine): string {
   switch (c.kind) {
     case 'no_baseline': return 'Chưa có lần đối chiếu';
-    case 'insufficient': return 'Chưa đủ dữ liệu';
+    case 'insufficient': return c.methodMismatch ? 'Phương pháp đo khác hoặc chưa rõ' : 'Chưa đủ dữ liệu';
     case 'same': return 'Không đổi';
     case 'down': return c.under1 ? 'Giảm dưới 1%' : `Giảm ${c.pct}%`;
     case 'up': return c.under1 ? 'Tăng dưới 1%' : `Tăng ${c.pct}%`;
@@ -353,7 +368,7 @@ export function cardArea(visits: Visit[]): CardArea {
   const measured = visits.filter(ok);
   const latest = measured[measured.length - 1] ?? null;
   const previous = measured.length >= 2 ? measured[measured.length - 2] : null;
-  const change = latest && previous && latest.key !== previous.key ? compareArea(latest.areaCm2, previous.areaCm2) : null;
+  const change = latest && previous && latest.key !== previous.key ? compareVisits(latest, previous) : null;
   const adjacent = !!latest && !!previous && visits.indexOf(latest) - visits.indexOf(previous) === 1;
   return { latest, previous, change, adjacent };
 }
@@ -365,7 +380,7 @@ export function cardArea(visits: Visit[]): CardArea {
 export function areaStats(visits: Visit[]): { current: Visit | null; previous: CompareLine | null; first: CompareLine | null; unmeasuredLatest: Visit | null } {
   const c = cardArea(visits);
   const firstMeasured = visits.find((v) => v.areaCm2 !== null && Number.isFinite(v.areaCm2) && v.areaCm2 > 0) ?? null;
-  const first = c.latest && firstMeasured && firstMeasured.key !== c.latest.key ? compareArea(c.latest.areaCm2, firstMeasured.areaCm2) : null;
+  const first = c.latest && firstMeasured && firstMeasured.key !== c.latest.key ? compareVisits(c.latest, firstMeasured) : null;
   // 15/12/2026: lần khám mới nhất chưa có số đo (khác lần đo gần nhất): giao diện phải tách số đo cũ khỏi lần khám hiện tại.
   const last = visits.length ? visits[visits.length - 1] : null;
   const unmeasuredLatest = last && (!c.latest || last.key !== c.latest.key) && last.areaCm2 === null ? last : null;

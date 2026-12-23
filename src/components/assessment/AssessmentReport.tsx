@@ -7,6 +7,7 @@ import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '
 import { assessmentPages, catalogAt, catalogName, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
 import type { AppData, WoundImage } from '@/lib/types';
+import { methodOfArea } from '@/lib/visits';
 import { C, numeric, T } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
@@ -53,7 +54,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
   const find = (id: string) => a.results.find(r => r.criterionId === id && r.status === 'assessed' && r.value != null);
   const value = (id: string) => {
     const r = a.results.find(item => item.criterionId === id);
-    if (!r || r.status === 'empty') return 'Chưa ghi nhận';
+    if (!r || r.status === 'empty') return 'Chưa đánh giá';
     if (r.status === 'unable' && id === 'size-area') return 'Không thể đo';
     return resultText(r, cat?.criteria.find(c => c.id === id));
   };
@@ -70,8 +71,9 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
     rows: groups.filter(g => page.groups.includes(g.group.code)).flatMap(g => g.rows),
   })) : groups;
   const progress = find('course-progress');
-  const badge = progress ? <Chip label={value('course-progress')} tone={progress.value === 'improving' ? 'green' : progress.value === 'deteriorating' ? 'amber' : 'gray'} /> : null;
+  const badge = progress ? <Chip label={'Diễn biến · ' + value('course-progress')} tone={progress.value === 'improving' ? 'green' : progress.value === 'deteriorating' ? 'amber' : 'gray'} /> : null;
   // Khi có ảnh thu nhỏ, dành riêng hàng đầu cho diện tích và ảnh.
+  const areaMethod = a.areaMethod ?? (preview ? methodOfArea(preview) : undefined);
   const metrics = [[['Diện tích', value('size-area')]]];
   if (dimensions) {
     const size = ['Kích thước', dimensions];
@@ -93,6 +95,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
             borderColor: C.divider, borderLeftWidth: j && !vertical ? 1 : 0, paddingLeft: j && !vertical ? 12 : 0 }}>
             <Muted>{label}</Muted>
             <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
+            {!i && !j && areaMethod && find('size-area') ? <Muted>{areaMethod}</Muted> : null}
           </View>)}
           {photo ? <ReportPhoto image={photo} compact /> : null}
         </View>;
