@@ -1,5 +1,7 @@
+import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
+import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
 import assert from 'node:assert/strict';
-import { holdProgress, inspectPreview, markerHint, movement, outlinePath } from './liveGuidance.ts';
+import { holdProgress, inspectPreview, markerHint, movement, outlinePath, stampPreview } from './liveGuidance.ts';
 import type { Quad } from '../stampCalibration';
 
 assert.deepEqual(
@@ -95,3 +97,104 @@ const original = glare.data.slice();
 assert.match(outlinePath(glare), /^M/);
 assert.deepEqual(glare.data, original);
 console.log('PASS hướng máy, mất tín hiệu, độ ổn định, ánh sáng, tem và lớp viền');
+
+const preview = stampPreview([marker], [false], 1100);
+const input: GuidanceInput = {
+  now: 1100,
+  mode: 'standard',
+  index: 1,
+  edge: 0,
+  guide: quiet,
+  preview,
+  tracking: null,
+  busy: false,
+  allowed: true,
+  holding: false,
+  fallback: false,
+  referenceGrid: null,
+  referenceVisible: false,
+  nearEdge: false,
+  manualOutline: false,
+  instruction: 'Góc 2',
+};
+const derive = (changes: Partial<GuidanceInput>) => cameraGuidance({ ...input, ...changes });
+assert.equal(derive({}).direction, 'left');
+assert.equal(derive({}).stability, 'steady');
+assert.equal(derive({}).stamps.status, 'detected');
+assert.equal(derive({}).stamps.overlay?.markers[0].sideRatio, 1);
+assert.equal(derive({ nearEdge: true }).direction, null);
+assert.equal(derive({ busy: true }).progress, 0);
+assert.equal(derive({ allowed: false }).direction, null);
+assert.equal(derive({ holding: true }).progress, 0);
+assert.equal(derive({ guide: null }).stamps.overlay, null);
+assert.equal(derive({ now: 2000 }).stability, 'unknown');
+assert.equal(derive({ now: 2500 }).stamps.status, 'unknown');
+assert.equal(derive({ now: 1000 }).stamps.count, null);
+assert.equal(derive({ mode: 'sections' }).stamps.status, 'missing');
+assert.equal(derive({ mode: 'sections', referenceVisible: true }).direction, 'right');
+assert.equal(derive({ mode: 'sections', referenceVisible: false }).direction, null);
+assert.equal(derive({ preview: stampPreview([marker], [true], 1100) }).stamps.status, 'review');
+assert.deepEqual(
+  stampPreview([marker, marker], [false, true], 1100).markers.map((m) => m.issues),
+  [[], ['uneven']],
+);
+assert.equal(derive({ guide: inspectPreview(glare, null, 1100) }).quality?.code, 'glare');
+const ar: GuidanceInput['tracking'] = {
+  at: 1100,
+  event: {
+    state: 'normal',
+    sessionId: 'test',
+    planes: 1,
+    depthEnabled: true,
+    cameraForward: [0, 0, -1],
+    planeNormal: [0, 0, 1],
+    centerDistanceM: 0.18,
+  },
+};
+assert.equal(derive({ tracking: ar }).ar.tiltDeg, 0);
+assert.equal(derive({ tracking: ar, now: 3000 }).ar.distanceM, null);
+assert.equal(derive({ tracking: { ...ar, event: { ...ar.event, state: 'limited' } } }).ar.tiltDeg, null);
+
+// Slow changes below the adjacent-frame threshold must not accumulate into a full ring.
+let drifting = first;
+for (let i = 1; i <= 4; i++) {
+  const shifted = frame((x, y) => (((x >> 2) + (y >> 2)) % 2 ? 80 : 160) + 3 * i);
+  drifting = inspectPreview(shifted, drifting, 100 + i * 300)!;
+}
+assert.ok(holdProgress(drifting, 1300) < 1);
+
+const reference = Uint8Array.from({ length: 2500 }, (_, i) => ((i * 31 + Math.floor(i / 50) * 9) % 165) + 20);
+let layer = initialGhost;
+for (const name of ['strong', 'outline', 'soft']) {
+  layer = ghostReducer(layer, 'cycleLayer');
+  assert.equal(layer.layer, name);
+}
+assert.equal(ghostReducer(ghostReducer(initialGhost, 'hold'), 'toggle').holding, false);
+assert.equal(bandCorrelation(reference, new Uint8Array(2500), 0), null);
+assert.equal(luminanceGrid(texture)?.length, 2500);
+for (const edge of [0, 1, 2, 3] as const) {
+  const box = bandGeometry(edge, false),
+    current = new Uint8Array(2500);
+  const from = [38, 1900, 0, 0][edge],
+    to = [0, 0, 38, 1900][edge];
+  assert.equal(Math.round(box.sourceX * 50 + box.sourceY * 2500), from);
+  assert.equal(Math.round(box.left * 50 + box.top * 2500), to);
+  for (let y = 0; y < (edge % 2 ? 12 : 50); y++)
+    for (let x = 0; x < (edge % 2 ? 50 : 12); x++) {
+      current[to + y * 50 + x] = reference[from + y * 50 + x] + 20;
+    }
+  assert.ok(bandCorrelation(reference, current, edge)! > 0.999);
+  const model = derive({
+    mode: 'sections',
+    referenceVisible: true,
+    referenceGrid: reference,
+    guide: { ...quiet, band: current },
+    edge,
+  });
+  assert.ok(model.bandCorrelation! > 0.999);
+  assert.equal(model.stamps.status, 'missing');
+  assert.equal(model.progress, 0);
+  layer = ghostReducer(layer, 'cycleEdge');
+}
+assert.equal(layer.edge, 0);
+console.log('PASS camera guidance contract, drift, AR freshness, marker evidence and four reference edges');

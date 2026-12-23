@@ -1,0 +1,437 @@
+import { useCameraPermissions, type CameraView } from 'expo-camera';
+import * as Crypto from 'expo-crypto';
+import { useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import {
+  assessCapture,
+  WOUND_MAX_AGE_MS,
+  type ARCaptureData,
+  type ARCaptureResult,
+  type ARSessionError,
+  type ARTrackingEvent,
+} from './ar';
+import { inspectCapabilities } from './capabilities';
+import { captureGate, createShutter, gateRecord, guardedCapture, type GateRecord } from './gate';
+import type { DeviceCapabilities } from './types';
+import { useWoundTracker } from './useWoundTracker';
+import { waitForFrame } from './waitForFrame';
+import { coverMap } from './woundDetect';
+import { squarePhoto, discardShot } from './squarePhoto';
+import { nearEdge } from './protocol';
+import { useGhostFrame } from './useGhostFrame';
+import { cameraGuidance } from './cameraGuidance';
+import { localDay } from '../course';
+import type { PickedPhoto } from '../photos';
+
+/** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
+export type CapturedPhoto = PickedPhoto & {
+  imageSource: 'live_camera' | 'gallery';
+  takenAt: string | null;
+  ar?: ARCaptureData;
+  sessionId: string;
+  gate: GateRecord;
+};
+
+export interface CaptureOptions {
+  onCaptured: (photo: CapturedPhoto) => void | Promise<void>;
+  onCapabilities?: (capabilities: DeviceCapabilities) => void;
+  arViewInBuild: boolean;
+  prefer?: 'camera' | 'library';
+  primaryPhoto?: boolean;
+  previous?: string;
+  needTwo?: boolean;
+  guideIndex?: number;
+  instruction?: string;
+  compact?: boolean;
+}
+
+export type CapturePhase = 'inactive' | 'permission' | 'idle' | 'opening' | 'blocked' | 'ready' | 'capturing' | 'error';
+
+export function useCaptureCamera({
+  onCaptured,
+  onCapabilities,
+  prefer,
+  primaryPhoto,
+  previous,
+  needTwo,
+  guideIndex,
+  instruction = 'Hướng camera vào vết thương',
+  compact = false,
+  arViewInBuild,
+}: CaptureOptions) {
+  const [permission, requestPermission, refreshPermission] = useCameraPermissions();
+  const focused = useIsFocused();
+  const camera = useRef<CameraView>(null);
+  const arCamera = useRef<{ capture(): Promise<ARCaptureResult> }>(null);
+  const session = useRef('');
+  const generation = useRef(0);
+  const shutter = useRef(createShutter());
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
+  const [error, setError] = useState('');
+  // 08/12/2026: lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
+  const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | null>(null);
+  const [blocked, setBlocked] = useState<string[]>([]);
+  const [cameraMode, setCameraMode] = useState<'ar' | 'standard'>('ar');
+  const [tracking, setTracking] = useState<{ event: ARTrackingEvent; at: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [view, setView] = useState({ width: 0, height: 0 });
+
+  const { reference, dispatch, grid } = useGhostFrame(compact && needTwo ? previous : undefined);
+  const guideKey = guideIndex === undefined ? undefined : `${needTwo ? 'sections' : 'standard'}:${guideIndex}`;
+  const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
+  const useAr = arAvailable && cameraMode === 'ar';
+  const liveVisible = live && focused && active;
+  const tracker = useWoundTracker(
+    liveVisible && ready && !busy,
+    useAr ? 'ar' : 'camera',
+    camera,
+    view,
+    shutter,
+    guideKey,
+    previous,
+  );
+  const pushFrame = useRef(tracker.pushBase64Frame);
+  useEffect(() => {
+    pushFrame.current = tracker.pushBase64Frame;
+  }, [tracker.pushBase64Frame]);
+  const clock = Math.max(now, tracker.tracked?.at ?? 0, tracker.guide?.at ?? 0, tracker.preview?.at ?? 0);
+  const liveWound =
+    tracker.tracked && clock - tracker.tracked.at <= WOUND_MAX_AGE_MS ? tracker.tracked.detection : null;
+  const assessAt = (now: number) =>
+    assessCapture({
+      ar: useAr,
+      tracking: tracking?.event ?? null,
+      trackingAt: tracking?.at ?? null,
+      wound: liveWound,
+      woundAt: tracker.tracked?.at ?? null,
+      now,
+    });
+  const readiness = assessAt(clock);
+  const gate = captureGate({ ar: useAr, cameraReady: liveVisible && ready, readiness });
+  // Hàm chụp đọc cổng mới nhất qua ref (không dùng giá trị cũ của lần vẽ trước).
+  const checkNow = () => captureGate({ ar: useAr, cameraReady: liveVisible && ready, readiness: assessAt(Date.now()) });
+  const gateRef = useRef(checkNow);
+  useLayoutEffect(() => {
+    gateRef.current = checkNow;
+  });
+  const focusPoint =
+    liveWound?.found && liveWound.center && view.width
+      ? (() => {
+          const f = coverMap(liveWound.width, liveWound.height, view.width, view.height).toViewNormalized(
+            liveWound.center.x,
+            liveWound.center.y,
+          );
+          return [f.x, f.y];
+        })()
+      : undefined;
+
+  useEffect(() => {
+    if (!liveVisible) return;
+    const timer = setInterval(() => setNow(Date.now()), 400);
+    return () => clearInterval(timer);
+  }, [liveVisible]);
+  const onTracking = useCallback((event: ARTrackingEvent) => {
+    const at = Date.now();
+    setTracking({ event, at });
+    setNow(at);
+    if (event.frame) pushFrame.current(event.frame);
+    if (mounted.current) setReady(true);
+  }, []);
+  const onARError = useCallback((e: ARSessionError) => {
+    setLive(false);
+    setReady(false);
+    setTracking(null);
+    setError(e.message);
+    if (e.code === 'unsupported' || e.code === 'install_declined') setCameraMode('standard');
+    else setIssueCode('camera_unavailable');
+  }, []);
+  useLayoutEffect(() => {
+    generation.current++;
+  }, [guideKey, useAr, previous]);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        generation.current++;
+        setLive(false);
+        setReady(false);
+      },
+      [],
+    ),
+  );
+  useEffect(() => {
+    let alive = true;
+    inspectCapabilities(permission?.status ?? 'unknown')
+      .then((c) => {
+        if (alive) {
+          setCapabilities(c);
+          onCapabilities?.(c);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [permission?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      setActive(state === 'active');
+      if (state !== 'active') {
+        setReady(false);
+        generation.current++;
+      }
+      if (state === 'active')
+        void refreshPermission()
+          .then((perm) => {
+            if (perm.granted && mounted.current) setIssueCode((code) => (code === 'camera_denied' ? null : code));
+          })
+          .catch(() => undefined);
+      if (state === 'background') {
+        setLive(false);
+        session.current = Crypto.randomUUID();
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [refreshPermission]);
+
+  const onCameraReady = useCallback(() => {
+    const token = generation.current;
+    void waitForFrame()
+      .then(() => {
+        if (mounted.current && token === generation.current) setReady(true);
+      })
+      .catch(() => {
+        if (mounted.current && token === generation.current) {
+          setLive(false);
+          setReady(false);
+          setIssueCode('camera_unavailable');
+        }
+      });
+  }, []);
+  const onCameraError = useCallback(() => {
+    setLive(false);
+    setReady(false);
+    setIssueCode('camera_unavailable');
+  }, []);
+
+  const start = async () => {
+    if (!mounted.current || inFlight.current || (live && !issueCode)) return;
+    setError('');
+    setBlocked([]);
+    setIssueCode(null);
+    try {
+      const perm = permission?.granted ? permission : await requestPermission();
+      if (!mounted.current) return;
+      if (!perm.granted) {
+        setIssueCode('camera_denied');
+        return;
+      }
+      generation.current++;
+      session.current = Crypto.randomUUID();
+      setReady(false);
+      setTracking(null);
+      setLive(true);
+    } catch {
+      setIssueCode('camera_unavailable');
+    }
+  };
+
+  // Đợi màn hình có tiêu điểm. Không gọi requestPermission khi tự mở hoặc trở về từ Cài đặt.
+  useEffect(() => {
+    if ((!compact && prefer !== 'camera') || !permission?.granted || !focused || !active || live || issueCode || busy)
+      return;
+    const frame = requestAnimationFrame(() => {
+      generation.current++;
+      session.current = Crypto.randomUUID();
+      setTracking(null);
+      setReady(false);
+      setLive(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [compact, prefer, permission?.granted, focused, active, live, issueCode, busy]);
+
+  // Đường chụp duy nhất. Không có tham số hay nút nào bỏ qua điều kiện.
+  const take = async () => {
+    if (!mounted.current || busy || inFlight.current || shutter.current.locked) return;
+    inFlight.current = true;
+    setError('');
+    setBlocked([]);
+    setBusy(true);
+    const token = generation.current;
+    try {
+      const out = await guardedCapture(
+        shutter.current,
+        () => gateRef.current(),
+        async (g) => {
+          if (useAr) {
+            const capturedAt = new Date().toISOString();
+            if (!arCamera.current) throw new Error('Camera AR chưa sẵn sàng.');
+            const shot = await arCamera.current.capture();
+            return {
+              g,
+              capturedAt,
+              photo: {
+                uri: shot.uri,
+                ext: 'jpg' as const,
+                captureDate: localDay(capturedAt),
+                width: shot.width,
+                height: shot.height,
+                sourceDateKnown: true,
+                ar: shot.ar,
+              },
+            };
+          }
+          // Chờ vòng lấy khung bám vết thương dừng hẳn trước khi chụp ảnh thật.
+          if (Platform.OS === 'android') await tracker.waitForIdle();
+          else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+          await waitForFrame();
+          if (!mounted.current || token !== generation.current || !camera.current)
+            throw new Error('Camera chưa sẵn sàng.');
+          const capturedAt = new Date().toISOString();
+          const picture = await camera.current.takePictureAsync({
+            quality: 1,
+            imageType: 'jpg',
+            exif: false,
+            skipProcessing: false,
+          });
+          if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
+          return {
+            g,
+            capturedAt,
+            photo: {
+              uri: picture.uri,
+              ext: 'jpg' as const,
+              captureDate: localDay(capturedAt),
+              width: picture.width,
+              height: picture.height,
+              sourceDateKnown: true,
+            },
+          };
+        },
+      );
+      if (!out.ok) {
+        if (out.reason === 'blocked') setBlocked(out.gate?.reasons ?? []);
+        return;
+      }
+      const { g, capturedAt } = out.value;
+      const photo = await squarePhoto(out.value.photo);
+      if (token !== generation.current || !mounted.current) {
+        await discardShot(photo);
+        return;
+      }
+      // Giữ phiên camera và khóa nút chụp cho tới khi phân tích xong.
+      if (!compact) {
+        generation.current++;
+        setLive(false);
+        setReady(false);
+      }
+      await onCaptured({
+        ...photo,
+        imageSource: 'live_camera',
+        takenAt: capturedAt,
+        sessionId: session.current,
+        gate: gateRecord(g, capturedAt),
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.');
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  };
+
+  const firstBlock = gate.checks.find((c) => (c.required ? c.ok !== true : c.key === 'angle' && c.ok === false));
+  const statusText = !ready
+    ? 'Đang mở camera…'
+    : gate.allowed
+      ? 'Đạt yêu cầu · có thể chụp'
+      : (firstBlock?.detail ?? readiness.headline);
+  const allowed = gate.allowed;
+  const needsPermission = compact && !live && !issueCode && !permission?.granted;
+  const opening = compact && !live && !issueCode && !!permission?.granted;
+
+  const switchCamera = () => {
+    if (busy || !arAvailable) return;
+    generation.current++;
+    setLive(false);
+    setReady(false);
+    setTracking(null);
+    setCameraMode(useAr ? 'standard' : 'ar');
+  };
+  const phase: CapturePhase =
+    !focused || !active
+      ? 'inactive'
+      : busy
+        ? 'capturing'
+        : issueCode
+          ? 'error'
+          : !live && !permission?.granted
+            ? 'permission'
+            : opening || (live && !ready)
+              ? 'opening'
+              : !live
+                ? 'idle'
+                : allowed
+                  ? 'ready'
+                  : 'blocked';
+  const guidance = cameraGuidance({
+    now: clock,
+    mode: needTwo ? 'sections' : 'standard',
+    index: guideIndex,
+    allowed,
+    busy,
+    edge: reference.edge,
+    referenceVisible: reference.visible,
+    holding: reference.holding,
+    fallback: reference.status === 'fallback',
+    referenceGrid: grid,
+    guide: tracker.guide,
+    preview: tracker.preview,
+    tracking: useAr ? tracking : null,
+    nearEdge: !!(compact && primaryPhoto && liveWound?.box && nearEdge(liveWound.box)),
+    manualOutline: !compact && allowed && !liveWound?.found,
+    instruction,
+  });
+  return {
+    phase,
+    canTake: allowed && !busy && liveVisible,
+    live,
+    liveVisible,
+    ready,
+    busy,
+    allowed,
+    opening,
+    needsPermission,
+    permission: permission?.status ?? null,
+    arAvailable,
+    useAr,
+    view,
+    liveWound,
+    gate,
+    statusText,
+    firstBlock,
+    error,
+    issueCode,
+    blocked,
+    guidance,
+    reference,
+    bindings: { camera, arCamera, focusPoint, onCameraReady, onCameraError, onTracking, onARError, setView },
+    actions: { start, take, switchCamera, dispatch },
+  };
+}
+
+export type CaptureController = ReturnType<typeof useCaptureCamera>;
