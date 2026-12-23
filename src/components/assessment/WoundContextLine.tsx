@@ -1,0 +1,23 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Text } from '@/components/Text';
+import { C, radius, space, T } from '@/theme';
+
+export function WoundContextLine({patient, wound, location}: {patient:string; wound:string; location:string}) {
+  return <View style={{marginHorizontal:space.l, paddingHorizontal:space.s, paddingVertical:space.xs,
+    borderRadius:radius.s, backgroundColor:C.surfaceMuted}}>
+    <Text style={{fontSize:T.small,color:C.textBody}} accessibilityLabel={`Bệnh nhân ${patient}, vết thương ${wound}, ${location}`}>
+      <Text style={{color:C.text,fontWeight:'700'}}>{patient} · {wound}</Text>{location ? '  ·  '+location : ''}
+    </Text>
+  </View>;
+}
+
+// Đo nhãn bên trong, chỉ đặt chiều cao tối thiểu cho khung ngoài để co lại được khi đổi ảnh.
+export function usePairHeading(stacked:boolean) {
+  const [heights,setHeights] = useState([0,0]);
+  return {
+    minHeight: stacked ? undefined : Math.max(...heights),
+    measure: (index:number, height:number) => setHeights(old =>
+      old[index] === height ? old : old.map((h,i)=>i===index ? height : h)),
+  };
+}

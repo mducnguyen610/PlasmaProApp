@@ -1,3 +1,4 @@
+import { WoundContextLine, usePairHeading } from '@/components/assessment/WoundContextLine';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
@@ -18,7 +19,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { visitPhoto, confirmedArea, indepArea, methodOfArea, methodWarning, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, radius, space, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
 
 // B08 So sánh ảnh trước và sau của cùng một vết thương (đặc tả mục 8). Giai đoạn 4 giao diện theo tác vụ: tác vụ toàn màn.
@@ -31,12 +32,14 @@ export default function Compare() {
   const { woundId, truoc, sau, chon, kieu, lanKham } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string; kieu?: string; lanKham?: string }>();
   const { wound, patient, imagesOf, account } = useLookups();
   const { data, me } = useStore();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [expanded, setExpanded] = useState<number | null>(null);
   const [align, setAlign] = useState(true);
   const [overlay, setOverlay] = useState(true);
-  const stacked = width < 360;
-  const colW = stacked ? Math.min(width, 640) - 32 : Math.floor((Math.min(width, 640) - 32 - 10) / 2);
+  const stacked = width < 360 || fontScale > 1.15;
+  const headings = usePairHeading(stacked);
+  const [photoWidth,setPhotoWidth] = useState(0);
+  const colW = photoWidth || (stacked ? Math.min(width, 640) - 32 : Math.floor((Math.min(width, 640) - 32 - 10) / 2));
   const w = wound(woundId);
   const p = patient(w?.patientId);
   const canView = useCanView(p);
@@ -134,7 +137,9 @@ export default function Compare() {
 
   return (
     <Screen
-      header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: [woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ') }} />}
+      header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title}>
+        <WoundContextLine patient={p.code} wound={w.code} location={[woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
+      </Header>}
       footer={
         <BottomActionBar>
           {[A, B].map((im, i) => (
@@ -151,7 +156,7 @@ export default function Compare() {
           (đảo thứ tự, khác phương pháp) đặt ngay trên kết quả. Hai ảnh và thông tin từng ảnh ở dưới. Cách tính và câu chữ giữ nguyên. */}
       {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${fmtDate(A.captureDate)}) chụp sau ảnh "Sau" (${fmtDate(B.captureDate)}). Chênh lệch bên dưới đang tính ngược thời gian.`}</Notice>}
       {warning && <Notice icon="alert-circle-outline">{warning}</Notice>}
-      <Card hero style={{ gap: 6 }} testID="b08-ket-qua">
+      <Card hero style={{gap:space.xxs,padding:space.m}} testID="b08-ket-qua">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
         <Text style={{ flex: 1, fontWeight: '700', color: same || diff === null ? C.text : C.navy, fontSize: same || diff === null ? T.body : T.titleM }}>
           {same ? 'Chọn hai ảnh khác nhau để xem chênh lệch.' : diff === null ? 'Chưa đủ số đo để so sánh diện tích.' : `Chênh lệch: ${diff > 0 ? '+' : ''}${formatAreaDisplay(Math.round(diff * 1000) / 1000)}`}
@@ -170,20 +175,22 @@ export default function Compare() {
           ảnh giữ tỉ lệ gốc, chạm ảnh mở trình xem phóng to. Mã ảnh chỉ ở nhãn đọc màn hình và màn chi tiết ảnh. */}
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 16 : 10 }}>
         {[A, B].map((im, i) => (
-          <View key={i} testID={i === 0 ? 'anh-truoc' : 'anh-sau'} style={{ flex: stacked ? undefined : 1, gap: 6 }}>
-            <View style={{ alignItems: 'flex-start', gap: 4 }}>
+          <View key={i} testID={i === 0 ? 'anh-truoc' : 'anh-sau'} style={{flex:stacked ? undefined : 1,minWidth:0,gap:space.xs}}>
+            <View style={{minHeight:headings.minHeight}}>
+            <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
               <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
-            <Pressable onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
-              <View style={{ overflow: 'hidden', borderRadius: 14 }}>
-                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW * 1.4} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
+            </View>
+            <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
+              <View style={{overflow:'hidden',borderRadius:radius.m,backgroundColor:C.photoPlaceholder,alignItems:'center',justifyContent:'center',height:stacked ? undefined : colW}}>
+                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
                 <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
+              <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
-              <Text style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
               {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOfArea(im)?.trim() || 'chưa ghi'}`}</Muted>}
               {doctor && areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}

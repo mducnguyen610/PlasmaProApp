@@ -22,7 +22,7 @@ import { choiceColumns } from '@/lib/typography';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
-import { C, numeric, radius, size, T } from '@/theme';
+import { C, numeric, radius, size, space, T } from '@/theme';
 
 type Pt = readonly (readonly [number, number])[];
 const pts = (arr: Pt) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -321,9 +321,19 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
     }
   };
   const showLinks = !locked && !extraOn && !yesNoRow;
-  return <View testID={`tieu-chi-${c.id}`} style={{ gap: 4, paddingVertical: 6 }}>
+  const {width,fontScale} = useWindowDimensions();
+  const inlineAction = showLinks && extra.length === 1 && width/fontScale >= 375 &&
+    (c.kind === 'single' || c.kind === 'multi') && c.required;
+  const actions = extra.map(x=><Pressable key={x.code} testID={`tc-${c.id}-${x.code}`} accessibilityRole="button"
+    accessibilityLabel={`${c.name}: ${x.label}`} onPress={()=>onChange({status:x.code,value:null})}
+    style={{minHeight:size.touch,flexDirection:'row',alignItems:'center',gap:space.xs,paddingHorizontal:space.xs}}>
+    <Ionicons name="square-outline" color={C.textSoft} size={18}/>
+    <Text style={{color:C.textSoft,fontWeight:'500',fontSize:T.small}}>{x.label}</Text>
+  </Pressable>);
+  return <View testID={`tieu-chi-${c.id}`} style={{gap:space.xs,paddingVertical:space.xs}}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 }}>
       <Text accessibilityRole="header" style={{ flex: 1, color: error ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>{c.id === 'peri-skin' && /^Tình trạng da quanh vết( thương)?$/.test(c.name) ? 'Da quanh vết thương' : c.name}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
+      {inlineAction && actions}
       {/* Mô tả tiêu chí (hướng dẫn đo, phạm vi) vào nút (i); chọn trong bảng chọn thì mô tả đã ở đầu bảng. */}
       {c.description && c.kind !== 'yes_no' && !(c.kind === 'single' || c.kind === 'multi') ? <InfoButton testID={`tc-${c.id}-huong-dan`} title={c.name} text={c.description} /> : null}
     </View>
@@ -337,12 +347,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
         <Text style={{ color: C.primary, fontWeight: '600' }}>Nhập giá trị</Text>
       </Pressable>
     </View> : body()}
-    {showLinks ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4 }}>
-      {extra.map((x) => <Pressable key={x.code} testID={`tc-${c.id}-${x.code}`} accessibilityRole="button" accessibilityLabel={`${c.name}: ${x.label}`} onPress={() => onChange({ status: x.code, value: null })}
-        style={{ minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 4 }}>
-        <Text style={{ color: C.textSoft, fontWeight: '500', fontSize: T.small }}>{x.label}</Text>
-      </Pressable>)}
-    </View> : null}
+    {showLinks && !inlineAction && <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.xs}}>{actions}</View>}
     {error ? <Text accessibilityLiveRegion="polite" style={{ color: C.red, fontWeight: '600', fontSize: T.small }}>{error}</Text> : null}
   </View>;
 }
