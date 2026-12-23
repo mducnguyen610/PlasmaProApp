@@ -1,10 +1,11 @@
 import { Sheet } from '@/components/Sheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ReactNode } from 'react';
+import { frequentCauses, managedWounds, searchCauses, type CauseOption } from '@/lib/woundSuggestions';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, InfoRow, Muted, SectionHeader } from '@/components/ui';
+import { Card, Field, InfoRow, Muted, SectionHeader } from '@/components/ui';
 import {
   ASSESSMENT_FIELD_LABEL, BODY_REGIONS, CAUSE_GROUPS, draftFromLabels, EXCLUSIVE, EXUDATE_LEVELS, FOLLOW_UP_PLANS,
   assessmentProblems, INFECTION_SIGNS, isPwatLabels, labelOf, labelRows, labelsOf, painText, PAIN_NOT_ASSESSABLE_LABEL, PROGRESS_LEVELS, regionOf, SEVERITY_LEVELS, SIDES, SKIN_OPTIONS, SYMPTOM_SOURCES,
@@ -18,7 +19,7 @@ import {
 } from '@/lib/pwat';
 import { SEVERITY } from '@/lib/access';
 import { addDays } from '@/lib/course';
-import { todayIso } from '@/lib/store';
+import { todayIso, useStore } from '@/lib/store';
 import { fmtDate, TREND } from '@/lib/format';
 import type { Evaluation } from '@/lib/types';
 import { C, numeric, T } from '@/theme';
@@ -55,12 +56,18 @@ export type CauseDraft = { group?: CauseGroupCode; subtype?: CauseSubtypeCode | 
 
 export function CausePicker({ value, onChange, error }: { value: CauseDraft; onChange: (v: CauseDraft) => void; error?: string }) {
   const [open,setOpen] = useState(false);
+  const [query,setQuery]=useState('');
+  const {data,me}=useStore();
+  const frequent=useMemo(()=>me?.role==='doctor'
+    ? frequentCauses(managedWounds(data,me.id).map(w=>w.cause),me.id) : [],[data,me]);
+  const matches=searchCauses(query);
+  const close=()=>{setOpen(false);setQuery('');};
   const group = CAUSE_GROUPS.find(g=>g.code===value.group);
   const detail = group?.subtypes.find(s=>s.code===value.subtype);
-  const pick = (group:CauseGroupCode, subtype:CauseSubtypeCode|null) => {
-    onChange({group,subtype});
-    setOpen(false);
-  };
+  const choice=(o:CauseOption,quick=false)=><OptionChip key={o.subtype ?? o.group} kind="radio"
+    label={quick && ['diabetic_unspecified','pressure_mechanism_unknown'].includes(o.subtype ?? '') ? o.groupLabel+' · '+o.label : o.label}
+    on={value.group===o.group && value.subtype===o.subtype}
+    onPress={()=>{onChange({group:o.group,subtype:o.subtype});close();}}/>;
   return <View style={{gap:8}} testID="chon-nguyen-nhan">
     <FieldTitle error={error}>Nguyên nhân</FieldTitle>
     <Pressable accessibilityRole="button" accessibilityLabel="Chọn nguyên nhân" onPress={()=>setOpen(true)}
@@ -68,16 +75,21 @@ export function CausePicker({ value, onChange, error }: { value: CauseDraft; onC
       <Text style={{flex:1,color:group?C.text:C.textSoft}}>{group ? detail && detail.label!==group.label ? group.label+' · '+detail.label : group.label : 'Chọn nguyên nhân'}</Text>
       <Ionicons name="chevron-down" size={20} color={C.textSoft}/>
     </Pressable>
-    <Sheet visible={open} title="Chọn nguyên nhân" onClose={()=>setOpen(false)}>
-      {groups.map(g=><View key={g.code} style={{gap:6,paddingVertical:6}}>
-        {g.subtypes.length ? <>
-          <Text style={{fontWeight:'700',color:C.text}}>{g.label}</Text>
-          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-            {g.subtypes.map(s=><OptionChip key={s.code} kind="radio" label={s.label}
-              on={value.group===g.code && value.subtype===s.code} onPress={()=>pick(g.code,s.code)}/>)}
-          </View>
-        </> : <OptionChip kind="radio" label={g.label} on={value.group===g.code} onPress={()=>pick(g.code,null)}/>}
-      </View>)}
+    {!group && !!frequent.length && <View testID="nguyen-nhan-thuong-dung" style={{gap:6}}>
+      <Muted>Nguyên nhân thường dùng</Muted>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{frequent.map(o=>choice(o,true))}</View>
+    </View>}
+    <Sheet visible={open} title="Chọn nguyên nhân" onClose={close}>
+      <Field label="Tìm nguyên nhân" value={query} onChangeText={setQuery} autoCorrect={false}
+        placeholder="Ví dụ tì đè, ĐTĐ, bỏng" testID="tim-nguyen-nhan" />
+      {!matches.length && <Muted>Không tìm thấy nguyên nhân. Thử từ khác hoặc xóa từ khóa.</Muted>}
+      {groups.map(g=>{
+        const items=matches.filter(o=>o.group===g.code);
+        return items.length ? <View key={g.code} style={{gap:6,paddingVertical:6}}>
+          {!!g.subtypes.length && <Text style={{fontWeight:'700',color:C.text}}>{g.label}</Text>}
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{items.map(o=>choice(o))}</View>
+        </View> : null;
+      })}
     </Sheet>
   </View>;
 }

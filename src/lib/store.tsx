@@ -601,7 +601,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const used = dataRef.current.wounds.filter((w) => w.patientId === patientId).map((w) => Number(w.code.replace(/\D/g, '')) || 0);
     const wound: Wound = {
       id: 'w-' + Crypto.randomUUID(), patientId, code: `VT${String(Math.max(0, ...used) + 1).padStart(2, '0')}`,
-      location, group, startDate: todayIso(), status: 'active', ...(locationCode ? { locationCode } : {}),
+      location, group, startDate: todayIso(), status: 'active', ...(locationCode ? { locationCode, locationBy:actor.id } : {}),
       ...(extra?.cause ? { cause: { ...extra.cause, at: nowIso(), by: actor.id } } : {}), ...(extra?.onsetDate ? { onsetDate: extra.onsetDate } : extra?.onsetUnknown ? {onsetUnknown:true} : {}),
     };
     await commit((d) => ({ ...d, wounds: [...d.wounds, wound] }));
@@ -633,7 +633,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const updateWound: Store['updateWound'] = async (id, patch) => {
     const wound = dataRef.current.wounds.find(w => w.id === id);
     if (!wound) throw new Error('Không tìm thấy vết thương.');
-    requireDoctor(wound.patientId);
+    const actor = requireDoctor(wound.patientId);
     const forbidden = Object.keys(patch).filter(k => k !== 'location' && k !== 'group' && k !== 'locationCode');
     // Trạng thái (kể cả đã lành) chỉ đổi qua recordClosure để giữ quy trình xác nhận hai lần; mã, bệnh nhân, ngày bắt đầu không đổi.
     if (forbidden.length) throw new Error(`Không sửa được ${forbidden.join(', ')} ở đây. Trạng thái vết thương đổi bằng các nút của đợt điều trị.`);
@@ -644,7 +644,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       location = r.value;
     }
     const at = nowIso();
-    await commit(d => ({ ...d, wounds: d.wounds.map(w => w.id === id ? { ...w, location, group: patch.group !== undefined ? (patch.group.trim() || undefined) : w.group, ...(patch.locationCode ? { locationCode: patch.locationCode } : {}), updatedAt: at } : w) }));
+    await commit(d => ({ ...d, wounds: d.wounds.map(w => w.id === id ? { ...w, location, group: patch.group !== undefined ? (patch.group.trim() || undefined) : w.group, ...(patch.locationCode ? { locationCode: patch.locationCode, locationBy:actor.id } : {}), updatedAt: at } : w) }));
   };
 
   const addImage: Store['addImage'] = async ({ woundId, uri, ext, captureDate, source, capture, sessionId }) => {

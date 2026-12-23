@@ -6,7 +6,9 @@
  * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, mã vết, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ReactNode } from 'react';
+import { useStore } from '@/lib/store';
+import { frequentSites } from '@/lib/woundSuggestions';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
@@ -114,19 +116,34 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
   </Sheet>;
 }
 
-export function SiteChooser({ draft, onChange, recent = [] }: { recent?: SiteDraft[]; draft: SiteDraft; onChange: (v: SiteDraft) => void }) {
+export function SiteChooser({draft,onChange}: {draft:SiteDraft; onChange:(v:SiteDraft)=>void}) {
+  const { data, me }=useStore();
+  const frequent=useMemo(()=>frequentSites(data,me?.role==='doctor'?me.id:undefined),[data,me]);
   const [q, setQ] = useState('');
   const found = searchSites(q);
   return <View style={{ gap: 12 }}>
     <Field label="Tìm vị trí vết thương" placeholder="Ví dụ gót trái, vùng cùng cụt" value={q}
       onChangeText={v => { setQ(v); if (v.trim() && draft.area) onChange({}); }} />
-    {!q.trim() && !draft.area && recent.length > 0 && <>
-      <Muted>Vị trí vừa dùng</Muted>
-      {recent.map(hit => <Button key={draftSummary(hit)} label={draftSummary(hit)!} icon="location-outline" variant="secondary" onPress={()=>onChange(hit)} />)}
+    {!q.trim() && !draft.area && frequent.length>0 && <>
+      <Muted>Vị trí thường dùng</Muted>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+        {frequent.map(hit=><Button key={draftSummary(hit)} label={draftSummary(hit)!}
+          variant="secondary" onPress={()=>onChange(hit)} />)}
+      </View>
     </>}
     {q.trim() ? <>
-      {found.map(({draft: hit, label}) => <Button key={hit.area + label} label={label} variant="secondary"
-        onPress={() => { setQ(''); onChange(hit); }} />)}
+      {found.map(({draft:hit,label})=>{
+        const sides=sideRuleOf(areaByCode(hit.area),hit.site);
+        const choose=(value:SiteDraft)=>{setQ('');onChange(value);};
+        if (!hit.side && (sides==='lr'||sides==='lrm')) return <View key={label} style={{gap:6}}>
+          <Text style={{color:C.text,fontWeight:'600'}}>{label}</Text>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+            {SIDE_CHOICES[sides].map(side=><Button key={side} label={SIDE_BUTTON[side]} variant="secondary"
+              onPress={()=>choose({...hit,side})}/>)}
+          </View>
+        </View>;
+        return <Button key={hit.area+label} label={label} variant="secondary" onPress={()=>choose(hit)}/>;
+      })}
       {!found.length && <Muted>Không tìm thấy vị trí. Thử từ khác hoặc chọn theo vùng.</Muted>}
       <Button label="Chọn theo vùng" variant="ghost" onPress={() => setQ('')} />
     </> : draft.area ? <>
