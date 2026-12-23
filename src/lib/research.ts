@@ -14,7 +14,7 @@ import type { Framing } from './capture/types';
 import { STAMP_SRGB } from './capture/stampColor.ts';
 
 // Bản xuất vẫn là ảnh gốc. Chỉ chuyển các tham số số học để tái lập màu, không xuất ghi chú.
-function colorMetadata(frame?: Framing) {
+export function colorMetadata(frame?: Framing) {
   const color = frame?.color;
   if (!color) return null;
   const base = {

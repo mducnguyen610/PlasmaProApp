@@ -122,16 +122,16 @@ export const lessons = {
     title: 'Dữ liệu nghiên cứu',
     quick: [
       'Kiểm tra số ảnh đủ điều kiện và quyền xuất của tài khoản.',
-      'Chọn mã nghiên cứu và cách đặt tên ảnh.',
-      'Chạm “Tải bộ dữ liệu”.',
+      'Chọn “Hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn mã nghiên cứu rồi tải tệp ZIP.',
     ],
-    purpose: 'Xuất ảnh đã được bác sĩ xác nhận để dùng cho nghiên cứu.',
+    purpose: 'Xuất bộ ảnh kèm dữ liệu tem hoặc ảnh có nhãn đã xác nhận.',
     steps: [
       'Nếu tài khoản chưa có quyền xuất, cấp quyền trong chi tiết tài khoản.',
-      'Chọn mã nghiên cứu và cách đặt tên ảnh.',
+      'Chọn “Hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
       'Kiểm tra số ảnh phù hợp rồi tải bộ dữ liệu.',
     ],
-    result: 'Ứng dụng tạo một tệp ZIP gồm ảnh và tệp nhãn.',
+    result: 'Bộ màu có 5 cặp PNG và JSON theo thứ tự chụp. Tệp manifest.json liên kết mỗi ảnh với dữ liệu tem tương ứng.',
     note: 'Bộ dữ liệu dùng mã nghiên cứu, không có họ tên hoặc số điện thoại. Chỉ gồm ảnh của bệnh nhân đã đồng ý.',
   },
   criteria: {
