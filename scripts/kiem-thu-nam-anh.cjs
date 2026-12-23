@@ -102,6 +102,22 @@ const large = process.env.STANDARD !== '1';
        await shot('ghost');
      }
      await p.getByTestId('nut-chup-bo').click();
+     // ASSIST=1 SECTIONS=1 dùng hai tem ở x=20% và 80%, y=50%.
+     // Tem phải chỉ đủ độ phân giải khi cắt vùng từ ảnh gốc.
+     if (process.env.ASSIST && sections) {
+       const spot=p.getByTestId('chon-vung-tem');
+       await spot.waitFor();
+       assert.match(await p.locator('body').innerText(),/Đã tìm thấy 1\/2 tem/);
+       for (const direction of [1,-1]) {
+         await click('Phóng 2 lần');
+         const r=await spot.boundingBox();
+         const x=r.x+r.width*(direction===1?.12:.88),y=r.y+r.height*.5;
+         await p.mouse.move(x,y); await p.mouse.down();
+         await p.mouse.move(x+direction*.6*r.width,y,{steps:12}); await p.mouse.up();
+         await click('Nhận diện lại');
+         if(direction===1) await p.getByText(/Đã nhận diện tem này/).waitFor();
+       }
+     }
      const added = i === 5 ? (sections ? p.getByTestId('so-do-doc-lap') : p.getByTestId('anh-duong-vien')) : p.getByTestId('o-anh-'+i);
      await added.waitFor();
      assert.equal(await btn(useShot).count(),0);
@@ -129,12 +145,11 @@ const large = process.env.STANDARD !== '1';
      } else await p.getByRole('radio',{name:'Đã phủ đủ'}).last().click();
    };
    const confirmStamps=async()=>{
-     await btn(large?'Xác nhận hai tem':'Xác nhận tem').waitFor();
+     await btn('Tiếp tục').waitFor();
+     assert.equal(await btn('Chỉnh tem 1').count(),0);
+     assert.equal(await p.getByTestId('chon-vung-tem').count(),0);
      await shot('stamp');
-     if(process.env.EDIT_STAMP){
-       await click('Chỉnh tem 1'); await click('Xác nhận tem 1');
-     }
-     await click(large?'Xác nhận hai tem':'Xác nhận tem');
+     await click('Tiếp tục');
    };
    assert.equal(await p.getByTestId('anh-chon-vet').count(),0);
    if(sections) {
@@ -345,19 +360,7 @@ const large = process.env.STANDARD !== '1';
    }
    await p.getByTestId('kiem-chung-bo-anh').waitFor();
    assert.ok(draft.captureDrafts.at(-1).shots.every(x=>!x.capture.visualReview.framing));
-   if (process.env.COLOR) {
-     if (sections) {
-       await click('Xem phần 1');
-       await p.getByLabel('Phóng to phần 1',{exact:true}).last().click();
-     }
-     await click('Xem màu hiệu chỉnh theo tem');
-     await p.getByTestId('xem-mau-tem').waitFor();
-     await shot('corrected');
-     await click('Xem ảnh gốc');
-     await shot('original');
-     await click('Đóng');
-     if (sections) { await click('Đóng'); await click('Thu gọn'); }
-   }
+   assert.equal(await btn('Xem màu hiệu chỉnh theo tem').count(),0);
    if (process.env.WARNINGS) {
      await p.getByTestId('canh-bao-anh-2').waitFor();
      if(!sections) await click('Xem ảnh 2');
@@ -446,7 +449,17 @@ const large = process.env.STANDARD !== '1';
      assert.equal(color.samples.length,large || sections ? 2 : 1);
      assert.equal(color.validated,false);
    }
-   for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) assert.equal(im.capture.framing.stamps.length,sections||large?2:1);
+   for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
+     const {stamps,readings}=im.capture.framing;
+     assert.equal(stamps.length,sections||large?2:1);
+     assert.equal(readings.length,stamps.length);
+     readings.forEach((r,i)=>{
+       assert.equal(r.method,process.env.ASSIST && sections && i===1?'assisted':'automatic');
+       assert.deepEqual(r.corners,stamps[i]);
+       assert.equal(r.samples.length,9);
+       assert.equal(r.centers.length,9);
+     });
+   }
    assert.ok(data.images.filter(i=>set.imageIds.includes(i.id)).every(i=>i.capture.visualReview.framing && i.capture.visualReview.reviewedAt));
    const evaluation=data.evaluations.find(e=>e.id===set.assessmentId);
    assert.ok(!('followUp' in evaluation.criteria) && !('reviewDate' in evaluation.criteria) && !('nextReview' in evaluation));

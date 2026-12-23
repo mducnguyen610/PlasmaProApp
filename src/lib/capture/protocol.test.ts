@@ -40,6 +40,9 @@ assert.deepEqual(quickFrame(good,'standard',[q1,q2]),frame);
 assert.equal(quickFrame(good,'standard',[]),null);
 assert.equal(quickFrame(good,'standard',[q1,q2,q1]),null);
 assert.equal(quickFrame(good,'sections',[q1]),null);
+const q3: Quad = [[.7,.15],[.8,.15],[.8,.25],[.7,.25]];
+assert.equal(quickFrame(good,'sections',[q1,q2,q3])?.stamps.length,3);
+assert.equal(quickFrame(good,'sections',[q1,q2,q1]),null);
 assert.equal(protocolProblem(photos.map((c,i)=>i%2 ? c : {...c,framing:quickFrame(good,'large',[q1])!})),null);
 assert.equal(quickFrame({...good,quality:{...good.quality,sharpness:'fail'}},'standard',[q1]),null);
 assert.equal(quickFrame({...good,imageSource:'gallery'},'standard',[q1]),null);
@@ -53,7 +56,7 @@ assert.equal(shotInstruction('large',1).title,'Góc 2');
 assert.match(shotInstruction('large',0).detail,/2 tem/);
 assert.doesNotMatch(shotInstruction('sections',2).detail,/phải|trái/);
 const refOnly = {...capture,referenceOnly:true,framing:{whole:true,mode:'standard' as const,stamps:[]}};
-assert.equal(protocolProblem([...photos.slice(0,4),refOnly]),null);
+for(let i=0;i<5;i++) assert.ok(protocolProblem(photos.map((c,j)=>i===j?refOnly:c)));
 assert.ok(protocolProblem([refOnly,...photos.slice(1)]));
 for (const patch of [{framing:frame},{framing:{...partial,whole:true}},
   {framing:{...partial,stamps:[q1]}},{framing:{...partial,stamps:[q1,q1]}},

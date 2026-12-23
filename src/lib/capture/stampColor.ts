@@ -45,7 +45,7 @@ const square: Quad = [
 const distance = (a: RGB, b: RGB) => Math.max(...a.map((v, k) => Math.abs(v - b[k])));
 
 // Tâm ô 4 mm cách nhau 4,5 mm, viền ngoài 1 mm. Chiếu theo đúng bốn góc tem.
-function sample(image: Raster, corners: Quad) {
+export function sample(image: Raster, corners: Quad) {
   const { data, width: w, height: h } = image;
   if (corners.length !== 4 || data.length !== 4 * w * h) return null;
   const q = orderCorners(corners, w, h);
@@ -59,6 +59,7 @@ function sample(image: Raster, corners: Quad) {
     q.map(([x, y]) => [x * w, y * h]),
   );
   if (!map) return null;
+  const centers: [number,number][] = [];
   const patches: RGB[] = [];
   let bad = false;
   for (let i = 0; i < 9; i++) {
@@ -75,6 +76,8 @@ function sample(image: Raster, corners: Quad) {
     const median = [0, 1, 2].map((k) => values.map((p) => p[k]).sort((a, b) => a - b)[12]) as RGB;
     // Ô cháy kênh, lóa cục bộ hoặc có nhiều điểm khác hẳn màu nền.
     if (values.filter((p) => distance(p, median) > 22 || p.some((c) => c <= 2 || c >= 253)).length > 4) bad = true;
+    const [cx,cy] = applyHomography(map,[x,y]);
+    centers.push([cx/w,cy/h]);
     patches.push(median);
   }
   // Thử cả 4 hướng và ảnh đối xứng, xếp lại A1..C3 trước khi khớp màu.
@@ -105,7 +108,7 @@ function sample(image: Raster, corners: Quad) {
     blue[2] < blue[0] + 20
   )
     return null;
-  return { samples, bad };
+  return { samples, bad, centers: samples.map(rgb => centers[patches.indexOf(rgb)]) };
 }
 
 export function matchesChart(image: Raster, corners: Quad) {
@@ -145,9 +148,13 @@ function fit(samples: RGB[], omit = -1) {
 
 export function calibrateColor(image: Raster, corners: Quad[]): StampColor {
   if (!corners.length) return noColor('missing');
+  return fitSamples(corners.map(q => sample(image,q)));
+}
+
+export function fitSamples(readings: (Pick<NonNullable<ReturnType<typeof sample>>, 'samples' | 'bad'> | null)[]): StampColor {
+  if (!readings.length) return noColor('missing');
   const samples: RGB[][] = [];
-  for (const q of corners) {
-    const s = sample(image, q);
+  for (const s of readings) {
     if (!s || s.bad) return noColor('quality');
     if (samples.some((other) => other.some((p, i) => distance(p, s.samples[i]) > 18))) return noColor('inconsistent');
     samples.push(s.samples);

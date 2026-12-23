@@ -1,7 +1,7 @@
 import { Sheet } from '@/components/Sheet';
 import { CoverageReview, type Coverage } from '@/components/capture/CoverageReview';
-import { PreparePhoto, FramingReview } from '@/components/capture/FramingReview';
-import { alternativePhoto, checkOverlap, detectedMode, quickFrame, areaDifference, shotInstruction, protocolProblem, diameter, otherAreas } from '@/lib/capture/protocol';
+import { PreparePhoto, FramingReview, StampRetry } from '@/components/capture/FramingReview';
+import { alternativePhoto, checkOverlap, quickFrame, areaDifference, shotInstruction, protocolProblem, diameter, otherAreas } from '@/lib/capture/protocol';
 
 
 import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
@@ -40,7 +40,7 @@ import type { CaptureRecordInput } from '@/lib/captureRecord';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, V5_ID, type RecognitionResult } from '@/lib/ai';
 import { noColor } from '@/lib/capture/stampColor';
-import { ColorReview } from '@/components/capture/ColorReview';
+import type { StampReading } from '@/lib/capture/colorGrid';
 import { readStamp, readColorStamps } from '@/lib/capture/readStamp';
 import { STAMP_DETECTOR, type StampResult } from '@/lib/capture/stampDetect';
 import { similarPreview } from '@/lib/capture/quality';
@@ -70,7 +70,7 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { imageSourceLine } from '@/lib/woundImages';
-import { type Quad, segmentCmByStamp, buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
+import { segmentCmByStamp, buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
 import { FONT_SCALE, inkFor, numeric, radius, space, T } from '@/theme';
 
@@ -340,7 +340,7 @@ export default function CaptureFlow() {
     return result;
   };
   const [prepared, prepare] = useState<Framing['mode']>();
-  const [detectedStamps, setDetectedStamps] = useState<Quad[]>([]);
+  const [detectedStamps, setDetectedStamps] = useState<StampReading[]>([]);
   const [candidate, setCandidate] = useState<CaptureShot | null>(null);
   const [pickedShot, setPickedShot] = useState<string | null>(null);
   const [reviewPhoto, setReviewPhoto] = useState<string|null>(null);
@@ -583,8 +583,8 @@ export default function CaptureFlow() {
     setError('');
     tempUris.current.push(shot.uri, ...(shot.ar?.depth ? [shot.ar.depth.uri, shot.ar.depth.confidenceUri] : []).filter(Boolean) as string[]);
     setChecking(true); setShotMsg(null); setPickedShot(null); setPhotoHint('');
-    const {stamps, color} = await readColorStamps(shot.uri,shot.width,shot.height)
-      .catch(()=>({stamps:[],color:noColor('error')}));
+    const {stamps, color, readings} = await readColorStamps(shot.uri,shot.width,shot.height)
+      .catch(()=>({stamps:[],readings:[],color:noColor('error')}));
     const found0 = await getRecognizer().recognize(shot.uri, {framing:{mode:mode ?? 'standard',whole:!sections,stamps,color}}).catch(() => null);
     const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
     const q: CheckedQuality = await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
@@ -606,14 +606,13 @@ export default function CaptureFlow() {
       capture: metadataFor(shot, found, qualityOnly, 'CAP-' + Crypto.randomUUID(), estimateFor(shot, found), !!found?.found),
     };
     const framing = mode && quickFrame(cs.capture, mode, stamps);
-    const referenceOnly = !sections && !framing && position > 0 && (!target || target !== shotSet?.representativeKey);
-    if (framing || referenceOnly) {
-      commitShot({...cs, capture: {...cs.capture, referenceOnly, framing:framing ? {...framing,color} : {mode:'standard',whole:true,stamps:[],color:noColor('missing')}, visualReview: {
+    if (framing) {
+      commitShot({...cs, capture: {...cs.capture, framing:{...framing,color,readings}, visualReview: {
         framing: false, lighting: false, sharpness: false, reviewedAt: '',
       }}}, target);
       return;
     }
-    setDetectedStamps(stamps);
+    setDetectedStamps(readings);
     setCandidate(cs);
   };
   const commitShot = (cs: CaptureShot, target: string | null) => {
@@ -624,9 +623,7 @@ export default function CaptureFlow() {
       setCoverage(undefined);
       const neighbor = next.shots[next.shots.findIndex(s=>s.key===cs.key)-1];
       const quality = cs.capture.quality;
-      setPhotoHint(cs.capture.framing?.color?.status==='unavailable' && !cs.capture.referenceOnly ?
-        'Chưa hiệu chỉnh màu. Kiểm tra tem và ánh sáng.' : cs.capture.referenceOnly ? 'Ảnh tham khảo không dùng để đo.' :
-        quality.lighting==='warn'||quality.reflection==='warn' ? 'Kiểm tra ánh sáng và vùng lóa.' :
+      setPhotoHint(quality.lighting==='warn'||quality.reflection==='warn' ? 'Kiểm tra ánh sáng và vùng lóa.' :
         neighbor && similarPreview(cs.previewGrid,neighbor.previewGrid) ?
           (sections ? 'Ảnh vừa chụp gần trùng. Kiểm tra phần mới.' : 'Ảnh gần trùng. Thử góc khác.') :
         sections && checkOverlap(neighbor?.previewGrid,cs.previewGrid) ? 'Khó thấy vùng chung. Kiểm tra ảnh trước.' : '');
@@ -1126,7 +1123,6 @@ export default function CaptureFlow() {
       if (duplicate >= 0) issues.push('Gần trùng ảnh ' + (duplicate+1));
       if (sections && i && checkOverlap(shots[i-1].previewGrid, shot.previewGrid)) issues.push('Kiểm tra vùng chung với phần ' + i);
       if (shot.capture.referenceOnly) issues.push('Thiếu tem đo');
-      if (shot.capture.framing?.color?.status==='unavailable') issues.push('Chưa hiệu chỉnh màu');
       const flagged = (state: string) => state === 'warn' || state === 'fail';
       if (flagged(q.lighting)) issues.push('Kiểm tra ánh sáng');
       if (flagged(q.reflection)) issues.push('Kiểm tra vùng lóa');
@@ -1134,7 +1130,7 @@ export default function CaptureFlow() {
       if (q.warnings.length && ![q.lighting, q.reflection, q.sharpness, q.movement].some(flagged)) issues.push(q.warnings[0]);
       return issues.join(' · ');
     });
-    const urgent = shots.findIndex(shot=>shot.capture.referenceOnly || shot.capture.framing?.color?.status==='unavailable' ||
+    const urgent = shots.findIndex(shot=>shot.capture.referenceOnly ||
       [shot.capture.quality.sharpness,shot.capture.quality.lighting,shot.capture.quality.reflection,shot.capture.quality.movement].some(s=>s==='warn'||s==='fail'));
     const flaggedIndex=urgent>=0?urgent:warnings.findIndex(Boolean);
     const selectedShot=shots.find(s=>s.key===reviewPhoto) ?? shots[flaggedIndex] ?? browsing;
@@ -1157,7 +1153,6 @@ export default function CaptureFlow() {
             <TextLink label="Chụp lại ảnh này" onPress={()=>retake(selectedShot.key)} />
           </View>
           <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',columnGap:space.m}}>
-            <ColorReview key={selectedShot.key} uri={selectedShot.uri} color={selectedShot.capture.framing?.color} />
             {selectedShot.key===(coverKey ?? measuredKey) ? <Muted>Ảnh bìa hiện tại</Muted> : <TextLink label="Đặt làm ảnh bìa" onPress={()=>setCoverKey(selectedShot.key)} />}
           </View>
         </>}
@@ -1370,10 +1365,8 @@ export default function CaptureFlow() {
     switch (combined ? 'verify' : name) {
       case 'capture':
         if (preparing) return <PreparePhoto start={prepare} first={!data.images.some(im=>im.uploadedBy===me?.id && im.capture?.framing)} />;
-        if (candidate && mode) return <FramingReview key={candidate.key} uri={candidate.uri} width={candidate.width} height={candidate.height}
-          position={position} replacing={!!retakeKey}
-          similarIndex={shots.findIndex(s=>s.key!==retakeKey && similarPreview(candidate.previewGrid,s.previewGrid))}
-          mode={detectedMode(mode, detectedStamps.length)} candidates={detectedStamps} retake={rejectCandidate}
+        if (candidate && mode) return <StampRetry key={candidate.key} shot={candidate} mode={mode}
+          position={position} initial={detectedStamps} retake={rejectCandidate}
           accept={framing => commitShot({ ...candidate, capture: { ...candidate.capture, framing,
             visualReview: {framing:false, lighting:false, sharpness:false, reviewedAt:''} } },retakeKey)} />;
         return <>
@@ -1407,8 +1400,8 @@ export default function CaptureFlow() {
       case 'set':
         return null;
       case 'fit':
-        if (currentFrame && !blurry && !analyzing) return <FramingReview key={photo!.uri} detailed uri={photo!.uri} width={imgW} height={imgH}
-          mode={currentFrame.mode} existing={currentFrame} candidates={currentFrame.stamps} retake={editing ? undefined : retakeNow}
+        if (currentFrame && !blurry && !analyzing) return <FramingReview key={photo!.uri} uri={photo!.uri} width={imgW} height={imgH}
+          existing={currentFrame} retake={editing ? undefined : retakeNow}
           accept={framing => {
             if (JSON.stringify(framing.stamps) !== JSON.stringify(currentFrame.stamps)) resetReview();
             reviseFrame(framing);
@@ -1603,7 +1596,6 @@ export default function CaptureFlow() {
                   formatAreaDisplay(v) + ' · Lệch ' + formatAreaDisplay(difference.absolute) : 'Cần kiểm tra lại'} />;
               })}
               {!!delta?.absolute && <Muted>Hai tem cho số đo khác nhau. Kiểm tra bờ và các góc tem nếu thấy bất thường.</Muted>}
-              <ColorReview uri={photo!.uri} color={currentFrame.color} />
             </Disclosure>
             <Sheet visible={editArea} title="Chỉnh sửa phép đo" onClose={()=>setEditArea(false)}>
               <Button label="Chỉnh đường viền" variant="secondary" onPress={()=>{setEditArea(false); if(editing) goTo('outline');else {setName('outline');openDraw();}}} />
@@ -1921,7 +1913,7 @@ export default function CaptureFlow() {
   const compactTitles: Partial<Record<StepName, string>> = { head: 'Hướng đầu', set: 'Ảnh đại diện' };
   const shortStep = screenWidth / fontScale < 360 ? compactTitles[name] : undefined;
   const frameScreen = !resumeDraft && (preparing || !!candidate || (name==='fit' && !!currentFrame && !blurry && !analyzing));
-  const title = !editing && !sections && (name==='outline'||name==='verify') && !manualNow && !drawingNow ? 'Viền và diện tích' : preparing ? 'Chuẩn bị chụp' : candidate ? 'Kiểm tra ảnh' : name==='fit' && currentFrame ? (currentFrame.mode==='standard'?'Kiểm tra tem':'Kiểm tra hai tem') : stampEdit ? 'Chỉnh tem' : preview ? 'Xem ảnh' : annotating ? tissueTitle : drawingNow ? 'Chỉnh đường viền'
+  const title = !editing && !sections && (name==='outline'||name==='verify') && !manualNow && !drawingNow ? 'Viền và diện tích' : preparing ? 'Chuẩn bị chụp' : candidate ? 'Tìm tem' : name==='fit' && currentFrame ? (currentFrame.mode==='standard'?'Kiểm tra tem':'Kiểm tra hai tem') : stampEdit ? 'Chỉnh tem' : preview ? 'Xem ảnh' : annotating ? tissueTitle : drawingNow ? 'Chỉnh đường viền'
     : manualNow ? 'Nhập diện tích' : sections && name === 'verify' ? 'Số đo toàn vết' : shortStep ?? STEP_LABEL[name];
   const shooting = name==='capture' && setMode && !preparing && !candidate && !preview;
   const identity = <Header back onBack={previousStep} disabled={pending} title={shooting ? (sections?'Từng phần':'Toàn vết') : title} titleTestID="ten-buoc"

@@ -9,12 +9,24 @@ import { formatAreaForName, splitForPatient } from './naming.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { tissueExport, TISSUE_LABEL } from './tissueRegions.ts';
 import type { AppData, WoundImage } from './types';
-import type { StampColor } from './capture/stampColor';
+import type { Framing } from './capture/types';
+// @ts-ignore TS5097: chạy kiểm thử bằng Node
+import { STAMP_SRGB } from './capture/stampColor.ts';
 
 // Bản xuất vẫn là ảnh gốc. Chỉ chuyển các tham số số học để tái lập màu, không xuất ghi chú.
-function colorMetadata(color?: StampColor) {
+function colorMetadata(frame?: Framing) {
+  const color = frame?.color;
   if (!color) return null;
-  const base = { version: color.version, status: color.status, validated: false };
+  const base = {
+    version: color.version, status: color.status, validated: false,
+    reference_srgb_hex: [...STAMP_SRGB], order: 'A1..A3,B1..B3,C1..C3', stamp_size_mm: 15,
+    coordinates: 'saved_image_normalized', sampling: frame?.readings ? 'median_5x5_srgb8_max800_v1' : null,
+    readings: frame?.readings?.map(r => ({
+      detector: r.detector, method: r.method, corners: r.corners, centers: r.centers,
+      samples_rgb8: r.samples, quality_flag: r.bad, raster_size: r.rasterSize,
+      crop_px: [r.crop.originX,r.crop.originY,r.crop.width,r.crop.height],
+    })) ?? null,
+  };
   if (color.status === 'unavailable') return { ...base, reason: color.reason };
   return {
     ...base, input: 'sRGB [R,G,B,1] normalized 0..1', output: 'sRGB clip 0..1',
@@ -172,7 +184,7 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
         stamp_count: im.capture.framing.stamps.length,
         stamp_size_mm: 15,
         stamp_corners: im.capture.framing.stamps,
-        color_calibration: colorMetadata(im.capture.framing.color),
+        color_calibration: colorMetadata(im.capture.framing),
         stamp_algorithm: im.stampReview?.version ?? null,
         check_segment: im.stampReview?.segment ?? null,
         stamp_estimate_cm2: im.stampEstimate?.areaCm2 ?? null,
@@ -219,7 +231,7 @@ export function researchCaptureMetadata(images: WoundImage[]) {
       height: im.capture.height,
       roi: { ...im.capture.roi },
       roi_coordinates: im.capture.roiCoordinates,
-      color_calibration: colorMetadata(im.capture.framing?.color),
+      color_calibration: colorMetadata(im.capture.framing),
       quality_profile: im.capture.quality.profileId,
       quality_profile_validated: im.capture.quality.profileValidated,
       lighting: im.capture.quality.lighting,

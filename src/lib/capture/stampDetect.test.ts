@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { FIXED_STAMP, stampFromInput } from '../stampCalibration.ts';
 import { detectStamp, STAMP_DETECTOR } from './stampDetect.ts';
-import { colorGrids } from './colorGrid.ts';
-import { calibrateColor, correctPixels, STAMP_SRGB } from './stampColor.ts';
+import { colorGrids, readCharts, stampCrop } from './colorGrid.ts';
+import { fitSamples, calibrateColor, correctPixels, STAMP_SRGB } from './stampColor.ts';
 import { detectWound } from './woundDetect.ts';
 
 const W = 400, H = 260;
@@ -117,3 +117,36 @@ assert.equal(calibrateColor(damaged,goodCorners).status,'unavailable');
 const cutOff=chart();
 cutOff.print(30,0);
 assert.deepEqual(colorGrids(cutOff),[]);
+
+// Vùng chỉ định được cắt trước khi thu nhỏ. Cả góc và tâm ô phải về ảnh đã lưu.
+for (const angle of [0,45,90,180,270]) {
+  const im=chart();
+  im.print(100,angle,cast,angle===90);
+  const [auto]=readCharts(im,W,H);
+  const [assisted]=readCharts(im,1600,1040,{originX:500,originY:260,width:800,height:520});
+  assert.equal(auto.method,'automatic');
+  assert.equal(assisted.method,'assisted');
+  assert.deepEqual(assisted.samples,auto.samples);
+  assert.equal(auto.centers.length,9);
+  for (const key of ['corners','centers'] as const) auto[key].forEach(([x,y],i)=>{
+    const [u,v]=assisted[key][i];
+    assert.ok(Math.abs(u*1600-(500+x*800))<0.001 && Math.abs(v*1040-(260+y*520))<0.001);
+  });
+  auto.centers.forEach(([x,y],i)=>{
+    const j=4*(Math.floor(y*H)*W+Math.floor(x*W));
+    assert.deepEqual([...im.data.slice(j,j+3)],auto.samples[i]);
+  });
+  const copy=JSON.parse(JSON.stringify(assisted));
+  assert.deepEqual(fitSamples([copy]),calibrateColor(im,[auto.corners]));
+}
+assert.deepEqual(stampCrop(1600,1600,200,{x:0,y:0,scale:2}),{originX:600,originY:600,width:400,height:400});
+assert.deepEqual(stampCrop(1600,1600,200,{x:200,y:200,scale:2}),{originX:0,originY:0,width:200,height:200});
+assert.equal(stampCrop(1600,400,200,{x:0,y:200,scale:2}),null);
+const different=chart();
+different.print(100,0,cast);
+different.print(300,90);
+const saved=readCharts(different,W,H);
+assert.equal(saved.length,2);
+assert.equal(fitSamples(saved).reason,'inconsistent');
+assert.ok(saved.every(r=>r.samples.length===9));
+console.log('PASS giữ 9 ô theo chiều bảng màu, quy đổi vùng chọn, lưu cả hai tem lệch màu');

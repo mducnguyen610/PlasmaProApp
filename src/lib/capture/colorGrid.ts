@@ -2,7 +2,7 @@ import type { Point } from '../photoMarks';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../stampCalibration.ts';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
-import { matchesChart, type Raster } from './stampColor.ts';
+import { matchesChart, sample, type Raster } from './stampColor.ts';
 
 type Edge = { slope: number; offset: number };
 
@@ -167,6 +167,39 @@ export function colorGrids(image: Raster): Quad[] {
     if (inertia > n * n * 0.24) continue;
     const q = locate(image, x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4);
     if (q) result.push(q);
+  }
+  return result;
+}
+
+export type Crop = { originX: number; originY: number; width: number; height: number };
+export type StampReading = NonNullable<ReturnType<typeof sample>> & {
+  method: 'automatic' | 'assisted';
+  corners: Quad;
+  crop: Crop;
+  rasterSize: [number, number];
+  detector: 'plasma-grid-v1';
+};
+
+// Phóng và kéo ảnh nằm trong khung vuông. Khung chọn chiếm nửa chiều rộng.
+export function stampCrop(w: number, h: number, side: number, view: {x:number;y:number;scale:number}): Crop | null {
+  const unit = Math.max(w,h) / (side * view.scale);
+  const half = side * unit / 4;
+  const x = w/2 - view.x*unit, y = h/2 - view.y*unit;
+  const originX = Math.max(0,Math.floor(x-half)), originY = Math.max(0,Math.floor(y-half));
+  const width = Math.min(w,Math.ceil(x+half))-originX, height = Math.min(h,Math.ceil(y+half))-originY;
+  return width >= 36 && height >= 36 ? {originX,originY,width,height} : null;
+}
+
+export function readCharts(image: Raster, w: number, h: number, region?: Crop): StampReading[] {
+  const crop = region ?? {originX:0,originY:0,width:w,height:h};
+  const original = ([x,y]: Point): Point => [(crop.originX+x*crop.width)/w,(crop.originY+y*crop.height)/h];
+  const result: StampReading[] = [];
+  for (const quad of colorGrids(image)) {
+    const data = sample(image,quad);
+    if (!data) continue;
+    result.push({ ...data, detector:'plasma-grid-v1', method:region?'assisted':'automatic',
+      crop, rasterSize:[image.width,image.height], corners:quad.map(original) as Quad,
+      centers:data.centers.map(original) });
   }
   return result;
 }
