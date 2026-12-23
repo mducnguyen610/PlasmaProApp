@@ -1,5 +1,5 @@
 // @ts-ignore TS5097
-import { applyCaptureRecord, type CaptureRecordInput } from './captureRecord.ts';
+import { applyCaptureRecord, previewRecord, type CaptureRecordInput } from './captureRecord.ts';
 // @ts-ignore TS5097
 import { applyDropCaptureDraft, canAccessCaptureDraft, measureBlocker } from './captureSet.ts';
 // @ts-ignore TS5097
@@ -13,7 +13,7 @@ export function previewCapture(d: AppData, input: CaptureRecordInput, actor: Acc
   if (!input.set) throw new Error('Chưa đủ bộ ảnh.');
   const set = { ...input.set, id: 'pending-set', supporting: input.set.supporting.map((s, i) => ({ ...s, id: 'pending-' + i })) };
   const ids = { patientId: 'pending-patient', researchCode: 'pending', woundId: 'pending-wound', imageId: 'pending-image', evaluationId: 'pending-eval' };
-  const result = applyCaptureRecord(d, { ...input, set }, { actor, now, today, ids });
+  const result = previewRecord(d, { ...input, set }, { actor, now, today, ids });
   if (result.duplicate) throw new Error('Bộ ảnh này đã được lưu.');
   return result;
 }

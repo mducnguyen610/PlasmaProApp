@@ -35,12 +35,11 @@ export function framingProblem(f: Framing | undefined, w: number, h: number) {
 }
 
 /** Chỉ thêm vào nháp. Bác sĩ vẫn phải kiểm tra bộ ảnh trước khi đo. */
-export function quickFrame(c: CaptureMetadata, mode: Framing['mode'], candidates: Quad[], similar: boolean, replacing: boolean): Framing | null {
+export function quickFrame(c: CaptureMetadata, mode: Framing['mode'], candidates: Quad[]): Framing | null {
   const q = c.quality;
-  if (mode === 'sections' || replacing || similar || candidates.length !== requiredStamps(mode) ||
-      c.imageSource !== 'live_camera' || !q.metrics || q.warnings.length ||
-      [q.sharpness, q.lighting, q.movement, q.reflection].some(x => x === 'warn' || x === 'fail')) return null;
-  const frame = { mode, whole: true, stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
+  if (candidates.length !== requiredStamps(mode) || c.imageSource !== 'live_camera' ||
+      !q.metrics || q.sharpness === 'warn' || q.sharpness === 'fail') return null;
+  const frame = { mode, whole: mode !== 'sections', stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
   return framingProblem(frame, c.width, c.height) ? null : frame;
 }
 
