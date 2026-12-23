@@ -1,14 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 import type { CameraReference } from '@/lib/capture/useGhostFrame';
 import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
 import type { StampPreview } from '@/lib/capture/liveGuidance';
-import { stage } from '@/theme';
+import { Text } from '@/components/Text';
+import { space, stage, T } from '@/theme';
 
-export function ReferenceBand({ uri, side, reference }: { uri: string; side: number; reference: CameraReference }) {
+export function ReferenceBand({ uri, side, reference, overlap }: { overlap: CameraGuidance['overlap']; uri: string; side: number; reference: CameraReference }) {
   const { edge, holding, path: lines, opacity, geometry } = reference;
+  const matched = overlap?.status === 'matched';
+  const tint = matched ? stage.green : overlap ? stage.amber : stage.marker;
   const left = side * geometry.left,
     top = side * geometry.top,
     width = side * geometry.width,
@@ -42,13 +45,13 @@ export function ReferenceBand({ uri, side, reference }: { uri: string; side: num
       </View>
       {!holding && (
         <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-          <Rect width={width} height={height} fill={stage.marker} opacity={0.1} />
+          <Rect width={width} height={height} fill={tint} opacity={0.1} />
           <Line x1={vertical ? boundary : 0} y1={vertical ? 0 : boundary}
             x2={vertical ? boundary : width} y2={vertical ? height : boundary}
             stroke={stage.underlay} strokeWidth={3} />
           <Line x1={vertical ? boundary : 0} y1={vertical ? 0 : boundary}
             x2={vertical ? boundary : width} y2={vertical ? height : boundary}
-            stroke={stage.marker} strokeWidth={2} strokeDasharray={[7, 4]} />
+            stroke={tint} strokeWidth={3} strokeDasharray={matched ? undefined : [7, 4]} />
         </Svg>
       )}
     </View>
@@ -76,10 +79,6 @@ export function LiveGuide({
 }) {
   const r = Math.max(14, Math.min(26, side * 0.075));
   const mid = side / 2;
-  // The arrow suggests a direction, never a measured distance to a target.
-  const offset = r + 24;
-  const dx = move === 'trái' ? offset : move === 'phải' ? -offset : 0;
-  const dy = move === 'lên' ? offset : move === 'xuống' ? -offset : 0;
   return (
     <View
       pointerEvents="none"
@@ -87,20 +86,32 @@ export function LiveGuide({
       accessible
       accessibilityLabel={
         [move && 'Gợi ý dịch máy sang hướng ' + move, stability === 'steady' && 'Khung hình ổn định']
+          .concat(preview?.markers.map((m, i) => 'Tem ' + (i + 1) + (m.issues.length ? ' cần kiểm tra' : ' đã nhận diện')) ?? [])
           .filter(Boolean)
           .join('. ') || 'Tâm ngắm'
       }
     >
-      <Svg width={side} height={side}>
-        {preview?.corners.map((q, i) => (
-          <Polygon
-            key={i}
-            points={q.map(([x, y]) => [x * side, y * side].join(',')).join(' ')}
-            fill="none"
-            stroke={preview.markers[i].issues.length ? stage.amber : stage.marker}
-            strokeWidth={2}
-          />
-        ))}
+      <Svg testID="lop-huong-dan" width={side} height={side}>
+        {preview?.markers.map(({ corners, valid, issues }, i) => {
+          const review = !valid || issues.length > 0;
+          const color = review ? stage.amber : stage.marker;
+          const points = corners.map(([x, y]) => [x * side, y * side].join(',')).join(' ');
+          // Place the badge outside the marker, including when it touches the top edge.
+          const x = Math.max(10, Math.min(side - 10, corners[0][0] * side));
+          const top = Math.min(...corners.map(p => p[1] * side));
+          const bottom = Math.max(...corners.map(p => p[1] * side));
+          const y = top >= 21 ? top - 11 : Math.min(side - 10, bottom + 11);
+          return <G key={i}>
+            <Polygon points={points} fill="none" stroke={stage.underlay} strokeWidth={4} />
+            <Polygon points={points} fill="none" stroke={color} strokeWidth={2}
+              strokeDasharray={review ? [5, 3] : undefined} />
+            <G transform={`translate(${x} ${y})`}>
+              <Circle r={9} fill={stage.bg} />
+              <Path d={review ? 'M0 -5 V1 M0 4 v0.5' : 'M-4 0 l3 3 5 -6'} fill="none"
+                stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+            </G>
+          </G>;
+        })}
         <Circle cx={mid} cy={mid} r={r} fill="none" stroke={stage.bg} strokeWidth={3} opacity={0.55} />
         <Circle cx={mid} cy={mid} r={r} fill="none" stroke={stage.text} strokeWidth={1.2} />
         {progress > 0 && (
@@ -120,8 +131,8 @@ export function LiveGuide({
         <View
           style={{
             position: 'absolute',
-            left: mid - 15 + (split ? 0 : dx),
-            top: split ? (edge === 1 ? side - 38 : 8) : mid - 15 + dy,
+            left: mid - 15,
+            top: split && edge === 1 ? side - 38 : 8,
             borderRadius: 15,
             width: 30,
             height: 30,
@@ -133,6 +144,51 @@ export function LiveGuide({
           <Ionicons name={arrows[move]} size={22} color={stage.marker} />
         </View>
       )}
+    </View>
+  );
+}
+
+// Keep the measured displacement separate from the fixed visual reference band.
+// The dashed outline is the reference. The solid outline depicts the current frame.
+export function FrameComparison({ guide }: { guide: CameraGuidance }) {
+  const { pose, overlap } = guide;
+  const image = pose?.status === 'tracked' && pose.source === 'image' ? pose : null;
+  const ar = pose?.status === 'tracked' && pose.source === 'ar' ? pose : null;
+  const pair = overlap?.status === 'matched' || overlap?.status === 'duplicate' ? overlap : null;
+  if (!image && !ar && !pair) return null;
+  const label = image ? 'Nội dung so với ảnh đầu' : ar ? 'Vị trí máy so với ảnh đầu' : 'So với ảnh trước';
+  // Schematic only. No distance or angle target is implied by the drawing.
+  const color = pair?.status === 'duplicate' || ar?.direction === 'opposite' || ar?.direction === 'off_axis'
+    ? stage.amber : stage.marker;
+  return (
+    <View pointerEvents="none" testID="so-sanh-khung"
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s }}>
+      <Svg width={92} height={60} viewBox="-46 -30 92 60">
+        {ar ? <>
+          <Path d="M-39 0H39 M0 -26V26" stroke={stage.border} strokeWidth={1.5} />
+          <Circle r={4} stroke={stage.textSoft} fill="none" />
+          <G transform={`translate(${36*Math.tanh(10*ar.rightM)} ${-21*Math.tanh(10*ar.upM)})`}>
+            <Rect x={-5} y={-8} width={10} height={16} rx={2} fill={stage.surface} stroke={color} strokeWidth={2}/>
+            <Circle cx={-2} cy={-5} r={1.5} fill={color}/>
+          </G>
+        </> : <>
+
+          {image && <G transform={`translate(${28*image.dx} ${28*image.dy}) rotate(${image.rotationDeg}) scale(${image.scale})`}>
+            <Rect x={-14} y={-14} width={28} height={28} fill={color} fillOpacity={0.1} stroke={color} strokeWidth={2}/>
+            <Path d="M-9 -6H-3 M-9 -2H4" stroke={color} strokeWidth={2}/>
+          </G>}
+          {pair && <Rect x={28*pair.dx-14} y={28*pair.dy-14} width={28} height={28}
+            stroke={color} strokeWidth={2} fill={color} fillOpacity={0.16}/>}
+          <Rect x={-14} y={-14} width={28} height={28} stroke={stage.text} strokeWidth={1.5}
+            fill="none" strokeDasharray={[4,3]} />
+        </>}
+      </Svg>
+      <View style={{ flexShrink: 1 }}>
+        <Text style={{ color: stage.textBody, fontSize: T.caption }}>{label}</Text>
+        <Text style={{ color: stage.textSoft, fontSize: T.caption }}>
+          {ar ? 'Vòng tròn là vị trí ban đầu' : image ? 'Nét đứt là khung ảnh đầu' : 'Nét đứt là khung ảnh trước'}
+        </Text>
+      </View>
     </View>
   );
 }
