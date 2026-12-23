@@ -99,7 +99,7 @@ export const lessons = {
       'Trong “Chi tiết ảnh”, chọn “Có nhãn” để xem đường viền và vùng mô đã lưu. Chọn “Ảnh gốc” để đối chiếu. Chạm ảnh để phóng to.',
       'Xem trạng thái trong thẻ “Nhãn ảnh”. Nếu cần sửa, chọn “Sửa nhãn” rồi xác nhận lại sau khi kiểm tra.',
       'Khi đang chụp, chạm ảnh thu nhỏ rồi chọn “Chụp lại” hoặc “Xóa” nếu cần. Kiểm tra đúng ảnh trước khi xác nhận. Nếu thay ảnh đại diện, cần chọn lại và đánh dấu lại.',
-      'Trong buồng chụp, quay lại bước chọn ảnh đại diện, chọn ảnh khác rồi chạm “Chọn ảnh này”.',
+      'Trong buồng chụp, quay lại bước chọn ảnh đại diện, chọn ảnh khác rồi chạm “Dùng ảnh này”.',
       'Nếu muốn giữ các dấu hiện tại, chọn “Giữ ảnh cũ”. Nếu chọn “Đổi và đo lại”, hãy hiệu chuẩn lại, khoanh viền, kiểm tra số đo và gán vùng mô trên ảnh mới.',
       'Khi sửa nhãn của ảnh đã lưu, kiểm tra trạng thái phiếu liên quan và xác nhận lại nếu ứng dụng yêu cầu.',
     ],
@@ -306,15 +306,15 @@ export const lessons = {
       'Ảnh toàn vết đủ điều kiện được thêm vào nháp. Xem lại từng ảnh trong bộ và chụp lại nếu thiếu bờ hoặc tem.',
       'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ bờ trái và dịch sang phải. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
-    result: 'Sau 5 ảnh, kiểm tra độ phủ nếu chụp từng phần rồi chọn ảnh đại diện.',
+    result: 'Sau ảnh thứ 5, đo và gán nhãn trên ảnh chính diện. Với ảnh từng phần, nhập số đo độc lập hoặc chọn chưa có số đo.',
     note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
   },
   set: {
     title: 'Chọn ảnh đại diện',
     quick: [
-      'Xem lại cả 5 ảnh. Với ảnh toàn vết, kiểm tra bờ và tem rồi đánh dấu xác nhận.',
-      'Kiểm tra và đánh dấu vùng chung cho từng cặp. Sau 4 cặp, xác nhận độ phủ rồi chọn “Chọn ảnh đại diện”.',
-      'Ưu tiên ảnh chính diện. Bấm “Chọn ảnh này” để bắt đầu hiệu chuẩn.',
+      'Ảnh đầu tiên được chọn sẵn. Chỉ đổi nếu cần đo trên ảnh khác.',
+      'Với ảnh từng phần, chọn ảnh tham chiếu rõ tem. Kiểm tra các cặp ảnh ở cuối phiếu.',
+      'Ưu tiên ảnh chính diện. Chọn “Dùng ảnh này” để tiếp tục.',
     ],
     purpose: 'Chọn ảnh để kiểm tra tem. Chỉ đo theo đường viền trên ảnh toàn vết.',
     steps: [
@@ -328,19 +328,19 @@ export const lessons = {
     note: 'Đổi ảnh đại diện sau khi đo sẽ cần đánh dấu lại trên ảnh mới.',
   },
   fit: {
-    title: 'Kiểm tra từng ảnh',
+    title: 'Xác định lại tem',
     quick: [
       'Kiểm tra toàn bộ bờ hoặc phần cần chụp và vùng chung với ảnh trước.',
       'Đếm khung vàng và kiểm tra từng tem.',
       'Chọn “Dùng ảnh này” hoặc “Dùng phần này” theo chế độ.',
     ],
-    purpose: 'Kiểm tra phạm vi và tem ngay sau mỗi lần chụp.',
+    purpose: 'Xác định tem khi ứng dụng chưa nhận diện đủ và chính xác.',
     steps: [
       'Khi chụp toàn vết, kiểm tra bờ có bị cắt hoặc che khuất.',
       'Khi chụp từng phần, mỗi ảnh cần ít nhất hai tem khác nhau.',
       'Nếu khung lệch, chọn “Chỉnh tem 1” hoặc “Chỉnh tem 2”. Nếu thiếu tem trong ảnh, chọn “Chụp lại”.',
     ],
-    result: 'Chỉ ảnh đã được kiểm tra mới được tính vào bộ.',
+    result: 'Ảnh được thêm vào bộ nháp. Kiểm chứng cả bộ ở cuối phiếu.',
     note: 'Không ghép các ảnh chụp từng phần để suy ra diện tích toàn vết.',
   },
   calib: {
@@ -430,10 +430,12 @@ export const lessons = {
     quick: [
       'Chọn “Điền phiếu” sau khi gán vùng mô hoặc kiểm tra số đo toàn vết nếu chụp từng phần.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
-      'Mở từng nhóm để kiểm tra. Chọn “Sửa” nếu cần hoặc “Lưu ảnh và phiếu” khi đã đủ thông tin.',
+      'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”.',
     ],
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
+      'Xem đủ bờ, độ nét và tem trên từng ảnh. Khi chụp từng phần, đối chiếu vùng chung của 4 cặp và kiểm tra độ phủ toàn vết.',
+      'Chụp lại ảnh chưa đạt. Thay ảnh đo cần đo và gán nhãn lại.',
       'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
       'Nếu còn mục bắt buộc chưa điền, chọn “Bổ sung”.',
       'Khi đã đủ thông tin, chọn “Lưu ảnh và phiếu”.',

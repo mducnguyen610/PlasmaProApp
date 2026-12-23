@@ -66,6 +66,25 @@ const setInput = (count: number, rep: number, prefix = 'S', extra: Partial<Captu
 };
 const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { patientId: 'x', researchCode: 'x', woundId: 'x', imageId: img, evaluationId: 'e-' + img, ...(visitId ? { visitId } : {}) } });
 
+t('Phiếu tạm chưa xác nhận ảnh, lưu thật phải kiểm chứng đủ 5 ảnh', () => {
+  const input = setInput(5, 1);
+  const ctx = sctx('IMG0021');
+  const d = base();
+  const images = [input.photo, ...input.set!.supporting.map(x => x.photo)];
+  for (const {capture} of images) {
+    capture.framing = { mode: 'standard', whole: true, stamps: [[[.1,.1],[.3,.1],[.3,.3],[.1,.3]]] };
+    capture.visualReview = {framing:false, lighting:false, sharpness:false, reviewedAt:''};
+  }
+  input.photo.capture.tissueUnavailableReason = 'Không rõ mô';
+  input.stamp = {kind:'stamp', corners:input.photo.capture.framing!.stamps[0], size:{kind:'15x15',widthMm:15,heightMm:15}, imageWidth:100,imageHeight:80};
+  const preview = previewCapture(d, input, doctor, now, ctx.today);
+  const pending = preview.data.images.find(im => im.id === preview.imageId);
+  assert.equal(pending?.capture?.visualReview.framing, false);
+  assert.throws(() => applyCaptureRecord(d,input,ctx), /Kiểm tra đủ bờ và tem/);
+  images[4].capture.framing!.stamps = [];
+  assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đủ tem/);
+});
+
 t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đúng ảnh đại diện', () => {
   const input = setInput(5, 2);
   const ctx = sctx('IMG0021');

@@ -64,12 +64,19 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 export interface PendingAssessment {
   preview: import('@/lib/captureRecord').CaptureRecordResult;
   criteria?: CriteriaDraft;
+  ready: boolean;
+  reviewSet: (retake: (key: string) => void) => ReactNode;
+  retake: (key: string) => void;
   completeWound?: boolean;
   unmeasured?: boolean;
   persist: (criteria: CriteriaDraft) => Promise<string>;
   finish: () => Promise<{ evaluationId: string }>;
   back: (step: 'outline' | 'tissue') => void;
   pause: () => void;
+}
+
+function PhotoSetSection({ pending, retake }: {pending: PendingAssessment; retake: (key: string) => void}) {
+  return pending.reviewSet(retake);
 }
 
 export default function EvaluationForm({ pending }: { pending?: PendingAssessment }) {
@@ -344,7 +351,15 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       catch (e) { lock.current = false; setBusy(false); notify('Chưa xóa được phiếu nháp', e instanceof Error ? e.message : undefined); }
     }, 'Bỏ nháp', 'Giữ nháp');
   };
+  const retakePhoto = async (key: string) => {
+    if (!pending || lock.current) return;
+    lock.current = true;
+    try { await persist(cd); pending.retake(key); }
+    catch { /* Lỗi lưu nháp được hiển thị tại chân phiếu. */ }
+    finally { lock.current = false; }
+  };
   const finish = async () => {
+    if (pending && !pending.ready) return;
     if (lock.current) return;
     if (problems.length) { setShowErrors(true); setMissingSheet(true); return; }
     lock.current = true; setBusy(true); setError('');
@@ -728,6 +743,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const review = () => {
     const results = reviewValues(cat, cd, ctx);
     return <>
+      {pending && <PhotoSetSection pending={pending} retake={retakePhoto} />}
       {problems.length ? <Pressable testID="mo-con-thieu" accessibilityRole="button" onPress={() => setMissingSheet(true)}
         style={{ padding: 12, borderRadius: radius.m, backgroundColor: C.amberSoft, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="alert-circle" size={20} color={C.amber} />
@@ -761,7 +777,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   return (
     <Screen scrollRef={scrollRef} header={<View>
       <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={!page ? pending ? 'review' : 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
-        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : pending ? 'Kiểm chứng và lưu' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>} identity={identity} />
       <View testID="dau-buoc" style={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4, gap: 2, backgroundColor: C.card }}>
@@ -789,7 +805,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         </View> : null}
         <BottomActionBar>
           {!pending && <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} />}
-          <Button key={`${step}-${fromReview}`} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
+          <Button key={`${step}-${fromReview}`} disabled={!!pending && step === REVIEW && !problems.length && !pending.ready} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
         </BottomActionBar>
       </View>}>
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}
