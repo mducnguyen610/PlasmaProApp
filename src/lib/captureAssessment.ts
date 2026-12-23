@@ -1,10 +1,22 @@
 // @ts-ignore TS5097
-import { applyCaptureRecord, previewRecord, type CaptureRecordInput } from './captureRecord.ts';
+import { applyCaptureRecord, previewRecord, independentAreaProblem, type CaptureRecordInput } from './captureRecord.ts';
 // @ts-ignore TS5097
 import { applyDropCaptureDraft, canAccessCaptureDraft, measureBlocker } from './captureSet.ts';
 // @ts-ignore TS5097
 import { applyFinalizeCriteria, applySaveCriteriaDraft } from './criteriaAssessment.ts';
+// @ts-ignore TS5097
+import { parseArea } from './naming.ts';
+import type { CriteriaDraft } from './criteriaAssessment.ts';
 import type { Account, AppData, CaptureSetDraft } from './types.ts';
+
+export function readIndependent(draft: CriteriaDraft['independent']) {
+  if (!draft) return { value: null, error: null };
+  const area = parseArea(draft.areaText);
+  if (!area.ok) return { value: null, error: area.error };
+  const value = { areaCm2: area.value, method: draft.method, confirmed: !!draft.confirmedAt };
+  const error = independentAreaProblem(value, 'beyond');
+  return { value: error ? null : value, error };
+}
 
 export type DraftRef = Pick<CaptureSetDraft, 'id' | 'updatedAt'>;
 

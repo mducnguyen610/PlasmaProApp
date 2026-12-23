@@ -22,9 +22,13 @@ const good = {...capture, quality:{metrics:{}, warnings:[], sharpness:'unknown'}
 assert.ok(quickFrame(good,'standard',[q1]));
 assert.ok(quickFrame(good,'large',[q1,q2]));
 assert.deepEqual(quickFrame(good,'sections',[q1,q2]),partial);
-assert.equal(quickFrame(good,'large',[q1]),null);
+assert.equal(quickFrame(good,'large',[q1])?.mode,'standard');
 assert.equal(quickFrame(good,'large',[q1,q1]),null);
-assert.equal(quickFrame(good,'standard',[q1,q2]),null);
+assert.deepEqual(quickFrame(good,'standard',[q1,q2]),frame);
+assert.equal(quickFrame(good,'standard',[]),null);
+assert.equal(quickFrame(good,'standard',[q1,q2,q1]),null);
+assert.equal(quickFrame(good,'sections',[q1]),null);
+assert.equal(protocolProblem(photos.map((c,i)=>i%2 ? c : {...c,framing:quickFrame(good,'large',[q1])!})),null);
 assert.equal(quickFrame({...good,quality:{...good.quality,sharpness:'fail'}},'standard',[q1]),null);
 assert.equal(quickFrame({...good,imageSource:'gallery'},'standard',[q1]),null);
 assert.ok(quickFrame({...good,quality:{...good.quality, lighting:'warn'}},'standard',[q1]));

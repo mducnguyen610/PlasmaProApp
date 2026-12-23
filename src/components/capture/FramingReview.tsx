@@ -17,7 +17,7 @@ import { orderCorners, quadProblem, type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
-  const [mode, select] = useState<Framing['mode']>();
+  const [mode, select] = useState<'standard' | 'sections'>();
   const parts = mode === 'sections';
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
@@ -38,7 +38,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
         </View>
         {parts && <Muted>Đặt tem ở vùng chung để cả hai ảnh liền kề đều thấy tem. Mỗi ảnh phải thấy đủ hai tem riêng biệt.</Muted>}
       </View>
-      <SectionTitle>Có chụp trọn vết thương trong một ảnh không?</SectionTitle>
+      <SectionTitle>Ở khoảng cách {CAPTURE_DISTANCE}, có chụp trọn vết thương và tem không?</SectionTitle>
       {(['standard','sections'] as const).map(m => {
         const split = m === 'sections', selected = !!mode && split === parts;
         const label = split ? 'Không, chụp từng phần' : 'Có, chụp toàn vết';
@@ -54,15 +54,11 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Rect width={300} height={82} rx={10} fill={stage.surfaceHi}/>
               <Ellipse cx={150} cy={41} rx={split?133:59} ry={16} fill={stage.red} opacity={0.85}/>
               {split && [3,59,115,171,227].map((x,i)=><Rect key={i} x={x} y={3} width={70} height={76} rx={6} stroke={stage.accent} strokeWidth={2} fill="none"/>)}
-              {(split?[10,66,122,178,234,290]:mode==='large'?[78,222]:[78]).map((x,i)=>
+              {(split?[10,66,122,178,234,290]:[78,222]).map((x,i)=>
                 <Rect key={i} x={x-5} y={i%2?61:11} width={10} height={10} fill={stage.text}/>)}
             </Svg>
-            <Muted>{split?'Dán nhiều tem 15 × 15 mm. Chụp 5 phần chồng lấn, mỗi ảnh thấy ít nhất 2 tem.':'Chụp 5 góc. Dùng 1 tem 15 × 15 mm để đo hoặc 2 tem để đối chiếu.'}</Muted>
+            <Muted>{split?'Dán nhiều tem 15 × 15 mm. Chụp 5 phần chồng lấn, mỗi ảnh thấy ít nhất 2 tem.':'Chụp 5 góc. Ứng dụng tự nhận 1 hoặc 2 tem 15 × 15 mm. Tem thứ hai dùng để đối chiếu.'}</Muted>
           </Pressable>
-          {selected && !split && <View style={{flexDirection:'row',gap:space.s}}>
-            {(['standard','large'] as const).map((kind,i)=><Button key={kind} label={`${i+1} tem`} variant={mode===kind?'secondary':'ghost'}
-              icon={mode===kind?'radio-button-on':'radio-button-off'} style={{flex:1}} onPress={()=>select(kind)}/>)}
-          </View>}
         </View>;
       })}
     </ScrollView>

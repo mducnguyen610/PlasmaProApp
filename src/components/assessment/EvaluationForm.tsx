@@ -11,10 +11,13 @@ import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentRe
 import { AssessPhoto, CriterionField, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Sheet } from '@/components/Sheet';
+import { CheckRow } from '@/components/capture/CheckRow';
+import { readIndependent } from '@/lib/captureAssessment';
+import { MEASURE_METHODS } from '@/lib/measureMethod';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
-import { BottomActionBar, boxText, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
+import { BottomActionBar, boxText, Button, Card, Chip, Choices, Field, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/Onset';
 import { parseOnset, onsetText } from '@/lib/woundSites';
@@ -73,6 +76,10 @@ export interface PendingAssessment {
   finish: () => Promise<{ evaluationId: string }>;
   back: (step: 'outline' | 'tissue') => void;
   pause: () => void;
+}
+
+function useTissueComposition(image?: WoundImage) {
+  return useMemo(() => compositionOf(image), [image]);
 }
 
 function PhotoSetSection({ pending, retake }: {pending: PendingAssessment; retake: (key: string) => void}) {
@@ -148,7 +155,15 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     if (pending?.completeWound) clean.newWound ??= { cause: {}, onset: '' };
     delete clean.followUp;
     delete clean.reviewDate;
-    if (pending?.unmeasured) clean.entries['size-area'] = {status:'unable',value:null};
+    const previous = pending?.preview.data.images.find(i => i.id === pending.preview.imageId);
+    if (previous?.capture?.framing?.mode === 'sections') {
+      // Nháp cũ ghi số đo ở buồng chụp. Ưu tiên lựa chọn mới trên phiếu.
+      if (!clean.independent && !clean.entries['size-area']) {
+        const old = previous.independentArea;
+        if (old) clean.independent = {areaText:String(old.areaCm2).replace('.',','), method:old.method, confirmedAt:old.confirmedAt};
+        else if (pending?.unmeasured) clean.entries['size-area'] = {status:'unable',value:null};
+      }
+    } else if (pending?.unmeasured) clean.entries['size-area'] = {status:'unable',value:null};
     else if (pending && clean.entries['size-area']?.status === 'unable') delete clean.entries['size-area'];
     return clean;
   });
@@ -181,9 +196,17 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const cardY = useRef<Record<string, number>>({});
   const rowY = useRef<Record<string, { card: string; y: number }>>({});
   const dirty = JSON.stringify([cd, imgId, visit]) !== savedSnap;
-  const image: WoundImage | undefined = imgId ? data.images.find((i) => i.id === imgId) : undefined;
-  const sectioned = image?.capture?.framing?.mode === 'sections';
-  const comp = useMemo(() => compositionOf(image), [image]);
+  const original = imgId ? data.images.find((i) => i.id === imgId) : undefined;
+  const sectioned = original?.capture?.framing?.mode === 'sections';
+  const collecting = !!pending && sectioned;
+  const reading = readIndependent(collecting ? cd.independent : undefined);
+  const image: WoundImage | undefined = collecting && original ? {...original,
+    independentArea: reading.value && cd.independent?.confirmedAt && me ? {
+      areaCm2: reading.value.areaCm2, method: reading.value.method, source:'independent',
+      confirmedBy: me.id, confirmedAt: cd.independent.confirmedAt,
+    } : undefined,
+  } : original;
+  const comp = useTissueComposition(original);
   // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
   const record = data.evaluationDrafts?.find(r => r.id === draftId);
   const boundSetId = record?.captureSetId ?? image?.captureSetId;
@@ -215,6 +238,12 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const measureNow = measureVersionOf(image), tissueNow = tissueVersionOf(image);
   const problems = draftProblems(cat, cd, { ...ctx, today, measureNow, tissueNow });
   // Đoạn cam "còn thiếu" chỉ khi đang ở Xem lại hoặc sau khi bấm Xác nhận; khi đang nhập không báo hàng loạt.
+  if (collecting && !reading.value && cd.entries['size-area']?.status !== 'unable') {
+    const message = reading.error ?? 'Chọn có hoặc chưa có số đo độc lập của toàn vết.';
+    const missing = problems.find(x=>x.criterionId==='size-area');
+    if (missing) missing.message = message;
+    else problems.unshift({group:'size', criterionId:'size-area', message});
+  }
   const intake = pending?.completeWound ? cd.newWound : undefined;
   const onset = parseOnset(intake?.onset ?? '', today);
   const intakeError = intake ? causeProblem(intake.cause) ?? onset.error : null;
@@ -487,7 +516,37 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const photo = (regions: boolean, collapsed = false, summary?: ReactNode) => image ? <AssessPhoto image={image} showRegions={regions && showRegions} caption={photoCaption(image)} initiallyCollapsed={collapsed} summary={summary}
     right={boundSetId ? undefined : <TextLink label="Đổi ảnh" onPress={() => setPickImage(true)} />} /> : null;
 
+  const updateIndependent = (value: CriteriaDraft['independent']) => {
+    const entries = {...cd.entries};
+    if (value) delete entries['size-area'];
+    else entries['size-area'] = {status:'unable',value:null};
+    setCd({...cd, entries, independent:value, ack:{measure:null,tissue:cd.ack?.tissue ?? null}});
+  };
+  const independentQuestion = () => {
+    const field = cd.independent;
+    const absent = cd.entries['size-area']?.status === 'unable';
+    return <View testID="so-do-doc-lap" style={{gap:8}}>
+      <Text style={{color:C.text,fontWeight:'700'}}>Có số đo độc lập của toàn vết không?</Text>
+      <Muted>5 ảnh từng phần chỉ dùng để ghi nhận tình trạng. Không cộng diện tích các phần.</Muted>
+      <Button label="Nhập số đo độc lập" variant="secondary" icon={field?'radio-button-on':'radio-button-off'}
+        onPress={()=>{if(!field)updateIndependent({areaText:'',method:''});}} />
+      <Button label="Chưa có số đo" variant="secondary" icon={absent?'radio-button-on':'radio-button-off'}
+        onPress={()=>field?.areaText.trim() ? confirmDanger('Bỏ số đo độc lập?', 'Diện tích sẽ được để trống.',()=>updateIndependent(undefined),'Bỏ số đo','Giữ lại') : updateIndependent(undefined)} />
+      {absent && <Muted>Diện tích được để trống.</Muted>}
+      {field && <>
+        <Field label="Diện tích toàn vết (cm²)" keyboardType="decimal-pad" placeholder="Ví dụ 5,5" value={field.areaText}
+          onChangeText={areaText=>updateIndependent({areaText,method:field.method})} />
+        <Text style={{color:C.text,fontWeight:'600'}}>Phương pháp đo</Text>
+        <Choices value={field.method} options={MEASURE_METHODS.map(value=>({value,label:value==='Phần mềm đo trên ảnh'?'Phần mềm đo trên ảnh toàn vết khác':value}))}
+          onChange={method=>updateIndependent({areaText:field.areaText,method})} />
+        <CheckRow on={!!field.confirmedAt} label="Đây là kết quả đo độc lập toàn vết"
+          onPress={()=>updateIndependent({...field,confirmedAt:field.confirmedAt?undefined:new Date().toISOString()})} />
+      </>}
+      {(errOf('size-area') || (field?.confirmedAt && reading.error)) && <Text accessibilityRole="alert" style={{color:C.red}}>{reading.error ?? errOf('size-area')}</Text>}
+    </View>;
+  };
   const measureBlock = () => {
+    if (collecting) return independentQuestion();
     const c = cat.criteria.find(x => x.active && x.link === 'measure.area');
     if (!c) return null;
     const lv = linkedValue('measure.area', image, comp);
@@ -566,10 +625,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {stamp !== null ? <Text testID="tham-khao-tem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Theo tem và đường viền đã lưu: ${formatAreaDisplay(stamp)}`}</Text> : null}
               {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AR theo viền tự động: ${formatAreaDisplay(ai)}`}</Text> : null}
             </View> : null}
-            {sectioned ? <>
-              <Muted>5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.</Muted>
-              {pending && <Button label="Xem lại số đo" variant="secondary" onPress={() => void openTool('outline')} />}
-            </> : <Button label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />}
+            {sectioned ? (!pending && <Muted>5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.</Muted>) : <Button label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} icon="create-outline" variant="secondary" onPress={() => void openTool('outline')} />}
           </Card> : noImage()}
           {listCard('size', crit('size').filter((c) => !c.link))}
         </>;
@@ -835,7 +891,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
         {pending ? <>
           <Muted>Bộ ảnh và phiếu vẫn là bản nháp. Có thể mở lại trong mục “Đang thực hiện”.</Muted>
-          <Button label={sectioned ? 'Về số đo toàn vết' : 'Về gán mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
+          <Button label={sectioned ? 'Về bộ ảnh' : 'Về gán mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
           <Button label="Tạm dừng và thoát" variant="ghost" disabled={busy} onPress={() => void pauseCapture()} />
         </> : null}
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}

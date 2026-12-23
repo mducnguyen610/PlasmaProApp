@@ -55,6 +55,8 @@ export type CriterionValue = number | string | string[] | boolean | null;
 /** Một mục trong nháp (bác sĩ nhập). Tiêu chí liên kết có giá trị từ Scan & Marking thì không đọc mục nháp. */
 export interface DraftEntry { status: ResultStatus; value: CriterionValue; source?: ValueSource }
 export interface CriteriaDraft {
+  /** Chỉ dành cho nháp chụp từng phần, kể cả khi chưa nhập xong. */
+  independent?: { areaText: string; method: string; confirmedAt?: string };
   /** Thông tin vết mới nhập sau buồng chụp. Chỉ lưu chính thức trên hồ sơ vết. */
   newWound?: { cause: Partial<Pick<import('./clinicalCatalog').WoundCause, 'group' | 'subtype' | 'confirmation'>>; onset: string };
   /** Phiên bản danh mục lúc mở phiếu; giữ nguyên tới khi lưu. */
