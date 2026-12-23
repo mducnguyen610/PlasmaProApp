@@ -1,3 +1,4 @@
+import { ShotGuide } from './ShotGuide';
 import { Image } from 'expo-image';
 import { squarePhoto, discardShot } from '@/lib/capture/squarePhoto';
 import { nearEdge } from '@/lib/capture/protocol';
@@ -83,13 +84,14 @@ function GateList({ checks }: { checks: GateCheck[] }) {
 /**
  * 07/12/2026 (FR9): prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  */
-export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, primaryPhoto, previous, needTwo, direction, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
+export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, primaryPhoto, previous, needTwo, guideIndex, direction, instruction = 'Hướng camera vào vết thương', compact = false, adding = false, onControls }: {
   onControls?: (controls: SetControls | null) => void;
   feedback: boolean;
 
   onCaptured: (photo: CapturedPhoto) => void | Promise<void>; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   direction?: keyof typeof Ionicons.glyphMap;
+  guideIndex?: number;
   instruction?: string;
   primaryPhoto?: boolean;
   previous?: string;
@@ -296,6 +298,7 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       {direction && allowed && guidance === instruction && <Ionicons name={direction} size={22} color={K.text} />}
       <Text testID="huong-dan-chup" style={{ flexShrink: 1, fontSize: T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
+      {compact && guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
     </View>
     {!compact && <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>}
   </View>;

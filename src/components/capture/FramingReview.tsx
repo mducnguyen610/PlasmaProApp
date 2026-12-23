@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
-import Svg, { G, Circle, Ellipse, Polygon, Rect, Text as NumberLabel } from 'react-native-svg';
+import Svg, { G, Circle, Ellipse, Polygon, Text as NumberLabel } from 'react-native-svg';
 import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
 import { ZoomSurface } from './PhotoSet';
 import { stampCrop, type StampReading } from '@/lib/capture/colorGrid';
 import { Text } from '@/components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { readColorStamps } from '@/lib/capture/readStamp';
-import { fitSamples, STAMP_SRGB } from '@/lib/capture/stampColor';
+import { fitSamples } from '@/lib/capture/stampColor';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import type { CaptureShot } from '@/lib/types';
 import { distinct, quickFrame } from '@/lib/capture/protocol';
@@ -17,13 +17,7 @@ import type { Point } from '@/lib/photoMarks';
 import { type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
-function ChartIcon() {
-  return <>
-    <Rect width={30} height={30} fill={stage.text}/>
-    <Rect x={2} y={2} width={26} height={26} fill={stage.bg}/>
-    {STAMP_SRGB.map((fill,j)=><Rect key={fill} x={2+9*(j%3)} y={2+9*Math.floor(j/3)} width={8} height={8} fill={fill}/>)}
-  </>;
-}
+import { ChartIcon, Placement, ShotGuide } from './ShotGuide';
 
 export function PreparePhoto({ start, first }: { first: boolean; start: (mode: Framing['mode']) => void }) {
   const [guide, setGuide] = useState(first);
@@ -60,15 +54,10 @@ export function PreparePhoto({ start, first }: { first: boolean; start: (mode: F
               <Ionicons name="camera-outline" color={stage.accent} size={22}/>
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
-            {guide && <Svg width="100%" height={82} viewBox="0 0 300 82">
-              <Rect width={300} height={82} rx={10} fill={stage.surfaceHi}/>
-              <Ellipse cx={150} cy={41} rx={split?133:59} ry={16} fill={stage.red} opacity={0.85}/>
-              {split && [3,59,115,171,227].map((x,i)=><Rect key={i} x={x} y={3} width={70} height={76} rx={6} stroke={stage.accent} strokeWidth={2} fill="none"/>)}
-              {(split?[10,66,122,178,234,290]:[78,222]).map((x,i)=>
-                <G key={i} transform={`translate(${x-6} ${i%2?60:10}) scale(0.4)`}><ChartIcon /></G>)}
-            </Svg>}
+            {guide && <Placement split={split} index={0}/>}
             <Muted>{split?'Không lấy trọn vết. Chụp 5 phần có vùng chung, mỗi ảnh rõ 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
           </Pressable>
+          <ShotGuide split={split}/>
         </View>;
       })}
     </ScrollView>
