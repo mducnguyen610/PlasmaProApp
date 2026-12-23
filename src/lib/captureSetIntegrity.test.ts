@@ -6,6 +6,7 @@ import { doctorInProgress } from './inProgress.ts';
 import { trainingImages } from './imageLabel.ts';
 import { barcodeOwner } from './barcode.ts';
 import { researchLabels, researchCsv } from './research.ts';
+import { coverImage } from './woundImages.ts';
 import { missingMeasure } from './assessmentMeasurement.ts';
 import { evaluationList } from './evaluationList.ts';
 import assert from 'node:assert/strict';
@@ -468,6 +469,22 @@ t('Hai bộ cùng ngày, mỗi bộ một phiếu và một số đo, không t�
   assert.deepEqual(groups().map(v=>[v.key,v.at,v.areaCm2]),[['cs-1',earlier,null],['cs-2',later,6]]);
   const atOnce = d.images.map(i=>({...i,capturedAt:earlier}));
   assert.equal(woundVisits('w-1',atOnce,d.evaluations,[]).length,2);
+});
+
+t('Đổi bìa giữ nguyên nguồn, nhãn, số đo và phiếu, kiểm tra quyền và bộ ảnh', () => {
+  const d = assess(base(), 'IMG-A', 'cover').data;
+  const changed = CS.applyDisplayCover(d,'cs-1','IMG-B',doctor);
+  assert.equal(coverImage(changed.images,'w-1',changed.visits)?.id,'IMG-B');
+  assert.equal(set(changed).representativeImageId, 'IMG-A');
+  assert.equal(visitV1(changed).areaCm2,8);
+  assert.equal(changed.evaluations,d.evaluations);
+  assert.equal(changed.captureSets,d.captureSets);
+  assert.deepEqual(img(changed,'IMG-A').label,img(d,'IMG-A').label);
+  assert.throws(()=>CS.applyDisplayCover(d,'cs-1','IMG-B',other));
+  assert.throws(()=>CS.applyDisplayCover(d,'cs-1','IMG-W2',doctor));
+  const again=CS.applyDisplayCover(changed,'cs-1','IMG-C',doctor);
+  assert.deepEqual(again.images.filter(i=>i.displayCover).map(i=>i.id),['IMG-C']);
+  assert.equal(coverImage(again.images.filter(i=>i.id!=='IMG-C'),'w-1',again.visits)?.id,'IMG-A');
 });
 
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);

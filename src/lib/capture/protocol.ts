@@ -1,7 +1,7 @@
 import type { CaptureMetadata, Framing } from './types';
 import type { Point, Segment } from '../photoMarks';
 // @ts-ignore TS5097: Node
-import { buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
+import { orderCorners, buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
 
 export const ANGLES = ['Chính diện', 'Nghiêng trái', 'Nghiêng phải', 'Từ phía trên', 'Từ phía dưới'] as const;
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
@@ -32,6 +32,16 @@ export function framingProblem(f: Framing | undefined, w: number, h: number) {
     if (f.stamps.slice(0,i).some(p => !distinct(p,q))) return 'Hai tem trùng nhau. Kiểm tra lại vị trí.';
   }
   return null;
+}
+
+/** Chỉ thêm vào nháp. Bác sĩ vẫn phải kiểm tra bộ ảnh trước khi đo. */
+export function quickFrame(c: CaptureMetadata, mode: Framing['mode'], candidates: Quad[], similar: boolean, replacing: boolean): Framing | null {
+  const q = c.quality;
+  if (mode === 'sections' || replacing || similar || candidates.length !== requiredStamps(mode) ||
+      c.imageSource !== 'live_camera' || !q.metrics || q.warnings.length ||
+      [q.sharpness, q.lighting, q.movement, q.reflection].some(x => x === 'warn' || x === 'fail')) return null;
+  const frame = { mode, whole: true, stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
+  return framingProblem(frame, c.width, c.height) ? null : frame;
 }
 
 export function protocolProblem(caps: CaptureMetadata[]) {

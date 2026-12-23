@@ -302,6 +302,8 @@ export const lessons = {
     steps: [
       'Đối chiếu mã bệnh nhân và vị trí. Chọn chế độ phù hợp rồi bấm “Bắt đầu chụp”.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
+      'Với vết mới, chọn “Chụp trước, bổ sung trong phiếu” nếu chưa nhập nguyên nhân và thời điểm xuất hiện. Hoàn thiện ở bước đầu của phiếu.',
+      'Ảnh toàn vết đủ điều kiện được thêm vào nháp. Xem lại từng ảnh trong bộ và chụp lại nếu thiếu bờ hoặc tem.',
       'Chụp toàn vết từ chính diện rồi đổi góc. Khi chụp từng phần, bắt đầu từ bờ trái và dịch sang phải. Bật lớp ảnh trước để căn vùng chồng lấn.',
     ],
     result: 'Sau 5 ảnh, kiểm tra độ phủ nếu chụp từng phần rồi chọn ảnh đại diện.',
@@ -310,12 +312,14 @@ export const lessons = {
   set: {
     title: 'Chọn ảnh đại diện',
     quick: [
-      'Xem lại cả 5 ảnh của cùng vết thương.',
+      'Xem lại cả 5 ảnh. Với ảnh toàn vết, kiểm tra bờ và tem rồi đánh dấu xác nhận.',
       'Kiểm tra và đánh dấu vùng chung cho từng cặp. Sau 4 cặp, xác nhận độ phủ rồi chọn “Chọn ảnh đại diện”.',
-      'Bấm “Chọn ảnh này” để bắt đầu hiệu chuẩn.',
+      'Ưu tiên ảnh chính diện. Bấm “Chọn ảnh này” để bắt đầu hiệu chuẩn.',
     ],
     purpose: 'Chọn ảnh để kiểm tra tem. Chỉ đo theo đường viền trên ảnh toàn vết.',
     steps: [
+      'Chọn “Lưu nháp và chụp vết khác” để chuyển vết trên cùng bệnh nhân. Mở “Đang thực hiện” để tiếp tục.',
+      'Mở nút ba chấm và chọn “Đặt làm ảnh bìa” để đổi ảnh hiển thị. Trong hồ sơ chọn “Đổi ảnh bìa” để giữ nguyên số đo và phiếu.',
       'Đối chiếu thời điểm chụp và vị trí vết thương.',
       'Mở từng ảnh để so sánh. Nếu cần, quay lại và chụp thay ảnh chưa đạt.',
       'Chọn ảnh rõ tem, ít lóa. Nếu chụp từng phần, kiểm tra lại độ phủ sau khi thay ảnh.',
@@ -414,7 +418,8 @@ export const lessons = {
     purpose: 'Phân biệt ước tính theo tem với số đo thủ công.',
     steps: [
       'Nếu có hai tem, xem diện tích theo tem 2 và độ lệch so với tem 1.',
-      'Chọn “Đo lại” để xem đoạn AB. Kéo A hoặc B để đối chiếu khoảng cách theo cm.',
+      'Chọn “Đo lại” để xem đoạn AB. Kéo A hoặc B chỉ thay đổi khoảng cách đối chiếu theo cm.',
+      'Nếu không đo được, ghi lý do và chọn “Tiếp tục không có số đo”. Diện tích sẽ để trống.',
       'Kiểm tra lại tem hoặc sửa đường viền nếu cần. Muốn dùng số đo độc lập, chọn “Ghi số đo thủ công” và nhập phương pháp đo.',
     ],
     result: 'Phiếu đánh giá hiển thị số đo kèm nguồn.',

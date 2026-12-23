@@ -45,14 +45,14 @@ export function replaceShot(dr: CaptureSetDraft, key: string, shot: CaptureShot,
   const shots = dr.shots.slice();
   shots[i] = shot;
   const ev: ShotEvent = { at: now, action: 'replace', key: shot.key, oldKey: old.key, oldUri: old.uri };
-  return { ...dr, shots, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
+  return { ...dr, shots, coverKey: dr.coverKey === key ? shot.key : dr.coverKey, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
 }
 
 /** Xóa một ảnh. Xóa ảnh đại diện thì phải chọn lại. */
 export function removeShot(dr: CaptureSetDraft, key: string, now: string): CaptureSetDraft {
   const old = dr.shots.find((s) => s.key === key) ?? fail('Không tìm thấy ảnh cần xóa.');
   return {
-    ...dr, shots: dr.shots.filter((s) => s.key !== key), representativeKey: dr.representativeKey === key ? null : dr.representativeKey,
+    ...dr, coverKey: dr.coverKey === key ? undefined : dr.coverKey, shots: dr.shots.filter((s) => s.key !== key), representativeKey: dr.representativeKey === key ? null : dr.representativeKey,
     history: [...dr.history, { at: now, action: 'remove', key, oldUri: old.uri }], updatedAt: now,
   };
 }
@@ -162,8 +162,7 @@ export function hasGeometry(im: WoundImage): boolean {
  * Thông tin lâm sàng không phụ thuộc ảnh (phiếu đánh giá) giữ nguyên nhưng bộ được đánh dấu cần xác nhận lại.
  * Không mất ảnh nào. 16/12/2026 (review PR 101, VII): chỉ bác sĩ phụ trách hồ sơ (không khóa, không chờ duyệt) được đổi.
  */
-export function applyChangeRepresentative(d: AppData, setId: string, imageId: string, ctx: { actor: Account | null; now: string }): AppData {
-  const { actor, now } = ctx;
+function editableSet(d: AppData, setId: string, imageId: string, actor: Account | null) {
   const set = setOf(d, setId) ?? fail('Không tìm thấy bộ ảnh.');
   const patient = d.patients.find((p) => p.id === set.patientId);
   if (!canManagePatient(actor, patient)) fail('Chỉ bác sĩ phụ trách hồ sơ được đổi ảnh đại diện.');
@@ -175,6 +174,19 @@ export function applyChangeRepresentative(d: AppData, setId: string, imageId: st
   if (!target || target.captureSetId !== set.id || target.patientId !== set.patientId || target.woundId !== set.woundId ||
     target.visitId !== set.visitId || !d.wounds.some(w => w.id === set.woundId && w.patientId === set.patientId) ||
     d.visits?.some(v => v.id === set.visitId && v.patientId !== set.patientId)) fail('Ảnh không khớp hồ sơ, vết thương hoặc lần khám.');
+  return set;
+}
+
+/** Chỉ thay ảnh bìa. Giữ nguyên nguồn đo, lịch sử và phiếu của bộ. */
+export function applyDisplayCover(d: AppData, setId: string, imageId: string, actor: Account | null): AppData {
+  const set = editableSet(d, setId, imageId, actor);
+  return { ...d, images: d.images.map(i => i.captureSetId === set.id && set.imageIds.includes(i.id)
+    ? { ...i, displayCover: i.id === imageId } : i) };
+}
+
+export function applyChangeRepresentative(d: AppData, setId: string, imageId: string, ctx: { actor: Account | null; now: string }): AppData {
+  const { actor, now } = ctx;
+  const set = editableSet(d, setId, imageId, actor);
   if (set.representativeImageId === imageId) return d;
   const from = set.representativeImageId;
   const fromImg = d.images.find((i) => i.id === from);

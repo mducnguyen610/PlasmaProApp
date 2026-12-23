@@ -257,6 +257,9 @@ export interface WoundImage {
    * không nhãn hình học (không chép từ ảnh đại diện), không tính là ảnh thiếu nhãn, không vào tập có nhãn.
    */
   captureSetId?: string;
+  /** Bìa của bộ, độc lập với ảnh nguồn đo và phiếu. */
+  displayCover?: boolean;
+  unavailableAreaReason?: string;
   setSeq?: number;
   setRole?: 'representative' | 'supporting';
 }
@@ -306,6 +309,9 @@ export interface CaptureSetDraft {
   /** Khóa ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám): mỗi ngữ cảnh một nháp, không tạo bộ trùng. */
   scope: string;
   shots: CaptureShot[];
+  coverKey?: string;
+  checkedPairs?: string[];
+  coveredIds?: string[];
   representativeKey: string | null;
   /** Lịch sử thêm, chụp lại, xóa, chọn đại diện (chỉ thêm), chép sang bộ ảnh khi lưu. */
   history: ShotEvent[];

@@ -57,15 +57,17 @@ function VisitStamp({ code, when, testID }: { code?: string; when: string; testI
 }
 
 export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, selection }: VisitProps & { initialImage?: string }) {
-  const { data, changeRepresentative } = useStore();
+  const { data, changeCover, changeRepresentative } = useStore();
   const { loose, images, choices, latest, visit, work } = selection;
   const [choosingVisit, setChoosingVisit] = useState(false);
   const { rep, set } = work;
   const list = set ? setImages(data, set).map(x => x.image).filter(i => i.patientId === p.id && i.woundId === w.id && i.captureSetId === set.id && i.visitId === set.visitId && i.status !== 'excluded')
     : images.filter(i => i.patientId === p.id && i.woundId === w.id && visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
   const [selId, setSelId] = useState<string | undefined>(initialImage);
+  const [coverOpen, setCoverOpen] = useState(false);
   const [swap, setSwap] = useState(false);
-  const chosen = list.some(i => i.id === selId) ? selId : rep?.id;
+  const cover = list.find(i => i.displayCover) ?? rep;
+  const chosen = list.some(i => i.id === selId) ? selId : cover?.id;
   const idx = Math.max(0, list.findIndex(i => i.id === chosen));
   const im = list[idx];
   // Ảnh mới lưu, hoặc mở bằng đường dẫn tới một ảnh: chọn ảnh đó.
@@ -84,7 +86,8 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   if (list.length > 1 && visit) menu.push({ label: 'So sánh hai ảnh trong bộ', icon: 'images-outline', onPress: () => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: visit.key } }) });
   if (canCapture) {
     if (rep && !work.blocked) menu.push({ label: 'Chỉnh đánh dấu ảnh đại diện', icon: 'create-outline', onPress: work.mark });
-    if (set) menu.push({ label: 'Đổi ảnh đại diện', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
+    if (set && list.length > 1) menu.push({ label: 'Đổi ảnh bìa', icon: 'image-outline', onPress: () => setCoverOpen(true) });
+    if (set) menu.push({ label: 'Đổi ảnh nguồn đánh giá', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Chụp bộ ảnh mới', icon: 'add', onPress: work.start });
   }
   return (
@@ -124,7 +127,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         {im ? <>
         <PhotoGallery context="wound" images={list} selected={im} select={select} representative={rep?.id}
           title={p.code + ' · ' + w.code} withLabels initialOverlay />
-        <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
+        <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích từ ảnh nguồn'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
         <VisitLink work={work} />
@@ -146,11 +149,23 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
           </Pressable>)}
         </Disclosure>
       </Card> : null)}
-      <Sheet visible={swap} title="Đổi ảnh đại diện" onClose={() => setSwap(false)}>
+      <Sheet visible={coverOpen} title="Đổi ảnh bìa" onClose={() => setCoverOpen(false)}>
+        <Muted>Giữ nguyên ảnh nguồn, số đo, nhãn và phiếu đánh giá.</Muted>
+        {set && canCapture && list.map((x,i) => <Pressable key={x.id} accessibilityRole="button"
+          disabled={x.id === cover?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          onPress={async () => {
+            try { await changeCover(set.id, x.id); select(x.id); setCoverOpen(false); success('Đã đổi ảnh bìa'); }
+            catch (e) { notify('Chưa đổi được ảnh bìa', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
+          }}>
+          <View style={{ width: 72 }}><SetThumbnail image={x} representative={x.id === rep?.id} /></View>
+          <Text style={{flex:1,color:C.text}}>{x.id===cover?.id ? 'Ảnh bìa hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1} làm bìa`}</Text>
+        </Pressable>)}
+      </Sheet>
+      <Sheet visible={swap} title="Đổi ảnh nguồn đánh giá" onClose={() => setSwap(false)}>
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
           disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
             setSwap(false);
-            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
+            confirmDanger('Đổi ảnh nguồn đánh giá?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
               try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
               catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
             }, 'Đổi ảnh đại diện', 'Giữ nguyên');

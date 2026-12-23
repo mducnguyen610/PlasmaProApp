@@ -16,6 +16,7 @@ export const tissueVersionOf = (im: WoundImage | undefined): number | null => (i
 /** Diện tích đã xác nhận của ảnh (một nguồn): diện tích bác sĩ kiểm chứng; ảnh một phần dùng số đo độc lập toàn vết. */
 export function confirmedArea(im: WoundImage | undefined): { value: number | null; note: string } {
   if (!im) return { value: null, note: 'Chưa có ảnh đánh giá' };
+  if (im.unavailableAreaReason) return { value: null, note: 'Chưa đo được · ' + im.unavailableAreaReason };
   if (im.frameFit === 'beyond') return im.independentArea ? { value: im.independentArea.areaCm2, note: `Đo độc lập toàn vết · ${im.independentArea.method}` } : { value: null, note: 'Ảnh một phần: chưa có số đo toàn vết' };
   if (im.frameFit === 'closed' || im.frameFit === 'skipped') return { value: null, note: 'Ảnh không dùng để đo' };
   if (im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2)
@@ -28,6 +29,7 @@ export function confirmedArea(im: WoundImage | undefined): { value: number | nul
 /** Chỉ dùng khi chưa có số đo xác nhận. Không thay đổi kết quả lưu. */
 export function missingMeasure(im: WoundImage | undefined, link = 'measure.area') {
   if (!im) return 'Chưa gắn ảnh';
+  if (link === 'measure.area' && im.unavailableAreaReason) return 'Chưa đo được · ' + im.unavailableAreaReason;
   if (im.setRole === 'supporting') return 'Ảnh bổ sung';
   if (im.frameFit === 'closed' || im.frameFit === 'skipped') return 'Ảnh không dùng để đo';
   const stamp = im.stamp?.invalidatedAt ? undefined : im.stampEstimate;
