@@ -7,9 +7,10 @@ export const ANGLES = ['Chính diện', 'Góc 2', 'Góc 3', 'Góc 4', 'Góc 5'] 
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
-  if (mode !== 'sections') return { title: ANGLES[index], detail: index === 0 ? 'Chính diện, đủ bờ và 1 hoặc 2 tem' :
-    ['','Đổi góc để thấy rõ bờ', 'Chụp từ góc khác thuận tiện', 'Lấy rõ vùng da quanh vết', 'Bổ sung góc còn thiếu'][index] };
-  const part = index === 0 ? 'Bắt đầu từ một đầu vết thương' : index === 4 ? 'Giữ vùng chung và bờ cuối' : 'Chụp phần kế tiếp, giữ vùng chung';
+  if (mode !== 'sections') return { title: ANGLES[index], detail: [
+    'Chính diện, đủ bờ và 1–2 tem', 'Đổi góc để thấy rõ bờ', 'Chọn góc khác thuận tiện', 'Lấy rõ da quanh vết', 'Bổ sung góc còn thiếu',
+  ][index] };
+  const part = ['Lấy bờ đầu', 'Dịch máy, giữ vùng chung', 'Tiếp tục giữ vùng chung', 'Chụp tiếp, giữ vùng chung', 'Lấy bờ cuối và vùng chung'][index];
   return { title: `Phần ${index + 1}/5`, detail: `${part} · 2 tem` };
 }
 

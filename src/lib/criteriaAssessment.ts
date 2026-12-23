@@ -59,6 +59,7 @@ export interface CriteriaDraft {
   /** Sau khi thay ảnh đo từ màn cuối, chỉ xem lại phần gắn với ảnh. */
   reviewAfterRetake?: boolean;
   /** Chỉ dành cho nháp chụp từng phần, kể cả khi chưa nhập xong. */
+  independentReason?: string;
   independent?: { areaText: string; method: string; confirmedAt?: string };
   /** Thông tin vết mới nhập sau buồng chụp. Chỉ lưu chính thức trên hồ sơ vết. */
   newWound?: { cause: Partial<Pick<import('./clinicalCatalog').WoundCause, 'group' | 'subtype'>>; onset: string; onsetUnknown?: boolean };
