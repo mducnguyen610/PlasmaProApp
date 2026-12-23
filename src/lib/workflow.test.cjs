@@ -39,6 +39,16 @@ const csv = researchCsv(two,two.images);
 const labels = JSON.stringify(researchLabels(two,two.images));
 const capture = { imageSource:'gallery',width:640,height:480,roi:{x:.15,y:.15,width:.7,height:.7},roiCoordinates:'saved_image_normalized',quality:{profileId:'experimental',profileValidated:false,lighting:'unknown',sharpness:'warn',metrics:null},visualReview:{framing:true,lighting:false,sharpness:false,reviewedAt:'PRIVATE_TIME'},manualReference:{confirmedBy:'PRIVATE_DOCTOR',method:'PRIVATE_NAME'},capabilities:{model:'PRIVATE_DEVICE'},sessionId:'PRIVATE_SESSION',capturedAt:'PRIVATE_TIME' };
 const metadata = JSON.stringify(researchCaptureMetadata([{...image,capture}]));
+{
+  const color = { version:'plasma15-srgb-1', status:'estimated', validated:false, samples:[[]], rmse:0.8,
+    matrix:[[1,0,0,0],[0,1.03,0,0],[0,0,1.2,0]], extra:'PRIVATE_NOTE' };
+  const im = {...image, capture:{...capture,framing:{mode:'standard',whole:true,stamps:[],color}}};
+  const meta = researchCaptureMetadata([im])[0].capture.color_calibration;
+  assert.deepEqual(meta.matrix_3x4,color.matrix);
+  assert.deepEqual(researchLabels(data,[im])[0].color_calibration,meta);
+  assert.ok(!JSON.stringify(meta).includes('PRIVATE_NOTE'));
+  assert.equal(JSON.parse(metadata)[0].capture.color_calibration,null);
+}
 for(const privateValue of ['PRIVATE_TIME','PRIVATE_DOCTOR','PRIVATE_NAME','PRIVATE_DEVICE','PRIVATE_SESSION']) assert.equal(metadata.includes(privateValue),false);
 assert.equal(JSON.parse(metadata)[0].automatic_area_cm2,null);
 assert.equal(JSON.parse(metadata)[0].area_reference_cm2,12.5);

@@ -34,15 +34,33 @@ const empty = (width: number, height: number, reason: WoundDetection['reason']):
   found: false, box: null, hull: [], center: null, areaFraction: 0, contrast: 0, meanLuma: null, clippedFraction: 0, width, height, reason,
 });
 
-export function detectWound(pixels: ArrayLike<number>, width: number, height: number, channels = 4): WoundDetection {
+export function detectWound(pixels: ArrayLike<number>, width: number, height: number, channels = 4, stamps: import('../stampCalibration').Quad[] = []): WoundDetection {
   const n = width * height;
   if (width < 8 || height < 8 || pixels.length < n * channels) return empty(width, height, 'empty');
 
+  // Loại các ô đỏ của tem khỏi phân bố màu và mặt nạ vết thương.
+  const skip = new Uint8Array(n);
+  let usablePixels = n;
+  for (const q of stamps) {
+    const xs=q.map(p=>p[0]*width), ys=q.map(p=>p[1]*height);
+    const xEnd = Math.min(width,Math.ceil(Math.max(...xs))), yEnd = Math.min(height,Math.ceil(Math.max(...ys)));
+    for (let y=Math.max(0,Math.floor(Math.min(...ys))); y<yEnd; y++) {
+      for (let x=Math.max(0,Math.floor(Math.min(...xs))); x<xEnd; x++) {
+        const i=y*width+x;
+        if (!skip[i] && q.every(([u,v],k)=>{
+          const [s,t]=q[(k+1)%4];
+          return (s-u)*((y+0.5)/height-v)-(t-v)*((x+0.5)/width-u)>=0;
+        })) { skip[i]=1; usablePixels--; }
+      }
+    }
+  }
+  if (!usablePixels) return empty(width,height,'empty');
   const a = new Float32Array(n);
   const luma = new Uint8Array(n);
   let totalLight = 0, highlights = 0;
   let min = Infinity, max = -Infinity;
   for (let i = 0, p = 0; i < n; i++, p += channels) {
+    if (skip[i]) continue;
     const r8 = pixels[p], g8 = pixels[p + 1], b8 = pixels[p + 2];
     const r = LINEAR[r8], g = LINEAR[g8], b = LINEAR[b8];
     const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
@@ -56,20 +74,20 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
     if (luma[i] >= 250) highlights++;
   }
   const unlocated = (reason: WoundDetection['reason']) => ({
-    ...empty(width, height, reason), meanLuma: totalLight / n, clippedFraction: highlights / n,
+    ...empty(width, height, reason), meanLuma: totalLight / usablePixels, clippedFraction: highlights / usablePixels,
   });
   if (!(max - min > 4)) return unlocated('no_contrast');
 
   // Otsu trên a*.
   const bins = 128, hist = new Uint32Array(bins), scale = (bins - 1) / (max - min);
-  for (let i = 0; i < n; i++) hist[Math.round((a[i] - min) * scale)]++;
+  for (let i = 0; i < n; i++) if (!skip[i]) hist[Math.round((a[i] - min) * scale)]++;
   let total = 0;
   for (let i = 0; i < bins; i++) total += i * hist[i];
   let sumB = 0, wB = 0, best = -1, threshold = 0;
   for (let t = 0; t < bins; t++) {
     wB += hist[t];
     if (!wB) continue;
-    const wF = n - wB;
+    const wF = usablePixels - wB;
     if (!wF) break;
     sumB += t * hist[t];
     const between = wB * wF * (sumB / wB - (total - sumB) / wF) ** 2;
@@ -78,7 +96,7 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
   const cut = min + (threshold + 0.5) / scale;
 
   let mask: Uint8Array = new Uint8Array(n);
-  for (let i = 0; i < n; i++) mask[i] = a[i] > cut ? 1 : 0;
+  for (let i = 0; i < n; i++) mask[i] = !skip[i] && a[i] > cut ? 1 : 0;
   mask = morph(mask, width, height, false);
   mask = morph(mask, width, height, true);
 
@@ -129,6 +147,7 @@ export function detectWound(pixels: ArrayLike<number>, width: number, height: nu
   let count = 0, sumA = 0, sumBg = 0, bgCount = 0, sumLuma = 0, clipped = 0;
   const boundary: [number, number][] = [];
   for (let i = 0; i < n; i++) {
+    if (skip[i]) continue;
     if (outside[i]) { sumBg += a[i]; bgCount++; continue; }
     count++; sumA += a[i]; sumLuma += luma[i];
     if (luma[i] >= 250) clipped++;

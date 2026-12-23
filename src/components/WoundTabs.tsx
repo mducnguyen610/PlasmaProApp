@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ClosureActions } from '@/components/ClosureActions';
+import { ColorReview } from '@/components/capture/ColorReview';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
@@ -129,6 +130,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         {im ? <>
         <PhotoGallery context="wound" images={list} selected={im} select={select} representative={rep?.id}
           title={p.code + ' · ' + w.code} withLabels initialOverlay />
+        {im.uri && <ColorReview key={im.id} uri={im.uri} color={im.capture?.framing?.color} />}
         <InfoRow label="Diện tích toàn vết" value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2)
           : areaStatus === 'not_measured' ? 'Chưa có số đo' : areaStatus === 'unable' && !rep?.unavailableAreaReason ? 'Không thể đo' : missingMeasure(rep ?? im)} />
         {!!visit?.areaMethod && <Muted>{visit.areaMethod}</Muted>}

@@ -9,9 +9,10 @@ import { Button, Field, Muted, SectionTitle } from '@/components/ui';
 import { radius, space, stage } from '@/theme';
 import type { CaptureSetDraft, CaptureShot } from '@/lib/types';
 import { CheckRow } from './CheckRow';
+import { ColorReview } from './ColorReview';
 import { ShotPreview } from './PhotoSet';
 
-type Part = Pick<CaptureShot, 'uri' | 'width' | 'height'>;
+type Part = Pick<CaptureShot, 'uri' | 'width' | 'height'> & Partial<Pick<CaptureShot,'capture'>>;
 
 /** Xem ảnh nguyên gốc. Không ghép, cắt hoặc suy ra độ phủ từ vị trí tem. */
 export function PartPair({ first, second, index }: { first: Part; second: Part; index: number }) {
@@ -32,6 +33,7 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
           <SectionTitle>Phần {index+zoom+1}</SectionTitle>
           <ShotPreview key={zoom} photo={zoom === 0 ? first : second} title={`Phần ${index+zoom+1}`}
             onSwipe={step=>setZoom(Math.max(0,Math.min(1,zoom+step)))} />
+          <ColorReview key={"color"+zoom} uri={zoom===0?first.uri:second.uri} color={(zoom===0?first:second).capture?.framing?.color} />
           <Button variant="secondary" label="Đóng" icon="close" onPress={()=>setZoom(null)} />
         </View>
       </SafeAreaView>

@@ -9,6 +9,19 @@ import { formatAreaForName, splitForPatient } from './naming.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { tissueExport, TISSUE_LABEL } from './tissueRegions.ts';
 import type { AppData, WoundImage } from './types';
+import type { StampColor } from './capture/stampColor';
+
+// Bản xuất vẫn là ảnh gốc. Chỉ chuyển các tham số số học để tái lập màu, không xuất ghi chú.
+function colorMetadata(color?: StampColor) {
+  if (!color) return null;
+  const base = { version: color.version, status: color.status, validated: false };
+  if (color.status === 'unavailable') return { ...base, reason: color.reason };
+  return {
+    ...base, input: 'sRGB [R,G,B,1] normalized 0..1', output: 'sRGB clip 0..1',
+    matrix_3x4: color.matrix.map(row => [...row]), patch_rmse_8bit: color.rmse,
+    stamp_count: color.samples.length,
+  };
+}
 
 /**
  * Giai đoạn B (CN2 N9, C1, C2): xuất tập huấn luyện từ ảnh đã xác nhận nhãn.
@@ -159,6 +172,7 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
         stamp_count: im.capture.framing.stamps.length,
         stamp_size_mm: 15,
         stamp_corners: im.capture.framing.stamps,
+        color_calibration: colorMetadata(im.capture.framing.color),
         stamp_algorithm: im.stampReview?.version ?? null,
         check_segment: im.stampReview?.segment ?? null,
         stamp_estimate_cm2: im.stampEstimate?.areaCm2 ?? null,
@@ -205,6 +219,7 @@ export function researchCaptureMetadata(images: WoundImage[]) {
       height: im.capture.height,
       roi: { ...im.capture.roi },
       roi_coordinates: im.capture.roiCoordinates,
+      color_calibration: colorMetadata(im.capture.framing?.color),
       quality_profile: im.capture.quality.profileId,
       quality_profile_validated: im.capture.quality.profileValidated,
       lighting: im.capture.quality.lighting,

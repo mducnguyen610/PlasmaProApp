@@ -309,6 +309,19 @@ const large = process.env.STANDARD !== '1';
    }
    await p.getByTestId('kiem-chung-bo-anh').waitFor();
    assert.ok(draft.captureDrafts.at(-1).shots.every(x=>!x.capture.visualReview.framing));
+   if (process.env.COLOR) {
+     if (sections) {
+       await click('Xem phần 1');
+       await p.getByLabel('Phóng to phần 1',{exact:true}).last().click();
+     }
+     await click('Xem màu hiệu chỉnh theo tem');
+     await p.getByTestId('xem-mau-tem').waitFor();
+     await shot('corrected');
+     await click('Xem ảnh gốc');
+     await shot('original');
+     await click('Đóng');
+     if (sections) { await click('Đóng'); await click('Thu gọn'); }
+   }
    if (process.env.WARNINGS) {
      await p.getByTestId('canh-bao-anh-2').waitFor();
      if(!sections) await click('Xem ảnh 2');
@@ -390,6 +403,12 @@ const large = process.env.STANDARD !== '1';
    }
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
+   if (process.env.COLOR) for (const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
+     const color=im.capture.framing.color;
+     assert.equal(color.status,'estimated');
+     assert.equal(color.samples.length,large || sections ? 2 : 1);
+     assert.equal(color.validated,false);
+   }
    for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) assert.equal(im.capture.framing.stamps.length,sections||large?2:1);
    assert.ok(data.images.filter(i=>set.imageIds.includes(i.id)).every(i=>i.capture.visualReview.framing && i.capture.visualReview.reviewedAt));
    const evaluation=data.evaluations.find(e=>e.id===set.assessmentId);

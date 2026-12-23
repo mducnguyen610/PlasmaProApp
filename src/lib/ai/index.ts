@@ -16,7 +16,8 @@ const colorRecognizer: WoundRecognizer = {
   id: DETECTOR_ID,
   version: '1',
   kind: 'on_device',
-  recognize: async (uri, opts) => fromColorDetection(await detectInPhoto(uri), DETECTOR_ID, '1', opts?.pixelAreaCm2),
+  recognize: async (uri, opts) => fromColorDetection(await detectInPhoto(uri, opts?.framing),
+    DETECTOR_ID, opts?.framing?.color?.status === 'estimated' ? '1+' + opts.framing.color.version : '1', opts?.pixelAreaCm2),
   trackFrame: (data, width, height, channels) => detectWound(data, width, height, channels),
 };
 
