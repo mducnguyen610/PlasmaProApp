@@ -96,6 +96,15 @@ const large = process.env.STANDARD !== '1';
        await shot('second');
      }
      if(i===2 && sections) {
+       const layer=p.getByRole('button',{name:/Đổi lớp ảnh trước/});
+       await layer.click();
+       assert.match(await layer.getAttribute('aria-label'),/Đậm/);
+       await layer.click();
+       assert.match(await layer.getAttribute('aria-label'),/Viền/);
+       if (process.env.COLOR) await p.getByTestId('vung-chong-lan').locator('svg path').first().waitFor();
+       await shot('vien');
+       await layer.click();
+       assert.match(await layer.getAttribute('aria-label'),/Mờ/);
        await p.getByRole('button',{name:/Đổi cạnh ảnh trước/}).click();
        await click('Ẩn ảnh trước');
        await click('Hiện ảnh trước');

@@ -1,5 +1,6 @@
 import { ShotGuide } from './ShotGuide';
-import { Image } from 'expo-image';
+import { LiveGuide, ReferenceBand, useReferenceLines, type Layer } from './LiveGuide';
+import { holdProgress, MAX_GAP, movement } from '@/lib/capture/liveGuidance';
 import { squarePhoto, discardShot } from '@/lib/capture/squarePhoto';
 import { nearEdge } from '@/lib/capture/protocol';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -125,11 +126,13 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const [ghost, setGhost] = useState(true);
   const [edgeIndex,setEdgeIndex]=useState(0);
+  const [layer,setLayer]=useState<Layer>('Mờ');
+  const lines=useReferenceLines(compact && ghost && layer==='Viền' ? previous : undefined);
   const [holding,setHolding]=useState(false);
   const sides=['trái','trên','phải','dưới'];
   const onStage = useSurface() === 'stage';
   const insets = useSafeAreaInsets();
-  const controlsHeight = previous ? 330 : 310;
+  const controlsHeight = previous ? 390 : 364;
   const cameraSide = compact && onStage
     ? Math.max(146, Math.min(winW - 8, winH - insets.top - insets.bottom - controlsHeight - Math.max(0, fontScale - 1) * 110 - (feedback ? 34 : 0)))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
@@ -137,7 +140,7 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
   const liveVisible = live && focused && active;
-  const tracker = useWoundTracker(liveVisible && ready && !busy, useAr ? 'ar' : 'camera', camera, view, shutter);
+  const tracker = useWoundTracker(liveVisible && ready && !busy, useAr ? 'ar' : 'camera', camera, view, shutter, guideIndex);
   const pushFrame = useRef(tracker.pushBase64Frame);
   useEffect(() => { pushFrame.current = tracker.pushBase64Frame; }, [tracker.pushBase64Frame]);
   const liveWound = tracker.tracked?.detection ?? null;
@@ -292,12 +295,25 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
   const farther = gate.allowed && distance != null && distance > RECOMMENDED_MAX_M;
   const edge = primaryPhoto && liveWound?.box && nearEdge(liveWound.box);
   const guidance = compact ? (edge ? 'Giữ trọn bờ vết thương trong khung' : farther ? 'Đưa máy lại gần nếu vẫn lấy đủ bờ' : instruction) : gate.allowed && !liveWound?.found ? 'Chụp rồi khoanh thủ công.' : instruction;
-  const count=tracker.preview && now-tracker.preview.at<2000 ? tracker.preview.count : null;
+  const clock=Math.max(now,tracker.guide?.at ?? 0);
+  const chart=tracker.preview && clock-tracker.preview.at<1400 ? tracker.preview : null;
+  const count=chart?.count ?? null;
+  const sample=tracker.guide && clock-tracker.guide.at<=MAX_GAP ? tracker.guide : null;
+  const move=movement(!!needTwo,guideIndex ?? 0,edgeIndex);
+  const missing=count!==null && count<(needTwo?2:1);
+  const warning=sample?.hint || chart?.hint;
+  const progress=allowed && !busy && !holding && !missing && !warning ? holdProgress(sample,clock) : 0;
+  const message=holding ? 'Thả tay để quay lại camera' :
+    warning || (missing ? 'Lấy rõ cả 4 góc mỗi tem.' :
+    layer==='Viền' && ghost && previous && lines==='' ? 'Không rõ viền. Đang dùng ảnh mờ.' :
+    progress===1 ? 'Khung hình ổn định' : 'Giữ yên khi đã căn khung');
+  const tip=previous && move && ghost && guidance===instruction
+    ? (guideIndex===4?'Lấy bờ cuối, giữ vùng chung':'Dịch '+move+', giữ vùng chung') : guidance;
   const stampHint=count===null ? 'Kiểm tra tem khi chụp' : !count ? 'Chưa thấy tem' : needTwo && count<2 ? 'Mới thấy 1/2 tem' : `Thấy ${count} tem`;
   const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       {direction && allowed && guidance === instruction && <Ionicons name={direction} size={22} color={K.text} />}
-      <Text testID="huong-dan-chup" style={{ flexShrink: 1, fontSize: T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : guidance}</Text>
+      <Text testID="huong-dan-chup" style={{ flexShrink: 1, fontSize: T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{compact && !allowed ? statusText : tip}</Text>
       {compact && guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
     </View>
     {!compact && <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>}
@@ -318,34 +334,38 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
-      {compact && previous && ghost && liveVisible && view.width>0 && <View pointerEvents="none"
-        testID="vung-chong-lan" style={{position:'absolute',overflow:'hidden',
-          left:edgeIndex===2 && !holding?undefined:0, top:edgeIndex===3 && !holding?undefined:0,
-          right:0,bottom:0,width:holding || edgeIndex%2?view.width:view.width*0.24,
-          height:holding || !(edgeIndex%2)?view.height:view.height*0.24}}>
-        <Image source={{uri:previous}} contentFit="cover" style={{position:'absolute',
-          left:edgeIndex===0&&!holding?-view.width*0.76:0, top:edgeIndex===1&&!holding?-view.height*0.76:0,
-          width:view.width,height:view.height,opacity:holding?0.75:0.33}}/>
-      </View>}
+      {compact && previous && ghost && liveVisible && view.width>0 &&
+        <ReferenceBand uri={previous} edge={edgeIndex} side={view.width} holding={holding} layer={layer} lines={lines}/>}
+      {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
+        <LiveGuide side={view.width} split={!!needTwo} index={allowed && guidance===instruction && (!previous || ghost) ? guideIndex : 0}
+          edge={edgeIndex} progress={progress} preview={chart && sample && sample.since<=chart.at ? chart : null}/>}
     </View>
     {compact && liveVisible && onStage && <>
       {instructionText}
-      <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:space.s,gap:space.xs}}>
-        <View style={{flex:1,gap:space.xxs,flexDirection:previous?'column':'row',flexWrap:'wrap',justifyContent:'space-between'}}>
+      {allowed && guideIndex!==undefined &&
+        <Text testID="goi-y-khung" style={{fontSize:T.small,textAlign:'center',color:warning || missing ? K.amber : K.textSoft}}>{message}</Text>}
+      <View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',paddingHorizontal:space.s,gap:space.xs}}>
+        <View style={{flexGrow:1,flexBasis:previous?104:0,gap:space.xxs,flexDirection:previous?'column':'row',flexWrap:'wrap',justifyContent:'space-between'}}>
           <Text testID="tem-xem-truoc" style={{fontSize:T.small,color:count!==null && count<(needTwo?2:1)?K.amber:K.textSoft}}>{stampHint}</Text>
           <Text testID="khoang-cach-chup" style={{fontSize:T.small,color:farther?K.amber:K.textSoft}}>
             {distance != null ? `${Math.round(distance*1000)/10} cm · Gợi ý ${CAPTURE_DISTANCE}` : `Gợi ý ${CAPTURE_DISTANCE}`}
           </Text>
         </View>
         {previous && <>
+          {ghost && <Pressable accessibilityRole="button" accessibilityLabel={'Đổi lớp ảnh trước, đang dùng '+layer}
+            onPress={()=>setLayer(v=>v==='Mờ'?'Đậm':v==='Đậm'?'Viền':'Mờ')}
+            style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
+            <Ionicons name="layers-outline" size={22} color={K.primary}/>
+            <Text style={{color:K.primary,fontSize:T.caption}}>{layer}</Text>
+          </Pressable>}
           {ghost && <Pressable accessibilityRole="button" accessibilityLabel={'Đổi cạnh ảnh trước, đang ở cạnh '+sides[edgeIndex]}
             onPress={()=>setEdgeIndex(i=>(i+1)%4)} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
-            <Ionicons name={(['arrow-back','arrow-up','arrow-forward','arrow-down'] as const)[edgeIndex]} size={22} color={K.primary}/>
+            <Ionicons name="repeat-outline" size={22} color={K.primary}/>
             <Text style={{color:K.primary,fontSize:T.caption}}>Đổi cạnh</Text>
           </Pressable>}
           <Pressable accessibilityRole="button" accessibilityLabel={ghost?'Ẩn ảnh trước':'Hiện ảnh trước'}
             accessibilityHint="Nhấn giữ để xem toàn bộ ảnh trước" onLongPress={()=>{if(ghost)setHolding(true);}}
-            onPressOut={()=>setHolding(false)} onPress={()=>setGhost(v=>!v)}
+            onPressOut={()=>setHolding(false)} onPress={()=>{setHolding(false);setGhost(v=>!v);}}
             style={{minHeight:44,minWidth:44,paddingHorizontal:space.s,alignItems:'center',justifyContent:'center'}}>
             <Ionicons name={ghost?'eye-off-outline':'eye-outline'} size={22} color={K.primary}/>
             <Text style={{color:K.primary,fontSize:T.caption}}>{ghost?'Ẩn ảnh':'Hiện ảnh'}</Text>
