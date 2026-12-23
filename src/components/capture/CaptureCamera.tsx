@@ -1,5 +1,6 @@
 import { ShotGuide } from './ShotGuide';
-import { LiveGuide, ReferenceBand } from './LiveGuide';
+import { cameraPrompt, stampText } from './cameraPrompt';
+import { FrameComparison, LiveGuide, ReferenceBand } from './LiveGuide';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -87,7 +88,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const {camera,arCamera,focusPoint,onCameraReady,onCameraError,onTracking,onARError,setView}=controller.bindings;
   const {start,take,switchCamera,dispatch}=controller.actions;
   const {uri:previous,visible:ghost,edge:edgeIndex,holding,layerLabel:layer,edgeLabel}=reference;
-  const {tip,warning,message,progress,ar:{distanceM:distance,farther},stamps:{label:stampHint,missing}}=guidance;
+  const {tip,progress,ar:{distanceM:distance,farther},stamps,stability}=guidance;
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const insets = useSafeAreaInsets();
@@ -96,14 +97,17 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Keep a stable minimum across live messages and reserve extra space for wrapping.
   const [panelHeight, setPanelHeight] = useState(0);
   const extraPanel = Math.max(0, panelHeight - 126);
-  const controlsHeight = 358 + Math.max(Math.max(0, fontScale - 1) * 200,
-    extraPanel > 0 ? extraPanel + space.xl : 0);
+  const controlsHeight = 372 + Math.max(Math.max(0, fontScale - 1) * 200,
+    extraPanel + (extraPanel > 0 || fontScale > 1 ? space.xl : 0));
   const shutterDisabled = live ? !canTake : busy || opening;
-  const stampStatus = guidance.stamps.status;
+  const prompt = cameraPrompt(controller);
+  const stampStatus = stamps.status;
+  const steady = stability === 'steady';
+  const showComparison = winH - insets.top - insets.bottom - winW > 432 && fontScale <= 1.15;
   const stampColor = stampStatus === 'detected' ? stage.green
     : stampStatus === 'unknown' ? stage.textSoft : stage.amber;
   const cameraSide = compact && onStage
-    ? Math.max(146, Math.min(winW - 8, winH - insets.top - insets.bottom - controlsHeight - (feedback ? 34 : 0)))
+    ? Math.max(138, Math.min(winW - 8, winH - insets.top - insets.bottom - controlsHeight - (feedback ? 34 : 0)))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
 
   const K = useInk();
@@ -123,7 +127,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
         style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: stage.text,
           opacity: pressed || shutterDisabled ? 0.5 : 1, alignItems: 'center', justifyContent: 'center' })}>
         <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
-          {busy || opening ? <ActivityIndicator color={stage.bg} /> : !live ? <Ionicons name="camera" size={28} color={stage.bg} /> : null}
+          {busy || opening ? <ActivityIndicator color={stage.bg} /> : !live ? <Ionicons name="camera" size={28} color={stage.bg} />
+            : shutterDisabled ? <Ionicons name="lock-closed" size={22} color={stage.bg} /> : null}
         </View>
       </ActionPressable>,
     });
@@ -136,10 +141,12 @@ export function CaptureCamera(props: CaptureCameraProps) {
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
-  const instruction = !compact ? tip : busy ? 'Đang xử lý ảnh…'
-    : !allowed ? statusText : tip;
+  const instruction = compact ? prompt.action : tip;
+  const detailColor = prompt.tone === 'positive' ? stage.green
+    : prompt.tone === 'attention' ? stage.amber : stage.textSoft;
   const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      {compact && prompt.tone === 'attention' && <Ionicons name="alert-circle" size={20} color={stage.amber} />}
       {direction && allowed && !guidance.correction && <Ionicons name={direction} size={22} color={K.text} />}
       <Text testID="huong-dan-chup" accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: compact ? T.titleM : T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>
     </View>
@@ -162,34 +169,39 @@ export function CaptureCamera(props: CaptureCameraProps) {
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
       {compact && previous && ghost && liveVisible && view.width>0 &&
-        <ReferenceBand uri={previous} side={view.width} reference={reference}/>}
+        <ReferenceBand uri={previous} side={view.width} reference={reference} overlap={guidance.overlap}/>}
       {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
-        <LiveGuide side={view.width} split={guidance.mode === 'sections'} move={guidance.move}
+        <LiveGuide side={view.width} split={guidance.mode === 'sections'} move={prompt.showDirection ? guidance.move : null}
           edge={edgeIndex} progress={progress} stability={guidance.stability} preview={guidance.stamps.overlay}/>}
     </View>
     {compact && liveVisible && onStage && <View style={{ gap: space.xs }}
       onLayout={({ nativeEvent }) => {
-        if (allowed && !busy && !holding && !warning && !missing && !guidance.correction) {
-          setPanelHeight(Math.ceil(nativeEvent.layout.height));
+        if (allowed && !busy && !holding) {
+          const height = Math.ceil(nativeEvent.layout.height);
+          setPanelHeight(old => Math.max(old, height));
         }
       }}>
       <View style={{ paddingHorizontal: space.s, gap: space.xs, alignItems: 'center' }}>
         {instructionText}
-        {allowed && !busy && guideIndex !== undefined &&
-          <Text testID="goi-y-khung" style={{ fontSize: T.small, textAlign: 'center',
-            color: warning || missing || reference.status === 'fallback' ? stage.amber : stage.textSoft }}>
-            {message}
+        {!busy && guideIndex !== undefined &&
+          <Text testID="goi-y-khung" style={{ minHeight: T.titleL, fontSize: T.small, textAlign: 'center', color: detailColor }}>
+            {prompt.detail || (canTake && steady && prompt.tone === 'neutral' ? 'Có thể bấm chụp' : '')}
           </Text>}
         {!busy && <View accessibilityElementsHidden={holding} importantForAccessibility={holding ? 'no-hide-descendants' : 'auto'} style={{ opacity: holding ? 0 : 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center',
-          alignItems: 'center', columnGap: space.l, rowGap: space.xxs }}>
+          alignItems: 'center', columnGap: space.s, rowGap: space.xxs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <Ionicons name={stampStatus === 'detected' ? 'checkmark-circle' : stampStatus === 'unknown' ? 'scan-outline' : 'alert-circle'}
               size={18} color={stampColor} />
-            <Text testID="tem-xem-truoc" style={{ fontSize: T.small, color: stampColor }}>{stampHint}</Text>
+            <Text testID="tem-xem-truoc" style={{ fontSize: T.small, color: stampColor }}>{stampText(stamps)}</Text>
           </View>
-          <Text testID="khoang-cach-chup" style={{ fontSize: T.small, color: farther ? stage.amber : stage.textSoft }}>
-            {distance != null ? `${Math.round(distance*1000)/10} cm · Gợi ý ${CAPTURE_DISTANCE}` : `Gợi ý ${CAPTURE_DISTANCE}`}
-          </Text>
+          {stability !== 'unknown' && stability !== 'paused' &&
+            <Text testID="do-on-dinh" style={{ fontSize: T.small, color: steady ? stage.marker : stage.textSoft }}>
+              {steady ? 'Ổn định' : 'Chưa ổn định'}
+            </Text>}
+          {(distance !== null || showComparison) &&
+            <Text testID="khoang-cach-chup" style={{ fontSize: T.caption, color: farther ? stage.amber : stage.textSoft }}>
+              {distance !== null ? `${Math.round(distance*1000)/10} cm` : `Gợi ý ${CAPTURE_DISTANCE}`}
+            </Text>}
         </View>}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-evenly',
@@ -215,12 +227,16 @@ export function CaptureCamera(props: CaptureCameraProps) {
         </>}
       </View>
     </View>}
+    {compact && liveVisible && onStage && showComparison && !busy && !holding && allowed && !guidance.correction && !guidance.warning && !stamps.missing &&
+      <View style={{ minHeight: 60, justifyContent: 'center' }}>
+        <FrameComparison guide={guidance} />
+      </View>}
     {onStage && !compact ? instructionText : null}
     {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
     {onStage ? shootRow : null}
     {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Camera thường không đo khoảng cách.'}`}</Muted>}
     {!compact && live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
-    {error ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
+    {error && (!compact || !liveVisible || !allowed) ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start() }} /> : null}
     {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     {onStage ? null : shootRow}
