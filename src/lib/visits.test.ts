@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
-const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
+const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', measureMethod: 'Thước giấy', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
 
 // F1: ba lần khám 10, 8, 6 cm².
@@ -272,4 +272,17 @@ console.log('visits: đạt');
   assert.equal(compareText(areaStats(visits).first!), 'Phương pháp đo khác hoặc chưa rõ');
   assert.equal(compareText(areaStats(visits).previous!), 'Giảm 25%');
   assert.equal(cardArea(visits.slice(0,2)).change?.kind,'insufficient');
+}
+
+// Phương pháp chưa rõ không cho phép suy ra % thay đổi, kể cả khi cả hai đều thiếu.
+{
+  const missing = three.map(i => ({ ...i, measureMethod: undefined }));
+  const visits = woundVisits('w', missing, evs);
+  assert.equal(visitSummary(visits).previous.kind, 'insufficient');
+  assert.equal(cardArea(visits).change?.kind, 'insufficient');
+  assert.equal(areaStats(visits).first?.kind, 'insufficient');
+  const verified = woundVisits('w', [three[0], { ...three[1],
+    verification: { referenceMethod: ' Thước  GIẤY ', referenceAreaCm2: 7 } }], []);
+  assert.equal(verified[1].areaCm2, 7);
+  assert.equal(compareText(visitSummary(verified).previous), 'Giảm 30%');
 }

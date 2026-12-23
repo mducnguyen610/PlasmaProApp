@@ -16,7 +16,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { visitPhoto, confirmedArea, indepArea, visitTime, woundVisits } from '@/lib/visits';
+import { visitPhoto, confirmedArea, indepArea, methodOfArea, methodWarning, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -112,13 +112,12 @@ export default function Compare() {
   // Lớp nhãn, hướng đầu và phương pháp đo là thông tin chuyên môn, chỉ hiện với bác sĩ.
   const doctor = me?.role === 'doctor';
   // 15/12/2026: chỉ số đo bác sĩ đã xác nhận (confirmedArea); số AI/AR chưa xác nhận không dùng để so.
-  const areaOf = (im: typeof A) => im.status === 'excluded' || im.setRole === 'supporting' || im.replacedBy
+  const areaOf = (im: typeof A) => im.unavailableAreaReason || im.status === 'excluded' || im.setRole === 'supporting' || im.replacedBy
     ? null : im.frameFit === 'beyond' ? indepArea(im) : confirmedArea(im);
   const areaA = areaOf(A), areaB = areaOf(B);
   const diff = !same && areaA !== null && areaB !== null ? areaB - areaA : null;
   // P0 DS-05: chỉ nêu điều đọc được từ dữ liệu, không đổi cách tính chênh lệch.
-  const methodOf = (i: typeof A) => (i.frameFit === 'beyond' ? i.independentArea?.method : i.measureMethod)?.trim() || null;
-  const methodsDiffer = diff !== null && methodOf(A) !== methodOf(B);
+  const warning = diff !== null ? methodWarning(methodOfArea(A),methodOfArea(B)) : null;
   const dateKnown = (i: typeof A) => i.capture?.sourceDateKnown !== false;
   const reversed = !same && dateKnown(A) && dateKnown(B) && A.captureDate > B.captureDate;
   const gapDays = !same && dateKnown(A) && dateKnown(B) ? daysBetween(A.captureDate, B.captureDate) : null;
@@ -151,7 +150,7 @@ export default function Compare() {
       {/* Stage 9A (bố cục riêng B08): kết quả so sánh (chênh lệch, số ngày) lên đầu, ngay dưới ngữ cảnh; các cảnh báo đọc số
           (đảo thứ tự, khác phương pháp) đặt ngay trên kết quả. Hai ảnh và thông tin từng ảnh ở dưới. Cách tính và câu chữ giữ nguyên. */}
       {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${fmtDate(A.captureDate)}) chụp sau ảnh "Sau" (${fmtDate(B.captureDate)}). Chênh lệch bên dưới đang tính ngược thời gian.`}</Notice>}
-      {methodsDiffer && <Notice icon="alert-circle-outline">{`Hai số đo dùng phương pháp khác nhau (${methodOf(A) ?? 'chưa ghi'} và ${methodOf(B) ?? 'chưa ghi'}). Chênh lệch có thể do cách đo.`}</Notice>}
+      {warning && <Notice icon="alert-circle-outline">{warning}</Notice>}
       <Card hero style={{ gap: 6 }} testID="b08-ket-qua">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
         <Text style={{ flex: 1, fontWeight: '700', color: same || diff === null ? C.text : C.navy, fontSize: same || diff === null ? T.body : T.titleM }}>
@@ -186,7 +185,7 @@ export default function Compare() {
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
               <Text style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
-              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOf(im) ?? 'chưa ghi'}`}</Muted>}
+              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOfArea(im)?.trim() || 'chưa ghi'}`}</Muted>}
               {doctor && areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>

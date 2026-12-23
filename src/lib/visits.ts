@@ -5,8 +5,8 @@
  * Ảnh bệnh nhân gửi và phiếu nháp không tạo mốc trên biểu đồ.
  */
 
-type VImg = { measureMethod?: string; verification?: {referenceMethod: string|null}; stampReview?: { accepted: boolean; areaCm2: number }; stamp?: { invalidatedAt?: string }; stampEstimate?: { areaCm2: number | null }; id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; capturedAt?: string; captureSetId?: string; setSeq?: number; visitId?: string; capture?: { sourceDateKnown?: boolean; capturedAt?: string | null }; independentArea?: { areaCm2: number; method: string } };
-type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string; criteria?: { captureSetId?: string | null } };
+type VImg = { measureMethod?: string; verification?: {referenceAreaCm2?: number | null; referenceMethod: string|null}; stampReview?: { accepted: boolean; areaCm2: number }; stamp?: { invalidatedAt?: string }; stampEstimate?: { areaCm2: number | null }; id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; capturedAt?: string; captureSetId?: string; setSeq?: number; visitId?: string; capture?: { sourceDateKnown?: boolean; capturedAt?: string | null }; independentArea?: { areaCm2: number; method: string } };
+type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string; criteria?: { areaMethod?: string; captureSetId?: string | null } };
 /** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
 export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
 
@@ -38,10 +38,12 @@ const vn = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toIS
 export const visitTime = (iso: string) => vn(iso).slice(11, 16);
 
 /** Diện tích đã xác nhận của một ảnh: chỉ ảnh bác sĩ đã gán số đo. */
-export function confirmedArea(im: Pick<VImg, 'status' | 'areaCm2' | 'frameFit' | 'stampReview' | 'stamp' | 'stampEstimate'>): number | null {
+export function confirmedArea(im: Pick<VImg, 'status' | 'verification' | 'areaCm2' | 'frameFit' | 'stampReview' | 'stamp' | 'stampEstimate'>): number | null {
   if (im.frameFit && im.frameFit !== 'within') return null;
   if (im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2) return im.stampReview.areaCm2;
-  return im.status === 'labeled' && im.areaCm2 !== null && Number.isFinite(im.areaCm2) ? im.areaCm2 : null;
+  if (im.status === 'excluded') return null;
+  const area = im.verification ? im.verification.referenceAreaCm2 : im.status === 'labeled' ? im.areaCm2 : null;
+  return area != null && Number.isFinite(area) && area >= 0 ? area : null;
 }
 
 /** Số đo độc lập kèm ảnh (ảnh một phần), hoặc null. */
@@ -120,7 +122,7 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
       return e.areaCm2 !== null && Number.isFinite(e.areaCm2) && (!rep || e.imageId === rep.id);
     });
     const areaFrom = measured ? { kind: 'image' as const, id: measured.id } : independent ? { kind: 'measurement' as const, id: independent.id } : evArea ? { kind: 'evaluation' as const, id: evArea.id } : null;
-    const areaMethod = measured || independent ? methodOfArea(measured ?? independent!) : evArea ? 'Phiếu đánh giá' : undefined;
+    const areaMethod = measured || independent ? methodOfArea(measured ?? independent!) : evArea?.criteria?.areaMethod;
     const r = recOf.get(key);
     return {
       key, woundId, date: dateOf(key, g),
@@ -211,11 +213,18 @@ export function methodOfArea(im: VImg): string | undefined {
   if (im.frameFit === 'beyond' && im.independentArea) return 'Đo độc lập · ' + im.independentArea.method;
   if (im.stampReview?.accepted && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2) return 'Đo theo tem';
   if (im.independentArea && confirmedArea(im) === null) return 'Đo độc lập · ' + im.independentArea.method;
-  return im.verification?.referenceMethod || im.measureMethod || undefined;
+  return (im.verification ? im.verification.referenceMethod : im.measureMethod) || undefined;
+}
+
+// Dùng cùng cách đối chiếu trên phiếu và màn so sánh ảnh.
+export function methodWarning(before?: string | null, current?: string | null) {
+  const key = (s?: string | null) => s?.trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!key(before) || !key(current)) return 'Thiếu thông tin phương pháp đo. Chưa thể đối chiếu hai số đo.';
+  return key(before) === key(current) ? null : 'Hai lần dùng phương pháp đo khác nhau. Chênh lệch có thể do cách đo.';
 }
 
 function compareVisits(current: Visit, base: Visit): CompareLine {
-  if (current.areaCm2 != null && base.areaCm2 != null && current.areaMethod !== base.areaMethod)
+  if (current.areaCm2 != null && base.areaCm2 != null && methodWarning(base.areaMethod, current.areaMethod))
     return {kind:'insufficient', methodMismatch:true};
   return compareArea(current.areaCm2, base.areaCm2);
 }

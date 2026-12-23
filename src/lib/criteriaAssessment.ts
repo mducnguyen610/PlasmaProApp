@@ -29,7 +29,7 @@ import { calibrationOf, segmentCm } from './photoMarks.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { REGION_TISSUES, tissueState, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { compareArea, methodOfArea } from './visits.ts';
+import { compareArea, methodOfArea, methodWarning } from './visits.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
@@ -459,7 +459,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   if ((rec.captureSetId && rec.captureSetId !== source?.id) || (original && original !== source?.id))
     fail('Ảnh đại diện không khớp bộ ảnh của phiếu. Mở lại bộ ảnh để tiếp tục.');
   if (source && rec.visitId !== source.visitId) fail('Lần khám của phiếu không khớp bộ ảnh.');
-  const hasPrevious = !!previousOf(d, wound.id, image, ctx.now).evaluation;
+  const hasPrevious = !!previousOf(d, wound.id, image, ctx.now, rec.visitId).evaluation;
   const comp = compositionOf(image);
   const ectx = { image, hasPrevious, comp, today: ctx.today, measureNow: measureVersionOf(image), tissueNow: tissueVersionOf(image) };
   const problems = draftProblems(cat, draft, ectx);
@@ -573,8 +573,9 @@ const evaluationAt = (e: Evaluation) => e.capturedAt ?? e.evaluatedAt ?? `${e.da
 export interface PreviousBaseline {
   /** Phiếu đã xác nhận gần nhất TRƯỚC mốc ảnh đang đánh giá (khác ảnh, khác lần khám). */
   evaluation: Evaluation | undefined;
-  /** Ảnh và diện tích lần trước, cùng một nguồn: ảnh và diện tích lưu trong phiếu đó; không có phiếu kèm ảnh thì ảnh cũ hơn (lần khám trước) có diện tích đã xác nhận. */
+  /** Ảnh và diện tích lần trước, cùng một nguồn: chỉ dùng ảnh độc lập khi chưa có phiếu trước. */
   image: WoundImage | undefined;
+  method?: string;
   area: number | null;
   at: string | null;
 }
@@ -583,35 +584,79 @@ export interface PreviousBaseline {
  * Chỉ lấy dữ liệu cùng vết, có thời điểm TRƯỚC ảnh đang đánh giá; bỏ cùng ảnh và ảnh khác trong cùng lần khám; không dùng kết quả mới hơn.
  * Không có ảnh: mốc là thời điểm hiện tại.
  */
-export function previousOf(d: Pick<AppData, 'evaluations' | 'images' | 'visits'>, woundId: string, image: WoundImage | undefined, now: string): PreviousBaseline {
+export function previousOf(
+  d: Pick<AppData, 'evaluations' | 'images' | 'visits' | 'captureSets'> & Partial<Pick<AppData,'wounds'>>,
+  woundId: string, image: WoundImage | undefined, now: string, visitId?: string | null,
+): PreviousBaseline {
   const visits = (d.visits ?? []) as Visits;
-  const bySet = new Map<string, string>();
-  for (const i of d.images) {
-    if (i.woundId !== woundId || !i.captureSetId || i.replacedBy || i.status === 'excluded') continue;
-    const at = imageAt(i, visits);
-    if (at && at < (bySet.get(i.captureSetId) ?? 'Z')) bySet.set(i.captureSetId, at);
-  }
-  const atImage = (i: WoundImage) => (i.captureSetId && bySet.get(i.captureSetId)) || imageAt(i, visits);
-  const anchor = image ? atImage(image) ?? now : now;
-  const visit = image?.visitId;
-  const imgOf = (id?: string) => (id ? d.images.find((i) => i.id === id && i.woundId === woundId) : undefined);
+  const patient = image?.patientId ?? d.wounds?.find(w => w.id === woundId)?.patientId;
+  const visit = image?.visitId ?? visitId;
   const otherVisit = (vid?: string) => !visit || !vid || vid !== visit;
-  // Mốc của một phiếu là thời điểm ảnh của phiếu (ảnh lần khám thường không có capturedAt); phiếu không ảnh thì giờ chụp hoặc giờ đánh giá.
-  const atOf = (e: Evaluation) => { const im = imgOf(e.imageId); return (im ? atImage(im) : null) ?? evaluationAt(e); };
-  const evs = d.evaluations.filter((e) => e.woundId === woundId && atOf(e) < anchor && e.imageId !== image?.id && otherVisit(e.visitId) && otherVisit(imgOf(e.imageId)?.visitId))
-    // Cùng mốc ảnh (ví dụ đánh giá lại cùng một ảnh): phiếu lưu sau cùng đứng trước.
-    .sort((a, b) => atOf(b).localeCompare(atOf(a)) || (b.evaluatedAt ?? '').localeCompare(a.evaluatedAt ?? ''));
-  const evaluation = evs[0];
-  const withImg = evs.find((e) => imgOf(e.imageId));
-  if (withImg) {
-    const im = imgOf(withImg.imageId)!;
-    // Diện tích ghi trên phiếu trước; phiếu cũ không ghi thì lấy diện tích đã xác nhận của chính ảnh đó (đo cùng lượt).
-    return { evaluation, image: im, area: withImg.areaCm2 ?? confirmedArea(im).value, at: atImage(im) ?? evaluationAt(withImg) };
+  const bySet = new Map<string,string>();
+  const images = new Map<string,WoundImage>();
+  for (const i of d.images) {
+    if (i.woundId !== woundId || (patient && i.patientId !== patient) || i.replacedBy ||
+        i.status === 'excluded' || setOf(d,i.captureSetId)?.status === 'replaced') continue;
+    if (i.captureSetId) {
+      const at = imageAt(i,visits);
+      if (at && at < (bySet.get(i.captureSetId) ?? 'Z')) bySet.set(i.captureSetId,at);
+    }
+    if (i.setRole !== 'supporting') images.set(i.id,i);
   }
-  const older = d.images.filter((i) => i.woundId === woundId && i.status !== 'excluded' && i.id !== image?.id && i.setRole !== 'supporting' && !i.replacedBy && otherVisit(i.visitId) && confirmedArea(i).value !== null)
-    .map((i) => ({ i, at: atImage(i) })).filter((x) => x.at !== null && x.at < anchor).sort((a, b) => b.at!.localeCompare(a.at!))[0];
-  return older ? { evaluation, image: older.i, area: confirmedArea(older.i).value, at: older.at } : { evaluation, image: undefined, area: null, at: null };
+  const atImage = (i: WoundImage) => (i.captureSetId && bySet.get(i.captureSetId)) || imageAt(i,visits);
+  const anchor = image ? atImage(image) ?? now : now;
+  const other = (im: WoundImage) => im.id !== image?.id && otherVisit(im.visitId) &&
+    (!image?.captureSetId || im.captureSetId !== image.captureSetId);
+  // Chọn một phiếu trước, rồi lấy ảnh, số đo và phương pháp của chính phiếu đó.
+  const candidates = d.evaluations.flatMap(e => {
+    if (e.woundId !== woundId || (patient && e.patientId && e.patientId !== patient) || !otherVisit(e.visitId)) return [];
+    const id = e.imageId ?? e.criteria?.imageId;
+    const im = id ? images.get(id) : undefined;
+    const setId = e.criteria?.captureSetId ?? im?.captureSetId;
+    const set = setOf(d,setId);
+    if ((setId && setId === image?.captureSetId) || set?.status === 'replaced' || set?.needsReconfirm ||
+        (set?.assessmentId && set.assessmentId !== e.id)) return [];
+    if (id && !im && d.images.some(i=>i.id===id)) return [];
+    if (im && (!other(im) || (e.visitId && im.visitId && e.visitId !== im.visitId) ||
+        (setId && im.captureSetId !== setId) || (set && set.representativeImageId !== im.id))) return [];
+    const at = (im && atImage(im)) ?? evaluationAt(e);
+    return at < anchor ? [{evaluation:e,image:im,at}] : [];
+  }).sort((a,b)=>b.at.localeCompare(a.at) ||
+    (b.evaluation.evaluatedAt ?? '').localeCompare(a.evaluation.evaluatedAt ?? ''));
+  const latest = candidates[0];
+  if (latest) {
+    const {evaluation:e,image:im} = latest;
+    const measured = confirmedArea(im).value;
+    // null là chưa đo. Chỉ phục hồi trường bị thiếu trong phiếu cũ.
+    const unchanged = !e.criteria?.measureVersion || e.criteria.measureVersion === measureVersionOf(im);
+    const area = e.areaCm2 === undefined ? (unchanged ? measured : null) : e.areaCm2;
+    const method = e.criteria?.areaMethod?.trim() ||
+      (e.snapshot?.referenceAreaCm2 === area ? e.snapshot?.referenceMethod?.trim() : undefined) ||
+      (im && area === measured && unchanged ? methodOfArea(im) : undefined);
+    return {...latest,area,method};
+  }
+  const older = [...images.values()].filter(i=>{
+    const set = setOf(d,i.captureSetId);
+    return other(i) && !set?.needsReconfirm && (!set || set.representativeImageId === i.id) &&
+      confirmedArea(i).value !== null;
+  })
+    .map(i=>({i,at:atImage(i)})).filter(x=>x.at && x.at < anchor).sort((a,b)=>b.at!.localeCompare(a.at!))[0];
+  return {evaluation:undefined,image:older?.i,area:confirmedArea(older?.i).value,
+    method:older ? methodOfArea(older.i) : undefined,at:older?.at ?? null};
 }
+
+export function courseComparison(prev: PreviousBaseline, image: WoundImage | undefined, at: string | null) {
+  const current = confirmedArea(image).value;
+  const method = image && current !== null ? methodOfArea(image) : undefined;
+  const base = prev.area;
+  const valid = !!prev.image && !!image && !!at && !!prev.at && prev.at < at &&
+    image.capture?.sourceDateKnown !== false && prev.image.capture?.sourceDateKnown !== false &&
+    base !== null && Number.isFinite(base) && base > 0 && current !== null && Number.isFinite(current) && current >= 0;
+  const warning = valid ? methodWarning(prev.method,method) : null;
+  const percent = valid && !warning ? ((current - base) / base) * 100 : null;
+  return {current,method,warning,percent};
+}
+
 /** Thay đổi diện tích so với lần trước: chỉ khi hai diện tích hợp lệ, diện tích trước lớn hơn 0 và biết hai thời điểm. */
 export function areaChange(prev: PreviousBaseline, now: number | null, nowAt: string | null) {
   return prev.at && nowAt ? compareArea(now, prev.area) : compareArea(null, null);

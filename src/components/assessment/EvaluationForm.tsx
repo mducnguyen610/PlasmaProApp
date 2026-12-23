@@ -1,11 +1,12 @@
-import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
+import { ExpandBadge, PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
+import { OverlayPhoto } from '@/components/OverlayPhoto';
+import { FullWoundPhoto } from '@/components/PhotoGallery';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import { AppState, Modal, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+
 
 import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentReport';
 import { AssessPhoto, CriterionField, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
@@ -23,7 +24,7 @@ import { Onset } from '@/components/Onset';
 import { readOnset, onsetText } from '@/lib/woundSites';
 import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
-  aiArea, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
+  aiArea, courseComparison, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
   resultText, reviewValues, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
 import { isHistoricalSource, assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
@@ -32,11 +33,11 @@ import {
 } from '@/lib/criteriaCatalog';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
-import { DEMO_ASSETS } from '@/lib/seed';
+
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import type { EvaluationDraftRecord, WoundImage } from '@/lib/types';
-import { imageSourceLine, woundImagesNewest } from '@/lib/woundImages';
+import { imageSourceLine, imageWhen, woundImagesNewest } from '@/lib/woundImages';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, radius, T } from '@/theme';
 
@@ -234,7 +235,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const tiered = isTiered(cat);
   const crit = (g: GroupCode) => (tiered ? tierCriteria(cat, g, 'core') : groupCriteria(cat, g));
   const pageOf = (g: GroupCode) => Math.max(0, pages.findIndex((x) => x.groups.includes(g)));
-  const prev = w ? previousOf(data, w.id, image, nowIso) : { evaluation: undefined, image: undefined, area: null, at: null };
+  const prev = w ? previousOf(data, w.id, image, nowIso, visit) : { evaluation: undefined, image: undefined, area: null, at: null };
   const prevEval = prev.evaluation;
   const hasPrevious = !!prevEval;
   const step = Math.min(Math.max(cd.step, 0), REVIEW);
@@ -767,23 +768,34 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         </View>, { 'sym-pain': '0 là không đau. 10 là đau nhất.', 'sym-infection': seen.length ? `Đã ghi ở bước trước\n${seen.join('\n')}` : null });
       }
       case 'course': {
-        const now = image ? linkedValue('measure.area', image).value : null;
         const nowAt = imageAt(image, records);
-        const ok = prev.at && nowAt && now !== null && prev.area !== null && prev.area > 0;
-        const raw = ok ? ((now! - prev.area!) / prev.area!) * 100 : null;
-        const changeText = raw === null ? 'Chưa đủ dữ liệu để tính thay đổi diện tích' : Math.abs(raw) < 0.05 ? 'Diện tích không đổi' : `Diện tích ${raw < 0 ? 'giảm' : 'tăng'} ${comma(Math.round(Math.abs(raw) * 10) / 10)}%`;
+        const {current,method,warning,percent} = courseComparison(prev,image,nowAt);
+        const changeText = percent === null ? 'Chưa đủ dữ liệu để tính thay đổi diện tích' :
+          percent === 0 ? 'Diện tích không đổi' :
+          `Diện tích ${percent < 0 ? 'giảm' : 'tăng'} ${Math.abs(percent) < 0.05 ? 'dưới 0,1' : comma(Math.round(Math.abs(percent)*10)/10)}%`;
+        const stacked = width < 360 || fontScale > 1.15;
         return <>
           <View onLayout={e => { cardY.current.course = e.nativeEvent.layout.y; }}>
           <Card testID="so-sanh-dien-bien" style={{ gap: 10 }}>
             <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến</Text>
-            {!hasPrevious && !prev.image ? <Text testID="lan-dau" style={{ color: C.textBody }}>Đây là lần đánh giá đầu tiên. Chưa đủ dữ liệu để so sánh.</Text> : !prev.image || !image ? <Text testID="lan-dau" style={{ color: C.textBody }}>Chưa có dữ liệu để so sánh.</Text> : <>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <CompareCol testID="so-sanh-truoc" title="Lần trước" image={prev.image} at={prev.at} area={prev.area} />
-                <CompareCol testID="so-sanh-nay" title="Hiện tại" image={image} at={nowAt} area={now} />
-              </View>
-              <Text testID="thay-doi-dien-tich" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{changeText}</Text>
-            </>}
-            {!hasPrevious && prev.image ? <Muted>Phiếu trước chưa có đủ thông tin để đánh giá tiến triển.</Muted> : null}
+            {!prev.image && !hasPrevious ? <Text testID="lan-dau" style={{color:C.textBody}}>Chưa có lần đánh giá trước để so sánh.</Text> :
+              !image ? <Muted>Chưa có ảnh của lần này để đối chiếu.</Muted> :
+              !prev.image ? <View testID="phieu-thieu-anh" style={{gap:4}}>
+                <Muted>Phiếu gần nhất{prev.at ? ' ngày '+fmtDate(vn(prev.at).slice(0,10)) : ''} không có ảnh để đối chiếu.</Muted>
+                {prev.area !== null && <Text style={{color:C.text}}>Diện tích trên phiếu {formatAreaDisplay(prev.area)}{prev.method ? ' · '+prev.method : ''}</Text>}
+              </View> : <>
+                {warning ? <Notice icon="alert-circle-outline">{warning}</Notice> :
+                  <Text testID="thay-doi-dien-tich" style={[{color:C.text,fontWeight:'700'},numeric]}>{changeText}</Text>}
+                <View style={{flexDirection:stacked?'column':'row',gap:12}}>
+                  <CompareCol testID="so-sanh-truoc" title={hasPrevious?'Lần trước':'Ảnh trước'} image={prev.image} at={prev.at}
+                    timed={!!imageWhen(prev.image,records).iso} area={prev.area} method={prev.method} stacked={stacked}/>
+                  <CompareCol testID="so-sanh-nay" title="Hiện tại" image={image} at={nowAt}
+                    timed={!!imageWhen(image,records).iso} area={current} method={method} stacked={stacked}/>
+                </View>
+                {!hasPrevious && <Muted>Ảnh trước có số đo nhưng chưa có phiếu đánh giá.</Muted>}
+                {(prev.image.frameFit==='beyond' || sectioned) && <Muted>Ảnh từng phần chỉ cho thấy một vùng. Số đo là diện tích toàn vết.</Muted>}
+                <Muted>Hai ảnh có thể khác tỷ lệ hiển thị. Chạm ảnh để phóng to.</Muted>
+              </>}
             {crit('course').map(c => <View key={c.id} {...track('course', c.id)}>{field(c)}</View>)}
           </Card></View>
         </>;
@@ -1033,24 +1045,33 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   );
 }
 
-/** Một cột so sánh: tiêu đề, ảnh cùng cỡ (chạm mở ảnh), ngày, diện tích. */
-function CompareCol({ title, image, at, area, testID }: { title: string; image: WoundImage; at: string | null; area: number | null; testID: string }) {
-  const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
-  const outline = image.label?.outline && image.label.outline.length >= 3 ? image.label.outline : null;
-  return <View testID={testID} style={{ flex: 1, gap: 4 }}>
-    <Text style={{ color: C.textBody, fontWeight: '600' }}>{title}</Text>
-    <Pressable onPress={() => router.push({ pathname: '/images/[id]', params: { id: image.id } })} accessibilityRole="imagebutton" accessibilityLabel={`${title}: ảnh ${image.id}, mở ảnh`}
-      style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
-      <Image source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" />
-      {outline ? <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-        <Polygon points={outline.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke="#FFFFFF" strokeWidth={0.008} strokeDasharray="0.02,0.012" />
-      </Svg> : null}
-    </Pressable>
-    <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{at ? `${fmtDate(vn(at).slice(0, 10))} · ${vn(at).slice(11, 16)}` : 'Không rõ ngày'}</Text>
-    <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{area !== null ? formatAreaDisplay(area) : 'Chưa đo'}</Text>
+// Dùng trình xem tại chỗ cho cả ảnh đã lưu và ảnh chưa có trong hồ sơ.
+function CompareCol({title,image,at,timed,area,method,testID,stacked}: {
+  title:string; image:WoundImage; at:string|null; timed:boolean; area:number|null;
+  method?:string; testID:string; stacked:boolean;
+}) {
+  const [box,setBox]=useState(0);
+  const [open,setOpen]=useState(false);
+  const date = at && image.capture?.sourceDateKnown !== false
+    ? fmtDate(vn(at).slice(0,10)) + (timed ? ' · '+vn(at).slice(11,16) : '') : 'Chưa rõ ngày chụp';
+  const available = !!image.uri || image.demoAsset != null;
+  const photo = {...image,tissue:undefined};
+  return <View testID={testID} style={{flex:stacked?undefined:1,minWidth:0,gap:4}}>
+    <Text style={{color:C.text,fontWeight:'700'}}>{title}</Text>
+    <Text style={[{color:C.textBody,fontSize:T.small},numeric]}>{date}</Text>
+    {available ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${title.toLowerCase()}, ${date}`}
+      onPress={()=>setOpen(true)} onLayout={e=>setBox(e.nativeEvent.layout.width)}
+      style={{width:'100%',aspectRatio:1,borderRadius:10,overflow:'hidden',justifyContent:'center',backgroundColor:C.photoPlaceholder}}>
+      {box>0 && <OverlayPhoto im={photo} width={box} maxHeight={box} overlay testID={testID+'-anh'}/>}
+      <ExpandBadge compact={!stacked}/>
+    </Pressable> : <Muted>Thiếu tệp ảnh</Muted>}
+    <Text style={[{color:C.text,fontWeight:'700',fontSize:T.titleM},numeric]}>{area!==null ? formatAreaDisplay(area) : 'Chưa đo'}</Text>
+    {area!==null && <Muted>{method || 'Chưa ghi phương pháp đo'}</Muted>}
+    {open && available && <Modal visible animationType="fade" onRequestClose={()=>setOpen(false)}>
+      <FullWoundPhoto image={photo} title={title+' · '+date} overlay close={()=>setOpen(false)}/>
+    </Modal>}
   </View>;
 }
-
 
 export type { Problem };
 
