@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG } from './criteriaCatalog.ts';
 import {
-  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
+  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, courseComparison, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
   newCriteriaDraft, previousOf, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
 } from './criteriaAssessment.ts';
 import type { AppData, WoundImage } from './types.ts';
@@ -261,6 +261,32 @@ pv = previousOf(hist, 'w-1', img_('C'), '2026-12-14T09:00:00.000Z');
 assert.equal(pv.evaluation?.id, 'EA');
 // Lưu chính thức dùng cùng mốc: ảnh lịch sử A không bị coi là có lần trước nhờ phiếu mới hơn.
 assert.equal(effective(DEFAULT_CATALOG.criteria.find((x) => x.id === 'course-progress')!, d0, { image: img_('A'), hasPrevious: !!previousOf(hist, 'w-1', img_('A'), now).evaluation }).value, 'insufficient');
+
+// Không ghép ảnh A vào phiếu gần hơn chỉ có số đo.
+const newer = { ...hist.evaluations[0], id: 'EN', visitId: 'V-N', imageId: undefined,
+  capturedAt: at('2026-12-06'), evaluatedAt: at('2026-12-06'), areaCm2: 4 };
+const withNewer = { ...hist, evaluations: [...hist.evaluations, newer] };
+const bPhoto = img_('B');
+const bTime = at('2026-12-08');
+const noPhoto = previousOf(withNewer, 'w-1', bPhoto, now);
+assert.deepEqual([noPhoto.evaluation?.id, noPhoto.image, noPhoto.area], ['EN', undefined, 4]);
+assert.equal(courseComparison(noPhoto, bPhoto, bTime).percent, null);
+assert.equal(previousOf(withNewer, 'w-1', undefined, bTime, 'V-N').evaluation?.id, 'EA');
+const prior = previousOf(hist, 'w-1', bPhoto, now);
+assert.equal(Math.round(courseComparison(prior, bPhoto, bTime).percent!), -12);
+const otherMethod = { ...bPhoto, verification: { ...bPhoto.verification!, referenceMethod: 'Phần mềm đo trên ảnh' } };
+const different = courseComparison(prior, otherMethod, bTime);
+assert.equal(different.percent, null);
+assert.match(different.warning!, /khác nhau/);
+const noMethod = { ...bPhoto, measureMethod: 'Thước giấy', verification: { ...bPhoto.verification!, referenceMethod: null } };
+assert.equal(courseComparison(prior, noMethod, bTime).percent, null);
+assert.equal(courseComparison({ ...prior, area: 0 }, bPhoto, bTime).percent, null);
+assert.equal(courseComparison(prior, bPhoto, null).percent, null);
+assert.equal(previousOf({ ...hist, evaluations: [{ ...hist.evaluations[0], areaCm2: null }] }, 'w-1', bPhoto, now).area, null);
+for (const change of [{ replacedBy: 'B' }, { patientId: 'p-2' }, { captureSetId: 'set-b' }]) {
+  const data = { ...hist, images: [{ ...img_('A'), ...change }, bPhoto] };
+  assert.equal(previousOf(data, 'w-1', { ...bPhoto, captureSetId: 'set-b' }, now).image, undefined);
+}
 
 // Hai lần lưu liên tiếp trong khi chưa có mã nháp. Lỗi giữa hàng đợi không làm mất lần sửa cuối.
 const writer = createDraftWriter(null);
