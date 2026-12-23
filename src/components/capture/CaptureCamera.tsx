@@ -86,7 +86,7 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
   onControls?: (controls: SetControls | null) => void;
   feedback: boolean;
 
-  onCaptured: (photo: CapturedPhoto) => void; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
+  onCaptured: (photo: CapturedPhoto) => void | Promise<void>; onCapabilities?: (c: DeviceCapabilities) => void; prefer?: 'camera' | 'library';
   /** 09/12/2026: một hướng dẫn chính, hiện trên khung camera. Không báo đã nhận diện nhãn hay tỷ lệ (mô-đun chưa trả các trạng thái này). */
   direction?: keyof typeof Ionicons.glyphMap;
   instruction?: string;
@@ -237,8 +237,9 @@ export function CaptureCamera({ onCaptured, feedback, onCapabilities, prefer, pr
       const { g, capturedAt } = out.value;
       const photo = await squarePhoto(out.value.photo);
       if (token !== generation.current || !mounted.current) { await discardShot(photo); return; }
-      generation.current++; setLive(false); setReady(false);
-      onCaptured({ ...photo, imageSource: 'live_camera', takenAt: capturedAt, sessionId: session.current, gate: gateRecord(g, capturedAt) });
+      // Giữ phiên camera và khóa nút chụp cho tới khi phân tích xong.
+      if (!compact) { generation.current++; setLive(false); setReady(false); }
+      await onCaptured({ ...photo, imageSource: 'live_camera', takenAt: capturedAt, sessionId: session.current, gate: gateRecord(g, capturedAt) });
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.'); }
     finally { if (mounted.current) setBusy(false); }
   };

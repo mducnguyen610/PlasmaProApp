@@ -12,7 +12,7 @@ import { visitTime } from './visits.ts';
 
 type WImg = {
   id: string; woundId: string; demoAsset?: number; source: string; status: string; visitId?: string; captureDate: string; uploadDate: string;
-  capturedAt?: string; setRole?: 'representative' | 'supporting'; capture?: { capturedAt: string | null; sourceDateKnown?: boolean }; send?: { lastTryAt?: string; sentAt?: string };
+  capturedAt?: string; captureSetId?: string; displayCover?: boolean; setRole?: 'representative' | 'supporting'; capture?: { capturedAt: string | null; sourceDateKnown?: boolean }; send?: { lastTryAt?: string; sentAt?: string };
 };
 type WVisit = { id: string; code: string; startedAt: string };
 
@@ -44,7 +44,10 @@ export function woundImagesNewest<I extends WImg>(images: I[], woundId: string, 
 export function coverImage<I extends WImg>(images: I[], woundId: string, visits: WVisit[] = []): I | undefined {
   // 16/12/2026: ảnh hỗ trợ của bộ ảnh không làm bìa; bìa của lần khám có bộ ảnh là ảnh đại diện.
   const list = woundImagesNewest(images, woundId, visits).filter((i) => i.setRole !== 'supporting');
-  return list.find((i) => imageWhen(i, visits).kind === 'captured') ?? list[0];
+  const source = list.find((i) => imageWhen(i, visits).kind === 'captured') ?? list[0];
+  if (!source?.captureSetId) return source;
+  return images.find(i => i.woundId === woundId && i.captureSetId === source.captureSetId &&
+    i.displayCover && i.status !== 'excluded') ?? source;
 }
 
 /** Dòng nguồn và thời gian dưới ảnh: "Ảnh lần khám · 08/12/2026 · 15:00 · LK03", "Bệnh nhân tự chụp · 09/12/2026 · 08:00". */

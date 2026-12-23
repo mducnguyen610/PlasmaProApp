@@ -15,7 +15,10 @@ import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
 import { BottomActionBar, boxText, Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
-import { SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
+import { CausePicker } from './AssessmentForm';
+import { Onset } from '@/components/Onset';
+import { parseOnset, onsetText } from '@/lib/woundSites';
+import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
   aiArea, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
   resultText, reviewValues, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
@@ -61,6 +64,7 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 export interface PendingAssessment {
   preview: import('@/lib/captureRecord').CaptureRecordResult;
   criteria?: CriteriaDraft;
+  completeWound?: boolean;
   unmeasured?: boolean;
   persist: (criteria: CriteriaDraft) => Promise<string>;
   finish: () => Promise<{ evaluationId: string }>;
@@ -134,6 +138,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [cd, setCd] = useState<CriteriaDraft>(() => {
     const { entries, ...rest } = init.cd;
     const clean = { ...rest, entries:{...entries} };
+    if (pending?.completeWound) clean.newWound ??= { cause: {}, onset: '' };
     delete clean.followUp;
     delete clean.reviewDate;
     if (pending?.unmeasured) clean.entries['size-area'] = {status:'unable',value:null};
@@ -203,6 +208,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const measureNow = measureVersionOf(image), tissueNow = tissueVersionOf(image);
   const problems = draftProblems(cat, cd, { ...ctx, today, measureNow, tissueNow });
   // Đoạn cam "còn thiếu" chỉ khi đang ở Xem lại hoặc sau khi bấm Xác nhận; khi đang nhập không báo hàng loạt.
+  const intake = pending?.completeWound ? cd.newWound : undefined;
+  const onset = parseOnset(intake?.onset ?? '', today);
+  const intakeError = intake ? causeProblem(intake.cause) ?? onset.error : null;
+  if (intakeError) problems.unshift({ group: pages[0].groups[0], criterionId: null, message: intakeError });
   const warn = showErrors || step === REVIEW;
   const marks: StepMark[] = pages.map((pg, i) => {
     const miss = problems.some((x) => pg.groups.includes(x.group));
@@ -789,6 +798,17 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
+      {step === 0 && intake && <Card>
+        <Text style={{color:C.text,fontWeight:'700'}}>Thông tin vết thương mới</Text>
+        <CausePicker value={intake.cause} onChange={cause => setCd({...cd, newWound:{...intake,cause}})} />
+        <Onset onset={intake.onset} setOnset={value => setCd({...cd,newWound:{...intake,onset:value}})} />
+        {warn && intakeError && <Text accessibilityRole="alert" style={{color:C.red}}>{intakeError}</Text>}
+      </Card>}
+      {step === REVIEW && intake && <Card>
+        <Muted>{intakeError ?? causeText({group:intake.cause.group!, subtype:intake.cause.subtype ?? null, confirmation:intake.cause.confirmation!})}</Muted>
+        <Muted>{`Thời điểm xuất hiện · ${onsetText(onset.value ?? undefined)}`}</Muted>
+        <TextLink label="Sửa thông tin vết thương" onPress={() => void goTo(0)} />
+      </Card>}
       {step === REVIEW ? review() : stepBody()}
       {page && problems.some((x) => page.groups.includes(x.group)) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
       <Sheet visible={photoOpen} title="Ảnh đánh giá" onClose={() => setPhotoOpen(false)}>

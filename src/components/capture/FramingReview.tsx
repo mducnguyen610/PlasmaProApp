@@ -7,6 +7,7 @@ import { ManualStampEditor } from './ManualStampEditor';
 import { Text } from '@/components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
+import { CheckRow } from './CheckRow';
 import { PartPair } from './CoverageReview';
 import type { CaptureShot } from '@/lib/types';
 import { distinct, framingProblem, requiredStamps } from '@/lib/capture/protocol';
@@ -74,12 +75,13 @@ const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4)
 export function FramingReview({ similarIndex = -1, uri, width, height, mode, candidates, detailed, accept, retake, adjacent, position = 0, replacing }: {
   adjacent?: {shot:CaptureShot; index:number}[]; similarIndex?: number; position?: number; replacing?: boolean;
   uri: string; width: number; height: number; mode: Framing['mode']; candidates: Quad[]; detailed?: boolean;
-  accept: (framing: Framing) => void; retake?: () => void;
+  accept: (framing: Framing, overlap?: boolean) => void; retake?: () => void;
 }) {
   const count = requiredStamps(mode);
   const [quads,setQuads] = useState<Quad[]>(()=>candidates.slice(0,count).map(q=>orderCorners(q,width,height)));
   const [index, setIndex] = useState<number | null>(null);
   const [points,setPoints] = useState<Point[]>([]);
+  const [overlap, setOverlap] = useState(false);
   const [side,setSide] = useState(0);
   const begin = (i: number, all = quads) => { setPoints(all[i] ?? []); setIndex(i); };
   if (index !== null) {
@@ -113,6 +115,8 @@ export function FramingReview({ similarIndex = -1, uri, width, height, mode, can
         <PartPair first={neighbor.index<position?neighbor.shot:part} second={neighbor.index<position?part:neighbor.shot} index={Math.min(position,neighbor.index)} />
         {adjacent && adjacent.length>1 && <Button variant="secondary" label={side?'So với phần trước':'So với phần sau'} onPress={()=>setSide(side?0:1)}/>}
       </>}
+      {neighbor && parts && !replacing && <CheckRow label={`Phần ${position} và ${position+1} có vùng chung`}
+        on={overlap} onPress={() => setOverlap(!overlap)} />}
       {!neighbor && <SectionTitle>{detailed?'Ảnh đại diện':parts?`Phần ${position+1}/5`:`Ảnh ${position+1}/5`}</SectionTitle>}
       {similarIndex>=0 && <Text accessibilityRole="alert" testID="anh-tuong-tu" style={{color:stage.amber,fontWeight:'600'}}>
         {parts ? `Ảnh gần giống phần ${similarIndex+1}. Kiểm tra đã lấy thêm vùng mới.` : `Ảnh gần giống ảnh ${similarIndex+1}. Kiểm tra lại góc chụp.`}
@@ -132,7 +136,7 @@ export function FramingReview({ similarIndex = -1, uri, width, height, mode, can
     <BottomActionBar>
       {retake && <Button variant="secondary" label="Chụp lại" onPress={retake}/>}
       {problem ? <Button label="Xác định tem thủ công" onPress={()=>begin(0)}/> :
-        <Button label={action} onPress={()=>accept(framing)} />}
+        <Button label={action} onPress={()=>accept(framing, overlap)} />}
     </BottomActionBar>
   </>;
 }

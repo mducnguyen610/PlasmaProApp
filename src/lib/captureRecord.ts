@@ -178,12 +178,12 @@ export interface CaptureRecordInput {
   replaces?: string;
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
-  review?: { accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
+  review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
   /**
    * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
-  set?: { id: string; coverageConfirmed?: boolean; checkedPairs?: string[]; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
+  set?: { id: string; coverSeq?: number; coverageConfirmed?: boolean; checkedPairs?: string[]; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
@@ -392,6 +392,11 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
       ...(visitId ? { visitId } : {}), captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
     }));
+    if (st.coverSeq !== undefined) {
+      const cover = [image, ...supporting].find(i => i.setSeq === st.coverSeq);
+      if (!cover) fail('Ảnh bìa không thuộc bộ ảnh.');
+      else cover.displayCover = true;
+    }
     const ordered = [{ id: image.id, seq: st.repSeq }, ...st.supporting.map((x) => ({ id: x.id, seq: x.seq }))].sort((a, b) => a.seq - b.seq);
     const capturedAt = [image, ...supporting].map(i => i.capture?.capturedAt ?? i.capturedAt)
       .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
@@ -445,7 +450,9 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
 export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string): string | null {
   const st = input.set;
   if (input.photo.capture.framing || st?.supporting.some(s => s.photo.capture.framing)) {
-    const issue = protocolProblem([input.photo.capture, ...(st?.supporting ?? []).map(s => s.photo.capture)]);
+    const photos = [input.photo.capture, ...(st?.supporting ?? []).map(s => s.photo.capture)];
+    if (photos.some(c => c.visualReview?.framing === false)) return 'Kiểm tra đủ bờ và tem trên cả bộ ảnh.';
+    const issue = protocolProblem(photos);
     if (issue) return issue;
   }
   if (!st) return null;
@@ -498,7 +505,13 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
   }
   if (framing && (!measurableFit || !next.stamp?.corners ||
     JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))) fail('Kiểm tra lại tem chính trên ảnh.');
-  if (framing && !review?.accepted && next.verification?.referenceAreaCm2 == null && next.areaCm2 == null)
+  const unavailable = review?.unavailableReason?.trim();
+  if (unavailable) {
+    if (!framing?.whole || review?.accepted || review?.segment || next.areaCm2 != null ||
+        next.verification?.referenceAreaCm2 != null) fail('Kiểm tra lại trạng thái diện tích.');
+    next.unavailableAreaReason = unavailable;
+  } else delete next.unavailableAreaReason;
+  if (framing && !unavailable && !review?.accepted && next.verification?.referenceAreaCm2 == null && next.areaCm2 == null)
     fail('Cần xác nhận ước tính theo tem hoặc ghi diện tích đo độc lập.');
   if (review && (review.accepted || review.segment)) {
     const stamp = next.stamp ?? fail('Chưa xác nhận tem.');
@@ -535,7 +548,7 @@ export interface ImageMarksInput {
   tissue: { regions: TissueRegion[]; confirm: boolean };
   /** 15/12/2026: kết quả bước Hiệu chuẩn. undefined: giữ bản ghi tem hiện có (chỉ tính lại ước tính theo dấu mới). */
   stamp?: StampInput;
-  review?: { accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
+  review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
 }
 /** Ghi đồng thời số đo, nguồn xác nhận và tên tệp. Không thay đổi dự đoán AI hay người kiểm chứng viền. */
 export function recordReference(im: WoundImage, area: number | null, method: string | null | undefined,
@@ -551,6 +564,7 @@ export function recordReference(im: WoundImage, area: number | null, method: str
     researchReady: false,
     history: [...im.history, { at, by, fromName: im.filename, toName: filename, fromArea: im.areaCm2, toArea: area,
       fromMethod: im.measureMethod, toMethod: m ?? undefined, note }] };
+  if (area !== null) delete next.unavailableAreaReason;
   if (area !== null && next.stampReview?.accepted) next.stampReview = { ...next.stampReview, accepted: false, by, at };
   if (next.verification) next.verification = { ...next.verification, referenceAreaCm2: area, referenceMethod: m };
   if (im.capture) next.capture = { ...im.capture, manualReference: { areaCm2: area, method: m,

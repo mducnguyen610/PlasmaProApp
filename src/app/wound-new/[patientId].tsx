@@ -1,3 +1,4 @@
+import { coverImage } from '@/lib/woundImages';
 import { Onset } from '@/components/Onset';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -56,19 +57,19 @@ export default function WoundLocationScreen() {
   const problem = siteDraftProblem(draft);
   const on = parseOnset(onset, todayIso());
   const cProblem = causeProblem(cause) ?? on.error;
-  const lastImage = (woundId: string) => imagesOf(woundId).filter((i) => i.status !== 'excluded').sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0];
+  const lastImage = (woundId: string) => coverImage(imagesOf(woundId), woundId, data.visits);
 
   // Vị trí đã xác nhận (đã qua bảng trùng nếu có): sang Bước 3 Nguyên nhân.
   const proceed = () => { setDupes(null); setStep(3); };
   // Đi tiếp với vị trí và nguyên nhân đã khai báo.
-  const finish = async () => {
+  const finish = async (later = false) => {
     const r = draftToLocation(draft);
-    if (!r || saving.current || cProblem) return;
+    if (!r || saving.current || (later ? !capture || !!cause.group || !!onset : !!cProblem)) return;
     const c = { group: cause.group!, subtype: cause.subtype ?? null, confirmation: cause.confirmation! };
     if (capture) {
       router.push({ pathname: '/guided-capture', params: {
         luong: 'moi', bn: p.id, vung: r.loc.area!, kv: r.loc.region, vt: r.loc.site, ben: r.loc.side, ...(r.detail ? { mt: r.detail } : {}),
-        ng: c.group, ...(c.subtype ? { ngc: c.subtype } : {}), xn: c.confirmation, ...(on.value ? { kp: on.value } : {}),
+        ...(later ? {} : {ng: c.group, ...(c.subtype ? { ngc: c.subtype } : {}), xn: c.confirmation}), ...(on.value ? { kp: on.value } : {}),
       } });
       return;
     }
@@ -104,6 +105,8 @@ export default function WoundLocationScreen() {
         </BottomActionBar> : undefined}>
       <SiteProgress step={step === 1 ? 1 : 2} total={2} />
       {step === 1 ? <SiteChooser recent={recent} draft={draft} onChange={setDraft} /> : <View style={{ gap: 14 }}>
+        {capture && !cause.group && !onset && <Button label="Chụp trước, bổ sung trong phiếu"
+          variant="secondary" onPress={() => void finish(true)} />}
         <CausePicker value={cause} onChange={setCause} />
         <Onset onset={onset} setOnset={setOnset} />
       </View>}
