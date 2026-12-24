@@ -18,8 +18,8 @@ export function ChartIcon() {
 }
 
 // Six marks illustrate one possible layout. Each square includes two complete marks.
-export function Placement({ split, index }: { split: boolean; index: number }) {
-  return <Svg width="100%" height={116} viewBox="0 0 300 116">
+export function Placement({ split, index, small=false }: { split: boolean; index: number; small?:boolean }) {
+  return <Svg width="100%" height={small?62:116} viewBox="0 0 300 116">
     <Rect width={300} height={116} rx={12} fill={ink.surface}/>
     <Rect x={4} y={26} width={292} height={84} rx={32} fill={ink.amberSoft}/>
     <Ellipse cx={150} cy={68} rx={split?126:51} ry={split?15:22} fill={ink.red}/>
@@ -34,8 +34,8 @@ export function Placement({ split, index }: { split: boolean; index: number }) {
   </Svg>;
 }
 
-function Grip({ tilt }: { tilt: boolean }) {
-  return <Svg width="100%" height={128} viewBox="0 0 300 128">
+export function Grip({ tilt, compact=false }: { tilt: boolean; compact?:boolean }) {
+  return <Svg width="100%" height={compact?82:128} viewBox="0 0 300 128">
     <Rect width={300} height={128} rx={12} fill={ink.surface}/>
     <Rect x={52} y={10} width={62} height={108} rx={10} fill={ink.bg} stroke={ink.textSoft} strokeWidth={2}/>
     <Rect x={57} y={17} width={52} height={90} rx={6} fill={ink.amberSoft}/>
@@ -56,9 +56,9 @@ function Grip({ tilt }: { tilt: boolean }) {
   </Svg>;
 }
 
-export function Motion({ split, index }: { split: boolean; index: number }) {
+export function Motion({ split, index, compact=false }: { split: boolean; index: number; compact?:boolean }) {
   const positions = split ? [38,94,150,206,262].map(x=>[x,56]) : [[150,65],[54,65],[246,65],[150,19],[150,111]];
-  return <Svg width="100%" height={130} viewBox="0 0 300 130">
+  return <Svg width="100%" height={compact?80:130} viewBox="0 0 300 130">
     <Rect width={300} height={130} rx={12} fill={ink.surface}/>
     {split ? <>
       <Ellipse cx={150} cy={102} rx={134} ry={14} fill={ink.red}/>
@@ -79,7 +79,7 @@ export function Motion({ split, index }: { split: boolean; index: number }) {
 // Nhìn từ trên xuống. Điện thoại ở phía cần dịch, tia ngắm luôn hướng về tâm.
 export function AngleCue({ index }: { index: number }) {
   const [x,y] = [[36,24],[10,24],[62,24],[36,10],[36,38]][index] ?? [36,24];
-  return <Svg width={72} height={48} viewBox="0 0 72 48">
+  return <Svg width={100} height={64} viewBox="0 0 72 48">
     <Ellipse cx={36} cy={24} rx={11} ry={7} fill={ink.red}/>
     <Path d={`M${x} ${y} L36 24`} stroke={ink.guide} strokeWidth={3}/>
     <Rect x={x-6} y={y-9} width={12} height={18} rx={3} stroke={ink.text} fill={ink.surfaceHi}/>

@@ -206,6 +206,9 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   return <View style={{ gap: compact ? 8 : 16 }}>
     {frame}
     {composition && <View testID="phan-bo-mo" accessibilityLiveRegion="polite">
+      {composition.overlap===0 && <View testID="thanh-ty-le-mo" style={{height:10,flexDirection:'row',overflow:'hidden',borderRadius:5,backgroundColor:C.border,marginVertical:6}}>
+        {REGION_TISSUES.map(t=><View key={t.code} style={{width:`${composition.pct[t.code]??0}%`,backgroundColor:TISSUE_COLOR[t.code]}}/>)}
+      </View>}
       <Text style={{color:C.text,fontWeight:'700',fontSize:T.small}}>Chưa phân loại · {String(Math.round((100-composition.coverage)*10)/10).replace('.',',')}%</Text>
       {!!saved.length && <Text style={{color:C.textSoft,fontSize:T.small}}>Tạm tính · {REGION_TISSUES.filter(t=>composition.pct[t.code]!=null).map(t=>t.label+' '+String(composition.pct[t.code]).replace('.',',')+'%').join(' · ')}</Text>}
       {composition.overlap>0 && <Text style={{color:C.amber}}>Các vùng mô chồng nhau. Kiểm tra lại tỷ lệ.</Text>}

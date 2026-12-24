@@ -70,6 +70,16 @@ export function CoverageReview({shots, value, change, retake, warnings, initial}
       </View>
       <Button variant="ghost" label="Thu gọn" onPress={()=>setActive(null)} />
     </>}
+    {pair!==null && <View testID="tong-quan-do-phu" style={{gap:space.xs}}>
+      <Muted>Đối chiếu cả 5 phần trước khi xác nhận độ phủ.</Muted>
+      <View style={{flexDirection:'row',gap:space.xs}}>
+        {shots.map((shot,i)=><Pressable accessibilityRole="button" accessibilityLabel={`Đối chiếu phần ${i+1}`} key={shot.key}
+          style={{flex:1,minHeight:48,justifyContent:'center'}} onPress={()=>setActive(i)}>
+          <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1}}/>
+          <Text style={{textAlign:'center',color:warnings[i]?K.amber:K.text}}>{i+1}{warnings[i]?' !':''}</Text>
+        </Pressable>)}
+      </View>
+    </View>}
     <View accessibilityRole="radiogroup" accessibilityLabel="Độ phủ bộ ảnh" style={{flexDirection:'row',gap:space.s}}>
       {(['full','partial'] as const).map(status=>{
         const on=value?.status===status;

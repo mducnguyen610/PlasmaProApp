@@ -22,12 +22,13 @@ import { ChartIcon, Placement, ShotGuide } from './ShotGuide';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
   const expert = useExpertCapture();
+  const small = useWindowDimensions().height<680;
   const [guide, setGuide] = useState(false);
   return <>
-    <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
+    <ScrollView contentContainerStyle={{gap:small?space.xs:space.m,paddingBottom:space.m}}>
       <SectionTitle>Chọn cách chụp 5 ảnh</SectionTitle>
       <Muted>Dán tem ngoài bờ vết thương. Giữ rõ 9 ô màu và viền trắng.</Muted>
-      <Button label={guide?'Thu gọn hướng dẫn':'Xem cách dán tem'} icon={guide?'chevron-up':'help-circle-outline'} variant="ghost" onPress={()=>setGuide(!guide)} />
+      <Button label={guide?'Thu gọn hướng dẫn':small?'Xem hướng dẫn':'Xem cách dán tem'} icon={guide?'chevron-up':'help-circle-outline'} variant="ghost" onPress={()=>setGuide(!guide)} />
       {guide && <>
       <Muted>Gợi ý {CAPTURE_DISTANCE}. Giữ trọn bốn góc, tránh bóng và lóa.</Muted>
       <View style={{gap:space.s}}>
@@ -48,7 +49,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
       {(['standard','sections'] as const).map(m => {
         const split = m === 'sections';
         const label = split ? 'Chụp từng phần' : 'Chụp toàn vết';
-        return <View key={m} style={{gap:space.s,padding:space.m,borderRadius:radius.card,borderWidth:1,
+        return <View key={m} style={{gap:space.xs,padding:space.s,borderRadius:radius.card,borderWidth:1,
           backgroundColor:stage.surface,borderColor:stage.border}}>
           <Pressable accessibilityRole="button" accessibilityLabel={label}
             style={{gap:space.s}} onPress={()=>start(m)}>
@@ -56,10 +57,10 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Ionicons name="camera-outline" color={stage.accent} size={22}/>
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
-            {guide && <Placement split={split} index={0}/>}
-            <Muted>{split?'Không lấy trọn bờ. Chụp 5 phần có vùng chung, mỗi phần rõ ít nhất 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
+            {(!expert || guide) && <Placement small={!guide} split={split} index={split?1:0}/>}
+            <Muted>{split?'Vết dài hoặc rộng. Mỗi phần rõ ít nhất 2 tem.':'Lấy trọn bờ và 1–2 tem trong mỗi ảnh.'}</Muted>
           </Pressable>
-          {(!expert || guide) && <ShotGuide split={split}/>}
+          {((!expert && !small) || guide) && <ShotGuide split={split}/>}
         </View>;
       })}
     </ScrollView>

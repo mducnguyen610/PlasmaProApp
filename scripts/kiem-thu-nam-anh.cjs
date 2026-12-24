@@ -108,6 +108,10 @@ const large = process.env.STANDARD !== '1';
        await layer.click();
        assert.match(await layer.getAttribute('aria-label'),/Viền/);
        if (process.env.COLOR) await p.getByTestId('vung-chong-lan').locator('svg path').first().waitFor();
+       const camera = await p.getByTestId('khung-camera').boundingBox();
+       const header = await p.getByTestId('khung-tieu-de').last().boundingBox();
+       const footer = await p.getByTestId('screen-footer').last().boundingBox();
+       assert.ok(camera.y>=header.y+header.height-1 && camera.y+camera.height<=footer.y+1,JSON.stringify({camera,header,footer}));
        await shot('vien');
        await layer.click();
        assert.match(await layer.getAttribute('aria-label'),/Mờ/);
@@ -118,7 +122,6 @@ const large = process.env.STANDARD !== '1';
        await click('Thu gọn');
      }
      if (process.env.SERIES && i===1) {
-       await click('Chi tiết');
        await click('Tự chụp cả bộ');
        await btn('Dừng cả bộ').waitFor();
      } else if (process.env.SERIES && !sections) {
@@ -276,7 +279,7 @@ const large = process.env.STANDARD !== '1';
    }
    }
    }
-   if (!sections && !process.env.NO_TISSUE) { await p.waitForTimeout(550); await shot('beforeform'); await click('Xong và về phiếu'); }
+   if (!sections && !process.env.NO_TISSUE) { await p.waitForTimeout(550); await shot('beforeform'); await click('Về phiếu đánh giá'); }
    await p.waitForTimeout(1300); await shot('evaluate'); await info();
    const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    assert.equal(draft.images.length,before.images.length+cycle*5);
@@ -335,7 +338,7 @@ const large = process.env.STANDARD !== '1';
      assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
    }
    if(process.env.BACK) {
-     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click(sections?'Về phiếu đánh giá':'Xong và về phiếu');
+     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click('Về phiếu đánh giá');
      await p.waitForTimeout(1000);
      assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1).annotation.criteria.entries['size-edge'].value,'rolled');
    }
@@ -457,6 +460,13 @@ const large = process.env.STANDARD !== '1';
    }
    await shot('completed');
    const flagged = /Cần xem lại/.test(await p.getByTestId('chat-luong-bo').innerText());
+   if(flagged){
+     await p.getByRole('button',{name:/Kiểm tra [0-9]+ ảnh/}).last().click();
+     await p.getByTestId('xem-canh-bao-0').waitFor();
+     await shot('warnings');
+     await tap('xem-canh-bao-0');
+     await p.waitForTimeout(500);
+   }
    await click('Lưu ảnh và phiếu');
    if (flagged) {
      await click('Xem lại ảnh');
