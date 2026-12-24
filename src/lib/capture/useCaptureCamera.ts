@@ -32,6 +32,7 @@ export type CapturedPhoto = PickedPhoto & {
   ar?: ARCaptureData;
   sessionId: string;
   gate: GateRecord;
+  shutter?: import('./types').CaptureMetadata['shutter'];
 };
 
 export interface CaptureOptions {
@@ -277,7 +278,7 @@ export function useCaptureCamera({
   }, [compact, prefer, permission?.granted, focused, active, live, issueCode, busy]);
 
   // Đường chụp duy nhất. Không có tham số hay nút nào bỏ qua điều kiện.
-  const take = async () => {
+  const take = async (autoHoldMs?: number) => {
     if (!mounted.current || busy || inFlight.current || shutter.current.locked) return;
     inFlight.current = true;
     setError('');
@@ -314,6 +315,8 @@ export function useCaptureCamera({
           if (!mounted.current || token !== generation.current || !camera.current)
             throw new Error('Camera chưa sẵn sàng.');
           const capturedAt = new Date().toISOString();
+          // Busy pauses preview tracking. Recheck the age of the frame that armed this shot.
+          if (autoHoldMs && !checkNow().allowed) throw new Error('Điều kiện đã thay đổi. Hãy căn lại ảnh.');
           const picture = await camera.current.takePictureAsync({
             quality: 1,
             imageType: 'jpg',
@@ -369,6 +372,8 @@ export function useCaptureCamera({
         takenAt: capturedAt,
         sessionId: session.current,
         gate: gateRecord(g, capturedAt),
+        shutter: autoHoldMs ? { trigger: 'steady_auto', stabilitySource: 'preview_frames',
+          holdMs: autoHoldMs, sceneConfirmed: true } : undefined,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.');

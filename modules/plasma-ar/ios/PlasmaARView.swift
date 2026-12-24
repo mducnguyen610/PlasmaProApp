@@ -10,6 +10,7 @@ final class PlasmaARView: ExpoView, ARSessionDelegate {
   private var sessionId = UUID().uuidString
   private let ciContext = CIContext()
   private var lastEmit: TimeInterval = 0
+  private var lastChart: TimeInterval = 0
   private var running = false
   private var capturing = false
   /// Điểm cần đo khoảng cách (vết thương đang khoanh), chuẩn hóa 0–1 theo khung xem.
@@ -233,7 +234,12 @@ final class PlasmaARView: ExpoView, ARSessionDelegate {
   // Khung nhỏ (RGBA, đã xoay dọc) gửi lên JS để dò vết thương.
   private func previewFrame(_ frame: ARFrame) -> [String: Any]? {
     let image = CIImage(cvPixelBuffer: frame.capturedImage).oriented(.right)
-    let scale = 160 / max(image.extent.width, image.extent.height)
+    // Keep the high-resolution marker scan separate from normal tracking.
+    let chart = lastChart == 0 || frame.timestamp - lastChart >= 1
+    if chart { lastChart = frame.timestamp }
+    let scale: CGFloat = chart
+      ? min(1, 384 / min(image.extent.width, image.extent.height))
+      : 160 / max(image.extent.width, image.extent.height)
     let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
     let width = Int(small.extent.width.rounded(.down)), height = Int(small.extent.height.rounded(.down))
     guard width > 8, height > 8 else { return nil }

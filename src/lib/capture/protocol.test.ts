@@ -1,7 +1,7 @@
 import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
 import assert from 'node:assert/strict';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
-import { alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
+import { suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -168,3 +168,10 @@ const testGrid = (v:number)=>evaluateCandidates(pixels.fill(v),32,32,DEFAULT_ROI
 assert.ok(similarPreview(testGrid(90),testGrid(92)));
 assert.ok(!similarPreview(testGrid(90),testGrid(120)));
 assert.ok(!similarPreview(undefined,undefined));
+
+const sharp = {...better,quality:{...better.quality,metrics:{...better.quality.metrics!,laplacianVariance:90}}};
+const soft = {...better,quality:{...better.quality,metrics:{...better.quality.metrics!,laplacianVariance:40}}};
+assert.equal(suggestedPhoto([soft,sharp]),soft);
+assert.equal(suggestedPhoto([dim,soft,sharp]),sharp);
+assert.equal(suggestedPhoto([dim,{...sharp,referenceOnly:true}]),undefined);
+assert.equal(suggestedPhoto([{...sharp,framing:partial},soft]),undefined);

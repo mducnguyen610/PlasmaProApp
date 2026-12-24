@@ -62,17 +62,13 @@ const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up',
 
 export function LiveGuide({
   side,
-  split,
   move,
-  edge,
   progress,
   stability,
   preview,
 }: {
   side: number;
-  split: boolean;
   move: CameraGuidance['move'];
-  edge: number;
   progress: number;
   stability: CameraGuidance['stability'];
   preview: StampPreview | null;
@@ -131,17 +127,17 @@ export function LiveGuide({
         <View
           style={{
             position: 'absolute',
-            left: mid - 15,
-            top: split && edge === 1 ? side - 38 : 8,
-            borderRadius: 15,
-            width: 30,
-            height: 30,
+            left: move === 'trái' ? 8 : move === 'phải' ? side - 44 : mid - 18,
+            top: move === 'lên' ? 8 : move === 'xuống' ? side - 44 : Math.max(8, side * 0.22 - 18),
+            borderRadius: 18,
+            width: 36,
+            height: 36,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: stage.underlay,
           }}
         >
-          <Ionicons name={arrows[move]} size={22} color={stage.marker} />
+          <Ionicons name={arrows[move]} size={28} color={stage.marker} />
         </View>
       )}
     </View>

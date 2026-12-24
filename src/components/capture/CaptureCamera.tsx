@@ -1,6 +1,8 @@
 import { ShotGuide } from './ShotGuide';
 import { cameraPrompt, stampText } from './cameraPrompt';
 import { FrameComparison, LiveGuide, ReferenceBand } from './LiveGuide';
+import { aligned, autoStep } from '@/lib/capture/autoShot';
+import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -73,6 +75,9 @@ function GateList({ checks }: { checks: GateCheck[] }) {
  */
 export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   feedback:boolean;
+  auto?:boolean;
+  setAuto?:(value:boolean)=>void;
+  suspendAuto?:boolean;
   onControls?:(controls:SetControls|null)=>void;
   direction?:keyof typeof Ionicons.glyphMap;
   adding?:boolean;
@@ -87,7 +92,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     liveWound,gate,statusText,firstBlock,error,issueCode,blocked,guidance,reference}=controller;
   const {camera,arCamera,focusPoint,onCameraReady,onCameraError,onTracking,onARError,setView}=controller.bindings;
   const {start,take,switchCamera,dispatch}=controller.actions;
-  const {uri:previous,visible:ghost,edge:edgeIndex,holding,layerLabel:layer,edgeLabel}=reference;
+  const {uri:previous,visible:ghost,holding,layerLabel:layer,edgeLabel}=reference;
   const {tip,progress,ar:{distanceM:distance,farther},stamps,stability}=guidance;
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
@@ -97,13 +102,23 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Keep a stable minimum across live messages and reserve extra space for wrapping.
   const [panelHeight, setPanelHeight] = useState(0);
   const extraPanel = Math.max(0, panelHeight - 126);
-  const controlsHeight = 372 + Math.max(Math.max(0, fontScale - 1) * 200,
+  const controlsHeight = 348 + Math.max(Math.max(0, fontScale - 1) * 200,
     extraPanel + (extraPanel > 0 || fontScale > 1 ? space.xl : 0));
   const shutterDisabled = live ? !canTake : busy || opening;
   const prompt = cameraPrompt(controller);
   const stampStatus = stamps.status;
   const steady = stability === 'steady';
-  const showComparison = winH - insets.top - insets.bottom - winW > 432 && fontScale <= 1.15;
+  const [toolsFor, setToolsFor] = useState<number | null>(null);
+  const tools = !props.auto && toolsFor === guideIndex;
+  const toolsLabel = tools ? 'Thu gọn' : previous ? 'Ảnh trước' : 'Chi tiết';
+  const [seconds, setSeconds] = useState(3);
+  const { auto, setAuto, suspendAuto } = props;
+  const hold = useRef(emptyHold());
+  const autoAvailable = compact && guideIndex !== undefined && liveVisible && ready && !error &&
+    !issueCode && (!guideIndex || (needTwo ? ghost : !useAr || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
+  const good = canTake && steady && aligned(guidance, useAr) && !holding && !error && !issueCode;
+  const signal = !allowed ? stage.red : good ? stage.green : stage.amber;
+  const showComparison = tools && winH - insets.top - insets.bottom - winW > 432 && fontScale <= 1.15;
   const stampColor = stampStatus === 'detected' ? stage.green
     : stampStatus === 'unknown' ? stage.textSoft : stage.amber;
   const cameraSide = compact && onStage
@@ -117,14 +132,28 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const actions = useRef({ start, take });
   useLayoutEffect(() => { actions.current = { start, take }; });
   useLayoutEffect(() => {
+    if (!auto || !autoAvailable || suspendAuto || busy) {
+      hold.current = emptyHold();
+      if (auto) setAuto?.(false);
+      return;
+    }
+    const next = autoStep(hold.current, guidance, good, Date.now(), useAr);
+    hold.current = next.state;
+    setSeconds(Math.max(1, Math.ceil((1 - next.progress) * HOLD_MS / 1000)));
+    if (next.fire) {
+      setAuto?.(false);
+      void actions.current.take(HOLD_MS);
+    }
+  }, [auto, autoAvailable, suspendAuto, busy, guidance, good, useAr, setAuto]);
+  useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
-      busy, needsPermission,
+      busy, needsPermission, autoAvailable,
       shutter: <ActionPressable testID="nut-chup-bo" accessibilityRole="button"
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
         accessibilityState={{ disabled: shutterDisabled, busy }}
-        disabled={shutterDisabled} onPress={() => live ? actions.current.take() : actions.current.start()}
-        style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: stage.text,
+        disabled={shutterDisabled} onPress={() => { setAuto?.(false); return live ? actions.current.take() : actions.current.start(); }}
+        style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: live ? signal : stage.text,
           opacity: pressed || shutterDisabled ? 0.5 : 1, alignItems: 'center', justifyContent: 'center' })}>
         <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
           {busy || opening ? <ActivityIndicator color={stage.bg} /> : !live ? <Ionicons name="camera" size={28} color={stage.bg} />
@@ -133,7 +162,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       </ActionPressable>,
     });
     return () => onControls(null);
-  }, [onControls, needsPermission, opening, live, allowed, busy, useAr, shutterDisabled, adding]);
+  }, [onControls, needsPermission, opening, live, allowed, busy, useAr, shutterDisabled, adding, autoAvailable, signal, setAuto]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, shutterDisabled, busy, useAr, adding, start, take }} />;
   if (needsPermission && !permission) return <View />;
   if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
@@ -141,12 +170,14 @@ export function CaptureCamera(props: CaptureCameraProps) {
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
-  const instruction = compact ? prompt.action : tip;
-  const detailColor = prompt.tone === 'positive' ? stage.green
-    : prompt.tone === 'attention' ? stage.amber : stage.textSoft;
+  const manualAngle = !needTwo && !!guideIndex && !useAr;
+  const instruction = !compact ? tip : auto && good ? 'Giữ yên · ' + seconds + ' giây'
+    : auto && allowed && aligned(guidance, useAr) ? 'Giữ yên để tự chụp'
+    : good && !manualAngle ? 'Sẵn sàng chụp' : prompt.action;
+  const symbol = !allowed ? 'close-circle' : good ? 'checkmark-circle' : 'alert-circle';
   const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-      {compact && prompt.tone === 'attention' && <Ionicons name="alert-circle" size={20} color={stage.amber} />}
+      {compact && !onStage && <Ionicons name={symbol} size={20} color={signal} />}
       {direction && allowed && !guidance.correction && <Ionicons name={direction} size={22} color={K.text} />}
       <Text testID="huong-dan-chup" accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: compact ? T.titleM : T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>
     </View>
@@ -171,23 +202,29 @@ export function CaptureCamera(props: CaptureCameraProps) {
       {compact && previous && ghost && liveVisible && view.width>0 &&
         <ReferenceBand uri={previous} side={view.width} reference={reference} overlap={guidance.overlap}/>}
       {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
-        <LiveGuide side={view.width} split={guidance.mode === 'sections'} move={prompt.showDirection ? guidance.move : null}
-          edge={edgeIndex} progress={progress} stability={guidance.stability} preview={guidance.stamps.overlay}/>}
+        <LiveGuide side={view.width} move={(!good || (manualAngle && !auto)) && prompt.showDirection ? guidance.move : null}
+          progress={progress} stability={guidance.stability} preview={guidance.stamps.overlay}/>}
+      {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup"
+        style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:space.m}}>
+        <View style={{position:'absolute',right:space.s,top:space.s,backgroundColor:stage.bg,borderRadius:space.l}}>
+          <Ionicons name={symbol} size={24} color={signal}/>
+        </View>
+      </View>}
     </View>
     {compact && liveVisible && onStage && <View style={{ gap: space.xs }}
       onLayout={({ nativeEvent }) => {
-        if (allowed && !busy && !holding) {
+        if (allowed && !busy && !holding && !tools) {
           const height = Math.ceil(nativeEvent.layout.height);
           setPanelHeight(old => Math.max(old, height));
         }
       }}>
       <View style={{ paddingHorizontal: space.s, gap: space.xs, alignItems: 'center' }}>
         {instructionText}
-        {!busy && guideIndex !== undefined &&
-          <Text testID="goi-y-khung" style={{ minHeight: T.titleL, fontSize: T.small, textAlign: 'center', color: detailColor }}>
-            {prompt.detail || (canTake && steady && prompt.tone === 'neutral' ? 'Có thể bấm chụp' : '')}
-          </Text>}
-        {!busy && <View accessibilityElementsHidden={holding} importantForAccessibility={holding ? 'no-hide-descendants' : 'auto'} style={{ opacity: holding ? 0 : 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center',
+        {!busy && !tools && <Text testID="tem-xem-truoc" style={{fontSize:T.small,color:prompt.tone === 'attention' ? signal : good && manualAngle ? stage.textSoft : stampColor,textAlign:'center'}}>
+          {good && manualAngle ? 'Tự kiểm tra góc chụp' : good && needTwo && guideIndex ? 'Đã thấy vùng chung'
+            : prompt.tone === 'attention' && prompt.detail ? prompt.detail : stamps.label}
+        </Text>}
+        {!busy && tools && <View accessibilityElementsHidden={holding} importantForAccessibility={holding ? 'no-hide-descendants' : 'auto'} style={{ opacity: holding ? 0 : 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center',
           alignItems: 'center', columnGap: space.s, rowGap: space.xxs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <Ionicons name={stampStatus === 'detected' ? 'checkmark-circle' : stampStatus === 'unknown' ? 'scan-outline' : 'alert-circle'}
@@ -206,12 +243,18 @@ export function CaptureCamera(props: CaptureCameraProps) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-evenly',
         gap: space.xs, backgroundColor: previous ? stage.surface : undefined, borderRadius: space.m }}>
-        {guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
-        {previous && <>
+        {!auto && guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
+        {!auto && <Pressable accessibilityRole="button" accessibilityLabel={toolsLabel} accessibilityState={{expanded:tools}}
+          onPress={()=>setToolsFor(tools ? null : guideIndex ?? null)} style={{...toolStyle, flexDirection:'row', gap:space.xs}}>
+          <Ionicons name={tools?'chevron-up':'options-outline'} size={20} color={stage.accent}/>
+          <Text style={{color:stage.accent,fontSize:T.small}}>{toolsLabel}</Text>
+        </Pressable>}
+      </View>
+      {tools && previous && <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-evenly'}}>
           {ghost && <Pressable accessibilityRole="button" accessibilityLabel={'Đổi lớp ảnh trước, đang dùng '+layer}
             onPress={()=>dispatch('cycleLayer')} style={toolStyle}>
             <Ionicons name="layers-outline" size={20} color={stage.accent}/>
-            <Text style={{color:stage.accent,fontSize:T.caption}}>{layer}</Text>
+            <Text style={{color:stage.accent,fontSize:T.caption}}>Lớp ảnh · {layer}</Text>
           </Pressable>}
           {ghost && <Pressable accessibilityRole="button" accessibilityLabel={'Đổi cạnh ảnh trước, đang ở cạnh '+edgeLabel}
             onPress={()=>dispatch('cycleEdge')} style={toolStyle}>
@@ -224,8 +267,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
             <Ionicons name={ghost?'eye-off-outline':'eye-outline'} size={20} color={stage.accent}/>
             <Text style={{color:stage.accent,fontSize:T.caption}}>{ghost?'Ẩn ảnh':'Hiện ảnh'}</Text>
           </Pressable>
-        </>}
-      </View>
+      </View>}
     </View>}
     {compact && liveVisible && onStage && showComparison && !busy && !holding && allowed && !guidance.correction && !guidance.warning && !stamps.missing &&
       <View style={{ minHeight: 60, justifyContent: 'center' }}>
@@ -249,7 +291,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   </View>;
 }
 
-export type SetControls = { needsPermission: boolean; busy: boolean; shutter: ReactNode };
+export type SetControls = { needsPermission: boolean; busy: boolean; autoAvailable: boolean; shutter: ReactNode };
 
 function CameraActions({ live, allowed, shutterDisabled, busy, useAr, adding, start, take }: {
   live: boolean; shutterDisabled: boolean; allowed: boolean; busy: boolean; useAr: boolean; prefer?: 'camera' | 'library'; adding: boolean;

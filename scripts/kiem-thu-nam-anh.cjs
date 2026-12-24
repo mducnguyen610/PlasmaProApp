@@ -96,6 +96,7 @@ const large = process.env.STANDARD !== '1';
        await shot('second');
      }
      if(i===2 && sections) {
+       await click('Ảnh trước');
        const layer=p.getByRole('button',{name:/Đổi lớp ảnh trước/});
        await layer.click();
        assert.match(await layer.getAttribute('aria-label'),/Đậm/);
@@ -109,8 +110,18 @@ const large = process.env.STANDARD !== '1';
        await click('Ẩn ảnh trước');
        await click('Hiện ảnh trước');
        await shot('ghost');
+       await click('Thu gọn');
      }
-     await p.getByTestId('nut-chup-bo').click();
+     if (process.env.AUTO && i === 1) {
+       const automatic = p.getByTestId('tu-chup');
+       await automatic.click();
+       await p.getByTestId('huong-dan-chup').filter({hasText:/Giữ.*[123]/}).waitFor();
+       await shot('auto');
+       await automatic.click();
+       await p.waitForTimeout(3500);
+       assert.equal(await p.getByTestId('o-anh-1').count(),0);
+       await automatic.click();
+     } else await p.getByTestId('nut-chup-bo').click();
      // ASSIST=1 SECTIONS=1 dùng hai tem ở x=20% và 80%, y=50%.
      // Tem phải chỉ đủ độ phân giải khi cắt vùng từ ảnh gốc.
      if (process.env.ASSIST && sections) {
@@ -451,6 +462,13 @@ const large = process.env.STANDARD !== '1';
    }
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
+   if (process.env.AUTO && !process.env.RETAKE) {
+     const triggers = set.imageIds.map(id=>data.images.find(im=>im.id===id).capture.shutter);
+     assert.equal(triggers.filter(s=>s.trigger==='steady_auto').length,1);
+     assert.equal(triggers[0].holdMs,3000);
+     assert.equal(triggers[0].stabilitySource,'preview_frames');
+     assert.ok(triggers.slice(1).every(s=>s.trigger==='manual'));
+   }
    if(sections && process.env.UNABLE) assert.equal(data.images.find(im=>im.id===set.representativeImageId).unavailableAreaReason,'Không đặt được thước');
    if (process.env.COLOR) for (const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
      const color=im.capture.framing.color;

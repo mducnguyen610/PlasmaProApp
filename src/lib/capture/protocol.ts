@@ -77,13 +77,24 @@ export function nearEdge(b: NonNullable<CaptureMetadata['wound']>['box']) {
   return Math.min(b.x,b.y,1-b.x-b.width,1-b.y-b.height)<.02;
 }
 
-export function alternativePhoto(main: CaptureMetadata, others: CaptureMetadata[]) {
-  const warned = (c: CaptureMetadata) => !!c.quality.warnings.length ||
+// Prefer a clean frontal view. Rank alternatives only if that view has a warning.
+export function suggestedPhoto(photos: CaptureMetadata[]) {
+  const [front] = photos;
+  if (!front?.framing?.whole) return;
+  const eligible = photos.filter(c => c.framing?.whole && !c.referenceOnly && c.wound && !nearEdge(c.wound.box)
+    && !framingProblem(c.framing,c.width,c.height) && c.quality.metrics && !qualityWarning(c));
+  if (eligible.includes(front)) return front;
+  return eligible.sort((a,b) => b.quality.metrics!.laplacianVariance - a.quality.metrics!.laplacianVariance)[0];
+}
+
+function qualityWarning(c: CaptureMetadata) {
+  return !!c.quality.warnings.length ||
     [c.quality.lighting,c.quality.reflection,c.quality.movement,c.quality.sharpness].some(s=>s==='warn'||s==='fail');
-  if (!main.framing?.whole || !(warned(main) || (main.wound && nearEdge(main.wound.box)))) return;
-  return others.filter(c=>c!==main && c.framing?.whole && !c.referenceOnly && c.wound && !nearEdge(c.wound.box) &&
-    !framingProblem(c.framing,c.width,c.height) && c.quality.metrics && !warned(c))
-    .sort((a,b)=>b.quality.metrics!.laplacianVariance-a.quality.metrics!.laplacianVariance)[0];
+}
+
+export function alternativePhoto(main: CaptureMetadata, others: CaptureMetadata[]) {
+  if (!main.framing?.whole || !(qualityWarning(main) || (main.wound && nearEdge(main.wound.box)))) return;
+  return suggestedPhoto([main, ...others.filter(c => c !== main)]);
 }
 
 export function protocolProblem(caps: CaptureMetadata[]) {

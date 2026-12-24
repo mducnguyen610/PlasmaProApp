@@ -211,3 +211,29 @@ export function outlinePath(frame: Pixels) {
     }
   return d;
 }
+
+// Compare detail and motion on the same pixel grid across small tracking frames
+// and periodic high-resolution marker frames. Never resample the saved photo.
+export function trackingFrame<T extends Pixels>(frame: T) {
+  const { width, height, data, channels } = frame;
+  const side = 120;
+  if (width !== height || width <= side || (channels !== 3 && channels !== 4) ||
+      data.length !== width * height * channels) return frame;
+  const pixels = new Uint8Array(side * side * 4);
+  const scale = width / side;
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const x0 = Math.round(x * scale), x1 = Math.round((x + 1) * scale);
+    const y0 = Math.round(y * scale), y1 = Math.round((y + 1) * scale);
+    let r = 0, g = 0, b = 0;
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+      const offset = (j * width + i) * channels;
+      r += data[offset]; g += data[offset + 1]; b += data[offset + 2];
+    }
+    const n = (x1 - x0) * (y1 - y0), dest = (y * side + x) * 4;
+    pixels[dest] = Math.round(r / n);
+    pixels[dest + 1] = Math.round(g / n);
+    pixels[dest + 2] = Math.round(b / n);
+    pixels[dest + 3] = 255;
+  }
+  return { data: pixels, width: side, height: side, channels: 4 };
+}

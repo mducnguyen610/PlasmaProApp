@@ -68,7 +68,13 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 
 ## Kết quả xử lý ảnh và tư thế
 
-Các trường dưới đây được tính trong hook. Chỉ đọc dữ liệu có mặt ở lần cập nhật hiện tại. Không dùng chúng để tự chụp, tự duyệt ảnh hay thay thế xác nhận của bác sĩ.
+Các trường dưới đây được tính trong hook. Chỉ đọc dữ liệu có mặt ở lần cập nhật hiện tại. Không tự duyệt ảnh hay thay thế xác nhận của bác sĩ.
+
+### Tự chụp từng ảnh
+
+Bác sĩ chủ động bật “Tự chụp 3s” cho từng góc hoặc phần. Khi bật, `autoStep` kiểm tra tín hiệu mới, độ ổn định, tem và các cảnh báo. Máy AR cần đúng hướng nếu đang chụp góc bổ sung. Camera thường cần bác sĩ tự kiểm tra góc. Từ phần thứ hai cần nhận diện vùng chung. Chỉ mẫu mới làm tiến bộ đếm 3 giây. Khi không còn đạt điều kiện, thời gian tích lũy trở về 0. Bác sĩ có thể hủy hoặc bấm chụp tay.
+
+Tự chụp dùng chung khóa và cổng với chụp tay. Hồ sơ lưu `steady_auto`, `preview_frames`, `holdMs=3000`. Vẫn phải kiểm tra tem trên ảnh gốc và xác nhận độ phủ khi chụp từng phần. Ứng dụng cần bản dựng AR mới để nhận khung RGBA lớn phục vụ dò tem. Nếu thiếu khung phù hợp, dùng chụp tay.
 
 ### Tem màu
 
