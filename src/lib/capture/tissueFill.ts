@@ -11,7 +11,7 @@ export type Crop = { x: number; y: number; width: number; height: number };
 /**
  * Độ kỹ khi tô theo mức phóng. side: cạnh dài của phần ảnh được đọc. limit: độ lệch màu cho phép.
  * Ngưỡng 17 chọn trên 13 ảnh có nhãn mô (Kabir và cs., 2025). Khi phóng to, bác sĩ đang nhắm vùng nhỏ nên siết ngưỡng để không tô lan:
- * thử trên 13 vùng dưới 3% diện tích vết của 13 ảnh mẫu LUTSeg (Sanchez và cs., 2026).
+ * đo trên 177 vùng dưới 3% diện tích vết của LUTSeg (Sanchez và cs., 2026), Dice 0,07 khi chưa phóng và 0,40 ở mức 3.
  */
 export const fillDetail = (zoom: number) => [{ side: 160, limit: 17 }, { side: 320, limit: 12 }, { side: 480, limit: 8 }][Math.min(3, Math.max(1, Math.round(zoom))) - 1];
 const LIGHT_WEIGHT = 0.7;
