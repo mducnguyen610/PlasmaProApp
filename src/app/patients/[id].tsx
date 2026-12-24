@@ -19,7 +19,7 @@ import { unlinkedSessions } from '@/lib/patientSessions';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, radius, groupCard, raised, space, T } from '@/theme';
+import { C, numeric, radius, groupCard, raised, size, space, T } from '@/theme';
 import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
@@ -128,8 +128,12 @@ export default function PatientDetail() {
   // 09/12/2026: lần khám gần nhất (ngày, giờ nếu lượt có mã) theo các vết người đang dùng được xem.
   const woundImages = wounds.flatMap((w) => imagesOf(w.id));
   const lastV = lastVisit(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? []);
-  const lastLine = lastV && isDoctor ? `Gần nhất · ${visitMoment(lastV, today)}`
-    : lastV ? `Gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có ghi nhận';
+  const demographics = p.demographics?.at(-1);
+  const attention = [
+    flaggedNotes.length ? `${flaggedNotes.length} ghi chú cần xem` : '',
+    unlinked.length ? `${unlinked.length} phiên chưa liên kết với vết thương` : '',
+  ].filter(Boolean).join(' · ');
+  const lastLine = lastV ? `Gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có ghi nhận';
   const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
 
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
@@ -139,19 +143,43 @@ export default function PatientDetail() {
     entry('Thiết bị', 'plasma-device'),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
-  return (
-    <Screen
-      rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
-      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
-      {isDoctor && !!p.demographics?.length && <Text style={{color:C.textBody}}>{p.demographics.at(-1)!.sex} · {p.demographics.at(-1)!.age} tuổi khi ghi nhận ngày {fmtDate(p.demographics.at(-1)!.date)}</Text>}
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        {!isDoctor && <Ionicons name="calendar-outline" size={18} color={C.primary} />}
-        <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: isDoctor ? T.caption : T.small, color: C.textSoft }}>{lastLine}</Text>
-      </View>
-      {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'plasma-device'} />}
-      {(flaggedNotes.length > 0 || unlinked.length > 0) && <TextLink
-        label={[`Cần xem`, flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : '', unlinked.length ? `${unlinked.length} phiên chưa liên kết với vết thương` : ''].filter(Boolean).join(' · ')}
-        onPress={() => setPanel('Thông tin hồ sơ')} />}
+  const overview = (
+    <>
+      {isDoctor ? <View testID="tom-tat-benh-nhan" style={{ gap: space.s }}>
+        {demographics && <View style={{ gap: space.xxs }}>
+          <Text style={{ fontWeight: '700', color: C.text }}>{demographics.sex} · {demographics.age} tuổi</Text>
+          <Text style={{ fontSize: T.small, color: C.textSoft }}>Ghi nhận tuổi ngày {fmtDate(demographics.date)}</Text>
+        </View>}
+        <View testID="kham-gan-nhat" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{lastV ? 'Lần khám gần nhất' : 'Chưa có ghi nhận'}</Text>
+          {lastV && <Text style={[numeric, { marginLeft: 'auto', color: C.text, fontWeight: '600', fontSize: T.small }]}>
+            {visitMoment(lastV, today)}
+          </Text>}
+        </View>
+        {dev && (dev.fault ?
+          <Pressable testID="xem-loi-thiet-bi" accessibilityRole="button" accessibilityLabel={`Xem lỗi thiết bị ${dev.code}`}
+            onPress={() => setPanel('Thiết bị')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.button,
+              padding: space.m, borderRadius: radius.m, backgroundColor: C.redSoft, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="warning-outline" size={size.icon.m} color={C.red} />
+            <Text style={{ flex: 1, color: C.red, fontWeight: '600', fontSize: T.small }}>{dev.code} báo lỗi</Text>
+            <Text style={{ color: C.red, fontSize: T.small }}>Xem</Text>
+            <Ionicons name="chevron-forward" size={size.icon.s} color={C.red} />
+          </Pressable>
+          : <Chip label={`Đang giữ ${dev.code}`} tone="teal" icon="plasma-device" />)}
+        {!!attention && <Pressable testID="xem-ghi-chu" accessibilityRole="button" onPress={() => setPanel('Thông tin hồ sơ')}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, opacity: pressed ? 0.7 : 1 })}>
+          <Ionicons name="document-text-outline" size={size.icon.m} color={C.primary} />
+          <Text style={{ flex: 1, color: C.primary, fontSize: T.small, fontWeight: '500' }}>{attention}</Text>
+          <Ionicons name="chevron-forward" size={size.icon.s} color={C.textSoft} />
+        </Pressable>}
+      </View> : <>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Ionicons name="calendar-outline" size={18} color={C.primary} />
+          <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: T.small, color: C.textSoft }}>{lastLine}</Text>
+        </View>
+        {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'plasma-device'} />}
+      </>}
       {undo && archived ? <UndoNotice text={undo} busy={archiving} onUndo={() => void undoArchive()} onClose={() => setUndo(null)} /> : null}
       {isDoctor && !isOwner && (
         <Notice icon="eye-outline" tone="gray">{`Hồ sơ do ${account(p.doctorId)?.name ?? 'bác sĩ khác'} phụ trách. Bạn chỉ có thể xem hồ sơ này.`}</Notice>
@@ -161,20 +189,25 @@ export default function PatientDetail() {
       )}
 
       <Segmented<RecordTab> value={tab} onChange={setTab} options={RECORD_TABS} />
-      {/* 09/12/2026: bỏ dải "báo cáo cần xử lý" ở mọi tab (người dùng yêu cầu); bác sĩ mở báo cáo từ Thông báo (màn /reports/[id]). */}
 
       {tab === 'vet' && <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.filter(w => w.status !== 'closed').length} vết đang theo dõi` : `Danh sách (${wounds.length})`}</Text>
-        {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
-      </View>
-      {wounds.filter(w => !isDoctor || w.status !== 'closed').map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
-      {isDoctor && wounds.some(w => w.status === 'closed') && <Disclosure title={'Đã kết thúc theo dõi (' + wounds.filter(w => w.status === 'closed').length + ')'}>
-        {wounds.filter(w => w.status === 'closed').map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
-      </Disclosure>}
-      {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
-
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.filter(w => w.status !== 'closed').length} vết đang theo dõi` : `Danh sách (${wounds.length})`}</Text>
+          {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
+        </View>
+        {wounds.filter(w => !isDoctor || w.status !== 'closed').map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
+        {isDoctor && wounds.some(w => w.status === 'closed') && <Disclosure title={'Đã kết thúc theo dõi (' + wounds.filter(w => w.status === 'closed').length + ')'}>
+          {wounds.filter(w => w.status === 'closed').map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
+        </Disclosure>}
+        {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
       </>}
+    </>
+  );
+  return (
+    <Screen
+      rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
+      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
+      {isDoctor ? <View style={{ gap: space.m }}>{overview}</View> : overview}
 
       {tab === 'lan-kham' && <>
       {/* Nhóm theo ngày và giữ một thẻ riêng cho từng bộ ảnh. */}
