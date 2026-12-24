@@ -416,3 +416,11 @@ export function photoVisits<I extends VImg & { replacedBy?: string }>(visits: Vi
     return primary ? [{ visit, primary, ids: new Set(photos.map(i => i.id)) }] : [];
   });
 }
+
+/** Danh sách bộ ảnh xếp mới trước. Luôn giữ bộ đang xem trong cặp. */
+export function adjacentPair(choices: { visit: {key:string}; primary: {id:string} }[], key?: string) {
+  const at = choices.findIndex(item => item.visit.key === key);
+  if (at < 0 || choices.length < 2) return null;
+  const newer = Math.min(at, choices.length - 2);
+  return { truoc: choices[newer + 1].primary.id, sau: choices[newer].primary.id };
+}

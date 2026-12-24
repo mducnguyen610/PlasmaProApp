@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
-import { BottomActionBar, Button, Card, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
+import { BottomActionBar, Button, Card, Disclosure, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
 import { InfoTip } from '@/components/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { alignRotation } from '@/lib/photoMarks';
@@ -17,7 +17,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { visitPhoto, confirmedArea, indepArea, methodOfArea, methodWarning, visitTime, woundVisits } from '@/lib/visits';
+import { compareArea, compareText, visitPhoto, confirmedArea, indepArea, methodOfArea, methodWarning, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, radius, space, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
@@ -122,7 +122,9 @@ export default function Compare() {
   // P0 DS-05: chỉ nêu điều đọc được từ dữ liệu, không đổi cách tính chênh lệch.
   const warning = diff !== null ? methodWarning(methodOfArea(A),methodOfArea(B)) : null;
   const dateKnown = (i: typeof A) => i.capture?.sourceDateKnown !== false;
-  const reversed = !same && dateKnown(A) && dateKnown(B) && A.captureDate > B.captureDate;
+  const aTime = visitOf(A.id)?.at, bTime = visitOf(B.id)?.at;
+  const reversed = !same && dateKnown(A) && dateKnown(B) && (A.captureDate > B.captureDate ||
+    (byVisit && A.captureDate === B.captureDate && !!aTime && !!bTime && Date.parse(aTime) > Date.parse(bTime)));
   const gapDays = !same && dateKnown(A) && dateKnown(B) ? daysBetween(A.captureDate, B.captureDate) : null;
   // P1-04a: người nhập số đo, cùng hàm với B11.
   const sourceText = (i: typeof A) => {
@@ -154,14 +156,16 @@ export default function Compare() {
       {same && <Notice icon="copy-outline">Hai bên đang là cùng một ảnh. Đổi một bên để so sánh.</Notice>}
       {/* Stage 9A (bố cục riêng B08): kết quả so sánh (chênh lệch, số ngày) lên đầu, ngay dưới ngữ cảnh; các cảnh báo đọc số
           (đảo thứ tự, khác phương pháp) đặt ngay trên kết quả. Hai ảnh và thông tin từng ảnh ở dưới. Cách tính và câu chữ giữ nguyên. */}
-      {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${fmtDate(A.captureDate)}) chụp sau ảnh "Sau" (${fmtDate(B.captureDate)}). Chênh lệch bên dưới đang tính ngược thời gian.`}</Notice>}
+      {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${byVisit ? vLabel(A.id) : dayText(A)}) chụp sau ảnh "Sau" (${byVisit ? vLabel(B.id) : dayText(B)}). Chênh lệch bên dưới đang tính ngược thời gian.`}</Notice>}
       {warning && <Notice icon="alert-circle-outline">{warning}</Notice>}
       <Card hero style={{gap:space.xxs,padding:space.m}} testID="b08-ket-qua">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
         <Text style={{ flex: 1, fontWeight: '700', color: same || diff === null ? C.text : C.navy, fontSize: same || diff === null ? T.body : T.titleM }}>
           {same ? 'Chọn hai ảnh khác nhau để xem chênh lệch.' : diff === null ? 'Chưa đủ số đo để so sánh diện tích.' : `Chênh lệch: ${diff > 0 ? '+' : ''}${formatAreaDisplay(Math.round(diff * 1000) / 1000)}`}
         </Text>
-        <InfoTip testID="giai-thich-so-sanh" title="Cách so sánh" text="Chênh lệch chỉ là phép trừ hai diện tích bác sĩ đã xác nhận. Kích thước hiển thị của hai ảnh chưa hiệu chuẩn nên không dùng để suy ra kích thước thật. Ứng dụng không tự đánh giá mức độ hồi phục." />
+        {doctor && byVisit && !warning && !reversed && gapDays !== null && areaA != null && areaA > 0 && areaB != null &&
+          <Text style={{color:C.textBody,fontWeight:'600'}}>{compareText(compareArea(areaB,areaA))}</Text>}
+        <InfoTip testID="giai-thich-so-sanh"  title="Cách so sánh" text="Chênh lệch chỉ là phép trừ hai diện tích bác sĩ đã xác nhận. Kích thước hiển thị của hai ảnh chưa hiệu chuẩn nên không dùng để suy ra kích thước thật. Ứng dụng không tự đánh giá mức độ hồi phục." />
         </View>
         {gapDays !== null && <Text style={{ color: C.textBody }}>{gapDays === 0 ? 'Cùng ngày' : `Cách nhau ${gapDays} ngày`}</Text>}
         {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
@@ -193,12 +197,16 @@ export default function Compare() {
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
               {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
               {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOfArea(im)?.trim() || 'chưa ghi'}`}</Muted>}
-              {doctor && areaOf(im) !== null && <Muted>{sourceText(im)}</Muted>}
+
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>
           </View>
         ))}
       </View>
+      {doctor && (areaA!==null || areaB!==null) && <Disclosure title="Nguồn số đo">
+        {areaA!==null && <Muted>Trước · {sourceText(A)}</Muted>}
+        {areaB!==null && <Muted>Sau · {sourceText(B)}</Muted>}
+      </Disclosure>}
       {expanded !== null && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setExpanded(null)}>
         <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={doctor && overlay}
           title={`${expanded ? 'Sau' : 'Trước'} · ${w.code} · ${dayText(expanded ? B : A)}`}

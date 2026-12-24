@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui';
+import { formatAreaDisplay } from '@/lib/naming';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -58,6 +59,10 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
             {latest && <Text testID="lan-kham-gan-nhat" style={[{ marginLeft: 'auto', color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>}
           </View>
           <Text style={{ color: C.text, fontWeight: '500', fontSize: T.body }}>{name}</Text>
+          {me?.role === 'doctor' && latest && <Text style={{color:C.textBody,fontSize:T.small}}>
+            {latest.areaCm2 != null ? formatAreaDisplay(latest.areaCm2) : 'Chưa có số đo'}
+            {draft ? ' · Bộ ảnh nháp' : latest.evaluationIds.length ? ' · Có phiếu' : ' · Chưa có phiếu'}
+          </Text>}
           {!latest && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>}
           {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}
         </View>

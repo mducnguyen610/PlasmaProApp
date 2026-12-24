@@ -152,13 +152,15 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
             </View>
             <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
-          <Muted>{'Phiên bản ' + cur.version}</Muted>
+          <Disclosure title="Thông số và lịch áp dụng" summary={['Phiên bản ' + cur.version,cur.treatmentMode && modeLabel(cur.treatmentMode),cur.doseLevel != null && 'Mức '+cur.doseLevel,cur.durationSec != null && fmtDuration(cur.durationSec)].filter(Boolean).join(' · ')}>
+
           {cur.treatmentMode && <InfoRow label="Chế độ" value={modeLabel(cur.treatmentMode)} />}
           {cur.doseLevel != null && <InfoRow label="Mức" value={String(cur.doseLevel)} />}
           {cur.durationSec != null && <InfoRow label="Thời lượng mỗi lần" value={fmtDuration(cur.durationSec)} />}
           <InfoRow label="Thời gian" value={`${fmtDate(openView.startDate)} đến ${fmtDate(cur.endDate)}`} />
           <InfoRow label="Lịch áp dụng" value={sched} />
           <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
+          </Disclosure>
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
           <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
@@ -178,7 +180,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
       {openView && showSlots && (
         <Card testID="lich-dieu-tri">
           <SectionTitle>Các buổi điều trị</SectionTitle>
-          <SlotList slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
+          <SlotList limit={3} slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
         </Card>
       )}
 
@@ -249,9 +251,9 @@ const SLOT_TONE = { gray: 'gray', blue: 'blue', teal: 'teal', green: 'green', am
 export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slots: Slot[]; plan?: TreatmentPlan; canChange: boolean; onChange: (s: Slot, kind: 'postpone' | 'cancel') => void; limit?: number }) {
   const [all, setAll] = useState(false);
   const today = localDay();
-  // Mặc định: phiên quanh hôm nay (7 phiên trước, 7 phiên sau), mở hết bằng nút.
+  // Giữ các phiên quanh hôm nay trong cửa sổ xem nhanh.
   const center = slots.findIndex((s) => s.date >= today);
-  const start = Math.max(0, (center < 0 ? slots.length : center) - limit / 2);
+  const start = Math.max(0, Math.min(slots.length - limit, (center < 0 ? slots.length : center) - Math.floor(limit / 2)));
   const shown = all ? slots : slots.slice(start, start + limit);
   if (!slots.length) return <Muted>Chưa có phiên dự kiến.</Muted>;
   return (

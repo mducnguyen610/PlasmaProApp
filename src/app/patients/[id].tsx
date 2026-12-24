@@ -143,6 +143,7 @@ export default function PatientDetail() {
     <Screen
       rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
       rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
+      {isDoctor && !!p.demographics?.length && <Text style={{color:C.textBody}}>{p.demographics.at(-1)!.sex} · {p.demographics.at(-1)!.age} tuổi khi ghi nhận ngày {fmtDate(p.demographics.at(-1)!.date)}</Text>}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         {!isDoctor && <Ionicons name="calendar-outline" size={18} color={C.primary} />}
         <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: isDoctor ? T.caption : T.small, color: C.textSoft }}>{lastLine}</Text>
@@ -164,10 +165,13 @@ export default function PatientDetail() {
 
       {tab === 'vet' && <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.filter(w => w.status !== 'closed').length} vết đang theo dõi` : `Danh sách (${wounds.length})`}</Text>
         {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
       </View>
-      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
+      {wounds.filter(w => !isDoctor || w.status !== 'closed').map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
+      {isDoctor && wounds.some(w => w.status === 'closed') && <Disclosure title={'Đã kết thúc theo dõi (' + wounds.filter(w => w.status === 'closed').length + ')'}>
+        {wounds.filter(w => w.status === 'closed').map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
+      </Disclosure>}
       {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
 
       </>}

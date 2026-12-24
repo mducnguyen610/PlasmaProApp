@@ -79,8 +79,8 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const shown = { ...filters, wound: wounds.has(String(filters.wound)) ? filters.wound : 'all', status: done ? 'all' : filters.status };
   const count = activeFilterCount(defs, shown);
   const today = useActivityDay();
-  const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
-    && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
+  const totals = matching.filter(r => (shown.wound === 'all' || shown.wound === r.wound.id) && inRange({capturedAt:r.date},filters.range as RangeKey,today));
+  const rows = totals.filter(r => (r.state === 'done') === done && (shown.status === 'all' || r.state === shown.status));
   // Lọc, sắp xếp và nhóm đều dựa trên ngày chụp, kể cả khi nhập phiếu muộn.
   const at = (r: EvaluationRow) => activityTime(r.date);
   const grouped = !exact;
@@ -103,7 +103,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       onClear={() => { setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
-    <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs} />
+    <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs.map(t=>({...t,label:t.label+' ('+totals.filter(r=>t.value==='done' ? r.state==='done' : r.state!=='done' && (filters.status==='all' || r.state===filters.status)).length+')'}))} />
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>

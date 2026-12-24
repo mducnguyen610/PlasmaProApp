@@ -555,7 +555,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
   /** Một thẻ cho các tiêu chí của nhóm (không thẻ lồng), có thể mở đầu bằng ảnh thu gọn. */
   const listCard = (key: string, items: CatalogCriterion[], top?: ReactNode, notes?: Record<string, string | null>) => !items.length && !top ? null : <View key={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0}}>
+    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,shadowOpacity:0,elevation:0,borderWidth:1,borderColor:C.divider}}>
       {top ? <View style={{ paddingTop: 8, paddingBottom: 4 }}>{top}</View> : null}
       {items.map((c, i) => <View key={c.id} {...track(key, c.id)} style={{ borderTopWidth: i || top ? 1 : 0, borderTopColor: C.divider }}>{field(c, notes?.[c.id])}</View>)}
     </Card>
@@ -723,7 +723,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Text style={{ flex: 1, color: errOf(c.id) ? C.red : C.text, fontWeight: '600' }}>{label}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
         <View style={{ alignItems: 'flex-end', maxWidth: '46%' }}>
           <Text testID={`tc-${c.id}-gia-tri`} style={[{ color: lv.value !== null || ef.status === 'assessed' ? C.text : C.textBody, fontWeight: '700', fontSize: lv.value !== null ? T.titleM : T.label }, numeric]}>{val}</Text>
-          {sub ? <Text testID={`tc-${c.id}-nguon`} style={{ color: lv.provisional != null && ef.status === 'empty' ? C.amber : C.textBody, fontSize: T.caption }}>{sub}</Text> : <Text testID={`tc-${c.id}-nguon`} style={{ display: 'none' }}>{lv.value !== null ? SOURCE_LABEL.tissue_label : ''}</Text>}
+          {sub ? <Text testID={`tc-${c.id}-nguon`} style={{ color: lv.provisional != null && ef.status === 'empty' ? C.amber : C.textBody, fontSize: T.caption }}>{sub}</Text> : <Text testID={`tc-${c.id}-nguon`} style={{color:C.textSoft,fontSize:T.caption}}>{lv.value !== null ? SOURCE_LABEL.tissue_label : ''}</Text>}
         </View>
       </View>
       {/* Chỉ dùng số tạm tính sau khi bác sĩ chọn dùng tỷ lệ đã vẽ. */}
@@ -736,6 +736,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       {comparable && <View testID={`ty-le-${c.id}`} style={{gap:space.xxs}}>
         {comparable.map((v,index)=><View key={index} style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
           <Text style={{flex:1,color:C.textBody,fontSize:T.small}}>{index ? 'Hiện tại' : 'Lần trước'}</Text>
+          <Text style={[{color:C.textBody,fontSize:T.small,fontWeight:'600'},numeric]}>{comma(v)}%</Text>
           <View style={{flex:2,height:space.s,backgroundColor:C.surfaceMuted,borderRadius:radius.s,overflow:'hidden'}}>
             <View style={{height:'100%',width:`${v}%`,backgroundColor:index ? TISSUE_COLOR[code] : C.textSoft}}/>
           </View>
@@ -882,7 +883,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const open = groups.some(group => openExtras[group]) || bad;
     const key = `bo-sung-${g}`;
     return <View key={key} testID={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0}}>
+      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,shadowOpacity:0,elevation:0,borderWidth:1,borderColor:C.divider}}>
         <Disclosure icon="add-circle-outline" title="Đánh giá bổ sung" open={open}
           summary={`Tùy chọn · Đã nhập ${filled}/${ex.length}`}
           onToggle={(next) => {
@@ -907,12 +908,12 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       {compact ? <Pressable accessibilityRole="button" accessibilityLabel="Xem bộ ảnh" onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
         <View style={{ width: 54 }}><SetThumbnail image={image} representative /></View>
-        <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Bộ ảnh · ${list.length} ảnh`}</Text>
+        <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
         <Text style={{color:C.primary, fontWeight:'600'}}>Xem</Text>
         <Ionicons name="chevron-forward" size={18} color={C.primary} />
       </Pressable> : <>
 
-      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Bộ ảnh · ${list.length} ảnh`}</Text>
+      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
       <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
         {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
           accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, xem ảnh tham khảo`} onPress={() => setViewer(list.findIndex((x) => x.image.id === im.id))}
@@ -959,6 +960,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const pageMissing = problems.filter(x => page.groups.includes(x.group)).length;
     if (!tiered) return <>{step === 0 ? setBlock() : null}{groupBody(page.groups[0])}</>;
     return <>
+      {pageMissing > 0 && !warn && <Text style={{color:C.textSoft,fontSize:T.small}}>Còn {pageMissing} mục cần kiểm tra</Text>}
       {pageMissing > 0 && warn && <Text style={{ color: C.red, fontWeight: '600' }}>{`Còn ${pageMissing} mục cần kiểm tra ở bước này`}</Text>}
       <View onLayout={e=>{cardY.current.page=e.nativeEvent.layout.y;}} style={{gap:space.m}}>
         {page.groups.map(renderGroup)}
@@ -989,15 +991,20 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     });
     const filtered = changesOnly && changed.length > 0;
     return <>
-      {count ? <View style={{padding:12, borderRadius:radius.m, backgroundColor:C.redSoft}}>
+      {count ? <View style={{paddingHorizontal:space.m,paddingTop:space.s, borderRadius:radius.m, backgroundColor:C.card,borderLeftWidth:3,borderLeftColor:C.red}}>
         <Text testID="con-thieu" style={{color:C.red,fontWeight:'700'}}>{`Còn ${count} mục cần hoàn thành`}</Text>
         {missingReview && <TextLink label={missingReview} onPress={focusCoverage} />}
-        {problems.slice(0,3).map((x,i) => <Pressable key={i} accessibilityRole="button" onPress={()=>jumpTo(x)}
-          style={{minHeight:48,flexDirection:'row',gap:8,alignItems:'center'}}>
-          <Text style={{flex:1,color:C.primary}}>{x.message}</Text>
-          <Ionicons name="chevron-forward" size={18} color={C.primary} />
-        </Pressable>)}
-        {problems.length>3 && <TextLink label="Xem các mục còn thiếu" onPress={()=>setMissingSheet(true)} />}
+        {pages.map((pg,i)=>{
+          const missing = problems.filter(x=>pg.groups.includes(x.group));
+          if(!missing.length) return null;
+          return <Pressable key={i} accessibilityRole="button" onPress={()=>jumpTo(missing[0])}
+            style={{minHeight:size.touch,flexDirection:'row',gap:space.s,alignItems:'center',borderBottomWidth:1,borderColor:C.divider}}>
+            <Text style={{flex:1,color:C.primary,fontWeight:'600'}}>{tiered && i===0?'Đặc điểm vết thương':tiered && pg.groups.includes('exudate')?'Dịch tiết và da quanh vết':pg.title}</Text>
+            <Text style={{color:C.textBody,fontSize:T.small}}>{missing.length} mục</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.primary} />
+          </Pressable>;
+        })}
+        {!!problems.length && <TextLink label="Xem các mục còn thiếu" onPress={()=>setMissingSheet(true)} />}
       </View> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="checkmark-circle" size={20} color={C.green} />
         <Text style={{flex:1,color:C.green,fontWeight:'700'}}>Phiếu đã đủ mục bắt buộc</Text>
