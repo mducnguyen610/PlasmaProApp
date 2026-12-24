@@ -38,7 +38,7 @@ async function run() {
     await id('khung-within').click();
     await id('tem-tu-dong').waitFor();
     await btn('Dùng ảnh này').click();
-    await id('anh-chon-vet').waitFor();
+    await id('anh-huong-dau').waitFor();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).labelDrafts?.some(d =>
       d.imageId === 'IMG9303' && JSON.parse(d.state).stampDecision === 'stamp'));
     const state = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('plasmapro.demo.v2')).labelDrafts.find(d => d.imageId === 'IMG9303').state));
@@ -56,7 +56,7 @@ async function run() {
     await btn('Bỏ qua hiệu chuẩn').click();
     await page.waitForTimeout(450);
     await btn('Không có tem').click();
-    await id('anh-chon-vet').waitFor();
+    await id('anh-huong-dau').waitFor();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).labelDrafts.some(d =>
       d.imageId === 'IMG9303' && JSON.parse(d.state).stampDecision === 'none' && !JSON.parse(d.state).stampCorners.length));
     assert.deepEqual(errors, []);

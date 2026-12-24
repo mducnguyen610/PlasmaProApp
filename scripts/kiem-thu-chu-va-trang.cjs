@@ -100,10 +100,9 @@ async function checkRole(browser, role, viewport) {
     await text('Xem trước tên sẽ lưu').click();
     assert.equal(await field.inputValue(), '12,5');
     await p.goto(base + '/guided-capture?woundId=w-1');
-    await p.getByTestId('khung-ngam').waitFor();
+    await require('./mo-buong-chup.cjs')(p);
     await checkText(p);
-    const hint = await p.getByTestId('goi-y-bo-anh').innerText();
-    assert.match(hint.replace(/\u2060/g, ''), /3–5\s+ảnh/);
+    assert.match(await p.getByTestId('dem-anh').last().innerText(), /^1\/5/);
     const actions = await p.getByTestId('camera-actions').boundingBox();
     const message = await p.getByTestId('huong-dan-chup').boundingBox();
     assert.ok(message.y + message.height < actions.y);

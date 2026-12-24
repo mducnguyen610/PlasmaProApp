@@ -104,10 +104,10 @@ npm test
 Khi chạy kịch bản Playwright, truyền thư mục lưu kết quả theo hướng dẫn đầu mỗi tệp. Nếu đã cài Playwright và Chromium, có thể chạy lệnh sau khi ứng dụng web đang hoạt động tại cổng 8081.
 
 ```bash
-node scripts/kiem-thu-trang-chu-quet.cjs http://localhost:8081 test-results/trang-chu-quet
+node scripts/kiem-thu-quet-benh-nhan.cjs http://localhost:8081 test-results/quet-benh-nhan
 ```
 
-Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kiem-thu-gd-b-cn2.cjs` và `kiem-thu-tb-8.cjs` ghi vào các thư mục con tương ứng của `test-results/`. Git bỏ qua thư mục này. Trước khi đưa kết quả kiểm thử vào `docs/`, hãy chọn lọc minh chứng và kiểm tra nội dung từng tệp.
+Nên ghi kết quả vào `test-results/`. Git bỏ qua thư mục này. Trước khi đưa kết quả kiểm thử vào `docs/`, hãy chọn lọc minh chứng và kiểm tra nội dung từng tệp. Kịch bản của giao diện cũ nằm trong [scripts/da-bo](scripts/da-bo/README.md), không chạy trong bộ hồi quy.
 
 ## Tạo và phát hành bản cài đặt Android
 

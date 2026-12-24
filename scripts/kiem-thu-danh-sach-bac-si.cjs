@@ -40,7 +40,7 @@ async function check(browser, width) {
     for (const route of ['doctor/evaluations','doctor/patients','doctor/devices','doctor','evaluate/w-3','wound-new/p-3','criteria-survey']) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
-      if (route === 'doctor') assert.match(await p.getByTestId('o-patients').innerText(), /Bệnh\s+nhân/);
+      if (route === 'doctor') await p.getByTestId('quet-ma-bn').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
@@ -93,6 +93,7 @@ async function check(browser, width) {
         await rows.first().waitFor({ state: 'hidden' });
         const empty = p.getByText('Không có phiếu phù hợp.');
         await empty.waitFor();
+        await empty.evaluate(el => el.scrollIntoView({ block: 'center' }));
         await p.waitForTimeout(300);
         const tab = await p.getByTestId('dieu-huong').boundingBox();
         const box = await empty.boundingBox();

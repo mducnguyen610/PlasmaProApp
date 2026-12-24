@@ -61,7 +61,14 @@ async function run() {
       const { page, go } = await open(browser, srv.base, 'doctor', { seed: require('./du-lieu-danh-gia-6-buoc.cjs')() });
       page.setDefaultTimeout(8000);
       const layer = page.getByTestId('lop-huong-dan');
-      const visit = () => go('/guided-capture?woundId=w-4&tu=ho-so', 2500);
+      // Minh họa tự hiện khi mở một thao tác gán nhãn. Buồng chụp dùng phần học riêng (hoc-chup.cjs).
+      const visit = async () => {
+        await page.evaluate(() => { const k = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(k)); d.labelDrafts = []; localStorage.setItem(k, JSON.stringify(d)); });
+        await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 1500);
+        await page.getByTestId('khung-within').last().click();
+        await page.getByRole('button', { name: 'Chỉnh tem', exact: true }).last().click();
+        await page.waitForTimeout(700);
+      };
       await visit();
       await layer.waitFor();
       await visit();
