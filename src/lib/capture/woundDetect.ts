@@ -277,3 +277,9 @@ export function coverMap(imageW: number, imageH: number, viewW: number, viewH: n
     toViewNormalized: (nx: number, ny: number) => ({ x: (ox + nx * imageW * s) / viewW, y: (oy + ny * imageH * s) / viewH }),
   };
 }
+
+/** Bản đồ xác suất vết thương (0 đến 1), dùng để chọn giữa các đường viền quanh điểm chạm. */
+export function woundMap(px: ArrayLike<number>, w: number, h: number) {
+  const { rgb, W, H } = shrink(px, w, h, 4);
+  return { score: probabilities(rgb, W, H), W, H };
+}

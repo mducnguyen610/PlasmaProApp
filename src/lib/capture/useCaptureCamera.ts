@@ -14,6 +14,7 @@ import {
 import { inspectCapabilities } from './capabilities';
 import { captureGate, createShutter, gateRecord, guardedCapture, type GateRecord } from './gate';
 import type { DeviceCapabilities } from './types';
+import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { waitForFrame } from './waitForFrame';
 import { coverMap } from './woundDetect';
@@ -33,6 +34,8 @@ export type CapturedPhoto = PickedPhoto & {
   sessionId: string;
   gate: GateRecord;
   shutter?: import('./types').CaptureMetadata['shutter'];
+  /** Điểm vết bác sĩ đã chạm trên khung xem, tọa độ 0..1 của ảnh này. */
+  target?: [number, number];
 };
 
 export interface CaptureOptions {
@@ -139,8 +142,8 @@ export function useCaptureCamera({
   useLayoutEffect(() => {
     gateRef.current = checkNow;
   });
-  const focusPoint =
-    liveWound?.found && liveWound.center && view.width
+  const focusPoint = tracker.aim && tracker.aim.status !== 'missed' ? [tracker.aim.x, tracker.aim.y]
+    : liveWound?.found && liveWound.center && view.width
       ? (() => {
           const f = coverMap(liveWound.width, liveWound.height, view.width, view.height).toViewNormalized(
             liveWound.center.x,
@@ -287,6 +290,9 @@ export function useCaptureCamera({
     setBlocked([]);
     setBusy(true);
     const token = generation.current;
+    // Đọc trước khi khung xem dừng, vì lúc đó điểm chạm bị xóa.
+    const aimed = needTwo ? null : tracker.aimPoint();
+    const target: [number, number] | undefined = aimed ? [frameMirrored() ? 1 - aimed[0] : aimed[0], aimed[1]] : undefined;
     try {
       const out = await guardedCapture(
         shutter.current,
@@ -373,6 +379,7 @@ export function useCaptureCamera({
         imageSource: 'live_camera',
         takenAt: capturedAt,
         sessionId: session.current,
+        target,
         gate: gateRecord(g, capturedAt),
         shutter: autoHoldMs ? { trigger: 'steady_auto', stabilitySource: 'preview_frames',
           holdMs: autoHoldMs, sceneConfirmed: true } : undefined,
@@ -458,6 +465,8 @@ export function useCaptureCamera({
     useAr,
     view,
     liveWound,
+    aim: tracker.aim,
+    canAim: liveVisible && ready && !busy && !needTwo,
     gate,
     statusText,
     firstBlock,
@@ -467,7 +476,7 @@ export function useCaptureCamera({
     guidance,
     reference,
     bindings: { camera, arCamera, focusPoint, onCameraReady, onCameraError, onTracking, onARError, setView },
-    actions: { start, take, switchCamera, dispatch },
+    actions: { start, take, switchCamera, dispatch, aimAt: tracker.aimAt },
   };
 }
 

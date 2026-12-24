@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { findNodeHandle, Platform } from 'react-native';
 
+import { followAim, startAim, type Aim } from './aim';
 import { base64ToBytes, grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
@@ -20,6 +21,9 @@ const meter = Platform.OS === 'android' ? requireOptionalNativeModule<{
 }>('PlasmaMetering') : null;
 
 const TRACK_INTERVAL = 500;
+
+/** Điểm chạm đang hiện trên khung xem. missed: chưa thấy bờ rõ ở điểm đó. */
+export interface AimView { x: number; y: number; status: 'searching' | 'found' | 'missed' }
 
 export interface TrackedWound { detection: WoundDetection; at: number }
 
@@ -41,7 +45,24 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
   const lastPreview = useRef(0);
   const lastTrack = useRef(0);
   const previous = useRef<WoundDetection | null>(null);
+  const aim = useRef<Aim | null>(null);
+  const lastMeter = useRef<Metering | null>(null);
+  const [aimView, setAimView] = useState<AimView | null>(null);
+  const aimAt = useCallback((x: number, y: number) => {
+    aim.current = startAim([x, y], Date.now());
+    lastTrack.current = 0;
+    lastMeter.current = null;
+    previous.current = null;
+    setTracked(null);
+    setAimView({ x, y, status: 'searching' });
+  }, []);
   const pending = useRef<Promise<void> | null>(null);
+  // Câu báo chưa thấy bờ tự tắt.
+  useEffect(() => {
+    if (aimView?.status !== 'missed') return;
+    const timer = setTimeout(() => setAimView(null), 4000);
+    return () => clearTimeout(timer);
+  }, [aimView]);
   const waitForIdle = async () => {
     if (pending.current && !await bounded(pending.current.then(() => true), 2500, false)) {
       throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
@@ -77,6 +98,20 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     // Dò vết tốn nhiều hơn phần còn lại. Trên điện thoại chỉ dò cách khung, kết quả vẫn mới hơn WOUND_MAX_AGE_MS.
     if (Platform.OS !== 'web' && at - lastTrack.current < TRACK_INTERVAL) return;
     lastTrack.current = at;
+    if (aim.current) {
+      const before = aim.current;
+      const step = followAim(before, visible, stamps, at);
+      aim.current = step.aim;
+      if (step.aim && step.detection) {
+        previous.current = smoothDetection(previous.current, step.detection, 0.75);
+        setTracked({ detection: previous.current, at: Date.now() });
+        setAimView({ x: step.aim.point[0], y: step.aim.point[1], status: 'found' });
+      } else if (!step.aim) {
+        previous.current = null;
+        setAimView(before.seen === null ? { x: before.point[0], y: before.point[1], status: 'missed' } : null);
+      }
+      return;
+    }
     const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps);
     // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
     const next = smoothDetection(previous.current, raw, 0.75);
@@ -92,6 +127,8 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
 
   useEffect(() => {
     previous.current = null;
+    aim.current = null;
+    lastMeter.current = null;
     lastPreview.current=0;
     lastTrack.current=0;
     lastChart.current=null;
@@ -99,18 +136,17 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     if (!active) return;
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
-    let last: Metering | null = null;
     const sample = async () => {
       const current = camera.current;
       if (!current || shutter.current.locked) return;
       if (meter && view.width && view.height) {
         const d = previous.current;
-        const point = d?.found && d.center
+        const point = aim.current ? { x: aim.current.point[0], y: aim.current.point[1] } : d?.found && d.center
           ? coverMap(d.width, d.height, view.width, view.height).toViewNormalized(d.center.x, d.center.y)
           : null;
-        const request = nextMetering(point, last, Date.now());
+        const request = nextMetering(point, lastMeter.current, Date.now());
         if (request) {
-          last = request;
+          lastMeter.current = request;
           try {
             const tag = findNodeHandle(current);
             if (tag != null) {
@@ -127,7 +163,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     };
     const loop = async () => {
       await Promise.resolve();
-      if (!cancelled) { setTracked(null); setPreview(null); setGuide(null); }
+      if (!cancelled) { setTracked(null); setPreview(null); setGuide(null); setAimView(null); }
       if (mode !== 'camera') return;
       while (!cancelled) {
         const started = Date.now();
@@ -149,5 +185,9 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     preview: active && preview?.scope === scope ? preview.value : null,
     tracked: active ? tracked : null,
     pushBase64Frame,
+    aim: active ? aimView : null,
+    aimAt,
+    /** Điểm vết bác sĩ đã chỉ, đọc ngay lúc bấm chụp. */
+    aimPoint: () => aim.current?.point ?? null,
   };
 }

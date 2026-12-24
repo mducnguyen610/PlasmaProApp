@@ -24,3 +24,6 @@ export async function grabFrame(camera: CameraView | null, forChart = false): Pr
     return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4 };
   } finally { await discardTempPhoto([picture.uri]); }
 }
+
+/** Chỉ trình duyệt mới lật gương khung xem. */
+export const frameMirrored = () => false;
