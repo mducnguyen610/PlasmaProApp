@@ -50,7 +50,7 @@ type EvaluationTime = Pick<Evaluation, 'date' | 'visitId' | 'evaluatedAt'> & Par
 /** Khi có lượt, ngày và giờ phải cùng lấy từ thời điểm bắt đầu khám. */
 export function evaluationWhen(d: Pick<AppData, 'visits'>, e: EvaluationTime, today = localDay()): string {
   const v = e.visitId ? d.visits?.find(x => x.id === e.visitId && (!e.patientId || x.patientId === e.patientId)) : undefined;
-  return v ? `${v.code} · ${recordMoment(v.startedAt, today)}` : recordMoment(e.evaluatedAt || e.date, today);
+  return recordMoment(e.evaluatedAt || v?.startedAt || e.date, today);
 }
 
 /** Phiếu đã hoàn tất của một vết, mới trước (theo thời điểm đánh giá, rồi ngày). */

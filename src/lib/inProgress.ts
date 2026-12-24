@@ -6,16 +6,13 @@
  * - Bộ ảnh đang chụp dở có bệnh nhân xác định.
  * - Phiếu đánh giá đang lưu nháp (evaluationDrafts, doctorId): mở lại đúng nháp (tham số nhap), nháp giữ ảnh, lần khám và bước.
  * - Gán nhãn ảnh đang làm dở (labelDrafts, by): mở lại buồng gán nhãn của đúng ảnh; màn đó hỏi Tiếp tục hoặc Bắt đầu lại.
- * - Lần khám chưa kết thúc: lượt có mã do bác sĩ bắt đầu trong hôm nay (giờ Việt Nam, cùng quy ước openVisit). Ứng dụng chưa có thao tác
- *   "kết thúc lần khám", nên lượt hôm nay là lượt còn mở; sang ngày sau không còn tính.
  * Không có mục nào thì trả mảng rỗng (Trang chủ ẩn cả khối).
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { STEP_LABEL, type StepName } from './captureSteps.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { openVisit, visitTime } from './visits.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { woundShortName } from './woundLocation.ts';
+import { woundShortName, woundLocationText } from './woundLocation.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentPages, catalogAt, currentCatalog } from './criteriaCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -57,10 +54,16 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (!p || (d.woundId ? !w || w.patientId !== p.id || w.status === 'closed' || d.params.woundId !== w.id : d.params.bn !== p.id)) continue;
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
     if (v && v.patientId !== p.id) continue;
-    const identity = [p.code, w?.code, v?.code].filter(Boolean).join(' · ');
-    const detail = w ? woundShortName(w) : d.params.mt || 'Vết thương mới';
+    const identity = p.code;
+    const { kv, vt, ben, vung, mt } = d.params;
+    const locationCode = {region:kv, site:vt, side:ben, area:vung} as Parameters<typeof woundLocationText>[0];
+    const detail = w ? woundShortName(w) : kv && vt && ben
+      ? woundShortName({locationCode, location:woundLocationText(locationCode, mt)}) : mt || 'Vết thương mới';
+    const form = d.annotation?.inForm === false ? undefined : d.annotation?.criteria;
+    const pages = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
+    const stage = form && d.shots.length === 5 ? (form.step >= pages ? 'Đang kiểm chứng' : 'Phiếu bước ' + (form.step+1) + '/' + pages) : d.annotation?.inForm === false ? 'Đo và gán nhãn' : '';
     out.push({ key: 'chup-' + d.id, kind: 'capture_draft', title: 'Bộ ảnh nháp', context: identity + ' · ' + detail,
-      identity, detail, step: d.shots.length + ' ảnh', at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
+      identity, detail, step: [d.shots.length + '/5 ảnh', stage].filter(Boolean).join(' · '), at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
   }
 
   for (const d of data.evaluationDrafts ?? []) {
@@ -69,13 +72,14 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (d.doctorId !== doctorId || !p || !w || w.patientId !== p.id || w.status === 'closed') continue;
     if (d.imageId && assessmentSourceProblem(data, { woundId: w.id, imageId: d.imageId, visitId: d.visitId })) continue;
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
+    if (v && v.patientId !== p.id) continue;
     const steps = d.criteria ? assessmentPages(catalogAt(data, d.criteria.version) ?? currentCatalog(data)).length : 0;
     const step = d.criteria ? (d.criteria.step >= steps ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${steps}`) : null;
     out.push({
       key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu đánh giá nháp',
-      identity: p.code + ' · ' + w.code,
-      detail: [woundShortName(w), v?.code].filter(Boolean).join(' · '),
-      context: [p.code, `${woundShortName(w)} ${w.code}`, v?.code].filter(Boolean).join(' · '),
+      identity: p.code,
+      detail: woundShortName(w),
+      context: [p.code, woundShortName(w)].filter(Boolean).join(' · '),
       step, at: d.updatedAt,
       href: { pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } },
     });
@@ -89,23 +93,11 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
       im.replacedBy || markSourceProblem(data, im.id)) continue;
     out.push({
       key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn ảnh chưa xong',
-      identity: p.code + ' · ' + w.code,
+      identity: p.code,
       detail: woundShortName(w),
-      context: [p.code, `${woundShortName(w)} ${w.code}`, im.id].join(' · '),
+      context: [p.code, woundShortName(w), im.id].join(' · '),
       step: STEP_LABEL[l.step as StepName] ?? null, at: l.at,
       href: { pathname: '/guided-capture', params: { woundId: w.id, anh: im.id, tu: 'ho-so' } },
-    });
-  }
-
-  for (const p of mine.values()) {
-    const v = openVisit((data.visits ?? []).filter((r) => r.startedBy === doctorId), p.id, today);
-    if (!v) continue;
-    out.push({
-      key: `luot-${v.id}`, kind: 'open_visit', title: 'Lần khám đang mở',
-      identity: p.code + ' · ' + v.code, detail: 'Bắt đầu ' + visitTime(v.startedAt),
-      context: `${p.code} · ${v.code} · bắt đầu ${visitTime(v.startedAt)}`,
-      step: null, at: v.startedAt,
-      href: { pathname: '/visits/[visitKey]', params: { visitKey: v.id, patientId: p.id } },
     });
   }
 

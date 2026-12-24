@@ -18,6 +18,10 @@ import type { PlanExtension, SessionChange, TreatmentPlan } from './types.ts';
 /** Trạng thái còn thuộc phác đồ hiện tại của vết (chưa kết thúc): bác sĩ còn gia hạn hoặc kết thúc được. */
 export const isOpenStatus = (s: TreatmentPlan['status']) => s === 'active' || s === 'paused' || s === 'expired';
 
+export const EXPIRED_TEXT = 'Phác đồ đã hết hạn. Liên hệ bác sĩ để gia hạn.';
+/** Bệnh nhân có phác đồ đã xác nhận nhưng hết hạn: báo đúng lý do, không báo là bác sĩ chưa xác nhận. */
+export const hasExpiredPlan = (plans: TreatmentPlan[], patientId: string) => plans.some((x) => x.patientId === patientId && x.confirmed && x.status === 'expired');
+
 const byVersion = (a: TreatmentPlan, b: TreatmentPlan) => a.version - b.version;
 
 /** Các phiên bản của một phác đồ, cũ trước. */
@@ -183,7 +187,7 @@ export function changeHistory(versions: TreatmentPlan[], fmt: (iso: string) => s
 export function runBlocker(plan: TreatmentPlan | undefined, changes: SessionChange[], today: string): string | null {
   if (!plan) return 'Chưa có phác đồ đang hoạt động.';
   if (plan.status === 'paused') return 'Phác đồ đang tạm dừng.';
-  if (plan.status === 'expired') return 'Phác đồ đã hết hạn. Liên hệ bác sĩ để gia hạn.';
+  if (plan.status === 'expired') return EXPIRED_TEXT;
   if (plan.status !== 'active') return 'Phác đồ không còn hoạt động.';
   if (!plan.patientAckAt) return 'Bệnh nhân chưa xác nhận đã đọc phiên bản đang áp dụng.';
   const ext = pendingExtension(plan);

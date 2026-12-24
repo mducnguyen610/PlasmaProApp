@@ -1,8 +1,20 @@
 // Chạy: node src/lib/reportView.test.ts
 // 09/12/2026 (tab Quản lý): tên báo cáo ở Thông báo và báo cáo chưa xử lý của bác sĩ phụ trách.
 import assert from 'node:assert/strict';
-import { openReportsFor, reportTitle } from './reportView.ts';
+import { doctorReportText, openReportsFor, reportTitle } from './reportView.ts';
 import type { SymptomReport } from './types.ts';
+
+{
+  const wounds = [
+    { id: 'a', patientId: 'p1', code: 'VT01', location: 'Tay phải' },
+    { id: 'b', patientId: 'p2', code: 'VT01', location: 'Gót trái · phía ngoài' },
+  ];
+  const report = { patientId: 'p2', woundId: 'b', content: 'Vết VT01 hơi rát. ABCVT01 VT010' };
+  assert.equal(doctorReportText(report, wounds), 'Vết Gót trái · phía ngoài hơi rát. ABCVT01 VT010');
+  assert.equal(report.content, 'Vết VT01 hơi rát. ABCVT01 VT010');
+  assert.equal(doctorReportText({ ...report, content: 'Vết thương VT01 (Gót trái · phía ngoài) có dấu hiệu mở lại.' }, wounds),
+    'Vết thương Gót trái · phía ngoài có dấu hiệu mở lại.');
+}
 
 {
   assert.equal(reportTitle({ kind: 'symptom', painLevel: 7 }), 'Bệnh nhân báo đau nhiều (7/10)');

@@ -3,10 +3,12 @@
  * Bước 1 "Chọn vùng cơ thể": lưới 2 cột, thẻ trắng bo 16, viền mảnh, chữ lớn, không mô tả phụ; chọn xong tự sang Bước 2.
  * Bước 2 "Chọn vị trí cụ thể": thẻ Vị trí cụ thể, thẻ Bên cơ thể (chỉ khi vị trí cần), dòng tổng hợp tên vị trí, nút Xác nhận cố định ở chân màn.
  * Danh sách lấy từ woundSites.BODY_AREAS (không giữ danh sách riêng trong màn).
- * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, mã vết, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
+ * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, vị trí, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { useStore } from '@/lib/store';
+import { frequentSites } from '@/lib/woundSuggestions';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
@@ -15,7 +17,7 @@ import { boxText, Button, Field, Muted, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
-import { areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
+import { searchSites, areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
 import { C, groupCard, doctorOption, T } from '@/theme';
 
 const R = 16;
@@ -95,7 +97,7 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
       <Button label="Tạo vết thương mới" icon="add" variant="secondary" loading={busy} onPress={onCreate} />
       <Button label="Quay lại" variant="ghost" onPress={onClose} />
     </View>}>
-    <Muted>{wounds.length > 1 ? 'Chọn vết thương để tiếp tục theo dõi hoặc tạo vết thương mới.' : 'Tiếp tục theo dõi vết thương này hoặc tạo vết thương mới.'}</Muted>
+    <Muted>Đối chiếu ảnh và mô tả trước khi chọn. Nếu là vết khác, hãy thêm mô tả phân biệt khi tạo mới.</Muted>
     {wounds.map((w) => {
       const im = lastImage(w.id);
       return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...groupCard }}>
@@ -103,13 +105,49 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
           {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 12 }} />
             : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{w.code}</Text>
-            <Text style={{ ...boxText.body, color: C.textBody }}>{woundShortName(w)}</Text>
+            <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{woundShortName(w)}</Text>
             <Text style={{ color: C.textSoft, fontSize: T.small }}>{im ? `Ghi nhận gần nhất ${fmtDate(im.captureDate)}` : `Chưa có ảnh · bắt đầu ${fmtDate(w.startDate)}`}</Text>
           </View>
         </View>
-        <Button label={wounds.length > 1 ? `Tiếp tục theo dõi ${w.code}` : 'Tiếp tục theo dõi vết thương hiện có'} icon="camera-outline" onPress={() => onContinue(w)} />
+        <Button label={wounds.length > 1 ? `Tiếp tục theo dõi ${woundShortName(w)}` : 'Tiếp tục theo dõi vết thương hiện có'} icon="camera-outline" onPress={() => onContinue(w)} />
       </View>;
     })}
   </Sheet>;
+}
+
+export function SiteChooser({draft,onChange}: {draft:SiteDraft; onChange:(v:SiteDraft)=>void}) {
+  const { data, me }=useStore();
+  const frequent=useMemo(()=>frequentSites(data,me?.role==='doctor'?me.id:undefined),[data,me]);
+  const [q, setQ] = useState('');
+  const found = searchSites(q);
+  return <View style={{ gap: 12 }}>
+    <Field label="Tìm vị trí vết thương" placeholder="Ví dụ gót trái, vùng cùng cụt" value={q}
+      onChangeText={v => { setQ(v); if (v.trim() && draft.area) onChange({}); }} />
+    {!q.trim() && !draft.area && frequent.length>0 && <>
+      <Muted>Vị trí thường dùng</Muted>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+        {frequent.map(hit=><Button key={draftSummary(hit)} label={draftSummary(hit)!}
+          variant="secondary" onPress={()=>onChange(hit)} />)}
+      </View>
+    </>}
+    {q.trim() ? <>
+      {found.map(({draft:hit,label})=>{
+        const sides=sideRuleOf(areaByCode(hit.area),hit.site);
+        const choose=(value:SiteDraft)=>{setQ('');onChange(value);};
+        if (!hit.side && (sides==='lr'||sides==='lrm')) return <View key={label} style={{gap:6}}>
+          <Text style={{color:C.text,fontWeight:'600'}}>{label}</Text>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+            {SIDE_CHOICES[sides].map(side=><Button key={side} label={SIDE_BUTTON[side]} variant="secondary"
+              onPress={()=>choose({...hit,side})}/>)}
+          </View>
+        </View>;
+        return <Button key={hit.area+label} label={label} variant="secondary" onPress={()=>choose(hit)}/>;
+      })}
+      {!found.length && <Muted>Không tìm thấy vị trí. Thử từ khác hoặc chọn theo vùng.</Muted>}
+      <Button label="Chọn theo vùng" variant="ghost" onPress={() => setQ('')} />
+    </> : draft.area ? <>
+      <SitePanel draft={draft} onChange={onChange} />
+      <Button label="Đổi vùng cơ thể" variant="ghost" onPress={() => onChange({})} />
+    </> : <AreaGrid onPick={area => onChange({ area })} />}
+  </View>;
 }

@@ -76,7 +76,7 @@ async function run() {
       await id('tem-tu-dong').waitFor();
       await page.waitForTimeout(450);
       await btn('Dùng ảnh này').click();
-      await check('vung-anh-chung','anh-chon-vet');
+      await check('vung-anh-chung','anh-huong-dau');
       console.log('PASS',label);
     }
     assert.deepEqual(errors,[]);

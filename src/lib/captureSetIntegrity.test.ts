@@ -6,6 +6,7 @@ import { doctorInProgress } from './inProgress.ts';
 import { trainingImages } from './imageLabel.ts';
 import { barcodeOwner } from './barcode.ts';
 import { researchLabels, researchCsv } from './research.ts';
+import { coverImage } from './woundImages.ts';
 import { missingMeasure } from './assessmentMeasurement.ts';
 import { evaluationList } from './evaluationList.ts';
 import assert from 'node:assert/strict';
@@ -435,6 +436,55 @@ t('Dữ liệu nghiên cứu tách mã đối chiếu, đúng quyền, đúng �
   }
   p.researchConsent = false;
   assert.equal(trainingImages(d, admin).length, 0);
+});
+
+t('Hai bộ cùng ngày, mỗi bộ một phiếu và một số đo, không tạo mã lần khám', () => {
+  let d = base();
+  d.images = []; d.visits = []; d.captureSets = [];
+  const later = '2026-12-16T10:00:00.000Z';
+  const earlier = '2026-12-16T02:00:00.000Z';
+  for (const [id,at,area] of [['cs-2',later,6],['cs-1',earlier,8]] as const) {
+    const ids = Array.from({length:5},(_,i)=>id+'-'+i);
+    const rep = ids[3];
+    d.captureSets!.push({...set0,id,visitId:undefined,capturedAt:at,imageIds:ids,representativeImageId:rep});
+    ids.forEach((key,i)=>{
+      const attrs = {visitId:undefined,captureSetId:id,captureDate:'2026-12-16',setSeq:i+1,
+        capturedAt:new Date(Date.parse(at)+i*5000).toISOString()};
+      d.images.push(key===rep ? measured(key,area,{...attrs,setRole:'representative'}) : raw(key,i+1,attrs));
+    });
+    const saved = CA.applySaveCriteriaDraft(d,{woundId:'w-1',imageId:rep,visitId:null,criteria:fullDraft(img(d,rep))},
+      {actor:doctor,now,ids:{draftId:'D'+id,evaluationId:'E'+id}});
+    assert.equal(saved.data.evaluationDrafts!.at(-1)?.captureSetId,id);
+    d = CA.applyFinalizeCriteria(saved.data,saved.draftId,{actor:doctor,now,today}).data;
+  }
+  assert.equal(d.visits?.length,0);
+  assert.ok(d.evaluations.every(e=>!e.visitId));
+  assert.deepEqual(evaluationList(d,doctor.id).map(row=>[row.key,row.at]),[['Ecs-2',later],['Ecs-1',earlier]]);
+  const groups = () => woundVisits('w-1',d.images,d.evaluations,d.visits);
+  assert.deepEqual(groups().map(v=>[v.key,v.at,v.imageIds.length,v.evaluationIds,v.areaCm2]),[
+    ['cs-1',earlier,5,['Ecs-1'],8],['cs-2',later,5,['Ecs-2'],6],
+  ]);
+  assert.equal(CA.previousOf(d,'w-1',img(d,'cs-2-3'),now).image?.id,'cs-1-3');
+  d = change(d,'cs-1-1');
+  assert.deepEqual(groups().map(v=>[v.key,v.at,v.areaCm2]),[['cs-1',earlier,null],['cs-2',later,6]]);
+  const atOnce = d.images.map(i=>({...i,capturedAt:earlier}));
+  assert.equal(woundVisits('w-1',atOnce,d.evaluations,[]).length,2);
+});
+
+t('Đổi bìa giữ nguyên nguồn, nhãn, số đo và phiếu, kiểm tra quyền và bộ ảnh', () => {
+  const d = assess(base(), 'IMG-A', 'cover').data;
+  const changed = CS.applyDisplayCover(d,'cs-1','IMG-B',doctor);
+  assert.equal(coverImage(changed.images,'w-1',changed.visits)?.id,'IMG-B');
+  assert.equal(set(changed).representativeImageId, 'IMG-A');
+  assert.equal(visitV1(changed).areaCm2,8);
+  assert.equal(changed.evaluations,d.evaluations);
+  assert.equal(changed.captureSets,d.captureSets);
+  assert.deepEqual(img(changed,'IMG-A').label,img(d,'IMG-A').label);
+  assert.throws(()=>CS.applyDisplayCover(d,'cs-1','IMG-B',other));
+  assert.throws(()=>CS.applyDisplayCover(d,'cs-1','IMG-W2',doctor));
+  const again=CS.applyDisplayCover(changed,'cs-1','IMG-C',doctor);
+  assert.deepEqual(again.images.filter(i=>i.displayCover).map(i=>i.id),['IMG-C']);
+  assert.equal(coverImage(again.images.filter(i=>i.id!=='IMG-C'),'w-1',again.visits)?.id,'IMG-A');
 });
 
 console.log(`captureSetIntegrity: đạt ${pass}/${pass + fails.length} ca`);

@@ -1,3 +1,4 @@
+import { doctorReportText } from '@/lib/reportView';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -45,7 +46,7 @@ export default function DeviceScreen() {
         return <>
           <SectionTitle icon="warning-outline">Báo cáo sự cố thiết bị</SectionTitle>
           <Card>
-            {list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · Đã xử lý' : ' · Chưa xử lý'}`} value={`${r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
+            {list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · Đã xử lý' : ' · Chưa xử lý'}`} value={`${doctor ? doctorReportText(r, data.wounds) : r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
           </Card>
         </>;
       })()}

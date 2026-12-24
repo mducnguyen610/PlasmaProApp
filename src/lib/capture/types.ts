@@ -20,7 +20,20 @@ export interface DeviceCapabilities {
   worldTracking: boolean | null; depth: boolean | null; depthConfidence: boolean | null; sceneMesh: boolean | null;
   measurementProfileAvailable: false; segmentationModelAvailable: boolean;
 }
+export interface Framing {
+  /** Cùng thứ tự với stamps. Tọa độ chuẩn hóa trên ảnh gốc. */
+  readings?: import('./colorGrid').StampReading[];
+  /** Hiệu chỉnh riêng cho lần chụp và các góc tem này. */
+  color?: import('./stampColor').StampColor;
+  /** large vẫn là ảnh toàn vết hai tem của các bộ trước. */
+  mode: 'standard' | 'large' | 'sections';
+  whole: boolean;
+  stamps: import('../stampCalibration').Quad[];
+}
 export interface CaptureMetadata {
+  tissueUnavailableReason?: string;
+  framing?: Framing;
+  referenceOnly?: boolean;
   schemaVersion: '1.0' | '1.1'; captureId: string; sessionId: string; selectedFrameId: string;
   imageSource: 'live_camera' | 'gallery'; mode: 'guided_photo' | 'ar_photo';
   shutter?: { trigger: 'manual' | 'gallery' | 'steady_auto'; stabilitySource: 'device_motion' | 'preview_frames' | null; holdMs: number | null; sceneConfirmed: boolean };

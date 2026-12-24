@@ -1,12 +1,14 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { confirmDanger, notify, success } from '@/lib/dialog';
-/** Hồ sơ bác sĩ theo lần khám. Ảnh đang xem và ảnh đại diện là hai trạng thái độc lập. */
+/** Hồ sơ bác sĩ theo bộ ảnh. Ảnh đang xem và ảnh nguồn đánh giá là hai trạng thái độc lập. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { ClosureActions } from '@/components/ClosureActions';
+import { ColorReview } from '@/components/capture/ColorReview';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
@@ -19,20 +21,19 @@ import { recordDay, recordMoment, recordTime, visitMoment } from '@/lib/activity
 import { Card, Chip, Disclosure, InfoRow, Muted, TextLink } from '@/components/ui';
 import { useVisitWork, VisitLink } from '@/components/WoundSets';
 import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
-import { visitWoundImage } from '@/lib/captureRecord';
 import { isHistoricalSource, reconfirmReasons, setImages, setOf, woundSets } from '@/lib/captureSet';
 import { localDay } from '@/lib/course';
 import { assessmentPages, catalogAt, currentCatalog } from '@/lib/criteriaCatalog';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { clinicalTags, evaluationsOf, scaleName, tagsShown } from '@/lib/evaluationView';
-import { fmtDate, TREND } from '@/lib/format';
+import { TREND } from '@/lib/format';
 
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 
 import type { Patient, Wound } from '@/lib/types';
-import { areaStats, openVisit, photoVisits, type CompareLine } from '@/lib/visits';
+import { adjacentPair, areaStats, photoVisits, type CompareLine } from '@/lib/visits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { imageSourceLine } from '@/lib/woundImages';
 import { C, numeric, radius, space, T } from '@/theme';
@@ -41,7 +42,7 @@ export function useWoundSelection(w: Wound, photo: boolean, initialImage?: strin
   const { visits, loose, images } = useWoundVisits(w);
   const choices = photoVisits(visits, images);
   const latest = choices[0]?.visit;
-  // Ảnh đã chọn xác định lần khám cho cả tab Ảnh và tab Đánh giá.
+  // Ảnh đã chọn xác định bộ ảnh cho cả tab Ảnh và tab Đánh giá.
   const selected = initialImage ? choices.find(c => c.ids.has(initialImage))?.visit : undefined;
   const visit = selected ?? (photo ? latest : visits[visits.length - 1]);
   const work = useVisitWork(w, visit, !!selected);
@@ -58,16 +59,18 @@ function VisitStamp({ code, when, testID }: { code?: string; when: string; testI
 }
 
 export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, selection }: VisitProps & { initialImage?: string }) {
-  const { data, changeRepresentative } = useStore();
+  const { data, changeCover, changeRepresentative } = useStore();
   const { loose, images, choices, latest, visit, work } = selection;
-  const records = data.visits ?? [];
   const [choosingVisit, setChoosingVisit] = useState(false);
   const { rep, set } = work;
+  const areaStatus = work.evaluation?.criteria?.results.find(r => r.criterionId === 'size-area')?.status;
   const list = set ? setImages(data, set).map(x => x.image).filter(i => i.patientId === p.id && i.woundId === w.id && i.captureSetId === set.id && i.visitId === set.visitId && i.status !== 'excluded')
     : images.filter(i => i.patientId === p.id && i.woundId === w.id && visit?.imageIds.includes(i.id) && i.status !== 'excluded' && !i.replacedBy);
   const [selId, setSelId] = useState<string | undefined>(initialImage);
+  const [coverOpen, setCoverOpen] = useState(false);
   const [swap, setSwap] = useState(false);
-  const chosen = list.some(i => i.id === selId) ? selId : rep?.id;
+  const cover = list.find(i => i.displayCover) ?? rep;
+  const chosen = list.some(i => i.id === selId) ? selId : cover?.id;
   const idx = Math.max(0, list.findIndex(i => i.id === chosen));
   const im = list[idx];
   // Ảnh mới lưu, hoặc mở bằng đường dẫn tới một ảnh: chọn ảnh đó.
@@ -77,49 +80,32 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
   const select = (id: string) => { setSelId(id); router.setParams({ anh: id }); };
 
   const today = useActivityDay();
-  const openRec = openVisit(records, p.id, today);
-  const inOpen = openRec ? visitWoundImage(data.images, w.id, openRec.id) : undefined;
-  const openSet = setOf(data, inOpen?.captureSetId);
-  const capture = () => {
-    if (inOpen && openRec) {
-      if (openSet) {
-        confirmDanger(`Chụp lại cả bộ ảnh của ${openRec.code}?`,
-          `Khi lưu, bộ mới sẽ thay cả ${openSet.imageIds.length} ảnh của vết ${w.code}. Bộ cũ và nhãn vẫn được giữ trong lịch sử.`,
-          () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại cả bộ', 'Hủy');
-        return;
-      }
-      confirmDanger(`Chụp lại ảnh ${w.code} trong ${openRec.code}?`, `Khi lưu, ảnh mới sẽ thay ảnh ${inOpen.id}. Ảnh cũ chuyển sang Không sử dụng và không bị xóa.\nNếu thoát giữa chừng, ảnh và nhãn cũ giữ nguyên.`,
-        () => router.push({ pathname: '/guided-capture', params: { woundId: w.id, visitId: openRec.id, thay: inOpen.id, tu: 'ho-so' } }), 'Chụp lại', 'Hủy');
-      return;
-    }
-    router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so', ...(openRec ? { visitId: openRec.id } : { lanKham: 'moi' }) } });
-  };
   const canCapture = canEdit && w.status !== 'closed';
-  const comparable = choices.length >= 2;
+  const pair = adjacentPair(choices,visit?.key);
+  const comparable = !!pair;
   const history = choices.map(c => c.visit).reverse().filter(v => v !== visit);
   const menu: MenuItem[] = [];
   if (im) menu.push({ label: 'Chi tiết ảnh', icon: 'image-outline', onPress: () => router.push({ pathname: '/images/[id]', params: { id: im.id } }) });
-  if (visit) menu.push({ label: 'Chi tiết lần khám', icon: 'calendar-outline', onPress: () => router.push({ pathname: '/visits/[visitKey]', params: { patientId: p.id, woundId: w.id, visitKey: visit.key } }) });
-  if (list.length > 1 && visit) menu.push({ label: 'So sánh hai ảnh cùng lần khám', icon: 'images-outline', onPress: () => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: visit.key } }) });
+  if (visit) menu.push({ label: 'Chi tiết bộ ảnh', icon: 'calendar-outline', onPress: () => router.push({ pathname: '/visits/[visitKey]', params: { patientId: p.id, woundId: w.id, visitKey: visit.key } }) });
+  if (list.length > 1 && visit) menu.push({ label: 'So sánh hai ảnh trong bộ', icon: 'images-outline', onPress: () => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: visit.key } }) });
   if (canCapture) {
-    if (rep && !work.blocked) menu.push({ label: 'Chỉnh đánh dấu ảnh đại diện', icon: 'create-outline', onPress: work.mark });
-    if (set) menu.push({ label: 'Đổi ảnh đại diện', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
-    if (inOpen && openRec && openRec.id === visit?.key) menu.push({ label: openSet ? 'Chụp lại cả bộ' : 'Chụp lại', icon: 'camera-outline', onPress: capture });
-    if (openRec && !inOpen) menu.push({ label: `Chụp ảnh cho ${openRec.code}`, icon: 'camera-outline', onPress: capture });
-    if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Bắt đầu lần khám mới', icon: 'add', onPress: work.start });
+    if (rep && !work.blocked) menu.push({ label: 'Chỉnh đánh dấu ảnh nguồn đánh giá', icon: 'create-outline', onPress: work.mark });
+    if (set && list.length > 1) menu.push({ label: 'Đổi ảnh bìa', icon: 'image-outline', onPress: () => setCoverOpen(true) });
+    if (set) menu.push({ label: 'Đổi ảnh nguồn đánh giá', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
+    if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Chụp bộ ảnh mới', icon: 'add', onPress: work.start });
   }
   return (
     <View style={{ gap: 16 }} testID="tab-anh">
       {comparable ? <>
-        <Pressable accessibilityRole="button" accessibilityLabel="Chọn lần khám" onPress={() => setChoosingVisit(true)}
+        <Pressable accessibilityRole="button" accessibilityLabel="Chọn bộ ảnh" onPress={() => setChoosingVisit(true)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
           <Ionicons name="calendar-outline" size={22} color={C.primary} />
           <Text style={{ flex: 1, color: C.primary, fontSize: T.titleM, fontWeight: '700' }}>
-            {visit === latest ? 'Lần khám gần nhất' : 'Lần khám đang xem'}
+            {visit === latest ? 'Bộ ảnh gần nhất' : 'Bộ ảnh đang xem'}
           </Text>
           <Ionicons name="chevron-down" size={20} color={C.primary} />
         </Pressable>
-        <Sheet visible={choosingVisit} title="Chọn lần khám" onClose={() => setChoosingVisit(false)}>
+        <Sheet visible={choosingVisit} title="Chọn bộ ảnh" onClose={() => setChoosingVisit(false)}>
           {choices.map(({ visit: v, primary, ids }, i) => (
             <View key={v.key}>
               {choices[i - 1]?.visit.date !== v.date && <Text style={{ color: C.text, fontWeight: '700' }}>{recordDay(v.date, today)}</Text>}
@@ -127,25 +113,30 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
                 onPress={() => { setChoosingVisit(false); if (visit !== v) select(primary.id); }}
                 style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name={visit === v ? 'radio-button-on' : 'radio-button-off'} size={22} color={C.primary} />
-                <Text style={{ flex: 1, color: C.text }}>{[v.code, !v.inferred ? recordTime(v.at) : null, ids.size + ' ảnh'].filter(Boolean).join(' · ')}</Text>
+                <Text style={{ flex: 1, color: C.text }}>{[!v.inferred ? recordTime(v.at) : null, ids.size + ' ảnh'].filter(Boolean).join(' · ')}</Text>
               </Pressable>
             </View>
           ))}
         </Sheet>
-      </> : <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Lần khám gần nhất</Text>}
-      <Card testID="bo-anh-theo-lan-kham" style={{ gap: 10 }}>
+      </> : <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Bộ ảnh gần nhất</Text>}
+      {set?.coverageReview?.status === 'partial' && <Text style={{color:C.amber,fontWeight:'700'}}>Ảnh chưa phủ đủ vết thương · {set.coverageReview.reason}</Text>}
+      {visit !== latest && latest && <TextLink label="Về lần mới nhất" onPress={()=>select(choices[0].primary.id)} />}
+      <Card testID="bo-anh-theo-lan-kham" style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          {visit ? <VisitStamp testID={`bo-${set?.id}-tom-tat`} code={visit.code} when={visitMoment(visit, today)} />
-            : <Text style={{ flexGrow: 1, fontWeight: '700', color: C.text }}>Chưa có ảnh lần khám</Text>}
+          {visit ? <VisitStamp testID={`bo-${set?.id}-tom-tat`} when={visitMoment(visit, today)} />
+            : <Text style={{ flexGrow: 1, fontWeight: '700', color: C.text }}>Chưa có ảnh</Text>}
           {im ? <Chip label={set?.needsReconfirm ? 'Cần xác nhận lại' : work.draft ? 'Bản nháp' : work.evaluation ? 'Đã đánh giá' : 'Chưa đánh giá'} tone={set?.needsReconfirm || work.draft ? 'amber' : work.evaluation ? 'green' : 'gray'} /> : null}
           </View>
           {menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null}
         </View>
         {im ? <>
-        <PhotoGallery context="wound" images={list} selected={im} select={select} representative={rep?.id}
-          title={p.code + ' · ' + w.code} withLabels initialOverlay />
-        <InfoRow label={im.id === rep?.id ? 'Diện tích' : 'Diện tích ảnh đại diện'} value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2) : missingMeasure(rep ?? im)} />
+        <PhotoGallery context="wound" coverId={cover?.id} images={list} selected={im} select={select} representative={rep?.id}
+          title={p.code + ' · ' + woundShortName(w)} withLabels initialOverlay />
+        {im.uri && <ColorReview key={im.id} uri={im.uri} color={im.capture?.framing?.color} />}
+        <InfoRow label="Diện tích toàn vết" value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2)
+          : areaStatus === 'not_measured' ? 'Chưa có số đo' : areaStatus === 'unable' && !rep?.unavailableAreaReason ? 'Không thể đo' : missingMeasure(rep ?? im)} />
+        {!!visit?.areaMethod && <Muted>{visit.areaMethod}</Muted>}
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
         <VisitLink work={work} />
@@ -153,31 +144,54 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
       <PendingAssessment wound={w} canEdit={canEdit} />
       {history.length ? <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Lịch sử lần khám</Text>
-          {comparable ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham' } })} /> : null}
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Lịch sử bộ ảnh</Text>
+          {comparable ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', ...pair } })} /> : null}
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:space.s}}>
+          {choices.map(({visit:v,primary}) => <Pressable key={v.key} accessibilityRole="button"
+            accessibilityLabel={'Xem bộ ảnh ' + visitMoment(v,today)} accessibilityState={{selected:v===visit}}
+            onPress={()=>select(primary.id)} style={{width:100,gap:space.xs}}>
+            <SetThumbnail image={primary} representative={false} selected={v===visit}/>
+            <Text style={{fontWeight:'600',color:v===visit ? C.primary : C.text,fontSize:T.caption}}>{visitMoment(v,today)}</Text>
+            <Text style={{color:C.textBody,fontSize:T.small}}>{v.areaCm2 == null ? 'Chưa đo' : formatAreaDisplay(v.areaCm2)}</Text>
+          </Pressable>)}
+        </ScrollView>
+        <Disclosure title="Chi tiết các bộ khác">
         <VisitHistory patient={p} wound={w} visits={history} loose={{ patientSent: [], unassigned: [] }} />
+        </Disclosure>
       </Card> : null}
       {[loose.patientSent, loose.unassigned].map((group, k) => group.length ? <Card key={k}>
-        <Disclosure title={`${k ? 'Ảnh chưa xác định lần khám' : 'Ảnh bệnh nhân gửi'} (${group.length})`}>
+        <Disclosure title={`${k ? 'Ảnh cũ chưa rõ thời điểm' : 'Ảnh bệnh nhân gửi'} (${group.length})`}>
           {group.map(x => <Pressable key={x.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/images/[id]', params: { id: x.id } })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
             <Image source={x.uri ? { uri: x.uri } : DEMO_ASSETS[x.demoAsset ?? 1]} style={{ width: 56, height: 56, borderRadius: radius.s }} />
-            <Text style={{ flex: 1, color: C.text }}>{imageSourceLine(x, records)}</Text>
+            <Text style={{ flex: 1, color: C.text }}>{imageSourceLine(x, data.visits ?? [])}</Text>
           </Pressable>)}
         </Disclosure>
       </Card> : null)}
-      <Sheet visible={swap} title="Đổi ảnh đại diện" onClose={() => setSwap(false)}>
+      <Sheet visible={coverOpen} title="Đổi ảnh bìa" onClose={() => setCoverOpen(false)}>
+        <Muted>Giữ nguyên ảnh nguồn, số đo, nhãn và phiếu đánh giá.</Muted>
+        {set && canCapture && list.map((x,i) => <Pressable key={x.id} accessibilityRole="button"
+          disabled={x.id === cover?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          onPress={async () => {
+            try { await changeCover(set.id, x.id); select(x.id); setCoverOpen(false); success('Đã đổi ảnh bìa'); }
+            catch (e) { notify('Chưa đổi được ảnh bìa', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
+          }}>
+          <View style={{ width: 72 }}><SetThumbnail image={x} representative={x.id === rep?.id} /></View>
+          <Text style={{flex:1,color:C.text}}>{x.id===cover?.id ? 'Ảnh bìa hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1} làm bìa`}</Text>
+        </Pressable>)}
+      </Sheet>
+      <Sheet visible={swap} title="Đổi ảnh nguồn đánh giá" onClose={() => setSwap(false)}>
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
           disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
             setSwap(false);
-            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
-              try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
+            confirmDanger('Đổi ảnh nguồn đánh giá?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
+              try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh nguồn đánh giá'); }
               catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
-            }, 'Đổi ảnh đại diện', 'Giữ nguyên');
+            }, 'Đổi ảnh nguồn đánh giá', 'Giữ nguyên');
           }}>
           <View style={{ width: 72 }}><SetThumbnail image={x} representative={rep?.id === x.id} /></View>
-          <Text style={{ color: C.text }}>{x.id === rep?.id ? 'Ảnh đại diện hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1}`}</Text>
+          <Text style={{ color: C.text,flex:1 }}>{x.id === rep?.id ? 'Ảnh nguồn đánh giá hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1}`}</Text>
         </Pressable>) : null}
       </Sheet>
     </View>
@@ -189,12 +203,11 @@ function PendingAssessment({ wound, canEdit }: { wound: Wound; canEdit: boolean 
   const pending = woundSets(data, wound.id).filter(s => s.needsReconfirm).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (!pending.length) return null;
   return <View style={{ gap: 8 }}>{pending.map(s => {
-    const visit = data.visits?.find(v => v.id === s.visitId);
     const measure = reconfirmReasons(data, s).includes('measure');
     return <Card key={s.id} testID={`pending-${s.id}`} style={{ gap: 8 }}>
-      <Text style={{ color: C.text, fontWeight: '600' }}>{`${visit?.code ?? s.visitId} · Đã đổi ảnh đại diện`}</Text>
+      <Text style={{ color: C.text, fontWeight: '600' }}>{`Đã đổi ảnh nguồn đánh giá · ${recordMoment(s.capturedAt ?? s.createdAt, localDay())}`}</Text>
       {canEdit && wound.status !== 'closed' ? measure
-        ? <TextLink label="Đo lại ảnh đại diện" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />
+        ? <TextLink label="Đo lại ảnh nguồn đánh giá" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />
         : <TextLink label="Xác nhận lại đánh giá" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId: s.representativeImageId, visitId: s.visitId, sua: s.assessmentId } })} />
         : null}
     </Card>;
@@ -217,19 +230,18 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
   const stats = areaStats(visits);
   const list = evaluationsOf(data, w.id).filter(e => e.id !== evaluation?.id);
   const drafts = canEdit ? draftsOf(data, w.id, me?.id).filter(d => d.id !== draft?.id) : [];
-  const records = data.visits ?? [];
   const form = (
     <>
       <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{past ? 'Phiếu đang xem' : 'Phiếu gần nhất'}</Text>
       <Card testID="phieu-gan-nhat" style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          {visit ? <VisitStamp code={visit.code} when={visitMoment(visit, today)} /> : <Text>Chưa có lần khám</Text>}
+          {visit ? <VisitStamp when={visitMoment(visit, today)} /> : <Text>Chưa có bộ ảnh</Text>}
           <Chip label={work.set?.needsReconfirm ? 'Cần xác nhận lại' : draft ? 'Bản nháp' : evaluation ? 'Đã lưu' : 'Chưa đánh giá'} tone={work.set?.needsReconfirm || draft ? 'amber' : evaluation ? 'green' : 'gray'} />
         </View>
+          {past && visit && <Muted>{visit.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(visit.areaCm2)}</Muted>}
         {draft ? <Muted>{phase == null ? 'Phiếu đang nhập' : !pages[phase] ? 'Xem lại đánh giá' : `Bước ${phase + 1}/${pages.length} · ${pages[phase].title}`}</Muted>
           : evaluation ? <>
             <Text style={{ color: C.text }}>{progress(evaluation)}</Text>
-            {evaluation.nextReview ? <InfoRow label="Tái đánh giá" value={fmtDate(evaluation.nextReview)} /> : null}
           </> : null}
         <VisitLink work={work} />
       </Card>
@@ -237,56 +249,56 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
   );
   return (
     <View style={{ gap: 12 }} testID="tab-danh-gia">
-      {past && form}
+      {form}
+      {past && <TextLink label="Về lần mới nhất" onPress={()=>router.setParams({anh:undefined,moi:undefined})} />}
       {/* 15/12/2026: biểu đồ diễn biến diện tích ở trên cùng; ba ô số liệu (hiện tại, so với lần trước, so với lần đầu) thay đoạn chữ nhỏ.
           Chỉ dùng diện tích đã xác nhận; thiếu số đo ghi "—"; mũi tên chỉ chiều thay đổi, màu trung tính (không kết luận hồi phục). */}
       <Card testID="dien-bien-dien-tich">
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến diện tích (cm²)</Text>
-        <VisitAreaChart visits={visits} patientId={p.id} />
+        <VisitAreaChart key={visit?.key} selectedKey={visit?.key} visits={visits} patientId={p.id} />
         <View testID="tom-tat-dien-tich" style={{ gap: 10 }}>
           <View testID="chi-so-hien-tai">
             {past && stats.current ? <Muted>Lần đo gần nhất</Muted> : null}
             <Text style={[{ fontSize: T.titleL, fontWeight: '700', color: C.text },numeric]}>{stats.current ? formatAreaDisplay(stats.current.areaCm2!) : 'Chưa có số đo'}</Text>
-            {stats.current ? <Muted>{[stats.current.code, visitMoment(stats.current, today)].filter(Boolean).join(' · ')}</Muted> : null}
+            {stats.current ? <Muted>{[visitMoment(stats.current, today), stats.current.areaMethod].filter(Boolean).join(' · ')}</Muted> : null}
           </View>
           {stats.previous && <View style={{ flexDirection: 'row', gap: 8 }}>
             <Metric testID="chi-so-lan-truoc" label="So với lần đo trước" change={stats.previous} />
             {stats.first && visits.filter(v => v.areaCm2 != null && v.areaCm2 > 0).length > 2 &&
               <Metric testID="chi-so-lan-dau" label="So với lần đo đầu" change={stats.first} />}
           </View>}
-          {/* 15/12/2026: lần khám mới nhất chưa có số đo thì ghi rõ, để số đo cũ không bị hiểu là của lần khám hiện tại. */}
+          {/* 15/12/2026: bộ ảnh mới nhất chưa có số đo thì ghi rõ, để số đo cũ không bị hiểu là của bộ ảnh hiện tại. */}
           {stats.unmeasuredLatest ? <View testID="kham-moi-chua-do" style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
             <Ionicons name="information-circle-outline" size={18} color={C.amber} />
-            <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{`Lần khám ${stats.unmeasuredLatest.code ?? ''} ngày ${fmtDate(stats.unmeasuredLatest.date)} chưa có số đo.${stats.current ? ` Số liệu trên là lần đo ngày ${fmtDate(stats.current.date)}.` : ''}`.replace('Lần khám  ngày', 'Lần khám ngày')}</Text>
+            <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{`Bộ ảnh ${visitMoment(stats.unmeasuredLatest, today)} chưa có số đo.${stats.current ? ` Số đo trên thuộc bộ ảnh ${visitMoment(stats.current, today)}.` : ''}`}</Text>
           </View> : null}
         </View>
       </Card>
       <PendingAssessment wound={w} canEdit={canEdit} />
-      {!past && form}
+
       {list.length || drafts.length ? <Card testID="danh-sach-phieu" style={{ gap: 0 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, paddingBottom: 4 }}>Lịch sử đánh giá</Text>
         {drafts.map((draft) => <Pressable key={draft.id} testID="dong-phieu-nhap" accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: draft.id } })}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, opacity: pressed ? 0.7 : 1 })}>
           <Ionicons name="document-outline" size={20} color={C.amber} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Lưu ${recordMoment(draft.updatedAt, today)}${draft.visitId ? ` · ${records.find((v) => v.id === draft.visitId)?.code ?? ''}` : ''}${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
+            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Lưu ${recordMoment(draft.updatedAt, today)}${draft.imageId ? ` · ${draft.imageId}` : ''}`}</Text>
             <View style={{ flexDirection: 'row' }}>{isHistoricalSource(data, draft) ? <Chip label="Ảnh cũ · Chỉ xem" tone="gray" /> : <Chip label="Nháp" icon="create-outline" tone="amber" />}</View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>)}
         {list.map((e, i) => {
           const set = setOf(data, e.criteria?.captureSetId);
-          const status = set?.status === 'replaced' ? 'Bộ ảnh đã được thay thế' : set?.needsReconfirm ? 'Cần xác nhận lại' : 'Đã hoàn tất';
-          const v = e.visitId ? records.find((x) => x.id === e.visitId && x.patientId === p.id) : undefined;
-          const when = v ? recordMoment(v.startedAt, today) : recordMoment(e.evaluatedAt || e.date, today);
+          const status = set?.status === 'replaced' ? 'Bộ ảnh đã được thay thế' : set?.needsReconfirm ? 'Cần xác nhận lại' : set?.coverageReview?.status === 'partial' ? 'Ảnh chưa phủ đủ' : 'Đã hoàn tất';
+          const when = recordMoment(e.evaluatedAt || e.date, today);
           const { shown, more } = tagsShown(clinicalTags(e));
           return (
             <Pressable key={e.id} testID={`dong-danh-gia-${e.id}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })}
-              accessibilityLabel={`${when}${v ? `, ${v.code}` : ''}, ${scaleName(e, data)}, ${status}. Mở phiếu`}
+              accessibilityLabel={`${when}, ${scaleName(e, data)}, ${status}. Mở phiếu`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderTopWidth: i || drafts.length ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name="document-text-outline" size={20} color={C.primary} />
               <View style={{ flex: 1, gap: 4 }}>
-                <VisitStamp code={v?.code} when={when} />
+                <VisitStamp when={when} />
                 <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{e.criteria ? `${progress(e)} · ${status}` : `${scaleName(e, data)} · ${status}`}</Text>
                 {!e.criteria && shown.length ? <View testID={`nhan-phieu-${e.id}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {shown.map((x) => <Chip key={x} label={x} tone="gray" />)}
@@ -324,6 +336,9 @@ export function WoundPlanTab({ patient: p, wound: w, canEdit, onEndTracking, onR
 /** Ô số liệu của tab Đánh giá: nhãn nhỏ, số lớn; ô thay đổi có mũi tên chiều tăng giảm (màu trung tính) hoặc "—" khi thiếu số đo. */
 function Metric({ label, value, sub, change, testID }: { label: string; value?: string; sub?: string; change?: CompareLine | null; testID?: string }) {
   const c = change;
+  if (c?.kind === 'insufficient' && c.methodMismatch) return <View testID={testID} style={{flex:1,gap:4,padding:10}}>
+    <Muted>{label}</Muted><Text style={{color:C.amber}}>Phương pháp đo khác hoặc chưa rõ</Text>
+  </View>;
   const shown = value ?? (!c || c.kind === 'insufficient' || c.kind === 'no_baseline' ? '—' : c.kind === 'same' ? '0%' : c.under1 ? '< 1%' : `${c.pct}%`);
   const arrow = c && (c.kind === 'down' || c.kind === 'up') ? (c.kind === 'down' ? 'arrow-down' : 'arrow-up') : null;
   const a11y = value ? `${label}: ${value}${sub ? `, ${sub}` : ''}` : `${label}: ${!c || c.kind === 'insufficient' || c.kind === 'no_baseline' ? 'chưa đủ hai số đo' : c.kind === 'same' ? 'không đổi' : `${c.kind === 'down' ? 'giảm' : 'tăng'} ${c.under1 ? 'dưới 1' : c.pct}%`}`;

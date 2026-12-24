@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG } from './criteriaCatalog.ts';
 import {
-  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
+  createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compareCriterion, draftFromAssessment, reuseDescription, courseComparison, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
   newCriteriaDraft, previousOf, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
 } from './criteriaAssessment.ts';
 import type { AppData, WoundImage } from './types.ts';
@@ -128,7 +128,7 @@ const base = {
 } as unknown as AppData;
 assert.throws(() => applySaveCriteriaDraft(base, { woundId: 'w-1', criteria: d0, imageId: 'IMG1', visitId: 'V-1' }, { actor: other, now, ids: { draftId: 'D1', evaluationId: 'E1' } }), /bác sĩ phụ trách/);
 const full: CriteriaDraft = {
-  ...d0, step: 6, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined',
+  ...d0, step: 6, symptomSource: 'doctor_exam',
   ack: { measure: measureVersionOf(im), tissue: tissueVersionOf(im) },
   entries: {
     'size-edge': entryFor(crit('size-edge'), 'attached'), 'bed-necrotic-pct': { status: 'no_sign', value: null },
@@ -189,6 +189,7 @@ assert.equal(ev.id, 'E1');
 assert.equal(ev.visitId, 'V-1');
 assert.equal(ev.areaCm2, 4.2);
 assert.equal(ev.criteria!.catalogVersion, 1);
+assert.ok(!('followUp' in ev.criteria!) && !('reviewDate' in ev.criteria!) && !('nextReview' in ev));
 assert.equal(ev.criteria!.results.length, 23);
 assert.ok(ev.criteria!.results.every(r => !['size-length', 'size-width'].includes(r.criterionId)));
 assert.ok(ev.criteria!.results.some(r => r.criterionId === 'size-area'));
@@ -261,6 +262,32 @@ assert.equal(pv.evaluation?.id, 'EA');
 // Lưu chính thức dùng cùng mốc: ảnh lịch sử A không bị coi là có lần trước nhờ phiếu mới hơn.
 assert.equal(effective(DEFAULT_CATALOG.criteria.find((x) => x.id === 'course-progress')!, d0, { image: img_('A'), hasPrevious: !!previousOf(hist, 'w-1', img_('A'), now).evaluation }).value, 'insufficient');
 
+// Không ghép ảnh A vào phiếu gần hơn chỉ có số đo.
+const newer = { ...hist.evaluations[0], id: 'EN', visitId: 'V-N', imageId: undefined,
+  capturedAt: at('2026-12-06'), evaluatedAt: at('2026-12-06'), areaCm2: 4 };
+const withNewer = { ...hist, evaluations: [...hist.evaluations, newer] };
+const bPhoto = img_('B');
+const bTime = at('2026-12-08');
+const noPhoto = previousOf(withNewer, 'w-1', bPhoto, now);
+assert.deepEqual([noPhoto.evaluation?.id, noPhoto.image, noPhoto.area], ['EN', undefined, 4]);
+assert.equal(courseComparison(noPhoto, bPhoto, bTime).percent, null);
+assert.equal(previousOf(withNewer, 'w-1', undefined, bTime, 'V-N').evaluation?.id, 'EA');
+const prior = previousOf(hist, 'w-1', bPhoto, now);
+assert.equal(Math.round(courseComparison(prior, bPhoto, bTime).percent!), -12);
+const otherMethod = { ...bPhoto, verification: { ...bPhoto.verification!, referenceMethod: 'Phần mềm đo trên ảnh' } };
+const different = courseComparison(prior, otherMethod, bTime);
+assert.equal(different.percent, null);
+assert.match(different.warning!, /khác nhau/);
+const noMethod = { ...bPhoto, measureMethod: 'Thước giấy', verification: { ...bPhoto.verification!, referenceMethod: null } };
+assert.equal(courseComparison(prior, noMethod, bTime).percent, null);
+assert.equal(courseComparison({ ...prior, area: 0 }, bPhoto, bTime).percent, null);
+assert.equal(courseComparison(prior, bPhoto, null).percent, null);
+assert.equal(previousOf({ ...hist, evaluations: [{ ...hist.evaluations[0], areaCm2: null }] }, 'w-1', bPhoto, now).area, null);
+for (const change of [{ replacedBy: 'B' }, { patientId: 'p-2' }, { captureSetId: 'set-b' }]) {
+  const data = { ...hist, images: [{ ...img_('A'), ...change }, bPhoto] };
+  assert.equal(previousOf(data, 'w-1', { ...bPhoto, captureSetId: 'set-b' }, now).image, undefined);
+}
+
 // Hai lần lưu liên tiếp trong khi chưa có mã nháp. Lỗi giữa hàng đợi không làm mất lần sửa cuối.
 const writer = createDraftWriter(null);
 const writes: (string | null)[] = [];
@@ -275,3 +302,45 @@ assert.equal(await lastSave, 'saved');
 assert.deepEqual(writes, [null, 'saved', 'saved']);
 
 console.log('criteriaAssessment: đạt');
+
+{
+  const sections = img({frameFit:'beyond',areaCm2:null,capture:{framing:{mode:'sections'}} as WoundImage['capture']});
+  const area = crit('size-area');
+  for (const status of ['not_measured','unable'] as const) {
+    const ef = effective(area,{entries:{'size-area':{status,value:null}}},{image:sections,hasPrevious:false});
+    assert.equal(ef.status,status);
+    assert.equal(ef.value,null);
+    assert.equal(resultText(ef,area),status==='not_measured'?'Chưa có số đo':'Không thể đo');
+  }
+}
+
+// Tái khám: chỉ xác nhận lại mô tả tương thích, không coi thứ tự chọn là thay đổi.
+{
+  const saved = privateForm.criteria!;
+  const result = (id: string) => saved.results.find(x => x.criterionId === id)!;
+  const exu = crit('exu-amount');
+  const prev = result(exu.id);
+  const version = saved.catalogVersion;
+  const reused = reuseDescription(exu, prev, version, 'prior')!;
+  assert.deepEqual(reused, {status:'no_sign',value:'none',source:'manual',reusedFrom:'prior'});
+  assert.equal(reuseDescription(exu, prev, version + 1, 'prior'), null);
+  assert.equal(reuseDescription(exu, {...prev, status:'unable'}, version, 'prior'), null);
+  assert.equal(reuseDescription({...exu,options:exu.options!.map(o=>({...o,inactive:true}))}, prev, version, 'prior'), null);
+  for (const id of ['sym-pain','sym-infection','bed-gran-pct','size-area','course-progress'])
+    assert.equal(reuseDescription(crit(id), result(id), version, 'prior'), null);
+  const context = { image: im, hasPrevious: true };
+  assert.equal(compareCriterion(exu, effective(exu,d0,context), prev,version), null);
+  assert.equal(compareCriterion(exu, effective(exu,dNone,context), prev,version), 'same');
+  assert.equal(compareCriterion(exu, effective(exu,dLow,context), prev,version), 'changed');
+  const skin = crit('peri-skin');
+  const old = {...result(skin.id),status:'assessed' as const,value:['dry','callus']};
+  const nowSkin = effective(skin,{entries:{[skin.id]:entryFor(skin,['callus','dry'])}},context);
+  assert.equal(compareCriterion(skin,nowSkin,old,version),'same');
+  assert.equal(compareCriterion(skin,nowSkin,old,version+1),null);
+  const updated = {...full,entries:{...full.entries,[exu.id]:reused}};
+  const savedDraft = applySaveCriteriaDraft(base, {woundId:'w-1',criteria:updated,imageId:'IMG1',visitId:'V-1'},
+    {actor:doctor,now,ids:{draftId:'REUSE',evaluationId:'NEW'}});
+  const final = applyFinalizeCriteria(savedDraft.data,'REUSE',{actor:doctor,now,today}).data.evaluations[0].criteria!;
+  assert.equal(draftFromAssessment(final,DEFAULT_CATALOG).entries[exu.id].reusedFrom,'prior');
+  assert.equal(final.results.find(r=>r.criterionId==='exu-type')?.status,'not_applicable');
+}

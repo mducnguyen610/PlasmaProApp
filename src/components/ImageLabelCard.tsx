@@ -14,7 +14,7 @@ import {
 } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, WoundImage } from '@/lib/types';
-import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
+import { REGION_CHOICES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import { C, radius, size, space, T } from '@/theme';
 
 type Draft = Omit<ImageLabel, 'confirmedAt' | 'confirmedBy' | 'updatedAt' | 'updatedBy'>;
@@ -125,11 +125,11 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
 
   const regions = im.tissue?.regions ?? [];
   const partial = im.frameFit && im.frameFit !== 'within';
-  const area = partial ? (im.frameFit === 'beyond' ? im.independentArea?.areaCm2 : null) : im.areaCm2;
+  const area = partial ? (im.frameFit === 'beyond' ? im.independentArea?.areaCm2 : null) : im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2 ? im.stampReview.areaCm2 : im.areaCm2;
   const areaText = area != null ? formatAreaDisplay(area) : partial ? 'Không đo' : 'Chưa nhập';
   const traitCount = TRAITS.filter(t => draft.traits?.[t.key]?.level).length;
   const outlineSource = draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited'
-    ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền theo điểm chọn' : 'Bác sĩ khoanh';
+    ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền gợi ý' : 'Bác sĩ khoanh';
   const action = im.label?.confirmedAt || state === 'rejected' ? 'Sửa nhãn'
     : state === 'unlabeled' ? 'Gán nhãn' : firstOpen < 0 ? 'Xem lại nhãn' : 'Tiếp tục gán nhãn';
   const reviewRows = <>
@@ -260,7 +260,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           {regions.length > 0 && <View testID="chu-thich-vung-mo" style={{ gap: space.s }}>
             <Text style={heading}>{`${regions.length} vùng mô · ${tissueState(im.tissue) === 'confirmed' ? 'Đã xác nhận' : 'Chưa xác nhận'}`}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-              {REGION_TISSUES.map(({ code, label }) => {
+              {REGION_CHOICES.map(({ code, label }) => {
                 const count = regions.filter(r => r.tissue === code).length;
                 return count ? <View key={code} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%' }}>
                   <View style={{ width: size.icon.s, height: size.icon.s, borderRadius: radius.s, backgroundColor: TISSUE_COLOR[code] }} />

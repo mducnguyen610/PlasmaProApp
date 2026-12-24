@@ -44,18 +44,16 @@ export default function WoundAssessments() {
   const drafts = isOwner ? draftsOf(data, w.id, me?.id) : [];
   const draft = drafts.find(d => !isHistoricalSource(data, d));
   const draftCaption = (item: typeof drafts[number]) => {
-    const visitId = item.visitId ?? data.images.find(im => im.id === item.imageId && im.woundId === w.id)?.visitId;
-    const visit = data.visits?.find(v => v.id === visitId && v.patientId === item.patientId);
     const form = item.criteria;
     const count = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
     const step = form ? form.step >= count ? 'Xem lại' : `Bước\u00a0${form.step + 1}/${count}` : '';
-    const title = visit?.code ?? (item.imageId || 'Phiếu đánh giá');
+    const title = item.imageId || 'Phiếu đánh giá';
     return { title, step, when: recordMoment(item.updatedAt, today) };
   };
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last && !isDoctor ? totalOf(last) : null;
-  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${w.code}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
+  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${woundShortName(w)}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
     try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được phiếu nháp', e instanceof Error ? e.message : String(e)); }
   }, 'Bỏ nháp', 'Giữ nháp');
 

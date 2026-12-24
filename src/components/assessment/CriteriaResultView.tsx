@@ -6,9 +6,8 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Card, InfoRow, Muted } from '@/components/ui';
-import { FOLLOW_UP_PLANS, SYMPTOM_SOURCES } from '@/lib/clinicalCatalog';
+import { SYMPTOM_SOURCES } from '@/lib/clinicalCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment } from '@/lib/criteriaAssessment';
-import { fmtDate } from '@/lib/format';
 import type { AppData } from '@/lib/types';
 import { C, numeric, T } from '@/theme';
 
@@ -33,8 +32,6 @@ export function CriteriaResultView({ data, a, confirmer }: { data: Pick<AppData,
     </Card>)}
     <Card style={{ gap: 0 }}>
       <InfoRow label="Nguồn triệu chứng" value={a.symptomSource ? SYMPTOM_SOURCES.find((s) => s.code === a.symptomSource)?.label ?? a.symptomSource : 'Không ghi'} />
-      <InfoRow label="Hướng theo dõi" value={FOLLOW_UP_PLANS.find((f) => f.code === a.followUp)?.label ?? a.followUp} />
-      <InfoRow label="Ngày tái đánh giá" value={a.reviewDate === 'undetermined' ? 'Chưa xác định' : fmtDate(a.reviewDate)} />
       <InfoRow label="Bệnh nhân xem" value={a.visibleToPatient ? 'Có' : 'Không'} />
     </Card>
     <Muted>Không tính tổng điểm, không phân loại mức độ. Tiến triển và các dấu hiệu do bác sĩ chọn.</Muted>

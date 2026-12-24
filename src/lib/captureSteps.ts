@@ -1,24 +1,23 @@
 /**
  * 09/12/2026: luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
- * Mỗi màn một nhiệm vụ: Chụp → Phân loại → Chọn vết → Hướng đầu → Đường viền → Gán vùng mô → Kiểm chứng → Xem lại.
+ * Chụp đủ bộ → Kiểm tra tem → Đường viền → Xác nhận diện tích → Gán mô → Phiếu đánh giá.
  * Tọa độ đều chuẩn hóa 0..1 theo ảnh gốc (không theo khung hiển thị), nên mở lại hoặc xoay màn vẫn khớp.
  */
 import type { FrameFit } from './photoMarks.ts';
 
 export type Point = [number, number];
 
-export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'target' | 'head' | 'outline' | 'tissue' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
+export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'head' | 'outline' | 'tissue' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
   set: 'Chọn ảnh đại diện',
   fit: 'Kiểm tra ảnh',
   calib: 'Hiệu chuẩn',
-  target: 'Chọn điểm trên vết',
   head: 'Xác định hướng đầu',
   outline: 'Đường viền',
   tissue: 'Gán vùng mô',
-  verify: 'Kiểm chứng',
+  verify: 'Xác nhận diện tích',
   assess: 'Đánh giá',
   patient: 'Bệnh nhân',
   wound: 'Vết thương',
@@ -26,28 +25,15 @@ export const STEP_LABEL: Record<StepName, string> = {
 };
 
 /**
- * Các màn theo phân loại khung hình (09/12/2026, giữ nghiệp vụ luồng B của bản thuyết trình, tách đánh dấu thành từng màn).
- * - 15/12/2026 (PR 98, mục 6.1): Hiệu chuẩn (bốn góc tem tham chiếu, stampCalibration.ts) trong Kiểm tra ảnh, chỉ ở nhánh
- *   nằm trọn khung (nhánh có đo từ ảnh). Bỏ qua được bằng "Không có tem / Không sử dụng được".
- * - Nằm trọn khung: Chọn vết → Hướng đầu → Đường viền → Gán vùng mô → Kiểm chứng.
- *   Gán vùng mô chỉ có ở nhánh nằm trọn khung: ảnh một phần, đã đóng, chỉ ghi nhận không có vùng mô.
- * - Vết thương quá lớn, "Lưu ảnh": đi thẳng Kiểm chứng; chọn "Đánh dấu trên ảnh" thì thêm Chọn vết, Hướng đầu (bỏ qua được).
- *   Không có bước khoanh đường viền (không đo toàn vết từ ảnh này).
- * - Vết thương quá lớn chưa quyết định: dừng ở Phân loại (Chụp lại hoặc Lưu ảnh).
- * - Vết đã đóng, Chỉ ghi nhận ảnh: bỏ đánh dấu, đo và Kiểm chứng.
- * Sau đó: Xem lại (15/12/2026: luồng A không còn bước Bệnh nhân, Vết thương sau khi chụp). Lưu ảnh xong mở phiếu đánh giá 6 bước (14/12/2026),
- * hoặc chỉ lưu ảnh.
+ * Bộ chụp từng phần dùng số đo độc lập toàn vết. Các nhánh khác ngoài ảnh toàn vết phục vụ ảnh lịch sử.
  */
-export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
-  // 14/12/2026: phiếu đánh giá tách khỏi luồng chụp: lưu ảnh và dấu xong mới mở phiếu 6 bước của đúng ảnh (evaluate/[woundId]).
-  // 15/12/2026 (chọn vị trí trước khi chụp): luồng A đã chọn bệnh nhân và vị trí trước khi mở camera, nên hai luồng dùng chung một chuỗi bước
-  // từ Chụp ảnh tới Xem lại. Tham số flow giữ để tương thích nơi gọi. Xác nhận tem ngay tại Kiểm tra ảnh.
+export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false, sections = false): StepName[] {
+  if (sections) return ['capture', 'fit', 'verify', 'assess'];
+  if (fit === null || fit === 'within') return ['capture', 'fit', 'outline', 'verify', 'tissue', 'assess'];
   const after: StepName[] = ['review'];
-  const marks: StepName[] = ['target', 'head', 'outline', 'tissue'];
-  if (fit === null || fit === 'within') return ['capture', 'fit', ...marks, 'verify', ...after];
   if (fit === 'beyond') {
     if (!partialKept) return ['capture', 'fit', 'verify', ...after];
-    return ['capture', 'fit', ...(partialMarking ? (['target', 'head'] as StepName[]) : []), 'verify', ...after];
+    return ['capture', 'fit', ...(partialMarking ? (['head'] as StepName[]) : []), 'verify', ...after];
   }
   return ['capture', 'fit', ...after];
 }
@@ -57,8 +43,10 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
  * Cùng các bước đánh dấu với luồng chụp mới, bắt đầu ở Kiểm tra ảnh; không Chụp ảnh, không Đánh giá, không chọn Bệnh nhân hay Vết thương.
  * Sau Kiểm chứng đi thẳng Xem lại (Lưu nhãn). Giữ nhánh vượt khung, đã đóng, chỉ ghi nhận ảnh của luồng chụp.
  */
-export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false): StepName[] {
-  return captureSteps('B', fit, partialKept, partialMarking).filter((s) => s !== 'capture' && s !== 'assess');
+export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false, framed = false, sections = false): StepName[] {
+  const steps = captureSteps('B', fit, partialKept, partialMarking, sections).filter((s) => s !== 'capture').map((s): StepName => s === 'assess' ? 'review' : s);
+  if (!framed && steps.includes('outline')) steps.splice(steps.indexOf('outline'), 0, 'head');
+  return steps;
 }
 
 /**
@@ -98,6 +86,9 @@ export function staleMarks(m: { targetVersion: number; outlineFor: number | null
 
 /** Nháp của phiên bản cũ có thể dừng ở một trong hai bước đo đã bỏ. */
 export function resumeMarkStep(steps: StepName[], saved: string): StepName {
+  if (!steps.includes('outline') && steps.includes('assess') && saved !== 'fit') return 'verify';
+  if (saved === 'target' && steps.includes('outline')) return 'outline';
+  if ((saved === 'review' || saved === 'assess') && steps.includes('assess')) return 'tissue';
   if ((saved === 'length' || saved === 'width') && steps.includes('tissue')) return 'tissue';
   return steps.find(s => s === saved) ?? 'fit';
 }

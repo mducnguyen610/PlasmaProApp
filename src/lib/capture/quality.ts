@@ -24,10 +24,27 @@ function luminance(data: Uint8Array | Uint8ClampedArray, width: number, height: 
 }
 
 // Chưa chọn điểm thì cần ít nhất một vùng đạt. Giải mã ảnh và tính độ sáng từng pixel một lần.
-export type CheckedQuality = CaptureQuality & { checkedRoi?: Roi };
+export type CheckedQuality = CaptureQuality & { checkedRoi?: Roi; previewGrid?: number[] };
+
+// So sánh bố cục toàn khung, chỉ nhắc xem lại. Không dùng để đánh giá độ phủ.
+function grid(gray: Float32Array, width: number, height: number) {
+  const sums = Array<number>(256).fill(0), counts = sums.slice();
+  for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
+    const cell = Math.floor(y*16/height)*16 + Math.floor(x*16/width);
+    sums[cell] += gray[y*width+x];
+    counts[cell]++;
+  }
+  return sums.map((sum,i)=>Math.round(sum/Math.max(1,counts[i])));
+}
+
+export function similarPreview(a?: number[], b?: number[]) {
+  if (a?.length!==256 || b?.length!==256) return false;
+  // Ngưỡng thử nghiệm theo sai khác bình phương trung bình trên thang xám 8 bit.
+  return a.reduce((sum,x,i)=>sum+(x-b[i])**2,0)/256 <= 16;
+}
 export function evaluateCandidates(data: Uint8Array | Uint8ClampedArray, width: number, height: number,
   roi: Roi, alternatives: Roi[]): CheckedQuality {
-  if (!alternatives.length) return evaluatePixels(data, width, height, roi);
+  if (!validRoi(roi)) return unknownQuality();
   if (width < 4 || height < 4 || data.length !== width * height * 4) return unknownQuality();
   const gray = luminance(data, width, height);
   const first = regionQuality(gray, width, height, roi);
@@ -39,7 +56,7 @@ export function evaluateCandidates(data: Uint8Array | Uint8ClampedArray, width: 
       best = { ...q, checkedRoi: candidate };
     }
   }
-  return best;
+  return {...best, previewGrid:grid(gray,width,height)};
 }
 
 function regionQuality(gray: Float32Array, width: number, height: number, roi: Roi): CaptureQuality {

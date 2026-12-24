@@ -13,14 +13,17 @@ export function base64ToBytes(base64: string): Uint8Array {
 }
 
 // Expo Go không cho đọc khung camera trực tiếp: chụp im lặng một ảnh nhỏ rồi thu về 120 px.
-export async function grabFrame(camera: CameraView | null): Promise<SmallFrame | null> {
+export async function grabFrame(camera: CameraView | null, forChart = false): Promise<SmallFrame | null> {
   if (!camera) return null;
-  const picture = await camera.takePictureAsync({ quality: 0.1, shutterSound: false, exif: false });
+  const picture = await camera.takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: false });
   if (!picture?.uri) return null;
   try {
-    const base64 = await smallJpeg(picture.uri, 120, 0.8);
+    const base64 = await smallJpeg(picture.uri, forChart ? 512 : 120, forChart ? 0.93 : 0.8);
     if (!base64) return null;
-    const decoded = decode(base64ToBytes(base64), { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 16 });
+    const decoded = decode(base64ToBytes(base64), { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: forChart ? 48 : 16 });
     return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4 };
   } finally { await discardTempPhoto([picture.uri]); }
 }
+
+/** Chỉ trình duyệt mới lật gương khung xem. */
+export const frameMirrored = () => false;

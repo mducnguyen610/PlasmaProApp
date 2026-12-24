@@ -14,6 +14,9 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import type { WoundImage } from '@/lib/types';
 import { C as LIGHT, T } from '@/theme';
 
+/** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
+const TAP_SLOP = 8;
+
 /**
  * Giai đoạn B (CN2 XN-08): khung chỉnh viền vết trên ảnh. Viền là đa giác tọa độ chuẩn hóa 0..1 trên ảnh đã lưu.
  * Bác sĩ kéo từng điểm (hệ responder của View, chạy được cả cảm ứng và chuột trên web); chạm một điểm để chọn rồi xóa, hoặc thêm điểm giữa.
@@ -25,6 +28,16 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     label: string; color: string; background: ReactNode;
     badges: (w: number, h: number) => ReactNode;
     message: string;
+    /** Chạm một điểm khi đang vẽ: tô vùng quanh điểm đó thay cho nét vẽ. */
+    onTap?: (p: Point, zoom: number) => void;
+    /** Nét hở khi đang thêm vùng: vạch chặn để vùng tô dừng lại. */
+    onWall?: (line: Point[]) => void;
+    /** Câu nhắc thay cho câu mặc định khi đang thêm vùng. */
+    hint?: string;
+    /** Tâm phóng khi bấm nút phóng: chỗ vừa chạm hoặc giữa vết. */
+    zoomTo?: Point;
+    /** Đang thêm vùng mới: vẽ và chạm liên tiếp, thoát bằng nút ở chân màn. */
+    adding?: boolean;
   };
   mode?: 'points' | 'free';
   onMode?: (mode?: 'points' | 'free') => void;
@@ -45,9 +58,13 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const [minWarn, setMinWarn] = useState(false);
   const source = 'photoSource' in image ? image.photoSource : image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
-  const handle = 36;
+  const handle = 48;
+  const [dragging, setDragging] = useState<Point | null>(null);
   const selected = selection !== null && selection < value.length ? selection : null;
-  const [zoom, setZoom] = useState<1 | 2 | 3>(1);
+  const [detail, setDetail] = useState(false);
+  const [focus, setFocus] = useState<Point>([0.5,0.5]);
+  const pinch = useRef<{ distance: number; zoom: number; x: number; y: number; focus: Point } | null>(null);
+  const [zoom, setZoom] = useState<number>(1);
   const [draft, setDraft] = useState<Point[]>([]);
   const stroke = useRef<Point[]>([]);
   const start = useRef<Point | null>(null);
@@ -55,22 +72,39 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const [warning, setWarning] = useState('');
   const point = ({ nativeEvent: e }: GestureResponderEvent): Point =>
     [clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)];
+  const within = (p: Point, z: number): Point => p.map((v) => Math.min(1-0.5/z,Math.max(0.5/z,v))) as Point;
+  const navigate = (e: GestureResponderEvent) => {
+    const [a,b] = e.nativeEvent.touches;
+    if (!a || !b) return false;
+    start.current = null; stroke.current = []; setDraft([]);
+    const d = Math.hypot(a.pageX-b.pageX, a.pageY-b.pageY);
+    const x = (a.pageX+b.pageX)/2, y = (a.pageY+b.pageY)/2;
+    if (!pinch.current) pinch.current = { distance: Math.max(1,d), zoom, x, y, focus };
+    const init = pinch.current;
+    const z = Math.min(4,Math.max(1,init.zoom*d/init.distance));
+    setZoom(z);
+    setFocus(within([init.focus[0]-(x-init.x)/size.w,init.focus[1]-(y-init.y)/size.h],z));
+    return true;
+  };
   const reset = () => {
     stroke.current = []; setDraft([]); setWarning(''); setSelected(null); setMinWarn(false);
   };
   const accept = (points: Point[]) => {
     if (points.length < 3) { setWarning('Cần ít nhất 3 điểm để khép viền.'); return; }
-    onReplace?.(points); reset();
+    onReplace?.(points); setDetail(false); reset();
   };
+  const cursor = mode === 'free' && !warning ? draft.at(-1) : dragging;
+  const lens = Math.min(132, size.w * .42, size.h * .48);
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const gesture = correction ?? mode ?? (value.length ? region ? 'tissue' : 'drag' : undefined);
   const hint = mode === 'points' ? draft.length >= 3 ? 'Chạm thêm điểm hoặc chọn “Khép viền”.' : `Chạm lần lượt theo ${boundary}` : mode === 'free'
-    ? `Vẽ theo ${boundary} rồi trở về điểm đầu.` : !region && !value.length ? 'Chọn cách khoanh theo bờ vết thương.' : `Kéo các điểm sát ${boundary}`;
+    ? region?.hint ?? (region?.onTap ? 'Chạm vào mô để tô, hoặc di tay khoanh theo bờ.' : `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.`) : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường viền hoặc vẽ lại.';
 
 
   return (
     <View style={{ gap: 8 }}>
-      <MarkingFrame ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      <View style={{alignItems:"center"}}>
+      <MarkingFrame focus={mode === 'free' ? focus : undefined} ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image draggable={false} pointerEvents="none" source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
@@ -94,10 +128,13 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
           onResponderTerminationRequest={() => mode !== 'free'}
           onResponderTerminate={() => { start.current = null; if (mode === 'free') reset(); }}
           onResponderGrant={(e) => {
+            pinch.current = null;
+            if (navigate(e)) return;
             start.current = point(e); setWarning('');
             if (mode === 'free') { stroke.current = [start.current]; setDraft(stroke.current); }
           }}
           onResponderMove={(e) => {
+            if (navigate(e) || pinch.current) return;
             if (!start.current) return;
             const p = point(e);
             if (mode === 'points' || correction) {
@@ -110,6 +147,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
             }
           }}
           onResponderRelease={(e) => {
+            if (pinch.current) { pinch.current = null; reset(); return; }
             if (!start.current) return;
             start.current = null;
             if (correction) {
@@ -119,7 +157,15 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
             }
             if (mode === 'free') {
               const last = point(e), first = stroke.current[0];
-              if (Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h) > 36) {
+              if (region?.onTap && [...stroke.current, last].every((p) => Math.hypot((p[0] - first[0]) * size.w, (p[1] - first[1]) * size.h) <= TAP_SLOP)) {
+                reset(); region.onTap(first, zoom); return;
+              }
+              const gap = Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h);
+              if (gap > 36) {
+                const line = [...stroke.current, last];
+                const length = line.reduce((n, p, i) => i ? n + Math.hypot((p[0] - line[i - 1][0]) * size.w, (p[1] - line[i - 1][1]) * size.h) : 0, 0);
+                // Nét gần như đi một chiều là vạch chặn. Nét vòng lại mà chưa khép là vẽ hỏng.
+                if (region?.onWall && gap > length * 0.5) { reset(); region.onWall(line); return; }
                 setWarning('Vẽ lại, kết thúc gần điểm bắt đầu.'); return;
               }
               accept(traceOutline([...stroke.current, last], ratio));
@@ -129,25 +175,34 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
               else setDraft([...draft, p]);
             }
           }} /> : null}
-        {!readOnly && !mode && !correction && size.w > 0 && value.map((p, i) => (
+        {!readOnly && (!onMode || detail) && !mode && !correction && size.w > 0 && value.map((p, i) => (
           <DragHandle label={region ? `${region.label}, điểm ${i + 1}` : undefined} key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
             onSelect={() => { setSelected(i); setMinWarn(false); }}
-            onDragStart={onEditStart} onMove={(np) => { onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
+            onDragStart={onEditStart} onDragEnd={()=>setDragging(null)} onMove={(np) => { setDragging(np); onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
         ))}
       </View></MarkingFrame>
+      {cursor && size.w>0 && <View testID="kinh-lup" pointerEvents="none" style={{position:'absolute',top:6,
+        ...(cursor[0]<focus[0]?{right:6}:{left:6}),width:lens,height:lens,borderRadius:lens/2,overflow:'hidden',borderWidth:2,borderColor:C.text,backgroundColor:k.bg}}>
+        <Image source={source} contentFit="fill" style={{position:'absolute',width:size.w*2,height:size.h*2,left:lens/2-2-cursor[0]*size.w*2,top:lens/2-2-cursor[1]*size.h*2}}/>
+        <Svg width={lens-4} height={lens-4} style={{position:'absolute',left:0,top:0}}>
+          <Polyline points={(dragging ? [...value, ...value.slice(0,1)] : draft.slice(-48)).map(([x,y])=>`${lens/2-2+(x-cursor[0])*size.w*2},${lens/2-2+(y-cursor[1])*size.h*2}`).join(' ')} stroke={k.outline} strokeWidth={3} fill="none"/>
+          <Circle cx={lens/2-2} cy={lens/2-2} r={6} stroke={C.text} strokeWidth={2} fill="none"/>
+        </Svg>
+      </View>}
+      </View>
       {below && onMode ? below : null}
       {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><StepPrompt gesture={warning || region?.message ? undefined : gesture} testID={region ? 'cau-nhac-vung-mo' : undefined} text={warning || region?.message || (correction === 'add' ? 'Chạm ngay ngoài viền để thêm phần còn thiếu.' : correction === 'remove' ? 'Chạm ngay trong viền để loại phần thừa.' : hint)} tone={warning || region?.message ? 'warn' : 'todo'} /></View>
-        {mode !== 'free' ? <ZoomButton zoom={zoom} onChange={setZoom} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
+        {mode !== 'free' || region?.adding ? <ZoomButton zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3} onChange={(z) => { setZoom(z); if (region?.zoomTo && z > 1 && zoom <= 1) setFocus(within(region.zoomTo, z)); else setFocus(within(focus, z)); }} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
       </View> : below}
-      {mode ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {mode && !region?.adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <SmallAction label="Hủy vẽ" onPress={() => { reset(); onMode?.(); }} />
         {mode === 'points' ? <>
           <SmallAction label="Bỏ điểm cuối" disabled={!draft.length} onPress={() => setDraft(draft.slice(0, -1))} />
           <SmallAction label="Khép viền" disabled={draft.length < 3} onPress={() => accept(draft)} />
         </> : null}
       </View> : null}
-      {!readOnly && !mode && !correction && value.length > 0 && (
+      {!readOnly && (!onMode || detail) && !mode && !correction && value.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {!region && onMode && value.length >= 3 ? <>
             <SmallAction label="Mở rộng đường viền" onPress={() => { reset(); setCorrection('add'); }} />
@@ -178,10 +233,10 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       )}
       {correction ? <SmallAction label="Hủy chỉnh vùng" onPress={() => { setCorrection(null); reset(); }} /> : null}
       {onMode && !mode && !correction ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <SmallAction label="Khoanh bằng điểm" onPress={() => { reset(); onMode('points'); }} />
-        <SmallAction label="Vẽ tự do" onPress={() => { reset(); onMode('free'); }} />
+        {!!value.length && <SmallAction label={detail ? 'Ẩn điểm' : 'Sửa một đoạn'} onPress={() => setDetail(!detail)} />}
+        <SmallAction label={value.length ? "Vẽ lại" : "Vẽ tự do"} onPress={() => { reset(); onMode('free'); }} />
       </View> : null}
-      {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Đường bao cần ít nhất 3 điểm</Text> : null}
+      {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Vẽ một đường viền khép kín quanh vùng cần đo.</Text> : null}
       {!onMode ? <Text style={{ color: C.textSoft, fontSize: T.caption }}>
         {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ' (trước đó chưa có viền)'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
       </Text> : null}
@@ -189,9 +244,9 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   );
 }
 
-/** Điểm kéo của đường bao. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
-export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, label, color = LIGHT.primary }: {
-  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
+/** Điểm kéo của đường viền. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
+export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, onDragEnd, label, color = LIGHT.primary }: {
+  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragEnd?: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {
   // Dùng trực tiếp hệ responder của View: ghi vị trí lúc chạm, cộng độ dời theo kích thước khung.
   const start = useRef<{ pt: Point; x: number; y: number; moved?: boolean } | null>(null);
@@ -207,7 +262,8 @@ export function DragHandle({ index, point, size, handle, selected, onSelect, onM
         if (!st.moved) { st.moved = true; onDragStart?.(); }
         onMove([clamp01(st.pt[0] + (e.nativeEvent.pageX - st.x) / size.w), clamp01(st.pt[1] + (e.nativeEvent.pageY - st.y) / size.h)]);
       }}
-      onResponderRelease={() => { start.current = null; }}
+      onResponderRelease={() => { start.current = null; onDragEnd?.(); }}
+      onResponderTerminate={() => { start.current = null; onDragEnd?.(); }}
       style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
       {selected ? <View style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: LIGHT.amber, backgroundColor: LIGHT.onPrimary + '33' }} /> : null}
       <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: 11, backgroundColor: selected ? LIGHT.amber : color, borderWidth: 2, borderColor: LIGHT.onPrimary }} />

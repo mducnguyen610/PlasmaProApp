@@ -52,19 +52,20 @@ async function run() {
       await page.setViewportSize({ width, height });
       for (const [slug, path, name] of [
         ['quet', '/doctor', 'Quét mã bệnh nhân'],
-        ['chup', '/patients/p-3', 'Chụp ảnh'],
+        ['chup', '/patients/p-3', 'Chụp vết thương này'],
         ['xem', '/wound-history/w-3/anh/IMG9103?album=1', 'Xem chi tiết'],
       ]) {
         await go(path);
-        await check(name);
+        await check(name, slug === 'chup' ? 'Medium' : 'Bold');
         if (out && [320,390].includes(width)) {
           await page.waitForTimeout(250);
           await page.screenshot({ path: out + '/' + slug + '-' + width + '.png' });
         }
       }
     }
-    await go('/capture');
-    await check('Quét mã bệnh nhân');
+    // Bản web không quét được mã, nên mở thẳng màn chọn vết thương của một hồ sơ.
+    await go('/capture?bn=p-3');
+    await check('Chụp vết thương này');
     await go('/guided-capture?woundId=w-3&anh=IMG9101');
     await page.getByTestId('khung-within').click();
     // Buồng chụp dùng cỡ gốc để chừa chỗ cho ảnh và công cụ.

@@ -1,3 +1,4 @@
+import { woundShortName } from '@/lib/woundLocation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -42,7 +43,7 @@ export default function HistoryRecord() {
   const openPhoto = (id: string) => !isDoctor ? router.push({ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: id } }) : router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: id, full: '1' } });
   const day = entry.dateKnown ? fmtDate(entry.at) : 'ngày chụp chưa rõ';
   const head = <Header back title={isDoctor ? `${meta.label} ${day}` : entry.kind === 'danh-gia' ? 'Nhận xét của bác sĩ' : meta.label}
-    identity={{ patient: p.code, wound: w.code, location: w.location }} />;
+    identity={{ patient: p.code, wound: w.code, location: isDoctor ? woundShortName(w) : w.location }} />;
   const stateRow = <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><SaveStateChip kind={entry.kind} state={entry.state} /></View>;
 
   if (entry.kind === 'danh-gia') {
@@ -51,9 +52,6 @@ export default function HistoryRecord() {
     const linked = e.imageId ? images.find((i) => i.id === e.imageId) : undefined;
     return (
       <Screen header={head}>
-        {/* Stage 9A (bố cục riêng B08c): đầu thẻ là người đánh giá, diễn biến và trạng thái; hai số cần đọc nhanh (diện tích, ngày tái đánh giá)
-            thành hai ô cạnh nhau; lời dặn bệnh nhân là khối nổi bật riêng; đặc điểm, triệu chứng xếp sau. Ảnh dùng cho đánh giá thu thành
-            một dòng có ảnh nhỏ, chạm để xem. Cùng trường và câu chữ như trước. */}
         <Card hero style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>{fmtDate(e.date)} · {account(e.doctorId)?.name ?? 'Bác sĩ'}</Text>
@@ -67,10 +65,6 @@ export default function HistoryRecord() {
             <View style={{ flex: 1, padding: 12, borderRadius: 10, backgroundColor: C.surfaceMuted, gap: 2 }} accessible accessibilityLabel={`Diện tích ghi trong đánh giá ${formatAreaDisplay(e.areaCm2)}`}>
               <Text style={{ color: C.textSoft, fontSize: T.caption }}>Diện tích ghi trong đánh giá</Text>
               <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.titleM }}>{formatAreaDisplay(e.areaCm2)}</Text>
-            </View>
-            <View style={{ flex: 1, padding: 12, borderRadius: 10, backgroundColor: C.surfaceMuted, gap: 2 }}>
-              <Text style={{ color: C.textSoft, fontSize: T.caption }}>Tái đánh giá</Text>
-              <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{e.nextReview ? fmtDate(e.nextReview) : 'Chưa hẹn'}</Text>
             </View>
           </View>
           {e.instructions ? (
@@ -115,6 +109,7 @@ export default function HistoryRecord() {
           </Pressable>
           {stateRow}
           <InfoRow label="Mã ảnh" value={im.id} mono />
+          {im.capture?.tissueUnavailableReason && <InfoRow label="Lý do chưa gán mô" value={im.capture.tissueUnavailableReason} />}
           <InfoRow label="Ngày chụp" value={photoDay(im)} />
           <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />
           <TextLink label="Xem ảnh toàn màn" onPress={() => openPhoto(im.id)} />

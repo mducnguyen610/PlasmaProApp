@@ -9,6 +9,31 @@ import { formatAreaForName, splitForPatient } from './naming.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { tissueExport, TISSUE_LABEL } from './tissueRegions.ts';
 import type { AppData, WoundImage } from './types';
+import type { Framing } from './capture/types';
+// @ts-ignore TS5097: chạy kiểm thử bằng Node
+import { STAMP_SRGB } from './capture/stampColor.ts';
+
+// Bản xuất vẫn là ảnh gốc. Chỉ chuyển các tham số số học để tái lập màu, không xuất ghi chú.
+export function colorMetadata(frame?: Framing) {
+  const color = frame?.color;
+  if (!color) return null;
+  const base = {
+    version: color.version, status: color.status, validated: false,
+    reference_srgb_hex: [...STAMP_SRGB], order: 'A1..A3,B1..B3,C1..C3', stamp_size_mm: 15,
+    coordinates: 'saved_image_normalized', sampling: frame?.readings ? 'median_5x5_srgb8_max800_v1' : null,
+    readings: frame?.readings?.map(r => ({
+      detector: r.detector, method: r.method, corners: r.corners, centers: r.centers,
+      samples_rgb8: r.samples, quality_flag: r.bad, raster_size: r.rasterSize,
+      crop_px: [r.crop.originX,r.crop.originY,r.crop.width,r.crop.height],
+    })) ?? null,
+  };
+  if (color.status === 'unavailable') return { ...base, reason: color.reason };
+  return {
+    ...base, input: 'sRGB [R,G,B,1] normalized 0..1', output: 'sRGB clip 0..1',
+    matrix_3x4: color.matrix.map(row => [...row]), patch_rmse_8bit: color.rmse,
+    stamp_count: color.samples.length,
+  };
+}
 
 /**
  * Giai đoạn B (CN2 N9, C1, C2): xuất tập huấn luyện từ ảnh đã xác nhận nhãn.
@@ -30,7 +55,12 @@ export function researchFilename(data: AppData, im: WoundImage, mode?: DatasetMo
  * Nhóm tuổi 10 năm lúc chụp ảnh ("40-49"); từ 90 tuổi gộp "90+" để nhóm cao tuổi ít người không lộ danh tính.
  * Có ngày sinh đầy đủ thì tính đúng tuổi, chỉ có năm sinh thì lấy năm chụp trừ năm sinh. Thiếu hoặc sai thì null.
  */
-export function ageGroup(p: { birthYear?: number; birthDate?: string }, captureDate: string): string | null {
+export function ageGroup(p: { birthYear?: number; birthDate?: string; demographics?: import('./types').Patient['demographics'] }, captureDate: string): string | null {
+  const record = p.demographics?.slice().reverse().find(r => r.date <= captureDate.slice(0, 10));
+  if (record) {
+    const lo = Math.floor(record.age / 10) * 10;
+    return lo >= 90 ? '90+' : `${lo}-${lo + 9}`;
+  }
   const birth = p.birthDate && /^\d{4}-\d{2}-\d{2}/.test(p.birthDate) ? p.birthDate.slice(0, 10) : null;
   const year = birth ? Number(birth.slice(0, 4)) : p.birthYear;
   if (!year || !Number.isInteger(year) || !/^\d{4}-\d{2}-\d{2}/.test(captureDate)) return null;
@@ -80,7 +110,8 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
     ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
     'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
     // 16/12/2026: liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
-    'capture_set_id', 'set_seq', 'image_role', 'criteria_version'];
+    'capture_set_id', 'set_seq', 'image_role', 'criteria_version',
+    'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm'];
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -92,7 +123,9 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
       referenceArea(im) !== null ? formatAreaForName(referenceArea(im)!) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
       // Ô trống là chưa chấm hoặc không có; không bao giờ thành 0.
       pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? '',
-      im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im)];
+      im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im),
+      im.capture?.framing?.mode, im.capture?.framing?.stamps.length, im.stampEstimate?.areaCm2,
+      im.capture?.framing ? (im.stampReview?.accepted ? 1 : 0) : '', im.stampReview?.secondaryCm2.join('|'), im.stampReview?.distanceCm];
   });
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -146,6 +179,19 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       confidence: l.confidence ?? null,
       quality: l.quality ?? null,
       area_reference_cm2: referenceArea(im),
+      ...(im.capture?.framing ? {
+        capture_mode: im.capture.framing.mode,
+        stamp_count: im.capture.framing.stamps.length,
+        stamp_size_mm: 15,
+        stamp_corners: im.capture.framing.stamps,
+        color_calibration: colorMetadata(im.capture.framing),
+        stamp_algorithm: im.stampReview?.version ?? null,
+        check_segment: im.stampReview?.segment ?? null,
+        stamp_estimate_cm2: im.stampEstimate?.areaCm2 ?? null,
+        stamp_confirmed: im.stampReview?.accepted ?? false,
+        stamp_comparison_cm2: im.stampReview?.secondaryCm2 ?? [],
+        check_distance_cm: im.stampReview?.distanceCm ?? null,
+      } : {}),
       // 08/12/2026: phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
       frame_fit: im.frameFit ?? null,
       head_angle_deg: im.head?.deg ?? null,
@@ -185,6 +231,7 @@ export function researchCaptureMetadata(images: WoundImage[]) {
       height: im.capture.height,
       roi: { ...im.capture.roi },
       roi_coordinates: im.capture.roiCoordinates,
+      color_calibration: colorMetadata(im.capture.framing),
       quality_profile: im.capture.quality.profileId,
       quality_profile_validated: im.capture.quality.profileValidated,
       lighting: im.capture.quality.lighting,

@@ -12,7 +12,7 @@ import { C, numeric, radius, stage, T } from '@/theme';
 
 type Props = {
   images: WoundImage[]; selected: WoundImage; select: (id: string) => void;
-  representative?: string; withLabels?: boolean; initialOverlay?: boolean;
+  coverId?: string; representative?: string; withLabels?: boolean; initialOverlay?: boolean;
   context: 'album' | 'visit' | 'wound'; title: string; replaced?: boolean;
   /** Bệnh nhân: không ghi vai trò ảnh trong bộ, vốn chỉ có nghĩa với bác sĩ. */
   plain?: boolean;
@@ -30,7 +30,7 @@ export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: 
   </FullscreenPhoto>;
 }
 
-export function PhotoGallery({ images, selected, select, representative, context, withLabels, initialOverlay, title, replaced, plain }: Props) {
+export function PhotoGallery({ images, selected, select, representative, coverId, context, withLabels, initialOverlay, title, replaced, plain }: Props) {
   const [open, setOpen] = useState(false);
   const [overlay, setOverlay] = useState(!!initialOverlay);
   const [width, setWidth] = useState(0);
@@ -42,7 +42,9 @@ export function PhotoGallery({ images, selected, select, representative, context
   const index = images.findIndex(i => i.id === selected.id);
   const multiple = images.length > 1;
   const labelled = !!withLabels && hasOverlay(selected) && (!representative || selected.id === representative);
-  const role = plain ? '' : representative ? selected.id === representative ? 'Đại diện' : 'Bổ sung'
+  const role = plain ? '' : context === 'wound' && coverId
+    ? [selected.id === coverId && 'Ảnh bìa',selected.id === representative && 'Nguồn đánh giá'].filter(Boolean).join(' · ') || 'Bổ sung'
+    : representative ? selected.id === representative ? 'Đại diện' : 'Bổ sung'
     : selected.setRole === 'representative' ? 'Đại diện' : selected.setRole === 'supporting' ? 'Bổ sung' : '';
   const count = `${index + 1}/${images.length}`;
   const change = (direction: number) => {
@@ -95,9 +97,12 @@ export function PhotoGallery({ images, selected, select, representative, context
         getItemLayout={(_, i) => ({ length: step, offset: i * step, index: i })}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         renderItem={({ item: x, index: i }) => <Pressable testID={miniId(x, i)} accessibilityRole="button"
-          accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', đại diện' : ''}, ${photoDay(x)}`}
+          accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', nguồn đánh giá' : ''}${x.id === coverId ? ', ảnh bìa' : ''}, ${photoDay(x)}`}
           style={{ width: step, paddingHorizontal: 3, justifyContent: 'center' }} onPress={() => select(x.id)}>
           <SetThumbnail image={x} representative={representative ? x.id === representative : x.setRole === 'representative'} selected={selected.id === x.id} />
+          {x.id === coverId && <View pointerEvents="none" style={{position:'absolute',bottom:4,left:6,backgroundColor:C.navy,borderRadius:radius.s,padding:2}}>
+            <Ionicons name="image-outline" color={C.onPrimary} size={16}/>
+          </View>}
         </Pressable>} />
       {arrow(1)}
     </View>}

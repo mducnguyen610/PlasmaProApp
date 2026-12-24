@@ -1,357 +1,154 @@
-// 09/12/2026: kiểm thử web cho "gán vùng mô" và hồ sơ vết ba tab, 390 x 844, Playwright Chromium, camera giả (y4m), qua giao diện ứng dụng đang chạy.
-// Dữ liệu: scripts/du-lieu-vung-mo.cjs (BN003, Gót chân trái VT02: LK02 08:30 IMG9301, LK03 15:00 IMG9303, ảnh bệnh nhân tự chụp IMG9309 09/12 08:00;
-// VT01 có hai ảnh cùng lượt LK01 là dữ liệu lịch sử).
-// Kịch bản: V1 tab Ảnh và ảnh bìa; V2 gán 2 mô hạt + 1 mô hoại tử trên ảnh bệnh nhân gửi, mở lại, sửa một vùng; V3 xuất dữ liệu và dựng lại lớp vùng;
-// V4 nhãn cũ chỉ có viền, nháp làm dở, quyền xuất; V5 chụp mới, chụp lại, hủy thay thế, lượt lịch sử nhiều ảnh; V6 tab Đánh giá, Phác đồ.
-// 14/12/2026: cập nhật theo ba trạng thái Gán vùng mô (Thêm vùng ... → Xong vùng này → Thêm vùng khác).
-// node scripts/kiem-thu-vung-mo.cjs <baseURL> <thư mục kết quả> <thư mục media: wound.y4m>
-let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
-const { chromium } = pw;
-const fs = require('fs');
-const path = require('path');
-const { quaHieuChuan, quaBoAnh } = require('./lib-hieu-chuan.cjs');
-const JSZip = require('jszip');
-const seed = require('./du-lieu-vung-mo.cjs');
-const BASE = process.argv[2] || 'http://localhost:8092';
-const OUT = process.argv[3] || './kiem-thu';
-const MEDIA = process.argv[4] || '.';
-fs.mkdirSync(OUT, { recursive: true });
-const KEY = 'plasmapro.demo.v2';
-const results = [];
-let cur = null;
-const check = async (id, ok, detail = '') => {
-  results.push({ id, ok: !!ok, detail });
-  console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${id}${detail ? ` · ${detail}` : ''}`);
-  if (!ok && cur) await cur.p.screenshot({ path: path.join(OUT, `loi-${id}.png`) }).catch(() => {});
-};
-const shotDir = path.join(OUT, 'anh');
-fs.mkdirSync(shotDir, { recursive: true });
+// Gán vùng mô bằng một công cụ: chạm để tô, di tay để vẽ, làm tiếp để nối vùng. Camera giả, bản web tĩnh.
+// node scripts/kiem-thu-vung-mo.cjs <thư mục web> [nhóm: cham,ve-tay,ket-hop,chong,vach,man-nho] [thư mục kết quả]
+const { wait, id, btn, store, vis, chay } = require('./lib-kiem-thu.cjs');
+const { lapCamera } = require('./lib-camera-gia.cjs');
+const [web, only, out] = process.argv.slice(2);
 
-async function session() {
-  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(MEDIA, 'wound.y4m')}`] });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'vi-VN', permissions: ['camera'], acceptDownloads: true });
-  const p = await ctx.newPage();
-  p.on('dialog', (d) => d.accept());
-  const vis = (l) => l.locator('visible=true');
-  const go = async (url, t = 1700) => { await p.goto(BASE + url); await p.waitForTimeout(t); };
-  const tid = (id) => vis(p.locator(`[data-testid="${id}"]`)).last();
-  const has = async (id) => (await vis(p.locator(`[data-testid="${id}"]`)).count()) > 0;
-  const text = async (id) => (await has(id)) ? (await tid(id).innerText()).replace(/\s+/g, ' ').trim() : '';
-  const body = async () => (await p.locator('body').innerText()).replace(/\s+/g, ' ');
-  const btn = (re) => vis(p.getByRole('button', { name: re })).last();
-  const click = async (re, t = 700) => { const l = btn(re); if (await l.count()) { await l.click(); await p.waitForTimeout(t); return true; } return false; };
-  const clickId = async (id, t = 800) => { if (!(await has(id))) return false; await tid(id).click(); await p.waitForTimeout(t); return true; };
-  const tap = async (id, fx, fy) => { const box = await tid(id).boundingBox(); if (!box) return; await p.mouse.click(box.x + box.width * fx, box.y + box.height * fy); await p.waitForTimeout(400); };
-  const shot = async (name) => { await p.screenshot({ path: path.join(shotDir, `${name}.png`) }); };
-  const store = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
-  const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d) ?? d)); }, [KEY, src]);
-  const login = async (user = 'bacsi', reseed = true) => {
-    await go('/', 800);
-    await p.evaluate(() => localStorage.removeItem('plasmapro.session.v1'));
-    await go('/', 1000);
-    await require('./chon-vai-tro.cjs')(p, user);
-    const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
-    if (reseed) await patch(seed());
-  };
-  const shoot = async () => {
-    await click(/^Mở camera$/, 1500);
-    let on = false;
-    for (let i = 0; i < 30 && !on; i++) { await p.waitForTimeout(500); on = (await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()) > 0; }
-    if (on) { await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).last().click(); await p.waitForTimeout(3500); await quaBoAnh(p); }
-    return on;
-  };
-  const step = async () => (await text('ten-buoc'));
-  /** Đi qua các bước đánh dấu tới Gán vùng mô (ảnh nằm trọn khung). */
-  const marksToTissue = async () => {
-    if (await has('khung-within')) await clickId('khung-within', 500);
-    await click(/^Dùng ảnh này$/, 900);
-    await quaHieuChuan(p);
-    if ((await step()) === 'Chọn điểm trên vết') { await tap('anh-chon-vet', 0.5, 0.5); await click(/^Xác nhận điểm$/, 800); }
-    if ((await step()) === 'Xác định hướng đầu') await click(/^Bỏ qua hướng đầu$/, 800);
-    if ((await step()) === 'Đường viền') {
-      if (await click(/^Xác nhận đường viền$/, 900)) { /* viền AI */ }
-      else if (await click(/^Khoanh thủ công$/, 900)) { await click(/^Lưu đường viền$/, 700); await click(/^Tiếp$/, 900); }
-      else await click(/^Tiếp$/, 900);
-    }
-    return step();
-  };
-  /** Từ Gán vùng mô tới Xem lại (bỏ qua dài, rộng; Kiểm chứng Tiếp). */
-  const tissueToReview = async (assess) => {
-    // 14/12/2026: Gán vùng mô ba trạng thái: đang khoanh thì bấm "Xong vùng này" trước khi sang bước sau.
-    await click(/^Xong vùng này$/, 400);
-    await click(/^Tiếp/, 900);
-    if ((await step()) === 'Kiểm chứng') await click(/^Tiếp$/, 900);
-    if ((await step()) === 'Đánh giá' && assess) { await assess(); await click(/^Tiếp$/, 900); }
-    return step();
-  };
-  // 14/12/2026: mỗi vùng: chọn loại mô → "Thêm vùng ..." → "Xong vùng này"; vùng sau bắt đầu bằng "Thêm vùng khác".
-  const addOne = async (code, word) => {
-    await clickId('them-vung-khac', 300);
-    await clickId(`loai-mo-${code}`, 300);
-    await click(new RegExp(`^Thêm vùng ${word}$`), 400);
-    await click(/^Xong vùng này$/, 400);
-  };
-  const addRegions = async () => {
-    await addOne('granulation', 'mô hạt');
-    await addOne('granulation', 'mô hạt');
-    await addOne('necrotic', 'mô hoại tử');
-  };
-  const s = { b, p, go, tid, has, text, body, btn, click, clickId, tap, shot, store, patch, login, shoot, step, marksToTissue, tissueToReview, addRegions, addOne };
-  cur = s;
-  return s;
-}
+/** Vùng mô trong nháp bộ ảnh đã tự lưu trên máy. */
+const vung = async (p) => { const a = (await store(p)).captureDrafts?.at(-1)?.annotation; return a ? JSON.parse(a.state).regions : []; };
+const dem = (p) => id(p, 'so-vung-da-co').innerText();
+const nhac = (p) => id(p, 'cau-nhac-vung-mo').innerText();
+const chup = (p, ten) => out && (require('fs').mkdirSync(out, { recursive: true }), p.screenshot({ path: `${out}/${ten}.png` }));
 
-// Điền phiếu revPWAT tối thiểu (như kiem-thu-chinh-ui-ba-nhom.cjs).
-async function fillAll(s) {
-  const pick = async (field, name, kind = 'radio') => {
-    if (!(await s.clickId(`dong-tieu-chi-${field}`, 500))) return;
-    const sheet = s.tid('bang-chon-tieu-chi');
-    const opt = sheet.getByRole(kind, { name }).locator('visible=true').first();
-    if (await opt.count()) { await opt.click(); await s.p.waitForTimeout(350); }
-    if (await s.has('bang-chon-tieu-chi')) await s.click(/^Xong$/, 400);
-  };
-  const empty = async (f) => (await s.text(`dong-tieu-chi-${f}`)).includes('Chọn mức');
-  for (const f of ['size', 'depth', 'necroticTissueType', 'necroticTissueAmount', 'granulationTissueType', 'granulationTissueAmount', 'edges']) if (await empty(f)) await pick(f, /^1 điểm:/);
-  if (await empty('periwoundSkinViability')) await pick('periwoundSkinViability', 'Phù nề', 'checkbox');
-  if (await empty('exudate')) await pick('exudate', 'Ít');
-  if (await empty('infection')) await pick('infection', 'Không ghi nhận', 'checkbox');
-  if (await empty('pain')) await pick('pain', '3');
-  if (await empty('progress')) await pick('progress', /^(Chưa đủ thông tin|Cải thiện)$/);
-  if (await empty('symptomSource')) await pick('symptomSource', 'Bác sĩ thăm khám');
-  if (await empty('followUp')) await pick('followUp', 'Tiếp tục theo dõi');
-  if (await empty('reviewDate')) await pick('reviewDate', /^Sau 7 ngày/);
-  if (await empty('visibleToPatient')) await pick('visibleToPatient', 'Không');
-}
-
-const inside = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; };
-const area = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; };
-
-(async () => {
-  let s, d, t;
-  // ================= V1. Tab Ảnh: vuốt ba ảnh, nguồn, lượt, nhãn; ảnh bìa không đổi =================
-  s = await session();
-  await s.login();
-  const coverSrc = async () => s.p.evaluate(() => { const el = document.querySelector('[data-testid="the-vet-VT02"] [data-testid="anh-dai-dien-vet"] img'); return el ? el.getAttribute('src') : null; });
-  await s.go('/patients/p-3', 2000);
-  const cover0 = await coverSrc();
-  await s.go('/wounds/w-4', 2200);
-  await check('V1-01 tab mặc định là Ảnh, thứ tự Ảnh → Đánh giá → Phác đồ', (await s.has('tab-anh')) && /Ảnh \(3\).*Đánh giá \(2\).*Phác đồ/.test(await s.text('tab-ho-so-vet')), await s.text('tab-ho-so-vet'));
-  await check('V1-02 đầu màn: "Gót chân trái", "Bệnh nhân BN003"', (await s.text('vi-tri-vet')) === 'Gót chân trái' && /^BN003 · VT\d\d$/.test(await s.text('dong-benh-nhan')), `${await s.text('vi-tri-vet')} | ${await s.text('dong-benh-nhan')}`);
-  await check('V1-03 ảnh mặc định là ảnh bìa: bệnh nhân tự chụp 09/12/2026 08:00', (await s.text('nguon-anh-dang-xem')) === 'Bệnh nhân tự chụp · 09/12/2026 · 08:00', await s.text('nguon-anh-dang-xem'));
-  await check('V1-04 không còn thẻ "Ảnh ngoài lần khám" và "Tất cả ảnh"', !(await s.body()).includes('Ảnh ngoài lần khám') && !(await s.body()).includes('Tất cả ảnh ('));
-  // Vuốt: cuộn ngang khung ảnh lớn một trang mỗi lần.
-  const swipe = async () => { await s.p.evaluate(() => { const sc = document.querySelector('[data-testid="vuot-anh"]'); if (sc) sc.scrollBy({ left: sc.clientWidth, behavior: 'instant' }); }); await s.p.waitForTimeout(900); };
-  const seen = [];
-  const sel = async () => s.p.evaluate(() => [...document.querySelectorAll('[data-testid^="thumb-IMG"]')].filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.getAttribute('data-testid').slice(6)));
-  seen.push({ src: await s.text('nguon-anh-dang-xem'), sel: await sel(), nhan: await s.text('nhan-anh-dang-xem') });
-  await s.shot('V1-anh-1');
-  await swipe(); seen.push({ src: await s.text('nguon-anh-dang-xem'), sel: await sel(), nhan: await s.text('nhan-anh-dang-xem') }); await s.shot('V1-anh-2');
-  await swipe(); seen.push({ src: await s.text('nguon-anh-dang-xem'), sel: await sel(), nhan: await s.text('nhan-anh-dang-xem') }); await s.shot('V1-anh-3');
-  await check('V1-05 vuốt ba ảnh: nguồn, giờ, mã lượt đúng theo ảnh', seen[1].src === 'Ảnh lần khám · 08/12/2026 · 15:00 · LK03' && seen[2].src === 'Ảnh lần khám · 08/12/2026 · 08:30 · LK02', seen.map((x) => x.src).join(' | '));
-  await check('V1-06 viền xanh chỉ ở ảnh đang xem, đổi cùng ảnh', JSON.stringify(seen.map((x) => x.sel)) === JSON.stringify([['IMG9309'], ['IMG9303'], ['IMG9301']]), JSON.stringify(seen.map((x) => x.sel)));
-  await check('V1-07 trạng thái nhãn theo ảnh (chưa gán vùng mô ở cả ba)', seen.every((x) => x.nhan.includes('Chưa gán vùng mô')), seen.map((x) => x.nhan.slice(0, 40)).join(' | '));
-  await s.clickId('thumb-IMG9303', 900);
-  await check('V1-08 chạm ảnh nhỏ đổi ảnh đang xem', (await s.text('nguon-anh-dang-xem')).includes('LK03') && JSON.stringify(await sel()) === '["IMG9303"]');
-  await s.go('/patients/p-3', 2000);
-  await check('V1-09 ảnh bìa ở danh sách vết không đổi sau khi vuốt', cover0 !== null && cover0 === (await coverSrc()), `${cover0?.slice(-30)}`);
-  await s.go('/wounds/w-3', 2000);
-  await check('V1-10 lượt lịch sử nhiều ảnh (VT01, LK01): ảnh vẫn tra cứu được, không tự xóa', (await s.has('thumb-IMG9310')) && (await s.has('thumb-IMG9311')) && (await s.store()).images.filter((i) => i.visitId === 'V-1' && i.woundId === 'w-3').length >= 2);
-
-  // ================= V2. Ảnh bệnh nhân gửi: 2 mô hạt + 1 mô hoại tử, lưu, mở lại, sửa một vùng =================
-  d = await s.store();
-  const nVisits0 = (d.visits ?? []).length, nEv0 = d.evaluations.length;
-  await s.go('/wounds/w-4?anh=IMG9309', 2200);
-  await check('V2-01 ảnh chưa gán: nút "Gán nhãn"', !!(await s.btn(/^Gán nhãn$/).count()));
-  await s.click(/^Gán nhãn$/, 2200);
-  await check('V2-02 luồng gán nhãn bắt đầu ở Kiểm tra ảnh, nạp đúng ảnh', /anh=IMG9309/.test(s.p.url()) && (await s.step()) === 'Kiểm tra ảnh' && (await s.text('ngu-canh-chup')).includes('Bệnh nhân tự chụp'), `${await s.step()} | ${await s.text('ngu-canh-chup')}`);
-  await check('V2-03 không có Chụp lại ở luồng ảnh đã có', !(await s.btn(/^Chụp lại$/).count()));
-  const st = await s.marksToTissue();
-  await check('V2-04 Gán vùng mô ngay sau Đường viền', st === 'Gán vùng mô', st);
-  await s.addRegions();
-  await s.shot('V2-gan-ba-vung');
-  t = await s.text('trang-thai-vung-mo');
-  await check('V2-05 ba vùng: 2 Mô hạt · 1 Mô hoại tử, vùng đang chọn có tên', t.includes('3 vùng: 2 Mô hạt · 1 Mô hoại tử') && (await s.text('ten-vung-dang-chon')) === 'Vùng 3 · Mô hoại tử', `${t} | ${await s.text('ten-vung-dang-chon')}`);
-  await s.clickId('phong-to', 600);
-  const z = await s.tid('khung-vung-mo').boundingBox();
-  await s.shot('V2-phong-to');
-  await check('V2-06 phóng to 2×: khung ảnh rộng gấp đôi, vùng vẽ theo khung', z && z.width > 600, `${z?.width}`);
-  await s.clickId('phong-to', 300); await s.clickId('phong-to', 400);
-  await s.clickId('hoan-tac-vung', 400);
-  await check('V2-07 Hoàn tác bỏ thao tác vừa làm', (await s.text('trang-thai-vung-mo')).includes('2 vùng'), await s.text('trang-thai-vung-mo'));
-  await s.clickId('vung-R2', 200); await s.clickId('vung-R2', 200);
-  await s.clickId('loai-mo-granulation', 200);
-  if ((await s.text('trang-thai-vung-mo')).includes('2 vùng')) { await s.click(/^Xong vùng này$/, 300); await s.addOne('necrotic', 'mô hoại tử'); }
-  await check('V2-08 thêm lại vùng hoại tử', (await s.text('trang-thai-vung-mo')).includes('3 vùng: 2 Mô hạt · 1 Mô hoại tử'), await s.text('trang-thai-vung-mo'));
-  const rv = await s.tissueToReview();
-  await check('V2-09 sau Kiểm chứng đi thẳng Xem lại, không có Đánh giá', rv === 'Xem lại' && !(await s.has('tom-tat-danh-gia')), rv);
-  await check('V2-10 Xem lại: dòng vùng mô và nguồn ảnh', (await s.text('dong-vung-mo')).includes('3 vùng') && (await s.text('nguon-anh-gan-nhan')).includes('Bệnh nhân tự chụp'), await s.text('dong-vung-mo'));
-  await s.p.getByRole('checkbox', { name: /Xác nhận vùng mô/ }).locator('visible=true').last().click(); await s.p.waitForTimeout(300);
-  await s.shot('V2-xem-lai');
-  await s.click(/^Lưu nhãn$/, 2200);
-  d = await s.store();
-  let im = d.images.find((i) => i.id === 'IMG9309');
-  await check('V2-11 lưu: 3 vùng, phiên bản 1, đã xác nhận, người gán là bác sĩ', im.tissue?.regions.length === 3 && im.tissue.version === 1 && im.tissue.confirmedVersion === 1 && im.tissue.updatedBy === 'u-bs1', JSON.stringify({ n: im.tissue?.regions.length, v: im.tissue?.version, c: im.tissue?.confirmedVersion, by: im.tissue?.updatedBy }));
-  await check('V2-12 giữ nguồn bệnh nhân, mã, thời điểm chụp; không thêm lượt khám, phiếu', im.source === 'patient' && im.uploadedBy === 'u-bn3' && im.capturedAt === '2026-12-09T01:00:00.000Z' && !im.visitId && (d.visits ?? []).length === nVisits0 && d.evaluations.length === nEv0, `${im.source} ${im.capturedAt} ${(d.visits ?? []).length}/${nVisits0}`);
-  await check('V2-13 lưu xong về đúng ảnh đó', /\/wounds\/w-4/.test(s.p.url()) && (await s.text('nguon-anh-dang-xem')).startsWith('Bệnh nhân tự chụp'), s.p.url());
-  await check('V2-14 tab Ảnh: vùng mô đã xác nhận, tóm tắt, nút "Chỉnh sửa nhãn"', (await s.text('trang-thai-vung-mo-anh')).includes('Vùng mô đã xác nhận') && (await s.text('tom-tat-vung-mo')).includes('2 Mô hạt · 1 Mô hoại tử') && !!(await s.btn(/^Chỉnh sửa nhãn$/).count()));
-  await s.shot('V2-tab-anh-sau-luu');
-  const before = im.tissue.regions;
-  // Mở lại, sửa một vùng (kéo một điểm của R2), kiểm hai vùng còn lại.
-  await s.click(/^Chỉnh sửa nhãn$/, 2200);
-  await s.marksToTissue();
-  await check('V2-15 mở lại: ba vùng nạp đúng', (await s.text('trang-thai-vung-mo')).includes('3 vùng'), await s.text('trang-thai-vung-mo'));
-  await s.clickId('vung-R2', 400);
-  await s.tid('khung-vung-mo').scrollIntoViewIfNeeded(); await s.p.waitForTimeout(400);
-  const h = s.p.getByLabel(/^Vùng 2 · .*, điểm 1/).locator('visible=true').last();
-  const hb = await h.boundingBox();
-  if (hb) { await s.p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await s.p.mouse.down(); await s.p.mouse.move(hb.x + hb.width / 2 + 25, hb.y + hb.height / 2 + 10, { steps: 6 }); await s.p.mouse.up(); await s.p.waitForTimeout(400); }
-  await s.shot('V2-sua-mot-vung');
-  await s.tissueToReview();
-  await check('V2-16 sửa sau xác nhận: Xem lại yêu cầu xác nhận lại', (await s.body()).includes('Cần xác nhận lại'), (await s.text('xac-nhan-vung-mo')).slice(0, 120));
-  await s.click(/^Lưu nhãn$/, 2200);
-  d = await s.store();
-  im = d.images.find((i) => i.id === 'IMG9309');
-  const same = (id) => JSON.stringify(im.tissue.regions.find((r) => r.id === id)?.polygon) === JSON.stringify(before.find((r) => r.id === id)?.polygon);
-  await check('V2-17 phiên bản 2 chưa xác nhận; R2 đổi, R1 và R3 giữ nguyên', im.tissue.version === 2 && im.tissue.confirmedVersion === 1 && !same('R2') && same('R1') && same('R3'), JSON.stringify({ v: im.tissue.version, c: im.tissue.confirmedVersion, r1: same('R1'), r2: same('R2'), r3: same('R3') }));
-  await check('V2-18 vẫn nguồn bệnh nhân, không thêm lượt khám', im.source === 'patient' && (d.visits ?? []).length === nVisits0);
-  await s.go('/wounds/w-4?anh=IMG9309', 2000);
-  await check('V2-19 tab Ảnh báo vùng mô chưa xác nhận', (await s.text('trang-thai-vung-mo-anh')).includes('Vùng mô chưa xác nhận'), await s.text('trang-thai-vung-mo-anh'));
-  // Xác nhận lại (mở, không đổi gì, tick xác nhận) cho bước xuất dữ liệu.
-  await s.click(/^Chỉnh sửa nhãn$/, 2200);
-  await s.marksToTissue(); await s.tissueToReview();
-  await s.p.getByRole('checkbox', { name: /Xác nhận vùng mô/ }).locator('visible=true').last().click(); await s.p.waitForTimeout(300);
-  await s.click(/^Lưu nhãn$/, 2200);
-  d = await s.store();
-  im = d.images.find((i) => i.id === 'IMG9309');
-  await check('V2-20 xác nhận lại phiên bản 2', im.tissue.version === 2 && im.tissue.confirmedVersion === 2, JSON.stringify({ v: im.tissue.version, c: im.tissue.confirmedVersion }));
-
-  // ================= V3. Xuất dữ liệu nghiên cứu, dựng lại lớp vùng =================
-  // Nhãn chung của ảnh (loại ảnh, 5 tính chất, chất lượng) xác nhận ở màn ảnh (ImageLabelCard, có sẵn); ở đây đặt thẳng để ảnh đủ điều kiện xuất.
-  await s.patch(`d.images = d.images.map((i) => i.id !== 'IMG9309' ? i : { ...i, label: { ...i.label, imageType: 'data_collection', traits: { granulation: { level: 'medium' }, necrosis: { level: 'low' }, exudate: { level: 'low' }, periwound: { level: 'none' }, infection: { level: 'none' } }, confidence: 'certain', quality: 'pass', confirmedAt: '2026-12-09T03:30:00.000Z', confirmedBy: 'u-bs1' } }); return d;`);
-  await s.login('quantri', false);
-  await s.go('/admin/dataset', 2200);
-  const nShown = await s.text('so-anh-du-dieu-kien');
-  const [dl] = await Promise.all([s.p.waitForEvent('download', { timeout: 20000 }).catch(() => null), s.click(/^Tải bộ dữ liệu/, 300)]);
-  let zipOk = false, detail = '';
-  if (dl) {
-    const zp = path.join(OUT, 'xuat-du-lieu.zip');
-    await dl.saveAs(zp);
-    const zip = await JSZip.loadAsync(fs.readFileSync(zp));
-    const labels = JSON.parse(await zip.file('labels.json').async('string'));
-    const row = labels.find((l) => l.image_id === 'IMG9309');
-    const png = await zip.file(`images/${row.filename}`).async('uint8array');
-    const W = (png[16] << 24) + (png[17] << 16) + (png[18] << 8) + png[19], H = (png[20] << 24) + (png[21] << 16) + (png[22] << 8) + png[23];
-    fs.writeFileSync(path.join(OUT, 'IMG9309-xuat.png'), png);
-    fs.writeFileSync(path.join(OUT, 'IMG9309-labels.json'), JSON.stringify(row, null, 2));
-    // Dựng lại lớp vùng ở kích thước ảnh gốc từ đa giác chuẩn hóa; so số điểm ảnh mỗi vùng với diện tích đa giác.
-    const regs = row.tissue_regions ?? [];
-    const counts = regs.map((r) => { let n = 0; const poly = r.polygon.map(([x, y]) => [x * W, y * H]); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inside([x + 0.5, y + 0.5], poly)) n++; return { id: r.region_id, code: r.tissue_code, px: n, expect: Math.round(area(r.polygon) * W * H) }; });
-    const stored = (await (async () => d.images.find((i) => i.id === 'IMG9309').tissue.regions)());
-    const sameGeom = regs.length === 3 && regs.every((r) => JSON.stringify(r.polygon) === JSON.stringify(stored.find((x) => x.id === r.region_id)?.polygon));
-    zipOk = row.image_width === W && row.image_height === H && W > 0 && row.tissue_state === 'confirmed' && row.tissue_label_version === 2 && sameGeom
-      && counts.every((c) => Math.abs(c.px - c.expect) <= Math.max(20, c.expect * 0.03)) && !!zip.file('tissue-codes.json');
-    detail = `${W}x${H} ${JSON.stringify(counts)}`;
-    fs.writeFileSync(path.join(OUT, 'dung-lai-lop-vung.json'), JSON.stringify({ width: W, height: H, regions: counts }, null, 2));
+/** Chụp đủ 5 ảnh, khoanh viền tròn, xác nhận tem và diện tích, mở Gán vùng mô. */
+async function toiVungMo({ p, go }) {
+  await lapCamera(p, {});
+  await p.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
+  await go('/guided-capture?woundId=w-1');
+  await require('./mo-buong-chup.cjs')(p); await wait(p, 1200);
+  const dung = btn(p, 'Tạm dừng tự chụp'); if (await dung.count()) await dung.click();
+  for (let i = 1; i <= 5; i++) {
+    await wait(p, 500);
+    if (i < 5 && await p.getByTestId('o-anh-' + i).count()) continue;
+    await p.getByTestId('nut-chup-bo').click();
+    if (i < 5) await p.getByTestId('o-anh-' + i).first().waitFor();
   }
-  await check('V3-01 xuất ZIP: ảnh đúng kích thước gốc, mã mô và đa giác từng vùng, dựng lại lớp vùng khớp diện tích', zipOk, detail || `không tải được, ${nShown}`);
-  // Tài khoản không có quyền xuất.
-  await s.patch(`d.accounts = d.accounts.map((a) => a.username === 'quantri' ? { ...a, researchAccess: false } : a); return d;`);
-  await s.go('/admin/dataset', 2000);
-  t = await s.body();
-  await check('V3-02 tài khoản không có quyền xuất: không tải được', t.includes('Tài khoản chưa có quyền xuất') && (await s.btn(/^Tải bộ dữ liệu/).isDisabled().catch(() => true)), t.slice(0, 80));
-  await s.patch(`d.accounts = d.accounts.map((a) => a.username === 'quantri' ? { ...a, researchAccess: true } : a); return d;`);
+  await btn(p, 'Khoanh thủ công').or(btn(p, 'Chỉnh sửa')).last().waitFor({ timeout: 20000 });
+  if (!await p.getByTestId('ve-vien-moi').count()) {
+    if (await btn(p, 'Chỉnh sửa').count()) await btn(p, 'Chỉnh sửa').click();
+    await wait(p, 300);
+    if (!await p.getByTestId('ve-vien-moi').count()) await btn(p, await btn(p, 'Chỉnh đường viền').count() ? 'Chỉnh đường viền' : 'Khoanh thủ công').click();
+  }
+  await ve(p, 0.5, 0.5, 0.3); await btn(p, 'Lưu đường viền').click();
+  for (let k = 0; k < 12 && !await btn(p, 'Gán nhãn vùng mô').count(); k++) {
+    for (const t of ['Xác nhận đường viền', 'Tiếp tục', 'Đã kiểm tra bờ và tem', 'Tiếp'])
+      if (await btn(p, t).count() && await btn(p, t).isEnabled()) { await btn(p, t).click(); break; }
+    await wait(p, 900);
+  }
+  await btn(p, 'Gán nhãn vùng mô').click(); await wait(p);
+}
+async function ve(p, cx, cy, r) {
+  const o = id(p, 've-vien-moi'); await o.scrollIntoViewIfNeeded();
+  const b = await o.boundingBox();
+  for (let k = 0; k <= 32; k++) {
+    const a = (k * Math.PI) / 16;
+    await p.mouse.move(b.x + b.width * (cx + r * Math.cos(a)), b.y + b.height * (cy + r * Math.sin(a)));
+    if (!k) await p.mouse.down();
+  }
+  await p.mouse.up(); await wait(p, 700);
+}
+async function cham(p, x, y, lech = 0) {
+  const o = id(p, 've-vien-moi'); await o.scrollIntoViewIfNeeded();
+  const b = await o.boundingBox(), px = b.x + b.width * x, py = b.y + b.height * y;
+  await p.mouse.move(px, py); await p.mouse.down(); if (lech) await p.mouse.move(px + lech, py, { steps: 3 });
+  await p.mouse.up(); await wait(p, 900);
+}
 
-  // ================= V4. Nhãn cũ chỉ có viền; nháp làm dở; bản nháp vùng mô không xuất =================
-  await s.login();
-  await s.patch(`d.images = d.images.map((i) => i.id === 'IMG9303' ? { ...i, label: { outline: [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]], outlineSource: 'manual', traits: { granulation: { level: 'medium' } }, updatedAt: '2026-12-08T08:20:00.000Z', updatedBy: 'u-bs1' }, tissue: undefined } : i); return d;`);
-  await s.go('/wounds/w-4?anh=IMG9303', 2000);
-  await check('V4-01 ảnh cũ chỉ có viền, tính chất: xem được, "Chưa gán vùng mô", không tự tạo vùng', (await s.text('trang-thai-vung-mo-anh')).includes('Chưa gán vùng mô') && !(await s.store()).images.find((i) => i.id === 'IMG9303').tissue);
-  await s.click(/^Chỉnh sửa nhãn$/, 2200);
-  await s.marksToTissue();
-  await check('V4-02 mở luồng: viền cũ nạp sẵn, vùng mô trống', (await s.text('trang-thai-vung-mo')).includes('Chưa gán vùng mô'), await s.text('trang-thai-vung-mo'));
-  await s.click(/^Thêm vùng mô hạt$/, 400); await s.click(/^Xong vùng này$/, 400);
-  await s.click(/^Tiếp/, 900); // sang Kiểm chứng: nháp được giữ
-  await s.go('/wounds/w-4', 1500); // gián đoạn: rời màn
-  await s.go('/guided-capture?woundId=w-4&anh=IMG9303', 2200);
-  await check('V4-03 mở lại sau gián đoạn: hỏi tiếp tục phần đang gán dở', await s.has('tiep-tuc-nhap'), await s.text('tiep-tuc-nhap'));
-  await s.click(/^Tiếp tục$/, 900);
-  await check('V4-04 tiếp tục đúng bước và giữ vùng vừa thêm', (await s.step()) === 'Kiểm chứng', await s.step());
-  await s.click(/^Bước trước$/, 800);
-  await check('V4-05 vùng mô của nháp còn nguyên', (await s.text('trang-thai-vung-mo')).includes('1 vùng'), await s.text('trang-thai-vung-mo'));
-  await s.tissueToReview();
-  await s.click(/^Lưu nhãn$/, 2200);
-  d = await s.store();
-  im = d.images.find((i) => i.id === 'IMG9303');
-  await check('V4-06 lưu không xác nhận: vùng mô ở trạng thái nháp, nháp làm dở được xóa', im.tissue?.regions.length === 1 && im.tissue.confirmedVersion === undefined && !(d.labelDrafts ?? []).some((x) => x.imageId === 'IMG9303'));
-  // Hủy chỉnh nhãn: trạng thái trước giữ nguyên.
-  await s.go('/wounds/w-4?anh=IMG9303', 1800);
-  await s.click(/^Chỉnh sửa nhãn$/, 2000);
-  await s.marksToTissue();
-  await s.clickId('them-vung-khac', 300); // 15/12/2026: mở lại ảnh có vùng ở trạng thái xem và chỉnh
-  await s.click(/^Thêm vùng mô hạt$/, 400);
-  await s.click(/^Hủy chỉnh nhãn$/, 1500);
-  d = await s.store();
-  await check('V4-07 Hủy chỉnh nhãn: nhãn đã lưu giữ nguyên', d.images.find((i) => i.id === 'IMG9303').tissue.regions.length === 1 && d.images.find((i) => i.id === 'IMG9303').tissue.version === 1);
-
-  // ================= V5. Chụp mới (có Gán vùng mô), Chụp lại, hủy thay thế =================
-  await s.go('/wounds/w-4', 2000);
-  const n0 = (await s.store()).images.filter((i) => i.woundId === 'w-4').length;
-  await check('V5-01 không có lượt mở: nút "Chụp ảnh lần khám mới", không còn dòng "Bắt đầu một lần khám mới"', (await s.text('nut-chup-anh')).trim().endsWith('Chụp ảnh lần khám mới') && !/Bắt đầu một lần khám mới/.test(await s.text('nut-chup-anh')), await s.text('nut-chup-anh'));
-  await s.click(/^Chụp ảnh lần khám mới$/, 1800);
-  const ok = await s.shoot();
-  const st2 = ok ? await s.marksToTissue() : '';
-  await check('V5-02 chụp mới: Gán vùng mô sau Đường viền', st2 === 'Gán vùng mô', st2);
-  await s.clickId('loai-mo-granulation', 300); await s.click(/^Thêm vùng mô hạt$/, 400);
-  await s.shot('V5-chup-moi-vung-mo');
-  const rv2 = await s.tissueToReview(() => fillAll(s));
-  await s.click(/^Lưu và đánh giá$/, 3000);
-  d = await s.store();
-  // 16/12/2026: chụp mới lưu một bộ 3 ảnh; chỉ ảnh đại diện có số đo, vùng mô. Đếm ảnh không phải ảnh hỗ trợ.
-  const fresh = d.images.filter((i) => i.woundId === 'w-4' && !['IMG9301', 'IMG9303', 'IMG9309'].includes(i.id) && i.setRole !== 'supporting');
-  await check('V5-03 lưu một ảnh mới có 1 vùng mô (chưa xác nhận), thời điểm chụp', rv2 === 'Xem lại' && fresh.length === 1 && fresh[0].tissue?.regions.length === 1 && !!fresh[0].capturedAt, `${rv2} ${fresh.length}`);
-  await s.go('/wounds/w-4', 2000);
-  await check('V5-04 ảnh mới làm ảnh bìa, nút đổi thành "Chụp lại · LK.."', (await s.text('nguon-anh-dang-xem')).startsWith('Ảnh lần khám') && /Chụp lại · LK0\d\s+LK0\d \(\d\d:\d\d\): thay ảnh IMG\d+/.test(await s.text('nut-chup-anh')), `${await s.text('nguon-anh-dang-xem')} | ${await s.text('nut-chup-anh')}`);
-  await s.shot('V5-tab-anh-sau-chup');
-  // Hủy thay thế.
-  await s.click(/^Chụp lại · LK/, 1800);
-  await check('V5-05 Chụp lại mang mã ảnh cần thay', /thay=IMG/.test(s.p.url()), s.p.url());
-  await s.click(/^Hủy, quay lại VT02$/, 1500);
-  d = await s.store();
-  await check('V5-06 hủy thay thế: ảnh và nhãn cũ giữ nguyên', d.images.filter((i) => i.woundId === 'w-4' && i.setRole !== 'supporting').length === n0 + 1 && d.images.find((i) => i.id === fresh[0].id).status !== 'excluded' && d.images.find((i) => i.id === fresh[0].id).tissue?.regions.length === 1);
-  // Chụp lại thật.
-  await s.go('/wounds/w-4', 1800);
-  await s.click(/^Chụp lại · LK/, 1800);
-  if (await s.shoot()) { await s.marksToTissue(); await s.tissueToReview(() => fillAll(s)); }
-  await check('V5-07 Xem lại báo thay ảnh cũ', await s.has('thay-anh-cu'), await s.text('thay-anh-cu'));
-  await s.click(/^Lưu ảnh chụp lại và đánh giá$/, 3000);
-  d = await s.store();
-  const old = d.images.find((i) => i.id === fresh[0].id);
-  const nw = d.images.find((i) => i.replaces === fresh[0].id);
-  await check('V5-08 chụp lại: ảnh cũ Không sử dụng (không xóa), ảnh mới cùng lượt, không thừa kế vùng mô', old.status === 'excluded' && old.replacedBy === nw?.id && nw?.visitId === old.visitId && !nw?.tissue && d.images.filter((i) => i.woundId === 'w-4' && i.visitId === old.visitId && i.status !== 'excluded' && i.setRole !== 'supporting').length === 1, `${old.status} ${nw?.id}`);
-
-  // ================= V6. Tab Đánh giá, Phác đồ =================
-  await s.login();
-  await s.go('/wounds/w-4?the=danh-gia', 2000);
-  const r1 = await s.text('dong-danh-gia-e-lk-1'), r2 = await s.text('dong-danh-gia-e-lk-2');
-  await s.shot('V6-tab-danh-gia');
-  await check('V6-01 phiếu 15:00: LK03, revPWAT 12/32, đã hoàn tất, nhãn Cải thiện, Dịch tiết ít', r2.includes('08/12/2026 · 15:00 · LK03') && r2.includes('12/32') && r2.includes('Đã hoàn tất') && r2.includes('Cải thiện') && r2.includes('Dịch tiết ít'), r2);
-  await check('V6-02 phiếu 08:30: LK02, 15/32, tối đa 2 nhãn + "+1"', r1.includes('08/12/2026 · 08:30 · LK02') && r1.includes('15/32') && r1.includes('Dịch tiết vừa') && r1.includes('Đỏ') && r1.includes('+1') && !r1.includes('Sưng'), r1);
-  const order = await s.p.evaluate(() => [...document.querySelectorAll('[data-testid^="dong-danh-gia-"]')].map((e) => e.getAttribute('data-testid')));
-  await check('V6-03 mới nhất trước; biểu đồ theo lượt có mốc chưa đo', order[0] === 'dong-danh-gia-e-lk-2' && (await s.has('bieu-do-dien-tich')) && (await s.has('moc-chua-do-LK03')), JSON.stringify(order));
-  await s.clickId('dong-danh-gia-e-lk-1', 1500);
-  await check('V6-04 chạm dòng mở phiếu', /\/evaluations\/e-lk-1/.test(s.p.url()), s.p.url());
-  await s.go('/wounds/w-4?the=phac-do', 2000);
-  await s.shot('V6-tab-phac-do');
-  await check('V6-05 tab Phác đồ: phác đồ đang áp dụng và lịch buổi điều trị', (await s.has('the-phac-do-VT02')) && (await s.has('the-phac-do-buoi')));
-  await s.click(/^Thêm phác đồ mới$/, 2000);
-  t = await s.body();
-  await check('V6-06 "Thêm phác đồ mới" chọn sẵn BN003 và VT02', /\/plan\/p-3/.test(s.p.url()) && /woundId=w-4/.test(s.p.url()) && t.includes('BN003') && t.includes('VT02'), s.p.url());
-  await s.go('/wounds/w-4?the=phac-do', 1500);
-  await check('V6-07 liên kết sâu ?the=phac-do mở đúng tab, quay lại giữ tab', await s.has('tab-phac-do'));
-
-  await s.b.close();
-  const pass = results.filter((r) => r.ok).length;
-  fs.writeFileSync(path.join(OUT, 'ket-qua.json'), JSON.stringify({ pass, total: results.length, results }, null, 2));
-  console.log(`\nKết quả: ${pass}/${results.length}`);
-  process.exit(pass === results.length ? 0 : 1);
-})().catch(async (e) => { console.error(e); try { await cur?.p.screenshot({ path: path.join(OUT, 'loi-ngoai-le.png') }); } catch { /* */ } process.exit(2); });
+async function nhomCham(s) {
+  const { p, rec } = s; await toiVungMo(s); await chup(p, '1-chon-mo');
+  await id(p, 'loai-mo-granulation').click(); await wait(p);
+  rec('VM-01', 'Chọn loại mô xong: câu nhắc nêu cả chạm và vẽ, chưa có vùng', /Chạm vào mô/.test(await nhac(p)) && /di tay/.test(await nhac(p)) && /Chưa có vùng/.test(await dem(p)), await nhac(p));
+  rec('VM-02', 'Chưa có vùng thì chưa bấm được Xong', !await btn(p, 'Xong').isEnabled());
+  await cham(p, 0.04, 0.04);
+  rec('VM-03', 'Chạm ngoài viền vết: nhắc, không tô', /bên trong viền/.test(await nhac(p)) && /Chưa có vùng/.test(await dem(p)), await nhac(p));
+  await cham(p, 0.5, 0.5, 5); await chup(p, '2-cham');
+  let v = await vung(p);
+  rec('VM-04', 'Chạm vào mô, tay xê dịch 5 px: tô một vùng, nguồn là chạm', /1 vùng/.test(await dem(p)) && v.length === 1 && v[0].source === 'tap', JSON.stringify(v).slice(0, 200) + await nhac(p));
+  rec('VM-05', 'Vùng tô nằm trong viền đã khoanh', v[0]?.polygon.every(([x, y]) => Math.hypot(x - 0.5, y - 0.5) < 0.32), JSON.stringify(v[0]?.polygon));
+  await cham(p, 0.5, 0.5);
+  rec('VM-06', 'Chạm lại đúng chỗ đã tô: không thêm vùng', (await vung(p)).length === 1 && /đã được tô/.test(await nhac(p)), await nhac(p));
+  await id(p, 'doi-mo-slough').click(); await cham(p, 0.5, 0.5);
+  rec('VM-07', 'Đổi sang loại mô khác rồi chạm vào vùng đã gán: cùng màu: nhắc vẽ tay, không chiếm cả vùng', /giống Vùng 1/.test(await nhac(p)) && (await vung(p)).length === 1, await nhac(p));
+  await id(p, 'hoan-tac-cac-vung').click(); await wait(p);
+  rec('VM-08', 'Hoàn tác vẫn ở lại công cụ', /Chưa có vùng/.test(await dem(p)));
+  await id(p, 'lam-lai-cac-vung').click(); await wait(p); await btn(p, 'Xong').click(); await wait(p);
+  rec('VM-09', 'Làm lại rồi Xong: ra danh sách vùng', await vis(p.getByTestId(/^da-khoanh-/)).count() === 1); await chup(p, '3-xong');
+}
+async function nhomVe(s) {
+  const { p, rec } = s; await toiVungMo(s); await id(p, 'loai-mo-granulation').click(); await wait(p);
+  await ve(p, 0.4, 0.5, 0.07);
+  rec('VM-10', 'Di tay khép nét: thêm vùng nguồn vẽ tay, ở lại công cụ', (await vung(p))[0]?.source === 'draw' && await vis(p.getByTestId('ve-vien-moi')).count() === 1, JSON.stringify(await vung(p)).slice(0, 200));
+  await ve(p, 0.62, 0.5, 0.06);
+  rec('VM-11', 'Nét cùng loại mô, tách rời: vùng thứ hai', (await vung(p)).length === 2);
+  await ve(p, 0.51, 0.5, 0.08);
+  const v = await vung(p);
+  rec('VM-12', 'Nét bắc qua hai vùng cùng loại: nối thành một', v.length === 1 && v[0].source === 'draw', JSON.stringify(v.map((r) => [r.id, r.source])));
+  await id(p, 'doi-mo-slough').click(); await ve(p, 0.5, 0.32, 0.05);
+  rec('VM-13', 'Đổi loại mô ngay trên màn: vùng riêng của loại mới', (await vung(p)).map((r) => r.tissue).join() === 'granulation,slough', JSON.stringify((await vung(p)).map((r) => r.tissue)));
+}
+async function nhomKetHop(s) {
+  const { p, rec, go } = s; await toiVungMo(s); await id(p, 'loai-mo-granulation').click(); await wait(p);
+  await cham(p, 0.5, 0.5);
+  const [a] = await vung(p), xa = a.polygon.reduce((m, q) => (q[0] > m[0] ? q : m));
+  await ve(p, Math.min(xa[0], 0.85), xa[1], 0.06); await chup(p, '4-noi');
+  let v = await vung(p);
+  rec('VM-14', 'Chạm rồi vẽ thêm ở rìa: một vùng, giữ mã, nguồn chạm và vẽ', v.length === 1 && v[0].id === a.id && v[0].source === 'mixed', JSON.stringify(v.map((r) => [r.id, r.source])));
+  await btn(p, 'Xong').click(); await wait(p);
+  await vis(p.getByTestId(/^da-khoanh-/)).first().click(); await wait(p, 700); await chup(p, '5-sua');
+  const xn = btn(p, 'Xác nhận vùng 1');
+  await btn(p, 'Sửa một đoạn').click(); await wait(p);
+  const nut = vis(p.locator('[aria-label$="điểm 1"], [aria-label="Điểm viền 1"]')).first(), b = await nut.boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.mouse.move(b.x + b.width / 2 - 14, b.y + b.height / 2 + 6, { steps: 5 }); await p.mouse.up(); await wait(p);
+  await xn.click(); await wait(p, 900); v = await vung(p);
+  rec('VM-15', 'Kéo điểm rồi xác nhận: ghi là bác sĩ đã sửa, giữ nguồn', v[0]?.edited === true && v[0].source === 'mixed', JSON.stringify([v[0]?.source, v[0]?.edited]));
+  await go('/guided-capture?woundId=w-1', 2500);
+  rec('VM-16', 'Tải lại trang: nháp giữ vùng, nguồn và dấu đã sửa', JSON.stringify(await vung(p)) === JSON.stringify(v));
+}
+const dienTich = (r) => [r.polygon, ...(r.holes ?? [])].reduce((n, g, k) => n + (k ? -1 : 1) * Math.abs(g.reduce((m, q, i) => { const t = g[(i + 1) % g.length]; return m + q[0] * t[1] - t[0] * q[1]; }, 0)) / 2, 0);
+/** Nét hở từ điểm đầu tới điểm cuối. */
+async function vach(p, x0, y0, x1, y1) {
+  const b = await id(p, 've-vien-moi').boundingBox();
+  await p.mouse.move(b.x + b.width * x0, b.y + b.height * y0); await p.mouse.down();
+  await p.mouse.move(b.x + b.width * x1, b.y + b.height * y1, { steps: 14 }); await p.mouse.up(); await wait(p, 1000);
+}
+async function nhomChong(s) {
+  const { p, rec, go } = s; await toiVungMo(s); await id(p, 'loai-mo-granulation').click(); await wait(p);
+  await cham(p, 0.5, 0.5); const [a] = await vung(p);
+  await id(p, 'doi-mo-slough').click(); await ve(p, 0.47, 0.55, 0.05); await chup(p, '7-dao-nho');
+  let v = await vung(p);
+  rec('VM-18', 'Vẽ mô nhỏ bên trong mô lớn: mô lớn được khoét, không cộng trùng', v.length === 2 && v[0].holes?.length === 1 && Math.abs(dienTich(v[0]) + dienTich(v[1]) - dienTich(a)) < 0.001, JSON.stringify(v.map((r) => [r.tissue, r.holes?.length, dienTich(r)])));
+  await id(p, 'doi-mo-necrotic').click(); await ve(p, 0.36, 0.5, 0.07); v = await vung(p);
+  rec('VM-19', 'Vẽ đè một phần: vùng mới cắt vùng cũ', v.length === 3 && dienTich(v[0]) < dienTich(a) - dienTich(v[1]) - 0.002, JSON.stringify(v.map((r) => [r.tissue, dienTich(r)])));
+  await id(p, 'doi-mo-tissue_unknown').click(); await ve(p, 0.6, 0.4, 0.04); v = await vung(p);
+  rec('VM-20', 'Khác / không rõ là một lựa chọn riêng', v.at(-1).tissue === 'tissue_unknown', JSON.stringify(v.map((r) => r.tissue)));
+  await id(p, 'doi-mo-epithelial').click(); await id(p, 'to-phan-con-lai').click(); await wait(p, 900); v = await vung(p); await chup(p, '8-con-lai');
+  rec('VM-21', 'Tô phần còn lại: gán biểu mô cho chỗ chưa gán, nguồn riêng', v.some((r) => r.tissue === 'epithelial' && r.source === 'rest'), JSON.stringify(v.map((r) => [r.tissue, r.source])));
+  await btn(p, 'Xong').click(); await wait(p, 700); await chup(p, '9-danh-sach');
+  const t = await id(p, 'phan-bo-mo').innerText(), con = Number(/Chưa phân loại · ([\d,]+)%/.exec(t)?.[1].replace(',', '.'));
+  rec('VM-22', 'Bảng tỷ lệ: gần như đã gán hết, không báo chồng, có Khác / không rõ', con < 3 && !/chồng/.test(t) && /Khác \/ không rõ/.test(t), t);
+  await vis(p.getByTestId(/^vung-R/)).first().click(); await wait(p, 500); await id(p, 'mo-lan').click(); await chup(p, '10-mo-lan');
+  await btn(p, 'Xác nhận vùng 1').click(); await wait(p, 900);
+  rec('VM-23', 'Đánh dấu mô lẫn: lưu trên vùng, không đổi hình', (await vung(p))[0].blend === true && (await vung(p))[0].holes?.length === v[0].holes?.length, JSON.stringify((await vung(p))[0]).slice(0, 200));
+  const cu = await vung(p); await go('/guided-capture?woundId=w-1', 2500);
+  rec('VM-24', 'Tải lại trang: giữ lỗ và dấu mô lẫn', JSON.stringify(await vung(p)) === JSON.stringify(cu));
+}
+async function nhomVach(s) {
+  const { p, rec } = s; await toiVungMo(s); await id(p, 'loai-mo-granulation').click(); await wait(p);
+  await cham(p, 0.5, 0.42); const [a] = await vung(p);
+  rec('VM-25', 'Sau khi chạm: nhắc cách chặn chỗ tô lan', /vạch một nét/.test(await nhac(p)), await nhac(p));
+  await vach(p, 0.12, 0.55, 0.88, 0.55); await chup(p, '11-vach'); let v = await vung(p);
+  rec('VM-26', 'Vạch ngang sau khi chạm: tô lại, dừng ở vạch', v.length === 1 && dienTich(v[0]) < 0.8 * dienTich(a) && Math.max(...v[0].polygon.map((q) => q[1])) < 0.57, JSON.stringify([dienTich(a), v.map(dienTich)]));
+  await id(p, 'doi-mo-slough').click(); await cham(p, 0.5, 0.65); v = await vung(p);
+  rec('VM-27', 'Chạm phía bên kia vạch: loại mô khác, cùng màu vẫn tách được', v.length === 2 && Math.min(...v[1].polygon.map((q) => q[1])) > 0.53, JSON.stringify(v.map((r) => [r.tissue, dienTich(r)])));
+  await id(p, 'bo-vach').click(); await wait(p);
+  rec('VM-28', 'Bỏ vạch: vùng đã tô không đổi', JSON.stringify(await vung(p)) === JSON.stringify(v) && !await vis(p.getByTestId('bo-vach')).count());
+  await id(p, 'phong-to').click(); await wait(p); await chup(p, '12-phong');
+  const khung = await p.getByTestId('vung-anh-chung').last().boundingBox(), anh = await id(p, 'khung-vung-mo').boundingBox();
+  rec('VM-29', 'Phóng to ngay trong công cụ', anh.width > 1.8 * khung.width, JSON.stringify([khung.width, anh.width]));
+}
+async function nhomNho(s) {
+  const { p, rec } = s; await toiVungMo(s); await p.setViewportSize({ width: 320, height: 640 }); await wait(p);
+  await id(p, 'loai-mo-granulation').click(); await cham(p, 0.5, 0.5); await chup(p, '6-man-320');
+  rec('VM-17', 'Màn 320 px: tô được, không tràn ngang', /1 vùng/.test(await dem(p)) && await p.evaluate(() => document.documentElement.scrollWidth <= 320), await nhac(p));
+}
+chay({ web, only, out, groups: [['cham', 'doctor', nhomCham], ['ve-tay', 'doctor', nhomVe], ['ket-hop', 'doctor', nhomKetHop], ['chong', 'doctor', nhomChong], ['vach', 'doctor', nhomVach], ['man-nho', 'doctor', nhomNho]] });

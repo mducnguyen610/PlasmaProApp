@@ -1,7 +1,7 @@
 // Chạy: node src/lib/planLifecycle.test.ts
 // Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 4): ngày áp dụng phiên bản, gia hạn, kết thúc, số phác đồ, chặn phiên.
 import assert from 'node:assert/strict';
-import { applyExtension, changeHistory, expirePlans, expiryAt, extendBlocker, isOpenStatus, pendingExtension, protocolNumber, protocolsOfWound, protocolTitle, runBlocker, settlePlans, versionStart, versionStatusLabel } from './planLifecycle.ts';
+import { applyExtension, changeHistory, expirePlans, expiryAt, extendBlocker, hasExpiredPlan, isOpenStatus, pendingExtension, protocolNumber, protocolsOfWound, protocolTitle, runBlocker, settlePlans, versionStart, versionStatusLabel } from './planLifecycle.ts';
 import { needsPatientAck } from './planVersion.ts';
 
 const P = (x: object) => ({ id: 'pl', patientId: 'p-1', woundId: 'w-1', protocolId: 'pr-1', version: 1, status: 'active', confirmed: true, startDate: '2026-11-01', endDate: '2026-11-30', editedAt: '2026-11-01T01:00:00Z', editedBy: 'u-bs', reason: 'lập', ...x }) as never;
@@ -91,4 +91,9 @@ assert.equal(settlePlans([back], '2026-12-05')[0].status, 'active');
 assert.equal(runBlocker(back, [], '2026-12-05'), 'Bệnh nhân chưa xác nhận đã đọc ngày kết thúc mới (2026-12-20).');
 assert.deepEqual(changeHistory([back], (x) => x).map((h) => h.kind), ['extend', 'expire', 'create']);
 assert.equal(changeHistory([back], (x) => x)[1].title, 'Hết hạn (tự động khi qua ngày kết thúc)');
+
+// hasExpiredPlan: chỉ phác đồ đã xác nhận, đang hết hạn, của đúng bệnh nhân
+assert.equal(hasExpiredPlan([P({ status: 'expired' })], 'p-1'), true);
+assert.equal(hasExpiredPlan([P({ status: 'expired' })], 'p-2'), false);
+assert.equal(hasExpiredPlan([P({ status: 'expired', confirmed: false }), P({ status: 'ended' }), P({})], 'p-1'), false);
 console.log('planLifecycle.test: đạt');

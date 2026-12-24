@@ -79,6 +79,7 @@ export interface Patient {
   /** Giai đoạn B (CN1 H1): ngày sinh đầy đủ yyyy-mm-dd. Hồ sơ cũ chỉ có năm thì trống (hiện "Chưa đủ ngày sinh"). */
   birthDate?: string;
   sex?: 'Nam' | 'Nữ';
+  demographics?: { age: number; sex: 'Nam' | 'Nữ' | 'Chưa rõ'; date: string; by: string }[];
   phone?: string;
   doctorId: string;
   deviceId?: string;
@@ -117,15 +118,18 @@ export interface Wound {
   updatedAt?: string;
   /** 01/12/2026: vị trí theo danh mục (clinicalCatalog). location vẫn giữ câu hiển thị. Vết cũ để trống. */
   locationCode?: LocationCode;
+  locationBy?: string;
   /** 01/12/2026: nguyên nhân theo danh mục, thuộc vết thương (không nhập lại mỗi lần chụp). Vết cũ để trống. */
   cause?: WoundCause;
   /** Các lần ghi nguyên nhân trước đó (chỉ thêm), để sửa nguyên nhân không làm mất lịch sử. */
   causeHistory?: WoundCause[];
   /**
-   * 16/12/2026: thời điểm xuất hiện vết thương nếu biết: yyyy-mm-dd hoặc yyyy-mm (chỉ biết tháng). Trống là không rõ.
+   * Ngày xuất hiện yyyy-mm-dd. Giữ yyyy-mm của hồ sơ cũ. onsetUnknown chỉ bật khi bác sĩ chọn không rõ.
    * Khác startDate (ngày bắt đầu theo dõi trong ứng dụng).
    */
   onsetDate?: string;
+  onsetUnknown?: boolean;
+  onsetHistory?: { before?: string; after?: string; by: string; at: string }[];
 }
 
 /** 01/12/2026: kiểm chứng kết quả nhận diện và diện tích AI/AR của bác sĩ. */
@@ -229,6 +233,10 @@ export interface WoundImage {
    * không vào biểu đồ diễn tiến chính thức. Tính lại mỗi khi tem, đường đo hoặc đường viền đổi.
    */
   stampEstimate?: StampEstimate;
+  stampReview?: {
+    areaCm2: number; accepted: boolean; by: string; at: string; version: string;
+    secondaryCm2: (number | null)[]; segment?: import('./photoMarks').Segment; distanceCm?: number;
+  };
   /**
    * 08/12/2026: trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn lưu trên máy trước. 'sent' chỉ khi máy chủ xác nhận đã nhận
    * (sentAt); dự án chưa có máy chủ nên ảnh dừng ở "Đã lưu trên máy" hoặc "Gửi thất bại" (photoSend.ts).
@@ -251,6 +259,9 @@ export interface WoundImage {
    * không nhãn hình học (không chép từ ảnh đại diện), không tính là ảnh thiếu nhãn, không vào tập có nhãn.
    */
   captureSetId?: string;
+  /** Bìa của bộ, độc lập với ảnh nguồn đo và phiếu. */
+  displayCover?: boolean;
+  unavailableAreaReason?: string;
   setSeq?: number;
   setRole?: 'representative' | 'supporting';
 }
@@ -260,11 +271,15 @@ export interface CaptureSet {
   id: string;
   patientId: string;
   woundId: string;
-  visitId: string;
+  /** Chỉ có trên dữ liệu cũ. Bộ mới liên kết bằng id và xếp theo thời gian chụp. */
+  visitId?: string;
+  capturedAt?: string;
   doctorId: string;
   /** Theo thứ tự chụp (setSeq 1..5). */
   imageIds: string[];
   representativeImageId: string;
+  /** Bác sĩ đã đối chiếu vùng chồng lấn và độ phủ toàn vết của bộ ảnh từng phần. */
+  coverageReview?: { by: string; at: string; checkedPairs?: string[]; status?: 'full' | 'partial'; reason?: string; captureIds?: string[] };
   /** Phiếu đánh giá chính thức đang có hiệu lực của bộ ảnh (nếu đã đánh giá). */
   assessmentId?: string;
   /** complete: đang dùng; replaced: đã được thay bằng bộ chụp lại trong cùng lần khám. */
@@ -285,7 +300,11 @@ export interface CaptureSet {
  * Tiếp tục đúng bệnh nhân, vết thương (hoặc vị trí vết mới) và lần khám; lưu bộ ảnh thì xóa nháp.
  */
 export interface CaptureSetDraft {
-  annotation?: { captureId: string; state: string };
+  scanEdge?: 0 | 1 | 2 | 3;
+  coverage?: {status:'full'|'partial';reason:string;captureIds:string[]};
+  /** Phần nhập tay cùng vết, chờ đo lại trên ảnh thay thế. */
+  retainedCriteria?: CriteriaDraft;
+  annotation?: { captureId: string; state: string; criteria?: CriteriaDraft; inForm?: boolean };
   id: string;
   by: string;
   /** Tham số mở buồng chụp (luồng, bệnh nhân, vết, vị trí, nguyên nhân, lần khám) để mở lại đúng ngữ cảnh. */
@@ -296,6 +315,9 @@ export interface CaptureSetDraft {
   /** Khóa ngữ cảnh (bác sĩ, bệnh nhân, vết hoặc vị trí vết mới, lần khám): mỗi ngữ cảnh một nháp, không tạo bộ trùng. */
   scope: string;
   shots: CaptureShot[];
+  coverKey?: string;
+  checkedPairs?: string[];
+  coveredIds?: string[];
   representativeKey: string | null;
   /** Lịch sử thêm, chụp lại, xóa, chọn đại diện (chỉ thêm), chép sang bộ ảnh khi lưu. */
   history: ShotEvent[];
@@ -306,12 +328,15 @@ export interface CaptureSetDraft {
 export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative' | 'missing'; key: string; oldKey?: string; oldUri?: string }
 /** 16/12/2026: một ảnh hợp lệ trong bộ ảnh đang chụp (đã qua kiểm tra chất lượng). */
 export interface CaptureShot {
+  previewGrid?: number[];
   key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string;
   /**
    * 16/12/2026 (review PR 101, P1-03): nơi lưu bền của ảnh nháp: "idb:nhap-<key>" (IndexedDB trên web) hoặc tệp trong bộ nhớ ứng dụng
    * (wound-images/nhap-<key>.<ext>). Không có là ảnh vừa chụp, chưa lưu nháp (uri tạm của camera).
    */
   storedUri?: string;
+  /** Điểm bác sĩ chạm để chỉ vết, tọa độ 0..1 của ảnh này. */
+  target?: [number, number];
 }
 
 /** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */

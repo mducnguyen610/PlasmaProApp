@@ -8,6 +8,7 @@ import { router, useIsFocused } from 'expo-router';
 import { Linking, Platform, Pressable, View } from 'react-native';
 import { useRef, useState, type ReactNode } from 'react';
 
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, FilterSheet, type FilterDef } from '@/components/Filters';
 import type { MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
@@ -62,23 +63,26 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
  * Màn gọi kiểm quyền và truyền thao tác riêng của vai trò qua `actions`.
  */
 export function DeviceList({ tab, initial, actions, children }: { tab?: boolean; initial: 'fault' | 'all'; actions?: MenuItem[]; children?: ReactNode }) {
-  const { data } = useStore();
+  const { data, me } = useStore();
+  const admin = me?.role === 'admin';
   const { patient } = useLookups();
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState(false);
   const search = useRef<import('react-native').TextInputInstance>(null);
   const [scan, setScan] = useState(false);
-  const list = data.devices.filter(d => deviceMatches(d, query, patient(d.patientId)?.code))
+  const list = data.devices.filter(d => deviceMatches(d, query, admin ? patient(d.patientId)?.code : undefined))
     .sort((a, b) => order.indexOf(deviceStatus(a)) - order.indexOf(deviceStatus(b)) || a.code.localeCompare(b.code));
-  const shown = filter === 'all' ? list : list.filter(d => deviceStatus(d) === filter);
+  const [assignment,setAssignment] = useState('all');
+  const assigned = list.filter(d => admin || assignment === 'all' || !!d.patientId === (assignment === 'assigned'));
+  const shown = filter === 'all' ? assigned : assigned.filter(d => deviceStatus(d) === filter);
   const faults = data.devices.filter(d => deviceStatus(d) === 'fault').length;
   const defs: FilterDef[] = [{ key: 'status', label: 'Trạng thái máy', options: [
     { value: 'all', label: 'Tất cả (' + list.length + ')' },
     ...order.map(value => ({ value, short: DEVICE_STATUS[value].label,
       label: DEVICE_STATUS[value].label + ' (' + list.filter(d => deviceStatus(d) === value).length + ')' })),
   ] }];
-  const show = (status: Filter) => { setQuery(''); setFilter(status); };
+  const show = (status: Filter) => { setQuery(''); setAssignment('all'); setFilter(status); };
   return <Screen rememberScroll="devices" header={tab
     ? <Header title="Thiết bị" rightInline right={
         <TabActions topic="devices" title="Thiết bị" label="Thao tác khác trong mục Thiết bị" testID="menu-thiet-bi" items={[
@@ -88,17 +92,20 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
         ]} />
       } />
     : <Header back help="devices" title="Thiết bị" />}>
-    <SearchRow inputRef={search} label="Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân" placeholder="Tìm mã" value={query} onChangeText={setQuery}
+    <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder="Tìm mã" value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
-    {faults > 0 && <Pressable accessibilityRole="button" onPress={() => show('fault')}
+    {me?.role === 'doctor' && <DoctorQuickTabs value={filter === 'all' ? assignment : filter} options={[
+      {value:'all',label:'Tất cả'},{value:'assigned',label:'Đã giao'},{value:'free',label:'Chưa giao'},{value:'fault',label:'Báo lỗi'}]}
+      onChange={v=>{setAssignment(v==='fault'?'all':v);setFilter(v==='fault'?'fault':'all');}} />}
+    {admin && faults > 0 && <Pressable accessibilityRole="button" onPress={() => show('fault')}
       style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', padding: space.m, backgroundColor: C.redSoft, borderRadius: radius.m }}>
       <Ionicons name="warning-outline" size={22} color={C.red} />
       <Text style={{ flex: 1, color: C.red, fontWeight: '700' }}>{faults} máy đang báo lỗi</Text>
       <Ionicons name="chevron-forward" size={18} color={C.red} />
     </Pressable>}
-    <ActiveFilters defs={defs} values={{ status: filter }} onClear={() => setFilter('all')} />
-    <FilterSheet visible={sheet} defs={defs} values={{ status: filter }} onApply={v => setFilter(v.status as Filter)} onClose={() => setSheet(false)} />
+    {(admin || filter !== 'fault') && <ActiveFilters defs={defs} values={{ status: filter }} onClear={() => setFilter('all')} />}
+    <FilterSheet visible={sheet} defs={defs} values={{ status: filter }} onApply={v => {setAssignment('all');setFilter(v.status as Filter);}} onClose={() => setSheet(false)} />
     {scan && <ScanDevice devices={data.devices} close={() => setScan(false)} manual={() => {
       setScan(false);
       requestAnimationFrame(() => search.current?.focus());

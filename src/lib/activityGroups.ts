@@ -52,6 +52,17 @@ export function recordTime(value?: string | null) {
   return stamp.time && stamp.hasTime ? activityLabel(stamp, localDay(stamp.time)).text : '';
 }
 
+// Hai bộ liền nhau có thể được chụp cùng phút. Chỉ hiện giây khi cần phân biệt.
+export function captureTimeAt(rows: readonly { at?: string; inferred: boolean }[], i: number) {
+  const row = rows[i];
+  const label = row?.inferred ? '' : recordTime(row?.at);
+  if (!label || !row.at) return '';
+  const time = activityTime(row.at);
+  const sameMinute = [rows[i - 1], rows[i + 1]].some(other => other?.at && !other.inferred &&
+    Math.floor(activityTime(other.at) / 60000) === Math.floor(time / 60000));
+  return sameMinute ? label + ':' + String(new Date(time).getUTCSeconds()).padStart(2, '0') : label;
+}
+
 export function recordMoment(value: string, today: string, at = value) {
   const time = recordTime(at);
   const sameDay = time && activityTime(value) && localDay(activityTime(value)) === localDay(activityTime(at));

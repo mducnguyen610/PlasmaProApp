@@ -10,6 +10,8 @@
  * - Thiếu giá trị là null, không đổi thành 0.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { coverageComplete, tissueDecisionProblem, framingProblem, otherAreas, protocolProblem } from './capture/protocol.ts';
+// @ts-ignore TS5097: Node
 import { canManagePatient } from './access.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { SET_MAX, applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
@@ -34,11 +36,11 @@ import type { Account, AppData, CaptureSet, Evaluation, ShotEvent, EvaluationSna
 // @ts-ignore TS5097
 import { nextVisitCode } from './visits.ts';
 // @ts-ignore TS5097: chạy bằng node cần phần mở rộng .ts
-import { invalidateStamp, stampEstimate, stampFromInput, type StampInput } from './stampCalibration.ts';
+import { segmentCmByStamp, invalidateStamp, stampEstimate, stampFromInput, type StampInput } from './stampCalibration.ts';
 // @ts-ignore TS5097
-import { woundLocationText } from './woundLocation.ts';
+import { woundLocationText, woundShortName } from './woundLocation.ts';
 // @ts-ignore TS5097
-import { isOtherSite } from './woundSites.ts';
+import { isOtherSite, parseOnset } from './woundSites.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
   not_reviewed: 'Chưa kiểm chứng viền ban đầu',
@@ -130,10 +132,10 @@ export type PatientChoice = { kind: 'existing'; id: string } | { kind: 'new' };
 export type WoundChoice =
   | { kind: 'existing'; id: string }
   | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string;
-      /** 15/12/2026: không bắt buộc. Vị trí chọn trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (như "Thêm vết thương"). Có thì phải hợp lệ. */
-      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode };
-      /** 16/12/2026: thời điểm khởi phát nếu biết (yyyy-mm-dd hoặc yyyy-mm). */
-      onsetDate?: string };
+      /** Nháp có thể để trống. Khi lưu bộ ảnh vết mới, lấy nguyên nhân từ đầu phiếu. */
+      cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode };
+      /** Ngày xuất hiện theo yyyy-mm-dd hoặc bác sĩ chủ động chọn không rõ. */
+      onsetDate?: string; onsetUnknown?: boolean };
 
 export interface CaptureRecordInput {
   flow: 'new_wound' | 'existing_wound';
@@ -176,11 +178,12 @@ export interface CaptureRecordInput {
   replaces?: string;
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
+  review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
   /**
    * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
-  set?: { id: string; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
+  set?: { id: string; coverSeq?: number; coverageConfirmed?: boolean; checkedPairs?: string[]; coverage?: {status:'full'|'partial'; reason?:string; captureIds:string[]}; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
 /** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
@@ -218,7 +221,16 @@ export class CaptureRecordError extends Error {}
  * Áp một lần lưu lên dữ liệu. Ném CaptureRecordError khi đầu vào không hợp lệ; không sửa dữ liệu khi lỗi.
  * Đã có ảnh cùng captureId thì trả kết quả cũ, duplicate = true, dữ liệu không đổi.
  */
-export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: { actor: Account | null; now: string; today: string; ids: CaptureRecordIds }): CaptureRecordResult {
+export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext): CaptureRecordResult {
+  return buildRecord(d,input,ctx,false);
+}
+type CaptureContext = { actor: Account | null; now: string; today: string; ids: CaptureRecordIds };
+
+/** Chỉ dùng trong phiếu tạm. Không gán xác nhận cho bác sĩ trước khi lưu. */
+export function previewRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext): CaptureRecordResult {
+  return buildRecord(d,input,ctx,true);
+}
+function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext, preview: boolean): CaptureRecordResult {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
   const { actor, now, today, ids } = ctx;
   if (!actor || actor.locked || actor.pendingApproval || actor.role !== 'doctor') fail('Chỉ bác sĩ được lưu ảnh và đánh giá.');
@@ -238,6 +250,17 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (!gateRecordValid(input.photo.capture.gate)) fail('Ảnh chưa qua đủ điều kiện chụp bắt buộc nên không lưu được.');
   if ((input.photo.capture.gate!.profile === 'gallery_static') !== (input.photo.capture.imageSource === 'gallery')) fail('Nguồn ảnh không khớp với kiểm tra đã chạy.');
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
+  if (input.photo.capture.framing?.mode === 'sections') {
+    if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần không ghi nhận vùng mô toàn vết.');
+    if (!preview && !input.set?.coverage && input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
+    if (input.marks?.frameFit !== 'beyond' || input.verification.status !== 'no_result' ||
+        input.verification.referenceAreaCm2 != null || input.outline || input.tissue?.regions.length)
+      fail('Ảnh từng phần chỉ nhận số đo toàn vết từ phương pháp độc lập.');
+  }
+  if (input.photo.capture.framing?.whole && !preview) {
+    const problem = tissueDecisionProblem(input.tissue?.regions.length ?? 0, input.photo.capture.tissueUnavailableReason);
+    if (problem) fail(problem);
+  }
   const vErr = verificationProblem(input.verification, input.photo.capture);
   if (vErr) fail(vErr);
   if (input.outline) {
@@ -254,7 +277,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
   if (iErr) fail(iErr);
   const tErr = tissueInputProblem(input.tissue, input.marks?.frameFit);
   if (tErr) fail(tErr);
-  const sErr = setInputProblem(d, input, ids.imageId);
+  const sErr = setInputProblem(d, input, ids.imageId, preview);
   if (sErr) fail(sErr);
 
   // Hồ sơ.
@@ -288,13 +311,18 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     const lErr = locationProblem(input.wound.locationCode);
     if (lErr) fail(lErr);
     if (isOtherSite(input.wound.locationCode.site) && !input.wound.locationDetail?.trim()) fail('Nhập tên vị trí.');
+    if (input.set && !preview && input.photo.capture.framing) {
+      if (!input.wound.cause) fail('Chọn nguyên nhân vết thương.');
+      if (input.wound.onsetUnknown ? input.wound.onsetDate != null : input.wound.onsetDate?.length !== 10)
+        fail('Nhập đủ ngày/tháng/năm hoặc chọn “Không rõ ngày”.');
+    }
     if (input.wound.cause) { const cErr = causeProblem(input.wound.cause); if (cErr) fail(cErr); }
-    if (input.wound.onsetDate && (!/^\d{4}-\d{2}(-\d{2})?$/.test(input.wound.onsetDate) || input.wound.onsetDate > today)) fail('Thời điểm khởi phát không hợp lệ.');
+    if (input.wound.onsetDate && parseOnset(input.wound.onsetDate.split('-').reverse().join('/'), today).value !== input.wound.onsetDate) fail('Thời điểm khởi phát không hợp lệ.');
     const cause: WoundCause | undefined = input.wound.cause ? { ...input.wound.cause, at: now, by: actor!.id } : undefined;
     newWound = {
       id: ids.woundId, patientId: patient.id, code: nextWoundCode(d.wounds, patient.id),
-      location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode,
-      ...(cause ? { cause } : {}), ...(input.wound.onsetDate ? { onsetDate: input.wound.onsetDate } : {}), startDate: today, status: 'active', updatedAt: now,
+      location: woundLocationText(input.wound.locationCode, input.wound.locationDetail), locationCode: input.wound.locationCode, locationBy: actor!.id,
+      ...(cause ? { cause } : {}), ...(input.wound.onsetDate ? { onsetDate: input.wound.onsetDate } : input.wound.onsetUnknown ? {onsetUnknown:true} : {}), startDate: today, status: 'active', updatedAt: now,
     };
     wound = newWound;
   }
@@ -328,17 +356,20 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       const label: ImageLabel = { outline: o.points.map(([x, y]) => [x, y] as Point), outlineSource: o.source, updatedAt: now, updatedBy: actor!.id };
       const ev: LabelEvent = {
         at: now, by: actor!.id, action: 'save',
-        detail: `Vùng vết: ${o.source === 'seeded' ? 'viền theo điểm chọn' : o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
+        detail: `Vùng vết: ${o.source === 'seeded' ? 'viền gợi ý' : o.source === 'ai_edited' ? 'chỉnh viền AI' : 'khoanh thủ công'} ở bước Kiểm chứng, ${o.points.length} điểm`,
         outlineBefore: o.start, outlineAfter: label.outline!,
       };
       return { label, labelHistory: [ev] };
     })() : {}),
   };
-  // 09/12/2026: lượt khám. Có visitId thì phải là lượt của chính hồ sơ này; không có thì bắt đầu lượt mới (không tự nhập vào lượt cũ).
+  // Bộ ảnh theo quy trình mới có mã riêng. Chỉ luồng cũ còn sử dụng VisitRecord.
   const visitRecords = d.visits ?? [];
   let newVisit: VisitRecord | undefined;
-  let visitId: string;
-  if (input.visitId) {
+  let visitId: string | undefined;
+  const timedSet = !!input.set && !!input.photo.capture.framing;
+  if (timedSet) {
+    if (input.visitId || input.replaces) fail('Bộ ảnh mới phải được lưu riêng.');
+  } else if (input.visitId) {
     const ownVisit = visitRecords.some((v) => v.id === input.visitId && v.patientId === patient.id)
       || d.images.some((i) => i.patientId === patient.id && i.visitId === input.visitId)
       || d.evaluations.some((e) => e.visitId === input.visitId && d.wounds.some((w) => w.id === e.woundId && w.patientId === patient.id));
@@ -348,7 +379,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     visitId = ids.visitId ?? `V-${ids.evaluationId}`;
     if (!visitRecords.some((v) => v.id === visitId)) newVisit = { id: visitId, patientId: patient.id, code: nextVisitCode(visitRecords, patient.id), startedAt: now, startedBy: actor!.id };
   }
-  image.visitId = visitId;
+  if (visitId) image.visitId = visitId;
   // 09/12/2026: một vết, một lượt khám, một ảnh mới. Đã có ảnh thì chỉ lưu khi là "Chụp lại" thay đúng ảnh đó.
   const existing = visitWoundImage(d.images, wound.id, visitId);
   let replaced: WoundImage | undefined;
@@ -357,7 +388,7 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (replaced.woundId !== wound.id || replaced.visitId !== visitId) fail('Ảnh cần thay không thuộc vết và lần khám này.');
     if (replaced.status === 'excluded') fail('Ảnh cần thay đã ở trạng thái Không sử dụng.');
     image.replaces = replaced.id;
-  } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${wound.code}. Dùng Chụp lại để thay ảnh.`);
+  } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${woundShortName(wound)}. Dùng Chụp lại để thay ảnh.`);
   // 16/12/2026: thay một ảnh thuộc bộ là thay cả bộ (mỗi vết mỗi lần khám một bộ đang dùng); ảnh cũ giữ, chuyển Không sử dụng.
   const oldSet = replaced?.captureSetId ? (d.captureSets ?? []).find((x) => x.id === replaced!.captureSetId && x.status === 'complete') : undefined;
   const replacedIds = new Set<string>(replaced ? [replaced.id, ...(oldSet ? oldSet.imageIds : [])] : []);
@@ -371,12 +402,21 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
       filename: buildFilename(patient.code, wound.code, sp.id, null, sp.photo.ext),
       captureDate: sp.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor' as const,
       capturedAt: sp.photo.capture.capturedAt ?? now, areaCm2: null, status: 'unlabeled' as const, history: [],
+      ...(sp.photo.capture.framing?.mode === 'sections' ? { frameFit: 'beyond' as const } : {}),
       capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
-      visitId, captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
+      ...(visitId ? { visitId } : {}), captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
     }));
+    if (st.coverSeq !== undefined) {
+      const cover = [image, ...supporting].find(i => i.setSeq === st.coverSeq);
+      if (!cover) fail('Ảnh bìa không thuộc bộ ảnh.');
+      else cover.displayCover = true;
+    }
     const ordered = [{ id: image.id, seq: st.repSeq }, ...st.supporting.map((x) => ({ id: x.id, seq: x.seq }))].sort((a, b) => a.seq - b.seq);
+    const capturedAt = [image, ...supporting].map(i => i.capture?.capturedAt ?? i.capturedAt)
+      .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
-      id: st.id, patientId: patient.id, woundId: wound.id, visitId, doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
+      id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
+      ...(!preview && capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } } : {}),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -393,12 +433,12 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
     if (input.independentArea) image.independentArea = { areaCm2: input.independentArea.areaCm2, method: input.independentArea.method, source: 'independent', confirmedBy: actor!.id, confirmedAt: now };
     if (m.dims && (m.dims.lengthCm !== null || m.dims.widthCm !== null)) image.dims = { lengthCm: m.dims.lengthCm, widthCm: m.dims.widthCm, ...(m.dims.method?.trim() ? { method: m.dims.method.trim() } : {}) };
   }
-  const stamped = applyStamp(image, input.stamp, actor!.id, now, fail);
+  const stamped = applyStamp(image, input.stamp, actor!.id, now, fail, input.review);
   Object.assign(image, stamped);
   if (!stamped.stampEstimate) delete image.stampEstimate;
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
   if (evaluation) {
-    evaluation.visitId = visitId;
+    if (visitId) evaluation.visitId = visitId;
     // Vết thương quá lớn: ảnh chỉ chứa một phần vết, diện tích AI/AR không đại diện cho vết nên không ghi vào bản chụp của đánh giá (dữ liệu AI gốc giữ ở capture).
     if (image.frameFit && image.frameFit !== 'within' && evaluation.snapshot) evaluation.snapshot = { ...evaluation.snapshot, aiAreaCm2: null, aiAreaStatus: 'unavailable' };
   }
@@ -421,9 +461,24 @@ export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: {
 }
 
 /** 16/12/2026: kiểm bộ ảnh gửi kèm: 1 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
-export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string): string | null {
+export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string, preview = false): string | null {
   const st = input.set;
+  if (input.photo.capture.framing || st?.supporting.some(s => s.photo.capture.framing)) {
+    const photos = [input.photo.capture, ...(st?.supporting ?? []).map(s => s.photo.capture)];
+    if (!preview && photos.some(c => c.visualReview?.framing === false)) return 'Kiểm tra đủ bờ và tem trên cả bộ ảnh.';
+    const issue = protocolProblem(photos);
+    if (issue) return issue;
+  }
   if (!st) return null;
+  if (input.photo.capture.framing?.mode === 'sections') {
+    const ids = [...st.supporting, {seq:st.repSeq, photo:input.photo}].sort((a,b)=>a.seq-b.seq).map(x=>x.photo.capture.captureId);
+    if (!preview && st.coverage) {
+      const {status,reason,captureIds} = st.coverage;
+      if (JSON.stringify(ids) !== JSON.stringify(captureIds) || !['full','partial'].includes(status) ||
+          (status === 'partial' && !reason?.trim()) || st.coverageConfirmed !== (status === 'full'))
+        return 'Kiểm tra lại độ phủ của 5 ảnh hiện tại.';
+    } else if (!preview && !coverageComplete(ids,st.checkedPairs ?? [])) return 'Kiểm tra độ phủ của bộ ảnh.';
+  }
   const n = 1 + st.supporting.length;
   if (n > SET_MAX) return `Bộ ảnh tối đa ${SET_MAX} ảnh.`;
   if ((d.captureSets ?? []).some((x) => x.id === st.id)) return 'Mã bộ ảnh đã được dùng, hãy lưu lại.';
@@ -443,7 +498,7 @@ export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, inpu
  * bác sĩ đã xác nhận đúng).
  * Ước tính lưu riêng ở stampEstimate; không chạm areaCm2, dims, verification, capture. Không có tem dùng được: bỏ ước tính (không ghi 0).
  */
-function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, now: string, fail: (m: string) => never): WoundImage {
+function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, now: string, fail: (m: string) => never, review?: CaptureRecordInput['review']): WoundImage {
   const next: WoundImage = { ...im };
   if (input) {
     try { next.stamp = stampFromInput(im.id, input, by, now, im.stamp); } catch (e) { fail(e instanceof Error ? e.message : String(e)); }
@@ -452,6 +507,45 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
   const est = measurableFit ? stampEstimate(next.stamp, { length: next.lines?.length ?? null, width: next.lines?.width ?? null, outline: next.label?.outline ?? (next.verification?.status === 'match' && next.capture?.wound?.hull && next.capture.wound.hull.length >= 3 ? next.capture.wound.hull as Point[] : null) }, now) : null;
   const same = est && im.stampEstimate && JSON.stringify([est.lengthCm, est.widthCm, est.areaCm2, est.algoVersion]) === JSON.stringify([im.stampEstimate.lengthCm, im.stampEstimate.widthCm, im.stampEstimate.areaCm2, im.stampEstimate.algoVersion]);
   if (est) next.stampEstimate = same ? im.stampEstimate : est; else delete next.stampEstimate;
+  delete next.stampReview;
+  if (review?.framing && next.capture?.framing) {
+    const issue = framingProblem(review.framing, next.capture.width, next.capture.height);
+    if (issue || review.framing.mode !== next.capture.framing.mode) fail(issue ?? 'Sai chế độ chụp.');
+    next.capture = { ...next.capture, framing: review.framing };
+  }
+  const framing = next.capture?.framing;
+  if (framing?.mode === 'sections') {
+    if (next.frameFit !== 'beyond' || review?.accepted || review?.segment || next.areaCm2 != null ||
+        next.verification?.referenceAreaCm2 != null || next.label?.outline?.length || next.tissue?.regions?.length)
+      fail('Không suy ra diện tích toàn vết từ một phần ảnh.');
+    if (!next.stamp?.corners || JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))
+      fail('Kiểm tra lại tem chính trên ảnh từng phần.');
+    if (next.independentArea) delete next.unavailableAreaReason;
+    else if (review?.unavailableReason?.trim()) next.unavailableAreaReason = review.unavailableReason.trim();
+    return next;
+  }
+  if (framing && (!measurableFit || !next.stamp?.corners ||
+    JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))) fail('Kiểm tra lại tem chính trên ảnh.');
+  const unavailable = review?.unavailableReason?.trim();
+  if (unavailable) {
+    if (!framing?.whole || review?.accepted || review?.segment || next.areaCm2 != null ||
+        next.verification?.referenceAreaCm2 != null) fail('Kiểm tra lại trạng thái diện tích.');
+    next.unavailableAreaReason = unavailable;
+  } else delete next.unavailableAreaReason;
+  if (framing && !unavailable && !review?.accepted && next.verification?.referenceAreaCm2 == null && next.areaCm2 == null)
+    fail('Cần xác nhận ước tính theo tem hoặc ghi diện tích đo độc lập.');
+  if (review && (review.accepted || review.segment)) {
+    const stamp = next.stamp ?? fail('Chưa xác nhận tem.');
+    const area = est?.areaCm2 ?? fail('Chưa có diện tích từ tem.');
+    if (area <= 0 || (review.accepted && next.verification?.referenceAreaCm2 != null)) fail('Kiểm tra nguồn số đo diện tích.');
+    const outline = next.label?.outline ?? (next.capture?.wound?.hull as Point[] | undefined) ?? [];
+    const secondaryCm2 = otherAreas(framing?.stamps.slice(1) ?? [], outline, stamp.imageWidth, stamp.imageHeight);
+    if (review.accepted && secondaryCm2.some(v => v == null || v <= 0)) fail('Cần kiểm tra lại tem đối chiếu.');
+    const distance = segmentCmByStamp(review.segment,stamp);
+    if (review.segment && (!distance || ![review.segment.a,review.segment.b].every(p => p.length === 2 && p.every(v => Number.isFinite(v) && v>=0 && v<=1)))) fail('Đường đối chiếu không hợp lệ.');
+    next.stampReview = { accepted: review.accepted, by, at: now, areaCm2: area, version: stamp.algoVersion, secondaryCm2,
+      ...(review.segment && distance ? { segment: review.segment, distanceCm: distance } : {}) };
+  }
   return next;
 }
 
@@ -475,6 +569,7 @@ export interface ImageMarksInput {
   tissue: { regions: TissueRegion[]; confirm: boolean };
   /** 15/12/2026: kết quả bước Hiệu chuẩn. undefined: giữ bản ghi tem hiện có (chỉ tính lại ước tính theo dấu mới). */
   stamp?: StampInput;
+  review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
 }
 /** Ghi đồng thời số đo, nguồn xác nhận và tên tệp. Không thay đổi dự đoán AI hay người kiểm chứng viền. */
 export function recordReference(im: WoundImage, area: number | null, method: string | null | undefined,
@@ -490,6 +585,8 @@ export function recordReference(im: WoundImage, area: number | null, method: str
     researchReady: false,
     history: [...im.history, { at, by, fromName: im.filename, toName: filename, fromArea: im.areaCm2, toArea: area,
       fromMethod: im.measureMethod, toMethod: m ?? undefined, note }] };
+  if (area !== null) delete next.unavailableAreaReason;
+  if (area !== null && next.stampReview?.accepted) next.stampReview = { ...next.stampReview, accepted: false, by, at };
   if (next.verification) next.verification = { ...next.verification, referenceAreaCm2: area, referenceMethod: m };
   if (im.capture) next.capture = { ...im.capture, manualReference: { areaCm2: area, method: m,
     confirmedBy: area === null ? null : by, confirmedAt: area === null ? null : at } };
@@ -567,9 +664,13 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
 
   // Vùng mô: ảnh không nằm trọn khung thì bỏ vùng (ghi thành phiên bản mới, không xóa lịch sử).
   const regions = input.frameFit === 'within' ? input.tissue.regions : [];
+  if (regions.length && next.capture?.tissueUnavailableReason) {
+    next.capture = { ...next.capture };
+    delete next.capture.tissueUnavailableReason;
+  }
   set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
   // 15/12/2026: tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
-  const stamped = applyStamp(next, input.stamp, by, now, fail);
+  const stamped = applyStamp(next, input.stamp, by, now, fail, input.review);
   const out = { ...d, images: d.images.map((i) => (i.id === im.id ? stamped : i)) };
   // Ảnh đại diện mới vừa có số đo: tính lại những gì còn cần xác nhận lại (không tự xóa cờ chỉ vì có hình học).
   return im.captureSetId ? applyRefreshReconfirm(out, im.captureSetId, now) : out;
@@ -627,16 +728,20 @@ export function applyCustomEvaluation(d: AppData, input: { woundId: string; cust
 }
 
 /** Sửa nguyên nhân của vết thương. Nguyên nhân cũ vào causeHistory; đánh giá cũ giữ snapshot nên lịch sử không mất. */
-export function applyWoundCause(d: AppData, woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation: CauseConfirmationCode }, ctx: { actor: Account | null; now: string }): AppData {
+export function applyWoundCause(d: AppData, woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode }, ctx: { actor: Account | null; now: string; today?: string; onset?: string | null }): AppData {
   const fail = (m: string): never => { throw new CaptureRecordError(m); };
   const wound = d.wounds.find((w) => w.id === woundId) ?? fail('Không tìm thấy vết thương.');
   if (!canManagePatient(ctx.actor, d.patients.find((p) => p.id === wound.patientId))) fail('Chỉ bác sĩ phụ trách được sửa nguyên nhân.');
   const err = causeProblem(cause);
   if (err) fail(err);
+  const after = ctx.onset ?? undefined;
+  if (after && parseOnset(after.split('-').reverse().join('/'), ctx.today ?? ctx.now.slice(0,10)).value !== after) fail('Thời điểm xuất hiện không hợp lệ.');
+  const change = ctx.onset !== undefined && (after !== wound.onsetDate || (!after && !wound.onsetUnknown))
+    ? { onsetDate: after, onsetUnknown: !after, onsetHistory: [...(wound.onsetHistory ?? []), { before: wound.onsetDate, after, by: ctx.actor!.id, at: ctx.now }] } : {};
   const next: WoundCause = { ...cause, at: ctx.now, by: ctx.actor!.id };
   return {
     ...d,
-    wounds: d.wounds.map((w) => (w.id !== woundId ? w : { ...w, cause: next, causeHistory: w.cause ? [...(w.causeHistory ?? []), w.cause] : w.causeHistory, updatedAt: ctx.now })),
+    wounds: d.wounds.map((w) => (w.id !== woundId ? w : { ...w, ...change, cause: next, causeHistory: w.cause ? [...(w.causeHistory ?? []), w.cause] : w.causeHistory, updatedAt: ctx.now })),
   };
 }
 

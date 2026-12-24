@@ -28,35 +28,24 @@ const pages = [
 ];
 // Tóm tắt bằng chữ theo thứ tự trang để đọc được ở cỡ chữ của điện thoại.
 const summaries: readonly (readonly [string, readonly string[]])[] = [
-  ['Chụp ảnh và gán nhãn vết thương', [
-    'Mỗi bộ ảnh chỉ ghi nhận một vết thương.',
-    'Chọn một ảnh đại diện để đo và gán nhãn trước khi lưu.',
-  ]],
-  ['Mục lục', [
-    'Trang 3–6 hướng dẫn chụp, chọn ảnh và kiểm tra tem.',
-    'Trang 7–11 hướng dẫn xác định hướng, khoanh viền và gán nhãn mô.',
-    'Trang 12–14 hướng dẫn kiểm tra số đo và lưu bộ ảnh.',
-  ]],
-  [lessons.capture.title, lessons.capture.quick],
-  [lessons.set.title, lessons.set.quick],
+  ['Chụp 5 ảnh và đánh giá vết thương', ['Mỗi bộ gồm 5 ảnh của một vết thương, xếp theo thời điểm chụp.', 'Nếu chụp từng phần, chỉ ghi diện tích toàn vết khi có số đo độc lập.']],
+  ['Mục lục', ['Trang 3–7 hướng dẫn dán tem, chụp, chọn ảnh và hiệu chuẩn.', 'Trang 8–12 dành cho ảnh toàn vết. Với bộ từng phần, chuyển từ trang 7 đến trang 13.', 'Trang 13–14 hướng dẫn điền phiếu và lưu.']],
+  ['Chọn cách chụp và dán tem', lessons.capture.quick],
+  ['Chụp 5 ảnh', lessons.capture.steps],
   [lessons.fit.title, lessons.fit.quick],
-  [lessons.calib.title, lessons.calib.quick],
-  ['Chọn điểm và hướng đầu', [...lessons.target.quick.slice(1), ...lessons.head.quick]],
-  ['Kiểm tra đường viền', [lessons.outline.steps[0], lessons.outline.note]],
-  ['Khoanh viền thủ công', lessons.outline.steps.slice(1)],
+  [lessons.set.title, [...lessons.set.quick, ...lessons.calib.quick]],
+  ['Diện tích toàn vết', [lessons.calib.result, 'Khi chọn “Chưa có số đo”, phiếu để trống diện tích toàn vết.']],
+  [lessons.outline.title, lessons.outline.quick],
+  ['Vẽ đường viền', lessons.outline.steps.slice(1)],
+  ['Xác nhận diện tích', lessons.verify.quick],
+  ['Đo lại', lessons.verify.steps],
   [lessons.tissue.title, lessons.tissue.quick],
-  ['Thêm hoặc sửa vùng mô', [...lessons.region.quick.slice(0, 2), 'Nút “Thêm vùng” trong tài liệu hiện có tên “Thêm vùng mô”.', lessons.tissue.quick[2]]],
-  [lessons.verify.title, lessons.verify.quick],
   [lessons.review.title, lessons.review.quick],
-  ['Kiểm tra trước khi kết thúc', [
-    'Đối chiếu hồ sơ, vị trí vết thương và lần khám.',
-    'Kiểm tra các dấu trên ảnh đại diện, đơn vị và phương pháp đo.',
-    'Tìm bộ ảnh trong lịch sử vết thương. Nếu đã lập phiếu, kiểm tra trạng thái xác nhận.',
-  ]],
+  ['Lưu ảnh và phiếu', lessons.review.steps],
 ];
 const firstPage: Partial<Record<Topic, number>> = {
-  select: 3, visit: 3, capture: 3, set: 4, photo: 4, fit: 5, calib: 6, target: 7, head: 7, outline: 8,
-  tissue: 10, region: 11, verify: 12, edit: 13, review: 13,
+  select: 3, visit: 3, capture: 3, fit: 5, set: 6, photo: 6, calib: 6, outline: 8,
+  verify: 10, tissue: 12, region: 12, edit: 13, review: 13, assess: 13,
 };
 
 export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean }) {

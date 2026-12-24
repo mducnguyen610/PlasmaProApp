@@ -1,36 +1,33 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityLabel, byPeriod, patientActivity } from '@/lib/activityGroups';
-import { SearchRow } from '@/components/SearchRow';
+import { PatientScanRow } from '@/components/SearchRow';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Button, Empty, Header, Muted, Screen, SearchField } from '@/components/ui';
+import { doctorInProgress } from '@/lib/inProgress';
+import { doctorTasks } from '@/lib/doctorTasks';
+import { localDay } from '@/lib/course';
+import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { matchesCode, paginate } from '@/lib/patientIdentity';
-import { CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
+import { paginate } from '@/lib/patientIdentity';
+import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
 import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
 
-/**
- * BS02 Danh sách bệnh nhân theo logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 3.1; M1, M2, M6, M7, M8, H5, H9):
- * tìm theo một phần mã, 20 hồ sơ mỗi trang; bộ lọc thu gọn gồm 4 trạng thái H7
- * và Có hoặc Chưa có phác đồ hoạt động. Khi tìm theo mã BN, hồ sơ của bác sĩ khác chỉ được xem.
- */
 export default function PatientList() {
   const { data, me } = useStore();
   const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'default' });
   const care = f.care as CareStatus | 'all';
   const planF = f.plan as PlanFilter;
-  const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const [archiveQuery, setArchiveQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   useFocusEffect(useCallback(() => {
     if (!showArchived) return;
@@ -53,24 +50,29 @@ export default function PatientList() {
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
   const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
-  const searching = q.trim() !== '';
-  const pool = searching ? data.patients.filter((p) => !p.archivedAt && !!p.doctorId) : mine;
-  const filtered = pool
+  const [quick, setQuick] = useState('all');
+  const tasks = doctorTasks(data, me?.id);
+  const pending = new Set([...tasks.retakes, ...tasks.unlabeled].map(i => i.patientId));
+  for (const { href: {params} } of doctorInProgress(data, me?.id, localDay())) {
+    const wid = params.woundId || params.vet;
+    const id = wid ? data.wounds.find(w => w.id === wid)?.patientId : params.bn;
+    if (id) pending.add(id);
+  }
+  const filtered = mine
+    .filter(p => quick === 'all' || (quick === 'report' ? tasks.reports.some(x => x.patientId === p.id)
+      : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w,data.plans) === 'revisit')))
     .filter((p) => care === 'all' || careOf(p.id) === care)
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
-    .filter((p) => matchesCode(p, q))
     // Hồ sơ mới cập nhật trước.
     .sort((a, b) => at(b) - at(a) || a.code.localeCompare(b.code));
   const lastOf = (p: { id: string }) => lastVisitDate(woundsOf(p.id).map((w) => w.id), data.images, data.evaluations, data.visits ?? []);
   const sorted = sortPatients(filtered, sort, lastOf);
-  if (searching) sorted.sort((a, b) => Number(b.doctorId === me?.id) - Number(a.doctorId === me?.id));
   const paged = paginate(sorted, page);
   const list = paged.items;
-  const grouped = !searching && sort === 'default';
+  const grouped = sort === 'default';
   const groups = grouped ? byPeriod(list, at, today) : [];
   const totals = paged.pages > 1 && grouped ? new Map(byPeriod(sorted, at, today).map(g => [g.label, g.items.length])) : null;
-  const count = (f: (id: string) => boolean) => pool.filter((p) => matchesCode(p, q) && f(p.id)).length;
-  // Giá trị lấy từ CARE_STATUS (4 trạng thái H7); số trong ngoặc tính trên kết quả tìm mã trước khi lọc.
+  const count = (f: (id: string) => boolean) => mine.filter(p => f(p.id)).length;
   const defs: FilterDef[] = [
     { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map(value =>
       ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
@@ -81,16 +83,15 @@ export default function PatientList() {
   ];
 
   const countActive = activeFilterCount(defs, f);
-  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Lần khám gần nhất</Text>;
+  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Gần nhất</Text>;
   if (showArchived) {
-    const found = archivedList.filter(p => matchesCode(p, archiveQuery));
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
-        <SearchField label="Tìm hồ sơ đã lưu trữ theo mã" value={archiveQuery} onChangeText={setArchiveQuery} placeholder="Tìm mã bệnh nhân" />
+        <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />
         <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
-        {found.length ? heading : <Empty icon="archive-outline" text={archivedList.length ? 'Không tìm thấy hồ sơ phù hợp.' : 'Chưa có hồ sơ nào được lưu trữ.'} />}
+        {archivedList.length ? heading : <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
-          {found.map(p => <DoctorPatientCard key={p.id} patient={p} />)}
+          {archivedList.map(p => <DoctorPatientCard key={p.id} patient={p} />)}
         </View>
       </Screen>
     );
@@ -103,14 +104,16 @@ export default function PatientList() {
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} />
     } />}>
-      <SearchRow label="Tìm theo mã bệnh nhân" value={q} onChangeText={v => { setQ(v); setPage(1); }}
+      <PatientScanRow
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
         filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
+      <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'}, {value:'revisit',label:'Tái khám'}, {value:'unfinished',label:'Chưa xong'}, {value:'report',label:'Có báo cáo'}]}
+        onChange={v => {setQuick(v);setPage(1);}} />
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
-      {list.length === 0 && <Empty icon="search" text={searching ? 'Không tìm thấy bệnh nhân phù hợp.' : countActive ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
-      {list.length > 0 && (searching || care !== 'all' || planF !== 'all') &&
+      {list.length === 0 && <Empty icon="people-outline" text={countActive || quick !== 'all' ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
+      {list.length > 0 && (care !== 'all' || planF !== 'all') &&
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
       <View testID="ds-the-bn">
         {grouped ? groups.map(({ label, items }, i) => <View key={label}>

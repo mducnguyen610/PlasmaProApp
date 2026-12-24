@@ -182,3 +182,52 @@ export function onsetText(v: string | undefined | null): string {
   if (!v) return 'Chưa rõ';
   return v.length === 7 ? `Tháng ${v.slice(5, 7)}/${v.slice(0, 4)}` : `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
 }
+
+export const searchText = (s: string) => clean(s).toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g,' ').trim();
+
+const siteAliases: Partial<Record<SiteCode,string>> = {
+  heel:'gót bàn chân', ankle:'cổ chân mắt cá chân', sole:'gan bàn chân lòng chân',
+  foot_dorsum:'mu chân lưng bàn chân', palm:'lòng tay gan bàn tay', hand_dorsum:'mu tay',
+  elbow:'cùi chỏ khuỷu tay mỏm khuỷu', knee:'đầu gối khớp gối',
+  lower_leg:'ống chân bắp chân', sacrococcygeal:'xương cùng xương cụt vùng cùng cụt',
+  scapula:'bả vai xương bả vai', lumbar:'thắt lưng', buttock:'mông',
+};
+
+export function searchSites(text: string) {
+  const q = searchText(text);
+  const terms = q.split(' ');
+  const side = terms.includes('trai') ? 'left' : terms.includes('phai') ? 'right' : undefined;
+  const words = terms.filter(t => !['trai','phai','ben'].includes(t));
+  if (!q || (!words.length && !side) || (terms.includes('trai') && terms.includes('phai'))) return [];
+  return BODY_AREAS.flatMap(area => area.sites.flatMap(s => {
+    if (side && !SIDE_CHOICES[s.sides].includes(side)) return [];
+    const label = siteLabel(area.region, s.site);
+    const specific = searchText([label, siteButtonLabel(area,s), siteAliases[s.site]].join(' ')).split(' ');
+    const all = specific.concat(searchText(area.label).split(' '));
+    const matches = (tokens:string[]) => words.every(t => tokens.some(w=>w.startsWith(t)));
+    if (!matches(all)) return [];
+    const draft: SiteDraft = { area: area.code, site: s.site, side };
+    const score = searchText(label)===words.join(' ') ? 0 : matches(specific) ? 1 : 2;
+    return [{ draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label, score }];
+  })).sort((a,b)=>a.score-b.score);
+}
+
+/** Dữ liệu tháng/năm chỉ dành cho hồ sơ cũ. Ngày mới phải đủ ngày, tháng, năm. */
+export function readOnset(text: string, today: string, unknown = false) {
+  if (unknown && !text) return {value:null,error:null};
+  if (!text) return {value:null,error:'Nhập ngày xuất hiện hoặc chọn “Không rõ ngày”.'};
+  if (unknown || !/^\d{2}\/\d{2}\/\d{4}$/.test(text))
+    return {value:null,error:'Nhập đủ ngày/tháng/năm.'};
+  return parseOnset(text,today);
+}
+
+/** Dùng ngày lịch, không phụ thuộc múi giờ. Khi lùi tháng, giới hạn ở ngày cuối tháng. */
+export function onsetBefore(today: string, amount: number, unit: 'ngày'|'tuần'|'tháng') {
+  if (!Number.isSafeInteger(amount) || amount<0 || amount>100000) return '';
+  const [y,m,d]=today.split('-').map(Number);
+  const date = unit==='tháng'
+    ? new Date(Date.UTC(y,m-1-amount,Math.min(d,new Date(Date.UTC(y,m-amount,0)).getUTCDate())))
+    : new Date(Date.UTC(y,m-1,d-amount*(unit==='tuần'?7:1)));
+  return date.getUTCFullYear()<1900 ? '' : date.toISOString().slice(0,10).split('-').reverse().join('/');
+}

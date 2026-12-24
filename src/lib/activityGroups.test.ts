@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { recordDay, recordMoment, visitMoment, activityLabel, activityStamp, activityTime, byPeriod, patientActivity, periodOf, periods, photoTime } from './activityGroups.ts';
+import { captureTimeAt, recordDay, recordMoment, visitMoment, activityLabel, activityStamp, activityTime, byPeriod, patientActivity, periodOf, periods, photoTime } from './activityGroups.ts';
 import type { AppData, WoundImage } from './types';
 import { evaluationList } from './evaluationList.ts';
 
@@ -37,6 +37,8 @@ assert.equal(recordMoment('2026-01-01T17:00:00Z', today), 'Hôm nay · 00:00');
 assert.equal(recordMoment('2025-12-26', today, '2025-12-26T08:00:00Z'), '26/12 · 15:00');
 assert.equal(recordMoment('2025-12-25', today), '25/12/2025');
 assert.equal(recordMoment(today, today, '2026-01-01T07:05:00Z'), 'Hôm nay');
+const shots = ['07:05:09','07:05:43','07:06:00'].map(t => ({ at: today + 'T' + t + 'Z', inferred: false }));
+assert.deepEqual(shots.map((_, i) => captureTimeAt(shots, i)), ['14:05:09','14:05:43','14:06']);
 assert.equal(visitMoment({date: today, at: today, inferred: false}, today), 'Hôm nay');
 assert.equal(visitMoment({date: today, at: today + 'T07:05:00Z', inferred: true}, today), 'Hôm nay');
 console.log('activityGroups: đạt');

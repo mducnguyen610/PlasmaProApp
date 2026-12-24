@@ -24,6 +24,8 @@ export interface ARTrackingEvent {
   /** Khung nhỏ để dò vết thương: RGB/RGBA base64. */
   frame?: { width: number; height: number; channels: number; data: string };
   timestampNs?: number;
+  /** Ma trận thế giới sang camera theo khung hiển thị, thứ tự cột như ảnh AR đã chụp. */
+  viewMatrix?: number[];
 }
 
 export interface ARIntrinsics { fx: number; fy: number; cx: number; cy: number; width: number; height: number }

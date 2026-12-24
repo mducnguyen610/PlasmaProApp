@@ -401,7 +401,7 @@ export function usageStats(d: SData, version: number, filter?: { doctorIds?: Set
         continue;
       }
       row.shown++;
-      if (!r || r.status === 'empty') { row.blankShown++; continue; }
+      if (!r || r.status === 'empty' || r.status === 'not_measured') { row.blankShown++; continue; }
       if (r.status === 'not_applicable') row.notApplicable++;
       else if (r.status === 'unable') row.unable++;
       else {

@@ -91,7 +91,9 @@ t('CAT-11 nguyên nhân: nhóm, loại chi tiết thuộc nhóm, trạng thái x
   assert.equal(causeProblem({ group: 'unknown_cause', subtype: null, confirmation: 'insufficient' }), null);
   assert.ok(causeProblem({ group: 'pressure', subtype: 'venous', confirmation: 'suspected' }));
   assert.ok(causeProblem({ group: 'pressure', subtype: null, confirmation: 'suspected' }));
-  assert.ok(causeProblem({ group: 'burn', subtype: 'thermal_burn' }));
+  assert.equal(causeProblem({ group: 'burn', subtype: 'thermal_burn' }),null);
+  assert.equal(causeProblem({group:'unknown_cause',subtype:null}),null);
+  assert.ok(causeProblem({group:'burn',subtype:null}));
   assert.equal(causeText({ group: 'burn', subtype: 'thermal_burn', confirmation: 'confirmed' }), 'Bỏng · Bỏng nhiệt (đã xác định)');
 });
 

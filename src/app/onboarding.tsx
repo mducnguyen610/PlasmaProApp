@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { Button, Card, Header, HeaderButton, Muted, Screen } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { phaseLabel, phasesOf } from '@/lib/course';
+import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import { C, radius, space } from '@/theme';
 
@@ -17,7 +18,7 @@ type Step = { icon: AppIconName; title: string; points: string[]; ordered?: bool
 // Chỉ mô tả thao tác trong ứng dụng, không nêu cách điều trị hay thông số máy.
 export default function Onboarding() {
   const { review } = useLocalSearchParams<{ review?: string }>();
-  const { me, finishOnboarding } = useStore();
+  const { data, me, finishOnboarding } = useStore();
   const { patient, account, activePlan } = useLookups();
   const [i, setI] = useState(0);
   if (!me || me.role !== 'patient') return <Redirect href="/" />;
@@ -43,6 +44,7 @@ export default function Onboarding() {
       points: [
         active
           ? `Bác sĩ đặt lịch: ${phases.map((ph) => phaseLabel(ph).toLowerCase()).join(', sau đó ')}. Lịch có thể có ngày nghỉ.`
+          : p && hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
           : 'Bác sĩ chưa xác nhận phác đồ của bạn trong ứng dụng. Hãy làm theo lời dặn của bác sĩ.',
         'Trang chủ cho biết hôm nay có phiên hay không và ngày điều trị tiếp theo.',
         'Bác sĩ đặt sẵn mức năng lượng và thời gian. Bạn không cần nhập thông số.',

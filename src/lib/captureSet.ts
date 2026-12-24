@@ -1,8 +1,8 @@
 /**
- * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh 1 đến 5 ảnh của một vết trong một lần khám.
+ * 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX): bộ ảnh của một vết trong một lần khám.
  * Hàm thuần, chạy được bằng node.
  *
- * - Mỗi bộ có 1 đến 5 ảnh hợp lệ (khuyến nghị 3–5 ảnh), đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.
+ * - Mỗi bộ có đúng 5 ảnh hợp lệ, đúng một ảnh đại diện; các ảnh còn lại là ảnh hỗ trợ.
  * - Chỉ ảnh đại diện được hiệu chuẩn, đo và gán nhãn. Không chép tọa độ, viền, vùng mô, hiệu chuẩn sang ảnh hỗ trợ.
  * - Bộ chưa xác nhận lưu vẫn là nháp, không vào hồ sơ, biểu đồ, phiếu đánh giá. Nháp tự lưu sau mỗi ảnh hợp lệ, mở lại đúng ngữ cảnh.
  * - Đổi ảnh đại diện sau khi đã đo: kết quả cũ ở lại với ảnh cũ (lịch sử), ảnh mới không thừa kế; phải xác nhận lại.
@@ -13,15 +13,34 @@ import { canManagePatient } from './access.ts';
 import { confirmedArea, indepArea } from './visits.ts';
 import type { Account, AppData, CaptureSet, CaptureSetDraft, CaptureShot, ShotEvent, WoundImage } from './types.ts';
 
-export const SET_MIN = 1;
-export const SET_RECOMMENDED = 3;
+// Không chuyển các kết quả lấy từ ảnh sang ảnh mới. Giữ thông tin vết và quan sát nhập tay.
+export function retainClinicalEntries(criteria: NonNullable<CaptureSetDraft['retainedCriteria']>) {
+  const entries = { ...criteria.entries };
+  for (const [id, entry] of Object.entries(entries)) {
+    if (['size-area', 'size-length', 'size-width'].includes(id) ||
+        (entry.source && ['region_estimate', 'measure_confirmed', 'geometry', 'tissue_label', 'ai_suggested'].includes(entry.source))) {
+      delete entries[id];
+    }
+  }
+  return { ...criteria, entries, independent: undefined, ack: undefined, tissueReason: undefined,
+    reviewAfterRetake: criteria.step > 0 || criteria.reviewAfterRetake, step: 0 };
+}
+
+export function matchingCoverage(draft: CaptureSetDraft) {
+  const value = draft.coverage;
+  return value && draft.shots.length === SET_MAX && value.captureIds.length === SET_MAX &&
+    draft.shots.every((s,i) => s.capture.captureId === value.captureIds[i]) ? value : undefined;
+}
+
+export const SET_MIN = 5;
+export const SET_RECOMMENDED = 5;
 export const SET_MAX = 5;
 
 export class CaptureSetError extends Error {}
 const fail = (m: string): never => { throw new CaptureSetError(m); };
 
 export type SetStage = 'empty' | 'ready' | 'full';
-/** 0: chưa chụp; 1..4: được Hoàn tất hoặc Chụp thêm; 5: đủ, sang Xem lại bộ ảnh. */
+/** 0: chưa chụp; 1..4: lưu nháp hoặc chụp thêm; 5: đủ, sang Xem lại bộ ảnh. */
 export function setStage(n: number): SetStage {
   if (n <= 0) return 'empty';
   if (n < SET_MAX) return 'ready';
@@ -34,7 +53,7 @@ export const canFinish = (n: number) => Number.isInteger(n) && n >= SET_MIN && n
 export function addShot(dr: CaptureSetDraft, shot: CaptureShot, now: string): CaptureSetDraft {
   if (dr.shots.length >= SET_MAX) fail(`Bộ ảnh đã đủ ${SET_MAX} ảnh. Chụp lại hoặc xóa một ảnh để thay.`);
   if (dr.shots.some((s) => s.key === shot.key)) return dr;
-  return { ...dr, shots: [...dr.shots, shot], history: [...dr.history, { at: now, action: 'add', key: shot.key }], updatedAt: now };
+  return { ...dr, coverage: undefined, shots: [...dr.shots, shot], history: [...dr.history, { at: now, action: 'add', key: shot.key }], updatedAt: now };
 }
 
 /** Chụp lại: chỉ thay ảnh đã chọn, và chỉ gọi khi ảnh mới đã hợp lệ. Ảnh cũ giữ trong lịch sử. Ảnh đại diện được thay thì phải chọn lại. */
@@ -45,14 +64,14 @@ export function replaceShot(dr: CaptureSetDraft, key: string, shot: CaptureShot,
   const shots = dr.shots.slice();
   shots[i] = shot;
   const ev: ShotEvent = { at: now, action: 'replace', key: shot.key, oldKey: old.key, oldUri: old.uri };
-  return { ...dr, shots, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
+  return { ...dr, coverage: undefined, shots, coverKey: dr.coverKey === key ? shot.key : dr.coverKey, representativeKey: dr.representativeKey === key ? null : dr.representativeKey, history: [...dr.history, ev], updatedAt: now };
 }
 
 /** Xóa một ảnh. Xóa ảnh đại diện thì phải chọn lại. */
 export function removeShot(dr: CaptureSetDraft, key: string, now: string): CaptureSetDraft {
   const old = dr.shots.find((s) => s.key === key) ?? fail('Không tìm thấy ảnh cần xóa.');
   return {
-    ...dr, shots: dr.shots.filter((s) => s.key !== key), representativeKey: dr.representativeKey === key ? null : dr.representativeKey,
+    ...dr, coverage: undefined, coverKey: dr.coverKey === key ? undefined : dr.coverKey, shots: dr.shots.filter((s) => s.key !== key), representativeKey: dr.representativeKey === key ? null : dr.representativeKey,
     history: [...dr.history, { at: now, action: 'remove', key, oldUri: old.uri }], updatedAt: now,
   };
 }
@@ -162,8 +181,7 @@ export function hasGeometry(im: WoundImage): boolean {
  * Thông tin lâm sàng không phụ thuộc ảnh (phiếu đánh giá) giữ nguyên nhưng bộ được đánh dấu cần xác nhận lại.
  * Không mất ảnh nào. 16/12/2026 (review PR 101, VII): chỉ bác sĩ phụ trách hồ sơ (không khóa, không chờ duyệt) được đổi.
  */
-export function applyChangeRepresentative(d: AppData, setId: string, imageId: string, ctx: { actor: Account | null; now: string }): AppData {
-  const { actor, now } = ctx;
+function editableSet(d: AppData, setId: string, imageId: string, actor: Account | null) {
   const set = setOf(d, setId) ?? fail('Không tìm thấy bộ ảnh.');
   const patient = d.patients.find((p) => p.id === set.patientId);
   if (!canManagePatient(actor, patient)) fail('Chỉ bác sĩ phụ trách hồ sơ được đổi ảnh đại diện.');
@@ -175,7 +193,21 @@ export function applyChangeRepresentative(d: AppData, setId: string, imageId: st
   if (!target || target.captureSetId !== set.id || target.patientId !== set.patientId || target.woundId !== set.woundId ||
     target.visitId !== set.visitId || !d.wounds.some(w => w.id === set.woundId && w.patientId === set.patientId) ||
     d.visits?.some(v => v.id === set.visitId && v.patientId !== set.patientId)) fail('Ảnh không khớp hồ sơ, vết thương hoặc lần khám.');
+  return set;
+}
+
+/** Chỉ thay ảnh bìa. Giữ nguyên nguồn đo, lịch sử và phiếu của bộ. */
+export function applyDisplayCover(d: AppData, setId: string, imageId: string, actor: Account | null): AppData {
+  const set = editableSet(d, setId, imageId, actor);
+  return { ...d, images: d.images.map(i => i.captureSetId === set.id && set.imageIds.includes(i.id)
+    ? { ...i, displayCover: i.id === imageId } : i) };
+}
+
+export function applyChangeRepresentative(d: AppData, setId: string, imageId: string, ctx: { actor: Account | null; now: string }): AppData {
+  const { actor, now } = ctx;
+  const set = editableSet(d, setId, imageId, actor);
   if (set.representativeImageId === imageId) return d;
+  if (d.images.find(i=>i.id===imageId)?.capture?.referenceOnly) fail('Ảnh tham khảo thiếu tem không dùng để đo.');
   const from = set.representativeImageId;
   const fromImg = d.images.find((i) => i.id === from);
   const measured = !!fromImg && hasGeometry(fromImg);
@@ -263,7 +295,8 @@ export function assessmentSourceProblem(d: Pick<AppData, 'images' | 'captureSets
       member.visitId !== set.visitId || member.captureSetId !== set.id);
   })) return 'Bộ ảnh có ảnh không khớp hồ sơ, vết thương hoặc lần khám.';
   const valid = set.imageIds.filter((id) => { const i = d.images.find((y) => y.id === id); return !!i && usable(i) && i.captureSetId === set.id; });
-  if (valid.length < SET_MIN || valid.length > SET_MAX) return `Bộ ảnh cần ${SET_MIN} đến ${SET_MAX} ảnh hợp lệ (hiện có ${valid.length}).`;
+  const minimum = im.capture?.framing ? SET_MIN : 1; // Bộ ảnh trước 22/12 vẫn đọc và đánh giá được.
+  if (valid.length < minimum || valid.length > SET_MAX) return `Bộ ảnh cần ${minimum === SET_MAX ? SET_MAX : '1 đến 5'} ảnh hợp lệ (hiện có ${valid.length}).`;
   if (!set.imageIds.includes(im.id)) return 'Ảnh không thuộc bộ ảnh.';
   if (set.representativeImageId !== im.id || im.setRole !== 'representative') return 'Ảnh đại diện của bộ đã đổi. Cập nhật nguồn ảnh sang ảnh đại diện hiện hành trước khi tiếp tục.';
   return null;

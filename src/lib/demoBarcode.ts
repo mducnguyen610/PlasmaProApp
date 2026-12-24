@@ -1,13 +1,13 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng Node
-import { BarcodeError } from './barcode.ts';
+import { BarcodeError, type ScanDecision, type CodeBounds } from './barcode.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng Node
 import { codeOnlyPatient, nextPatientCode } from './captureRecord.ts';
-import type { AppData, Patient } from './types';
+import type { AppData } from './types';
 
 // Liên kết thử nghiệm độc lập với kho ảnh đối chiếu của Android.
 export interface DemoLink { patientId: string; digest: string; site: string; at: string; fileId?: string }
-export interface DemoScan { digest: string; target?: string; previous?: string | null; lookupOnly: boolean }
-export type DemoPlan = { action: 'create' } | { action: 'open' | 'link' | 'photo'; patient: Patient };
+export interface DemoScan { digest: string; target?: string; previous?: string | null; lookupOnly: boolean; archiveOnly?: boolean }
+export type DemoPlan = ScanDecision;
 
 export function demoPayload(value: string): string {
   // Mã thử nghiệm đơn, không nhận URL, JSON hoặc chuỗi nhiều trường.
@@ -24,12 +24,14 @@ export function demoPlan(d: AppData, actor: string, site: string, scan: DemoScan
   const hits = links.filter(l => l.digest === scan.digest);
   if (hits.length > 1) throw new BarcodeError('Mã trùng hồ sơ. Cần kiểm tra dữ liệu.');
   const hit = hits[0];
+  if (scan.archiveOnly && !scan.lookupOnly) throw new BarcodeError('Chỉ được tra cứu hồ sơ lưu trữ.');
   if (scan.lookupOnly && (!hit || scan.target)) throw new BarcodeError('Không tìm thấy mã đã liên kết.');
   if (!hit && !scan.target) return { action: 'create' };
   if (hit && scan.target && hit.patientId !== scan.target) throw new BarcodeError('Mã đã liên kết với hồ sơ khác.');
   const patient = d.patients.find(p => p.id === (scan.target ?? hit.patientId));
   if (!patient || patient.doctorId !== actor) throw new BarcodeError('Không tìm thấy hồ sơ do bạn phụ trách.');
-  if (patient.archivedAt && (scan.target || scan.lookupOnly)) throw new BarcodeError('Hồ sơ đã lưu trữ.');
+  if (scan.archiveOnly && !patient.archivedAt) throw new BarcodeError('Không tìm thấy hồ sơ đã lưu trữ cho mã này.');
+  if (patient.archivedAt && (scan.target || (scan.lookupOnly && !scan.archiveOnly))) throw new BarcodeError('Hồ sơ đã lưu trữ.');
   const current = links.filter(l => l.patientId === patient.id);
   if (current.length > 1 || (current.length && !hit)) throw new BarcodeError('Hồ sơ đã liên kết với mã khác.');
   if (scan.target && (hit?.fileId ?? null) !== (scan.previous ?? null))
@@ -59,19 +61,22 @@ export function saveDemoLink(d: AppData, actor: string, site: string, scan: Demo
 
 // CameraView vuông trên iOS trả tọa độ theo điểm trong khung xem trước.
 // Không tự chuyển sang lưu cả ảnh khi camera thiếu tọa độ.
-export function demoCrop(bounds: { origin: { x: number; y: number }; size: { width: number; height: number } },
-  side: number, width: number, height: number) {
+export function demoCrop(bounds: CodeBounds,
+  side: number, width: number, height: number, fill = false) {
   const x = bounds?.origin?.x, y = bounds?.origin?.y;
   const w = bounds?.size?.width, h = bounds?.size?.height;
   if (![x, y, w, h, side, width, height].every(Number.isFinite) || side <= 0 || Math.min(width, height) < 200 ||
-    Math.abs(width / height - 1) > 0.02 || w < 2 || h < 2 || Math.max(w, h) < side * 0.16 ||
+    (!fill && Math.abs(width / height - 1) > 0.02) || w < 2 || h < 2 || Math.max(w, h) < side * 0.16 ||
     x < 0 || y < 0 || x + w > side || y + h > side)
     throw new BarcodeError('Đưa trọn mã vào giữa khung và giữ yên để quét lại.');
   const pad = Math.max(w, h) * 0.12;
-  const originX = Math.max(0, Math.floor((x - pad) * width / side));
-  const originY = Math.max(0, Math.floor((y - pad) * height / side));
-  const right = Math.min(width, Math.ceil((x + w + pad) * width / side));
-  const bottom = Math.min(height, Math.ceil((y + h + pad) * height / side));
+  // CameraX có thể trả ảnh chữ nhật dù khung xem trước vuông và căn giữa.
+  const edge = Math.min(width, height);
+  const dx = (width - edge) / 2, dy = (height - edge) / 2;
+  const originX = Math.max(0, Math.floor(dx + (x - pad) * edge / side));
+  const originY = Math.max(0, Math.floor(dy + (y - pad) * edge / side));
+  const right = Math.min(width, Math.ceil(dx + (x + w + pad) * edge / side));
+  const bottom = Math.min(height, Math.ceil(dy + (y + h + pad) * edge / side));
   if ((right - originX) * (bottom - originY) > width * height * 0.85)
     throw new BarcodeError('Đưa camera ra xa một chút rồi quét lại.');
   return { originX, originY, width: right - originX, height: bottom - originY };

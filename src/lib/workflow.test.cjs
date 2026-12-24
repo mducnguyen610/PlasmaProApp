@@ -9,7 +9,7 @@ function load(file) {
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(name), mod, mod.exports);
+  new Function('require', 'module', 'exports', code)(name => load(path.resolve(path.dirname(full), name)), mod, mod.exports);
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -39,6 +39,16 @@ const csv = researchCsv(two,two.images);
 const labels = JSON.stringify(researchLabels(two,two.images));
 const capture = { imageSource:'gallery',width:640,height:480,roi:{x:.15,y:.15,width:.7,height:.7},roiCoordinates:'saved_image_normalized',quality:{profileId:'experimental',profileValidated:false,lighting:'unknown',sharpness:'warn',metrics:null},visualReview:{framing:true,lighting:false,sharpness:false,reviewedAt:'PRIVATE_TIME'},manualReference:{confirmedBy:'PRIVATE_DOCTOR',method:'PRIVATE_NAME'},capabilities:{model:'PRIVATE_DEVICE'},sessionId:'PRIVATE_SESSION',capturedAt:'PRIVATE_TIME' };
 const metadata = JSON.stringify(researchCaptureMetadata([{...image,capture}]));
+{
+  const color = { version:'plasma15-srgb-1', status:'estimated', validated:false, samples:[[]], rmse:0.8,
+    matrix:[[1,0,0,0],[0,1.03,0,0],[0,0,1.2,0]], extra:'PRIVATE_NOTE' };
+  const im = {...image, capture:{...capture,framing:{mode:'standard',whole:true,stamps:[],color}}};
+  const meta = researchCaptureMetadata([im])[0].capture.color_calibration;
+  assert.deepEqual(meta.matrix_3x4,color.matrix);
+  assert.deepEqual(researchLabels(data,[im])[0].color_calibration,meta);
+  assert.ok(!JSON.stringify(meta).includes('PRIVATE_NOTE'));
+  assert.equal(JSON.parse(metadata)[0].capture.color_calibration,null);
+}
 for(const privateValue of ['PRIVATE_TIME','PRIVATE_DOCTOR','PRIVATE_NAME','PRIVATE_DEVICE','PRIVATE_SESSION']) assert.equal(metadata.includes(privateValue),false);
 assert.equal(JSON.parse(metadata)[0].automatic_area_cm2,null);
 assert.equal(JSON.parse(metadata)[0].area_reference_cm2,12.5);
@@ -149,4 +159,27 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
   criteria.results = [];
   assert.equal(selectedName(d,im,'assessment'),null);
   console.log('PASS 25 tiêu chí, tên ZIP/CSV/JSON, đổi phiếu, thiếu dữ liệu và quyền riêng tư');
+}
+
+{
+  const readings = Array.from({length:5},(_,i)=>({
+    detector:'plasma-grid-v1', method:i%2?'assisted':'automatic',
+    crop:{originX:0,originY:0,width:640,height:480},rasterSize:[640,480],
+    centers:Array.from({length:9},(_,j)=>[j/10,0.5]), samples:Array.from({length:9},(_,j)=>[i,j,111]),
+    corners:[[0,0],[.5,0],[.5,.5],[0,.5]],bad:true,note:'PRIVATE_NOTE',
+  }));
+  const images=readings.map((r,i)=>({...image,id:'test'+i,capture:{...capture,framing:{
+    mode:'standard',whole:true,stamps:[r.corners],readings:[r],color:{version:'plasma15-srgb-1',status:'unavailable',reason:'quality'}
+  }}}));
+  const exported=researchCaptureMetadata(JSON.parse(JSON.stringify(images)));
+  assert.equal(exported.length,5);
+  exported.forEach(({capture},i)=>{
+    const meta=capture.color_calibration;
+    assert.equal(meta.reference_srgb_hex.length,9);
+    assert.equal(meta.reason,'quality');
+    assert.deepEqual(meta.readings[0].samples_rgb8,readings[i].samples);
+    assert.deepEqual(meta.readings[0].centers,readings[i].centers);
+    assert.equal(meta.readings[0].method,readings[i].method);
+    assert.ok(!JSON.stringify(meta).includes('PRIVATE_NOTE'));
+  });
 }
