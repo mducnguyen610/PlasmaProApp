@@ -128,7 +128,7 @@ export function LiveGuide({
           style={{
             position: 'absolute',
             left: move === 'trái' ? 8 : move === 'phải' ? side - 44 : mid - 18,
-            top: move === 'lên' ? 8 : move === 'xuống' ? side - 44 : Math.max(8, side * 0.22 - 18),
+            top: move === 'lên' ? 8 : move === 'xuống' ? side - 44 : Math.max(36, side * 0.22 - 18),
             borderRadius: 18,
             width: 36,
             height: 36,

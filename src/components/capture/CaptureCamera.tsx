@@ -1,4 +1,4 @@
-import { ShotGuide } from './ShotGuide';
+import { AngleCue, ShotGuide } from './ShotGuide';
 import { cameraPrompt, stampText } from './cameraPrompt';
 import { FrameComparison, LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
@@ -77,13 +77,15 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   feedback:boolean;
   auto?:boolean;
   setAuto?:(value:boolean)=>void;
+  series?:boolean;
+  startSeries?:()=>void;
   suspendAuto?:boolean;
   onControls?:(controls:SetControls|null)=>void;
   direction?:keyof typeof Ionicons.glyphMap;
   adding?:boolean;
 };
 
-const toolStyle = { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' } as const;
+const toolStyle = { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' } as const;
 
 export function CaptureCamera(props: CaptureCameraProps) {
   const {feedback,needTwo,guideIndex,direction,compact=false,adding=false,onControls}=props;
@@ -102,7 +104,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Keep a stable minimum across live messages and reserve extra space for wrapping.
   const [panelHeight, setPanelHeight] = useState(0);
   const extraPanel = Math.max(0, panelHeight - 126);
-  const controlsHeight = 348 + Math.max(Math.max(0, fontScale - 1) * 200,
+  const controlsHeight = 382 + Math.max(Math.max(0, fontScale - 1) * 200,
     extraPanel + (extraPanel > 0 || fontScale > 1 ? space.xl : 0));
   const shutterDisabled = live ? !canTake : busy || opening;
   const prompt = cameraPrompt(controller);
@@ -112,12 +114,16 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const tools = !props.auto && toolsFor === guideIndex;
   const toolsLabel = tools ? 'Thu gọn' : previous ? 'Ảnh trước' : 'Chi tiết';
   const [seconds, setSeconds] = useState(3);
-  const { auto, setAuto, suspendAuto } = props;
+  const { auto, setAuto, suspendAuto, series } = props;
+  const firedIndex = useRef<number | undefined>(undefined);
+  const [confirmed, confirmAngle] = useState<number | undefined>(undefined);
+  const manualAngle = !needTwo && !!guideIndex && !useAr;
+  const verifyAngle = series && manualAngle && confirmed !== guideIndex;
   const hold = useRef(emptyHold());
   const autoAvailable = compact && guideIndex !== undefined && liveVisible && ready && !error &&
     !issueCode && (!guideIndex || (needTwo ? ghost : !useAr || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
   const good = canTake && steady && aligned(guidance, useAr) && !holding && !error && !issueCode;
-  const signal = !allowed ? stage.red : good ? stage.green : stage.amber;
+  const signal = !allowed ? stage.red : good && !manualAngle ? stage.green : stage.amber;
   const showComparison = tools && winH - insets.top - insets.bottom - winW > 432 && fontScale <= 1.15;
   const stampColor = stampStatus === 'detected' ? stage.green
     : stampStatus === 'unknown' ? stage.textSoft : stage.amber;
@@ -132,19 +138,25 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const actions = useRef({ start, take });
   useLayoutEffect(() => { actions.current = { start, take }; });
   useLayoutEffect(() => {
-    if (!auto || !autoAvailable || suspendAuto || busy) {
+    if (!auto) {
+      firedIndex.current = undefined;
+    }
+    // A series can advance only after the parent accepts a different slot.
+    if (!auto || !autoAvailable || suspendAuto || busy || verifyAngle ||
+        guidance.index !== guideIndex || firedIndex.current === guideIndex) {
       hold.current = emptyHold();
-      if (auto) setAuto?.(false);
+      if (auto && (!series || error || issueCode || !liveVisible)) setAuto?.(false);
       return;
     }
     const next = autoStep(hold.current, guidance, good, Date.now(), useAr);
     hold.current = next.state;
     setSeconds(Math.max(1, Math.ceil((1 - next.progress) * HOLD_MS / 1000)));
     if (next.fire) {
-      setAuto?.(false);
+      firedIndex.current = guideIndex;
+      if (!series) setAuto?.(false);
       void actions.current.take(HOLD_MS);
     }
-  }, [auto, autoAvailable, suspendAuto, busy, guidance, good, useAr, setAuto]);
+  }, [auto, autoAvailable, suspendAuto, busy, guidance, good, useAr, setAuto, series, verifyAngle, guideIndex, error, issueCode, liveVisible]);
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
@@ -170,11 +182,18 @@ export function CaptureCamera(props: CaptureCameraProps) {
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
-  const manualAngle = !needTwo && !!guideIndex && !useAr;
-  const instruction = !compact ? tip : auto && good ? 'Giữ yên · ' + seconds + ' giây'
-    : auto && allowed && aligned(guidance, useAr) ? 'Giữ yên để tự chụp'
+  const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
+  const waiting = auto && (suspendAuto || busy);
+  const instruction = !compact ? tip : waiting ? 'Đang xử lý ảnh…'
+    : auto && good && !verifyAngle ? 'Giữ yên · ' + seconds + ' giây'
+    : matched && prompt.tone === 'positive' ? 'Dừng dịch máy. Giữ yên'
+    : auto && allowed && aligned(guidance, useAr) && !verifyAngle ? 'Giữ yên để tự chụp'
     : good && !manualAngle ? 'Sẵn sàng chụp' : prompt.action;
-  const symbol = !allowed ? 'close-circle' : good ? 'checkmark-circle' : 'alert-circle';
+  const detail = good && manualAngle ? 'Đủ điều kiện kỹ thuật. Tự kiểm tra góc'
+    : matched && prompt.tone === 'positive' ? (guideIndex===4 ? 'Đã khớp. Kiểm tra bờ cuối' : 'Đã thấy vùng chung. Kiểm tra phần mới')
+    : prompt.tone === 'attention' && prompt.detail ? prompt.detail
+    : auto && !steady && allowed ? 'Giữ máy ổn định' : stamps.label;
+  const symbol = !allowed ? 'close-circle' : good && !manualAngle ? 'checkmark-circle' : 'alert-circle';
   const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       {compact && !onStage && <Ionicons name={symbol} size={20} color={signal} />}
@@ -221,8 +240,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       <View style={{ paddingHorizontal: space.s, gap: space.xs, alignItems: 'center' }}>
         {instructionText}
         {!busy && !tools && <Text testID="tem-xem-truoc" style={{fontSize:T.small,color:prompt.tone === 'attention' ? signal : good && manualAngle ? stage.textSoft : stampColor,textAlign:'center'}}>
-          {good && manualAngle ? 'Tự kiểm tra góc chụp' : good && needTwo && guideIndex ? 'Đã thấy vùng chung'
-            : prompt.tone === 'attention' && prompt.detail ? prompt.detail : stamps.label}
+          {auto && !good && !waiting ? 'Đang chờ · ' : ''}{detail}
         </Text>}
         {!busy && tools && <View accessibilityElementsHidden={holding} importantForAccessibility={holding ? 'no-hide-descendants' : 'auto'} style={{ opacity: holding ? 0 : 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center',
           alignItems: 'center', columnGap: space.s, rowGap: space.xxs }}>
@@ -243,6 +261,11 @@ export function CaptureCamera(props: CaptureCameraProps) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-evenly',
         gap: space.xs, backgroundColor: previous ? stage.surface : undefined, borderRadius: space.m }}>
+        {!needTwo && !!guideIndex && <AngleCue index={guideIndex}/>}
+        {verifyAngle && <Pressable testID="xac-nhan-goc" accessibilityRole="button" disabled={!autoAvailable || busy || suspendAuto}
+          onPress={()=>confirmAngle(guideIndex)} style={toolStyle}>
+          <Text style={{color:stage.accent,fontWeight:'700'}}>Đã căn góc</Text>
+        </Pressable>}
         {!auto && guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
         {!auto && <Pressable accessibilityRole="button" accessibilityLabel={toolsLabel} accessibilityState={{expanded:tools}}
           onPress={()=>setToolsFor(tools ? null : guideIndex ?? null)} style={{...toolStyle, flexDirection:'row', gap:space.xs}}>
@@ -250,6 +273,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
           <Text style={{color:stage.accent,fontSize:T.small}}>{toolsLabel}</Text>
         </Pressable>}
       </View>
+      {tools && props.startSeries && autoAvailable && <Button label="Tự chụp cả bộ" variant="secondary" icon="timer-outline"
+        disabled={suspendAuto || busy} onPress={()=>{setToolsFor(null); confirmAngle(undefined); props.startSeries?.();}}/>}
       {tools && previous && <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-evenly'}}>
           {ghost && <Pressable accessibilityRole="button" accessibilityLabel={'Đổi lớp ảnh trước, đang dùng '+layer}
             onPress={()=>dispatch('cycleLayer')} style={toolStyle}>
@@ -287,7 +312,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
         <GateList checks={gate.checks} />
       </Disclosure>
     </Card>}
-    {arAvailable && <Button label={useAr ? 'Dùng camera thường (không có AR)' : 'Dùng camera AR'} icon="swap-horizontal" variant="ghost" disabled={busy} onPress={switchCamera} />}
+    {arAvailable && <Button label={useAr ? 'Dùng camera thường (không có AR)' : 'Dùng camera AR'} icon="swap-horizontal" variant="ghost" disabled={busy || auto} onPress={switchCamera} />}
   </View>;
 }
 

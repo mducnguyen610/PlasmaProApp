@@ -52,7 +52,7 @@ assert.equal(protocolProblem(parts),null);
 assert.ok(protocolProblem(parts.slice(1)));
 assert.equal(shotInstruction('sections',1).title,'Phần 2/5');
 assert.match(shotInstruction('sections',1).detail,/vùng chung.*2 tem/);
-assert.equal(shotInstruction('large',1).title,'Góc 2');
+assert.deepEqual([0,1,2,3,4].map(i=>shotInstruction('large',i).title),['Chính diện','Từ trái','Từ phải','Từ trên','Từ dưới']);
 assert.match(shotInstruction('large',0).detail,/2 tem/);
 assert.doesNotMatch(shotInstruction('sections',2).detail,/phải|trái/);
 const refOnly = {...capture,referenceOnly:true,framing:{whole:true,mode:'standard' as const,stamps:[]}};

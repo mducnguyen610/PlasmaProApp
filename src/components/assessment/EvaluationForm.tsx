@@ -72,6 +72,7 @@ export interface PendingAssessment {
   ready: boolean;
   reviewKey: string;
   missingReview: string;
+  photoWarnings?: string[];
   reviewSet: (retake: (key: string) => void) => ReactNode;
   retake: (key: string) => void;
   completeWound?: boolean;
@@ -532,9 +533,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       c.link === 'measure.area' && comparison.warning ? comparison.warning :
       kept ? 'Đã xác nhận giữ nguyên' : state === 'same' ? 'Không đổi' :
       state === 'changed' ? change : ef.status === 'empty' && !reuse ? 'Chưa đánh giá' : null;
-    return <View style={{flexDirection:'row', alignItems:'center', gap:space.xs, width:'100%'}}>
+    return <View style={{flexDirection:'row', alignItems:'center', gap:space.xs, width:'100%',
+      ...(state==='changed' && {borderLeftWidth:3,borderLeftColor:C.primary,paddingLeft:space.s,backgroundColor:C.primarySoft,paddingVertical:space.s})}}>
       <Text testID={`tc-${c.id}-lan-truoc`} style={[{flex:1,color:C.textBody,fontSize:T.small},numeric]}>
-        Lần trước · {label}{status && <Text style={{fontWeight:'600',color:C.text}}> · {status}</Text>}
+        Lần trước · {label}{status && <Text style={{fontWeight:'700',color:state==='changed'?C.primary:C.text}}> · {status}</Text>}
       </Text>
       {reuse && <Pressable testID={`giu-${c.id}`} accessibilityRole="button"
         accessibilityLabel={`Giữ nguyên ${c.name}, ${label}`} onPress={()=>setEntry(c.id,reuse)}
@@ -776,7 +778,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             </View> : st === 'confirmed' ? <View style={{ flexDirection: 'row' }}><Chip label="Vùng mô đã xác nhận" tone="green" icon="checkmark-circle" /></View> : null}
             {comp && st !== 'none' ? <View style={{ gap: 4 }}>
               <Text testID="ty-le-da-gan" style={[{color:C.text,fontWeight:'600'},numeric]}>Phạm vi đã khoanh {comma(comp.coverage)}% diện tích vết thương</Text>
-              {left >= 0.5 && <Muted>Phần còn lại chưa được phân loại.</Muted>}
+              {left > 0 && <Muted>Chưa phân loại · {comma(left)}%</Muted>}
             </View> : null}
             {comp && (comp.overlap > 0 || comp.outside > 0) ? <Notice icon="layers-outline">
               {comp.overlap > 0 ? <Text testID="vung-chong-lan">{`${comma(comp.overlap)}% diện tích có hai loại mô chồng nhau (mỗi loại tính riêng).`}</Text> : null}
@@ -995,7 +997,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {problems.length>3 && <TextLink label="Xem các mục còn thiếu" onPress={()=>setMissingSheet(true)} />}
       </View> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Ionicons name="checkmark-circle" size={20} color={C.green} />
-        <Text style={{flex:1,color:C.green,fontWeight:'700'}}>{pending ? 'Đã đủ 5 ảnh và thông tin bắt buộc' : 'Đã đủ các mục bắt buộc'}</Text>
+        <Text style={{flex:1,color:C.green,fontWeight:'700'}}>Phiếu đã đủ mục bắt buộc</Text>
       </View>}
       {changed.length > 0 && <View testID="doi-chieu-phieu" style={{gap:space.xs}}>
         <Pressable testID="loc-thay-doi" accessibilityRole="button" accessibilityState={{selected:filtered}}
@@ -1047,7 +1049,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const primary = step === REVIEW
     ? problems.length
       ? { label: 'Bổ sung', icon: undefined, onPress: () => jumpTo(problems[0]) }
-      : { label: busy ? 'Đang lưu…' : pending ? 'Lưu ảnh và phiếu' : 'Lưu phiếu', icon: 'save-outline' as const, onPress: () => void finish() }
+      : { label: busy ? 'Đang lưu…' : pending ? 'Lưu ảnh và phiếu' : 'Lưu phiếu', icon: 'save-outline' as const, onPress: () => {
+        if (pending?.photoWarnings?.length) {
+          confirm('Kiểm tra cảnh báo ảnh', pending.photoWarnings.join('\n'), () => void finish(), 'Đã xem, lưu phiếu', 'Xem lại ảnh');
+        } else void finish();
+      } }
     : fromReview ? { label: 'Xem lại', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
     : step === REVIEW - 1 ? { label: 'Xem lại', icon: 'eye-outline' as const, onPress: () => void goTo(REVIEW) }
     : { label: 'Tiếp tục', icon: 'chevron-forward' as const, onPress: () => void goTo(step + 1) };

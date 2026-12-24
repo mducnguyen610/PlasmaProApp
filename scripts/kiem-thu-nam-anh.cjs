@@ -95,6 +95,11 @@ const large = process.env.STANDARD !== '1';
        assert.equal(await btn(sections?'Chuyển sang chụp toàn vết':'Chuyển sang chụp từng phần').count(),0);
        await shot('second');
      }
+     if (process.env.SERIES && i===2) {
+       await p.waitForTimeout(3700);
+       assert.equal(await p.getByTestId('o-anh-2').count(),0);
+       if (sections) await click('Dừng cả bộ'); // Cùng một khung hình, chưa có phần mới.
+     }
      if(i===2 && sections) {
        await click('Ảnh trước');
        const layer=p.getByRole('button',{name:/Đổi lớp ảnh trước/});
@@ -112,7 +117,13 @@ const large = process.env.STANDARD !== '1';
        await shot('ghost');
        await click('Thu gọn');
      }
-     if (process.env.AUTO && i === 1) {
+     if (process.env.SERIES && i===1) {
+       await click('Chi tiết');
+       await click('Tự chụp cả bộ');
+       await btn('Dừng cả bộ').waitFor();
+     } else if (process.env.SERIES && !sections) {
+       await p.getByTestId('xac-nhan-goc').click();
+     } else if (process.env.AUTO && i === 1) {
        const automatic = p.getByTestId('tu-chup');
        await automatic.click();
        await p.getByTestId('huong-dan-chup').filter({hasText:/Giữ.*[123]/}).waitFor();
@@ -274,7 +285,7 @@ const large = process.env.STANDARD !== '1';
    assert.ok(draft.captureDrafts.at(-1).annotation.criteria);
    assert.equal(await btn('Lưu ảnh và phiếu').count(),0);
    const tap=async id=>{await p.getByTestId(id).last().click();await p.waitForTimeout(240);};
-   const pick=async(id,option)=>{await tap(id+'-mo-bang');await tap(id+'-'+option);};
+   const pick=async(id,option)=>{if(await p.getByTestId(id+'-mo-bang').count()) await tap(id+'-mo-bang');await tap(id+'-'+option);};
    if(sections) {
      assert.equal(await btn('Khoanh vết thương').count(),0);
    }
@@ -445,7 +456,13 @@ const large = process.env.STANDARD !== '1';
      }
    }
    await shot('completed');
+   const flagged = /Cần xem lại/.test(await p.getByTestId('chat-luong-bo').innerText());
    await click('Lưu ảnh và phiếu');
+   if (flagged) {
+     await click('Xem lại ảnh');
+     await click('Lưu ảnh và phiếu');
+     await click('Đã xem, lưu phiếu');
+   }
    await p.waitForURL(/\/evaluations\//); await p.waitForTimeout(900);
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {
@@ -462,6 +479,10 @@ const large = process.env.STANDARD !== '1';
    }
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
+   if (process.env.SERIES && !process.env.RETAKE) {
+     const triggers = set.imageIds.map(id=>data.images.find(im=>im.id===id).capture.shutter);
+     assert.equal(triggers.filter(s=>s.trigger==='steady_auto').length,sections ? 1 : 5);
+   }
    if (process.env.AUTO && !process.env.RETAKE) {
      const triggers = set.imageIds.map(id=>data.images.find(im=>im.id===id).capture.shutter);
      assert.equal(triggers.filter(s=>s.trigger==='steady_auto').length,1);
