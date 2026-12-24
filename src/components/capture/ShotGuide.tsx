@@ -1,13 +1,6 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as Label } from 'react-native-svg';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Sheet } from '@/components/Sheet';
-import { Text } from '@/components/Text';
-import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import { STAMP_SRGB } from '@/lib/capture/stampColor';
-import { shotInstruction } from '@/lib/capture/protocol';
-import { C, space, stage as ink, T } from '@/theme';
+import { stage as ink } from '@/theme';
 
 export function ChartIcon() {
   return <>
@@ -80,7 +73,7 @@ export function Motion({ split, index, compact=false }: { split: boolean; index:
 // Nhìn từ trên xuống. Điện thoại ở phía cần dịch, tia ngắm luôn hướng về tâm.
 export function AngleCue({ index }: { index: number }) {
   const [x,y] = [[36,24],[10,24],[62,24],[36,10],[36,38]][index] ?? [36,24];
-  return <Svg width={100} height={64} viewBox="0 0 72 48">
+  return <Svg width="100%" height={80} viewBox="0 0 72 48">
     <Ellipse cx={36} cy={24} rx={11} ry={7} fill={ink.red}/>
     <Path d={`M${x} ${y} L36 24`} stroke={ink.guide} strokeWidth={3}/>
     <Rect x={x-6} y={y-9} width={12} height={18} rx={3} stroke={ink.text} fill={ink.surfaceHi}/>
@@ -88,35 +81,15 @@ export function AngleCue({ index }: { index: number }) {
   </Svg>;
 }
 
-export function ShotGuide({ split, current }: { split: boolean; current?: number }) {
-  const [open,setOpen] = useState(false);
-  const [step,setStep] = useState(0);
-  const preview = current === undefined;
-  const label = split ? 'Xem cách chụp từng phần' : 'Xem cách chụp toàn vết';
-  const hint = shotInstruction(split?'sections':'standard',step);
-  const copy = { color:C.text, fontSize:T.body };
-  return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={()=>{setStep(current ?? 0); setOpen(true);}}
-      style={{minHeight:48,minWidth:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs}}>
-      <Ionicons name="images-outline" color={ink.accent} size={22}/>
-      <Text style={{color:ink.accent,fontSize:T.small,flexShrink:1}}>{preview?label:'Xem hình'}</Text>
-    </Pressable>
-    {open && <Sheet visible title={split?'Chụp từng phần':'Chụp toàn vết'} onClose={()=>setOpen(false)}>
-      <View style={{flexDirection:'row',justifyContent:'space-between',flexWrap:'wrap'}}>
-        {[0,1,2,3,4].map(i=><Pressable key={i} accessibilityRole="button" accessibilityState={{selected:step===i}}
-          accessibilityLabel={`Xem hướng dẫn ảnh ${i+1}`} onPress={()=>setStep(i)}
-          style={{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center',backgroundColor:step===i?C.primary:C.primarySoft}}>
-          <Text style={{color:step===i?ink.text:C.primary,fontWeight:'700'}}>{i+1}</Text>
-        </Pressable>)}
-      </View>
-      <Motion split={split} index={step}/>
-      <Text accessibilityLiveRegion="polite" style={[copy,{fontWeight:'700'}]}>{hint.title} · {hint.detail}</Text>
-      <Text style={copy}>{split?'Dịch máy dọc theo vết thương. Hình minh họa từ trái sang phải. Từ ảnh 2, dùng “Đổi cạnh” để căn dải ảnh trước theo hướng di chuyển.':'Nhìn từ trên xuống. Di chuyển máy theo gợi ý từ vị trí chính diện. Hướng ống kính về tâm và giữ trọn bờ ở mỗi góc.'}</Text>
-      <Grip split={split} tilt={!split && step>0}/>
-      <Text style={copy}>Cầm hai tay, giữ chắc hai cạnh máy. {!split && step>0?'Nghiêng nhẹ về tâm vết thương. Hình bên phải là góc nhìn ngang.':'Giữ máy song song với vùng chụp.'} Khoảng cách gợi ý {CAPTURE_DISTANCE}.</Text>
-      <Placement split={split} index={step}/>
-      <Text style={copy}>Dán tem ngoài bờ. {split?'Bố trí tem dọc theo vết thương để mỗi khung có ít nhất 2 tem riêng biệt. Khung vàng là phần đang xem.':'Dùng đúng 1 tem cho cả 5 góc.'} Lấy đủ 4 góc và 9 ô màu của từng tem. Tránh lóa.</Text>
-      {split && step>0 && <Text style={copy}>Dải xanh là vùng chung với ảnh trước. Giữ cùng một chi tiết của vết thương trong cả hai ảnh.</Text>}
-    </Sheet>}
-  </>;
+// Sơ đồ hướng đi, không suy ra độ phủ thực tế từ số ảnh đã chụp.
+export function ScanCue({ edge, index }: { edge:number; index:number }) {
+  return <Svg width="100%" height={74} viewBox="0 0 86 86">
+    <G transform={'rotate('+edge*90+' 43 43)'}>
+      <Path d="M11 21 H75 L68 14 M75 21 L68 28" stroke={ink.marker} strokeWidth={3} fill="none"/>
+      <Ellipse cx={43} cy={48} rx={39} ry={10} fill={ink.red}/>
+      {[0,1,2,3,4].map(i=><Rect key={i} x={4+i*14} y={37} width={22} height={22}
+        rx={3} fill="none" stroke={i===index?ink.guide:ink.textSoft} strokeWidth={i===index?3:1}/>)}
+      {index>0 && <Rect x={4+index*14} y={37} width={8} height={22} fill={ink.marker} opacity={0.6}/>}
+    </G>
+  </Svg>;
 }

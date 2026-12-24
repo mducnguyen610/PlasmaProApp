@@ -300,6 +300,7 @@ export interface CaptureSet {
  * Tiếp tục đúng bệnh nhân, vết thương (hoặc vị trí vết mới) và lần khám; lưu bộ ảnh thì xóa nháp.
  */
 export interface CaptureSetDraft {
+  scanEdge?: 0 | 1 | 2 | 3;
   coverage?: {status:'full'|'partial';reason:string;captureIds:string[]};
   /** Phần nhập tay cùng vết, chờ đo lại trên ảnh thay thế. */
   retainedCriteria?: CriteriaDraft;

@@ -36,6 +36,7 @@ export type CapturedPhoto = PickedPhoto & {
 };
 
 export interface CaptureOptions {
+  scanEdge?: import('./ghostFrame').Edge;
   onCaptured: (photo: CapturedPhoto) => void | Promise<void>;
   onCapabilities?: (capabilities: DeviceCapabilities) => void;
   arViewInBuild: boolean;
@@ -56,6 +57,7 @@ export function useCaptureCamera({
   prefer,
   primaryPhoto,
   previous,
+  scanEdge,
   needTwo,
   guideIndex,
   instruction = 'Hướng camera vào vết thương',
@@ -93,7 +95,7 @@ export function useCaptureCamera({
 
   const [primary, setPrimary] = useState<{ uri: string; anchor: PoseAnchor | null } | null>(null);
   const comparePrimary = compact && !needTwo && !!guideIndex && focused && active && live;
-  const { reference, dispatch, grid } = useGhostFrame(compact && needTwo ? previous : undefined);
+  const { reference, dispatch, grid } = useGhostFrame(compact && needTwo ? previous : undefined, scanEdge);
   const guideKey = guideIndex === undefined ? undefined : `${needTwo ? 'sections' : 'standard'}:${guideIndex}`;
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';

@@ -1084,7 +1084,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <StepBar current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
           </View>}
           {dirty ? <Text testID="nhap-chua-luu" style={{color:C.amber,fontSize:T.caption}}>{pending || narrow ? 'Chưa lưu' : 'Chưa lưu thay đổi'}</Text>
-            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={savedLabel(savedAt,nowIso)}>{narrow ? 'Đã lưu' : pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
+            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={savedLabel(savedAt,nowIso)}>{narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
           {image && page && !page.groups.includes('size') && <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={()=>setPhotoOpen(true)}
             style={{width:size.touch,height:size.touch,alignItems:'center',justifyContent:'center'}}>
             <Ionicons name="images-outline" size={23} color={C.primary}/>

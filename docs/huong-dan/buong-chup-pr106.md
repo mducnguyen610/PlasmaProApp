@@ -1,11 +1,18 @@
 # Hướng dẫn tại buồng chụp 5 ảnh
 
-## Cách dùng
+## Quy trình V5
+
+1. Hoàn thành năm bài mô phỏng trên thiết bị ở lần dùng đầu tiên của mỗi bác sĩ. Không ghi ảnh trong bài tập. Nhấn dấu hỏi để học lại. Khi quay về, máy chờ bác sĩ chủ động tiếp tục.
+2. Kiểm tra mã bệnh nhân và vị trí. Chọn chụp toàn vết hay từng phần theo khả năng lấy trọn bờ trong một khung.
+3. Khi bắt đầu bộ mới, máy tự chụp sau 3 giây đủ điều kiện liên tục. Viền khung và nút chụp cùng màu. Đỏ khóa chụp, cam cần kiểm tra trước khi chụp tay, xanh sẵn sàng. Nút giữa chụp tay và tạm dừng tự động. Chọn **Tạm dừng** hoặc **Tự chụp** để điều khiển.
+4. Chạm ảnh thu nhỏ để xem hoặc thay ảnh. Quay lại khi chưa chụp để chọn cách khác. Khi có ảnh, chọn **Lưu nháp và thoát** hoặc **Bỏ bộ ảnh nháp**. Xác nhận trước khi bỏ. Khi mở lại nháp, kiểm tra hướng rồi tiếp tục chụp.
+
+## Căn máy
 
 - **Toàn vết.** Vết nhỏ dùng đúng 1 tem ngoài bờ. Giữ nguyên tem đó trong cả 5 ảnh. Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
-- **Từng phần.** Bắt đầu ở một đầu vết thương. Từ phần thứ hai, dải sát cạnh hiển thị một phần ảnh trước. Dịch máy theo hướng mũi tên. Căn một chi tiết chung rồi kiểm tra phần mới và hai tem. Chạm **Đổi cạnh** để đổi hướng. Kết thúc ở bờ cuối.
-- **Đối chiếu.** Chạm **Mờ** để tăng độ đậm, chạm **Đậm** để xem đường viền vàng, chạm **Viền** để quay lại ảnh mờ. Nhấn giữ **Ẩn ảnh** để xem cả ảnh trước. Chạm một lần để ẩn lớp đối chiếu. Nếu không dựng được viền, ứng dụng dùng ảnh mờ.
-- **Vòng ngắm.** Vòng xanh đầy cho biết khung hình ít thay đổi. Bác sĩ vẫn kiểm tra góc, độ nét, vị trí tem và vùng chung trước khi bấm chụp. Mở **Xem hình** để xem lại cách cầm máy.
+- **Từng phần.** Bắt đầu ở một đầu vết thương. Từ phần thứ hai, dải sát cạnh hiển thị một phần ảnh trước. Dịch máy theo hướng mũi tên. Căn một chi tiết chung rồi kiểm tra phần mới và hai tem. Kết thúc ở bờ cuối. Nếu sai hướng, chọn **Tạm dừng**, **Đổi hướng**, chọn hướng mới rồi nhấn **Tự chụp**.
+- **Đối chiếu.** Chọn hướng ngay sau khi chọn chụp từng phần. Dải ảnh mờ nằm ở cạnh đối diện. Sơ đồ nhỏ bên dưới là hướng dẫn theo thứ tự chụp. Kiểm tra lại độ phủ thực tế khi xem bộ ảnh.
+- **Vòng ngắm.** Vòng xanh đầy cho biết khung hình ít thay đổi. Kiểm tra góc, độ nét, vị trí tem và vùng chung. Với camera thường ở góc bổ sung, chọn **Xác nhận góc chụp** để cho phép tự chụp.
 - **Tem.** Đường bao xanh lam là vị trí dò được trên ảnh xem trước. Màu vàng nhắc kiểm tra tem sát mép, biến dạng hoặc có ô màu bất thường. Nếu thiếu tín hiệu, kiểm tra trực tiếp từng tem. Việc nhận diện trên ảnh gốc vẫn diễn ra sau khi chụp.
 
 ## Đối chiếu bốn dự án
@@ -23,6 +30,6 @@ Hệ thống tận dụng khung hình có sẵn của bộ bám. Không có lầ
 
 - Lấy mẫu lưới 24×24 ở 75% giữa khung. So sánh độ sáng giữa hai lần lấy mẫu. Cần 900 ms ít thay đổi và khoảng cách giữa hai mẫu tối đa 800 ms. Mất mẫu hoặc chuyển ảnh sẽ đặt lại tiến độ.
 - Camera có ảnh xem trước RGBA đủ lớn mới dò tem trực tiếp. Khung AR nhỏ hoặc RGB vẫn có thể dùng cho vòng ngắm. Với tem nhận diện được, loại vùng bao tem khỏi thống kê ánh sáng. Kiểm tra mép khung, độ lồi, tỷ lệ cạnh và đường chéo, sai lệch góc và độ rõ của các khe màu. Kiểm tra lại trên ảnh sau chụp, kể cả ảnh AR.
-- Dải ảnh rộng 24% cạnh khung là công cụ căn bằng mắt. Kích thước dải không phải tỷ lệ chồng lấn đã đo. Dựng viền từ bản thu nhỏ 160×160 trên thiết bị. Thuật toán tìm riêng độ dịch và phần giao giữa hai khung trên lưới 50×50. Vẫn cần đối chiếu các cặp và xác nhận độ phủ.
+- Dải ảnh rộng 24% cạnh khung là công cụ căn bằng mắt. Kích thước dải không phải tỷ lệ chồng lấn đã đo. Dùng ảnh mờ cố định để đối chiếu. Thuật toán tìm riêng độ dịch và phần giao giữa hai khung trên lưới 50×50. Vẫn cần đối chiếu các cặp và xác nhận độ phủ.
 - Ở chế độ toàn vết, lấy ảnh đầu làm mốc. Với AR cùng phiên, so sánh vị trí và hướng nhìn. Camera thường bám điểm ảnh để ước lượng dịch chuyển, xoay trong mặt ảnh và thay đổi tỷ lệ.
 - Xem [đầu ra và giới hạn thuật toán](camera-interface-pr106.md#kết-quả-xử-lý-ảnh-và-tư-thế). Trước khi dùng làm tiêu chuẩn chấp nhận ảnh cần đánh giá với tem in, điện thoại thật, các điều kiện sáng và bề mặt khác nhau.

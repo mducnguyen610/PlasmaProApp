@@ -1,70 +1,87 @@
-// CHROME=... node scripts/kiem-thu-bo-cuc-chup.cjs <web URL> <camera.y4m> <output>
+// CHROME=... node scripts/kiem-thu-bo-cuc-chup.cjs <web URL> <camera 1 tem.y4m> <output>
+// Chạy lại với DARK=1 và video tối hoặc DENIED=1 để kiểm tra khóa chụp và quyền.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [base,media,out] = process.argv.slice(2);
 (async()=>{
-  const browser = await chromium.launch({executablePath:process.env.CHROME,args:[
-    '--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+media,
+  const denied=!!process.env.DENIED, dark=!!process.env.DARK;
+  const browser=await chromium.launch({executablePath:process.env.CHROME,args:[
+    ...(denied?[]:['--use-fake-ui-for-media-stream']),
+    '--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+media,
   ]});
-  const page = await browser.newPage({viewport:{width:320,height:568},permissions:['camera']});
+  const page=await browser.newPage({viewport:{width:390,height:844},permissions:denied?[]:['camera']});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.setDefaultTimeout(15000);
-  const id = s=>page.getByTestId(s).last();
-  const btn = name=>page.getByRole('button',{name,exact:true}).last();
-  const snap = name=>page.screenshot({path:out+'/'+name+'.png'});
-  const click = async locator=>{await locator.click();await page.waitForTimeout(400)};
-  const go = async path=>{await page.goto(base+path);await page.waitForTimeout(1200)};
-  const open = async name=>{
-    await go('/guided-capture?woundId=w-1');
-    await click(btn(name));
-    await id('tu-chup').waitFor();
+  page.setDefaultTimeout(20000);
+  const id=s=>page.getByTestId(s).last();
+  const btn=name=>page.getByRole('button',{name,exact:true}).last();
+  const snap=name=>page.screenshot({path:out+'/'+name+'.png'});
+  const click=async locator=>{await locator.click();await page.waitForTimeout(420)};
+  const go=async path=>{await page.goto(base+path);await page.waitForTimeout(1000)};
+  const signal=async(label,rgb,disabled)=>{
+    await page.waitForFunction(([title,color,disabled])=>{
+      const frame=document.querySelector('[data-testid="tin-hieu-chup"]');
+      const shutter=document.querySelector('[data-testid="nut-chup-bo"]');
+      return frame?.getAttribute('aria-label')?.startsWith(title) && shutter &&
+        (shutter.getAttribute('aria-disabled')==='true')===disabled &&
+        [shutter,frame].every(el=>getComputedStyle(el).borderTopColor===color);
+    },[label,rgb,disabled]);
   };
-  const key='plasmapro.capture.layout.v1';
-  const pref=async(expert)=>{
-    await page.waitForFunction(([key,expert])=>{
-      const value=JSON.parse(localStorage.getItem(key));
-      return value?.hand===undefined && value.expert===expert;
-    },[key,expert]);
-  };
-  const practice=async(name)=>{
-    await id('tap-chup').waitFor();
-    for(let i=1;i<=5;i++){
-      assert.match(await id('tap-chup').innerText(),new RegExp(i+'/5'));
-      if (i===2) await snap(name);
-      if (i<5) await click(id('tap-anh-tiep'));
-    }
-    await click(id('dong-huong-dan-thao-tac'));
-    assert.equal(await page.getByTestId('o-anh-1').count(),0);
-  };
-  try {
+  try{
     await go('/');
     await require('./chon-vai-tro.cjs')(page,'bacsi');
-    await page.evaluate(key=>localStorage.setItem(key,'{bad'),key);
-    await open('Chụp toàn vết');
-    await practice('whole');
-    await click(btn('Chuyển sang chụp từng phần'));
-    await practice('sections');
-    await click(id('menu-bo-anh'));
-    assert.equal(await page.getByText('Vị trí nút chụp').count(),0);
-    await click(id('chup-thu-gon'));
-    await pref(true);
-    await snap('settings');
+    await page.evaluate(()=>{
+      localStorage.setItem('plasmapro.capture.layout.v1',JSON.stringify({expert:true,hand:'left'}));
+      localStorage.setItem('plasmapro.capture.guidance.v1','off');
+    });
+    await go('/guided-capture?woundId=w-1');
+    await require('./hoc-chup.cjs')(page);
+    await btn('Chụp toàn vết').waitFor();
+    await page.reload();
+    await click(btn('Chụp toàn vết'));
+    if(denied) {
+      await id('cap-quyen-camera').waitFor();
+      await snap('permission');
+      await click(btn('Cấp quyền'));
+      await page.waitForTimeout(1200);
+      assert.equal(await id('tin-hieu-chup').count(),0);
+      assert.equal(await id('o-anh-1').count(),0);
+      await snap('denied');
+      console.log('PASS camera permission'); return;
+    }
+    await btn('Tạm dừng tự chụp').waitFor();
+    for(const old of ['Tự chụp cả bộ','Tự chụp 3s','Chi tiết','Tùy chọn bộ ảnh','Chuyển sang chụp từng phần'])
+      assert.equal(await btn(old).count(),0);
+    if(dark) {
+      await page.waitForTimeout(4000);
+      await signal('Đỏ','rgb(255, 154, 165)',true);
+      assert.equal(await id('o-anh-1').count(),0);
+      await snap('red');
+      await page.setViewportSize({width:320,height:568});
+      await page.waitForTimeout(700); await snap('red320');
+      console.log('PASS red locked'); return;
+    }
+    await signal('Xanh','rgb(122, 214, 166)',false);
+    await snap('green');
+    await click(id('hoc-lai'));
+    await id('hoc-chup-0').waitFor();
+    await page.waitForTimeout(3300); await snap('replay');
+    assert.equal(await page.locator('video').count(),0);
     await click(btn('Đóng'));
-    await open('Chụp toàn vết');
-    await page.waitForTimeout(700);
-    assert.equal(await page.getByTestId('hop-minh-hoa').count(),0);
-    assert.equal(await page.getByRole('button',{name:'Xem cách chụp toàn vết',exact:true}).count(),0);
-    await click(btn('Chi tiết'));
-    await btn('Xem cách chụp toàn vết').waitFor();
-    await click(btn('Thu gọn'));
+    await btn('Tiếp tục tự chụp').waitFor();
+    await page.waitForTimeout(3500);
+    assert.equal(await id('o-anh-1').count(),0);
+    await snap('paused');
     for(const hand of ['left','right','center']){
-      // Old device preferences must never move the shutter.
-      await page.evaluate(([key,hand])=>localStorage.setItem(key,JSON.stringify({expert:true,hand})),[key,hand]);
-      await open('Chụp toàn vết');
-      for (const width of [320,360,390,430]){
-        const height=width===320?568:844;
+      await page.evaluate(hand=>localStorage.setItem('plasmapro.capture.layout.v1',JSON.stringify({expert:true,hand})),hand);
+      await page.reload();
+      await click(btn('Chụp toàn vết'));
+      await click(btn('Tạm dừng tự chụp'));
+      await signal('Xanh','rgb(122, 214, 166)',false);
+      for(const width of [320,360,390,430]){
+        const height=width===320?568:width===360?800:width===390?844:932;
         await page.setViewportSize({width,height});
+        await page.waitForTimeout(250);
         for(const scale of [1,1.15,1.3]){
           await page.evaluate(scale=>{
             for(const el of document.querySelectorAll('div[dir="auto"]')){
@@ -72,27 +89,24 @@ const [base,media,out] = process.argv.slice(2);
               el.style.fontSize=(scale*el.dataset.original)+'px';
             }
           },scale);
-          await page.waitForTimeout(250);
-          const b=await id('nut-chup-bo').boundingBox(), t=await id('tu-chup').boundingBox();
+          await page.waitForTimeout(300);
+          const [b,t,cam,head,foot,hint]=await Promise.all(['nut-chup-bo','tu-chup','khung-camera','khung-tieu-de','screen-footer','huong-dan-chup'].map(k=>id(k).boundingBox()));
           assert.ok(b && t && b.x>=0 && t.x>=0 && Math.max(t.x+t.width,b.x+b.width)<=width+1);
-          assert.ok(Math.max(b.y+b.height,t.y+t.height)<=height+1);
-          assert.ok(b.x+b.width<=t.x || t.x+t.width<=b.x);
-          const x=(b.x+b.width/2)/width;
-          assert.ok(Math.abs(x-.5)<.005,JSON.stringify({width,hand,x}));
-          if (width===320 && scale===1) await snap(hand);
+          assert.ok(Math.max(b.y+b.height,t.y+t.height)<=height+1 && b.x+b.width<=t.x);
+          assert.ok(Math.abs((b.x+b.width/2)/width-.5)<.005);
+          assert.ok(cam.y>=head.y+head.height-1 && cam.y+cam.height<=foot.y+1 && hint.y+hint.height<=foot.y+1,JSON.stringify({width,scale,cam,head,foot,hint}));
+          if(hand==='left' && scale!==1.15) await snap('screen'+width+'-'+scale);
         }
       }
     }
-    await click(id('menu-bo-anh'));
-    await click(id('chup-thu-gon'));
-    await pref(false);
-    await click(id('xem-lai-thao-tac'));
-    await id('tap-chup').waitFor();
+    await click(id('nut-chup-bo'));
+    await id('o-anh-1').waitFor();
+    await signal('Cam','rgb(245, 199, 126)',false);
+    await snap('amber');
     assert.deepEqual(errors,[]);
-    console.log('PASS practice, replay, persistence, 36 shutter layouts');
-  } catch(e) {
+    console.log('PASS 36 layouts, green and amber, replay, persistence');
+  }catch(e){
     await snap('error');
-    console.error(errors, (await page.locator('body').innerText()).slice(-500));
-    throw e;
-  } finally { await browser.close(); }
+    console.error(errors,(await page.locator('body').innerText()).slice(-500));throw e;
+  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -2,7 +2,7 @@ import { decode } from 'jpeg-js';
 import { useEffect, useReducer, useState } from 'react';
 import { base64ToBytes } from './grabFrame';
 import { outlinePath } from './liveGuidance';
-import { bandGeometry, edgeLabels, ghostReducer, initialGhost, layerLabels, luminanceGrid } from './ghostFrame';
+import { type Edge, bandGeometry, edgeLabels, ghostReducer, initialGhost, layerLabels, luminanceGrid } from './ghostFrame';
 import { smallJpeg } from './smallJpeg';
 
 type Reference = { uri: string; grid: Uint8Array | null; path: string };
@@ -31,11 +31,12 @@ export function usePhotoReference(previous?: string, withOutline = false) {
   return result && result.uri === previous ? result : null;
 }
 
-export function useGhostFrame(previous?: string) {
-  const [state, dispatch] = useReducer(ghostReducer, initialGhost);
+export function useGhostFrame(previous?: string, fixedEdge?: Edge) {
+  const [manual, dispatch] = useReducer(ghostReducer, initialGhost);
+  const state = fixedEdge == null ? manual : { ...initialGhost, edge:fixedEdge };
   const visible = !!previous && state.visible;
   const holding = visible && state.holding;
-  const ref = usePhotoReference(previous, true);
+  const ref = usePhotoReference(previous, fixedEdge == null);
   const status = !previous
     ? 'unavailable'
     : !visible

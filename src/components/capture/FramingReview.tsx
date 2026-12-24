@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
-import Svg, { G, Circle, Ellipse, Polygon, Text as NumberLabel } from 'react-native-svg';
+import Svg, { G, Circle, Polygon, Text as NumberLabel } from 'react-native-svg';
 import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
 import { ZoomSurface } from './PhotoSet';
 import { stampCrop, type StampReading } from '@/lib/capture/colorGrid';
@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { readColorStamps } from '@/lib/capture/readStamp';
 import { fitSamples } from '@/lib/capture/stampColor';
-import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
+
 import type { CaptureShot } from '@/lib/types';
 import { distinct, quickFrame } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
@@ -17,35 +17,15 @@ import type { Point } from '@/lib/photoMarks';
 import { type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
-import { useExpertCapture } from './Spotlight';
-import { ChartIcon, Placement, ShotGuide } from './ShotGuide';
+
+import { Placement } from './ShotGuide';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
-  const expert = useExpertCapture();
+
   const small = useWindowDimensions().height<680;
-  const [guide, setGuide] = useState(false);
   return <>
     <ScrollView contentContainerStyle={{gap:small?space.xs:space.m,paddingBottom:space.m}}>
-      <SectionTitle>Chọn cách chụp 5 ảnh</SectionTitle>
-      <Muted>Dán tem ngoài bờ vết thương. Giữ rõ 9 ô màu và viền trắng.</Muted>
-      <Button label={guide?'Thu gọn hướng dẫn':small?'Xem hướng dẫn':'Xem cách dán tem'} icon={guide?'chevron-up':'help-circle-outline'} variant="ghost" onPress={()=>setGuide(!guide)} />
-      {guide && <>
-      <Muted>Gợi ý {CAPTURE_DISTANCE}. Giữ trọn bốn góc, tránh bóng và lóa.</Muted>
-      <View style={{gap:space.s}}>
-        <View style={{flexDirection:'row',gap:space.xs}}>
-          {['Đủ 4 góc','Bị che','Nghiêng','Lóa'].map((label,i) => <View key={label} style={{flex:1,alignItems:'center'}}>
-            <Svg width={48} height={48} viewBox="0 0 48 48">
-              <G transform={i===2?'translate(12 13) skewX(-18) scale(1 0.68)':'translate(9 9)'}><ChartIcon /></G>
-              {i===1 && <Circle cx={39} cy={38} r={15} fill={stage.red}/>}
-              {i===3 && <Ellipse cx={26} cy={23} rx={9} ry={19} fill={stage.text} opacity={0.92}/>}
-            </Svg>
-            <Ionicons name={i===0?'checkmark-circle':'close-circle'} size={18} color={i===0?stage.accent:stage.amber}/>
-            <Text style={{color:stage.text,fontSize:T.small,textAlign:'center'}}>{label}</Text>
-          </View>)}
-        </View>
-
-      </View>
-      </>}
+      <SectionTitle>Có thể chụp trọn vết trong một ảnh không?</SectionTitle>
       {(['standard','sections'] as const).map(m => {
         const split = m === 'sections';
         const label = split ? 'Chụp từng phần' : 'Chụp toàn vết';
@@ -57,10 +37,10 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Ionicons name="camera-outline" color={stage.accent} size={22}/>
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
-            {(!expert || guide) && <Placement small={!guide} split={split} index={split?1:0}/>}
-            <Muted>{split?'Vết dài hoặc rộng. Mỗi phần rõ ít nhất 2 tem.':'Vết nhỏ. Giữ trọn bờ và cùng 1 tem ở cả 5 góc.'}</Muted>
+            <Placement small={small} split={split} index={split?1:0}/>
+            <Muted>{split?'Không. Chụp 5 phần, mỗi ảnh ít nhất 2 tem.':'Có. Giữ trọn bờ và cùng 1 tem ở cả 5 góc.'}</Muted>
           </Pressable>
-          {((!expert && !small) || guide) && <ShotGuide split={split}/>}
+
         </View>;
       })}
     </ScrollView>
