@@ -17,9 +17,11 @@ import type { Point } from '@/lib/photoMarks';
 import { type Quad } from '@/lib/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
+import { useExpertCapture } from './Spotlight';
 import { ChartIcon, Placement, ShotGuide } from './ShotGuide';
 
 export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
+  const expert = useExpertCapture();
   const [guide, setGuide] = useState(false);
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
@@ -55,9 +57,9 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
             {guide && <Placement split={split} index={0}/>}
-            <Muted>{split?'Vết quá dài. Chụp 5 phần có vùng chung, mỗi phần rõ 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
+            <Muted>{split?'Không lấy trọn bờ. Chụp 5 phần có vùng chung, mỗi phần rõ ít nhất 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
           </Pressable>
-          <ShotGuide split={split}/>
+          {(!expert || guide) && <ShotGuide split={split}/>}
         </View>;
       })}
     </ScrollView>

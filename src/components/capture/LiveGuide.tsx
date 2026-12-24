@@ -87,7 +87,7 @@ export function LiveGuide({
           .join('. ') || 'Tâm ngắm'
       }
     >
-      <Svg testID="lop-huong-dan" width={side} height={side}>
+      <Svg testID="luoi-can-khung" width={side} height={side}>
         {preview?.markers.map(({ corners, valid, issues }, i) => {
           const review = !valid || issues.length > 0;
           const color = review ? stage.amber : stage.marker;

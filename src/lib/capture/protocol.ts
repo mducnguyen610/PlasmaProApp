@@ -12,7 +12,7 @@ export function shotInstruction(mode: Framing['mode'], index: number) {
     'Từ phía trên khung, hướng vào tâm', 'Từ phía dưới khung, hướng vào tâm',
   ][index] };
   const part = ['Lấy bờ đầu', 'Dịch máy, giữ vùng chung', 'Tiếp tục giữ vùng chung', 'Chụp tiếp, giữ vùng chung', 'Lấy bờ cuối và vùng chung'][index];
-  return { title: `Phần ${index + 1}/5`, detail: `${part} · 2 tem` };
+  return { title: `Phần ${index + 1}/5`, detail: `${part} · Ít nhất 2 tem` };
 }
 
 export function distinct(a: Point[], b: Point[]) {
