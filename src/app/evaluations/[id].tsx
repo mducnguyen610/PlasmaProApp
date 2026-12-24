@@ -136,7 +136,7 @@ export default function EvaluationDetail() {
           {pair && <Button variant="secondary" label="So sánh hai bộ ảnh" onPress={()=>router.push({pathname:'/compare/[woundId]',params:{woundId:w.id,kieu:'lan-kham',...pair}})}/>}
         </Card>
         <Card>
-          <SectionTitle>Diện tích theo lần ghi nhận (cm²)</SectionTitle>
+          <SectionTitle>Diễn biến diện tích (cm²)</SectionTitle>
           <VisitAreaChart visits={history} selectedKey={current.key} patientId={p.id}/>
           <Muted>Chỉ hiển thị số đo đã xác nhận. Mức thay đổi diện tích không thay thế nhận định của bác sĩ.</Muted>
         </Card>
