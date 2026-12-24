@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const [base,media,out] = process.argv.slice(2);
 // SECTIONS=1 chụp 5 phần. MANUAL=1 có thêm số đo độc lập toàn vết.
 const sections = !!process.env.SECTIONS;
+// EXTRA_STAMP=1 kiểm tra bộ 5 ảnh toàn vết có 2 tem.
+const expectedStamps = Number(process.env.STAMP_COUNT || (sections || process.env.EXTRA_STAMP ? 2 : 1));
 const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
 
 (async () => {
@@ -91,23 +93,22 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    await p.getByTestId('nut-chup-bo').waitFor();
    for (const id of ['ten-buoc','huong-dan-chup','ngu-canh-chup','dai-anh']) await p.getByTestId(id).last().waitFor();
    assert.equal(await p.getByTestId('huong-dan-chup').last().evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
-   // EXTRA_STAMP=1 dùng camera có hai tem ở chế độ toàn vết.
-   if (process.env.EXTRA_STAMP && !sections) {
-     await p.getByText('Chỉ giữ 1 tem trong khung',{exact:true}).first().waitFor();
-     await shot('extra');
+   if (process.env.MISSING_STAMP && sections) {
+     await p.getByText('Đưa thêm tem vào khung',{exact:true}).first().waitFor();
      await p.waitForTimeout(3800);
      assert.equal(await p.getByTestId('o-anh-1').count(),0);
-     await p.getByTestId('tu-chup').click();
+     await shot('missing');
      await p.getByTestId('nut-chup-bo').click();
-     await p.getByTestId('ket-qua-anh').filter({hasText:'đúng 1 tem'}).waitFor();
+     await p.getByTestId('chon-vung-tem').waitFor();
+     assert.match(await p.locator('body').innerText(),/Đã tìm thấy 1\/2 tem/);
      assert.equal(await p.getByTestId('o-anh-1').count(),0);
-     await shot('rejected');
-     console.log('PASS chặn ảnh toàn vết thừa tem khi chụp tự động và thủ công');
+     await shot('retry');
+     console.log('PASS không nhận phần thiếu tem khi chụp tự động và chụp tay');
      return;
    }
    if (!process.env.AUTO && !process.env.SERIES) await btn('Tạm dừng tự chụp').click();
    if(process.env.COLOR) {
-     await p.getByTestId('tem-xem-truoc').filter({hasText:sections?'Thấy 2 tem':'Thấy 1 tem'}).waitFor();
+     await p.getByTestId('tem-xem-truoc').filter({hasText:`Thấy ${expectedStamps} tem`}).waitFor();
    }
    await shot('camera');
    for(let i=1;i<=5;i++) {
@@ -272,7 +273,10 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      if(!await p.getByTestId('ve-vien-moi').count()) await click(await btn('Chỉnh đường viền').count()?'Chỉnh đường viền':'Khoanh thủ công');
      await draw(.21); await shot('draw'); await click('Lưu đường viền');
    }
-   assert.equal(await p.getByText(/Chênh lệch hai tem|Tem đối chiếu/).count(),0);
+   const comparison=p.getByTestId('doi-chieu-tem').last();
+   await comparison.waitFor();
+   if (expectedStamps===1) assert.doesNotMatch(await comparison.innerText(),/Chênh lệch|Tem đối chiếu/);
+   else assert.match(await comparison.innerText(),expectedStamps===2?/Chênh lệch hai tem/:/Chênh lệch lớn nhất với tem chính/);
    if(process.env.DIRECT) await click('Xác nhận diện tích');
    else {
    await shot('estimate'); await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await info(); await shot('area');
@@ -556,13 +560,13 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    if (process.env.COLOR) for (const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
      const color=im.capture.framing.color;
      assert.equal(color.status,'estimated');
-     assert.equal(color.samples.length,sections ? 2 : 1);
+     assert.equal(color.samples.length,expectedStamps);
      assert.equal(color.validated,false);
    }
    for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
      assert.equal(im.capture.framing.mode,sections?'sections':'standard');
      const {stamps,readings}=im.capture.framing;
-     assert.equal(stamps.length,sections?2:1);
+     assert.equal(stamps.length,expectedStamps);
      assert.equal(readings.length,stamps.length);
      readings.forEach((r,i)=>{
        assert.equal(r.method,process.env.ASSIST && sections && i===1?'assisted':'automatic');
@@ -600,7 +604,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.equal(data.evaluations.find(e=>e.id===set.assessmentId).areaCm2??null,independent);
      for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
        assert.equal(im.frameFit,'beyond');assert.equal(im.capture.framing.whole,false);
-       assert.equal(im.capture.framing.stamps.length,2);
+       assert.equal(im.capture.framing.stamps.length,expectedStamps);
        assert.ok(!im.stampReview && !im.stampEstimate && !im.label?.outline);
        assert.equal(im.areaCm2,null);assert.equal(im.capture.automaticMeasurement.areaCm2,null);
      }
@@ -612,7 +616,8 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    } else {
    assert.equal(rep.stampReview.accepted,!process.env.MANUAL);
    if(!process.env.DIRECT) assert.ok(rep.stampReview.distanceCm>0);
-   assert.equal(rep.stampReview.secondaryCm2.length,0);
+   assert.equal(rep.stampReview.secondaryCm2.length,expectedStamps-1);
+   if (!process.env.MANUAL) assert.ok(rep.stampReview.secondaryCm2.every(area=>area>0));
    assert.equal(rep.capture.manualReference.areaCm2,process.env.MANUAL?12.5:null);
    if(process.env.NO_TISSUE || process.env.PRIMARY) assert.equal(rep.capture.tissueUnavailableReason,'Ranh giới mô không rõ');
    else assert.equal(rep.tissue.regions.length,1);

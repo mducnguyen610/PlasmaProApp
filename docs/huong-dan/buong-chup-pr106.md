@@ -9,7 +9,7 @@
 
 ## Căn máy
 
-- **Toàn vết.** Vết nhỏ dùng đúng 1 tem ngoài bờ. Giữ nguyên tem đó trong cả 5 ảnh. Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
+- **Toàn vết.** Vết nhỏ cần ít nhất 1 tem ngoài bờ trong mỗi ảnh. Giữ các tem cố định. Dùng tem chính để quy đổi diện tích và các tem còn lại để đối chiếu. Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
 - **Từng phần.** Bắt đầu ở một đầu vết thương. Từ phần thứ hai, dải sát cạnh hiển thị một phần ảnh trước. Dịch máy theo hướng mũi tên. Căn một chi tiết chung rồi kiểm tra phần mới và hai tem. Kết thúc ở bờ cuối. Nếu sai hướng, chọn **Tạm dừng**, **Đổi hướng**, chọn hướng mới rồi nhấn **Tự chụp**.
 - **Đối chiếu.** Chọn hướng ngay sau khi chọn chụp từng phần. Dải ảnh mờ nằm ở cạnh đối diện. Sơ đồ nhỏ bên dưới là hướng dẫn theo thứ tự chụp. Kiểm tra lại độ phủ thực tế khi xem bộ ảnh.
 - **Vòng ngắm.** Vòng xanh đầy cho biết khung hình ít thay đổi. Kiểm tra góc, độ nét, vị trí tem và vùng chung. Với camera thường ở góc bổ sung, chọn **Xác nhận góc chụp** để cho phép tự chụp.

@@ -61,7 +61,7 @@ export function CaptureTraining({ replay, close, done }: { replay:boolean; close
       <Text accessibilityRole="header" style={{...copy,fontSize:T.titleM,fontWeight:'700'}}>{titles[page]}</Text>
       {page===0 && <>
         <Placement split={false} index={0}/>
-        <Text style={copy}>Chụp toàn vết dùng đúng 1 tem cố định ở cả 5 góc. Giữ rõ viền trắng, 4 góc và 9 ô màu.</Text>
+        <Text style={copy}>Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Giữ nguyên vị trí các tem. Giữ rõ viền trắng, 4 góc và 9 ô màu.</Text>
         <Placement split index={1}/>
         <Text style={copy}>Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh. Dán dọc theo vết thương, tránh che bờ.</Text>
       </>}
@@ -74,8 +74,8 @@ export function CaptureTraining({ replay, close, done }: { replay:boolean; close
       {practice && <>
         {split?<Placement split index={step}/>:<Motion split={false} index={step}/>}
         <Text accessibilityLiveRegion="polite" style={{...copy,fontWeight:'700'}}>{whole?'Ảnh '+(step+1)+'/5 · ':''}{hint.title}</Text>
-        <Text style={copy}>{split ? (step===0?'Lấy trọn bờ đầu và ít nhất 2 tem.':step===4?'Giữ vùng chung và lấy trọn bờ cuối.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
-          step===0?'Chụp chính diện, lấy trọn bờ và 1 tem.':'Dịch máy đến ô vàng, hướng vào tâm. Tự kiểm tra rồi xác nhận góc nếu máy yêu cầu.'}</Text>
+        <Text style={copy}>{split ? (step===0?'Lấy trọn bờ đầu và đủ tem.':step===4?'Giữ vùng chung và lấy trọn bờ cuối.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
+          step===0?'Chụp chính diện, lấy trọn bờ và đủ tem.':'Dịch máy đến ô vàng, hướng vào tâm. Tự kiểm tra rồi xác nhận góc nếu máy yêu cầu.'}</Text>
         <Grip compact split={split} tilt={whole && step>0}/>
         {split && <Text style={{color:stage.textSoft}}>Ví dụ đi từ trái sang phải. Chọn hướng theo vết thương khi chụp thật.</Text>}
       </>}

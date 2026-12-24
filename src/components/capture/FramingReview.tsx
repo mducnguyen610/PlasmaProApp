@@ -38,7 +38,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
             <Placement small={small} split={split} index={split?1:0}/>
-            <Muted>{split?'Không. Chụp 5 phần, mỗi ảnh ít nhất 2 tem.':'Có. Giữ trọn bờ và cùng 1 tem ở cả 5 góc.'}</Muted>
+            <Muted>{split?'Không. Chụp 5 phần, mỗi ảnh ít nhất 2 tem.':'Có. Giữ trọn bờ và ít nhất 1 tem ở mỗi góc.'}</Muted>
           </Pressable>
 
         </View>;
@@ -79,9 +79,8 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
       }
       const readings=[...known,...fresh];
       if(mode==='sections' && readings.length===1) { keep(readings); return; }
-      if(mode!=='sections' && readings.length>1) { setError('Đưa riêng 1 tem vào khung rồi thử lại.'); return; }
       const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners));
-      if(!frame) { setError('Chọn riêng một tem rõ đủ bốn góc hoặc chụp lại.');return; }
+      if(!frame) { setError('Kiểm tra đủ bốn góc của từng tem hoặc chụp lại.');return; }
       accept({...frame,readings,color:fitSamples(readings)});
     } catch { if(active.current) setError('Không đọc được ảnh. Thử lại hoặc chụp lại.'); }
     finally { lock.current=false; if(active.current) setReading(false); }

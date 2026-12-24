@@ -49,12 +49,10 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (g.correction) return attention(g.correction);
 
   if (stamps.missing) {
-    return attention(stamps.count === 0 ? 'Đưa tem vào khung' : 'Lấy đủ cả hai tem',
+    return attention(stamps.count === 0 ? 'Đưa tem vào khung' : 'Đưa thêm tem vào khung',
       stamps.count === 0 ? 'Chưa thấy tem' : 'Chưa thấy tem thứ hai');
   }
   if (stamps.status === 'review') {
-    if (stamps.required === 1 && (stamps.count ?? 0) > 1)
-      return attention('Chỉ giữ 1 tem trong khung', stamps.label);
     const markers = stamps.overlay?.markers;
     const code = (Object.keys(markerAdvice) as MarkerCode[]).find(k => markers?.some(m => m.issues.includes(k)));
     return code ? attention(markerAdvice[code], markerProblem[code]) : attention('Kiểm tra lại tem', 'Tem chưa rõ');
@@ -90,5 +88,5 @@ export function cameraPrompt(c: CaptureController): Prompt {
 export function stampText({ label, count, required }: CameraGuidance['stamps']) {
   if (count === null) return `Chưa có dữ liệu tem`;
   if (count === 0) return `0/${required} tem`;
-  return `${label} · cần ${required === 1 ? '1' : '≥2'}`;
+  return `${label} · cần ${'≥' + required}`;
 }

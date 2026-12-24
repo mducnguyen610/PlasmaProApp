@@ -17,7 +17,7 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 1. Quét mã thử nghiệm hoặc chọn hồ sơ đã lưu. Khi tạo hồ sơ bằng mã, ghi tuổi tại ngày ghi nhận và giới tính.
 2. Chọn vết thương hoặc tìm vị trí mới bằng từ khóa, ví dụ “got trai”. Ghi nguyên nhân, mức xác nhận và thời điểm xuất hiện.
 3. Chọn có chụp trọn vết thương trong một ảnh được không. Dán tem 15 × 15 mm và chụp trực tiếp đúng 5 ảnh.
-   * **Có**. Chụp 5 góc, mỗi ảnh thấy toàn bộ bờ và cùng 1 tem duy nhất.
+   * **Có**. Chụp 5 góc, mỗi ảnh thấy toàn bộ bờ và ít nhất 1 tem.
    * **Không**. Chụp 5 phần liên tiếp, mỗi ảnh thấy ít nhất 2 tem riêng biệt. Phần sau phải có vùng chung với phần trước. Xem lại và xác nhận cả bộ phủ đủ vết thương.
 4. Chọn ảnh đại diện và kiểm tra các khung vàng rồi xác nhận cùng lúc. Nếu chụp từng phần, chỉ nhập diện tích toàn vết khi có số đo độc lập. Nếu chưa có, chọn “Chưa có số đo” để phiếu ghi nhận “Không thể đo”. Chuyển đến bước 8, đánh giá mô trên phiếu. Không cộng diện tích các phần.
 5. Với ảnh toàn vết, kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.

@@ -391,9 +391,13 @@ assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 } }), true), t
 assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 }, index: 2 }), true), false);
 const two = stampPreview([marker, [[.05,.1],[.2,.1],[.2,.25],[.05,.25]]], [false,false], 1100);
 const extraStamp = derive({mode:'standard', index:0, preview:two});
-assert.equal(extraStamp.stamps.status,'review');
-assert.match(extraStamp.warning ?? '',/1 tem/);
-assert.equal(aligned(extraStamp,false),false);
+assert.equal(extraStamp.stamps.status,'detected');
+assert.ok(!extraStamp.warning);
+assert.equal(aligned(extraStamp,false),true);
+assert.equal(aligned(derive({index:0,preview:stampPreview([],[],1100)}),false),false);
+assert.equal(aligned(derive({mode:'sections',index:0,preview}),false),false);
+const three = stampPreview([...two.markers.map(m=>m.corners), [[.7,.7],[.85,.7],[.85,.85],[.7,.85]]], [false,false,false], 1100);
+assert.equal(aligned(derive({ ...section, preview:three }),false),true);
 assert.equal(aligned(derive({ ...section, preview: two }), false), true);
 assert.equal(aligned(derive({ ...section, preview: two, referenceGrid: null }), false), false);
 assert.equal(aligned(derive(section), false), false);
