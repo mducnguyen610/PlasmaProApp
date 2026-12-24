@@ -8,11 +8,12 @@ import { router, useIsFocused } from 'expo-router';
 import { Linking, Platform, Pressable, View } from 'react-native';
 import { useRef, useState, type ReactNode } from 'react';
 
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, FilterSheet, type FilterDef } from '@/components/Filters';
 import type { MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Choices, Button, LookupRow, Empty, Header, Muted, Screen } from '@/components/ui';
+import { Button, LookupRow, Empty, Header, Muted, Screen } from '@/components/ui';
 import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@/lib/deviceState';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
@@ -94,7 +95,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
     <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder="Tìm mã" value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
-    {!admin && <Choices value={filter === 'all' ? assignment : filter} options={[
+    {me?.role === 'doctor' && <DoctorQuickTabs value={filter === 'all' ? assignment : filter} options={[
       {value:'all',label:'Tất cả'},{value:'assigned',label:'Đã giao'},{value:'free',label:'Chưa giao'},{value:'fault',label:'Báo lỗi'}]}
       onChange={v=>{setAssignment(v==='fault'?'all':v);setFilter(v==='fault'?'fault':'all');}} />}
     {admin && faults > 0 && <Pressable accessibilityRole="button" onPress={() => show('fault')}

@@ -11,8 +11,9 @@ import { HistoryPhotoTile, photoDay } from '@/components/history';
 import { Text } from '@/components/Text';
 import { TabActions } from '@/components/TabActions';
 import { Sheet } from '@/components/Sheet';
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Segmented, Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
+import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
 import { DATA_STATUS_LABEL, dataStatus, datasetCounts, VERIFICATION_LABEL, type DataStatus } from '@/lib/captureRecord';
 import { CAUSE_GROUPS } from '@/lib/clinicalCatalog';
 import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
@@ -184,7 +185,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
       onClear={() => { setExact(''); setF(x => ({ ...x, wound: 'all', visit: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
       filterLabel={countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh'} filtered={countActive > 0} onFilter={() => setSheet(true)} />
-    <Segmented value={individual?'images':'sets'} options={[{value:'sets',label:'Theo bộ ảnh'},{value:'images',label:'Từng ảnh'}]} onChange={v=>setIndividual(v==='images')}/>
+    <DoctorQuickTabs value={individual?'images':'sets'} options={[{value:'sets',label:'Theo bộ ảnh'},{value:'images',label:'Từng ảnh'}]} onChange={v=>setIndividual(v==='images')}/>
     <ActiveFilters defs={defs} values={shown} onClear={k => setF(x => ({ ...x, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] }))} />
     <Sheet visible={overview} title="Tổng quan dữ liệu" onClose={close} testID="tong-quan-du-lieu-chi-tiet">
         <Muted>Số liệu bao gồm tất cả ảnh của các bệnh nhân do bác sĩ phụ trách, kể cả ảnh ngoài bộ lọc đang chọn.</Muted>

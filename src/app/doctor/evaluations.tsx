@@ -5,10 +5,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { LookupRow, Empty, Header, Screen, Segmented } from '@/components/ui';
+import { LookupRow, Empty, Header, Screen } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { localDay } from '@/lib/course';
@@ -103,7 +104,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       onClear={() => { setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
-    <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs.map(t=>({...t,label:t.label+' ('+totals.filter(r=>t.value==='done' ? r.state==='done' : r.state!=='done' && (filters.status==='all' || r.state===filters.status)).length+')'}))} />
+    <DoctorQuickTabs value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs.map(t=>({...t,label:t.label+' ('+totals.filter(r=>t.value==='done' ? r.state==='done' : r.state!=='done' && (filters.status==='all' || r.state===filters.status)).length+')'}))} />
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>

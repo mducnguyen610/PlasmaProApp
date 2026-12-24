@@ -7,11 +7,12 @@ import { BackHandler, View } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { doctorInProgress } from '@/lib/inProgress';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { localDay } from '@/lib/course';
-import { Button, Choices, Empty, Header, Muted, Screen } from '@/components/ui';
+import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { paginate } from '@/lib/patientIdentity';
 import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
@@ -107,7 +108,7 @@ export default function PatientList() {
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
         filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
-      <Choices value={quick} options={[{value:'all',label:'Tất cả'}, {value:'revisit',label:'Tái khám'}, {value:'unfinished',label:'Chưa xong'}, {value:'report',label:'Có báo cáo'}]}
+      <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'}, {value:'revisit',label:'Tái khám'}, {value:'unfinished',label:'Chưa xong'}, {value:'report',label:'Có báo cáo'}]}
         onChange={v => {setQuick(v);setPage(1);}} />
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
