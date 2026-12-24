@@ -7,7 +7,7 @@
 | UX03 | Bộ chọn; formatter giả định chuỗi | Fixture luôn đủ location | T03 | Fault injection FAIL hai dạng dữ liệu |
 | UX04 | Album; scope trong state | Back có kiểm, thiếu refresh | T04/05 | E2E Back PASS, refresh FAIL |
 | UX05 | Sửa vị trí; state mất sau Back | phieu-nhap chỉ kiểm phiếu | T06 | E2E FAIL |
-| UX06 | Danh sách web; CTA quét và không có ô nhập mã | quet-benh-nhan đòi đúng hành vi cũ | T07/10 | Khả năng tra cứu FAIL; chọn chính xác 12 hồ sơ PASS |
+| UX06 | Web mời quét khi không hỗ trợ | Bộ cũ kiểm màn thông báo | T07/10 | Điểm vào FAIL, liên kết 12 hồ sơ PASS |
 | UX07 | Phân trang; giữ offset khi đổi tập hàng | Thiếu assertion vị trí hàng đầu | T08 | Hình học DOM FAIL |
 | UX08 | Màn chặn; dùng chung lý do | Test quyền chỉ so có bị chặn | T09/17 | Thông điệp thiếu phiên FAIL; quyền PASS |
 | UX09 | Thiết bị; tràn ở CSS zoom cao | Chữ 130% chưa tương đương zoom toàn trang | T15 | 141/144 phép đo trong ngưỡng; ca gộp FAIL |

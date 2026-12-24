@@ -4,24 +4,37 @@
 @media(max-width:780px){main{padding:12px}.grid{grid-template-columns:1fr}article{padding:14px}}
 </style><header><h1>Duyệt phương án giao diện bác sĩ</h1><p>PR106 · Kết quả quan sát và nguyên mẫu tương tác · Dữ liệu minh họa</p></header>
 <main><nav aria-label="Tình huống"></nav><div class="grid"><article><h2>Hiện trạng trên PR106</h2><p id="caption"></p><ul id="before" aria-label="Chi tiết quan sát"></ul></article>
-<article><h2 id="title"></h2><section id="pick"><p class="scope">BN003 · Chọn vết thương để chụp</p><p>3 vết được ghi cùng vị trí. Đối chiếu thông tin trước khi chụp.</p><fieldset><legend>Bàn tay trái · mu bàn tay</legend><div id="wounds"></div></fieldset><p class="note">Ngày bắt đầu là dấu hiệu đối chiếu. Nếu chưa nhận ra vết, hãy xem lại hồ sơ.</p><button id="context">Xem thông tin đối chiếu</button> <button class="primary" id="shoot" disabled>Chụp vết đã chọn</button><output id="pickResult" aria-live="polite"></output></section>
-<section id="album" hidden><p class="scope">BN003 · Hình ảnh</p><label>Vết thương <select id="scope"><option>Bàn tay trái · mu bàn tay</option><option>Cẳng chân phải</option></select></label><p id="count"></p><button id="resume">Mô phỏng tải lại</button><output id="albumResult"></output></section>
-<section id="edit" hidden><p class="scope">BN003 · Chỉnh sửa vị trí</p><label>Mô tả phân biệt<br><input id="detail" value="Mu bàn tay" maxlength="60"></label><p>Thử sửa mô tả rồi chọn quay lại.</p><button id="back">Quay lại</button> <button id="save" class="primary">Lưu mô phỏng</button><output id="editResult"></output></section>
-<section id="lookup" hidden><p class="scope">Bệnh nhân · Tra cứu trên web</p><p>Dùng mã hồ sơ có sẵn trong bộ minh họa. Nguồn mã bệnh viện cần được duyệt riêng.</p><label>Tìm hồ sơ theo mã<br><input id="query" placeholder="Ví dụ DEMO-019"></label><p id="found" aria-live="polite"></p><div id="people"></div></section></article></div></main>
+<article><h2 id="title"></h2><section id="pick"><p class="scope">Chọn vết thương để chụp</p><p>3 vết được ghi cùng vị trí. Đối chiếu thông tin trước khi chụp.</p><fieldset><legend>Bàn tay trái · mu bàn tay</legend><div id="wounds"></div></fieldset><p class="note">Ngày bắt đầu là dấu hiệu đối chiếu. Nếu chưa nhận ra vết, hãy xem lại hồ sơ.</p><button id="context">Xem thông tin đối chiếu</button> <button class="primary" id="shoot" disabled>Chụp vết đã chọn</button><output id="pickResult" aria-live="polite"></output></section>
+<section id="album" hidden><p class="scope">Hình ảnh</p><label>Vết thương <select id="scope"><option>Bàn tay trái · mu bàn tay</option><option>Cẳng chân phải</option></select></label><p id="count"></p><button id="resume">Mô phỏng tải lại</button><output id="albumResult"></output></section>
+<section id="edit" hidden><p class="scope">Chỉnh sửa vị trí</p><label>Mô tả phân biệt<br><input id="detail" value="Mu bàn tay" maxlength="60"></label><p>Thử sửa mô tả rồi chọn quay lại.</p><button id="back">Quay lại</button> <button id="save" class="primary">Lưu mô phỏng</button><output id="editResult"></output></section>
+<section id="lookup" hidden><p class="scope">Công việc được giao</p><label>Hiển thị <select id="filter"><option>Có báo cáo</option><option>Tái khám</option></select></label><h3 id="task"></h3><p id="when"></p><button id="openTask" class="primary">Xem chi tiết</button><div id="details" hidden><p id="detailText"></p><p class="note">Khi khám tại giường, dùng điện thoại quét vòng tay để xác minh bệnh nhân.</p></div></section></article></div></main>
 <dialog id="review"><h2>Thông tin đối chiếu</h2><p>Các vết trong hồ sơ này chưa có ảnh. Đối chiếu ngày và mô tả với hồ sơ tại giường. Nếu vẫn chưa chắc, quay về hồ sơ trước khi chọn.</p><button onclick="this.closest('dialog').close()">Đóng</button></dialog>
 <dialog id="dirty"><h2>Bỏ phần mô tả vừa sửa?</h2><p>Chọn tiếp tục sửa để giữ nội dung đang nhập.</p><button id="drop">Bỏ thay đổi</button> <button class="primary" id="stay">Tiếp tục sửa</button></dialog>
 <script>
 const el=id=>document.getElementById(id);
 const pages=[
  ['pick','Chọn đúng vết','wounds-3','Ba hàng cùng nhãn, cùng dòng “Chưa có ảnh”.','B · Thêm chi tiết ngay tại nhóm trùng'],
- ['album','Giữ phạm vi album','wound-filter-refresh','Sau khi tải lại, album còn BN003 nhưng hiển thị ảnh của cả hai vết.','B · Khôi phục bộ lọc trong cùng hồ sơ'],
+ ['album','Giữ phạm vi album','wound-filter-refresh','Sau khi tải lại, album hiển thị ảnh của cả hai vết.','B · Khôi phục bộ lọc trong cùng hồ sơ'],
  ['edit','Rời màn đang sửa','lost-edit','Sau Back và Forward, ô mô tả trở về giá trị đã lưu.','A · Hỏi khi rời màn đang sửa'],
- ['lookup','Tra cứu trên web','R09','Trên web, nút quét mở thông báo khả năng thiết bị rồi dẫn về danh sách.','B · Tìm trong hồ sơ đã được phép xem']];
-const observations={pick:['3 hàng có cùng nhãn vị trí.','Cả 3 vết đều chưa có ảnh.','Nút chụp mở sau khi chọn một hàng.'],album:['Đã lọc còn 5 ảnh của một vết.','Sau tải lại xuất hiện 6 ảnh của hai vết.'],edit:['Đã nhập mô tả mới và chưa lưu.','Quay lại rồi mở tiếp bằng Forward.','Ô nhập trở về giá trị đã lưu.'],lookup:['Web mở màn quét mã.','Màn quét chỉ dẫn quay lại danh sách.','Không có ô tra mã ở danh sách.']};
+ ['lookup','Việc được giao','R09','Trên web, bấm quét chỉ dẫn về danh sách bệnh nhân.','B · Mở trực tiếp công việc trên web']];
+const observations={pick:['3 hàng có cùng nhãn vị trí.','Cả 3 vết đều chưa có ảnh.','Nút chụp mở sau khi chọn một hàng.'],album:['Đã lọc còn 5 ảnh của một vết.','Sau tải lại xuất hiện 6 ảnh của hai vết.'],edit:['Đã nhập mô tả mới và chưa lưu.','Quay lại rồi mở tiếp bằng Forward.','Ô nhập trở về giá trị đã lưu.'],lookup:['Web mở màn quét mã.','Màn quét chỉ dẫn quay lại danh sách.','Bác sĩ phải quay lại nơi vừa mở.']};
 for(const [i,p] of pages.entries()){const b=document.createElement('button');b.textContent=p[1];b.onclick=()=>{for(const page of pages)el(page[0]).hidden=page!==p;document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));el('before').replaceChildren(...observations[p[0]].map(text=>{const item=document.createElement('li');item.textContent=text;return item}));el('caption').textContent=p[3];el('title').textContent=p[4]};document.querySelector('nav').append(b);if(!i)b.click()}
 for(let i=1;i<=3;i++){let l=document.createElement('label');l.className='row';l.innerHTML='<input type="radio" name="w" value="'+i+'"><span>Bắt đầu ngày 0'+i+'/12/2026<small>Chưa có ảnh · Chưa ghi mô tả riêng</small></span>';el('wounds').append(l)}
 el('wounds').onchange=()=>{el('shoot').disabled=false;el('pickResult').textContent=''};el('shoot').onclick=()=>el('pickResult').textContent='Đã chọn vết bắt đầu ngày 0'+document.querySelector('[name=w]:checked').value+'/12/2026 trong nguyên mẫu.';el('context').onclick=()=>el('review').showModal();
 function count(){el('count').textContent=(el('scope').selectedIndex?'1 ảnh':'5 ảnh')+' · '+el('scope').value}count();el('scope').onchange=()=>{count();el('albumResult').textContent=''};el('resume').onclick=()=>{count();el('albumResult').textContent='Đã trở lại đúng vết và bộ lọc đang xem.'};
 let saved=el('detail').value;el('back').onclick=()=>{if(el('detail').value!==saved)el('dirty').showModal();else el('editResult').textContent='Đã quay lại hồ sơ.'};el('drop').onclick=()=>{el('detail').value=saved;el('dirty').close();el('editResult').textContent='Đã bỏ phần sửa.'};el('stay').onclick=()=>{el('dirty').close();el('detail').focus()};el('save').onclick=()=>{saved=el('detail').value;el('editResult').textContent='Đã lưu trong nguyên mẫu.'};
-const ids=Array.from({length:20},(_,i)=>'DEMO-'+String(i+1).padStart(3,'0'));function list(){const a=ids.filter(s=>s.includes(el('query').value.trim().toUpperCase()));el('found').textContent=a.length+' hồ sơ phù hợp';el('people').replaceChildren(...a.map(id=>{const b=document.createElement('button');b.textContent=id;b.onclick=()=>el('found').textContent='Đã mở hồ sơ '+id;b.className='row';return b}))}el('query').oninput=list;list();
+function showTask() {
+  const followUp = el('filter').selectedIndex === 1;
+  el('task').textContent = followUp ? 'Xem lịch tái khám' : 'Xem báo cáo mới';
+  el('when').textContent = followUp ? 'Ngày mai · 09:00' : 'Hôm nay · 15:10';
+  el('detailText').textContent = followUp ? 'Lịch hẹn tái khám vết ở cẳng chân phải.' : 'Bệnh nhân báo hơi rát ở mu bàn tay trái sau buổi chiếu.';
+  el('details').hidden = true;
+  el('openTask').textContent = 'Xem chi tiết';
+}
+el('filter').onchange = showTask;
+el('openTask').onclick = () => {
+  el('details').hidden = !el('details').hidden;
+  el('openTask').textContent = el('details').hidden ? 'Xem chi tiết' : 'Thu gọn';
+};
+showTask();
 </script></html>

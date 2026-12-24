@@ -1,6 +1,6 @@
 # Checklist trước PR giao diện
 
-- [ ] Chạy ca bác sĩ mới từ trang đầu, từ hồ sơ và từ liên kết lịch sử. Đối chiếu mã bệnh viện, nguồn dữ liệu, tên vết, bên và ngày ngay tại điểm ghi.
+- [ ] Chạy ca bác sĩ mới từ trang đầu, từ hồ sơ và từ liên kết lịch sử. Kiểm tra đúng hồ sơ sau quét mà không yêu cầu bác sĩ biết mã. Đối chiếu nguồn dữ liệu, tên vết, bên và ngày ngay tại điểm ghi.
 - [ ] Thử cùng tên, cùng ngày, cùng vị trí, một hàng thiếu mô tả; chỉ chọn khi phân biệt được. Không lộ mã VT trong chữ, accessible name, filename hiển thị hay chip.
 - [ ] Thử từ 1 đến 20 vết, 1.000 hồ sơ, chuỗi dài và dữ liệu cũ. Đọc được đầy đủ nội dung có ý nghĩa; ngăn chọn nhầm sau cuộn và phân trang.
 - [ ] Kiểm đổi tab, Back/Forward, tải lại, hai tab khác bệnh nhân, mất phiên, ảnh lỗi. Xác minh DB liên kết đúng cả khi thao tác bị hủy hoặc lặp.
