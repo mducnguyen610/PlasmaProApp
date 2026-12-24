@@ -1,7 +1,9 @@
 // Chạy: node src/lib/capture/tissueFill.test.ts
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097: kiểm thử bằng Node
-import { fillCrop, fillTissue, joinRegion } from './tissueFill.ts';
+import { fillCrop, fillTissue } from './tissueFill.ts';
+// @ts-ignore TS5097
+import { joinRegion } from '../tissueGeometry.ts';
 // @ts-ignore TS5097
 import { applyTissue, polygonArea, polygonProblem, sameRegions, tissueExport, type TissueRegion } from '../tissueRegions.ts';
 // @ts-ignore TS5097
@@ -24,10 +26,15 @@ const red = fillTissue(pixels, crop, [0.35, 0.5], outline, [])!;
 assert.equal(polygonProblem(red), null);
 assert.ok(Math.abs(polygonArea(red) - 0.3 * 0.6) < 0.012, 'Đúng nửa trái, dừng ở viền vết');
 assert.ok(!pointInPolygon([0.6, 0.5], red) && !pointInPolygon([0.19, 0.5], red));
-const half = fillTissue(pixels, crop, [0.35, 0.3], outline, [box(0.2, 0.5, 0.8, 0.8)])!;
+const half = fillTissue(pixels, crop, [0.35, 0.3], outline, [[box(0.2, 0.5, 0.8, 0.8)]])!;
 assert.ok(Math.abs(polygonArea(half) - 0.3 * 0.3) < 0.012, 'Không tô đè vùng đã gán loại mô khác');
 assert.equal(fillTissue(pixels, crop, [0.1, 0.5], outline, []), null, 'Chạm ngoài phần ảnh đã đọc');
-assert.equal(fillTissue(pixels, crop, [0.35, 0.6], outline, [box(0.2, 0.5, 0.8, 0.8)]), null, 'Chạm vào vùng của mô khác');
+assert.equal(fillTissue(pixels, crop, [0.35, 0.6], outline, [[box(0.2, 0.5, 0.8, 0.8)]]), null, 'Chạm vào vùng của mô khác');
+
+// Vạch chặn giữa vùng cùng màu: chỉ tô phía có điểm chạm, dù hai đầu vạch chưa chạm hẳn bờ.
+const walled = fillTissue(pixels, crop, [0.35, 0.3], outline, [], [[[0.215, 0.5], [0.35, 0.5], [0.495, 0.5]]])!;
+assert.ok(Math.abs(polygonArea(walled) - 0.3 * 0.3) < 0.012, 'Dừng ở vạch chặn');
+assert.ok(polygonArea(fillTissue(pixels, crop, [0.35, 0.3], outline, [], [[[0.3, 0.5], [0.35, 0.5]]])!) > 0.16, 'Vạch hở thì vẫn tô qua');
 
 const region = (id: string, polygon: Point[], more: Partial<TissueRegion> = {}): TissueRegion => ({ id, tissue: 'granulation', polygon, source: 'tap', ...more });
 const a = region('R1', box(0.2, 0.2, 0.4, 0.4)), far = region('R2', box(0.6, 0.6, 0.7, 0.7)), other = region('R3', box(0.3, 0.3, 0.5, 0.5), { tissue: 'slough' });

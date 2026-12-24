@@ -110,6 +110,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'Cot split: chia train/val/test theo benh nhan.',
       'Vung mo (09/12/2026): labels.json co image_width, image_height (diem anh cua tep PNG), tissue_state (none, draft, confirmed), tissue_label_version,',
       'tissue_regions = [{region_id, tissue_code, polygon}] chi khi phien ban hien tai da duoc bac si xac nhan (null neu nhap hoac chua gan).',
+      'Moi vung con co holes (cac lo ben trong, tru khoi polygon), source (draw, tap, rest, mixed), edited, mixed_tissue. tissue_unknown: bac si da xem nhung khong xep duoc loai mo.',
       'polygon la toa do 0..1 theo anh goc: x_px = x * image_width, y_px = y * image_height. Ve cac da giac theo thu tu de dung lai mat na (vung sau de vung truoc).',
       'tissue-codes.json: bang ma mo. Dich tiet, dau hieu nhiem trung o phieu danh gia, khong phai vung.',
       'color_calibration.readings lưu từng tem 15 mm. method là automatic hoặc assisted. corners và centers là tọa độ 0..1 trên ảnh lưu. crop_px là [x,y,rộng,cao] theo pixel.',

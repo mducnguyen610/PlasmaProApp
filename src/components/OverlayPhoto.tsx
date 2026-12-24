@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { PhotoError } from '@/components/PhotoViewer';
 import { DEMO_ASSETS } from '@/lib/seed';
-import { TISSUE_COLOR } from '@/lib/tissueRegions';
+import { regionPath, TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { stage } from '@/theme';
 
@@ -59,7 +59,7 @@ export function PhotoLabelLayer({ im }: { im: WoundImage }) {
   const outline = im.label?.outline && im.label.outline.length >= 3 ? im.label.outline : null;
   const regions = im.tissue?.regions ?? [];
   return <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-    {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '59'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004} />)}
+    {regions.map((r) => <Path key={r.id} d={regionPath(r)} fillRule="evenodd" fill={TISSUE_COLOR[r.tissue] + '59'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004} />)}
     {outline ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.005} strokeDasharray="0.014,0.01" /> : null}
   </Svg>;
 }

@@ -14,7 +14,7 @@ import {
 } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, WoundImage } from '@/lib/types';
-import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
+import { REGION_CHOICES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import { C, radius, size, space, T } from '@/theme';
 
 type Draft = Omit<ImageLabel, 'confirmedAt' | 'confirmedBy' | 'updatedAt' | 'updatedBy'>;
@@ -260,7 +260,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           {regions.length > 0 && <View testID="chu-thich-vung-mo" style={{ gap: space.s }}>
             <Text style={heading}>{`${regions.length} vùng mô · ${tissueState(im.tissue) === 'confirmed' ? 'Đã xác nhận' : 'Chưa xác nhận'}`}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-              {REGION_TISSUES.map(({ code, label }) => {
+              {REGION_CHOICES.map(({ code, label }) => {
                 const count = regions.filter(r => r.tissue === code).length;
                 return count ? <View key={code} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%' }}>
                   <View style={{ width: size.icon.s, height: size.icon.s, borderRadius: radius.s, backgroundColor: TISSUE_COLOR[code] }} />

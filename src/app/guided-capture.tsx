@@ -70,7 +70,7 @@ import type { Point } from '@/lib/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { captureTraining, todayIso, useLookups, useStore } from '@/lib/store';
-import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
+import { polygonArea, regionPath, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { imageSourceLine } from '@/lib/woundImages';
 import { segmentCmByStamp, buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
@@ -1350,7 +1350,7 @@ export default function CaptureFlow() {
       target: editing ? target : null, targetLabel: 'Vết thương',
       head: has('head') && headDecision === 'set' && head ? head.deg : null,
       outline: has('outline') ? keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null) : null,
-      regions: has('tissue') && regions.length ? regions.map((r) => ({ id: r.id, polygon: r.polygon, color: TISSUE_COLOR[r.tissue] })) : null,
+      regions: has('tissue') && regions.length ? regions.map((r) => ({ id: r.id, path: regionPath(r), color: TISSUE_COLOR[r.tissue] })) : null,
       headFromTarget: true,
     };
   };

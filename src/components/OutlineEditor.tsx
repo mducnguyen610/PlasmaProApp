@@ -29,7 +29,13 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     badges: (w: number, h: number) => ReactNode;
     message: string;
     /** Chạm một điểm khi đang vẽ: tô vùng quanh điểm đó thay cho nét vẽ. */
-    onTap?: (p: Point) => void;
+    onTap?: (p: Point, zoom: number) => void;
+    /** Nét hở khi đang thêm vùng: vạch chặn để vùng tô dừng lại. */
+    onWall?: (line: Point[]) => void;
+    /** Câu nhắc thay cho câu mặc định khi đang thêm vùng. */
+    hint?: string;
+    /** Tâm phóng khi bấm nút phóng: chỗ vừa chạm hoặc giữa vết. */
+    zoomTo?: Point;
     /** Đang thêm vùng mới: vẽ và chạm liên tiếp, thoát bằng nút ở chân màn. */
     adding?: boolean;
   };
@@ -66,6 +72,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const [warning, setWarning] = useState('');
   const point = ({ nativeEvent: e }: GestureResponderEvent): Point =>
     [clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)];
+  const within = (p: Point, z: number): Point => p.map((v) => Math.min(1-0.5/z,Math.max(0.5/z,v))) as Point;
   const navigate = (e: GestureResponderEvent) => {
     const [a,b] = e.nativeEvent.touches;
     if (!a || !b) return false;
@@ -75,9 +82,8 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     if (!pinch.current) pinch.current = { distance: Math.max(1,d), zoom, x, y, focus };
     const init = pinch.current;
     const z = Math.min(4,Math.max(1,init.zoom*d/init.distance));
-    const bound = (v: number) => Math.min(1-0.5/z,Math.max(0.5/z,v));
     setZoom(z);
-    setFocus([bound(init.focus[0]-(x-init.x)/size.w),bound(init.focus[1]-(y-init.y)/size.h)]);
+    setFocus(within([init.focus[0]-(x-init.x)/size.w,init.focus[1]-(y-init.y)/size.h],z));
     return true;
   };
   const reset = () => {
@@ -92,7 +98,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const gesture = correction ?? mode ?? (value.length ? region ? 'tissue' : 'drag' : undefined);
   const hint = mode === 'points' ? draft.length >= 3 ? 'Chạm thêm điểm hoặc chọn “Khép viền”.' : `Chạm lần lượt theo ${boundary}` : mode === 'free'
-    ? region?.onTap ? 'Chạm vào mô để tô vùng, hoặc di tay theo bờ rồi khép nét.' : `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.` : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường viền hoặc vẽ lại.';
+    ? region?.hint ?? (region?.onTap ? 'Chạm vào mô để tô, hoặc di tay khoanh theo bờ.' : `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.`) : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường viền hoặc vẽ lại.';
 
 
   return (
@@ -152,9 +158,14 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
             if (mode === 'free') {
               const last = point(e), first = stroke.current[0];
               if (region?.onTap && [...stroke.current, last].every((p) => Math.hypot((p[0] - first[0]) * size.w, (p[1] - first[1]) * size.h) <= TAP_SLOP)) {
-                reset(); region.onTap(first); return;
+                reset(); region.onTap(first, zoom); return;
               }
-              if (Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h) > 36) {
+              const gap = Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h);
+              if (gap > 36) {
+                const line = [...stroke.current, last];
+                const length = line.reduce((n, p, i) => i ? n + Math.hypot((p[0] - line[i - 1][0]) * size.w, (p[1] - line[i - 1][1]) * size.h) : 0, 0);
+                // Nét gần như đi một chiều là vạch chặn. Nét vòng lại mà chưa khép là vẽ hỏng.
+                if (region?.onWall && gap > length * 0.5) { reset(); region.onWall(line); return; }
                 setWarning('Vẽ lại, kết thúc gần điểm bắt đầu.'); return;
               }
               accept(traceOutline([...stroke.current, last], ratio));
@@ -182,7 +193,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       {below && onMode ? below : null}
       {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}><StepPrompt gesture={warning || region?.message ? undefined : gesture} testID={region ? 'cau-nhac-vung-mo' : undefined} text={warning || region?.message || (correction === 'add' ? 'Chạm ngay ngoài viền để thêm phần còn thiếu.' : correction === 'remove' ? 'Chạm ngay trong viền để loại phần thừa.' : hint)} tone={warning || region?.message ? 'warn' : 'todo'} /></View>
-        {mode !== 'free' ? <ZoomButton zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3} onChange={setZoom} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
+        {mode !== 'free' || region?.adding ? <ZoomButton zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3} onChange={(z) => { setZoom(z); if (region?.zoomTo && z > 1 && zoom <= 1) setFocus(within(region.zoomTo, z)); else setFocus(within(focus, z)); }} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
       </View> : below}
       {mode && !region?.adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <SmallAction label="Hủy vẽ" onPress={() => { reset(); onMode?.(); }} />
