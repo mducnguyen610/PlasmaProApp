@@ -1,5 +1,6 @@
 import { AngleCue, Grip, ScanCue } from './ShotGuide';
 import { cameraPrompt } from './cameraPrompt';
+import { AimLayer } from './AimLayer';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
 import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
@@ -94,7 +95,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,view,
     liveWound,gate,statusText,firstBlock,error,issueCode,blocked,guidance,reference}=controller;
   const {camera,arCamera,focusPoint,onCameraReady,onCameraError,onTracking,onARError,setView}=controller.bindings;
-  const {start,take,switchCamera}=controller.actions;
+  const {start,take,switchCamera,aimAt}=controller.actions;
   const {uri:previous,visible:ghost,holding}=reference;
   const {tip,ar:{distanceM:distance,farther},stamps,stability}=guidance;
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
@@ -247,6 +248,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
         <LiveGuide side={view.width} move={manualCheck || (!good && prompt.showDirection) ? guidance.move : null}
           stability={guidance.stability} preview={guidance.stamps.overlay}/>}
+      {controller.canAim && !holding && view.width>0 && <AimLayer side={view.width} aim={controller.aim} found={!!liveWound?.found} onAim={aimAt} />}
       {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
         style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:space.m}}>
       </View>}

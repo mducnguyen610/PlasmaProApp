@@ -2,13 +2,16 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 import { recognizeV5, V5_ID, V5_VERSION } from './v5';
 
-import { detectInPhoto } from '@/lib/capture/analyzeImage';
+import { detectInPhoto, refineInPhoto } from '@/lib/capture/analyzeImage';
+import { onStamp } from '@/lib/capture/aim';
 import { detectWound, DETECTOR_ID } from '@/lib/capture/woundDetect';
 
 import type { WoundRecognizer } from './recognizer';
-import { fromColorDetection } from './result';
+import { fromColorDetection, type RecognitionResult } from './result';
+import { chooseAtTap, nothingAtTap } from './tap';
 
 export { forTarget, V5_ID } from './v5';
+export { TAP_ID } from './tap';
 export type { RecognitionResult } from './result';
 export type { WoundRecognizer } from './recognizer';
 
@@ -35,6 +38,22 @@ const v5Recognizer: WoundRecognizer | null = native && {
 
 export function getRecognizer(): WoundRecognizer {
   return v5Recognizer ?? colorRecognizer;
+}
+
+/** Tìm viền quanh điểm bác sĩ chạm trên ảnh đã chụp. null: không có bờ đủ rõ ở điểm đó. */
+export async function recognizeAt(base: RecognitionResult | null, photo: { uri: string; width: number; height: number },
+  target: [number, number], stamps: import('@/lib/stampCalibration').Quad[] = [], cancelled = () => false) {
+  if (onStamp(target, stamps)) return null;
+  const poly = await refineInPhoto(photo, target, cancelled).catch(() => null);
+  return chooseAtTap(base, poly, target);
+}
+
+/** Nhận diện ảnh. Có điểm chạm trên màn chụp thì chỉ nhận viền tại điểm đó. */
+export async function recognizePhoto(photo: { uri: string; width: number; height: number; target?: [number, number] },
+  framing?: import('@/lib/capture/types').Framing) {
+  const base = await getRecognizer().recognize(photo.uri, { framing });
+  const found = photo.target ? await recognizeAt(base, photo, photo.target, framing?.stamps) ?? nothingAtTap(base) : base;
+  return { base, found };
 }
 
 /**

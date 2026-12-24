@@ -1,5 +1,5 @@
 import type { Point } from '../imageLabel';
-import { seedContour } from './seedContour';
+import { seedContour, TAP_SIDE } from './seedContour';
 import { evaluateCandidates, unknownQuality, type CheckedQuality } from './quality';
 import { detectWound, type WoundDetection } from './woundDetect';
 import { correctPixels } from './stampColor';
@@ -41,7 +41,7 @@ export async function refineInPhoto(photo: { uri: string; width: number; height:
   image.src = photo.uri;
   await image.decode();
   if (cancelled() || !image.naturalWidth || !image.naturalHeight) return null;
-  const ratio = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+  const ratio = Math.min(1, TAP_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
   const canvas = document.createElement('canvas');
   const w = canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
   const h = canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));

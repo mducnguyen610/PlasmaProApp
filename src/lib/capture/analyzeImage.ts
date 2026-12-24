@@ -1,6 +1,6 @@
 import type { Point } from '../imageLabel';
 import { smallJpeg } from './smallJpeg';
-import { seedContour } from './seedContour';
+import { seedContour, TAP_SIDE } from './seedContour';
 import { discardTempPhoto } from './tempPhoto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
@@ -34,12 +34,12 @@ export async function detectInPhoto(uri: string, framing?: Framing): Promise<Wou
   } catch { return null; }
 }
 
-/** Chỉ chạy trên ảnh đại diện, sau khi đã chọn vết. */
+/** Chỉ chạy sau khi bác sĩ đã chạm chọn vết. */
 export async function refineInPhoto(photo: { uri: string; width: number; height: number }, target: Point, cancelled: () => boolean): Promise<Point[] | null> {
   const context = ImageManipulator.manipulate(photo.uri);
   let temp: string | undefined;
   try {
-    const longest = Math.min(512, Math.max(photo.width, photo.height));
+    const longest = Math.min(TAP_SIDE, Math.max(photo.width, photo.height));
     context.resize(photo.width >= photo.height ? { width: longest } : { height: longest });
     const rendered = await context.renderAsync();
     try {

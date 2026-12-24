@@ -95,9 +95,9 @@ async function checkRole(browser, role, viewport) {
     await field.waitFor();
     await checkFlatHeader(p);
     await field.fill('12,5');
-    await text('Xem trước tên sẽ lưu').click();
+    await text('Xem trước phần tên ảnh').click();
     await p.getByText(/area_/).first().waitFor();
-    await text('Xem trước tên sẽ lưu').click();
+    await text('Xem trước phần tên ảnh').click();
     assert.equal(await field.inputValue(), '12,5');
     await p.goto(base + '/guided-capture?woundId=w-1');
     await require('./mo-buong-chup.cjs')(p);

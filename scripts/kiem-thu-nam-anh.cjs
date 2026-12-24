@@ -494,6 +494,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await click('Xem ảnh 1'); await click('Chụp lại ảnh này'); await click('Chụp lại');
      await p.getByTestId('nut-chup-bo').click();
      await p.getByTestId('anh-duong-vien').waitFor();
+     await p.waitForTimeout(500); // Chân màn vừa dựng lại sau khi thay ảnh, bấm ngay có thể trượt.
      if (!await btn('Chỉnh sửa').count()) {
        if (!await p.getByTestId('ve-vien-moi').count()) await click('Khoanh thủ công');
        await draw(.21); await click('Lưu đường viền');

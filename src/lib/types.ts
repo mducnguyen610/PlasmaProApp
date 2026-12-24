@@ -335,6 +335,8 @@ export interface CaptureShot {
    * (wound-images/nhap-<key>.<ext>). Không có là ảnh vừa chụp, chưa lưu nháp (uri tạm của camera).
    */
   storedUri?: string;
+  /** Điểm bác sĩ chạm để chỉ vết, tọa độ 0..1 của ảnh này. */
+  target?: [number, number];
 }
 
 /** 08/12/2026: phiếu đánh giá nháp (evaluationDraft.ts). Không phải lần khám, không vào diễn tiến. */

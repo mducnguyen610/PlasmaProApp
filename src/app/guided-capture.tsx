@@ -40,7 +40,7 @@ import EvaluationForm, { type PendingAssessment } from '@/components/assessment/
 import { previewCapture, readIndependent } from '@/lib/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/captureRecord';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { aiOffAfterCaptureForTest, getRecognizer, V5_ID, type RecognitionResult } from '@/lib/ai';
+import { aiOffAfterCaptureForTest, getRecognizer, recognizeAt, recognizePhoto, TAP_ID, V5_ID, type RecognitionResult } from '@/lib/ai';
 import { noColor } from '@/lib/capture/stampColor';
 import type { StampReading } from '@/lib/capture/colorGrid';
 import { readStamp, readColorStamps } from '@/lib/capture/readStamp';
@@ -179,6 +179,7 @@ const shotPhoto = (s: CaptureShot): CapturedPhoto => ({
   shutter: s.capture.shutter, uri: s.uri, width: s.width, height: s.height, ext: s.ext, captureDate: s.captureDate ?? s.takenAt.slice(0, 10), sourceDateKnown: s.capture.sourceDateKnown !== false,
   imageSource: s.capture.imageSource === 'gallery' ? 'gallery' : 'live_camera', takenAt: s.capture.capturedAt, sessionId: s.capture.sessionId, gate: s.capture.gate!,
   ...(s.capture.ar ? { ar: s.capture.ar } : {}),
+  target: s.target,
 } as CapturedPhoto);
 
 function ReopenAssessment({ onReady }: { onReady: () => void }) {
@@ -275,6 +276,11 @@ export default function CaptureFlow() {
   const [candidateIndex, setCandidateIndex] = useState(0);
   const photoWound = recognition?.alternatives?.[candidateIndex - 1] ?? recognition;
   const usingV5 = recognition?.modelId === V5_ID;
+  // Kết quả của cả ảnh, giữ lại để mỗi lần chạm không phải chạy lại mô-đun nhận diện.
+  const wholePhoto = useRef<{ uri: string; result: RecognitionResult | null } | null>(null);
+  const shownUri = useRef<string | undefined>(undefined);
+  useEffect(() => { shownUri.current = photo?.uri; }, [photo?.uri]);
+  const [tapState, setTapState] = useState<{ uri: string; status: 'searching' | 'found' | 'missed' } | null>(null);
   const [targetVersion, setTargetVersion] = useState(0);
   const [head, setHead] = useState<{ deg: number; source: 'doctor' | 'previous_confirmed' } | null>(seed?.head ?? null);
   const [headDecision, setHeadDecision] = useState<Decision>(seed?.headDecision ?? null);
@@ -489,13 +495,15 @@ export default function CaptureFlow() {
     if (!editIm && representative?.capture.framing?.mode === 'sections') return;
     if (editIm) {
       if (editIm.capture?.wound) return;
-      void getRecognizer().recognize(photo.uri, { framing: editIm.capture?.framing }).then((r) => { if (!cancelled) setPhotoWound(r); }).catch(() => { if (!cancelled) setAiFailed(true); });
+      void getRecognizer().recognize(photo.uri, { framing: editIm.capture?.framing }).then((r) => { if (!cancelled) { wholePhoto.current = { uri: photo.uri, result: r }; setPhotoWound(r); } }).catch(() => { if (!cancelled) setAiFailed(true); });
       return () => { cancelled = true; };
     }
     void (async () => {
       let failed = false;
-      const found0 = await getRecognizer().recognize(photo.uri, { framing: representative?.capture.framing }).catch(() => { failed = true; return null; });
+      const seen = await recognizePhoto(photo, representative?.capture.framing).catch(() => { failed = true; return null; });
       if (cancelled) return;
+      const found0 = seen?.found ?? null;
+      wholePhoto.current = { uri: photo.uri, result: seen?.base ?? null };
       setAiFailed(failed);
       const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
       setPhotoWound(found);
@@ -507,8 +515,9 @@ export default function CaptureFlow() {
   }, [photo?.uri, measuredKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kết quả phải thuộc đúng ảnh và đúng vùng. Bỏ qua lần kiểm tra cũ nếu đổi ảnh hoặc đổi vết.
-  const checkTarget = !editing && !!photo && usingV5 &&
-    (!!recognition?.alternatives?.length || photoWound !== recognition);
+  const tapped = !!photo && tapState?.uri === photo.uri ? tapState.status : null;
+  const checkTarget = !editing && !!photo && (tapped === 'found' || (usingV5 &&
+    (!!recognition?.alternatives?.length || photoWound !== recognition)));
   const [checked, setChecked] = useState<{ uri: string; wound: RecognitionResult | null; roi: Roi; quality: CaptureQuality }>();
   const uri = photo?.uri;
   useEffect(() => {
@@ -555,7 +564,8 @@ export default function CaptureFlow() {
   const hit = photo?.ar?.centerHit;
   const detected = !!photoWound?.found && frameFit !== 'beyond';
   const aiHull = !aiFailed && detected && photoWound?.hull && photoWound.hull.length >= 3 ? photoWound.hull.map(([x, y]) => [x, y] as Point) : null;
-  const proposed = usingV5 && (frameFit === null || frameFit === 'within') ? aiHull : null;
+  // Bộ dò màu chỉ để ngắm. Viền đưa ra xác nhận phải từ V5 hoặc từ điểm bác sĩ chạm.
+  const proposed = (usingV5 || recognition?.modelId === TAP_ID) && (frameFit === null || frameFit === 'within') ? aiHull : null;
   const sFit = suggestionFit(proposed, null);
   const stale = staleMarks({ targetVersion, outlineFor });
   const myPatients = data.patients.filter((x) => x.doctorId === me.id && !x.archivedAt);
@@ -639,7 +649,7 @@ export default function CaptureFlow() {
     setChecking(true); setShotMsg(null); setPickedShot(null); setPhotoHint('');
     const {stamps, color, readings} = await readColorStamps(shot.uri,shot.width,shot.height)
       .catch(()=>({stamps:[],readings:[],color:noColor('error')}));
-    const found0 = await getRecognizer().recognize(shot.uri, {framing:{mode:sections ? 'sections' : 'standard',whole:!sections,stamps,color}}).catch(() => null);
+    const found0 = await recognizePhoto(shot, {mode:sections ? 'sections' : 'standard',whole:!sections,stamps,color}).then((r) => r.found, () => null);
     const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
     const q: CheckedQuality = await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
     setChecking(false);
@@ -658,7 +668,7 @@ export default function CaptureFlow() {
     }
     const { previewGrid, ...qualityOnly } = q;
     const cs: CaptureShot = { previewGrid,
-      key: 'S-' + Crypto.randomUUID().slice(0, 8), uri: shot.uri, ext: shot.ext, takenAt: shot.takenAt ?? new Date().toISOString(), width: shot.width, height: shot.height, captureDate: shot.captureDate,
+      key: 'S-' + Crypto.randomUUID().slice(0, 8), uri: shot.uri, ext: shot.ext, takenAt: shot.takenAt ?? new Date().toISOString(), width: shot.width, height: shot.height, captureDate: shot.captureDate, ...(shot.target ? { target: shot.target } : {}),
       capture: metadataFor(shot, found, qualityOnly, 'CAP-' + Crypto.randomUUID(), estimateFor(shot, found), !!found?.found),
     };
     const framing = mode && quickFrame(cs.capture, mode, stamps);
@@ -988,6 +998,21 @@ export default function CaptureFlow() {
     resetReview(); setTissueDone(false);
     setOutline({ points: proposed, source: 'seeded', start: proposed });
     setVerify(detected ? 'not_reviewed' : 'no_result'); setOutlineFor(targetVersion); setError(''); goNext('outline');
+  };
+  /** Chạm vào vết trên ảnh đã chụp để tìm lại viền. Không ra viền thì giữ nguyên gợi ý đang có. */
+  const canTap = !sections && !analyzing && !keptOutline && outlineUndecided && !drawing && frameFit !== 'beyond';
+  const findAt = async (point: Point) => {
+    if (!photo || tapped === 'searching') return;
+    const uri = photo.uri;
+    setTapState({ uri, status: 'searching' }); setError('');
+    const base = wholePhoto.current?.uri === uri ? wholePhoto.current.result : null;
+    const found = await recognizeAt(base, photo, point, (currentFrame ?? editIm?.capture?.framing)?.stamps);
+    if (shownUri.current !== uri) return;
+    setTapState({ uri, status: found ? 'found' : 'missed' });
+    if (!found) return;
+    resetReview(); setCandidateIndex(0); setAiFailed(false); setPhotoWound(found);
+    const dr = shotRef.current;
+    if (!editing && dr) applySet({ ...dr, updatedAt: new Date().toISOString(), shots: dr.shots.map((s) => s.key === measuredKey ? { ...s, target: point } : s) });
   };
   const openDraw = () => {
     const start = outline?.points ?? (verify === 'match' && outlineFor === targetVersion && aiHull ? aiHull : proposed ?? []);
@@ -1344,13 +1369,15 @@ export default function CaptureFlow() {
   const MARK_ICON: Partial<Record<StepName, keyof typeof Ionicons.glyphMap>> = { calib: 'scan-outline', head: 'navigate-outline', outline: 'shapes-outline', tissue: 'color-palette-outline' };
   /** 14/12/2026: câu nhắc bước Đường viền theo trạng thái thực tế (gợi ý phù hợp, thuộc vết khác, chưa có gợi ý, đã quyết định). */
   const outlinePrompt = (): { text: string; tone: PromptTone } => {
+    if (canTap && tapped === 'searching') return { text: 'Đang tìm viền…', tone: 'todo' };
+    if (canTap && tapped === 'missed') return { text: 'Chưa thấy bờ rõ ở điểm này. Chạm chỗ khác hoặc khoanh thủ công.', tone: 'warn' };
     if (outline && outlineFor !== null && outlineFor !== targetVersion) return { text: 'Kiểm tra lại đường viền', tone: 'warn' };
     if (outlineFor === targetVersion) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
     if (usingV5) return proposed
       ? { text: 'Kiểm tra đường viền V5 trước khi xác nhận', tone: 'todo' }
-      : { text: 'V5 chưa xác định được viền trên ảnh. Hãy khoanh thủ công.', tone: 'warn' };
+      : { text: 'V5 chưa xác định được viền. Chạm vào giữa vết để tìm viền hoặc khoanh thủ công.', tone: 'warn' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền gợi ý', tone: 'todo' };
-    return { text: 'Khoanh theo bờ vết thương.', tone: 'todo' };
+    return { text: canTap ? 'Chạm vào giữa vết để tìm viền, hoặc khoanh thủ công.' : 'Khoanh theo bờ vết thương.', tone: 'todo' };
   };
   // Màn ghi số đo thủ công (mở từ Kiểm chứng hoặc từ mục thu gọn ở Đường viền); cùng quy tắc nguồn số đo.
   const saveManual = () => {
@@ -1542,6 +1569,7 @@ export default function CaptureFlow() {
         // 14/12/2026: viền gợi ý (nét đứt vàng) khác viền đã chỉnh hoặc đã xác nhận (nét liền xanh).
         return <>
           <MarkedPhoto key="outline" prompt={<StepPrompt {...outlinePrompt()} />} testID="anh-duong-vien" uri={photo!.uri} width={photo!.width} height={photo!.height}
+            label={canTap ? 'Chạm vào vết để tìm viền' : undefined} onTap={canTap ? (pt) => void findAt(pt) : undefined}
             marks={{ outline: keptOutline?.points ?? (verify === 'match' && outlineFor !== null && aiHull ? aiHull : null), aiHull: !keptOutline && !(verify === 'match' && outlineFor !== null) && (sFit === 'contains_target' || sFit === 'other_region') ? proposed : null }} />
           {betterView}
           {usingV5 && !!recognition?.alternatives?.length && !keptOutline && outlineUndecided ? <>
@@ -1630,7 +1658,8 @@ export default function CaptureFlow() {
         </>;
         return <>
           <MarkedPhoto compact={!!currentFrame && !remeasure && screenHeight < 700} testID={combined?'anh-duong-vien':'anh-kiem-chung'} uri={photo!.uri} width={photo!.width} height={photo!.height}
-            marks={{ ...marksFor('verify'), ...(suggested ? {aiHull:suggested} : {}), ...(ab && remeasure ? { length: ab, active: 'length' as const } : {}) }} label="Ảnh có các dấu đã đặt">
+            marks={{ ...marksFor('verify'), ...(suggested ? {aiHull:suggested} : {}), ...(ab && remeasure ? { length: ab, active: 'length' as const } : {}) }} label={canTap && suggested ? 'Chạm vào vết để tìm lại viền' : 'Ảnh có các dấu đã đặt'}
+            onTap={canTap && suggested ? (pt) => void findAt(pt) : undefined}>
             {ab && remeasure ? size => (['a','b'] as const).map(k => <View key={k} pointerEvents="box-none" style={{position:'absolute',inset:0}}>
               <EndHandle label={'Điểm ' + k.toUpperCase()} point={ab[k]} size={size} color={K.primary} onMove={p => setAB({ ...ab, [k]: p })} />
               <Text pointerEvents="none" style={{position:'absolute', left:ab[k][0]*size.w, top:ab[k][1]*size.h-30, color:K.text, backgroundColor:K.bg}}>{k.toUpperCase()}</Text>
@@ -1647,7 +1676,8 @@ export default function CaptureFlow() {
                 : 'Kiểm tra bờ và bốn góc tem trước khi xác nhận.'}</Text>
             </View>
             {betterView}
-            {suggested && <Muted>Đường nét đứt là gợi ý. Kiểm tra bờ trước khi xác nhận.</Muted>}
+            {suggested && <Muted>{tapped === 'searching' ? 'Đang tìm viền…' : tapped === 'missed' ? 'Chưa thấy bờ rõ ở điểm này. Vẫn giữ viền gợi ý cũ.'
+              : 'Đường nét đứt là gợi ý. Nếu viền sai, chạm vào giữa vết trên ảnh để tìm lại.'}</Muted>}
             {suggested && !!recognition?.alternatives?.length && <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.s}}>
               {[recognition,...recognition.alternatives].map((_,i)=><Button key={i} label={`Vùng ${i+1}`}
                 variant={i===candidateIndex?'primary':'secondary'} onPress={()=>{setCandidateIndex(i);resetReview();}} />)}
@@ -2038,7 +2068,7 @@ export default function CaptureFlow() {
                     <InfoRow label="Nguồn ảnh" value={sourceText} />
                     <InfoRow label="Thời điểm chụp" value={timeText} />
                     {recognition ? <InfoRow label="Mô-đun nhận diện" value={usingV5
-                      ? 'V5 · Phân đoạn trên thiết bị'
+                      ? 'V5 · Phân đoạn trên thiết bị' : recognition.modelId === TAP_ID ? 'Tìm viền từ điểm chạm'
                       : `${recognition.modelId} v${recognition.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
                     <InfoRow label="Diện tích tự động" value={aiArea ? `AR: ${aiArea}` : 'Chưa có số đo'} />
                     {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}

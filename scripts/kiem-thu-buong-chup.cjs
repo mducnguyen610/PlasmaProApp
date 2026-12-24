@@ -1,11 +1,11 @@
 // node scripts/kiem-thu-buong-chup.cjs <thư mục web tĩnh> [nhóm,...] [thư mục ảnh lỗi]
-// Tự chụp khi cảnh thay đổi giữa chừng, nhắc trùng góc và đường khoanh tay khi không nhận ra vết.
+// Tự chụp khi cảnh thay đổi giữa chừng, nhắc trùng góc đường khoanh tay khi không nhận ra vết, chạm vào vết để tìm viền.
 const { chay, id, btn, wait, body } = require('./lib-kiem-thu.cjs');
 const { lapCamera, canh } = require('./lib-camera-gia.cjs');
 const [, , web, only, out] = process.argv;
 
 const chu = async (p) => (await id(p, 'huong-dan-chup').innerText()).replace(/\s+/g, ' ');
-const dem = /Giữ yên · [123] giây/;
+const dem = /Giữ yên · Tự chụp sau [123] giây/;
 const coAnh = (p, n) => p.getByTestId('o-anh-' + n).count().then((k) => k > 0);
 /** Tự hỏi lại thay cho waitForFunction vì đồng hồ của trang là đồng hồ giả. */
 const choDem = async (p, t = 12000) => {
@@ -34,6 +34,26 @@ const chupTay = async (p, n) => {
   if (n < 5) await p.getByTestId('o-anh-' + n).first().waitFor();
   await wait(p, 600);
 };
+
+/** Chạm một điểm theo tỉ lệ 0..1 của phần tử. */
+const cham = async (p, ten, x, y) => {
+  const o = await id(p, ten).boundingBox();
+  await p.mouse.click(o.x + o.width * x, o.y + o.height * y);
+};
+const hoi = async (p, xem, t = 6000) => {
+  for (const het = Date.now() + t; Date.now() < het; await wait(p, 100)) if (await xem()) return true;
+  return false;
+};
+const choNhac = (p, mau) => hoi(p, async () => mau.test(await id(p, 'nhac-cham-vet').innerText()));
+const choChu = (p, mau) => hoi(p, async () => mau.test(await body(p)));
+/** Tâm của đa giác viền đầu tiên, theo tỉ lệ khung. null khi không có viền. */
+const tamVien = (p, ten) => p.evaluate((ten) => {
+  const khung = [...document.querySelectorAll(`[data-testid="${ten}"]`)].find((e) => e.checkVisibility());
+  const v = khung?.querySelector('polygon')?.getBoundingClientRect(), k = khung?.getBoundingClientRect();
+  return v ? { x: (v.x + v.width / 2 - k.x) / k.width, y: (v.y + v.height / 2 - k.y) / k.height, rong: v.width / k.width } : null;
+}, ten);
+const shots = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).captureDrafts.at(-1).shots);
+const trong = ([x, y], h) => h.reduce((s, [a, b], i) => { const [c, d] = h[(i + h.length - 1) % h.length]; return (b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a ? !s : s; }, false);
 
 const groups = [
   ['tem', 'doctor', async (s) => {
@@ -120,6 +140,49 @@ const groups = [
     rec('BC-21', 'Không nhận ra vết thì mở được đường khoanh tay', await ve.waitFor({ timeout: 8000 }).then(() => true, () => false), await body(p));
     const im = await p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).captureDrafts.at(-1).shots);
     rec('BC-22', 'Cả 5 ảnh không lưu viền giả', im.length === 5 && im.every((x) => !x.capture.wound), JSON.stringify(im.map((x) => x.capture.wound?.detector)));
+  }],
+  ['cham-vet', 'doctor', async (s) => {
+    const { p, rec } = s;
+    await vao(s);
+    await btn(p, 'Tạm dừng tự chụp').click();
+    rec('BC-23', 'Màn chụp có lời nhắc chạm vào vết', /chạm vào vết/i.test(await id(p, 'nhac-cham-vet').innerText()));
+    await cham(p, 'lop-cham-vet', 0.5, 0.5);
+    rec('BC-24', 'Chạm vào vết thì hiện khung lấy nét và bám theo vết', await choNhac(p, /Đang bám theo vết/) && await id(p, 'vong-lay-net').isVisible());
+    const truoc = await tamVien(p, 'khung-camera');
+    await canh(p, { dx: -120 });
+    await wait(p, 2000);
+    const sau = await tamVien(p, 'khung-camera');
+    rec('BC-25', 'Dịch máy thì viền đi theo vết', !!truoc && !!sau && Math.abs(Math.abs(sau.x - truoc.x) - 120 / 900) < 0.04, JSON.stringify({ truoc, sau }));
+    // Khung xem trên máy tính lật gương còn ảnh thì không. Giữ vết lệch một bên để lộ lỗi đổi tọa độ.
+    for (let n = 1; n <= 5; n++) await chupTay(p, n);
+    const anh = await shots(p);
+    rec('BC-26', 'Ảnh chụp giữ điểm chạm đúng bên, viền chứa điểm đó', !!anh[0].target && anh[0].target[0] < 0.44 && anh[0].capture.wound?.detector === 'tap_lab_v1' && trong(anh[0].target, anh[0].capture.wound.hull), JSON.stringify([anh[0].target, anh[0].capture.wound?.detector]));
+    rec('BC-27', 'Màn Viền và diện tích đưa viền ra để xác nhận', await choChu(p, /Đường nét đứt là gợi ý/), await body(p));
+    await id(p, 'anh-duong-vien').scrollIntoViewIfNeeded();
+    await cham(p, 'anh-duong-vien', 0.06, 0.94);
+    rec('BC-28', 'Chạm vào da thì báo và giữ viền cũ', await choChu(p, /Vẫn giữ viền gợi ý cũ/) && !!await tamVien(p, 'anh-duong-vien'), await body(p));
+    await p.getByRole('button', { name: /^Xác nhận/ }).last().click();
+    await wait(p, 800);
+    rec('BC-29', 'Xác nhận xong thì chạm ảnh không đổi viền nữa', !/chạm vào giữa vết/i.test(await body(p)), await body(p));
+  }],
+  ['cham-da', 'doctor', async (s) => {
+    const { p, rec } = s;
+    await vao(s, { vet: false });
+    await btn(p, 'Tạm dừng tự chụp').click();
+    await cham(p, 'lop-cham-vet', 0.4, 0.6);
+    rec('BC-30', 'Chạm vào da không có vết thì báo chưa thấy bờ', await choNhac(p, /Chưa thấy bờ rõ/), await id(p, 'nhac-cham-vet').innerText());
+    rec('BC-31', 'Lời báo tự tắt, không vẽ viền giả', await choNhac(p, /Chạm vào vết để tìm viền/) && !await tamVien(p, 'khung-camera'));
+    await canh(p, { vet: true });
+    for (let n = 1; n <= 5; n++) await chupTay(p, n);
+    rec('BC-32', 'Chưa chạm thì màn viền mời chạm hoặc khoanh', await choChu(p, /Chạm vào giữa vết để tìm viền, hoặc khoanh thủ công/), await body(p));
+    await cham(p, 'anh-duong-vien', 0.5, 0.5);
+    rec('BC-33', 'Chạm vào vết trên ảnh đã chụp thì ra viền gợi ý', await choChu(p, /Đường nét đứt là gợi ý/), await body(p));
+    await wait(p, 1500);
+    const dich = (await shots(p))[0].target;
+    await p.reload();
+    await wait(p, 2500);
+    const con = (await shots(p))[0].target;
+    rec('BC-34', 'Tải lại trang vẫn giữ điểm đã chạm', !!dich && JSON.stringify(dich) === JSON.stringify(con), JSON.stringify({ dich, con }));
   }],
 ];
 chay({ web, only, out, groups });
