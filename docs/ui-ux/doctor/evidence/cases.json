@@ -1,0 +1,142 @@
+[
+  {
+    "id": "T01",
+    "issue": "UX01",
+    "want": "Phân biệt ba vết bằng thông tin đã lưu trước chụp",
+    "status": "FAIL",
+    "actual": "Số nhãn riêng: 1"
+  },
+  {
+    "id": "T02",
+    "issue": "UX01",
+    "want": "Chọn sẵn chỉ khi có đúng một vết",
+    "status": "PASS",
+    "actual": "1, 3, 10, 20 vết"
+  },
+  {
+    "id": "T03",
+    "issue": "UX03",
+    "want": "Bộ chọn còn thao tác được khi location thiếu",
+    "status": "FAIL",
+    "actual": "Số điều khiển: 0/0"
+  },
+  {
+    "id": "T04",
+    "issue": "UX04",
+    "want": "Back giữ vết đã lọc",
+    "status": "PASS",
+    "actual": "Giữ tên vết trên chip"
+  },
+  {
+    "id": "T05",
+    "issue": "UX04",
+    "want": "Tải lại giữ bộ lọc trong cùng hồ sơ",
+    "status": "FAIL",
+    "actual": "Số chip vết còn lại: 0"
+  },
+  {
+    "id": "T06",
+    "issue": "UX05",
+    "want": "Back/Forward giữ phần sửa vị trí chưa lưu",
+    "status": "FAIL",
+    "actual": "mu bàn tay"
+  },
+  {
+    "id": "T07",
+    "issue": "UX06",
+    "want": "Web có lối tra cứu mã trực tiếp trong danh sách khi thiếu camera",
+    "status": "FAIL",
+    "actual": "Ô nhập trong danh sách: 0"
+  },
+  {
+    "id": "T08",
+    "issue": "UX07",
+    "want": "Đổi trang đưa hàng đầu vào vùng nhìn thấy",
+    "status": "FAIL",
+    "actual": "Tọa độ y: -342"
+  },
+  {
+    "id": "T09",
+    "issue": "UX08",
+    "want": "Khi không còn phiên, giải thích cách đăng nhập",
+    "status": "FAIL",
+    "actual": "\nKhông có quyền\n\nTài khoản này không được phân công cho hồ sơ này nên không xem được.\nQuay lại"
+  },
+  {
+    "id": "T10",
+    "issue": "UX06",
+    "want": "12 hồ sơ đúng mã và quay về đúng trang",
+    "status": "PASS",
+    "actual": "12 lượt liên tiếp"
+  },
+  {
+    "id": "T11",
+    "issue": "UX01",
+    "want": "Tên dài tồn tại trong nội dung bộ chọn",
+    "status": "PASS",
+    "actual": "Khung 320 px; đối chiếu đủ chuỗi"
+  },
+  {
+    "id": "T12",
+    "issue": "UX01",
+    "want": "Bấm hai lần chỉ chọn một vết",
+    "status": "PASS",
+    "actual": "Số hàng chọn: 1"
+  },
+  {
+    "id": "T13",
+    "issue": "—",
+    "want": "Ảnh hỏng có thao tác thử lại",
+    "status": "PASS",
+    "actual": "Ảnh trả 404"
+  },
+  {
+    "id": "T14",
+    "issue": "—",
+    "want": "Tab giữ focus trong modal sau khi mở ổn định và Esc đóng",
+    "status": "PASS",
+    "actual": "4 bảng × 6 Tab"
+  },
+  {
+    "id": "T15",
+    "issue": "UX09",
+    "want": "Không tràn ngang toàn trang trong ma trận CSS",
+    "status": "FAIL",
+    "actual": "4 danh sách × 9 viewport × 4 mức CSS zoom"
+  },
+  {
+    "id": "T16",
+    "issue": "—",
+    "want": "Giữ đủ phần chữ dài trong báo cáo",
+    "status": "PASS",
+    "actual": "1399 ký tự"
+  },
+  {
+    "id": "T17",
+    "issue": "—",
+    "want": "Chặn tuyến kỹ thuật khi dùng bác sĩ",
+    "status": "PASS",
+    "actual": "/device-diagnostics"
+  },
+  {
+    "id": "T18",
+    "issue": "—",
+    "want": "Thiết bị có trạng thái rỗng và kết quả tìm đúng mã",
+    "status": "PASS",
+    "actual": "Hai truy vấn liên tiếp"
+  },
+  {
+    "id": "T19",
+    "issue": "UX02",
+    "want": "Đối chiếu mã quét với nhãn hồ sơ mới trên Android thật",
+    "status": "BLOCKED",
+    "actual": "Không có thiết bị Android ghép nối."
+  },
+  {
+    "id": "T20",
+    "issue": "UX01",
+    "want": "Bác sĩ lần đầu chọn đúng vết tại giường",
+    "status": "NOT RUN",
+    "actual": "Chưa có người tham gia."
+  }
+]

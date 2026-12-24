@@ -1,0 +1,71 @@
+Đạt /patients/p-3
+Đạt /wounds/w-3
+Đạt /wounds/w-3?the=phac-do
+Đạt /wounds/w-3?the=danh-gia
+Đạt /capture?bn=p-3
+Đạt /doctor/images?scanned=p-3
+Đạt /doctor/evaluations
+Đạt /notifications
+Đạt /visits/V-S?patientId=p-3
+Đạt /reports/r-93
+Đạt /plan/p-3?woundId=w-3
+Đạt /wound-history/w-3
+Đạt /compare/w-3
+Đạt /evaluate/w-3
+Đạt /guided-capture?woundId=w-3
+Đạt /images/IMG9103
+Đạt Thông tin kỹ thuật
+Đạt Sửa tên ảnh
+Đạt Sửa vị trí
+Đạt Xác nhận
+Đạt sửa mô tả, giữ nguyên mã và liên kết dữ liệu
+PASS 430
+PASS 320
+PASS 360
+PASS 390
+PASS album, vuốt và ẩn điều khiển 320
+PASS album, vuốt và ẩn điều khiển 390
+PASS 320 IMG9105
+PASS 320 IMG9104
+PASS 320 IMG9103
+PASS 390 IMG9105
+PASS 390 IMG9104
+PASS 390 IMG9103
+PASS lớp nhãn IMG9105
+PASS lớp nhãn IMG9104
+PASS cặp ảnh so sánh
+PASS bộ ảnh, vai trò và ảnh đại diện
+PASS quyền xem của bệnh nhân
+PASS ảnh nghiên cứu và quyền truy cập
+PASS 320 patients/p-3
+PASS 320 wounds/w-3
+PASS 320 doctor/evaluations
+PASS 320 devices/d-1
+PASS 320 devices/d-3
+PASS 390 patients/p-3
+PASS 390 wounds/w-3
+PASS 390 doctor/evaluations
+PASS 390 devices/d-1
+PASS 390 devices/d-3
+PASS giữ ghi chú
+PASS hồ sơ và thông báo bác sĩ 320
+PASS hồ sơ và thông báo bác sĩ 390
+ĐẠT PN-01 Mở phiếu mà không nhập gì: không tạo nháp
+ĐẠT PN-02 Mở phiếu trống nhiều lần: không dồn nháp trống
+ĐẠT mo-khong-nhap-JS Không có lỗi JavaScript
+ĐẠT TL-01 Nhập một mục: tự lưu vào một nháp của đúng vết, đúng bác sĩ
+ĐẠT TL-02 Mở lại nháp: giữ lựa chọn đã nhập
+ĐẠT TL-03 Sửa tiếp: cập nhật cùng nháp, không tạo bản thứ hai
+ĐẠT TL-04 Nháp chưa thành phiếu chính thức
+ĐẠT tu-luu-JS Không có lỗi JavaScript
+ĐẠT AK-01 Nháp gắn đúng ảnh đã chọn
+ĐẠT AK-02 Mở lại đúng ảnh: tiếp tục nháp, không hỏi
+ĐẠT AK-03 Mở phiếu cho ảnh khác khi còn nháp: hỏi tạo mới, tiếp tục hoặc hủy
+ĐẠT AK-04 Tạo mới: hai nháp tách riêng, dữ liệu không lẫn
+ĐẠT anh-khac-JS Không có lỗi JavaScript
+Kết quả: 13/13 đạt.
+ĐẠT LP-01 Lưu phiên bản thất bại: báo chưa lưu, không báo đã lưu, bộ nhớ giữ bản cũ
+ĐẠT LP-02 Giữ dấu xác nhận và vẫn là phiên bản 3
+ĐẠT LP-03 Hết lỗi, lưu lại: đúng một phiên bản mới có lý do đã nhập
+ĐẠT phac-do-JS Không có lỗi JavaScript
+Kết quả: 4/4 đạt.
