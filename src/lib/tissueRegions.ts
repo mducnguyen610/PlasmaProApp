@@ -10,7 +10,8 @@
  * - Ba trạng thái: none (chưa gán vùng mô, kể cả ảnh cũ chỉ có viền hoặc tính chất; không tự tạo vùng), draft (đã lưu, chưa xác nhận),
  *   confirmed (bác sĩ xác nhận đúng phiên bản hiện tại). Sửa đa giác hoặc loại mô tăng phiên bản và bỏ xác nhận.
  * - Tập huấn luyện phân đoạn chỉ nhận phiên bản đã xác nhận (segmentationRegions).
- * - AI chỉ dùng cho bước đường viền toàn vết; vùng mô do bác sĩ vẽ.
+ * - Không có AI đoán loại mô. Bác sĩ chọn loại mô rồi vẽ, hoặc chạm để ứng dụng tô phần cùng màu trong viền vết (capture/tissueFill.ts).
+ *   source và edited ghi lại cách tạo vùng để lọc khi huấn luyện. Vùng cũ không có source là vẽ tay.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { TISSUE_TYPES, type TissueCode } from './clinicalCatalog.ts';
@@ -24,7 +25,9 @@ export const TISSUE_LABEL: Record<RegionTissue, string> = Object.fromEntries(REG
 /** Màu vẽ từng loại mô trên ảnh (đủ tương phản trên nền da và giường vết; không dùng làm nghĩa lâm sàng). */
 export const TISSUE_COLOR: Record<RegionTissue, string> = { granulation: '#CF3434', epithelial: '#F4B7BE', slough: '#EAC459', necrotic: '#38251F' };
 
-export interface TissueRegion { id: string; tissue: RegionTissue; polygon: Point[] }
+/** draw: vẽ tay. tap: tô từ điểm chạm. mixed: nối cả hai. */
+export type RegionSource = 'draw' | 'tap' | 'mixed';
+export interface TissueRegion { id: string; tissue: RegionTissue; polygon: Point[]; source?: RegionSource; /** Đã kéo, thêm hoặc xóa điểm sau khi tạo. */ edited?: boolean }
 export interface TissueEvent { at: string; by: string; action: 'save' | 'confirm'; version: number; detail: string }
 /** Nhãn vùng mô của một ảnh. version tăng mỗi lần đổi vùng; confirmedVersion === version nghĩa là phiên bản hiện tại đã xác nhận. */
 export interface TissueLabel {
@@ -111,7 +114,8 @@ export function regionProblems(regions: TissueRegion[]): string[] {
   return out;
 }
 
-const normRegions = (rs: TissueRegion[]) => rs.map((r) => ({ id: r.id, tissue: r.tissue, polygon: r.polygon.map(([x, y]) => [round4(x), round4(y)] as Point) }));
+const normRegions = (rs: TissueRegion[]) => rs.map((r) => ({ id: r.id, tissue: r.tissue, polygon: r.polygon.map(([x, y]) => [round4(x), round4(y)] as Point),
+  ...(r.source ? { source: r.source } : {}), ...(r.edited ? { edited: true } : {}) }));
 /** Hai danh sách vùng giống nhau sau khi làm tròn tọa độ (mở lại rồi không đổi gì thì không coi là thay đổi). */
 export const sameRegions = (a: TissueRegion[], b: TissueRegion[]) => JSON.stringify(normRegions(a)) === JSON.stringify(normRegions(b));
 
@@ -201,6 +205,6 @@ export function tissueExport(t: TissueLabel | undefined) {
     tissue_state: state,
     tissue_label_version: t?.version ?? null,
     tissue_confirmed_version: t?.confirmedVersion ?? null,
-    tissue_regions: regions ? regions.map((r) => ({ region_id: r.id, tissue_code: r.tissue, polygon: r.polygon })) : null,
+    tissue_regions: regions ? regions.map((r) => ({ region_id: r.id, tissue_code: r.tissue, polygon: r.polygon, source: r.source ?? 'draw', edited: !!r.edited })) : null,
   };
 }

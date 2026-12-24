@@ -3,7 +3,7 @@ import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Image } from 'expo-image';
-import { useMemo, useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { useMemo, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
@@ -12,7 +12,9 @@ import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { pointInPolygon } from '@/lib/captureSteps';
 import { clamp01, type Point } from '@/lib/imageLabel';
-import { centroid, newRegionId, polygonProblem, REGION_TISSUES, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
+import { centroid, newRegionId, polygonArea, polygonProblem, REGION_TISSUES, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
+import { cropPixels } from '@/lib/capture/analyzeImage';
+import { FILL_SIDE, fillCrop, fillTissue, joinRegion, type Crop, type Pixels } from '@/lib/capture/tissueFill';
 import { C as LIGHT, primaryActionWeight, stage, T } from '@/theme';
 
 
@@ -20,7 +22,8 @@ const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 const edge = '#F5EADB';
 const ink = (t: RegionTissue) => t === 'granulation' || t === 'necrotic' ? stage.text : LIGHT.text;
-export type TissuePhase = 'pick' | 'edit' | 'done';
+/** add: đang chạm hoặc vẽ thêm vùng cho loại mô đã chọn. */
+export type TissuePhase = 'pick' | 'add' | 'edit' | 'done';
 export interface TissueEditorControl {
   finish: () => void; add: () => void; remove: () => void; changeType: () => void;
   back: () => boolean; draft: () => TissueRegion | null;
@@ -45,7 +48,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   const C = useInk();
   const onStage = useSurface() === 'stage';
   const [box, setBox] = useState(0);
-  const [mode, setMode] = useState<'points' | 'free'>();
+  const [mode, setMode] = useState<'points' | 'free' | undefined>(initial && !initial.polygon.length ? 'free' : undefined);
   const { height: screenHeight } = useWindowDimensions();
   const compact = screenHeight < 700;
   const [working, setWorking] = useState<TissueRegion | null>(initial ?? null);
@@ -63,8 +66,9 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   const [note, setNote] = useState('');
   const sel = working;
   const selected = sel?.id;
-  const phase: TissuePhase = sel ? 'edit' : picking || !saved.length ? 'pick' : 'done';
   const index = saved.findIndex((r) => r.id === selected);
+  const adding = !!sel && onStage && !!mode && index < 0;
+  const phase: TissuePhase = adding ? 'add' : sel ? 'edit' : picking || !saved.length ? 'pick' : 'done';
   const value = !sel ? saved : index < 0 ? [...saved, sel] : saved.map((r) => r.id === selected ? sel : r);
   const number = index < 0 ? saved.length + 1 : index + 1;
   const name = (r: TissueRegion) => `Vùng ${value.indexOf(r) + 1} · ${TISSUE_LABEL[r.tissue]}`;
@@ -76,10 +80,51 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     setWorking(r); setChanging(false); setPicking(false); setTissue(null); setNote('');
     setHistory([]); setFuture([]); setMode(undefined);
   };
+  /** Ghi vùng vừa tạo vào nháp, nối với vùng cùng loại mô nếu chạm nhau, rồi cho làm tiếp ngay. */
+  const append = (polygon: Point[], source: 'draw' | 'tap') => {
+    if (!sel) return;
+    const next = joinRegion(saved, { id: sel.id, tissue: sel.tissue, polygon, source }, ratio);
+    // Nối vùng làm đường bờ lệch rất ít, nên so diện tích thêm được thay vì so từng điểm.
+    const area = (rs: TissueRegion[]) => rs.reduce((n, r) => n + polygonArea(r.polygon), 0);
+    if (next.length === saved.length && area(next) - area(saved) < polygonArea(polygon) * 0.02) { setNote('Phần này đã được tô. Chạm chỗ khác hoặc di tay để vẽ.'); return; }
+    commitRegions(next); setNote('');
+    setWorking({ id: newRegionId(next), tissue: sel.tissue, polygon: [] });
+  };
+  const pixels = useRef<{ key: string; data: Promise<Pixels> } | null>(null);
+  const filling = useRef(false);
+  const fillAt = async (tap: Point) => {
+    if (!sel || filling.current) return;
+    if (!outline || outline.length < 3 || typeof source === 'number') { setNote('Chưa có viền vết để tô bằng chạm. Di tay để vẽ.'); return; }
+    if (!pointInPolygon(tap, outline)) { setNote('Chạm bên trong viền vết thương.'); return; }
+    filling.current = true;
+    try {
+      const crop = fillCrop(outline), key = source.uri + JSON.stringify(crop);
+      if (pixels.current?.key !== key) pixels.current = { key, data: cropPixels({ uri: source.uri, width, height }, crop, FILL_SIDE) };
+      const data = await pixels.current.data;
+      applyFill.current(tap, crop, data);
+    } catch {
+      pixels.current = null;
+      setNote('Chưa đọc được ảnh. Di tay để vẽ.');
+    } finally { filling.current = false; }
+  };
   const push = () => {
     if (sel) setHistory((hs) => [...hs.slice(-39), sel]);
     setFuture([]); setNote('');
   };
+  // Đọc ảnh lần đầu mất một lúc. Lấy danh sách vùng mới nhất khi đọc xong để không mất nét vẽ vừa thêm.
+  const applyFill = useRef<(tap: Point, crop: Crop, data: Pixels) => void>(() => undefined);
+  useEffect(() => {
+    applyFill.current = (tap, crop, data) => {
+      if (!sel || !mode || !outline) return;
+      const others = saved.filter((r) => r.id !== sel.id && r.tissue !== sel.tissue);
+      const taken = others.find((r) => pointInPolygon(tap, r.polygon));
+      if (taken) { setNote(`Điểm này thuộc ${name(taken)}.`); return; }
+      const polygon = fillTissue(data, crop, tap, outline, others.map((r) => r.polygon));
+      if (!polygon) setNote('Chưa tách được vùng ở điểm này. Di tay để vẽ.');
+      else if (adding) append(polygon, 'tap');
+      else { push(); setWorking({ ...sel, polygon, source: 'tap', edited: undefined }); setMode(undefined); }
+    };
+  });
   const pickTissue = (t: RegionTissue) => {
     if (sel && onStage && mode && !sel.polygon.length) { setWorking({...sel,tissue:t});return; }
     if (!sel && onStage) {
@@ -110,7 +155,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   useImperativeHandle(control, () => ({
     finish, add, remove, changeType: () => setChanging(true), draft: () => working,
     back: () => {
-      if (mode) { if(onStage && index<0) edit(null); else setMode(undefined); return true; }
+      if (mode) { if(adding) edit(null); else setMode(undefined); return true; }
       if (changing) { setChanging(false); return true; }
       if (picking) { edit(null); return true; }
       return false;
@@ -138,25 +183,33 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     </View>;
   });
 
+  const undoRow = onStage && (undoRegions.length>0 || redoRegions.length>0) ? <View style={{flexDirection:'row',gap:8}}>
+          <IconAct testID="hoan-tac-cac-vung" label="Hoàn tác" icon="capture-undo" disabled={!undoRegions.length} onPress={()=>{
+            setRedoRegions([...redoRegions,saved]);onChange?.(undoRegions[undoRegions.length-1]);setUndoRegions(undoRegions.slice(0,-1));
+          }}/>
+          <IconAct testID="lam-lai-cac-vung" label="Làm lại" icon="capture-redo" disabled={!redoRegions.length} onPress={()=>{
+            setUndoRegions([...undoRegions,saved]);onChange?.(redoRegions[redoRegions.length-1]);setRedoRegions(redoRegions.slice(0,-1));
+          }}/>
+    </View> : null;
+
   // Khoanh mô dùng cùng công cụ với đường viền toàn vết. Các vùng khác chỉ để đối chiếu.
   if (!readOnly && sel && !changing) {
     const replace = (polygon: Point[]) => {
       if (onStage && index<0) {
         const issue=polygonProblem(polygon);
         if(issue) { setNote(issue); setMode('free'); return; }
-        commitRegions([...saved,{...sel,polygon}]);
-        edit(null);
+        append(polygon, 'draw');
         return;
       }
-      push(); setWorking({ ...sel, polygon }); setMode(undefined);
+      push(); setWorking({ ...sel, polygon, source: 'draw', edited: undefined }); setMode(undefined);
     };
     return <View style={{ gap: 8 }}>
-      <OutlineEditor key={sel.id} image={{ photoSource: source, capture: { width, height } }} value={sel.polygon}
+      <OutlineEditor key={adding ? 'them' : sel.id} image={{ photoSource: source, capture: { width, height } }} value={sel.polygon}
         mode={mode} onMode={(next) => { setMode(next); setNote(''); }}
-        onEditStart={push} onChange={(polygon) => { setNote(''); setWorking({ ...sel, polygon }); }} onReplace={replace}
+        onEditStart={push} onChange={(polygon) => { setNote(''); setWorking({ ...sel, polygon, edited: true }); }} onReplace={replace}
         below={compactTitle ? null : <Text style={{ textAlign: 'center', color: C.text, fontWeight: '700', fontSize: T.titleM }}>{TISSUE_LABEL[sel.tissue]}</Text>}
         region={{
-          label: name(sel), color: TISSUE_COLOR[sel.tissue], message: note,
+          label: name(sel), color: TISSUE_COLOR[sel.tissue], message: note, adding, onTap: onStage ? (p) => void fillAt(p) : undefined,
           background: <>
             {outline && outline.length >= 3 ? <Polygon points={pts(outline)} fill="none" stroke={stage.text} strokeWidth={0.004} strokeDasharray="0.014,0.01" /> : null}
             {saved.filter((r) => r.id !== sel.id).map((r) => <Polygon key={r.id} points={pts(r.polygon)}
@@ -164,8 +217,12 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
           </>,
           badges,
         }} />
-      {onStage && mode && index<0 && <View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>
-        {REGION_TISSUES.map(t=><Pressable key={t.code} accessibilityRole="radio" accessibilityState={{checked:t.code===sel.tissue}}
+      {adding && <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+        <Text testID="so-vung-da-co" accessibilityLiveRegion="polite" style={{flex:1,color:C.textSoft,fontSize:T.small}}>{saved.length ? `Đã có ${saved.length} vùng` : 'Chưa có vùng nào'}</Text>
+        {undoRow}
+      </View>}
+      {adding && <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>
+        {REGION_TISSUES.map(t=><Pressable key={t.code} testID={`doi-mo-${t.code}`} accessibilityRole="radio" accessibilityState={{checked:t.code===sel.tissue}}
           onPress={()=>pickTissue(t.code)} style={{minHeight:44,width:'48%',alignItems:'center',flexDirection:'row',gap:6,paddingHorizontal:6,borderWidth:1,borderColor:t.code===sel.tissue?C.primary:C.border,borderRadius:10}}>
           <View style={{width:14,height:14,borderRadius:7,backgroundColor:TISSUE_COLOR[t.code]}}/>
           <Text style={{color:C.text,fontSize:T.small,flex:1}}>{t.label}</Text>
@@ -216,15 +273,8 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     {phase === 'done' && !onStage ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng mô" onPress={() => setPicking(true)} wide /> : null}
     {phase === 'pick' || changing || (phase === 'done' && onStage) ? <View style={{ gap: 12 }}>
         <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-          <Text testID="chon-mot-loai-mo" style={{ flex:1, color: C.text, fontWeight: '700' }}>{changing ? 'Đổi loại mô' : saved.length ? `${saved.length} vùng · Chọn mô để vẽ tiếp` : 'Chọn mô rồi di tay khoanh vùng'}</Text>
-        {onStage && !sel && (undoRegions.length>0 || redoRegions.length>0) && <View style={{flexDirection:'row',gap:8}}>
-          <IconAct testID="hoan-tac-cac-vung" label="Hoàn tác" icon="capture-undo" disabled={!undoRegions.length} onPress={()=>{
-            setRedoRegions([...redoRegions,saved]);onChange?.(undoRegions[undoRegions.length-1]);setUndoRegions(undoRegions.slice(0,-1));
-          }}/>
-          <IconAct testID="lam-lai-cac-vung" label="Làm lại" icon="capture-redo" disabled={!redoRegions.length} onPress={()=>{
-            setUndoRegions([...undoRegions,saved]);onChange?.(redoRegions[redoRegions.length-1]);setRedoRegions(redoRegions.slice(0,-1));
-          }}/>
-    </View>}
+          <Text testID="chon-mot-loai-mo" style={{ flex:1, color: C.text, fontWeight: '700' }}>{changing ? 'Đổi loại mô' : saved.length ? `${saved.length} vùng · Chọn mô để thêm vùng` : 'Chọn mô, rồi chạm hoặc vẽ trên ảnh'}</Text>
+        {!sel && undoRow}
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
         {REGION_TISSUES.map((t) => {

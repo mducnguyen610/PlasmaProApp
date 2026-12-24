@@ -362,11 +362,12 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    await p.getByTestId('hoan-tac-cac-vung').click();
    await p.getByTestId('lam-lai-cac-vung').click();
    if(process.env.MULTI) {
-     await p.getByTestId('loai-mo-granulation').click();
+     await p.getByTestId('doi-mo-slough').click();
      await draw(.05);
-     assert.equal(await p.getByTestId(/^da-khoanh-/).count(),2);
+     assert.match(await p.getByTestId('so-vung-da-co').innerText(),/2 vùng/);
      await p.getByTestId('hoan-tac-cac-vung').click();
    }
+   await click('Xong');
    }
    }
    if (!sections && !process.env.NO_TISSUE) { await p.waitForTimeout(550); await shot('beforeform'); await click('Về phiếu đánh giá'); }

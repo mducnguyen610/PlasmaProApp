@@ -4,6 +4,7 @@ import { evaluateCandidates, unknownQuality, type CheckedQuality } from './quali
 import { detectWound, type WoundDetection } from './woundDetect';
 import { correctPixels } from './stampColor';
 import type { Framing, Roi } from './types';
+import type { Crop, Pixels } from './tissueFill';
 
 export async function analyzeImage(uri: string, roi: Roi, alternatives: Roi[] = []): Promise<CheckedQuality> {
   try {
@@ -33,6 +34,20 @@ export async function detectInPhoto(uri: string, framing?: Framing): Promise<Wou
     correctPixels(data, framing?.color);
     return detectWound(data, canvas.width, canvas.height, 4, framing?.stamps);
   } catch { return null; }
+}
+
+/** Đọc một phần ảnh, thu cạnh dài về side điểm ảnh. */
+export async function cropPixels(photo: { uri: string; width: number; height: number }, crop: Crop, side: number): Promise<Pixels> {
+  const image = new window.Image();
+  image.src = photo.uri;
+  await image.decode();
+  const cw = crop.width * image.naturalWidth, ch = crop.height * image.naturalHeight, scale = Math.min(1, side / Math.max(cw, ch));
+  const canvas = document.createElement('canvas');
+  const width = canvas.width = Math.max(1, Math.round(cw * scale)), height = canvas.height = Math.max(1, Math.round(ch * scale));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, crop.x * image.naturalWidth, crop.y * image.naturalHeight, cw, ch, 0, 0, width, height);
+  return { data: ctx.getImageData(0, 0, width, height).data, width, height };
 }
 
 /** Cùng bộ tìm đường viền với Android, đọc trực tiếp điểm ảnh trên web. */
