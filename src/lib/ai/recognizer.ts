@@ -13,5 +13,5 @@ export interface WoundRecognizer {
    * Bám vết thương trên khung xem trực tiếp để hướng dẫn chụp. Mô-đun không hỗ trợ thì bỏ trống,
    * màn chụp khi đó không vẽ khung bám. Mọi lời gọi bộ dò đi qua giao diện này (TR10).
    */
-  trackFrame?(data: ArrayLike<number>, width: number, height: number, channels?: number): WoundDetection;
+  trackFrame?(data: ArrayLike<number>, width: number, height: number, channels?: number, stamps?: import('../stampCalibration').Quad[]): WoundDetection;
 }

@@ -3,7 +3,7 @@ import type { Edge } from '@/lib/capture/ghostFrame';
 import { Sheet } from '@/components/Sheet';
 import { CoverageReview, type Coverage } from '@/components/capture/CoverageReview';
 import { PreparePhoto, FramingReview, StampRetry } from '@/components/capture/FramingReview';
-import { suggestedPhoto, alternativePhoto, checkOverlap, quickFrame, areaDifference, shotInstruction, protocolProblem, diameter, otherAreas } from '@/lib/capture/protocol';
+import { suggestedPhoto, alternativePhoto, checkOverlap, quickFrame, areaDifference, shotInstruction, protocolProblem, diameter, otherAreas, sameView } from '@/lib/capture/protocol';
 
 
 import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
@@ -683,6 +683,7 @@ export default function CaptureFlow() {
       setPhotoHint(quality.lighting==='warn'||quality.reflection==='warn' ? 'Kiểm tra ánh sáng và vùng lóa.' :
         neighbor && similarPreview(cs.previewGrid,neighbor.previewGrid) ?
           (sections ? 'Ảnh vừa chụp gần trùng. Kiểm tra phần mới.' : 'Ảnh gần trùng. Thử góc khác.') :
+        !sections && neighbor && sameView(next.shots[0].capture.framing,cs.capture.framing) ? 'Góc gần giống ảnh 1. Nghiêng máy thêm.' :
         sections && checkOverlap(neighbor?.previewGrid,cs.previewGrid) ? 'Khó thấy vùng chung. Kiểm tra ảnh trước.' : '');
       setCandidate(null); setRetakeKey(null);
       const batch = {...next, scanEdge:sections?edge:undefined, checkedPairs: undefined, coveredIds: undefined};
@@ -1160,6 +1161,7 @@ export default function CaptureFlow() {
       let duplicate = i - 1;
       while (duplicate >= 0 && !similarPreview(shot.previewGrid, shots[duplicate].previewGrid)) duplicate--;
       if (duplicate >= 0) issues.push('Gần trùng ảnh ' + (duplicate+1));
+      else if (!sections && i && sameView(shots[0].capture.framing, shot.capture.framing)) issues.push('Góc gần giống ảnh 1');
       if (sections && i && checkOverlap(shots[i-1].previewGrid, shot.previewGrid)) issues.push('Kiểm tra vùng chung với phần ' + i);
       if (shot.capture.referenceOnly) issues.push('Thiếu tem đo');
       const flagged = (state: string) => state === 'warn' || state === 'fail';

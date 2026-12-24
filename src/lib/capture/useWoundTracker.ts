@@ -19,6 +19,8 @@ const meter = Platform.OS === 'android' ? requireOptionalNativeModule<{
   meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
 }>('PlasmaMetering') : null;
 
+const TRACK_INTERVAL = 500;
+
 export interface TrackedWound { detection: WoundDetection; at: number }
 
 /**
@@ -37,6 +39,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
   const [guide, setGuide] = useState<{scope: typeof scope; value: GuideSample & {band:Uint8Array|null}} | null>(null);
   const prior = useRef<GuideSample | null>(null);
   const lastPreview = useRef(0);
+  const lastTrack = useRef(0);
   const previous = useRef<WoundDetection | null>(null);
   const pending = useRef<Promise<void> | null>(null);
   const waitForIdle = async () => {
@@ -61,15 +64,20 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
       setPreview({scope, value: lastChart.current});
     }
     visible = trackingFrame(visible);
+    const at=Date.now();
+    const chart=lastChart.current;
+    // Ô đỏ của tem không được tính là vết thương.
+    const stamps=chart && at-chart.at<STAMP_TTL ? chart.corners : [];
     if (guideKey !== undefined) {
-      const at=Date.now();
-      const chart=lastChart.current;
-      const next=inspectPreview(visible, prior.current, at, chart && at-chart.at<STAMP_TTL ? chart.corners : []);
+      const next=inspectPreview(visible, prior.current, at, stamps);
       prior.current=next;
       setGuide(next ? {scope, value: {...next,band:luminanceGrid(visible)}} : null);
     }
     if (!track) return;
-    const raw = track(visible.data, visible.width, visible.height, visible.channels);
+    // Dò vết tốn nhiều hơn phần còn lại. Trên điện thoại chỉ dò cách khung, kết quả vẫn mới hơn WOUND_MAX_AGE_MS.
+    if (Platform.OS !== 'web' && at - lastTrack.current < TRACK_INTERVAL) return;
+    lastTrack.current = at;
+    const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps);
     // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
     const next = smoothDetection(previous.current, raw, 0.75);
     previous.current = next.found ? next : null;
@@ -85,6 +93,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
   useEffect(() => {
     previous.current = null;
     lastPreview.current=0;
+    lastTrack.current=0;
     lastChart.current=null;
     prior.current=null;
     if (!active) return;

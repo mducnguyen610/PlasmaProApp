@@ -13,6 +13,7 @@ Ngày 24/12/2026 chuyển thêm 66 kịch bản vì chúng không chạy hết t
 | Lập, đổi, tạm dừng, hết hạn và gia hạn phác đồ; hoãn, hủy phiên | `kiem-thu-phac-do.cjs` | `kiem-thu-het-han.cjs`, `kiem-thu-gd-b-cn3.cjs` |
 | Phiên điều trị đủ giờ, dừng, mất kết nối, rời màn | `kiem-thu-phien-dieu-tri.cjs` | `kiem-thu-tb-7.cjs`, `kiem-thu-p0.cjs` |
 | Lỗi ghi, dữ liệu hỏng, kho không đọc được | `kiem-thu-loi-luu.cjs` | `kiem-thu-9c-bcd.cjs` |
+| Tự chụp khi mất tem, rung, lóa, camera chậm, rời ứng dụng; nhắc trùng góc; không nhận ra vết | `kiem-thu-buong-chup.cjs` (camera giả trong `lib-camera-gia.cjs`) | |
 | Lề và nhãn thanh tab (TC13) | `kiem-thu-thanh-tab.cjs` | `kiem-thu-giao-dien.cjs` |
 
 Các kịch bản này dùng máy giả lập và bản web. Chưa thay cho thử cáp USB, máy Plasma Pro hoặc điện thoại thật.

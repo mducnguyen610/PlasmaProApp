@@ -14,11 +14,11 @@ export type { WoundRecognizer } from './recognizer';
 
 const colorRecognizer: WoundRecognizer = {
   id: DETECTOR_ID,
-  version: '1',
+  version: '2',
   kind: 'on_device',
   recognize: async (uri, opts) => fromColorDetection(await detectInPhoto(uri, opts?.framing),
-    DETECTOR_ID, opts?.framing?.color?.status === 'estimated' ? '1+' + opts.framing.color.version : '1', opts?.pixelAreaCm2),
-  trackFrame: (data, width, height, channels) => detectWound(data, width, height, channels),
+    DETECTOR_ID, opts?.framing?.color?.status === 'estimated' ? '2+' + opts.framing.color.version : '2', opts?.pixelAreaCm2),
+  trackFrame: (data, width, height, channels, stamps) => detectWound(data, width, height, channels, stamps),
 };
 
 const native = Platform.OS === 'android'

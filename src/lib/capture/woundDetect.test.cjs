@@ -3,13 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const ts = require('typescript');
-const load = (file) => {
-  const mod = { exports: {} };
-  new Function('module', 'exports', ts.transpileModule(fs.readFileSync(path.join(__dirname, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(mod, mod.exports);
-  return mod.exports;
-};
-const { detectWound, smoothDetection, coverMap } = load('woundDetect.ts');
+// Node đọc thẳng tệp TypeScript, gồm cả trọng số đi kèm.
+const { detectWound, smoothDetection, coverMap } = require('./woundDetect.ts');
 
 // Ảnh tổng hợp: da + vết đỏ hình elip lệch tâm, có nhiễu.
 function synthetic(w, h, ellipse) {
@@ -84,6 +79,26 @@ for (let k = 1; k <= 6; k++) {
   assert.equal(result.found, true, `demo_${k} wound found`);
   assert.ok(result.areaFraction > 0.02 && result.areaFraction < 0.5, `demo_${k} area ${result.areaFraction}`);
 }
+
+// Ảnh vết thương công khai chụp gần. Tâm vết đọc bằng mắt trên ảnh, không phải nhãn lâm sàng.
+// Bộ dò cũ khoanh cả cẳng chân ở 4 ảnh và bỏ sót 2 ảnh.
+const jpeg = require('jpeg-js');
+const photo = (n) => jpeg.decode(fs.readFileSync(path.join(__dirname, '../../../assets/public-wounds', `wound_main-${n}.jpg`)), { useTArray: true });
+for (const [n, x, y] of [[1219, 0.47, 0.5], [1597, 0.49, 0.7], [1639, 0.49, 0.6], [1723, 0.39, 0.49], [1765, 0.44, 0.5]]) {
+  const { data, width, height } = photo(n), r = detectWound(data, width, height);
+  assert.equal(r.found, true, `Ảnh ${n} phải thấy vết`);
+  assert.ok(Math.hypot(r.center.x - x, r.center.y - y) < 0.12, `Ảnh ${n} lệch tâm ${JSON.stringify(r.center)}`);
+  assert.ok(r.areaFraction < 0.2, `Ảnh ${n} khoanh cả da ${r.areaFraction}`);
+}
+// Không chắc thì không vẽ viền.
+const unsure = photo(1177), hidden = detectWound(unsure.data, unsure.width, unsure.height);
+assert.ok(!hidden.found || hidden.areaFraction < 0.3);
+
+// Ô đỏ của tem không được tính là vết.
+const tagged = synthetic(120, 120, null);
+for (let y = 20; y < 38; y++) for (let x = 20; x < 38; x++) tagged.set([190, 65, 68], (y * 120 + x) * 4);
+const square = [[20, 20], [38, 20], [38, 38], [20, 38]].map(([x, y]) => [x / 120, y / 120]);
+assert.equal(detectWound(tagged, 120, 120, 4, [square]).found, false);
 
 console.log('woundDetect: tất cả kiểm thử đạt');
 

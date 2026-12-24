@@ -1,7 +1,7 @@
 import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
 import assert from 'node:assert/strict';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
-import { suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction } from './protocol.ts';
+import { suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction, sameView, tiltFromFrontal } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -187,3 +187,19 @@ assert.equal(suggestedPhoto([soft,sharp]),soft);
 assert.equal(suggestedPhoto([dim,soft,sharp]),sharp);
 assert.equal(suggestedPhoto([dim,{...sharp,referenceOnly:true}]),undefined);
 assert.equal(suggestedPhoto([{...sharp,framing:partial},soft]),undefined);
+
+// Góc nghiêng suy từ độ dẹt của tem. Xoay, dịch và đổi khoảng cách không phải đổi góc.
+const tag = (squeeze: number, turn = 0, scale = 0.1, x = 0.5, y = 0.5) => ({ ...single, stamps: [
+  ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => [
+    x + scale * squeeze * (a * Math.cos(turn) - b * Math.sin(turn)), y + scale * (a * Math.sin(turn) + b * Math.cos(turn)),
+  ]) as Quad] });
+const front = tag(1);
+assert.ok(sameView(front, tag(1, 0.6, 0.07, 0.3, 0.7)));
+assert.ok(sameView(tag(1, 0.5), tag(1, 2)));
+for (const deg of [15, 25, 35]) {
+  const seen = tiltFromFrontal(front, tag(Math.cos((deg * Math.PI) / 180), 0.4))!;
+  assert.ok(Math.abs(seen - deg) < 0.5, `${deg} độ đọc thành ${seen}`);
+  assert.ok(!sameView(front, tag(Math.cos((deg * Math.PI) / 180))));
+}
+assert.equal(tiltFromFrontal(front, undefined), null);
+assert.equal(sameView(undefined, front), false);
