@@ -1,8 +1,10 @@
+import { woundShortName } from '@/lib/woundLocation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { useStore } from '@/lib/store';
 import type { Patient, Wound } from '@/lib/types';
 import { C, numeric, radius, semantic, space, T } from '@/theme';
 import { patientIdLine } from '@/lib/patientIdentity';
@@ -19,8 +21,9 @@ import { patientIdLine } from '@/lib/patientIdentity';
 export function ClinicalContext({ patient, wound, patientChanged, action }: { patient: Patient; wound?: Wound | null; patientChanged?: boolean; compact?: boolean; action?: ReactNode }) {
   const warn = semantic.warning;
   const idLine = patientIdLine(patient);
-  const woundLine = wound ? `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
-  // 02/12/2026 (tối ưu 22 màn, mục 3.4): một kiểu thanh ngữ cảnh cho mọi màn con: dòng 1 "Họ tên · mã hồ sơ", dòng 2 "mã vết · vị trí".
+  const { me } = useStore();
+  const woundLine = wound ? me?.role === 'doctor' ? woundShortName(wound) : `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
+  // 02/12/2026 (tối ưu 22 màn, mục 3.4): một kiểu thanh ngữ cảnh cho mọi màn con: dòng 1 "Họ tên · mã hồ sơ", dòng 2 là vị trí vết thương.
   // Năm sinh và giới không lặp ở đây (đã có ở hồ sơ bệnh nhân), vẫn đọc cho trình đọc màn hình. Hai định danh (họ tên, mã) giữ nguyên.
   // compact: giữ để tương thích, nay cùng hình thức; action là thao tác nhỏ bên phải (Kiểm tra vị trí).
   // 05/12/2026 (Quản lý bệnh nhân theo mã): dòng 1 chỉ có mã hồ sơ, không hiện họ tên kể cả hồ sơ cũ.

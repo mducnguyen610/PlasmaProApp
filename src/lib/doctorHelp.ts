@@ -92,7 +92,7 @@ export const lessons = {
   },
   photo: {
     title: 'Chi tiết ảnh và đổi ảnh đại diện',
-    quick: ['Kiểm tra mã vết thương, ngày chụp và ảnh đang xem.', 'Trong bộ ảnh đang làm, chọn ảnh rõ nhất ở bước “Chọn ảnh đại diện”.', 'Đọc cảnh báo trước khi chọn “Đổi và đo lại”.'],
+    quick: ['Kiểm tra vị trí vết thương, ngày chụp và ảnh đang xem.', 'Trong bộ ảnh đang làm, chọn ảnh rõ nhất ở bước “Chọn ảnh đại diện”.', 'Đọc cảnh báo trước khi chọn “Đổi và đo lại”.'],
     purpose: 'Xác định ảnh dùng để đo và hiểu những dữ liệu cần làm lại khi đổi ảnh.',
     steps: [
       'Mở bộ ảnh trong “Hình ảnh”. Chạm vào từng ảnh để xem chi tiết. Kiểm tra nhãn ảnh đại diện và nguồn số đo.',
@@ -108,10 +108,10 @@ export const lessons = {
   },
   position: {
     title: 'Chỉnh sửa vị trí vết thương',
-    quick: ['Kiểm tra mã bệnh nhân và mã vết thương.', 'So sánh vị trí đang lưu với vị trí cần sửa, kể cả bên cơ thể.', 'Chọn “Lưu” và kiểm tra lại hồ sơ.'],
+    quick: ['Kiểm tra mã bệnh nhân và vị trí vết thương.', 'So sánh vị trí đang lưu với vị trí cần sửa, kể cả bên cơ thể.', 'Chọn “Lưu” và kiểm tra lại hồ sơ.'],
     purpose: 'Sửa thông tin vị trí của vết thương đã ghi nhận.',
     steps: ['Mở đúng hồ sơ và đối chiếu “Vị trí đang lưu”.', 'Chọn lại vùng và bên cơ thể nếu có. Kiểm tra nhóm tổn thương nếu cần.', 'Chọn “Lưu” để cập nhật hoặc “Hủy” nếu chưa chắc chắn. Nếu không được phép sửa, quay lại hồ sơ.'],
-    result: 'Thông tin vị trí được cập nhật cho mã vết thương đang chọn sau khi lưu thành công.',
+    result: 'Thông tin vị trí được cập nhật cho vết thương đang chọn sau khi lưu thành công.',
     note: 'Nếu đây là tổn thương khác, hãy thêm vết thương mới để giữ riêng lịch sử theo dõi.',
   },
   tools: {
@@ -231,33 +231,33 @@ export const lessons = {
     title: 'Hồ sơ bệnh nhân',
     quick: [
       'Kiểm tra mã bệnh nhân ở đầu màn hình.',
-      'Tìm vết thương theo vị trí và mã vết thương.',
+      'Tìm vết thương theo vị trí và mô tả phân biệt.',
       'Mở vết thương đã có để theo dõi tiếp. Chỉ thêm vết thương khi ghi nhận tổn thương mới.',
     ],
     purpose: 'Chọn đúng tổn thương trong hồ sơ của bệnh nhân có một hoặc nhiều vết thương.',
     steps: [
       'Đối chiếu mã ở đầu màn hình với mã bệnh nhân cần khám.',
-      'Đọc vị trí và bên cơ thể của từng vết thương. Nếu có nhiều vết ở gần nhau, mở từng vết để đối chiếu ảnh và mã.',
+      'Đọc vị trí và bên cơ thể của từng vết thương. Nếu có nhiều vết ở gần nhau, mở từng vết để đối chiếu ảnh và mô tả.',
       'Mở vết thương đã ghi nhận để tiếp tục theo dõi. Với tổn thương mới, chọn “Thêm vết thương”.',
     ],
-    result: 'Mỗi vết thương có mã riêng để phân biệt ảnh, phiếu đánh giá và phác đồ qua các lần ghi nhận.',
+    result: 'Ảnh, phiếu đánh giá và phác đồ được lưu riêng cho từng vết thương.',
     note: 'Vết thương thay đổi kích thước qua các lần ghi nhận vẫn được theo dõi dưới cùng mã.',
   },
   wound: {
     title: 'Quản lý vết thương',
     quick: [
-      'Đối chiếu mã bệnh nhân, mã vết thương và vị trí tổn thương.',
+      'Đối chiếu mã bệnh nhân, vị trí và mô tả phân biệt.',
       'Mở “Ảnh” để xem bộ ảnh theo thời điểm chụp.',
       'Chọn “Đánh giá” để xem diễn biến hoặc “Phác đồ” để kiểm tra kế hoạch điều trị.',
     ],
     purpose: 'Xem toàn bộ quá trình theo dõi một vết thương mà không lẫn với tổn thương khác của cùng bệnh nhân.',
     steps: [
-      'Kiểm tra vị trí ở tiêu đề. Đối chiếu mã bệnh nhân và mã vết thương ngay bên dưới.',
+      'Đối chiếu mã bệnh nhân, vị trí và mô tả ở đầu màn hình.',
       'Trong thẻ “Ảnh”, tìm bộ ảnh cần xem. Mở bộ ảnh để kiểm tra ảnh đại diện và các ảnh bổ sung.',
       'Chuyển sang “Đánh giá” để xem tình trạng đã ghi nhận hoặc “Phác đồ” để xem kế hoạch điều trị của vết thương này.',
     ],
     result: 'Ba thẻ cùng hiển thị dữ liệu của vết thương đang mở.',
-    note: 'Muốn xem vết thương khác, quay về hồ sơ bệnh nhân và chọn lại theo mã và vị trí.',
+    note: 'Muốn xem vết thương khác, quay về hồ sơ bệnh nhân và chọn lại theo vị trí và mô tả.',
   },
   location: {
     title: 'Thêm vết thương',
@@ -285,7 +285,7 @@ export const lessons = {
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
       'Quét mã bệnh nhân và kiểm tra hồ sơ. Nếu đang ở đúng hồ sơ, bạn có thể chụp ngay. Chọn “Quét mã khác” để đổi bệnh nhân.',
-      'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mã vết thương và ảnh cũ.',
+      'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mô tả phân biệt và ảnh cũ.',
       'Chạm “Chụp vết thương này” để mở hướng dẫn dán tem.',
     ],
     result: 'Buồng chụp mở với thông tin nhận diện của vết thương đã chọn.',
@@ -457,7 +457,7 @@ export const lessons = {
     ],
     purpose: 'Cập nhật phần đánh dấu trên ảnh đại diện của bộ ảnh đã lưu.',
     steps: [
-      'Kiểm tra ngày chụp và mã vết thương. Mở phần cần chỉnh rồi đối chiếu với ảnh gốc.',
+      'Kiểm tra ngày chụp và vị trí vết thương. Mở phần cần chỉnh rồi đối chiếu với ảnh gốc.',
       'Sau khi sửa đường viền, kiểm tra lại từng vùng mô. Xử lý các mục được đánh dấu cần xác nhận lại.',
       'Chọn “Lưu nhãn”. Nếu bộ ảnh có phiếu cần xác nhận lại, mở phiếu và đối chiếu với số đo mới trước khi xác nhận.',
     ],
@@ -474,7 +474,7 @@ export const lessons = {
     purpose: 'Tìm ảnh theo thời gian và phân biệt ảnh dùng để đo với các ảnh bổ sung trong cùng bộ.',
     steps: [
       'Chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ lọc” để xem các bệnh nhân khác.',
-      'Đối chiếu mã vết thương, vị trí và ngày chụp trên kết quả trước khi mở bộ ảnh.',
+      'Đối chiếu vị trí, mô tả và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
       'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
     ],
@@ -499,7 +499,7 @@ export const lessons = {
   },
   comparison: {
     title: 'So sánh ảnh theo thời điểm chụp',
-    quick: ['Mở bộ ảnh và chọn đúng vết thương.', 'Chọn “So sánh hai ảnh trong bộ này” hoặc “So sánh hai bộ ảnh” khi có.', 'Kiểm tra ngày và mã vết thương của từng ảnh.'],
+    quick: ['Mở bộ ảnh và chọn đúng vết thương.', 'Chọn “So sánh hai ảnh trong bộ này” hoặc “So sánh hai bộ ảnh” khi có.', 'Kiểm tra ngày và vị trí vết thương của từng ảnh.'],
     purpose: 'Đối chiếu các ảnh trong cùng bộ ảnh hoặc ở hai thời điểm khác nhau.',
     steps: ['Từ chi tiết bộ ảnh, mở vết thương cần xem. Kiểm tra vị trí và bên cơ thể.', 'Để đối chiếu các góc chụp, chọn “So sánh hai ảnh trong bộ này”. Để xem thay đổi theo thời gian, chọn “So sánh hai bộ ảnh”.', 'Trong lịch sử bộ ảnh, chọn một mốc rồi chạm “So sánh”. Ứng dụng ghép mốc đó với bộ liền trước hoặc với bộ kế tiếp nếu đang ở mốc đầu tiên. Kiểm tra giờ chụp, ảnh nguồn và phương pháp đo.'],
     result: 'Có thể xem hai ảnh của cùng vết thương khi có đủ dữ liệu.',
@@ -508,7 +508,7 @@ export const lessons = {
   history: {
     title: 'Diễn biến vết thương',
     quick: [
-      'Kiểm tra mã vết thương và ngày chụp.',
+      'Kiểm tra vị trí vết thương và ngày chụp.',
       'Đọc trạng thái phiếu và đối chiếu số đo với lần trước nếu có.',
       'Mở bản nháp để tiếp tục hoặc kiểm tra lại phiếu khi có yêu cầu xác nhận.',
     ],

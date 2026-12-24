@@ -54,7 +54,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (!p || (d.woundId ? !w || w.patientId !== p.id || w.status === 'closed' || d.params.woundId !== w.id : d.params.bn !== p.id)) continue;
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
     if (v && v.patientId !== p.id) continue;
-    const identity = [p.code, w?.code].filter(Boolean).join(' · ');
+    const identity = p.code;
     const { kv, vt, ben, vung, mt } = d.params;
     const locationCode = {region:kv, site:vt, side:ben, area:vung} as Parameters<typeof woundLocationText>[0];
     const detail = w ? woundShortName(w) : kv && vt && ben
@@ -77,9 +77,9 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const step = d.criteria ? (d.criteria.step >= steps ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${steps}`) : null;
     out.push({
       key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu đánh giá nháp',
-      identity: p.code + ' · ' + w.code,
-      detail: [woundShortName(w)].filter(Boolean).join(' · '),
-      context: [p.code, `${woundShortName(w)} ${w.code}`].filter(Boolean).join(' · '),
+      identity: p.code,
+      detail: woundShortName(w),
+      context: [p.code, woundShortName(w)].filter(Boolean).join(' · '),
       step, at: d.updatedAt,
       href: { pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } },
     });
@@ -93,9 +93,9 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
       im.replacedBy || markSourceProblem(data, im.id)) continue;
     out.push({
       key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn ảnh chưa xong',
-      identity: p.code + ' · ' + w.code,
+      identity: p.code,
       detail: woundShortName(w),
-      context: [p.code, `${woundShortName(w)} ${w.code}`, im.id].join(' · '),
+      context: [p.code, woundShortName(w), im.id].join(' · '),
       step: STEP_LABEL[l.step as StepName] ?? null, at: l.at,
       href: { pathname: '/guided-capture', params: { woundId: w.id, anh: im.id, tu: 'ho-so' } },
     });

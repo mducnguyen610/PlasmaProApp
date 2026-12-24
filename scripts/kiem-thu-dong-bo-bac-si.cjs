@@ -34,10 +34,13 @@ async function run() {
         .map(n => n.getAttribute('aria-label').replace(/\s+/g, ' ')));
       assert.deepEqual(labels, [name]);
     };
-    const identity = async (patient = 'BN003', wound = 'VT01') => {
+    const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
       await header.getByLabel('Bệnh nhân ' + patient, { exact: true }).waitFor();
-      await header.getByLabel('Vết thương ' + wound, { exact: true }).waitFor();
+      const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
+      await header.getByText(site, { exact: false }).first().waitFor();
+      assert.doesNotMatch(await header.innerText(), /VT\d+/);
+      assert.equal(await header.getByLabel(/Vết thương VT\d+/).count(), 0);
       assert.equal(await tid('clinical-context').count(), 0);
     };
     await go('/');

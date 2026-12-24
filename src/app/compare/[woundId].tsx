@@ -56,6 +56,7 @@ export default function Compare() {
   const representatives = visits.flatMap(v => visitPhoto(v, allImages) ?? []);
   const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? representatives : allImages;
   const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.at ? `${fmtDate(v.date)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
+  const woundName = me?.role === 'doctor' ? woundShortName(w) : w.code;
   const title = byVisit ? 'So sánh hai bộ ảnh' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
   const withVisit = visits.filter(v => representatives.some(i => v.imageIds.includes(i.id)));
   const repId = (id?: string) => id && representatives.find(i => visitOf(id)?.imageIds.includes(i.id))?.id;
@@ -67,7 +68,7 @@ export default function Compare() {
   if (images.length < 2) {
     return (
       <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
-        <Empty icon="images-outline" text={byVisit ? 'Cần hai bộ ảnh hợp lệ để so sánh.' : images.length === 0 ? `${w.code} chưa có ảnh nào để so sánh.` : `${w.code} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
+        <Empty icon="images-outline" text={byVisit ? 'Cần hai bộ ảnh hợp lệ để so sánh.' : images.length === 0 ? `${woundName} chưa có ảnh nào để so sánh.` : `${woundName} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
     );
@@ -140,7 +141,7 @@ export default function Compare() {
   return (
     <Screen
       header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title}>
-        <WoundContextLine patient={p.code} wound={w.code} location={[woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
+        <WoundContextLine patient={p.code} wound={doctor ? undefined : w.code} location={[woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
       </Header>}
       footer={
         <BottomActionBar>
@@ -152,7 +153,7 @@ export default function Compare() {
         </BottomActionBar>
       }>
       {/* P0 G1: bệnh nhân và vết thương của hai ảnh. */}
-      {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${w.code} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${w.code}.`}</Notice>}
+      {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${woundName} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${woundName}.`}</Notice>}
       {same && <Notice icon="copy-outline">Hai bên đang là cùng một ảnh. Đổi một bên để so sánh.</Notice>}
       {/* Stage 9A (bố cục riêng B08): kết quả so sánh (chênh lệch, số ngày) lên đầu, ngay dưới ngữ cảnh; các cảnh báo đọc số
           (đảo thứ tự, khác phương pháp) đặt ngay trên kết quả. Hai ảnh và thông tin từng ảnh ở dưới. Cách tính và câu chữ giữ nguyên. */}
@@ -209,7 +210,7 @@ export default function Compare() {
       </Disclosure>}
       {expanded !== null && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setExpanded(null)}>
         <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={doctor && overlay}
-          title={`${expanded ? 'Sau' : 'Trước'} · ${w.code} · ${dayText(expanded ? B : A)}`}
+          title={`${expanded ? 'Sau' : 'Trước'} · ${woundName} · ${dayText(expanded ? B : A)}`}
           close={() => setExpanded(null)} swipe={step => setExpanded(Math.min(1, Math.max(0, expanded + step)))} />
       </Modal>}
     </Screen>

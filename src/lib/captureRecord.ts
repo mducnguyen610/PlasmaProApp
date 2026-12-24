@@ -38,7 +38,7 @@ import { nextVisitCode } from './visits.ts';
 // @ts-ignore TS5097: chạy bằng node cần phần mở rộng .ts
 import { segmentCmByStamp, invalidateStamp, stampEstimate, stampFromInput, type StampInput } from './stampCalibration.ts';
 // @ts-ignore TS5097
-import { woundLocationText } from './woundLocation.ts';
+import { woundLocationText, woundShortName } from './woundLocation.ts';
 // @ts-ignore TS5097
 import { isOtherSite, parseOnset } from './woundSites.ts';
 
@@ -388,7 +388,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
     if (replaced.woundId !== wound.id || replaced.visitId !== visitId) fail('Ảnh cần thay không thuộc vết và lần khám này.');
     if (replaced.status === 'excluded') fail('Ảnh cần thay đã ở trạng thái Không sử dụng.');
     image.replaces = replaced.id;
-  } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${wound.code}. Dùng Chụp lại để thay ảnh.`);
+  } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${woundShortName(wound)}. Dùng Chụp lại để thay ảnh.`);
   // 16/12/2026: thay một ảnh thuộc bộ là thay cả bộ (mỗi vết mỗi lần khám một bộ đang dùng); ảnh cũ giữ, chuyển Không sử dụng.
   const oldSet = replaced?.captureSetId ? (d.captureSets ?? []).find((x) => x.id === replaced!.captureSetId && x.status === 'complete') : undefined;
   const replacedIds = new Set<string>(replaced ? [replaced.id, ...(oldSet ? oldSet.imageIds : [])] : []);

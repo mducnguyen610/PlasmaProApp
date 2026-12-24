@@ -105,7 +105,7 @@ export default function EvaluationDetail() {
       </Card> : null}
   </>;
   const when = evaluationWhen(data, e, today);
-  const identity = {patient:p.code,wound:w.code,location:woundShortName(w)};
+  const identity = {patient:p.code,location:woundShortName(w)};
   // Mốc cuối là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ.
   const follow = <View style={{gap:8}}>
     <Button label="Xem phác đồ" variant="secondary" onPress={()=>router.push({pathname:'/wounds/[id]',params:{id:w.id,the:'phac-do'}})} />
@@ -187,7 +187,7 @@ export default function EvaluationDetail() {
         </>
       </Card>}
       <Card testID="tien-trien">
-        <SectionTitle>{`Tiến triển của ${w.code} theo thời gian`}</SectionTitle>
+        <SectionTitle>Tiến triển theo thời gian</SectionTitle>
         {timeline.map((x) => {
           const im = x.imageId ? data.images.find((i) => i.id === x.imageId) : undefined;
           const ref = x.snapshot ? x.snapshot.referenceAreaCm2 : im?.areaCm2 ?? x.areaCm2;

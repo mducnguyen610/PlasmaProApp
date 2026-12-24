@@ -30,7 +30,10 @@ function DoctorNotifications() {
   const { patient, wound } = useLookups();
   if (me?.role !== 'doctor') return <NoAccess />;
   const t = doctorTasks(data, me.id);
-  const who = (pid: string, wid?: string) => [patient(pid)?.code, wid ? wound(wid)?.code : null].filter(Boolean).join(' · ');
+  const who = (pid: string, wid?: string) => {
+    const w = wid ? wound(wid) : undefined;
+    return [patient(pid)?.code, w && w.patientId === pid && woundShortName(w)].filter(Boolean).join(' · ');
+  };
   const timestamp = (at: string) => <Text style={{ flexShrink: 1, color: C.textSoft, fontSize: T.caption }}>
     {fmtDateTime(at).replace(' ', ' · ')}
   </Text>;
@@ -49,7 +52,7 @@ function DoctorNotifications() {
     return <LinkRow key={`report-${r.id}`} testID={`tb-bao-cao-${r.id}`}
       icon={isDevice ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone="amber"
       title={`${patient(r.patientId)?.code ?? 'Bệnh nhân'} ${event}`}
-      sub={[pain, w && woundShortName(w), w?.code, dev?.code].filter(Boolean).join(' · ')}
+      sub={[pain, w && woundShortName(w), dev?.code].filter(Boolean).join(' · ')}
       below={timestamp(r.date)} onPress={() => router.push({ pathname: '/reports/[id]', params: { id: r.id } })} />;
   });
   const alerts = group === 'reports' ? [...reports, ...faults] : [...faults, ...reports];

@@ -112,7 +112,12 @@ export default function PatientDetail() {
   // 08/12/2026: lưu trữ có lý do, ngày hiệu lực, ô xác nhận hệ quả; khôi phục có lý do; cả hai ghi lịch sử (tracking.ts).
   const archiveWhy = archiveBlockerOf(data, p.id);
   const openPlans = openPlansOf(data, p.id).map((pl) => `${protocolsOfWound(data.plans, p.id, pl.woundId ?? '').find((x) => x.current.id === pl.id)?.title ?? 'Phác đồ'} (${PLAN_STATUS[pl.status].label})`);
-  const woundLines = woundsOf(p.id).map((w) => `${w.code} · ${w.location}: ${WOUND_STATUS[w.status].label}`);
+  const historyWound = (id: string) => {
+    const w = wounds.find(item => item.id === id);
+    if (!w) return '';
+    return isDoctor ? woundShortName(w) : w.code;
+  };
+  const woundLines = woundsOf(p.id).map((w) => `${woundShortName(w)}: ${WOUND_STATUS[w.status].label}`);
   const doArchive = async (input: { reason: string; effectiveDate: string; confirmed: boolean }) => {
     await archivePatient({ patientId: p.id, ...input });
     setUndo(`Đã lưu trữ hồ sơ ${p.code}.`);
@@ -222,7 +227,11 @@ export default function PatientDetail() {
             const imgs = v.wounds.flatMap((x) => x.imageIds).map((id) => data.images.find((im) => im.id === id)).filter((im): im is NonNullable<typeof im> => !!im);
             const nImg = imgs.length;
             const time = captureTimeAt(g.visits, i);
-            const results = ws.map(({ v: x, w }) => `${w.code} ${x.areaCm2 !== null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}`);
+            const results = ws.map(({ v: x, w }) => {
+              const area = x.areaCm2 !== null ? formatAreaDisplay(x.areaCm2) : 'chưa đo';
+              if (!isDoctor) return w.code + ' ' + area;
+              return ws.length > 1 ? woundShortName(w) + ' · ' + area : area;
+            });
             const last = i === g.visits.length - 1;
             return (
               <View key={v.key} style={{ flexDirection: 'row', gap: 12 }}>
@@ -320,7 +329,7 @@ export default function PatientDetail() {
                   {history.length === 0 && <Muted>Chưa có thao tác.</Muted>}
                   {history.map((x) => (
                     <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                      <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${data.wounds.find((w) => w.id === x.woundId)?.code ?? ''}` : ''}`}</Text>
+                      <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${historyWound(x.woundId)}` : ''}`}</Text>
                       <Muted>{`${account(x.by)?.name ?? x.by} · Lý do: ${x.reason}${x.note ? ` · Ghi chú: ${x.note}` : ''}${x.effectiveDate ? ` · Hiệu lực ${fmtDate(x.effectiveDate)}` : ''}`}</Muted>
                     </View>
                   ))}

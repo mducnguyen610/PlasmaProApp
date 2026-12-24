@@ -1,3 +1,4 @@
+import { woundShortName } from '@/lib/woundLocation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -42,7 +43,7 @@ export default function HistoryRecord() {
   const openPhoto = (id: string) => !isDoctor ? router.push({ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: id } }) : router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId: w.id, imageId: id, full: '1' } });
   const day = entry.dateKnown ? fmtDate(entry.at) : 'ngày chụp chưa rõ';
   const head = <Header back title={isDoctor ? `${meta.label} ${day}` : entry.kind === 'danh-gia' ? 'Nhận xét của bác sĩ' : meta.label}
-    identity={{ patient: p.code, wound: w.code, location: w.location }} />;
+    identity={{ patient: p.code, wound: w.code, location: isDoctor ? woundShortName(w) : w.location }} />;
   const stateRow = <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><SaveStateChip kind={entry.kind} state={entry.state} /></View>;
 
   if (entry.kind === 'danh-gia') {

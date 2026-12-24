@@ -13,7 +13,7 @@ import { causeProblem } from '@/lib/clinicalCatalog';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { Wound } from '@/lib/types';
-import { DETAIL_MAX, trackedSameLocation, woundLocationText } from '@/lib/woundLocation';
+import { DETAIL_MAX, trackedSameLocation, woundLocationText, woundShortName } from '@/lib/woundLocation';
 import { isOtherSite, draftToLocation, readOnset, siteDraftProblem, type SiteDraft } from '@/lib/woundSites';
 
 
@@ -94,7 +94,7 @@ export default function WoundLocationScreen() {
 
   return (
     <Screen header={<Header help="location" back title="Thêm vết thương"
-      identity={{ patient: who, location: step===3 && site ? woundLocationText(site.loc, site.detail) : undefined }} onBack={step > 1 ? back : undefined} />}
+      identity={{ patient: who, location: step===3 && site ? woundShortName({ location: woundLocationText(site.loc, site.detail), locationCode: site.loc }) : undefined }} onBack={step > 1 ? back : undefined} />}
       footer={step === 1 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
         : step === 3 ? <BottomActionBar>
           <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} />

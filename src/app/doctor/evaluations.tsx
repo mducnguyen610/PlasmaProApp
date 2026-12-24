@@ -33,7 +33,7 @@ function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
   const right = recordMoment(date, today, row.at);
   const updated = activityTime(row.activityAt);
   const updateLabel = updated && localDay(updated) !== date ? `Cập nhật ${recordMoment(row.activityAt, today)}` : '';
-  const title = patient.code + ' · ' + wound.code;
+  const title = patient.code;
   const sub = woundShortName(wound);
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
@@ -72,8 +72,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     { key: 'range', label: 'Ngày ghi nhận', options: [{ value: 'all', label: 'Mọi thời điểm' },
       ...['7', '30', '90'].map(value => ({ value, label: value + ' ngày gần nhất', short: value + ' ngày' }))] },
     { key: 'wound', label: 'Vết thương', options: [{ value: 'all', label: 'Tất cả' },
-      ...Array.from(wounds.values(), r => ({ value: r.wound.id, short: r.patient.code + ' · ' + r.wound.code,
-        label: [r.patient.code, r.wound.code, woundShortName(r.wound)].join(' · ') }))] },
+      ...Array.from(wounds.values(), r => ({ value: r.wound.id, label: [r.patient.code, woundShortName(r.wound)].join(' · ') }))] },
   ];
   if (!done) defs.push({ key: 'status', label: 'Trạng thái phiếu', options: [{ value: 'all', label: 'Tất cả' },
     ...Object.entries(states).map(([value, label]) => ({ value, label }))] });

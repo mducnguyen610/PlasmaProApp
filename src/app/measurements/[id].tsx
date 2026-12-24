@@ -1,3 +1,4 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
@@ -26,7 +27,7 @@ export default function MeasurementRecord() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   return (
     <Screen header={<Header back title="Bản ghi đo thủ công"
-      identity={{ patient: p.code, wound: w.code, location: w.location }} />}>
+      identity={{ patient: p.code, location: woundShortName(w) }} />}>
       <Card testID="ban-ghi-do" style={{ gap: 6 }}>
         <SectionTitle>Số đo diện tích toàn vết</SectionTitle>
         <Text testID="gia-tri-do" style={[{ color: C.navy, fontWeight: '700', fontSize: T.clinical }, numeric]}>{formatAreaDisplay(m.areaCm2)}</Text>

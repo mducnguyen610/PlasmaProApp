@@ -54,7 +54,7 @@ import { automaticMeasurement, otherRois, roiFrom } from '@/lib/capture/recognit
 import { unknownQuality, type CheckedQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { Framing, CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
-import { nextPatientCode, nextWoundCode, VERIFICATION_LABEL, verificationProblem } from '@/lib/captureRecord';
+import { nextPatientCode, VERIFICATION_LABEL, verificationProblem } from '@/lib/captureRecord';
 import { captureSteps, labelEditSteps, photoKindText, photoMeasureText, STEP_LABEL, resumeMarkStep, staleMarks, suggestionFit, withSetReview, type StepName } from '@/lib/captureSteps';
 import { missingText } from '@/lib/draftImages';
 import { matchingCoverage, retainClinicalEntries, captureDraftVisit, addShot, chooseRepresentative, canAccessCaptureDraft, draftOf, markSourceProblem, draftScope, measureBlocker, newDraft, removeShot, replaceShot, SET_MAX, SET_MIN } from '@/lib/captureSet';
@@ -559,8 +559,6 @@ export default function CaptureFlow() {
   const myPatients = data.patients.filter((x) => x.doctorId === me.id && !x.archivedAt);
   const chosenPatient = patientChoice?.kind === 'existing' ? myPatients.find((x) => x.id === patientChoice.id) : undefined;
   const newCode = nextPatientCode(data.patients, data.counters.patient).code;
-  const newWoundCode = chosenPatient ? nextWoundCode(data.wounds, chosenPatient.id) : 'VT01';
-  const woundCode = flow === 'B' ? w!.code : newWoundCode;
   const today = todayIso();
   // Ảnh đã có không chụp lại được: cảnh báo mờ (nếu có) không chặn gán nhãn; ảnh mờ vẫn không đạt chất lượng khi xuất.
   const missingQuality = !editing && !!photo && !analyzing && !quality.metrics;
@@ -568,11 +566,11 @@ export default function CaptureFlow() {
   const prevImage = flow === 'B' ? data.images.filter((i) => i.woundId === w!.id && i.status !== 'excluded' && !i.replacedBy && i.setRole !== 'supporting').sort((a, b) => (b.capturedAt ?? b.captureDate).localeCompare(a.capturedAt ?? a.captureDate))[0] : undefined;
 
   const visitText = editIm ? imageSourceLine(editIm, data.visits ?? []) : '';
-  // 15/12/2026: khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003 · VT02" (mã thật của hồ sơ; vết mới ghi mã sẽ cấp khi lưu).
+  // 15/12/2026: khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003".
   const placeName = flow === 'B' ? woundShortName(w!) : locationProblem(loc) ? 'Chưa chọn vị trí' : woundShortName({locationCode:loc as LocationCode, location:woundLocationText(loc as LocationCode,locDetail)});
   const patientCode = flow === 'B' ? p!.code : chosenPatient ? chosenPatient.code : newCode;
   const paramCause = flow === 'A' && ng && !causeProblem({ group: ng, subtype: ngc ?? null, confirmation: xn }) ? { group: ng as CauseGroupCode, subtype: (ngc ?? null) as CauseSubtypeCode | null, confirmation: xn as CauseConfirmationCode } : undefined;
-  const idLine = `${patientCode} · ${woundCode}${flow === 'A' ? ' (vết thương mới)' : ''}`;
+  const idLine = `${patientCode}${flow === 'A' ? ' (vết thương mới)' : ''}`;
 
   const resetMarks = () => {
     setNoMeasure(false); resetReview(); reviseFrame(undefined); setFitDrafts({});
@@ -1320,7 +1318,7 @@ export default function CaptureFlow() {
     const i = local.indexOf(upto);
     const has = (s: StepName) => local.indexOf(s) >= 0 && local.indexOf(s) <= i;
     return {
-      target: editing ? target : null, targetLabel: woundCode,
+      target: editing ? target : null, targetLabel: 'Vết thương',
       head: has('head') && headDecision === 'set' && head ? head.deg : null,
       outline: has('outline') ? keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null) : null,
       regions: has('tissue') && regions.length ? regions.map((r) => ({ id: r.id, polygon: r.polygon, color: TISSUE_COLOR[r.tissue] })) : null,
@@ -1433,7 +1431,7 @@ export default function CaptureFlow() {
         return <>
           {screenHeight >= 840 && !error && flow === 'B' && prevImage && !cameraActions?.needsPermission && !shots.length ? <View testID="anh-lan-truoc" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <WoundPhoto image={prevImage} style={{ width: 64, height: 64, borderRadius: 10 }} />
-            <Muted style={{ flex: 1 }}>{`Ảnh trước của ${w!.code} chụp ${fmtDate(prevImage.captureDate)}. Giữ camera vuông góc với bề mặt vết thương.`}</Muted>
+            <Muted style={{ flex: 1 }}>{`Ảnh trước của ${placeName} chụp ${fmtDate(prevImage.captureDate)}. Giữ camera vuông góc với bề mặt vết thương.`}</Muted>
           </View> : null}
           {device && deviceWarnings(device).length > 0 ? <View testID="kiem-tra-may" style={{ gap: 8 }}>
             {device ? deviceWarnings(device).map((c) => <View key={c} style={{ gap: 2 }}>
@@ -1731,7 +1729,7 @@ export default function CaptureFlow() {
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               {thumb(64)}
               <View style={{ flex: 1, gap: 2 }}>
-                {/* 15/12/2026: Xem lại ghi đủ bệnh nhân, mã vết, vị trí giải phẫu, lần khám (cả hai luồng). */}
+                {/* 15/12/2026: Xem lại ghi đủ bệnh nhân, vị trí giải phẫu, lần khám (cả hai luồng). */}
                 <Text style={[{ color: K.text, fontWeight: '700' }, numeric]}>{placeName}</Text>
                 <Text style={[{ color: K.textBody, fontSize: T.small }, numeric]}>{idLine}</Text>
                 <Text style={[{ color: K.textSoft, fontSize: T.small }, numeric]}>{timeText}</Text>
@@ -1997,7 +1995,7 @@ export default function CaptureFlow() {
     </Pressable> : null}>
     <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
       style={{ alignItems: 'center', paddingHorizontal: space.l, gap: space.xs }}>
-      {shooting ? <Text style={{textAlign:'center',color:K.text,fontSize:T.small,fontWeight:'600'}}>{patientCode} · {woundCode} · {placeName}</Text> : <>
+      {shooting ? <Text style={{textAlign:'center',color:K.text,fontSize:T.small,fontWeight:'600'}}>{patientCode} · {placeName}</Text> : <>
       <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{color:K.text,fontWeight:'700',fontSize:T.small,textAlign:'center',flexShrink:1}}>{placeName}</Text>
       </View>

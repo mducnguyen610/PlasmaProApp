@@ -32,9 +32,9 @@ const items = doctorInProgress(data, 'bs1', '2026-12-10');
 // Chỉ việc của chính bác sĩ, hồ sơ chưa lưu trữ; mới trước.
 assert.ok(items.every(i=>i.kind!=='open_visit'));
 assert.deepEqual(items.map((i) => i.key), ['nhap-D1', 'nhan-IMG1', 'nhap-D4']);
-assert.equal(items[0].identity, 'BN001 · VT01');
+assert.equal(items[0].identity, 'BN001');
 assert.equal(items[0].detail, 'Gót chân trái');
-assert.equal(items[0].context, 'BN001 · Gót chân trái VT01');
+assert.equal(items[0].context, 'BN001 · Gót chân trái');
 assert.equal(items[0].step, 'Bước 2/6');
 assert.deepEqual(items[0].href, { pathname: '/evaluate/[woundId]', params: { woundId: 'w1', nhap: 'D1' } });
 assert.equal(items[2].step, 'Xem lại');

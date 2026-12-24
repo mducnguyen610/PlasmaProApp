@@ -1,3 +1,4 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 /** Hồ sơ bác sĩ theo bộ ảnh. Ảnh đang xem và ảnh nguồn đánh giá là hai trạng thái độc lập. */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -131,7 +132,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         </View>
         {im ? <>
         <PhotoGallery context="wound" coverId={cover?.id} images={list} selected={im} select={select} representative={rep?.id}
-          title={p.code + ' · ' + w.code} withLabels initialOverlay />
+          title={p.code + ' · ' + woundShortName(w)} withLabels initialOverlay />
         {im.uri && <ColorReview key={im.id} uri={im.uri} color={im.capture?.framing?.color} />}
         <InfoRow label="Diện tích toàn vết" value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2)
           : areaStatus === 'not_measured' ? 'Chưa có số đo' : areaStatus === 'unable' && !rep?.unavailableAreaReason ? 'Không thể đo' : missingMeasure(rep ?? im)} />
