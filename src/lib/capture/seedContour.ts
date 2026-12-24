@@ -13,8 +13,25 @@ const linear = Float32Array.from({ length: 256 }, (_, i) =>
 const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
+/** Đổi ảnh RGBA sang ba kênh CIELAB. */
+export function labPixels(data: ArrayLike<number>, n: number) {
+  const L = new Float32Array(n),
+    A = new Float32Array(n),
+    B = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = linear[data[4 * i]],
+      g = linear[data[4 * i + 1]],
+      b = linear[data[4 * i + 2]];
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    L[i] = 116 * y - 16;
+    A[i] = 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047) - y);
+    B[i] = 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883));
+  }
+  return [L, A, B];
+}
+
 // Làm trơn tách hai chiều, giữ nguyên kích thước ảnh.
-function smooth(a: Float32Array, w: number, h: number, r: number) {
+export function smooth(a: Float32Array, w: number, h: number, r: number) {
   const tmp = new Float32Array(a.length);
   for (let y = 0; y < h; y++) {
     let sum = 0;
@@ -35,7 +52,7 @@ function smooth(a: Float32Array, w: number, h: number, r: number) {
 }
 
 // Lấp khe hẹp và lỗ nhỏ: mô vàng hoặc đốm lóa trong vết khác màu mô đỏ nhưng vẫn thuộc vết.
-function closeGaps(mask: Uint8Array, w: number, h: number, r: number) {
+export function closeGaps(mask: Uint8Array, w: number, h: number, r: number) {
   if (r < 1) return;
   // Đếm ô có giá trị v trong cửa sổ, chạy theo từng hàng rồi từng cột: nở ra r ô, rồi co lại r ô.
   const spread = (v: number) => {
@@ -58,7 +75,7 @@ function closeGaps(mask: Uint8Array, w: number, h: number, r: number) {
 }
 
 // Theo mép ô từ ô trên cùng, luôn giữ phần trong ở bên phải. Bỏ lỗ bên trong.
-export function traceMask(mask: Uint8Array, w: number, h: number): Point[] {
+export function traceMask(mask: Uint8Array, w: number, h: number, limit = 32): Point[] {
   const first = mask.indexOf(1),
     x0 = first % w,
     y0 = Math.floor(first / w);
@@ -77,7 +94,7 @@ export function traceMask(mask: Uint8Array, w: number, h: number): Point[] {
     else if (mask[cells[(d + 3) % 4]]) d = (d + 3) % 4;
     if (path.length > 12 * (w + h)) return [];
   } while (x !== x0 || y !== y0);
-  return traceOutline(path, w / h, 32);
+  return traceOutline(path, w / h, limit);
 }
 
 // Vết trên ảnh to nhỏ khác nhau nên thử nhiều cỡ vùng nền quanh điểm chạm và nhiều ngưỡng màu, rồi giữ đường viền tốt nhất.
@@ -108,18 +125,7 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
   const sx = Math.floor(seed[0] * w),
     sy = Math.floor(seed[1] * h),
     origin = sy * w + sx;
-  const L = new Float32Array(n),
-    A = new Float32Array(n),
-    B = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const r = linear[data[4 * i]],
-      g = linear[data[4 * i + 1]],
-      b = linear[data[4 * i + 2]];
-    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
-    L[i] = 116 * y - 16;
-    A[i] = 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047) - y);
-    B[i] = 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883));
-  }
+  const [L, A, B] = labPixels(data, n);
   for (const a of [L, A, B]) smooth(a, w, h, Math.max(1, Math.round(0.013 * s)));
   const attempt = ({ reach, cut }: SeedChoice): Candidate | null => {
     // So màu vùng chọn với nền cục bộ. Giảm trọng số độ sáng để hạn chế bóng đổ.

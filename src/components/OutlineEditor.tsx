@@ -14,6 +14,9 @@ import { DEMO_ASSETS } from '@/lib/seed';
 import type { WoundImage } from '@/lib/types';
 import { C as LIGHT, T } from '@/theme';
 
+/** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
+const TAP_SLOP = 8;
+
 /**
  * Giai đoạn B (CN2 XN-08): khung chỉnh viền vết trên ảnh. Viền là đa giác tọa độ chuẩn hóa 0..1 trên ảnh đã lưu.
  * Bác sĩ kéo từng điểm (hệ responder của View, chạy được cả cảm ứng và chuột trên web); chạm một điểm để chọn rồi xóa, hoặc thêm điểm giữa.
@@ -25,6 +28,10 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     label: string; color: string; background: ReactNode;
     badges: (w: number, h: number) => ReactNode;
     message: string;
+    /** Chạm một điểm khi đang vẽ: tô vùng quanh điểm đó thay cho nét vẽ. */
+    onTap?: (p: Point) => void;
+    /** Đang thêm vùng mới: vẽ và chạm liên tiếp, thoát bằng nút ở chân màn. */
+    adding?: boolean;
   };
   mode?: 'points' | 'free';
   onMode?: (mode?: 'points' | 'free') => void;
@@ -85,7 +92,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const gesture = correction ?? mode ?? (value.length ? region ? 'tissue' : 'drag' : undefined);
   const hint = mode === 'points' ? draft.length >= 3 ? 'Chạm thêm điểm hoặc chọn “Khép viền”.' : `Chạm lần lượt theo ${boundary}` : mode === 'free'
-    ? `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.` : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường viền hoặc vẽ lại.';
+    ? region?.onTap ? 'Chạm vào mô để tô vùng, hoặc di tay theo bờ rồi khép nét.' : `Di tay theo ${boundary} rồi khép nét. Dùng hai ngón để phóng và di chuyển.` : !region && !value.length ? 'Chọn Vẽ tự do để khoanh bờ.' : detail ? `Kéo các điểm sát ${boundary}` : 'Kiểm tra đường viền hoặc vẽ lại.';
 
 
   return (
@@ -144,6 +151,9 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
             }
             if (mode === 'free') {
               const last = point(e), first = stroke.current[0];
+              if (region?.onTap && [...stroke.current, last].every((p) => Math.hypot((p[0] - first[0]) * size.w, (p[1] - first[1]) * size.h) <= TAP_SLOP)) {
+                reset(); region.onTap(first); return;
+              }
               if (Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h) > 36) {
                 setWarning('Vẽ lại, kết thúc gần điểm bắt đầu.'); return;
               }
@@ -174,7 +184,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
         <View style={{ flex: 1 }}><StepPrompt gesture={warning || region?.message ? undefined : gesture} testID={region ? 'cau-nhac-vung-mo' : undefined} text={warning || region?.message || (correction === 'add' ? 'Chạm ngay ngoài viền để thêm phần còn thiếu.' : correction === 'remove' ? 'Chạm ngay trong viền để loại phần thừa.' : hint)} tone={warning || region?.message ? 'warn' : 'todo'} /></View>
         {mode !== 'free' ? <ZoomButton zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3} onChange={setZoom} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
       </View> : below}
-      {mode ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {mode && !region?.adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <SmallAction label="Hủy vẽ" onPress={() => { reset(); onMode?.(); }} />
         {mode === 'points' ? <>
           <SmallAction label="Bỏ điểm cuối" disabled={!draft.length} onPress={() => setDraft(draft.slice(0, -1))} />

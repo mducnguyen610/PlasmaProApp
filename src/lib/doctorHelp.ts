@@ -400,13 +400,14 @@ export const lessons = {
     title: 'Gán vùng mô',
     quick: [
       'Chọn loại mô cần đánh dấu.',
-      'Di ngón tay quanh vùng mô rồi nhấc tay để lưu vào nháp.',
+      'Chạm vào mô để tô vùng cùng màu, hoặc di ngón tay theo bờ để vẽ. Vùng được lưu vào nháp.',
       'Nếu không thể vẽ vùng mô, chọn “Không thể khoanh vùng mô” và nhập lý do. Phiếu giữ các ước lượng đã nhập.',
     ],
     purpose: 'Gắn loại mô với từng vùng trên ảnh đại diện.',
     steps: [
-      'Chọn loại mô để bắt đầu khoanh. Chọn loại mô tiếp theo để thêm vùng.',
-      'Di ngón tay theo bờ vùng mô và khép nét. Nét hợp lệ được giữ trong nháp. Chọn “Hoàn tác” để bỏ nét vừa vẽ.',
+      'Chọn đúng loại mô, rồi chạm vào vùng đó trên ảnh. Ứng dụng tô phần cùng màu trong viền vết, không tự đoán loại mô.',
+      'Phần còn thiếu thì chạm thêm hoặc di ngón tay theo bờ và khép nét. Vùng cùng loại mô chạm nhau được nối lại. Chọn “Hoàn tác” để bỏ thao tác vừa làm.',
+      'Đổi loại mô ngay dưới ảnh để làm tiếp. Chọn “Xong” để kiểm tra các vùng.',
       'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng. Khi hoàn tất, chọn “Về phiếu đánh giá”.',
     ],
     result: 'Các vùng được lưu cùng ảnh đại diện.',

@@ -1621,7 +1621,7 @@ export default function CaptureFlow() {
               key={editorKey} initial={initialRegion} control={tissueCtl}
               onPhase={(phase, tissue, index, drawing) => {
                 setTissueUi({ phase, tissue, index, drawing });
-                if (phase !== 'edit') setInitialRegion(null);
+                if (phase !== 'edit' && phase !== 'add') setInitialRegion(null);
               }}
               onChange={(r) => { setReason(null); if (!needsTissueReview) setTissueDone(true); setRegions(r); setError(''); setErrors({}); }} />
           </View>
@@ -1829,6 +1829,7 @@ export default function CaptureFlow() {
       : dark ? { outline: sFit === 'contains_target' && !keptOutline ? { label: 'Xác nhận đường viền', icon: 'checkmark-circle-outline' as const, onPress: confirmSuggestion }
         : { label: keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công', icon: keptOutline ? 'capture-edit-outline' as const : 'shapes-outline' as const, onPress: openDraw } } : {}),
     tissue: tissuePhase === 'edit' ? { disabled: tissueUi.drawing, label: shortFooter ? 'Xác nhận' : `Xác nhận vùng ${tissueUi.index}`, icon: 'checkmark', onPress: () => tissueCtl.current?.finish() }
+      : tissuePhase === 'add' ? { label: 'Xong', disabled: !regions.length, onPress: () => { tissueCtl.current?.back(); } }
       : tissuePhase === 'pick' ? undefined
       : { label: needsTissueReview ? 'Xác nhận lại vùng mô' : editing ? 'Tiếp tục' : 'Về phiếu đánh giá', onPress: next },
     verify: { label: sections && !editing ? 'Điền phiếu' : 'Tiếp', disabled: sections ? analyzing : !!currentFrame && !approved && refArea === null, onPress: next },

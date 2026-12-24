@@ -1,6 +1,7 @@
 import type { Point } from '../imageLabel';
 import { smallJpeg } from './smallJpeg';
 import { seedContour, TAP_SIDE } from './seedContour';
+import type { Crop, Pixels } from './tissueFill';
 import { discardTempPhoto } from './tempPhoto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
@@ -32,6 +33,31 @@ export async function detectInPhoto(uri: string, framing?: Framing): Promise<Wou
     correctPixels(decoded.data, framing?.color);
     return detectWound(decoded.data, decoded.width, decoded.height, 4, framing?.stamps);
   } catch { return null; }
+}
+
+/** Đọc một phần ảnh, thu cạnh dài về side điểm ảnh. */
+export async function cropPixels(photo: { uri: string; width: number; height: number }, crop: Crop, side: number): Promise<Pixels> {
+  const originX = Math.floor(crop.x * photo.width), originY = Math.floor(crop.y * photo.height);
+  const width = Math.max(1, Math.min(photo.width - originX, Math.round(crop.width * photo.width)));
+  const height = Math.max(1, Math.min(photo.height - originY, Math.round(crop.height * photo.height)));
+  const context = ImageManipulator.manipulate(photo.uri);
+  let temp: string | undefined;
+  try {
+    context.crop({ originX, originY, width, height });
+    const longest = Math.min(side, Math.max(width, height));
+    context.resize(width >= height ? { width: longest } : { height: longest });
+    const rendered = await context.renderAsync();
+    try {
+      const small = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.94, base64: true });
+      temp = small.uri;
+      if (!small.base64) throw new Error('Không đọc được ảnh.');
+      const bytes = Uint8Array.from(atob(small.base64), c => c.charCodeAt(0));
+      return decode(bytes, { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 32 });
+    } finally { rendered.release(); }
+  } finally {
+    context.release();
+    if (temp && temp !== photo.uri) void discardTempPhoto([temp]);
+  }
 }
 
 /** Chỉ chạy sau khi bác sĩ đã chạm chọn vết. */
