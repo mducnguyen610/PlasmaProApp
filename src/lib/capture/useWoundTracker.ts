@@ -2,6 +2,7 @@ import { luminanceGrid } from './ghostFrame';
 import { colorGrids } from './colorGrid';
 import { trackingFrame, inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
+import { LIVE_STAMP_SIDE } from './markerQuality';
 import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -54,8 +55,8 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     if (visible.width>=320 && visible.channels===4 && (mode === 'ar' || Date.now()-lastPreview.current>=SCAN_INTERVAL)) {
       lastPreview.current=Date.now();
       const raster = visible;
-      const corners = colorGrids(raster);
-      const uneven = corners.map(q => readPatch(raster,q)?.bad === true);
+      const corners = colorGrids(raster, LIVE_STAMP_SIDE);
+      const uneven = corners.map(q => readPatch(raster,q,LIVE_STAMP_SIDE)?.bad === true);
       lastChart.current = stampPreview(corners,uneven,Date.now(),raster);
       setPreview({scope, value: lastChart.current});
     }

@@ -2,7 +2,8 @@ import type { Point } from '../imageLabel';
 import { seedContour } from './seedContour';
 import { evaluateCandidates, unknownQuality, type CheckedQuality } from './quality';
 import { detectWound, type WoundDetection } from './woundDetect';
-import type { Roi } from './types';
+import { correctPixels } from './stampColor';
+import type { Framing, Roi } from './types';
 
 export async function analyzeImage(uri: string, roi: Roi, alternatives: Roi[] = []): Promise<CheckedQuality> {
   try {
@@ -19,7 +20,7 @@ export async function analyzeImage(uri: string, roi: Roi, alternatives: Roi[] = 
 
 
 /** Khoanh vết thương trên ảnh đã chụp (thu về 160 px). */
-export async function detectInPhoto(uri: string): Promise<WoundDetection | null> {
+export async function detectInPhoto(uri: string, framing?: Framing): Promise<WoundDetection | null> {
   try {
     const image = new window.Image();
     image.src = uri;
@@ -28,7 +29,9 @@ export async function detectInPhoto(uri: string): Promise<WoundDetection | null>
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return detectWound(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    correctPixels(data, framing?.color);
+    return detectWound(data, canvas.width, canvas.height, 4, framing?.stamps);
   } catch { return null; }
 }
 

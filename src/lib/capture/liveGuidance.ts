@@ -1,5 +1,5 @@
 // @ts-ignore TS5097: Node runs tests directly on TypeScript.
-import { markerGeometry, seamQuality } from './markerQuality.ts';
+import { LIVE_STAMP_SIDE, markerGeometry, seamQuality } from './markerQuality.ts';
 import type { Raster } from './stampColor';
 import type { Quad } from '../stampCalibration';
 
@@ -41,7 +41,9 @@ export type StampPreview = {
   hint?: string;
 };
 export const STAMP_TTL = 1400;
-export const SCAN_INTERVAL = 900;
+// A slow camera needs 300–650 ms per frame, so the next chart can arrive two frames later.
+// At 900 ms the previous chart expired first and the auto-capture countdown restarted forever.
+export const SCAN_INTERVAL = 500;
 export const BAND = 0.24;
 export const HOLD_WINDOW = 900;
 export const MAX_GAP = 800;
@@ -58,7 +60,7 @@ export function movement(split: boolean, index: number, edge: number) {
 export function markerEvidence(corners: Quad, uneven: boolean, image?: Raster) {
   const margin = Math.min(...corners.map(([x, y]) => Math.min(x, y, 1 - x, 1 - y)));
   const geometry = markerGeometry(corners, image?.width, image?.height);
-  const seams = image ? seamQuality(image, corners) : null;
+  const seams = image ? seamQuality(image, corners, LIVE_STAMP_SIDE) : null;
   const issues: MarkerCode[] = [];
   if (margin < 0.018) issues.push('near_edge');
   if (geometry.skew) issues.push('skew');

@@ -5,7 +5,7 @@ import { relativePose } from './relativePose.ts';
 import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
 import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
 import assert from 'node:assert/strict';
-import { trackingFrame, holdProgress, inspectPreview, markerHint, movement, outlinePath, stampPreview } from './liveGuidance.ts';
+import { trackingFrame, holdProgress, inspectPreview, markerHint, movement, outlinePath, SCAN_INTERVAL, stampPreview } from './liveGuidance.ts';
 import type { Quad } from '../stampCalibration';
 
 assert.deepEqual(
@@ -273,6 +273,21 @@ assert.equal(estimateOverlap(source, offsetGrid(-38, 0), 0)?.status, 'weak');
 assert.equal(estimateOverlap(source, offsetGrid(90, 90), 1)?.status, 'weak');
 assert.equal(estimateOverlap(source, new Uint8Array(2500), 1)?.status, 'insufficient');
 assert.equal(estimateOverlap(source, new Uint8Array(2499), 1), null);
+// Skin is smooth, so its correlation peak is broad. That alone must not read as two positions.
+const hills = Array.from({ length: 40 }, () => [randomByte(), randomByte(), randomByte()]);
+const skin = (x: number, y: number) =>
+  hills.reduce((sum, [a, b, c]) => sum + (c - 115) * Math.exp(-((x - a / 2.3 + 10) ** 2 + (y - b / 2.3 + 10) ** 2) / 60), 120);
+const smooth = (dx: number, dy: number) =>
+  Uint8Array.from({ length: 2500 }, (_, i) => Math.max(0, Math.min(255, skin((i % 50) + dx, Math.floor(i / 50) + dy))));
+for (const [edge, dx, dy] of [[0, 25, 2], [1, -2, 25], [0, 30, -2]] as const) {
+  const shift = estimateOverlap(smooth(0, 0), smooth(dx, dy), edge)!;
+  assert.equal(shift.status, 'matched', JSON.stringify({ edge, dx, dy, shift }));
+  assert.ok(Math.abs(shift.dx * 50 - dx) <= 1 && Math.abs(shift.dy * 50 - dy) <= 1);
+}
+// A strip narrower than the on-screen band needs near-identical detail.
+const narrow = offsetGrid(40, 0);
+assert.equal(estimateOverlap(source, narrow, 0)?.status, 'matched');
+assert.equal(estimateOverlap(source, narrow.map((v) => 0.62 * v + 0.38 * randomByte()), 0)?.status, 'weak');
 const local = source.map((v, i) => (i < 650 ? v : 110));
 assert.equal(estimateOverlap(local, local, 0)?.status, 'insufficient');
 const section: Partial<GuidanceInput> = {
@@ -400,6 +415,22 @@ assert.deepEqual(autoStep(started, front, false, 1100, false).state, emptyHold()
 assert.deepEqual(autoStep(started, front, true, 2000, false).state, emptyHold());
 console.log('PASS tự chụp một ảnh, ngắt đếm, hướng AR, tem và vùng chung');
 
+// The countdown must finish on a camera that needs up to 500 ms per frame, not restart at each marker scan.
+for (const cost of [50, 200, 350, 500]) {
+  let at = 0, scanned = -Infinity, state = emptyHold(), fired = false;
+  while (at < 12000 && !fired) {
+    const began = at;
+    const scan = at - scanned >= SCAN_INTERVAL;
+    at += scan ? cost * 1.3 : cost;
+    if (scan) scanned = at;
+    const now = 1100 + at;
+    const step = autoStep(state, derive({ index: 0, now, guide: { ...quiet, at: now }, preview: { ...preview, at: 1100 + scanned } }), true, now, false);
+    state = step.state;
+    fired = step.fire;
+    at += Math.max(60, 300 - (at - began));
+  }
+  assert.ok(fired, 'Tự chụp không hoàn tất khi mỗi khung mất ' + cost + ' ms');
+}
 // A marker scan between two tracking frames must not simulate movement.
 for (const channels of [3,4]) {
   const low = new Uint8Array(120 * 120 * channels);
