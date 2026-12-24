@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import type { Account } from './types';
+import { features } from './variant';
 
 export const DEMO_PASSWORD = 'Demo@123';
 const DEMO_IDS = ['u-bs1', 'u-bs2', 'u-bn1', 'u-bn2', 'u-qt'];
@@ -37,7 +38,9 @@ const DEMO_LOGIN: Record<Account['role'], string> = {
   doctor: 'u-bs1', patient: 'u-bn1', admin: 'u-qt',
 };
 
+/** Tài khoản mở được từ màn đầu. Bản thu thập chỉ có một bác sĩ do người dùng tự khai trên máy, không dùng tài khoản mẫu. */
 export function availableDemo(accounts: Account[], role: Account['role']) {
+  if (!features.demoData) return role === 'doctor' ? accounts.find(a => a.role === 'doctor' && !isSampleAccount(a) && !a.locked && !a.pendingApproval) : undefined;
   return accounts.find(a => a.id === DEMO_LOGIN[role] && a.role === role
     && isSampleAccount(a) && !a.locked && !a.pendingApproval);
 }

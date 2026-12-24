@@ -3,6 +3,7 @@ import { DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS } from './dept
 import { ensureDefaultCampaign } from './criteriaSurvey';
 import { buildFilename } from './naming';
 import { addDays, localDay, scheduledDays } from './course';
+import { features } from './variant';
 import type { AppData, DeviceSession, TreatmentPlan, WoundImage } from './types';
 
 const DOCTOR = 'u-bs1';
@@ -43,7 +44,19 @@ function courseSessions(deviceId: string, patientId: string, woundId: string, pl
 /** Thời điểm theo giờ địa phương của máy, đổi sang ISO để lưu. */
 const at = (day: string, hm: string) => new Date(`${day}T${hm}:00`).toISOString();
 
+/** Kho trống của bản thu thập: chưa có tài khoản, hồ sơ, ảnh hay máy nào. Chỉ có bộ tiêu chí đánh giá mặc định. */
+export function createEmpty(): AppData {
+  return {
+    accounts: [], patients: [], wounds: [], images: [], evaluations: [], plans: [], devices: [], sessions: [], sessionNotes: [],
+    reports: [], syncErrors: [], deviceLinks: [], departments: [], deptCriteria: [], deptTemplates: [],
+    captureSets: [], captureDrafts: [], surveyResponses: [],
+    surveyCampaigns: ensureDefaultCampaign({ evaluations: [] } as Pick<AppData, 'evaluations' | 'surveyCampaigns'>, `${localDay()}T00:00:00.000Z`).surveyCampaigns,
+    counters: { image: 0, patient: 0 },
+  };
+}
+
 export function createSeed(): AppData {
+  if (!features.demoData) return createEmpty();
   const T = localDay();
   const D = (n: number) => addDays(T, n);
   const images: WoundImage[] = examples.map((key, i) => {

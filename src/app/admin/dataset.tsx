@@ -10,23 +10,32 @@ import { Button, Card, Chip, Choices, Disclosure, Header, Muted, Screen, Section
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { colorSets } from '@/lib/colorDataset';
 import { buildCsv, exportColorSets, exportDataset } from '@/lib/export';
-import { canExportResearch, eligibleImages, IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
+import { canExportResearch, eligibleImages, EXPORT_BLOCKER_LABEL, exportBlockers, type ExportBlocker, IMAGE_TYPE_LABEL, trainingImages } from '@/lib/imageLabel';
 import { formatAreaDisplay } from '@/lib/naming';
 import { researchFilename, researchPhoto } from '@/lib/research';
 import { useStore } from '@/lib/store';
+import { features } from '@/lib/variant';
 import { C, radius, space, T } from '@/theme';
 
 export default function TechnicalDataset() {
   const { me, data } = useStore();
-  const [kind,setKind] = useState<'color'|'labels'>('color');
+  const [kind,setKind] = useState<'color'|'labels'>(features.doctorExport ? 'labels' : 'color');
   const color = kind === 'color';
   const [subject, setSubject] = useState('all');
   const [mode, setMode] = useState<DatasetMode>('original');
   const [busy, setBusy] = useState(false);
   // Chặn bấm đúp trước khi trạng thái busy kịp vẽ lại (Stage 6).
   const running = useRef(false);
-  if (!me || me.role !== 'admin') return <NoAccess />;
+  if (!me) return <NoAccess />;
   const allowed = canExportResearch(me);
+  const doctor = features.doctorExport && me.role === 'doctor';
+  if (me.role !== 'admin' && !(doctor && allowed)) return <NoAccess />;
+  // Bác sĩ tự hoàn tất ảnh nên cần biết ảnh còn thiếu gì. Ảnh hỗ trợ của bộ 5 ảnh không gán nhãn, không tính là thiếu.
+  const missing = new Map<ExportBlocker, number>();
+  if (doctor) for (const im of data.images) {
+    const why = exportBlockers(im, data.patients.find(p => p.id === im.patientId)).filter(x => x === 'no_consent' || x === 'awaiting_label' || x === 'quality_fail');
+    if (im.setRole !== 'supporting') why.forEach(x => missing.set(x, (missing.get(x) ?? 0) + 1));
+  }
   const sets = color ? colorSets(data,me.id) : [];
   const selected = sets.filter(s => subject === 'all' || subject === s.subject);
   const eligible = color ? sets.flatMap(s=>s.images) : trainingImages(data, me);
@@ -47,7 +56,7 @@ export default function TechnicalDataset() {
     catch(e) { notify('Chưa xuất được dữ liệu', e instanceof Error ? e.message : String(e)); }
     finally { running.current = false; setBusy(false); }
   };
-  return <Screen rememberScroll="dataset" header={<Header title="Dữ liệu" rightInline right={
+  return <Screen rememberScroll="dataset" header={<Header title="Dữ liệu" rightInline right={doctor ? undefined :
     <TabActions topic="dataset" title="Dữ liệu" label="Thao tác khác trong mục Dữ liệu" testID="menu-du-lieu" items={[
       { label: 'Quyền xuất của tài khoản này', icon: 'key-outline', testID: 'quyen-xuat', onPress: () => router.push({ pathname: '/admin-account/[id]', params: { id: me.id } }) },
     ]} />} />}>
@@ -58,6 +67,10 @@ export default function TechnicalDataset() {
       {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
       {(!color || allowed) && <Text testID="so-anh-du-dieu-kien"  style={{ fontSize: T.titleL, fontWeight: '700', color: C.text }}>{color ? `${selected.length} bộ · ${shown.length} ảnh` : `${readyCount} ảnh đủ điều kiện xuất`}</Text>}
       <View style={{ flexDirection: 'row' }}><Chip label={allowed ? 'Tài khoản có quyền xuất' : 'Tài khoản chưa có quyền xuất'} tone={allowed ? 'green' : 'amber'} icon={allowed ? 'checkmark' : 'key-outline'} /></View>
+      {missing.size > 0 && <View testID="anh-con-thieu" style={{ gap: space.xs }}>
+        <Text style={{ color: C.text, fontWeight: '600' }}>Ảnh chưa xuất được</Text>
+        {[...missing].map(([why, n]) => <Muted key={why}>{`${EXPORT_BLOCKER_LABEL[why]}: ${n} ảnh`}</Muted>)}
+      </View>}
       {!allowed && <Muted>{`${readyCount ? `${readyCount} ảnh đang chờ. ` : ''}Mở biểu tượng ba chấm để cấp quyền xuất cho tài khoản.`}</Muted>}
     </Card>
     <Section title="Bộ dữ liệu"><Card>

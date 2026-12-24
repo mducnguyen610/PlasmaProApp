@@ -1,10 +1,12 @@
 import { Redirect } from 'expo-router';
 
+import TechnicalDataset from '@/app/admin/dataset';
+import { features } from '@/lib/variant';
+
 /**
- * 02/12/2026 (dashboard và điều hướng bác sĩ): màn Dữ liệu của bác sĩ đã gộp vào Hình ảnh (một danh sách ảnh duy nhất, cùng bộ lọc
- * nguyên nhân, kiểm chứng, trạng thái dữ liệu, số liệu và tiêu chí đủ điều kiện). Tuyến này giữ lại để liên kết cũ không hỏng:
- * mở /doctor/dataset sẽ chuyển sang /doctor/images. Màn Dữ liệu và chức năng xuất của quản trị (/admin/dataset) không đổi.
+ * Bản thu thập: bác sĩ tự xuất dữ liệu bằng cùng màn Dữ liệu với quản trị viên.
+ * Bản đầy đủ: màn Dữ liệu của bác sĩ đã gộp vào Hình ảnh từ 02/12/2026, tuyến này giữ lại để liên kết cũ không hỏng.
  */
-export default function DoctorDataRedirect() {
-  return <Redirect href="/doctor/images" />;
+export default function DoctorDataset() {
+  return features.doctorExport ? <TechnicalDataset /> : <Redirect href="/doctor/images" />;
 }
