@@ -4,8 +4,10 @@
  *
  * Quy ước:
  * - Vùng mô thuộc ẢNH (WoundImage.tissue), không thuộc phiếu đánh giá. Điểm số lâm sàng ở phiếu; nối với nhau qua imageId, woundId, visitId.
- * - Mã mô dùng lại danh mục có sẵn TISSUE_TYPES (clinicalCatalog.ts, mục 9.3), không thêm mã mới. "tissue_unknown" không dùng cho vùng
- *   vì vùng "không xác định" không có nghĩa cho huấn luyện phân đoạn. Dịch tiết, dấu hiệu nhiễm trùng ở phiếu, không là vùng.
+ * - Mã mô dùng lại danh mục có sẵn TISSUE_TYPES (clinicalCatalog.ts, mục 9.3), không thêm mã mới. "tissue_unknown" dùng cho
+ *   phần bác sĩ đã xem nhưng không xếp được vào bốn loại (gân, xương, dị vật, không rõ), khác với phần chưa gán. Không tính vào tỷ lệ bốn loại mô.
+ *   Dịch tiết, dấu hiệu nhiễm trùng ở phiếu, không là vùng.
+ * - Mỗi điểm ảnh chỉ thuộc một vùng: vùng gán sau cắt phần trùng của vùng trước (tissueGeometry.ts). Nhãn cũ có thể còn chồng nhau.
  * - Tọa độ chuẩn hóa 0..1 theo ẢNH GỐC (giống đường viền vết, imageLabel.ts), nên phóng to, đổi cỡ màn, mở lại vẫn khớp.
  * - Ba trạng thái: none (chưa gán vùng mô, kể cả ảnh cũ chỉ có viền hoặc tính chất; không tự tạo vùng), draft (đã lưu, chưa xác nhận),
  *   confirmed (bác sĩ xác nhận đúng phiên bản hiện tại). Sửa đa giác hoặc loại mô tăng phiên bản và bỏ xác nhận.
@@ -18,16 +20,27 @@ import { TISSUE_TYPES, type TissueCode } from './clinicalCatalog.ts';
 // @ts-ignore TS5097
 import type { Point } from './imageLabel.ts';
 
-/** Mã mô được dùng cho vùng (bỏ "Không xác định"). Thứ tự hiển thị theo danh mục. */
+export type RegionTissue = TissueCode;
+/** Bốn loại mô có tỷ lệ trong phiếu đánh giá. Thứ tự hiển thị theo danh mục. */
 export const REGION_TISSUES = TISSUE_TYPES.filter((t) => t.code !== 'tissue_unknown') as readonly { code: Exclude<TissueCode, 'tissue_unknown'>; label: string }[];
-export type RegionTissue = Exclude<TissueCode, 'tissue_unknown'>;
-export const TISSUE_LABEL: Record<RegionTissue, string> = Object.fromEntries(REGION_TISSUES.map((t) => [t.code, t.label])) as Record<RegionTissue, string>;
+/** Mọi lựa chọn khi gán vùng: bốn loại mô và phần không xếp được. */
+export const REGION_CHOICES: readonly { code: RegionTissue; label: string }[] = [...REGION_TISSUES, { code: 'tissue_unknown', label: 'Khác / không rõ' }];
+export const TISSUE_LABEL: Record<RegionTissue, string> = Object.fromEntries(REGION_CHOICES.map((t) => [t.code, t.label])) as Record<RegionTissue, string>;
 /** Màu vẽ từng loại mô trên ảnh (đủ tương phản trên nền da và giường vết; không dùng làm nghĩa lâm sàng). */
-export const TISSUE_COLOR: Record<RegionTissue, string> = { granulation: '#CF3434', epithelial: '#F4B7BE', slough: '#EAC459', necrotic: '#38251F' };
+export const TISSUE_COLOR: Record<RegionTissue, string> = { granulation: '#CF3434', epithelial: '#F4B7BE', slough: '#EAC459', necrotic: '#38251F', tissue_unknown: '#7F8DA6' };
 
-/** draw: vẽ tay. tap: tô từ điểm chạm. mixed: nối cả hai. */
-export type RegionSource = 'draw' | 'tap' | 'mixed';
-export interface TissueRegion { id: string; tissue: RegionTissue; polygon: Point[]; source?: RegionSource; /** Đã kéo, thêm hoặc xóa điểm sau khi tạo. */ edited?: boolean }
+/** draw: vẽ tay. tap: tô từ điểm chạm. rest: tô phần còn lại trong viền vết. mixed: nối từ nhiều cách. */
+export type RegionSource = 'draw' | 'tap' | 'rest' | 'mixed';
+export interface TissueRegion {
+  id: string; tissue: RegionTissue; polygon: Point[];
+  /** Lỗ bên trong vùng, thường là chỗ của loại mô khác. */
+  holes?: Point[][];
+  source?: RegionSource;
+  /** Đã kéo, thêm hoặc xóa điểm sau khi tạo. */
+  edited?: boolean;
+  /** Mô lẫn lấm tấm, gán theo loại chiếm phần lớn. */
+  blend?: boolean;
+}
 export interface TissueEvent { at: string; by: string; action: 'save' | 'confirm'; version: number; detail: string }
 /** Nhãn vùng mô của một ảnh. version tăng mỗi lần đổi vùng; confirmedVersion === version nghĩa là phiên bản hiện tại đã xác nhận. */
 export interface TissueLabel {
@@ -55,7 +68,7 @@ export function tissueState(t: TissueLabel | undefined): TissueState {
 
 /** Tóm tắt "2 Mô hạt · 1 Mô hoại tử" theo thứ tự danh mục. */
 export function tissueSummary(regions: TissueRegion[]): string {
-  return REGION_TISSUES.map((t) => ({ t, n: regions.filter((r) => r.tissue === t.code).length }))
+  return REGION_CHOICES.map((t) => ({ t, n: regions.filter((r) => r.tissue === t.code).length }))
     .filter((x) => x.n > 0).map((x) => `${x.n} ${x.t.label}`).join(' · ');
 }
 
@@ -110,11 +123,13 @@ export function regionProblems(regions: TissueRegion[]): string[] {
     ids.add(r.id);
     const p = polygonProblem(r.polygon);
     if (p) out.push(`${name}: ${p}`);
+    else if (r.holes?.some((h) => h.length < 3 || h.some((q) => q.length !== 2 || !q.every((v) => v >= 0 && v <= 1)))) out.push(`${name}: Lỗ trong vùng không hợp lệ.`);
   });
   return out;
 }
 
 const normRegions = (rs: TissueRegion[]) => rs.map((r) => ({ id: r.id, tissue: r.tissue, polygon: r.polygon.map(([x, y]) => [round4(x), round4(y)] as Point),
+  ...(r.holes?.length ? { holes: r.holes.map((h) => h.map(([x, y]) => [round4(x), round4(y)] as Point)) } : {}), ...(r.blend ? { blend: true } : {}),
   ...(r.source ? { source: r.source } : {}), ...(r.edited ? { edited: true } : {}) }));
 /** Hai danh sách vùng giống nhau sau khi làm tròn tọa độ (mở lại rồi không đổi gì thì không coi là thay đổi). */
 export const sameRegions = (a: TissueRegion[], b: TissueRegion[]) => JSON.stringify(normRegions(a)) === JSON.stringify(normRegions(b));
@@ -166,31 +181,57 @@ export function starterPolygon(cx = 0.5, cy = 0.5, r = 0.08): Point[] {
   });
 }
 
+function inRing([px, py]: Point, ring: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** Điểm thuộc vùng, không tính các lỗ. */
+export const inRegion = (p: Point, r: Pick<TissueRegion, 'polygon' | 'holes'>) => inRing(p, r.polygon) && !r.holes?.some((h) => inRing(p, h));
+export const regionArea = (r: Pick<TissueRegion, 'polygon' | 'holes'>) => polygonArea(r.polygon) - (r.holes ?? []).reduce((n, h) => n + polygonArea(h), 0);
+/** Đường vẽ SVG của vùng, dùng với fillRule="evenodd" để chừa lỗ. */
+export const regionPath = (r: Pick<TissueRegion, 'polygon' | 'holes'>) =>
+  [r.polygon, ...(r.holes ?? [])].map((ring) => `M${ring.map(([x, y]) => `${x},${y}`).join('L')}Z`).join('');
+
 /** Trọng tâm (để đặt tên vùng). */
 export function centroid(pts: Point[]): Point {
   const n = pts.length || 1;
   return [pts.reduce((s, p) => s + p[0], 0) / n, pts.reduce((s, p) => s + p[1], 0) / n];
 }
 
+/** Chỗ đặt số của vùng: trọng tâm, hoặc điểm sâu nhất bên trong khi trọng tâm rơi vào lỗ hay ra ngoài vùng. */
+export function labelPoint(r: Pick<TissueRegion, 'polygon' | 'holes'>): Point {
+  const middle = centroid(r.polygon);
+  if (r.polygon.length < 3 || inRegion(middle, r)) return middle;
+  const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, edge = [r.polygon, ...(r.holes ?? [])].flat();
+  let best = middle, far = 0;
+  for (let i = 0; i < 24 * 24; i++) {
+    const p: Point = [x0 + (((i % 24) + 0.5) / 24) * w, y0 + ((Math.floor(i / 24) + 0.5) / 24) * h];
+    if (!inRegion(p, r)) continue;
+    const d = Math.min(...edge.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])));
+    if (d > far) { far = d; best = p; }
+  }
+  return best;
+}
+
 /**
- * Lớp vùng mô (mask) dựng lại từ đa giác: lưới w x h, mỗi ô là chỉ số mã mô (0 = nền) theo thứ tự REGION_TISSUES (+1).
+ * Lớp vùng mô (mask) dựng lại từ đa giác: lưới w x h, mỗi ô là chỉ số mã mô (0 = nền) theo thứ tự REGION_CHOICES (+1).
  * Vùng sau đè vùng trước. Dùng để kiểm tra dữ liệu xuất dựng lại được lớp vùng và khớp vị trí.
  */
 export function rasterize(regions: TissueRegion[], w: number, h: number): Uint8Array {
   const out = new Uint8Array(w * h);
-  const codeIndex = (c: RegionTissue) => REGION_TISSUES.findIndex((t) => t.code === c) + 1;
+  const codeIndex = (c: RegionTissue) => REGION_CHOICES.findIndex((t) => t.code === c) + 1;
   for (const r of regions) {
     const v = codeIndex(r.tissue);
     for (let y = 0; y < h; y++) {
       const py = (y + 0.5) / h;
       for (let x = 0; x < w; x++) {
         const px = (x + 0.5) / w;
-        let inside = false;
-        for (let i = 0, j = r.polygon.length - 1; i < r.polygon.length; j = i++) {
-          const [xi, yi] = r.polygon[i]; const [xj, yj] = r.polygon[j];
-          if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
-        }
-        if (inside) out[y * w + x] = v;
+        if (inRegion([px, py], r)) out[y * w + x] = v;
       }
     }
   }
@@ -205,6 +246,6 @@ export function tissueExport(t: TissueLabel | undefined) {
     tissue_state: state,
     tissue_label_version: t?.version ?? null,
     tissue_confirmed_version: t?.confirmedVersion ?? null,
-    tissue_regions: regions ? regions.map((r) => ({ region_id: r.id, tissue_code: r.tissue, polygon: r.polygon, source: r.source ?? 'draw', edited: !!r.edited })) : null,
+    tissue_regions: regions ? regions.map((r) => ({ region_id: r.id, tissue_code: r.tissue, polygon: r.polygon, holes: r.holes ?? [], source: r.source ?? 'draw', edited: !!r.edited, mixed_tissue: !!r.blend })) : null,
   };
 }

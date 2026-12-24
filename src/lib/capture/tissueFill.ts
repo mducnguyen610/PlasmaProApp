@@ -1,18 +1,19 @@
 // Gán vùng mô bằng một lần chạm: tô phần cùng màu quanh điểm chạm, chỉ trong viền vết. Bác sĩ chọn loại mô, ứng dụng không đoán loại mô.
 import type { Point } from '../imageLabel';
 // @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
-import { pointInPolygon } from '../captureSteps.ts';
-// @ts-ignore TS5097
-import { polygonProblem, type RegionSource, type TissueRegion } from '../tissueRegions.ts';
+import { polygonProblem } from '../tissueRegions.ts';
 // @ts-ignore TS5097
 import { closeGaps, labPixels, smooth, traceMask } from './seedContour.ts';
 
 export type Pixels = { data: ArrayLike<number>; width: number; height: number };
 export type Crop = { x: number; y: number; width: number; height: number };
 
-export const FILL_SIDE = 160;
-/** Chọn trên 13 ảnh có nhãn mô (Kabir và cs., 2025). Thiếu thì chạm thêm được, nên ưu tiên tô thiếu hơn tô lan. */
-const COLOR_LIMIT = 17;
+/**
+ * Độ kỹ khi tô theo mức phóng. side: cạnh dài của phần ảnh được đọc. limit: độ lệch màu cho phép.
+ * Ngưỡng 17 chọn trên 13 ảnh có nhãn mô (Kabir và cs., 2025). Khi phóng to, bác sĩ đang nhắm vùng nhỏ nên siết ngưỡng để không tô lan:
+ * thử trên 13 vùng dưới 3% diện tích vết của 13 ảnh mẫu LUTSeg (Sanchez và cs., 2026).
+ */
+export const fillDetail = (zoom: number) => [{ side: 160, limit: 17 }, { side: 320, limit: 12 }, { side: 480, limit: 8 }][Math.min(3, Math.max(1, Math.round(zoom))) - 1];
 const LIGHT_WEIGHT = 0.7;
 const POINTS = 48;
 
@@ -24,10 +25,39 @@ export function fillCrop(outline: Point[]): Crop {
   return { x, y, width: Math.min(1, Math.max(...xs) + mx) - x, height: Math.min(1, Math.max(...ys) + my) - y };
 }
 
-const paint = (polygon: Point[], crop: Crop, w: number, h: number, each: (i: number) => void) => {
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
-    if (pointInPolygon([crop.x + ((x + 0.5) / w) * crop.width, crop.y + ((y + 0.5) / h) * crop.height], polygon)) each(y * w + x);
+/** Duyệt các ô có tâm nằm trong vùng. rings: bờ ngoài và các lỗ. */
+const paint = (rings: Point[][], crop: Crop, w: number, h: number, each: (i: number) => void) => {
+  for (let y = 0; y < h; y++) {
+    const py = crop.y + ((y + 0.5) / h) * crop.height, cuts: number[] = [];
+    for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > py) !== (yj > py)) cuts.push(((xj - xi) * (py - yi)) / (yj - yi) + xi);
+    }
+    cuts.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < cuts.length; k += 2) {
+      const to = Math.min(w, Math.ceil(((cuts[k + 1] - crop.x) / crop.width) * w - 0.5));
+      for (let x = Math.max(0, Math.ceil(((cuts[k] - crop.x) / crop.width) * w - 0.5)); x < to; x++) each(y * w + x);
+    }
+  }
 };
+
+/** Các ô nằm trên vạch chặn. Kéo dài hai đầu vạch một chút để không hở ở bờ. */
+function wall(line: Point[], crop: Crop, w: number, h: number, each: (i: number) => void) {
+  const cells = line.map(([x, y]): Point => [((x - crop.x) / crop.width) * w, ((y - crop.y) / crop.height) * h]);
+  const past = (from: Point, to: Point): Point => {
+    const d = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1, k = (0.03 * Math.max(w, h)) / d;
+    return [to[0] + (to[0] - from[0]) * k, to[1] + (to[1] - from[1]) * k];
+  };
+  const n = cells.length, back = Math.min(n - 1, 4);
+  const all = [past(cells[back], cells[0]), ...cells, past(cells[n - 1 - back], cells[n - 1])];
+  for (let i = 1; i < all.length; i++) {
+    const [a, b] = [all[i - 1], all[i]], steps = Math.ceil(2 * Math.hypot(b[0] - a[0], b[1] - a[1])) || 1;
+    for (let k = 0; k <= steps; k++) {
+      const x = Math.floor(a[0] + ((b[0] - a[0]) * k) / steps), y = Math.floor(a[1] + ((b[1] - a[1]) * k) / steps);
+      if (x >= 0 && y >= 0 && x < w && y < h) each(y * w + x);
+    }
+  }
+}
 
 /** Giữ phần liên thông chứa ô start. */
 function connected(mask: Uint8Array, w: number, start: number) {
@@ -50,14 +80,15 @@ function toPolygon(mask: Uint8Array, w: number, h: number, crop: Crop): Point[] 
   return null;
 }
 
-/** pixels là phần ảnh cắt theo crop. others: vùng đã gán loại mô khác, không tô đè. */
-export function fillTissue(pixels: Pixels, crop: Crop, tap: Point, outline: Point[], others: Point[][]): Point[] | null {
+/** pixels là phần ảnh cắt theo crop. others: vùng đã gán (bờ và lỗ) không được tô đè. walls: vạch chặn của bác sĩ. */
+export function fillTissue(pixels: Pixels, crop: Crop, tap: Point, outline: Point[], others: Point[][][], walls: Point[][] = [], limit = fillDetail(1).limit): Point[] | null {
   const { data, width: w, height: h } = pixels, n = w * h;
   const sx = Math.floor(((tap[0] - crop.x) / crop.width) * w), sy = Math.floor(((tap[1] - crop.y) / crop.height) * h);
   if (sx < 0 || sy < 0 || sx >= w || sy >= h) return null;
   const allowed = new Uint8Array(n);
-  paint(outline, crop, w, h, (i) => { allowed[i] = 1; });
+  paint([outline], crop, w, h, (i) => { allowed[i] = 1; });
   for (const o of others) paint(o, crop, w, h, (i) => { allowed[i] = 0; });
+  for (const line of walls) if (line.length > 1) wall(line, crop, w, h, (i) => { allowed[i] = 0; });
   const channels = labPixels(data, n);
   for (const c of channels) smooth(c, w, h, 2);
   // Màu của điểm chạm: trung vị ô 7 x 7 để không dính một đốm lóa.
@@ -68,7 +99,7 @@ export function fillTissue(pixels: Pixels, crop: Crop, tap: Point, outline: Poin
   });
   const [L, A, B] = channels, mask = new Uint8Array(n), start = sy * w + sx;
   for (let i = 0; i < n; i++)
-    mask[i] = allowed[i] && Math.hypot(LIGHT_WEIGHT * (L[i] - middle[0]), A[i] - middle[1], B[i] - middle[2]) < COLOR_LIMIT ? 1 : 0;
+    mask[i] = allowed[i] && Math.hypot(LIGHT_WEIGHT * (L[i] - middle[0]), A[i] - middle[1], B[i] - middle[2]) < limit ? 1 : 0;
   if (!mask[start]) return null;
   const filled = connected(mask, w, start);
   closeGaps(filled, w, h, 2);
@@ -76,33 +107,15 @@ export function fillTissue(pixels: Pixels, crop: Crop, tap: Point, outline: Poin
   return filled[start] ? toPolygon(connected(filled, w, start), w, h, crop) : null;
 }
 
-/** Nối vùng mới vào các vùng cùng loại mô mà nó chạm tới. Không chạm vùng nào thì thêm vùng riêng. */
-export function joinRegion(saved: TissueRegion[], next: TissueRegion, ratio: number): TissueRegion[] {
-  let merged = next;
-  const joined = new Set<string>();
-  for (const r of saved) {
-    if (r.tissue !== next.tissue) continue;
-    const polygon = union(r.polygon, merged.polygon, ratio);
-    if (!polygon) continue;
-    merged = { ...merged, polygon, source: mix(r.source, merged.source), ...(r.edited ? { edited: true } : {}) };
-    joined.add(r.id);
-  }
-  if (!joined.size) return [...saved, next];
-  // Giữ số thứ tự và mã của vùng đầu tiên được nối.
-  const first = saved.find((r) => joined.has(r.id))!;
-  return saved.flatMap((r) => r === first ? [{ ...merged, id: first.id }] : joined.has(r.id) ? [] : [r]);
-}
-
-const mix = (a: RegionSource | undefined, b: RegionSource | undefined): RegionSource => (a ?? 'draw') === (b ?? 'draw') ? a ?? 'draw' : 'mixed';
-
-function union(a: Point[], b: Point[], ratio: number): Point[] | null {
+/** Bờ chung của hai vùng cách nhau một khe hẹp. Trả null khi hai vùng tách rời. */
+export function bridge(a: Point[], b: Point[], ratio: number): Point[] | null {
   const box = fillCrop([...a, ...b]);
   const long = Math.max(box.width * ratio, box.height), side = 240;
   const w = Math.max(16, Math.round((side * box.width * ratio) / long)), h = Math.max(16, Math.round((side * box.height) / long));
   const mask = new Uint8Array(w * h);
   let start = -1, second = -1;
-  paint(a, box, w, h, (i) => { mask[i] = 1; start = i; });
-  paint(b, box, w, h, (i) => { mask[i] = 1; second = i; });
+  paint([a], box, w, h, (i) => { mask[i] = 1; start = i; });
+  paint([b], box, w, h, (i) => { mask[i] = 1; second = i; });
   if (start < 0 || second < 0) return null;
   closeGaps(mask, w, h, 2);
   const whole = connected(mask, w, start);

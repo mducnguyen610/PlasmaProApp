@@ -2,7 +2,7 @@ import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Polygon } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
@@ -23,7 +23,7 @@ export interface PhotoMarks {
   /** 14/12/2026: mũi tên hướng đầu đi từ điểm chọn vết (luồng chụp). Ảnh cũ không có điểm chọn vết thì từ tâm ảnh. */
   headFromTarget?: boolean;
   /** 14/12/2026: vùng mô đã khoanh (Kiểm chứng, Xem lại): tô màu theo loại mô, khác đường viền toàn vết. */
-  regions?: { id: string; polygon: Point[]; color: string }[] | null;
+  regions?: { id: string; path: string; color: string }[] | null;
 }
 
 /**
@@ -96,7 +96,7 @@ export function MarkedPhoto({ uri, width, height, compact, marks, onTap, childre
       {m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.suggestion} strokeWidth={0.007} strokeDasharray="0.015,0.01" /> : null}
       {k.lined && m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill="none" stroke={k.underlay} strokeWidth={0.012 / zoom} strokeLinejoin="round" /> : null}
       {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={m.regions?.length ? 'none' : k.outline + '33'} stroke={k.outline} strokeWidth={0.006 / zoom} strokeLinejoin="round" /> : null}
-      {m.regions?.map((r) => r.polygon.length >= 3 ? <Polygon key={r.id} points={pts(r.polygon)} fill={r.color + '66'} stroke={k.lined ? '#FFFFFF' : r.color} strokeWidth={0.004} strokeLinejoin="round" /> : null)}
+      {m.regions?.map((r) => <Path key={r.id} d={r.path} fillRule="evenodd" fill={r.color + '66'} stroke={k.lined ? '#FFFFFF' : r.color} strokeWidth={0.004} strokeLinejoin="round" />)}
       {lineOf(m.length, k.length, m.active === 'length')}
       {lineOf(m.width, k.width, m.active === 'width')}
       {m.head !== null && m.head !== undefined ? (() => { const a = headArrow(m.head, ratio, origin); return <>

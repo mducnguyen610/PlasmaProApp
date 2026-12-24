@@ -27,7 +27,7 @@ import { activeOptions, onAssessmentForm, catalogAt, CRITERIA_GROUPS, currentCat
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { calibrationOf, segmentCm } from './photoMarks.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { REGION_TISSUES, tissueState, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
+import { inRegion, REGION_CHOICES, tissueState, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { compareArea, methodOfArea, methodWarning } from './visits.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -151,7 +151,7 @@ export function tissueComposition(outline: readonly Point[], regions: readonly T
   const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   if (x1 - x0 <= 0 || y1 - y0 <= 0) return null;
-  const codes = REGION_TISSUES.map((t) => t.code);
+  const codes = REGION_CHOICES.map((t) => t.code);
   const hit: Record<string, number> = Object.fromEntries(codes.map((c) => [c, 0]));
   let total = 0, labeled = 0, overlap = 0;
   for (let j = 0; j < res; j++) {
@@ -162,7 +162,7 @@ export function tissueComposition(outline: readonly Point[], regions: readonly T
       total++;
       let kinds = 0;
       for (const c of codes) {
-        if (regions.some((r) => r.tissue === c && inside([x, y], r.polygon))) { hit[c]++; kinds++; }
+        if (regions.some((r) => r.tissue === c && inRegion([x, y], r))) { hit[c]++; kinds++; }
       }
       if (kinds) labeled++;
       if (kinds > 1) overlap++;
@@ -177,7 +177,7 @@ export function tissueComposition(outline: readonly Point[], regions: readonly T
     const n = 120;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const p: Point = [a0 + ((i + 0.5) / n) * (a1 - a0), b0 + ((j + 0.5) / n) * (b1 - b0)];
-      if (!regions.some((r) => inside(p, r.polygon))) continue;
+      if (!regions.some((r) => inRegion(p, r))) continue;
       regionCells++;
       if (!inside(p, outline)) outsideCells++;
     }

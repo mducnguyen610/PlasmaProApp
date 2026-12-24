@@ -48,7 +48,7 @@ async function run() {
       await btn(name, card).click();
       await page.waitForTimeout(400);
     };
-    const polygons = parent => parent.locator('svg polygon');
+    const polygons = parent => parent.locator('svg polygon, svg path[fill-rule="evenodd"]');
     const icon = parent => parent.locator('svg path').first().getAttribute('d');
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).images.find(i => i.id === 'IMG9103'));
     await go('/doctor');

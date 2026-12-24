@@ -407,6 +407,10 @@ export const lessons = {
     steps: [
       'Chọn đúng loại mô, rồi chạm vào vùng đó trên ảnh. Ứng dụng tô phần cùng màu trong viền vết, không tự đoán loại mô.',
       'Phần còn thiếu thì chạm thêm hoặc di ngón tay theo bờ và khép nét. Vùng cùng loại mô chạm nhau được nối lại. Chọn “Hoàn tác” để bỏ thao tác vừa làm.',
+      'Tô lan sang mô khác thì vạch một nét ngang chỗ cần chặn. Ứng dụng tô lại và dừng ở vạch.',
+      'Vùng nhỏ thì phóng to rồi chạm. Vùng nhỏ nằm trong vùng lớn được tách ra khỏi vùng lớn. Mỗi chỗ chỉ mang một loại mô.',
+      'Gân, xương, dị vật hoặc chỗ không rõ thì chọn “Khác / không rõ”. Mô lẫn lấm tấm thì gán loại chiếm phần lớn, mở vùng đó và chọn “Mô lẫn nhau, không có bờ rõ”.',
+      '“Tô phần còn lại” gán loại mô đang chọn cho mọi chỗ chưa gán trong viền vết. Kiểm tra lại các vùng trước khi xác nhận.',
       'Đổi loại mô ngay dưới ảnh để làm tiếp. Chọn “Xong” để kiểm tra các vùng.',
       'Chọn vùng để sửa hoặc dùng menu để đổi loại mô hay xóa vùng. Khi hoàn tất, chọn “Về phiếu đánh giá”.',
     ],

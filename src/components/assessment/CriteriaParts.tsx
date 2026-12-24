@@ -11,7 +11,7 @@ import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/PhotoViewe
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
@@ -20,7 +20,7 @@ import { STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type 
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
 import { DEMO_ASSETS } from '@/lib/seed';
-import { TISSUE_COLOR } from '@/lib/tissueRegions';
+import { regionPath, TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
@@ -72,7 +72,7 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
   const outline = showOutline && image.label?.outline && image.label.outline.length >= 3 ? image.label.outline : null;
   const regions = showRegions ? image.tissue?.regions ?? [] : [];
   const layer = (sw: number) => outline || regions.length ? <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
-    {regions.map((r) => <Polygon key={r.id} points={pts(r.polygon)} fill={TISSUE_COLOR[r.tissue] + '66'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004 * sw} />)}
+    {regions.map((r) => <Path key={r.id} d={regionPath(r)} fillRule="evenodd" fill={TISSUE_COLOR[r.tissue] + '66'} stroke={TISSUE_COLOR[r.tissue]} strokeWidth={0.004 * sw} />)}
     {outline ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.006 * sw} strokeDasharray="0.016,0.01" /> : null}
   </Svg> : null;
   // Khung ảnh giữ đúng tỷ lệ ảnh gốc (không kéo giãn, không cắt): cao tối đa maxHeight, rộng theo tỷ lệ, căn giữa.

@@ -1,5 +1,5 @@
 // Gán vùng mô bằng một công cụ: chạm để tô, di tay để vẽ, làm tiếp để nối vùng. Camera giả, bản web tĩnh.
-// node scripts/kiem-thu-vung-mo.cjs <thư mục web> [nhóm: cham,ve-tay,ket-hop,man-nho] [thư mục kết quả]
+// node scripts/kiem-thu-vung-mo.cjs <thư mục web> [nhóm: cham,ve-tay,ket-hop,chong,vach,man-nho] [thư mục kết quả]
 const { wait, id, btn, store, vis, chay } = require('./lib-kiem-thu.cjs');
 const { lapCamera } = require('./lib-camera-gia.cjs');
 const [web, only, out] = process.argv.slice(2);
@@ -68,7 +68,7 @@ async function nhomCham(s) {
   await cham(p, 0.5, 0.5);
   rec('VM-06', 'Chạm lại đúng chỗ đã tô: không thêm vùng', (await vung(p)).length === 1 && /đã được tô/.test(await nhac(p)), await nhac(p));
   await id(p, 'doi-mo-slough').click(); await cham(p, 0.5, 0.5);
-  rec('VM-07', 'Đổi sang loại mô khác rồi chạm vào vùng đã gán: nhắc vùng nào đang giữ điểm đó', /thuộc Vùng 1/.test(await nhac(p)) && (await vung(p)).length === 1, await nhac(p));
+  rec('VM-07', 'Đổi sang loại mô khác rồi chạm vào vùng đã gán: cùng màu: nhắc vẽ tay, không chiếm cả vùng', /giống Vùng 1/.test(await nhac(p)) && (await vung(p)).length === 1, await nhac(p));
   await id(p, 'hoan-tac-cac-vung').click(); await wait(p);
   rec('VM-08', 'Hoàn tác vẫn ở lại công cụ', /Chưa có vùng/.test(await dem(p)));
   await id(p, 'lam-lai-cac-vung').click(); await wait(p); await btn(p, 'Xong').click(); await wait(p);
@@ -104,9 +104,51 @@ async function nhomKetHop(s) {
   await go('/guided-capture?woundId=w-1', 2500);
   rec('VM-16', 'Tải lại trang: nháp giữ vùng, nguồn và dấu đã sửa', JSON.stringify(await vung(p)) === JSON.stringify(v));
 }
+const dienTich = (r) => [r.polygon, ...(r.holes ?? [])].reduce((n, g, k) => n + (k ? -1 : 1) * Math.abs(g.reduce((m, q, i) => { const t = g[(i + 1) % g.length]; return m + q[0] * t[1] - t[0] * q[1]; }, 0)) / 2, 0);
+/** Nét hở từ điểm đầu tới điểm cuối. */
+async function vach(p, x0, y0, x1, y1) {
+  const b = await id(p, 've-vien-moi').boundingBox();
+  await p.mouse.move(b.x + b.width * x0, b.y + b.height * y0); await p.mouse.down();
+  await p.mouse.move(b.x + b.width * x1, b.y + b.height * y1, { steps: 14 }); await p.mouse.up(); await wait(p, 1000);
+}
+async function nhomChong(s) {
+  const { p, rec, go } = s; await toiVungMo(s); await id(p, 'loai-mo-granulation').click(); await wait(p);
+  await cham(p, 0.5, 0.5); const [a] = await vung(p);
+  await id(p, 'doi-mo-slough').click(); await ve(p, 0.47, 0.55, 0.05); await chup(p, '7-dao-nho');
+  let v = await vung(p);
+  rec('VM-18', 'Vẽ mô nhỏ bên trong mô lớn: mô lớn được khoét, không cộng trùng', v.length === 2 && v[0].holes?.length === 1 && Math.abs(dienTich(v[0]) + dienTich(v[1]) - dienTich(a)) < 0.001, JSON.stringify(v.map((r) => [r.tissue, r.holes?.length, dienTich(r)])));
+  await id(p, 'doi-mo-necrotic').click(); await ve(p, 0.36, 0.5, 0.07); v = await vung(p);
+  rec('VM-19', 'Vẽ đè một phần: vùng mới cắt vùng cũ', v.length === 3 && dienTich(v[0]) < dienTich(a) - dienTich(v[1]) - 0.002, JSON.stringify(v.map((r) => [r.tissue, dienTich(r)])));
+  await id(p, 'doi-mo-tissue_unknown').click(); await ve(p, 0.6, 0.4, 0.04); v = await vung(p);
+  rec('VM-20', 'Khác / không rõ là một lựa chọn riêng', v.at(-1).tissue === 'tissue_unknown', JSON.stringify(v.map((r) => r.tissue)));
+  await id(p, 'doi-mo-epithelial').click(); await id(p, 'to-phan-con-lai').click(); await wait(p, 900); v = await vung(p); await chup(p, '8-con-lai');
+  rec('VM-21', 'Tô phần còn lại: gán biểu mô cho chỗ chưa gán, nguồn riêng', v.some((r) => r.tissue === 'epithelial' && r.source === 'rest'), JSON.stringify(v.map((r) => [r.tissue, r.source])));
+  await btn(p, 'Xong').click(); await wait(p, 700); await chup(p, '9-danh-sach');
+  const t = await id(p, 'phan-bo-mo').innerText(), con = Number(/Chưa phân loại · ([\d,]+)%/.exec(t)?.[1].replace(',', '.'));
+  rec('VM-22', 'Bảng tỷ lệ: gần như đã gán hết, không báo chồng, có Khác / không rõ', con < 3 && !/chồng/.test(t) && /Khác \/ không rõ/.test(t), t);
+  await vis(p.getByTestId(/^vung-R/)).first().click(); await wait(p, 500); await id(p, 'mo-lan').click(); await chup(p, '10-mo-lan');
+  await btn(p, 'Xác nhận vùng 1').click(); await wait(p, 900);
+  rec('VM-23', 'Đánh dấu mô lẫn: lưu trên vùng, không đổi hình', (await vung(p))[0].blend === true && (await vung(p))[0].holes?.length === v[0].holes?.length, JSON.stringify((await vung(p))[0]).slice(0, 200));
+  const cu = await vung(p); await go('/guided-capture?woundId=w-1', 2500);
+  rec('VM-24', 'Tải lại trang: giữ lỗ và dấu mô lẫn', JSON.stringify(await vung(p)) === JSON.stringify(cu));
+}
+async function nhomVach(s) {
+  const { p, rec } = s; await toiVungMo(s); await id(p, 'loai-mo-granulation').click(); await wait(p);
+  await cham(p, 0.5, 0.42); const [a] = await vung(p);
+  rec('VM-25', 'Sau khi chạm: nhắc cách chặn chỗ tô lan', /vạch một nét/.test(await nhac(p)), await nhac(p));
+  await vach(p, 0.12, 0.55, 0.88, 0.55); await chup(p, '11-vach'); let v = await vung(p);
+  rec('VM-26', 'Vạch ngang sau khi chạm: tô lại, dừng ở vạch', v.length === 1 && dienTich(v[0]) < 0.8 * dienTich(a) && Math.max(...v[0].polygon.map((q) => q[1])) < 0.57, JSON.stringify([dienTich(a), v.map(dienTich)]));
+  await id(p, 'doi-mo-slough').click(); await cham(p, 0.5, 0.65); v = await vung(p);
+  rec('VM-27', 'Chạm phía bên kia vạch: loại mô khác, cùng màu vẫn tách được', v.length === 2 && Math.min(...v[1].polygon.map((q) => q[1])) > 0.53, JSON.stringify(v.map((r) => [r.tissue, dienTich(r)])));
+  await id(p, 'bo-vach').click(); await wait(p);
+  rec('VM-28', 'Bỏ vạch: vùng đã tô không đổi', JSON.stringify(await vung(p)) === JSON.stringify(v) && !await vis(p.getByTestId('bo-vach')).count());
+  await id(p, 'phong-to').click(); await wait(p); await chup(p, '12-phong');
+  const khung = await p.getByTestId('vung-anh-chung').last().boundingBox(), anh = await id(p, 'khung-vung-mo').boundingBox();
+  rec('VM-29', 'Phóng to ngay trong công cụ', anh.width > 1.8 * khung.width, JSON.stringify([khung.width, anh.width]));
+}
 async function nhomNho(s) {
   const { p, rec } = s; await toiVungMo(s); await p.setViewportSize({ width: 320, height: 640 }); await wait(p);
   await id(p, 'loai-mo-granulation').click(); await cham(p, 0.5, 0.5); await chup(p, '6-man-320');
   rec('VM-17', 'Màn 320 px: tô được, không tràn ngang', /1 vùng/.test(await dem(p)) && await p.evaluate(() => document.documentElement.scrollWidth <= 320), await nhac(p));
 }
-chay({ web, only, out, groups: [['cham', 'doctor', nhomCham], ['ve-tay', 'doctor', nhomVe], ['ket-hop', 'doctor', nhomKetHop], ['man-nho', 'doctor', nhomNho]] });
+chay({ web, only, out, groups: [['cham', 'doctor', nhomCham], ['ve-tay', 'doctor', nhomVe], ['ket-hop', 'doctor', nhomKetHop], ['chong', 'doctor', nhomChong], ['vach', 'doctor', nhomVach], ['man-nho', 'doctor', nhomNho]] });
