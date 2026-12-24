@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { adjacentPair, areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', measureMethod: 'Thước giấy', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -286,3 +286,10 @@ console.log('visits: đạt');
   assert.equal(verified[1].areaCm2, 7);
   assert.equal(compareText(visitSummary(verified).previous), 'Giảm 30%');
 }
+
+const ordered = photoVisits(woundVisits('w',three,evs),three);
+assert.deepEqual(adjacentPair(ordered,ordered[1].visit.key), {truoc:'IMG1',sau:'IMG2'});
+assert.deepEqual(adjacentPair(ordered,ordered[2].visit.key), {truoc:'IMG1',sau:'IMG2'});
+assert.deepEqual(adjacentPair(ordered,ordered[0].visit.key), {truoc:'IMG2',sau:'IMG3'});
+assert.equal(adjacentPair(ordered,'unknown'),null);
+assert.equal(adjacentPair(ordered.slice(0,1),ordered[0].visit.key),null);

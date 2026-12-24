@@ -265,6 +265,11 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       <PhotoPreview source={source} layer={showLabels ? <PhotoLabelLayer im={im} /> : null}
         title={showLabels ? `Ảnh có nhãn · ${im.id}` : im.source === 'demo' ? (im.demoAsset && im.demoAsset > 6 ? 'Ảnh công khai' : 'Ảnh mẫu cũ') : `Ảnh ${im.id}`}
         label={showLabels ? 'Phóng to ảnh có nhãn' : 'Phóng to ảnh vết thương'} testID="xem-anh-chi-tiet" />
+      {isDoctor && im.captureSetId && <View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8}}>
+        <Chip label={im.setRole === 'representative' ? 'Ảnh nguồn đánh giá' : 'Ảnh bổ sung'} tone="blue"/>
+        {(im.displayCover || (im.setRole==='representative' && !data.images.some(i=>i.captureSetId===im.captureSetId && i.displayCover && i.status!=='excluded' && !i.replacedBy))) && <Chip label="Ảnh bìa" tone="gray"/>}
+        <Muted>{im.capture?.sourceDateKnown === false ? 'Chưa rõ ngày' : im.capturedAt || im.capture?.capturedAt ? fmtDateTime(im.capturedAt || im.capture!.capturedAt!) : fmtDate(im.captureDate)}</Muted>
+      </View>}
       {im.source === 'demo' && im.demoAsset && im.demoAsset > 6 ? (
         <Text selectable style={{ color: C.textSoft, fontSize: T.small }}>
           {`Md Masudul Islam · Mendeley Data V3 · CC BY 4.0\nhttps://doi.org/10.17632/hsj38fwnvr.3`}

@@ -4,11 +4,11 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
-import { HomeAlert, HomeBar } from '@/components/HomeShell';
+import { HomeBar } from '@/components/HomeShell';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { Screen, Choices, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
-import { doctorSurveyState, SURVEY_STATUS_LABEL } from '@/lib/criteriaSurvey';
+import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
@@ -51,7 +51,8 @@ export default function DoctorHome() {
         <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
-            { label: tasks.faults.length ? `Máy báo lỗi (${tasks.faults.length})` : 'Máy báo lỗi', icon: 'warning-outline', onPress: () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } }), testID: 'menu-may-loi' },
+            { label: 'Khảo sát trải nghiệm', icon: 'chatbox-ellipses-outline', testID: 'survey-ux', onPress: () => router.push('/experience-survey') },
+            { label: 'Khảo sát bộ tiêu chí', icon: 'document-text-outline', testID: 'nhac-khao-sat', onPress: () => router.push('/criteria-survey') },
           ]} />
       } />
     }>
@@ -64,10 +65,17 @@ export default function DoctorHome() {
           <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>Quét mã bệnh nhân</Text>
         </Pressable>
       </View>
-      {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
-        onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
-        {!!tasks.faults.length && <HomeAlert text={`${tasks.faults.length} máy báo lỗi`} testID="may-bao-loi"
-          onPress={() => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
+      {(tasks.reports.length + tasks.faults.length + tasks.retakes.length) > 0 && <View style={{ gap: space.xs }}>
+        <SectionTitle>Cần xử lý</SectionTitle>
+        <ListCard>
+          {!!tasks.reports.length && <LinkRow tone="amber" icon="warning-outline" testID="canh-bao-bao-cao" title={tasks.reports.length+' báo cáo bất thường chưa xử lý'}
+            onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
+          {!!tasks.faults.length && <LinkRow tone="red" icon="plasma-device" testID="may-bao-loi" title={tasks.faults.length+' máy báo lỗi'}
+            onPress={() => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
+          {!!tasks.retakes.length && <LinkRow tone="amber" icon="camera-reverse-outline" testID="canh-bao-chup-lai" title={tasks.retakes.length+' ảnh cần chụp lại'}
+            onPress={() => router.push({ pathname: '/notifications', params: { group: 'retakes' } })} />}
+        </ListCard>
+      </View>}
       {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
@@ -103,15 +111,8 @@ export default function DoctorHome() {
           <ListCard>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={activityLabel(stamp!,today)} />)}</ListCard>
         </>}
       </View>
-      <View style={{gap:space.s}}>
-        <SectionTitle>Khảo sát và góp ý</SectionTitle>
-        <ListCard>
-          <LinkRow testID="survey-ux" icon="chatbox-ellipses-outline" tone="blue" title="Trải nghiệm ứng dụng"
-            sub={ux ? ux.submittedAt ? 'Khảo sát lại · 4–5 phút' : 'Tiếp tục bản nháp hoặc bắt đầu lại' : 'Góp ý cuối buổi · 4–5 phút'} onPress={() => router.push('/experience-survey')} />
-          <LinkRow testID="nhac-khao-sat" icon="assessment-list" tone="blue" title="Bộ tiêu chí đánh giá"
-            sub={survey?.status === 'submitted' ? 'Khảo sát lại' : survey ? SURVEY_STATUS_LABEL[survey.status] : 'Khảo sát bộ tiêu chí'} onPress={() => router.push('/criteria-survey')} />
-        </ListCard>
-      </View>
+      {survey && surveyReminder(survey) ? <LinkRow tone="blue" icon="assessment-list" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />
+        : ux && !ux.submittedAt ? <LinkRow tone="blue" icon="chatbox-ellipses-outline" title="Tiếp tục góp ý" onPress={() => router.push('/experience-survey')} /> : null}
     </Screen>
   );
 }

@@ -85,18 +85,25 @@ function DoctorNotifications() {
   ];
   const alerts = groups.slice(0, 2).filter(g => g.n);
   if (group === 'reports') alerts.reverse();
-  const other = groups.slice(2).filter(g => g.n);
+  const other = groups.slice(2,4).filter(g => g.n);
+  const waiting = groups[4];
+  const retakesFirst = group === 'retakes' && !!t.retakes.length;
   return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back help="notifications" title="Thông báo" />}>
     {!t.total && <Empty icon="notifications-off-outline" text="Không có việc cần xử lý." />}
+    {(!!alerts.length || retakesFirst) && <SectionTitle>Cần kiểm tra</SectionTitle>}
+    {retakesFirst && <Card><SectionTitle>Ảnh cần chụp lại ({t.retakes.length})</SectionTitle>{groups[2].body}</Card>}
     {alerts.map(g => <View key={g.key} style={{ gap: space.s }} testID={`nhom-${g.key}`}>
-      <SectionTitle>{`${g.title} (${g.n})`}</SectionTitle>
-      <Card style={{ paddingVertical: space.xs }}>{g.body}</Card>
+      <Card style={{ paddingVertical: space.s }}><Disclosure title={g.title+' ('+g.n+')'} initiallyOpen>{g.body}</Disclosure></Card>
     </View>)}
-    {other.map(g => <Card key={g.key} testID={`nhom-${g.key}`} style={{ paddingVertical: space.xs }}>
+    {other.some(g => !retakesFirst || g.key !== 'chup-lai') && <SectionTitle>Cần hoàn thành</SectionTitle>}
+    {other.filter(g => !retakesFirst || g.key !== 'chup-lai').map(g => <Card key={g.key} testID={`nhom-${g.key}`} style={{ paddingVertical: space.xs }}>
       <Disclosure title={`${g.title} (${g.n})`} initiallyOpen={alerts.length === 0 && g === other[0]}
         icon={g.key === 'chup-lai' ? 'camera-reverse-outline' : g.key === 'chua-nhan' ? 'pricetag-outline' : 'document-text-outline'}>
         {g.body}
       </Disclosure>
     </Card>)}
+    {!!waiting.n && <><SectionTitle>Đang chờ</SectionTitle><Card testID={'nhom-' + waiting.key}>
+      <Disclosure title={waiting.title + ' (' + waiting.n + ')'} initiallyOpen={!alerts.length && !other.length}>{waiting.body}</Disclosure>
+    </Card></>}
   </Screen>;
 }

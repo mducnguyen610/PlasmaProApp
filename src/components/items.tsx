@@ -1,5 +1,5 @@
 import { woundShortName } from '@/lib/woundLocation';
-import { woundUpdatedAt } from '@/lib/woundStatus';
+import { woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -164,16 +164,18 @@ export function DoctorPatientCard({ patient, readOnly, activity }: { patient: Pa
   const date = activity?.text || (activity?.full ? 'Hôm nay' : last ? fmtDate(last) : 'Chưa ghi nhận');
   const mostRecent = !readOnly && wounds.map(w => ({w, at:woundUpdatedAt(w,data.images,data.plans,data.sessions)}))
     .sort((a,b)=>b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code))[0];
+  const attention = !readOnly && !patient.archivedAt && (data.reports.some(r => !r.handled && r.patientId === patient.id)
+    ? 'Có báo cáo' : wounds.some(w => woundCareStatus(w,data.plans) === 'revisit') ? 'Cần tái khám' : '');
   const count = [mostRecent && woundShortName(mostRecent.w), wounds.length + ' vết thương'].filter(Boolean).join(' · ');
   return (
     <LookupRow testID={`the-bn-${patient.code}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
-      accessibilityLabel={[patient.code, count, activity ? (activity.full ? 'Cập nhật ' + activity.full : null) : last ? 'Khám gần nhất ' + date : date,
+      accessibilityLabel={[patient.code, count, attention, activity ? (activity.full ? 'Cập nhật ' + activity.full : null) : last ? 'Khám gần nhất ' + date : date,
         readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
         <Text testID="ma-bn" style={[{ maxWidth: '100%', fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{patient.code}</Text>
         {!!date && <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>}
       </View>
-      <Text style={{ fontSize: T.small, color: C.textSoft }}>{count}</Text>
+      <Text style={{ fontSize: T.small, color: C.textSoft }}>{attention ? <Text style={{color:C.amber,fontWeight:'700'}}>{attention} · </Text> : null}{count}</Text>
       {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
     </LookupRow>
   );

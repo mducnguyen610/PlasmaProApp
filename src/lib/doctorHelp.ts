@@ -75,7 +75,7 @@ export const lessons = {
       'Mở lịch sử và chọn thời điểm cần xem để đối chiếu ảnh, số đo và phiếu.',
     ],
     result: 'Mỗi bộ được xếp theo giờ chụp sớm nhất trong 5 ảnh đã lưu.',
-    note: 'Đổi ảnh đại diện không làm thay đổi thời điểm của bộ ảnh.',
+    note: 'Ảnh bìa dùng để hiển thị. Ảnh nguồn đánh giá gắn với số đo và nhãn. Khi đổi ảnh nguồn, kiểm tra lại số đo và phiếu. Thời điểm chụp được giữ nguyên.',
   },
   draft: {
     title: 'Lưu nháp và tiếp tục bộ ảnh',
@@ -132,7 +132,7 @@ export const lessons = {
   },
   experience: {
     title: 'Khảo sát trải nghiệm ứng dụng',
-    quick: ['Mở “Trải nghiệm ứng dụng” trong “Khảo sát và góp ý”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
+    quick: ['Trên Trang chủ, mở “Khác” rồi chọn “Khảo sát trải nghiệm”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
     purpose: 'Ghi nhận mức độ dễ sử dụng và góp ý sau khi dùng ứng dụng.',
     steps: ['Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.', 'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.', 'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.'],
     result: 'Mỗi lượt gửi được lưu riêng trên thiết bị.',
@@ -140,7 +140,7 @@ export const lessons = {
   },
   criteria: {
     title: 'Khảo sát bộ tiêu chí đánh giá',
-    quick: ['Mở “Bộ tiêu chí đánh giá” trên Trang chủ.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
+    quick: ['Trên Trang chủ, mở “Khác” rồi chọn “Khảo sát bộ tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
     purpose: 'Góp ý về bộ tiêu chí sau khi đã sử dụng để đánh giá vết thương.',
     steps: ['Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.', 'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.', 'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.'],
     result: 'Ứng dụng lưu từng lượt riêng trên thiết bị, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
@@ -494,14 +494,14 @@ export const lessons = {
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
       'Xem lại nội dung rồi chọn “Lưu ảnh và phiếu” hoặc “Lưu phiếu”.',
     ],
-    result: 'Có thể xem lại phiếu đã hoàn thành trong thẻ “Đã đánh giá”.',
+    result: 'Sau khi lưu, xem “Kết quả lần khám” rồi mở “Tóm tắt diễn biến”. Biểu đồ dừng ở lần vừa ghi nhận. Các phiếu đã lưu nằm trong thẻ “Đã đánh giá”.',
     note: 'Ứng dụng ghi nhận đánh giá của bác sĩ. Các số đo trên ảnh không tự xác định tình trạng vết thương.',
   },
   comparison: {
     title: 'So sánh ảnh theo thời điểm chụp',
     quick: ['Mở bộ ảnh và chọn đúng vết thương.', 'Chọn “So sánh hai ảnh trong bộ này” hoặc “So sánh hai bộ ảnh” khi có.', 'Kiểm tra ngày và mã vết thương của từng ảnh.'],
     purpose: 'Đối chiếu các ảnh trong cùng bộ ảnh hoặc ở hai thời điểm khác nhau.',
-    steps: ['Từ chi tiết bộ ảnh, mở vết thương cần xem. Kiểm tra vị trí và bên cơ thể.', 'Để đối chiếu các góc chụp, chọn “So sánh hai ảnh trong bộ này”. Để xem thay đổi theo thời gian, chọn “So sánh hai bộ ảnh”.', 'Đối chiếu ngày, ảnh đại diện và nguồn số đo trước khi đọc kết quả.'],
+    steps: ['Từ chi tiết bộ ảnh, mở vết thương cần xem. Kiểm tra vị trí và bên cơ thể.', 'Để đối chiếu các góc chụp, chọn “So sánh hai ảnh trong bộ này”. Để xem thay đổi theo thời gian, chọn “So sánh hai bộ ảnh”.', 'Trong lịch sử bộ ảnh, chọn một mốc rồi chạm “So sánh”. Ứng dụng ghép mốc đó với bộ liền trước hoặc với bộ kế tiếp nếu đang ở mốc đầu tiên. Kiểm tra giờ chụp, ảnh nguồn và phương pháp đo.'],
     result: 'Có thể xem hai ảnh của cùng vết thương khi có đủ dữ liệu.',
     note: 'Hai ảnh có thể khác góc chụp và tỷ lệ. Không suy ra diện tích chỉ từ kích thước hiển thị.',
   },

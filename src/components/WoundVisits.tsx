@@ -44,7 +44,7 @@ export function openVisitSource(v: Visit, patientId: string) {
   else router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId, woundId: v.woundId } });
 }
 
-export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patientId: string }) {
+export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Visit[]; patientId: string; selectedKey?: string }) {
   const small = useScaledSize(T.min), strong = useScaledSize(T.caption);
   const [viewport, setViewport] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -76,7 +76,11 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
     <View testID="bieu-do-dien-tich" style={{ gap: 8 }}>
       <ScrollView horizontal ref={scroll} testID="cuon-dien-tich" showsHorizontalScrollIndicator={visible < visits.length} snapToInterval={column}
         onLayout={e => setViewport(e.nativeEvent.layout.width)}
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+        onContentSizeChange={() => {
+          const index = visits.findIndex(v => v.key === selectedKey);
+          if(index < 0) scroll.current?.scrollToEnd({animated:false});
+          else scroll.current?.scrollTo({x:Math.max(0,x(index)-viewport/2),animated:false});
+        }}>
         {viewport > 0 && <View style={{ width: w, height }} accessibilityLabel={`Biểu đồ diện tích theo thời gian: ${summary}`}>
           <Svg width={w} height={height}>
             <Line x1={0} x2={w} y1={base} y2={base} stroke={C.cardBorder} strokeWidth={1.5} />
@@ -85,7 +89,7 @@ export function VisitAreaChart({ visits, patientId }: { visits: Visit[]; patient
               : null)}
             {/* 08/12/2026: đường ngắt tại mốc chưa đo; chỉ nối các lượt đo liền nhau, không vượt qua mốc "Chưa đo", không quy thành 0. */}
             {multi.map((seg) => <Polyline key={seg[0].v.key} points={seg.map((p) => `${x(p.i)},${y(p.v.areaCm2!)}`).join(' ')} fill="none" stroke={bar.blue} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
-            {pts.map((p) => <Circle key={p.v.key} cx={x(p.i)} cy={y(p.v.areaCm2!)} r={5.5} fill={C.card} stroke={C.primary} strokeWidth={2.5} />)}
+            {pts.map((p) => <Circle key={p.v.key} cx={x(p.i)} cy={y(p.v.areaCm2!)} r={p.v.key === selectedKey ? 7 : 5.5} fill={p.v.key === selectedKey ? C.primary : C.card} stroke={C.primary} strokeWidth={2.5} />)}
             {pts.map((p) => <SvgText key={`v${p.v.key}`} x={x(p.i)} y={y(p.v.areaCm2!) - 11} fontSize={strong} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{areaText(p.v.areaCm2!)}</SvgText>)}
             {visits.map((v, i) => v.areaCm2 === null ? <SvgText key={`n${v.key}`} x={x(i)} y={space.xxl} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.regular}>Chưa đo</SvgText> : null)}
             {visits.map((v, i) => <SvgText key={`d${v.key}`} x={x(i)} y={base + line} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.bold}>{shortName(v)}</SvgText>)}

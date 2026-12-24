@@ -8,10 +8,13 @@ import { BackHandler, View } from 'react-native';
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
+import { doctorInProgress } from '@/lib/inProgress';
+import { doctorTasks } from '@/lib/doctorTasks';
+import { localDay } from '@/lib/course';
+import { Button, Choices, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { paginate } from '@/lib/patientIdentity';
-import { CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
+import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
 import { C, T } from '@/theme';
@@ -46,7 +49,17 @@ export default function PatientList() {
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
   const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
+  const [quick, setQuick] = useState('all');
+  const tasks = doctorTasks(data, me?.id);
+  const pending = new Set([...tasks.retakes, ...tasks.unlabeled].map(i => i.patientId));
+  for (const { href: {params} } of doctorInProgress(data, me?.id, localDay())) {
+    const wid = params.woundId || params.vet;
+    const id = wid ? data.wounds.find(w => w.id === wid)?.patientId : params.bn;
+    if (id) pending.add(id);
+  }
   const filtered = mine
+    .filter(p => quick === 'all' || (quick === 'report' ? tasks.reports.some(x => x.patientId === p.id)
+      : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w,data.plans) === 'revisit')))
     .filter((p) => care === 'all' || careOf(p.id) === care)
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
     // Hồ sơ mới cập nhật trước.
@@ -94,9 +107,11 @@ export default function PatientList() {
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
         filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
+      <Choices value={quick} options={[{value:'all',label:'Tất cả'}, {value:'revisit',label:'Tái khám'}, {value:'unfinished',label:'Chưa xong'}, {value:'report',label:'Có báo cáo'}]}
+        onChange={v => {setQuick(v);setPage(1);}} />
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
-      {list.length === 0 && <Empty icon="people-outline" text={countActive ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
+      {list.length === 0 && <Empty icon="people-outline" text={countActive || quick !== 'all' ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
       {list.length > 0 && (care !== 'all' || planF !== 'all') &&
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
       <View testID="ds-the-bn">
