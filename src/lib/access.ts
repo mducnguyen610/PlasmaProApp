@@ -1,6 +1,8 @@
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { features } from './variant.ts';
 import type { Account, AppData, Evaluation, Patient, Severity } from './types';
 
-export const TERMS_VERSION = 'demo-2026-10-12';
+export const TERMS_VERSION = features.demoData ? 'demo-2026-10-12' : 'thu-thap-2026-12-25';
 export const SEVERITY = {
   // Tông theo SEVERITY_ROLE (src/theme.status.ts): Nhẹ là neutral để xanh lá chỉ còn nghĩa hoàn thành.
   mild: { label: 'Nhẹ', tone: 'gray' },

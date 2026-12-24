@@ -26,6 +26,14 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Mỗi tệp
 - `src/app/`: chỉ chứa màn hình Expo Router (`_layout.tsx` là navigator). Component dùng chung ở `src/components/`, nghiệp vụ ở `src/lib/`.
 - `src/lib/architecture.test.cjs` kiểm ranh giới tầng trên câu import thật. Đọc tệp đó trước khi thêm import chéo tầng. Tóm tắt: AsyncStorage chỉ dùng trong `lib/store.tsx` và `lib/persistence.ts`; giao diện gọi thiết bị qua lớp trên, không gọi `lib/device/` tầng giao thức, mã hóa khung, đường truyền (ngoại lệ duy nhất `app/device-diagnostics.tsx`); `lib/` không import `app/` hay `components/`; `lib/device/` không import `lib/store`.
 
+## Hai bản ứng dụng
+
+Một kho mã dựng ra bản đầy đủ và bản thu thập ảnh, chọn bằng `EXPO_PUBLIC_APP_VARIANT` (`day-du` mặc định, `thu-thap`). Đọc `docs/huong-dan/hai-ban-ung-dung.md` trước khi thêm màn hoặc mục liên quan đến phác đồ, thiết bị, vai trò.
+
+- Khác biệt khai báo ở `src/lib/variant.ts`. Giao diện hỏi `features.<tên>`, không so tên bản và không tạo bản sao của màn.
+- Màn mới chỉ thuộc bản đầy đủ cho tới khi thêm vào `COLLECT_ROUTES`.
+- Sửa phần dùng chung thì chạy kịch bản của cả hai bản. Dựng web bản thu thập bằng `EXPO_PUBLIC_APP_VARIANT=thu-thap npx expo export -p web --clear`.
+
 ## Giao diện
 
 - `DESIGN_SYSTEM.md` là chuẩn giao diện. Màu, cỡ chữ, khoảng cách lấy theo tên từ `src/theme.ts` và `src/theme.status.ts`; giá trị mới thêm vào `theme.ts` rồi gọi theo tên. Component dùng chung ở `src/components/ui.tsx`, không thêm thư viện UI ngoài.

@@ -10,6 +10,7 @@ import { trainingImages } from './imageLabel';
 import { imageSize, researchCaptureMetadata, researchCsv, researchFilename, researchLabels, TISSUE_CODES } from './research';
 import { DEMO_ASSETS } from './seed';
 import type { AppData, WoundImage } from './types';
+import { features } from './variant';
 
 export function exportableImages(data: AppData, actorId: string): WoundImage[] {
   return trainingImages(data, data.accounts.find(a => a.id === actorId));
@@ -120,17 +121,18 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       `Xuat luc: ${new Date().toISOString()}`,
     ].join('\n'),
   );
-  return saveArchive(zip,mode,images.length);
+  return saveArchive(zip,mode,images.length,actorId);
 }
 
 export async function exportColorSets(data: AppData, ids: string[], actorId: string) {
   const zip = await colorArchive(data, actorId, ids, im => strippedBytes({...im,researchUri:undefined}));
-  return saveArchive(zip,'color',ids.length*5);
+  return saveArchive(zip,'color',ids.length*5,actorId);
 }
 
-async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: number): Promise<ExportResult> {
+async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: number, actorId: string): Promise<ExportResult> {
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '').replace('T', '_');
-  const zipName = `plasmapro_dataset_${mode}_${stamp}.zip`;
+  // Bản thu thập có nhiều máy gửi về: thêm 6 ký tự của mã tài khoản ngẫu nhiên để phân biệt nguồn, không dùng tên bác sĩ.
+  const zipName = `${features.doctorExport ? `thuthap_${actorId.slice(-6)}` : 'plasmapro'}_dataset_${mode}_${stamp}.zip`;
 
   if (Platform.OS === 'web') {
     const blob = await zip.generateAsync({ type: 'blob' });

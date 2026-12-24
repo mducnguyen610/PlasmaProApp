@@ -91,8 +91,9 @@ export function patientEditEntries(before: Patient, after: Patient, by: string, 
     { key: 'sex', label: 'Giới tính' },
     { key: 'phone', label: 'Số điện thoại' },
     { key: 'researchConsent', label: 'Đồng ý dùng dữ liệu' },
+    { key: 'consentForm', label: 'Mã phiếu đồng ý' },
   ];
-  const text = (k: keyof Patient, v: unknown) => (v === undefined || v === null || v === '' ? '—' : k === 'birthDate' ? isoToVn(String(v)) : typeof v === 'boolean' ? (v ? 'Có' : 'Không') : String(v));
+  const text = (k: keyof Patient, v: unknown) => (v === undefined || v === null || v === '' ? '—' : k === 'birthDate' ? isoToVn(String(v)) : k === 'consentForm' ? (v as NonNullable<Patient['consentForm']>).code : typeof v === 'boolean' ? (v ? 'Có' : 'Không') : String(v));
   return fields
     .filter((f) => (before[f.key] ?? '') !== (after[f.key] ?? ''))
     .map((f, i) => ({ id: makeId(i), patientId: before.id, at, by, field: f.label, from: text(f.key, before[f.key]), to: text(f.key, after[f.key]) }));

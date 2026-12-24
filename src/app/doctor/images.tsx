@@ -23,6 +23,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
+import { features } from '@/lib/variant';
 import { C, layout, numeric, size, space, T } from '@/theme';
 
 const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
@@ -204,7 +205,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
         <Muted>Nếu ảnh chưa đủ điều kiện, ứng dụng hiển thị lý do đầu tiên.</Muted>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
-          <Muted style={{ flex: 1 }}>Chỉ quản trị viên được cấp quyền mới có thể xuất dữ liệu.</Muted>
+          <Muted style={{ flex: 1 }}>{features.doctorExport ? 'Xuất dữ liệu ở mục Dữ liệu.' : 'Chỉ quản trị viên được cấp quyền mới có thể xuất dữ liệu.'}</Muted>
         </View>
     </Sheet>
     {(filtered || individual) && <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">
