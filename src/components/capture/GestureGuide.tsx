@@ -7,16 +7,16 @@ import type { Topic } from '@/lib/doctorHelp';
 import { inkFor, radius, T } from '@/theme';
 
 export const captions = {
-  fit: 'Kiểm tra đủ bờ vết thương. Nếu thấy trọn vết, kiểm tra cả khung vàng quanh tem trước khi chọn “Dùng ảnh này”.',
-  pick: 'Chọn một loại mô rồi chọn “Khoanh vùng”. Mỗi vùng chỉ gán một loại mô.',
-  review: 'Kiểm tra đúng hồ sơ, ảnh đại diện và nhãn trước khi lưu. Chạm “Sửa” để quay lại.',
+  fit: 'Kiểm tra bờ vết thương và vị trí tem trước khi tiếp tục.',
+  pick: 'Chọn loại mô rồi di ngón tay theo bờ vùng mô. Mỗi vùng chỉ gán một loại mô.',
+  review: 'Đối chiếu mã bệnh nhân, vị trí vết thương, ảnh và nhãn trước khi lưu. Chọn “Sửa” nếu cần.',
   outline: 'Kiểm tra đường viền gợi ý nếu có. Chỉnh đường viền hoặc khoanh thủ công khi cần.',
   stamp: 'Chạm lần lượt bốn góc theo một chiều quanh tem.',
   corner: 'Kéo từng điểm về đúng góc tem.',
   target: 'Chạm bên trong vết thương, cách xa bờ.',
   head: 'Chạm về phía đầu bệnh nhân. Kéo đầu mũi tên để chỉnh hướng.',
   drag: 'Kéo điểm trên đường viền đến sát bờ vết thương.',
-  tissue: 'Kéo các điểm của vùng mẫu sát bờ mô đã chọn.',
+  tissue: 'Khoanh kín từng vùng mô. Kiểm tra phần chưa phân loại.',
   points: 'Chạm theo bờ. Đặt ít nhất ba điểm rồi chọn “Khép viền”.',
   vertex: 'Chạm điểm cần sửa. “Thêm điểm” chèn một điểm ở cạnh kế tiếp. “Xóa điểm” bỏ điểm đã chọn.',
   free: 'Vẽ một nét liên tục trở về gần điểm đầu.',
@@ -26,19 +26,19 @@ export const captions = {
   pan: 'Khi ảnh đã phóng to, kéo phần ảnh trống để di chuyển. Tránh các điểm chỉnh.',
   pinch: 'Trong trình xem ảnh, tách hai ngón để phóng to. Chụm lại để thu nhỏ.',
   swipe: 'Ở mức 1×, vuốt ngang để chuyển ảnh trong bộ.',
-  set: 'Chạm ảnh thu nhỏ để xem trước khi chọn ảnh đại diện.',
-  capture: 'Giữ điện thoại song song với bề mặt cần chụp. Lấy trọn vết thương và tem.',
+  set: 'Chạm ảnh thu nhỏ để xem. Khi đo toàn vết, chọn ảnh chính diện rõ bờ và tem.',
+  capture: 'Chụp chính diện trước rồi đổi góc. Khi chụp từng phần, giữ vùng chung và lấy rõ ít nhất 2 tem mỗi ảnh.',
   scan: 'Đưa toàn bộ mã vạch vào khung rồi giữ máy ổn định.',
-  verify: 'Chạm dòng cần sửa để trở về đúng bước.',
+  verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần chỉnh tem hoặc đường viền.',
   menu: 'Chạm nút ba chấm để xem thêm thao tác.',
-  position: 'Chọn vùng cơ thể, vị trí cụ thể và bên cơ thể nếu có.',
+  position: 'Tìm vị trí theo từ khóa và bên cơ thể hoặc chọn theo vùng.',
   trend: 'Đọc ngày và diện tích từng lần đo. Kiểm tra cùng vết thương và phương pháp đo.',
 } as const;
 export type Gesture = keyof typeof captions;
 const clips: Partial<Record<Topic, Gesture[]>> = {
-  fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], target: ['target'], head: ['head'],
-  outline: ['drag', 'points', 'free', 'vertex', 'add', 'remove', 'zoom', 'pan'],
-  tissue: ['tissue', 'points', 'free', 'vertex', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
+  fit: ['fit', 'zoom'], capture: ['capture'], set: ['set'], calib: ['stamp', 'corner', 'zoom'], head: ['head'],
+  outline: ['free', 'pinch', 'zoom'],
+  tissue: ['free', 'pinch', 'menu'], region: ['tissue', 'menu'], edit: ['drag', 'tissue'],
   verify: ['verify'], tools: ['zoom', 'pan', 'drag'], album: ['pinch', 'pan', 'swipe'], photo: ['pinch', 'pan'],
   location: ['position'], position: ['position'], barcode: ['scan'], records: ['scan', 'menu'], devices: ['menu'], history: ['trend'],
 };

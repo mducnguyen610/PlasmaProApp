@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { useInk } from '@/components/surface';
@@ -16,8 +16,8 @@ export function usePhotoFrame(ratio: number, reservedHeight: number) {
 }
 
 /** Cùng một cửa sổ cho hiệu chuẩn và đánh dấu. Chỉ ảnh thật bên trong nhận điểm chạm. */
-export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, children, testID }: {
-  ratio: number; zoom?: number; compact?: boolean; checking?: boolean; locked?: boolean; children: ReactNode; testID?: string;
+export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, focus, children, testID }: {
+  focus?: [number,number]; ratio: number; zoom?: number; compact?: boolean; checking?: boolean; locked?: boolean; children: ReactNode; testID?: string;
 }) {
   const [width, setWidth] = useState(0);
   const frame = usePhotoFrame(ratio, checking ? CHECK_RESERVED : compact ? 360 : 290);
@@ -26,13 +26,19 @@ export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, child
   const height = width / ratio;
   const w = width * zoom;
   const h = w / ratio;
+  const fx = focus?.[0], fy = focus?.[1];
+  useLayoutEffect(() => {
+    if (fx === undefined || fy === undefined) return;
+    horizontal.current?.scrollTo({ x: Math.max(0,fx*w-width/2), animated:false });
+    vertical.current?.scrollTo({ y: Math.max(0,fy*h-height/2), animated:false });
+  },[fx,fy,width,height,w,h]);
   return <View testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
     style={{ ...frame, overflow: 'hidden', borderRadius: 12 }}>
     {width > 0 ? <ScrollView ref={vertical} testID={testID}
-      onContentSizeChange={compact ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, (contentH - height) / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}
+      onContentSizeChange={compact || focus ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, contentH * (focus?.[1] ?? 0.5) - height / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}
       style={{ width, height }} contentContainerStyle={{ minHeight: height, justifyContent: 'center' }}>
       <ScrollView ref={horizontal} horizontal
-        onContentSizeChange={compact ? (contentW) => horizontal.current?.scrollTo({ x: Math.max(0, (contentW - width) / 2), animated: false }) : undefined}
+        onContentSizeChange={compact || focus ? (contentW) => horizontal.current?.scrollTo({ x: Math.max(0, contentW * (focus?.[0] ?? 0.5) - width / 2), animated: false }) : undefined}
         nestedScrollEnabled scrollEnabled={!locked && w > width + 0.5} showsHorizontalScrollIndicator={false}
         style={{ width, height: h, flexGrow: 0 }} contentContainerStyle={{ minWidth: width, justifyContent: 'center' }}>
         <View style={{ width: w, height: h }}>{children}</View>

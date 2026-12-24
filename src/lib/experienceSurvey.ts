@@ -20,14 +20,19 @@ export const questions = [
   'Tôi dễ dàng thực hiện các bước đánh dấu trên ảnh vết thương.',
   'Trình tự thao tác trên ứng dụng phù hợp với quy trình khám thực tế của tôi.',
 ];
-export const difficulties = [
+const legacyDifficulties = [
   'Không gặp khó khăn', 'Tìm kiếm chức năng', 'Quét mã bệnh nhân', 'Tìm hồ sơ hoặc vết thương',
   'Căn khung và chụp ảnh', 'Chọn ảnh đại diện', 'Xác định tem chuẩn', 'Xác định điểm và hướng đầu',
   'Vẽ đường viền', 'Đo chiều dài, chiều rộng', 'Gán nhãn vùng mô', 'Nhập đánh giá',
   'Xem và so sánh ảnh', 'Lưu hoặc đồng bộ dữ liệu', 'Khác',
 ];
+// Giữ nguyên nghĩa của các chỉ số đã lưu cho khảo sát trước khi thay luồng chụp.
+export const difficulties = legacyDifficulties.map((label, i) =>
+  i === 6 ? 'Kiểm tra và hiệu chuẩn tem' : i === 7 ? 'Chọn vết thương trên ảnh' :
+  i === 9 ? 'Xác nhận diện tích hoặc đo lại' : label);
+export const issuesFor = (version: Experience['version']) => version === 'UX-2' ? difficulties : legacyDifficulties;
 export type Experience = {
-  id: string; accountId: string; appVersion: string; version: 'UX-1'; createdAt: string; updatedAt: string;
+  id: string; accountId: string; appVersion: string; version: 'UX-1' | 'UX-2'; createdAt: string; updatedAt: string;
   page: number; answers: Record<number, number | 'NA'>; issues: number[]; other: string; comment: string;
   submittedAt?: string; sus?: number;
 };
@@ -75,6 +80,6 @@ export function experienceCsv(rows: Experience[]) {
   const header = ['response_id','app_version','survey_version','submitted_at','SUS',
     ...questions.map((_,i) => i<10 ? 'A'+(i+1) : i<13 ? 'B'+(i-9) : 'C'+(i-12)), 'D1','other','D2'];
   const data = rows.filter(x=>x.submittedAt).map(x=>[x.id,x.appVersion,x.version,x.submittedAt,x.sus,
-    ...questions.map((_,i)=>x.answers[i]),x.issues.map(i=>difficulties[i]).join(' | '),x.other,x.comment]);
+    ...questions.map((_,i)=>x.answers[i]),x.issues.map(i=>issuesFor(x.version)[i]).join(' | '),x.other,x.comment]);
   return '\uFEFF' + [header,...data].map(line=>line.map(cell).join(',')).join('\r\n');
 }

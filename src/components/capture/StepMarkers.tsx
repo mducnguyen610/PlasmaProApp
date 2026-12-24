@@ -2,7 +2,7 @@ import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Polygon } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
@@ -23,7 +23,7 @@ export interface PhotoMarks {
   /** 14/12/2026: mũi tên hướng đầu đi từ điểm chọn vết (luồng chụp). Ảnh cũ không có điểm chọn vết thì từ tâm ảnh. */
   headFromTarget?: boolean;
   /** 14/12/2026: vùng mô đã khoanh (Kiểm chứng, Xem lại): tô màu theo loại mô, khác đường viền toàn vết. */
-  regions?: { id: string; polygon: Point[]; color: string }[] | null;
+  regions?: { id: string; path: string; color: string }[] | null;
 }
 
 /**
@@ -61,8 +61,8 @@ export function useMarkInk() {
  * 09/12/2026: khung ảnh dùng chung cho các màn đánh dấu. Giữ đúng tỉ lệ ảnh gốc nên tọa độ chạm đổi thẳng sang 0..1 của ảnh gốc;
  * mở lại hoặc xoay màn hình vẫn vẽ đúng chỗ. onTap nhận điểm chạm; children là các tay nắm (đầu mút đường đo).
  */
-export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID, label, prompt }: {
-  uri: string; width: number; height: number; marks: PhotoMarks; prompt?: ReactNode; onTap?: (p: Point, size: { w: number; h: number }) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
+export function MarkedPhoto({ uri, width, height, compact, marks, onTap, children, testID, label, prompt }: {
+  uri: string; width: number; height: number; compact?: boolean; marks: PhotoMarks; prompt?: ReactNode; onTap?: (p: Point, size: { w: number; h: number }) => void; children?: (size: { w: number; h: number }) => ReactNode; testID?: string; label?: string;
 }) {
   const ratio = width && height ? width / height : 4 / 3;
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -75,7 +75,7 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
     {k.lined ? <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={k.underlay} strokeWidth={(on ? 0.018 : 0.012) / zoom} strokeDasharray={on ? undefined : '0.02,0.012'} /> : null}
     <Line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke={color} strokeWidth={(on ? 0.01 : 0.006) / zoom} strokeDasharray={on ? undefined : '0.02,0.012'} />
   </> : null;
-  return <><MarkingFrame ratio={ratio} zoom={zoom} compact={!!prompt}><View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+  return <><MarkingFrame ratio={ratio} zoom={zoom} compact={compact || !!prompt}><View testID={testID ?? 'anh-danh-dau'} accessibilityLabel={label} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     onStartShouldSetResponder={() => !!onTap}
     onResponderGrant={({ nativeEvent: e }) => { down.current = [e.pageX, e.pageY]; }}
     onResponderMove={({ nativeEvent: e }) => {
@@ -96,7 +96,7 @@ export function MarkedPhoto({ uri, width, height, marks, onTap, children, testID
       {m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.suggestion} strokeWidth={0.007} strokeDasharray="0.015,0.01" /> : null}
       {k.lined && m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill="none" stroke={k.underlay} strokeWidth={0.012 / zoom} strokeLinejoin="round" /> : null}
       {m.outline && m.outline.length >= 3 ? <Polygon points={pts(m.outline)} fill={m.regions?.length ? 'none' : k.outline + '33'} stroke={k.outline} strokeWidth={0.006 / zoom} strokeLinejoin="round" /> : null}
-      {m.regions?.map((r) => r.polygon.length >= 3 ? <Polygon key={r.id} points={pts(r.polygon)} fill={r.color + '66'} stroke={k.lined ? '#FFFFFF' : r.color} strokeWidth={0.004} strokeLinejoin="round" /> : null)}
+      {m.regions?.map((r) => <Path key={r.id} d={r.path} fillRule="evenodd" fill={r.color + '66'} stroke={k.lined ? '#FFFFFF' : r.color} strokeWidth={0.004} strokeLinejoin="round" />)}
       {lineOf(m.length, k.length, m.active === 'length')}
       {lineOf(m.width, k.width, m.active === 'width')}
       {m.head !== null && m.head !== undefined ? (() => { const a = headArrow(m.head, ratio, origin); return <>

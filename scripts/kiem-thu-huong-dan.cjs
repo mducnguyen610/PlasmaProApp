@@ -56,7 +56,7 @@ async function run() {
       await text('Theo chức năng').waitFor();
       await page.waitForFunction(y => Math.abs(document.querySelector('[data-testid="noi-dung-huong-dan"]').scrollTop - y) < 2, offset);
       await button('Chụp ảnh và gán nhãn').click();
-      await text('Đường viền').waitFor();
+      await text('Kiểm tra đường viền').waitFor();
       await button('Quay lại hướng dẫn').click();
       await text('Xem tài liệu').click();
       await text('Trang 1 / 14').waitFor();
@@ -89,7 +89,7 @@ async function run() {
         ['luu nhap va thoat', 'Lưu nháp và tiếp tục bộ ảnh'], ['doi va do lai', 'Chi tiết ảnh và đổi ảnh đại diện'],
         ['khao sat lai', 'Khảo sát trải nghiệm ứng dụng'], ['bat dau luot moi', 'Khảo sát bộ tiêu chí đánh giá'],
         ['sao luu', 'Lưu trữ và bảo vệ dữ liệu'], ['xoa vung', 'Chỉnh sửa hoặc xóa vùng mô'],
-        ['hoan tac', 'Biểu tượng và thao tác trên ảnh'], ['bat dau lan kham moi', 'Chọn lần khám'],
+        ['hoan tac', 'Biểu tượng và thao tác trên ảnh'], ['chup bo anh moi', 'Bộ ảnh theo thời gian'],
       ]) {
         await search.fill(q);
         await text(lesson).click();
@@ -100,14 +100,14 @@ async function run() {
       await search.fill('zzzzzz');
       await page.getByText(/Không tìm thấy hướng dẫn/).waitFor();
       await search.fill('duong vien');
-      await text('Đường viền').click();
-      await page.getByText(/Khép viền/).first().waitFor();
+      await text('Kiểm tra đường viền').click();
+      await page.getByText(/Lưu đường viền/).first().waitFor();
       await button('Quay lại hướng dẫn').click();
       assert.equal(await search.inputValue(),'duong vien');
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/patients');
-      const code = page.getByPlaceholder('Tìm theo mã').last();
-      await code.fill('BN');
+      await button('Quét mã bệnh nhân').waitFor();
+      assert.equal(await page.getByRole('textbox').count(),0);
       await open();
       await readable();
       await check('ho-so-'+width);
@@ -124,10 +124,13 @@ async function run() {
       await text('Theo chức năng').waitFor();
       await button('Quay lại hướng dẫn').click();
       await text('Đã hiểu').click();
-      assert.equal(await code.inputValue(),'BN');
-      await page.goto(base+'/guided-capture?woundId=w-1&lanKham=moi');
+      await button('Quét mã bệnh nhân').waitFor();
+      // Buồng chụp có nút "Ôn cách chụp" riêng, nên xem bài chụp từ thư viện.
+      await page.goto(base+'/doctor');
       await open();
-      await page.getByText(/Nên chụp 3–5\s+ảnh/).waitFor();
+      await button('Chụp ảnh và gán nhãn').click();
+      await text('Chuẩn bị và chụp đủ 5 ảnh').click();
+      await page.getByText(/ít nhất 1 tem ở mỗi góc/).or(page.getByText(/bằng 5 góc nhìn/)).first().waitFor();
       await readable();
       await check('chup-'+width);
       await text('Xem tài liệu').click();
@@ -135,7 +138,7 @@ async function run() {
       await readable();
       await check('tom-tat-'+width);
       await button('Quay lại hướng dẫn').click();
-      await text('Đã hiểu').waitFor();
+      await text('Chuẩn bị và chụp đủ 5 ảnh').waitFor();
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/account');
       await page.getByTestId('cai-dat-thong-tin').waitFor();
@@ -147,7 +150,7 @@ async function run() {
       await text('Theo chức năng').waitFor();
       await text('Đánh giá').click();
       await text('Đánh giá vết thương').click();
-      await page.getByText(/Mỗi phiếu ghi nhận tình trạng/).waitFor();
+      await page.getByText(/Mỗi bộ ảnh có một phiếu đánh giá/).waitFor();
       await readable();
       await check('danh-gia-'+width);
       await button('Quay lại hướng dẫn').click();
@@ -155,7 +158,7 @@ async function run() {
       await button('Quay lại hướng dẫn').click();
       await text('Theo dõi diễn biến').click();
       await text('Diễn biến vết thương').waitFor();
-      await text('So sánh ảnh theo lần khám').waitFor();
+      await text('So sánh ảnh theo thời điểm chụp').waitFor();
       await button('Quay lại hướng dẫn').click();
       await search.fill('pin yeu');
       await text('Lỗi thường gặp').click();
@@ -173,7 +176,7 @@ async function run() {
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
     for (const [route, lesson] of [
       ['experience-survey', 'Khảo sát trải nghiệm ứng dụng'], ['criteria-survey', 'Khảo sát bộ tiêu chí đánh giá'],
-      ['wound-edit/w-3', 'Chỉnh sửa vị trí vết thương'], ['visits/V-S?patientId=p-3', 'Chi tiết lần khám'],
+      ['wound-edit/w-3', 'Chỉnh sửa vị trí vết thương'], ['visits/V-S?patientId=p-3', 'Chi tiết ghi nhận'],
       ['images/IMG9105', 'Chi tiết ảnh và đổi ảnh đại diện'], ['wound-history/w-3', 'Diễn biến vết thương'],
     ]) {
       await page.goto(base + '/' + route);

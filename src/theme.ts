@@ -366,3 +366,11 @@ export const numeric = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
 export const navigation = {
   height: 56, touch: 48, circle: 40,
 } as const;
+
+// Buồng chụp dùng cùng kích thước cho nút ở chân màn, menu và hướng dẫn.
+export const captureUI = {
+  touch: navigation.touch, shutter: 70, disc: 56, icon: 22,
+  card: { borderRadius: radius.card, padding: space.m, gap: space.s, backgroundColor: stage.surfaceHi },
+  action: { minHeight: navigation.touch, minWidth: navigation.touch, alignItems: 'center', justifyContent: 'center' },
+  label: { color: stage.accent, fontSize: T.small, fontWeight: '600', textAlign: 'center' },
+} as const;

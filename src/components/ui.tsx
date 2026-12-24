@@ -72,7 +72,7 @@ export function Header({
         {identity && <View testID={subtitleTestID} style={s.identity}>
           <View style={s.identityItem}><Ionicons name="person-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={`Bệnh nhân ${identity.patient}`}>{identity.patient}</Text></View>
-          {identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
+          {me?.role !== 'doctor' && identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
           <View style={s.identityItem}><Ionicons name="bandage-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
         </View>}

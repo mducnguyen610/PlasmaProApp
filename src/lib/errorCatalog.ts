@@ -10,11 +10,11 @@ export interface IssueEntry { code: IssueCode; problem: string; meaning: string;
 export const ISSUES: readonly IssueEntry[] = [
   { code: 'camera_denied', who: 'both', problem: 'Ứng dụng chưa được phép dùng camera',
     meaning: 'Quyền camera đang tắt nên không mở được camera để chụp.',
-    fix: 'Mở Cài đặt của điện thoại, bật quyền Camera cho Plasma Pro rồi quay lại. Có thể chọn ảnh có sẵn trong thư viện thay cho chụp trực tiếp.',
+    fix: 'Mở Cài đặt của điện thoại, bật quyền Camera cho Plasma Pro rồi quay lại.',
     actions: ['open_settings', 'pick_library'] },
   { code: 'camera_unavailable', who: 'both', problem: 'Camera không dùng được',
     meaning: 'Camera đang bị ứng dụng khác dùng, chưa trả hình, hoặc điện thoại không có camera phù hợp.',
-    fix: 'Đóng ứng dụng khác đang dùng camera rồi mở lại camera. Nếu vẫn lỗi, chọn ảnh có sẵn hoặc khởi động lại điện thoại.',
+    fix: 'Đóng ứng dụng khác đang dùng camera rồi mở lại camera. Nếu vẫn lỗi, khởi động lại điện thoại.',
     actions: ['retry_camera', 'pick_library'] },
   { code: 'ai_failed', who: 'doctor', problem: 'Không nhận diện hoặc không đo được trên ảnh',
     meaning: 'Mô-đun nhận diện hoặc phép đo không trả kết quả cho ảnh này. Ảnh vẫn dùng được, chỉ thiếu số tự động.',

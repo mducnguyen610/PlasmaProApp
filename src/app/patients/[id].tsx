@@ -5,11 +5,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { recordDay, recordTime, visitMoment } from '@/lib/activityGroups';
+import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
-import { iosDemoScan } from '@/lib/barcodeVault';
+import { demoBarcodeMode } from '@/lib/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -19,7 +19,7 @@ import { unlinkedSessions } from '@/lib/patientSessions';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, radius, groupCard, raised, space, T } from '@/theme';
+import { C, numeric, radius, groupCard, raised, size, space, T } from '@/theme';
 import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
@@ -34,9 +34,9 @@ import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIN
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
 type RecordTab = 'vet' | 'lan-kham';
-const barcodeTitle = iosDemoScan ? 'Mã thử nghiệm' : 'Ảnh mã vạch bệnh viện';
+const barcodeTitle = demoBarcodeMode ? 'Mã thử nghiệm' : 'Ảnh mã vạch bệnh viện';
 type Panel = 'Thông tin hồ sơ' | typeof barcodeTitle | 'Thiết bị' | 'Lưu trữ hồ sơ';
-const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử khám' }];
+const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', label: 'Vết thương' }, { value: 'lan-kham', label: 'Lịch sử ghi nhận' }];
 
 export default function PatientDetail() {
   const { id, the } = useLocalSearchParams<{ id: string; the?: string }>();
@@ -112,7 +112,12 @@ export default function PatientDetail() {
   // 08/12/2026: lưu trữ có lý do, ngày hiệu lực, ô xác nhận hệ quả; khôi phục có lý do; cả hai ghi lịch sử (tracking.ts).
   const archiveWhy = archiveBlockerOf(data, p.id);
   const openPlans = openPlansOf(data, p.id).map((pl) => `${protocolsOfWound(data.plans, p.id, pl.woundId ?? '').find((x) => x.current.id === pl.id)?.title ?? 'Phác đồ'} (${PLAN_STATUS[pl.status].label})`);
-  const woundLines = woundsOf(p.id).map((w) => `${w.code} · ${w.location}: ${WOUND_STATUS[w.status].label}`);
+  const historyWound = (id: string) => {
+    const w = wounds.find(item => item.id === id);
+    if (!w) return '';
+    return isDoctor ? woundShortName(w) : w.code;
+  };
+  const woundLines = woundsOf(p.id).map((w) => `${woundShortName(w)}: ${WOUND_STATUS[w.status].label}`);
   const doArchive = async (input: { reason: string; effectiveDate: string; confirmed: boolean }) => {
     await archivePatient({ patientId: p.id, ...input });
     setUndo(`Đã lưu trữ hồ sơ ${p.code}.`);
@@ -128,8 +133,12 @@ export default function PatientDetail() {
   // 09/12/2026: lần khám gần nhất (ngày, giờ nếu lượt có mã) theo các vết người đang dùng được xem.
   const woundImages = wounds.flatMap((w) => imagesOf(w.id));
   const lastV = lastVisit(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? []);
-  const lastLine = lastV && isDoctor ? `Lần khám gần nhất · ${visitMoment(lastV, today)}`
-    : lastV ? `Lần khám gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có lần khám';
+  const demographics = p.demographics?.at(-1);
+  const attention = [
+    flaggedNotes.length ? `${flaggedNotes.length} ghi chú cần xem` : '',
+    unlinked.length ? `${unlinked.length} phiên chưa liên kết với vết thương` : '',
+  ].filter(Boolean).join(' · ');
+  const lastLine = lastV ? `Gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có ghi nhận';
   const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
 
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
@@ -139,19 +148,43 @@ export default function PatientDetail() {
     entry('Thiết bị', 'plasma-device'),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
-  return (
-    <Screen footer={tab === 'vet' && canEdit && wounds.some((w) => w.status !== 'closed') && <Button label="Chụp ảnh" icon="camera-outline"
-        onPress={() => router.push({ pathname: '/capture', params: { bn: p.id } })} />}
-      rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
-      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        {!isDoctor && <Ionicons name="calendar-outline" size={18} color={C.primary} />}
-        <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: isDoctor ? T.caption : T.small, color: C.textSoft }}>{lastLine}</Text>
-      </View>
-      {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'plasma-device'} />}
-      {(flaggedNotes.length > 0 || unlinked.length > 0) && <TextLink
-        label={[`Cần xem`, flaggedNotes.length ? `${flaggedNotes.length} ghi chú` : '', unlinked.length ? `${unlinked.length} phiên chưa liên kết với vết thương` : ''].filter(Boolean).join(' · ')}
-        onPress={() => setPanel('Thông tin hồ sơ')} />}
+  const overview = (
+    <>
+      {isDoctor ? <View testID="tom-tat-benh-nhan" style={{ gap: space.s }}>
+        {demographics && <View style={{ gap: space.xxs }}>
+          <Text style={{ fontWeight: '700', color: C.text }}>{demographics.sex} · {demographics.age} tuổi</Text>
+          <Text style={{ fontSize: T.small, color: C.textSoft }}>Ghi nhận tuổi ngày {fmtDate(demographics.date)}</Text>
+        </View>}
+        <View testID="kham-gan-nhat" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{lastV ? 'Lần khám gần nhất' : 'Chưa có ghi nhận'}</Text>
+          {lastV && <Text style={[numeric, { marginLeft: 'auto', color: C.text, fontWeight: '600', fontSize: T.small }]}>
+            {visitMoment(lastV, today)}
+          </Text>}
+        </View>
+        {dev && (dev.fault ?
+          <Pressable testID="xem-loi-thiet-bi" accessibilityRole="button" accessibilityLabel={`Xem lỗi thiết bị ${dev.code}`}
+            onPress={() => setPanel('Thiết bị')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.button,
+              padding: space.m, borderRadius: radius.m, backgroundColor: C.redSoft, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="warning-outline" size={size.icon.m} color={C.red} />
+            <Text style={{ flex: 1, color: C.red, fontWeight: '600', fontSize: T.small }}>{dev.code} báo lỗi</Text>
+            <Text style={{ color: C.red, fontSize: T.small }}>Xem</Text>
+            <Ionicons name="chevron-forward" size={size.icon.s} color={C.red} />
+          </Pressable>
+          : <Chip label={`Đang giữ ${dev.code}`} tone="teal" icon="plasma-device" />)}
+        {!!attention && <Pressable testID="xem-ghi-chu" accessibilityRole="button" onPress={() => setPanel('Thông tin hồ sơ')}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, opacity: pressed ? 0.7 : 1 })}>
+          <Ionicons name="document-text-outline" size={size.icon.m} color={C.primary} />
+          <Text style={{ flex: 1, color: C.primary, fontSize: T.small, fontWeight: '500' }}>{attention}</Text>
+          <Ionicons name="chevron-forward" size={size.icon.s} color={C.textSoft} />
+        </Pressable>}
+      </View> : <>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Ionicons name="calendar-outline" size={18} color={C.primary} />
+          <Text testID="kham-gan-nhat" style={{ flex: 1, fontSize: T.small, color: C.textSoft }}>{lastLine}</Text>
+        </View>
+        {dev && <Chip label={dev.fault ? `${dev.code} báo lỗi` : `Đang giữ ${dev.code}`} tone={dev.fault ? 'red' : 'teal'} icon={dev.fault ? 'warning-outline' : 'plasma-device'} />}
+      </>}
       {undo && archived ? <UndoNotice text={undo} busy={archiving} onUndo={() => void undoArchive()} onClose={() => setUndo(null)} /> : null}
       {isDoctor && !isOwner && (
         <Notice icon="eye-outline" tone="gray">{`Hồ sơ do ${account(p.doctorId)?.name ?? 'bác sĩ khác'} phụ trách. Bạn chỉ có thể xem hồ sơ này.`}</Notice>
@@ -161,25 +194,30 @@ export default function PatientDetail() {
       )}
 
       <Segmented<RecordTab> value={tab} onChange={setTab} options={RECORD_TABS} />
-      {/* 09/12/2026: bỏ dải "báo cáo cần xử lý" ở mọi tab (người dùng yêu cầu); bác sĩ mở báo cáo từ Thông báo (màn /reports/[id]). */}
 
       {tab === 'vet' && <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.length} vết thương` : `Danh sách (${wounds.length})`}</Text>
-        {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
-      </View>
-      {wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)}
-      {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
-
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.filter(w => w.status !== 'closed').length} vết đang theo dõi` : `Danh sách (${wounds.length})`}</Text>
+          {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
+        </View>
+        {wounds.filter(w => !isDoctor || w.status !== 'closed').map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
+        {isDoctor && wounds.some(w => w.status === 'closed') && <Disclosure title={'Đã kết thúc theo dõi (' + wounds.filter(w => w.status === 'closed').length + ')'}>
+          {wounds.filter(w => w.status === 'closed').map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
+        </Disclosure>}
+        {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
       </>}
+    </>
+  );
+  return (
+    <Screen
+      rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
+      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
+      {isDoctor ? <View style={{ gap: space.m }}>{overview}</View> : overview}
 
       {tab === 'lan-kham' && <>
-      {/* 09/12/2026: "Lịch sử khám" chỉ để ghi nhận và tra cứu: lượt nhóm theo ngày, mới nhất trước; mỗi lượt một dòng
-          (giờ nếu có, vị trí các vết đã ghi nhận, mã lượt, tổng số ảnh). Hai lượt sáng, chiều cùng ngày là hai dòng. Chạm dòng mở cả lượt. */}
-      <SectionTitle icon="calendar-outline">{`Các lần khám (${pVisits.length})`}</SectionTitle>
-      {/* 15/12/2026: dạng dòng thời gian, mỗi lần khám một thẻ: ngày, giờ, mã lượt, ảnh thu nhỏ và kết quả chính (diện tích đã xác nhận từng vết).
-          Nhóm theo ngày giữ nguyên (testID ngay-kham-...); chạm thẻ mở chi tiết lần khám. */}
-      {pVisits.length === 0 ? <Card><Muted>Chưa có lần khám.</Muted></Card> : visitsByDay(pVisits).map((g) => (
+      {/* Nhóm theo ngày và giữ một thẻ riêng cho từng bộ ảnh. */}
+      <SectionTitle icon="calendar-outline">{`Lịch sử ghi nhận (${pVisits.length})`}</SectionTitle>
+      {pVisits.length === 0 ? <Card><Muted>Chưa có ghi nhận.</Muted></Card> : visitsByDay(pVisits).map((g) => (
         <View key={g.date} testID={`ngay-kham-${g.date}`} style={{ gap: 10 }}>
           <Text style={[{ color: isDoctor ? C.navy : C.textSoft, fontWeight: '700', fontSize: isDoctor ? T.titleM : T.small }, numeric]}>{isDoctor ? recordDay(g.date, today) : fmtDate(g.date)}</Text>
           {g.visits.map((v, i) => {
@@ -188,8 +226,12 @@ export default function PatientDetail() {
             const where = names.map((n, k) => (k ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ');
             const imgs = v.wounds.flatMap((x) => x.imageIds).map((id) => data.images.find((im) => im.id === id)).filter((im): im is NonNullable<typeof im> => !!im);
             const nImg = imgs.length;
-            const time = v.inferred ? '' : recordTime(v.at);
-            const results = ws.map(({ v: x, w }) => `${w.code} ${x.areaCm2 !== null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}`);
+            const time = captureTimeAt(g.visits, i);
+            const results = ws.map(({ v: x, w }) => {
+              const area = x.areaCm2 !== null ? formatAreaDisplay(x.areaCm2) : 'chưa đo';
+              if (!isDoctor) return w.code + ' ' + area;
+              return ws.length > 1 ? woundShortName(w) + ' · ' + area : area;
+            });
             const last = i === g.visits.length - 1;
             return (
               <View key={v.key} style={{ flexDirection: 'row', gap: 12 }}>
@@ -199,7 +241,7 @@ export default function PatientDetail() {
                 </View>
                 <Pressable testID={`lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id } })}
-                  accessibilityLabel={`Lần khám ${v.code ?? 'theo ngày chụp'}, ngày ${fmtDate(v.date)}${time ? ` lúc ${time}` : ''}. ${where || 'Chưa có ảnh'}. ${nImg} ảnh. ${results.join(', ')}`}
+                  accessibilityLabel={`Ghi nhận ngày ${fmtDate(v.date)}${time ? ` lúc ${time}` : ''}. ${where || 'Chưa có ảnh'}. ${nImg} ảnh. ${results.join(', ')}`}
                   style={({ pressed }) => ({ flex: 1, padding: 16, gap: 10, backgroundColor: pressed ? C.primarySoft : C.card, ...(isDoctor ? groupCard : { borderRadius: radius.card, ...raised }) })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     {!isDoctor && time ? <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{time}</Text> : null}
@@ -213,7 +255,7 @@ export default function PatientDetail() {
                       <Text style={[{ color: C.textSoft, fontWeight: '700' }, numeric]}>{`+${nImg - 3}`}</Text>
                     </View> : null}
                   </View> : null}
-                  <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{[`${v.code ?? 'Theo ngày chụp'} · ${nImg} ảnh`, ...results].join(' · ')}</Text>
+                  <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{[`${nImg} ảnh`, ...results].join(' · ')}</Text>
                 </Pressable>
               </View>
             );
@@ -227,6 +269,11 @@ export default function PatientDetail() {
           <InfoRow label="Mã hồ sơ" value={p.code} mono />
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
+          {isOwner && p.identity === 'code_only' && <>
+            <InfoRow label="Giới tính" value={p.demographics?.at(-1)?.sex ?? 'Chưa ghi'} />
+            <InfoRow label="Tuổi" value={p.demographics?.length ? `${p.demographics.at(-1)!.age} tuổi · ${fmtDate(p.demographics.at(-1)!.date)}` : 'Chưa ghi'} />
+            {!p.archivedAt && <Button variant="secondary" label="Cập nhật tuổi và giới tính" onPress={() => { closePanel(); router.push({ pathname: '/patient-info', params: { id: p.id, from: 'edit' } }); }} />}
+          </>}
           <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
           {isDoctor && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
@@ -282,7 +329,7 @@ export default function PatientDetail() {
                   {history.length === 0 && <Muted>Chưa có thao tác.</Muted>}
                   {history.map((x) => (
                     <View key={x.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                      <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${data.wounds.find((w) => w.id === x.woundId)?.code ?? ''}` : ''}`}</Text>
+                      <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${TRACKING_KIND_LABEL[x.kind]}${x.woundId ? ` ${historyWound(x.woundId)}` : ''}`}</Text>
                       <Muted>{`${account(x.by)?.name ?? x.by} · Lý do: ${x.reason}${x.note ? ` · Ghi chú: ${x.note}` : ''}${x.effectiveDate ? ` · Hiệu lực ${fmtDate(x.effectiveDate)}` : ''}`}</Muted>
                     </View>
                   ))}

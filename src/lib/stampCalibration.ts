@@ -153,7 +153,7 @@ export function quadProblem(q: Point[] | null | undefined, W: number, H: number)
 }
 
 /** Giải hệ tuyến tính n×n bằng khử Gauss có chọn trụ. null khi suy biến. */
-function solve(A: number[][], b: number[]): number[] | null {
+export function solve(A: number[][], b: number[]): number[] | null {
   const n = b.length;
   const M = A.map((r, i) => [...r, b[i]]);
   for (let c = 0; c < n; c++) {

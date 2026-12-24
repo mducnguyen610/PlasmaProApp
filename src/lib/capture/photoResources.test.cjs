@@ -42,6 +42,9 @@ async function run() {
       'expo-image-manipulator': { ImageManipulator: { manipulate: () => context }, SaveFormat: { JPEG: 'jpeg' } },
       './tempPhoto': { discardTempPhoto: async uris => deleted.push(...uris) },
       './seedContour': {},
+      './stampDetect': {},
+      './colorGrid': { inspectCharts: () => ({ readings: [], stamps: [], evidence: [], color: { status: 'unavailable' } }) },
+      './stampColor': { correctPixels() {}, fitSamples: () => ({ status: 'unavailable' }) },
       './quality': { evaluateCandidates: () => true, unknownQuality: () => false },
       './woundDetect': { detectWound: () => true },
       'jpeg-js': { decode() {
@@ -51,12 +54,15 @@ async function run() {
     };
     mocks['./smallJpeg'] = load('smallJpeg', mocks);
     const { analyzeImage, detectInPhoto } = load('analyzeImage', mocks);
+    const { readColorStamps } = load('readStamp', mocks);
     const { grabFrame } = load('grabFrame', mocks);
-    for (const op of ['quality', 'detection', 'camera']) {
+    for (const op of ['quality', 'detection', 'camera', 'color']) {
       if (op === 'camera' && mode === 'same') continue;
       released.length = deleted.length = 0;
-      const call = op === 'camera' ? grabFrame(camera) : op === 'quality' ? analyzeImage(source, {}) : detectInPhoto(source);
-      if (op === 'camera' && ['render', 'save', 'decode'].includes(mode)) await assert.rejects(call, new RegExp(mode));
+      const call = op === 'color' ? readColorStamps(source, 1024, 768) : op === 'camera' ? grabFrame(camera) : op === 'quality' ? analyzeImage(source, {}) : detectInPhoto(source);
+      if (op === 'color' && mode === 'empty') await assert.rejects(call);
+      else if ((op === 'camera' || op === 'color') && ['render', 'save', 'decode'].includes(mode)) await assert.rejects(call, new RegExp(mode));
+      else if (op === 'color') assert.deepEqual((await call).evidence, []);
       else assert.equal(!!(await call), mode === 'success' || mode === 'same', op + ' ' + mode);
       assert.deepEqual(released, mode === 'render' ? ['context'] : ['rendered', 'context']);
       const expected = ['render', 'save', 'same'].includes(mode) ? [] : [copy];

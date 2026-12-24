@@ -1,3 +1,4 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
 import { View } from 'react-native';
@@ -32,7 +33,7 @@ export default function PhotoViewer() {
   // Bệnh nhân xem ảnh ngay trong hồ sơ vết thương, thẻ Ảnh.
   if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
   const doctor = me?.role === 'doctor';
-  const title = doctor ? p.code + ' · ' + w.code : w.code;
+  const title = doctor ? p.code + ' · ' + woundShortName(w) : w.code;
   const visit = data.visits?.find(v => v.patientId === p.id && v.id === im.visitId);
   const set = doctor && im.captureSetId ? data.captureSets?.find(x => x.id === im.captureSetId && x.patientId === p.id &&
     x.woundId === w.id && x.visitId === im.visitId && x.imageIds.includes(im.id)) : undefined;

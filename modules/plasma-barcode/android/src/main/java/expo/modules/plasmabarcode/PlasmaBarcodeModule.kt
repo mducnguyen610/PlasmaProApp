@@ -57,7 +57,7 @@ class PlasmaBarcodeModule : Module() {
   }
 
   // Decode the cropped JPEG again. Reject ambiguous frames and unreadable copies.
-  private fun inspect(bitmap: Bitmap, site: String, first: Boolean): Candidate? {
+  private fun inspect(bitmap: Bitmap, site: String, first: Boolean, expected: String? = null): Candidate? {
     val scanner = BarcodeScanning.getClient()
     try {
       fun decode(source: Bitmap): Barcode? = Tasks.await(
@@ -65,6 +65,11 @@ class PlasmaBarcodeModule : Module() {
       ).singleOrNull()
       val code = decode(bitmap) ?: return null
       val value = code.rawValue?.takeIf { it.isNotBlank() && it.length <= 256 && it.none(Char::isISOControl) } ?: return null
+      if (!expected.isNullOrEmpty() && expected != value) return null
+      val prefix = value.trimStart().lowercase()
+      if (prefix.startsWith("{") || prefix.startsWith("[") || prefix.startsWith("mailto:") ||
+          prefix.startsWith("begin:vcard") || prefix.startsWith("http:") || prefix.startsWith("https:") ||
+          prefix.contains("://")) return null
       val rect = code.boundingBox ?: return null
       if (rect.width() < 100 || rect.height() < 32) return null
       val pad = (minOf(rect.width(), rect.height()) / 8).coerceIn(12, 64)
@@ -96,6 +101,15 @@ class PlasmaBarcodeModule : Module() {
       val candidate = inspect(picture.ref, site, first)
       pending = candidate
       candidate?.let { mapOf("token" to it.token, "digest" to it.digest) }
+    }
+    // Preview only the verified crop. Never expose the full camera bitmap.
+    AsyncFunction("inspectChecked") { picture: PictureRef, site: String, first: Boolean, expected: String ->
+      pending = null
+      val candidate = inspect(picture.ref, site, first, expected)
+      pending = candidate
+      candidate?.let {
+        mapOf("token" to it.token, "digest" to it.digest, "photo" to Base64.encodeToString(it.jpeg, Base64.NO_WRAP))
+      }
     }
     AsyncFunction("discard") { token: String ->
       if (pending?.token == token) pending = null

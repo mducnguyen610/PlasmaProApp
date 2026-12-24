@@ -26,6 +26,7 @@ export function evaluationList(data: AppData, doctorId?: string) {
     if (!wound || !patient || (owner && owner !== patient.id) || (visit && visit.patientId !== patient.id)) return;
     return { patient, wound, visit: visit?.code, at: visit?.startedAt };
   };
+  const sets = new Map(data.captureSets?.map(s => [s.id, s]));
   const pending = new Set<string>();
   const bound = new Set<string>();
   for (const set of data.captureSets ?? []) {
@@ -41,8 +42,8 @@ export function evaluationList(data: AppData, doctorId?: string) {
     const state = set.needsReconfirm ? 'reconfirm' : setAssessmentState(data, set, doctorId);
     if (state === 'done') continue;
     if (state === 'reconfirm' && set.assessmentId) pending.add(set.assessmentId);
-    const at = ctx.at ?? set.createdAt;
-    rows.push({ ...ctx, key: 'bo-' + set.id, state, at, activityAt: draft?.updatedAt ?? set.updatedAt ?? set.createdAt, date: ctx.at ? localDay(ctx.at) : image.captureDate,
+    const at = set.capturedAt ?? ctx.at ?? image.capturedAt ?? set.createdAt;
+    rows.push({ ...ctx, key: 'bo-' + set.id, state, at, activityAt: draft?.updatedAt ?? set.updatedAt ?? set.createdAt, date: set.capturedAt || ctx.at ? localDay(at) : image.captureDate,
       action: state === 'reconfirm' && reconfirmReasons(data, set).includes('measure')
         ? { kind: 'measure', imageId }
         : { kind: 'form', imageId, visitId, nhap: draft?.id, sua: set.assessmentId } });
@@ -60,8 +61,10 @@ export function evaluationList(data: AppData, doctorId?: string) {
   for (const e of data.evaluations) {
     const ctx = context(e.woundId, e.patientId, e.visitId);
     if (!ctx || pending.has(e.id)) continue;
-    rows.push({ ...ctx, key: e.id, state: 'done', activityAt: e.updatedAt ?? e.evaluatedAt ?? e.createdAt ?? e.date, at: ctx.at ?? e.evaluatedAt ?? e.date,
-      date: ctx.at ? localDay(ctx.at) : e.date, action: { kind: 'read', id: e.id } });
+    const set = sets.get(e.criteria?.captureSetId ?? images.get(e.imageId ?? '')?.captureSetId ?? '');
+    const at = (set?.patientId === ctx.patient.id && set.woundId === e.woundId ? set.capturedAt : undefined) ?? ctx.at;
+    rows.push({ ...ctx, key: e.id, state: 'done', activityAt: e.updatedAt ?? e.evaluatedAt ?? e.createdAt ?? e.date, at: at ?? e.evaluatedAt ?? e.date,
+      date: at ? localDay(at) : e.date, action: { kind: 'read', id: e.id } });
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
 }

@@ -82,7 +82,7 @@ export default function SessionDetail() {
 
   return (
     <Screen header={<Header back title="Chi tiết phiên"
-      identity={{ patient: p.code, wound: w?.code }} />}>
+      identity={{ patient: p.code, wound: w?.code, location: me?.role === 'doctor' && w ? woundShortName(w) : undefined }} />}>
       <Card testID="chi-tiet-phien">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Trạng thái</Text>
@@ -95,7 +95,7 @@ export default function SessionDetail() {
         <InfoRow label="Thiết bị đã dùng" value={dev ? `${dev.code} · ${dev.model}` : s.deviceId} />
         <InfoRow label="Kết quả hoặc lỗi" value={result} />
         <InfoRow label="Nguyên nhân dừng" value={s.stopCause === 'patient_stop' ? 'Bệnh nhân bấm Dừng điều trị trên ứng dụng' : s.status === 'completed' ? 'Không có' : 'Chưa ghi nhận'} />
-        <InfoRow label="Vết thương" value={w ? `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />
+        <InfoRow label="Vết thương" value={w ? me?.role === 'doctor' ? woundShortName(w) : `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />
         {s.linkIssue && <InfoRow label="Lý do chưa gắn" value={LINK_ISSUE_TEXT[s.linkIssue]} />}
         <InfoRow label="Phiên bản phác đồ đã nạp" value={s.planVersion ? `Phiên bản ${s.planVersion}` : 'Không rõ'} />
         <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />

@@ -4,6 +4,7 @@ import { forTarget, fromV5, recognizeV5, V5_ID } from './v5.ts';
 import { automaticMeasurement, otherRois, roiFrom } from '../capture/recognition.ts';
 import { evaluateCandidates, evaluatePixels } from '../capture/quality.ts';
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import type { WoundDetection } from '../capture/woundDetect.ts';
 import { fromColorDetection } from './result.ts';
 
@@ -109,6 +110,25 @@ async function checkFallback() {
   assert.equal(blank.found, false);
   assert.equal(blank.modelId, V5_ID);
   assert.equal((await recognizeV5(async () => mask, fallback)).modelId, V5_ID);
+  // V5 treo: tới 12 giây thì dùng bộ dò màu, kết quả V5 đến muộn bị bỏ.
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let answer!: (mask: string) => void, calls = 0, settled = false;
+  const slow = recognizeV5(() => new Promise<string>(resolve => { answer = resolve; }), async () => { calls++; return r; });
+  void slow.then(() => { settled = true; });
+  const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+  mock.timers.tick(11999); await flush();
+  assert.equal(settled, false);
+  mock.timers.tick(1); await flush();
+  assert.equal(settled, true);
+  answer(mask); await flush();
+  assert.equal(await slow, r);
+  assert.equal(calls, 1);
+  mock.timers.reset();
+  // V5 chạy được nhưng không thấy vết: không thay bằng bộ dò màu.
+  await recognizeV5(async () => packed(512, 512, []), async () => { calls++; return r; });
+  assert.equal(calls, 1);
+  // Cả hai cùng lỗi: báo lỗi cho màn chụp để mở đường khoanh tay.
+  await assert.rejects(recognizeV5(async () => { throw Error('v5'); }, async () => { throw Error('color'); }), /color/);
   console.log('ai/result.test: ok');
 }
 void checkFallback().catch(e => { console.error(e); process.exitCode = 1; });

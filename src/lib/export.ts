@@ -1,5 +1,7 @@
 import { Asset } from 'expo-asset';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { colorArchive } from './colorDataset';
+import { discardTempPhoto } from './capture/tempPhoto';
 import JSZip from 'jszip';
 import { Platform } from 'react-native';
 
@@ -36,9 +38,15 @@ async function strippedBytes(im: WoundImage): Promise<Uint8Array> {
     throw new Error('Thiếu tệp ảnh nghiên cứu hợp lệ cho ' + im.id);
   if (im.researchUri) return readImageBytes({ ...im, uri: im.researchUri });
   if (!im.uri) throw new Error('Thiếu tệp ảnh gốc ' + im.id);
-  const rendered = await ImageManipulator.manipulate(im.uri).renderAsync();
-  const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
-  return readImageBytes({ ...im, uri: saved.uri });
+  const context = ImageManipulator.manipulate(im.uri);
+  try {
+    const rendered = await context.renderAsync();
+    try {
+      const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
+      try { return await readImageBytes({ ...im, uri: saved.uri }); }
+      finally { if (saved.uri !== im.uri) await discardTempPhoto([saved.uri]); }
+    } finally { rendered.release(); }
+  } finally { context.release(); }
 }
 
 export interface ExportResult {
@@ -102,13 +110,25 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'Cot split: chia train/val/test theo benh nhan.',
       'Vung mo (09/12/2026): labels.json co image_width, image_height (diem anh cua tep PNG), tissue_state (none, draft, confirmed), tissue_label_version,',
       'tissue_regions = [{region_id, tissue_code, polygon}] chi khi phien ban hien tai da duoc bac si xac nhan (null neu nhap hoac chua gan).',
+      'Moi vung con co holes (cac lo ben trong, tru khoi polygon), source (draw, tap, rest, mixed), edited, mixed_tissue. tissue_unknown: bac si da xem nhung khong xep duoc loai mo.',
       'polygon la toa do 0..1 theo anh goc: x_px = x * image_width, y_px = y * image_height. Ve cac da giac theo thu tu de dung lai mat na (vung sau de vung truoc).',
       'tissue-codes.json: bang ma mo. Dich tiet, dau hieu nhiem trung o phieu danh gia, khong phai vung.',
+      'color_calibration.readings lưu từng tem 15 mm. method là automatic hoặc assisted. corners và centers là tọa độ 0..1 trên ảnh lưu. crop_px là [x,y,rộng,cao] theo pixel.',
+      'samples_rgb8 và reference_srgb_hex theo thứ tự A1 đến C3. quality_flag=true khi mẫu có vấn đề. Khi status=unavailable, chỉ dùng dữ liệu để kiểm tra lại. Ma trận ước tính chưa được kiểm chứng.',
       'capture-quality.json: nguon anh, ROI, chat luong thu nghiem va so do tham chieu; khong co ID thiet bi/bac si, thoi gian hay ghi chu tu do.',
       'automatic_area_cm2: uoc luong AR (vung khoanh theo mau + khoang cach + noi tham so camera), CHUA KIEM CHUNG; null neu khong co AR. Nhan chuan la area_reference_cm2 do bac si xac nhan. Nhan synthetic_demo chi la du lieu mo phong.',
       `Xuat luc: ${new Date().toISOString()}`,
     ].join('\n'),
   );
+  return saveArchive(zip,mode,images.length);
+}
+
+export async function exportColorSets(data: AppData, ids: string[], actorId: string) {
+  const zip = await colorArchive(data, actorId, ids, im => strippedBytes({...im,researchUri:undefined}));
+  return saveArchive(zip,'color',ids.length*5);
+}
+
+async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: number): Promise<ExportResult> {
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '').replace('T', '_');
   const zipName = `plasmapro_dataset_${mode}_${stamp}.zip`;
 
@@ -119,7 +139,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     a.download = zipName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    return { count: images.length, zipName, shared: true, location: 'Thư mục Tải xuống của trình duyệt' };
+    return { count, zipName, shared: true, location: 'Thư mục Tải xuống của trình duyệt' };
   }
 
   const bytes = await zip.generateAsync({ type: 'uint8array' });
@@ -135,7 +155,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     await Sharing.shareAsync(out.uri, { UTI: 'public.zip-archive', mimeType: 'application/zip', dialogTitle: zipName });
     shared = true;
   }
-  return { count: images.length, zipName, shared, location: out.uri };
+  return { count, zipName, shared, location: out.uri };
 }
 
 /**

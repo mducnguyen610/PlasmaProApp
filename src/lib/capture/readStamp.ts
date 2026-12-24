@@ -1,22 +1,39 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { detectStamp, type StampResult } from './stampDetect';
+import { inspectCharts, type Crop } from './colorGrid';
+import type { Raster } from './stampColor';
 import { discardTempPhoto } from './tempPhoto';
 
-export async function readStamp(uri: string, w: number, h: number): Promise<StampResult> {
+async function withRaster<T>(uri: string, w: number, h: number, processRaster: (raster: Raster) => T, region?: Crop): Promise<T> {
   const context = ImageManipulator.manipulate(uri);
   try {
+    if (region) { context.crop(region); w=region.width; h=region.height; }
     if (Math.max(w, h) > 800) context.resize(w >= h ? { width: 800 } : { height: 800 });
     const image = await context.renderAsync();
     try {
       const tmp = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.95, base64: true });
       try {
-        const bytes = Uint8Array.from(atob(tmp.base64!), c => c.charCodeAt(0));
+        if (!tmp.base64) throw new Error('Không đọc được ảnh tem.');
+        const bytes = Uint8Array.from(atob(tmp.base64), (c) => c.charCodeAt(0));
         const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 48 });
-        return detectStamp(decoded.data, decoded.width, decoded.height);
+        return processRaster(decoded);
       } finally {
         if (tmp.uri !== uri) await discardTempPhoto([tmp.uri]);
       }
-    } finally { image.release(); }
-  } finally { context.release(); }
+    } finally {
+      image.release();
+    }
+  } finally {
+    context.release();
+  }
+}
+
+/** Ảnh cũ dùng tem trắng. Không dùng bộ dò đó cho ảnh mới vì có thể nhầm riêng ô A1 với cả tem. */
+export function readStamp(uri: string, w: number, h: number): Promise<StampResult> {
+  return withRaster(uri, w, h, (image) => detectStamp(image.data, image.width, image.height));
+}
+
+export function readColorStamps(uri: string, w: number, h: number, region?: Crop) {
+  return withRaster(uri, w, h, image => inspectCharts(image, w, h, region), region);
 }

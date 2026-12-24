@@ -1,19 +1,19 @@
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
-import { SearchRow } from '@/components/SearchRow';
+import { PatientScanRow } from '@/components/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { LookupRow, Empty, Header, Screen, Segmented } from '@/components/ui';
+import { LookupRow, Empty, Header, Screen } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { localDay } from '@/lib/course';
 import { inRange, type RangeKey } from '@/lib/imageRows';
-import { matchesCode } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
@@ -29,16 +29,16 @@ function openRow({ action, wound }: EvaluationRow) {
 }
 
 function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
-  const { patient, wound, visit, date, state } = row;
+  const { patient, wound, date, state } = row;
   const right = recordMoment(date, today, row.at);
   const updated = activityTime(row.activityAt);
   const updateLabel = updated && localDay(updated) !== date ? `Cập nhật ${recordMoment(row.activityAt, today)}` : '';
-  const title = patient.code + ' · ' + wound.code;
-  const sub = [woundShortName(wound), visit].filter(Boolean).join('\u00a0·\u00a0');
+  const title = patient.code;
+  const sub = woundShortName(wound);
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
-    accessibilityLabel={[title, sub, `Ngày khám ${right}`, updateLabel, tag].filter(Boolean).join(', ')}>
+    accessibilityLabel={[title, sub, `Thời điểm ${right}`, updateLabel, tag].filter(Boolean).join(', ')}>
     <View style={line}>
       <Text style={{ maxWidth: '100%', color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
       {!!right && <Text style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{right}</Text>}
@@ -61,33 +61,31 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const { data, me } = useStore();
   const [done, setDone] = useState(history);
   const [exact, setExact] = useState(scanned);
-  const [q, setQ] = useState(() => data.patients.find(p => p.id === scanned && p.doctorId === me?.id && !p.archivedAt)?.code ?? '');
   const [filters, setFilters] = useState<FilterValues>({ range: 'all', wound: 'all', status: 'all' });
   const [sheet, setSheet] = useState(false);
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const remind = survey && surveyReminder(survey);
   const all = useMemo(() => evaluationList(data, me?.id), [data, me?.id]);
-  const matching = all.filter(r => exact ? r.patient.id === exact : matchesCode(r.patient, q));
+  const matching = exact ? all.filter(r => r.patient.id === exact) : all;
   const wounds = new Map(matching.map(r => [r.wound.id, r]));
   const defs: FilterDef[] = [
-    { key: 'range', label: 'Ngày khám', options: [{ value: 'all', label: 'Mọi thời điểm' },
+    { key: 'range', label: 'Ngày ghi nhận', options: [{ value: 'all', label: 'Mọi thời điểm' },
       ...['7', '30', '90'].map(value => ({ value, label: value + ' ngày gần nhất', short: value + ' ngày' }))] },
     { key: 'wound', label: 'Vết thương', options: [{ value: 'all', label: 'Tất cả' },
-      ...Array.from(wounds.values(), r => ({ value: r.wound.id, short: r.patient.code + ' · ' + r.wound.code,
-        label: [r.patient.code, r.wound.code, woundShortName(r.wound)].join(' · ') }))] },
+      ...Array.from(wounds.values(), r => ({ value: r.wound.id, label: [r.patient.code, woundShortName(r.wound)].join(' · ') }))] },
   ];
   if (!done) defs.push({ key: 'status', label: 'Trạng thái phiếu', options: [{ value: 'all', label: 'Tất cả' },
     ...Object.entries(states).map(([value, label]) => ({ value, label }))] });
   const shown = { ...filters, wound: wounds.has(String(filters.wound)) ? filters.wound : 'all', status: done ? 'all' : filters.status };
   const count = activeFilterCount(defs, shown);
   const today = useActivityDay();
-  const rows = matching.filter(r => (r.state === 'done') === done && (shown.wound === 'all' || shown.wound === r.wound.id)
-    && (shown.status === 'all' || r.state === shown.status) && inRange({ capturedAt: r.date }, filters.range as RangeKey, today));
-  // Lọc, sắp xếp và nhóm đều dựa trên ngày khám, kể cả khi nhập phiếu muộn.
+  const totals = matching.filter(r => (shown.wound === 'all' || shown.wound === r.wound.id) && inRange({capturedAt:r.date},filters.range as RangeKey,today));
+  const rows = totals.filter(r => (r.state === 'done') === done && (shown.status === 'all' || r.state === shown.status));
+  // Lọc, sắp xếp và nhóm đều dựa trên ngày chụp, kể cả khi nhập phiếu muộn.
   const at = (r: EvaluationRow) => activityTime(r.date);
-  const grouped = !q.trim() && !exact;
+  const grouped = !exact;
   const groups = grouped ? byPeriod(rows, at, today) : [];
-  const emptyMessage = q.trim() || exact || count ? 'Không có phiếu phù hợp.'
+  const emptyMessage = exact || count ? 'Không có phiếu phù hợp.'
     : done ? 'Chưa có phiếu đánh giá nào được lưu.'
     : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
@@ -100,11 +98,12 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
       label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'),
     }]} />;
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
-    <SearchRow label="Lọc theo mã bệnh nhân" value={q}
-          onChangeText={v => { setQ(v); setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
+    <PatientScanRow
+      selected={exact ? data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)?.code ?? 'Hồ sơ không khả dụng' : undefined}
+      onClear={() => { setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
-    <Segmented value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs} />
+    <DoctorQuickTabs value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs.map(t=>({...t,label:t.label+' ('+totals.filter(r=>t.value==='done' ? r.state==='done' : r.state!=='done' && (filters.status==='all' || r.state===filters.status)).length+')'}))} />
     <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>

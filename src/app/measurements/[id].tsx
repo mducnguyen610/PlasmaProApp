@@ -1,13 +1,13 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Card, Header, InfoRow, Muted, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
-import { fmtDate, fmtDateTime } from '@/lib/format';
+import { fmtDateTime } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { visitTime } from '@/lib/visits';
 import { C, numeric, T } from '@/theme';
 
 /**
@@ -25,10 +25,9 @@ export default function MeasurementRecord() {
   const m = im?.independentArea;
   if (!im || !w || !p || !m) return <NoAccess notFound />;
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
-  const visit = im.visitId ? (data.visits ?? []).find((v) => v.id === im.visitId) : undefined;
   return (
     <Screen header={<Header back title="Bản ghi đo thủ công"
-      identity={{ patient: p.code, wound: w.code, location: [visit && `Lần khám ${visit.code}`, w.location].filter(Boolean).join(' · ') }} />}>
+      identity={{ patient: p.code, location: woundShortName(w) }} />}>
       <Card testID="ban-ghi-do" style={{ gap: 6 }}>
         <SectionTitle>Số đo diện tích toàn vết</SectionTitle>
         <Text testID="gia-tri-do" style={[{ color: C.navy, fontWeight: '700', fontSize: T.clinical }, numeric]}>{formatAreaDisplay(m.areaCm2)}</Text>
@@ -36,7 +35,6 @@ export default function MeasurementRecord() {
         <InfoRow label="Nguồn" value="Bác sĩ đo độc lập, không tính từ ảnh" />
         <InfoRow label="Xác nhận bởi" value={account(m.confirmedBy)?.name ?? m.confirmedBy} />
         <InfoRow label="Thời điểm xác nhận" value={fmtDateTime(m.confirmedAt)} />
-        {visit ? <InfoRow label="Lần khám" value={`${visit.code} · ${fmtDate(visit.startedAt.slice(0, 10))} ${visitTime(visit.startedAt)}`} /> : null}
       </Card>
       <Card style={{ gap: 8 }}>
         <SectionTitle>Ảnh đi kèm</SectionTitle>

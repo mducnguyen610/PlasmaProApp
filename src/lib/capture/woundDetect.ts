@@ -1,7 +1,9 @@
-// Dò vùng vết thương theo màu: vết thương (mô hạt, chảy máu) đỏ hơn vùng da xung quanh trên kênh a* (CIELAB).
-// Đây là bộ dò thử nghiệm để khoanh và bám theo vết thương khi quay, không phải mô hình phân đoạn đã huấn luyện.
+// Dò vùng vết thương trên khung xem trực tiếp và làm dự phòng khi không có V5.
+// Bộ phân loại nhỏ theo màu của từng điểm so với da xung quanh. Chỉ gợi ý vị trí, bác sĩ khoanh hoặc xác nhận viền.
+// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
+import { HIDDEN, HIDDEN_BIAS, OUTPUT, OUTPUT_BIAS } from './woundWeights.ts';
 
-export const DETECTOR_ID = 'color_lab_otsu_v1';
+export const DETECTOR_ID = 'color_mlp_v2';
 
 export interface WoundDetection {
   found: boolean;
@@ -20,7 +22,7 @@ export interface WoundDetection {
   clippedFraction: number;
   width: number;
   height: number;
-  reason?: 'no_contrast' | 'no_region' | 'too_small' | 'too_large' | 'empty';
+  reason?: 'no_region' | 'too_small' | 'too_large' | 'low_confidence' | 'empty';
 }
 
 const LINEAR = new Float32Array(256);
@@ -34,144 +36,209 @@ const empty = (width: number, height: number, reason: WoundDetection['reason']):
   found: false, box: null, hull: [], center: null, areaFraction: 0, contrast: 0, meanLuma: null, clippedFraction: 0, width, height, reason,
 });
 
-export function detectWound(pixels: ArrayLike<number>, width: number, height: number, channels = 4): WoundDetection {
-  const n = width * height;
-  if (width < 8 || height < 8 || pixels.length < n * channels) return empty(width, height, 'empty');
+/** Cạnh dài của lưới phân tích. Bán kính lọc bên dưới và trọng số chỉ đúng với lưới này. */
+const SIDE = 80;
+const PIXEL_CUT = 0.5;
+const NEARBY_CUT = 0.35;
+/** Xác suất trung bình của vùng. Dưới mức này coi như không thấy vết để không vẽ viền sai. */
+const REGION_CUT = 0.7;
 
-  const a = new Float32Array(n);
-  const luma = new Uint8Array(n);
-  let totalLight = 0, highlights = 0;
-  let min = Infinity, max = -Infinity;
-  for (let i = 0, p = 0; i < n; i++, p += channels) {
-    const r8 = pixels[p], g8 = pixels[p + 1], b8 = pixels[p + 2];
-    const r = LINEAR[r8], g = LINEAR[g8], b = LINEAR[b8];
-    const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
-    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const value = 500 * (labF(x) - labF(y));
-    a[i] = value;
-    if (value < min) min = value;
-    if (value > max) max = value;
-    luma[i] = Math.round(0.299 * r8 + 0.587 * g8 + 0.114 * b8);
-    totalLight += luma[i];
-    if (luma[i] >= 250) highlights++;
-  }
-  const unlocated = (reason: WoundDetection['reason']) => ({
-    ...empty(width, height, reason), meanLuma: totalLight / n, clippedFraction: highlights / n,
-  });
-  if (!(max - min > 4)) return unlocated('no_contrast');
-
-  // Otsu trên a*.
-  const bins = 128, hist = new Uint32Array(bins), scale = (bins - 1) / (max - min);
-  for (let i = 0; i < n; i++) hist[Math.round((a[i] - min) * scale)]++;
-  let total = 0;
-  for (let i = 0; i < bins; i++) total += i * hist[i];
-  let sumB = 0, wB = 0, best = -1, threshold = 0;
-  for (let t = 0; t < bins; t++) {
-    wB += hist[t];
-    if (!wB) continue;
-    const wF = n - wB;
-    if (!wF) break;
-    sumB += t * hist[t];
-    const between = wB * wF * (sumB / wB - (total - sumB) / wF) ** 2;
-    if (between > best) { best = between; threshold = t; }
-  }
-  const cut = min + (threshold + 0.5) / scale;
-
-  let mask: Uint8Array = new Uint8Array(n);
-  for (let i = 0; i < n; i++) mask[i] = a[i] > cut ? 1 : 0;
-  mask = morph(mask, width, height, false);
-  mask = morph(mask, width, height, true);
-
-  // Thành phần liên thông, chọn vùng lớn và gần giữa khung.
-  const label = new Int32Array(n).fill(-1);
-  const stack = new Int32Array(n);
-  let bestScore = 0, bestId = -1, components = 0;
-  const comps: { count: number; minX: number; minY: number; maxX: number; maxY: number }[] = [];
-  for (let start = 0; start < n; start++) {
-    if (!mask[start] || label[start] >= 0) continue;
-    const id = components++;
-    let top = 0, count = 0, sx = 0, sy = 0, minX = width, minY = height, maxX = 0, maxY = 0;
-    stack[top++] = start; label[start] = id;
-    while (top) {
-      const i = stack[--top], x = i % width, y = (i / width) | 0;
-      count++; sx += x; sy += y;
-      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
-      if (x > 0 && mask[i - 1] && label[i - 1] < 0) { label[i - 1] = id; stack[top++] = i - 1; }
-      if (x < width - 1 && mask[i + 1] && label[i + 1] < 0) { label[i + 1] = id; stack[top++] = i + 1; }
-      if (y > 0 && mask[i - width] && label[i - width] < 0) { label[i - width] = id; stack[top++] = i - width; }
-      if (y < height - 1 && mask[i + width] && label[i + width] < 0) { label[i + width] = id; stack[top++] = i + width; }
+/** Thu ảnh bằng trung bình theo diện tích. Không phóng to ảnh nhỏ. */
+function shrink(pixels: ArrayLike<number>, w: number, h: number, channels: number) {
+  const scale = Math.min(1, SIDE / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * scale)), H = Math.max(1, Math.round(h * scale));
+  const rgb = new Float32Array(W * H * 3);
+  for (let y = 0; y < H; y++) {
+    const y0 = (y * h) / H, y1 = ((y + 1) * h) / H;
+    for (let x = 0; x < W; x++) {
+      const x0 = (x * w) / W, x1 = ((x + 1) * w) / W;
+      let r = 0, g = 0, b = 0, sum = 0;
+      for (let v = Math.floor(y0); v < y1; v++) {
+        const wy = Math.min(v + 1, y1) - Math.max(v, y0);
+        if (wy <= 1e-6) continue;
+        for (let u = Math.floor(x0); u < x1; u++) {
+          const k = wy * (Math.min(u + 1, x1) - Math.max(u, x0)), p = (v * w + u) * channels;
+          if (k <= 1e-6) continue;
+          r += k * pixels[p]; g += k * pixels[p + 1]; b += k * pixels[p + 2]; sum += k;
+        }
+      }
+      const i = (y * W + x) * 3;
+      rgb[i] = r / sum; rgb[i + 1] = g / sum; rgb[i + 2] = b / sum;
     }
-    comps.push({ count, minX, minY, maxX, maxY });
-    const spansFrame = maxX - minX >= width * 0.95 && maxY - minY >= height * 0.95;
-    if (count < n * 0.003 || spansFrame) continue;
-    const dx = sx / count / width - 0.5, dy = sy / count / height - 0.5;
-    const score = count * (1 - Math.min(0.8, Math.hypot(dx, dy) * 1.2));
-    if (score > bestScore) { bestScore = score; bestId = id; }
   }
-  if (bestId < 0) return unlocated(components ? 'too_small' : 'no_region');
-  const comp = comps[bestId];
-  if (comp.count > n * 0.65) return unlocated('too_large');
+  return { rgb, W, H };
+}
+
+/** Hai lượt lọc trung bình (2r+1) theo hai chiều, lặp lại điểm ở biên. */
+function blur(source: Float32Array, w: number, h: number, r: number) {
+  let from: Float32Array = source, to: Float32Array = new Float32Array(source.length);
+  const size = 2 * r + 1;
+  const pass = (count: number, length: number, step: number, stride: number) => {
+    for (let line = 0; line < count; line++) {
+      const start = line * stride, first = from[start], last = from[start + (length - 1) * step];
+      let sum = first * (r + 1);
+      for (let k = 1; k <= r; k++) sum += k < length ? from[start + k * step] : last;
+      for (let k = 0, i = start; k < length; k++, i += step) {
+        to[i] = sum / size;
+        sum += (k + r + 1 < length ? from[i + (r + 1) * step] : last) - (k >= r ? from[i - r * step] : first);
+      }
+    }
+    const next = from === source ? new Float32Array(source.length) : from;
+    from = to; to = next;
+  };
+  for (let k = 0; k < 2; k++) { pass(h, w, 1, w); pass(w, h, w, 1); }
+  return from;
+}
+
+/** Xác suất từng điểm thuộc vết. Đặc trưng là chênh lệch logarit màu so với vùng lân cận nên ít phụ thuộc độ sáng. */
+function probabilities(rgb: Float32Array, w: number, h: number): Float32Array {
+  const n = w * h;
+  const light = new Float32Array(n), redGreen = new Float32Array(n), greenBlue = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = Math.log(rgb[i * 3] / 255 + 0.04), g = Math.log(rgb[i * 3 + 1] / 255 + 0.04), b = Math.log(rgb[i * 3 + 2] / 255 + 0.04);
+    light[i] = (r + g + b) / 3; redGreen[i] = r - g; greenBlue[i] = g - b;
+  }
+  const channels = [light, redGreen, greenBlue].map((c) => {
+    let mean = 0;
+    for (let i = 0; i < n; i++) mean += c[i] / n;
+    return { c, near: blur(c, w, h, 2), mid: blur(c, w, h, 5), far: blur(c, w, h, 12), mean };
+  });
+  const fine = blur(light, w, h, 1), square = blur(light.map((v) => v * v), w, h, 1);
+  const out = new Float32Array(n), done = new Uint8Array(n), f = new Float64Array(17);
+  const nodes = HIDDEN.length;
+  const evaluate = (i: number) => {
+    if (done[i]) return;
+    done[i] = 1;
+    for (let q = 0, k = 0; q < 3; q++, k += 5) {
+      const { c, near, mid, far, mean } = channels[q];
+      const v = c[i], s = near[i], m = mid[i];
+      f[k] = v; f[k + 1] = v - s; f[k + 2] = s - m; f[k + 3] = m - far[i]; f[k + 4] = v - mean;
+    }
+    f[15] = Math.sqrt(Math.max(0, square[i] - fine[i] * fine[i]));
+    f[16] = Math.hypot(((i % w) + 0.5) / w - 0.5, (Math.floor(i / w) + 0.5) / h - 0.5);
+    let z = OUTPUT_BIAS;
+    for (let j = 0; j < nodes; j++) {
+      const row = HIDDEN[j];
+      let v = HIDDEN_BIAS[j];
+      for (let m = 0; m < 17; m++) v += row[m] * f[m];
+      if (v > 0) z += v * OUTPUT[j];
+    }
+    out[i] = 1 / (1 + Math.exp(-z));
+  };
+  // Xét trước một phần tư số điểm. Chỉ tính đủ quanh nơi có khả năng là vết để máy yếu không bị chậm khung xem.
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    evaluate(y * w + x);
+    if (out[y * w + x] < NEARBY_CUT) continue;
+    for (let v = Math.max(0, y - 2); v <= Math.min(h - 1, y + 2); v++)
+      for (let u = Math.max(0, x - 2); u <= Math.min(w - 1, x + 2); u++) evaluate(v * w + u);
+  }
+  return out;
+}
+
+const redness = (r8: number, g8: number, b8: number) => {
+  const linear = (v: number) => LINEAR[Math.max(0, Math.min(255, Math.round(v)))];
+  const r = linear(r8), g = linear(g8), b = linear(b8);
+  return 500 * (labF((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047) - labF(0.2126 * r + 0.7152 * g + 0.0722 * b));
+};
+
+export function detectWound(pixels: ArrayLike<number>, width: number, height: number, channels = 4, stamps: import('../stampCalibration').Quad[] = []): WoundDetection {
+  if (width < 8 || height < 8 || pixels.length < width * height * channels) return empty(width, height, 'empty');
+  const { rgb, W, H } = shrink(pixels, width, height, channels);
+  const n = W * H;
+
+  // Loại các ô màu của tem. Thay bằng màu trung bình của phần còn lại để không kéo lệch vùng lân cận.
+  const skip = new Uint8Array(n);
+  for (const q of stamps) {
+    for (let i = 0; i < n; i++) {
+      const x = ((i % W) + 0.5) / W, y = (Math.floor(i / W) + 0.5) / H;
+      // Nới nửa điểm ảnh vì điểm ở mép tem đã trộn màu tem khi thu ảnh.
+      if (q.every(([u, v], k) => {
+        const [s, t] = q[(k + 1) % 4];
+        return ((s - u) * (y - v) - (t - v) * (x - u)) / (Math.hypot(s - u, t - v) || 1) >= -0.75 / Math.min(W, H);
+      })) skip[i] = 1;
+    }
+  }
+  const mean = [0, 0, 0];
+  let usable = 0, totalLight = 0, highlights = 0;
+  const luma = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (skip[i]) continue;
+    const r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
+    usable++; mean[0] += r; mean[1] += g; mean[2] += b;
+    luma[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    totalLight += luma[i];
+    if (luma[i] >= 249.5) highlights++;
+  }
+  if (!usable) return empty(width, height, 'empty');
+  for (let i = 0; i < n; i++) if (skip[i]) for (let c = 0; c < 3; c++) rgb[i * 3 + c] = mean[c] / usable;
+  const unlocated = (reason: WoundDetection['reason']) => ({
+    ...empty(width, height, reason), meanLuma: totalLight / usable, clippedFraction: highlights / usable,
+  });
+
+  const score = probabilities(rgb, W, H);
+  const label = new Int32Array(n).fill(-1), stack = new Int32Array(n);
+  let bestScore = 0, best: { id: number; count: number; sum: number } | null = null, regions = 0;
+  for (let start = 0; start < n; start++) {
+    if (skip[start] || score[start] <= PIXEL_CUT || label[start] >= 0) continue;
+    const id = regions++;
+    let top = 0, count = 0, sum = 0;
+    const visit = (i: number) => { if (!skip[i] && score[i] > PIXEL_CUT && label[i] < 0) { label[i] = id; stack[top++] = i; } };
+    visit(start);
+    while (top) {
+      const i = stack[--top], x = i % W;
+      count++; sum += score[i];
+      if (x > 0) visit(i - 1);
+      if (x < W - 1) visit(i + 1);
+      if (i >= W) visit(i - W);
+      if (i < n - W) visit(i + W);
+    }
+    const value = sum - count * PIXEL_CUT / 2;
+    if (count >= n * 0.001 && value > bestScore) { bestScore = value; best = { id, count, sum }; }
+  }
+  if (!best) return unlocated(regions ? 'too_small' : 'no_region');
+  if (best.count > n * 0.65) return unlocated('too_large');
+  if (best.sum / best.count < REGION_CUT) return unlocated('low_confidence');
 
   // Lấp lỗ: điểm không thuộc vùng và không nối được ra mép ảnh.
-  const outside = new Uint8Array(n);
+  const bestId = best.id, outside = new Uint8Array(n);
   let top = 0;
   const pushOutside = (i: number) => { if (label[i] !== bestId && !outside[i]) { outside[i] = 1; stack[top++] = i; } };
-  for (let x = 0; x < width; x++) { pushOutside(x); pushOutside((height - 1) * width + x); }
-  for (let y = 0; y < height; y++) { pushOutside(y * width); pushOutside(y * width + width - 1); }
+  for (let x = 0; x < W; x++) { pushOutside(x); pushOutside((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { pushOutside(y * W); pushOutside(y * W + W - 1); }
   while (top) {
-    const i = stack[--top], x = i % width;
+    const i = stack[--top], x = i % W;
     if (x > 0) pushOutside(i - 1);
-    if (x < width - 1) pushOutside(i + 1);
-    if (i >= width) pushOutside(i - width);
-    if (i < n - width) pushOutside(i + width);
+    if (x < W - 1) pushOutside(i + 1);
+    if (i >= W) pushOutside(i - W);
+    if (i < n - W) pushOutside(i + W);
   }
 
-  let count = 0, sumA = 0, sumBg = 0, bgCount = 0, sumLuma = 0, clipped = 0;
-  const boundary: [number, number][] = [];
+  let count = 0, red = 0, redAround = 0, around = 0, sumLuma = 0, clipped = 0;
+  let minX = W, minY = H, maxX = 0, maxY = 0;
+  const corners: [number, number][] = [];
   for (let i = 0; i < n; i++) {
-    if (outside[i]) { sumBg += a[i]; bgCount++; continue; }
-    count++; sumA += a[i]; sumLuma += luma[i];
-    if (luma[i] >= 250) clipped++;
-    const x = i % width, y = (i / width) | 0;
-    if (x === 0 || y === 0 || x === width - 1 || y === height - 1 || outside[i - 1] || outside[i + 1] || outside[i - width] || outside[i + width]) {
-      boundary.push([x, y]);
-    }
+    if (skip[i]) continue;
+    const a = redness(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+    if (outside[i]) { redAround += a; around++; continue; }
+    const x = i % W, y = Math.floor(i / W);
+    count++; red += a; sumLuma += luma[i];
+    if (luma[i] >= 249.5) clipped++;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || outside[i - 1] || outside[i + 1] || outside[i - W] || outside[i + W])
+      corners.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
   }
-  const contrast = sumA / count - (bgCount ? sumBg / bgCount : 0);
-  if (contrast < 8) return { ...unlocated('no_contrast'), contrast };
-
-  const hull = convexHull(boundary).map(([x, y]) => [(x + 0.5) / width, (y + 0.5) / height] as [number, number]);
   return {
     found: true,
-    box: { x: comp.minX / width, y: comp.minY / height, width: (comp.maxX - comp.minX + 1) / width, height: (comp.maxY - comp.minY + 1) / height },
-    hull,
-    center: { x: (comp.minX + comp.maxX + 1) / 2 / width, y: (comp.minY + comp.maxY + 1) / 2 / height },
+    box: { x: minX / W, y: minY / H, width: (maxX - minX + 1) / W, height: (maxY - minY + 1) / H },
+    hull: convexHull(corners).map(([x, y]) => [x / W, y / H] as [number, number]),
+    center: { x: (minX + maxX + 1) / 2 / W, y: (minY + maxY + 1) / 2 / H },
     areaFraction: count / n,
-    contrast,
+    contrast: red / count - (around ? redAround / around : 0),
     meanLuma: sumLuma / count,
     clippedFraction: clipped / count,
     width,
     height,
   };
-}
-
-// Co (erode) hoặc giãn (dilate) 3×3.
-function morph(src: Uint8Array, width: number, height: number, dilate: boolean): Uint8Array {
-  const out = new Uint8Array(src.length);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let any = false, all = true;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < width && yy < height && src[yy * width + xx]) any = true;
-          else all = false;
-        }
-      }
-      out[y * width + x] = (dilate ? any : all) ? 1 : 0;
-    }
-  }
-  return out;
 }
 
 function convexHull(points: [number, number][]): [number, number][] {
@@ -209,4 +276,10 @@ export function coverMap(imageW: number, imageH: number, viewW: number, viewH: n
     toView: (nx: number, ny: number) => ({ x: ox + nx * imageW * s, y: oy + ny * imageH * s }),
     toViewNormalized: (nx: number, ny: number) => ({ x: (ox + nx * imageW * s) / viewW, y: (oy + ny * imageH * s) / viewH }),
   };
+}
+
+/** Bản đồ xác suất vết thương (0 đến 1), dùng để chọn giữa các đường viền quanh điểm chạm. */
+export function woundMap(px: ArrayLike<number>, w: number, h: number) {
+  const { rgb, W, H } = shrink(px, w, h, 4);
+  return { score: probabilities(rgb, W, H), W, H };
 }

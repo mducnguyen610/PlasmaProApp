@@ -1,44 +1,70 @@
 /** Dải ảnh và chế độ xem từng ảnh dùng chung trong buồng chụp và bước chọn ảnh đại diện. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, useWindowDimensions, type GestureResponderEvent, Pressable, View } from 'react-native';
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { SET_MAX as MAX, SET_RECOMMENDED } from '@/lib/captureSet';
+import { ANGLES } from '@/lib/capture/protocol';
+import { SET_MAX as MAX } from '@/lib/captureSet';
 import { numeric, primaryActionWeight, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
 
 /** Dải 5 ô phía trên ảnh. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, activeKey, checking, locked = false, selectedKey, onPress }: {
-  shots: ShotView[]; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
+export function ShotStrip({ shots, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
+  shots: ShotView[]; sections?: boolean; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
+  const { width, fontScale } = useWindowDimensions();
+  const short = width / fontScale < 370;
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
-  const hint = activeKey ? 'Chụp lại ô đã đánh dấu' : n === 0 ? `Nên chụp ${SET_RECOMMENDED}–${MAX} ảnh.` : n < SET_RECOMMENDED ? 'Đã có thể nhấn Tiếp.' : n < MAX ? 'Chụp thêm hoặc nhấn Tiếp' : `Đã đủ ${MAX} ảnh`;
-  return <View testID="dai-anh" style={{ gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{ color: K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{index >= 0 ? `Ảnh ${index + 1} / ${n}` : `${n}/${MAX} ảnh`}</Text>
-      {index < 0 ? <Text testID="goi-y-bo-anh" style={{ flex: 1, color: K.textSoft, fontSize: T.small, fontWeight: '600' }}>{hint}</Text> : null}
+  const current = activeKey ? shots.findIndex(s=>s.key===activeKey) : index>=0 ? index : Math.min(n,MAX-1);
+  if (instructionTitle && !selectedKey) return <View testID="dai-anh" style={{flexDirection:'row',alignItems:'center',gap:6}}>
+    <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{flexShrink:1,color:K.text,fontWeight:'700',fontSize:T.small},numeric]}>
+      {sections ? instructionTitle : `${current+1}/5 · ${ANGLES[current]}`}
+    </Text>
+    <View accessibilityLabel={sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'} style={{flex:1,flexDirection:'row',alignItems:'center'}}>
+      {Array.from({length:MAX},(_,i)=>{
+        const shot=shots[i], active=current===i;
+        return <Pressable key={i} testID={shot?`o-anh-${i+1}`:`o-trong-${i+1}`} disabled={!shot||checking||locked}
+          accessibilityRole="button" accessibilityState={{selected:active}}
+          accessibilityLabel={`${sections?'Phần '+(i+1):ANGLES[i]}, ${shot?'đã chụp, chạm để xem':'chưa chụp'}`}
+          onPress={()=>shot&&onPress(shot.key)} style={{flex:1,height:46,justifyContent:'center'}}>
+          <View style={{height:sections?26:22,marginHorizontal:sections?0:2,overflow:'hidden',borderRadius:sections?5:8,
+            borderWidth:active?2:1,borderColor:active?K.primary:K.border,alignItems:'center',justifyContent:'center',
+            backgroundColor:active?K.primary:K.surfaceMuted}}>
+            {shot ? <Image source={{uri:shot.uri}} style={{width:'100%',height:'100%'}} contentFit="cover"/> :
+              <Text style={{fontSize:T.caption,fontWeight:'700',color:active?K.bg:K.textSoft}}>{i+1}</Text>}
+          </View>
+        </Pressable>;
+      })}
     </View>
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+  </View>;
+  return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap' }}>
+    <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={`${sections?'Phần':'Ảnh'} ${current+1}/${MAX}. ${instructionTitle ?? ''}`}
+      style={[{color:K.text,fontWeight:'700',fontSize:T.small,width:'100%'},numeric]}>{sections ? 'Phần' : 'Ảnh'} {current+1}/{MAX}{!sections && ' · '+ANGLES[current]}{!short && ' · Đã chụp '+n}</Text>
+    <View style={{ flex:1, flexDirection: 'row', gap: 5 }}>
       {Array.from({ length: MAX }, (_, i) => {
         const s = shots[i];
         const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
-        return <Pressable key={s?.key ?? `trong-${i}`} testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
-          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
+        const label = sections ? `Phần ${i+1}` : ANGLES[i];
+        return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:3}}>
+          <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
+          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
           onPress={() => s && onPress(s.key)}
-          style={{ flex: 1, aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width:'100%', height:48, borderRadius: 8, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           {s ? <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={`Ảnh ${i + 1}`} />
             : active && checking ? <ActivityIndicator color={K.primary} />
             : <Text style={[{ color: active ? K.primary : K.textSoft, fontWeight: '700' }, numeric]}>{i + 1}</Text>}
           {s && active && checking ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }}><ActivityIndicator color={K.primary} /></View> : null}
-        </Pressable>;
+        </Pressable>
+          {!sections && !short && <Text style={{textAlign:'center',fontSize:T.caption,color:active?K.primary:K.textSoft}}>{['Thẳng','Trái','Phải','Trên','Dưới'][i]}</Text>}
+        </View>;
       })}
     </View>
   </View>;
@@ -54,13 +80,17 @@ function IconAction({ icon, label, onPress, testID, tone }: { icon: keyof typeof
   </Pressable>;
 }
 
-export function RepresentativeStrip({ shots, index, select }: { shots: ShotView[]; index: number; select: (key: string) => void }) {
+export function RepresentativeStrip({ shots, index, select, warnings }: { warnings?: string[]; shots: ShotView[]; index: number; select: (key: string) => void }) {
   const K = useInk();
   return <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     {shots.map((shot, i) => <Pressable key={shot.key} testID={`chon-dai-dien-${i + 1}`} accessibilityRole="button"
-      accessibilityLabel={`Xem ảnh ${i + 1}`} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
-      style={{ flex: 1, maxWidth: 76, minHeight: 44, aspectRatio: 1.2, overflow: 'hidden', borderRadius: 10, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
-      <Image source={{ uri: shot.uri }} contentFit="cover" style={{ flex: 1, width: '100%' }} />
+      accessibilityLabel={`Xem ảnh ${i + 1}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
+      style={{ flex: 1, maxWidth: 76, minHeight: 44, overflow: 'hidden', borderRadius: 10, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
+      <Image source={{ uri: shot.uri }} contentFit="cover" style={{ width: '100%', aspectRatio:1.2, minHeight:40 }} />
+      {!!warnings && <View style={{flexDirection:'row', justifyContent:'center', alignItems:'center'}}>
+        <Text style={{color:K.text}}>{i+1}</Text>
+        {!!warnings[i] && <Ionicons testID={'canh-bao-anh-'+(i+1)} name="alert-circle" size={18} color={K.amber} />}
+      </View>}
     </Pressable>)}
     <Text testID="so-anh-xem" accessibilityLiveRegion="polite" style={{ marginLeft: 'auto', color: K.text, fontSize: T.small }}>{`${index + 1} / ${shots.length}`}</Text>
   </View>;
@@ -84,10 +114,12 @@ export function ShotPreview({ photo, title, onSwipe }: {
   </View>;
 }
 
-export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted }: {
+export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted, selectionRef }: {
+  selectionRef?: { current: {scale:number;x:number;y:number} };
   children: React.ReactNode; testID: string; onSwipe?: (step: number) => void; controls?: boolean; fitted?: boolean; onTap?: () => void;
 }) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  useEffect(() => { if (selectionRef) selectionRef.current = view; }, [selectionRef, view]);
   const bounds = useRef({ width: 0, height: 0 });
   const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
   const moved = useRef(false);
@@ -102,12 +134,12 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
       start.current = { ...view, px: a.pageX, py: a.pageY, distance, pinch: !!distance || (!begin && base.pinch) };
       return;
     }
-    const scale = distance ? Math.max(1, Math.min(4, base.scale * distance / base.distance)) : base.scale;
+    const scale = distance ? Math.max(1, Math.min(selectionRef ? 12 : 4, base.scale * distance / base.distance)) : base.scale;
     const clamp = (offset: number, size: number) => {
-      const max = size * (scale - 1) / 2;
+      const max = size * (scale - (selectionRef ? 0 : 1)) / 2;
       return Math.max(-max, Math.min(max, offset));
     };
-    if (distance || scale > 1) setView({
+    if (selectionRef || distance || scale > 1) setView({
       scale, x: clamp(base.x + (distance ? 0 : a.pageX - base.px), bounds.current.width),
       y: clamp(base.y + (distance ? 0 : a.pageY - base.py), bounds.current.height),
     });
@@ -118,16 +150,25 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
     accessibilityRole={onTap ? 'button' : undefined} accessibilityLabel={onTap ? 'Ẩn hoặc hiện điều khiển' : undefined}
     onAccessibilityTap={onTap}
     onLayout={(e) => { bounds.current = e.nativeEvent.layout; }}
-    onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
+    onResponderTerminationRequest={selectionRef ? () => false : undefined} onStartShouldSetResponder={() => true} onResponderGrant={(e) => move(e, true)}
     onResponderMove={(e) => move(e)} onResponderRelease={(e) => {
       const base = start.current;
       const end = e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent;
       const dx = end.pageX - base.px;
       const dy = end.pageY - base.py;
-      if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) onTap?.();
+      if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) {
+        if (selectionRef) {
+          const {width,height}=bounds.current;
+          const center=(offset:number,at:number,size:number)=>{
+            const limit=size*base.scale/2;
+            return Math.max(-limit,Math.min(limit,offset+size/2-at));
+          };
+          setView({scale:base.scale,x:center(base.x,end.locationX,width),y:center(base.y,end.locationY,height)});
+        } else onTap?.();
+      }
       if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) onSwipe?.(dx < 0 ? 1 : -1);
     }}>
-    <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
+    <View pointerEvents={selectionRef?'none':undefined} style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
       transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }}>{children}</View>
     </View>
     {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>

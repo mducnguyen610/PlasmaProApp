@@ -37,15 +37,15 @@ async function check(browser, width) {
       d.patients.find(x => x.id === 'p-3').code = 'BN-2026-1234567890';
       localStorage.setItem(key, JSON.stringify(d));
     });
-    for (const route of ['doctor/evaluations','doctor/patients','doctor/devices','doctor','evaluate/w-3','wound-new/p-3','criteria-survey']) {
+    for (const route of ['doctor/evaluations','doctor/patients','doctor/images','doctor/devices','doctor','evaluate/w-3','wound-new/p-3','criteria-survey']) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
-      if (route === 'doctor') assert.match(await p.getByTestId('o-patients').innerText(), /Bệnh\s+nhân/);
+      if (route === 'doctor') await p.getByTestId('quet-ma-bn').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
         assert.match(await header.innerText(), /Bệnh\s+nhân/);
-        const scroll = p.getByPlaceholder('Tìm theo mã').last().locator('xpath=ancestor::div').filter({visible:true});
+        const scroll = p.getByRole('button',{name:'Quét mã bệnh nhân',exact:true}).last().locator('xpath=ancestor::div').filter({visible:true});
         const moved = await scroll.evaluateAll(nodes => {
           const view = nodes.find(e => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight);
           if (!view) return false;
@@ -59,7 +59,7 @@ async function check(browser, width) {
           return [s.boxShadow, s.borderBottomWidth];
         }), ['none', '0px']);
         await shot('benh-nhan-cuon');
-        await p.getByPlaceholder('Tìm theo mã').last().scrollIntoViewIfNeeded();
+        await p.getByRole('button',{name:'Quét mã bệnh nhân',exact:true}).last().scrollIntoViewIfNeeded();
       }
       if (route === 'doctor/evaluations') assert.match(await rows.first().innerText(), /BN-2026-1234567890/);
       for (const scale of [1,1.15,1.3]) {
@@ -75,9 +75,40 @@ async function check(browser, width) {
           if (!text.length) throw Error('Không tìm thấy chữ để phóng to');
           return text.filter(el => {
             const r = el.getBoundingClientRect();
-            return r.width > 0 && (r.left < -1 || r.right > innerWidth+1 || el.scrollWidth > el.clientWidth+2 && el.tagName === 'DIV');
+            const strip = el.closest('[data-testid="bo-loc-nhanh"] [data-testid="tab-noi-dung"]');
+            const scrollable = strip && getComputedStyle(strip).overflowX === 'auto' && strip.scrollWidth > strip.clientWidth;
+            return r.width > 0 && ((!scrollable && (r.left < -1 || r.right > innerWidth+1)) ||
+              (el.scrollWidth > el.clientWidth+2 && el.tagName === 'DIV'));
           }).map(el => el.innerText);
         }, scale);
+        if (['doctor/evaluations','doctor/patients','doctor/images','doctor/devices'].includes(route)) {
+          await p.waitForTimeout(300);
+          const strip = p.getByTestId('bo-loc-nhanh');
+          const tabs = strip.getByRole('tab');
+          const n = route === 'doctor/patients' || route === 'doctor/devices' ? 4 : 2;
+          assert.equal(await tabs.count(), n);
+          const boxes = await tabs.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+          assert.ok(boxes.every(b => b.height >= 48 && b.width >= 44 && b.y === boxes[0].y));
+          assert.ok(await strip.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
+          const list = strip.getByTestId('tab-noi-dung');
+          const slides = await list.evaluate(el => el.scrollWidth > el.clientWidth + 1);
+          const choose = async (index, side) => {
+            if (slides) {
+              await strip.getByRole('button', { name: 'Cuộn bộ lọc sang ' + side }).click();
+              await p.waitForTimeout(450);
+            }
+            const tab = tabs.nth(index);
+            await tab.click();
+            await p.waitForTimeout(400);
+            assert.equal(await tab.getAttribute('aria-selected'), 'true');
+            assert.equal(await strip.getByTestId('gach-chan-bo-loc').count(), 1);
+            const line = await tab.getByTestId('gach-chan-bo-loc').boundingBox();
+            const view = await list.boundingBox();
+            assert.ok(line.x >= view.x-1 && line.x+line.width <= view.x+view.width+1, route+' '+width+' '+scale);
+          };
+          await choose(n-1, 'phải');
+          await choose(0, 'trái');
+        }
         if (scale === 1.3) await shot('lon-' + route.replace('/', '-'));
         assert.deepEqual(overflow, [], [width, route, scale, ...overflow].join(' '));
       }
@@ -89,10 +120,11 @@ async function check(browser, width) {
         const bar = await p.getByTestId('dieu-huong').boundingBox();
         assert.ok(last.y + last.height <= bar.y + 1, 'Thanh điều hướng che phiếu cuối');
         await p.setViewportSize({width, height:height-180});
-        await p.getByPlaceholder('Tìm theo mã').fill('BN99999');
+        await go('/doctor/evaluations?scanned=absent&scanAt=2');
         await rows.first().waitFor({ state: 'hidden' });
         const empty = p.getByText('Không có phiếu phù hợp.');
         await empty.waitFor();
+        await empty.evaluate(el => el.scrollIntoView({ block: 'center' }));
         await p.waitForTimeout(300);
         const tab = await p.getByTestId('dieu-huong').boundingBox();
         const box = await empty.boundingBox();

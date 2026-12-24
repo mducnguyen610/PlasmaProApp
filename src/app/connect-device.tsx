@@ -6,6 +6,7 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { useConnectionLog } from '@/components/useConnectionLog';
 import { Text } from '@/components/Text';
 import { PlanAckCard } from '@/components/PlanAckCard';
+import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { needsPatientAck } from '@/lib/planVersion';
 import { DeviceStatusBar, LinkDiagram } from '@/components/DeviceStatus';
 import { Button, Card, Choices, Header, InfoRow, Muted, Notice, Screen, Section, StepRow, TextLink, type IconName } from '@/components/ui';
@@ -31,7 +32,7 @@ import { SEND_RESULT } from '@/theme.status';
 export default function ConnectDevice() {
   // 27/11/2026 (FR6, FR7): woundId, planId là vết và phiên bản bệnh nhân đã chọn ở lịch (mục lịch = mã phác đồ + ngày).
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; planId?: string; date?: string }>();
-  const { me, recordDeviceLink, loadBlockerNow } = useStore();
+  const { data, me, recordDeviceLink, loadBlockerNow } = useStore();
   const { patient, woundsOf, coursePlan, device, wound } = useLookups();
   const p = patient(me?.role === 'patient' ? me.patientId : params.patientId);
   const canView = useCanView(p);
@@ -137,7 +138,8 @@ export default function ConnectDevice() {
   const status = deviceStatusView({ linkState: link.state, sessionState: st?.state ?? null, sessionView: shown.view, readyToSend, nakBusy, unidentified });
   const sessionText = !st ? 'Chưa nhận trạng thái' : shown.view === 'lost' || shown.view === 'stale' ? 'Không rõ' : SESSION_LABEL[st.state];
   const updatedAt = [link.lastStatusAt, resultAt].filter((x): x is string => !!x).sort().pop() ?? null;
-  const reasonText = !selected ? 'Chưa chọn vết thương. Hãy chọn vết thương ở trên.' : ackMissing ? 'Hãy đọc và xác nhận phác đồ trước khi nạp.' : link.state !== 'connected' ? 'Kết nối máy bằng cáp USB trước.' : !cfg || errors.length > 0 ? 'Phác đồ chưa sẵn sàng. Xem thông báo ở trên.' : 'Máy chưa sẵn sàng nhận phác đồ. Xem thông báo ở trên.';
+  const noCourseText = hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT : 'Bác sĩ chưa xác nhận phác đồ nào cho bạn.';
+  const reasonText = !courses.length ? noCourseText : !selected ? 'Chưa chọn vết thương. Hãy chọn vết thương ở trên.' : ackMissing ? 'Hãy đọc và xác nhận phác đồ trước khi nạp.' : link.state !== 'connected' ? 'Kết nối máy bằng cáp USB trước.' : !cfg || errors.length > 0 ? 'Phác đồ chưa sẵn sàng. Xem thông báo ở trên.' : 'Máy chưa sẵn sàng nhận phác đồ. Xem thông báo ở trên.';
   const openMonitor = () => router.push({ pathname: '/session-monitor', params: { patientId: p.id, ...(selected ? { woundId: selected.wound.id } : {}), ...(sendOutcome?.linkId ? { linkId: sendOutcome.linkId } : {}) } });
 
   // Thông báo trạng thái gửi đi cùng nút trong chân màn (GĐ-9): bấm nạp là thấy phản hồi ngay, không phải cuộn.
@@ -182,7 +184,7 @@ export default function ConnectDevice() {
 
   const courseCard = courses.length === 0 ? (
     <Card>
-      <Muted>Bác sĩ chưa xác nhận phác đồ nào cho bạn.</Muted>
+      <Muted>{noCourseText}</Muted>
     </Card>
   ) : (
     <>

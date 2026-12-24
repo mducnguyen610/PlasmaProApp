@@ -1,8 +1,10 @@
 // Chạy: node src/lib/captureSet.test.ts
 // 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
+import { applyCompletedCapture, previewCapture, readIndependent } from './captureAssessment.ts';
+import { currentCatalog, newCriteriaDraft, type CriteriaDraft } from './criteriaAssessment.ts';
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
-import { isHistoricalSource, captureDraftVisit, assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
+import { matchingCoverage, retainClinicalEntries, isHistoricalSource, captureDraftVisit, assessmentSourceProblem, addShot, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canFinish, chooseRepresentative, counterText, draftOf, draftScope, measureBlocker, newDraft, removeShot, replaceShot, setImages, setStage, visitSet, woundSets } from './captureSet.ts';
 import { needsLabel } from './imageLabel.ts';
 import { captureGate, gateRecord } from './capture/gate.ts';
 import { woundVisits } from './visits.ts';
@@ -16,15 +18,15 @@ const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name)
 const doctor: Account = { id: 'u-bs', role: 'doctor', name: 'BS A', username: 'bacsi', locked: false };
 const doctor2: Account = { id: 'u-bs2', role: 'doctor', name: 'BS B', username: 'bacsi2', locked: false };
 const patientRole: Account = { id: 'u-bn', role: 'patient', name: 'BN', username: 'benhnhan', locked: false, patientId: 'p-1' };
-// Hồ sơ cũ có họ tên, điện thoại: phải đọc được, không bị xóa.
-const oldPatient: Patient = { id: 'p-1', code: 'BN001', name: 'Nguyễn Văn A', birthYear: 1960, sex: 'Nam', phone: '0900000001', doctorId: 'u-bs', researchConsent: true, createdAt: '2026-10-01' };
-const otherPatient: Patient = { id: 'p-9', code: 'BN009', name: 'Người khác', birthYear: 1970, sex: 'Nữ', phone: '0900000009', doctorId: 'u-bs2', researchConsent: true, createdAt: '2026-10-01' };
-const oldWound: Wound = { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Gót chân phải', startDate: '2026-10-01', status: 'active' };
-const otherWound: Wound = { id: 'w-9', patientId: 'p-9', code: 'VT01', location: 'Lưng', startDate: '2026-10-01', status: 'active' };
-const oldImage: WoundImage = { id: 'IMG0001', woundId: 'w-1', patientId: 'p-1', uri: null, ext: 'jpg', filename: 'BN001_VT01_IMG0001.jpg', captureDate: '2026-10-02', uploadDate: '2026-10-02', uploadedBy: 'u-bs', source: 'demo', areaCm2: 4, status: 'labeled', history: [] };
+// Dữ liệu giả lập để kiểm tra hồ sơ cũ vẫn giữ các trường tên và điện thoại.
+const oldPatient: Patient = { id: 'p-1', code: 'TEST_PATIENT_1', name: 'TEST_PATIENT_A', birthYear: 1960, sex: 'Nam', phone: 'TEST_PHONE_A', doctorId: 'u-bs', researchConsent: true, createdAt: '2026-10-01' };
+const otherPatient: Patient = { id: 'p-9', code: 'TEST_PATIENT_9', name: 'TEST_PATIENT_B', birthYear: 1970, sex: 'Nữ', phone: 'TEST_PHONE_B', doctorId: 'u-bs2', researchConsent: true, createdAt: '2026-10-01' };
+const oldWound: Wound = { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'TEST_SITE_A', startDate: '2026-10-01', status: 'active' };
+const otherWound: Wound = { id: 'w-9', patientId: 'p-9', code: 'VT01', location: 'TEST_SITE_B', startDate: '2026-10-01', status: 'active' };
+const oldImage: WoundImage = { id: 'IMG0001', woundId: 'w-1', patientId: 'p-1', uri: null, ext: 'jpg', filename: 'TEST_PATIENT_1_VT01_IMG0001.jpg', captureDate: '2026-10-02', uploadDate: '2026-10-02', uploadedBy: 'u-bs', source: 'demo', areaCm2: 4, status: 'labeled', history: [] };
 const base = (): AppData => ({
   accounts: [doctor, doctor2, patientRole], patients: [oldPatient, otherPatient], wounds: [oldWound, otherWound], images: [oldImage],
-  evaluations: [{ id: 'e-old', woundId: 'w-1', date: '2026-10-02', doctorId: 'u-bs', areaCm2: 4, characteristics: 'Ghi chú cũ tự do', symptoms: '', symptomSource: 'Bác sĩ hỏi trực tiếp', trend: 'stable', severity: 'mild', instructions: 'Giữ khô', visibleToPatient: true }],
+  evaluations: [{ id: 'e-old', woundId: 'w-1', date: '2026-10-02', doctorId: 'u-bs', areaCm2: 4, characteristics: 'Ghi chú cũ tự do', symptoms: '', symptomSource: 'Bác sĩ hỏi trực tiếp', trend: 'stable', severity: 'mild', instructions: 'TEST_INSTRUCTIONS', visibleToPatient: true }],
   plans: [], devices: [], sessions: [], sessionNotes: [], reports: [], syncErrors: [], counters: { image: 1, patient: 9 },
 });
 
@@ -64,16 +66,88 @@ const setInput = (count: number, rep: number, prefix = 'S', extra: Partial<Captu
 };
 const sctx = (img: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { patientId: 'x', researchCode: 'x', woundId: 'x', imageId: img, evaluationId: 'e-' + img, ...(visitId ? { visitId } : {}) } });
 
+t('Số đo độc lập trong phiếu từng phần phải hợp lệ và đã xác nhận', () => {
+  const valid = {areaText:'12,5', method:'Thước đo trên vết thương', confirmedAt:now};
+  assert.equal(readIndependent(valid).value?.areaCm2,12.5);
+  assert.equal(readIndependent(undefined).value,null);
+  for (const patch of [{areaText:'0'}, {areaText:'-2'}, {areaText:'abc'}, {method:''}, {confirmedAt:undefined}]) {
+    const result = readIndependent({...valid,...patch});
+    assert.ok(result.error);
+    assert.equal(result.value,null);
+  }
+});
+
+t('Phiếu tạm chưa xác nhận ảnh, lưu thật phải kiểm chứng đủ 5 ảnh', () => {
+  const input = setInput(5, 1);
+  const ctx = sctx('IMG0021');
+  const d = base();
+  const images = [input.photo, ...input.set!.supporting.map(x => x.photo)];
+  for (const {capture} of images) {
+    capture.framing = { mode: 'standard', whole: true, stamps: [[[.1,.1],[.3,.1],[.3,.3],[.1,.3]]] };
+    capture.visualReview = {framing:false, lighting:false, sharpness:false, reviewedAt:''};
+  }
+  input.photo.capture.tissueUnavailableReason = 'Không rõ mô';
+  input.stamp = {kind:'stamp', corners:input.photo.capture.framing!.stamps[0], size:{kind:'15x15',widthMm:15,heightMm:15}, imageWidth:100,imageHeight:80};
+  const preview = previewCapture(d, input, doctor, now, ctx.today);
+  const pending = preview.data.images.find(im => im.id === preview.imageId);
+  assert.equal(pending?.capture?.visualReview.framing, false);
+  assert.throws(() => applyCaptureRecord(d,input,ctx), /Kiểm tra đủ bờ và tem/);
+  images[4].capture.framing!.stamps.push([[.6,.6],[.8,.6],[.8,.8],[.6,.8]]);
+  assert.doesNotThrow(() => previewCapture(d,input,doctor,now,ctx.today));
+  images[4].capture.framing!.stamps = [];
+  assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đủ tem/);
+});
+
+t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đúng ảnh đại diện', () => {
+  const input = setInput(5, 2);
+  const ctx = sctx('IMG0021');
+  const dr = chooseRepresentative(fill(5), 'S2', now);
+  const d = applySaveCaptureDraft(base(), dr, doctor);
+  const snapshot = JSON.stringify(d);
+  const preview = previewCapture(d, input, doctor, now, ctx.today);
+  assert.equal(preview.data.images.length, d.images.length + 5);
+  assert.equal(JSON.stringify(d), snapshot);
+  assert.throws(() => applyCompletedCapture(d, input, ctx, dr), /Bộ ảnh đã thay đổi/);
+  const empty = newCriteriaDraft(currentCatalog(d));
+  const withForm = (criteria?: CriteriaDraft) => applySaveCaptureDraft(d, {
+    ...dr, annotation: { state: '{}', captureId: input.photo.capture.captureId, criteria },
+  }, doctor);
+  assert.throws(() => applyCompletedCapture(withForm(), input, ctx, dr), /Điền phiếu/);
+  const partial = withForm(empty);
+  assert.throws(() => applyCompletedCapture(partial, input, ctx, dr), /chưa|thiếu/i);
+  assert.equal(partial.images.length, d.images.length);
+  assert.equal(partial.evaluations.length, d.evaluations.length);
+  assert.equal(partial.captureDrafts?.length, 1);
+  const ready = withForm({
+    ...empty, symptomSource: 'doctor_exam', followUp: 'continue', reviewDate: 'undetermined',
+    entries: Object.fromEntries(currentCatalog(d).criteria.filter(c => c.required).map(c => [c.id, { status: 'unable', value: null }])),
+  });
+  assert.throws(() => applyCompletedCapture(ready, input, ctx, { ...dr, updatedAt: 'stale' }), /Bộ ảnh đã thay đổi/);
+  assert.throws(() => applyCompletedCapture(ready, setInput(5, 1), ctx, dr), /Bộ ảnh đã thay đổi/);
+  const result = applyCompletedCapture(ready, input, ctx, dr);
+  const data = result.data;
+  assert.equal(data.images.length, d.images.length + 5);
+  assert.equal(data.evaluations.length, d.evaluations.length + 1);
+  assert.equal(data.captureSets?.[0].assessmentId, result.evaluationId);
+  assert.equal(data.evaluations.find(e => e.id === result.evaluationId)?.imageId, result.imageId);
+  assert.equal(data.captureDrafts?.length, 0);
+  assert.equal(data.evaluationDrafts?.length, 0);
+  const repeat = applyCompletedCapture(data, input, ctx, dr);
+  assert.equal(repeat.duplicate, true);
+  assert.equal(repeat.evaluationId, result.evaluationId);
+  assert.equal(repeat.data, data);
+});
+
 t('A01 chưa có ảnh: bộ trống, không hoàn tất được', () => {
   assert.equal(setStage(0), 'empty'); assert.equal(canFinish(0), false); assert.equal(counterText(0), '0/5 ảnh');
 });
-t('A02 có thể hoàn tất với một hoặc hai ảnh, không nhận bộ trống hoặc quá 5 ảnh', () => {
-  assert.match(measureBlocker(fill(0))!, /tối thiểu 1/);
+t('A02 chỉ đọc bộ cũ với một hoặc hai ảnh, không nhận bộ trống hoặc quá 5 ảnh', () => {
+  assert.match(measureBlocker(fill(0))!, /tối thiểu 5/);
   assert.equal(canFinish(6), false);
   for (const n of [1, 2]) {
     assert.equal(setStage(n), 'ready');
-    assert.equal(canFinish(n), true);
-    assert.equal(measureBlocker(chooseRepresentative(fill(n), 'S1', now)), null);
+    assert.equal(canFinish(n), false);
+    assert.ok(measureBlocker(chooseRepresentative(fill(n), 'S1', now)));
     const { data } = applyCaptureRecord(base(), setInput(n, 1), sctx('IMG0010', 'V-1'));
     const set = data.captureSets![0];
     assert.equal(set.status, 'complete');
@@ -82,7 +156,7 @@ t('A02 có thể hoàn tất với một hoặc hai ảnh, không nhận bộ tr
     assert.equal(assessmentSourceProblem(data, { woundId: 'w-1', visitId: 'V-1', imageId: 'IMG0010' }), null);
   }
 });
-t('A03 3 ảnh: được hoàn tất hoặc chụp thêm', () => { assert.equal(setStage(3), 'ready'); assert.equal(canFinish(3), true); assert.equal(counterText(3), '3/5 ảnh'); });
+t('A03 3 ảnh: chỉ lưu nháp hoặc chụp thêm', () => { assert.equal(setStage(3), 'ready'); assert.equal(canFinish(3), false); assert.equal(counterText(3), '3/5 ảnh'); });
 t('A04 4 ảnh: vẫn chụp thêm được', () => { assert.equal(setStage(4), 'ready'); assert.doesNotThrow(() => addShot(fill(4), shot('S5'), now)); });
 t('A05 5 ảnh: đủ, không có ảnh thứ 6', () => {
   assert.equal(setStage(5), 'full');
@@ -102,11 +176,11 @@ t('A07 còn 2 ảnh sau khi xóa ảnh đại diện thì chọn lại', () => {
   let d = chooseRepresentative(fill(3), 'S3', now);
   d = removeShot(d, 'S3', now);
   assert.equal(d.shots.length, 2); assert.equal(d.representativeKey, null);
-  assert.equal(measureBlocker(d), 'Chọn một ảnh đại diện.');
+  assert.match(measureBlocker(d)!, /tối thiểu 5/);
 });
 t('A08 chưa chọn ảnh đại diện thì chưa sang Đo và gán nhãn; chọn ảnh ngoài bộ bị từ chối', () => {
-  assert.equal(measureBlocker(fill(3)), 'Chọn một ảnh đại diện.');
-  assert.equal(measureBlocker(chooseRepresentative(fill(3), 'S1', now)), null);
+  assert.equal(measureBlocker(fill(5)), 'Chọn một ảnh đại diện.');
+  assert.equal(measureBlocker(chooseRepresentative(fill(5), 'S1', now)), null);
   assert.throws(() => chooseRepresentative(fill(3), 'X', now), /không thuộc bộ/);
 });
 t('A09 nháp tự lưu, mở lại đúng ngữ cảnh, không tạo nháp trùng, bỏ nháp được', () => {
@@ -217,5 +291,34 @@ t('A17 dữ liệu cũ (ảnh đơn lẻ, không có bộ) đọc như trước'
   const v = woundVisits('w-1', base().images, base().evaluations, []);
   assert.equal(v[0].areaCm2, 4);
   void (0 as unknown as Patient | Wound | WoundImage | AppData);
+});
+t('Thay ảnh đo chỉ bỏ kết quả gắn với ảnh và giữ thông tin nhập tay', () => {
+  const original: CriteriaDraft = {
+    version:1, step:3, newWound:{cause:{},onset:'29/02/2024'}, ack:{measure:'m1',tissue:1},
+    tissueReason:'Không rõ vùng mô', symptomSource:'doctor_exam',
+    entries:{
+      'sym-pain':{status:'assessed',value:3,source:'manual'},
+      'bed-necrotic-pct':{status:'assessed',value:20,source:'region_estimate'},
+      'size-area':{status:'unable',value:null},
+      'size-edge':{status:'assessed',value:'rolled',source:'manual'},
+    },
+  };
+  const kept = retainClinicalEntries(original);
+  assert.deepEqual(kept.newWound,original.newWound);
+  assert.equal(kept.step,0);
+  assert.equal(kept.ack,undefined);
+  assert.equal(kept.tissueReason,undefined);
+  assert.equal(kept.symptomSource,original.symptomSource);
+  assert.deepEqual(Object.keys(kept.entries),['sym-pain','size-edge']);
+  assert.equal(Object.keys(original.entries).length,4);
+});
+t('Độ phủ chỉ khôi phục cho cùng 5 ảnh theo đúng thứ tự', () => {
+  const d = fill(5);
+  d.coverage = {status:'partial',reason:'Không đổi tư thế',captureIds:d.shots.map(s=>s.capture.captureId)};
+  assert.deepEqual(matchingCoverage(d),d.coverage);
+  assert.equal(matchingCoverage({...d, shots:[...d.shots].reverse()}),undefined);
+  assert.equal(matchingCoverage({...d, shots:d.shots.slice(1)}),undefined);
+  assert.equal(replaceShot(d,'S1',shot('new'),now).coverage,undefined);
+  assert.equal(removeShot(d,'S2',now).coverage,undefined);
 });
 console.log(`captureSet: đạt ${n} ca`);

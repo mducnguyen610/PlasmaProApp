@@ -1,6 +1,6 @@
 # Plasma Pro
 
-Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gán nhãn và theo dõi vết thương qua từng lần khám. Ứng dụng được phát triển bằng React Native, TypeScript và Expo SDK 58.
+Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gán nhãn và theo dõi vết thương theo thời gian. Ứng dụng được phát triển bằng React Native, TypeScript và Expo SDK 58.
 
 > **Bản trình diễn chỉ dùng dữ liệu mô phỏng.** Không nhập thông tin, mã định danh hoặc ảnh của bệnh nhân thật. Trên màn hình đầu tiên, chọn **Bác sĩ**, **Bệnh nhân** hoặc **Quản trị viên**. Thao tác chọn vai trò không xác thực danh tính.
 
@@ -14,17 +14,25 @@ Plasma Pro là ứng dụng di động hỗ trợ bác sĩ thu thập ảnh, gá
 
 ## Quy trình dành cho bác sĩ
 
-1. Quét mã thử nghiệm hoặc chọn hồ sơ bệnh nhân đã lưu.
-2. Chọn vết thương cần theo dõi hoặc tạo hồ sơ vết thương mới.
-3. Chụp ảnh vết thương. Mỗi bộ gồm 1–5 ảnh. Nên chụp 3–5 ảnh cho mỗi vết thương trong một lần khám.
-4. Chọn một ảnh đại diện để hiệu chuẩn bằng tem 15 × 15 mm và đánh dấu vết thương.
-5. Hoàn thành một phiếu đánh giá cho vết thương trong lần khám đó. Mở mục **Đánh giá** để xem lại phiếu.
+1. Quét mã thử nghiệm hoặc chọn hồ sơ đã lưu. Khi tạo hồ sơ bằng mã, ghi tuổi tại ngày ghi nhận và giới tính.
+2. Chọn vết thương hoặc tìm vị trí mới bằng từ khóa, ví dụ “got trai”. Ghi nguyên nhân, mức xác nhận và thời điểm xuất hiện.
+3. Chọn có chụp trọn vết thương trong một ảnh được không. Dán tem 15 × 15 mm và chụp trực tiếp đúng 5 ảnh.
+   * **Có**. Chụp 5 góc, mỗi ảnh thấy toàn bộ bờ và ít nhất 1 tem.
+   * **Không**. Chụp 5 phần liên tiếp, mỗi ảnh thấy ít nhất 2 tem riêng biệt. Phần sau phải có vùng chung với phần trước. Xem lại và xác nhận cả bộ phủ đủ vết thương.
+4. Chọn ảnh đại diện và kiểm tra các khung vàng rồi xác nhận cùng lúc. Nếu chụp từng phần, chỉ nhập diện tích toàn vết khi có số đo độc lập. Nếu chưa có, chọn “Chưa có số đo” để phiếu ghi nhận “Không thể đo”. Chuyển đến bước 8, đánh giá mô trên phiếu. Không cộng diện tích các phần.
+5. Với ảnh toàn vết, kiểm tra đường viền gợi ý hoặc di ngón tay để khoanh bờ.
+6. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
+7. Khoanh và xác nhận từng vùng mô rồi chọn **Điền phiếu**.
+8. Điền đủ các mục bắt buộc rồi chọn **Xem lại**.
+9. Chọn **Lưu ảnh và phiếu** để ghi cả bộ ảnh và phiếu vào hồ sơ. Trước đó, ứng dụng chỉ giữ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
+
+Mỗi bộ ảnh được lưu riêng, kể cả khi chụp cùng vết thương nhiều lần trong ngày. Lịch sử xếp theo giờ chụp sớm nhất trong bộ. Đổi ảnh đại diện hoặc hoàn thành phiếu sau đó vẫn giữ nguyên mốc chụp.
 
 ## Gợi ý đường viền bằng V5
 
-Bản Android có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, chạm vào vết thương, kiểm tra đường viền rồi xác nhận hoặc chỉnh sửa. Nếu không có gợi ý phù hợp, chọn **Khoanh thủ công**.
+Bản Android có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, kiểm tra đường viền gợi ý rồi xác nhận hoặc chỉnh sửa. Nếu có nhiều vùng, chọn vùng phù hợp. Khi thiếu gợi ý hoặc viền sai, chạm vào giữa vết, trên khung camera hoặc trên ảnh đã chụp, để tìm lại viền. Vẫn không được thì di ngón tay theo bờ để vẽ trực tiếp.
 
-V5 chưa được kiểm chứng lâm sàng. Tem 15 × 15 mm dùng để quy đổi diện tích sau khi xác nhận đường viền. Expo Go trên iPhone và bản web vẫn dùng bộ dò màu thử nghiệm. Xem [cách kiểm tra V5 và các giới hạn](modules/plasma-seg/README.md).
+V5 chưa được kiểm chứng lâm sàng. Tem 15 × 15 mm dùng để quy đổi diện tích sau khi xác nhận đường viền. Expo Go trên iPhone và bản web dùng bộ dò màu để ngắm khi chụp, và chỉ gợi ý viền trên ảnh khi đã chạm vào vết. Lấy nét đúng điểm chạm chỉ có trên bản Android. Xem [cách kiểm tra V5 và các giới hạn](modules/plasma-seg/README.md).
 
 ## Cài đặt và chạy thử
 
@@ -54,22 +62,22 @@ Cài **Expo Go** tương thích với Expo SDK 58 trên iPhone. Máy tính cần
 
 Nếu mạng Wi-Fi chặn kết nối giữa các thiết bị, chạy `npx expo start --tunnel`. Để chạy thử trên trình duyệt, dùng `npm run web` trong thư mục dự án.
 
-### Quét mã thử nghiệm trên iPhone
+### Quét mã thử nghiệm trên iPhone và Expo Go Android
 
-Chọn vai trò **Bác sĩ** và chuẩn bị một mã QR hoặc mã vạch Code 128 chứa chuỗi `DEMO-001`.
+Chọn vai trò **Bác sĩ** và chuẩn bị một mã QR hoặc mã vạch Code 128 chứa chuỗi `DEMO-001`. Quét từ Trang chủ để chọn vết thương và chụp. Quét từ **Bệnh nhân** để mở hồ sơ. Mã BN nội bộ dùng để đối chiếu. Nếu không có camera, chọn hồ sơ trong danh sách. Bản web chỉ xem được danh sách, không quét mã.
 
 1. Mở **Quét mã bệnh nhân** và cho phép ứng dụng sử dụng camera. Chỉ đưa một mã vào khung hình.
-2. Giữ yên điện thoại để ứng dụng tự chụp. Kiểm tra ảnh đã cắt, đối chiếu các ký tự cuối của mã rồi chọn **Tạo hồ sơ**.
-3. Quét lại mã đó trên cùng iPhone để mở hồ sơ. Thao tác này giữ nguyên ảnh mã đã lưu.
+2. Giữ yên máy trong khung để đọc cùng mã hai lần. Chọn **Bật đèn** khi thiếu sáng. Kiểm tra ảnh đã cắt, đối chiếu các ký tự cuối của mã rồi chọn **Tạo hồ sơ**.
+3. Quét lại mã đó trên cùng thiết bị để mở hồ sơ. Thao tác này giữ nguyên ảnh mã đã lưu.
 4. Nếu hồ sơ đã có sẵn, mở trình đơn của hồ sơ, chọn **Mã thử nghiệm** rồi chọn **Liên kết mã thử nghiệm**. Dùng một mã chưa liên kết, chẳng hạn `DEMO-002`.
 
-Trong **Hình ảnh** và **Đánh giá**, chức năng quét chỉ tìm hồ sơ đã liên kết với mã trên thiết bị.
+Trong **Hình ảnh** và **Đánh giá**, quét mã đã liên kết rồi chọn **Xem kết quả** để lọc theo đúng bệnh nhân. Chọn **Bỏ lọc** để xem lại danh sách. Từ **Hồ sơ đã lưu trữ**, chỉ mở được hồ sơ lưu trữ. Các màn này không tạo hồ sơ mới.
 
 **Định dạng mã.** Mã có từ 1 đến 64 ký tự, bắt đầu bằng chữ cái Latinh không dấu hoặc chữ số. Các ký tự tiếp theo có thể gồm cả dấu chấm, dấu gạch dưới và dấu gạch nối. Ứng dụng phân biệt chữ hoa với chữ thường và giữ nguyên các số 0 ở đầu mã. Không dùng đường dẫn URL làm mã.
 
-**Ảnh đối chiếu.** Mỗi hồ sơ đã liên kết có một ảnh mã định dạng JPEG trong thư mục `demo-barcode`. Mở **Mã thử nghiệm** để xem, bổ sung hoặc thay ảnh. Khi thay ảnh, quét lại đúng mã đã liên kết. Ứng dụng đọc lại ảnh đã cắt để kiểm tra mã QR. Với mã vạch một chiều, người dùng cần tự đối chiếu ảnh trước khi lưu.
+**Ảnh đối chiếu.** Mỗi hồ sơ đã liên kết có một ảnh mã định dạng JPEG trong thư mục `demo-barcode`. Mở **Mã thử nghiệm** để xem, bổ sung hoặc thay ảnh. Khi thay ảnh, quét lại đúng mã đã liên kết. Ứng dụng đọc lại ảnh đã cắt để kiểm tra mã QR. Trên Expo Go Android, ứng dụng đọc lại ảnh đã cắt. Trên iPhone, với mã vạch một chiều, cần tự đối chiếu ảnh trước khi lưu.
 
-**Giới hạn lưu trữ trên iPhone.** Chỉ mục lưu giá trị băm của mã và tên tệp ngẫu nhiên. Ảnh không được mã hóa riêng nên vẫn có thể đọc mã gốc từ ảnh. Ứng dụng lưu ảnh mã trong thư mục riêng và không đưa ảnh mã vào bộ dữ liệu vết thương xuất cho mô hình AI. Xóa dữ liệu ứng dụng sẽ làm mất ảnh mã và liên kết với hồ sơ. Bản Android sử dụng kho ảnh mã riêng.
+**Giới hạn lưu trữ trên iPhone và Expo Go Android.** Chỉ mục lưu giá trị băm của mã và tên tệp ngẫu nhiên. Ảnh không được mã hóa riêng nên vẫn có thể đọc mã gốc từ ảnh. Ứng dụng lưu ảnh mã trong thư mục riêng và không đưa ảnh mã vào bộ dữ liệu vết thương xuất cho mô hình AI. Xóa dữ liệu ứng dụng sẽ làm mất ảnh mã và liên kết với hồ sơ. Bản Android có mô-đun `plasma-barcode` sử dụng kho ảnh mã riêng. Các bản không chia sẻ liên kết mã.
 
 ## Cấu trúc dự án
 
@@ -96,10 +104,10 @@ npm test
 Khi chạy kịch bản Playwright, truyền thư mục lưu kết quả theo hướng dẫn đầu mỗi tệp. Nếu đã cài Playwright và Chromium, có thể chạy lệnh sau khi ứng dụng web đang hoạt động tại cổng 8081.
 
 ```bash
-node scripts/kiem-thu-trang-chu-quet.cjs http://localhost:8081 test-results/trang-chu-quet
+node scripts/kiem-thu-quet-benh-nhan.cjs http://localhost:8081 test-results/quet-benh-nhan
 ```
 
-Nếu bỏ qua thư mục đầu ra, ba kịch bản `kiem-thu-dot-12.cjs`, `kiem-thu-gd-b-cn2.cjs` và `kiem-thu-tb-8.cjs` ghi vào các thư mục con tương ứng của `test-results/`. Git bỏ qua thư mục này. Trước khi đưa kết quả kiểm thử vào `docs/`, hãy chọn lọc minh chứng và kiểm tra nội dung từng tệp.
+Nên ghi kết quả vào `test-results/`. Git bỏ qua thư mục này. Trước khi đưa kết quả kiểm thử vào `docs/`, hãy chọn lọc minh chứng và kiểm tra nội dung từng tệp. Kịch bản của giao diện cũ nằm trong [scripts/da-bo](scripts/da-bo/README.md), không chạy trong bộ hồi quy.
 
 ## Tạo và phát hành bản cài đặt Android
 

@@ -16,20 +16,20 @@ async function run() {
     await require('./chon-vai-tro.cjs')(page, 'bacsi');
     await open();
     await btn('Chụp ảnh và gán nhãn').click();
-    await btn('Đường viền').click();
+    await btn('Kiểm tra đường viền').click();
     const panel = id('huong-dan-dong-tac');
     const frame = () => panel.locator('svg').first().evaluate(el => el.outerHTML);
-    await id('minh-hoa-drag').waitFor();
+    await id('minh-hoa-free').waitFor();
     await btn('Xem lại').click();
     const before = await frame();
     await page.waitForTimeout(600);
     assert.notEqual(await frame(), before);
-    for (const kind of ['points','free','vertex','add','remove','zoom','pan']) {
+    for (const kind of ['pinch','zoom']) {
       await btn('Tiếp').click();
       await id('minh-hoa-' + kind).waitFor();
     }
     await btn('Trước').click();
-    await id('minh-hoa-zoom').waitFor();
+    await id('minh-hoa-pinch').waitFor();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await btn('Xem lại').waitFor({ state: 'hidden' });
     const still = await frame();
@@ -97,7 +97,7 @@ async function run() {
     await page.waitForFunction(() => localStorage.getItem('plasmapro.capture.guidance.v1') === 'off');
     await btn('Đóng').click();
     await btn('Xác nhận tem').click();
-    await id('anh-chon-vet').waitFor();
+    await id('anh-huong-dau').waitFor();
     await page.waitForTimeout(500);
     assert.equal(await id('lop-huong-dan').count(), 0);
     await btn('Bước trước').click();
@@ -116,7 +116,7 @@ async function run() {
     await id('huong-dan-tu-dau').click();
     await id('minh-hoa-capture').waitFor();
     await btn('Tiếp').click();
-    await id('minh-hoa-set').waitFor();
+    await id('minh-hoa-fit').waitFor();
     await btn('Trước').click();
     await id('minh-hoa-capture').waitFor();
     await close();

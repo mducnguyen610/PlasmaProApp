@@ -67,6 +67,8 @@ export function activeCriteria(data: AppData, im: WoundImage) {
 }
 
 export function referenceArea(im: WoundImage) {
+  // Ước tính đã duyệt không phải phép đo tham chiếu độc lập.
+  if (im.stampReview?.accepted) return null;
   const area = confirmedArea(im).value;
   return area !== null && Number.isFinite(area) && area >= 0 ? area : null;
 }
