@@ -75,7 +75,7 @@ export interface PendingAssessment {
   missingReview: string;
   photoWarnings?: string[];
   warningPhotos?: {uri:string; message:string; select:()=>void}[];
-  reviewSet: (retake: (key: string) => void) => ReactNode;
+  reviewSet: (retake: (key: string) => void, showWarnings: () => void, measureCoverage:(height:number)=>void) => ReactNode;
   retake: (key: string) => void;
   completeWound?: boolean;
   unmeasured?: boolean;
@@ -89,8 +89,10 @@ function useTissueComposition(image?: WoundImage) {
   return useMemo(() => compositionOf(image), [image]);
 }
 
-function PhotoSetSection({ pending, retake }: {pending: PendingAssessment; retake: (key: string) => void}) {
-  return pending.reviewSet(retake);
+function PhotoSetSection({ pending, retake, showWarnings, measureCoverage }: {
+  pending: PendingAssessment; retake: (key:string)=>void; showWarnings: ()=>void; measureCoverage:(height:number)=>void;
+}) {
+  return pending.reviewSet(retake,showWarnings,measureCoverage);
 }
 
 export default function EvaluationForm({ pending }: { pending?: PendingAssessment }) {
@@ -980,7 +982,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const count = problems.length + (missingReview ? 1 : 0);
   const focusCoverage = () => {
     setMissingSheet(false);
-    scrollRef.current?.scrollTo({ y: Math.max(0, (cardY.current.reviewSet ?? 0) - 250), animated:true });
+    scrollRef.current?.scrollTo({ y: Math.max(0, (cardY.current.reviewSet ?? 0) - (cardY.current.coverageHeight ?? 0)), animated:true });
   };
   const review = () => {
     const results = reviewValues(cat, cd, ctx);
@@ -1032,7 +1034,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         </Card>}
       </View>}
       {pending && <View onLayout={e => { cardY.current.photosTop=e.nativeEvent.layout.y; cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
-        <PhotoSetSection pending={pending} retake={retakePhoto} />
+        <PhotoSetSection pending={pending} retake={retakePhoto} showWarnings={()=>setWarningSheet(true)}
+          measureCoverage={height=>{ cardY.current.coverageHeight=height; }} />
       </View>}
       {intakeSummary}
       {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
@@ -1056,7 +1059,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     </View>
     <Text style={{color:C.primary,fontWeight:'600'}}>Sửa</Text>
   </Pressable>;
-  const warningPhotos = step===REVIEW && !problems.length ? pending?.warningPhotos : undefined;
+  const warningPhotos = step===REVIEW ? pending?.warningPhotos : undefined;
   const primary = step === REVIEW
     ? problems.length
       ? { label: 'Bổ sung', icon: undefined, onPress: () => jumpTo(problems[0]) }
@@ -1079,7 +1082,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           </Pressable>}>
         <WoundContextLine {...identity} />
       </Header>
-      <View testID="dau-buoc" style={{paddingHorizontal:space.l,paddingTop:space.xs,backgroundColor:C.card}}>
+      <View testID="dau-buoc" style={{paddingHorizontal:space.l,paddingTop:space.xs,paddingBottom:space.s,backgroundColor:C.card}}>
         {page && <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
           <Text testID="so-buoc" style={[{color:C.primary,fontWeight:'700',fontSize:T.small},numeric]}>{`Bước ${step + 1}/${REVIEW}`}</Text>
           <Text testID="ten-nhom" accessibilityRole="header" style={{color:C.text,fontWeight:'700',fontSize:T.small,flex:1}}>
@@ -1106,8 +1109,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         </View> : null}
         <BottomActionBar>
           {!pending && <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} />}
-          {!!warningPhotos?.length && <Button label={`Kiểm tra ${warningPhotos.length} ảnh`} disabled={busy} onPress={()=>setWarningSheet(true)}/>}
-          <Button variant={warningPhotos?.length?'secondary':'primary'} key={`${step}-${fromReview}`} disabled={!!pending && step === REVIEW && !problems.length && !pending.ready} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
+          <Button key={`${step}-${fromReview}`} disabled={!!pending && step === REVIEW && !problems.length && !pending.ready} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
         </BottomActionBar>
       </View>}>
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}

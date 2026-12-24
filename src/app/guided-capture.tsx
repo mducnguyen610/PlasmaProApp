@@ -2,7 +2,7 @@ import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTr
 import type { Edge } from '@/lib/capture/ghostFrame';
 import { Sheet } from '@/components/Sheet';
 import { CoverageReview, type Coverage } from '@/components/capture/CoverageReview';
-import { PreparePhoto, FramingReview, StampRetry } from '@/components/capture/FramingReview';
+import { PreparePhoto, FramingReview, StampRetry, StampLabels } from '@/components/capture/FramingReview';
 import { suggestedPhoto, alternativePhoto, checkOverlap, quickFrame, areaDifference, shotInstruction, protocolProblem, diameter, otherAreas, sameView } from '@/lib/capture/protocol';
 
 
@@ -207,6 +207,7 @@ export default function CaptureFlow() {
   // 15/12/2026: luồng A (vị trí đã chọn trước) cũng vào buồng chụp nền tối; hai luồng dùng chung các bước từ camera tới Xem lại.
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight, fontScale } = useWindowDimensions();
+  const [identityHeight,setIdentityHeight] = useState(0);
   const shortFooter = screenWidth / fontScale < 370;
   const [auto, setAuto] = useState(false);
   const [chooseDirection, setChooseDirection] = useState(false);
@@ -363,6 +364,7 @@ export default function CaptureFlow() {
   const [detectedStamps, setDetectedStamps] = useState<StampReading[]>([]);
   const [candidate, setCandidate] = useState<CaptureShot | null>(null);
   const [pickedShot, setPickedShot] = useState<string | null>(null);
+  const [reviewSequence, setReviewSequence] = useState(0);
   const [reviewPhoto, setReviewPhoto] = useState<string|null>(null);
   const [browseKey, setBrowseKey] = useState<string | null>(null);
   // Ảnh của bộ đang dùng làm ảnh làm việc (photo) cho các bước đo, gán nhãn.
@@ -1178,18 +1180,20 @@ export default function CaptureFlow() {
     return <EvaluationForm pending={{
       photoWarnings: flagged,
       warningPhotos: shots.flatMap((shot,i)=>warnings[i]?[{
-        uri:shot.uri, message:`${sections?'Phần':'Ảnh'} ${i+1} · ${warnings[i]}`, select:()=>setReviewPhoto(shot.key),
+        uri:shot.uri, message:`${sections?'Phần':'Ảnh'} ${i+1} · ${warnings[i]}`, select:()=>{ setReviewPhoto(shot.key); setReviewSequence(n=>n+1); },
       }]:[]),
       ready: !sections || coverageReady,
       reviewKey: JSON.stringify([coverage, coverKey]),
       missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn tình trạng độ phủ bộ ảnh.',
-      reviewSet: retake => <View testID="kiem-chung-bo-anh" style={{gap:space.s}}>
-        <SectionTitle>Kiểm chứng 5 ảnh</SectionTitle>
-        <Text style={{color:inkFor('light').text}}>Đã chụp {shots.length}/{SET_MAX} ảnh</Text>
-        <Text testID="chat-luong-bo" style={{fontWeight:'700',color:flagged.length?inkFor('light').amber:inkFor('light').text}}>
-          {flagged.length ? `Cần xem lại ${flagged.length} ảnh · `+warnings.flatMap((w,i)=>w?[i+1]:[]).join(', ') : 'Chưa có cảnh báo tự động. Kiểm tra từng ảnh.'}
-        </Text>
-        {sections ? <CoverageReview key={reviewPhoto??"initial"} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
+      reviewSet: (retake,showWarnings,measureCoverage) => <View testID="kiem-chung-bo-anh" style={{gap:space.s}}>
+        <SectionTitle>{sections?'1. Chất lượng ảnh':'Chất lượng ảnh'}</SectionTitle>
+        <View style={{gap:space.xs}}>
+          <Text testID="chat-luong-bo" style={{fontWeight:'600',color:flagged.length?inkFor('light').amber:inkFor('light').text}}>
+            {flagged.length ? 'Cần xem lại '+flagged.length+'/'+shots.length+' ảnh' : 'Chưa có cảnh báo. Kiểm tra từng ảnh.'}
+          </Text>
+          {!!flagged.length && <Button variant="secondary" label={'Kiểm tra '+flagged.length+' ảnh'} icon="images-outline" onPress={showWarnings}/>}
+        </View>
+        {sections ? <CoverageReview measureCoverage={measureCoverage} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
           <View style={{height:Math.min(224,screenHeight*0.27)}}>
@@ -1447,7 +1451,7 @@ export default function CaptureFlow() {
             </View>
           </View> : null}
           {!restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} auto={auto} setAuto={setAuto}
-            scanEdge={sections?edge:undefined}
+            scanEdge={sections?edge:undefined} captured={shots.length} identityHeight={identityHeight}
             suspendAuto={draftMenu || !!pickedShot || !!resumeDraft || checking || busy || draftSave === 'saving' || draftSave === 'error'}
             feedback={!!error || shotMsg?.tone === 'warn' || !!photoHint || !!(resumedAt && !shotMsg && !retakeKey)} needTwo={sections} compact={setMode} adding={shots.length > 0 && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             primaryPhoto={!sections && (retakeKey ? retakeKey===measuredKey : position===0)}
@@ -1630,9 +1634,18 @@ export default function CaptureFlow() {
             {ab && remeasure ? size => (['a','b'] as const).map(k => <View key={k} pointerEvents="box-none" style={{position:'absolute',inset:0}}>
               <EndHandle label={'Điểm ' + k.toUpperCase()} point={ab[k]} size={size} color={K.primary} onMove={p => setAB({ ...ab, [k]: p })} />
               <Text pointerEvents="none" style={{position:'absolute', left:ab[k][0]*size.w, top:ab[k][1]*size.h-30, color:K.text, backgroundColor:K.bg}}>{k.toUpperCase()}</Text>
-            </View>) : undefined}
+            </View>) : currentFrame?.whole && stampCorners.length===4
+              ? size=><StampLabels size={size} quads={[stampCorners,...currentFrame.stamps.slice(1)]}/>
+              : undefined}
           </MarkedPhoto>
           {currentFrame && !sections && <Card>
+            <SectionTitle>{estText ?? 'Chưa có đường viền để tính diện tích'}</SectionTitle>
+            <View testID="doi-chieu-tem" style={{gap:space.xs}}>
+              <Text testID="uoc-tinh-tem" style={{color:K.amber,fontWeight:'600'}}>Ước tính · Chưa kiểm chứng</Text>
+              <Text style={{color:K.textBody}}>{comparisons.length
+                ? 'Kiểm tra bờ và bốn góc mỗi tem. Tem 1 là tem chính, các tem khác dùng để đối chiếu.'
+                : 'Kiểm tra bờ và bốn góc tem trước khi xác nhận.'}</Text>
+            </View>
             {betterView}
             {suggested && <Muted>Đường nét đứt là gợi ý. Kiểm tra bờ trước khi xác nhận.</Muted>}
             {suggested && !!recognition?.alternatives?.length && <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.s}}>
@@ -1640,17 +1653,13 @@ export default function CaptureFlow() {
                 variant={i===candidateIndex?'primary':'secondary'} onPress={()=>{setCandidateIndex(i);resetReview();}} />)}
             </View>}
             {suggested && targetProblem && <Muted>{targetProblem}</Muted>}
-            <SectionTitle>{estText ?? 'Chưa có đường viền để tính diện tích'}</SectionTitle>
-            <View testID="doi-chieu-tem" style={{gap:space.xs}}>
-              <Muted>Ước tính theo {comparisons.length ? 'tem chính' : '1 tem'} · Chưa kiểm chứng</Muted>
-              {delta && <Text style={{color:K.textBody}}>{comparisons.length > 1 ? 'Chênh lệch lớn nhất với tem chính' : 'Chênh lệch hai tem'} {delta.percent.toFixed(1).replace('.',',')}%</Text>}
               {invalidComparison && <Notice>Chưa tính được diện tích từ tem đối chiếu. Kiểm tra lại tem.</Notice>}
-            </View>
             <Disclosure key={String(expandCalibration)} title="Xem chi tiết hiệu chuẩn" initiallyOpen={expandCalibration}>
-              <InfoRow label={comparisons.length ? 'Tem chính' : 'Tem hiệu chuẩn'} value={stampEst?.areaCm2 ? formatAreaDisplay(stampEst.areaCm2) : 'Chưa đo'} />
+              {delta && <Text style={{color:K.textBody}}>{comparisons.length > 1 ? 'Chênh lệch lớn nhất với tem chính' : 'Chênh lệch hai tem'} {delta.percent.toFixed(1).replace('.',',')}%</Text>}
+              <InfoRow label={comparisons.length ? 'Tem 1 · Chính' : 'Tem 1'} value={stampEst?.areaCm2 ? formatAreaDisplay(stampEst.areaCm2) : 'Chưa đo'} />
               {comparisons.map((v,i) => {
                 const difference = areaDifference(stampEst?.areaCm2 ?? 0,v ?? 0);
-                return <InfoRow key={i} label={'Tem đối chiếu ' + (i+2)} value={difference && v ?
+                return <InfoRow key={i} label={'Tem ' + (i+2) + ' · Đối chiếu'} value={difference && v ?
                   formatAreaDisplay(v) + ' · Lệch ' + formatAreaDisplay(difference.absolute) : 'Cần kiểm tra lại'} />;
               })}
               {!!delta?.absolute && <Muted>Các tem cho số đo khác nhau. Kiểm tra bờ và các góc tem nếu thấy bất thường.</Muted>}
@@ -1993,7 +2002,7 @@ export default function CaptureFlow() {
       style={captureUI.action}>
       <Ionicons name="ellipsis-vertical" color={pending ? K.textSoft : K.text} size={24} />
     </Pressable> : null}>
-    <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
+    <View testID="ngu-canh-chup" onLayout={shooting?e=>setIdentityHeight(Math.ceil(e.nativeEvent.layout.height)):undefined} accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
       style={{ alignItems: 'center', paddingHorizontal: space.l, gap: space.xs }}>
       {shooting ? <Text style={{textAlign:'center',color:K.text,fontSize:T.small,fontWeight:'600'}}>{patientCode} · {placeName}</Text> : <>
       <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' }}>

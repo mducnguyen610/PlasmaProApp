@@ -73,7 +73,7 @@ export function Motion({ split, index, compact=false }: { split: boolean; index:
 // Nhìn từ trên xuống. Điện thoại ở phía cần dịch, tia ngắm luôn hướng về tâm.
 export function AngleCue({ index }: { index: number }) {
   const [x,y] = [[36,24],[10,24],[62,24],[36,10],[36,38]][index] ?? [36,24];
-  return <Svg width="100%" height={80} viewBox="0 0 72 48">
+  return <Svg width="100%" height={90} viewBox="0 0 72 48">
     <Ellipse cx={36} cy={24} rx={11} ry={7} fill={ink.red}/>
     <Path d={`M${x} ${y} L36 24`} stroke={ink.guide} strokeWidth={3}/>
     <Rect x={x-6} y={y-9} width={12} height={18} rx={3} stroke={ink.text} fill={ink.surfaceHi}/>
@@ -82,14 +82,23 @@ export function AngleCue({ index }: { index: number }) {
 }
 
 // Sơ đồ hướng đi, không suy ra độ phủ thực tế từ số ảnh đã chụp.
-export function ScanCue({ edge, index }: { edge:number; index:number }) {
-  return <Svg width="100%" height={74} viewBox="0 0 86 86">
-    <G transform={'rotate('+edge*90+' 43 43)'}>
-      <Path d="M11 21 H75 L68 14 M75 21 L68 28" stroke={ink.marker} strokeWidth={3} fill="none"/>
-      <Ellipse cx={43} cy={48} rx={39} ry={10} fill={ink.red}/>
-      {[0,1,2,3,4].map(i=><Rect key={i} x={4+i*14} y={37} width={22} height={22}
-        rx={3} fill="none" stroke={i===index?ink.guide:ink.textSoft} strokeWidth={i===index?3:1}/>)}
-      {index>0 && <Rect x={4+index*14} y={37} width={8} height={22} fill={ink.marker} opacity={0.6}/>}
+export function ScanCue({ edge, index, captured }: { edge:number; index:number; captured:number }) {
+  const vertical = edge%2===1;
+  return <Svg testID="so-do-quet" width="100%" height={88} viewBox={vertical?'0 0 66 142':'0 0 142 66'}>
+    <G transform={'translate('+(vertical?'33 71':'71 33')+') rotate('+edge*90+') translate(-71 -33)'}>
+      <Path d="M11 12 H131 L123 5 M131 12 L123 19" stroke={ink.marker} strokeWidth={3} fill="none"/>
+      <Ellipse cx={71} cy={41} rx={65} ry={15} fill={ink.red} opacity={0.7}/>
+      {[0,1,2,3,4].map(i=>{
+        const current = i===index, done = i<captured && !current;
+        const x=4+i*25;
+        return <G key={i}>
+          <Rect x={x} y={24} width={34} height={34} rx={5} fill={done?ink.bg:'none'} fillOpacity={0.66}
+            stroke={current?ink.guide:done?ink.green:ink.textSoft} strokeWidth={current?3:1.5}
+            strokeDasharray={!done&&!current?[4,3]:undefined}/>
+          {done && <Path transform={'rotate('+(-edge*90)+' '+(x+17)+' 41)'} d={'M'+(x+10)+' 41 l5 5 9 -11'} stroke={ink.green} strokeWidth={3} fill="none"/>}
+        </G>;
+      })}
+      {index>0 && <Rect x={4+index*25} y={26} width={9} height={30} fill={ink.marker} opacity={0.8}/>}
     </G>
   </Svg>;
 }

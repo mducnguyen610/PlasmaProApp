@@ -123,6 +123,13 @@ const input: GuidanceInput = {
 };
 const derive = (changes: Partial<GuidanceInput>) => cameraGuidance({ ...input, ...changes });
 assert.equal(derive({}).direction, 'left');
+for (const edge of [0, 1, 2, 3] as const) {
+  const section = (index: number) => derive({ mode: 'sections', index, edge, referenceVisible: index > 0 });
+  assert.equal(section(0).tip, 'Lấy trọn bờ ' + ['trái','trên','phải','dưới'][edge] + ' và đủ tem');
+  for (const n of [1,2,3]) assert.equal(section(n).tip,
+    ['Dịch sang phải','Dịch xuống dưới','Dịch sang trái','Dịch lên trên'][edge] + ', giữ vùng chung');
+  assert.equal(section(4).tip, 'Lấy trọn bờ ' + ['phải','dưới','trái','trên'][edge] + ', giữ vùng chung');
+}
 assert.equal(derive({}).stability, 'steady');
 assert.equal(derive({}).stamps.status, 'detected');
 assert.equal(derive({}).stamps.overlay?.markers[0].sideRatio, 1);

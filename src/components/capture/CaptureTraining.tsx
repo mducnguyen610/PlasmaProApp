@@ -21,7 +21,7 @@ export function DirectionPicker({ select }: { select:(edge:Edge)=>void }) {
       <Ionicons name={icon} color={stage.accent} size={28}/>
       <Text style={{color:stage.text,fontWeight:'600'}}>{moves[i]}</Text>
     </Pressable>)}
-    <Text style={{color:stage.textSoft}}>Từ phần 2, giữ lại dải ảnh mờ. Nếu sai hướng, tạm dừng để đổi hướng.</Text>
+    <Text style={{color:stage.textSoft}}>Từ phần 2, căn vùng chung theo dải ảnh mờ. Tạm dừng để đổi hướng.</Text>
   </View>;
 }
 
@@ -64,18 +64,19 @@ export function CaptureTraining({ replay, close, done }: { replay:boolean; close
         <Text style={copy}>Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Giữ nguyên vị trí các tem. Giữ rõ viền trắng, 4 góc và 9 ô màu.</Text>
         <Placement split index={1}/>
         <Text style={copy}>Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh. Dán dọc theo vết thương, tránh che bờ.</Text>
+        <Text style={{color:stage.textSoft}}>Hình chỉ minh họa. Số tem và vị trí dán tùy theo phạm vi chụp.</Text>
       </>}
       {page===1 && <>
         <Grip tilt={false}/>
-        <Text style={copy}>Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp.</Text>
+        <Text style={copy}>Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp. Dùng vòng tròn giữa khung để căn tâm.</Text>
         <Grip tilt/>
         <Text style={copy}>Khi đổi góc, dịch cả máy rồi nghiêng nhẹ ống kính về tâm. Tránh để tay che sáng.</Text>
       </>}
       {practice && <>
         {split?<Placement split index={step}/>:<Motion split={false} index={step}/>}
         <Text accessibilityLiveRegion="polite" style={{...copy,fontWeight:'700'}}>{whole?'Ảnh '+(step+1)+'/5 · ':''}{hint.title}</Text>
-        <Text style={copy}>{split ? (step===0?'Lấy trọn bờ đầu và đủ tem.':step===4?'Giữ vùng chung và lấy trọn bờ cuối.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
-          step===0?'Chụp chính diện, lấy trọn bờ và đủ tem.':'Dịch máy đến ô vàng, hướng vào tâm. Tự kiểm tra rồi xác nhận góc nếu máy yêu cầu.'}</Text>
+        <Text style={copy}>{split ? (step===0?'Lấy trọn bờ trái và đủ tem.':step===4?'Giữ vùng chung và lấy trọn bờ phải.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
+          step===0?'Chụp chính diện, lấy trọn bờ và đủ tem.':hint.detail + '. Xác nhận góc nếu máy yêu cầu.'}</Text>
         <Grip compact split={split} tilt={whole && step>0}/>
         {split && <Text style={{color:stage.textSoft}}>Ví dụ đi từ trái sang phải. Chọn hướng theo vết thương khi chụp thật.</Text>}
       </>}

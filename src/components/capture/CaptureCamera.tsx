@@ -9,7 +9,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView } from 'expo-camera';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { ActivityIndicator, Animated, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild } from '@/components/ARCameraView';
@@ -81,6 +82,8 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   onControls?:(controls:SetControls|null)=>void;
   direction?:keyof typeof Ionicons.glyphMap;
   adding?:boolean;
+  captured?:number;
+  identityHeight?:number;
 };
 
 const toolStyle = captureUI.action;
@@ -93,7 +96,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const {camera,arCamera,focusPoint,onCameraReady,onCameraError,onTracking,onARError,setView}=controller.bindings;
   const {start,take,switchCamera}=controller.actions;
   const {uri:previous,visible:ghost,holding}=reference;
-  const {tip,progress,ar:{distanceM:distance,farther},stamps,stability}=guidance;
+  const {tip,ar:{distanceM:distance,farther},stamps,stability}=guidance;
   const { height: winH, width: winW, fontScale } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const insets = useSafeAreaInsets();
@@ -103,13 +106,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const [panelHeight, setPanelHeight] = useState(0);
   const roomy = winH - insets.top - insets.bottom - winW >= 418 && fontScale<=1.15;
   const extraPanel = roomy ? 0 : Math.max(0, panelHeight - 90);
-  const controlsHeight = 308 + Math.max(Math.max(0, fontScale - 1) * 200,
-    extraPanel);
+  const wrappedIdentity = Math.max(0,(props.identityHeight ?? 0)-18);
+  const controlsHeight = 312 + wrappedIdentity + Math.max(0,fontScale-1)*90 + extraPanel;
   const shutterDisabled = live ? !canTake : busy || opening;
   const prompt = cameraPrompt(controller);
-  const stampStatus = stamps.status;
   const steady = stability === 'steady';
-  const [seconds, setSeconds] = useState(3);
+  const [countdown, setCountdown] = useState(0);
+  const seconds = Math.max(1, Math.ceil((1-countdown)*HOLD_MS/1000));
   const { auto, setAuto, suspendAuto } = props;
   const firedIndex = useRef<number | undefined>(undefined);
   const [confirmed, confirmAngle] = useState<number | undefined>(undefined);
@@ -124,8 +127,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const good = canTake && steady && aligned(guidance, useAr) && !holding && !error && !issueCode;
   const green = good && (!manualAngle || angleConfirmed);
   const signal = !canTake ? stage.red : green ? stage.green : stage.amber;
-  const stampColor = stampStatus === 'detected' ? stage.green
-    : stampStatus === 'unknown' ? stage.textSoft : stage.amber;
+  const counting = green && auto && autoAvailable && !suspendAuto && !busy;
+  const [guideScale] = useState(()=>new Animated.Value(1));
+  useLayoutEffect(()=>{
+    const ease = Animated.timing(guideScale,{toValue:green?0.8:1,duration:200,useNativeDriver:false});
+    ease.start();
+    return ()=>ease.stop();
+  },[green,guideScale]);
   const cameraSide = compact && onStage
     ? Math.max(138, Math.min(winW, winH - insets.top - insets.bottom - controlsHeight - (feedback ? 34 : 0)))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
@@ -144,12 +152,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
     if (!auto || !autoAvailable || suspendAuto || busy || verifyAngle ||
         guidance.index !== guideIndex || firedIndex.current === guideIndex) {
       hold.current = emptyHold();
+      setCountdown(0);
       if (auto && (error || issueCode)) setAuto?.(false);
       return;
     }
     const next = autoStep(hold.current, guidance, good, Date.now(), useAr);
     hold.current = next.state;
-    setSeconds(Math.max(1, Math.ceil((1 - next.progress) * HOLD_MS / 1000)));
+    setCountdown(Math.floor(next.progress*30)/30);
     if (next.fire) {
       firedIndex.current = guideIndex;
       void actions.current.take(HOLD_MS);
@@ -165,6 +174,11 @@ export function CaptureCamera(props: CaptureCameraProps) {
         disabled={shutterDisabled} onPress={() => { setAuto?.(false); return live ? actions.current.take() : actions.current.start(); }}
         style={({ pressed }) => ({ width: captureUI.shutter, height: captureUI.shutter, borderRadius: captureUI.shutter/2, borderWidth: 3, borderColor: live ? signal : stage.text,
           opacity: pressed ? 0.5 : 1, alignItems: 'center', justifyContent: 'center' })}>
+        {counting && <Svg testID="vong-tu-chup" pointerEvents="none" width={captureUI.shutter} height={captureUI.shutter}
+          style={{position:'absolute'}} viewBox="0 0 70 70">
+          <Circle cx={35} cy={35} r={30} stroke={stage.green} strokeWidth={3} fill="none"
+            strokeDasharray={[60*Math.PI*countdown,60*Math.PI]} transform="rotate(-90 35 35)"/>
+        </Svg>}
         <View style={{ width: captureUI.disc, height: captureUI.disc, borderRadius: captureUI.disc/2, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
           {busy || opening ? <ActivityIndicator color={stage.bg} /> : !live ? <Ionicons name="camera" size={28} color={stage.bg} />
             : shutterDisabled ? <Ionicons name="lock-closed" size={22} color={stage.bg} /> : null}
@@ -172,7 +186,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       </ActionPressable>,
     });
     return () => onControls(null);
-  }, [onControls, needsPermission, opening, live, allowed, busy, useAr, shutterDisabled, adding, autoAvailable, signal, setAuto, auto, liveVisible, ready]);
+  }, [onControls, needsPermission, opening, live, allowed, busy, useAr, shutterDisabled, adding, autoAvailable, signal, setAuto, auto, liveVisible, ready, counting, countdown]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, shutterDisabled, busy, useAr, adding, start, take }} />;
   if (needsPermission && !permission) return <View />;
   if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
@@ -184,19 +198,25 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const waiting = auto && (suspendAuto || busy);
   const needsCorrection = prompt.tone === 'attention' || holding;
   const confirmNow = verifyAngle && !needsCorrection && autoAvailable && !waiting && allowed;
-  const automatic = auto && autoAvailable && !waiting;
+  const manualCheck = manualAngle && !angleConfirmed && !needsCorrection;
+  const checking = !guidance.quality || !stamps.overlay;
   const instruction = !compact ? tip : waiting ? 'Đang xử lý ảnh…'
-    : !allowed ? statusText
-    : confirmNow ? 'Hướng máy về tâm'
-    : automatic && green ? 'Giữ yên · ' + seconds + ' giây'
-    : matched && prompt.tone === 'positive' ? 'Dừng dịch máy. Giữ yên'
-    : automatic && allowed && aligned(guidance, useAr) && !verifyAngle ? 'Giữ yên để tự chụp'
-    : good && !manualAngle ? 'Sẵn sàng chụp' : prompt.action;
+    : !allowed ? statusText : needsCorrection ? prompt.action
+    : manualCheck ? tip
+    : counting ? 'Giữ yên · Tự chụp sau ' + seconds + ' giây'
+    : green ? 'Sẵn sàng. Bấm chụp'
+    : matched ? 'Giữ yên, kiểm tra vùng chung'
+    : aligned(guidance,useAr) ? tip : prompt.action;
   const detail = !canTake ? 'Chưa thể chụp'
-    : good && manualAngle ? (angleConfirmed ? 'Đã xác nhận góc' : 'Tự kiểm tra góc chụp')
-    : matched && prompt.tone === 'positive' ? (guideIndex===4 ? 'Đã khớp. Kiểm tra bờ cuối' : 'Đã thấy vùng chung. Kiểm tra phần mới')
-    : prompt.tone === 'attention' && prompt.detail ? prompt.detail
-    : ready && (!autoAvailable || stamps.status==='unknown') ? 'Kiểm tra và chụp tay' : stamps.label;
+    : needsCorrection ? prompt.detail || stamps.label
+    : manualCheck ? 'Tự kiểm tra góc chụp'
+    : green && guidance.border ? 'Bờ '+guidance.border+' · '+stamps.label
+    : green ? stamps.label
+    : matched ? (guideIndex===4 ? 'Đã khớp. Kiểm tra bờ cuối' : 'Đã thấy vùng chung')
+    : checking ? 'Đang kiểm tra'
+    : !aligned(guidance,useAr) ? prompt.detail || 'Kiểm tra trước khi chụp tay'
+    : 'Giữ yên';
+  const showCount = canTake && !green && !needsCorrection && stamps.count!==null && detail!==stamps.label;
   const symbol = !canTake ? 'close-circle' : green ? 'checkmark-circle' : 'alert-circle';
   const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -225,8 +245,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
       {compact && previous && ghost && liveVisible && view.width>0 &&
         <ReferenceBand uri={previous} side={view.width} reference={reference} overlap={guidance.overlap}/>}
       {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
-        <LiveGuide side={view.width} move={(!good || (manualAngle && (!auto || verifyAngle))) && prompt.showDirection ? guidance.move : null}
-          progress={progress} stability={guidance.stability} preview={guidance.stamps.overlay}/>}
+        <LiveGuide side={view.width} move={manualCheck || (!good && prompt.showDirection) ? guidance.move : null}
+          stability={guidance.stability} preview={guidance.stamps.overlay}/>}
       {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
         style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:space.m}}>
       </View>}
@@ -239,17 +259,17 @@ export function CaptureCamera(props: CaptureCameraProps) {
         }
       }}>
       <View style={{flexDirection:roomy?'column-reverse':'row',alignItems:'center',paddingHorizontal:space.xs,gap:roomy?space.m:space.xs,paddingTop:roomy?space.s:0}}>
-        {guideIndex!==undefined && <View style={{width:roomy?190:winW<365?78:102,alignItems:'center'}}>
-          {needTwo ? <ScanCue edge={reference.edge} index={guideIndex}/> : guideIndex ? <AngleCue index={guideIndex}/> : <Grip compact tilt={false}/>}
-        </View>}
+        {guideIndex!==undefined && <Animated.View style={{width:roomy?224:winW<365?96:128,alignItems:'center',transform:[{scale:guideScale}]}}>
+          {needTwo ? <ScanCue edge={reference.edge} index={guideIndex} captured={props.captured ?? guideIndex}/> : guideIndex ? <AngleCue index={guideIndex}/> : <Grip compact tilt={false}/>}
+        </Animated.View>}
         <View style={{flex:roomy?undefined:1, gap:space.xxs, alignItems:'center'}}>
         {instructionText}
         {confirmNow && <Pressable testID="xac-nhan-goc" accessibilityRole="button"
           onPress={()=>confirmAngle(guideIndex)} style={[toolStyle,{backgroundColor:stage.accent,borderRadius:space.m,paddingHorizontal:space.l}]}>
           <Text style={[captureUI.label,{color:stage.bg}]}>Xác nhận góc chụp</Text>
         </Pressable>}
-        {!confirmNow && !busy && <Text testID="tem-xem-truoc" style={{fontSize:T.small,color:!canTake || prompt.tone === 'attention' ? signal : manualAngle ? stage.textSoft : stampColor,textAlign:'center'}}>
-          {auto && canTake && !good && !waiting && !verifyAngle && needsCorrection ? 'Đang chờ · ' : ''}{detail}
+        {!confirmNow && !busy && <Text testID="tem-xem-truoc" style={{fontSize:T.small,color:green || !canTake || needsCorrection ? signal : stage.textBody,textAlign:'center'}}>
+          {detail}{showCount?' · '+stamps.label:''}
         </Text>}
         </View>
       </View>

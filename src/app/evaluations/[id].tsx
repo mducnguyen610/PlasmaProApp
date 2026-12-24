@@ -35,8 +35,6 @@ import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/eval
 export default function EvaluationDetail() {
   const { id, saved, summary } = useLocalSearchParams<{ id: string; saved?: string; summary?: string }>();
   const [justSaved] = useState(saved === '1');
-  const [prompt, setPrompt] = useState(saved === '1');
-  const dismiss = () => setPrompt(false);
   const { data, me } = useStore();
   const today = useActivityDay();
   const { wound, patient, account } = useLookups();
@@ -155,7 +153,9 @@ export default function EvaluationDetail() {
           <Text style={{ color: C.textBody, fontSize: T.small }}>{account(e.doctorId)?.name ?? e.doctorId}</Text>
         </View>
         {warning}
-        {justSaved && <Text style={{color:C.green,fontWeight:'700'}}>Đã lưu phiếu đánh giá</Text>}
+        {justSaved && <Text testID="da-luu-phieu" accessibilityLiveRegion="polite" style={{color:C.green,fontWeight:'700'}}>
+          {set?'Đã lưu ảnh và phiếu đánh giá':'Đã lưu phiếu đánh giá'}
+        </Text>}
         {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Ảnh nguồn đánh giá không khả dụng.</Muted> : null}
         <AssessmentReport key={e.id} data={data} a={a} />
         {justSaved && canEdit && <Button variant="secondary" label="Chụp vết thương khác" onPress={()=>router.replace({pathname:'/capture',params:{bn:p.id}})} />}
@@ -201,12 +201,10 @@ export default function EvaluationDetail() {
         <Muted>Tiến triển do bác sĩ chọn.</Muted>
       </Card>
       </>}
-      {prompt && survey.campaign?.status === 'open' && e.criteria?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed &&
-        <Card testID="survey-after-save">
-          <Muted>Bác sĩ có muốn góp ý về bộ tiêu chí vừa sử dụng không?</Muted>
-          <Button label="Thực hiện khảo sát" variant="secondary" onPress={() => { dismiss(); router.push('/criteria-survey'); }} />
-          <Button label="Để sau" variant="ghost" onPress={dismiss} />
-        </Card>}
+      {justSaved && survey.campaign?.status === 'open' && e.criteria?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed &&
+        <View testID="gop-y-phieu">
+          <Button variant="ghost" label="Góp ý về bộ tiêu chí" onPress={()=>router.push('/criteria-survey')}/>
+        </View>}
     </Screen>
   );
 }
