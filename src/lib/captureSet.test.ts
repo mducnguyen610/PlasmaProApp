@@ -18,15 +18,15 @@ const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name)
 const doctor: Account = { id: 'u-bs', role: 'doctor', name: 'BS A', username: 'bacsi', locked: false };
 const doctor2: Account = { id: 'u-bs2', role: 'doctor', name: 'BS B', username: 'bacsi2', locked: false };
 const patientRole: Account = { id: 'u-bn', role: 'patient', name: 'BN', username: 'benhnhan', locked: false, patientId: 'p-1' };
-// Hồ sơ cũ có họ tên, điện thoại: phải đọc được, không bị xóa.
-const oldPatient: Patient = { id: 'p-1', code: 'BN001', name: 'Nguyễn Văn A', birthYear: 1960, sex: 'Nam', phone: '0900000001', doctorId: 'u-bs', researchConsent: true, createdAt: '2026-10-01' };
-const otherPatient: Patient = { id: 'p-9', code: 'BN009', name: 'Người khác', birthYear: 1970, sex: 'Nữ', phone: '0900000009', doctorId: 'u-bs2', researchConsent: true, createdAt: '2026-10-01' };
-const oldWound: Wound = { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Gót chân phải', startDate: '2026-10-01', status: 'active' };
-const otherWound: Wound = { id: 'w-9', patientId: 'p-9', code: 'VT01', location: 'Lưng', startDate: '2026-10-01', status: 'active' };
-const oldImage: WoundImage = { id: 'IMG0001', woundId: 'w-1', patientId: 'p-1', uri: null, ext: 'jpg', filename: 'BN001_VT01_IMG0001.jpg', captureDate: '2026-10-02', uploadDate: '2026-10-02', uploadedBy: 'u-bs', source: 'demo', areaCm2: 4, status: 'labeled', history: [] };
+// Dữ liệu giả lập để kiểm tra hồ sơ cũ vẫn giữ các trường tên và điện thoại.
+const oldPatient: Patient = { id: 'p-1', code: 'TEST_PATIENT_1', name: 'TEST_PATIENT_A', birthYear: 1960, sex: 'Nam', phone: 'TEST_PHONE_A', doctorId: 'u-bs', researchConsent: true, createdAt: '2026-10-01' };
+const otherPatient: Patient = { id: 'p-9', code: 'TEST_PATIENT_9', name: 'TEST_PATIENT_B', birthYear: 1970, sex: 'Nữ', phone: 'TEST_PHONE_B', doctorId: 'u-bs2', researchConsent: true, createdAt: '2026-10-01' };
+const oldWound: Wound = { id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'TEST_SITE_A', startDate: '2026-10-01', status: 'active' };
+const otherWound: Wound = { id: 'w-9', patientId: 'p-9', code: 'VT01', location: 'TEST_SITE_B', startDate: '2026-10-01', status: 'active' };
+const oldImage: WoundImage = { id: 'IMG0001', woundId: 'w-1', patientId: 'p-1', uri: null, ext: 'jpg', filename: 'TEST_PATIENT_1_VT01_IMG0001.jpg', captureDate: '2026-10-02', uploadDate: '2026-10-02', uploadedBy: 'u-bs', source: 'demo', areaCm2: 4, status: 'labeled', history: [] };
 const base = (): AppData => ({
   accounts: [doctor, doctor2, patientRole], patients: [oldPatient, otherPatient], wounds: [oldWound, otherWound], images: [oldImage],
-  evaluations: [{ id: 'e-old', woundId: 'w-1', date: '2026-10-02', doctorId: 'u-bs', areaCm2: 4, characteristics: 'Ghi chú cũ tự do', symptoms: '', symptomSource: 'Bác sĩ hỏi trực tiếp', trend: 'stable', severity: 'mild', instructions: 'Giữ khô', visibleToPatient: true }],
+  evaluations: [{ id: 'e-old', woundId: 'w-1', date: '2026-10-02', doctorId: 'u-bs', areaCm2: 4, characteristics: 'Ghi chú cũ tự do', symptoms: '', symptomSource: 'Bác sĩ hỏi trực tiếp', trend: 'stable', severity: 'mild', instructions: 'TEST_INSTRUCTIONS', visibleToPatient: true }],
   plans: [], devices: [], sessions: [], sessionNotes: [], reports: [], syncErrors: [], counters: { image: 1, patient: 9 },
 });
 
@@ -92,8 +92,10 @@ t('Phiếu tạm chưa xác nhận ảnh, lưu thật phải kiểm chứng đ�
   const pending = preview.data.images.find(im => im.id === preview.imageId);
   assert.equal(pending?.capture?.visualReview.framing, false);
   assert.throws(() => applyCaptureRecord(d,input,ctx), /Kiểm tra đủ bờ và tem/);
+  images[4].capture.framing!.stamps.push([[.6,.6],[.8,.6],[.8,.8],[.6,.8]]);
+  assert.doesNotThrow(() => previewCapture(d,input,doctor,now,ctx.today));
   images[4].capture.framing!.stamps = [];
-  assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đúng 1 tem/);
+  assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đủ tem/);
 });
 
 t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đúng ảnh đại diện', () => {

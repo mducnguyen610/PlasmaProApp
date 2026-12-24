@@ -4,15 +4,16 @@ import type { Point, Segment } from '../photoMarks';
 import { orderCorners, buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
 
 export const ANGLES = ['Chính diện', 'Từ trái', 'Từ phải', 'Từ trên', 'Từ dưới'] as const;
+// Minimum per frame. Legacy 'large' frames were saved with a pair of markers.
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode !== 'sections') return { title: ANGLES[index], detail: [
-    'Chính diện, đủ bờ và 1 tem', 'Từ bên trái, hướng vào tâm', 'Từ bên phải, hướng vào tâm',
+    'Chính diện, trọn bờ và đủ tem', 'Từ bên trái, hướng vào tâm', 'Từ bên phải, hướng vào tâm',
     'Từ phía trên khung, hướng vào tâm', 'Từ phía dưới khung, hướng vào tâm',
   ][index] };
   const part = ['Lấy bờ đầu', 'Dịch máy, giữ vùng chung', 'Tiếp tục giữ vùng chung', 'Chụp tiếp, giữ vùng chung', 'Lấy bờ cuối và vùng chung'][index];
-  return { title: `Phần ${index + 1}/5`, detail: `${part} · Ít nhất 2 tem` };
+  return { title: `Phần ${index + 1}/5`, detail: `${part} · Đủ tem` };
 }
 
 export function distinct(a: Point[], b: Point[]) {
@@ -27,7 +28,7 @@ export function distinct(a: Point[], b: Point[]) {
 export function framingProblem(f: Framing | undefined, w: number, h: number) {
   if (!f || !['large','standard','sections'].includes(f.mode) || f.whole !== (f.mode !== 'sections'))
     return 'Kiểm tra lại chế độ chụp và phạm vi ảnh.';
-  if (!Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode) || (f.whole && f.stamps.length !== requiredStamps(f.mode)))
+  if (!Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode))
     return f.mode === 'sections' ? 'Mỗi phần cần thấy rõ ít nhất 2 tem.' : 'Cần thấy trọn vết thương và đủ tem.';
   for (const [i,q] of f.stamps.entries()) {
     const error = quadProblem(q, w, h);
@@ -41,7 +42,7 @@ export function quickFrame(c: CaptureMetadata, scope: Framing['mode'], candidate
   // large chỉ dùng để đọc hồ sơ cũ. Chụp lại luôn theo quy tắc hiện tại.
   const mode = scope === 'sections' ? 'sections' : 'standard';
   const q = c.quality;
-  if ((mode === 'sections' ? candidates.length < 2 : candidates.length !== requiredStamps(mode)) || c.imageSource !== 'live_camera' ||
+  if (candidates.length < requiredStamps(mode) || c.imageSource !== 'live_camera' ||
       !q.metrics || q.sharpness === 'warn' || q.sharpness === 'fail') return null;
   const frame: Framing = { mode, whole: mode !== 'sections', stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
   return framingProblem(frame, c.width, c.height) ? null : frame;
@@ -96,11 +97,6 @@ export function protocolProblem(caps: CaptureMetadata[]) {
   if (caps.length !== ANGLES.length) return 'Cần đủ 5 ảnh trước khi lưu.';
   for (const c of caps) {
     if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
-    if (c.framing.mode === 'large') return 'Nháp cũ có ảnh toàn vết dùng hai tem. Chụp lại ảnh đó với đúng 1 tem.';
-    if (c.framing.mode === 'standard' && (c.framing.stamps?.length !== 1 ||
-        (c.framing.readings && c.framing.readings.length !== 1) ||
-        (c.framing.color?.status === 'estimated' && c.framing.color.samples.length !== 1)))
-      return 'Ảnh toàn vết cần đúng 1 tem. Kiểm tra lại ảnh.';
     if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
     if (c.framing.whole !== caps[0].framing?.whole) return 'Chế độ chụp không đồng nhất.';
     if (c.framing.mode === 'sections' && (c.automaticMeasurement?.areaCm2 != null || c.wound?.areaCm2 != null || c.manualReference?.areaCm2 != null))
@@ -108,6 +104,10 @@ export function protocolProblem(caps: CaptureMetadata[]) {
     if (c.referenceOnly) return 'Ảnh thiếu tem. Chụp lại ảnh này trước khi lưu.';
     const issue = framingProblem(c.framing, c.width, c.height);
     if (issue) return issue;
+    const { stamps, readings, color } = c.framing;
+    if ((readings && readings.length !== stamps.length) ||
+        (color?.status === 'estimated' && color.samples.length !== stamps.length))
+      return 'Dữ liệu hiệu chuẩn không khớp số tem. Kiểm tra lại ảnh.';
   }
   return null;
 }

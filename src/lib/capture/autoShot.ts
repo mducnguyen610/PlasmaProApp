@@ -8,10 +8,9 @@ import { advanceHold, emptyHold, type HoldState } from './steady.ts';
 // is still evaluated at exposure, and the saved photo is checked separately.
 export function aligned(g: CameraGuidance, useAr: boolean) {
   if (g.index == null || g.index < 0 || g.index > 4 || g.correction || g.warning ||
-      g.stamps.status !== 'detected' || !g.stamps.overlay || g.quality?.code !== null ||
+      g.stamps.status !== 'detected' || !g.stamps.overlay || (g.stamps.count ?? 0) < g.stamps.required || g.quality?.code !== null ||
       g.stamps.overlay.markers.filter(m => m.valid && !m.issues.length).length < g.stamps.required) return false;
   if (g.mode === 'sections') return !g.index || g.overlap?.status === 'matched';
-  if (g.stamps.count !== 1) return false;
   if (!g.index) return true;
   // Only AR establishes camera direction. Image translation alone cannot confirm a new angle.
   if (g.pose?.status === 'tracked' && g.pose.source === 'ar') return g.pose.direction === 'expected';

@@ -639,13 +639,6 @@ export default function CaptureFlow() {
     setChecking(true); setShotMsg(null); setPickedShot(null); setPhotoHint('');
     const {stamps, color, readings} = await readColorStamps(shot.uri,shot.width,shot.height)
       .catch(()=>({stamps:[],readings:[],color:noColor('error')}));
-    if (!sections && stamps.length > 1) {
-      setChecking(false);
-      setAuto(false);
-      setShotMsg({ text: 'Ảnh có nhiều tem. Giữ trọn bờ và đúng 1 tem rồi chụp lại.', tone: 'warn' });
-      void discardTempPhoto([shot.uri]);
-      return;
-    }
     const found0 = await getRecognizer().recognize(shot.uri, {framing:{mode:sections ? 'sections' : 'standard',whole:!sections,stamps,color}}).catch(() => null);
     const found = aiOffAfterCaptureForTest() && found0 ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null } : found0;
     const q: CheckedQuality = await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
@@ -1309,7 +1302,10 @@ export default function CaptureFlow() {
     setVerify(detected?'not_reviewed':'no_result'); setOutlineFor(targetVersion); setTissueDone(false);
   };
   const comparisons = otherAreas(currentFrame?.stamps.slice(1) ?? [], boundary, imgW, imgH);
-  const delta = areaDifference(stampEst?.areaCm2 ?? 0,comparisons[0] ?? 0);
+  const delta = comparisons.reduce<ReturnType<typeof areaDifference>>((largest, area) => {
+    const diff = areaDifference(stampEst?.areaCm2 ?? 0, area ?? 0);
+    return diff && (!largest || diff.absolute > largest.absolute) ? diff : largest;
+  }, null);
   const invalidComparison = comparisons.some(v=>!v || v<=0);
   const expandCalibration = invalidComparison || currentFrame?.color?.status==='unavailable';
   const distance = segmentCmByStamp(ab,stampCal);
@@ -1647,7 +1643,7 @@ export default function CaptureFlow() {
             <SectionTitle>{estText ?? 'Chưa có đường viền để tính diện tích'}</SectionTitle>
             <View testID="doi-chieu-tem" style={{gap:space.xs}}>
               <Muted>Ước tính theo {comparisons.length ? 'tem chính' : '1 tem'} · Chưa kiểm chứng</Muted>
-              {delta && <Text style={{color:K.textBody}}>Chênh lệch hai tem {delta.percent.toFixed(1).replace('.',',')}%</Text>}
+              {delta && <Text style={{color:K.textBody}}>{comparisons.length > 1 ? 'Chênh lệch lớn nhất với tem chính' : 'Chênh lệch hai tem'} {delta.percent.toFixed(1).replace('.',',')}%</Text>}
               {invalidComparison && <Notice>Chưa tính được diện tích từ tem đối chiếu. Kiểm tra lại tem.</Notice>}
             </View>
             <Disclosure key={String(expandCalibration)} title="Xem chi tiết hiệu chuẩn" initiallyOpen={expandCalibration}>
@@ -1657,7 +1653,7 @@ export default function CaptureFlow() {
                 return <InfoRow key={i} label={'Tem đối chiếu ' + (i+2)} value={difference && v ?
                   formatAreaDisplay(v) + ' · Lệch ' + formatAreaDisplay(difference.absolute) : 'Cần kiểm tra lại'} />;
               })}
-              {!!delta?.absolute && <Muted>Hai tem cho số đo khác nhau. Kiểm tra bờ và các góc tem nếu thấy bất thường.</Muted>}
+              {!!delta?.absolute && <Muted>Các tem cho số đo khác nhau. Kiểm tra bờ và các góc tem nếu thấy bất thường.</Muted>}
             </Disclosure>
             <Sheet visible={editArea} title="Chỉnh sửa phép đo" onClose={()=>setEditArea(false)}>
               <Button label="Chỉnh đường viền" variant="secondary" onPress={()=>{setEditArea(false); if(editing) goTo('outline');else {setName('outline');openDraw();}}} />
@@ -1753,7 +1749,7 @@ export default function CaptureFlow() {
           </Card>
           <Card testID="tom-tat-danh-dau" style={{ gap: 0 }}>
             {setMode && shotSet ? row('Bộ ảnh', `${shots.length} ảnh · ảnh đại diện là ${seqText(measuredKey ?? '')}`, 'set', 'dong-bo-anh') : null}
-            {currentFrame ? row('Chế độ chụp',sections ? 'Chụp từng phần · ≥2 tem' : currentFrame.mode === 'large' ? 'Toàn vết · 2 tem' : 'Toàn vết · 1 tem','fit') : row('Phân loại', frameFit ? FRAME_FIT_LABEL[frameFit] : 'Chưa chọn', 'fit')}
+            {currentFrame ? row('Chế độ chụp',sections ? 'Chụp từng phần · ≥2 tem' : 'Toàn vết · ≥1 tem','fit') : row('Phân loại', frameFit ? FRAME_FIT_LABEL[frameFit] : 'Chưa chọn', 'fit')}
             {frameFit === 'within' ? row('Hiệu chuẩn', stampText, 'calib', 'dong-hieu-chuan') : null}
             {frameFit === 'within' && estText && !approved ? row('Ước tính từ tem', `${estText} (chưa kiểm chứng)`, 'calib', 'dong-uoc-tinh-tem') : null}
             {frameFit === 'beyond' && !local.includes('head') ? row('Đánh dấu trên ảnh', 'Không đánh dấu (tùy chọn)', 'fit') : null}

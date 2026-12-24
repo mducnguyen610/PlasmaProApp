@@ -33,19 +33,23 @@ assert.equal(alternativePhoto(dim,[{...better,referenceOnly:true},better]),bette
 assert.equal(alternativePhoto(good,[better]),undefined);
 assert.equal(alternativePhoto({...dim,framing:partial},[better]),undefined);
 assert.ok(quickFrame(good,'standard',[q1]));
-assert.equal(quickFrame(good,'large',[q1,q2]),null);
+assert.deepEqual(quickFrame(good,'large',[q1,q2]),{...single,stamps:[q1,q2]});
 assert.equal(framingProblem(frame,1000,1000),null);
 assert.deepEqual(quickFrame(good,'sections',[q1,q2]),partial);
 assert.equal(quickFrame(good,'large',[q1])?.mode,'standard');
 assert.equal(quickFrame(good,'large',[q1,q1]),null);
-assert.deepEqual(quickFrame(good,'standard',[q1,q2]),null);
+assert.deepEqual(quickFrame(good,'standard',[q1,q2]),{...single,stamps:[q1,q2]});
 assert.equal(quickFrame(good,'standard',[]),null);
 assert.equal(quickFrame(good,'standard',[q1,q2,q1]),null);
 assert.equal(quickFrame(good,'sections',[q1]),null);
 const q3: Quad = [[.7,.15],[.8,.15],[.8,.25],[.7,.25]];
 assert.equal(quickFrame(good,'sections',[q1,q2,q3])?.stamps.length,3);
 assert.equal(quickFrame(good,'sections',[q1,q2,q1]),null);
-assert.equal(protocolProblem(photos.map((c,i)=>i%2 ? c : {...c,framing:frame}))?.includes('Nháp cũ'),true);
+assert.equal(protocolProblem(photos.map((c,i)=>i%2 ? c : {...c,framing:frame})),null);
+assert.deepEqual(quickFrame(good,'standard',[q1,q2,q3])?.stamps,[q1,q2,q3]);
+assert.equal(protocolProblem(photos.map((c,i)=>({...c,framing:{...single,stamps:i%2?[q1,q2]:[q1,q2,q3]}}))),null);
+assert.match(protocolProblem(photos.map(c=>({...c,framing:{...single,stamps:[q1,q2],readings:[]}}))) ?? '',/không khớp/);
+assert.match(protocolProblem(photos.map(c=>({...c,framing:{...single,color:{status:'estimated',samples:[]} as unknown as NonNullable<Framing['color']>}}))) ?? '',/không khớp/);
 assert.equal(quickFrame({...good,quality:{...good.quality,sharpness:'fail'}},'standard',[q1]),null);
 assert.equal(quickFrame({...good,imageSource:'gallery'},'standard',[q1]),null);
 assert.ok(quickFrame({...good,quality:{...good.quality, lighting:'warn'}},'standard',[q1]));
@@ -53,9 +57,14 @@ const parts = photos.map(c=>({...c,framing:partial}));
 assert.equal(protocolProblem(parts),null);
 assert.ok(protocolProblem(parts.slice(1)));
 assert.equal(shotInstruction('sections',1).title,'Phần 2/5');
-assert.match(shotInstruction('sections',1).detail,/vùng chung.*2 tem/);
+assert.match(shotInstruction('sections',1).detail,/vùng chung/);
+for (let i=0; i<5; i++) {
+  assert.match(shotInstruction('sections',i).detail,/Đủ tem$/);
+  for (const mode of ['standard','sections'] as const)
+    assert.doesNotMatch(shotInstruction(mode,i).detail,/\d+\s*tem/i);
+}
 assert.deepEqual([0,1,2,3,4].map(i=>shotInstruction('large',i).title),['Chính diện','Từ trái','Từ phải','Từ trên','Từ dưới']);
-assert.match(shotInstruction('standard',0).detail,/1 tem/);
+assert.equal(shotInstruction('standard',0).detail,'Chính diện, trọn bờ và đủ tem');
 assert.doesNotMatch(shotInstruction('sections',2).detail,/phải|trái/);
 const refOnly = {...capture,referenceOnly:true,framing:{whole:true,mode:'standard' as const,stamps:[]}};
 for(let i=0;i<5;i++) assert.ok(protocolProblem(photos.map((c,j)=>i===j?refOnly:c)));
@@ -70,12 +79,12 @@ assert.equal(protocolProblem(photos.map(c=>({...c,framing:{...frame,mode:'standa
 assert.ok(protocolProblem(photos.slice(1)));
 assert.ok(protocolProblem([...photos,capture]));
 for (const patch of [{imageSource:'gallery'},{gate:{profile:'gallery_static'}},{framing:undefined},
-  {framing:{...frame,mode:'standard'}},{framing:{...frame,whole:false}},
+  {framing:{...single,stamps:[]}},{framing:{...frame,whole:false}},
   {framing:{...frame,stamps:[q1]}},{framing:{...frame,stamps:[q1,q1]}}]) {
   for(let i=0;i<5;i++) assert.ok(protocolProblem(photos.map((c,j)=>i===j?{...c,...patch} as CaptureMetadata:c)));
 }
 assert.ok(framingProblem({...frame,stamps:[q1,[[.15,.15],[.25,.15],[.25,.25],[.15,.25]]]},1000,1000));
-const stamp=buildStampCalibration({imageId:'i',corners:q1,size:FIXED_STAMP,imageWidth:1000,imageHeight:1000,by:'d',at:'t'});
+const stamp=buildStampCalibration({imageId:'i',corners:q1,size:FIXED_STAMP,imageWidth:1000,imageHeight:1000,by:'test-doctor',at:'t'});
 const outline: Quad=[[.25,.25],[.55,.25],[.55,.65],[.25,.65]];
 assert.deepEqual(otherAreas([q1,q2],outline,1000,1000),[27,27]);
 assert.ok(Math.abs(segmentCmByStamp(diameter(outline,stamp),stamp)!-7.5)<1e-6);
@@ -93,7 +102,7 @@ for (const invalid of [{...im,status:'excluded' as const},{...im,stampEstimate:u
   assert.equal(confirmedArea(invalid).value,null);
   assert.equal(timelineArea(invalid),null);
 }
-const manual=recordReference(im,23,'Đo độc lập','a.jpg','d','t');
+const manual=recordReference(im,23,'Đo độc lập','a.jpg','test-doctor','t');
 assert.equal(confirmedArea(manual).value,23);
 assert.equal(manual.stampEstimate?.areaCm2,27);
 assert.equal(manual.capture?.manualReference.areaCm2,23);
@@ -112,16 +121,17 @@ for (const [term,code] of [['dtđ','diabetic_foot_ulcer'],['ĐTĐ','diabetic_foo
 }
 assert.equal(searchCauses('got trai').length,0);
 assert.equal(searchCauses('bong').length,3);
-const savedCauses = searchCauses('bong').map(({group,subtype},i)=>({group,subtype,by:'d',at:'2026-01-0'+(i+1)}));
-const ranked = frequentCauses([...savedCauses,savedCauses[0],{...savedCauses[1],by:'other'}],'d');
+const savedCauses = searchCauses('bong').map(({group,subtype},i)=>({group,subtype,by:'test-doctor',at:'2026-01-0'+(i+1)}));
+const ranked = frequentCauses([...savedCauses,savedCauses[0],{...savedCauses[1],by:'other'}],'test-doctor');
 assert.deepEqual(ranked.map(x=>x.subtype),['thermal_burn','electrical_burn','chemical_burn']);
 assert.deepEqual(frequentCauses(savedCauses,'other'),[]);
-assert.equal(frequentCauses(searchCauses('').map(o=>({...o,by:'d',at:'2026-12-01'})),'d').length,4);
+assert.equal(frequentCauses(searchCauses('').map(o=>({...o,by:'test-doctor',at:'2026-12-01'})),'test-doctor').length,4);
+// Dữ liệu giả lập để kiểm tra thứ tự gợi ý và mốc thời gian.
 const locs = ['heel','ankle','toe','foot','sole','heel'].map((site,i)=>({
-  patientId:'p',locationCode:{region:'lower_limb',site,side:'left'},startDate:'2026-01-0'+(i+1),
+  patientId:'test-patient',locationCode:{region:'lower_limb',site,side:'left'},startDate:'2026-01-0'+(i+1),
 }));
-const managed = {patients:[{id:'p',doctorId:'d'}],wounds:[...locs,{...locs[1],locationBy:'other'}]} as AppData;
-assert.deepEqual(frequentSites(managed,'d').map(v=>v.site),['heel','sole','foot','toe']);
+const managed = {patients:[{id:'test-patient',doctorId:'test-doctor'}],wounds:[...locs,{...locs[1],locationBy:'other'}]} as AppData;
+assert.deepEqual(frequentSites(managed,'test-doctor').map(v=>v.site),['heel','sole','foot','toe']);
 assert.deepEqual(frequentSites(managed,'other'),[]);
 const today='2026-12-22';
 assert.ok(parseOnset('29/02/2026',today).error);
@@ -138,13 +148,13 @@ assert.equal(onsetBefore('2024-03-31',1,'tháng'),'29/02/2024');
 assert.equal(onsetBefore('2026-01-01',2,'tuần'),'18/12/2025');
 const cause={group:'unknown_cause',subtype:null,confirmation:'insufficient'} as const;
 assert.ok(causeProblem({...cause,confirmation:'confirmed'}));
-const actor={id:'d',role:'doctor',locked:false} as Account;
-const d={patients:[{id:'p',doctorId:'d'}],wounds:[{id:'w',patientId:'p',onsetDate:'2026-10'}]} as AppData;
-const update=(onset:string|null)=>applyWoundCause(d,'w',cause,{actor,now:today,onset});
+const actor={id:'test-doctor',role:'doctor',locked:false} as Account;
+const d={patients:[{id:'test-patient',doctorId:'test-doctor'}],wounds:[{id:'test-wound',patientId:'test-patient',onsetDate:'2026-10'}]} as AppData;
+const update=(onset:string|null)=>applyWoundCause(d,'test-wound',cause,{actor,now:today,onset});
 assert.equal(update('2026-11').wounds[0].onsetHistory?.[0].before,'2026-10');
 assert.equal(update(null).wounds[0].onsetDate,undefined);
 assert.throws(()=>update('2026-02-30'));
-const person={demographics:[{date:today,age:43,sex:'Nữ' as const,by:'d'}]};
+const person={demographics:[{date:today,age:43,sex:'Nữ' as const,by:'test-doctor'}]};
 assert.equal(ageGroup(person,'2026-12-21'),null);
 assert.equal(ageGroup(person,today),'40-49');
 console.log('PASS bộ 5 ảnh, nhiều tem, đối chiếu AB, nguồn số đo, vị trí, thời điểm và nhóm tuổi');

@@ -296,7 +296,7 @@ export const lessons = {
     quick: [
       `Dán tem ${FIXED_STAMP_LABEL} theo hướng dẫn của khoa.`,
       'Chọn chụp toàn vết nếu lấy đủ bờ trong một ảnh. Nếu không, chọn chụp từng phần.',
-      'Vết nhỏ dùng đúng 1 tem cho cả 5 góc chụp toàn vết. Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh.',
+      'Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh.',
     ],
     purpose: 'Ghi đủ vết thương bằng 5 góc nhìn hoặc 5 phần có vùng chồng lấn.',
     steps: [
@@ -342,7 +342,7 @@ export const lessons = {
     ],
     purpose: 'Giúp ứng dụng tìm tem khi chưa nhận diện đủ.',
     steps: [
-      'Ảnh toàn vết cần đúng 1 tem. Mỗi phần cần ít nhất 2 tem riêng biệt.',
+      'Ảnh toàn vết cần ít nhất 1 tem. Mỗi phần cần ít nhất 2 tem riêng biệt.',
       'Giữ rõ cả chín ô màu. Nếu tem bị che hoặc lóa, chọn “Chụp lại”.',
     ],
     result: 'Ứng dụng tự thêm ảnh vào nháp khi đã nhận diện đủ tem.',
@@ -360,7 +360,7 @@ export const lessons = {
       'Kiểm tra khung có bao trọn tem và viền trắng.',
       'Khi chụp từng phần, kiểm tra mỗi khung ứng với một tem khác nhau.',
     ],
-    result: 'Ảnh toàn vết dùng 1 tem để quy đổi. Khi chụp từng phần, trả lời câu hỏi về số đo độc lập ngay trong phiếu.',
+    result: 'Ảnh toàn vết dùng tem chính để quy đổi và các tem khác để đối chiếu. Khi chụp từng phần, trả lời câu hỏi về số đo độc lập ngay trong phiếu.',
     note: 'Nếu tem bị khuất, sai cỡ hoặc lóa, chụp lại.',
   },
   head: {
@@ -421,7 +421,7 @@ export const lessons = {
     ],
     purpose: 'Phân biệt ước tính theo tem với số đo thủ công.',
     steps: [
-      'Với hồ sơ cũ có hai tem, xem diện tích theo tem 2 và độ lệch so với tem 1.',
+      'Nếu có nhiều tem, xem kết quả từng tem và độ lệch so với tem chính.',
       'Chọn “Chỉnh sửa” rồi “Kiểm tra chiều dài” để xem đoạn AB. Kéo A hoặc B chỉ thay đổi khoảng cách đối chiếu theo cm.',
       'Nếu không đo được, ghi lý do và chọn “Tiếp tục không có số đo”. Diện tích sẽ để trống.',
       'Kiểm tra lại tem hoặc sửa đường viền nếu cần. Muốn dùng số đo độc lập, chọn “Ghi số đo thủ công” và nhập phương pháp đo.',
