@@ -3,7 +3,7 @@ import type { Point, Segment } from '../photoMarks';
 // @ts-ignore TS5097: Node
 import { orderCorners, buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
 
-export const ANGLES = ['Chính diện', 'Góc 2', 'Góc 3', 'Góc 4', 'Góc 5'] as const;
+export const ANGLES = ['Chính diện', 'Từ trái', 'Từ phải', 'Từ trên', 'Từ dưới'] as const;
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
 export function shotInstruction(mode: Framing['mode'], index: number) {

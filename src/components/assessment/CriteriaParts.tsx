@@ -141,6 +141,9 @@ export function Options({ items, value, onPick, multi, testID, columns }: { item
 /** Ô chọn dạng danh sách thả: hiện giá trị đang chọn, chạm mở bảng chọn dưới đáy màn. */
 export function SelectField({ label, items, value, onPick, testID, placeholder = 'Chọn', error }: { label: string; items: { code: string; label: string }[]; value: string | null; onPick: (code: string) => void; testID: string; placeholder?: string; error?: boolean }) {
   const [open, setOpen] = useState(false);
+  if (items.length > 0 && items.length <= 4) return <View accessibilityLabel={label} style={error ? {borderWidth:2,borderColor:C.red,borderRadius:radius.s} : undefined}>
+    <Options testID={testID} columns={2} items={items} value={value} onPick={onPick} />
+  </View>;
   const shown = items.find((o) => o.code === value)?.label ?? null;
   return <>
     <Pressable testID={`${testID}-mo-bang`} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? 'chưa chọn'}. Chạm để chọn`} onPress={() => setOpen(true)}
@@ -273,7 +276,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
           onPick={(k) => pick(k === 'yes')} />
         <Pressable testID={`tc-${c.id}-unable`} accessibilityRole="checkbox" accessibilityState={{ checked: status === 'unable' }}
           accessibilityLabel={`${c.name}, ${STATUS_LABEL.unable}`} onPress={() => onChange(status === 'unable' ? null : { status: 'unable', value: null })}
-          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name={status === 'unable' ? 'checkbox' : 'square-outline'} size={20} color={status === 'unable' ? C.primary : C.textSoft} />
           <Text style={{ flex: 1, color: status === 'unable' ? C.primary : C.textBody, fontSize: T.small }}>{STATUS_LABEL.unable}</Text>
         </Pressable>

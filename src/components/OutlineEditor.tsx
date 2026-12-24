@@ -45,7 +45,8 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const [minWarn, setMinWarn] = useState(false);
   const source = 'photoSource' in image ? image.photoSource : image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
-  const handle = 36;
+  const handle = 48;
+  const [dragging, setDragging] = useState<Point | null>(null);
   const selected = selection !== null && selection < value.length ? selection : null;
   const [detail, setDetail] = useState(false);
   const [focus, setFocus] = useState<Point>([0.5,0.5]);
@@ -79,8 +80,8 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     if (points.length < 3) { setWarning('Cần ít nhất 3 điểm để khép viền.'); return; }
     onReplace?.(points); setDetail(false); reset();
   };
-  const cursor = mode === 'free' && !warning ? draft.at(-1) : null;
-  const lens = Math.max(60,Math.min(112, size.w / zoom * .34));
+  const cursor = mode === 'free' && !warning ? draft.at(-1) : dragging;
+  const lens = Math.min(132, size.w * .42, size.h * .48);
   const boundary = region ? 'bờ mô' : 'mép vết thương';
   const gesture = correction ?? mode ?? (value.length ? region ? 'tissue' : 'drag' : undefined);
   const hint = mode === 'points' ? draft.length >= 3 ? 'Chạm thêm điểm hoặc chọn “Khép viền”.' : `Chạm lần lượt theo ${boundary}` : mode === 'free'
@@ -156,15 +157,15 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
         {!readOnly && (!onMode || detail) && !mode && !correction && size.w > 0 && value.map((p, i) => (
           <DragHandle label={region ? `${region.label}, điểm ${i + 1}` : undefined} key={i} index={i} point={p} size={size} handle={handle} selected={selected === i}
             onSelect={() => { setSelected(i); setMinWarn(false); }}
-            onDragStart={onEditStart} onMove={(np) => { onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
+            onDragStart={onEditStart} onDragEnd={()=>setDragging(null)} onMove={(np) => { setDragging(np); onChange?.(value.map((q, j) => (j === i ? np : q))); }} />
         ))}
       </View></MarkingFrame>
       {cursor && size.w>0 && <View testID="kinh-lup" pointerEvents="none" style={{position:'absolute',top:6,
         ...(cursor[0]<focus[0]?{right:6}:{left:6}),width:lens,height:lens,borderRadius:lens/2,overflow:'hidden',borderWidth:2,borderColor:C.text,backgroundColor:k.bg}}>
         <Image source={source} contentFit="fill" style={{position:'absolute',width:size.w*2,height:size.h*2,left:lens/2-2-cursor[0]*size.w*2,top:lens/2-2-cursor[1]*size.h*2}}/>
         <Svg width={lens-4} height={lens-4} style={{position:'absolute',left:0,top:0}}>
-          <Polyline points={draft.slice(-48).map(([x,y])=>`${lens/2-2+(x-cursor[0])*size.w*2},${lens/2-2+(y-cursor[1])*size.h*2}`).join(' ')} stroke={k.outline} strokeWidth={3} fill="none"/>
-          <Circle cx={lens/2-2} cy={lens/2-2} r={5} stroke={C.text} fill={k.outline}/>
+          <Polyline points={(dragging ? [...value, ...value.slice(0,1)] : draft.slice(-48)).map(([x,y])=>`${lens/2-2+(x-cursor[0])*size.w*2},${lens/2-2+(y-cursor[1])*size.h*2}`).join(' ')} stroke={k.outline} strokeWidth={3} fill="none"/>
+          <Circle cx={lens/2-2} cy={lens/2-2} r={6} stroke={C.text} strokeWidth={2} fill="none"/>
         </Svg>
       </View>}
       </View>
@@ -223,8 +224,8 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
 }
 
 /** Điểm kéo của đường viền. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
-export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, label, color = LIGHT.primary }: {
-  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
+export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, onDragEnd, label, color = LIGHT.primary }: {
+  index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragEnd?: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {
   // Dùng trực tiếp hệ responder của View: ghi vị trí lúc chạm, cộng độ dời theo kích thước khung.
   const start = useRef<{ pt: Point; x: number; y: number; moved?: boolean } | null>(null);
@@ -240,7 +241,8 @@ export function DragHandle({ index, point, size, handle, selected, onSelect, onM
         if (!st.moved) { st.moved = true; onDragStart?.(); }
         onMove([clamp01(st.pt[0] + (e.nativeEvent.pageX - st.x) / size.w), clamp01(st.pt[1] + (e.nativeEvent.pageY - st.y) / size.h)]);
       }}
-      onResponderRelease={() => { start.current = null; }}
+      onResponderRelease={() => { start.current = null; onDragEnd?.(); }}
+      onResponderTerminate={() => { start.current = null; onDragEnd?.(); }}
       style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
       {selected ? <View style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: LIGHT.amber, backgroundColor: LIGHT.onPrimary + '33' }} /> : null}
       <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: 11, backgroundColor: selected ? LIGHT.amber : color, borderWidth: 2, borderColor: LIGHT.onPrimary }} />

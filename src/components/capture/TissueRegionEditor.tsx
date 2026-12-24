@@ -1,8 +1,9 @@
+import { tissueComposition } from '@/lib/criteriaAssessment';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { Image } from 'expo-image';
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { useMemo, useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
@@ -39,6 +40,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   control?: Ref<TissueEditorControl>;
   initial?: TissueRegion | null;
 }) {
+  const composition = useMemo(() => !readOnly && outline ? tissueComposition(outline, saved) : null, [readOnly, outline, saved]);
   const ratio = width && height ? width / height : 4 / 3;
   const C = useInk();
   const onStage = useSurface() === 'stage';
@@ -203,6 +205,11 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
 
   return <View style={{ gap: compact ? 8 : 16 }}>
     {frame}
+    {composition && <View testID="phan-bo-mo" accessibilityLiveRegion="polite">
+      <Text style={{color:C.text,fontWeight:'700',fontSize:T.small}}>Chưa phân loại · {String(Math.round((100-composition.coverage)*10)/10).replace('.',',')}%</Text>
+      {!!saved.length && <Text style={{color:C.textSoft,fontSize:T.small}}>Tạm tính · {REGION_TISSUES.filter(t=>composition.pct[t.code]!=null).map(t=>t.label+' '+String(composition.pct[t.code]).replace('.',',')+'%').join(' · ')}</Text>}
+      {composition.overlap>0 && <Text style={{color:C.amber}}>Các vùng mô chồng nhau. Kiểm tra lại tỷ lệ.</Text>}
+    </View>}
     {phase === 'done' && !onStage ? <Act testID="them-vung-khac" icon="add" label="Thêm vùng mô" onPress={() => setPicking(true)} wide /> : null}
     {phase === 'pick' || changing || (phase === 'done' && onStage) ? <View style={{ gap: 12 }}>
         <View style={{flexDirection:'row',alignItems:'center',gap:8}}>

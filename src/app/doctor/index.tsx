@@ -64,6 +64,10 @@ export default function DoctorHome() {
           <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>Quét mã bệnh nhân</Text>
         </Pressable>
       </View>
+      {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
+        onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
+        {!!tasks.faults.length && <HomeAlert text={`${tasks.faults.length} máy báo lỗi`} testID="may-bao-loi"
+          onPress={() => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
       {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
@@ -91,10 +95,6 @@ export default function DoctorHome() {
         ))}</ListCard>
       </View>}
       <View style={{ gap: space.s }}>
-      {tasks.reports.length > 0 && <HomeAlert testID="canh-bao-bao-cao" text={`${tasks.reports.length} báo cáo bất thường chưa xử lý`}
-        onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
-        {!!tasks.faults.length && <HomeAlert text={`${tasks.faults.length} máy báo lỗi`} testID="may-bao-loi"
-          onPress={() => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
         {recent.length > 0 && <>
           <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:space.s}}>
             <SectionTitle>Vừa cập nhật</SectionTitle>

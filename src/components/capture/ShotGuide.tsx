@@ -76,6 +76,17 @@ function Motion({ split, index }: { split: boolean; index: number }) {
   </Svg>;
 }
 
+// Nhìn từ trên xuống. Điện thoại ở phía cần dịch, tia ngắm luôn hướng về tâm.
+export function AngleCue({ index }: { index: number }) {
+  const [x,y] = [[36,24],[10,24],[62,24],[36,10],[36,38]][index] ?? [36,24];
+  return <Svg width={72} height={48} viewBox="0 0 72 48">
+    <Ellipse cx={36} cy={24} rx={11} ry={7} fill={ink.red}/>
+    <Path d={`M${x} ${y} L36 24`} stroke={ink.guide} strokeWidth={3}/>
+    <Rect x={x-6} y={y-9} width={12} height={18} rx={3} stroke={ink.text} fill={ink.surfaceHi}/>
+    <Circle cx={x} cy={y-4} r={2} fill={ink.guide}/>
+  </Svg>;
+}
+
 export function ShotGuide({ split, current }: { split: boolean; current?: number }) {
   const [open,setOpen] = useState(false);
   const [step,setStep] = useState(0);
@@ -85,7 +96,7 @@ export function ShotGuide({ split, current }: { split: boolean; current?: number
   const copy = { color:C.text, fontSize:T.body };
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={()=>{setStep(current ?? 0); setOpen(true);}}
-      style={{minHeight:44,minWidth:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs}}>
+      style={{minHeight:48,minWidth:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs}}>
       <Ionicons name="images-outline" color={ink.accent} size={22}/>
       <Text style={{color:ink.accent,fontSize:T.small,flexShrink:1}}>{preview?label:'Xem hình'}</Text>
     </Pressable>
@@ -93,7 +104,7 @@ export function ShotGuide({ split, current }: { split: boolean; current?: number
       <View style={{flexDirection:'row',justifyContent:'space-between',flexWrap:'wrap'}}>
         {[0,1,2,3,4].map(i=><Pressable key={i} accessibilityRole="button" accessibilityState={{selected:step===i}}
           accessibilityLabel={`Xem hướng dẫn ảnh ${i+1}`} onPress={()=>setStep(i)}
-          style={{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:step===i?C.primary:C.primarySoft}}>
+          style={{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center',backgroundColor:step===i?C.primary:C.primarySoft}}>
           <Text style={{color:step===i?ink.text:C.primary,fontWeight:'700'}}>{i+1}</Text>
         </Pressable>)}
       </View>

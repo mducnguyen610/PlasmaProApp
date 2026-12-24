@@ -19,8 +19,8 @@ import { stage, radius, space, T } from '@/theme';
 
 import { ChartIcon, Placement, ShotGuide } from './ShotGuide';
 
-export function PreparePhoto({ start, first }: { first: boolean; start: (mode: Framing['mode']) => void }) {
-  const [guide, setGuide] = useState(first);
+export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
+  const [guide, setGuide] = useState(false);
   return <>
     <ScrollView contentContainerStyle={{gap:space.m,paddingBottom:space.m}}>
       <SectionTitle>Chọn cách chụp 5 ảnh</SectionTitle>
@@ -55,7 +55,7 @@ export function PreparePhoto({ start, first }: { first: boolean; start: (mode: F
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
             {guide && <Placement split={split} index={0}/>}
-            <Muted>{split?'Không lấy trọn vết. Chụp 5 phần có vùng chung, mỗi ảnh rõ 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
+            <Muted>{split?'Vết quá dài. Chụp 5 phần có vùng chung, mỗi phần rõ 2 tem.':'Lấy trọn bờ và 1–2 tem. Chụp chính diện rồi thêm 4 góc.'}</Muted>
           </Pressable>
           <ShotGuide split={split}/>
         </View>;

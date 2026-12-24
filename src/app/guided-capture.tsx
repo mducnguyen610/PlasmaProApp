@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { BackHandler, Platform, Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { AppState, BackHandler, Platform, Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
@@ -206,7 +206,16 @@ export default function CaptureFlow() {
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight, fontScale } = useWindowDimensions();
   const shortFooter = screenWidth / fontScale < 370;
-  const [auto, setAuto] = useState(false);
+  const [auto, arm] = useState(false);
+  const [series, setSeries] = useState(false);
+  const setAuto = useCallback((enabled:boolean) => {
+    arm(enabled);
+    if (!enabled) setSeries(false);
+  }, []);
+  useFocusEffect(useCallback(() => {
+    const sub = AppState.addEventListener('change', state => { if (state !== 'active') setAuto(false); });
+    return () => { sub.remove(); setAuto(false); };
+  }, [setAuto]));
   const [draftMenu, setDraftMenu] = useState(false);
   const dark = true;
   const K = inkFor(dark ? 'stage' : 'light');
@@ -423,7 +432,7 @@ export default function CaptureFlow() {
       if (shotRef.current !== next) return;
       shotRef.current = savedDraft; setShotSet(savedDraft);
       setDraftSave('saved');
-    }).catch(() => { if (shotRef.current === next) setDraftSave('error'); });
+    }).catch(() => { if (shotRef.current === next) { setAuto(false); setDraftSave('error'); } });
   };
   // Lưu cả trạng thái đang chỉnh theo đúng mã ảnh. Không ghi đè phiếu khi đã chuyển sang đánh giá.
   useEffect(() => {
@@ -593,11 +602,13 @@ export default function CaptureFlow() {
     const target = retakeKey;
     if (!q.metrics) {
       setShotMsg({ text: 'Không kiểm tra được độ nét. Vui lòng chụp lại.', tone: 'warn' });
+      setAuto(false);
       void discardTempPhoto([shot.uri]);
       return;
     }
     if (q.sharpness === 'warn' || q.sharpness === 'fail') {
       setShotMsg({ text: target ? `Ảnh mới bị mờ nên chưa thay ${seqText(target)}. Chụp lại.` : 'Ảnh vừa chụp bị mờ nên không tính vào bộ. Chụp lại.', tone: 'warn' });
+      setAuto(false);
       void discardTempPhoto([shot.uri]);
       return;
     }
@@ -613,6 +624,7 @@ export default function CaptureFlow() {
       }}}, target);
       return;
     }
+    setAuto(false);
     setDetectedStamps(readings);
     setCandidate(cs);
   };
@@ -643,12 +655,14 @@ export default function CaptureFlow() {
       retakeReturn.current = false;
       if (!sections && target && target === measuredKey) setReturnToForm(false);
       if (n === SET_MAX) {
+        setAuto(false);
         // Ưu tiên ảnh chính diện. Thay ảnh phụ không làm đổi ảnh đo.
         const rep = batch.shots.find(x => x.key === batch.representativeKey) ??
           (target === cur.representativeKey && target ? cs : batch.shots[0]);
         measureRep(batch, rep);
       } else applySet(batch);
     } catch (e) {
+      setAuto(false);
       setShotMsg({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
     }
   };
@@ -1131,17 +1145,23 @@ export default function CaptureFlow() {
       if (q.warnings.length && ![q.lighting, q.reflection, q.sharpness, q.movement].some(flagged)) issues.push(q.warnings[0]);
       return issues.join(' · ');
     });
+    const flagged = warnings.flatMap((message,i)=>message ? [`Ảnh ${i+1} · ${message}`] : []);
     const urgent = shots.findIndex(shot=>shot.capture.referenceOnly ||
       [shot.capture.quality.sharpness,shot.capture.quality.lighting,shot.capture.quality.reflection,shot.capture.quality.movement].some(s=>s==='warn'||s==='fail'));
     const flaggedIndex=urgent>=0?urgent:warnings.findIndex(Boolean);
     const selectedShot=shots.find(s=>s.key===reviewPhoto) ?? shots[flaggedIndex] ?? browsing;
     const selectedIndex=shots.indexOf(selectedShot);
     return <EvaluationForm pending={{
+      photoWarnings: flagged,
       ready: !sections || coverageReady,
       reviewKey: JSON.stringify([coverage, coverKey]),
       missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn tình trạng độ phủ bộ ảnh.',
       reviewSet: retake => <View testID="kiem-chung-bo-anh" style={{gap:space.s}}>
         <SectionTitle>Kiểm chứng 5 ảnh</SectionTitle>
+        <Text style={{color:inkFor('light').text}}>Đã chụp {shots.length}/{SET_MAX} ảnh</Text>
+        <Text testID="chat-luong-bo" style={{fontWeight:'700',color:flagged.length?inkFor('light').amber:inkFor('light').text}}>
+          {flagged.length ? `Cần xem lại ${flagged.length} ảnh · `+warnings.flatMap((w,i)=>w?[i+1]:[]).join(', ') : 'Chưa có cảnh báo tự động. Kiểm tra từng ảnh.'}
+        </Text>
         {sections ? <CoverageReview initial={flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
@@ -1370,7 +1390,7 @@ export default function CaptureFlow() {
   const body = (() => {
     switch (combined ? 'verify' : name) {
       case 'capture':
-        if (preparing) return <PreparePhoto start={prepare} first={!data.images.some(im=>im.uploadedBy===me?.id && im.capture?.framing)} />;
+        if (preparing) return <PreparePhoto start={prepare} />;
         if (candidate && mode) return <StampRetry key={candidate.key} shot={candidate} mode={mode}
           position={position} initial={detectedStamps} retake={rejectCandidate}
           accept={framing => commitShot({ ...candidate, capture: { ...candidate.capture, framing,
@@ -1398,6 +1418,7 @@ export default function CaptureFlow() {
             </View>
           </View> : null}
           {!restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} auto={auto} setAuto={setAuto}
+            series={series} startSeries={!retakeKey && position<SET_MAX-1 ? ()=>{setSeries(true);arm(true);} : undefined}
             suspendAuto={draftMenu || !!pickedShot || !!resumeDraft || checking || busy || draftSave === 'saving' || draftSave === 'error'}
             feedback={!!error || shotMsg?.tone === 'warn' || !!photoHint} needTwo={sections} compact={setMode} adding={shots.length > 0 && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             primaryPhoto={!sections && (retakeKey ? retakeKey===measuredKey : position===0)}
@@ -1838,7 +1859,7 @@ export default function CaptureFlow() {
         {!!photoHint && <Text accessibilityLiveRegion="polite" style={{color:K.amber}}>{photoHint}</Text>}
         <View style={{flexDirection:'row',alignItems:'center',width:'100%'}}>
           <View style={{flex:1,alignItems:'center'}}>
-            {!shots.length && !retakeKey && !cameraActions?.needsPermission &&
+            {!auto && !shots.length && !retakeKey && !cameraActions?.needsPermission &&
               <Pressable accessibilityRole="button" accessibilityLabel={switchLabel} disabled={pending}
                 onPress={() => { setAuto(false); switchScope(); }} style={{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'}}>
                 <Ionicons name="swap-horizontal" size={22} color={K.primary}/>
@@ -1849,12 +1870,12 @@ export default function CaptureFlow() {
             {draftSave === 'saving' ? <Muted>Đang lưu…</Muted> : !cameraActions?.needsPermission && cameraActions?.shutter}
           </View>
           <View style={{flex:1, alignItems:'center'}}>
-            {cameraActions?.autoAvailable && <Pressable testID="tu-chup" accessibilityRole="button"
-              accessibilityLabel={auto ? 'Hủy tự chụp' : 'Tự chụp một ảnh sau 3 giây ổn định'}
-              disabled={pending} onPress={() => setAuto(!auto)}
+            {(auto || cameraActions?.autoAvailable) && <Pressable testID="tu-chup" accessibilityRole="button"
+              accessibilityLabel={auto ? (series?'Dừng cả bộ':'Hủy tự chụp') : 'Tự chụp một ảnh sau 3 giây ổn định'}
+              disabled={!auto && pending} onPress={() => setAuto(!auto)}
               style={{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'}}>
               <Ionicons name={auto?'close-circle-outline':'timer-outline'} size={22} color={auto?K.amber:K.primary}/>
-              <Text style={{fontSize:T.small,color:auto?K.amber:K.primary,textAlign:'center'}}>{auto?'Hủy tự chụp':'Tự chụp 3s'}</Text>
+              <Text style={{fontSize:T.small,color:auto?K.amber:K.primary,textAlign:'center'}}>{auto?(series?'Dừng cả bộ':'Hủy tự chụp'):'Tự chụp 3s'}</Text>
             </Pressable>}
           </View>
         </View>
