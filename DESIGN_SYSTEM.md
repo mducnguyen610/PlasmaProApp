@@ -59,7 +59,7 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yê
 
 Ghi góc chụp hoặc phần cần chụp dưới từng ô. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
 
-Cố định “Đo lại” và “Xác nhận diện tích” ở cuối bước đo toàn vết. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Cố định “Đo lại” và “Đã kiểm tra bờ và tem” ở cuối bước đo toàn vết. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 

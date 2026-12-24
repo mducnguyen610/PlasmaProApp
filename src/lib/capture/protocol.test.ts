@@ -64,7 +64,7 @@ for (let i=0; i<5; i++) {
     assert.doesNotMatch(shotInstruction(mode,i).detail,/\d+\s*tem/i);
 }
 assert.deepEqual([0,1,2,3,4].map(i=>shotInstruction('large',i).title),['Chính diện','Từ trái','Từ phải','Từ trên','Từ dưới']);
-assert.equal(shotInstruction('standard',0).detail,'Chính diện, trọn bờ và đủ tem');
+assert.equal(shotInstruction('standard',0).detail,'Lấy trọn bờ vết thương');
 assert.doesNotMatch(shotInstruction('sections',2).detail,/phải|trái/);
 const refOnly = {...capture,referenceOnly:true,framing:{whole:true,mode:'standard' as const,stamps:[]}};
 for(let i=0;i<5;i++) assert.ok(protocolProblem(photos.map((c,j)=>i===j?refOnly:c)));

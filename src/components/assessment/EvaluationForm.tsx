@@ -73,6 +73,7 @@ export interface PendingAssessment {
   ready: boolean;
   reviewKey: string;
   missingReview: string;
+  focusCoverageChoice: () => void;
   photoWarnings?: string[];
   warningPhotos?: {uri:string; message:string; select:()=>void}[];
   reviewSet: (retake: (key: string) => void, showWarnings: () => void, measureCoverage:(height:number)=>void) => ReactNode;
@@ -983,6 +984,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const count = problems.length + (missingReview ? 1 : 0);
   const focusCoverage = () => {
     setMissingSheet(false);
+    pending?.focusCoverageChoice();
     scrollRef.current?.scrollTo({ y: Math.max(0, (cardY.current.reviewSet ?? 0) - (cardY.current.coverageHeight ?? 0)), animated:true });
   };
   const review = () => {

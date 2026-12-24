@@ -101,10 +101,11 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await p.getByTestId('nut-chup-bo').click();
      await btn('Tìm tem trong ảnh').waitFor();
      assert.equal(await p.getByTestId('chon-vung-tem').count(),0);
+     await p.getByText('Đã chụp · Còn thiếu 1 tem',{exact:true}).waitFor();
      await shot('missingChoice');
      await click('Tìm tem trong ảnh');
      await p.getByTestId('chon-vung-tem').waitFor();
-     assert.match(await p.locator('body').innerText(),/Đã tìm thấy 1\/2 tem/);
+     assert.match(await p.locator('body').innerText(),/Đã nhận 1\/2 tem/);
      assert.equal(await p.getByTestId('o-anh-1').count(),0);
      await shot('retry');
      await click('Nhận diện lại');
@@ -158,7 +159,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        if (/Có thể trùng/.test(reason)) {
          await p.getByTestId('mui-ten-dich').waitFor();
        } else {
-         assert.match(action, /Nhiều vùng/.test(reason) ? /Căn theo một chi tiết rõ/ : /Lấy lại một phần ảnh trước/);
+         assert.match(action, /Nhiều vùng/.test(reason) ? /Căn một chi tiết trùng với dải mờ/ : /Dịch máy sang trái đến khi khớp dải mờ/);
          assert.equal(await p.getByTestId('mui-ten-dich').count(), 0);
        }
        await shot('ghost');
@@ -217,7 +218,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        await click('Tìm tem trong ảnh');
        const spot=p.getByTestId('chon-vung-tem');
        await spot.waitFor();
-       assert.match(await p.locator('body').innerText(),/Đã tìm thấy 1\/2 tem/);
+       assert.match(await p.locator('body').innerText(),/Đã nhận 1\/2 tem/);
        for (const direction of [1,-1]) {
          await click('Phóng 2 lần');
          const r=await spot.boundingBox();
@@ -268,7 +269,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.equal(await btn('Về phiếu đánh giá').count(),0);
      assert.equal(await btn('Chỉnh vùng mô').count(),0);
      await shot('partial');
-     assert.equal(await btn('Xác nhận diện tích').count(),0);
+     assert.equal(await btn('Đã kiểm tra bờ và tem').count(),0);
      assert.equal(await p.getByPlaceholder('Ví dụ 5,5').count(),0);
      if(process.env.MANUAL) {
        await p.getByRole('radio',{name:'Có số đo',exact:true}).click();
@@ -321,7 +322,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await shot('calibration');
      await p.getByText('Xem chi tiết hiệu chuẩn',{exact:true}).last().click();
    }
-   if(process.env.DIRECT) await click('Xác nhận diện tích');
+   if(process.env.DIRECT) await click('Đã kiểm tra bờ và tem');
    else {
    await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await info(); await shot('area');
    assert.match(await p.locator('body').innerText(),/AB =/);
@@ -348,7 +349,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await p.getByPlaceholder('Ví dụ 5,5').fill('12,5');
      await p.getByText('Phần mềm đo trên ảnh',{exact:true}).last().click();
      await click('Lưu số đo');
-   } else await click('Xác nhận diện tích');
+   } else await click('Đã kiểm tra bờ và tem');
    }
    assert.equal(await btn('Bỏ qua gán vùng mô').count(),0);
    if(process.env.NO_TISSUE){
@@ -425,7 +426,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      if(await btn('Tiếp').count()) await click('Tiếp');
      await p.getByTestId('so-buoc').waitFor();
      await p.waitForTimeout(1000);
-     await click('Quay lại'); await click(sections?'Về phiếu đánh giá':'Xác nhận diện tích');
+     await click('Quay lại'); await click(sections?'Về phiếu đánh giá':'Đã kiểm tra bờ và tem');
      assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
    }
    if(process.env.BACK) {
@@ -500,7 +501,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        if (!await p.getByTestId('ve-vien-moi').count()) await click('Khoanh thủ công');
        await draw(.21); await click('Lưu đường viền');
      }
-     await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await click('Xác nhận diện tích');
+     await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await click('Đã kiểm tra bờ và tem');
      await p.getByTestId('so-buoc').waitFor();
      if (process.env.NEW) {
        assert.match(await p.getByTestId('tom-tat-khoi-phat').innerText(),/29.02.2024/);
@@ -524,11 +525,12 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    if(sections) {
      assert.ok(await btn('Lưu ảnh và phiếu').isDisabled());
      assert.equal(await p.getByTestId('du-tieu-chi').count(),0);
-     await click('Chọn tình trạng độ phủ bộ ảnh.');
+     await click('Chọn độ phủ để lưu');
      await p.waitForTimeout(250);
      const sectionTop=await p.getByTestId('tong-quan-do-phu').boundingBox();
      const headerBottom=await p.getByTestId('khung-tieu-de').last().boundingBox();
      assert.ok(sectionTop.y>=headerBottom.y+headerBottom.height-1 && sectionTop.y < headerBottom.y+headerBottom.height+55,JSON.stringify({sectionTop,headerBottom}));
+     assert.ok(await p.getByRole('radio',{name:'Đã phủ đủ'}).evaluate(el=>el===document.activeElement));
      await shot('coverage');
      await checkCoverage();
      if(process.env.PARTIAL) await shot('reason');

@@ -11,7 +11,7 @@ import { readColorStamps } from '@/lib/capture/readStamp';
 import { fitSamples } from '@/lib/capture/stampColor';
 
 import type { CaptureShot } from '@/lib/types';
-import { distinct, quickFrame } from '@/lib/capture/protocol';
+import { distinct, quickFrame, requiredStamps } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
 import type { Point } from '@/lib/photoMarks';
 import { type Quad } from '@/lib/stampCalibration';
@@ -87,7 +87,8 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
     finally { lock.current=false; if(active.current) setReading(false); }
   };
   return <ScrollView contentContainerStyle={{gap:space.s,paddingBottom:space.m}}>
-    <SectionTitle>{`Ảnh ${position+1}/5 · ${known.length?'Đã tìm thấy 1/2 tem':'Chưa nhận diện đủ tem'}`}</SectionTitle>
+    <SectionTitle>{`Đã chụp · Còn thiếu ${requiredStamps(mode)-known.length} tem`}</SectionTitle>
+    <Muted>{`Ảnh ${position+1}/5 · Đã nhận ${known.length}/${requiredStamps(mode)} tem`}</Muted>
     {!searching ? <>
       <Muted>Nếu tem nằm ngoài ảnh, hãy chụp lại. Nếu đã thấy đủ tem, chọn tìm tem trong ảnh.</Muted>
       <StampView uri={uri} ratio={width/height} quads={known.map(r=>r.corners)} compact/>

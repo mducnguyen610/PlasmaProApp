@@ -16,7 +16,7 @@ import { Image } from 'expo-image';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AppState, BackHandler, Platform, Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, Image as RNImage, Modal, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
@@ -358,6 +358,7 @@ export default function CaptureFlow() {
   const [returnToForm, setReturnToForm] = useState(false);
   const [noMeasure, setNoMeasure] = useState(false);
   const [coverKey, setCoverKey] = useState(shotSet?.coverKey);
+  const coverageChoice = useRef<React.ComponentRef<typeof View>>(null);
   const [coverage, setCoverage] = useState<Coverage | undefined>(() => shotSet ? matchingCoverage(shotSet) : undefined);
   const [photoHint, setPhotoHint] = useState('');
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
@@ -692,9 +693,9 @@ export default function CaptureFlow() {
       const quality = cs.capture.quality;
       setPhotoHint(quality.lighting==='warn'||quality.reflection==='warn' ? 'Kiểm tra ánh sáng và vùng lóa.' :
         neighbor && similarPreview(cs.previewGrid,neighbor.previewGrid) ?
-          (sections ? 'Ảnh vừa chụp gần trùng. Kiểm tra phần mới.' : 'Ảnh gần trùng. Thử góc khác.') :
+          (sections ? `Phần ${next.shots.indexOf(neighbor)+2} vừa chụp gần trùng phần trước.` : 'Ảnh gần trùng. Thử góc khác.') :
         !sections && neighbor && sameView(next.shots[0].capture.framing,cs.capture.framing) ? 'Góc gần giống ảnh 1. Nghiêng máy thêm.' :
-        sections && checkOverlap(neighbor?.previewGrid,cs.previewGrid) ? 'Khó thấy vùng chung. Kiểm tra ảnh trước.' : '');
+        sections && checkOverlap(neighbor?.previewGrid,cs.previewGrid) ? 'Ảnh vừa chụp khó thấy vùng chung.' : '');
       setCandidate(null); setRetakeKey(null);
       const batch = {...next, scanEdge:sections?edge:undefined, checkedPairs: undefined, coveredIds: undefined};
       // Phiếu từng phần đánh giá toàn vết. Khi thay phần đầu, chỉ đổi ảnh tham chiếu và tem.
@@ -908,7 +909,7 @@ export default function CaptureFlow() {
     }
     if (n === 'verify') {
       if (!measuring) return {};
-      if (currentFrame && !approved && !areaText.trim() && !unavailableReason.trim()) return { verify: 'Xác nhận diện tích hoặc đo lại.' };
+      if (currentFrame && !approved && !areaText.trim() && !unavailableReason.trim()) return { verify: 'Kiểm tra bờ và tem hoặc đo lại.' };
       const a = parsedArea();
       if (!a.ok) return { verify: a.error };
       const e = verificationProblem({ status: verify as VerificationStatus, referenceAreaCm2: a.value, referenceMethod: a.value === null ? null : method || null }, detected ? ({ wound: {} } as CaptureMetadata) : undefined);
@@ -1209,7 +1210,13 @@ export default function CaptureFlow() {
       }]:[]),
       ready: !sections || coverageReady,
       reviewKey: JSON.stringify([coverage, coverKey]),
-      missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn tình trạng độ phủ bộ ảnh.',
+      focusCoverageChoice: () => {
+        const choice = coverageChoice.current;
+        if (!choice) return;
+        if (Platform.OS === 'web') choice.focus();
+        else AccessibilityInfo.sendAccessibilityEvent(choice, 'focus');
+      },
+      missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn độ phủ để lưu',
       reviewSet: (retake,showWarnings,measureCoverage) => <View testID="kiem-chung-bo-anh" style={{gap:space.s}}>
         <SectionTitle>{sections?'1. Chất lượng ảnh':'Chất lượng ảnh'}</SectionTitle>
         <View style={{gap:space.xs}}>
@@ -1218,7 +1225,7 @@ export default function CaptureFlow() {
           </Text>
           {!!flagged.length && <Button variant="secondary" label={'Kiểm tra '+flagged.length+' ảnh'} icon="images-outline" onPress={showWarnings}/>}
         </View>
-        {sections ? <CoverageReview measureCoverage={measureCoverage} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
+        {sections ? <CoverageReview choiceRef={coverageChoice} measureCoverage={measureCoverage} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
           <View style={{height:Math.min(224,screenHeight*0.27)}}>
@@ -1914,7 +1921,7 @@ export default function CaptureFlow() {
     {error ? <Text accessibilityRole="alert" style={{color:K.red}}>{error}</Text> : null}
     <BottomActionBar>
       <Button label="Chỉnh sửa" variant="secondary" onPress={()=>setEditArea(true)}/>
-      <Button label="Xác nhận diện tích"  disabled={busy || analyzing || !!(suggested && targetProblem) || showUnable || !!unavailableReason.trim() || !stampEst?.areaCm2 || invalidComparison}
+      <Button label="Đã kiểm tra bờ và tem"  disabled={busy || analyzing || !!(suggested && targetProblem) || showUnable || !!unavailableReason.trim() || !stampEst?.areaCm2 || invalidComparison}
         onPress={()=>{keepSuggestion();setUnavailableReason('');approve(true);setError('');setErrors({});showRemeasure(false);goNext('verify');}}/>
     </BottomActionBar>
   </View> : setMode && name === 'capture' ? <View style={{ gap: 8 }}>
