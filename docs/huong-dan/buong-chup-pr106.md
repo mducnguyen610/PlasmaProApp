@@ -1,6 +1,6 @@
 # Hướng dẫn tại buồng chụp 5 ảnh
 
-## Quy trình V5
+## Quy trình V5.1
 
 1. Hoàn thành năm bài mô phỏng trên thiết bị ở lần dùng đầu tiên của mỗi bác sĩ. Không ghi ảnh trong bài tập. Nhấn dấu hỏi để học lại. Khi quay về, máy chờ bác sĩ chủ động tiếp tục.
 2. Kiểm tra mã bệnh nhân và vị trí. Chọn chụp toàn vết hay từng phần theo khả năng lấy trọn bờ trong một khung.
@@ -12,8 +12,11 @@
 - **Toàn vết.** Vết nhỏ cần ít nhất 1 tem ngoài bờ trong mỗi ảnh. Giữ các tem cố định. Dùng tem chính để quy đổi diện tích và các tem còn lại để đối chiếu. Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
 - **Từng phần.** Bắt đầu ở một đầu vết thương. Từ phần thứ hai, dải sát cạnh hiển thị một phần ảnh trước. Dịch máy theo hướng mũi tên. Căn một chi tiết chung rồi kiểm tra phần mới và hai tem. Kết thúc ở bờ cuối. Nếu sai hướng, chọn **Tạm dừng**, **Đổi hướng**, chọn hướng mới rồi nhấn **Tự chụp**.
 - **Đối chiếu.** Chọn hướng ngay sau khi chọn chụp từng phần. Dải ảnh mờ nằm ở cạnh đối diện. Sơ đồ nhỏ bên dưới là hướng dẫn theo thứ tự chụp. Kiểm tra lại độ phủ thực tế khi xem bộ ảnh.
-- **Vòng ngắm.** Vòng xanh đầy cho biết khung hình ít thay đổi. Kiểm tra góc, độ nét, vị trí tem và vùng chung. Với camera thường ở góc bổ sung, chọn **Xác nhận góc chụp** để cho phép tự chụp.
-- **Tem.** Đường bao xanh lam là vị trí dò được trên ảnh xem trước. Màu vàng nhắc kiểm tra tem sát mép, biến dạng hoặc có ô màu bất thường. Nếu thiếu tín hiệu, kiểm tra trực tiếp từng tem. Việc nhận diện trên ảnh gốc vẫn diễn ra sau khi chụp.
+- **Vòng ngắm.** Dùng vòng tròn giữa ảnh để căn tâm. Vòng quanh nút chụp thể hiện tiến độ đếm ngược. Kiểm tra góc, độ nét, vị trí tem và vùng chung. Với camera thường ở góc bổ sung, chọn **Xác nhận góc chụp** để cho phép tự chụp.
+- **Tem.** Đường bao xanh lam là vị trí dò được trên ảnh xem trước. Màu vàng nhắc kiểm tra tem sát mép, biến dạng hoặc có ô màu bất thường. Nếu thiếu tín hiệu, kiểm tra trực tiếp từng tem. Việc nhận diện trên ảnh gốc vẫn diễn ra sau khi chụp. Nếu tem ngoài ảnh, chọn **Chụp lại**. Nếu tem có trong ảnh, chọn **Tìm tem trong ảnh**, căn trọn tem trong khung vàng rồi chọn **Nhận diện lại**.
+- **Diện tích.** Tem 1 là tem chính. Đối chiếu đường viền và vị trí các tem đã đánh số. Mở **Xem chi tiết hiệu chuẩn** để xem từng kết quả và độ lệch. Các số đo theo tem là ước tính chưa kiểm chứng.
+- **Kiểm chứng.** Xem chất lượng của 5 ảnh. Nếu có cảnh báo, mở danh sách và chọn ảnh cần kiểm tra. Với ảnh từng phần, đối chiếu các cặp liền kề, kiểm tra hai đầu vết thương rồi xác nhận độ phủ. Chụp lại nếu cần hoặc ghi lý do khi chưa phủ hết.
+- **Sau lưu.** Bác sĩ có thể xem tóm tắt diễn biến hoặc chụp vết khác. Khi đủ điều kiện, liên kết góp ý nằm ở cuối phiếu.
 
 ## Đối chiếu bốn dự án
 

@@ -38,7 +38,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
             <Placement small={small} split={split} index={split?1:0}/>
-            <Muted>{split?'Không. Chụp 5 phần, mỗi ảnh ít nhất 2 tem.':'Có. Giữ trọn bờ và ít nhất 1 tem ở mỗi góc.'}</Muted>
+            <Muted>{split?'Không. Chụp 5 phần có vùng chung. Mỗi ảnh ít nhất 2 tem.':'Có. Chụp 5 góc. Mỗi ảnh trọn bờ và ít nhất 1 tem.'}</Muted>
           </Pressable>
 
         </View>;
@@ -56,6 +56,7 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
 }) {
   const {uri,width,height} = shot;
   const [known,keep] = useState(() => mode==='sections' && initial.length===1 ? initial : []);
+  const [searching,findManually] = useState(false);
   const [reading,setReading] = useState(false);
   const [error,setError] = useState('');
   const active = useRef(true);
@@ -87,6 +88,12 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
   };
   return <ScrollView contentContainerStyle={{gap:space.s,paddingBottom:space.m}}>
     <SectionTitle>{`Ảnh ${position+1}/5 · ${known.length?'Đã tìm thấy 1/2 tem':'Chưa nhận diện đủ tem'}`}</SectionTitle>
+    {!searching ? <>
+      <Muted>Nếu tem nằm ngoài ảnh, hãy chụp lại. Nếu đã thấy đủ tem, chọn tìm tem trong ảnh.</Muted>
+      <StampView uri={uri} ratio={width/height} quads={known.map(r=>r.corners)} compact/>
+      <Button label="Chụp lại" onPress={retake}/>
+      <Button label="Tìm tem trong ảnh" variant="secondary" onPress={()=>findManually(true)}/>
+    </> : <>
     <Muted>{known.length?'Đưa tem còn lại vào khung.':'Đưa trọn một tem vào khung.'} Phóng ảnh rồi chạm vào tâm tem hoặc kéo ảnh.</Muted>
     <View style={{width:side,height:side+48,alignSelf:'center'}} pointerEvents={reading?'none':'auto'}>
       <ZoomSurface key={side} selectionRef={selection} testID="chon-vung-tem" controls>
@@ -104,6 +111,7 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
     {!!error && <Text accessibilityRole="alert" style={{color:stage.amber}}>{error}</Text>}
     <Button label={reading?'Đang tìm tem…':'Nhận diện lại'} disabled={reading} onPress={retry}/>
     <Button variant="secondary" label="Chụp lại" disabled={reading} onPress={retake}/>
+    </>}
   </ScrollView>;
 }
 
@@ -157,4 +165,25 @@ function StampView({uri,ratio,quads,focus,compact}:{compact?:boolean;uri:string;
       </Svg>
     </>}
   </View>;
+}
+
+// The numbers use the same coordinates as the measured outline.
+export function StampLabels({quads,size}:{quads:Point[][];size:{w:number;h:number}}) {
+  return <Svg testID="vi-tri-cac-tem" width={size.w} height={size.h} pointerEvents="none" style={{position:'absolute'}}>
+    {quads.map((q,i)=>{
+      if (q.length!==4) return null;
+      const xs=q.map(p=>p[0]*size.w), ys=q.map(p=>p[1]*size.h);
+      const color=i===0?stage.guide:stage.marker;
+      const x=Math.min(size.w-13,Math.max(13,(Math.min(...xs)+Math.max(...xs))/2));
+      const top=Math.min(...ys), bottom=Math.max(...ys);
+      const y=top>=27?top-14:Math.min(size.h-13,bottom+14);
+      const line=q.map((_,j)=>xs[j]+','+ys[j]).join(' ');
+      return <G key={i}>
+        <Polygon points={line} stroke={stage.underlay} strokeWidth={4} fill="none"/>
+        <Polygon points={line} stroke={color} strokeWidth={2} fill="none"/>
+        <Circle cx={x} cy={y} r={12} fill={color} stroke={stage.bg}/>
+        <NumberLabel x={x} y={y+5} textAnchor="middle" fontWeight="bold" fill={stage.bg} fontSize={T.small}>{i+1}</NumberLabel>
+      </G>;
+    })}
+  </Svg>;
 }

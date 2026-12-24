@@ -310,7 +310,7 @@ export const lessons = {
       'Khi chụp từng phần, chọn hướng di chuyển từ đầu. Giữ cùng một chi tiết trong dải ảnh mờ và khung mới. Nếu cần, chọn “Tạm dừng”, “Đổi hướng” rồi “Tự chụp”.',
       'Viền đỏ khóa nút chụp. Viền cam cho phép chụp tay sau khi kiểm tra. Viền xanh cho biết đủ điều kiện. Nếu bật tự chụp, giữ yên 3 giây. Khi mất tín hiệu, máy đếm lại từ đầu.',
       'Chạm ảnh đã chụp để xem lại hoặc chụp lại. Nút quay lại đưa về bước chuẩn bị nếu chưa chụp ảnh. Khi đang chụp dở, có thể lưu nháp và thoát hoặc bỏ bộ nháp sau khi xác nhận.',
-      'Mũi tên gợi ý hướng di chuyển. Vòng tròn đầy khi khung hình ít thay đổi. Tự kiểm tra góc chụp, độ nét và vùng chung trước khi bấm chụp.',
+      'Mũi tên gợi ý hướng di chuyển. Căn tâm bằng vòng tròn giữa ảnh. Vòng quanh nút chụp cho biết tiến độ tự chụp. Tự kiểm tra góc chụp, độ nét và vùng chung trước khi bấm chụp.',
     ],
     result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở phiếu đánh giá toàn vết. Không cộng diện tích các phần.',
     note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
@@ -336,8 +336,8 @@ export const lessons = {
   fit: {
     title: 'Tìm tem trên ảnh',
     quick: [
-      'Kéo và phóng ảnh để đưa trọn tem vào khung, kể cả viền trắng.',
-      'Nếu đã có một tem trên ảnh từng phần, chọn tem còn lại.',
+      'Nếu tem nằm ngoài ảnh, chọn “Chụp lại”. Nếu đã thấy đủ tem, chọn “Tìm tem trong ảnh”.',
+      'Phóng ảnh và đưa trọn tem chưa nhận diện vào khung, kể cả viền trắng.',
       'Chọn “Nhận diện lại”.',
     ],
     purpose: 'Giúp ứng dụng tìm tem khi chưa nhận diện đủ.',
@@ -421,7 +421,7 @@ export const lessons = {
     ],
     purpose: 'Phân biệt ước tính theo tem với số đo thủ công.',
     steps: [
-      'Nếu có nhiều tem, xem kết quả từng tem và độ lệch so với tem chính.',
+      'Tem 1 là tem chính. Chọn “Xem chi tiết hiệu chuẩn” để đối chiếu diện tích từ từng tem.',
       'Chọn “Chỉnh sửa” rồi “Kiểm tra chiều dài” để xem đoạn AB. Kéo A hoặc B chỉ thay đổi khoảng cách đối chiếu theo cm.',
       'Nếu không đo được, ghi lý do và chọn “Tiếp tục không có số đo”. Diện tích sẽ để trống.',
       'Kiểm tra lại tem hoặc sửa đường viền nếu cần. Muốn dùng số đo độc lập, chọn “Ghi số đo thủ công” và nhập phương pháp đo.',
@@ -438,7 +438,7 @@ export const lessons = {
     ],
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
-      'Kiểm tra ảnh chính và các góc bổ sung. Với 5 phần, chạm ảnh để đối chiếu khi cần. Xác nhận độ phủ cả bộ hoặc ghi lý do chưa phủ hết.',
+      'Kiểm tra chất lượng ảnh và xem cảnh báo. Với 5 phần, đối chiếu từng cặp liền kề rồi xác nhận độ phủ hoặc ghi lý do chưa phủ hết.',
       'Chạm ảnh có cảnh báo để xem hoặc chụp lại. Thay ảnh đo cần đo và gán nhãn lại. Phiếu giữ thông tin vết và các mục nhập tay.',
       'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
       'Nếu còn mục bắt buộc chưa điền, chọn “Bổ sung”.',

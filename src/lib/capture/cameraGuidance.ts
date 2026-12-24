@@ -71,7 +71,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const tiltDeg = cos !== null && Number.isFinite(cos) ? (Math.acos(Math.min(1, cos)) * 180) / Math.PI : null;
   const farther = allowed && distanceM !== null && distanceM > RECOMMENDED_MAX_M;
   const correction = input.nearEdge
-    ? 'Giữ trọn bờ vết thương trong khung'
+    ? 'Lùi máy để lấy trọn bờ'
     : farther
       ? 'Đưa máy lại gần nếu vẫn lấy đủ bờ'
       : input.manualOutline
@@ -82,12 +82,12 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
       ? movement(split, index ?? 0, edge)
       : null;
   const direction = move ? ({ trái: 'left', phải: 'right', lên: 'up', xuống: 'down' } as const)[move] : null;
-  const tip =
-    split && move
-      ? index === 4
-        ? 'Lấy bờ cuối, giữ vùng chung'
-        : 'Dịch ' + move + ', giữ vùng chung'
-      : (correction ?? input.instruction);
+  // Orient the scan relative to the screen, not the patient's anatomical side.
+  const border = !split ? null : !index ? ['trái','trên','phải','dưới'][edge]
+    : index===4 ? ['phải','dưới','trái','trên'][edge] : null;
+  const tip = correction ?? (!split ? input.instruction
+    : border ? 'Lấy trọn bờ '+border+(index===4?', giữ vùng chung':' và đủ tem')
+    : ['Dịch sang phải','Dịch xuống dưới','Dịch sang trái','Dịch lên trên'][edge] + ', giữ vùng chung');
   const warning = sample?.hint || chart?.hint;
   const blocked = !allowed || busy || holding || missing || !!warning;
   const progress = blocked ? 0 : holdProgress(sample, now);
@@ -134,6 +134,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
     direction,
     move,
     tip,
+    border,
     correction,
     message,
     warning: warning ?? null,

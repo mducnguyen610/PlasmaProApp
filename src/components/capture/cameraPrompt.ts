@@ -46,12 +46,12 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (!c.allowed) return attention(c.statusText);
   if (c.error) return attention(c.error);
   if (reference.holding) return neutral('Đang xem ảnh trước', g.message);
-  if (g.correction) return attention(g.correction);
 
   if (stamps.missing) {
     return attention(stamps.count === 0 ? 'Đưa tem vào khung' : 'Đưa thêm tem vào khung',
       stamps.count === 0 ? 'Chưa thấy tem' : 'Chưa thấy tem thứ hai');
   }
+  if (g.correction) return attention(g.correction);
   if (stamps.status === 'review') {
     const markers = stamps.overlay?.markers;
     const code = (Object.keys(markerAdvice) as MarkerCode[]).find(k => markers?.some(m => m.issues.includes(k)));
@@ -60,7 +60,7 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (g.warning) return attention(g.warning);
   if (g.mode === 'sections' && reference.visible) {
     switch (overlap?.status) {
-      case 'duplicate': return attention(step, 'Có thể trùng ảnh trước', true);
+      case 'duplicate': return attention(g.tip, 'Có thể trùng ảnh trước', true);
       case 'insufficient': return attention('Lấy lại một phần ảnh trước', 'Chưa đủ chi tiết để đối chiếu');
       case 'weak': return attention('Lấy lại một phần ảnh trước', 'Khó nhận diện vùng chung');
       case 'ambiguous': return attention('Căn theo một chi tiết rõ', 'Nhiều vùng giống nhau');
@@ -81,12 +81,17 @@ export function cameraPrompt(c: CaptureController): Prompt {
       case 'stationary': return neutral(step, 'Dịch cả máy, tránh chỉ xoay', true);
     }
   }
-  if (stamps.status === 'unknown') return neutral(g.tip, 'Kiểm tra tem bằng mắt', true);
-  return neutral(g.tip, g.stability === 'steady' ? '' : g.message, true);
+  if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
+  if (g.index && g.mode==='standard' && c.useAr && !(pose?.status==='tracked' && pose.source==='ar'))
+    return attention('Kiểm tra góc trước khi chụp tay', 'Chưa xác định hướng máy');
+  if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
+  if (stamps.overlay.markers.filter(m=>m.valid && !m.issues.length).length < stamps.required)
+    return attention('Lấy rõ bốn góc mỗi tem', 'Chưa đủ tem rõ');
+  return neutral(g.tip, 'Giữ máy đứng yên', true);
 }
 
 export function stampText({ label, count, required }: CameraGuidance['stamps']) {
   if (count === null) return `Chưa có dữ liệu tem`;
   if (count === 0) return `0/${required} tem`;
-  return `${label} · cần ${'≥' + required}`;
+  return `${label} · cần ≥${required}`;
 }

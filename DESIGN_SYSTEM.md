@@ -67,7 +67,12 @@ Cố định “Đo lại” và “Xác nhận diện tích” ở cuối bư�
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
 - Đặt công cụ dưới ảnh. Tại Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
 
-### Buồng chụp V5
+### Buồng chụp V5.1
+
+- Dùng vòng tròn cố định để căn tâm. Đếm ngược trên nút chụp. Màu cam cần nêu thao tác cụ thể hoặc lý do đang chờ. Chỉ báo lỗi có tín hiệu xác định.
+- Dùng hướng trên màn hình để chỉ bờ đầu, bờ cuối và hướng dịch. Sơ đồ đánh dấu phần đã chụp, phần đang căn và phần còn lại. Khi có thể, đặt mũi tên ở vị trí tránh che tem.
+- Thiếu tem trên ảnh gốc thì ưu tiên chụp lại. Chỉ hiện phóng to khi chọn tìm tem. Đánh số tem theo thứ tự hiệu chuẩn và giữ trạng thái ước tính cạnh diện tích.
+- Kiểm tra chất lượng trước khi xác nhận độ phủ. Cảnh báo có nút xem tại nhóm ảnh. Sau lưu, hiển thị thông báo trong phiếu và đặt liên kết góp ý ở cuối nếu đủ điều kiện.
 
 - Cố định nút chụp giữa màn hình và lớp ảnh mờ theo hướng đi. Chỉ hiện hướng dẫn bước hiện tại và thao tác liên quan. Dấu hỏi mở lại bài tập. Không đặt menu tùy chỉnh trong camera.
 - Ghép màu viền khung và nút với biểu tượng và lời nhắc. Đỏ khóa chụp, cam cho phép kiểm tra và chụp tay, xanh sẵn sàng. Tự chụp chỉ sau 3 giây liên tục đủ điều kiện. Giữ cổng kiểm tra ở thời điểm chụp và kiểm tra lại ảnh gốc.

@@ -66,18 +66,25 @@ const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up',
 export function LiveGuide({
   side,
   move,
-  progress,
   stability,
   preview,
 }: {
   side: number;
   move: CameraGuidance['move'];
-  progress: number;
   stability: CameraGuidance['stability'];
   preview: StampPreview | null;
 }) {
-  const r = Math.max(14, Math.min(26, side * 0.075));
+  const r = Math.max(9, Math.min(16, side * 0.045));
   const mid = side / 2;
+  const diameter = Math.min(50,Math.max(36,side*0.16));
+  const inset = 12 + diameter/2;
+  // Try three positions on the leading edge to avoid obscuring a detected marker.
+  const horizontal = move === 'trái' || move === 'phải';
+  const lead = move === 'trái' || move === 'lên' ? inset : side-inset;
+  const choices = [inset,side-inset,mid].map(v=>horizontal?[lead,v]:[v,lead]);
+  const [arrowX,arrowY] = choices.find(([x,y])=>!preview?.markers.some(({corners})=>
+    [x,y].every((v,i)=>v>=Math.min(...corners.map(p=>p[i]*side))-diameter/2 &&
+      v<=Math.max(...corners.map(p=>p[i]*side))+diameter/2))) ?? choices[0];
   return (
     <View
       pointerEvents="none"
@@ -113,34 +120,20 @@ export function LiveGuide({
         })}
         <Circle cx={mid} cy={mid} r={r} fill="none" stroke={stage.bg} strokeWidth={3} opacity={0.55} />
         <Circle cx={mid} cy={mid} r={r} fill="none" stroke={stage.text} strokeWidth={1.2} />
-        {progress > 0 && (
-          <Circle
-            cx={mid}
-            cy={mid}
-            r={r}
-            fill="none"
-            stroke={stage.marker}
-            strokeWidth={3}
-            strokeDasharray={[2 * Math.PI * r * progress, 2 * Math.PI * r]}
-            transform={`rotate(-90 ${mid} ${mid})`}
-          />
-        )}
+        <Circle cx={mid} cy={mid} r={2} fill={stage.text} stroke={stage.bg} strokeWidth={1}/>
       </Svg>
       {move && (
         <View
           style={{
             position: 'absolute',
-            left: move === 'trái' ? 8 : move === 'phải' ? side - 44 : mid - 18,
-            top: move === 'lên' ? 8 : move === 'xuống' ? side - 44 : Math.max(36, side * 0.22 - 18),
-            borderRadius: 18,
-            width: 36,
-            height: 36,
+            left: arrowX-diameter/2, top: arrowY-diameter/2,
+            borderRadius: diameter/2, width: diameter, height: diameter,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: stage.underlay,
           }}
         >
-          <Ionicons name={arrows[move]} size={28} color={stage.marker} />
+          <Ionicons testID="mui-ten-dich" name={arrows[move]} size={diameter*0.8} color={stage.marker} />
         </View>
       )}
     </View>

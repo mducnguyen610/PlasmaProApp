@@ -62,6 +62,7 @@ const [base,media,out] = process.argv.slice(2);
       console.log('PASS red locked'); return;
     }
     await signal('Xanh','rgb(122, 214, 166)',false);
+    await id('vong-tu-chup').waitFor();
     await snap('green');
     await click(id('hoc-lai'));
     await id('hoc-chup-0').waitFor();
@@ -71,6 +72,7 @@ const [base,media,out] = process.argv.slice(2);
     await btn('Tiếp tục tự chụp').waitFor();
     await page.waitForTimeout(3500);
     assert.equal(await id('o-anh-1').count(),0);
+    assert.equal(await id('vong-tu-chup').count(),0);
     await snap('paused');
     for(const hand of ['left','right','center']){
       await page.evaluate(hand=>localStorage.setItem('plasmapro.capture.layout.v1',JSON.stringify({expert:true,hand})),hand);
@@ -95,7 +97,9 @@ const [base,media,out] = process.argv.slice(2);
           assert.ok(Math.max(b.y+b.height,t.y+t.height)<=height+1 && b.x+b.width<=t.x);
           assert.ok(Math.abs((b.x+b.width/2)/width-.5)<.005);
           assert.ok(cam.y>=head.y+head.height-1 && cam.y+cam.height<=foot.y+1 && hint.y+hint.height<=foot.y+1,JSON.stringify({width,scale,cam,head,foot,hint}));
-          if(hand==='left' && scale!==1.15) await snap('screen'+width+'-'+scale);
+          const detail=await id('tem-xem-truoc').boundingBox();
+          assert.ok(detail && detail.y+detail.height<=foot.y+1,JSON.stringify({width,scale,detail,foot}));
+          if(hand==='left') await snap('screen'+width+'-'+scale);
         }
       }
     }

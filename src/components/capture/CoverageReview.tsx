@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
@@ -42,19 +42,22 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
 
 export type Coverage = NonNullable<CaptureSetDraft['coverage']>;
 
-export function CoverageReview({shots, value, change, retake, warnings, initial}: {
+export function CoverageReview({shots, value, change, retake, warnings, initial, measureCoverage}: {
+  measureCoverage:(height:number)=>void;
   initial:number; shots: CaptureShot[]; warnings: string[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
 }) {
   const K = useInk();
+  const {width,fontScale} = useWindowDimensions();
+  const stacked=width<360||fontScale>1.15;
   const [active, setActive] = useState<number|null>(initial>=0?initial:null);
-  const pair = active===null ? null : Math.min(active,shots.length-2);
+  const pair = active===null ? null : Math.max(0,active-1);
   const captureIds = shots.map(s=>s.capture.captureId);
   return <View style={{gap:space.s}}>
-    <Muted>Kiểm tra hai đầu vết thương và vùng chung giữa các phần.</Muted>
+    <Muted>Chạm từng phần để xem cùng ảnh liền kề.</Muted>
     <View style={{flexDirection:'row',gap:space.xs}}>
       {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem phần ${i+1}`} accessibilityHint={warnings[i]}
         accessibilityState={{selected:active===i}} onPress={()=>setActive(i)}
-        style={{flex:1,minHeight:44,overflow:'hidden',borderRadius:radius.s,borderColor:active===i?K.primary:K.border,borderWidth:2}}>
+        style={{flex:1,minHeight:48,overflow:'hidden',borderRadius:radius.s,borderColor:active===i?K.primary:K.border,borderWidth:2}}>
         <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1}} />
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:K.text,fontWeight:'600'}}>{i+1}</Text>
@@ -70,33 +73,27 @@ export function CoverageReview({shots, value, change, retake, warnings, initial}
       </View>
       <Button variant="ghost" label="Thu gọn" onPress={()=>setActive(null)} />
     </>}
-    {pair!==null && <View testID="tong-quan-do-phu" style={{gap:space.xs}}>
-      <Muted>Đối chiếu cả 5 phần trước khi xác nhận độ phủ.</Muted>
-      <View style={{flexDirection:'row',gap:space.xs}}>
-        {shots.map((shot,i)=><Pressable accessibilityRole="button" accessibilityLabel={`Đối chiếu phần ${i+1}`} key={shot.key}
-          style={{flex:1,minHeight:48,justifyContent:'center'}} onPress={()=>setActive(i)}>
-          <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1}}/>
-          <Text style={{textAlign:'center',color:warnings[i]?K.amber:K.text}}>{i+1}{warnings[i]?' !':''}</Text>
-        </Pressable>)}
+    <View testID="tong-quan-do-phu" onLayout={e=>measureCoverage(e.nativeEvent.layout.height)} style={{gap:space.s,borderTopWidth:1,borderColor:K.border,paddingTop:space.m}}>
+      <SectionTitle>2. Độ phủ của 5 phần</SectionTitle>
+      <Muted>Kiểm tra hai đầu vết thương và vùng chung giữa các phần. Nếu còn thiếu, chụp lại phần đó hoặc ghi lý do.</Muted>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Độ phủ bộ ảnh" style={{flexDirection:stacked?'column':'row',gap:space.s}}>
+        {(['full','partial'] as const).map(status=>{
+          const on=value?.status===status;
+          const label=status==='full'?'Đã phủ đủ':'Chưa phủ hết';
+          return <Pressable key={status} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked:on}}
+            onPress={()=>{if(!on)change({captureIds,status,reason:''});}}
+            style={{flex:stacked?undefined:1,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs,padding:space.s,
+              borderRadius:radius.s,borderWidth:on?2:1,borderColor:on?K.primary:K.border,backgroundColor:on?K.primarySoft:K.card}}>
+            <Ionicons name={on?'radio-button-on':'radio-button-off'} size={20} color={on?K.primary:K.textSoft} />
+            <Text style={{color:on?K.primary:K.text,flexShrink:1}}>{label}</Text>
+          </Pressable>;
+        })}
       </View>
-    </View>}
-    <View accessibilityRole="radiogroup" accessibilityLabel="Độ phủ bộ ảnh" style={{flexDirection:'row',gap:space.s}}>
-      {(['full','partial'] as const).map(status=>{
-        const on=value?.status===status;
-        const label=status==='full'?'Đã phủ đủ':'Chưa phủ hết';
-        return <Pressable key={status} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked:on}}
-          onPress={()=>{if(!on)change({captureIds,status,reason:''});}}
-          style={{flex:1,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs,padding:space.s,
-            borderRadius:radius.s,borderWidth:on?2:1,borderColor:on?K.primary:K.border,backgroundColor:on?K.primarySoft:K.card}}>
-          <Ionicons name={on?'radio-button-on':'radio-button-off'} size={20} color={on?K.primary:K.textSoft} />
-          <Text style={{color:on?K.primary:K.text,flexShrink:1}}>{label}</Text>
-        </Pressable>;
-      })}
+      {value?.status==='partial' && <>
+        <Field label="Lý do chưa phủ đủ" placeholder="Ví dụ không thể xoay chân" value={value.reason}
+          onChangeText={reason=>change({...value,reason})}/>
+        <Muted>Bộ 5 ảnh sẽ được ghi rõ là chưa phủ đủ vết thương.</Muted>
+      </>}
     </View>
-    {value?.status==='partial' && <>
-      <Field label="Lý do chưa phủ đủ" placeholder="Ví dụ không thể xoay chân" value={value.reason}
-        onChangeText={reason=>change({...value,reason})}/>
-      <Muted>Bộ 5 ảnh sẽ được ghi rõ là chưa phủ đủ vết thương.</Muted>
-    </>}
   </View>;
 }
