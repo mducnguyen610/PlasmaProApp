@@ -8,7 +8,7 @@ export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode !== 'sections') return { title: ANGLES[index], detail: [
-    'Chính diện, đủ bờ và 1–2 tem', 'Từ bên trái, hướng vào tâm', 'Từ bên phải, hướng vào tâm',
+    'Chính diện, đủ bờ và 1 tem', 'Từ bên trái, hướng vào tâm', 'Từ bên phải, hướng vào tâm',
     'Từ phía trên khung, hướng vào tâm', 'Từ phía dưới khung, hướng vào tâm',
   ][index] };
   const part = ['Lấy bờ đầu', 'Dịch máy, giữ vùng chung', 'Tiếp tục giữ vùng chung', 'Chụp tiếp, giữ vùng chung', 'Lấy bờ cuối và vùng chung'][index];
@@ -37,18 +37,13 @@ export function framingProblem(f: Framing | undefined, w: number, h: number) {
   return null;
 }
 
-/** Tách phạm vi chụp khỏi số tem nhận diện trên ảnh. */
-export function detectedMode(mode: Framing['mode'], count: number): Framing['mode'] {
-  // Giữ mã cũ cho dữ liệu đã lưu. Số tem phụ thuộc vào từng ảnh toàn vết.
-  return mode === 'sections' ? mode : count >= 2 ? 'large' : 'standard';
-}
-
 export function quickFrame(c: CaptureMetadata, scope: Framing['mode'], candidates: Quad[]): Framing | null {
-  const mode = detectedMode(scope, candidates.length);
+  // large chỉ dùng để đọc hồ sơ cũ. Chụp lại luôn theo quy tắc hiện tại.
+  const mode = scope === 'sections' ? 'sections' : 'standard';
   const q = c.quality;
   if ((mode === 'sections' ? candidates.length < 2 : candidates.length !== requiredStamps(mode)) || c.imageSource !== 'live_camera' ||
       !q.metrics || q.sharpness === 'warn' || q.sharpness === 'fail') return null;
-  const frame = { mode, whole: mode !== 'sections', stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
+  const frame: Framing = { mode, whole: mode !== 'sections', stamps: candidates.map(p => orderCorners(p, c.width, c.height)) };
   return framingProblem(frame, c.width, c.height) ? null : frame;
 }
 
@@ -101,6 +96,11 @@ export function protocolProblem(caps: CaptureMetadata[]) {
   if (caps.length !== ANGLES.length) return 'Cần đủ 5 ảnh trước khi lưu.';
   for (const c of caps) {
     if (!c.framing) return 'Nháp cũ thiếu xác nhận tem. Quay lại bộ ảnh và chụp lại các ảnh cũ.';
+    if (c.framing.mode === 'large') return 'Nháp cũ có ảnh toàn vết dùng hai tem. Chụp lại ảnh đó với đúng 1 tem.';
+    if (c.framing.mode === 'standard' && (c.framing.stamps?.length !== 1 ||
+        (c.framing.readings && c.framing.readings.length !== 1) ||
+        (c.framing.color?.status === 'estimated' && c.framing.color.samples.length !== 1)))
+      return 'Ảnh toàn vết cần đúng 1 tem. Kiểm tra lại ảnh.';
     if (c.imageSource !== 'live_camera' || c.gate?.profile === 'gallery_static' || c.shutter?.trigger === 'gallery') return 'Chỉ dùng ảnh chụp trực tiếp.';
     if (c.framing.whole !== caps[0].framing?.whole) return 'Chế độ chụp không đồng nhất.';
     if (c.framing.mode === 'sections' && (c.automaticMeasurement?.areaCm2 != null || c.wound?.areaCm2 != null || c.manualReference?.areaCm2 != null))

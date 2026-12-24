@@ -104,7 +104,7 @@ function Practice({ split }: { split:boolean }) {
     </Text>
     <Text style={{color:stage.text}}>{split
       ? (step===0 ? 'Lấy bờ đầu và ít nhất 2 tem.' : step===4 ? 'Giữ vùng chung và kiểm tra bờ cuối.' : 'Dịch máy theo vết thương. Giữ vùng tô sáng trong cả hai ảnh.')
-      : (step===0 ? 'Giữ máy song song, lấy trọn bờ và 1–2 tem.' : 'Dịch máy đến ô vàng. Hướng ống kính về tâm.')}</Text>
+      : (step===0 ? 'Giữ máy song song, lấy trọn bờ và 1 tem.' : 'Dịch máy đến ô vàng. Hướng ống kính về tâm.')}</Text>
     {!split && <>
       <Grip tilt={step>0} compact/>
       <Text style={{color:stage.textSoft,fontSize:T.small}}>{step ? 'Nhìn ngang · Nghiêng nhẹ về tâm.' : 'Nhìn ngang · Giữ máy song song.'}</Text>

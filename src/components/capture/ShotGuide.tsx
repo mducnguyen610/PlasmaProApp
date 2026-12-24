@@ -24,7 +24,7 @@ export function Placement({ split, index, small=false }: { split: boolean; index
     <Rect x={4} y={26} width={292} height={84} rx={32} fill={ink.amberSoft}/>
     <Ellipse cx={150} cy={68} rx={split?126:51} ry={split?15:22} fill={ink.red}/>
     {split && index>0 && <Rect x={8+index*52} y={30} width={24} height={76} fill={ink.marker} opacity={0.32}/>}
-    {(split?[20,72,124,176,228,280]:[78,222]).map((x,i)=>
+    {(split?[20,72,124,176,228,280]:[78]).map((x,i)=>
       <G key={x} transform={`translate(${x-9} ${i%2?85:33}) scale(0.6)`}><ChartIcon/></G>)}
     {split ? [0,1,2,3,4].map(i=><G key={i}>
       <Label x={46+i*52} y={20} fontSize={16} fontWeight="bold" textAnchor="middle" fill={i===index?ink.guide:ink.text}>{i+1}</Label>
@@ -34,13 +34,14 @@ export function Placement({ split, index, small=false }: { split: boolean; index
   </Svg>;
 }
 
-export function Grip({ tilt, compact=false }: { tilt: boolean; compact?:boolean }) {
+export function Grip({ tilt, split=false, compact=false }: { tilt: boolean; split?:boolean; compact?:boolean }) {
   return <Svg width="100%" height={compact?82:128} viewBox="0 0 300 128">
     <Rect width={300} height={128} rx={12} fill={ink.surface}/>
     <Rect x={52} y={10} width={62} height={108} rx={10} fill={ink.bg} stroke={ink.textSoft} strokeWidth={2}/>
     <Rect x={57} y={17} width={52} height={90} rx={6} fill={ink.amberSoft}/>
     <Ellipse cx={83} cy={60} rx={14} ry={21} fill={ink.red}/>
     <G transform="translate(62 23) scale(.4)"><ChartIcon/></G>
+    {split && <G transform="translate(92 75) scale(.4)"><ChartIcon/></G>}
     <Circle cx={83} cy={96} r={7} fill={ink.text}/>
     {[false,true].map(right=><G key={String(right)} transform={right?'translate(166 0) scale(-1 1)':'translate(0 0)'}>
       <Path d="M10 105 L24 85 Q19 61 28 49 L43 32 Q51 27 51 37 L49 64 L57 49 Q64 42 66 51 L58 78 Q58 90 44 99 L36 118 Z" fill={ink.accent} stroke={ink.bg} strokeWidth={2}/>
@@ -111,10 +112,10 @@ export function ShotGuide({ split, current }: { split: boolean; current?: number
       <Motion split={split} index={step}/>
       <Text accessibilityLiveRegion="polite" style={[copy,{fontWeight:'700'}]}>{hint.title} · {hint.detail}</Text>
       <Text style={copy}>{split?'Dịch máy dọc theo vết thương. Hình minh họa từ trái sang phải. Từ ảnh 2, dùng “Đổi cạnh” để căn dải ảnh trước theo hướng di chuyển.':'Nhìn từ trên xuống. Di chuyển máy theo gợi ý từ vị trí chính diện. Hướng ống kính về tâm và giữ trọn bờ ở mỗi góc.'}</Text>
-      <Grip tilt={!split && step>0}/>
+      <Grip split={split} tilt={!split && step>0}/>
       <Text style={copy}>Cầm hai tay, giữ chắc hai cạnh máy. {!split && step>0?'Nghiêng nhẹ về tâm vết thương. Hình bên phải là góc nhìn ngang.':'Giữ máy song song với vùng chụp.'} Khoảng cách gợi ý {CAPTURE_DISTANCE}.</Text>
       <Placement split={split} index={step}/>
-      <Text style={copy}>Dán tem ngoài bờ. {split?'Bố trí tem dọc theo vết thương để mỗi khung có ít nhất 2 tem riêng biệt. Khung vàng là phần đang xem.':'Giữ rõ 1–2 tem ở mọi góc.'} Lấy đủ 4 góc và 9 ô màu của từng tem. Tránh lóa.</Text>
+      <Text style={copy}>Dán tem ngoài bờ. {split?'Bố trí tem dọc theo vết thương để mỗi khung có ít nhất 2 tem riêng biệt. Khung vàng là phần đang xem.':'Dùng đúng 1 tem cho cả 5 góc.'} Lấy đủ 4 góc và 9 ô màu của từng tem. Tránh lóa.</Text>
       {split && step>0 && <Text style={copy}>Dải xanh là vùng chung với ảnh trước. Giữ cùng một chi tiết của vết thương trong cả hai ảnh.</Text>}
     </Sheet>}
   </>;

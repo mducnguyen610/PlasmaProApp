@@ -1,4 +1,4 @@
-// node scripts/kiem-thu-nam-anh.cjs <web URL> <camera.y4m có 2 tem> <thư mục ảnh chụp màn hình>
+// node scripts/kiem-thu-nam-anh.cjs <web URL> <camera.y4m có 1 tem toàn vết hoặc 2 tem từng phần> <thư mục ảnh chụp màn hình>
 // TWICE=1 kiểm tra hai bộ cùng vết trong ngày và kiểm tra phiếu từ lịch sử.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -6,7 +6,7 @@ const [base,media,out] = process.argv.slice(2);
 // SECTIONS=1 chụp 5 phần. MANUAL=1 có thêm số đo độc lập toàn vết.
 const sections = !!process.env.SECTIONS;
 const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
-const large = process.env.STANDARD !== '1';
+
 (async () => {
  const browser = await chromium.launch({executablePath:process.env.CHROME, args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+media]});
  const width = Number(process.env.WIDTH || 390);
@@ -86,8 +86,23 @@ const large = process.env.STANDARD !== '1';
    await p.getByTestId('nut-chup-bo').waitFor();
    for (const id of ['ten-buoc','huong-dan-chup','ngu-canh-chup','dai-anh']) await p.getByTestId(id).last().waitFor();
    assert.equal(await p.getByTestId('huong-dan-chup').last().evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+   // EXTRA_STAMP=1 dùng camera có hai tem ở chế độ toàn vết.
+   if (process.env.EXTRA_STAMP && !sections) {
+     await p.getByText('Chỉ giữ 1 tem trong khung',{exact:true}).first().waitFor();
+     await shot('extra');
+     await p.getByTestId('tu-chup').click();
+     await p.waitForTimeout(3800);
+     assert.equal(await p.getByTestId('o-anh-1').count(),0);
+     await p.getByTestId('tu-chup').click();
+     await p.getByTestId('nut-chup-bo').click();
+     await p.getByTestId('ket-qua-anh').filter({hasText:'đúng 1 tem'}).waitFor();
+     assert.equal(await p.getByTestId('o-anh-1').count(),0);
+     await shot('rejected');
+     console.log('PASS chặn ảnh toàn vết thừa tem khi chụp tự động và thủ công');
+     return;
+   }
    if(process.env.COLOR) {
-     await p.getByTestId('tem-xem-truoc').filter({hasText:large||sections?'Thấy 2 tem':'Thấy 1 tem'}).waitFor();
+     await p.getByTestId('tem-xem-truoc').filter({hasText:sections?'Thấy 2 tem':'Thấy 1 tem'}).waitFor();
    }
    await shot('camera');
    for(let i=1;i<=5;i++) {
@@ -226,11 +241,7 @@ const large = process.env.STANDARD !== '1';
      if(!await p.getByTestId('ve-vien-moi').count()) await click(await btn('Chỉnh đường viền').count()?'Chỉnh đường viền':'Khoanh thủ công');
      await draw(.21); await shot('draw'); await click('Lưu đường viền');
    }
-   if(large) {
-     const result = await p.getByTestId('doi-chieu-tem').boundingBox();
-     const action = await btn('Chỉnh sửa').boundingBox();
-     assert.ok(result && action && result.y + result.height <= action.y, 'Tem đối chiếu phải nằm trên nút Chỉnh sửa');
-   }
+   assert.equal(await p.getByText(/Chênh lệch hai tem|Tem đối chiếu/).count(),0);
    if(process.env.DIRECT) await click('Xác nhận diện tích');
    else {
    await shot('estimate'); await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await info(); await shot('area');
@@ -504,12 +515,13 @@ const large = process.env.STANDARD !== '1';
    if (process.env.COLOR) for (const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
      const color=im.capture.framing.color;
      assert.equal(color.status,'estimated');
-     assert.equal(color.samples.length,large || sections ? 2 : 1);
+     assert.equal(color.samples.length,sections ? 2 : 1);
      assert.equal(color.validated,false);
    }
    for(const im of data.images.filter(i=>set.imageIds.includes(i.id))) {
+     assert.equal(im.capture.framing.mode,sections?'sections':'standard');
      const {stamps,readings}=im.capture.framing;
-     assert.equal(stamps.length,sections||large?2:1);
+     assert.equal(stamps.length,sections?2:1);
      assert.equal(readings.length,stamps.length);
      readings.forEach((r,i)=>{
        assert.equal(r.method,process.env.ASSIST && sections && i===1?'assisted':'automatic');
@@ -559,7 +571,7 @@ const large = process.env.STANDARD !== '1';
    } else {
    assert.equal(rep.stampReview.accepted,!process.env.MANUAL);
    if(!process.env.DIRECT) assert.ok(rep.stampReview.distanceCm>0);
-   assert.equal(rep.stampReview.secondaryCm2.length,large?1:0);
+   assert.equal(rep.stampReview.secondaryCm2.length,0);
    assert.equal(rep.capture.manualReference.areaCm2,process.env.MANUAL?12.5:null);
    if(process.env.NO_TISSUE || process.env.PRIMARY) assert.equal(rep.capture.tissueUnavailableReason,'Ranh giới mô không rõ');
    else assert.equal(rep.tissue.regions.length,1);

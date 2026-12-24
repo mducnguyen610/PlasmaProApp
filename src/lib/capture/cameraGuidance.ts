@@ -49,7 +49,8 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const required = split ? 2 : 1;
   const missing = !!chart && chart.count < required;
   const count = chart?.count ?? null;
-  const stampStatus = !chart ? 'unknown' : missing ? 'missing' : chart.hint ? 'review' : 'detected';
+  const extra = !split && count !== null && count > 1;
+  const stampStatus = !chart ? 'unknown' : missing ? 'missing' : extra || chart.hint ? 'review' : 'detected';
   const stampHint =
     count === null
       ? 'Kiểm tra tem khi chụp'
@@ -85,7 +86,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
         ? 'Lấy bờ cuối, giữ vùng chung'
         : 'Dịch ' + move + ', giữ vùng chung'
       : (correction ?? input.instruction);
-  const warning = sample?.hint || chart?.hint;
+  const warning = extra ? 'Chỉ giữ 1 tem trong khung' : sample?.hint || chart?.hint;
   const blocked = !allowed || busy || holding || missing || !!warning;
   const progress = blocked ? 0 : holdProgress(sample, now);
   const stability = !sample

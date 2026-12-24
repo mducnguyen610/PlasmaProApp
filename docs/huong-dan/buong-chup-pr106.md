@@ -2,7 +2,7 @@
 
 ## Cách dùng
 
-- **Toàn vết.** Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
+- **Toàn vết.** Vết nhỏ dùng đúng 1 tem ngoài bờ. Giữ nguyên tem đó trong cả 5 ảnh. Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
 - **Từng phần.** Bắt đầu ở một đầu vết thương. Từ phần thứ hai, dải sát cạnh hiển thị một phần ảnh trước. Dịch máy theo hướng mũi tên. Căn một chi tiết chung rồi kiểm tra phần mới và hai tem. Chạm **Đổi cạnh** để đổi hướng. Kết thúc ở bờ cuối.
 - **Đối chiếu.** Chạm **Mờ** để tăng độ đậm, chạm **Đậm** để xem đường viền vàng, chạm **Viền** để quay lại ảnh mờ. Nhấn giữ **Ẩn ảnh** để xem cả ảnh trước. Chạm một lần để ẩn lớp đối chiếu. Nếu không dựng được viền, ứng dụng dùng ảnh mờ.
 - **Vòng ngắm.** Vòng xanh đầy cho biết khung hình ít thay đổi. Bác sĩ vẫn kiểm tra góc, độ nét, vị trí tem và vùng chung trước khi bấm chụp. Mở **Xem hình** để xem lại cách cầm máy.

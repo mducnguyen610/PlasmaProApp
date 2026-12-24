@@ -93,7 +93,7 @@ t('Phiếu tạm chưa xác nhận ảnh, lưu thật phải kiểm chứng đ�
   assert.equal(pending?.capture?.visualReview.framing, false);
   assert.throws(() => applyCaptureRecord(d,input,ctx), /Kiểm tra đủ bờ và tem/);
   images[4].capture.framing!.stamps = [];
-  assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đủ tem/);
+  assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đúng 1 tem/);
 });
 
 t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đúng ảnh đại diện', () => {
