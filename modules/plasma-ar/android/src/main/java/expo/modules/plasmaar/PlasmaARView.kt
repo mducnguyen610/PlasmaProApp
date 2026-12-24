@@ -68,6 +68,7 @@ class PlasmaARView(context: Context, appContext: AppContext) : ExpoView(context,
   private var viewWidth = 0
   private var viewHeight = 0
   private var lastEmitAt = 0L
+  private var lastChartAt = 0L
   /** Điểm cần đo khoảng cách (vết thương đang khoanh), chuẩn hóa 0–1 theo khung xem. */
   @Volatile var focusPoint: FloatArray? = null
   private var resumed = false
@@ -367,21 +368,24 @@ class PlasmaARView(context: Context, appContext: AppContext) : ExpoView(context,
   // Camera nhìn theo trục -Z cục bộ.
   private fun forward(camera: Camera): List<Double> = camera.pose.zAxis.map { -it.toDouble() }
 
-  // Khung nhỏ (RGB, đã xoay theo màn hình) gửi lên JS để dò vết thương.
+  // One RGBA chart sample per second. Keep the lighter RGB stream for tracking.
   private fun previewFrame(s: Session, frame: Frame): Map<String, Any>? {
     val image = try { frame.acquireCameraImage() } catch (_: Exception) { return null }
     try {
       val w = image.width
       val h = image.height
-      val step = maxOf(1, maxOf(w, h) / 160)
-      val sw = w / step
-      val sh = h / step
+      val now = android.os.SystemClock.elapsedRealtime()
+      val chart = lastChartAt == 0L || now - lastChartAt >= 1000L
+      val channels = if (chart) 4 else 3
+      val scale = minOf(1.0, if (chart) 384.0 / minOf(w, h) else 160.0 / maxOf(w, h))
+      val sw = (w * scale).toInt()
+      val sh = (h * scale).toInt()
       val rotation = (sensorOrientation(s) - displayRotationDegrees() + 360) % 360
       val ow = if (rotation % 180 == 0) sw else sh
       val oh = if (rotation % 180 == 0) sh else sw
       val y = image.planes[0]; val u = image.planes[1]; val v = image.planes[2]
       val yb = y.buffer; val ub = u.buffer; val vb = v.buffer
-      val out = ByteArray(ow * oh * 3)
+      val out = ByteArray(ow * oh * channels)
       var o = 0
       for (oy in 0 until oh) {
         for (ox in 0 until ow) {
@@ -393,17 +397,19 @@ class PlasmaARView(context: Context, appContext: AppContext) : ExpoView(context,
             270 -> { sx = sw - 1 - oy; sy = ox }
             else -> { sx = ox; sy = oy }
           }
-          val px = sx * step
-          val py = sy * step
+          val px = sx * w / sw
+          val py = sy * h / sh
           val lum = (yb.get(py * y.rowStride + px * y.pixelStride).toInt() and 0xFF).toFloat()
           val cu = (ub.get((py / 2) * u.rowStride + (px / 2) * u.pixelStride).toInt() and 0xFF) - 128f
           val cv = (vb.get((py / 2) * v.rowStride + (px / 2) * v.pixelStride).toInt() and 0xFF) - 128f
           out[o++] = (lum + 1.402f * cv).toInt().coerceIn(0, 255).toByte()
           out[o++] = (lum - 0.344f * cu - 0.714f * cv).toInt().coerceIn(0, 255).toByte()
           out[o++] = (lum + 1.772f * cu).toInt().coerceIn(0, 255).toByte()
+          if (chart) out[o++] = 0xff.toByte()
         }
       }
-      return mapOf("width" to ow, "height" to oh, "channels" to 3, "data" to Base64.encodeToString(out, Base64.NO_WRAP))
+      if (chart) lastChartAt = now
+      return mapOf("width" to ow, "height" to oh, "channels" to channels, "data" to Base64.encodeToString(out, Base64.NO_WRAP))
     } catch (_: Exception) {
       return null
     } finally {

@@ -1,9 +1,11 @@
+import { aligned, autoStep } from './autoShot.ts';
+import { emptyHold } from './steady.ts';
 import { estimateOverlap, imageMotion } from './registration.ts';
 import { relativePose } from './relativePose.ts';
 import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
 import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
 import assert from 'node:assert/strict';
-import { holdProgress, inspectPreview, markerHint, movement, outlinePath, stampPreview } from './liveGuidance.ts';
+import { trackingFrame, holdProgress, inspectPreview, markerHint, movement, outlinePath, stampPreview } from './liveGuidance.ts';
 import type { Quad } from '../stampCalibration';
 
 assert.deepEqual(
@@ -365,3 +367,47 @@ assert.equal(derive({ ...measured, now: 3000 }).pose, null);
 assert.equal(derive({ ...measured, busy: true }).pose, null);
 assert.equal(derive({ ...measured, mode: 'sections' }).pose, null);
 console.log('PASS tư thế AR, bốn hướng, quay tại chỗ, mất tín hiệu, ma trận lỗi và đổi phiên');
+
+// Auto capture is armed for one frame only. A repeated preview cannot advance the timer.
+const front = derive({ index: 0 });
+assert.equal(aligned(front, false), true);
+assert.equal(aligned(derive({}), true), false);
+assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 } }), true), true);
+assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 }, index: 2 }), true), false);
+const two = stampPreview([marker, [[.05,.1],[.2,.1],[.2,.25],[.05,.25]]], [false,false], 1100);
+assert.equal(aligned(derive({ ...section, preview: two }), false), true);
+assert.equal(aligned(derive({ ...section, preview: two, referenceGrid: null }), false), false);
+assert.equal(aligned(derive(section), false), false);
+let hold = emptyHold();
+for (let ms = 0; ms <= 3600; ms += 300) {
+  const at = 1100 + ms;
+  const guide = derive({ index:0, guide:{...quiet, at}, now:at, preview:{...preview, at} });
+  const step = autoStep(hold, guide, true, at, false);
+  assert.equal(step.fire, ms === 3000);
+  hold = step.state;
+  assert.equal(autoStep(hold, guide, true, at + 150, false).progress, step.progress);
+}
+const started = autoStep(emptyHold(), front, true, 1100, false).state;
+for (const change of [{allowed:false}, {busy:true}, {holding:true}, {preview:null}, {nearEdge:true},
+  {guide:null}, {preview:stampPreview([marker],[true],1100)}]) {
+  assert.deepEqual(autoStep(started, derive(change), true, 1100, false).state, emptyHold());
+}
+assert.deepEqual(autoStep(started, front, false, 1100, false).state, emptyHold());
+assert.deepEqual(autoStep(started, front, true, 2000, false).state, emptyHold());
+console.log('PASS tự chụp một ảnh, ngắt đếm, hướng AR, tem và vùng chung');
+
+// A marker scan between two tracking frames must not simulate movement.
+for (const channels of [3,4]) {
+  const low = new Uint8Array(120 * 120 * channels);
+  const high = new Uint8Array(360 * 360 * channels);
+  for (let y=0; y<360; y++) for (let x=0; x<360; x++) {
+    const i = Math.floor(y/3)*120 + Math.floor(x/3);
+    for (let c=0;c<3;c++) low[i*channels+c]=high[(y*360+x)*channels+c]=60 + (i*17)%140;
+  }
+  const normal = {width:120,height:120,channels,data:low};
+  const scan = trackingFrame({width:360,height:360,channels,data:high});
+  const first = inspectPreview(normal,null,100)!;
+  const nextScan = inspectPreview(scan,first,400)!;
+  assert.deepEqual(first.grid, nextScan.grid);
+  assert.equal(inspectPreview(normal,nextScan,700)?.since,100);
+}

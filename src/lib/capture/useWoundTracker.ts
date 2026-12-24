@@ -1,6 +1,6 @@
 import { luminanceGrid } from './ghostFrame';
 import { colorGrids } from './colorGrid';
-import { inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance';
+import { trackingFrame, inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
 import { squareFrame } from './square';
 import type { CameraView } from 'expo-camera';
@@ -51,7 +51,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
 
     let visible = squareFrame(frame);
     // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
-    if (visible.width>=320 && visible.channels===4 && Date.now()-lastPreview.current>=SCAN_INTERVAL) {
+    if (visible.width>=320 && visible.channels===4 && (mode === 'ar' || Date.now()-lastPreview.current>=SCAN_INTERVAL)) {
       lastPreview.current=Date.now();
       const raster = visible;
       const corners = colorGrids(raster);
@@ -59,6 +59,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
       lastChart.current = stampPreview(corners,uneven,Date.now(),raster);
       setPreview({scope, value: lastChart.current});
     }
+    visible = trackingFrame(visible);
     if (guideKey !== undefined) {
       const at=Date.now();
       const chart=lastChart.current;
@@ -67,20 +68,12 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
       setGuide(next ? {scope, value: {...next,band:luminanceGrid(visible)}} : null);
     }
     if (!track) return;
-    if (visible.width>120 && visible.channels===4) {
-      const pixels=new Uint8Array(120*120*4);
-      for(let y=0;y<120;y++) for(let x=0;x<120;x++) {
-        const j=4*(Math.floor((y+0.5)*visible.width/120)*visible.width+Math.floor((x+0.5)*visible.width/120));
-        pixels.set(visible.data.subarray(j,j+4),4*(120*y+x));
-      }
-      visible={data:pixels,width:120,height:120,channels:4};
-    }
     const raw = track(visible.data, visible.width, visible.height, visible.channels);
     // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
     const next = smoothDetection(previous.current, raw, 0.75);
     previous.current = next.found ? next : null;
     setTracked({ detection: next, at: Date.now() });
-  }, [guideKey, scope]);
+  }, [guideKey, mode, scope]);
 
   const pushBase64Frame = useCallback((frame: { width: number; height: number; channels: number; data: string }) => {
     if (!active || mode !== 'ar' || busy.current) return;

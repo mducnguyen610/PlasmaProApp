@@ -7,7 +7,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { HomeAlert, HomeBar } from '@/components/HomeShell';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { Screen, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
+import { Screen, Choices, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
@@ -22,7 +22,17 @@ import { useActivityDay } from '@/components/ActivityHeading';
 export default function DoctorHome() {
   const { data, me } = useStore();
   const tasks = doctorTasks(data, me?.id);
-  const doing = doctorInProgress(data, me?.id, localDay());
+  const tasksInProgress = doctorInProgress(data, me?.id, localDay());
+  const [filter, setFilter] = useState('all');
+  const groups = [
+    ['all', 'Tất cả'], ['capture_draft','Chụp ảnh'], ['evaluation_draft','Phiếu'],
+    ['label_draft','Gán nhãn'], ['open_visit','Lần khám'],
+  ].map(([value, label]) => {
+    const count = tasksInProgress.filter(d => value === 'all' || d.kind === value).length;
+    return { value, label: label + ' (' + count + ')', count };
+  }).filter(g => g.count > 0);
+  const active = groups.length > 2 && groups.some(g => g.value === filter) ? filter : 'all';
+  const doing = tasksInProgress.filter(d => active === 'all' || d.kind === active);
   const today = useActivityDay();
   const recent = useMemo(() => {
     const stamps = patientActivity(data, me?.id ?? '');
@@ -59,6 +69,8 @@ export default function DoctorHome() {
           <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
           {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
         </View>
+        {groups.length > 2 && <Choices value={active} options={groups}
+          onChange={value => { setFilter(value); setExpanded(false); }} />}
         <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
           <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
             accessibilityLabel={[d.title, d.context, d.step, d.kind === 'capture_draft' ? activityLabel(activityStamp(d.at),today).full : null, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
@@ -70,7 +82,7 @@ export default function DoctorHome() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
                 <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
-                {d.kind === 'capture_draft' && <Text style={{color:C.textSoft,fontSize:T.caption}}>Lưu nháp · {activityLabel(activityStamp(d.at),today).text}</Text>}
+                <Text style={{color:C.textSoft,fontSize:T.caption}}>{d.kind === 'open_visit' ? 'Mở lần khám' : 'Lưu nháp'} · {activityLabel(activityStamp(d.at),today).text}</Text>
                 <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
               </View>
               <Text style={{color:C.primary,fontWeight:primaryActionWeight.doctor,fontSize:T.small}}>Tiếp tục</Text>
