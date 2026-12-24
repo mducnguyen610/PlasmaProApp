@@ -73,6 +73,33 @@ export function nearEdge(b: NonNullable<CaptureMetadata['wound']>['box']) {
   return Math.min(b.x,b.y,1-b.x-b.width,1-b.y-b.height)<.02;
 }
 
+/**
+ * Góc nghiêng thêm (độ) so với ảnh chính diện, suy từ độ dẹt của tem giữa hai ảnh.
+ * Xoay máy quanh trục ống kính, lùi máy hoặc dịch ngang không làm tem dẹt nên không được tính là đổi góc.
+ * Không phân biệt được nghiêng trái với nghiêng phải, vì vậy chỉ so với ảnh chính diện.
+ */
+export function tiltFromFrontal(front: Framing | undefined, other: Framing | undefined): number | null {
+  const axes = (q: Quad) => [0, 1].map((k) => (k
+    ? [q[3][0] - q[0][0] + q[2][0] - q[1][0], q[3][1] - q[0][1] + q[2][1] - q[1][1]]
+    : [q[1][0] - q[0][0] + q[2][0] - q[3][0], q[1][1] - q[0][1] + q[2][1] - q[3][1]]));
+  const tilt = (a: Quad, b: Quad) => {
+    const [[p, q], [r, s]] = axes(a), [[t, u], [v, w]] = axes(b), d = p * s - q * r;
+    if (!d) return NaN;
+    // Phép biến đổi từ tem ảnh đầu sang tem ảnh sau. Tỷ số hai giá trị kỳ dị là cos góc nghiêng.
+    const A = (t * s - v * q) / d, B = (v * p - t * r) / d, C = (u * s - w * q) / d, D = (w * p - u * r) / d;
+    const sum = Math.hypot(A + D, C - B), diff = Math.hypot(A - D, B + C);
+    return (Math.acos(Math.min(1, Math.abs(sum - diff) / (sum + diff))) * 180) / Math.PI;
+  };
+  if (!front?.stamps.length || !other?.stamps.length) return null;
+  const angles = other.stamps.map((b) => Math.min(...front.stamps.map((a) => tilt(a, b))));
+  const angle = Math.max(...angles);
+  return Number.isFinite(angle) ? angle : null;
+}
+/** Dưới mức này coi như chưa đổi góc. Chọn trên ảnh mô phỏng để không nhắc nhầm khi đã nghiêng từ 15°. Chỉ dùng để nhắc. */
+export const MIN_VIEW_TILT = 11;
+export const sameView = (front: Framing | undefined, other: Framing | undefined) =>
+  (tiltFromFrontal(front, other) ?? 90) < MIN_VIEW_TILT;
+
 // Prefer a clean frontal view. Rank alternatives only if that view has a warning.
 export function suggestedPhoto(photos: CaptureMetadata[]) {
   const [front] = photos;
