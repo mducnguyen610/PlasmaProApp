@@ -92,7 +92,7 @@ export default function EvaluationDetail() {
   </>;
   const actions = <>
       {canEdit && set?.needsReconfirm && reconfirmReasons(data, set).includes('measure')
-        ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
+        ? <Button label="Đo lại ảnh nguồn đánh giá" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
         : canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, sua: e.id, imageId: set!.representativeImageId, visitId: set!.visitId } })} /></View> : null}
       {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: 2 }}>

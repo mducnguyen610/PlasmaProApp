@@ -144,11 +144,12 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
           {cover ? <WoundPhoto image={cover} style={{ width: 64, height: 64, borderRadius: radius.s }} /> : <DateBadge iso={v.date} />}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: C.text, fontWeight: '500' }}>{`${v.imageIds.length} ảnh`}</Text>
-            <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{visitMoment(v, today)}</Text>
+            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{visitMoment(v, today)}</Text>
+            <Text style={[{color:C.textBody,fontSize:T.small}, numeric]}>
+              {v.imageIds.length} ảnh · {v.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(v.areaCm2)}
+            </Text>
+            {!!v.areaMethod && <Muted>{v.areaMethod}</Muted>}
           </View>
-          {v.areaCm2 != null ? <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{formatAreaDisplay(v.areaCm2)}</Text> : null}
-          {v.areaMethod && <Muted>{v.areaMethod}</Muted>}
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>
         );
