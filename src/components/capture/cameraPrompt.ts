@@ -59,11 +59,13 @@ export function cameraPrompt(c: CaptureController): Prompt {
   }
   if (g.warning) return attention(g.warning);
   if (g.mode === 'sections' && reference.visible) {
+    const reverse = { left: 'right', right: 'left', up: 'down', down: 'up' } as const;
+    const back = g.direction ? directionText[reverse[g.direction]] : 'Dịch về phần trước';
     switch (overlap?.status) {
-      case 'duplicate': return attention(g.tip, 'Có thể trùng ảnh trước', true);
-      case 'insufficient': return attention('Lấy lại một phần ảnh trước', 'Chưa đủ chi tiết để đối chiếu');
-      case 'weak': return attention('Lấy lại một phần ảnh trước', 'Khó nhận diện vùng chung');
-      case 'ambiguous': return attention('Căn theo một chi tiết rõ', 'Nhiều vùng giống nhau');
+      case 'duplicate': return attention(step + ' thêm một chút', 'Có thể trùng ảnh trước', true);
+      case 'insufficient': return attention(back + ' đến khi khớp dải mờ', 'Chưa đủ chi tiết để đối chiếu');
+      case 'weak': return attention(back + ' đến khi khớp dải mờ', 'Khó nhận diện vùng chung');
+      case 'ambiguous': return attention('Căn một chi tiết trùng với dải mờ', 'Nhiều vùng giống nhau');
       case 'matched': return {
         action: g.index === 4 ? 'Kiểm tra bờ cuối' : 'Kiểm tra phần mới',
         detail: 'Đã tìm thấy vùng chung', tone: 'positive', showDirection: false,

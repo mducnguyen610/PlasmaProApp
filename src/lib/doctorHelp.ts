@@ -388,7 +388,7 @@ export const lessons = {
     ],
     purpose: 'Xác định vùng cần đo trên ảnh đại diện.',
     steps: [
-      'Nếu đường viền sát bờ và diện tích phù hợp, chọn “Xác nhận diện tích”. Chọn “Chỉnh sửa” để kiểm tra lại tem, đường viền hoặc chiều dài.',
+      'Nếu đường viền sát bờ và diện tích phù hợp, chọn “Đã kiểm tra bờ và tem”. Chọn “Chỉnh sửa” để kiểm tra lại tem, đường viền hoặc chiều dài.',
       'Để vẽ tay, đặt ngón tay ở bờ vết thương và di liên tục quanh bờ về điểm bắt đầu.',
       'Dùng hai ngón để phóng hoặc di chuyển ảnh. Có thể hoàn tác rồi vẽ lại.',
       'Chọn “Lưu đường viền” và kiểm tra toàn bộ đường viền.',
@@ -422,7 +422,7 @@ export const lessons = {
     quick: [
       'Đối chiếu bờ vết thương với diện tích ước tính theo tem.',
       'Chọn “Chỉnh sửa” rồi “Kiểm tra chiều dài” để xem hai điểm xa nhất, chỉnh đường viền hoặc kiểm tra tem.',
-      'Chọn “Xác nhận diện tích” hoặc ghi diện tích đo độc lập.',
+      'Chọn “Đã kiểm tra bờ và tem” hoặc ghi diện tích đo độc lập.',
     ],
     purpose: 'Phân biệt ước tính theo tem với số đo thủ công.',
     steps: [

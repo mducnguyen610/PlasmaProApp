@@ -214,7 +214,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     : green && guidance.border ? 'Bờ '+guidance.border+' · '+stamps.label
     : green ? stamps.label
     : matched ? (guideIndex===4 ? 'Đã khớp. Kiểm tra bờ cuối' : 'Đã thấy vùng chung')
-    : checking ? 'Đang kiểm tra'
+    : checking ? (stamps.count === null ? 'Đang kiểm tra tem' : stamps.label)
     : !aligned(guidance,useAr) ? prompt.detail || 'Kiểm tra trước khi chụp tay'
     : 'Giữ yên';
   const showCount = canTake && !green && !needsCorrection && stamps.count!==null && detail!==stamps.label;

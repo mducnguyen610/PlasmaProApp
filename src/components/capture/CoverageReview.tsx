@@ -42,7 +42,8 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
 
 export type Coverage = NonNullable<CaptureSetDraft['coverage']>;
 
-export function CoverageReview({shots, value, change, retake, warnings, initial, measureCoverage}: {
+export function CoverageReview({shots, value, change, retake, warnings, initial, choiceRef, measureCoverage}: {
+  choiceRef: React.RefObject<React.ComponentRef<typeof View> | null>;
   measureCoverage:(height:number)=>void;
   initial:number; shots: CaptureShot[]; warnings: string[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
 }) {
@@ -80,7 +81,7 @@ export function CoverageReview({shots, value, change, retake, warnings, initial,
         {(['full','partial'] as const).map(status=>{
           const on=value?.status===status;
           const label=status==='full'?'Đã phủ đủ':'Chưa phủ hết';
-          return <Pressable key={status} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked:on}}
+          return <Pressable key={status} ref={status === (value?.status ?? 'full') ? choiceRef : undefined} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked:on}}
             onPress={()=>{if(!on)change({captureIds,status,reason:''});}}
             style={{flex:stacked?undefined:1,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs,padding:space.s,
               borderRadius:radius.s,borderWidth:on?2:1,borderColor:on?K.primary:K.border,backgroundColor:on?K.primarySoft:K.card}}>
