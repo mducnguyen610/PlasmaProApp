@@ -67,6 +67,12 @@ Cố định “Đo lại” và “Xác nhận diện tích” ở cuối bư�
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
 - Đặt công cụ dưới ảnh. Tại Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
 
+### Buồng chụp V5
+
+- Cố định nút chụp giữa màn hình và lớp ảnh mờ theo hướng đi. Chỉ hiện hướng dẫn bước hiện tại và thao tác liên quan. Dấu hỏi mở lại bài tập. Không đặt menu tùy chỉnh trong camera.
+- Ghép màu viền khung và nút với biểu tượng và lời nhắc. Đỏ khóa chụp, cam cho phép kiểm tra và chụp tay, xanh sẵn sàng. Tự chụp chỉ sau 3 giây liên tục đủ điều kiện. Giữ cổng kiểm tra ở thời điểm chụp và kiểm tra lại ảnh gốc.
+- Tự chụp mặc định khi bắt đầu bộ mới. Chụp tay, mở trợ giúp, mở lại nháp hay ứng dụng chuyển nền đều cần chủ động tiếp tục. Với camera thường, phải xác nhận góc bổ sung trước khi tự chụp.
+
 ### Vị trí nút thao tác
 
 - Mỗi màn có tối đa một nút chính nền xanh. Nút “Quét mã bệnh nhân” đặt đầu trang. Dùng PatientScanRow trong Bệnh nhân, Hình ảnh và Đánh giá, tách nút bộ lọc khỏi nút quét. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.

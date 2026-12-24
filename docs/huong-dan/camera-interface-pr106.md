@@ -28,6 +28,7 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 | Đầu vào | Ý nghĩa |
 | --- | --- |
 | `compact` | Bật cho luồng 5 ảnh. |
+| `scanEdge` | Cạnh dải ảnh ở chế độ từng phần. Mặc định 0. |
 | `guideIndex` | Chỉ số 0–4. Khi chụp lại truyền chỉ số của ảnh thay thế. |
 | `needTwo` | `true` cho từng phần, `false` cho toàn vết trong PR này. |
 | `previous` | URI ảnh vuông liền trước cho từng phần. Để trống ở ảnh 1. |
@@ -70,9 +71,9 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 
 Các trường dưới đây được tính trong hook. Chỉ đọc dữ liệu có mặt ở lần cập nhật hiện tại. Không tự duyệt ảnh hay thay thế xác nhận của bác sĩ.
 
-### Tự chụp từng ảnh
+### Tự chụp V5
 
-Bác sĩ chủ động bật “Tự chụp 3s” cho từng góc hoặc phần. Khi bật, `autoStep` kiểm tra tín hiệu mới, độ ổn định, tem và các cảnh báo. Máy AR cần đúng hướng nếu đang chụp góc bổ sung. Camera thường cần bác sĩ tự kiểm tra góc. Từ phần thứ hai cần nhận diện vùng chung. Chỉ mẫu mới làm tiến bộ đếm 3 giây. Khi không còn đạt điều kiện, thời gian tích lũy trở về 0. Bác sĩ có thể hủy hoặc bấm chụp tay.
+Tự chụp bật khi chọn cách chụp cho bộ mới. Bấm nút giữa, mở trợ giúp, xem lại ảnh hoặc rời ứng dụng sẽ tạm dừng. Khi mở lại bản nháp, chọn “Tự chụp” để tiếp tục. Khi bật, `autoStep` kiểm tra tín hiệu mới, độ ổn định, tem và các cảnh báo. Máy AR cần đúng hướng nếu đang chụp góc bổ sung. Camera thường cần bác sĩ nhấn “Xác nhận góc chụp” trước khi tự chụp các góc bổ sung. Tạm dừng và chuyển góc đều xóa xác nhận cũ. Từ phần thứ hai cần nhận diện vùng chung. Chỉ mẫu mới làm tiến bộ đếm 3 giây. Khi không còn đạt điều kiện, thời gian tích lũy trở về 0. Bác sĩ có thể hủy hoặc bấm chụp tay.
 
 Tự chụp dùng chung khóa và cổng với chụp tay. Hồ sơ lưu `steady_auto`, `preview_frames`, `holdMs=3000`. Vẫn phải kiểm tra tem trên ảnh gốc và xác nhận độ phủ khi chụp từng phần. Ứng dụng cần bản dựng AR mới để nhận khung RGBA lớn phục vụ dò tem. Nếu thiếu khung phù hợp, dùng chụp tay.
 
@@ -111,15 +112,10 @@ AR cần bản dựng native mới gửi `ARTrackingEvent.viewMatrix`. Ma trận
 
 `c.reference` có `status` thuộc `unavailable/hidden/loading/ready/fallback`, `visible`, `holding`, `uri`, `layer` thuộc `soft/strong/outline`, `layerLabel`, `edge` (0 trái, 1 trên, 2 phải, 3 dưới), `edgeLabel`, `opacity`, `geometry` và `path`. Nhân các thành phần geometry với cạnh vùng ảnh. Dùng SVG viewBox 0 0 160 160 khi có path. Nếu không, dùng ảnh mờ. Dải rộng 24% là vùng tham chiếu bằng mắt.
 
-| Sự kiện | `actions.dispatch(...)` |
-| --- | --- |
-| Đổi lớp | `'cycleLayer'` |
-| Đổi cạnh | `'cycleEdge'` |
-| Ẩn hoặc hiện | `'toggle'` |
-| Nhấn giữ, thả tay | `'hold'`, `'release'` |
+Ở V5, `scanEdge` trong nháp giữ cạnh đặt dải ảnh mờ. Hướng đi phải, xuống, trái, lên lần lượt tương ứng các cạnh 0, 1, 2, 3. Khi đã truyền cạnh, hook cố định lớp `soft` và chỉ xử lý lưới so khớp. Có thể sửa hướng khi tạm dừng.
 
 ## Kiểm tra khi thay giao diện
 
-Giữ testID của camera và tên truy cập của nút nếu chức năng giữ nguyên. Chạy `npm test`, `npx tsc --noEmit`, `npx expo lint`. Thử đủ 5 ảnh ở cả hai chế độ, chụp lại giữa bộ, từ chối quyền, đổi cạnh, đổi lớp, ẩn/hiện và chuyển nền. Kiểm tra lớp phủ khi mất tín hiệu hoặc khi chuyển sang ảnh khác.
+Giữ testID của camera và tên truy cập của nút nếu chức năng giữ nguyên. Chạy `npm test`, `npx tsc --noEmit`, `npx expo lint`. Thử đủ 5 ảnh ở cả hai chế độ, chụp lại giữa bộ, từ chối quyền, đổi hướng, tạm dừng, học lại và chuyển nền. Kiểm tra lớp phủ khi mất tín hiệu hoặc khi chuyển sang ảnh khác.
 
 [Xem nguồn tham khảo và giới hạn của bốn phương pháp](buong-chup-pr106.md). Các phép tính chạy trong ứng dụng. Không thêm dịch vụ hoặc gửi ảnh cho các repo tham khảo.

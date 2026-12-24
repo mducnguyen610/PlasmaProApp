@@ -66,8 +66,8 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await click('Xác nhận vị trí');
      if(await btn('Tạo vết thương mới').count()) await click('Tạo vết thương mới');
      assert.equal(await p.getByTestId('chon-nguyen-nhan').count(),0);
-     await btn('Chụp toàn vết').waitFor();
    } else await go('/guided-capture?woundId=w-1');
+   await require('./hoc-chup.cjs')(p,shot);
    const savedSets=[];
    for(let cycle=0;cycle<(process.env.TWICE?2:1);cycle++) {
    if (cycle) await go('/guided-capture?woundId=w-1');
@@ -78,9 +78,14 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    assert.equal(await btn('1 tem').or(btn('2 tem')).count(),0);
    await shot('mode');
    await click(sections?'Chụp từng phần':'Chụp toàn vết');
+   if (sections) { await shot('direction'); await click('Sang phải'); }
    if(process.env.SWITCH) {
-     await click(sections?'Chuyển sang chụp toàn vết':'Chuyển sang chụp từng phần');
-     await click(sections?'Chuyển sang chụp từng phần':'Chuyển sang chụp toàn vết');
+     await p.getByTestId('lui-buoc-chup').click();
+     await click(sections?'Chụp toàn vết':'Chụp từng phần');
+     if (!sections) await click('Xuống dưới');
+     await p.getByTestId('lui-buoc-chup').click();
+     await click(sections?'Chụp từng phần':'Chụp toàn vết');
+     if (sections) await click('Sang phải');
    }
    assert.equal(await btn('Chọn ảnh có sẵn').count(),0);
    await p.getByTestId('nut-chup-bo').waitFor();
@@ -90,7 +95,6 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    if (process.env.EXTRA_STAMP && !sections) {
      await p.getByText('Chỉ giữ 1 tem trong khung',{exact:true}).first().waitFor();
      await shot('extra');
-     await p.getByTestId('tu-chup').click();
      await p.waitForTimeout(3800);
      assert.equal(await p.getByTestId('o-anh-1').count(),0);
      await p.getByTestId('tu-chup').click();
@@ -101,6 +105,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      console.log('PASS chặn ảnh toàn vết thừa tem khi chụp tự động và thủ công');
      return;
    }
+   if (!process.env.AUTO && !process.env.SERIES) await btn('Tạm dừng tự chụp').click();
    if(process.env.COLOR) {
      await p.getByTestId('tem-xem-truoc').filter({hasText:sections?'Thấy 2 tem':'Thấy 1 tem'}).waitFor();
    }
@@ -109,48 +114,74 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      if(i===2) {
        assert.equal(await btn(sections?'Chuyển sang chụp toàn vết':'Chuyển sang chụp từng phần').count(),0);
        await shot('second');
+       if(process.env.DRAFT){
+         await p.getByTestId('lui-buoc-chup').click();
+         await btn('Lưu nháp và thoát').waitFor();
+         await p.waitForTimeout(400);
+         await shot('draft');
+         await click('Lưu nháp và thoát');
+         await go('/guided-capture?woundId=w-1');
+         await p.getByTestId('o-anh-1').waitFor();
+         await btn('Tiếp tục tự chụp').waitFor();
+         await shot('restored');
+       }
      }
      if (process.env.SERIES && i===2) {
        await p.waitForTimeout(3700);
        assert.equal(await p.getByTestId('o-anh-2').count(),0);
-       if (sections) await click('Dừng cả bộ'); // Cùng một khung hình, chưa có phần mới.
+       if (sections) await click('Tạm dừng tự chụp'); // Cùng một khung hình, chưa có phần mới.
      }
      if(i===2 && sections) {
-       await click('Ảnh trước');
-       const layer=p.getByRole('button',{name:/Đổi lớp ảnh trước/});
-       await layer.click();
-       assert.match(await layer.getAttribute('aria-label'),/Đậm/);
-       await layer.click();
-       assert.match(await layer.getAttribute('aria-label'),/Viền/);
-       if (process.env.COLOR) await p.getByTestId('vung-chong-lan').locator('svg path').first().waitFor();
+       await p.getByTestId('vung-chong-lan').waitFor();
+       assert.equal(await p.getByRole('button',{name:/Đổi lớp ảnh trước/}).count(),0);
        const camera = await p.getByTestId('khung-camera').boundingBox();
        const header = await p.getByTestId('khung-tieu-de').last().boundingBox();
        const footer = await p.getByTestId('screen-footer').last().boundingBox();
        assert.ok(camera.y>=header.y+header.height-1 && camera.y+camera.height<=footer.y+1,JSON.stringify({camera,header,footer}));
-       await shot('vien');
-       await layer.click();
-       assert.match(await layer.getAttribute('aria-label'),/Mờ/);
-       await p.getByRole('button',{name:/Đổi cạnh ảnh trước/}).click();
-       await click('Ẩn ảnh trước');
-       await click('Hiện ảnh trước');
        await shot('ghost');
-       await click('Thu gọn');
+       await click('Đổi hướng');
+       await click('Xuống dưới');
+       await p.getByTestId('vung-chong-lan').waitFor();
+       await btn('Tiếp tục tự chụp').waitFor();
+       const top=await p.getByTestId('vung-chong-lan').boundingBox();
+       assert.ok(top.width>top.height);
+       await shot('vertical');
+       await click('Đổi hướng');
+       await click('Sang phải');
+       await btn('Tiếp tục tự chụp').waitFor();
      }
      if (process.env.SERIES && i===1) {
-       await click('Tự chụp cả bộ');
-       await btn('Dừng cả bộ').waitFor();
+       await btn('Tạm dừng tự chụp').waitFor();
+       await p.getByTestId('huong-dan-chup').filter({hasText:/Giữ.*[123]/}).waitFor();
+       await shot('auto');
      } else if (process.env.SERIES && !sections) {
+       await p.getByTestId('xac-nhan-goc').waitFor();
+       await shot('confirm'+i);
+       if(i===2) {
+         await p.getByTestId('xac-nhan-goc').click();
+         await p.getByTestId('huong-dan-chup').filter({hasText:/Giữ.*[123]/}).waitFor();
+         await click('Tạm dừng tự chụp');
+         await p.waitForTimeout(3300);
+         assert.equal(await p.getByTestId('o-anh-2').count(),0);
+         await click('Tiếp tục tự chụp');
+         await p.getByTestId('xac-nhan-goc').waitFor();
+       }
        await p.getByTestId('xac-nhan-goc').click();
+       await p.getByTestId('huong-dan-chup').filter({hasText:/Giữ.*[123]/}).waitFor();
+       await shot('angle'+i);
      } else if (process.env.AUTO && i === 1) {
        const automatic = p.getByTestId('tu-chup');
-       await automatic.click();
        await p.getByTestId('huong-dan-chup').filter({hasText:/Giữ.*[123]/}).waitFor();
        await shot('auto');
        await automatic.click();
+       await shot('paused');
        await p.waitForTimeout(3500);
        assert.equal(await p.getByTestId('o-anh-1').count(),0);
        await automatic.click();
-     } else await p.getByTestId('nut-chup-bo').click();
+     } else {
+       if (process.env.AUTO && i===2 && await btn('Tạm dừng tự chụp').count()) await click('Tạm dừng tự chụp');
+       await p.getByTestId('nut-chup-bo').click();
+     }
      // ASSIST=1 SECTIONS=1 dùng hai tem ở x=20% và 80%, y=50%.
      // Tem phải chỉ đủ độ phân giải khi cắt vùng từ ảnh gốc.
      if (process.env.ASSIST && sections) {
@@ -463,6 +494,15 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      if(process.env.RETAKE) {
        const part=process.env.FIRST?1:3;
        await click('Xem phần '+part); await click('Chụp lại phần '+part);
+       await btn('Tiếp tục tự chụp').waitFor();
+       await p.getByTestId('vung-chong-lan').waitFor({state:part===1?'hidden':'visible'});
+       await p.waitForTimeout(550);
+       await shot('retake');
+       const bar=await p.getByTestId('screen-footer').last().boundingBox();
+       for (const k of ['khung-camera','huong-dan-chup','tem-xem-truoc']) {
+         const rect=await p.getByTestId(k).last().boundingBox();
+         assert.ok(rect && rect.y+rect.height<=bar.y+1,JSON.stringify({k,rect,bar}));
+       }
        await p.getByTestId('nut-chup-bo').click();
        await p.getByTestId('kiem-chung-bo-anh').last().waitFor();
        assert.ok(await btn('Lưu ảnh và phiếu').isDisabled());
@@ -498,6 +538,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.match(created.location,/Sát bờ ngoài/);
      assert.equal(data.wounds.at(-1).locationCode.side,'left');
    }
+   await shot('saved');
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
    if (process.env.SERIES && !process.env.RETAKE) {

@@ -1825,16 +1825,8 @@ export const captureGuidance = {
   writeSeen: (seen: string[]) => AsyncStorage.setItem(guideSeenKey, JSON.stringify(seen)),
 };
 
-// Tùy chọn bố cục cục bộ, không kèm mã hồ sơ hoặc thông tin ảnh.
-const layoutKey = 'plasmapro.capture.layout.v1';
-export type CaptureLayout = { expert: boolean };
-export const captureLayout = {
-  read: async (): Promise<CaptureLayout> => {
-    const raw = await AsyncStorage.getItem(layoutKey);
-    let decoded;
-    try { decoded = JSON.parse(raw ?? '{}'); } catch { decoded = {}; }
-    // Ignore legacy shutter placement without losing the compact mode preference.
-    return { expert: decoded?.expert === true };
-  },
-  write: (layout: CaptureLayout) => AsyncStorage.setItem(layoutKey, JSON.stringify(layout)),
+// Không dùng cờ hướng dẫn cũ để bỏ qua thực hành V5. Mỗi bác sĩ học một lần trên máy.
+export const captureTraining = {
+  read: async (id: string) => (await AsyncStorage.getItem('plasmapro.capture.training.v5.'+id)) === 'done',
+  complete: (id: string) => AsyncStorage.setItem('plasmapro.capture.training.v5.'+id, 'done'),
 };
