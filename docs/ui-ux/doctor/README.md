@@ -1,17 +1,17 @@
 # PlasmaPro · Trải nghiệm bác sĩ
 
-**Quyết định đề nghị:** ưu tiên nhận diện đúng vết trước khi chụp và xác nhận nguồn mã bệnh nhân trước khi đổi giao diện tiếp nhận. Trên bản web e49c1c2, bác sĩ có thể chọn một trong ba vết có nhãn giống hệt nhau và tiếp tục chụp. Khi tải lại album, phạm vi từ một vết mở rộng thành cả bệnh nhân. Cả hai đều có thể xảy ra dù bác sĩ đã thao tác đúng ở bước trước.
+**Quyết định đề nghị:** ưu tiên nhận diện đúng vết trước khi chụp và bỏ yêu cầu nhớ mã hồ sơ trước khi đổi giao diện tiếp nhận. Trên bản web e49c1c2, bác sĩ có thể chọn một trong ba vết có nhãn giống hệt nhau và tiếp tục chụp. Khi tải lại album, phạm vi từ một vết mở rộng thành cả bệnh nhân. Cả hai đều có thể xảy ra dù bác sĩ đã thao tác đúng ở bước trước.
 
-Đây là audit role bác sĩ trên dữ liệu demo, phân tách từ PR106. Các đề xuất chờ duyệt. **[Bốn mockup tương tác](mockups/Phuong_an_UI_bac_si.html)** cho phép đối chiếu kết quả quan sát, thử chọn vết, giữ phạm vi ảnh, thoát khi đang sửa và tìm hồ sơ theo mã.
+Đây là audit role bác sĩ trên dữ liệu demo, phân tách từ PR106. Các đề xuất chờ duyệt. **[Bốn mockup tương tác](mockups/Phuong_an_UI_bac_si.html)** cho phép đối chiếu kết quả quan sát, thử chọn vết, giữ phạm vi ảnh, thoát khi đang sửa và mở công việc đang xử lý.
 
 ## Kết quả ưu tiên
 
 | Mức | Vấn đề → cải tiến đáng duyệt |
 |---|---|
 | P0 | **UX01.** Ba vết cùng tên, cùng vị trí và chưa có ảnh → hiển thị dấu hiệu phân biệt có thật và lối đối chiếu khi vẫn mơ hồ. |
-| P0 có điều kiện | **UX02.** Mã BN do app sinh có thể bị hiểu là mã bệnh viện → chốt định danh được phép dùng với bệnh viện, bao gồm hồ sơ cũ và nhiều máy. Bằng chứng từ mã và hướng dẫn Android; chưa thử quét thật. |
+| P0 có điều kiện | **UX02.** Mã do ứng dụng cấp là dữ liệu nội bộ. Khi quét lại, ứng dụng phải kiểm tra liên kết và quyền truy cập. Cần thử Android thật. |
 | P1 | **UX03.** Một vị trí null/thiếu làm trắng cả bộ chọn → khôi phục các hàng hợp lệ, nêu rõ hàng thiếu dữ liệu. **UX04.** Tải lại album làm mất lọc vết → phục hồi scope theo đúng hồ sơ. |
-| P1 | **UX05.** Back rồi Forward làm mất mô tả chưa lưu → bảo vệ phần đang sửa. **UX06.** Web đưa tới màn quét không khả dụng; danh sách 51 trang không có ô tra mã → mở lối tra cứu phù hợp khả năng nền tảng. |
+| P1 | **UX05.** Back rồi Forward làm mất mô tả chưa lưu → bảo vệ phần đang sửa. **UX06.** Web dẫn tới màn quét không dùng được → mở danh sách công việc đã phân công. |
 | P2 | **UX07.** Đổi trang giữ vị trí cuộn cũ → đưa hàng đầu vào vùng nhìn thấy. **UX08.** Thiếu phiên hiển thị lý do phân công → đưa về đúng đường đăng nhập. |
 | P3 có điều kiện | **UX09.** Trang thiết bị tràn nhẹ ở ba tổ hợp CSS zoom trên điện thoại → xác định phần tử gây tràn và thử zoom gốc trước khi sửa. |
 
@@ -24,7 +24,7 @@ Thang 10 dùng theo bậc: **2** khi tác vụ đại diện bị chặn hoặc 
 | Tiêu chí | Hiện tại /10 | Căn cứ và giới hạn | Mục tiêu nghiệm thu |
 |---|---:|---|---|
 | Visual Design | 8 | Nền sáng, thanh nhận diện và CTA ổn định trên mẫu màn; buồng chụp tách nền tối | Giữ phân cấp và nhận diện ở cả chữ lớn |
-| Usability | 6 | Tác vụ thường xong; chọn vết không đủ dấu hiệu, web thiếu tra cứu | Chọn được đúng vết và đúng hồ sơ trên nền tảng hỗ trợ |
+| Usability | 6 | Tác vụ thường xong; chọn vết không đủ dấu hiệu, web có bước quét thừa | Chọn được đúng vết và đúng hồ sơ trên nền tảng hỗ trợ |
 | Navigation | 6 | Back giữ trang 2 trong 12 lượt; chủ động chuyển trang có thể bỏ qua hàng đầu | T08 và T10 cùng đạt |
 | Information Architecture | 6 | Chuỗi bệnh nhân → vết → ảnh → phiếu khá rõ; ngữ cảnh album mất sau refresh | T04 và T05 cùng đạt |
 | Consistency | 6 | Cùng mẫu bảng lọc; CTA quét hiện cả khi không thể dùng | Nhãn tại điểm vào khớp khả năng của bản chạy |
@@ -33,7 +33,7 @@ Thang 10 dùng theo bậc: **2** khi tác vụ đại diện bị chặn hoặc 
 | Workflow Efficiency | 6 | 24 thao tác mở/quay lại 12 hồ sơ; 4 lần bấm để lập lại bộ lọc | Giữ tốc độ nhánh thông thường, bỏ việc làm lại ở UX04 |
 | Error Prevention | 4 | Chặn tự chọn hoạt động; chọn thủ công hàng trùng vẫn mở nút chụp | T01 và T02 đạt với dữ liệu đủ/thiếu |
 | Responsive | 6 | 141/144 phép đo trang trong ngưỡng CSS; tập trung Tab/overlay cần kiểm riêng | T15 và kiểm thiết bị/zoom thật |
-| Healthcare UX | 4 | Tách nguồn và đơn vị đo; vấn đề nhận diện vết và nguồn mã cần quyết định | Duyệt bằng tác vụ đối chiếu tại giường với dữ liệu giả |
+| Healthcare UX | 4 | Tách nguồn và đơn vị đo; vấn đề nhận diện vết và đối chiếu sau quét cần kiểm chứng | Duyệt bằng tác vụ đối chiếu tại giường với dữ liệu giả |
 
 ## Bản đồ tài liệu
 

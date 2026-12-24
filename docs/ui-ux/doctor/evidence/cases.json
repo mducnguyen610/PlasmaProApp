@@ -44,9 +44,9 @@
   {
     "id": "T07",
     "issue": "UX06",
-    "want": "Web có lối tra cứu mã trực tiếp trong danh sách khi thiếu camera",
+    "want": "Web mở công việc mà không yêu cầu quét hay nhập mã hồ sơ",
     "status": "FAIL",
-    "actual": "Ô nhập trong danh sách: 0"
+    "actual": "Có bộ lọc: true, mời quét: true, ô nhập mã: false"
   },
   {
     "id": "T08",
@@ -65,7 +65,7 @@
   {
     "id": "T10",
     "issue": "UX06",
-    "want": "12 hồ sơ đúng mã và quay về đúng trang",
+    "want": "12 hồ sơ đúng liên kết và quay về đúng trang",
     "status": "PASS",
     "actual": "12 lượt liên tiếp"
   },
@@ -128,7 +128,7 @@
   {
     "id": "T19",
     "issue": "UX02",
-    "want": "Đối chiếu mã quét với nhãn hồ sơ mới trên Android thật",
+    "want": "Quét lại đúng hồ sơ và chặn sai quyền mà bác sĩ không cần biết mã",
     "status": "BLOCKED",
     "actual": "Không có thiết bị Android ghép nối."
   },
