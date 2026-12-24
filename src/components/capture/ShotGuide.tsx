@@ -56,7 +56,7 @@ function Grip({ tilt }: { tilt: boolean }) {
   </Svg>;
 }
 
-function Motion({ split, index }: { split: boolean; index: number }) {
+export function Motion({ split, index }: { split: boolean; index: number }) {
   const positions = split ? [38,94,150,206,262].map(x=>[x,56]) : [[150,65],[54,65],[246,65],[150,19],[150,111]];
   return <Svg width="100%" height={130} viewBox="0 0 300 130">
     <Rect width={300} height={130} rx={12} fill={ink.surface}/>

@@ -5,7 +5,7 @@ import { suggestedPhoto, alternativePhoto, checkOverlap, quickFrame, areaDiffere
 
 
 import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
-import { GuideOptions, Spotlight } from '@/components/capture/Spotlight';
+import { GuideOptions, ShutterRow, Spotlight } from '@/components/capture/Spotlight';
 import { confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
@@ -72,7 +72,7 @@ import { polygonArea, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR,
 import { imageSourceLine } from '@/lib/woundImages';
 import { segmentCmByStamp, buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, WoundImage } from '@/lib/types';
-import { FONT_SCALE, inkFor, numeric, radius, space, T } from '@/theme';
+import { captureUI, FONT_SCALE, inkFor, numeric, radius, space, T } from '@/theme';
 
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
   const hit = photo?.ar?.centerHit;
@@ -1316,7 +1316,7 @@ export default function CaptureFlow() {
       ? { text: 'Kiểm tra đường viền V5 trước khi xác nhận', tone: 'todo' }
       : { text: 'V5 chưa xác định được viền trên ảnh. Hãy khoanh thủ công.', tone: 'warn' };
     if (sFit === 'contains_target') return { text: 'Kiểm tra đường viền gợi ý', tone: 'todo' };
-    return { text: 'Chưa xác định rõ mép vết thương. Hãy khoanh thủ công.', tone: 'todo' };
+    return { text: 'Khoanh theo bờ vết thương.', tone: 'todo' };
   };
   // Màn ghi số đo thủ công (mở từ Kiểm chứng hoặc từ mục thu gọn ở Đường viền); cùng quy tắc nguồn số đo.
   const saveManual = () => {
@@ -1519,7 +1519,7 @@ export default function CaptureFlow() {
             </View>
             {targetProblem ? <Muted>{targetProblem}</Muted> : null}
           </> : null}
-          {currentFrame && !keptOutline && <TextLink label="Không xác định được bờ" onPress={continueWithoutOutline} />}
+          {currentFrame && !keptOutline && <TextLink label="Không thể khoanh bờ" onPress={continueWithoutOutline} />}
           {staleNotice('outline')}
           {errText}
           {/* 14/12/2026: nút chính của bước (Xác nhận đường viền, Khoanh thủ công) cố định ở chân màn; trong màn chỉ còn lựa chọn phụ. */}
@@ -1857,28 +1857,22 @@ export default function CaptureFlow() {
       draftSave === 'error' ? <Button label="Thử lưu lại" onPress={() => { if (shotRef.current) applySet(shotRef.current); }} /> :
       <View testID="camera-actions" style={{ alignItems: 'center', paddingTop: space.s }}>
         {!!photoHint && <Text accessibilityLiveRegion="polite" style={{color:K.amber}}>{photoHint}</Text>}
-        <View style={{flexDirection:'row',alignItems:'center',width:'100%'}}>
-          <View style={{flex:1,alignItems:'center'}}>
-            {!auto && !shots.length && !retakeKey && !cameraActions?.needsPermission &&
+        <ShutterRow
+          mode={!auto && !shots.length && !retakeKey && !cameraActions?.needsPermission &&
               <Pressable accessibilityRole="button" accessibilityLabel={switchLabel} disabled={pending}
-                onPress={() => { setAuto(false); switchScope(); }} style={{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'}}>
-                <Ionicons name="swap-horizontal" size={22} color={K.primary}/>
-                <Text style={{fontSize:T.small,color:K.primary,textAlign:'center'}}>{sections?'Toàn vết':'Từng phần'}</Text>
+                onPress={() => { setAuto(false); switchScope(); }} style={captureUI.action}>
+                <Ionicons name="swap-horizontal" size={captureUI.icon} color={K.primary}/>
+                <Text style={captureUI.label}>{sections?'Toàn vết':'Từng phần'}</Text>
               </Pressable>}
-          </View>
-          <View testID="shutter-slot" style={{width:70,height:70}}>
-            {draftSave === 'saving' ? <Muted>Đang lưu…</Muted> : !cameraActions?.needsPermission && cameraActions?.shutter}
-          </View>
-          <View style={{flex:1, alignItems:'center'}}>
-            {(auto || cameraActions?.autoAvailable) && <Pressable testID="tu-chup" accessibilityRole="button"
+          shutter={draftSave === 'saving' ? <Muted>Đang lưu…</Muted> : !cameraActions?.needsPermission && cameraActions?.shutter}
+          timer={(auto || cameraActions?.autoAvailable) && <Pressable testID="tu-chup" accessibilityRole="button"
               accessibilityLabel={auto ? (series?'Dừng cả bộ':'Hủy tự chụp') : 'Tự chụp một ảnh sau 3 giây ổn định'}
               disabled={!auto && pending} onPress={() => setAuto(!auto)}
-              style={{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'}}>
-              <Ionicons name={auto?'close-circle-outline':'timer-outline'} size={22} color={auto?K.amber:K.primary}/>
-              <Text style={{fontSize:T.small,color:auto?K.amber:K.primary,textAlign:'center'}}>{auto?(series?'Dừng cả bộ':'Hủy tự chụp'):'Tự chụp 3s'}</Text>
+              style={captureUI.action}>
+              <Ionicons name={auto?'close-circle-outline':'timer-outline'} size={captureUI.icon} color={auto?K.amber:K.primary}/>
+              <Text style={[captureUI.label,{color:auto?K.amber:K.primary}]}>{auto?(series?'Dừng cả bộ':'Hủy tự chụp'):'Tự chụp 3s'}</Text>
             </Pressable>}
-          </View>
-        </View>
+        />
       </View>}
   </View> : setMode && name === 'set' ? <View style={{ gap: 8 }}>
     {name === 'set' && draftSave === 'saved' && !pending && <TextLink label="Lưu nháp và chụp vết khác" onPress={() => {
@@ -1959,7 +1953,7 @@ export default function CaptureFlow() {
     help={auto && shooting ? undefined : stampEdit || noStampOpen ? 'calib' : resumeDraft ? 'draft' : candidate ? 'fit' : name === 'fit' && currentFrame ? 'calib' : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
     rightInline right={hasMenu ? <Pressable testID={choosingSet ? 'menu-bo-anh' : 'menu-gan-nhan'} accessibilityRole="button" accessibilityLabel={choosingSet ? 'Tùy chọn bộ ảnh' : 'Tùy chọn gán nhãn'}
       accessibilityState={{ expanded: draftMenu, disabled: pending }} disabled={pending} onPress={() => { setAuto(false); setDraftMenu(true); }}
-      style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
+      style={captureUI.action}>
       <Ionicons name="ellipsis-vertical" color={pending ? K.textSoft : K.text} size={24} />
     </Pressable> : null}>
     <View testID="ngu-canh-chup" accessible accessibilityLabel={`${placeName}. ${idLine}. ${visitText}`}
@@ -1987,7 +1981,7 @@ export default function CaptureFlow() {
             <Text accessibilityRole="header" style={{ color: K.text, fontSize: T.titleL, fontWeight: '700', flex: 1 }}>Tùy chọn</Text>
             <NavCircle action="close" dark={dark} onPress={() => setDraftMenu(false)} />
           </View>
-          <GuideOptions close={() => setDraftMenu(false)} />
+          <GuideOptions camera={setMode} close={() => setDraftMenu(false)} />
           {!choosingSet ? <>
             {name === 'fit' && !stampEdit && !noStampOpen && !blurry && !analyzing ? <>
               {(['closed', 'skipped'] as const).map((v) => <Button key={v} label={FRAME_FIT_LABEL[v]} variant="ghost"
@@ -2057,7 +2051,7 @@ export default function CaptureFlow() {
     </Modal>
   </Header>;
   return <FontScaleContext.Provider value={FONT_SCALE}><SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
-    <Spotlight menu={draftMenu} paused={preparing || !!candidate || (name === 'fit' && !!currentFrame) || !!resumeDraft || !!preview || pending || manualNow || noStampOpen || !!error ||
+    <Spotlight sections={sections} menu={draftMenu} paused={auto || preparing || !!candidate || (name === 'fit' && !!currentFrame) || !!resumeDraft || !!preview || pending || manualNow || noStampOpen || !!error ||
       (name === 'capture' && (!cameraActions || !!cameraActions.needsPermission)) ||
       (name === 'fit' && (blurry || analyzing))}
       automatic={name !== 'review' && !(name === 'fit' && !stampEdit && !!frameFit) && !(name === 'tissue' && tissuePhase === 'done')}

@@ -301,6 +301,8 @@ export const lessons = {
     purpose: 'Ghi đủ vết thương bằng 5 góc nhìn hoặc 5 phần có vùng chồng lấn.',
     steps: [
       'Đối chiếu mã bệnh nhân và vị trí. Chọn “Chụp toàn vết” hoặc “Chụp từng phần” để mở máy ảnh.',
+      'Trong menu ba chấm, chọn vị trí nút chụp theo tay thuận. Bật “Giao diện thu gọn” để ẩn minh họa tự động. Các cảnh báo và bước xác nhận vẫn hiển thị.',
+      'Lần đầu mở mỗi chế độ, chọn “Thử ảnh 2” để tập chuyển khung. Chọn “Đã hiểu” để vào camera. Trong menu ba chấm, chọn “Xem lại hướng dẫn” để tập lại.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
       'Với vết mới, điền nguyên nhân và ngày xuất hiện ở đầu phiếu sau khi chụp. Chọn “Tính lùi” để kiểm tra ngày theo số ngày, tuần hoặc tháng đã qua.',
       'Ứng dụng tự tìm tem trên cả 5 ảnh. Giữ tem trong khung ở mọi góc chụp.',
@@ -311,7 +313,7 @@ export const lessons = {
       'Chạm “Mờ”, “Đậm” hoặc “Viền” để đổi lớp đối chiếu. Kiểm tra cùng một chi tiết ở hai ảnh.',
       'Mũi tên gợi ý hướng di chuyển. Vòng tròn đầy khi khung hình ít thay đổi. Tự kiểm tra góc chụp, độ nét và vùng chung trước khi bấm chụp.',
     ],
-    result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở thẳng phiếu đánh giá tình trạng.',
+    result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở phiếu đánh giá toàn vết. Không cộng diện tích các phần.',
     note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
   },
   set: {
@@ -327,7 +329,7 @@ export const lessons = {
       'Mở nút ba chấm và chọn “Đặt làm ảnh bìa” để đổi ảnh hiển thị. Trong hồ sơ chọn “Đổi ảnh bìa” để giữ nguyên số đo và phiếu.',
       'Đối chiếu thời điểm chụp và vị trí vết thương.',
       'Mở từng ảnh để so sánh. Nếu cần, quay lại và chụp thay ảnh chưa đạt.',
-      'Chọn ảnh rõ tem, ít lóa. Nếu chụp từng phần, kiểm tra lại độ phủ sau khi thay ảnh.',
+      'Chọn ảnh rõ tem, ít lóa. Với bộ ảnh từng phần, chọn “Về phiếu đánh giá” và kiểm tra độ phủ sau khi thay ảnh.',
     ],
     result: 'Bốn ảnh còn lại được lưu để đối chiếu.',
     note: 'Đổi ảnh đại diện sau khi đo sẽ cần đánh dấu lại trên ảnh mới.',
@@ -341,7 +343,7 @@ export const lessons = {
     ],
     purpose: 'Giúp ứng dụng tìm tem khi chưa nhận diện đủ.',
     steps: [
-      'Ảnh toàn vết cần ít nhất một tem. Mỗi phần cần hai tem riêng biệt.',
+      'Ảnh toàn vết cần ít nhất một tem. Mỗi phần cần ít nhất 2 tem riêng biệt.',
       'Giữ rõ cả chín ô màu. Nếu tem bị che hoặc lóa, chọn “Chụp lại”.',
     ],
     result: 'Ứng dụng tự thêm ảnh vào nháp khi đã nhận diện đủ tem.',
@@ -604,7 +606,7 @@ export const lessons = {
     title: 'Lỗi thường gặp',
     quick: [
       'Đọc thông báo tại bước đang làm.',
-      'Cần đủ 5 ảnh chụp trực tiếp. Khi chụp từng phần, kiểm tra 2 tem mỗi ảnh và xác nhận độ phủ cả bộ.',
+      'Cần đủ 5 ảnh chụp trực tiếp. Khi chụp từng phần, kiểm tra ít nhất 2 tem mỗi ảnh và xác nhận độ phủ cả bộ.',
       'Nếu lưu thất bại, giữ màn hình đang mở và thử lại sau khi xử lý nguyên nhân.',
     ],
     purpose: 'Tìm cách xử lý theo thông báo đang hiển thị để có thể tiếp tục công việc mà không bỏ sót dữ liệu chưa lưu.',

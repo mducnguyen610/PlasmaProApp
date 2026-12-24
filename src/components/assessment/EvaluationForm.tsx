@@ -774,16 +774,16 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Nền vết thương</Text>
             {st === 'draft' ? <View testID="vung-mo-chua-xac-nhan" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Chip label="Vùng mô chưa xác nhận" tone="amber" icon="alert-circle-outline" />
-              <Text style={{ flex: 1, minWidth: 140, color: C.textBody, fontSize: T.small }}>Tỷ lệ mô chỉ để tham khảo.</Text>
+              <Text style={{ flex: 1, minWidth: 140, color: C.textBody, fontSize: T.small }}>Tỷ lệ tạm tính từ các vùng đã khoanh. Cần xác nhận trước khi sử dụng.</Text>
             </View> : st === 'confirmed' ? <View style={{ flexDirection: 'row' }}><Chip label="Vùng mô đã xác nhận" tone="green" icon="checkmark-circle" /></View> : null}
             {comp && st !== 'none' ? <View style={{ gap: 4 }}>
-              <Text testID="ty-le-da-gan" style={[{color:C.text,fontWeight:'600'},numeric]}>Phạm vi đã khoanh {comma(comp.coverage)}% diện tích vết thương</Text>
+              <Text testID="ty-le-da-gan" style={[{color:C.text,fontWeight:'600'},numeric]}>Đã khoanh {comma(comp.coverage)}% diện tích vết thương</Text>
               {left > 0 && <Muted>Chưa phân loại · {comma(left)}%</Muted>}
             </View> : null}
             {comp && (comp.overlap > 0 || comp.outside > 0) ? <Notice icon="layers-outline">
               {comp.overlap > 0 ? <Text testID="vung-chong-lan">{`${comma(comp.overlap)}% diện tích có hai loại mô chồng nhau (mỗi loại tính riêng).`}</Text> : null}
               {comp.overlap > 0 && comp.outside > 0 ? ' ' : null}
-              {comp.outside > 0 ? <Text testID="vung-ngoai-bao">{`${comma(comp.outside)}% vùng mô nằm ngoài đường bao, không tính.`}</Text> : null}
+              {comp.outside > 0 ? <Text testID="vung-ngoai-bao">{`${comma(comp.outside)}% vùng mô nằm ngoài bờ vết thương. Phần này không tính vào tỷ lệ.`}</Text> : null}
             </Notice> : null}
             {!comp && !sectioned ? <Notice tone="gray">{`${linkedValue('tissue.granulation', image, comp).note}: chưa tính được tỷ lệ mô.`}</Notice> : null}
             {pending && !sectioned && comp && !comp.overlap && !comp.outside && comp.coverage>0 && st==='draft' &&
@@ -1126,7 +1126,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
         {pending ? <>
           <Muted>Bộ ảnh và phiếu vẫn là bản nháp. Có thể mở lại trong mục “Đang thực hiện”.</Muted>
-          <Button label={sectioned ? 'Về bộ ảnh' : 'Về gán mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
+          <Button label={sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
           <Button label="Tạm dừng và thoát" variant="ghost" disabled={busy} onPress={() => void pauseCapture()} />
         </> : null}
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}

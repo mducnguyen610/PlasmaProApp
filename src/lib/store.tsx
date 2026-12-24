@@ -1824,3 +1824,17 @@ export const captureGuidance = {
   },
   writeSeen: (seen: string[]) => AsyncStorage.setItem(guideSeenKey, JSON.stringify(seen)),
 };
+
+// Tùy chọn bố cục cục bộ, không kèm mã hồ sơ hoặc thông tin ảnh.
+const layoutKey = 'plasmapro.capture.layout.v1';
+export type CaptureLayout = { expert: boolean; hand: 'left' | 'center' | 'right' };
+export const captureLayout = {
+  read: async (): Promise<CaptureLayout> => {
+    const raw = await AsyncStorage.getItem(layoutKey);
+    let decoded;
+    try { decoded = JSON.parse(raw ?? '{}'); } catch { decoded = {}; }
+    const hand = decoded?.hand;
+    return { expert: decoded?.expert === true, hand: hand === 'left' || hand === 'right' ? hand : 'center' };
+  },
+  write: (layout: CaptureLayout) => AsyncStorage.setItem(layoutKey, JSON.stringify(layout)),
+};

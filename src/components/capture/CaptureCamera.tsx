@@ -1,3 +1,4 @@
+import { useExpertCapture } from './Spotlight';
 import { AngleCue, ShotGuide } from './ShotGuide';
 import { cameraPrompt, stampText } from './cameraPrompt';
 import { FrameComparison, LiveGuide, ReferenceBand } from './LiveGuide';
@@ -19,7 +20,7 @@ import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/u
 import { WoundOverlay } from '@/components/WoundOverlay';
 import { CAPTURE_DISTANCE, type ARTone } from '@/lib/capture/ar';
 import { CAPTURE_PROFILE_LABEL, type GateCheck } from '@/lib/capture/gate';
-import { C, space, stage, T, type Ink } from '@/theme';
+import { C, captureUI, space, stage, T, type Ink } from '@/theme';
 
 export type { CapturedPhoto } from '@/lib/capture/useCaptureCamera';
 
@@ -85,10 +86,11 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   adding?:boolean;
 };
 
-const toolStyle = { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' } as const;
+const toolStyle = captureUI.action;
 
 export function CaptureCamera(props: CaptureCameraProps) {
   const {feedback,needTwo,guideIndex,direction,compact=false,adding=false,onControls}=props;
+  const expert = useExpertCapture();
   const controller=useCaptureCamera({...props,arViewInBuild});
   const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,view,
     liveWound,gate,statusText,firstBlock,error,issueCode,blocked,guidance,reference}=controller;
@@ -165,9 +167,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
         accessibilityState={{ disabled: shutterDisabled, busy }}
         disabled={shutterDisabled} onPress={() => { setAuto?.(false); return live ? actions.current.take() : actions.current.start(); }}
-        style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: live ? signal : stage.text,
+        style={({ pressed }) => ({ width: captureUI.shutter, height: captureUI.shutter, borderRadius: captureUI.shutter/2, borderWidth: 3, borderColor: live ? signal : stage.text,
           opacity: pressed || shutterDisabled ? 0.5 : 1, alignItems: 'center', justifyContent: 'center' })}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: captureUI.disc, height: captureUI.disc, borderRadius: captureUI.disc/2, backgroundColor: stage.text, alignItems: 'center', justifyContent: 'center' }}>
           {busy || opening ? <ActivityIndicator color={stage.bg} /> : !live ? <Ionicons name="camera" size={28} color={stage.bg} />
             : shutterDisabled ? <Ionicons name="lock-closed" size={22} color={stage.bg} /> : null}
         </View>
@@ -261,16 +263,16 @@ export function CaptureCamera(props: CaptureCameraProps) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-evenly',
         gap: space.xs, backgroundColor: previous ? stage.surface : undefined, borderRadius: space.m }}>
-        {!needTwo && !!guideIndex && <AngleCue index={guideIndex}/>}
+        {(!expert || tools) && !needTwo && !!guideIndex && <AngleCue index={guideIndex}/>}
         {verifyAngle && <Pressable testID="xac-nhan-goc" accessibilityRole="button" disabled={!autoAvailable || busy || suspendAuto}
           onPress={()=>confirmAngle(guideIndex)} style={toolStyle}>
-          <Text style={{color:stage.accent,fontWeight:'700'}}>Đã căn góc</Text>
+          <Text style={captureUI.label}>Đã căn góc</Text>
         </Pressable>}
-        {!auto && guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
+        {(!expert || tools) && !auto && guideIndex !== undefined && <ShotGuide split={!!needTwo} current={guideIndex}/>}
         {!auto && <Pressable accessibilityRole="button" accessibilityLabel={toolsLabel} accessibilityState={{expanded:tools}}
           onPress={()=>setToolsFor(tools ? null : guideIndex ?? null)} style={{...toolStyle, flexDirection:'row', gap:space.xs}}>
           <Ionicons name={tools?'chevron-up':'options-outline'} size={20} color={stage.accent}/>
-          <Text style={{color:stage.accent,fontSize:T.small}}>{toolsLabel}</Text>
+          <Text style={captureUI.label}>{toolsLabel}</Text>
         </Pressable>}
       </View>
       {tools && props.startSeries && autoAvailable && <Button label="Tự chụp cả bộ" variant="secondary" icon="timer-outline"
