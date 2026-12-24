@@ -9,17 +9,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Rect, G, Text as SvgText } from 'react-native-svg';
 
 import { useActivityDay } from '@/components/ActivityHeading';
 import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 import { Text, useScaledSize } from '@/components/Text';
-import { Disclosure, Muted, WoundPhoto } from '@/components/ui';
+import { Sheet } from '@/components/Sheet';
+import { Disclosure, Muted, Segmented, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
-import { visitPhoto, visitLabel, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
+import { visitAxis, areaTicks, methodWarning, visitPhoto, visitLabel, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
 import { bar, C, F, numeric, radius, size, space, T } from '@/theme';
 
 const H = 200;
@@ -50,64 +51,114 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
   const scroll = useRef<ScrollViewInstance>(null);
   const { fontScale } = useWindowDimensions();
   const today = useActivityDay();
-  const measured = visits.filter((v) => v.areaCm2 !== null);
-  if (visits.length === 0) return <Text testID="bieu-do-dien-tich-trong" style={{ color: C.textSoft }}>Chưa có dữ liệu nào.</Text>;
-  const max = Math.max(1, ...measured.map((v) => v.areaCm2!));
-  const step = max <= 2 ? 0.5 : max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : Math.ceil(max / 5 / 10) * 10;
-  const top = Math.ceil((max * 1.1) / step) * step;
-  // Mỗi lượt có một cột riêng, kể cả lượt chưa đo. Không nén vùng chạm khi lịch sử dài.
-  const pts = visits.map((v, i) => ({ v, i })).filter((p) => p.v.areaCm2 !== null);
-  const hours = visits.map((v, i) => !v.inferred && (v.date === visits[i - 1]?.date || v.date === visits[i + 1]?.date)
-    ? captureTimeAt(visits, i) : '');
-  const line = Math.ceil(small * 1.3);
-  const base = H - line * 2 - space.s;
-  const height = H + (hours.some(Boolean) ? line : 0);
-  const minColumn = Math.max(size.touch + space.xl, Math.ceil(5.5 * strong * fontScale));
-  const visible = Math.max(1, Math.min(visits.length, Math.floor(viewport / minColumn)));
-  const column = Math.max(minColumn, viewport / visible);
-  const w = column * visits.length;
-  const x = (i: number) => (i + 0.5) * column;
-  const y = (v: number) => base - (v / top) * (base - space.xxl);
-  const segments: { v: Visit; i: number }[][] = [];
-  for (const p of pts) { const last = segments[segments.length - 1]; if (last && last[last.length - 1].i === p.i - 1 && last[last.length - 1].v.areaMethod === p.v.areaMethod) last.push(p); else segments.push([p]); }
-  const multi = segments.filter((g) => g.length > 1);
-  const summary = visits.map((v) => `${visitLabel(v, today)}: ${v.areaCm2 !== null ? [formatAreaDisplay(v.areaCm2), v.areaMethod].filter(Boolean).join(', ') : 'chưa có số đo'}`).join('; ');
-  return (
-    <View testID="bieu-do-dien-tich" style={{ gap: 8 }}>
-      <ScrollView horizontal ref={scroll} testID="cuon-dien-tich" showsHorizontalScrollIndicator={visible < visits.length} snapToInterval={column}
-        onLayout={e => setViewport(e.nativeEvent.layout.width)}
-        onContentSizeChange={() => {
-          const index = visits.findIndex(v => v.key === selectedKey);
-          if(index < 0) scroll.current?.scrollToEnd({animated:false});
-          else scroll.current?.scrollTo({x:Math.max(0,x(index)-viewport/2),animated:false});
-        }}>
-        {viewport > 0 && <View style={{ width: w, height }} accessibilityLabel={`Biểu đồ diện tích theo thời gian: ${summary}`}>
+  const [mode,setMode] = useState<'visits'|'time'>('visits');
+  const [groupKey,setGroupKey] = useState<string>();
+  const time = mode === 'time';
+  const timeLabels = visits.map((v,i) => v.at && (time || v.date===visits[i-1]?.date || v.date===visits[i+1]?.date)
+    ? captureTimeAt(visits,i) : '');
+  const ticks = areaTicks(visits.reduce((m,v)=>Math.max(m,v.areaCm2 ?? 0),0));
+  const top = ticks[ticks.length-1];
+  const label = (n:number) => String(n).replace('.',',');
+  const axisWidth = Math.ceil(Math.max(...ticks.map(t=>label(t).length))*small*0.64)+space.s;
+  const line = Math.ceil(small*1.35);
+  const base = Math.max(H-line*2, line*(ticks.length+1));
+  const cell = Math.ceil(Math.max(size.touch+space.m, strong*(time?4.0:4.6)*fontScale,
+    ...visits.map((v,i)=>Math.max(areaText(v.areaCm2 ?? 0).length,timeLabels[i].length)*strong*0.61 + space.s)));
+  const {points,groups,width:w,column,omitted,daysOnly} = visitAxis(visits,time,viewport,cell);
+  const height = base + line*(timeLabels.some(Boolean) || groups.some(g=>g.length>1) ? 2 : 1)+space.s;
+  const y = (v:number) => base - v/top*(base-line*1.6);
+  const group = groups.find(g=>g[0].v.key===groupKey);
+  const selected = points.find(p=>p.v.key===selectedKey);
+  const focusX = selected?.x ?? w;
+  // Căn về mép cột để tránh hiển thị nửa nhãn ở hai đầu khi có số cột chẵn.
+  const origin = time ? focusX - viewport/2 : Math.round((focusX-viewport/2)/column)*column;
+  const summary = visits.map(v=>visitLabel(v,today)+' · '+(v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2))).join('; ');
+  const linked = points.flatMap((p,j)=>{
+    const prev = points[j-1];
+    return prev && prev.i+1===p.i && p.v.areaCm2!=null && prev.v.areaCm2!=null &&
+      !methodWarning(prev.v.areaMethod,p.v.areaMethod) && (!time || p.t>prev.t) ? [{p,before:prev}] : [];
+  });
+  const detail = (v:Visit,stamp=visitMoment(v,today)) => <Pressable key={v.key} accessibilityRole="button" onPress={()=>{setGroupKey(undefined);openVisitSource(v,patientId);}}
+    style={{minHeight:size.touch,flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:space.xs,paddingHorizontal:space.s,
+      backgroundColor:v.key===selectedKey?C.primarySoft:C.card,borderRadius:radius.s}}>
+    <Text style={{flexGrow:1,color:C.textBody,fontSize:T.small}}>{stamp}</Text>
+    <Text style={[numeric,{fontWeight:'700',color:C.text}]}>{v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2)}</Text>
+    <Ionicons name="chevron-forward" size={16} color={C.textSoft}/>
+  </Pressable>;
+  const rowDetail = ({v,i}: typeof points[number]) =>
+    detail(v,[fmtDate(v.date).slice(0,5),timeLabels[i],v.code].filter(Boolean).join(' · '));
+  if (!visits.length) return <Text testID="bieu-do-dien-tich-trong" style={{color:C.textSoft}}>Chưa có dữ liệu nào.</Text>;
+  return <View testID="bieu-do-dien-tich" style={{gap:space.s}}>
+    <Segmented<'visits'|'time'> value={mode} onChange={setMode} options={[
+      {value:'visits',label:'Theo lần ghi nhận'}, {value:'time',label:'Theo thời gian'},
+    ]}/>
+    <View style={{flexDirection:'row'}}>
+      <Svg width={axisWidth} height={height}>
+        {ticks.map(t=><SvgText key={t} x={axisWidth-space.s} y={y(t)+small*0.33} textAnchor="end"
+          fontSize={small} fontFamily={F.regular} fill={C.textSoft}>{label(t)}</SvgText>)}
+      </Svg>
+      <ScrollView key={mode+'-'+viewport+'-'+focusX} horizontal ref={scroll} style={{flex:1}} testID="cuon-dien-tich"
+        showsHorizontalScrollIndicator={w>viewport} snapToInterval={time?undefined:column}
+        onLayout={e=>setViewport(Math.round(e.nativeEvent.layout.width))}
+        onContentSizeChange={()=>scroll.current?.scrollTo({x:Math.max(0,Math.min(w-viewport,origin)),animated:false})}>
+        {viewport>0 && w>0 && <View style={{width:w,height}} accessibilityLabel={summary}>
           <Svg width={w} height={height}>
-            <Line x1={0} x2={w} y1={base} y2={base} stroke={C.cardBorder} strokeWidth={1.5} />
-            {visits.map((v, i) => v.areaCm2 === null
-              ? <Line key={`u${v.key}`} x1={x(i)} x2={x(i)} y1={space.xxl + space.s} y2={base} stroke={bar.gray} strokeWidth={1.5} strokeDasharray="4 4" />
-              : null)}
-            {/* 08/12/2026: đường ngắt tại mốc chưa đo; chỉ nối các lượt đo liền nhau, không vượt qua mốc "Chưa đo", không quy thành 0. */}
-            {multi.map((seg) => <Polyline key={seg[0].v.key} points={seg.map((p) => `${x(p.i)},${y(p.v.areaCm2!)}`).join(' ')} fill="none" stroke={bar.blue} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
-            {pts.map((p) => <Circle key={p.v.key} cx={x(p.i)} cy={y(p.v.areaCm2!)} r={p.v.key === selectedKey ? 7 : 5.5} fill={p.v.key === selectedKey ? C.primary : C.card} stroke={C.primary} strokeWidth={2.5} />)}
-            {pts.map((p) => <SvgText key={`v${p.v.key}`} x={x(p.i)} y={y(p.v.areaCm2!) - 11} fontSize={strong} fontWeight="700" fill={C.text} textAnchor="middle" fontFamily={F.bold}>{areaText(p.v.areaCm2!)}</SvgText>)}
-            {visits.map((v, i) => v.areaCm2 === null ? <SvgText key={`n${v.key}`} x={x(i)} y={space.xxl} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.regular}>Chưa đo</SvgText> : null)}
-            {visits.map((v, i) => <SvgText key={`d${v.key}`} x={x(i)} y={base + line} fontSize={small} fill={C.textBody} textAnchor="middle" fontFamily={F.bold}>{shortName(v)}</SvgText>)}
-            {hours.map((hour, i) => hour ? <SvgText key={visits[i].key} x={x(i)} y={base + 2 * line} fontSize={small} fill={C.textSoft} textAnchor="middle" fontFamily={F.regular}>{hour}</SvgText> : null)}
+            {selected && <Rect x={selected.x-cell*0.41} y={space.xs} width={cell*0.82} height={height-space.s} rx={radius.s} fill={C.primarySoft}/>}
+            {ticks.map(t=><Line key={t} x1={0} x2={w} y1={y(t)} y2={y(t)}
+              stroke={t===0?bar.gray:C.cardBorder} strokeWidth={t===0?1.5:1}/>)}
+            {linked.map(({p,before})=>{
+              return <Line key={p.v.key} x1={before.x} y1={y(before.v.areaCm2!)} x2={p.x} y2={y(p.v.areaCm2!)} stroke={bar.blue} strokeWidth={2.5}/>;
+            })}
+            {points.map(p=>p.v.areaCm2==null ? <Line key={p.v.key} x1={p.x} x2={p.x} y1={line*2} y2={base}
+              stroke={bar.gray} strokeDasharray="4 4"/> : <Circle key={p.v.key} cx={p.x} cy={y(p.v.areaCm2)}
+                r={p===selected?6.5:5} fill={p===selected?C.primary:C.card} stroke={C.primary} strokeWidth={2.5}/>)}
+            {groups.map(g=>{
+              const point=g.find(p=>p===selected) ?? g[0];
+              const {v,i}=point;
+              const x=g[0].x;
+              const mixed=g.some(row=>row.v.date!==v.date);
+              const sub=g.length>1 ? g.length+' lần' : timeLabels[i];
+              const pair=g.length===2 && g.every(row=>row.v.areaCm2!=null);
+              const high=pair ? Math.max(g[0].v.areaCm2!,g[1].v.areaCm2!) : 0;
+              const low=pair ? Math.min(g[0].v.areaCm2!,g[1].v.areaCm2!) : 0;
+              const color=point===selected?C.primary:C.textBody;
+              return <G key={v.key}>
+                {pair && <SvgText x={x} y={y(high)-11} fontSize={strong} fontFamily={F.bold} fill={C.textBody} textAnchor="middle">{areaText(high)}</SvgText>}
+                {pair && low!==high && y(low)+line+3<base && <SvgText x={x} y={y(low)+line+3} fontSize={strong} fontFamily={F.bold} fill={C.textBody} textAnchor="middle">{areaText(low)}</SvgText>}
+                {g.length===1 && <SvgText x={x} y={v.areaCm2==null?line:y(v.areaCm2)-11} fontSize={v.areaCm2==null?small:strong}
+                  fontFamily={F.bold} fill={color} textAnchor="middle">{v.areaCm2==null?'Chưa đo':areaText(v.areaCm2)}</SvgText>}
+                <SvgText x={x} y={base+line} fontSize={small} fontFamily={F.bold} fill={color} textAnchor="middle">{mixed?'…':shortName(v)}</SvgText>
+                {!!sub && <SvgText x={x} y={base+line*2} fontSize={small} fontFamily={F.regular} fill={C.textSoft} textAnchor="middle">{sub}</SvgText>}
+              </G>;
+            })}
           </Svg>
-          {visits.map((v, i) => {
-            const measured = v.areaCm2 != null;
-            const source = v.areaFrom?.kind === 'evaluation' ? 'phiếu đánh giá' : v.areaFrom?.kind === 'measurement' ? 'bản ghi đo thủ công' : 'ảnh gốc';
-            return <Pressable key={v.key} testID={`${measured ? 'diem-dien-tich' : 'moc-chua-do'}-${v.code ?? v.key}`}
-              onPress={() => openVisitSource(v, patientId)} accessibilityRole="button"
-              accessibilityLabel={`${visitLabel(v, today)}, ${measured ? [formatAreaDisplay(v.areaCm2), v.areaMethod].filter(Boolean).join(', ') : 'chưa đo'}. Mở ${measured ? source : 'chi tiết lần ghi nhận'}`}
-              style={{ position: 'absolute', left: i * column, width: column, top: 0, height }} />;
+          {groups.map(g=>{
+            const {v,x}=g[0];
+            if(g.length!==1) return <Pressable key={v.key} accessibilityRole="button"
+              accessibilityLabel={'Chọn một trong '+g.length+' lần ghi nhận'} onPress={()=>setGroupKey(v.key)}
+              style={{position:'absolute',left:x-cell/2,width:cell,height,top:0}}/>;
+            return <Pressable key={v.key} testID={`${v.areaCm2!=null?'diem-dien-tich':'moc-chua-do'}-${v.code??v.key}`}
+              accessibilityRole="button" accessibilityState={{selected:v.key===selectedKey}}
+              accessibilityLabel={visitLabel(v,today)+', '+(v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2))+', '+(v.areaMethod??'')+'. Mở nguồn ghi nhận'}
+              style={{position:'absolute',left:x-cell/2,width:cell,height,top:0}} onPress={()=>openVisitSource(v,patientId)}/>;
           })}
         </View>}
       </ScrollView>
-      {viewport > 0 && visible < visits.length && <Text style={{ color: C.textSoft, fontSize: T.caption }}>Vuốt ngang để xem các lần ghi nhận khác.</Text>}
     </View>
-  );
+    {viewport>0 && w>viewport+1 && <Muted>Vuốt ngang để xem các lần ghi nhận khác.</Muted>}
+    {daysOnly && <Muted>Chỉ có ngày ghi nhận. Khoảng cách tính theo ngày.</Muted>}
+    {groups.some(g=>g.length>1) && <View testID="moc-gan-nhau">
+      <Muted>Các lần gần nhau trên biểu đồ</Muted>
+      {groups.filter(g=>g.length>1).flatMap(g=>g.map(rowDetail))}
+    </View>}
+    {group && <Sheet visible title="Chọn lần ghi nhận" onClose={()=>setGroupKey(undefined)}>
+      {group.map(rowDetail)}
+    </Sheet>}
+    {!!omitted.length && <Disclosure title={'Chưa có giờ ghi nhận ('+omitted.length+')'} initiallyOpen={omitted.some(p=>p.v.key===selectedKey)}>
+      <Muted>Các lần này chỉ có ngày nên được liệt kê riêng.</Muted>
+      {omitted.map(p=>detail(p.v))}
+    </Disclosure>}
+  </View>;
 }
 
 export function DateBadge({ iso }: { iso: string }) {

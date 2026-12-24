@@ -424,3 +424,36 @@ export function adjacentPair(choices: { visit: {key:string}; primary: {id:string
   const newer = Math.min(at, choices.length - 2);
   return { truoc: choices[newer + 1].primary.id, sau: choices[newer].primary.id };
 }
+
+/** Thang diện tích xuất phát từ 0, gồm 3–5 khoảng với một ít chỗ trống trên đỉnh. */
+export function areaTicks(max: number) {
+  const target = max > 0 && Number.isFinite(max) ? max * 1.1 : 1;
+  const unit = 10 ** Math.floor(Math.log10(target / 5));
+  const step = [1, 2, 2.5, 5, 10].map(n => n * unit).find(n => n >= target / 5) ?? unit * 10;
+  const count = Math.min(5, Math.max(3, Math.ceil(target / step - 1e-9)));
+  return Array.from({length:count+1}, (_,i) => Number((i*step).toPrecision(10)));
+}
+
+/** Giữ tọa độ thời gian tuyến tính. Gom nhãn và vùng chạm, không dịch điểm đo. */
+export function visitAxis(visits: Visit[], time: boolean, viewport: number, cell: number) {
+  const timed = visits.map(v => v.at && /[T ]\d{2}:\d{2}/.test(v.at) ? Date.parse(v.at) : NaN);
+  const daysOnly = time && !timed.some(Number.isFinite);
+  const times = daysOnly ? visits.map(v => Date.parse(v.date)) : timed;
+  const entries = visits.map((v,i) => ({v,i,t:times[i]}));
+  const rows = time ? entries.filter(r => Number.isFinite(r.t)).sort((a,b)=>a.t-b.t) : entries;
+  const omitted = time ? entries.filter(r => !Number.isFinite(r.t)) : [];
+  const first = rows[0]?.t, span = (rows.at(-1)?.t ?? 0) - first;
+  const visible = Math.max(1,Math.min(rows.length,Math.floor(viewport/cell)));
+  const column = Math.max(cell,viewport/visible);
+  const width = time ? Math.max(viewport,cell,rows.length*cell*0.7) : rows.length*column;
+  const points = rows.map(r=>({...r,x:time
+    ? span ? cell/2 + (r.t-first)/span*(width-cell) : width/2
+    : (r.i+0.5)*column}));
+  const groups: (typeof points)[] = [];
+  for (const point of points) {
+    const last = groups.at(-1);
+    if (time && last && point.x - last[0].x < cell - 0.01) last.push(point);
+    else groups.push([point]);
+  }
+  return {points,groups,width,column,omitted,daysOnly};
+}

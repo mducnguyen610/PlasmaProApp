@@ -1,7 +1,7 @@
 // Chạy: node src/lib/visits.test.ts
 // 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
-import { adjacentPair, areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
+import { areaTicks, visitAxis, adjacentPair, areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
 const img = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', source: 'doctor', measureMethod: 'Thước giấy', status: area === null ? 'unlabeled' : 'labeled', areaCm2: area, captureDate: date, ...x });
 const ev = (id: string, date: string, area: number | null, x: object = {}) => ({ id, woundId: 'w', date, areaCm2: area, ...x });
@@ -293,3 +293,20 @@ assert.deepEqual(adjacentPair(ordered,ordered[2].visit.key), {truoc:'IMG1',sau:'
 assert.deepEqual(adjacentPair(ordered,ordered[0].visit.key), {truoc:'IMG2',sau:'IMG3'});
 assert.equal(adjacentPair(ordered,'unknown'),null);
 assert.equal(adjacentPair(ordered.slice(0,1),ordered[0].visit.key),null);
+
+for (const max of [0,0.008,0.8,3.2,8,12,38,120,10000]) {
+  const ticks = areaTicks(max);
+  assert.ok(ticks.length >= 4 && ticks.length<=6 && ticks[0]===0 && ticks.at(-1)!>=max);
+  assert.ok(ticks.every((v,i)=>!i || v>ticks[i-1]));
+}
+assert.deepEqual(areaTicks(12),[0,5,10,15]);
+const series = woundVisits('w',three,evs).map((v,i)=>({...v,at:['2026-12-12T08:00:00+07:00','2026-12-18T08:00:00+07:00','2026-12-18T12:00:00+07:00'][i]}));
+const evenly = visitAxis(series,false,300,70);
+assert.deepEqual(evenly.points.map(p=>p.x),[50,150,250]);
+const real = visitAxis(series,true,300,70);
+const [x0,x1,x2]=real.points.map(p=>p.x);
+assert.ok(Math.abs((x1-x0)/(x2-x1)-36)<1e-6);
+assert.deepEqual(real.groups.map(g=>g.length),[1,2]);
+assert.equal(visitAxis([series[0],series[0]],true,300,70).groups.length,1);
+assert.equal(visitAxis(series.map(v=>({...v,at:undefined})),true,300,70).daysOnly,true);
+assert.equal(visitAxis([series[0],{...series[1],at:undefined}],true,300,70).omitted.length,1);
