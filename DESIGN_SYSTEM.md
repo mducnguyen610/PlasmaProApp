@@ -423,6 +423,7 @@ Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở c�
 Khi sửa buồng chụp, chạy `scripts/kiem-thu-nam-anh.cjs` cho cả hai chế độ. Dùng `SECTIONS=1 RETAKE=1 ZOOM=1 REVIEW_EDIT=1` để thử kiểm tra độ phủ, thay ảnh và sửa ba bước của phiếu. Chạy thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` cho ảnh mờ, phiếu đánh giá và khảo sát. Kiểm tra cả lúc mở menu, chụp lại và khôi phục nháp.
 
 - Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-ba-vai-tro.cjs`.
+- Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu-thanh-tab.cjs`.
 - `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong Ionicons, các quy tắc 6.2 và 6.3).
 - Chưa kiểm được trên bản web: cỡ chữ lớn nhất của hệ điều hành, TalkBack, VoiceOver, chế độ tối (`app.json` khóa giao diện sáng).
 
