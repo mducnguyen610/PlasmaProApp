@@ -91,7 +91,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
         ]} />
       } />
     : <Header back help="devices" title="Thiết bị" />}>
-    <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder={admin ? 'Tìm mã' : 'Mã máy, số sê-ri'} value={query} onChangeText={setQuery}
+    <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder="Tìm mã" value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {!admin && <Choices value={filter === 'all' ? assignment : filter} options={[

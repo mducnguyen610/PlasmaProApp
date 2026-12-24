@@ -260,7 +260,7 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
     <View style={{ gap: 2 }}>
       {shown.map((s) => {
         const st = SLOT_STATUS[s.status];
-        const time = s.sessions[0] ? fmtDateTime(s.sessions[0].start).slice(-5) : plan?.timeWindow ? `${plan.timeWindow.from} đến ${plan.timeWindow.to}` : 'Chưa đặt giờ';
+        const time = s.sessions[0] ? fmtDateTime(s.sessions[0].start).slice(0, 5) : plan?.timeWindow ? `${plan.timeWindow.from} đến ${plan.timeWindow.to}` : 'Chưa đặt giờ';
         const open = () => s.sessions[0] && router.push({ pathname: '/session-detail/[id]', params: { id: s.sessions[0].sessionId } });
         return (
           <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider, gap: 4 }}>

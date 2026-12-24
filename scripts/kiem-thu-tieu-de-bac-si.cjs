@@ -57,7 +57,7 @@ async function run() {
         assert((await back.boundingBox()).x < width / 2);
         if (name === 'Trang chủ') {
           await page.waitForTimeout(350);
-          const group = page.locator('[data-testid^="nhom-"]:visible').filter({ has: page.getByRole('button') }).first();
+          const group = page.locator('[data-testid^="nhom-"]:visible, [data-testid^="tb-"]:visible').first();
           await group.waitFor();
           if (out) await page.screenshot({ path: out + '/thong-bao-' + width + '.png' });
         }
