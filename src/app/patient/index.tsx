@@ -23,6 +23,7 @@ import { reconciledThrough } from '@/lib/patientSessions';
 import { patientTasks } from '@/lib/patientTasks';
 import { computeReminders } from '@/lib/reminders';
 import { scheduleItems } from '@/lib/sessionSchedule';
+import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import { C, space, T } from '@/theme';
 
@@ -70,6 +71,7 @@ export default function PatientHome() {
     ? 'Không có phiên theo lịch trong 30 ngày tới.'
     : followUp ? `Vết thương ${followUp.w.code} đã liền. Không cần điều trị plasma nữa.`
     : awaiting ? `Đã dừng điều trị vết ${awaiting.w.code}, chờ bác sĩ xác nhận liền ở lần khám sau.`
+    : hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
     : wounds.length ? 'Bác sĩ chưa xác nhận phác đồ.' : 'Hồ sơ đang chờ bác sĩ tiếp nhận.';
 
   const reopen = async () => {

@@ -35,7 +35,7 @@ export const lessons = {
     ],
     purpose: 'Tìm đúng thiết bị và xem trạng thái đang ghi nhận trong ứng dụng.',
     steps: [
-      'Nhập mã vào ô “Mã máy, số sê-ri”. Khi quét, đưa một mã máy hoặc số sê-ri vào khung.',
+      'Nhập mã máy hoặc số sê-ri vào ô “Tìm mã”. Khi quét, đưa một mã máy hoặc số sê-ri vào khung.',
       'Chạm biểu tượng bộ lọc để chọn trạng thái máy. Để xem nhanh các máy có lỗi, chạm nút ba chấm rồi chọn “Máy báo lỗi”.',
       'Chọn thiết bị, đối chiếu mã máy và số sê-ri trước khi xem nhật ký hoặc báo cáo sự cố.',
       'Quay lại danh sách, chạm nút ba chấm và chọn “Tất cả thiết bị” để xóa từ khóa và bộ lọc.',

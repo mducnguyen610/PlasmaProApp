@@ -188,7 +188,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [writer] = useState(() => createDraftWriter(init.draftId));
   const [savedAt, setSavedAt] = useState<string | null>(init.savedAt);
   const reviewKey = pending?.reviewKey;
-  const [savedSnap, setSavedSnap] = useState(tuChup === '1' && !init.draftId && init.img === imageId ? '' : JSON.stringify([init.cd, init.img, init.visit, reviewKey]));
+  const [savedSnap, setSavedSnap] = useState(tuChup === '1' && !init.draftId && init.img === imageId ? '' : JSON.stringify([cd, init.img, init.visit, reviewKey])); // So với cd đã làm sạch, không phải init.cd: nếu không, mở phiếu là đã tính có thay đổi.
   const [fromReview, setFromReview] = useState(!!cd.reviewAfterRetake);
   const [returnStep, setReturnStep] = useState<number | null>(null);
   const [editIntake,setEditIntake] = useState(false);

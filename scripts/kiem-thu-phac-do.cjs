@@ -107,7 +107,7 @@ async function hetHan({ p, go, rec }) {
   await doiVaiTro(p, go, 'bacsi', 'benhnhan');
   rec('HH-04', 'Bệnh nhân không nạp được phác đồ đã hết hạn', !(await napDuoc(p, go)), await body(p));
   const prep = await body(p); await go('/patient'); const home = await body(p);
-  rec('HH-05', 'Bệnh nhân được báo phác đồ đã hết hạn, không bị báo là bác sĩ chưa xác nhận', /hết hạn/i.test(prep) && !/chưa xác nhận phác đồ/.test(prep + home), `${prep.slice(60, 200)} / ${home.slice(0, 120)}`);
+  rec('HH-05', 'Bệnh nhân được báo phác đồ đã hết hạn, không bị báo là bác sĩ chưa xác nhận', /hết hạn/i.test(prep) && !/chưa xác nhận phác đồ|Hãy chọn vết thương ở trên/.test(prep + home) && /hết hạn/i.test(home), `${prep.slice(60, 200)} / ${home.slice(0, 120)}`);
 
   await doiVaiTro(p, go, 'benhnhan', 'bacsi');
   await go(url); await btn(p, 'Gia hạn').click(); await sheet(p).waitFor();
