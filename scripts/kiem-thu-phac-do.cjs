@@ -44,7 +44,7 @@ async function lapMoi({ p, go, rec }) {
   await vis(p.getByRole('radio', { name: 'Cold', exact: true })).last().click();
   await field(p, 'Thời gian mỗi lần điều trị (giây)').fill('120');
 
-  await btn(p, 'Lưu nháp phác đồ VT01').click(); await btn(p, 'Xong').click(); await wait(p);
+  await btn(p, 'Lưu nháp phác đồ Mu bàn tay trái').click(); await btn(p, 'Xong').click(); await wait(p);
   await go(url); await next(p);
   rec('LM-07', 'Lưu nháp, mở lại: giữ thời gian đã nhập, chưa thành phác đồ', await field(p, 'Thời gian mỗi lần điều trị (giây)').inputValue() === '120' && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), await body(p));
 

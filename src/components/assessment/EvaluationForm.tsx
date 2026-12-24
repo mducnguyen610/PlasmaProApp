@@ -401,7 +401,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     setMenu(false);
     if (lock.current) return;
     if (!writer.hasDraft()) { lock.current = true; setLeaving(true); allowLeave(); router.back(); return; }
-    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${w!.code} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
+    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${woundShortName(w!)} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
       if (lock.current) return;
       lock.current = true; setBusy(true);
       try {
@@ -477,7 +477,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
 
-  const identity = { patient: p.code, wound: w.code, location: woundShortName(w) };
+  const identity = { patient: p.code, location: woundShortName(w) };
 
   if (historical) {
     return <Screen header={<Header back title="Phiếu nháp cũ" identity={identity} />}>

@@ -39,11 +39,11 @@ type Mode = 'area' | 'full';
 
 // Giá trị ban đầu của biểu mẫu đo, chỉ lấy từ chính ảnh này (và PP-11: phương pháp của lần đo trước cùng vết thương).
 // Không lấy số AR hay dữ liệu của ảnh, vết thương, bệnh nhân khác (QĐ-1).
-function editDefaults(images: WoundImage[], im: WoundImage, pCode: string, wCode: string) {
+function editDefaults(images: WoundImage[], im: WoundImage) {
   const ref = im.measureMethod ? null : previousMethod(images, im);
   return {
     areaText: im.areaCm2 !== null ? formatAreaForName(im.areaCm2).replace('.', ',') : '',
-    fullName: im.areaCm2 !== null ? im.filename : `${pCode}_${wCode}_${im.id}_area__cm2.${im.ext}`,
+    fullName: `${im.id}_area_${im.areaCm2 !== null ? formatAreaForName(im.areaCm2) : ''}_cm2.${im.ext}`,
     method: im.measureMethod ?? ref?.method ?? '',
     methodFrom: ref ? { imageId: ref.imageId, captureDate: ref.captureDate } : null,
   };
@@ -72,7 +72,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const markProblem = im && markSourceProblem(data, im.id);
   const [view, setView] = useState<'original' | 'labels'>('labels');
   const [openEditor, setOpenEditor] = useState(!!openLabel && !im?.label?.confirmedAt);
-  const [auto] = useState(() => (!markProblem && !openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && labelState(im) === 'unlabeled' && !hasOverlay(im) && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im, p.code, w.code) : null);
+  const [auto] = useState(() => (!markProblem && !openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && labelState(im) === 'unlabeled' && !hasOverlay(im) && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im) : null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const labelY = useRef<number | null>(null);
   const scrolledToLabel = useRef(false);
@@ -116,6 +116,13 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
   const canEditImg = isDoctor && !markProblem && p.doctorId === me?.id && !p.archivedAt;
+  const woundName = isDoctor ? woundShortName(w) : w.code;
+  // Chỉ cho sửa phần tên từ mã ảnh. Hai mã nội bộ được ghép lại trước khi kiểm tra.
+  const prefix = `${p.code}_${w.code}_`;
+  const imageName = (name: string) => {
+    const start = name.lastIndexOf('_' + im.id);
+    return start < 0 ? im.id : name.slice(start + 1);
+  };
   const expected = { patientCode: p.code, woundCode: w.code, imageId: im.id, ext: im.ext };
 
   // Kết quả kiểm tra đầu vào → tên xem trước
@@ -134,12 +141,12 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         } else error = r.error;
       }
     } else if (fullName.trim()) {
-      const r = checkFullFilename(fullName, expected);
+      const r = checkFullFilename(prefix + fullName.trim(), expected);
       if (r.ok) {
         newArea = r.area;
         needsZero = r.needsZeroConfirm;
         preview = buildFilename(p.code, w.code, im.id, r.area, im.ext);
-      } else error = r.error;
+      } else error = fullName.trim().startsWith(im.id + '_') ? r.error : `Giữ nguyên mã ảnh ${im.id} ở đầu tên.`;
     }
   }
 
@@ -147,7 +154,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const warning = editing && newArea !== null ? areaWarning(newArea, previousArea(data.images, im)) : null;
 
   const startEdit = (m: Mode = 'area') => {
-    const d = editDefaults(data.images, im, p.code, w.code);
+    const d = editDefaults(data.images, im);
     setEditing(true);
     setOtherMethod(false);
     setFocusField(true);
@@ -275,13 +282,13 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           {`Md Masudul Islam · Mendeley Data V3 · CC BY 4.0\nhttps://doi.org/10.17632/hsj38fwnvr.3`}
         </Text>
       ) : null}
-      {/* P1-06b: đi giữa các ảnh của cùng vết; luôn ghi mã vết để không nhầm với hàng đợi "Ảnh chưa đo tiếp theo". Ẩn khi đang đo. */}
+      {/* P1-06b: đi giữa các ảnh của cùng vết; ghi vị trí vết để không nhầm với hàng đợi "Ảnh chưa đo tiếp theo". Ẩn khi đang đo. */}
       {!measuring && <>
       <View testID="anh-cung-vet" style={{ flexDirection: 'row', gap: 10, marginTop: -6 }}>
         {([nb.prev, nb.next] as const).map((item, index) => {
           const label = index ? 'Ảnh sau' : 'Ảnh trước';
           return <Pressable key={label} disabled={!item} accessibilityRole="button" accessibilityState={{ disabled: !item }}
-            accessibilityLabel={item ? `${label} của ${w.code}, ${item.id}, ${dayOf(item)}` : index ? 'Ảnh mới nhất' : 'Ảnh đầu tiên'}
+            accessibilityLabel={item ? `${label} của ${woundName}, ${item.id}, ${dayOf(item)}` : index ? 'Ảnh mới nhất' : 'Ảnh đầu tiên'}
             onPress={() => item && router.replace({ pathname: '/images/[id]', params: { id: item.id } })}
             style={({ pressed }) => ({ flex: 1, minHeight: 56, padding: 8, borderRadius: 14, backgroundColor: pressed ? C.primarySoft : C.surfaceMuted,
               flexDirection: index ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 })}>
@@ -296,8 +303,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         })}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, marginTop: -12 }}>
-        <TextLink label={`Mở ${w.code}`} accessibilityLabel={`Mở vết thương ${w.code}`} onPress={() => router.push(`/wounds/${w.id}`)} />
-        <TextLink label="So sánh" accessibilityLabel={`So sánh ảnh ${im.id} với ảnh khác của ${w.code}`} onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, sau: im.id } })} />
+        <TextLink label={isDoctor ? 'Mở hồ sơ vết thương' : `Mở ${w.code}`} accessibilityLabel={`Mở vết thương ${woundName}`} onPress={() => router.push(`/wounds/${w.id}`)} />
+        <TextLink label="So sánh" accessibilityLabel={`So sánh ảnh ${im.id} với ảnh khác của ${woundName}`} onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, sau: im.id } })} />
       </View>
       </>}
       {/* Giai đoạn B (CN2): gán nhãn theo ảnh. Ẩn khi đang đo diện tích; bác sĩ khác xem, không sửa. */}
@@ -322,7 +329,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <InfoRow label="Số đo độc lập" value={`${formatAreaDisplay(im.independentArea.areaCm2)} · ${im.independentArea.method}`} />
           <TextLink label="Mở bản ghi đo" onPress={() => router.push({ pathname: '/measurements/[id]', params: { id: im.id } })} />
         </View> : null}
-        {im.target ? <InfoRow label="Chọn vết" value={`Điểm bác sĩ chạm trong ${w.code}`} /> : null}
+        {im.target ? <InfoRow label="Chọn vết" value={`Điểm bác sĩ chạm trong ${woundName}`} /> : null}
         <InfoRow label="Hướng đầu" value={im.head ? `${im.head.deg}°${im.head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước)' : ''}` : 'Chưa đặt'} />
         {im.dims ? <InfoRow label="Dài × rộng (nhập tay)" value={`${im.dims.lengthCm ?? '?'} cm × ${im.dims.widthCm ?? '?'} cm${im.dims.method ? ` · ${im.dims.method}` : ''}`} /> : null}
         {im.lines ? <Muted>{NO_CALIBRATION_TEXT}</Muted> : null}
@@ -336,7 +343,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <View style={{ gap: 4 }}>
           <Button label={next.patientId !== im.patientId ? `Ảnh chưa đo tiếp theo, bệnh nhân khác (${queue.length})` : `Ảnh chưa đo tiếp theo (${queue.length})`} icon="arrow-forward" variant="secondary"
             onPress={() => router.replace({ pathname: '/images/[id]', params: { id: next.id, tuBenhNhan: im.patientId } })} />
-          <Muted>{`Tiếp theo: ${next.id} · ${nextP.code} · ${nextW.code} ${nextW.location}`}</Muted>
+          <Muted>{`Tiếp theo: ${next.id} · ${nextP.code} · ${woundShortName(nextW)}`}</Muted>
         </View>
       ) : <Muted>Không còn ảnh chưa đo.</Muted>)}
 
@@ -394,7 +401,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <>
             <Divider />
             <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>
-              {mode === 'full' ? 'Sửa tên đầy đủ' : im.areaCm2 === null ? 'Nhập diện tích bác sĩ đã đo' : 'Sửa số đo'}
+              {mode === 'full' ? 'Sửa phần tên ảnh' : im.areaCm2 === null ? 'Nhập diện tích bác sĩ đã đo' : 'Sửa số đo'}
             </Text>
             {/* Giai đoạn 3: trạng thái rõ ràng; số chỉ thành số đo của ảnh khi bấm Lưu ở chân màn. */}
             <View style={{ flexDirection: 'row' }}><Chip label="Đang nhập, chưa lưu" tone="amber" icon="create-outline" /></View>
@@ -414,14 +421,14 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                 {/* Stage 9A: chọn đơn vị ngay dưới ô nhập (đơn vị gắn với số đang gõ); lần đo trước để đối chiếu xếp sau. */}
                 <Segmented<AreaUnit> value={unit} onChange={setUnit} options={[{ value: 'cm2', label: 'cm²' }, { value: 'mm2', label: 'mm² (quy đổi sang cm²)' }]} />
                 {/* P1-06a: số lần trước chỉ để đối chiếu, không điền vào ô, không có nút chép. */}
-                {prevText ? <Muted>{`Lần đo trước của ${w.code}: ${prevText}`}</Muted> : <Muted>{`Chưa có lần đo trước của ${w.code}.`}</Muted>}
+                {prevText ? <Muted>{`Lần đo trước của ${woundName}: ${prevText}`}</Muted> : <Muted>{`Chưa có lần đo trước của ${woundName}.`}</Muted>}
                 {aiBlock}
-                {/* Lối "Sửa tên đầy đủ" vốn nằm trong mục kỹ thuật (đang ẩn khi đo), đưa vào đây để vẫn dùng được. */}
-                <TextLink label="Sửa tên đầy đủ" onPress={() => setMode('full')} />
+                {/* Lối "Sửa phần tên ảnh" vốn nằm trong mục kỹ thuật (đang ẩn khi đo), đưa vào đây để vẫn dùng được. */}
+                <TextLink label="Sửa phần tên ảnh" onPress={() => setMode('full')} />
               </>
             ) : (
               <>
-                <Field label="Tên tệp đầy đủ" value={fullName} onChangeText={setFullName} autoCapitalize="none" autoCorrect={false} autoFocus error={error} hint="Chỉ sửa phần số sau area_; mã và đuôi tệp phải giữ nguyên." />
+                <Field label="Phần tên ảnh" value={fullName} onChangeText={setFullName} autoCapitalize="none" autoCorrect={false} autoFocus error={error} hint="Chỉ sửa phần số sau area_; mã và đuôi tệp phải giữ nguyên." />
                 <TextLink label="Quay về nhập diện tích" onPress={() => setMode('area')} />
               </>
             )}
@@ -433,9 +440,9 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               hint={methodFrom ? `Điền sẵn theo lần đo trước (${methodFrom.imageId}, ${fmtDate(methodFrom.captureDate)})` : im.capture ? undefined : "Nên ghi để so sánh được giữa các lần đo."}
               value={method} onChangeText={(v) => { setMethod(v); setMethodFrom(null); }} placeholder="Ví dụ: thước giấy kẻ ô, phần mềm đo trên máy tính…" />
             <View style={{ gap: 4 }}>
-              {preview && <Disclosure title="Xem trước tên sẽ lưu" initiallyOpen={mode === 'full'}>
+              {preview && <Disclosure title="Xem trước phần tên ảnh" initiallyOpen={mode === 'full'}>
                 <Text selectable style={{ fontFamily: MONO, fontSize: T.small, color: C.green, backgroundColor: C.greenSoft, padding: 10, borderRadius: 10 }}>
-                  {preview}
+                  {imageName(preview)}
                 </Text>
               </Disclosure>}
               {preview && newArea !== null && <Muted>Diện tích lưu trong hồ sơ: {formatAreaDisplay(newArea)}</Muted>}
@@ -544,7 +551,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <Divider />
           </>
         )}
-        {/* UX-12, UX-28: thông tin lần chụp, chất lượng ảnh, tên tệp và "Sửa tên đầy đủ" gộp một mục.
+        {/* UX-12, UX-28: thông tin lần chụp, chất lượng ảnh, tên tệp và "Sửa phần tên ảnh" gộp một mục.
             Bỏ khỏi phần hiển thị hai dòng trùng ("Số đo tham chiếu bác sĩ", "Diện tích ước lượng AR"); trường dữ liệu giữ nguyên. */}
         <Disclosure icon="document-text-outline" title="Thông tin lần chụp và kỹ thuật" >
           {isDoctor ? <>
@@ -570,13 +577,13 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <Muted>{im.capture.ar ? 'Ảnh gốc được giữ nguyên cùng dữ liệu AR của đúng frame đã chụp. Diện tích bác sĩ nhập là số đo tham chiếu; dữ liệu AR không ghi đè số này.' : 'Ảnh gốc được giữ nguyên. Ảnh này không có dữ liệu AR để quy đổi pixel thành cm².'}</Muted>
             <CaptureQualityCard quality={im.capture.quality} />
           </>}
-          <Text style={{ color: C.textSoft, fontSize: T.caption }}>Tên tệp hiện tại</Text>
-          <Text selectable style={{ fontFamily: MONO, fontSize: T.small, color: C.text, backgroundColor: C.surfaceMuted, padding: 10, borderRadius: 10 }}>{im.filename}</Text>
+          <Text style={{ color: C.textSoft, fontSize: T.caption }}>{isDoctor ? 'Phần tên ảnh' : 'Tên tệp hiện tại'}</Text>
+          <Text selectable style={{ fontFamily: MONO, fontSize: T.small, color: C.text, backgroundColor: C.surfaceMuted, padding: 10, borderRadius: 10 }}>{isDoctor ? imageName(im.filename) : im.filename}</Text>
           <InfoRow label="Mã bệnh nhân" value={p.code} />
-          <InfoRow label="Mã vết thương" value={w.code} />
+          <InfoRow label={isDoctor ? 'Vị trí' : 'Mã vết thương'} value={woundName} />
           <InfoRow label="Mã ảnh (cố định)" value={im.id} />
           {canEditImg && !(editing && mode === 'full') && (
-            <Button label="Sửa tên đầy đủ" disabled={labelDirty} reason="Lưu nháp nhãn trước khi sửa tên." variant="ghost" icon="text-outline" onPress={() => (editing ? setMode('full') : startEdit('full'))} />
+            <Button label="Sửa phần tên ảnh" disabled={labelDirty} reason="Lưu nháp nhãn trước khi sửa tên." variant="ghost" icon="text-outline" onPress={() => (editing ? setMode('full') : startEdit('full'))} />
           )}
         </Disclosure>
         {isDoctor && (
@@ -590,7 +597,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                     {fmtDateTime(h.at)} · {account(h.by)?.name ?? 'Dữ liệu mô phỏng'}
                   </Text>
                   <Muted>{formatAreaDisplay(h.fromArea)} → {formatAreaDisplay(h.toArea)}</Muted>
-                  <Text style={{ fontFamily: MONO, fontSize: T.caption, color: C.textFaint }}>{h.toName}</Text>
+                  <Text style={{ fontFamily: MONO, fontSize: T.caption, color: C.textFaint }}>{imageName(h.toName)}</Text>
                   {h.note ? <Muted>{h.note}</Muted> : null}
                 </View>
               ))}

@@ -53,7 +53,7 @@ export default function WoundAssessments() {
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last && !isDoctor ? totalOf(last) : null;
-  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${w.code}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
+  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${woundShortName(w)}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
     try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được phiếu nháp', e instanceof Error ? e.message : String(e)); }
   }, 'Bỏ nháp', 'Giữ nháp');
 

@@ -1,3 +1,4 @@
+import { woundShortName } from '@/lib/woundLocation';
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
@@ -44,6 +45,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const tier = useLayoutTier();
   const matched = exact ? mine.filter(p => p.id === exact) : mine;
   const single = exact && matched.length === 1 ? matched[0] : undefined;
+  const woundNames = new Map(data.wounds.map(w => [w.id, woundShortName(w)]));
   const woundOpts = single ? data.wounds.filter((w) => w.patientId === single.id) : [];
   // Vết thương đang lọc phải thuộc bệnh nhân đang xác định; đổi bệnh nhân thì giá trị không còn hợp lệ được coi là "Tất cả".
   const wf = woundOpts.some((w) => w.id === f.wound) ? f.wound as string : 'all';
@@ -108,8 +110,8 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
   const available = content - (grouped ? 2 * space.m : 0);
   const gap = space.s;
-  // Ba cột trên điện thoại. Khi tăng chữ, ưu tiên đủ chỗ cho mã và ngày.
-  const maxColumns = tier === 'phone' ? 3 : 6;
+  // Tên vị trí kèm mô tả cần nhiều chỗ hơn mã ảnh. Luôn giữ đủ chỗ để xuống dòng.
+  const maxColumns = tier === 'phone' ? 2 : 6;
   const cols = Math.max(2, Math.min(maxColumns, Math.floor((available + gap) / (size.albumMin * fontScale + gap))));
   const tileW = Math.floor((available - gap * (cols - 1)) / cols);
   // Một phần tử FlatList là một hàng ảnh, không chia cùng hàng cho hai nhóm.
@@ -130,7 +132,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   // Cấu hình tiêu chí của Hình ảnh; giá trị lấy từ danh mục dùng chung (CAUSE_GROUPS, VERIFICATION_LABEL, DATA_STATUS_LABEL).
   const defs: FilterDef[] = [
     { key: 'range', label: 'Ngày chụp', options: [{ value: 'all', label: 'Mọi thời điểm' }, { value: '7', label: '7 ngày gần nhất', short: '7 ngày' }, { value: '30', label: '30 ngày gần nhất', short: '30 ngày' }, { value: '90', label: '90 ngày gần nhất', short: '90 ngày' }] },
-    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: `${w.code}${w.location ? ` · ${w.location}` : ''}`, short: w.code }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
+    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: woundShortName(w) }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
     { key: 'visit', label: 'Thời điểm chụp', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết thương đã có ảnh' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
     { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
@@ -237,13 +239,14 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
             const rowView = <View style={{ flexDirection: 'row', gap }}>
               {item.cells.map(({ im, row, count }) => {
                 const compact = tileW < size.albumCaption * fontScale;
-                const title = [row.patientCode, row.woundCode].join(compact ? '\n' : ' · ');
+                const name = woundNames.get(im.woundId) || 'Chưa rõ vị trí';
+                const title = exact ? name : [row.patientCode, name].join('\n');
                 const at = tileTime(im,count);
                 const day = grouped && at && im.capture?.sourceDateKnown !== false ? localDay(at) : undefined;
                 const date = day ? (day === today ? '' : fmtDate(day).slice(0, 5)) : photoDay(im);
                 const caption = recordTime(tileAt(im,count));
                 const sub = [date, caption].filter(Boolean).join(compact || date.length > 5 ? '\n' : ' · ');
-                const detail = [row.patientCode, row.woundCode, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
+                const detail = [row.patientCode, name, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
                   title={title} sub={sub} label={detail}
                   onPress={() => open(im.woundId, im.id)} />;

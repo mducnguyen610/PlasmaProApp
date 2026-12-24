@@ -9,7 +9,7 @@ import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, 
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { SiteChooser } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
-import { sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
+import { DETAIL_MAX, woundShortName, sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
 import { draftToLocation, isOtherSite, locationToDraft, type SiteDraft } from '@/lib/woundSites';
 import { useLookups, useStore } from '@/lib/store';
 
@@ -29,9 +29,10 @@ export default function WoundEdit() {
   // Mô tả cũ (vết lưu kèm mô tả phân biệt) giữ nguyên khi chỉ đổi vị trí; vị trí "Khác" dùng tên nhập tay.
   const savedDetail = w?.locationCode && w.location.startsWith(`${baseText} · `) ? w.location.slice(baseText.length + 3) : '';
   const [draft, setDraft] = useState<SiteDraft>(() => locationToDraft(w?.locationCode, savedDetail));
+  const [note, setNote] = useState(isOtherSite(w?.locationCode?.site) ? '' : savedDetail);
   const picked = draftToLocation(draft);
   const loc: Partial<LocationCode> = picked?.loc ?? {};
-  const detail = picked ? (isOtherSite(picked.loc.site) ? picked.detail : isOtherSite(w?.locationCode?.site) ? '' : savedDetail) : '';
+  const detail = picked ? (isOtherSite(picked.loc.site) ? picked.detail : note) : '';
   const setLoc = (d: SiteDraft) => { setDraft(d); setError(null); };
   const complete = !locationProblem(loc);
   const location = complete ? woundLocationText(loc as LocationCode, detail) : (w?.location ?? '');
@@ -53,7 +54,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header help="position" back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}>
+      <Screen header={<Header help="position" back identity={{ patient: p.code, location: woundShortName(w) }} title="Chỉnh sửa vị trí" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -67,7 +68,7 @@ export default function WoundEdit() {
     try {
       await updateWound(w.id, patch);
       allowLeave();
-      success('Đã lưu vị trí', `Mã vết, ảnh, số đo và lịch sử điều trị của ${w.code} giữ nguyên.`);
+      success('Đã lưu vị trí', 'Ảnh, số đo và lịch sử điều trị được giữ nguyên.');
       leave();
     } catch (e) {
       notify('Chưa lưu được vị trí', e instanceof Error ? e.message : String(e), () => void doSave(patch));
@@ -92,18 +93,18 @@ export default function WoundEdit() {
     if (groupChanged) patch.group = group.trim();
     setError(null);
     const lines = [
-      patch.location ? `Vị trí: đổi “${w.location}” thành “${patch.location}”.` : '',
+      patch.location ? `Vị trí: đổi “${woundShortName(w)}” thành “${woundShortName({location: patch.location, locationCode: patch.locationCode})}”.` : '',
       patch.group !== undefined ? `Nhóm tổn thương: đổi “${w.group ?? 'chưa ghi'}” thành “${patch.group || 'chưa ghi'}”.` : '',
       'Ảnh, số đo, đánh giá và buổi điều trị vẫn gắn với vết này.',
     ].filter(Boolean);
-    confirm(`Lưu thay đổi cho ${w.code}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
+    confirm(`Lưu thay đổi cho ${woundShortName(w)}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
   };
 
-  // Stage 9A (bố cục riêng): thanh ngữ cảnh đã ghi mã vết và vị trí đang lưu nên bỏ dòng phụ đề trùng;
+  // Stage 9A (bố cục riêng): thanh ngữ cảnh đã ghi vị trí đang lưu nên bỏ dòng phụ đề trùng;
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header help="position" back identity={{ patient: p.code, wound: w.code }} title="Chỉnh sửa vị trí" />}
+      header={<Header help="position" back identity={{ patient: p.code, location: woundShortName(w) }} title="Chỉnh sửa vị trí" />}
       footer={
         <View style={{ gap: 8 }}>
           <BottomActionBar>
@@ -114,9 +115,12 @@ export default function WoundEdit() {
       }>
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
       <Card style={{ gap: 14 }}>
-        <InfoRow label="Vị trí đang lưu" value={w.location} />
+        <InfoRow label="Vị trí đang lưu" value={woundShortName(w)} />
         <SiteChooser draft={draft} onChange={setLoc} />
-        {dupes.length ? <Notice icon="copy-outline">{`Vị trí này đã có ${dupes.map((x) => x.code).join(', ')}. Vẫn lưu được; mỗi vết giữ mã riêng.`}</Notice> : null}
+        {picked && !isOtherSite(picked.loc.site) && <Field label="Mô tả phân biệt" optional
+          value={note} onChangeText={text => { setNote(text); setError(null); }}
+          placeholder="Ví dụ cách mắt cá 3 cm" maxLength={DETAIL_MAX} />}
+        {dupes.length ? <Notice icon="copy-outline">{`Vết cùng vị trí: ${dupes.map(woundShortName).join(', ')}. Thêm mô tả để phân biệt.`}</Notice> : null}
         {error ? <Notice>{error}</Notice> : null}
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />
       </Card>

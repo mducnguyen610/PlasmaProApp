@@ -3,11 +3,11 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { C, radius, space, T } from '@/theme';
 
-export function WoundContextLine({patient, wound, location}: {patient:string; wound:string; location:string}) {
+export function WoundContextLine({patient, wound, location}: {patient:string; wound?:string; location:string}) {
   return <View style={{marginHorizontal:space.l, paddingHorizontal:space.s, paddingVertical:space.xs,
     borderRadius:radius.s, backgroundColor:C.surfaceMuted}}>
-    <Text style={{fontSize:T.small,color:C.textBody}} accessibilityLabel={`Bệnh nhân ${patient}, vết thương ${wound}, ${location}`}>
-      <Text style={{color:C.text,fontWeight:'700'}}>{patient} · {wound}</Text>{location ? '  ·  '+location : ''}
+    <Text style={{fontSize:T.small,color:C.textBody}} accessibilityLabel={`Bệnh nhân ${patient}, vết thương ${wound ? wound + ', ' : ''}${location}`}>
+      <Text style={{color:C.text,fontWeight:'700'}}>{patient}{wound ? ' · ' + wound : ''}</Text>{location ? '  ·  '+location : ''}
     </Text>
   </View>;
 }

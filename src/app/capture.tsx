@@ -10,7 +10,7 @@ import { coverImage } from '@/lib/woundImages';
 import { fmtDate } from '@/lib/format';
 import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
-import { woundDisplayName } from '@/lib/woundLocation';
+import { woundShortName } from '@/lib/woundLocation';
 import { C, doctorOption, T } from '@/theme';
 
 /**
@@ -38,14 +38,12 @@ export default function PickCaptureTarget() {
         onPress={openCamera} /> : undefined}>
       <SectionTitle>1. Bệnh nhân</SectionTitle>
       <Card testID="bn-da-chon" style={{ borderColor: C.primary, borderWidth: 1.5, paddingVertical: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
           <Ionicons name="checkmark-circle" size={22} color={C.primary} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '700', color: C.text }}>{patientTitle(chosen) !== chosen.code ? `${patientTitle(chosen)} · ${chosen.code}` : chosen.code}</Text>
-            <Muted>{`${wounds.length} vết thương đang theo dõi`}</Muted>
-          </View>
+          <Text style={{ flexGrow: 1, flexShrink: 1, fontWeight: '700', color: C.text }}>{patientTitle(chosen) !== chosen.code ? `${patientTitle(chosen)} · ${chosen.code}` : chosen.code}</Text>
           <TextLink label="Quét mã khác" accessibilityLabel="Quét mã bệnh nhân khác" onPress={() => router.push('/patients/new?from=capture')} />
         </View>
+        <Muted>{`${wounds.length} vết thương đang theo dõi`}</Muted>
       </Card>
       <SectionTitle>2. Vết thương</SectionTitle>
       {wounds.length === 0 ? <Muted>Hồ sơ chưa có vết thương đang theo dõi.</Muted> : (
@@ -53,8 +51,8 @@ export default function PickCaptureTarget() {
           {wounds.map((w) => {
             const on = w.id === woundId;
             const last = coverImage(imagesOf(w.id), w.id, data.visits);
-            const name = woundDisplayName(w, data.wounds);
-            return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${w.code}, ${name}`}
+            const name = woundShortName(w);
+            return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={name}
               onPress={() => setWid(w.id)}
               style={({ pressed }) => ({ borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption), opacity: pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -62,7 +60,6 @@ export default function PickCaptureTarget() {
                   : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{name}</Text>
-                  <Text style={{ color: C.textBody }}>{w.code}</Text>
                   <Muted>{last ? `Ghi nhận gần nhất ${fmtDate(last.captureDate)}` : 'Chưa có ảnh'}</Muted>
                 </View>
                 {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}

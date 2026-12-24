@@ -271,9 +271,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = plans.filter((x) => x.status !== 'draft');
     const w0 = wounds.find((x) => x.id === woundId);
     return (
-      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p.code, wound: w0?.code, location: w0?.location ?? 'Chưa chọn vết thương' }} />}>
+      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p.code, location: w0 ? woundShortName(w0) : 'Chưa chọn vết thương' }} />}>
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
-        {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: x.code }))} />}
+        {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: woundShortName(x) }))} />}
         {shown.length === 0 ? <Card><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
           <Card key={x.id} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -325,7 +325,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const changeWound = (v: string) => {
     if (v === woundId) return;
     if (!dirty) { setWoundId(v); return; }
-    confirmDanger('Đổi vết thương?', `Dữ liệu chưa lưu của ${w?.code ?? 'vết thương này'} sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
+    confirmDanger('Đổi vết thương?', `Dữ liệu chưa lưu của ${w ? woundShortName(w) : 'vết thương này'} sẽ bị bỏ.`, () => setWoundId(v), 'Bỏ và đổi vết', 'Ở lại');
   };
   /** Bỏ dấu xác nhận khi lịch hoặc liều đổi (UX-02); ghi lại để báo bác sĩ ở bước Xác nhận. */
   const unconfirm = () => {
@@ -415,7 +415,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
       setInitial(snapshot);
-      success('Đã lưu nháp', `Chỉ bác sĩ phụ trách thấy bản nháp của ${w?.code ?? 'vết này'}. Chọn “Tiếp tục bản nháp” ở thẻ vết để mở lại.`);
+      success('Đã lưu nháp', `Chỉ bác sĩ phụ trách thấy bản nháp của ${w ? woundShortName(w) : 'vết này'}. Chọn “Tiếp tục bản nháp” ở thẻ vết để mở lại.`);
     } catch (e) {
       notify('Chưa lưu được nháp', e instanceof Error ? e.message : 'Lỗi không xác định.');
     }
@@ -426,13 +426,13 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   return (
     <Screen
       header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
-        identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
+        identity={{ patient: p.code, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
       footer={(!blockedNew || dirty || !!savedDraft) && (
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
         {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Muted style={{ flex: 1 }}>{savedDraft ? `Nháp lưu lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chưa lưu nháp'}</Muted>
-          <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w?.code ?? ''}`} />
+          <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w ? woundShortName(w) : ''}`} />
         </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
         {!blockedNew && <BottomActionBar>
@@ -446,7 +446,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       {wounds.length > 1 && (
         <Disclosure title={w ? 'Đổi vết thương' : 'Chọn vết thương'} initiallyOpen={!w}>
           <Choices<string> value={woundId} onChange={changeWound} options={wounds.map(item => ({
-            value: item.id, label: `${item.code} · ${item.location}`,
+            value: item.id, label: woundShortName(item),
           }))} />
         </Disclosure>
       )}
@@ -572,7 +572,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             {/* R-02, UX-10 (Đợt 10): màn kiểm tra trước khi lưu. Bảng so với phiên bản đang áp dụng, trường đổi tô vàng; sửa thì quay về đúng bước. */}
             <Text style={{ fontWeight: '700', color: C.text, fontSize: T.cardTitle }}>Kiểm tra lịch và liều trước khi lưu</Text>
             {/* P0 ID-05: nêu vết thương của phiên bản sắp lưu ngay đầu bảng kiểm tra. */}
-            <InfoRow label="Vết thương" value={w ? `${w.code} · ${w.location}` : 'Chưa chọn'} />
+            <InfoRow label="Vết thương" value={w ? woundShortName(w) : 'Chưa chọn'} />
             <ReviewTable rows={reviewRows} baseTitle={baseTitle} />
             <Muted>{!base ? 'Lần lập đầu cho vết thương này.' : changedCount ? `${changedCount} thay đổi được tô vàng.` : 'Không có thay đổi lịch hoặc liều so với phiên bản đang so sánh.'}</Muted>
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
