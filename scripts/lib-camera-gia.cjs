@@ -1,3 +1,4 @@
+/* global __dirname */
 // Camera giả điều khiển được từ kịch bản: vẽ ảnh vết thương công khai và tem 15 mm lên canvas rồi trả về làm luồng video.
 // Đổi cảnh bằng canh(page, { ... }) trong lúc trang đang chạy, không cần tệp video.
 const fs = require('node:fs');
