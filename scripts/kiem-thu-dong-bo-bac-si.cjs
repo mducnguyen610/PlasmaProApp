@@ -8,7 +8,7 @@ async function run() {
   try {
     const page = await browser.newPage({ hasTouch: true, viewport: { width: 320, height: 568 } });
     page.setDefaultTimeout(10000);
-    const errors = [];
+    const errors = [], problems = [];
     page.on('pageerror', e => errors.push(e.message));
     const go = path => page.goto(base + path);
     const tid = id => page.getByTestId(id);
@@ -94,11 +94,13 @@ async function run() {
       const search = page.locator('input').first();
       await search.waitFor();
       await page.evaluate(() => document.fonts.ready);
-      assert.ok(await search.evaluate(e => {
+      const fits = await search.evaluate(e => {
         const ctx = document.createElement('canvas').getContext('2d'), style = getComputedStyle(e);
         ctx.font = parseFloat(style.fontSize) * 1.3 + 'px ' + style.fontFamily;
         return !!e.placeholder && ctx.measureText(e.placeholder).width <= e.clientWidth;
-      }));
+      });
+      // Ghi lại rồi chạy tiếp, để một lỗi bố cục không che các phần kiểm tra sau.
+      if (!fits) problems.push('Chữ gợi ý ô tìm thiết bị bị cắt ở ' + width + ' px khi tăng chữ 1,3 lần');
       console.log('Đạt chọn ảnh, ngày giờ, thanh nút và tìm thiết bị', width);
     }
 
@@ -120,6 +122,10 @@ async function run() {
       assert.ok((await btn(/Tình trạng bờ: Không thể/).boundingBox()).height >= 44);
       await shot('phieu-' + width);
       await go('/evaluate/w-3?imageId=IMG9103');
+      // Phiếu chưa gắn ảnh vừa mở ở trên có thể đã tự lưu nháp. Khi đó ứng dụng hỏi trước khi tạo phiếu cho ảnh.
+      const fresh = tid('chon-tao-moi').last();
+      await fresh.or(btn('Gán nhãn vùng mô')).first().waitFor();
+      if (await fresh.isVisible()) await fresh.click();
       await btn('Gán nhãn vùng mô').waitFor();
       await primary('Tiếp tục');
       await go('/images/IMG9103');
@@ -132,7 +138,7 @@ async function run() {
       for (const [path, name] of [
         ['/reports/r-93', 'Đánh dấu đã xử lý'],
         ['/wound-assessments/w-3', 'Thêm đánh giá mới'],
-        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Chụp lại ảnh'],
+        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Chụp bộ ảnh mới'],
       ]) {
         await go(path);
         await identity();
@@ -163,6 +169,7 @@ async function run() {
     assert.equal(await tid('ux-10-4').getAttribute('aria-checked'), 'true');
     assert.deepEqual(errors, []);
     console.log('Đạt khảo sát và trạng thái lựa chọn');
+    assert.deepEqual(problems, []);
   } finally { await browser.close(); }
 }
 run().catch(e => { console.error(e); process.exitCode = 1; });

@@ -20,10 +20,10 @@ async function run() {
   let count = 0; const fails = [];
   const roles = {
     doctor: ({ page, go, id, tap }) => [
-      ['minh-hoa-thao-tac', 'hop-minh-hoa', async () => { await page.evaluate(() => localStorage.removeItem('plasmapro.capture.guidance.seen.v1')); await go('/guided-capture?woundId=w-4&tu=ho-so', 2500); }],
+      ['minh-hoa-thao-tac', 'hop-minh-hoa', async () => { await page.evaluate(() => localStorage.removeItem('plasmapro.capture.guidance.seen.v1')); await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500); await id('khung-within').click(); await tap('Chỉnh tem'); }],
       ['minh-hoa-chinh-anh', 'hop-minh-hoa', async () => {
         await page.evaluate(() => localStorage.removeItem('plasmapro.capture.guidance.seen.v1'));
-        await go('/guided-capture?woundId=w-4&tu=ho-so', 2500); await id('dong-huong-dan-thao-tac').click();
+        await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
         await tap('Thao tác'); await id('huong-dan-tu-dau').click();
       }],
       ['huong-dan-nhanh', 'hop-huong-dan-nhanh', async () => { await go('/doctor/patients'); await id('mo-huong-dan').click(); }],

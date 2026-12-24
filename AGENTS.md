@@ -53,4 +53,4 @@ Bác sĩ, bệnh nhân và quản trị viên dùng một bộ component và m�
 
 ## Kiểm thử giao diện trên web
 
-`scripts/kiem-thu-*.cjs` chạy Playwright trên bản web tĩnh (`npx expo export -p web`), tham số ghi ở đầu mỗi tệp. Kịch bản cần AR giả lập phải chạy `node scripts/tiem-ar-kiem-thu.cjs` rồi dựng với `npx expo export -p web --clear`: thiếu `--clear` thì Metro dùng bộ nhớ đệm, bản dựng không có `__TEST_AR__` và kiểm thử lỗi giả.
+`scripts/kiem-thu-*.cjs` chạy Playwright trên bản web tĩnh (`npx expo export -p web`), tham số ghi ở đầu mỗi tệp. `scripts/da-bo/` chứa kịch bản của giao diện cũ, không chạy. Kịch bản cần AR giả lập phải chạy `node scripts/tiem-ar-kiem-thu.cjs` rồi dựng với `npx expo export -p web --clear`: thiếu `--clear` thì Metro dùng bộ nhớ đệm, bản dựng không có `__TEST_AR__` và kiểm thử lỗi giả.

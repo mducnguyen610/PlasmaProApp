@@ -79,7 +79,7 @@ async function run() {
 
     await go('/guided-capture?woundId=w-3&anh=IMG9101');
     await tid('khung-beyond').click();
-    for (const name of ['Lưu ảnh', 'Bỏ qua chọn vết', 'Bỏ qua hướng đầu', 'Tiếp', 'Lưu nhãn']) {
+    for (const name of ['Lưu ảnh', 'Bỏ qua hướng đầu', 'Tiếp', 'Lưu nhãn']) {
       await page.waitForTimeout(350); // Chờ hiệu ứng chuyển bước và khóa chống nhấn đúp.
       await page.getByRole('button', { name, exact: true }).first().click();
     }

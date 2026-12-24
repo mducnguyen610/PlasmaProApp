@@ -15,7 +15,8 @@ async function run() {
       await page.evaluate(() => localStorage.setItem('plasmapro.capture.guidance.v1', 'off'));
       await go(doctor ? '/guided-capture?woundId=w-4&tu=ho-so' : '/patient-photo?sessionId=' + ids.session);
       const button = page.getByRole('button', { name: 'Chụp ảnh', exact: true }).last();
-      if (!doctor) await button.click();
+      if (doctor) await require('./mo-buong-chup.cjs')(page);
+      else await button.click();
       await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
       const video = page.locator('video').last();
       const side = await video.evaluate(v => Math.min(v.videoWidth, v.videoHeight));
