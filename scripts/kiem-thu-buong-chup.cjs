@@ -161,7 +161,7 @@ const groups = [
     await id(p, 'anh-duong-vien').scrollIntoViewIfNeeded();
     await cham(p, 'anh-duong-vien', 0.06, 0.94);
     rec('BC-28', 'Chạm vào da thì báo và giữ viền cũ', await choChu(p, /Vẫn giữ viền gợi ý cũ/) && !!await tamVien(p, 'anh-duong-vien'), await body(p));
-    await p.getByRole('button', { name: /^Xác nhận/ }).last().click();
+    await p.getByRole('button', { name: /^(Xác nhận|Đã kiểm tra bờ và tem)/ }).last().click();
     await wait(p, 800);
     rec('BC-29', 'Xác nhận xong thì chạm ảnh không đổi viền nữa', !/chạm vào giữa vết/i.test(await body(p)), await body(p));
   }],
