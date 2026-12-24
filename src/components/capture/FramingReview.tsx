@@ -58,7 +58,7 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
             {(!expert || guide) && <Placement small={!guide} split={split} index={split?1:0}/>}
-            <Muted>{split?'Vết dài hoặc rộng. Mỗi phần rõ ít nhất 2 tem.':'Lấy trọn bờ và 1–2 tem trong mỗi ảnh.'}</Muted>
+            <Muted>{split?'Vết dài hoặc rộng. Mỗi phần rõ ít nhất 2 tem.':'Vết nhỏ. Giữ trọn bờ và cùng 1 tem ở cả 5 góc.'}</Muted>
           </Pressable>
           {((!expert && !small) || guide) && <ShotGuide split={split}/>}
         </View>;
@@ -99,6 +99,7 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
       }
       const readings=[...known,...fresh];
       if(mode==='sections' && readings.length===1) { keep(readings); return; }
+      if(mode!=='sections' && readings.length>1) { setError('Đưa riêng 1 tem vào khung rồi thử lại.'); return; }
       const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners));
       if(!frame) { setError('Chọn riêng một tem rõ đủ bốn góc hoặc chụp lại.');return; }
       accept({...frame,readings,color:fitSamples(readings)});

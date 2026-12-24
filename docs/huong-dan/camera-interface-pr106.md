@@ -61,7 +61,7 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 | `tip`, `correction`, `message`, `warning` | Lời hướng dẫn chính, chỉnh khung, thông báo phụ và cảnh báo. Ưu tiên `statusText` khi cổng bị chặn. |
 | `stability`, `progress` | `unknown/acquiring/holding/steady/paused`, tiến độ 0–1. So khung liền kề và khung bắt đầu để phát hiện trôi chậm. Mốc 900 ms, mất mẫu quá 800 ms thì đặt lại. Vòng đầy không kích hoạt chụp. |
 | `quality` | Có thể null. `code` là `dark/overexposed/glare/low_detail/insufficient/null`. `darkFraction` và `whiteFraction` trong 0–1. `smoothTiles` trong 0–16. null là chưa có dữ liệu hoặc chưa có cảnh báo. |
-| `stamps` | `required` là 1 hoặc 2. `count = null` chưa có tín hiệu, 0 là đã dò và chưa thấy. `status` là `unknown/missing/review/detected`. `label` dùng để hiển thị. Bản dò hết hạn sau 1.400 ms. |
+| `stamps` | `required` là đúng 1 khi chụp toàn vết và tối thiểu 2 khi chụp từng phần. `count = null` chưa có tín hiệu, 0 là đã dò và chưa thấy. `status` là `unknown/missing/review/detected`. `label` dùng để hiển thị. Bản dò hết hạn sau 1.400 ms. |
 | `stamps.overlay` | null thì bỏ khung tem. Mỗi phần tử `markers` có `corners` chuẩn hóa 0–1, `margin`, `sideRatio`, `issues` gồm `near_edge/skew/uneven/unclear`. Vẽ theo kích thước vùng vuông. Kết quả nhận diện ảnh lưu vẫn do luồng sau chụp quyết định. |
 | `ar` | `distanceM` tính bằng mét và `tiltDeg` tính từ hướng camera với pháp tuyến bề mặt AR. Thiếu tín hiệu để null. Không suy góc từ tỷ lệ cạnh tem. |
 | `bandCorrelation` | Hệ số tương quan độ sáng đã trừ trung bình trên hai dải đối diện, từ −1 tới 1. null nếu thiếu dữ liệu, thiếu tương phản, ẩn lớp hoặc đang giữ xem toàn ảnh. Họa tiết lặp và tem có thể gây tương đồng giả. Không hiển thị như phần trăm độ phủ. |
