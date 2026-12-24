@@ -1153,6 +1153,9 @@ export default function CaptureFlow() {
     const selectedIndex=shots.indexOf(selectedShot);
     return <EvaluationForm pending={{
       photoWarnings: flagged,
+      warningPhotos: shots.flatMap((shot,i)=>warnings[i]?[{
+        uri:shot.uri, message:`${sections?'Phần':'Ảnh'} ${i+1} · ${warnings[i]}`, select:()=>setReviewPhoto(shot.key),
+      }]:[]),
       ready: !sections || coverageReady,
       reviewKey: JSON.stringify([coverage, coverKey]),
       missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn tình trạng độ phủ bộ ảnh.',
@@ -1162,7 +1165,7 @@ export default function CaptureFlow() {
         <Text testID="chat-luong-bo" style={{fontWeight:'700',color:flagged.length?inkFor('light').amber:inkFor('light').text}}>
           {flagged.length ? `Cần xem lại ${flagged.length} ảnh · `+warnings.flatMap((w,i)=>w?[i+1]:[]).join(', ') : 'Chưa có cảnh báo tự động. Kiểm tra từng ảnh.'}
         </Text>
-        {sections ? <CoverageReview initial={flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
+        {sections ? <CoverageReview key={reviewPhoto??"initial"} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
           <View style={{height:Math.min(224,screenHeight*0.27)}}>
@@ -1762,7 +1765,7 @@ export default function CaptureFlow() {
         : { label: keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công', icon: keptOutline ? 'capture-edit-outline' as const : 'shapes-outline' as const, onPress: openDraw } } : {}),
     tissue: tissuePhase === 'edit' ? { disabled: tissueUi.drawing, label: shortFooter ? 'Xác nhận' : `Xác nhận vùng ${tissueUi.index}`, icon: 'checkmark', onPress: () => tissueCtl.current?.finish() }
       : tissuePhase === 'pick' ? undefined
-      : { label: needsTissueReview ? 'Xác nhận lại vùng mô' : editing ? 'Tiếp tục' : 'Xong và về phiếu', onPress: next },
+      : { label: needsTissueReview ? 'Xác nhận lại vùng mô' : editing ? 'Tiếp tục' : 'Về phiếu đánh giá', onPress: next },
     verify: { label: sections && !editing ? 'Điền phiếu' : 'Tiếp', disabled: sections ? analyzing : !!currentFrame && !approved && refArea === null, onPress: next },
   };
   const action = primaryFor[name];
@@ -1855,7 +1858,7 @@ export default function CaptureFlow() {
     : restoring || checking ? <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>{restoring ? 'Đang mở ảnh nháp…' : 'Đang kiểm tra ảnh…'}</Text> :
       shots.length >= SET_MAX && !retakeKey ? <Button label="Tiếp" disabled={!canReview} onPress={finishShooting} /> :
       draftSave === 'error' ? <Button label="Thử lưu lại" onPress={() => { if (shotRef.current) applySet(shotRef.current); }} /> :
-      <View testID="camera-actions" style={{ alignItems: 'center', paddingTop: space.s }}>
+      <View testID="camera-actions" style={{ alignItems: 'center' }}>
         {!!photoHint && <Text accessibilityLiveRegion="polite" style={{color:K.amber}}>{photoHint}</Text>}
         <ShutterRow
           mode={!auto && !shots.length && !retakeKey && !cameraActions?.needsPermission &&
@@ -2091,7 +2094,7 @@ export default function CaptureFlow() {
         <Button label="Bắt đầu lại" icon="refresh-outline" variant="secondary" onPress={restart} style={{ flex: 1 }} />
       </View>
     </Card> : null}
-    {setMode && !candidate && !preparing && !restoring && name === 'capture' && (shots.length > 0 || !cameraActions?.needsPermission) ? <View style={{paddingHorizontal:space.m,paddingVertical:space.s}}><ShotStrip sections={sections} shots={shots} instructionTitle={guidance?.title} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={key => { setAuto(false); setPickedShot(key); }} /></View> : null}
+    {setMode && !candidate && !preparing && !restoring && name === 'capture' && (shots.length > 0 || !cameraActions?.needsPermission) ? <View style={{paddingHorizontal:space.m}}><ShotStrip sections={sections} shots={shots} instructionTitle={guidance?.title} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={null} onPress={key => { setAuto(false); setPickedShot(key); }} /></View> : null}
     {resumeDraft ? null : shooting ? <View style={{gap:space.s,paddingHorizontal:space.xs}}>{body}</View> : body}
   </Screen></Spotlight></SurfaceContext.Provider></FontScaleContext.Provider>;
 }

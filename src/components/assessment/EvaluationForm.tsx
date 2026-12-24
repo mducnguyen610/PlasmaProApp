@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
@@ -73,6 +74,7 @@ export interface PendingAssessment {
   reviewKey: string;
   missingReview: string;
   photoWarnings?: string[];
+  warningPhotos?: {uri:string; message:string; select:()=>void}[];
   reviewSet: (retake: (key: string) => void) => ReactNode;
   retake: (key: string) => void;
   completeWound?: boolean;
@@ -193,6 +195,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [showErrors, setShowErrors] = useState(false);
   const [pickImage, setPickImage] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [warningSheet,setWarningSheet]=useState(false);
   const [missingSheet, setMissingSheet] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [changesOnly, setChangesOnly] = useState(false);
@@ -1021,7 +1024,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           </Pressable>)}
         </Card>}
       </View>}
-      {pending && <View onLayout={e => { cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
+      {pending && <View onLayout={e => { cardY.current.photosTop=e.nativeEvent.layout.y; cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
         <PhotoSetSection pending={pending} retake={retakePhoto} />
       </View>}
       {intakeSummary}
@@ -1046,6 +1049,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     </View>
     <Text style={{color:C.primary,fontWeight:'600'}}>Sửa</Text>
   </Pressable>;
+  const warningPhotos = step===REVIEW && !problems.length ? pending?.warningPhotos : undefined;
   const primary = step === REVIEW
     ? problems.length
       ? { label: 'Bổ sung', icon: undefined, onPress: () => jumpTo(problems[0]) }
@@ -1095,7 +1099,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         </View> : null}
         <BottomActionBar>
           {!pending && <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} />}
-          <Button key={`${step}-${fromReview}`} disabled={!!pending && step === REVIEW && !problems.length && !pending.ready} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
+          {!!warningPhotos?.length && <Button label={`Kiểm tra ${warningPhotos.length} ảnh`} disabled={busy} onPress={()=>setWarningSheet(true)}/>}
+          <Button variant={warningPhotos?.length?'secondary':'primary'} key={`${step}-${fromReview}`} disabled={!!pending && step === REVIEW && !problems.length && !pending.ready} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
         </BottomActionBar>
       </View>}>
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}
@@ -1131,6 +1136,18 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         </> : null}
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         {!pending && <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>}
+      </Sheet>
+      <Sheet visible={warningSheet} title="Ảnh cần kiểm tra" onClose={()=>setWarningSheet(false)}>
+        {warningPhotos?.map(({uri,message,select},i)=><Pressable key={i} accessibilityRole="button" testID={'xem-canh-bao-'+i}
+          style={{flexDirection:'row',alignItems:'center',gap:space.m,paddingVertical:space.s}}
+          onPress={()=>{
+            select(); setWarningSheet(false);
+            scrollRef.current?.scrollTo({y:cardY.current.photosTop??0,animated:true});
+          }}>
+          <Image source={{uri}} style={{width:72,height:72,borderRadius:radius.s}}/>
+          <Text style={{flex:1,color:C.text}}>{message}</Text>
+          <Ionicons name="chevron-forward" size={20} color={C.primary}/>
+        </Pressable>)}
       </Sheet>
       <Sheet centered visible={missingSheet} title={`Còn ${count} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
         {missingReview && <TextLink label={missingReview} onPress={focusCoverage} />}

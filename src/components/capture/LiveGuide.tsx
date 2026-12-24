@@ -54,6 +54,9 @@ export function ReferenceBand({ uri, side, reference, overlap }: { overlap: Came
             stroke={tint} strokeWidth={3} strokeDasharray={matched ? undefined : [7, 4]} />
         </Svg>
       )}
+      {!holding && <View style={{position:'absolute',bottom:space.xs,left:space.xxs,backgroundColor:stage.underlay,borderRadius:space.xs,paddingHorizontal:space.xxs}}>
+        <Text style={{fontSize:T.caption,color:stage.text,fontWeight:'700'}}>{matched?'Đã khớp':'Ảnh trước'}</Text>
+      </View>}
     </View>
   );
 }

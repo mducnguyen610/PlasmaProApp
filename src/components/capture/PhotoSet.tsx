@@ -22,6 +22,27 @@ export function ShotStrip({ shots, sections, instructionTitle, activeKey, checki
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
   const current = activeKey ? shots.findIndex(s=>s.key===activeKey) : index>=0 ? index : Math.min(n,MAX-1);
+  if (instructionTitle && !selectedKey) return <View testID="dai-anh" style={{flexDirection:'row',alignItems:'center',gap:6}}>
+    <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{flexShrink:1,color:K.text,fontWeight:'700',fontSize:T.small},numeric]}>
+      {sections ? instructionTitle : `${current+1}/5 · ${ANGLES[current]}`}
+    </Text>
+    <View accessibilityLabel={sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'} style={{flex:1,flexDirection:'row',alignItems:'center'}}>
+      {Array.from({length:MAX},(_,i)=>{
+        const shot=shots[i], active=current===i;
+        return <Pressable key={i} testID={shot?`o-anh-${i+1}`:`o-trong-${i+1}`} disabled={!shot||checking||locked}
+          accessibilityRole="button" accessibilityState={{selected:active}}
+          accessibilityLabel={`${sections?'Phần '+(i+1):ANGLES[i]}, ${shot?'đã chụp, chạm để xem':'chưa chụp'}`}
+          onPress={()=>shot&&onPress(shot.key)} style={{flex:1,height:46,justifyContent:'center'}}>
+          <View style={{height:sections?26:22,marginHorizontal:sections?0:2,overflow:'hidden',borderRadius:sections?5:8,
+            borderWidth:active?2:1,borderColor:active?K.primary:K.border,alignItems:'center',justifyContent:'center',
+            backgroundColor:active?K.primary:K.surfaceMuted}}>
+            {shot ? <Image source={{uri:shot.uri}} style={{width:'100%',height:'100%'}} contentFit="cover"/> :
+              <Text style={{fontSize:T.caption,fontWeight:'700',color:active?K.bg:K.textSoft}}>{i+1}</Text>}
+          </View>
+        </Pressable>;
+      })}
+    </View>
+  </View>;
   return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap' }}>
     <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={`${sections?'Phần':'Ảnh'} ${current+1}/${MAX}. ${instructionTitle ?? ''}`}
       style={[{color:K.text,fontWeight:'700',fontSize:T.small,width:'100%'},numeric]}>{sections ? 'Phần' : 'Ảnh'} {current+1}/{MAX}{!sections && ' · '+ANGLES[current]}{!short && ' · Đã chụp '+n}</Text>

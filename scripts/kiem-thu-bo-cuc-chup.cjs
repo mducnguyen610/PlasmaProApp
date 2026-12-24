@@ -21,11 +21,11 @@ const [base,media,out] = process.argv.slice(2);
     await id('tu-chup').waitFor();
   };
   const key='plasmapro.capture.layout.v1';
-  const pref=async(hand,expert)=>{
-    await page.waitForFunction(([key,hand,expert])=>{
+  const pref=async(expert)=>{
+    await page.waitForFunction(([key,expert])=>{
       const value=JSON.parse(localStorage.getItem(key));
-      return value?.hand===hand && value.expert===expert;
-    },[key,hand,expert]);
+      return value?.hand===undefined && value.expert===expert;
+    },[key,expert]);
   };
   const practice=async(name)=>{
     await id('tap-chup').waitFor();
@@ -46,10 +46,9 @@ const [base,media,out] = process.argv.slice(2);
     await click(btn('Chuyển sang chụp từng phần'));
     await practice('sections');
     await click(id('menu-bo-anh'));
-    await click(id('nut-chup-left'));
-    await pref('left',false);
+    assert.equal(await page.getByText('Vị trí nút chụp').count(),0);
     await click(id('chup-thu-gon'));
-    await pref('left',true);
+    await pref(true);
     await snap('settings');
     await click(btn('Đóng'));
     await open('Chụp toàn vết');
@@ -60,12 +59,9 @@ const [base,media,out] = process.argv.slice(2);
     await btn('Xem cách chụp toàn vết').waitFor();
     await click(btn('Thu gọn'));
     for(const hand of ['left','right','center']){
-      if(hand!=='left'){
-        await click(id('menu-bo-anh'));
-        await click(id('nut-chup-'+hand));
-        await pref(hand,true);
-        await click(btn('Đóng'));
-      }
+      // Old device preferences must never move the shutter.
+      await page.evaluate(([key,hand])=>localStorage.setItem(key,JSON.stringify({expert:true,hand})),[key,hand]);
+      await open('Chụp toàn vết');
       for (const width of [320,360,390,430]){
         const height=width===320?568:844;
         await page.setViewportSize({width,height});
@@ -82,14 +78,14 @@ const [base,media,out] = process.argv.slice(2);
           assert.ok(Math.max(b.y+b.height,t.y+t.height)<=height+1);
           assert.ok(b.x+b.width<=t.x || t.x+t.width<=b.x);
           const x=(b.x+b.width/2)/width;
-          assert.ok(hand==='center'?Math.abs(x-.5)<.02:hand==='left'?x<.3:x>.7);
+          assert.ok(Math.abs(x-.5)<.005,JSON.stringify({width,hand,x}));
           if (width===320 && scale===1) await snap(hand);
         }
       }
     }
     await click(id('menu-bo-anh'));
     await click(id('chup-thu-gon'));
-    await pref('center',false);
+    await pref(false);
     await click(id('xem-lai-thao-tac'));
     await id('tap-chup').waitFor();
     assert.deepEqual(errors,[]);
