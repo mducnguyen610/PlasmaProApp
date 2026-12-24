@@ -34,6 +34,33 @@ function separated(best: Candidate, other: Candidate) {
   return Math.max(Math.abs(best.dx - other.dx), Math.abs(best.dy - other.dy)) > 1;
 }
 
+// A smooth photo gives one broad peak, so nearby shifts score almost as well as the best one.
+// Only a second peak outside that hill, or a hill too wide to place, makes the shift ambiguous.
+// Unrelated smooth skin can also form one hill, at a lower score. Below STRONG, any near tie is ambiguous.
+const MARGIN = 0.05;
+const MAX_SPREAD = 4;
+const STRONG = 0.88;
+// A strip narrower than the on-screen band matches unrelated skin by chance, so it needs a much higher score.
+const NARROW = 0.24;
+const NARROW_SCORE = 0.94;
+function rivalPeak(candidates: Candidate[], best: Candidate) {
+  const key = (dx: number, dy: number) => (dx + N) * 2 * N + dy + N;
+  const high = new Map(candidates.filter((c) => c.score >= best.score - MARGIN).map((c) => [key(c.dx, c.dy), c]));
+  if (best.score < STRONG) return [...high.values()].some((c) => separated(c, best));
+  const hill = [best];
+  high.delete(key(best.dx, best.dy));
+  for (const { dx, dy } of hill)
+    for (let y = dy - 1; y <= dy + 1; y++)
+      for (let x = dx - 1; x <= dx + 1; x++) {
+        const next = high.get(key(x, y));
+        if (!next) continue;
+        if (Math.max(Math.abs(x - best.dx), Math.abs(y - best.dy)) > MAX_SPREAD) return true;
+        high.delete(key(x, y));
+        hill.push(next);
+      }
+  return high.size > 0;
+}
+
 export type Overlap =
   | Rejected
   | { status: 'matched' | 'duplicate'; dx: number; dy: number; fraction: number; correlation: number; support: number };
@@ -61,13 +88,13 @@ export function estimateOverlap(a: Grid | null, b: Grid | null, edge: Edge): Ove
   if (!best) return { status: 'insufficient' };
   if (best.score < 0.68) return { status: 'weak' };
   const { dx, dy } = best;
-  if (candidates.some((c) => separated(c, best) && c.score >= best.score - 0.05)) return { status: 'ambiguous' };
+  if (rivalPeak(candidates, best)) return { status: 'ambiguous' };
   const w = N - Math.abs(dx),
     h = N - Math.abs(dy);
   const i = Math.max(dx, 0) + N * Math.max(dy, 0),
     j = i - dx - N * dy;
   const correlation = similarity(a, b, i, j, w, h);
-  if (correlation === null || correlation < 0.68) return { status: 'weak' };
+  if (correlation === null || correlation < ((w * h) / (N * N) < NARROW ? NARROW_SCORE : 0.68)) return { status: 'weak' };
   // One matching marker or corner alone must not validate the entire strip.
   let support = 0;
   for (let part = 0; part < 3; part++) {

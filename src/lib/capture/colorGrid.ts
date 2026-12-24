@@ -2,7 +2,9 @@ import type { Point } from '../photoMarks';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../stampCalibration.ts';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
-import { markerGeometry, seamQuality } from './markerQuality.ts';
+import { markerGeometry, MIN_STAMP_SIDE, seamQuality } from './markerQuality.ts';
+// @ts-ignore TS5097: chạy kiểm thử bằng Node
+import { refineCorners } from './stampRefine.ts';
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';
 
@@ -27,7 +29,7 @@ function edge(points: Point[], tolerance: number): Edge | null {
   return { slope, offset: y - slope * x };
 }
 
-function locate(image: Raster, cx: number, cy: number, radians: number, scale: number): Quad | null {
+function locate(image: Raster, cx: number, cy: number, radians: number, scale: number, minimum: number): Quad | null {
   const { data, width: w, height: h } = image;
   const cos = Math.cos(radians) * scale,
     sin = Math.sin(radians) * scale;
@@ -109,20 +111,22 @@ function locate(image: Raster, cx: number, cy: number, radians: number, scale: n
     w,
     h,
   );
-  return matchesChart(image, ordered) ? ordered : null;
+  return matchesChart(image, ordered, minimum) ? ordered : null;
 }
 
 /** B2 chỉ định vị sơ bộ. Tính hình học theo bốn cạnh đo được. */
-export function colorGrids(image: Raster): Quad[] {
+export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
   const { data, width: w, height: h } = image;
   if (
     !Number.isInteger(w) ||
     !Number.isInteger(h) ||
-    Math.min(w, h) < 36 ||
+    Math.min(w, h) < minimum ||
     w * h > 1024 * 1024 ||
     data.length !== 4 * w * h
   )
     return [];
+  // Ô vàng rộng 4/15 cạnh tem. Chừa phần mép bị nhòe.
+  const smallest = 0.6 * ((minimum * 4) / 15) ** 2;
   const mask = new Uint8Array(w * h),
     queue = new Int32Array(w * h),
     result: Quad[] = [];
@@ -152,7 +156,7 @@ export function colorGrids(image: Raster): Quad[] {
         }
       }
     }
-    if (n < 55 || n > w * h * 0.1) continue;
+    if (n < smallest || n > w * h * 0.1) continue;
     // Mômen bậc bốn cho biết góc xoay của hình vuông theo chu kỳ 90 độ.
     const x = sx / n,
       y = sy / n;
@@ -167,7 +171,7 @@ export function colorGrids(image: Raster): Quad[] {
       im += 4 * u * v * (u * u - v * v);
     }
     if (inertia > n * n * 0.24) continue;
-    const q = locate(image, x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4);
+    const q = locate(image, x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4, minimum);
     if (q) result.push(q);
   }
   return result;
@@ -203,7 +207,10 @@ export function inspectCharts(image: Raster, w: number, h: number, region?: Crop
   const crop = region ?? {originX:0,originY:0,width:w,height:h};
   const original = ([x,y]: Point): Point => [(crop.originX+x*crop.width)/w,(crop.originY+y*crop.height)/h];
   const result: StampReading[] = [];
-  for (const quad of colorGrids(image)) {
+  for (const found of colorGrids(image)) {
+    // Diện tích tính từ bốn góc này, nên khớp lại với toàn bộ bản vẽ tem. Khung xem trực tiếp không cần bước này.
+    const refined = refineCorners(image, found);
+    const quad = refined && matchesChart(image, refined) ? refined : found;
     const data = sample(image,quad);
     if (!data) continue;
     evidence.push({

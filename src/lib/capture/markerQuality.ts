@@ -2,6 +2,14 @@
 import { applyHomography, homographyFrom, type Quad } from '../stampCalibration.ts';
 import type { Raster } from './stampColor';
 
+/** Cạnh tem nhỏ nhất (pixel) để đo và lấy mẫu màu trên ảnh đã lưu. */
+export const MIN_STAMP_SIDE = 36;
+/**
+ * Khung xem trực tiếp chỉ có cạnh ngắn 384 pixel. Ở cách 20 cm, tem 15 mm còn khoảng 29 pixel.
+ * Chỉ dùng để hướng dẫn. Ảnh đã lưu vẫn phải đạt MIN_STAMP_SIDE.
+ */
+export const LIVE_STAMP_SIDE = 24;
+
 // Use pixel distances even for a non-square raster. All corners must follow the perimeter.
 export function markerGeometry(corners: Quad, width = 1, height = 1) {
   const points = corners.map(([x, y]) => [x * width, y * height]);
@@ -31,10 +39,10 @@ export function markerGeometry(corners: Quad, width = 1, height = 1) {
 
 // Check the four observed interior seams independently of the fitted outer corners.
 // Distances in the rectified 15 mm design are for alignment only.
-export function seamQuality(image: Raster, corners: Quad) {
+export function seamQuality(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
   const { width: w, height: h, data } = image;
   const { valid, minSide } = markerGeometry(corners, w, h);
-  if (!valid || minSide < 36 || data.length !== 4 * w * h) return null;
+  if (!valid || minSide < minimum || data.length !== 4 * w * h) return null;
   const map = homographyFrom(
     [
       [0, 0],

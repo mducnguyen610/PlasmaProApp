@@ -1,5 +1,7 @@
 // @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, quadProblem, solve, type Quad } from '../stampCalibration.ts';
+// @ts-ignore TS5097: chạy kiểm thử bằng Node
+import { MIN_STAMP_SIDE } from './markerQuality.ts';
 
 // Mã thiết kế sRGB, không lấy RGB từ WebP đã nén. Thứ tự hàng A, B, C.
 export const STAMP_SRGB = [
@@ -45,13 +47,13 @@ const square: Quad = [
 const distance = (a: RGB, b: RGB) => Math.max(...a.map((v, k) => Math.abs(v - b[k])));
 
 // Tâm ô 4 mm cách nhau 4,5 mm, viền ngoài 1 mm. Chiếu theo đúng bốn góc tem.
-export function sample(image: Raster, corners: Quad) {
+export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
   const { data, width: w, height: h } = image;
   if (corners.length !== 4 || data.length !== 4 * w * h) return null;
   const q = orderCorners(corners, w, h);
   if (
     quadProblem(q, w, h) ||
-    q.some(([x, y], i) => Math.hypot((q[(i + 1) % 4][0] - x) * w, (q[(i + 1) % 4][1] - y) * h) < 36)
+    q.some(([x, y], i) => Math.hypot((q[(i + 1) % 4][0] - x) * w, (q[(i + 1) % 4][1] - y) * h) < minimum)
   )
     return null;
   const map = homographyFrom(
@@ -111,8 +113,8 @@ export function sample(image: Raster, corners: Quad) {
   return { samples, bad, centers: samples.map(rgb => centers[patches.indexOf(rgb)]) };
 }
 
-export function matchesChart(image: Raster, corners: Quad) {
-  return !!sample(image, corners);
+export function matchesChart(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
+  return !!sample(image, corners, minimum);
 }
 
 function transform(m: number[], r: number, g: number, b: number) {
