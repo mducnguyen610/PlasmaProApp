@@ -198,7 +198,7 @@ export function BottomActionBar({ children }: { children: ReactNode }) {
 /** true ở mọi màn sau đăng nhập, trừ buồng chụp nền tối: bật kiểu trình bày chung của ba vai trò. */
 const AppPage = createContext(false);
 
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
+export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
@@ -233,19 +233,22 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const maxContent = tier === 'desktop' ? layout.maxContentWide : size.maxContent;
   const onStage = useSurface() === 'stage';
   const inApp = !!useStore().me && !onStage;
+  const body = renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
+    : <ScrollView ref={localScroll}
+      scrollEventThrottle={32} onScroll={rememberScroll || scrollTools ? e => {
+        const y = Math.max(0, e.nativeEvent.contentOffset.y);
+        if (rememberScroll && activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, y);
+        scrollTools?.onScroll(y);
+      } : undefined}
+      contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>;
   return (
     <AppPage.Provider value={inApp}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
-      {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
-        : <ScrollView ref={localScroll}
-          scrollEventThrottle={32} onScroll={rememberScroll ? e => {
-            if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
-          } : undefined}
-          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>}
+      {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}
       {footer ? (
         <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: insets.bottom + space.m, paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{footer}</ActionLock.Provider></View>

@@ -4,6 +4,50 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.argv[2] || 'http://127.0.0.1:8679';
 const out = process.argv[3];
+// Kiểm tra cùng một vùng cuộn trên ScrollView và FlatList.
+async function checkScrollFilters(p, route, shot) {
+  const filter = p.getByTestId('nut-loc').last();
+  const compact = p.getByTestId('loc-thu-gon');
+  const floating = p.getByTestId('loc-nhanh-khi-cuon');
+  const strip = p.getByTestId('bo-loc-nhanh');
+  const selected = () => strip.getByRole('tab', { selected: true }).innerText();
+  const before = await selected();
+  const list = await filter.evaluateHandle(el => {
+    while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+    return el;
+  });
+  const move = async y => {
+    await list.evaluate((el, pos) => { el.scrollTop = pos; }, y);
+    await p.waitForTimeout(220);
+    assert.ok(Math.abs((await list.evaluate(el => el.scrollTop)) - y) <= 1, route + ' bị nhảy khi cuộn');
+  };
+  await move(200);
+  await compact.waitFor();
+  const box = await compact.boundingBox();
+  assert.ok(box.width >= 44 && box.height >= 44);
+  assert.equal(await floating.count(), 0);
+  assert.equal(await compact.getAttribute('aria-label'), await filter.getAttribute('aria-label'));
+  await move(194);
+  assert.equal(await floating.count(), 0, 'Đổi hướng nhẹ làm hiện hàng lọc');
+  await compact.click();
+  await p.getByTestId('bang-loc').waitFor();
+  await p.getByRole('button', { name: 'Áp dụng', exact: true }).last().click();
+  await p.getByTestId('bang-loc').waitFor({ state: 'hidden' });
+  await move(150);
+  await floating.waitFor();
+  assert.equal(await strip.count(), 1);
+  assert.equal(await selected(), before);
+  const head = await p.getByTestId('khung-tieu-de').last().boundingBox();
+  assert.ok(Math.abs((await floating.boundingBox()).y - head.y - head.height) <= 1);
+  await shot(route.split('/')[1] + '-loc-khi-cuon');
+  await move(196);
+  assert.equal(await floating.count(), 0);
+  await move(0);
+  assert.equal(await compact.count(), 0);
+  assert.equal(await selected(), before);
+  await list.dispose();
+}
+
 async function check(browser, width) {
   const height = width === 320 ? 568 : 844;
   const p = await browser.newPage({ viewport: { width, height } });
@@ -18,6 +62,9 @@ async function check(browser, width) {
     await p.evaluate(() => {
       const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
       const doctorId = d.accounts.find(a => a.username === 'bacsi').id;
+      // Đủ hàng ảnh để kiểm tra đổi hướng trên cả màn cao.
+      const photo = d.images.find(x => x.demoAsset && !x.replacedBy);
+      for (let i = 0; i < 8; i++) d.images.push({ ...photo, id: 'album-test-' + i });
       d.visits ??= [];
       d.evaluationDrafts = Array.from({ length: 9 }, (_, i) => {
         const n = [3, 1, 2][i % 3], patientId = 'p-' + n, woundId = 'w-' + n;
@@ -40,6 +87,7 @@ async function check(browser, width) {
     for (const route of ['doctor/evaluations','doctor/patients','doctor/images','doctor/devices','doctor','evaluate/w-3','wound-new/p-3','criteria-survey']) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
+      if (['doctor/patients', 'doctor/images', 'doctor/evaluations'].includes(route)) await checkScrollFilters(p, route, shot);
       if (route === 'doctor') await p.getByTestId('mo-benh-nhan').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
