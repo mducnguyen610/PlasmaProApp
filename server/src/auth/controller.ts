@@ -8,7 +8,7 @@ import type { User } from './user.js';
 
 class Login {
   @ApiProperty({ example: 'bacsi1' }) @IsString() @IsNotEmpty() @MaxLength(100) username!: string;
-  @ApiProperty({ example: 'Demo@123' }) @IsString() @IsNotEmpty() @MaxLength(200) password!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200) password!: string;
   @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(100) deviceName?: string;
 }
 class Refresh {

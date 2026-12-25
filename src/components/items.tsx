@@ -163,12 +163,13 @@ export function TaskRow({ icon, tone, title, detail, onPress }: { icon: IconName
 export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, reason }: {
   patient: Patient; readOnly?: boolean; activity: ActivityStamp | undefined; lastVisit?: string | null; reason?: string;
 }) {
-  const { data } = useStore();
+  const { data, server } = useStore();
   const today = useActivityDay();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const stamp = activityLabel(activity ?? { time: 0, hasTime: false }, today);
-  const date = 'Cập nhật ' + (stamp.full ? stamp.text || 'hôm nay' : 'chưa rõ');
-  const visit = lastVisit === undefined ? '' : lastVisit ? 'Khám ' + fmtDate(lastVisit) : 'Chưa có lần khám';
+  // Hồ sơ máy chủ chưa tải ảnh, phiếu: không nói là chưa khám hay chưa rõ mốc.
+  const date = stamp.full ? 'Cập nhật ' + (stamp.text || 'hôm nay') : server ? '' : 'Cập nhật chưa rõ';
+  const visit = lastVisit === undefined || server ? '' : lastVisit ? 'Khám ' + fmtDate(lastVisit) : 'Chưa có lần khám';
   const [mostRecent, second] = readOnly ? [] : wounds
     .map(w => ({ w, at: woundUpdatedAt(w, data.images, data.plans, data.sessions) }))
     .sort((a, b) => b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code));
@@ -194,7 +195,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, reas
         <View style={{ flex: 1, gap: space.xxs }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
             <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', flexGrow: second ? 1 : 0, flexBasis: second ? '55%' : 'auto', paddingRight: second ? 0 : space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
-            <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>
+            {!!date && <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>}
           </View>
           {second && (
             <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '500' }}>

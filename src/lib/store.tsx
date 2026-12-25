@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readLessons, type Lesson } from './capture/lessons';
 import { createPersistence, withSetImages } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { reassignDevice } from './devices';
@@ -29,7 +29,9 @@ import { applyImageMarks, recordReference, reconcileReference, type ImageMarksIn
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { causeProblem } from './clinicalCatalog';
-import { createSeed } from './seed';
+import { createEmpty, createSeed } from './seed';
+import { serverClient } from './serverApi';
+import { createServerWorkspace, toAppData, type ServerState } from './serverWorkspace';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
@@ -60,6 +62,9 @@ import type {
 // Stage 9C (gói B, D): đọc ghi bền qua tầng hạ tầng src/lib/persistence.ts (một hàng ghi, giữ bản sao khi dữ liệu hỏng).
 const persistence = createPersistence<AppData>(Platform.OS === 'web'
   ? withSetImages(AsyncStorage, webSetImages, () => Crypto.randomUUID()) : AsyncStorage);
+
+/** Kho cho hàng đợi đồng bộ máy chủ (syncQueue.ts), tách khỏi khóa dữ liệu hồ sơ. */
+export const queueStorage = AsyncStorage;
 
 export const nowIso = () => new Date().toISOString();
 export const todayIso = () => localDay();
@@ -124,6 +129,13 @@ export class PhoneDuplicateWarning extends Error {
 
 interface Store {
   ready: boolean;
+  /** Khác null: bác sĩ đang làm việc trên hồ sơ của máy chủ (serverWorkspace.ts); data, me lấy từ máy chủ. */
+  server: ServerState | null;
+  /** Mở hồ sơ của tài khoản bác sĩ vừa đăng nhập máy chủ. Dữ liệu trên máy giữ nguyên, không trộn. */
+  openServer: () => Promise<void>;
+  refreshServer: () => Promise<void>;
+  /** Tạo hồ sơ theo mã trên máy chủ. Trả mã hồ sơ. */
+  createServerPatient: (age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<string>;
   data: AppData;
   me: Account | null;
   loginDemo: (role: Account['role']) => void;
@@ -317,7 +329,36 @@ export class PersistError extends Error {
 /** Mã kích hoạt chỉ trả về một lần cho bác sĩ; trong dữ liệu chỉ lưu bản băm. */
 export interface Activation { username: string; code: string; expiresAt: string }
 
+type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'createServerPatient'>;
+type DeviceStore = Omit<Store, 'server' | keyof ServerActions>;
+
 const Ctx = createContext<Store | null>(null);
+/** Kho trên máy, chỉ ServerLayer đọc. */
+const DeviceCtx = createContext<DeviceStore | null>(null);
+
+const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID());
+const notConnected = async (): Promise<never> => { throw new Error('Phần này chưa nối máy chủ. Chưa lưu gì.'); };
+
+/** Kho khi mở hồ sơ máy chủ: thao tác đã nối thì gửi máy chủ, mọi thao tác khác bị từ chối để không ghi nhầm vào dữ liệu trên máy. */
+function serverStore(device: DeviceStore, server: ServerState, data: AppData): DeviceStore {
+  const blocked = Object.fromEntries(Object.entries(device).filter(([, v]) => typeof v === 'function').map(([k]) => [k, notConnected]));
+  return {
+    ...device, ...blocked,
+    data, me: data.accounts.find((a) => a.id === server.user.id) ?? null,
+    retryPersist: device.retryPersist, dismissPersistIssue: device.dismissPersistIssue,
+    loginDemo: () => {}, logout: workspace.close, setSessionLive: () => {},
+    loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
+    recordDemographics: workspace.recordDemographics,
+    archivePatient: async ({ patientId, reason, effectiveDate }) => { await workspace.archive(patientId, reason, effectiveDate); return patientId; },
+    restorePatient: ({ patientId, reason }) => workspace.restore(patientId, reason),
+    addWound: (patientId, location, _group, locationCode, extra) => workspace.addWound(patientId, { location, locationCode, ...extra }),
+    updateWound: (id, { location, locationCode }) => workspace.updateWound(id, { location, locationCode }),
+    setWoundCause: workspace.setCause,
+    setWoundRevisit: (id, revisit) => workspace.updateWound(id, { revisit }),
+    endWoundTracking: async ({ woundId, reason, note }) => { await workspace.endWound(woundId, reason, note); return woundId; },
+    reopenWoundTracking: ({ woundId, reason }) => workspace.reopenWound(woundId, reason),
+  };
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(createSeed);
@@ -1774,7 +1815,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [commit]);
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
-  const value: Store = {
+  const value: DeviceStore = {
     ready, data, me, loginDemo, setupDoctor, setResearchConsent, recordPaperConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setWoundCause, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
@@ -1782,6 +1823,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
+  return <DeviceCtx.Provider value={value}><ServerLayer>{children}</ServerLayer></DeviceCtx.Provider>;
+}
+
+/** Chọn nguồn cho mọi màn hình: hồ sơ máy chủ khi đang mở, còn lại là dữ liệu trên máy. */
+function ServerLayer({ children }: { children: ReactNode }) {
+  const device = useContext(DeviceCtx)!;
+  const server = useSyncExternalStore(workspace.subscribe, workspace.state, workspace.state);
+  const data = useMemo(() => (server ? toAppData(server, createEmpty()) : null), [server]);
+  const actions: ServerActions = {
+    openServer: async () => {
+      await workspace.open();
+      // Đăng xuất máy chủ thì về màn chọn vai trò, không rơi vào vai trò mẫu đang mở trước đó.
+      device.logout();
+    },
+    refreshServer: workspace.refresh, createServerPatient: workspace.createPatient,
+  };
+  const value: Store = server && data ? { ...serverStore(device, server, data), ...actions, server } : { ...device, ...actions, server: null };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -1,7 +1,7 @@
 /** Kiểm thử API hồ sơ, vết thương, ảnh và phiếu trên PostgreSQL thật, với cơ sở dữ liệu và thư mục ảnh tạm. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -21,7 +21,9 @@ after(async () => {
 });
 
 const AT = '2026-12-20T02:00:00Z';
-const jpeg = (n = 0) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, n, 1, 2, 3]);
+const segment = (marker, body) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
+// JPEG tối thiểu đúng cấu trúc: SOI, APP0, SOS, dữ liệu, EOI. `extra` chèn sau SOI.
+const jpeg = (n = 0, ...extra) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...extra, segment(0xe0, Buffer.from('JFIF\0')), segment(0xda, Buffer.from([1, 2])), Buffer.from([n, 0xff, 0, 3, 0xff, 0xd9])]);
 const files = async () => (await readdir(storage, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).length;
 const image = () => ({ id: randomUUID(), width: 30, height: 40 });
 const form = (meta, list, field = 'files') => {
@@ -145,4 +147,88 @@ test('phiếu đánh giá: một phiếu mỗi bộ, sửa theo revision, bệnh
   assert.equal(history.body.length, 1);
   assert.equal((await call('GET', `/evaluations/${id}/revisions`, { token: patient })).status, 403);
   assert.equal((await call('GET', `/wounds/${ID.wound2}/evaluations`, { token: patient })).status, 404);
+});
+
+// EXIF big-endian: hướng xoay 6, kèm chuỗi giả làm vị trí.
+const exif = () => segment(0xe1, Buffer.concat([Buffer.from('Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0', 'latin1'), Buffer.from('GPS-21.0278N')]));
+
+test('ảnh được gỡ siêu dữ liệu, còn hướng xoay; tệp sót lại không chặn lần gửi sau', async () => {
+  const t = await token('bacsi1');
+  const wound = (await call('GET', `/patients/${ID.patient1}`, { token: t })).body.wounds[0].id;
+  const meta = setMeta();
+  const photos = meta.images.map((_, i) => Buffer.concat([jpeg(i, exif(), segment(0xfe, Buffer.from('ghi chú'))), Buffer.from('GPS-sau-EOI')]));
+  // Tệp sót lại từ một lần gửi bị ngắt giữa chừng.
+  await mkdir(join(storage, ID.patient1), { recursive: true });
+  await writeFile(join(storage, ID.patient1, `${meta.images[0].id}.jpg`), 'sót lại');
+  const res = await call('POST', `/wounds/${wound}/capture-sets`, { token: t, form: form(meta, photos) });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const stored = Buffer.from(await (await server.raw(`/images/${meta.images[0].id}/file`, t)).arrayBuffer());
+  assert.equal(stored.includes('GPS'), false);
+  assert.equal(stored.includes(Buffer.from([0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6])), true);
+  assert.equal(stored.subarray(-2).equals(Buffer.from([0xff, 0xd9])), true);
+  const broken = setMeta();
+  assert.equal((await call('POST', `/wounds/${wound}/capture-sets`, { token: t, form: form(broken, broken.images.map(() => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9]))) })).status, 400);
+});
+
+test('sửa phiếu không gửi trường nào thì giữ trường đó; gửi lại sau khi lưu trữ vẫn nhận bản đã lưu', async () => {
+  const t = await token('bacsi1');
+  const patientId = ID.patient1;
+  const woundId = (await call('GET', `/patients/${patientId}`, { token: t })).body.wounds[0].id;
+  const meta = setMeta();
+  const photos = () => meta.images.map((_, i) => jpeg(i));
+  assert.equal((await call('POST', `/wounds/${woundId}/capture-sets`, { token: t, form: form(meta, photos()) })).status, 201);
+  const body = evaluation({ id: randomUUID(), visibleToPatient: true, trend: 'improving' });
+  const made = (await call('POST', `/wounds/${woundId}/evaluations`, { token: t, body })).body;
+  const patched = (await call('PATCH', `/evaluations/${made.id}`, { token: t, body: { revision: made.revision, content: { instructions: 'Mới' } } })).body;
+  assert.deepEqual([patched.areaCm2, patched.trend, patched.visibleToPatient], [3.5, 'improving', true]);
+  const cleared = (await call('PATCH', `/evaluations/${made.id}`, { token: t, body: { revision: patched.revision, content: {}, areaCm2: null } })).body;
+  assert.equal(cleared.areaCm2, null);
+
+  assert.equal((await call('POST', `/patients/${patientId}/archive`, { token: t, body: { reason: 'Kết thúc' } })).status, 200);
+  assert.equal((await call('POST', `/wounds/${woundId}/capture-sets`, { token: t, form: form(meta, photos()) })).status, 201);
+  assert.equal((await call('POST', `/wounds/${woundId}/evaluations`, { token: t, body })).status, 201);
+  const fresh = setMeta();
+  assert.equal((await call('POST', `/wounds/${woundId}/capture-sets`, { token: t, form: form(fresh, fresh.images.map((_, i) => jpeg(i))) })).status, 403);
+});
+
+test('hồ sơ bác sĩ phụ trách: đủ vết, nguyên nhân, lịch sử; kết thúc và mở lại vết', async () => {
+  const t = await token('bacsi1');
+  const send = (method, path, body, tk = t) => call(method, path, { token: tk, body });
+  const { id: patientId } = (await send('POST', '/patients', { identityMode: 'code_only', age: 61, demographicSex: 'male' })).body;
+  const path = `/patients/${patientId}`;
+  assert.equal((await send('POST', `${path}/demographics`, { age: 62, sex: 'male' })).body.demographics.length, 2);
+  assert.equal((await send('POST', `${path}/demographics`, { age: 62, sex: 'male' }, await token('bacsi2'))).status, 403);
+  const full = (await send('POST', '/patients', newPatient({ name: 'Hồ Sơ Đầy Đủ', phone: '0987654321' }))).body.id;
+  assert.equal((await send('POST', `/patients/${full}/demographics`, { age: 62, sex: 'male' })).status, 400);
+
+  const id = randomUUID();
+  const input = { id, location: 'Gót chân phải', locationCode: { region: 'foot' }, cause: { group: 'pressure', subtype: 'x' }, onsetDate: '2026-11' };
+  const made = (await send('POST', `${path}/wounds`, input)).body;
+  assert.deepEqual([made.onsetDate, made.causes.length, made.version], ['2026-11', 1, 1]);
+  assert.equal((await send('POST', `${path}/wounds`, input)).body.causes.length, 1);
+  assert.equal((await send('POST', `${path}/wounds`, { ...input, id: randomUUID(), onsetDate: '2099-01' })).status, 400);
+
+  const cause = { version: 1, cause: { group: 'venous' } };
+  const changed = (await send('POST', `/wounds/${id}/causes`, cause)).body;
+  assert.deepEqual([changed.onsetDate, changed.causes.map((c) => c.group), changed.version], ['2026-11', ['pressure', 'venous'], 2]);
+  assert.equal((await send('POST', `/wounds/${id}/causes`, cause)).status, 409);
+  const marked = (await send('PATCH', `/wounds/${id}`, { version: 2, revisit: true })).body;
+  assert.ok(marked.revisitAt && marked.location === 'Gót chân phải');
+  assert.equal((await send('PATCH', `/wounds/${id}`, { version: 3, revisit: false })).body.revisitAt, null);
+
+  assert.equal((await send('POST', `/wounds/${id}/end`, { reason: 'Chuyển tuyến' }, await token('bacsi2'))).status, 403);
+  const ended = (await send('POST', `/wounds/${id}/end`, { reason: 'Chuyển tuyến', note: 'Ghi chú' })).body;
+  assert.equal(ended.wounds[0].status, 'closed');
+  assert.equal((await send('POST', `/wounds/${id}/end`, { reason: 'Chuyển tuyến' })).status, 409);
+  const reopened = (await send('POST', `/wounds/${id}/reopen`, { reason: 'Hoàn tác' })).body;
+  assert.equal(reopened.wounds[0].status, 'active');
+  assert.equal(reopened.tracking[1].undoOf, reopened.tracking[0].id);
+
+  await send('POST', `${path}/archive`, { reason: 'Kết thúc' });
+  const mine = (await send('GET', '/patients/mine')).body;
+  assert.ok(mine.some((p) => p.id === patientId && p.archiveReason === 'Kết thúc' && p.wounds.length === 1));
+  assert.ok(mine.every((p) => p.doctorId === ID.doctor1));
+  assert.equal((await send('GET', '/patients/mine', undefined, await token('bn001'))).status, 403);
+  const own = (await send('GET', `/patients/${ID.patient1}`, undefined, await token('bn001'))).body;
+  assert.equal('tracking' in own, false);
 });
