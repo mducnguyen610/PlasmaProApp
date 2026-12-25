@@ -6,13 +6,14 @@ import { localDay } from '@/lib/course';
 import { PatientScanRow } from '@/components/SearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { HistoryPhotoTile, photoDay } from '@/components/history';
 import { Text } from '@/components/Text';
 import { TabActions } from '@/components/TabActions';
 import { Sheet } from '@/components/Sheet';
+import { useDoctorListFilters } from '@/components/useDoctorListFilters';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
@@ -210,15 +211,29 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
 
   const countActive = activeFilterCount(defs, shown);
   const close = () => setOverview(false);
+  const filterLabel = countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh';
+  const bar = useDoctorListFilters(
+    <DoctorQuickTabs value={individual?'images':'sets'} options={[{value:'sets',label:'Theo bộ ảnh'},{value:'images',label:'Từng ảnh'}]} onChange={v=>setIndividual(v==='images')}/>,
+    filterLabel, !!exact || countActive > 0, () => setSheet(true),
+  );
+  // Khi số cột đổi, FlatList được tạo lại ở đầu trang mà có thể không phát onScroll.
+  // Đồng bộ cả thanh lọc và vị trí lưu, kể cả khi đổi nhóm ảnh hay tiêu chí từ giữa danh sách.
+  const resetBar = bar.reset;
+  useLayoutEffect(() => {
+    offset.current = 0;
+    saved.current = 0;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    resetBar();
+  }, [cols, individual, range, wf, current?.visit.key, cause, verify, status, resetBar]);
   const head = <View style={{ gap: space.s, marginBottom: space.m }}>
     <PatientScanRow
       selected={exact ? patientTitle(single) : undefined}
       onClear={() => clearPatient(true)}
       scanLabel="Quét mã bệnh nhân để tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
-      filterLabel={countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh'} filtered={countActive > 0} onFilter={() => setSheet(true)} />
+      filterLabel={filterLabel} filtered={countActive > 0} onFilter={() => setSheet(true)} />
     {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết đã lọc không còn trong hồ sơ. Đang hiển thị mọi vết của bệnh nhân này.</Muted>
       : single && f.visit !== 'all' && !current ? <Muted>Lần khám đã lọc không còn khả dụng. Đang hiển thị mọi lần khám của vết này.</Muted> : null}
-    <DoctorQuickTabs value={individual?'images':'sets'} options={[{value:'sets',label:'Theo bộ ảnh'},{value:'images',label:'Từng ảnh'}]} onChange={v=>setIndividual(v==='images')}/>
+    {bar.quick}
     <ActiveFilters defs={defs} values={shown} onClear={k => applyFilters({ ...shown, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] })} />
     <Sheet visible={overview} title="Tổng quan dữ liệu" onClose={close} testID="tong-quan-du-lieu-chi-tiet">
         <Muted>Số liệu bao gồm tất cả ảnh của các bệnh nhân do bác sĩ phụ trách, kể cả ảnh ngoài bộ lọc đang chọn.</Muted>
@@ -245,8 +260,8 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   </View>;
 
   return (
-    <Screen header={<Header title="Hình ảnh" rightInline right={
-      <TabActions topic="album" testID="menu-album" label="Thao tác khác trong mục Hình ảnh" title="Hình ảnh" items={[
+    <Screen scrollTools={bar.tools} header={<Header title="Hình ảnh" rightInline right={
+      <TabActions filter={bar.compact} topic="album" testID="menu-album" label="Thao tác khác trong mục Hình ảnh" title="Hình ảnh" items={[
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },
       ]} />
     } />}
@@ -255,7 +270,11 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
           testID="danh-sach-anh"
           ref={listRef}
           // Chỉ ghi vị trí khi màn đang hiện: lúc màn bị ẩn, trình duyệt có thể đưa vùng cuộn về 0.
-          onScroll={(e) => { if (focused.current) offset.current = e.nativeEvent.contentOffset.y; }}
+          onScroll={(e) => {
+            if (!focused.current) return;
+            offset.current = Math.max(0, e.nativeEvent.contentOffset.y);
+            bar.tools.onScroll(offset.current);
+          }}
           scrollEventThrottle={32}
           data={album}
           key={cols}
