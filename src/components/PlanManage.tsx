@@ -24,7 +24,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
         <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
         <Notice icon="camera-outline">Cần ảnh chụp hôm nay, đã lưu, có chất lượng Đạt và không bị đánh dấu “Không sử dụng”. Không cần kết quả AI.</Notice>
         <Button label="Chụp ảnh vết thương" icon="camera" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />
-        <Muted>Mở thẻ Nhãn ảnh để đánh giá chất lượng ảnh.</Muted>
+        <Muted>Bật “Ảnh đo đạt chất lượng” khi lưu bộ ảnh, hoặc đánh giá ở thẻ Nhãn ảnh.</Muted>
       </Card>
     );
   }
