@@ -10,6 +10,8 @@ import { TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { DeviceSession, Evaluation, WoundImage } from '@/lib/types';
 import { C, T } from '@/theme';
+import { shortAreaStatus } from '@/lib/areaLabel';
+import { withStampArea } from '@/lib/stampArea';
 
 type Item = { key: string; at: string; icon: keyof typeof Ionicons.glyphMap; kind: string; text: string; sub?: string; imageId?: string; evaluation?: { id: string; woundId: string } };
 const SESSION_STATUS = { completed: 'Đủ thời gian', interrupted: 'Bị ngắt giữa chừng', over_limit: 'Ngắt do vượt ngưỡng', unknown: 'Chưa đủ dữ liệu' } as const;
@@ -27,8 +29,9 @@ export function woundTimelineItems({ images, evaluations, sessions, doctorName }
       const date = im.capture?.sourceDateKnown === false ? null : im.captureDate;
       // Người phụ trách: chỉ ghi khi uploadedBy là tài khoản có thật; không đoán.
       const by = doctorName(im.uploadedBy);
-      return im.status === 'labeled' && im.areaCm2 !== null
-        ? { key: 'i' + im.id, at: date ?? '', icon: 'analytics-outline', kind: 'Lần đo', text: `Ảnh, diện tích ${formatAreaDisplay(im.areaCm2)}`, sub: by, imageId: im.id }
+      const measured = withStampArea(im);
+      return measured.status === 'labeled' && measured.areaCm2 !== null
+        ? { key: 'i' + im.id, at: date ?? '', icon: 'analytics-outline', kind: 'Lần đo', text: `Ảnh, diện tích ${shortAreaStatus(formatAreaDisplay(measured.areaCm2), measured.measureMethod)}`, sub: by, imageId: im.id }
         : { key: 'i' + im.id, at: date ?? '', icon: 'image-outline', kind: 'Ảnh', text: 'Ảnh, chưa đo', sub: by, imageId: im.id };
     }),
     ...evaluations.map((e): Item => ({ key: 'e' + e.id, at: e.date, icon: 'clipboard-outline', kind: 'Nhận xét', text: `Nhận xét của bác sĩ: ${TREND[e.trend].label.toLowerCase()}`, sub: doctorName(e.doctorId) ?? 'Bác sĩ', evaluation: { id: e.id, woundId: e.woundId } })),
