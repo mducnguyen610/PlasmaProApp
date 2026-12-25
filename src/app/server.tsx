@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { NoAccess } from '@/components/Guard';
 import { DoctorCare } from '@/components/server/DoctorCare';
@@ -15,7 +15,7 @@ const emptyForm = () => ({ id: Crypto.randomUUID(), name: '', birthDate: '', sex
 
 /** Bản thử kết nối máy chủ: hồ sơ, phác đồ, phiên, báo cáo trên máy chủ. Không đụng dữ liệu hồ sơ lưu trên máy. */
 export default function ServerScreen() {
-  const { me } = useStore();
+  const { me, server, openServer, logout: leave } = useStore();
   const [session, setSession] = useState(serverClient.current);
   const [address, setAddress] = useState(session?.url ?? process.env.EXPO_PUBLIC_API_URL ?? '');
   const [username, setUsername] = useState('');
@@ -42,14 +42,21 @@ export default function ServerScreen() {
   // Mở lại màn khi còn phiên thì tải lại danh sách.
   useFocusEffect(useCallback(() => { if (serverClient.current()) void load(); }, [load]));
 
-  if (!features.demoData || (me?.role !== 'doctor' && me?.role !== 'patient')) return <NoAccess />;
+  if (!features.demoData || me?.role === 'admin') return <NoAccess />;
 
   const login = () => run(async () => {
     await serverClient.login(address, username, password);
     setPassword('');
+    // Đăng nhập lại khi các màn chính đang mở hồ sơ máy chủ: đổi sang hồ sơ của tài khoản vừa đăng nhập.
+    if (server && serverClient.current()?.user.role === 'doctor') await openServer();
     await list();
   });
+  const open = () => run(async () => {
+    await openServer();
+    router.replace('/doctor');
+  });
   const logout = () => run(async () => {
+    if (server) { leave(); router.replace('/'); return; }
     await serverClient.logout();
     setPatients(null);
   });
@@ -91,6 +98,7 @@ export default function ServerScreen() {
           <Card style={{ gap: 8 }}>
             <InfoRow label="Tài khoản" value={session.user.name} />
             <InfoRow label="Máy chủ" value={session.url} stack />
+            {session.user.role === 'doctor' && !server && <Button label="Mở hồ sơ trên máy chủ" icon="folder-open-outline" disabled={busy} onPress={open} />}
             {session.user.role !== 'patient' && <Button label="Tải lại danh sách" variant="secondary" icon="refresh" disabled={busy} onPress={load} />}
           </Card>
           {session.user.role === 'patient' && <PatientCare url={session.url} username={session.user.username} busy={busy} run={run} />}

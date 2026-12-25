@@ -190,3 +190,45 @@ test('sửa phiếu không gửi trường nào thì giữ trường đó; gửi
   const fresh = setMeta();
   assert.equal((await call('POST', `/wounds/${woundId}/capture-sets`, { token: t, form: form(fresh, fresh.images.map((_, i) => jpeg(i))) })).status, 403);
 });
+
+test('hồ sơ bác sĩ phụ trách: đủ vết, nguyên nhân, lịch sử; kết thúc và mở lại vết', async () => {
+  const t = await token('bacsi1');
+  const send = (method, path, body, tk = t) => call(method, path, { token: tk, body });
+  const { id: patientId } = (await send('POST', '/patients', { identityMode: 'code_only', age: 61, demographicSex: 'male' })).body;
+  const path = `/patients/${patientId}`;
+  assert.equal((await send('POST', `${path}/demographics`, { age: 62, sex: 'male' })).body.demographics.length, 2);
+  assert.equal((await send('POST', `${path}/demographics`, { age: 62, sex: 'male' }, await token('bacsi2'))).status, 403);
+  const full = (await send('POST', '/patients', newPatient({ name: 'Hồ Sơ Đầy Đủ', phone: '0987654321' }))).body.id;
+  assert.equal((await send('POST', `/patients/${full}/demographics`, { age: 62, sex: 'male' })).status, 400);
+
+  const id = randomUUID();
+  const input = { id, location: 'Gót chân phải', locationCode: { region: 'foot' }, cause: { group: 'pressure', subtype: 'x' }, onsetDate: '2026-11' };
+  const made = (await send('POST', `${path}/wounds`, input)).body;
+  assert.deepEqual([made.onsetDate, made.causes.length, made.version], ['2026-11', 1, 1]);
+  assert.equal((await send('POST', `${path}/wounds`, input)).body.causes.length, 1);
+  assert.equal((await send('POST', `${path}/wounds`, { ...input, id: randomUUID(), onsetDate: '2099-01' })).status, 400);
+
+  const cause = { version: 1, cause: { group: 'venous' } };
+  const changed = (await send('POST', `/wounds/${id}/causes`, cause)).body;
+  assert.deepEqual([changed.onsetDate, changed.causes.map((c) => c.group), changed.version], ['2026-11', ['pressure', 'venous'], 2]);
+  assert.equal((await send('POST', `/wounds/${id}/causes`, cause)).status, 409);
+  const marked = (await send('PATCH', `/wounds/${id}`, { version: 2, revisit: true })).body;
+  assert.ok(marked.revisitAt && marked.location === 'Gót chân phải');
+  assert.equal((await send('PATCH', `/wounds/${id}`, { version: 3, revisit: false })).body.revisitAt, null);
+
+  assert.equal((await send('POST', `/wounds/${id}/end`, { reason: 'Chuyển tuyến' }, await token('bacsi2'))).status, 403);
+  const ended = (await send('POST', `/wounds/${id}/end`, { reason: 'Chuyển tuyến', note: 'Ghi chú' })).body;
+  assert.equal(ended.wounds[0].status, 'closed');
+  assert.equal((await send('POST', `/wounds/${id}/end`, { reason: 'Chuyển tuyến' })).status, 409);
+  const reopened = (await send('POST', `/wounds/${id}/reopen`, { reason: 'Hoàn tác' })).body;
+  assert.equal(reopened.wounds[0].status, 'active');
+  assert.equal(reopened.tracking[1].undoOf, reopened.tracking[0].id);
+
+  await send('POST', `${path}/archive`, { reason: 'Kết thúc' });
+  const mine = (await send('GET', '/patients/mine')).body;
+  assert.ok(mine.some((p) => p.id === patientId && p.archiveReason === 'Kết thúc' && p.wounds.length === 1));
+  assert.ok(mine.every((p) => p.doctorId === ID.doctor1));
+  assert.equal((await send('GET', '/patients/mine', undefined, await token('bn001'))).status, 403);
+  const own = (await send('GET', `/patients/${ID.patient1}`, undefined, await token('bn001'))).body;
+  assert.equal('tracking' in own, false);
+});

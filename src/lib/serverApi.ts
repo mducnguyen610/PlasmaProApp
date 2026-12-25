@@ -1,11 +1,11 @@
 /**
  * Gọi máy chủ Plasma Pro (thư mục server/). Không phụ thuộc React, chạy được bằng node để kiểm thử.
  * Phiên đăng nhập chỉ giữ trong bộ nhớ: đóng ứng dụng thì đăng nhập lại, không ghi token xuống máy.
- * Dữ liệu máy chủ tách khỏi dữ liệu lưu trên máy (store.tsx): hai bên chưa đồng bộ với nhau.
+ * Dữ liệu máy chủ tách khỏi dữ liệu lưu trên máy (store.tsx): hai bên chưa đồng bộ với nhau. Các màn chính đọc hồ sơ máy chủ qua serverWorkspace.ts.
  * Phác đồ, phiên, báo cáo: serverCare.ts. Hàng đợi gửi lại khi mất mạng: syncQueue.ts.
  */
 export type ServerRole = 'doctor' | 'patient' | 'admin';
-export interface ServerUser { name: string; username: string; role: ServerRole }
+export interface ServerUser { id: string; name: string; username: string; role: ServerRole }
 export interface ServerPatient { id: string; code: string; name?: string | null; canEdit?: boolean; archivedAt?: string | null }
 export interface ServerWound { id: string; code: string; location: string }
 export interface NewServerPatient { id: string; name: string; birthDate: string; sex: 'male' | 'female'; phone: string; woundLocation?: string; allowPhoneDuplicate?: boolean }

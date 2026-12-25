@@ -21,8 +21,9 @@ import { activityLabel, activityStamp, patientActivity } from '@/lib/activityGro
 import { useActivityDay } from '@/components/ActivityHeading';
 
 export default function DoctorHome() {
-  const { data, me } = useStore();
-  const primaryLabel = canScanPatient ? 'Quét mã bệnh nhân' : 'Xem bệnh nhân phụ trách';
+  const { data, me, server } = useStore();
+  const canScan = canScanPatient && !server;
+  const primaryLabel = canScan ? 'Quét mã bệnh nhân' : 'Xem bệnh nhân phụ trách';
   const tasks = doctorTasks(data, me?.id);
   const tasksInProgress = doctorInProgress(data, me?.id, localDay());
   const [filter, setFilter] = useState('all');
@@ -44,7 +45,7 @@ export default function DoctorHome() {
       .sort((a,b) => b.stamp!.time - a.stamp!.time).slice(0,3);
   }, [data, me]);
   const [expanded, setExpanded] = useState(false);
-  const survey = me ? doctorSurveyState(data, me.id) : null;
+  const survey = me && !server ? doctorSurveyState(data, me.id) : null;
   const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
   const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
   return (
@@ -53,17 +54,17 @@ export default function DoctorHome() {
         <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
-            { label: 'Khảo sát trải nghiệm', icon: 'chatbox-ellipses-outline', testID: 'survey-ux', onPress: () => router.push('/experience-survey') },
-            { label: 'Khảo sát bộ tiêu chí', icon: 'document-text-outline', testID: 'nhac-khao-sat', onPress: () => router.push('/criteria-survey') },
+            ...(server ? [] : [{ label: 'Khảo sát trải nghiệm', icon: 'chatbox-ellipses-outline', testID: 'survey-ux', onPress: () => router.push('/experience-survey') } as const,
+            { label: 'Khảo sát bộ tiêu chí', icon: 'document-text-outline', testID: 'nhac-khao-sat', onPress: () => router.push('/criteria-survey') } as const]),
           ]} />
       } />
     }>
       <View style={{ gap: space.s }}>
-        <Pressable testID={canScanPatient ? 'quet-ma-bn' : 'mo-benh-nhan'} accessibilityRole="button" accessibilityLabel={primaryLabel}
-          onPress={() => canScanPatient ? router.push({ pathname: '/patients/new', params: { from: 'capture' } }) : router.navigate('/doctor/patients')}
+        <Pressable testID={canScan ? 'quet-ma-bn' : 'mo-benh-nhan'} accessibilityRole="button" accessibilityLabel={primaryLabel}
+          onPress={() => canScan ? router.push({ pathname: '/patients/new', params: { from: 'capture' } }) : router.navigate('/doctor/patients')}
           style={({ pressed }) => ({ ...shadow, minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
-          <Ionicons name={canScanPatient ? 'barcode-outline' : 'people-outline'} size={30} color={C.onPrimary} />
+          <Ionicons name={canScan ? 'barcode-outline' : 'people-outline'} size={30} color={C.onPrimary} />
           <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>{primaryLabel}</Text>
         </Pressable>
       </View>

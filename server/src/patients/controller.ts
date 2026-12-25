@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import { AuthService } from '../auth/service.js';
 import type { User } from '../auth/user.js';
-import { ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
+import { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
 import { PatientsService } from './service.js';
 
 @ApiTags('Hồ sơ bệnh nhân')
@@ -17,6 +17,11 @@ export class PatientsController {
     return this.patients.list(user);
   }
 
+  @Roles('doctor') @Get('mine')
+  mine(@CurrentUser() user: User) {
+    return this.patients.mine(user);
+  }
+
   @Roles('doctor') @Post()
   create(@CurrentUser() user: User, @Body() body: CreatePatient) {
     return this.patients.create(user, body);
@@ -25,6 +30,11 @@ export class PatientsController {
   @Roles('doctor') @Patch(':id')
   update(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: UpdatePatient) {
     return this.patients.update(user, id, body);
+  }
+
+  @Roles('doctor') @Post(':id/demographics')
+  addDemographic(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: AddDemographic) {
+    return this.patients.addDemographic(user, id, body);
   }
 
   @Roles('doctor') @Post(':id/archive') @HttpCode(200)

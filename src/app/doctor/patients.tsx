@@ -25,7 +25,8 @@ import { C, T } from '@/theme';
 type PlanFilter = 'all' | 'has' | 'none';
 
 export default function PatientList() {
-  const { data, me } = useStore();
+  const { data, me, server, refreshServer } = useStore();
+  useFocusEffect(useCallback(() => { void refreshServer(); }, [refreshServer]));
   const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'default' });
   const care = f.care as CareStatus | 'all';
   const planF = f.plan as PlanFilter;
@@ -83,7 +84,7 @@ export default function PatientList() {
   const defs: FilterDef[] = [
     { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).filter(value => value !== 'code').map(value =>
       ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
-    ...(features.plan ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
+    ...(features.plan && !server ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
     { key: 'plan', label: 'Phác đồ', options: [{ value: 'all', label: 'Tất cả' },
       { value: 'has', label: `Có phác đồ hoạt động (${count(hasActive)})`, short: 'Có phác đồ hoạt động' }, { value: 'none', label: `Chưa có phác đồ hoạt động (${count((id) => !hasActive(id))})`, short: 'Chưa có phác đồ hoạt động' }] }] : []),
@@ -94,7 +95,7 @@ export default function PatientList() {
   if (showArchived) {
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
-        {canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />}
+        {canScanPatient && !server && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />}
         <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
         {archivedList.length ? heading : <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
@@ -111,13 +112,13 @@ export default function PatientList() {
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} />
     } />}>
-      <PatientScanRow
+      {server ? <Button label="Thêm hồ sơ" icon="add" onPress={() => router.push('/patient-info')} /> : <PatientScanRow
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
-        filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
+        filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />}
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
       <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
-        ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []), {value:'unfinished',label:'Chưa xong'},
-        ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
+        ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []), ...(server ? [] : [{value:'unfinished',label:'Chưa xong'}]),
+        ...(features.roles && !server ? [{value:'report',label:'Có báo cáo'}] : [])]}
         onChange={v => {setQuick(v);setPage(1);}} />
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />

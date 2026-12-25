@@ -1,0 +1,80 @@
+// Chạy: node src/lib/serverWorkspace.test.ts
+import assert from 'node:assert/strict';
+// @ts-ignore TS5097: chạy trực tiếp bằng Node
+import { ServerError } from './serverApi.ts';
+// @ts-ignore TS5097: chạy trực tiếp bằng Node
+import { createServerWorkspace, serverRouteReady, toAppData, type ServerRecord, type ServerWoundRecord } from './serverWorkspace.ts';
+import type { AppData } from './types.ts';
+
+const wound = (extra: Partial<ServerWoundRecord> = {}): ServerWoundRecord => ({
+  id: 'w1', patientId: 'p1', code: 'VT01', location: 'Gót chân', locationCode: null, startDate: '2026-12-01', status: 'active', version: 1, updatedAt: '2026-12-01T00:00:00Z',
+  revisitAt: null, closureCheck1: null, followUpFrom: null, onsetDate: null, onsetUnknown: false, causes: [], ...extra,
+});
+const record = (extra: Partial<ServerRecord> = {}): ServerRecord => ({
+  id: 'p1', code: 'BN001', identityMode: 'code_only', name: null, birthDate: null, birthYear: null, sex: null, phone: null, doctorId: 'u1', createdAt: '2026-12-01T20:00:00.000Z',
+  version: 1, archivedAt: null, archivedBy: null, archiveReason: null, archiveEffectiveDate: null, researchConsent: null, consentAt: null,
+  demographics: [{ age: 60, sex: 'female', date: '2026-12-02', by: 'u1' }], tracking: [], wounds: [wound()], ...extra,
+});
+const user = { id: 'u1', name: 'BS. A', username: 'bacsi1', role: 'doctor' as const };
+
+// Chuyển sang kiểu của ứng dụng: không còn null, nguyên nhân mới nhất đang áp dụng, giờ Việt Nam.
+const cause = (group: string) => ({ group, subtype: null, confirmation: null, at: 'x', by: 'u1' }) as unknown as ServerWoundRecord['causes'][number];
+const data = toAppData({ user, records: [record({
+  wounds: [wound({ causes: [cause('a'), cause('b')] })],
+  tracking: [{ id: 't', kind: 'patient_archive', at: 'x', by: 'u2', byName: 'BS. B', reason: 'r', before: {}, woundId: null, note: null, effectiveDate: null, undoOf: null }],
+})] }, { images: [] } as unknown as AppData);
+assert.equal(data.patients[0].createdAt, '2026-12-02T03:00:00+07:00');
+assert.equal(data.patients[0].demographics![0].sex, 'Nữ');
+assert.equal('archivedAt' in data.patients[0], false);
+assert.deepEqual([data.wounds[0].cause!.group, data.wounds[0].causeHistory!.length, 'version' in data.wounds[0]], ['b', 1, false]);
+assert.deepEqual(data.accounts.map((a) => a.name).sort(), ['BS. A', 'BS. B']);
+assert.deepEqual(data.trackingEvents![0], { id: 't', kind: 'patient_archive', at: 'x', by: 'u2', reason: 'r', before: {}, patientId: 'p1' });
+
+const calls: { path: string; method: string; body: any }[] = [];
+let answer: (path: string, method: string, body: any) => any = () => [record()];
+let session: { url: string; user: typeof user } | null = { url: 'http://x', user };
+let n = 0;
+const ws = createServerWorkspace({
+  current: () => session, logout: async () => { session = null; },
+  request: async (path, method = 'GET', body) => { calls.push({ path, method, body }); return answer(path, method, body); },
+}, () => `id${++n}`);
+await assert.rejects(ws.addWound('p1', { location: 'x' }), /Cần đăng nhập/);
+await ws.open();
+assert.equal(ws.state()!.records.length, 1);
+
+// Mất phản hồi rồi gửi lại cùng nội dung: cùng mã. Lần tạo sau thành công thì mã mới.
+answer = () => { throw new ServerError('mất mạng'); };
+await assert.rejects(ws.createPatient(50, 'Nam'));
+answer = (_p, _m, body) => record({ id: body.id, code: 'BN002', wounds: [] });
+assert.equal(await ws.createPatient(50, 'Nam'), 'id1');
+assert.equal(await ws.createPatient(50, 'Nam'), 'id2');
+assert.deepEqual(calls.at(-1)!.body, { identityMode: 'code_only', age: 50, demographicSex: 'male', id: 'id2' });
+
+// Ghi kèm phiên bản đang xem. Bị từ chối vì cũ thì tải lại rồi lần sau dùng phiên bản mới.
+answer = (path) => { if (path === '/patients/mine') return [record({ wounds: [wound({ version: 5 })] })]; throw new ServerError('Đã được người khác sửa.', 409); };
+await assert.rejects(ws.updateWound('w1', { location: 'Mới' }), /người khác sửa/);
+answer = (_p, _m, body) => wound({ version: body.version + 1, location: body.location });
+await ws.updateWound('w1', { location: 'Mới' });
+assert.deepEqual([calls.at(-1)!.body.version, ws.state()!.records[0].wounds[0].location], [5, 'Mới']);
+await ws.setCause('w1', { group: 'a' as never, subtype: null }, null);
+assert.deepEqual(calls.at(-1)!.body, { version: 6, cause: { group: 'a', subtype: null }, onsetUnknown: true });
+
+// Tải lại lỗi: giữ bản đang xem và báo lỗi.
+answer = () => { throw new ServerError('mất mạng'); };
+await ws.refresh();
+assert.deepEqual([ws.state()!.records.length, ws.state()!.error], [1, 'mất mạng']);
+
+// Đăng xuất trong lúc đang tải: kết quả về sau không mở lại hồ sơ.
+let release = (_: unknown) => {};
+answer = () => new Promise((resolve) => { release = resolve; });
+const late = ws.refresh();
+await new Promise((r) => setTimeout(r));
+ws.close();
+release([record()]);
+await late;
+assert.equal(ws.state(), null);
+
+session = { url: 'http://x', user: { ...user, role: 'patient' as never } };
+await assert.rejects(ws.open(), /tài khoản bác sĩ/);
+assert.equal(serverRouteReady('patients/[id]') && !serverRouteReady('guided-capture'), true);
+console.log('serverWorkspace.test: đạt');
