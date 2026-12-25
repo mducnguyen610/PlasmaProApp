@@ -33,7 +33,7 @@ const v5Recognizer: WoundRecognizer | null = native && {
   ...colorRecognizer,
   id: V5_ID,
   version: V5_VERSION,
-  recognize: (uri, opts) => recognizeV5(() => native.segment(uri), () => colorRecognizer.recognize(uri, opts)),
+  recognize: (uri, opts) => recognizeV5(() => native.segment(uri), () => colorRecognizer.recognize(uri, opts), opts?.framing?.mode === 'sections'),
 };
 
 export function getRecognizer(): WoundRecognizer {

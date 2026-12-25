@@ -29,7 +29,7 @@ import java.util.Locale;
 
 /** One session per Expo module. All decoding and inference run off the UI thread. */
 final class V5Engine {
-  private static final int SIDE = 512, N = SIDE * SIDE;
+  private static final int SIDE = V5Scales.SIDE, N = SIDE * SIDE;
   private static final String HASH = "2d5674ae42736916974ef6c57fc8d3e5ca8e748a8081a3d2f7cd3979f856cc15";
   private OrtSession session;
   private boolean closed;
@@ -104,19 +104,35 @@ final class V5Engine {
       }
     }
     Bitmap src = decode(ctx, Uri.parse(uri));
-    float scale = SIDE / (float) Math.max(src.getWidth(), src.getHeight());
-    int w = Math.max(1, Math.round(src.getWidth() * scale));
-    int h = Math.max(1, Math.round(src.getHeight() * scale));
-    int left = (SIDE - w) / 2, top = (SIDE - h) / 2;
-    Bitmap square = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888);
-    int[] pixels = new int[N];
     try {
-      Canvas canvas = new Canvas(square);
-      canvas.drawColor(Color.BLACK);
-      canvas.drawBitmap(src, null, new Rect(left, top, left + w, top + h), new Paint(Paint.FILTER_BITMAP_FLAG));
-      square.getPixels(pixels, 0, SIDE, 0, 0, SIDE, SIDE);
+      int[] size = V5Scales.fit(src.getWidth(), src.getHeight(), 1);
+      byte[] mask = V5Scales.mask(src.getWidth(), src.getHeight(), (w, h) -> run(env, src, w, h));
+      return size[0] + ":" + size[1] + ":" + Base64.encodeToString(mask, Base64.NO_WRAP);
     } finally {
       src.recycle();
+    }
+  }
+
+  /** Vẽ ảnh cỡ w × h vào giữa khung đen 512 × 512, trả xác suất của phần ảnh. */
+  private float[] run(OrtEnvironment env, Bitmap src, int w, int h) throws Exception {
+    int left = (SIDE - w) / 2, top = (SIDE - h) / 2;
+    Bitmap square = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888);
+    // Thu nhỏ quá hai lần bằng một lần lọc song tuyến tính sẽ bỏ qua điểm ảnh, nên giảm dần từng nửa.
+    Bitmap from = src;
+    int[] pixels = new int[N];
+    try {
+      while (from.getWidth() >= 2 * w && from.getHeight() >= 2 * h) {
+        Bitmap half = Bitmap.createScaledBitmap(from, from.getWidth() / 2, from.getHeight() / 2, true);
+        if (half == from) break;
+        if (from != src) from.recycle();
+        from = half;
+      }
+      Canvas canvas = new Canvas(square);
+      canvas.drawColor(Color.BLACK);
+      canvas.drawBitmap(from, null, new Rect(left, top, left + w, top + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+      square.getPixels(pixels, 0, SIDE, 0, 0, SIDE, SIDE);
+    } finally {
+      if (from != src) from.recycle();
       square.recycle();
     }
     // The graph already includes channel normalization and the final sigmoid.
@@ -132,14 +148,13 @@ final class V5Engine {
       if (!Arrays.equals(tensor.getInfo().getShape(), new long[]{1, 1, SIDE, SIDE}))
         throw new IOException("Unexpected mask dimensions");
       FloatBuffer prob = tensor.getFloatBuffer();
-      byte[] mask = new byte[(w * h + 7) / 8];
+      float[] out = new float[w * h];
       for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
         float p = prob.get((y + top) * SIDE + x + left);
         if (!(p >= 0 && p <= 1)) throw new IOException("Invalid probability");
-        int i = y * w + x;
-        if (p >= 0.5f) mask[i >> 3] |= (byte) (1 << (i & 7));
+        out[y * w + x] = p;
       }
-      return w + ":" + h + ":" + Base64.encodeToString(mask, Base64.NO_WRAP);
+      return out;
     }
   }
 
