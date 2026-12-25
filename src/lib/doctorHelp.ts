@@ -622,6 +622,7 @@ export const lessons = {
     steps: [
       'Trong thẻ “Phác đồ”, kiểm tra đợt đang theo dõi. Chọn tạo phác đồ mới hoặc đổi thông số theo mục đích.',
       'Kiểm tra vết thương, thời gian áp dụng và trạng thái. Nhập lịch và thông số theo chỉ định. Khi chỉnh sửa, ghi lý do thay đổi.',
+      'Ở bước “Trước khi kê”, trả lời đủ các câu về mục tiêu, nền vết, độ ẩm, mạch, cảm giác và điều cần thận trọng. Chọn “Không thể đánh giá” khi không khám được.',
       'Xem lại lịch và thông số. Đọc thông báo về trạng thái áp dụng, xác nhận khi thông tin đã đúng rồi chọn “Lưu phác đồ” hoặc nút lưu phiên bản.',
     ],
     result: 'Khi lưu thành công, phác đồ hoặc phiên bản mới được ghi nhận với trạng thái đã chọn.',
