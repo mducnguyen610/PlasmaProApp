@@ -81,7 +81,7 @@ Cố định “Đo lại” và “Đã kiểm tra bờ và tem” ở cuối b
 ### Vị trí nút thao tác
 
 - Mỗi màn có tối đa một nút chính nền xanh. Chỉ đặt nút “Quét mã bệnh nhân” ở đầu trang khi thiết bị hỗ trợ quét. Trên web, mở danh sách bệnh nhân phụ trách và lọc theo công việc. Dùng PatientScanRow trong Bệnh nhân, Hình ảnh và Đánh giá, tách nút bộ lọc khỏi nút quét. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
-- Trong Bệnh nhân, Hình ảnh và Đánh giá của bác sĩ, khi cuộn xuống qua nút lọc, đưa lối mở bộ lọc lên thanh tiêu đề. Cuộn lên để hiện lại hàng lọc nhanh. Chừa sẵn chiều rộng trên thanh tiêu đề để tránh đổi chiều cao khi cuộn. Giữ nguyên lựa chọn và vị trí đọc.
+- Trong Bệnh nhân, Hình ảnh và Đánh giá của bác sĩ, khi cuộn xuống qua nút lọc, đưa lối mở bộ lọc lên thanh tiêu đề. Cuộn lên để hiện lại hàng lọc nhanh. Chừa sẵn chiều rộng trên thanh tiêu đề để tránh đổi chiều cao khi cuộn. Giữ vị trí đọc khi đóng bảng hoặc áp dụng lại cùng tiêu chí. Khi đổi tiêu chí hoặc sắp xếp, đưa danh sách về đầu để hiện kết quả đầu tiên. Khi album đổi số cột, tránh để hàng lọc nhanh che nút lọc gốc.
 - Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
 - Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
 - Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của bộ ảnh phải dùng đúng bộ ảnh đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.

@@ -33,6 +33,7 @@ async function checkScrollFilters(p, route, shot) {
   await p.getByTestId('bang-loc').waitFor();
   await p.getByRole('button', { name: 'Áp dụng', exact: true }).last().click();
   await p.getByTestId('bang-loc').waitFor({ state: 'hidden' });
+  assert.equal(await list.evaluate(el => el.scrollTop), 194, 'Áp dụng lại tiêu chí cũ phải giữ vị trí');
   await move(150);
   await floating.waitFor();
   assert.equal(await strip.count(), 1);
@@ -45,6 +46,37 @@ async function checkScrollFilters(p, route, shot) {
   await move(0);
   assert.equal(await compact.count(), 0);
   assert.equal(await selected(), before);
+  // Đổi tiêu chí từ giữa danh sách phải thấy kết quả đầu, kể cả khi vẫn còn nhiều hàng.
+  await move(200);
+  await compact.click();
+  const sheet = p.getByTestId('bang-loc');
+  const key = route === 'doctor/patients' ? 'sort' : 'range';
+  await sheet.getByTestId('loc-' + key).click();
+  await sheet.getByRole('radio').nth(1).click();
+  await sheet.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await p.getByTestId('loc-chip-' + key).waitFor();
+  await compact.waitFor({ state: 'detached' });
+  assert.equal(await list.evaluate(el => el.scrollTop), 0, route + ' bỏ qua đầu danh sách sau khi lọc');
+  await filter.click();
+  await sheet.getByTestId('loc-dat-lai').click();
+  await sheet.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await p.getByTestId('loc-chip-' + key).waitFor({ state: 'detached' });
+  if (route === 'doctor/images') {
+    await move(200);
+    await move(150);
+    await floating.waitFor();
+    const original = p.viewportSize();
+    for (const viewport of [{ width: 844, height: 390 }, original]) {
+      await p.setViewportSize(viewport);
+      await p.waitForTimeout(400);
+      assert.equal(await floating.count(), 0, 'Hàng lọc che nút lọc khi album đổi số cột');
+      assert.equal(await compact.count(), 0);
+      assert.equal(await strip.count(), 1);
+      await filter.click({ trial: true });
+    }
+  }
   await list.dispose();
 }
 

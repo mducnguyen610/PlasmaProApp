@@ -6,7 +6,7 @@ import { localDay } from '@/lib/course';
 import { PatientScanRow } from '@/components/SearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { HistoryPhotoTile, photoDay } from '@/components/history';
@@ -216,6 +216,15 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     <DoctorQuickTabs value={individual?'images':'sets'} options={[{value:'sets',label:'Theo bộ ảnh'},{value:'images',label:'Từng ảnh'}]} onChange={v=>setIndividual(v==='images')}/>,
     filterLabel, !!exact || countActive > 0, () => setSheet(true),
   );
+  // Khi số cột đổi, FlatList được tạo lại ở đầu trang mà có thể không phát onScroll.
+  // Đồng bộ cả thanh lọc và vị trí lưu, kể cả khi đổi nhóm ảnh hay tiêu chí từ giữa danh sách.
+  const resetBar = bar.reset;
+  useLayoutEffect(() => {
+    offset.current = 0;
+    saved.current = 0;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    resetBar();
+  }, [cols, individual, range, wf, current?.visit.key, cause, verify, status, resetBar]);
   const head = <View style={{ gap: space.s, marginBottom: space.m }}>
     <PatientScanRow
       selected={exact ? patientTitle(single) : undefined}
