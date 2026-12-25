@@ -160,10 +160,10 @@ export function TaskRow({ icon, tone, title, detail, onPress }: { icon: IconName
 
 /** Tổng số vết trong hồ sơ, kể cả vết đã kết thúc theo dõi. */
 export function DoctorPatientCard({ patient, readOnly, activity }: { patient: Patient; readOnly?: boolean; activity?: { text: string; full: string } }) {
-  const { data } = useStore();
+  const { data, server } = useStore();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const last = activity ? null : lastVisitDate(wounds.map(w => w.id), data.images, data.evaluations, data.visits ?? []);
-  const date = activity?.text || (activity?.full ? 'Hôm nay' : last ? fmtDate(last) : 'Chưa ghi nhận');
+  const date = activity?.text || (activity?.full ? 'Hôm nay' : last ? fmtDate(last) : server ? '' : 'Chưa ghi nhận');
   const mostRecent = !readOnly && wounds.map(w => ({w, at:woundUpdatedAt(w,data.images,data.plans,data.sessions)}))
     .sort((a,b)=>b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code))[0];
   const attention = !readOnly && !patient.archivedAt && (data.reports.some(r => !r.handled && r.patientId === patient.id)

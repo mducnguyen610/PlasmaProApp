@@ -79,6 +79,7 @@ export default function Login() {
               </Card>
             );
           })}
+          <TextLink label="Đăng nhập máy chủ (bản thử)" onPress={() => router.push('/server')} />
         </View>}
         <View style={{ alignItems: 'center' }}><TextLink label="Điều khoản và quyền riêng tư" onPress={() => router.push('/terms')} /></View>
       </View>

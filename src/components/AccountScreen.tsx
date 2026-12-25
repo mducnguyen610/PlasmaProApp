@@ -37,7 +37,7 @@ function Row({ icon, title, value, onPress, last }: { icon: IconName; title: str
  * Cài đặt dùng chung cho ba vai trò: thẻ tài khoản, thông báo, mục riêng của vai trò, thông tin ứng dụng, đăng xuất có hỏi lại.
  */
 export function AccountScreen() {
-  const { data, me, logout, resetDemo, setResearchConsent } = useStore();
+  const { data, me, server, logout, resetDemo, setResearchConsent } = useStore();
   const [askLogout, setAskLogout] = useState(false);
   if (!me) return null;
   const doctor = me.role === 'doctor';
@@ -52,12 +52,12 @@ export function AccountScreen() {
     <Screen rememberScroll="settings" header={<Header back title="Cài đặt" help={doctor ? undefined : 'storage'} />}>
       <Card style={{ gap: 8 }}>
         {(!doctor || !features.demoData) && <InfoRow label="Tài khoản" value={me.name} />}
-        <InfoRow label="Vai trò" value={features.demoData ? `${ROLE_LABEL[me.role]} · Bản trình diễn` : ROLE_LABEL[me.role]} />
+        <InfoRow label="Vai trò" value={features.demoData && !server ? `${ROLE_LABEL[me.role]} · Bản trình diễn` : ROLE_LABEL[me.role]} />
         {own && <InfoRow label="Mã hồ sơ" value={own.code} />}
         {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
-        {me.role !== 'patient' && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
-        <Muted>Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.</Muted>
-        {(doctor || me.role === 'patient') && features.demoData && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value="Hồ sơ trên máy chủ, tách khỏi máy này" onPress={() => router.push('/server')} />}
+        {me.role !== 'patient' && !server && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
+        <Muted>{server ? `Hồ sơ lưu trên máy chủ ${server.url}, không lưu trên thiết bị này.` : 'Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.'}</Muted>
+        {(doctor || me.role === 'patient') && features.demoData && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, thiết bị, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi máy này'} onPress={() => router.push('/server')} />}
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
         <Row last={doctor} icon="notifications-outline" title="Thông báo" value={total ? `${total} ${mine}` : `Không có ${mine}`} onPress={() => router.push('/notifications')} />
@@ -93,9 +93,9 @@ export function AccountScreen() {
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
       <Sheet centered visible={askLogout} title="Đăng xuất?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
-        <Muted>Dữ liệu vẫn được lưu trên thiết bị này.</Muted>
+        <Muted>{server ? 'Hồ sơ vẫn ở trên máy chủ.' : 'Dữ liệu vẫn được lưu trên thiết bị này.'}</Muted>
         <DialogActions ok="Đăng xuất" cancel="Hủy" danger onCancel={() => setAskLogout(false)} onOk={() => { setAskLogout(false); logout(); router.replace('/'); }} />
-        {doctor && <Button variant="ghost" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
+        {doctor && !server && <Button variant="ghost" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
       </Sheet>
     </Screen>
   );

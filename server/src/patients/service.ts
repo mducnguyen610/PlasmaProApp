@@ -2,11 +2,23 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { lockOwnedPatient, nextCode, stale, today } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
-import type { ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
+import { WOUND_COLUMNS } from '../wounds/columns.js';
+import type { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
 
 // Cùng cách so khớp với normalizeName, normalizePhone trong src/lib/patientIdentity.ts.
 const normalizeName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ');
 const normalizePhone = (s: string) => s.replace(/\s/g, '');
+
+const RECORD = `SELECT p.id, p.code, p.identity_mode AS "identityMode", p.name, to_char(p.birth_date, 'YYYY-MM-DD') AS "birthDate", p.birth_year AS "birthYear",
+    p.sex, p.phone, p.doctor_id AS "doctorId", p.created_at AS "createdAt", p.version,
+    p.archived_at AS "archivedAt", p.archived_by AS "archivedBy", p.archive_reason AS "archiveReason", to_char(p.archive_effective_date, 'YYYY-MM-DD') AS "archiveEffectiveDate",
+    (SELECT c.granted FROM patient_consent_current c WHERE c.patient_id = p.id) AS "researchConsent",
+    (SELECT c.effective_at FROM patient_consent_current c WHERE c.patient_id = p.id) AS "consentAt",
+    ARRAY(SELECT json_build_object('age', d.age, 'sex', d.sex, 'date', d.recorded_on, 'by', d.recorded_by) FROM patient_demographic d WHERE d.patient_id = p.id ORDER BY d.id) AS demographics,
+    ARRAY(SELECT json_build_object('id', e.id, 'kind', e.kind, 'woundId', e.wound_id, 'at', e.recorded_at, 'by', e.recorded_by, 'byName', a.name, 'reason', e.reason, 'note', e.note,
+      'effectiveDate', e.effective_date, 'before', e.before, 'undoOf', e.undo_of) FROM tracking_event e JOIN account a ON a.id = e.recorded_by WHERE e.patient_id = p.id ORDER BY e.seq) AS tracking,
+    ARRAY(SELECT row_to_json(x) FROM (SELECT ${WOUND_COLUMNS} FROM wound WHERE patient_id = p.id ORDER BY code) x) AS wounds
+  FROM patient p`;
 
 /**
  * Quyền xem theo src/lib của ứng dụng:
@@ -27,20 +39,29 @@ export class PatientsService {
     return this.db.query(`SELECT ${columns}, doctor_id = $1 AS "canEdit" FROM patient ORDER BY code`, [user.id]);
   }
 
+  /** Mọi hồ sơ bác sĩ đang phụ trách, kể cả đã lưu trữ, đủ nội dung như get(). */
+  mine(user: User) {
+    return this.db.query(`${RECORD} WHERE p.doctor_id = $1 ORDER BY p.code`, [user.id]);
+  }
+
   async get(user: User, id: string) {
     this.assertVisible(user, id);
-    const [patient] = await this.db.query(
-      `SELECT id, code, identity_mode AS "identityMode", name, to_char(birth_date, 'YYYY-MM-DD') AS "birthDate", birth_year AS "birthYear",
-              sex, phone, doctor_id AS "doctorId", archived_at AS "archivedAt", version
-       FROM patient WHERE id = $1`,
-      [id],
-    );
+    const [patient] = await this.db.query(`${RECORD} WHERE p.id = $1`, [id]);
     if (!patient) throw new NotFoundException('Không tìm thấy hồ sơ.');
-    const wounds = await this.db.query(
-      `SELECT id, code, location, to_char(start_date, 'YYYY-MM-DD') AS "startDate", status, version FROM wound WHERE patient_id = $1 ORDER BY code`,
-      [id],
-    );
-    return { ...patient, canEdit: user.role === 'doctor' && patient.doctorId === user.id && !patient.archivedAt, wounds };
+    // Lý do lưu trữ, lịch sử theo dõi là ghi chú giữa các bác sĩ.
+    if (user.role === 'patient') for (const key of ['archiveReason', 'demographics', 'tracking']) delete patient[key];
+    return { ...patient, canEdit: user.role === 'doctor' && patient.doctorId === user.id && !patient.archivedAt };
+  }
+
+  /** Tuổi, giới tại lần ghi nhận của hồ sơ theo mã. Mỗi lần ghi là một dòng mới. */
+  async addDemographic(user: User, id: string, input: AddDemographic) {
+    await this.db.transaction(async (tx) => {
+      const patient = await lockOwnedPatient(tx, user, id);
+      if (patient.identity_mode !== 'code_only') throw new BadRequestException('Chỉ ghi tuổi và giới cho hồ sơ theo mã.');
+      await tx.query('INSERT INTO patient_demographic (patient_id, age, sex, recorded_on, recorded_by) VALUES ($1, $2, $3, $4, $5)', [id, input.age, input.sex, today(), user.id]);
+      await audit(tx, { actorId: user.id, action: 'patient_demographic', patientId: id });
+    });
+    return this.get(user, id);
   }
 
   /**

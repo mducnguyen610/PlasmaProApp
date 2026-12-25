@@ -9,7 +9,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '@/lib/store';
 import { DialogHost } from '@/components/DialogHost';
 import { PersistBanner } from '@/components/PersistBanner';
+import { ServerBanner, ServerNotReady } from '@/components/server/ServerMode';
 import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
+import { serverRouteReady } from '@/lib/serverWorkspace';
 import { routeAllowed } from '@/lib/variant';
 import { C, FONT_SCALE, primaryActionWeight, ROLE_SCALE } from '@/theme';
 
@@ -25,7 +27,7 @@ if (Platform.OS !== 'web') {
 }
 
 function Root() {
-  const { ready, me } = useStore();
+  const { ready, me, server } = useStore();
   // Google Sans Flex đã ghép bộ Latin và Vietnamese từ gói font được cung cấp.
   const [fontsLoaded, fontError] = useFonts({
     'GoogleSansFlex-Regular': require('../../assets/fonts/GoogleSansFlex-Regular.ttf'),
@@ -44,9 +46,10 @@ function Root() {
       <PrimaryActionWeightContext.Provider value={primaryActionWeight[me?.role ?? 'default']}>
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <PersistBanner />
+          <ServerBanner />
           {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
-            screenLayout={({ route, children }) => routeAllowed(route.name) ? children : <Redirect href="/" />} />
+            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name) ? <ServerNotReady /> : children} />
           <DialogHost />
         </View>
       </PrimaryActionWeightContext.Provider>

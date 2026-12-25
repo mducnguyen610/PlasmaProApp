@@ -31,3 +31,8 @@ export class ArchivePatient {
   @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason!: string;
   @ApiProperty(optional) @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) effectiveDate?: string;
 }
+
+export class AddDemographic {
+  @ApiProperty() @IsInt() @Min(0) @Max(130) age!: number;
+  @ApiProperty({ enum: ['male', 'female', 'unknown'] }) @IsIn(['male', 'female', 'unknown']) sex!: 'male' | 'female' | 'unknown';
+}

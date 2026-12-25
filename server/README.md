@@ -1,6 +1,6 @@
 # Máy chủ Plasma Pro
 
-Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền, hồ sơ, vết thương, ảnh, phiếu đánh giá, theo dõi điều trị, đồng bộ và dữ liệu nghiên cứu. Ứng dụng nối tới đây ở màn **Máy chủ (bản thử)**, các màn khác vẫn dùng dữ liệu trên máy.
+Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền, hồ sơ, vết thương, ảnh, phiếu đánh giá, theo dõi điều trị, đồng bộ và dữ liệu nghiên cứu. Ứng dụng nối tới đây bằng **Đăng nhập máy chủ (bản thử)** ở màn đầu, xem mục "Hồ sơ máy chủ trên ứng dụng".
 Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/types.ts`](../src/lib/types.ts). Khi tài liệu thiết kế khác mã ứng dụng thì theo mã.
 
 ## Chạy
@@ -27,7 +27,7 @@ Máy đã chạy bản cũ (mật khẩu ghi trong mã): cơ sở dữ liệu v�
 
 ## Thử cùng ứng dụng
 
-Chỉ dùng dữ liệu mô phỏng. Trong ứng dụng, chọn vai trò bác sĩ, mở **Cài đặt**, rồi **Máy chủ (bản thử)**.
+Chỉ dùng dữ liệu mô phỏng. Ở màn đầu của ứng dụng, bấm **Đăng nhập máy chủ (bản thử)**.
 
 **Trên máy tính (bản web).** Không cần cài Node:
 
@@ -66,8 +66,11 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET /patients/:id` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình |
 | `POST /patients/:id/activation` | Bác sĩ phụ trách |
 | `POST /patients`, `PATCH /patients/:id` | Bác sĩ tạo; bác sĩ phụ trách sửa |
+| `GET /patients/mine` | Bác sĩ: hồ sơ mình phụ trách, kèm vết thương và lịch sử theo dõi |
+| `POST /patients/:id/demographics` | Bác sĩ phụ trách, hồ sơ theo mã |
 | `POST /patients/:id/archive`, `/restore` | Bác sĩ phụ trách |
 | `POST /patients/:id/wounds`, `PATCH /wounds/:id` | Bác sĩ phụ trách |
+| `POST /wounds/:id/causes`, `/end`, `/reopen` | Bác sĩ phụ trách |
 | `POST /wounds/:id/capture-sets` (5 ảnh) | Bác sĩ phụ trách |
 | `POST /wounds/:id/photos` | Bệnh nhân, cho vết của mình |
 | `GET /wounds/:id/images`, `/images/:id/file` | Bác sĩ; bệnh nhân chỉ ảnh đã duyệt |
@@ -136,7 +139,7 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 
 - Mẫu đánh giá của khoa. Phiếu nháp và bộ ảnh đang chụp dở vẫn nằm trên máy.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
-- API cho vùng mô, số đo, kết quả AI, nguyên nhân vết, kết thúc theo dõi vết, thay bộ ảnh chụp lại, loại ảnh.
+- API cho vùng mô, số đo, kết quả AI, xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
 
 ## Đổi bảng
 
@@ -145,6 +148,14 @@ Thêm tệp SQL mới vào `db/migrations/` theo số thứ tự kế tiếp. Kh
 ## Tiền tố
 
 Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/docs` không có tiền tố. Các đường dẫn ghi bên dưới bỏ phần tiền tố.
+
+## Hồ sơ máy chủ trên ứng dụng
+
+Đăng nhập bằng tài khoản bác sĩ rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, danh sách, chi tiết hồ sơ và vết thương khi đó đọc, ghi thẳng máy chủ (`src/lib/serverWorkspace.ts`).
+
+- Dữ liệu trên máy giữ nguyên, không trộn và không tự chuyển lên máy chủ. Hồ sơ máy chủ không ghi xuống máy: đóng ứng dụng thì đăng nhập lại.
+- Mất mạng thì xem được bản đã tải, không ghi được. Bấm lại cùng nội dung không tạo bản ghi thứ hai.
+- Ảnh, phiếu đánh giá, phác đồ, thiết bị chưa nối vào các màn chính. Ứng dụng báo rõ và không cho nhập ở đó.
 
 ## Thử phác đồ và phiên trên ứng dụng
 
