@@ -41,3 +41,19 @@ export function choiceColumns(labels: string[], available: number, scale: number
   if (n === 3) return fits(3) ? 3 : 1;
   return fits(2) ? 2 : 1;
 }
+
+/** Lưới đều cột cho phiếu: số cột lớn nhất mà mọi nhãn còn vừa một dòng. Mục cuối kéo hết hàng để không có hàng lồi thụt. */
+export function gridRows(labels: string[], available: number, scale: number, requested?: number): { columns: number; rows: { index: number; span: number }[][] } {
+  const n = labels.length;
+  const longest = Math.max(0, ...labels.map(label => label.length));
+  const fits = (cols: number) => (available - 6 * (cols - 1)) / cols >= 4 + longest * 8.5 * scale;
+  // Bốn mục xếp 4 hoặc 2 cột (không 3 + 1). Từ năm mục trở lên tối đa 3 cột.
+  const order = n === 4 ? [4, 2] : n < 4 ? [n, 2] : [3, 2];
+  const columns = Math.max(1, Math.min(n || 1, requested ?? order.find(cols => cols <= n && fits(cols)) ?? 1));
+  const rows: { index: number; span: number }[][] = [];
+  for (let i = 0; i < n; i += columns) {
+    const count = Math.min(columns, n - i);
+    rows.push(Array.from({ length: count }, (_, k) => ({ index: i + k, span: k === count - 1 ? columns - count + 1 : 1 })));
+  }
+  return { columns, rows };
+}

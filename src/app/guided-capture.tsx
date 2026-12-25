@@ -37,7 +37,7 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
 import { NavCircle } from '@/components/NavCircle';
 import { FontScaleContext, Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, SwitchRow } from '@/components/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
 import { previewCapture, readIndependent } from '@/lib/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/captureRecord';
@@ -374,6 +374,8 @@ export default function CaptureFlow() {
   const [confirmedWound, confirmWound] = useState<string>();
   const [noMeasure, setNoMeasure] = useState(false);
   const [coverKey, setCoverKey] = useState(shotSet?.coverKey);
+  // Câu trả lời gắn với đúng tệp ảnh đo: chụp lại ảnh đo thì hỏi lại.
+  const [passedUri, setPassedUri] = useState<string | null>(null);
   const coverageChoice = useRef<React.ComponentRef<typeof View>>(null);
   const [coverage, setCoverage] = useState<Coverage | undefined>(() => shotSet ? matchingCoverage(shotSet) : undefined);
   /** Ảnh vừa nhận đang chờ bác sĩ chọn chụp lại hay tiếp tục (nếu có cảnh báo). Nội dung cảnh báo luôn tính lại từ bộ ảnh. */
@@ -1290,6 +1292,8 @@ export default function CaptureFlow() {
           </Text>
           {!!flagged.length && <Button variant="secondary" label={'Kiểm tra '+flagged.length+' ảnh'} icon="images-outline" onPress={showWarnings}/>}
         </View>
+        <View testID="anh-dat"><SwitchRow label="Ảnh đo đạt chất lượng" detail="Cần để lập phác đồ hôm nay." value={!!passedUri && passedUri === shots.find(s => s.key === measuredKey)?.uri}
+          onChange={on => setPassedUri(on ? shots.find(s => s.key === measuredKey)?.uri ?? null : null)} /></View>
         {sections ? <CoverageReview choiceRef={coverageChoice} measureCoverage={measureCoverage} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip sections={sections} shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
@@ -1333,7 +1337,8 @@ export default function CaptureFlow() {
         if (!source.set || (sections && !coverageReady)) throw new Error('Kiểm tra đủ bộ ảnh trước khi lưu.');
         const visualReview = {framing:true, lighting:true, sharpness:true, reviewedAt:new Date().toISOString()};
         const reviewed = (item: CaptureRecordInput['photo']) => ({...item, capture:{...item.capture,visualReview}});
-        const input = {...source, photo:reviewed(source.photo), set:{...source.set,
+        const passed = !!passedUri && passedUri === shots.find(s => s.key === measuredKey)?.uri;
+        const input = {...source, ...(passed ? { imageQuality: 'pass' as const } : {}), photo:reviewed(source.photo), set:{...source.set,
           coverSeq:shots.findIndex(s=>s.key===coverKey)+1 || source.set.repSeq,
           supporting:source.set.supporting.map(s=>({...s,photo:reviewed(s.photo)})),
           ...(sections ? {coverageConfirmed:coverage?.status==='full',coverage} : {}),

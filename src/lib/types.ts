@@ -538,6 +538,8 @@ export interface TreatmentPlan {
   /** Ngày thứ mấy của đợt cần xem lại hiệu quả (mặc định 28, Sheehan 2003). */
   reviewAtDay?: number | null;
   endReason?: CourseEndReason;
+  /** 26/12/2026: câu trả lời trước khi kê phiên bản này (clinicalQuestions.ts, planQuestions). Bản cũ để trống. */
+  checks?: import('./clinicalQuestions').Answers;
   version: number;
   status: PlanStatus;
   sessionsPerDay: number | null;
@@ -759,6 +761,8 @@ export interface AppData {
   trackingEvents?: TrackingEvent[];
   /** 09/12/2026: lượt khám có mã và giờ bắt đầu. Tùy chọn để dữ liệu cũ đọc được. */
   visits?: VisitRecord[];
+  /** 26/12/2026: câu hỏi theo bệnh nhân, vết, phiên và kết cục (clinicalQuestions.ts). Chỉ thêm; bản mới nhất có hiệu lực. */
+  clinicalForms?: import('./clinicalQuestions').ClinicalForm[];
   /** 09/12/2026: bản nháp biểu mẫu phác đồ theo vết. Tùy chọn để dữ liệu cũ đọc được. */
   planDrafts?: PlanDraftRecord[];
   /**

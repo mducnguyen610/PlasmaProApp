@@ -1,4 +1,6 @@
 import type { WoundImage } from './types.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 
 /**
  * PP-06: so sánh hai số đo diện tích gần nhất do bác sĩ nhập của một vết thương.
@@ -9,7 +11,7 @@ export interface AreaIncrease { previous: number; latest: number; previousDate: 
 
 export function latestAreaIncrease(images: WoundImage[]): AreaIncrease | null {
   const byDate = new Map<string, WoundImage>();
-  for (const im of images) {
+  for (const im of withStampAreas(images)) {
     if (im.status !== 'labeled' || im.areaCm2 === null || im.capture?.sourceDateKnown === false) continue;
     const prev = byDate.get(im.captureDate);
     if (!prev || im.id < prev.id) byDate.set(im.captureDate, im);

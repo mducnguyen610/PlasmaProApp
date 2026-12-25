@@ -434,7 +434,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      }
      await shot('entered');
    } else assert.equal(await p.getByTestId('chon-nguyen-nhan').count(),0);
-   await pick('tc-size-edge','rolled');
+   await pick('tc-size-edge','rolled'); await tap('tc-size-undermining-none'); await tap('tc-size-depth-class-superficial');
    if(process.env.FORM_RESUME) {
      const resumeUrl = p.url();
      await click('Tùy chọn phiếu'); await click('Tạm dừng và thoát');
@@ -443,7 +443,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await p.getByTestId('so-buoc').waitFor();
      await p.waitForTimeout(1000);
      await click('Quay lại'); await click(sections?'Về phiếu đánh giá':'Đúng');
-     assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
+     assert.equal(await p.getByTestId('tc-size-edge-rolled').last().getAttribute('aria-checked'),'true');
    }
    if(process.env.BACK) {
      await click(sections?'Quay lại':'Chỉnh vùng mô'); await click(sections?'Về phiếu đánh giá':'Xong');
@@ -452,30 +452,14 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    }
    if(sections) {
      await p.getByRole('checkbox',{name:/Mô hạt/}).last().click();
-     if(process.env.PERCENT) {
-       await click('Ước lượng tỷ lệ (tùy chọn)');
-       await p.getByTestId('tc-bed-gran-pct-uoc-luong-o-so').fill('18');
-     }
    } else if(process.env.REGIONS) {
-     await click('Dùng tỷ lệ đã vẽ cho mục còn trống');
-     await pick('tc-bed-necrotic-pct','none');
-   }
-   else if(!process.env.NO_TISSUE) {
-   // Đã vẽ vùng mô ở bước trước nên phiếu hiện từng loại mô kèm tỷ lệ, không hỏi "Thấy loại mô nào?".
-   await pick('tc-bed-necrotic-pct','none');await pick('tc-bed-gran-pct','estimate');
-   await p.getByTestId('tc-bed-gran-pct-uoc-luong-o-so').fill('18');
-   }
+     // Chọn loại mô đã vẽ: tỷ lệ của vùng được ghi kèm.
+     await tap('tc-bed-tissue-granulation');
+   } else if(!process.env.NO_TISSUE) await tap('tc-bed-tissue-granulation');
    await click('Tiếp tục'); await tap('tc-exu-amount-none');
    if (process.env.FILTER) {
-     await tap('tc-peri-skin-mo-bang');
-     await p.getByPlaceholder('Tìm lựa chọn').last().fill('viem da');
-     await tap('tc-peri-skin-dermatitis');
-     assert.equal(await p.getByTestId('tc-peri-skin-dry').count(),0);
-     await click('Xong');
-     await tap('tc-peri-skin-mo-bang');
-     assert.equal(await p.getByPlaceholder('Tìm lựa chọn').last().inputValue(),'');
-     await tap('tc-peri-skin-dry');
-     await click('Xong');
+     await tap('tc-peri-skin-dermatitis'); await tap('tc-peri-skin-dry');
+     assert.equal(await p.getByTestId('tc-peri-skin-dermatitis').last().getAttribute('aria-checked'),'true');
    }
    await tap('tc-peri-skin-intact');
    await click('Tiếp tục');await pick('nguon','doctor_exam');await tap('tc-sym-pain-3');
@@ -496,8 +480,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    await shot('review');await info();
    if(process.env.REVIEW_EDIT) for (const i of [1,2,3]) {
      await p.getByTestId('sua-nhom-'+i).click();
-     await p.getByText('Bước '+i+'/3',{exact:true}).last().waitFor();
-     if(i>1) await btn('Xem ảnh').waitFor();
+     await p.getByLabel(new RegExp('^Bước '+i+'/3')).last().waitFor();
      await click('Xem lại');
      await btn('Lưu ảnh và phiếu').waitFor();
    }
@@ -524,9 +507,9 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        assert.match(await p.getByTestId('tom-tat-khoi-phat').innerText(),/29.02.2024/);
        assert.match(await p.locator('body').innerText(),/Bỏng nhiệt/);
      }
-     assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
-     await p.getByRole('checkbox',{name:'Không thể khoanh vùng mô'}).last().click();
-     await p.getByPlaceholder('Nhập lý do').fill('Ranh giới mô không rõ');
+     assert.equal(await p.getByTestId('tc-size-edge-rolled').last().getAttribute('aria-checked'),'true');
+     await click('Ghi lý do không khoanh được');
+     await p.getByLabel('Lý do không khoanh được vùng mô').last().fill('Ranh giới mô không rõ');
      assert.equal(await btn('Tiếp tục').count(),0);
      await click('Xem lại');
      await btn('Lưu ảnh và phiếu').waitFor();
@@ -667,12 +650,11 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    const gran=evaluation.criteria.results.find(r=>r.criterionId==='bed-gran-pct');
    if(process.env.REGIONS && !process.env.PRIMARY) assert.equal(gran.source,'region_estimate');
    if(process.env.PRIMARY) {
-     assert.notEqual(gran.source,'region_estimate');
+     assert.notEqual(gran?.source,'region_estimate');
      assert.equal(evaluation.criteria.results.find(r=>r.criterionId==='sym-pain').value,3);
    }
    if(sections) {
-     assert.equal(gran.value,process.env.PERCENT?18:true);
-     assert.equal(gran.unit,process.env.PERCENT?'%':null);
+     assert.deepEqual(evaluation.criteria.results.find(r=>r.criterionId==='bed-tissue').value,['granulation']);
      assert.ok(set.coverageReview?.by);
      assert.equal(set.coverageReview.status,process.env.PARTIAL?'partial':'full');
      assert.equal(set.coverageReview.captureIds.length,5);

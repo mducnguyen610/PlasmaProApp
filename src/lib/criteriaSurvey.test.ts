@@ -1,7 +1,7 @@
 // Chạy: node src/lib/criteriaSurvey.test.ts
-// 16/12/2026 (mục VI, VII, VIII, XIII C01..C14): bộ tiêu chí V1.0 (12 cốt lõi, 13 bổ sung), phiên bản, khảo sát bác sĩ, thống kê mô tả.
+// 16/12/2026 (mục VI, VII, VIII, XIII C01..C14): bộ tiêu chí V1.0 (từ 26/12/2026: 11 cốt lõi, 4 bổ sung), phiên bản, khảo sát bác sĩ, thống kê mô tả.
 import assert from 'node:assert/strict';
-import { applyCatalogEdit, applyPublishPrepared, assessmentPages, catalogList, tierCriteria, CORE_IDS, currentCatalog, DEFAULT_CATALOG, ensureTrialCatalog, EXTRA_IDS, preparedCatalog, TRIAL_CATALOG, TRIAL_LABEL } from './criteriaCatalog.ts';
+import { applyCatalogEdit, applyPublishPrepared, assessmentPages, catalogList, tierCriteria, currentCatalog, DEFAULT_CATALOG, ensureTrialCatalog, FIRST_TRIAL_CATALOG, isV1, preparedCatalog, TRIAL_CATALOG, TRIAL_LABEL, V1_CORE, V1_EXTRA } from './criteriaCatalog.ts';
 import {
   applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applySaveResponse, applySubmitResponse, doctorSurveyState, ensureDefaultCampaign, likertResults,
   lockedVersions, newResponse, pct, placementResults, quantiles, responseProblems, submittedResponses, surveyCriteria, surveyCsv, surveyReminder, usageStats,
@@ -17,6 +17,9 @@ const bs1 = { id: 'u-bs1', role: 'doctor', name: 'BS1', username: 'bs1', locked:
 const bs2 = { id: 'u-bs2', role: 'doctor', name: 'BS2', username: 'bs2', locked: false, departmentCode: 'K-CTCH' } as Account;
 type D = Pick<AppData, 'evaluations' | 'criteriaCatalogs' | 'surveyCampaigns' | 'surveyResponses'>;
 const V = TRIAL_CATALOG.version;
+/** Mục hỏi trên phiếu và trong khảo sát; tỷ lệ mô đi kèm vùng mô nên nằm ở tầng bổ sung. */
+const CORE = TRIAL_CATALOG.criteria.filter((c) => c.active && c.tier === 'core').map((c) => c.id);
+const EXTRA = TRIAL_CATALOG.criteria.filter((c) => c.active && c.tier === 'extra').map((c) => c.id);
 /** Phiếu hoàn thành bằng phiên bản v; shown: tiêu chí đã hiện. */
 const ev = (id: string, doctorId: string, v = V, opts: { shown?: string[]; extras?: number; ms?: number; results?: { id: string; status: string; source?: string }[] } = {}): Evaluation => ({
   id, woundId: 'w', date: '2026-12-16', evaluatedAt: now, doctorId, areaCm2: null, characteristics: '', symptoms: '', symptomSource: '', trend: 'stable', instructions: '', visibleToPatient: false,
@@ -29,23 +32,23 @@ const ev = (id: string, doctorId: string, v = V, opts: { shown?: string[]; extra
 const base = (): D => ensureDefaultCampaign({ evaluations: [] } as D, now);
 const fullAnswers = (r: SurveyResponse): SurveyResponse => ({
   ...r, partA: { departmentId: 'K-NGTH', woundGroups: ['pressure'], localScale: 'none' },
-  criteria: Object.fromEntries([...CORE_IDS.map((id) => [id, { placement: 'keep_core' }]), ...EXTRA_IDS.map((id) => [id, { placement: 'keep_extra' }])]) as never,
+  criteria: Object.fromEntries([...CORE.map((id) => [id, { placement: 'keep_core' }]), ...EXTRA.map((id) => [id, { placement: 'keep_extra' }])]) as never,
   likert: { D1: 4, D2: 4, D3: 5, D4: 3, D5: 4, D6: 4, D7: 'no_basis', D8: 2, D9: 5 },
 });
 
 // ---- Bộ tiêu chí V1.0 ----
-t('B01 V1.0 giữ đủ 25 mã, 12 cốt lõi bắt buộc, 13 bổ sung không bắt buộc, không đổi lựa chọn', () => {
+t('B01 V1.0: 11 mục cốt lõi bắt buộc, 4 mục bổ sung, đủ mọi mã cũ để đọc phiếu cũ, mã lựa chọn cũ không mất', () => {
   assert.equal(TRIAL_CATALOG.label, TRIAL_LABEL);
-  assert.equal(TRIAL_CATALOG.criteria.length, 25);
-  assert.deepEqual(TRIAL_CATALOG.criteria.map((c) => c.id).sort(), DEFAULT_CATALOG.criteria.map((c) => c.id).sort());
-  const core = TRIAL_CATALOG.criteria.filter((c) => c.tier === 'core');
-  assert.deepEqual(core.map((c) => c.id).sort(), [...CORE_IDS].sort());
-  assert.ok(core.every((c) => c.required));
-  assert.ok(TRIAL_CATALOG.criteria.filter((c) => c.tier === 'extra').every((c) => !c.required));
-  for (const c of TRIAL_CATALOG.criteria) {
-    const o = DEFAULT_CATALOG.criteria.find((x) => x.id === c.id)!;
-    assert.deepEqual(c.options, o.options, c.id); assert.equal(c.kind, o.kind); assert.equal(c.link, o.link); assert.deepEqual(c.applyIf, o.applyIf);
+  assert.deepEqual([...CORE].sort(), [...V1_CORE].sort());
+  assert.ok(TRIAL_CATALOG.criteria.filter((c) => c.tier === 'core').every((c) => c.required && c.active));
+  assert.deepEqual(TRIAL_CATALOG.criteria.filter((c) => c.active && c.tier === 'extra' && !c.link).map((c) => c.id).sort(), [...V1_EXTRA].sort());
+  assert.deepEqual(TRIAL_CATALOG.criteria.filter((c) => c.required && c.tier !== 'core').map((c) => c.id), ['size-depth'], 'chỉ độ sâu cm bắt buộc khi được hỏi');
+  for (const o of DEFAULT_CATALOG.criteria) {
+    const c = TRIAL_CATALOG.criteria.find((x) => x.id === o.id)!;
+    assert.ok(c, o.id); assert.equal(c.kind, o.kind); assert.equal(c.link, o.link);
+    for (const x of o.options ?? []) assert.ok(c.options!.some((y) => y.code === x.code), `${o.id}.${x.code}`);
   }
+  assert.equal(new Set(catalogList({}).map((c) => c.label ?? c.version)).size, 3, 'nhãn phiên bản không trùng nhau');
 });
 t('B02 dữ liệu mới: phiếu mới dùng V1.0; phiên bản 1 vẫn đọc được', () => {
   assert.equal(currentCatalog({}).label, 'V1.0');
@@ -59,6 +62,24 @@ t('B03 nâng cấp dữ liệu đã có danh mục: thêm V1.0 thành phiên b�
   assert.deepEqual(up.criteriaCatalogs!.slice(0, 2), old.criteriaCatalogs);
   assert.equal(ensureTrialCatalog(up, now), up);
 });
+t('B03b dữ liệu đang dùng V1.0 bản đầu: giữ nội dung bản cũ, đổi nhãn, thêm V1.0 mới và giữ tiêu chí quản trị viên tự thêm', () => {
+  const own = { id: 'tu-them', group: 'symptom', name: 'Ngứa', kind: 'yes_no', required: false, allowNA: false, active: true, tier: 'extra' } as const;
+  const first = { ...FIRST_TRIAL_CATALOG, label: 'V1.0' };
+  const up = ensureTrialCatalog({ criteriaCatalogs: [DEFAULT_CATALOG, first, { ...first, version: 3, label: undefined, criteria: [...first.criteria, own] }] }, now);
+  assert.equal(up.criteriaCatalogs!.length, 4);
+  assert.deepEqual(up.criteriaCatalogs![1], { ...first, label: 'V1.0 (bản đầu)' });
+  const cur = currentCatalog(up);
+  assert.equal(cur.version, 4); assert.ok(isV1(cur)); assert.deepEqual(cur.criteria.find((c) => c.id === 'tu-them'), own);
+  assert.equal(ensureTrialCatalog(up, now), up);
+});
+t('B03c đợt mặc định chuyển sang V1.0 mới khi chưa ai trả lời; có phản hồi thì giữ phiên bản đang khảo sát', () => {
+  const first = { ...base(), criteriaCatalogs: catalogList({}) };
+  const camp = { ...first.surveyCampaigns![0], catalogVersion: FIRST_TRIAL_CATALOG.version };
+  const d = { ...first, surveyCampaigns: [camp] };
+  assert.equal(ensureDefaultCampaign(d, now).surveyCampaigns![0].catalogVersion, V);
+  const answered = { ...d, surveyResponses: [newResponse({ id: 'r1', campaign: camp, doctor: bs1, now })] };
+  assert.equal(ensureDefaultCampaign(answered, now), answered);
+});
 t('B04 phiên bản đang khảo sát không sửa trực tiếp: thay đổi vào bản chuẩn bị, chưa áp dụng cho phiếu mới; phát hành bị chặn khi đợt còn mở', () => {
   const d = base();
   const locked = lockedVersions(d);
@@ -70,7 +91,7 @@ t('B04 phiên bản đang khảo sát không sửa trực tiếp: thay đổi v�
   assert.throws(() => applyPublishPrepared(r.data, { actor: admin, now, lockedVersions: locked }), /đang được khảo sát/);
   const pub = applyPublishPrepared(r.data, { actor: admin, now, lockedVersions: [] });
   assert.equal(currentCatalog(pub).version, r.version);
-  assert.equal(catalogList(pub).find((c) => c.version === V)!.criteria.find((c) => c.id === 'size-depth')!.name, 'Độ sâu', 'không ghi đè V1.0');
+  assert.equal(catalogList(pub).find((c) => c.version === V)!.criteria.find((c) => c.id === 'size-depth')!.name, 'Độ sâu đo bằng que thăm', 'không ghi đè V1.0');
 });
 t('B05 tiêu chí mới thêm vào danh mục phân tầng: thuộc nhóm bổ sung, không bắt buộc', () => {
   const r = applyCatalogEdit({ criteriaCatalogs: catalogList({}), evaluations: [] }, { type: 'add', criterion: { group: 'symptom', name: 'Ngứa', kind: 'yes_no', required: true, allowNA: false } as never }, { actor: admin, now });
@@ -84,7 +105,9 @@ t('B06 phiếu V1.0: 3 màn gộp nhóm, mỗi nhóm tách cốt lõi và bổ s
   assert.deepEqual(pages.flatMap((p) => p.groups), ['size', 'bed', 'exudate', 'periwound', 'symptom', 'course']);
   assert.equal(assessmentPages(DEFAULT_CATALOG).length, 6);
   assert.deepEqual(tierCriteria(TRIAL_CATALOG, 'periwound', 'core').map((c) => c.id), ['peri-skin']);
-  assert.deepEqual(tierCriteria(TRIAL_CATALOG, 'periwound', 'extra').map((c) => c.id), ['peri-erythema', 'peri-edema', 'peri-warmth', 'peri-maceration']);
+  assert.equal(tierCriteria(TRIAL_CATALOG, 'periwound', 'extra').length, 0, 'dấu hiệu da đã gộp vào Da quanh vết và Dấu hiệu nhiễm trùng');
+  assert.deepEqual(tierCriteria(TRIAL_CATALOG, 'bed', 'core').map((c) => c.id), ['bed-tissue']);
+  assert.deepEqual(assessmentPages(FIRST_TRIAL_CATALOG).length, 3);
   assert.equal(tierCriteria(DEFAULT_CATALOG, 'periwound', 'extra').length, 0);
 });
 
@@ -110,14 +133,14 @@ t('C04 không có câu trả lời chọn sẵn; phần A tự điền khoa, kh�
   const c = base().surveyCampaigns![0];
   const r = newResponse({ id: 'r1', campaign: c, doctor: bs1, now });
   assert.deepEqual(r.criteria, {}); assert.deepEqual(r.likert, {}); assert.equal(r.partA.departmentId, 'K-NGTH');
-  assert.equal(responseProblems(TRIAL_CATALOG, r).length, 1 + 23 + 9, 'khoa đã tự điền; 23 tiêu chí trên phiếu (bỏ chiều dài, chiều rộng)');
+  assert.equal(responseProblems(TRIAL_CATALOG, r).length, 1 + CORE.length + EXTRA.length + 9, 'khoa đã tự điền; đủ tiêu chí trên phiếu');
   for (const k of Object.keys(r)) assert.ok(!/patient|benh/i.test(k), k);
 });
-t('C05 phần B 10 tiêu chí cốt lõi trên phiếu (không hỏi chiều dài, chiều rộng đã bỏ khỏi phiếu), phần C 13 tiêu chí bổ sung; lựa chọn đúng theo tầng', () => {
+t('C05 phần B 11 tiêu chí cốt lõi trên phiếu (không hỏi chiều dài, chiều rộng đã bỏ khỏi phiếu), phần C 8 tiêu chí bổ sung; lựa chọn đúng theo tầng', () => {
   const core = surveyCriteria(TRIAL_CATALOG, 'core').map((c) => c.id);
-  assert.equal(core.length, 10);
+  assert.equal(core.length, 11);
   assert.ok(!core.includes('size-length') && !core.includes('size-width'), core.join(','));
-  assert.equal(surveyCriteria(TRIAL_CATALOG, 'extra').length, 13);
+  assert.equal(surveyCriteria(TRIAL_CATALOG, 'extra').length, 8, '4 mục bổ sung và 4 tỷ lệ mô');
   const c = base().surveyCampaigns![0];
   const r = fullAnswers(newResponse({ id: 'r1', campaign: c, doctor: bs1, now }));
   r.criteria['size-depth'] = { placement: 'keep_core' as never };
@@ -200,8 +223,8 @@ t('C12 Likert: phân bố, hợp lệ, "Chưa đủ cơ sở" không tính vào 
 });
 t('C13 thống kê sử dụng: tách đã hiện mà bỏ trống với không hiện, từ ảnh với bác sĩ nhập, thời gian thao tác', () => {
   const d = { ...base(), evaluations: [
-    ev('e1', 'u-bs1', V, { shown: [...CORE_IDS], extras: 0, ms: 60000, results: [{ id: 'size-area', status: 'assessed', source: 'measure_confirmed' }, { id: 'bed-epi-pct', status: 'assessed', source: 'tissue_label' }, { id: 'exu-amount', status: 'assessed' }, { id: 'sym-pain', status: 'empty' }] }),
-    ev('e2', 'u-bs1', V, { shown: [...CORE_IDS, 'size-depth'], extras: 1, ms: 120000, results: [{ id: 'size-depth', status: 'not_applicable' }, { id: 'sym-pain', status: 'unable' }] }),
+    ev('e1', 'u-bs1', V, { shown: [...V1_CORE], extras: 0, ms: 60000, results: [{ id: 'size-area', status: 'assessed', source: 'measure_confirmed' }, { id: 'bed-epi-pct', status: 'assessed', source: 'tissue_label' }, { id: 'exu-amount', status: 'assessed' }, { id: 'sym-pain', status: 'empty' }] }),
+    ev('e2', 'u-bs1', V, { shown: [...V1_CORE, 'size-depth'], extras: 1, ms: 120000, results: [{ id: 'size-depth', status: 'not_applicable' }, { id: 'sym-pain', status: 'unable' }] }),
   ] };
   const s = usageStats(d, V);
   assert.equal(s.forms, 2); assert.equal(s.extrasOpened, 1); assert.equal(s.activeMs.n, 2); assert.equal(s.activeMs.median, 90000);
@@ -224,8 +247,7 @@ t('C14 CSV: mã phản hồi, mã đợt, phiên bản; không có thông tin b�
   const csv = surveyCsv(d, submittedResponses(d));
   const lines = csv.replace(/^﻿/, '').split('\r\n');
   assert.ok(lines[0].startsWith('response_id,campaign_id,survey_version,catalog_version,catalog_label'));
-  // Phản hồi có câu trả lời cho cả 25 tiêu chí (như phản hồi gửi trước khi bỏ chiều dài, chiều rộng khỏi phiếu): CSV giữ đủ 25 dòng.
-  assert.equal(lines.length, 1 + 4 + 25 + 9 + 1 + 1);
+    assert.equal(lines.length, 1 + 4 + CORE.length + EXTRA.length + 9 + 1 + 1);
   assert.ok(lines.every((l) => l.startsWith('r1,KS-V1-DOT1,KS-1.0,') || l.startsWith('response_id')));
   assert.ok(csv.includes(`"'=HYPERLINK(""x"")"`));
   assert.ok(!/BN-|p-1|Nguyễn/.test(csv));

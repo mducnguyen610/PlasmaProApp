@@ -17,6 +17,13 @@ const body = (p) => p.evaluate(() => {
 const locked = async (l) => (await l.getAttribute('aria-disabled')) === 'true';
 /** Sửa dữ liệu mô phỏng trước khi mở màn. Trang phải được mở lại để đọc dữ liệu mới. */
 const seed = (p, src) => p.evaluate(([k, f]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', f)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, src]);
+/** Trả lời bước "Trước khi kê" của phác đồ khi bước đó đang mở. */
+async function truocKhiKe(p) {
+  for (const t of ['goal-both', 'bed_prep-cleaned', 'moisture-moist', 'limb_pulse-present', 'sensation-intact', 'caution-none']) {
+    const o = id(p, 'ch-' + t);
+    if (await o.count()) { await o.click(); await wait(p, 120); }
+  }
+}
 /** Đăng xuất qua giao diện rồi vào vai trò khác, giữ nguyên dữ liệu trên máy. */
 async function doiVaiTro(p, go, from, to) {
   await go({ bacsi: '/doctor/account', benhnhan: '/patient/account' }[from]);
@@ -48,4 +55,4 @@ async function chay({ web, only, out, groups }) {
   console.log(`Kết quả: ${rows.filter(Boolean).length}/${rows.length} đạt.`);
   process.exit(rows.length && rows.every(Boolean) ? 0 : 1);
 }
-module.exports = { KEY, vis, wait, id, btn, field, store, body, locked, seed, doiVaiTro, chay };
+module.exports = { KEY, vis, wait, id, btn, field, store, body, locked, seed, truocKhiKe, doiVaiTro, chay };

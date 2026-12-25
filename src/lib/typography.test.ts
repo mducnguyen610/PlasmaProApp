@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { choiceColumns, displayText, readingLine } from './typography.ts';
+import { choiceColumns, gridRows, displayText, readingLine } from './typography.ts';
 
 assert.equal(displayText('12,5 cm², 3 ảnh và 15 phút.'), '12,5\u00a0cm², 3\u00a0ảnh và 15\u00a0phút.');
 for (const s of ['BN-012 · VT02', '12 cmx', '20 giờđo', '0/10', '3\nảnh', '1\u00a0mm']) assert.equal(displayText(s), s);
@@ -22,4 +22,16 @@ assert.equal(displayText('Xem điều 1 và điều 6.'), 'Xem điều\u00a01 v�
 assert.equal(displayText('Bước 1/3'), 'Bước\u00a01/3');
 for (const s of ['BN001 · VT01', 'Phiên bản 2.10', 'Phiên bản 2026-12', 'Điều 6a', 'Bước 1/30a']) {
   assert.equal(displayText(s), s);
+}
+
+// Lưới phiếu đánh giá: mọi hàng kín, mục cuối kéo hết hàng.
+const nam = gridRows(['Dịch trong', 'Lẫn máu', 'Máu', 'Lẫn mủ', 'Mủ'], 360, 1);
+assert.equal(nam.columns, 3);
+assert.deepEqual(nam.rows.map((r) => r.map((x) => x.span)), [[1, 1, 1], [1, 2]]);
+assert.equal(gridRows(['Dính, phẳng', 'Không dính', 'Cuộn, dày', 'Mờ, không rõ'], 360, 1).columns, 2, 'bốn mục không xếp 3 + 1');
+assert.equal(gridRows(['Không', 'Ít', 'Vừa', 'Nhiều'], 360, 1).columns, 4);
+assert.equal(gridRows(['Khô, bong vảy', 'Chai, dày', 'Đổi sắc tố'], 290, 1.5).columns, 1, 'chữ lớn thì giảm cột');
+for (let n = 1; n <= 12; n++) for (const w of [200, 290, 360, 600]) {
+  const g = gridRows(Array.from({ length: n }, () => 'Sáu chữ'), w, 1);
+  assert.ok(g.rows.every((r) => r.reduce((a, x) => a + x.span, 0) === g.columns), `${n} mục, rộng ${w}`);
 }
