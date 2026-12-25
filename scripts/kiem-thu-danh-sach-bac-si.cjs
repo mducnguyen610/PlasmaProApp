@@ -99,6 +99,7 @@ async function checkServerList(p, shot) {
     if (path === '/auth/login') return route.fulfill({ json: { accessToken: 'mock', refreshToken: 'mock' } });
     if (path === '/auth/me') return route.fulfill({ json: user });
     if (path === '/devices') return route.fulfill({ json: [] });
+    if (path.startsWith('/drafts')) return route.fulfill({ status: 404, json: { message: 'Not Found' } });
     if (path === '/images/i1/file') return route.fulfill({ status: 404 });
     if (path === '/patients') return route.fulfill({ json: [] });
     if (path === '/patients/mine') return route.fulfill(offline

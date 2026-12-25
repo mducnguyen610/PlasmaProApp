@@ -1,12 +1,14 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, StreamableFile, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsObject } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsInt, IsObject, IsOptional, ValidateNested } from 'class-validator';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { notFound } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
+import { CreateAnnotation } from '../research/dto.js';
 import { CaptureSetMeta, ImageMeta, parseMeta } from './dto.js';
 import { ImagesService } from './service.js';
 import { storagePath } from './storage.js';
@@ -18,6 +20,8 @@ class Share {
 class Marks {
   @ApiProperty({ description: 'version đọc được lúc mở ảnh' }) @IsInt() version!: number;
   @ApiProperty() @IsObject() marks!: object;
+  @ApiProperty({ required: false, description: 'Bắt buộc khi nhãn trong marks đổi. Nội dung phải trùng với marks.label; ghi thành phiên bản nhãn mới trong cùng giao dịch' })
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => CreateAnnotation) annotation?: CreateAnnotation;
 }
 
 const LIMITS = { fileSize: 10 * 1024 * 1024, files: 5, fields: 1, fieldSize: 200_000 };
@@ -66,7 +70,7 @@ export class ImagesController {
 
   @Roles('doctor') @Patch('images/:id/marks')
   marks(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: Marks) {
-    return this.images.setMarks(user, id, body.version, body.marks);
+    return this.images.setMarks(user, id, body.version, body.marks, body.annotation);
   }
 
   @Roles('doctor') @Patch('images/:id/share')
