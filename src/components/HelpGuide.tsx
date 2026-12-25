@@ -16,7 +16,7 @@ import { captureTopics, type Topic } from '@/lib/doctorHelp';
 import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
 import { searchBook, type HelpBook } from '@/lib/helpBook';
 import { useStore } from '@/lib/store';
-import { C, groupCard, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
+import { C, groupCard, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, size, T } from '@/theme';
 
 type Props = { topic?: HelpTopic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -60,13 +60,13 @@ function Illustration({ id, icon, clinical }: { id: string; icon: AppIconName; c
   </Svg>;
 }
 
-export function HelpButton(props: Props) {
+export function HelpButton({ compact, ...props }: Props & { compact?: boolean }) {
   const role = useStore().me?.role;
   const topic = props.topic && hasHelp(role, props.topic) ? props.topic : undefined;
   const [open, setOpen] = useState(false);
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={topic && role ? 'Hướng dẫn: ' + helpBook(role).lessons[topic].title : 'Hướng dẫn sử dụng'}
-      testID="mo-huong-dan" style={touch} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
+      testID="mo-huong-dan" style={[touch, compact && { width: size.touch }]} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
       <Ionicons name="help-circle-outline" size={26} color={props.color} />
     </Pressable>
     {open && <Guide {...props} topic={topic} close={() => setOpen(false)} />}
