@@ -24,7 +24,7 @@ export async function startServer() {
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
 
-  const raw = (path, token, init = {}) => fetch(base + path, { ...init, headers: { ...(token && { authorization: `Bearer ${token}` }), ...init.headers } });
+  const raw = (path, token, init = {}) => fetch(`${base}/api/v1${path}`, { ...init, headers: { ...(token && { authorization: `Bearer ${token}` }), ...init.headers } });
   async function call(method, path, { token, body, form } = {}) {
     const res = await raw(path, token, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: form ?? (body && JSON.stringify(body)) });
     const text = await res.text();

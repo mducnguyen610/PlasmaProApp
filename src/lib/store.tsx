@@ -59,6 +59,9 @@ import type {
 const persistence = createPersistence<AppData>(Platform.OS === 'web'
   ? withSetImages(AsyncStorage, webSetImages, () => Crypto.randomUUID()) : AsyncStorage);
 
+/** Kho cho hàng đợi đồng bộ máy chủ (syncQueue.ts), tách khỏi khóa dữ liệu hồ sơ. */
+export const queueStorage = AsyncStorage;
+
 export const nowIso = () => new Date().toISOString();
 export const todayIso = () => localDay();
 

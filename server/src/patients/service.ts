@@ -109,6 +109,11 @@ export class PatientsService {
     await this.db.transaction(async (tx) => {
       const patient = await lockOwnedPatient(tx, user, id, { allowArchived: true });
       if (!!patient.archived_at === archived) throw new ConflictException(archived ? 'Hồ sơ đã lưu trữ.' : 'Hồ sơ đang theo dõi.');
+      if (archived) {
+        // Cùng quy tắc với ứng dụng (archiveBlockerOf): còn giữ máy thì thu hồi trước.
+        const { rows: [held] } = await tx.query('SELECT d.code FROM device_assignment a JOIN device d ON d.id = a.device_id WHERE a.patient_id = $1 AND a.returned_at IS NULL', [id]);
+        if (held) throw new ConflictException(`Bệnh nhân đang giữ máy ${held.code}. Thu hồi máy trước khi lưu trữ hồ sơ.`);
+      }
       const effective = input.effectiveDate ?? today();
       if (effective > today()) throw new BadRequestException('Ngày hiệu lực không được sau hôm nay.');
       await tx.query(

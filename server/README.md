@@ -135,13 +135,21 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 
 Thêm tệp SQL mới vào `db/migrations/` theo số thứ tự kế tiếp. Không sửa tệp đã chạy: lệnh migrate so mã băm và dừng nếu tệp cũ bị đổi.
 
+## Tiền tố
+
+Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/docs` không có tiền tố. Các đường dẫn ghi bên dưới bỏ phần tiền tố.
+
+## Thử phác đồ và phiên trên ứng dụng
+
+Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác sĩ (`bacsi1`): mở **Theo dõi điều trị** ở một hồ sơ, ban hành phác đồ, giao máy. Bệnh nhân (`bn001`): đọc phác đồ, ghi phiên mô phỏng, gửi báo cáo. Mất mạng thì phiên và báo cáo nằm chờ trên máy, bấm **Đồng bộ** khi có mạng.
+
 ## Phác đồ, phiên, báo cáo, đồng bộ
 
 Danh sách và định dạng yêu cầu xem ở `/docs` khi chạy phát triển.
 
 - Phác đồ: `POST /plans` tạo phiên bản mới. Sửa phác đồ đang mở phải gửi `planKey` và `baseVersion`; gốc đã cũ thì trả 409.
 - Phiên: không trùng theo (`deviceId`, `deviceSessionId`). Bệnh nhân phải đang giữ máy lúc phiên bắt đầu.
-- Đồng bộ: `POST /sync/push` nhận `changes: [{ changeId, type, data }]`, `type` là `plan.create`, `plan.ack`, `session.create`, `session.note`, `report.create`, `link.create`. Gửi lại giữ nguyên `changeId`. `GET /sync/pull?since=` trả thay đổi có `seq` lớn hơn, lần sau dùng `next`. Đổi bác sĩ phụ trách thì máy của bác sĩ mới phải kéo lại từ `since=0`.
+- Đồng bộ: `POST /sync/push` nhận `changes: [{ changeId, type, data }]`, `type` là `plan.create`, `plan.ack`, `session.create`, `session.note`, `report.create`, `link.create`. Gửi lại giữ nguyên `changeId`. `GET /sync/pull?since=` trả thay đổi có `seq` lớn hơn, lần sau dùng `next`. Đổi bác sĩ phụ trách thì máy chủ phát lại dữ liệu của hồ sơ đó với `seq` mới.
 - Yêu cầu bị từ chối vì ngoài quyền được ghi vào nhật ký, quản trị xem ở `GET /audit`.
 
 Chưa có: gia hạn, hoãn và hủy phiên dự kiến; điều kiện ảnh căn cứ khi lập phác đồ mới; đồng bộ ảnh và phiếu; `GET /doctor/overview`.

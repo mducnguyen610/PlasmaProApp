@@ -2,6 +2,8 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { NoAccess } from '@/components/Guard';
+import { DoctorCare } from '@/components/server/DoctorCare';
+import { PatientCare } from '@/components/server/PatientCare';
 import { Button, Card, Chip, Disclosure, Empty, Field, Header, InfoRow, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { parseBirthDate } from '@/lib/patientIdentity';
 import { serverClient, ServerError, type ServerPatient, type ServerWound } from '@/lib/serverApi';
@@ -11,7 +13,7 @@ import { features } from '@/lib/variant';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const emptyForm = () => ({ id: Crypto.randomUUID(), name: '', birthDate: '', sex: 'male' as 'male' | 'female', phone: '', wound: '' });
 
-/** Bản thử kết nối máy chủ: đăng nhập, xem và thêm hồ sơ trên máy chủ. Không đụng dữ liệu lưu trên máy. */
+/** Bản thử kết nối máy chủ: hồ sơ, phác đồ, phiên, báo cáo trên máy chủ. Không đụng dữ liệu hồ sơ lưu trên máy. */
 export default function ServerScreen() {
   const { me } = useStore();
   const [session, setSession] = useState(serverClient.current);
@@ -34,16 +36,18 @@ export default function ServerScreen() {
     setSession(serverClient.current());
     setBusy(false);
   }, []);
-  const load = useCallback(() => run(async () => { setWounds({}); setPatients(await serverClient.patients()); }), [run]);
+  // Bệnh nhân không cần danh sách: phần của họ tự tải trong PatientCare.
+  const list = useCallback(async () => { setWounds({}); setPatients(serverClient.current()?.user.role === 'patient' ? null : await serverClient.patients()); }, []);
+  const load = useCallback(() => run(list), [run, list]);
   // Mở lại màn khi còn phiên thì tải lại danh sách.
   useFocusEffect(useCallback(() => { if (serverClient.current()) void load(); }, [load]));
 
-  if (!features.demoData || me?.role !== 'doctor') return <NoAccess />;
+  if (!features.demoData || (me?.role !== 'doctor' && me?.role !== 'patient')) return <NoAccess />;
 
   const login = () => run(async () => {
     await serverClient.login(address, username, password);
     setPassword('');
-    setPatients(await serverClient.patients());
+    await list();
   });
   const logout = () => run(async () => {
     await serverClient.logout();
@@ -87,8 +91,9 @@ export default function ServerScreen() {
           <Card style={{ gap: 8 }}>
             <InfoRow label="Tài khoản" value={session.user.name} />
             <InfoRow label="Máy chủ" value={session.url} stack />
-            <Button label="Tải lại danh sách" variant="secondary" icon="refresh" disabled={busy} onPress={load} />
+            {session.user.role !== 'patient' && <Button label="Tải lại danh sách" variant="secondary" icon="refresh" disabled={busy} onPress={load} />}
           </Card>
+          {session.user.role === 'patient' && <PatientCare url={session.url} username={session.user.username} busy={busy} run={run} />}
           {session.user.role === 'doctor' && <Card style={{ gap: 12 }}>
             <Disclosure title="Thêm hồ sơ thử" icon="person-add-outline">
               <Field label="Họ tên" value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
@@ -108,6 +113,8 @@ export default function ServerScreen() {
                 ? wounds[p.id].length ? wounds[p.id].map((w) => <InfoRow key={w.id} label={w.code} value={w.location} />) : <Muted>Chưa có vết thương.</Muted>
                 : <Button label="Xem vết thương" variant="ghost" disabled={busy}
                     onPress={() => run(async () => { const full = await serverClient.patient(p.id); setWounds((all) => ({ ...all, [p.id]: full.wounds })); })} />}
+              {session.user.role === 'doctor' && <DoctorCare patientId={p.id} canEdit={p.canEdit !== false && !p.archivedAt} busy={busy} run={run}
+                loadWounds={async () => (await serverClient.patient(p.id)).wounds} />}
             </Card>
           ))}
           <Button label="Đăng xuất máy chủ" variant="danger" icon="log-out-outline" disabled={busy} onPress={logout} />

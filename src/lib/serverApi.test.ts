@@ -11,7 +11,9 @@ const calls: string[] = [];
 let valid = 'a1', refreshOk = true;
 const reply = (status: number, body: unknown) => new Response(body === null ? '' : JSON.stringify(body), { status });
 const fake = (async (url: string, init: RequestInit) => {
-  const path = new URL(url).pathname;
+  const full = new URL(url).pathname;
+  assert.ok(full.startsWith('/api/v1/'), full);
+  const path = full.slice('/api/v1'.length);
   calls.push(path);
   const auth = (init.headers as Record<string, string>).authorization;
   if (path === '/auth/login') return reply(200, { accessToken: valid, refreshToken: 'r1' });
