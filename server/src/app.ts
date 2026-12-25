@@ -41,6 +41,8 @@ class AppModule {}
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  // Bản web của ứng dụng chạy ở địa chỉ khác nên cần khai báo. Ứng dụng trên điện thoại không cần.
+  if (config.corsOrigins.length) app.enableCors({ origin: config.corsOrigins });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   // Trang thử API chỉ mở khi phát triển.
   if (process.env.NODE_ENV !== 'production') {

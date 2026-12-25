@@ -1,6 +1,6 @@
 # Máy chủ Plasma Pro
 
-Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền, hồ sơ, vết thương, ảnh và phiếu đánh giá. Ứng dụng chưa kết nối tới đây.
+Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền, hồ sơ, vết thương, ảnh và phiếu đánh giá. Ứng dụng nối tới đây ở màn **Cài đặt, Máy chủ (bản thử)** của bác sĩ, mới có đăng nhập, danh sách và thêm hồ sơ.
 Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/types.ts`](../src/lib/types.ts). Khi tài liệu thiết kế khác mã ứng dụng thì theo mã.
 
 ## Chạy
@@ -19,6 +19,29 @@ Mở <http://localhost:3000/docs> để thử từng API.
 - Mở dòng lệnh SQL: `docker compose exec db psql -U plasma`.
 - Xóa hết để làm lại: `docker compose down -v`. Lệnh này xóa toàn bộ dữ liệu trong cơ sở dữ liệu.
 - Kiểm thử: `docker compose run --rm setup sh -c "npm ci && npm test"`. Kiểm thử tạo cơ sở dữ liệu tạm rồi xóa.
+
+## Thử cùng ứng dụng
+
+Chỉ dùng dữ liệu mô phỏng. Trong ứng dụng, chọn vai trò bác sĩ, mở **Cài đặt**, rồi **Máy chủ (bản thử)**.
+
+**Trên máy tính (bản web).** Không cần cài Node:
+
+```bash
+docker compose up -d api
+docker compose --profile web up -d web   # lần đầu mất vài phút
+```
+
+Mở <http://localhost:8081> ở hai cửa sổ, một cửa sổ ẩn danh, để giả hai máy.
+
+**Trên điện thoại.** Cài APK bản đầy đủ từ mục Artifacts của GitHub Actions. APK chỉ gọi được địa chỉ `https`, nên cần đường hầm:
+
+```bash
+docker compose up -d api
+docker compose --profile tunnel up -d tunnel
+docker compose logs tunnel               # tìm địa chỉ https://....trycloudflare.com
+```
+
+Đường hầm mở máy chủ ra Internet, trong khi mật khẩu tài khoản mô phỏng là công khai. Tắt ngay sau khi thử: `docker compose --profile tunnel stop tunnel`. Địa chỉ đổi ở mỗi lần bật.
 
 ## Thử đăng nhập
 

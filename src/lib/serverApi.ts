@@ -1,0 +1,105 @@
+/**
+ * Gọi máy chủ Plasma Pro (thư mục server/). Không phụ thuộc React, chạy được bằng node để kiểm thử.
+ * Phiên đăng nhập chỉ giữ trong bộ nhớ: đóng ứng dụng thì đăng nhập lại, không ghi token xuống máy.
+ * Dữ liệu máy chủ tách khỏi dữ liệu lưu trên máy (store.tsx): hai bên chưa đồng bộ với nhau.
+ */
+export type ServerRole = 'doctor' | 'patient' | 'admin';
+export interface ServerUser { name: string; username: string; role: ServerRole }
+export interface ServerPatient { id: string; code: string; name?: string | null; canEdit?: boolean; archivedAt?: string | null }
+export interface ServerWound { id: string; code: string; location: string }
+export interface NewServerPatient { id: string; name: string; birthDate: string; sex: 'male' | 'female'; phone: string; woundLocation?: string; allowPhoneDuplicate?: boolean }
+
+export class ServerError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  constructor(message: string, status = 0, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** Nhận cả địa chỉ thiếu http://, ví dụ 192.168.1.10:3000. */
+export function normalizeServerUrl(value: string): string {
+  const text = value.trim().replace(/\/+$/, '');
+  if (!text) return '';
+  return /^https?:\/\//i.test(text) ? text : `http://${text}`;
+}
+
+const TIMEOUT_MS = 15_000;
+type Tokens = { accessToken: string; refreshToken: string };
+
+export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(...args)) {
+  let session: (Tokens & { url: string; user: ServerUser }) | null = null;
+  let refreshing: Promise<void> | null = null;
+
+  async function send(url: string, path: string, method: string, body?: unknown, token?: string): Promise<any> {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+    let response: Response;
+    let text: string;
+    try {
+      response = await fetchImpl(url + path, {
+        method, signal: abort.signal,
+        headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      text = await response.text();
+    } catch {
+      throw new ServerError('Không kết nối được máy chủ. Kiểm tra địa chỉ và mạng.');
+    } finally {
+      clearTimeout(timer);
+    }
+    let data: any = null;
+    try { data = text ? JSON.parse(text) : null; } catch { throw new ServerError('Địa chỉ này không phải máy chủ Plasma Pro.', response.status); }
+    if (!response.ok) {
+      const message = Array.isArray(data?.message) ? 'Thông tin nhập chưa đúng định dạng.' : data?.message;
+      throw new ServerError(response.status === 429 ? 'Thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
+    }
+    return data;
+  }
+
+  /** Nhiều yêu cầu cùng hết hạn chỉ làm mới một lần: máy chủ thu hồi phiên nếu refresh token bị dùng hai lần. */
+  function refresh(): Promise<void> {
+    const current = session!;
+    refreshing ??= send(current.url, '/auth/refresh', 'POST', { refreshToken: current.refreshToken })
+      .then((tokens: Tokens) => { if (session === current) Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }); })
+      .catch((e) => { if (e.status === 401 && session === current) session = null; throw e; })
+      .finally(() => { refreshing = null; });
+    return refreshing;
+  }
+
+  async function request(path: string, method = 'GET', body?: unknown): Promise<any> {
+    const current = session;
+    if (!current) throw new ServerError('Cần đăng nhập.', 401);
+    const used = current.accessToken;
+    try {
+      return await send(current.url, path, method, body, used);
+    } catch (e) {
+      if (!(e instanceof ServerError) || e.status !== 401 || session !== current) throw e;
+      if (current.accessToken === used) await refresh();
+      return send(current.url, path, method, body, current.accessToken);
+    }
+  }
+
+  return {
+    current: () => (session ? { url: session.url, user: session.user } : null),
+    async login(address: string, username: string, password: string): Promise<ServerUser> {
+      const url = normalizeServerUrl(address);
+      if (!url) throw new ServerError('Nhập địa chỉ máy chủ.');
+      const tokens = await send(url, '/auth/login', 'POST', { username, password });
+      const user: ServerUser = await send(url, '/auth/me', 'GET', undefined, tokens.accessToken);
+      session = { url, user, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
+      return user;
+    },
+    async logout() {
+      try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
+      session = null;
+    },
+    patients: (): Promise<ServerPatient[]> => request('/patients'),
+    patient: (id: string): Promise<ServerPatient & { wounds: ServerWound[] }> => request(`/patients/${id}`),
+    createPatient: (input: NewServerPatient): Promise<ServerPatient> => request('/patients', 'POST', input),
+  };
+}
+
+export const serverClient = createServerClient();

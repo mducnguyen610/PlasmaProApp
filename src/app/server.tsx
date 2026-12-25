@@ -1,0 +1,118 @@
+import * as Crypto from 'expo-crypto';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { NoAccess } from '@/components/Guard';
+import { Button, Card, Chip, Disclosure, Empty, Field, Header, InfoRow, Muted, Notice, Screen, Segmented } from '@/components/ui';
+import { parseBirthDate } from '@/lib/patientIdentity';
+import { serverClient, ServerError, type ServerPatient, type ServerWound } from '@/lib/serverApi';
+import { todayIso, useStore } from '@/lib/store';
+import { features } from '@/lib/variant';
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const emptyForm = () => ({ id: Crypto.randomUUID(), name: '', birthDate: '', sex: 'male' as 'male' | 'female', phone: '', wound: '' });
+
+/** Bản thử kết nối máy chủ: đăng nhập, xem và thêm hồ sơ trên máy chủ. Không đụng dữ liệu lưu trên máy. */
+export default function ServerScreen() {
+  const { me } = useStore();
+  const [session, setSession] = useState(serverClient.current);
+  const [address, setAddress] = useState(session?.url ?? process.env.EXPO_PUBLIC_API_URL ?? '');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [patients, setPatients] = useState<ServerPatient[] | null>(null);
+  const [wounds, setWounds] = useState<Record<string, ServerWound[]>>({});
+  const [form, setForm] = useState(emptyForm);
+  const [phoneUsed, setPhoneUsed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+
+  const run = useCallback(async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    setDone('');
+    try { await work(); } catch (e) { setError(message(e)); }
+    setSession(serverClient.current());
+    setBusy(false);
+  }, []);
+  const load = useCallback(() => run(async () => { setWounds({}); setPatients(await serverClient.patients()); }), [run]);
+  // Mở lại màn khi còn phiên thì tải lại danh sách.
+  useFocusEffect(useCallback(() => { if (serverClient.current()) void load(); }, [load]));
+
+  if (!features.demoData || me?.role !== 'doctor') return <NoAccess />;
+
+  const login = () => run(async () => {
+    await serverClient.login(address, username, password);
+    setPassword('');
+    setPatients(await serverClient.patients());
+  });
+  const logout = () => run(async () => {
+    await serverClient.logout();
+    setPatients(null);
+  });
+  const create = () => {
+    const birth = parseBirthDate(form.birthDate, todayIso());
+    if (!form.name.trim() || !form.phone.trim() || !birth.value) return setError(birth.error ?? 'Nhập họ tên và số điện thoại.');
+    return run(async () => {
+      try {
+        // Giữ nguyên id khi thử lại, để máy chủ không tạo hai hồ sơ.
+        const saved = await serverClient.createPatient({
+          id: form.id, name: form.name, birthDate: birth.value!, sex: form.sex, phone: form.phone,
+          woundLocation: form.wound.trim() || undefined, allowPhoneDuplicate: phoneUsed || undefined,
+        });
+        setForm(emptyForm());
+        setPhoneUsed(false);
+        setPatients(await serverClient.patients());
+        setDone(`Đã tạo hồ sơ ${saved.code} trên máy chủ.`);
+      } catch (e) {
+        if (e instanceof ServerError && e.code === 'duplicate_phone') setPhoneUsed(true);
+        throw e;
+      }
+    });
+  };
+
+  return (
+    <Screen header={<Header back title="Máy chủ (bản thử)" />}>
+      <Notice>Chỉ nhập dữ liệu mô phỏng. Hồ sơ ở đây nằm trên máy chủ, tách khỏi hồ sơ trên máy này.</Notice>
+      {error ? <Notice tone="red">{error}</Notice> : null}
+      {done ? <Notice tone="green" icon="checkmark-circle-outline">{done}</Notice> : null}
+      {!session ? (
+        <Card style={{ gap: 12 }}>
+          <Field label="Địa chỉ máy chủ" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false} inputMode="url" placeholder="http://192.168.1.10:3000" />
+          <Field label="Tên đăng nhập" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Mật khẩu" value={password} onChangeText={setPassword} secureTextEntry />
+          <Button label={busy ? 'Đang đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !address.trim() || !username.trim() || !password} onPress={login} />
+        </Card>
+      ) : (
+        <>
+          <Card style={{ gap: 8 }}>
+            <InfoRow label="Tài khoản" value={session.user.name} />
+            <InfoRow label="Máy chủ" value={session.url} stack />
+            <Button label="Tải lại danh sách" variant="secondary" icon="refresh" disabled={busy} onPress={load} />
+          </Card>
+          {session.user.role === 'doctor' && <Card style={{ gap: 12 }}>
+            <Disclosure title="Thêm hồ sơ thử" icon="person-add-outline">
+              <Field label="Họ tên" value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
+              <Field label="Ngày sinh" hint="dd/mm/yyyy" value={form.birthDate} onChangeText={(birthDate) => setForm({ ...form, birthDate })} inputMode="numeric" />
+              <Segmented value={form.sex} options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]} onChange={(sex) => setForm({ ...form, sex })} />
+              <Field label="Số điện thoại" value={form.phone} onChangeText={(phone) => { setForm({ ...form, phone }); setPhoneUsed(false); }} inputMode="tel" />
+              <Field label="Vị trí vết thương" optional value={form.wound} onChangeText={(wound) => setForm({ ...form, wound })} />
+              <Button label={phoneUsed ? 'Vẫn tạo hồ sơ' : 'Tạo hồ sơ'} icon="add" disabled={busy} onPress={create} />
+            </Disclosure>
+          </Card>}
+          {patients && !patients.length ? <Empty text="Máy chủ chưa có hồ sơ." /> : null}
+          {patients?.map((p) => (
+            <Card key={p.id} style={{ gap: 8 }} testID={`ho-so-may-chu-${p.code}`}>
+              <InfoRow label={p.code} value={p.name ?? 'Hồ sơ theo mã'} />
+              {p.archivedAt ? <Chip label="Đã lưu trữ" tone="gray" /> : p.canEdit === false ? <Chip label="Chỉ xem" tone="gray" /> : null}
+              {session.user.role === 'admin' ? null : wounds[p.id]
+                ? wounds[p.id].length ? wounds[p.id].map((w) => <InfoRow key={w.id} label={w.code} value={w.location} />) : <Muted>Chưa có vết thương.</Muted>
+                : <Button label="Xem vết thương" variant="ghost" disabled={busy}
+                    onPress={() => run(async () => { const full = await serverClient.patient(p.id); setWounds((all) => ({ ...all, [p.id]: full.wounds })); })} />}
+            </Card>
+          ))}
+          <Button label="Đăng xuất máy chủ" variant="danger" icon="log-out-outline" disabled={busy} onPress={logout} />
+        </>
+      )}
+    </Screen>
+  );
+}
