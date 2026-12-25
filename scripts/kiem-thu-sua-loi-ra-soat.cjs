@@ -14,7 +14,7 @@ async function run() {
       const { page, go, ids } = await open(browser, srv.base, 'patient', { scale: 2 });
       page.setDefaultTimeout(8000);
       const button = (name) => page.getByRole('button', { name, exact: typeof name === 'string' }).locator('visible=true').last();
-      const camera = page.getByTestId('patient-camera-square');
+      const camera = page.getByTestId('patient-camera-frame');
       // Mở màn bằng điều hướng trong ứng dụng: quay lại giữa hai lần tải trang thì ứng dụng không chặn được.
       await go(`/session-detail/${ids.session}`, 1200);
       await button(/ảnh sau điều trị/i).click();

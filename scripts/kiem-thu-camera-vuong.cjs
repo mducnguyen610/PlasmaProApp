@@ -22,14 +22,14 @@ async function run() {
       const size = await video.evaluate((v, r) => {
         const h = Math.min(v.videoHeight, v.videoWidth / r);
         return [Math.round(h * r), Math.round(h)];
-      }, doctor ? 0.75 : 1);
+      }, 0.75);
       for (const [width, height] of [[320, 568], [390, 844]]) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(500);
         const box = await video.boundingBox();
         assert.ok(box.width > 0 && box.width <= width);
-        // Bác sĩ chụp toàn vết dùng khung 3:4, bệnh nhân vẫn dùng khung vuông.
-        assert.ok(Math.abs(box.width / box.height - (doctor ? 0.75 : 1)) < 0.01, JSON.stringify(box));
+        // Bác sĩ chụp toàn vết và bệnh nhân đều dùng khung 3:4.
+        assert.ok(Math.abs(box.width / box.height - 0.75) < 0.01, JSON.stringify(box));
         if (doctor) {
           const guide = await page.getByTestId('khung-camera').locator(':scope > div').last().boundingBox();
           assert.ok(guide.width <= box.width + 1);
