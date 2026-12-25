@@ -98,8 +98,10 @@ async function checkServerList(p, shot) {
     const path = new URL(route.request().url()).pathname.split('/api/v1')[1];
     if (path === '/auth/login') return route.fulfill({ json: { accessToken: 'mock', refreshToken: 'mock' } });
     if (path === '/auth/me') return route.fulfill({ json: user });
-    if (path === '/patients') return route.fulfill({ json: [] });
     if (path === '/devices') return route.fulfill({ json: [] });
+    if (path.startsWith('/drafts')) return route.fulfill({ status: 404, json: { message: 'Not Found' } });
+    if (path === '/images/i1/file') return route.fulfill({ status: 404 });
+    if (path === '/patients') return route.fulfill({ json: [] });
     if (path === '/patients/mine') return route.fulfill(offline
       ? { status: 503, json: { message: 'Không thể tải hồ sơ.' } } : { json: records });
     return route.abort();
@@ -123,7 +125,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
   assert.deepEqual(await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts(), ['Tất cả', 'Tái khám']);
-  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) assert.equal(await tab(name).count(), 1);
+  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();
@@ -141,10 +143,35 @@ async function checkServerList(p, shot) {
   for (const y of [320, 230, 0]) {
     await list.evaluate((el, top) => { el.scrollTop = top; }, y);
     await p.waitForTimeout(250);
-    assert.equal(await p.getByTestId('loc-thu-gon').count(), 0);
+    assert.equal(await p.getByTestId('loc-thu-gon').count(), y === 0 ? 0 : 1);
     assert.equal(await p.getByTestId('loc-nhanh-khi-cuon').count(), y === 230 ? 1 : 0);
   }
   await list.dispose();
+  await checkScrollFilters(p, 'doctor/patients', name => shot('may-chu-' + name));
+  const sheet = p.getByTestId('bang-loc');
+  await button('Lọc và sắp xếp').click();
+  await sheet.getByTestId('loc-care').waitFor();
+  await p.waitForTimeout(300);
+  await shot('may-chu-bo-loc');
+  await sheet.getByTestId('loc-plan').click();
+  await sheet.getByRole('radio', { name: /^Có phác đồ hoạt động/ }).click();
+  await sheet.getByRole('button', { name: 'Áp dụng' }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await p.getByText('Không có hồ sơ phù hợp với bộ lọc.').last().waitFor();
+  await button('Xóa tất cả bộ lọc').click();
+  await row.waitFor();
+  for (const name of ['Hình ảnh', 'Đánh giá']) {
+    await tab(name).click();
+    await button(name === 'Hình ảnh' ? 'Lọc ảnh' : 'Lọc đánh giá').click();
+    await sheet.waitFor();
+    await sheet.getByRole('button', { name: 'Áp dụng' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    assert.equal(await p.getByRole('button', { name: /^Quét mã bệnh nhân/ }).count(), 0);
+  }
+  await tab('Thiết bị').click();
+  await p.waitForURL('**/doctor/devices');
+  await tab('Bệnh nhân').click();
+  await add.waitFor();
   offline = true;
   await tab('Trang chủ').click();
   await tab('Bệnh nhân').click();
@@ -155,6 +182,49 @@ async function checkServerList(p, shot) {
   offline = false;
   await refresh.click();
   await refresh.waitFor({ state: 'hidden' });
+  // Ảnh đạt trong ngày để bác sĩ mở được biểu mẫu phác đồ. Chỉ ghi nháp trong phiên thử.
+  records[1].images = [{ id: 'i1', patientId: 'server-1', woundId: 'server-1-0', source: 'doctor',
+    uploadedAt: new Date().toISOString(), mime: 'image/png', uploadedBy: user.id,
+    marks: { status: 'labeled', label: { quality: 'pass' } } }];
+  const settings = async () => {
+    await tab('Trang chủ').click();
+    await p.getByTestId('menu-trang-chu').last().click();
+    await p.getByTestId('menu-cai-dat').last().click();
+    await button('Đăng xuất').click();
+    return p.getByTestId('hoi-dang-xuat');
+  };
+  const dialog = await settings();
+  assert.doesNotMatch(await dialog.innerText(), /sẽ làm mất/);
+  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await button('Quay lại').click();
+  await tab('Bệnh nhân').click();
+  await p.getByTestId('the-bn-server-1').last().click();
+  await p.waitForURL('**/patients/server-1');
+  const clickText = t => p.getByText(t, { exact: true }).filter({ visible: true }).last().click();
+  await clickText(positions[2]);
+  await clickText('Phác đồ');
+  await clickText('Tạo phác đồ');
+  await clickText('Lưu nháp');
+  await p.getByText(/Bản nháp sẽ mất khi đăng xuất/).last().waitFor();
+  await button('Xong').click();
+  for (let i = 0; i < 3; i++) {
+    await button('Quay lại').click();
+    await p.waitForTimeout(420);
+  }
+  await settings();
+  const warning = /sẽ làm mất 1 bản nháp/;
+  assert.match((await dialog.innerText()).replace(/\s+/g, ' '), warning);
+  await shot('may-chu-dang-xuat');
+  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await clickText('Máy chủ (bản thử)');
+  await button('Đăng xuất máy chủ').click();
+  await p.getByText(/sẽ làm mất 1 bản nháp/).last().waitFor();
+  await button('Hủy').click();
+  await button('Đăng xuất máy chủ').waitFor();
+  await button('Quay lại').click();
+  await button('Đăng xuất').waitFor();
+  await button('Quay lại').click();
+  await tab('Bệnh nhân').click();
   await add.click();
   await p.waitForURL('**/patient-info');
   await button('Tạo hồ sơ').waitFor();

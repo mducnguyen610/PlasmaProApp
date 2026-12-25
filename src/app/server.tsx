@@ -6,6 +6,8 @@ import { NoAccess } from '@/components/Guard';
 import { DoctorCare } from '@/components/server/DoctorCare';
 import { PatientCare } from '@/components/server/PatientCare';
 import { Button, Card, Chip, Disclosure, Empty, Field, Header, InfoRow, Muted, Notice, Screen, Segmented } from '@/components/ui';
+import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
+import { confirmDanger } from '@/lib/dialog';
 import { parseBirthDate } from '@/lib/patientIdentity';
 import { serverClient, ServerError, type ServerPatient, type ServerWound } from '@/lib/serverApi';
 import { todayIso, useStore } from '@/lib/store';
@@ -22,6 +24,7 @@ const emptyForm = () => ({ id: Crypto.randomUUID(), name: '', birthDate: '', sex
 /** Bản thử kết nối máy chủ: hồ sơ, phác đồ, phiên, báo cáo trên máy chủ. Không đụng dữ liệu hồ sơ lưu trên máy. */
 export default function ServerScreen() {
   const { me, server, openServer, logout: leave } = useStore();
+  const logoutWarning = useDraftLogoutWarning();
   const [session, setSession] = useState(serverClient.current);
   const [address, setAddress] = useState(session?.url ?? process.env.EXPO_PUBLIC_API_URL ?? '');
   const [username, setUsername] = useState('');
@@ -131,7 +134,10 @@ export default function ServerScreen() {
                 loadWounds={async () => (await serverClient.patient(p.id)).wounds} />}
             </Card>
           ))}
-          <Button label="Đăng xuất máy chủ" variant="danger" icon="log-out-outline" disabled={busy} onPress={logout} />
+          <Button label="Đăng xuất máy chủ" variant="danger" icon="log-out-outline" disabled={busy} onPress={() => {
+            if (!logoutWarning) return logout();
+            confirmDanger('Đăng xuất máy chủ?', `${logoutWarning} Hồ sơ vẫn ở trên máy chủ.`, logout, 'Đăng xuất máy chủ');
+          }} />
         </>
       )}
     </Screen>
