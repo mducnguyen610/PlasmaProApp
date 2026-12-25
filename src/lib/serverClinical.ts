@@ -14,7 +14,7 @@ import { applyFinalizeCriteria } from './criteriaAssessment.ts';
 import { applySavePlan, type PlanInput } from './planSave.ts';
 import type { CaptureRecordInput } from './captureRecord';
 import type { DraftRef } from './captureAssessment';
-import type { createServerWorkspace } from './serverWorkspace';
+import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';
 import type { Account, AppData, CaptureSet, Device, DeviceLifecycle, DeviceSession, Evaluation, EvaluationRevision, SessionNote, TreatmentPlan, VisitRecord, WoundImage } from './types';
 
 type Row = Record<string, any>;
@@ -141,14 +141,15 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
     async finalizeCriteria(draftId: string) {
       const r = applyFinalizeCriteria(data(), draftId, { actor: actor(), now: now(), today: today() });
       const ev = r.data.evaluations.find((e: Evaluation) => e.id === r.evaluationId)!;
-      if (!r.duplicate) {
+      const drop = (drafts: LocalDrafts) => ({ evaluationDrafts: drafts.evaluationDrafts?.filter((x) => x.id !== draftId) });
+      if (r.duplicate) workspace.editDrafts(drop);
+      else {
         await workspace.send(async ({ request }) => {
           const old = data().evaluations.find((e) => e.id === ev.id);
           if (old) await request(`/evaluations/${ev.id}`, 'PATCH', { ...evaluationBody(ev), revision: old.revision });
           else await createEvaluation(request, ev, ev.criteria?.captureSetId);
-        });
+        }, drop);
       }
-      workspace.setDrafts({ evaluationDrafts: r.data.evaluationDrafts });
       return { evaluationId: r.evaluationId, duplicate: r.duplicate };
     },
 
@@ -172,8 +173,9 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       const images = captureSet.imageIds.map((id: string) => r.data.images.find((i: WoundImage) => i.id === id)!);
       const evaluation = r.data.evaluations.find((e: Evaluation) => e.id === r.evaluationId)!;
       const wound = r.data.wounds.find((w) => w.id === r.woundId)!;
-      const blobs = await Promise.all(images.map((i: WoundImage) => readFile(i.uri!)));
+      // Đọc tệp bên trong thao tác: phiên đóng trong lúc đọc thì không gửi bằng phiên khác.
       await workspace.send(async ({ request }) => {
+        const blobs = await Promise.all(images.map((i: WoundImage) => readFile(i.uri!)));
         if (!before.wounds.some((w) => w.id === wound.id)) {
           await request(`/patients/${wound.patientId}/wounds`, 'POST', {
             id: wound.id, location: wound.location, locationCode: wound.locationCode,
@@ -194,8 +196,7 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
         blobs.forEach((blob, i) => form.append('files', blob, `anh${i + 1}.${images[i].ext}`));
         await request(`/wounds/${wound.id}/capture-sets`, 'POST', form);
         await createEvaluation(request, evaluation, captureSet.id);
-      });
-      workspace.setDrafts({ captureDrafts: r.data.captureDrafts, evaluationDrafts: r.data.evaluationDrafts });
+      }, (drafts) => ({ captureDrafts: drafts.captureDrafts?.filter((x) => x.id !== ref.id) }));
       captures.delete(ref.id);
       return out;
     },

@@ -100,8 +100,10 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       return user;
     },
     async logout() {
+      const leaving = session;
       try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
-      session = null;
+      // Đã đăng nhập lại trong lúc chờ thì giữ phiên mới.
+      if (session === leaving) session = null;
     },
     /** Tệp ảnh dạng data URL để hiện trên màn (thẻ ảnh không gửi kèm được token). null khi máy chủ không có tệp. */
     async image(id: string): Promise<string | null> {
