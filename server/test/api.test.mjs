@@ -2,53 +2,15 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import pg from 'pg';
-import { databaseUrl } from '../db/config.mjs';
-import { migrate } from '../db/migrate.mjs';
-import { DEMO_PASSWORD, ID, seed } from '../db/seed.mjs';
+import { DEMO_PASSWORD, ID } from '../db/seed.mjs';
+import { startServer } from './helper.mjs';
 
-const name = `plasma_api_test_${randomUUID().replaceAll('-', '')}`;
-const url = Object.assign(new URL(databaseUrl), { pathname: `/${name}` }).href;
-let admin, db, app, base;
-
+let server, db, call, login, token;
 before(async () => {
-  admin = new pg.Client({ connectionString: databaseUrl });
-  await admin.connect();
-  await admin.query(`CREATE DATABASE ${name}`);
-  await migrate(url);
-  await seed(url);
-  db = new pg.Client({ connectionString: url });
-  await db.connect();
-  // Server đọc cấu hình lúc nạp, nên đặt biến môi trường trước khi import.
-  process.env.DATABASE_URL = url;
-  process.env.AUTH_PER_MINUTE = '1000';
-  ({ createApp: app } = await import('../dist/src/app.js'));
-  app = await app();
-  await app.listen(0, '127.0.0.1');
-  base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
+  server = await startServer();
+  ({ db, call, login, token } = server);
 });
-after(async () => {
-  await app?.close();
-  await db?.end();
-  await admin?.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-  await admin?.end();
-});
-
-async function call(method, path, { token, body } = {}) {
-  const res = await fetch(base + path, {
-    method,
-    headers: { ...(token && { authorization: `Bearer ${token}` }), ...(body && { 'content-type': 'application/json' }) },
-    body: body && JSON.stringify(body),
-  });
-  const text = await res.text();
-  return { status: res.status, body: text ? JSON.parse(text) : null };
-}
-const login = async (username, password = DEMO_PASSWORD) => {
-  const res = await call('POST', '/auth/login', { body: { username, password } });
-  assert.equal(res.status, 200, JSON.stringify(res.body));
-  return res.body;
-};
-const token = async (username) => (await login(username)).accessToken;
+after(() => server?.stop());
 
 test('mọi API trừ đăng nhập đều cần token', async () => {
   for (const [method, path] of [['GET', '/auth/me'], ['GET', '/patients'], ['GET', `/patients/${ID.patient1}`], ['GET', '/accounts'],
