@@ -2,7 +2,7 @@ import type { AppData, WoundImage } from './types';
 // @ts-ignore TS5097: dùng chung với bài kiểm thử node
 import { dayDiff, localDay, VN_OFFSET_MIN } from './course.ts';
 // @ts-ignore TS5097: dùng chung với bài kiểm thử node
-import { fmtDate } from './format.ts';
+import { fmtDate, fmtDateTime } from './format.ts';
 
 export const periods = ['Vừa thực hiện', '3 ngày qua', '7 ngày qua', 'Gần đây'] as const;
 export type Period = typeof periods[number];
@@ -24,6 +24,12 @@ export function periodOf(at: number, today: string): Period {
 export type ActivityStamp = { time: number; hasTime: boolean };
 export function activityStamp(value: string): ActivityStamp {
   return { time: activityTime(value), hasTime: /[T ]\d{2}:\d{2}/.test(value) };
+}
+
+// Thẻ hồ sơ luôn có cả hai ngày, kể cả trong nhóm Hôm nay. Chỉ hiện giờ đã ghi.
+export function patientCardDate(stamp?: ActivityStamp) {
+  if (!stamp?.time) return 'Chưa rõ';
+  return stamp.hasTime ? fmtDateTime(new Date(stamp.time).toISOString()) : fmtDate(localDay(stamp.time));
 }
 
 export function activityLabel({ time, hasTime }: ActivityStamp, today: string) {

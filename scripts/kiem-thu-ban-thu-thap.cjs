@@ -107,6 +107,11 @@ const DATA = `
     rec('TT-MA', 'Không hiện hay yêu cầu mã hồ sơ trên màn hình, nhãn trợ năng và phiếu đồng ý', !exposed.length, exposed.join(', '));
     rec('TT-14', 'Đã đồng ý: 1 ảnh đủ điều kiện', /1 ảnh đủ điều kiện/.test(await body(p)), await body(p));
     await shot(p, '07-du-lieu-san-sang');
+    await p.getByText('Diện tích', {exact:true}).last().click();
+    rec('TT-TEN-1', 'Ảnh thiếu diện tích vẫn cho đổi cách đặt tên',
+      await btn(p,'Tải bộ dữ liệu').isDisabled() && /Chọn cách đặt tên khác/.test(await body(p)));
+    await p.getByText('Tên gốc', {exact:true}).last().click();
+    rec('TT-TEN-2', 'Chọn lại tên gốc cho phép tải đúng ảnh', await btn(p,'Tải bộ dữ liệu').isEnabled());
     const [dl] = await Promise.all([p.waitForEvent('download'), btn(p, 'Tải bộ dữ liệu').click()]);
     const zip = await JSZip.loadAsync(fs.readFileSync(await dl.path())), names = Object.keys(zip.files);
     const labels = await zip.file('labels.json').async('string'), csv = await zip.file('labels.csv').async('string'), all = labels + csv + names.join();
@@ -119,6 +124,8 @@ const DATA = `
     await btn(p, 'Rút đồng ý').click(); await wait(p, 800);
     await go('/doctor/dataset');
     rec('TT-18', 'Rút đồng ý: ảnh rời tệp xuất, mã phiếu còn để đối chiếu', /0 ảnh đủ điều kiện/.test(await body(p)) && (await store(p)).patients[0].consentForm.code === 'PDY-001');
+    rec('TT-TEN-3', 'Rút đồng ý thì ẩn tùy chọn đặt tên và khóa tải',
+      !/Tên ảnh khi xuất/.test(await body(p)) && await btn(p,'Tải bộ dữ liệu').isDisabled());
     state = await ctx.storageState();
     await go('/doctor/account');
     await btn(p, 'Đăng xuất').click(); await id(p, 'hoi-dang-xuat').waitFor(); await btn(p, 'Đăng xuất').click(); await wait(p, 900);

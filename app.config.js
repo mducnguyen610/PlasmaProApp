@@ -9,6 +9,7 @@ module.exports = ({ config }) => {
     name: 'Plasma Pro Thu thập',
     scheme: 'plasmaprothuthap',
     icon: './assets/images/thu-thap/icon.png',
+    web: { ...config.web, favicon: './assets/images/thu-thap/icon.png' },
     ios: { ...config.ios, bundleIdentifier: 'vn.edu.hust.plasmapro.thuthap' },
     android: {
       ...config.android,
