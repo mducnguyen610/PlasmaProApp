@@ -28,7 +28,7 @@ class UpdateEvaluation extends EvaluationBody {
   @ApiProperty({ description: 'revision đọc được lúc mở phiếu' }) @IsInt() revision!: number;
 }
 
-const COLUMNS = `id, wound_id AS "woundId", visit_id AS "visitId", capture_set_id AS "captureSetId", image_id AS "imageId", doctor_id AS "doctorId",
+export const EVALUATION_COLUMNS = `id, wound_id AS "woundId", visit_id AS "visitId", capture_set_id AS "captureSetId", image_id AS "imageId", doctor_id AS "doctorId",
   evaluated_at AS "evaluatedAt", form_kind AS "formKind", catalog_version AS "catalogVersion", content, area_cm2::float8 AS "areaCm2", trend, severity,
   to_char(next_review, 'YYYY-MM-DD') AS "nextReview", visible_to_patient AS "visibleToPatient", revision`;
 // Bệnh nhân chỉ thấy phiếu đã công bố và các trường ứng dụng cho họ xem, không thấy toàn bộ nội dung phiếu.
@@ -48,7 +48,7 @@ export class EvaluationsController {
     assertCanRead(user, wound.patient_id);
     const patient = user.role === 'patient';
     return this.db.query(
-      `SELECT ${patient ? PATIENT_COLUMNS : COLUMNS} FROM evaluation WHERE wound_id = $1 ${patient ? 'AND visible_to_patient' : ''} ORDER BY evaluated_at DESC, id DESC`,
+      `SELECT ${patient ? PATIENT_COLUMNS : EVALUATION_COLUMNS} FROM evaluation WHERE wound_id = $1 ${patient ? 'AND visible_to_patient' : ''} ORDER BY evaluated_at DESC, id DESC`,
       [woundId],
     );
   }
@@ -59,7 +59,7 @@ export class EvaluationsController {
       const wound = await woundOf(tx, woundId);
       const patient = await lockOwnedPatient(tx, user, wound.patient_id, { allowArchived: true });
       if (body.id) {
-        const { rows: [existing] } = await tx.query(`SELECT ${COLUMNS} FROM evaluation WHERE id = $1`, [body.id]);
+        const { rows: [existing] } = await tx.query(`SELECT ${EVALUATION_COLUMNS} FROM evaluation WHERE id = $1`, [body.id]);
         if (existing) {
           if (existing.woundId !== woundId) throw new ConflictException('Mã phiếu đã được dùng.');
           return existing;
@@ -80,7 +80,7 @@ export class EvaluationsController {
       const { rows: [evaluation] } = await tx.query(
         `INSERT INTO evaluation (id, patient_id, wound_id, visit_id, capture_set_id, image_id, doctor_id, updated_by, evaluated_at, form_kind, catalog_version,
            content, area_cm2, trend, severity, next_review, visible_to_patient)
-         VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING ${COLUMNS}`,
+         VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING ${EVALUATION_COLUMNS}`,
         [body.id, wound.patient_id, woundId, visitId, captureSetId, imageId, user.id, body.evaluatedAt, body.formKind, body.catalogVersion,
           JSON.stringify(body.content), body.areaCm2, body.trend ?? 'insufficient', body.severity, body.nextReview, body.visibleToPatient ?? false],
       );
@@ -97,11 +97,11 @@ export class EvaluationsController {
       if (!found) throw notFound();
       await lockOwnedPatient(tx, user, found.patient_id);
       // Trường không gửi thì giữ giá trị đang có; gửi null mới xóa.
-      const { rows: [old] } = await tx.query(`SELECT ${COLUMNS} FROM evaluation WHERE id = $1`, [id]);
+      const { rows: [old] } = await tx.query(`SELECT ${EVALUATION_COLUMNS} FROM evaluation WHERE id = $1`, [id]);
       const next = <T>(sent: T | undefined, current: T) => (sent === undefined ? current : sent);
       const { rows: [evaluation] } = await tx.query(
         `UPDATE evaluation SET content = $3, area_cm2 = $4, trend = $5, severity = $6, next_review = $7, visible_to_patient = $8, updated_by = $9
-         WHERE id = $1 AND revision = $2 RETURNING ${COLUMNS}`,
+         WHERE id = $1 AND revision = $2 RETURNING ${EVALUATION_COLUMNS}`,
         [id, body.revision, JSON.stringify(body.content), next(body.areaCm2, old.areaCm2), next(body.trend, old.trend) ?? 'insufficient',
           next(body.severity, old.severity), next(body.nextReview, old.nextReview), next(body.visibleToPatient, old.visibleToPatient) ?? false, user.id],
       );

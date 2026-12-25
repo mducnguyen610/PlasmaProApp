@@ -21,7 +21,7 @@ import { buildFilename } from './naming';
 import { archiveBlocker, isArchived, splitDoctorPatientPatch, validateWoundLocation } from './patientRecord';
 import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } from './patientIdentity';
 import { woundDeleteBlocker } from './woundStatus';
-import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } from './imageLabel';
+import { retakeBlocker, type ImageLabel, withLabelConfirmed, withLabelPatch } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
 import { protocolProblem } from './capture/protocol';
 import { applyCompletedCapture, type DraftRef } from './captureAssessment';
@@ -32,6 +32,7 @@ import { causeProblem } from './clinicalCatalog';
 import { createEmpty, createSeed } from './seed';
 import { serverClient } from './serverApi';
 import { createServerWorkspace, toAppData, type ServerState } from './serverWorkspace';
+import { serverClinical } from './serverClinical';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
@@ -46,13 +47,13 @@ import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
 import { DEMO_ACCOUNT_DEPARTMENT, DEPT_TEMPLATES_RETIRED, TemplateError, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
-import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
+import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, planDeleteBlocker } from './planVersion';
+import { applySavePlan } from './planSave';
 import { reportTarget, startBlocker } from './patientFlow';
 import { deviceHolderAt, recordSession, resolveSessionLink, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
 import { patientCanSeeImage } from './patientView';
 import { applyExtension, extendBlocker, isOpenStatus, pendingExtension, protocolVersions, runBlocker, settlePlans } from './planLifecycle';
 import { protocolSlots, slotChangeBlocker } from './sessionSchedule';
-import { CAPABILITIES, SIM_MODEL, capabilitiesFor } from './device/capabilities';
 import { runningStartAt, sharedSessionMemory } from './device/session-tracker';
 import type {
   Account, AppData, AuditEntry, CaptureSetDraft, Device, DeviceEvent, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, Patient, SessionNote, SymptomReport, TreatmentPlan, Wound, WoundImage,
@@ -337,6 +338,37 @@ const Ctx = createContext<Store | null>(null);
 const DeviceCtx = createContext<DeviceStore | null>(null);
 
 const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID());
+/** Kho trống cho hồ sơ máy chủ, có đủ danh mục tiêu chí như dữ liệu trên máy. */
+const emptyForServer = ensureTrialCatalog(createEmpty(), new Date().toISOString());
+let shown: { state: ServerState; data: AppData } | null = null;
+/** Dữ liệu máy chủ đang hiện. Dựng lại khi trạng thái đổi, dùng chung cho màn hình và thao tác ghi. */
+function serverData(): AppData {
+  const state = workspace.state();
+  if (!state) throw new Error('Cần đăng nhập máy chủ.');
+  if (shown?.state !== state) shown = { state, data: toAppData(state, emptyForServer) };
+  return shown.data;
+}
+const clinical = serverClinical({
+  workspace, data: serverData, actorId: () => workspace.state()?.user.id ?? '', newId: () => Crypto.randomUUID(),
+  now: nowIso, today: todayIso,
+  readFile: async (uri) => {
+    if (Platform.OS !== 'web') {
+      const { File } = await import('expo-file-system');
+      return new File(uri) as unknown as Blob;
+    }
+    const shown = uri.startsWith('idb:') ? await draftImageBackend.get(uri) : uri;
+    if (!shown) throw new Error('Không còn ảnh nháp trên trình duyệt. Chụp lại ảnh này.');
+    return (await fetch(shown)).blob();
+  },
+});
+const ctxNow = () => ({ actor: serverData().accounts.find((a) => a.id === workspace.state()!.user.id) ?? null, now: nowIso() });
+/** Điều kiện của ảnh trước khi lưu, chung cho dữ liệu trên máy và máy chủ. */
+function checkCaptureInput(input: CaptureRecordInput) {
+  const issue = protocolProblem([input.photo.capture, ...(input.set?.supporting ?? []).map(s => s.photo.capture)]);
+  if (issue) throw new Error(issue);
+  const fit = input.photo.capture.framing?.mode === 'sections' ? 'beyond' : 'within';
+  if (input.marks?.frameFit !== fit || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và phạm vi ảnh trước khi lưu.');
+}
 const notConnected = async (): Promise<never> => { throw new Error('Phần này chưa nối máy chủ. Chưa lưu gì.'); };
 
 /** Kho khi mở hồ sơ máy chủ: thao tác đã nối thì gửi máy chủ, mọi thao tác khác bị từ chối để không ghi nhầm vào dữ liệu trên máy. */
@@ -349,6 +381,31 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     loginDemo: () => {}, logout: workspace.close, setSessionLive: () => {},
     loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
     recordDemographics: workspace.recordDemographics,
+    finalizeCriteria: clinical.finalizeCriteria,
+    saveImageLabel: (imageId, patch) => clinical.updateImage(imageId, (im) => withLabelPatch(im, patch, server.user.id, nowIso())),
+    confirmImageLabel: (imageId) => clinical.updateImage(imageId, (im) => withLabelConfirmed(im, server.user.id, nowIso())),
+    saveCaptureRecord: async (input, ref) => { checkCaptureInput(input); return clinical.saveCaptureRecord(input, ref); },
+    savePlan: clinical.savePlan, setPlanPaused: clinical.setPlanPaused, endPlan: clinical.endPlan,
+    assignDevice: clinical.assignDevice, setLifecycle: clinical.setLifecycle, setImageSharedWithPatient: clinical.shareImage,
+    // Phần đang nhập dở chỉ ở bộ nhớ: không ghi xuống máy.
+    saveCriteriaDraft: async (input) => {
+      const r = applySaveCriteriaDraft(serverData(), input, { ...ctxNow(), ids: { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: Crypto.randomUUID() } });
+      workspace.setDrafts({ evaluationDrafts: r.data.evaluationDrafts });
+      return r.draftId;
+    },
+    discardEvaluationDraft: async (id) => workspace.setDrafts({ evaluationDrafts: applyDiscardDraft(serverData(), id, ctxNow().actor).evaluationDrafts }),
+    savePlanDraft: async (input) => {
+      const r = applySavePlanDraft(serverData(), input, { ...ctxNow(), id: 'pd-' + Crypto.randomUUID() });
+      workspace.setDrafts({ planDrafts: r.data.planDrafts });
+      return r.draftId;
+    },
+    discardPlanDraft: async (woundId) => workspace.setDrafts({ planDrafts: applyDiscardPlanDraft(serverData(), woundId, ctxNow().actor?.id).planDrafts }),
+    saveCaptureDraft: async (draft) => {
+      workspace.setDrafts({ captureDrafts: applySaveCaptureDraft(serverData(), draft, ctxNow().actor).captureDrafts });
+      return draft;
+    },
+    restoreCaptureDraft: async (draft) => ({ draft, missing: [] }),
+    dropCaptureDraft: async (id) => workspace.setDrafts({ captureDrafts: applyDropCaptureDraft(serverData(), id, ctxNow().actor).captureDrafts }),
     archivePatient: async ({ patientId, reason, effectiveDate }) => { await workspace.archive(patientId, reason, effectiveDate); return patientId; },
     restorePatient: ({ patientId, reason }) => workspace.restore(patientId, reason),
     addWound: (patientId, location, _group, locationCode, extra) => workspace.addWound(patientId, { location, locationCode, ...extra }),
@@ -829,36 +886,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const im0 = dataRef.current.images.find((i) => i.id === imageId);
     if (!im0) throw new Error('Không tìm thấy ảnh.');
     const actor = requireDoctor(im0.patientId);
-    if (patch.outline && (patch.outline.length < 3 || patch.outline.some(([x, y]) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1)))) throw new Error('Vùng vết cần ít nhất 3 điểm nằm trong ảnh.');
-    if (patch.quality === 'fail' && !patch.qualityReason?.trim()) throw new Error('Chọn lý do ảnh không đạt.');
     const at = nowIso();
-    await commitMarks(imageId, (d) => ({
-      ...d,
-      images: d.images.map((im) => {
-        if (im.id !== imageId) return im;
-        const { label, events } = applyLabelPatch(im.label, patch, actor.id, at);
-        return events.length ? { ...im, label, labelHistory: [...(im.labelHistory ?? []), ...events] } : im;
-      }),
-    }));
+    withLabelPatch(im0, patch, actor.id, at);
+    await commitMarks(imageId, (d) => ({ ...d, images: d.images.map((im) => (im.id === imageId ? withLabelPatch(im, patch, actor.id, at) : im)) }));
   };
 
   const confirmImageLabel: Store['confirmImageLabel'] = async (imageId) => {
     const im0 = dataRef.current.images.find((i) => i.id === imageId);
     if (!im0) throw new Error('Không tìm thấy ảnh.');
     const actor = requireDoctor(im0.patientId);
-    if (im0.status === 'excluded') throw new Error('Ảnh đã đánh dấu Không sử dụng.');
-    const missing = missingForConfirm(im0.label);
-    if (missing.length) throw new Error(`Chưa xác nhận được, còn thiếu: ${missing.join('; ')}.`);
-    if (im0.label?.confirmedAt) return;
     const at = nowIso();
-    await commitMarks(imageId, (d) => ({
-      ...d,
-      images: d.images.map((im) => (im.id !== imageId ? im : {
-        ...im,
-        label: { ...im.label, confirmedAt: at, confirmedBy: actor.id },
-        labelHistory: [...(im.labelHistory ?? []), { at, by: actor.id, action: 'confirm' as const, detail: 'Bác sĩ xác nhận nhãn.' }],
-      })),
-    }));
+    if (withLabelConfirmed(im0, actor.id, at) === im0) return;
+    await commitMarks(imageId, (d) => ({ ...d, images: d.images.map((im) => (im.id === imageId ? withLabelConfirmed(im, actor.id, at) : im)) }));
   };
 
   const addEvaluation: Store['addEvaluation'] = async (e) => {
@@ -898,10 +937,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   };
   const saveCaptureRecord: Store['saveCaptureRecord'] = async (input, ref) => {
-    const issue = protocolProblem([input.photo.capture, ...(input.set?.supporting ?? []).map(s => s.photo.capture)]);
-    if (issue) throw new Error(issue);
-    const fit = input.photo.capture.framing?.mode === 'sections' ? 'beyond' : 'within';
-    if (input.marks?.frameFit !== fit || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và phạm vi ảnh trước khi lưu.');
+    checkCaptureInput(input);
     const d0 = dataRef.current;
     // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };
@@ -1221,61 +1257,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const savePlan: Store['savePlan'] = (p) => {
     // Mã phiên bản và mã phác đồ mới sinh ngoài hàm commit để commit chạy lại cho cùng kết quả.
-    const planId = 'pl-' + Crypto.randomUUID();
-    const freshProtocol = 'pr-' + Crypto.randomUUID();
+    const ids = { planId: 'pl-' + Crypto.randomUUID(), freshProtocol: 'pr-' + Crypto.randomUUID() };
     return commit((d) => {
       requireDoctor(p.patientId);
-      // Gói D: đợt điều trị chỉ gắn với vết thương của chính bệnh nhân này.
-      if (!p.woundId || d.wounds.find((w) => w.id === p.woundId)?.patientId !== p.patientId) throw new Error('Vết thương không thuộc hồ sơ này.');
-      // Giai đoạn B (AU-01): mức năng lượng phải thuộc bảng mức của dòng máy, kể cả khi chưa giao máy. Kiểm cả ở kho, không chỉ ở màn.
-      const model = d.devices.find((x) => x.id === d.patients.find((q) => q.id === p.patientId)?.deviceId)?.model;
-      const caps = capabilitiesFor(model) ?? CAPABILITIES[SIM_MODEL];
-      if (p.doseLevel != null && !caps.energyLevels.includes(p.doseLevel)) throw new Error(`Mức năng lượng phải là một trong ${caps.energyLevels.join(', ')}.`);
-      if (p.treatmentMode && !caps.treatmentModes.some((m) => m.value === p.treatmentMode)) throw new Error('Chế độ điều trị không thuộc danh sách của dòng máy.');
-      // Đợt điều trị gắn với vết thương: phiên bản đánh số riêng cho từng vết.
-      const sameWound = (x: TreatmentPlan) => x.patientId === p.patientId && (x.woundId ?? null) === (p.woundId ?? null);
-      const prev = d.plans.filter(sameWound);
-      const version = prev.reduce((m, x) => Math.max(m, x.version), 0) + 1;
-      if (!p.reason?.trim()) throw new Error('Nhập lý do thay đổi để lưu phiên bản.');
-      // CN3 P2, P7: còn phác đồ mở thì nối tiếp phiên bản; không còn thì là phác đồ mới cho đợt khác.
-      const open = openProtocolId(d.plans, p.patientId, p.woundId);
-      const isNew = !open;
-      let basis: Pick<TreatmentPlan, 'basisImageId' | 'suggestedBasisImageId'> = {};
-      if (isNew) {
-        // CN3 P1, P3 (AU-06): phác đồ mới cần ảnh của vết chụp hôm nay, chất lượng Đạt, không "Không sử dụng". Không cần AI.
-        const candidates = planPhotoCandidates(d.images, p.woundId, todayIso());
-        if (!candidates.length) throw new Error('Chưa đủ điều kiện tạo phác đồ mới: cần ít nhất một ảnh của vết chụp hôm nay, đã đánh giá chất lượng Đạt.');
-        if (!p.basisImageId || !candidates.some((c) => c.id === p.basisImageId)) throw new Error('Ảnh căn cứ phải là một ảnh hợp lệ của vết chụp hôm nay.');
-        basis = { suggestedBasisImageId: candidates[0].id, basisImageId: p.basisImageId };
-      } else {
-        // Phiên bản tiếp theo giữ ảnh căn cứ của phác đồ.
-        const first = d.plans.filter((x) => x.protocolId === open).sort((a, b) => a.version - b.version)[0];
-        basis = { suggestedBasisImageId: first?.suggestedBasisImageId, basisImageId: first?.basisImageId };
-      }
-      const protocolId = protocolIdFor(d.plans, p.patientId, p.woundId, isNew, () => freshProtocol);
-      // Logic chốt 25/11 (M24): phiên bản mới của phác đồ đang mở có ngày bắt đầu áp dụng. Chưa tới ngày thì chờ (scheduled),
-      // phiên bản cũ còn hiệu lực tới ngày đó. Phác đồ mới áp dụng từ ngày bắt đầu.
-      const today = todayIso();
-      const effectiveFrom = isNew ? p.startDate : (p.effectiveFrom ?? today);
-      if (!isNew && effectiveFrom < today) throw new Error('Ngày bắt đầu áp dụng không được trước hôm nay.');
-      if (!isNew && effectiveFrom > p.endDate) throw new Error('Ngày bắt đầu áp dụng phải trong thời gian của phác đồ.');
-      const waits = !isNew && p.status === 'active' && effectiveFrom > today;
-      // Phiên bản mới luôn chờ bệnh nhân xác nhận đọc lại (AU-04).
-      const plan: TreatmentPlan = {
-        ...p, ...basis, id: planId, version, protocolId, patientAckAt: undefined, editedBy: meRef.current?.id ?? 'unknown', editedAt: nowIso(),
-        effectiveFrom, status: waits ? 'scheduled' : p.status, extensions: undefined, statusLog: undefined, supersededBy: undefined,
-      };
-      // Lưu phiên bản mới, giữ các phiên bản cũ để truy vết (đặc tả 7.1). Áp dụng ngay: phiên bản cũ đang áp dụng, tạm dừng
-      // chuyển Kết thúc kèm supersededBy. Chờ áp dụng: chỉ bản chờ cũ (chưa từng áp dụng) bị thay.
-      const plans = d.plans.map((x) => {
-        if (!sameWound(x) || x.protocolId !== protocolId) {
-          return sameWound(x) && isOpenStatus(x.status) && plan.status === 'active' && isNew ? { ...x, status: 'ended' as const } : x;
-        }
-        if (x.status === 'scheduled') return { ...x, status: 'ended' as const, supersededBy: planId };
-        if (!waits && isOpenStatus(x.status) && (plan.status === 'active' || plan.status === 'paused')) return { ...x, status: 'ended' as const, supersededBy: planId };
-        return x;
-      });
-      return { ...d, plans: [...plans, plan] };
+      return applySavePlan(d, p, { ...ids, by: meRef.current?.id ?? 'unknown', now: nowIso(), today: todayIso() });
     });
   };
 
@@ -1830,7 +1815,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 function ServerLayer({ children }: { children: ReactNode }) {
   const device = useContext(DeviceCtx)!;
   const server = useSyncExternalStore(workspace.subscribe, workspace.state, workspace.state);
-  const data = useMemo(() => (server ? toAppData(server, createEmpty()) : null), [server]);
+  const data = useMemo(() => (server ? serverData() : null), [server]);
   const actions: ServerActions = {
     openServer: async () => {
       await workspace.open();

@@ -2,6 +2,9 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { lockOwnedPatient, nextCode, stale, today } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
+import { NOTE, PLAN, SESSION, settlePlans } from '../care/service.js';
+import { EVALUATION_COLUMNS } from '../evaluations/controller.js';
+import { IMAGE_COLUMNS, IMAGE_FROM } from '../images/service.js';
 import { WOUND_COLUMNS } from '../wounds/columns.js';
 import type { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
 
@@ -39,9 +42,31 @@ export class PatientsService {
     return this.db.query(`SELECT ${columns}, doctor_id = $1 AS "canEdit" FROM patient ORDER BY code`, [user.id]);
   }
 
-  /** Mọi hồ sơ bác sĩ đang phụ trách, kể cả đã lưu trữ, đủ nội dung như get(). */
-  mine(user: User) {
-    return this.db.query(`${RECORD} WHERE p.doctor_id = $1 ORDER BY p.code`, [user.id]);
+  /** Mọi hồ sơ bác sĩ đang phụ trách, kể cả đã lưu trữ, đủ nội dung như get() kèm lượt khám, ảnh, phiếu, phác đồ, phiên. */
+  async mine(user: User) {
+    // Phác đồ đến ngày hoặc quá hạn được chuyển trạng thái trước khi đọc, theo đúng thứ tự khóa của các đường ghi.
+    const due = await this.db.query(
+      `SELECT DISTINCT t.patient_id AS id FROM treatment_plan t JOIN patient p ON p.id = t.patient_id
+       WHERE p.doctor_id = $1 AND ((t.status = 'scheduled' AND t.effective_from <= $2) OR (t.status = 'active' AND t.end_date < $2))`, [user.id, today()]);
+    for (const { id } of due) await this.db.transaction((tx) => settlePlans(tx, id));
+    const records = await this.db.query(`${RECORD} WHERE p.doctor_id = $1 ORDER BY p.code`, [user.id]);
+    const ids = records.map((r) => r.id);
+    const children = {
+      visits: 'SELECT p.patient_id AS "patientId", p.id, p.code, p.started_at AS "startedAt", p.started_by AS "startedBy" FROM visit p WHERE p.patient_id = ANY ($1) ORDER BY p.started_at',
+      captureSets: `SELECT patient_id AS "patientId", id, wound_id AS "woundId", visit_id AS "visitId", doctor_id AS "doctorId", representative_image_id AS "representativeImageId",
+        captured_at AS "capturedAt", status, created_at AS "createdAt", updated_at AS "updatedAt" FROM capture_set WHERE patient_id = ANY ($1) ORDER BY captured_at`,
+      images: `SELECT i.patient_id AS "patientId", i.uploaded_at AS "uploadedAt", i.uploaded_by AS "uploadedBy", ${IMAGE_COLUMNS} ${IMAGE_FROM}
+        WHERE i.patient_id = ANY ($1) ORDER BY i.captured_at, i.set_seq`,
+      evaluations: `SELECT patient_id AS "patientId", ${EVALUATION_COLUMNS} FROM evaluation WHERE patient_id = ANY ($1) ORDER BY evaluated_at`,
+      plans: `SELECT ${PLAN} FROM treatment_plan p WHERE p.patient_id = ANY ($1) ORDER BY p.created_at, p.version`,
+      sessions: `SELECT ${SESSION} FROM treatment_session p WHERE p.patient_id = ANY ($1) ORDER BY p.started_at`,
+      sessionNotes: `SELECT ${NOTE} FROM session_note p WHERE p.patient_id = ANY ($1)`,
+      evaluationRevisions: `SELECT e.patient_id AS "patientId", r.evaluation_id AS "evaluationId", r.revision, r.superseded_at AS "supersededAt", r.superseded_by AS "supersededBy", r.data
+        FROM evaluation_revision r JOIN evaluation e ON e.id = r.evaluation_id WHERE e.patient_id = ANY ($1) ORDER BY r.evaluation_id, r.revision`,
+    };
+    const rows = new Map<string, any[]>();
+    for (const [key, sql] of Object.entries(children)) rows.set(key, await this.db.query(sql, [ids]));
+    return records.map((r) => ({ ...r, ...Object.fromEntries([...rows].map(([key, list]) => [key, list.filter((x) => x.patientId === r.id)])) }));
   }
 
   async get(user: User, id: string) {

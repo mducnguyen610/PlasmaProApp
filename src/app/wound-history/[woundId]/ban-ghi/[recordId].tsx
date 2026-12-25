@@ -9,7 +9,7 @@ import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } fr
 import { Card, Chip, Header, InfoRow, Muted, Notice, Screen, SectionTitle, StatusChip, TextLink, WoundPhoto } from '@/components/ui';
 import { assessmentSummary } from '@/lib/assessment';
 import { sessionsForWound } from '@/lib/course';
-import { fmtDate, fmtDateTime, PLAN_STATUS, TREND } from '@/lib/format';
+import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, imageCode } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -104,11 +104,11 @@ export default function HistoryRecord() {
     return (
       <Screen header={head}>
         <Card hero>
-          <Pressable onPress={() => openPhoto(im.id)} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${im.id} ở chế độ xem riêng`}>
+          <Pressable onPress={() => openPhoto(im.id)} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${imageCode(im.id)} ở chế độ xem riêng`}>
             <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} />
           </Pressable>
           {stateRow}
-          <InfoRow label="Mã ảnh" value={im.id} mono />
+          <InfoRow label="Mã ảnh" value={imageCode(im.id)} mono />
           {im.capture?.tissueUnavailableReason && <InfoRow label="Lý do chưa gán mô" value={im.capture.tissueUnavailableReason} />}
           <InfoRow label="Ngày chụp" value={photoDay(im)} />
           <InfoRow label="Ngày tải lên" value={fmtDate(im.uploadDate)} />

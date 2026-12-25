@@ -9,6 +9,8 @@ export class ImageMeta {
   @IsOptional() @IsISO8601() capturedAt?: string;
   /** CaptureMetadata trong src/lib/capture/types.ts. */
   @IsOptional() @IsObject() capture?: object;
+  /** Phần bác sĩ đánh dấu, gán trên ảnh (WoundImage trong src/lib/types.ts, không gồm capture). */
+  @IsOptional() @IsObject() marks?: object;
 }
 export class CaptureSetMeta {
   @IsUUID() @IsNotEmpty() id!: string;

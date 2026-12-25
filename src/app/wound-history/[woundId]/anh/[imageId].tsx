@@ -1,4 +1,5 @@
 import { isStampMethod, withAreaStatus } from '@/lib/areaLabel';
+import { imageCode } from '@/lib/format';
 import { methodOfArea } from '@/lib/visits';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -74,7 +75,7 @@ export default function PhotoViewer() {
       representative={inSet ? set.representativeImageId : undefined} withLabels={doctor} />
     <Card testID="thong-tin-xem-truoc" style={{ gap: 8 }}>
       <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{[title, visit?.code].filter(Boolean).join(' · ')}</Text>
-      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{photoDay(im)} · {im.id}</Text>
+      <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{photoDay(im)} · {imageCode(im.id)}</Text>
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         <Chip label={supporting || area === null ? missingMeasure(im) : doctor && isStampMethod(methodOfArea(im)) ? withAreaStatus(formatAreaDisplay(area), methodOfArea(im)) : 'Bác sĩ đo ' + formatAreaDisplay(area)}
           tone={supporting ? 'gray' : area === null || (doctor && isStampMethod(methodOfArea(im))) ? 'amber' : 'green'} />

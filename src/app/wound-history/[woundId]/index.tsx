@@ -12,7 +12,7 @@ import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STA
 import { BottomActionBar, Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/course';
-import { fmtDate, fmtDateTime, PLAN_STATUS, TREND } from '@/lib/format';
+import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, imageCode } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -223,7 +223,7 @@ export default function WoundHistory() {
     } else if (entry.kind === 'anh') {
       const im = images.find((x) => x.id === entry.id);
       if (im) {
-        title = `Ảnh ${im.id}`;
+        title = `Ảnh ${imageCode(im.id)}`;
         sub = `${day} · ${im.areaCm2 === null ? 'chưa đo' : `${formatAreaDisplay(im.areaCm2)}, bác sĩ đo`}`;
       }
     } else if (entry.kind === 'dot') {

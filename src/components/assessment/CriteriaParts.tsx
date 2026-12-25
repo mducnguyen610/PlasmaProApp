@@ -1,4 +1,5 @@
 import { ColorReview } from '@/components/capture/ColorReview';
+import { imageCode } from '@/lib/format';
 import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/PhotoViewer';
 /**
  * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
@@ -107,7 +108,7 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
         <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>{photo}</View>
         {image.uri && <ColorReview key={id} uri={image.uri} color={image.capture?.framing?.color} />}
       </>}
-    {zoom && <PhotoLightbox source={source} title={`${image.id}${caption ? ` · ${caption}` : ''}`}
+    {zoom && <PhotoLightbox source={source} title={`${imageCode(image.id)}${caption ? ` · ${caption}` : ''}`}
       layer={layer(1)} ratio={ratio} onClose={() => setZoom(false)} closeLabel="Đóng ảnh phóng to" />}
   </View>;
 }

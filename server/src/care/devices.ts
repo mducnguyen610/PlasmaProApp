@@ -43,7 +43,8 @@ export class DevicesController {
     });
   }
 
-  @Roles('admin') @Patch(':id/lifecycle')
+  // Ứng dụng: bác sĩ đánh dấu đã khử khuẩn (maintenance.ts, LIFECYCLE).
+  @Roles('admin', 'doctor') @Patch(':id/lifecycle')
   lifecycle(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: DeviceLifecycle) {
     return this.db.transaction(async (tx) => {
       const device = await this.lock(tx, id);
