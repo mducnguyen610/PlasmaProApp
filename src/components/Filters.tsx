@@ -4,8 +4,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button } from '@/components/ui';
-import { C, numeric, T } from '@/theme';
+import { Button, Card, Muted } from '@/components/ui';
+import { C, numeric, space, T } from '@/theme';
 
 /**
  * 02/12/2026 (tối ưu bộ lọc Hồ sơ và Hình ảnh): bộ lọc thu gọn dùng chung.
@@ -47,6 +47,15 @@ export function filterValueText(d: FilterDef, v: FilterValue | undefined, full =
   return optionText(d, typeof v === 'string' ? v : defaultOf(d) as string, full);
 }
 export const activeFilterCount = (defs: FilterDef[], values: FilterValues) => defs.filter((d) => isFilterActive(d, values[d.key])).length;
+
+export function NoFilterResults({ text, onClear }: { text: string; onClear: () => void }) {
+  return (
+    <Card style={{ gap: space.m }}>
+      <Muted style={{ textAlign: 'center' }}>{text}</Muted>
+      <Button label="Xóa tất cả bộ lọc" variant="secondary" icon="refresh-outline" onPress={onClear} />
+    </Card>
+  );
+}
 
 export function FilterButton({ count, onPress, testID = 'nut-loc' }: { count: number; onPress: () => void; testID?: string }) {
   const on = count > 0;

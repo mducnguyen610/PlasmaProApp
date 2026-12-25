@@ -22,7 +22,7 @@ import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { useLookups, useStore } from '@/lib/store';
 import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan } from '@/lib/types';
-import { C, space, T } from '@/theme';
+import { C, radius, space, T } from '@/theme';
 
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {
@@ -178,6 +178,7 @@ export default function Plan() {
 
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
   const { width, fontScale } = useWindowDimensions();
+  const stackDates = width / fontScale < 350;
   const { data, me, savePlan, savePlanDraft, discardPlanDraft } = useStore();
   const { patient, account, woundsOf, imagesOf, device, sessionsOfPatient } = useLookups();
   const p = patient(patientId);
@@ -334,6 +335,14 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   };
   const edit = <T,>(set: (v: T) => void) => (v: T) => { set(v); unconfirm(); };
   const editPhases = (next: PhaseDraft[]) => { setPhases(next); unconfirm(); };
+  const askRemovePhase = (index: number) => confirmDanger(
+    `Xóa giai đoạn ${index + 1}?`,
+    phases.length === 2
+      ? 'Giai đoạn còn lại sẽ áp dụng cho toàn bộ thời gian của phác đồ. Bạn không thể hoàn tác thao tác này.'
+      : 'Lịch của giai đoạn này sẽ bị xóa khỏi biểu mẫu. Bạn không thể hoàn tác thao tác này.',
+    () => editPhases(phases.filter((_, k) => k !== index)),
+    'Xóa giai đoạn',
+  );
   const setPhase = (i: number, patch: Partial<PhaseDraft>) => editPhases(phases.map((x, k) => (k === i ? { ...x, ...patch } : x)));
 
   const fail = (st: number, msg: string) => { setStep(st); setErr(msg); };
@@ -468,11 +477,11 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             {isNewProtocol
               ? <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Tự đặt tên theo số thứ tự" />
               : <InfoRow label="Phác đồ" value={view?.title ?? '—'} />}
-            <View style={{ flexDirection: width / fontScale < 350 ? 'column' : 'row', gap: 10 }}>
-              <View style={{ flex: width / fontScale < 350 ? undefined : 1 }}>{isNewProtocol
+            <View style={{ flexDirection: stackDates ? 'column' : 'row', gap: space.s }}>
+              <View style={{ flex: stackDates ? undefined : 1 }}>{isNewProtocol
                 ? <Field label="Ngày bắt đầu" value={startVn} onChangeText={(v) => setStartVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
                 : <InfoRow label="Ngày bắt đầu" value={startVn} stack />}</View>
-              <View style={{ flex: width / fontScale < 350 ? undefined : 1 }}>{isNewProtocol
+              <View style={{ flex: stackDates ? undefined : 1 }}>{isNewProtocol
                 ? <Field label="Ngày kết thúc" value={endVn} onChangeText={(v) => setEndVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
                 : <InfoRow label="Ngày kết thúc dự kiến" value={endVn} stack />}</View>
             </View>
@@ -489,17 +498,17 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         )}
         {step === 2 && (
           <>
-        <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Lịch theo giai đoạn</Text>
+        <Text style={{ fontWeight: '700', color: C.text, marginTop: space.xs }}>Lịch theo giai đoạn</Text>
         <Muted>{phases.length === 1 ? `Áp dụng từ ${startVn || '?'} đến ${endVn || '?'}.` : 'Giai đoạn đầu bắt đầu từ ngày bắt đầu, giai đoạn cuối kết thúc ở ngày kết thúc.'}</Muted>
         {phases.map((ph, i) => (
-          <View key={i} style={{ gap: 8, padding: 10, borderRadius: 10, backgroundColor: C.surfaceMuted }}>
+          <View key={i} style={{ gap: space.s, padding: space.m, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Giai đoạn {i + 1}</Text>
-              {phases.length > 1 && <TextLink label="Xóa" tone={C.red} accessibilityLabel={`Xóa giai đoạn ${i + 1}`} onPress={() => editPhases(phases.filter((_, k) => k !== i))} />}
+              {phases.length > 1 && <TextLink label="Xóa" tone={C.red} accessibilityLabel={`Xóa giai đoạn ${i + 1}`} onPress={() => askRemovePhase(i)} />}
             </View>
-            {phases.length > 1 && <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}><Field label="Từ ngày" value={ph.from} onChangeText={(v) => setPhase(i, { from: maskDateInput(v) })} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
-              <View style={{ flex: 1 }}><Field label="Đến ngày" value={ph.to} onChangeText={(v) => setPhase(i, { to: maskDateInput(v) })} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
+            {phases.length > 1 && <View style={{ flexDirection: stackDates ? 'column' : 'row', gap: space.s }}>
+              <View style={{ flex: stackDates ? undefined : 1 }}><Field label="Từ ngày" value={ph.from} onChangeText={(v) => setPhase(i, { from: maskDateInput(v) })} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
+              <View style={{ flex: stackDates ? undefined : 1 }}><Field label="Đến ngày" value={ph.to} onChangeText={(v) => setPhase(i, { to: maskDateInput(v) })} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
             </View>}
             <Choices<PhasePattern> value={ph.pattern} onChange={(v) => setPhase(i, { pattern: v })} options={PATTERNS} />
             {ph.pattern !== 'daily' && (
