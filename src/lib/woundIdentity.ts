@@ -37,9 +37,13 @@ export interface WoundIdentity {
 const lastPhotoDate = (images: Photo[], id: string) => images.reduce((last, im) =>
   im.woundId === id && im.status !== 'excluded' && !im.replacedBy && im.captureDate > last ? im.captureDate : last, '');
 
+/** So tên: hồ sơ nhập tay cũ có thể thừa khoảng trắng hoặc khác hoa thường. Chỉ dùng để so, không đổi chữ hiển thị. */
+const sameKey = (name: string) => name.normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');
+
 export function woundIdentity<T extends W>(w: T, { wounds, images }: WoundSource<T>): WoundIdentity {
   const name = woundShortName(w);
-  const same = wounds.filter((x) => x.id !== w.id && x.patientId === w.patientId && woundShortName(x) === name);
+  const key = sameKey(name);
+  const same = wounds.filter((x) => x.id !== w.id && x.patientId === w.patientId && sameKey(woundShortName(x)) === key);
   if (!same.length) return { name, mark: null, twins: [] };
   const day = (x: T) => (x.startDate ?? '').slice(0, 10);
   const twins = same.filter((x) => day(x) === day(w)).map((x) => x.id);

@@ -97,4 +97,9 @@ assert.equal(areaMethodText('Thước giấy'), 'Thước giấy', 'BC08-C số 
 assert.equal(withAreaStatus('0,7 cm²', 'Thước giấy'), '0,7 cm²', 'BC08-C');
 assert.equal(areaMethodText(undefined), undefined, 'BC08-C thiếu phương pháp không suy ra đã kiểm chứng');
 
+// BC01: vị trí nhập tay thừa khoảng trắng hoặc khác hoa thường vẫn là trùng tên.
+{
+  const wounds = [wound('PP-V-A', '2026-12-17'), { ...wound('PP-V-B', '2026-12-17'), location: '  GÓT CHÂN   PHẢI ' }];
+  assert.deepEqual(woundIdentity(wounds[0], { wounds }).twins, ['PP-V-B'], 'BC01 khoảng trắng và hoa thường');
+}
 console.log('doctorCaptureRules: đạt');

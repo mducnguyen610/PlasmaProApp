@@ -741,11 +741,11 @@ export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName
 }
 
 /** fit: mặc định 'cover' như mọi màn; B08 dùng 'contain' để thấy đủ khung ảnh gốc, không cắt mép (P1-04b). */
-export function WoundPhoto({ image, style, fit = 'cover' }: { image: WoundImage; style?: StyleProp<ViewStyle>; fit?: 'cover' | 'contain' }) {
+export function WoundPhoto({ image, style, fit = 'cover', onLoad, onError }: { image: WoundImage; style?: StyleProp<ViewStyle>; fit?: 'cover' | 'contain'; onLoad?: () => void; onError?: () => void }) {
   const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: C.photoPlaceholder }, style]}>
-      <Image source={source} style={StyleSheet.absoluteFill} contentFit={fit} transition={150} />
+      <Image source={source} style={StyleSheet.absoluteFill} contentFit={fit} transition={150} onLoad={onLoad} onError={onError} />
     </View>
   );
 }
