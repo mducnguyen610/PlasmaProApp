@@ -58,6 +58,7 @@ export default function PatientList() {
   const hasActive = (id: string) => data.plans.some((p) => p.patientId === id && (p.status === 'active' || p.status === 'paused'));
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
+  const updated = (id: string) => activityLabel(activity.get(id) ?? { time: 0, hasTime: false }, today);
   const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
   const [quick, setQuick] = useState('all');
   const tasks = doctorTasks(data, me?.id);
@@ -100,7 +101,7 @@ export default function PatientList() {
         <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
         {archivedList.length ? heading : <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
-          {archivedList.map(p => <DoctorPatientCard key={p.id} patient={p} />)}
+          {archivedList.map(p => <DoctorPatientCard key={p.id} patient={p} activity={updated(p.id)} />)}
         </View>
       </Screen>
     );
@@ -136,9 +137,9 @@ export default function PatientList() {
         {grouped ? groups.map(({ label, items }, i) => <View key={label}>
           <ActivityHeading label={label} first={i === 0} count={totals?.get(label) ?? items.length} />
           <ActivityCard>
-            {items.map(p => <DoctorPatientCard key={p.id} patient={p} activity={activityLabel(activity.get(p.id) ?? { time: 0, hasTime: false }, today)} />)}
+            {items.map(p => <DoctorPatientCard key={p.id} patient={p} activity={updated(p.id)} />)}
           </ActivityCard>
-        </View>) : list.map((p) => <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id} />)}
+        </View>) : list.map((p) => <DoctorPatientCard key={p.id} patient={p} activity={updated(p.id)} readOnly={p.doctorId !== me?.id} />)}
       </View>
       {paged.pages > 1 && (
         <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
