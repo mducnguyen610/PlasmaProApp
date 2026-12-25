@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Header, Screen } from '@/components/ui';
 import { captureUI, radius, space, stage, T } from '@/theme';
-import { shotInstruction } from '@/lib/capture/protocol';
+import { shotInstruction, stampRule } from '@/lib/capture/protocol';
 import type { Edge } from '@/lib/capture/ghostFrame';
 import type { Lesson } from '@/lib/capture/lessons';
 import type { Framing } from '@/lib/capture/types';
@@ -73,15 +73,15 @@ export function CaptureTraining({ replay, mode, lessons: planned, close, done, o
       </View>
       <Text accessibilityRole="header" style={{...copy,fontSize:T.titleM,fontWeight:'700'}}>{titles[page]}</Text>
       {page===0 && <>
-        {mode!=='sections' && <>
-          <Placement split={false} index={0}/>
-          <Text style={copy}>Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Giữ nguyên vị trí các tem. Giữ rõ viền trắng, 4 góc và 9 ô màu.</Text>
-        </>}
-        {(!mode || mode==='sections') && <>
-          <Placement split index={1}/>
-          <Text style={copy}>Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh. Dán dọc theo vết thương, tránh che bờ.</Text>
-        </>}
-        <Text style={{color:stage.textSoft}}>Hình chỉ minh họa. Số tem và vị trí dán tùy theo phạm vi chụp.</Text>
+        <View style={{gap:space.s}}>
+          <Text testID="quy-tac-toan-vet" style={copy}><Text style={{...copy,fontWeight:'700'}}>Toàn vết. </Text>{stampRule.standard}</Text>
+          <Text testID="quy-tac-tung-phan" style={copy}><Text style={{...copy,fontWeight:'700'}}>Từng phần. </Text>{stampRule.sections}</Text>
+        </View>
+        <Text style={copy}>Khi chụp toàn vết, giữ nguyên vị trí tem khi đổi góc chụp.</Text>
+        <Placement split={false} index={0}/>
+        <Text style={copy}>Khi chụp từng phần, dán tem dọc theo vết thương, tránh che bờ.</Text>
+        <Placement split index={1}/>
+        <Text style={{color:stage.textSoft}}>Mỗi tem phải thấy rõ viền trắng, cả 4 góc của tem và 9 ô màu. Hình chỉ minh họa cách dán.</Text>
       </>}
       {page===1 && <>
         <Grip tilt={false}/>
@@ -94,7 +94,7 @@ export function CaptureTraining({ replay, mode, lessons: planned, close, done, o
         <Text accessibilityLiveRegion="polite" style={{...copy,fontWeight:'700'}}>{whole?'Ảnh '+(step+1)+'/5 · ':''}{hint.title}</Text>
         <Text style={copy}>{split ? (step===0?'Lấy trọn bờ trái và đủ tem.':step===4?'Giữ vùng chung và lấy trọn bờ phải.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
           step===0?'Chụp chính diện, lấy trọn bờ và đủ tem.':hint.detail + '. Xác nhận góc nếu máy yêu cầu.'}</Text>
-        <Text style={{color:stage.textSoft}}>{split?'Mỗi ảnh cần ít nhất 2 tem riêng biệt, dán dọc theo vết và không che bờ.':'Mỗi góc cần ít nhất 1 tem.'}</Text>
+        <Text style={{color:stage.textSoft}}>{split?stampRule.sections:stampRule.standard}</Text>
         <Grip compact split={split} tilt={whole && step>0}/>
         {split && <Text style={{color:stage.textSoft}}>Ví dụ đi từ trái sang phải. Chọn hướng theo vết thương khi chụp thật.</Text>}
       </>}
