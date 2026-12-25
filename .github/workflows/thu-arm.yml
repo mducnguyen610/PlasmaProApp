@@ -1,0 +1,15 @@
+name: Thu ARM
+on: { push: { branches: ['thu/v5-iphone'], paths: ['gia-lap/arm.py', '.github/workflows/thu-arm.yml'] } }
+permissions: { contents: write }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q -r scripts/v5/requirements.txt; mkdir kq; python gia-lap/arm.py 2>&1 | tee kq/arm.txt; lscpu | head -20 >> kq/arm.txt
+          cd kq && git init -q -b kq && git add -A && git -c user.name=thu -c user.email=thu@users.noreply.github.com commit -qm "arm"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "kq:refs/heads/ket-qua/v5-iphoneos"

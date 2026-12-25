@@ -1,6 +1,6 @@
 # Chỉ nằm trên nhánh thu/v5-iphone, không gộp vào master.
 name: Thu V5 iPhone
-on: { push: { branches: ['thu/v5-iphone'] } }
+on: { push: { branches: ['thu/v5-iphone'], paths: ['modules/**', 'gia-lap/thu-v5.ts', '.github/workflows/thu-v5-iphone.yml'] } }
 concurrency: { group: thu-v5-iphone, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
