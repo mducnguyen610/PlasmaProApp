@@ -76,8 +76,9 @@ try:
         dat(f'Ảnh {canh}: vuông 1500 và khớp kích thước ghi', a.size == (1500, 1500) == (c['width'], c['height']), (a.size, c['width'], c['height']))
         dat(f'Ảnh {canh}: đúng chiều, không cắt lệch', xoay[0] > .99 and the == 1, f'tương quan 0/90/180/270 = {[round(float(x), 3) for x in xoay]}, thẻ hướng {the}')
         e = (c.get('shutter') or {}).get('exposure')
-        dat(f'Ảnh {canh}: thông số phơi sáng', e and abs(e['timeS'] - 1/60) < 1e-3 and e['iso'] == 200 and abs(e['fNumber'] - 1.8) < .01 and abs(e['biasEv'] + .5) < .01 and e['whiteBalance'] == 'auto', e)
-        dat(f'Ảnh {canh}: EXIF riêng tư không vào hồ sơ và tệp ảnh', 'BIMAT' not in json.dumps(s) and b'BIMAT' not in open('/tmp/a.jpg', 'rb').read())
+        dung = dict(timeS=1/60, iso=200, fNumber=1.8, biasEv=-.5)
+        dat(f'Ảnh {canh}: thông số phơi sáng', e and e['whiteBalance'] == 'auto' and all(e[k] is not None and abs(e[k] - v) < 1e-3 for k, v in dung.items()), e)
+        dat(f'Ảnh {canh}: EXIF riêng tư không vào hồ sơ và tệp ảnh', 'BIMAT' not in json.dumps(s) and b'BIMAT' not in open('/tmp/a.jpg', 'rb').read() and not a.getexif().get_ifd(0x8825))
         f = c.get('framing') or {}
         print('   chế độ', c['mode'], c['gate']['profile'], 'tem', f.get('stamps'), 'màu', (f.get('color') or {}).get('status'), (f.get('color') or {}).get('reason'), 'vết', (c.get('wound') or {}).get('detector'))
         return f
