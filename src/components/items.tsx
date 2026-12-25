@@ -132,7 +132,7 @@ export function ImageTile({ image, width = 150, showOwner, hideSource }: { image
       accessibilityRole="button"
       accessibilityLabel={`Ảnh ${imageCode(image.id)}, ${areaText ?? 'chưa đo diện tích'}${image.retakeRequested ? ', cần chụp lại' : ''}`}
       style={{ width }}>
-      <WoundPhoto image={image} style={{ width, height: width * 0.75, borderRadius: radius.m }} />
+      <WoundPhoto image={image} fit="contain" style={{ width, height: width * 4 / 3, borderRadius: radius.m }} />
       <View style={{ position: 'absolute', top: 6, left: 6 }}>
         <Chip label={areaText ?? 'Chưa đo'} tone={st.tone} />
       </View>
