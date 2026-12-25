@@ -1,6 +1,7 @@
 # Dựng APK Android (bản release, cài trực tiếp) trên GitHub Actions, không cần EAS hay tài khoản Expo.
 # - Mỗi lần dựng cho ra hai APK cài song song được: bản đầy đủ (day-du) và bản thu thập ảnh (thu-thap). Xem docs/huong-dan/hai-ban-ung-dung.md.
-# - Tự chạy khi mở hoặc cập nhật pull request, khi push vào master hoặc nhánh apk/* (dựng thử một nhánh bất kỳ); chạy tay ở tab Actions (chọn nhánh, hoặc nhập ref).
+# - Chỉ dựng khi được yêu cầu: chạy tay ở tab Actions (chọn nhánh, hoặc nhập ref), đẩy nhánh apk/* hoặc đẩy tag phát hành.
+#   Mở, cập nhật hay gộp pull request không tự dựng APK.
 # - Tải APK: trang lần chạy, mục Artifacts (cần đăng nhập GitHub). Tag v*, datn-v* gắn APK bản đầy đủ vào GitHub Release; tag thu-thap-v* gắn APK bản thu thập.
 # - Khóa ký: nếu kho có đủ 4 secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #   thì APK được ký lại bằng khóa riêng đó; nếu chưa có thì APK ký bằng khóa thử nghiệm cố định của mẫu Expo (debug.keystore),
@@ -8,9 +9,8 @@
 name: Android APK
 
 on:
-  pull_request:
   push:
-    branches: [master, 'apk/**']
+    branches: ['apk/**']
     tags: ['v*', 'datn-v*', 'thu-thap-v*']
   workflow_dispatch:
     inputs:
@@ -25,7 +25,7 @@ on:
         default: ca-hai
 
 concurrency:
-  group: android-apk-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  group: android-apk-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+          ref: ${{ inputs.ref || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -89,8 +89,7 @@ jobs:
         id: name
         run: |
           SHA=$(git rev-parse --short HEAD)
-          LABEL=${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || '' }}
-          [ -z "$LABEL" ] && LABEL=$(git rev-parse --abbrev-ref HEAD | tr '/' '-')
+          LABEL=$(git rev-parse --abbrev-ref HEAD | tr '/' '-')
           [ "$LABEL" = "HEAD" ] && LABEL=ref
           SIGN=$([ "$HAS_KEY" = "true" ] && echo ky-rieng || echo ky-thu-nghiem)
           BAN=$([ "$EXPO_PUBLIC_APP_VARIANT" = "thu-thap" ] && echo ThuThap || echo DayDu)
