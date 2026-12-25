@@ -11,12 +11,13 @@ export function discardShot(photo: Shot) {
 }
 
 // Chỉ nhận ảnh tạm vừa chụp. Bản đồ chiều sâu giữ hệ tọa độ cảm biến.
-export async function squarePhoto(photo: Shot): Promise<Shot> {
+// tagged: điểm ảnh chưa xoay, chỉ có thẻ hướng. Ảnh vuông vẫn phải ghi lại để mọi bộ đọc thấy cùng một chiều.
+export async function squarePhoto(photo: Shot, tagged = false): Promise<Shot> {
   const { width, height, ar } = photo;
   let output: string | undefined;
   try {
     const crop = squareCrop(width, height);
-    if (width === height) return photo;
+    if (width === height && !tagged) return photo;
     const context = ImageManipulator.manipulate(photo.uri);
     try {
       context.crop(crop);
