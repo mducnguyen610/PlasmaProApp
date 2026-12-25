@@ -22,8 +22,12 @@ export async function lockOwnedPatient(tx: Queryable, user: User, patientId: str
   const { rows: [patient] } = await tx.query('SELECT * FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
   if (!patient) throw notFound();
   if (user.role !== 'doctor' || patient.doctor_id !== user.id) throw new ForbiddenException('Chỉ bác sĩ phụ trách được thực hiện.');
-  if (patient.archived_at && !allowArchived) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
+  if (!allowArchived) assertNotArchived(patient);
   return patient;
+}
+
+export function assertNotArchived(patient: { archived_at: Date | null }) {
+  if (patient.archived_at) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
 }
 
 export async function woundOf(tx: Queryable, woundId: string): Promise<{ id: string; patient_id: string; status: string }> {
