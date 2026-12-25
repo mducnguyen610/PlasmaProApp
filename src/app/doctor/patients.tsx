@@ -61,20 +61,22 @@ export default function PatientList() {
   const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
   const [quick, setQuick] = useState('all');
   const tasks = doctorTasks(data, me?.id);
-  const pending = new Map<string, Set<string>>();
-  const addReason = (id: string, reason: string) => {
-    const reasons = pending.get(id) ?? new Set<string>();
+  // Giữ từng lý do theo vết để thẻ không gán việc của vết khác cho ảnh chính.
+  const pending = new Map<string, Map<string, Set<string>>>();
+  const addReason = (id: string, woundId: string, reason: string) => {
+    const byWound = pending.get(id) ?? new Map<string, Set<string>>();
+    const reasons = byWound.get(woundId) ?? new Set<string>();
     reasons.add(reason);
-    pending.set(id, reasons);
+    byWound.set(woundId, reasons);
+    pending.set(id, byWound);
   };
-  for (const im of tasks.retakes) addReason(im.patientId, 'Cần chụp lại');
-  for (const im of tasks.unlabeled) addReason(im.patientId, 'Ảnh chưa đủ nhãn');
+  for (const im of tasks.retakes) addReason(im.patientId, im.woundId, 'Cần chụp lại');
+  for (const im of tasks.unlabeled) addReason(im.patientId, im.woundId, 'Ảnh chưa đủ nhãn');
   for (const { title, href: { params } } of doctorInProgress(data, me?.id, today)) {
     const wid = params.woundId || params.vet;
     const id = wid ? data.wounds.find(w => w.id === wid)?.patientId : params.bn;
-    if (id) addReason(id, title);
+    if (id) addReason(id, wid || '', title);
   }
-  const reasonOf = (id: string) => quick === 'unfinished' ? [...(pending.get(id) ?? [])].join(' · ') : undefined;
   const filtered = mine
     .filter(p => quick === 'all' || (quick === 'report' ? tasks.reports.some(x => x.patientId === p.id)
       : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w,data.plans) === 'revisit')))
@@ -105,7 +107,7 @@ export default function PatientList() {
     : 'Chưa có hồ sơ bệnh nhân.';
   const patientCard = (p: Patient) => (
     <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id}
-      activity={activity.get(p.id)} reason={showArchived ? undefined : reasonOf(p.id)}
+      activity={activity.get(p.id)} pending={!showArchived && quick === 'unfinished' ? pending.get(p.id) : undefined}
       lastVisit={showArchived || !grouped ? lastOf(p) : undefined} />
   );
   if (showArchived) {
