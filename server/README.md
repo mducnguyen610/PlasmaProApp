@@ -1,6 +1,6 @@
 # Máy chủ Plasma Pro
 
-Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền ba vai trò. Ứng dụng chưa kết nối tới đây.
+Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền, hồ sơ, vết thương, ảnh và phiếu đánh giá. Ứng dụng chưa kết nối tới đây.
 Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/types.ts`](../src/lib/types.ts). Khi tài liệu thiết kế khác mã ứng dụng thì theo mã.
 
 ## Chạy
@@ -37,6 +37,16 @@ Tài khoản mô phỏng, mật khẩu `Demo@123`: `bacsi1`, `bacsi2`, `quantri`
 | `GET /patients` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình. Quản trị: chỉ mã hồ sơ |
 | `GET /patients/:id` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình |
 | `POST /patients/:id/activation` | Bác sĩ phụ trách |
+| `POST /patients`, `PATCH /patients/:id` | Bác sĩ tạo; bác sĩ phụ trách sửa |
+| `POST /patients/:id/archive`, `/restore` | Bác sĩ phụ trách |
+| `POST /patients/:id/wounds`, `PATCH /wounds/:id` | Bác sĩ phụ trách |
+| `POST /wounds/:id/capture-sets` (5 ảnh) | Bác sĩ phụ trách |
+| `POST /wounds/:id/photos` | Bệnh nhân, cho vết của mình |
+| `GET /wounds/:id/images`, `/images/:id/file` | Bác sĩ; bệnh nhân chỉ ảnh đã duyệt |
+| `PATCH /images/:id/share` | Bác sĩ phụ trách |
+| `GET /wounds/:id/evaluations` | Bác sĩ; bệnh nhân chỉ phiếu đã công bố |
+| `POST /wounds/:id/evaluations`, `PATCH /evaluations/:id` | Bác sĩ phụ trách |
+| `GET /evaluations/:id/revisions` | Bác sĩ |
 | `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
 
 Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
@@ -78,6 +88,13 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 - Kết quả AI, nhãn, số đo, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
 - Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
 
+## Gửi lại và sửa đồng thời
+
+- Khi tạo, ứng dụng gửi kèm `id` (UUID) tự sinh. Mất mạng rồi gửi lại cùng `id` thì nhận bản đã lưu, không tạo thêm.
+- Khi sửa hồ sơ, vết thương gửi `version`; sửa phiếu gửi `revision`. Người sửa sau với số cũ nhận mã 409.
+- Ảnh lưu thành tệp trong `STORAGE_DIR` (Docker: volume `photos`). Sao lưu phải gồm cả tệp và cơ sở dữ liệu.
+- Server giữ nguyên tệp ảnh nhận được, kể cả thông tin EXIF như vị trí chụp nếu điện thoại có ghi.
+
 ## API ghi dữ liệu phải tự kiểm
 
 - Bộ ảnh mới đủ 5 ảnh. Ứng dụng đang yêu cầu đủ 5, nhưng bộ ảnh cũ có thể ít hơn nên cơ sở dữ liệu chỉ chặn quá 5.
@@ -89,7 +106,7 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 - Phác đồ, thiết bị, phiên điều trị, báo cáo triệu chứng: làm sau khi chốt giao thức với nhóm firmware.
 - Mẫu đánh giá của khoa. Phiếu nháp và bộ ảnh đang chụp dở vẫn nằm trên máy.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
-- API thêm, sửa hồ sơ, vết thương, ảnh và phiếu.
+- API cho nhãn, vùng mô, số đo, kết quả AI, nguyên nhân vết, kết thúc theo dõi vết, thay bộ ảnh chụp lại, loại ảnh.
 
 ## Đổi bảng
 

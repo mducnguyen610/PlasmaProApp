@@ -1,0 +1,36 @@
+import { plainToInstance, Type } from 'class-transformer';
+import { BadRequestException } from '@nestjs/common';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsISO8601, IsNotEmpty, IsObject, IsOptional, IsUUID, Max, Min, ValidateNested, validateSync } from 'class-validator';
+
+export class ImageMeta {
+  @IsOptional() @IsUUID() id?: string;
+  @IsInt() @Min(1) @Max(20000) width!: number;
+  @IsInt() @Min(1) @Max(20000) height!: number;
+  @IsOptional() @IsISO8601() capturedAt?: string;
+  /** CaptureMetadata trong src/lib/capture/types.ts. */
+  @IsOptional() @IsObject() capture?: object;
+}
+export class CaptureSetMeta {
+  @IsUUID() @IsNotEmpty() id!: string;
+  @IsOptional() @IsUUID() visitId?: string;
+  @IsISO8601() capturedAt!: string;
+  /** Thứ tự ảnh đại diện trong 5 tệp, từ 1. */
+  @IsInt() @Min(1) @Max(5) representative!: number;
+  /** Bộ mới phải đủ 5 ảnh (SET_MIN trong src/lib/captureSet.ts). */
+  @IsArray() @ArrayMinSize(5) @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => ImageMeta) images!: ImageMeta[];
+}
+
+/** Trường meta trong multipart là chuỗi JSON, nên tự đọc và kiểm. */
+export function parseMeta<T extends object>(type: new () => T, text: unknown): T {
+  let value: unknown;
+  try {
+    value = JSON.parse(String(text));
+  } catch {
+    throw new BadRequestException('Trường meta phải là JSON.');
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new BadRequestException('Trường meta phải là đối tượng JSON.');
+  const dto = plainToInstance(type, value);
+  const errors = validateSync(dto, { whitelist: true, forbidNonWhitelisted: true });
+  if (errors.length) throw new BadRequestException(`Trường meta không hợp lệ: ${errors.map((e) => e.property).join(', ')}.`);
+  return dto;
+}
