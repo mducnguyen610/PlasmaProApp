@@ -38,6 +38,21 @@ async function brand(browser, base, collecting) {
   await p.close();
 }
 
+// Cả hai mốc phải đọc được trên thẻ, kể cả khi cùng ngày hoặc đổi cách sắp xếp.
+async function cardDates(row, created, updated) {
+  const a = row.getByTestId('ngay-tao-ho-so'), b = row.getByTestId('cap-nhat-ho-so');
+  await a.waitFor();
+  await b.waitFor();
+  assert.equal(await text(a), 'Tạo ' + created);
+  assert.equal(await text(b), 'Cập nhật ' + updated);
+  const label = await row.getAttribute('aria-label');
+  assert.ok(label.includes('Ngày tạo hồ sơ ' + created));
+  assert.ok(label.includes('Cập nhật gần nhất ' + updated));
+  const left = await a.boundingBox(), right = await b.boundingBox();
+  assert.ok(left.x + left.width <= right.x + 1 || left.y + left.height <= right.y + 1);
+  return left.y === right.y;
+}
+
 async function doctor(browser, base) {
   const { page:p, go, ctx } = await open(browser, base, 'doctor', narrow);
   await go('/doctor/patients');
@@ -49,13 +64,14 @@ async function doctor(browser, base) {
     assert.match(await text(id(p, 'nhom-thoi-gian')), /^Hôm nay/);
     const rows = p.getByTestId(/^the-bn-/).filter({visible:true});
     assert.doesNotMatch(await text(rows.first()), /Hôm nay/);
-    assert.match(await rows.first().getAttribute('aria-label'), /22\/12\/2026/);
+    assert.ok(await cardDates(rows.first(), '22/12/2026', '22/12/2026'), 'Hai ngày mẫu phải vừa một hàng');
+    await cardDates(id(p, 'the-bn-p-1'), '21/11/2026', '09:00 06/12/2026');
     assert.equal(await font(title), 18);
     assert.equal(await font(id(p,'khung-tieu-de').getByText('Bệnh nhân',{exact:true})), 24);
     assert.equal(await font(id(p,'dieu-huong').getByText('Bệnh nhân',{exact:true})), 15);
     const delta = (await rows.nth(1).boundingBox()).y - (await rows.first().boundingBox()).y;
     console.log('Bệnh nhân', width, 'khoảng cách hai hàng', delta);
-    assert.ok(delta < (width === 320 ? 151 : 101), 'Hai hàng mẫu vẫn lặp ngày và tốn chỗ');
+    assert.ok(delta <= (width === 320 ? 130 : 110), 'Thẻ mẫu chỉ cần thêm một dòng cho hai ngày');
     await shot(p, 'benh-nhan-' + width);
   }
   const target = await p.evaluate(k => {
@@ -70,7 +86,33 @@ async function doctor(browser, base) {
   await go('/doctor/patients');
   await p.getByText('Còn việc', {exact:true}).first().click();
   await id(p, 'the-bn-' + target).getByText(/Cần chụp lại/).waitFor();
+  await cardDates(id(p, 'the-bn-' + target), '22/12/2026', '22/12/2026');
   await shot(p, 'con-viec');
+
+  // Cập nhật lúc 01:09 ngày 22 tại Việt Nam, khác ngày khám. Kho lưu trữ có hồ sơ chưa có vết.
+  await p.evaluate(k => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.wounds.find(w => w.id === 'w-1').updatedAt = '2026-12-21T18:09:00Z';
+    const doctorId = d.accounts.find(a => a.username === 'bacsi').id;
+    d.patients.push({id:'arch', code:'BN-ARCH', doctorId, createdAt:'2026-12-19T17:05:00Z',
+      archivedAt:'2026-12-21', researchConsent:false});
+    localStorage.setItem(k, JSON.stringify(d));
+  }, KEY);
+  const current = id(p, 'the-bn-p-1');
+  await go('/doctor');
+  await cardDates(current, '21/11/2026', '01:09 22/12/2026');
+  await go('/doctor/patients');
+  await cardDates(current, '21/11/2026', '01:09 22/12/2026');
+  await id(p, 'nut-loc').click();
+  await id(p, 'loc-sort').click();
+  await p.getByText('Mới ghi nhận nhất', {exact:true}).click();
+  await button(p, 'Áp dụng').click();
+  await current.getByTestId('kham-gan-nhat').waitFor();
+  await cardDates(current, '21/11/2026', '01:09 22/12/2026');
+  assert.doesNotMatch(await text(current.getByTestId('kham-gan-nhat')), /22\/12\/2026/);
+  await id(p, 'menu-ho-so-bn').click();
+  await id(p, 'loi-vao-luu-tru').click();
+  await cardDates(id(p, 'the-bn-arch'), '00:05 20/12/2026', '00:05 20/12/2026');
   await p.setViewportSize(narrow);
   await go('/wound-cause/w-1');
   await p.getByText(/Phiếu đánh giá cũ vẫn ghi nguyên nhân/).first().waitFor();
@@ -188,6 +230,7 @@ async function collector(browser, base) {
     localStorage.setItem(k,JSON.stringify(d));
   }, KEY);
   await p.goto(base + '/doctor/patients');
+  await cardDates(id(p,'the-bn-p-t'), '20/12/2026', '20/12/2026');
   await p.getByText('Còn việc',{exact:true}).click();
   await p.getByText(/Không có hồ sơ phù hợp/).waitFor();
   assert.equal(await p.getByText(/quét mã vạch bệnh viện/).count(),0);
