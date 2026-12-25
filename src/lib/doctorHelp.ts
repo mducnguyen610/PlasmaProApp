@@ -308,6 +308,8 @@ export const lessons = {
       'Lần đầu dùng mỗi chế độ, hoàn thành các bài mô phỏng của chế độ đó. Có thể học trước trong mục hướng dẫn này. Dùng dấu hỏi để ôn lại. Máy tạm dừng tự chụp trong lúc học.',
       'Nút chụp luôn ở giữa. Chọn “Tạm dừng” để chụp tay, “Tự chụp” để tiếp tục. Chụp tay cũng tạm dừng tự động.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
+      `Toàn vết. ${stampRule.standard}`,
+      `Từng phần. ${stampRule.sections}`,
       'Với vết mới, điền nguyên nhân và ngày xuất hiện ở đầu phiếu sau khi chụp. Chọn “Tính lùi” để kiểm tra ngày theo số ngày, tuần hoặc tháng đã qua.',
       'Ứng dụng tự tìm tem trên cả 5 ảnh. Giữ tem trong khung ở mọi góc chụp.',
       'Chụp chính diện trước. Tiếp theo dịch máy sang trái, sang phải, lên trên và xuống dưới so với vị trí ban đầu. Hướng ống kính vào tâm. Nếu thấy “Xác nhận góc chụp” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',

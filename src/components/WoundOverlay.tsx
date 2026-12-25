@@ -5,13 +5,13 @@ import { Text } from '@/components/Text';
 import { coverMap, type WoundDetection } from '@/lib/capture/woundDetect';
 import { C, stage, T } from '@/theme';
 
-/** Bề rộng ước lượng của nhãn "Viền gợi ý", chỉ để chọn chỗ đặt không che tem. */
+/** Bề rộng ước lượng của nhãn "Viền gợi ý", chỉ để chọn chỗ đặt không che tem hoặc mũi tên. */
 const HINT = { w: 84, h: 24 };
 
 /**
  * Viền khoanh vết thương, bám theo vị trí dò được trên khung camera (hiển thị kiểu cover).
  * suggestion: viền tạm trong buồng chụp của bác sĩ. Nét đứt vàng kèm nhãn "Viền gợi ý", không dùng màu của trạng thái sẵn sàng chụp.
- * avoid: các tem đã thấy (tọa độ 0..1 của khung) để nhãn không che tem.
+ * avoid: vùng của tem và mũi tên (tọa độ 0..1 của khung) để nhãn không che.
  */
 export function WoundOverlay({ detection, viewWidth, viewHeight, color, label, suggestion, avoid = [] }: {
   detection: WoundDetection | null; viewWidth: number; viewHeight: number; color: string; label?: string;
@@ -34,7 +34,7 @@ export function WoundOverlay({ detection, viewWidth, viewHeight, color, label, s
     const xs = outline.map((v) => v.x), ys = outline.map((v) => v.y);
     const mid = (Math.min(...xs) + Math.max(...xs)) / 2 - HINT.w / 2;
     const clamp = (v: number, max: number) => Math.max(8, Math.min(max - 8, v));
-    const places = [[mid, Math.min(...ys) - HINT.h - 6], [mid, Math.max(...ys) + 6], [8, 8], [8, viewHeight - HINT.h - 8]]
+    const places = [[mid, Math.min(...ys) - HINT.h - 6], [mid, Math.max(...ys) + 6], [8, 8], [viewWidth, 8], [8, viewHeight - HINT.h - 8]]
       .map(([x, y]) => [clamp(x, viewWidth - HINT.w), clamp(y, viewHeight - HINT.h)]);
     const free = places.find(([x, y]) => !avoid.some((q) => {
       const qx = q.map((p) => p[0] * viewWidth), qy = q.map((p) => p[1] * viewHeight);
