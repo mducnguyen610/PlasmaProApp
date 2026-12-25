@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 
 import { AreaProgress } from '@/components/AreaProgress';
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } from '@/components/history';
 import { BottomActionBar, Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
@@ -184,7 +185,7 @@ export default function WoundHistory() {
                 Tiến triển diện tích
               </SectionTitle>
               {/* Cùng biểu đồ đường và tham số với giai đoạn 1 (P2-02d, QĐ-P2-5): vạch ngày bắt đầu từng đợt chỉ ở phía bác sĩ. */}
-              <AreaProgress code={isDoctor ? woundShortName(w) : w.code} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={isDoctor} markers={isDoctor ? courseMarkers : []} accountName={(id) => account(id)?.name}  />
+              <AreaProgress code={isDoctor ? doctorWoundName(w, data) : w.code} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={isDoctor} markers={isDoctor ? courseMarkers : []} accountName={(id) => account(id)?.name}  />
             </Card>
           ) : (
             <MeasurementList doctor={isDoctor} today={today}

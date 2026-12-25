@@ -1,3 +1,5 @@
+import { withAreaStatus } from '@/lib/areaLabel';
+import { methodOfArea } from '@/lib/visits';
 import { confirm, notify, success } from '@/lib/dialog';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -126,7 +128,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const regions = im.tissue?.regions ?? [];
   const partial = im.frameFit && im.frameFit !== 'within';
   const area = partial ? (im.frameFit === 'beyond' ? im.independentArea?.areaCm2 : null) : im.stampReview?.accepted && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2 ? im.stampReview.areaCm2 : im.areaCm2;
-  const areaText = area != null ? formatAreaDisplay(area) : partial ? 'Không đo' : 'Chưa nhập';
+  const areaText = area != null ? withAreaStatus(formatAreaDisplay(area), methodOfArea(im)) : partial ? 'Không đo' : 'Chưa nhập';
   const traitCount = TRAITS.filter(t => draft.traits?.[t.key]?.level).length;
   const outlineSource = draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited'
     ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền gợi ý' : 'Bác sĩ khoanh';
