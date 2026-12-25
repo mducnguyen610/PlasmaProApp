@@ -60,7 +60,7 @@ const PATIENT: Question[] = [
   { id: 'mobility', label: 'Đi lại', kind: 'single', options: [o('walking', 'Tự đi'), o('wheelchair', 'Xe lăn'), o('bedbound', 'Nằm giường')] },
   { id: 'smoking', label: 'Hút thuốc', kind: 'single', unsure: true, options: [o('never', 'Không'), o('former', 'Đã bỏ'), o('current', 'Đang hút')] },
   { id: 'fitzpatrick', label: 'Màu da (Fitzpatrick)', kind: 'single', unsure: true, options: ['I', 'II', 'III', 'IV', 'V', 'VI'].map((v, i) => o(String(i + 1), v)) },
-  { id: 'implant', label: 'Thiết bị điện cấy trong người', kind: 'single', unsure: true, options: YES_NO },
+  { id: 'implant', label: 'Máy tạo nhịp hoặc máy điện cấy', kind: 'single', unsure: true, options: YES_NO },
 ];
 
 const RECURRENT: Question = { id: 'recurrent', label: 'Vết tái phát?', kind: 'single', unsure: true, options: YES_NO };
@@ -196,7 +196,7 @@ export const missingCount = (list: readonly Question[], a: Answers | undefined) 
 export function planCautions(checks: Answers, factors: Answers | undefined): string[] {
   const q = PLAN.find((x) => x.id === 'caution')!;
   const picked = Array.isArray(checks.caution) ? checks.caution.filter((c) => c !== 'none') : [];
-  return [...picked.map((c) => answerText(q, c)), ...(factors?.implant === 'yes' ? ['Có thiết bị điện cấy'] : [])];
+  return [...picked.map((c) => answerText(q, c)), ...(factors?.implant === 'yes' ? ['Có máy tạo nhịp hoặc máy điện cấy'] : [])];
 }
 
 export function applyClinicalForm(d: AppData, input: FormTarget & { answers: Answers }, ctx: { actor: Account | null | undefined; id: string; now: string; today: string }): AppData {

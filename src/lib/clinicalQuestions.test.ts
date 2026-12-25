@@ -53,7 +53,7 @@ assert.deepEqual(problemsOf(outcomeQuestions(), { events: ['death'] }, TODAY), {
 assert.deepEqual(cleanAnswers(outcomeQuestions(), { events: ['none'], death_date: '2026-12-01' }), { events: ['none'] }, 'câu đã ẩn không lưu');
 assert.equal(answerText(como, ['diabetes', 'pad']), 'Đái tháo đường, bệnh mạch chi');
 assert.equal(answerText(abi, 0.85), '0,85');
-assert.deepEqual(planCautions({ caution: ['none'] }, { implant: 'yes' }), ['Có thiết bị điện cấy']);
+assert.deepEqual(planCautions({ caution: ['none'] }, { implant: 'yes' }), ['Có máy tạo nhịp hoặc máy điện cấy']);
 assert.deepEqual(planCautions({ caution: ['none'] }, undefined), []);
 
 // 5. Lưu: quyền, vết đúng hồ sơ, giữ bản cũ.

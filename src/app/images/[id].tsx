@@ -38,6 +38,7 @@ import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { MarksOverlay } from '@/components/capture/PhotoMarker';
 import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/photoMarks';
 import { photoMeasureText } from '@/lib/captureSteps';
+import { stampArea } from '@/lib/stampArea';
 
 type Mode = 'area' | 'full';
 
@@ -209,7 +210,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // UX-17: hàng đợi ảnh chưa đo của bác sĩ, cùng bộ lọc và thứ tự với B12 (mới chụp trước). Chỉ để mở ảnh kế tiếp.
   const myPatients = new Set(data.patients.filter((x) => x.doctorId === me?.id && !x.archivedAt).map((x) => x.id));
   const queue = data.images
-    .filter((x) => myPatients.has(x.patientId) && x.status === 'unlabeled' && x.id !== im.id && !markSourceProblem(data, x.id))
+    .filter((x) => myPatients.has(x.patientId) && x.status === 'unlabeled' && stampArea(x) === null && x.id !== im.id && !markSourceProblem(data, x.id))
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate));
   const next = queue[0];
   const nextP = patient(next?.patientId);

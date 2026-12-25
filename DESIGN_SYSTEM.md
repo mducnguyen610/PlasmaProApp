@@ -59,7 +59,9 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yê
 
 Ghi góc chụp hoặc phần cần chụp trong nhãn trợ năng của dải ảnh và trên tiêu đề. Dải ảnh không in “3/5”. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
 
-Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: nền xám nhạt, mỗi câu một thẻ trắng, lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái nháp, lưu nháp, xem ảnh và hướng dẫn nằm trong menu ba chấm.
+Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: nền trắng, mỗi câu một thẻ trắng đổ bóng nhẹ `groupCard` không viền, lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái nháp, lưu nháp, xem ảnh và hướng dẫn nằm trong menu ba chấm.
+
+Câu hỏi ngoài phiếu (`src/lib/clinicalQuestions.ts`) dùng `QuestionList`, cùng kiểu thẻ: một lần mỗi bệnh nhân, một lần mỗi vết theo nguyên nhân, bước “Trước khi kê” của phác đồ, sau phiên, kết cục. Không hỏi lại điều máy đã báo hoặc hồ sơ đã có. Câu một lần còn thiếu thì nhắc bằng `FormPrompt`, đủ rồi chỉ còn trong menu ba chấm.
 
 Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Loại mô thấy được”, cho chọn nhiều loại. Tỷ lệ chỉ lấy từ vùng đã vẽ, không ghi 0% cho loại chưa vẽ. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
@@ -459,6 +461,8 @@ Quy tắc của buồng chụp bác sĩ:
 - Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm trong khung camera, thay chỗ câu hướng dẫn, nêu số ảnh và lý do, không ra lệnh di chuyển.
 - Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết. Viền gợi ý chỉ hiện trên ảnh đã chụp để bác sĩ xác nhận.
 - Diện tích đo theo tem luôn đi kèm “Ước tính theo tem · Chưa kiểm chứng” (`src/lib/areaLabel.ts`), kể cả sau khi bác sĩ xác nhận bờ.
+- Ô ảnh, chip và biểu đồ dùng dạng ngắn “· Ước tính”; chi tiết số đo giữ nhãn đầy đủ. Bệnh nhân chỉ thấy “Số ước tính”, không thấy tên phương pháp và người nhập.
+- Màn đọc số đo lấy qua `src/lib/stampArea.ts`, không đọc thẳng `areaCm2`. Ảnh góc bổ sung ghi tên góc, không ghi “Chưa đo”.
 - Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
 - Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.
 

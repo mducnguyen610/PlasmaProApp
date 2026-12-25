@@ -14,11 +14,12 @@ import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { latestForm, outcomeQuestions, patientQuestions, problemsOf, sessionContext, sessionQuestions, woundQuestions, type Answers, type FormKind } from '@/lib/clinicalQuestions';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
+import { patientTitle } from '@/lib/patientIdentity';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C } from '@/theme';
+import { C, T } from '@/theme';
 
-const TITLE: Record<FormKind, string> = { patient: 'Yếu tố ảnh hưởng liền vết', wound: 'Phân loại vết', outcome: 'Kết cục của vết', session: 'Sau phiên plasma' };
+const TITLE: Record<FormKind, string> = { patient: 'Yếu tố liền vết', wound: 'Phân loại vết', outcome: 'Kết cục của vết', session: 'Sau phiên plasma' };
 const SAVED: Record<FormKind, string> = { patient: 'Đã lưu yếu tố của bệnh nhân', wound: 'Đã lưu phân loại vết', outcome: 'Đã lưu kết cục', session: 'Đã lưu ghi nhận sau phiên' };
 
 export default function ClinicalFormScreen() {
@@ -55,12 +56,12 @@ export default function ClinicalFormScreen() {
     catch (e) { lock.current = false; notify('Chưa lưu được', e instanceof Error ? e.message : undefined, save); }
     finally { setBusy(false); }
   };
-  return <Screen tinted scrollRef={scroll} header={<Header back title={TITLE[kind]} identity={{ patient: p, location: w ? doctorWoundName(w, data) : undefined }} />}
+  return <Screen scrollRef={scroll} header={<Header back title={TITLE[kind]} rightInline
+    context={<Text style={{ textAlign: 'center', color: C.textSoft, fontSize: T.caption }}>{[session ? fmtDateTime(session.start) : null, w ? doctorWoundName(w, data) : null, patientTitle(p)].filter(Boolean).join(' · ')}</Text>} />}
     footer={<View style={{ gap: 8 }}>
       {left ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{`Còn ${left} câu cần trả lời.`}</Text> : null}
       <Button label="Lưu" icon="save-outline" loading={busy} onPress={() => void save()} />
     </View>}>
-    {session ? <Muted>{`Phiên ${fmtDateTime(session.start)}`}</Muted> : null}
     <QuestionList questions={questions} answers={answers} onChange={setAnswers} problems={problems} />
     {kind === 'wound' && !w!.cause ? <View><Muted>Chưa ghi nguyên nhân nên chưa có câu theo loại vết.</Muted>
       <TextLink label="Ghi nguyên nhân" onPress={() => router.push({ pathname: '/wound-cause/[id]', params: { id: w!.id } })} /></View> : null}
