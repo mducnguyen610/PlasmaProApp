@@ -59,9 +59,13 @@ try:
         cu = [s['key'] for s in nhap()]
         cam(canh)
         if nut('Tạm dừng tự chụp').exists: nut('Tạm dừng tự chụp').click()
-        cho(lambda: tid('nut-chup-bo').info.get('enabled'), 40)
-        chup_man(f'truoc-{canh}'); tid('nut-chup-bo').click()
-        ok = cho(lambda: (lambda s: s if len(s) >= so and [x['key'] for x in s] != cu else None)(nhap()), 90)
+        # Máy giả lập chậm nên cổng điều kiện lúc mở lúc khóa: chỉ bấm khi nút mở, rồi chờ ảnh vào bộ.
+        moi = lambda: (lambda s: s if len(s) >= so and [x['key'] for x in s] != cu else None)(nhap())
+        chup_man(f'truoc-{canh}'); ok = None; het = time.time() + 150; lan = 0
+        while not ok and time.time() < het:
+            if d(resourceIdMatches='(.*:id/)?nut-chup-bo', enabled=True).click_exists(timeout=8): lan += 1
+            ok = cho(moi, 12)
+        print('   số lần bấm', lan, '' if ok else re.findall(r'(?:text|content-desc)="([^"]{4,})"', d.dump_hierarchy()))
         time.sleep(3); chup_man(f'sau-{canh}'); return ok
     def kiem(canh, i):
         s = nhap()[i]; c = s['capture']; uri = s['uri'].replace('file://', '')
