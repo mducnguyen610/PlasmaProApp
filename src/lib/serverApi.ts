@@ -89,6 +89,23 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     }
   }
 
+  async function file(path: string): Promise<string | null> {
+    const current = session;
+    if (!current) return null;
+    const get = () => fetchImpl(`${current.url}/api/v1${path}`, { headers: { authorization: `Bearer ${current.accessToken}` } });
+    let response = await get();
+    if (response.status === 401 && session === current) { await refresh(); response = await get(); }
+    if (response.status === 404) return null;
+    if (!response.ok) throw new ServerError(`Máy chủ báo lỗi ${response.status}.`, response.status);
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Không đọc được ảnh tải về.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
   return {
     current: () => (session ? { url: session.url, user: session.user } : null),
     async login(address: string, username: string, password: string): Promise<ServerUser> {
@@ -106,22 +123,9 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       if (session === leaving) session = null;
     },
     /** Tệp ảnh dạng data URL để hiện trên màn (thẻ ảnh không gửi kèm được token). null khi máy chủ không có tệp. */
-    async image(id: string): Promise<string | null> {
-      const current = session;
-      if (!current) return null;
-      const get = () => fetchImpl(`${current.url}/api/v1/images/${id}/file`, { headers: { authorization: `Bearer ${current.accessToken}` } });
-      let response = await get();
-      if (response.status === 401 && session === current) { await refresh(); response = await get(); }
-      if (response.status === 404) return null;
-      if (!response.ok) throw new ServerError(`Máy chủ báo lỗi ${response.status}.`, response.status);
-      const blob = await response.blob();
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('Không đọc được ảnh tải về.'));
-        reader.readAsDataURL(blob);
-      });
-    },
+    image: (id: string) => file(`/images/${id}/file`),
+    /** Tệp ở một đường dẫn bất kỳ của máy chủ, dạng data URL. */
+    file,
     /** Gọi một đường dẫn bất kỳ của máy chủ bằng phiên hiện tại. */
     request,
     patients: (): Promise<ServerPatient[]> => request('/patients'),

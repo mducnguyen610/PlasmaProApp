@@ -122,7 +122,7 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 - Bộ ảnh có đúng một ảnh đại diện thuộc chính bộ đó, và tối đa 5 ảnh. Bộ ảnh cùng các ảnh lưu trong một giao dịch.
 - Phiếu mới chỉ gắn ảnh đại diện của bộ ảnh đang dùng. Mỗi bộ ảnh có một phiếu, sửa phiếu thì bản cũ được giữ lại.
 - Kết quả AI, nhãn, số đo, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
-- Server đăng nhập bằng vai trò `plasma_app`: không xóa được dòng nào, không đổi được bảng, chỉ sửa được các bảng được cấp `UPDATE` trong migration 007. Migration và sao lưu dùng tài khoản chủ `plasma`. Bảng mới muốn server sửa được thì migration phải cấp `UPDATE`.
+- Server đăng nhập bằng vai trò `plasma_app`: không xóa được dòng nào, không đổi được bảng, chỉ sửa được các bảng được cấp `UPDATE` trong migration 007. Migration và sao lưu dùng tài khoản chủ `plasma`. Bảng mới muốn server sửa được thì migration phải cấp `UPDATE` (009 cấp cho `draft`, `draft_file`).
 - Hồ sơ, vết thương, lượt khám, ảnh, phiếu, phác đồ, báo cáo không xóa được, kể cả bằng tài khoản chủ khi chưa gỡ trigger.
 - Ảnh đã lưu không đổi được tệp, người bệnh, vết thương, nguồn, người tải và thời điểm.
 - Sửa ghi chú sau phiên thì bản trước nằm trong `session_note_revision`.
@@ -143,7 +143,7 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 
 ## Chưa có
 
-- Mẫu đánh giá của khoa. Phiếu nháp và bộ ảnh đang chụp dở vẫn nằm trên máy.
+- Mẫu đánh giá của khoa.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
 - Loại ảnh, yêu cầu chụp lại, sửa diện tích tay hoặc đường viền trên ảnh đã lưu, gia hạn và xóa phác đồ từ ứng dụng.
 - API cho vùng mô, số đo, kết quả AI, xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
@@ -164,11 +164,22 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 - Mất mạng thì xem được bản đã tải, không ghi được. Bấm lại cùng nội dung không tạo bản ghi thứ hai.
 - Kết quả lưu và lỗi tải lại luôn hiện, kể cả khi ảnh đang tải nền hoặc nháp vừa sửa. Kết quả về sau khi đã đóng phiên bị bỏ; việc còn đợi của phiên đó không gửi nữa.
 - Ảnh, phiếu đánh giá, phác đồ và thiết bị cũng đọc, ghi trên máy chủ: chụp bộ 5 ảnh kèm phiếu, sửa phiếu, gán nhãn chất lượng ảnh, cho bệnh nhân xem ảnh, tạo phác đồ và phiên bản mới, tạm dừng, chạy tiếp, kết thúc, giao và thu hồi máy, ghi đã khử khuẩn. Bác sĩ nay ghi được trạng thái khử khuẩn và sẵn sàng của máy (trước đó chỉ quản trị).
-- Phiếu nháp, phác đồ nháp và bộ ảnh đang chụp chỉ ở bộ nhớ: đăng xuất hoặc đóng ứng dụng là mất. Hồ sơ phải có trước khi chụp.
+- Phiếu nháp, phác đồ nháp và bộ ảnh đang chụp được gửi lên máy chủ ở nền (xem **Nháp**). Phần chưa gửi xong chỉ ở bộ nhớ: đăng xuất hoặc đóng ứng dụng là mất. Hồ sơ phải có trước khi chụp.
 - Nhãn ảnh gán ở màn chính được ghi vào `marks` và thành phiên bản trong `image_label` ở cùng một giao dịch. Lý do tạm dừng phác đồ không hiện lại sau khi tải lại.
 - Ảnh được tải toàn bộ về bộ nhớ, chỉ hợp với lượng dữ liệu thử.
 - Chưa nối: loại ảnh, yêu cầu chụp lại, sửa diện tích tay, sửa đường viền ảnh đã lưu, gia hạn và xóa phác đồ, hoãn và hủy phiên, xác nhận liền thương, đăng ký và chăm sóc máy, báo cáo của bệnh nhân, tệp độ sâu. Ứng dụng báo rõ và không ghi.
 - Ứng dụng và máy chủ phải cập nhật cùng lúc (migration 008).
+
+### Nháp
+
+Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng `src/lib/draftSync.ts`.
+
+- Nháp không phải hồ sơ: không API nào khác đọc. Chỉ bác sĩ tạo nháp đọc được, và chỉ khi còn phụ trách hồ sơ. Tài khoản khác nhận 404 hoặc danh sách trống.
+- `PUT /drafts/:kind/:id` gửi nội dung kèm mã lần lưu và các mã nó dựa vào. Máy khác đã sửa thì trả 409 `draft_conflict`, đã lưu thành hồ sơ hoặc đã bỏ thì 409 `draft_closed`. `overwrite` chỉ gửi khi bác sĩ chọn giữ bản của máy mình.
+- Ảnh gửi từng tệp qua `POST /drafts/capture/:id/files/:key`. `missing` rỗng nghĩa là máy chủ có đủ.
+- Lưu phiếu, bộ ảnh, phác đồ mới gửi kèm `draft`: nháp đóng trong cùng giao dịch. Lưu lỗi thì nháp còn nguyên.
+- Đóng nháp thì xóa nội dung và tệp, chỉ giữ mã. Tệp nằm ở thư mục con `drafts/` của `STORAGE_DIR`; tệp mồ côi được dọn lúc khởi động và mỗi giờ.
+- Chạy migration 009 trước khi chạy máy chủ mới. Ứng dụng mới gặp máy chủ cũ thì nháp chỉ ở bộ nhớ (`sessionOnly`). Ứng dụng cũ vẫn chạy với máy chủ mới.
 
 ## Thử phác đồ và phiên trên ứng dụng
 
