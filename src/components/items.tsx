@@ -167,7 +167,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, reas
   const today = useActivityDay();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const stamp = activityLabel(activity ?? { time: 0, hasTime: false }, today);
-  const date = 'Cập nhật ' + (stamp.full ? stamp.text || 'Hôm nay' : 'chưa rõ');
+  const date = 'Cập nhật ' + (stamp.full ? stamp.text || 'hôm nay' : 'chưa rõ');
   const visit = lastVisit === undefined ? '' : lastVisit ? 'Khám ' + fmtDate(lastVisit) : 'Chưa có lần khám';
   const [mostRecent, second] = readOnly ? [] : wounds
     .map(w => ({ w, at: woundUpdatedAt(w, data.images, data.plans, data.sessions) }))
@@ -206,7 +206,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, reas
             {[attention, reason].filter(Boolean).join(' · ')}
           </Text>}
           {!!(creation || detail) && <Text style={{ fontSize: T.small, color: C.textSoft, paddingRight: space.s }}>
-            {!!creation && <Text testID="ngay-tao-ho-so">{creation}</Text>}{creation && detail ? ' · ' : ''}{detail}
+            {[creation, detail].filter(Boolean).join(' · ')}
           </Text>}
           {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
         </View>
