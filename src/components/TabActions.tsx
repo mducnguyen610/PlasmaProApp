@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { HelpButton } from './HelpGuide';
 import { MoreMenu, type MenuItem } from './MoreMenu';
 import type { HelpTopic } from '@/lib/help';
-import { C, radius, space } from '@/theme';
+import { C, radius, size, space } from '@/theme';
 
 // Dùng cùng số việc cần xử lý từ bố cục tab, kể cả khi đổi tab mà màn cũ vẫn được giữ.
 export const PendingCount = createContext(0);
@@ -18,15 +18,20 @@ type Props = {
   testID: string;
   items: MenuItem[];
   remind?: boolean;
+  filter?: ReactNode;
 };
 
 const touch = { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' } as const;
-const actionStyle = ({ pressed }: { pressed: boolean }) => ({ ...touch, backgroundColor: pressed ? C.primarySoft : 'transparent' });
+const compactTouch = { width: size.touch };
 
-export function TabActions({ topic, title, label, testID, items, remind }: Props) {
+export function TabActions({ topic, title, label, testID, items, remind, filter }: Props) {
   const total = useContext(PendingCount);
-  return <View testID="thao-tac-tab" style={{ flexDirection: 'row', alignItems: 'center' }}>
-    <HelpButton topic={topic} color={C.text} />
+  const actionStyle = ({ pressed }: { pressed: boolean }) => [touch, !!filter && compactTouch, { backgroundColor: pressed ? C.primarySoft : 'transparent' }];
+  // Dành sẵn chiều rộng để khi cuộn, tiêu đề không xuống thêm dòng và đẩy hàng cuối xuống dưới thanh tab.
+  return <View testID="thao-tac-tab" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end',
+    minWidth: filter !== undefined ? 4 * size.touch : undefined }}>
+    {filter}
+    <HelpButton compact={!!filter} topic={topic} color={C.text} />
     <Pressable testID="chuong-thong-bao" onPress={() => router.push('/notifications')} accessibilityRole="button"
       accessibilityLabel={total ? `Thông báo, có ${total} việc cần xử lý` : 'Thông báo, không có việc cần xử lý'} style={actionStyle}>
       <Ionicons name="notifications-outline" size={24} color={C.text} />

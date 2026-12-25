@@ -324,6 +324,7 @@ export const size = {
   buttonDanger: 56,
   icon: { s: 16, m: 20, l: 24 },
   avatar: 40,
+  patientPhoto: 56,
   tabBar: 62,
   maxContent: 600,
   /** Thanh điều hướng bên trái ở màn rộng (từ 1024 px). */
