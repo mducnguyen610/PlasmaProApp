@@ -22,6 +22,7 @@ def cho(f, t=30):
     het = time.time() + t
     while time.time() < het:
         try:
+            if d(resourceId='android:id/aerr_wait').exists: print('hệ điều hành báo treo:', d(resourceId='android:id/alertTitle').get_text()); d(resourceId='android:id/aerr_wait').click()
             v = f()
             if v: return v
         except Exception as e: print('…', type(e).__name__)
