@@ -10,14 +10,14 @@ module.exports = async function learn(page, snap) {
   };
   await open.first().waitFor();
   const done = [];
-  while (await open.count() && done.length<5) {
+  while (await open.count() && done.length<6) {
     const i = Number((await open.last().getAttribute('data-testid')).slice(-1));
     assert.ok(!done.includes(i),'Bài '+i+' bị lặp');
     done.push(i);
     assert.equal(await page.getByTestId('nut-chup-bo').count(),0);
     assert.equal(await page.locator('video').count(),0);
     if (snap) await snap('course'+i);
-    if (i===2 || i===3) {
+    if (i===2 || i===3 || i===5) {
       for (let k=2;k<=5;k++) {
         await click('Thử ảnh '+k);
         assert.match(await id('hoc-chup-'+i).innerText(),new RegExp(k+'/5'));

@@ -110,7 +110,7 @@ const CA = {
       await go('/guided-capture?woundId=kt-ta', 1500);
       ok(await mot(p, 'chan-trung-vet'), `"${chu}": bỏ qua bước phân biệt hai vết`);
       ok(await p.evaluate(() => window.__moCamera) === 0, `"${chu}": camera đã mở`);
-      ok(await btn(p, 'Chụp toàn vết').count() === 0, `"${chu}": vào thẳng chọn chế độ`);
+      ok(await btn(p, 'Vừa khung').count() === 0, `"${chu}": vào thẳng chọn chế độ`);
     }
   }],
   'BC01-E': ['Ảnh đối chiếu chưa tải được thì không xác nhận được vết', {}, async (s, ok) => {
@@ -377,8 +377,8 @@ const CA = {
   'BC06-A': ['Bác sĩ mới chọn Toàn vết: không phải học Từng phần, đếm số lần bấm', { hoc: false }, async (s, ok) => {
     const { p, go } = s;
     await go('/guided-capture?woundId=kt-d');
-    const chonDuoc = async () => vis(p.getByRole('button', { name: 'Chụp toàn vết', exact: true })).count();
-    const nut = btn(p, 'Chụp toàn vết');
+    const chonDuoc = async () => vis(p.getByRole('button', { name: 'Vừa khung', exact: true })).count();
+    const nut = btn(p, 'Vừa khung');
     await nut.or(p.getByTestId(/^hoc-chup-/)).first().waitFor();
     let truoc = 0;
     if (!await chonDuoc()) { await p.evaluate(() => { window.__bam = 0; }); await require('./hoc-chup.cjs')(p); truoc = await p.evaluate(() => window.__bam); }
@@ -403,18 +403,18 @@ const CA = {
     ok(await bai() === 0, 'học trước không mở bài đầu');
     await bam('Tiếp tục'); ok(await bai() === 1, 'không sang bài 1');
     // Chỉ mở bài 1 rồi tải lại: bài 0 đã xong, bài 1 chưa.
-    await go('/guided-capture?woundId=kt-d'); await bam('Chụp toàn vết');
+    await go('/guided-capture?woundId=kt-d'); await bam('Vừa khung');
     ok(await bai() === 1, 'mở bài đã bị tính là học xong, hoặc lặp bài đã xong: bài ' + await bai());
     const da = await require('./hoc-chup.cjs')(p); ok(da.join() === '1,2,4', 'phần còn thiếu của Toàn vết: ' + da);
     await id(p, 'khung-camera').waitFor();
     // Lần đầu sang Từng phần chỉ còn bài 3.
-    await go('/guided-capture?woundId=kt-d'); await bam('Chụp từng phần'); ok(await bai() === 3, 'Từng phần: bài ' + await bai());
+    await go('/guided-capture?woundId=kt-d'); await bam('Vết lớn'); await bam('Không thấy trọn'); ok(await bai() === 3, 'Từng phần: bài ' + await bai());
     await s.anh('hoc-tung-phan');
     const them = await require('./hoc-chup.cjs')(p); ok(them.join() === '3', 'lặp phần đã học: ' + them);
     await id(p, 'huong-quet-0').click(); await id(p, 'khung-camera').waitFor();
     // Tiến độ của tài khoản khác không được dùng.
     await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('plasmapro.capture.training.')) { localStorage.setItem(k.replace(/[^.]+$/, 'bac-si-khac'), localStorage.getItem(k)); localStorage.removeItem(k); } });
-    await go('/guided-capture?woundId=kt-d'); await bam('Chụp toàn vết'); ok(await bai() === 0, 'dùng tiến độ của bác sĩ khác');
+    await go('/guided-capture?woundId=kt-d'); await bam('Vừa khung'); ok(await bai() === 0, 'dùng tiến độ của bác sĩ khác');
     // Đã xong khóa cũ thì không học lại.
     await p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).accounts.forEach((a) => localStorage.setItem('plasmapro.capture.training.v5.' + a.id, 'done')));
     await go('/guided-capture?woundId=kt-d'); ok((await moBuongChup(p, PHAN_MODE)).length === 0, 'đã xong khóa V5 vẫn phải học lại');
@@ -612,7 +612,7 @@ const CA = {
   // ---------- BC10 ----------
   'BC10-A': ['Từng phần: báo thiếu tem ngay trong ảnh, 1 tem không tự chụp', { width: 360, height: 740, cam: { ...CAM_PHAN, tem2: null, khoa: true } }, async (s, ok) => {
     const { p } = s;
-    await s.go('/guided-capture?woundId=kt-d'); await btn(p, 'Chụp từng phần').click(); await id(p, 'huong-quet-0').click();
+    await s.go('/guided-capture?woundId=kt-d'); await btn(p, 'Vết lớn').click(); await btn(p, 'Không thấy trọn').click(); await id(p, 'huong-quet-0').click();
     await wait(p, 1500); ok(!!await chuCua(p, 'huong-dan-chup') && !/Sẵn sàng|Giữ yên/.test(await chuCua(p, 'huong-dan-chup')), 'chưa đọc được khung xem mà báo sẵn sàng: ' + await chuCua(p, 'huong-dan-chup'));
     ok(await id(p, 'nut-chup-bo').getAttribute('aria-disabled') === 'true', 'chụp được khi chưa đọc được khung xem');
     await s.canh({ khoa: false });

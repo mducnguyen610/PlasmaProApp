@@ -304,7 +304,7 @@ assert.deepEqual(writes, [null, 'saved', 'saved']);
 console.log('criteriaAssessment: đạt');
 
 {
-  const sections = img({frameFit:'beyond',areaCm2:null,capture:{framing:{mode:'sections'}} as WoundImage['capture']});
+  const sections = img({frameFit:'beyond',areaCm2:null,capture:{framing:{mode:'sections',whole:false}} as WoundImage['capture']});
   const area = crit('size-area');
   for (const status of ['not_measured','unable'] as const) {
     const ef = effective(area,{entries:{'size-area':{status,value:null}}},{image:sections,hasPrevious:false});

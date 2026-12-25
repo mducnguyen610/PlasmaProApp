@@ -22,7 +22,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
  const click = async name => { await btn(name).click();await p.waitForTimeout(450); };
  const go = async path => { await p.goto(base+path);await p.waitForTimeout(1000); };
  // Chọn chế độ trước, rồi học các bài còn thiếu của chế độ đó (nếu có).
- const mode = async name => { await click(name); if (await p.getByTestId(/^hoc-chup-\d$/).count()) await require('./hoc-chup.cjs')(p,shot); };
+ const mode = async name => { if (name==='Chụp từng phần') { await click('Vết lớn'); await click('Không thấy trọn'); } else await click(name); if (await p.getByTestId(/^hoc-chup-\d$/).count()) await require('./hoc-chup.cjs')(p,shot); };
  // Camera thử lặp một cảnh nên ảnh sau thường bị báo gần trùng. Chọn tiếp tục như bác sĩ, tự chụp chạy lại nếu trước đó đang bật.
  const accept = async () => {
    const go = p.getByRole('button',{name:/^Tiếp tục (đo|kiểm tra độ phủ|(ảnh|phần) \d)$/}).filter({visible:true}).last();
@@ -80,20 +80,21 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    const savedSets=[];
    for(let cycle=0;cycle<(process.env.TWICE?2:1);cycle++) {
    if (cycle) await go('/guided-capture?woundId=w-1');
-   await btn('Chụp toàn vết').waitFor();
+   await btn('Vừa khung').waitFor();
    assert.equal(await p.getByTestId('chon-lan-kham').count(),0);
    await shot('prepare');
    if (process.env.BEFORE) return;
    assert.equal(await btn('1 tem').or(btn('2 tem')).count(),0);
    await shot('mode');
-   await mode(sections?'Chụp từng phần':'Chụp toàn vết');
+   await mode(sections?'Chụp từng phần':'Vừa khung');
    if (sections) { await shot('direction'); await click('Sang phải'); }
    if(process.env.SWITCH) {
      await p.getByTestId('lui-buoc-chup').click();
-     await mode(sections?'Chụp toàn vết':'Chụp từng phần');
+     if (sections) await p.getByTestId('lui-buoc-chup').click();
+     await mode(sections?'Vừa khung':'Chụp từng phần');
      if (!sections) await click('Xuống dưới');
      await p.getByTestId('lui-buoc-chup').click();
-     await mode(sections?'Chụp từng phần':'Chụp toàn vết');
+     await mode(sections?'Chụp từng phần':'Vừa khung');
      if (sections) await click('Sang phải');
    }
    assert.equal(await btn('Chọn ảnh có sẵn').count(),0);

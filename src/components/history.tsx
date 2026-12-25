@@ -53,7 +53,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   const day = photoDay(image);
   const note = albumCount === undefined ? undefined
     : image.status === 'excluded' ? 'Không sử dụng' : image.frameFit === 'beyond' ? 'Ảnh một phần' : undefined;
-  const area = image.areaCm2 === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : formatAreaDisplay(image.areaCm2);
+  const area = image.areaCm2 === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit, image.capture?.framing?.mode)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : formatAreaDisplay(image.areaCm2);
   const checked = !!pick;
   // Không lấy giờ tải lên hoặc giờ lượt khám thay cho giờ chụp.
   const time = grouped && image.capture?.sourceDateKnown !== false
@@ -81,7 +81,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
         )}
       </View>
       {albumCount === undefined && <View style={{ marginTop: space.xs }}>
-        <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : photoKindText(image.frameFit) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
+        <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : photoKindText(image.frameFit, image.capture?.framing?.mode) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
       </View>}
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}

@@ -253,12 +253,12 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   if (!gateRecordValid(input.photo.capture.gate)) fail('Ảnh chưa qua đủ điều kiện chụp bắt buộc nên không lưu được.');
   if ((input.photo.capture.gate!.profile === 'gallery_static') !== (input.photo.capture.imageSource === 'gallery')) fail('Nguồn ảnh không khớp với kiểm tra đã chạy.');
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
-  if (input.photo.capture.framing?.mode === 'sections') {
-    if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần không ghi nhận vùng mô toàn vết.');
+  if (input.photo.capture.framing?.whole === false) {
+    if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần hoặc từng mặt không ghi nhận vùng mô toàn vết.');
     if (!preview && !input.set?.coverage && input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
     if (input.marks?.frameFit !== 'beyond' || input.verification.status !== 'no_result' ||
         input.verification.referenceAreaCm2 != null || input.outline || input.tissue?.regions.length)
-      fail('Ảnh từng phần chỉ nhận số đo toàn vết từ phương pháp độc lập.');
+      fail('Ảnh từng phần hoặc từng mặt chỉ nhận số đo toàn vết từ phương pháp độc lập.');
   }
   if (input.photo.capture.framing?.whole && !preview) {
     const problem = tissueDecisionProblem(input.tissue?.regions.length ?? 0, input.photo.capture.tissueUnavailableReason);
@@ -405,7 +405,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
       filename: buildFilename(patient.code, wound.code, sp.id, null, sp.photo.ext),
       captureDate: sp.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor' as const,
       capturedAt: sp.photo.capture.capturedAt ?? now, areaCm2: null, status: 'unlabeled' as const, history: [],
-      ...(sp.photo.capture.framing?.mode === 'sections' ? { frameFit: 'beyond' as const } : {}),
+      ...(sp.photo.capture.framing?.whole === false ? { frameFit: 'beyond' as const } : {}),
       capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
       ...(visitId ? { visitId } : {}), captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
     }));
@@ -419,7 +419,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
       .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
       id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
-      ...(!preview && capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } } : {}),
+      ...(!preview && capture.framing?.whole === false ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } } : {}),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -473,7 +473,7 @@ export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, inpu
     if (issue) return issue;
   }
   if (!st) return null;
-  if (input.photo.capture.framing?.mode === 'sections') {
+  if (input.photo.capture.framing?.whole === false) {
     const ids = [...st.supporting, {seq:st.repSeq, photo:input.photo}].sort((a,b)=>a.seq-b.seq).map(x=>x.photo.capture.captureId);
     if (!preview && st.coverage) {
       const {status,reason,captureIds} = st.coverage;
@@ -517,12 +517,12 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
     next.capture = { ...next.capture, framing: review.framing };
   }
   const framing = next.capture?.framing;
-  if (framing?.mode === 'sections') {
+  if (framing?.whole === false) {
     if (next.frameFit !== 'beyond' || review?.accepted || review?.segment || next.areaCm2 != null ||
         next.verification?.referenceAreaCm2 != null || next.label?.outline?.length || next.tissue?.regions?.length)
       fail('Không suy ra diện tích toàn vết từ một phần ảnh.');
     if (!next.stamp?.corners || JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))
-      fail('Kiểm tra lại tem chính trên ảnh từng phần.');
+      fail('Kiểm tra lại tem chính trên ảnh.');
     if (next.independentArea) delete next.unavailableAreaReason;
     else if (review?.unavailableReason?.trim()) next.unavailableAreaReason = review.unavailableReason.trim();
     return next;

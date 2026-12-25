@@ -241,12 +241,12 @@ export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entri
     const lv = linkedValue(c.link, ctx.image, ctx.comp);
     if (lv.value !== null) return { status: 'assessed', value: lv.value, source: lv.source, unit: lv.unit, auto: 'linked' };
     const e = draft.entries[c.id];
-    if (c.id === 'size-area' && e?.status === 'not_measured' && ctx.image?.capture?.framing?.mode === 'sections')
+    if (c.id === 'size-area' && e?.status === 'not_measured' && ctx.image?.capture?.framing?.whole === false)
       return {status:'not_measured',value:null,source:null,unit:lv.unit,auto:null};
     if (!e && draft.tissueReason?.trim() && c.link.startsWith('tissue.') && ctx.image?.capture?.framing?.whole && !ctx.image.tissue?.regions.length)
       return {status:'unable',value:null,source:null,unit:lv.unit,auto:null};
     if (c.link.startsWith('tissue.') && e?.status === 'assessed') {
-      if (ctx.image?.capture?.framing?.mode === 'sections' && e.source === 'manual' && e.value === true)
+      if (ctx.image?.capture?.framing?.whole === false && e.source === 'manual' && e.value === true)
         return {status:'assessed',value:true,source:'manual',unit:null,auto:null};
       if (e.source === 'region_estimate' && !ctx.comp?.overlap && !ctx.comp?.outside && lv.provisional != null && e.value === lv.provisional)
         return {status:'assessed',value:e.value,source:'region_estimate',unit:'%',auto:null};
@@ -312,7 +312,7 @@ export interface Problem { criterionId: string | null; group: GroupCode; message
 /** Mục còn thiếu hoặc sai trước khi xác nhận cuối. Chuyển bước không cần đủ; chỉ lần lưu cuối kiểm. */
 export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext & { today: string; measureNow: string | null; tissueNow: number | null }): Problem[] {
   const out: Problem[] = [];
-  const qualitative = ctx.image?.capture?.framing?.mode === 'sections' && cat.criteria.some(c =>
+  const qualitative = ctx.image?.capture?.framing?.whole === false && cat.criteria.some(c =>
     onAssessmentForm(c) && c.link?.startsWith('tissue.') && effective(c,draft,ctx).status === 'assessed');
   for (const c of cat.criteria.filter(onAssessmentForm)) {
     const ef = effective(c, draft, ctx);
