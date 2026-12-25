@@ -59,7 +59,9 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yê
 
 Ghi góc chụp hoặc phần cần chụp trong nhãn trợ năng của dải ảnh và trên tiêu đề. Dải ảnh không in “3/5”. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
 
-Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Thấy loại mô nào?”, cho chọn nhiều loại. Loại không chọn là chưa đánh giá, không ghi 0%. Loại mô bắt buộc mà không chọn thì hỏi thêm ô “Không ghi nhận”. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: nền trắng, mỗi câu một thẻ trắng đổ bóng nhẹ `groupCard` không viền, lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái nháp, lưu nháp, xem ảnh và hướng dẫn nằm trong menu ba chấm.
+
+Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Loại mô thấy được”, cho chọn nhiều loại. Tỷ lệ chỉ lấy từ vùng đã vẽ, không ghi 0% cho loại chưa vẽ. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 

@@ -453,7 +453,7 @@ export const lessons = {
   review: {
     title: 'Điền phiếu và lưu bộ ảnh',
     quick: [
-      'Chụp toàn vết thì gán vùng mô ngay từ phiếu. Với 5 phần, nhập số đo độc lập hoặc chọn “Chưa có số đo” hay “Không thể đo”. Chọn loại mô quan sát được và chỉ nhập tỷ lệ nếu có.',
+      'Chụp toàn vết thì gán vùng mô ngay từ phiếu. Với 5 phần, nhập số đo độc lập hoặc chọn “Chưa có số đo” hay “Không thể đo”. Chọn mọi loại mô quan sát được.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
       'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”.',
     ],
@@ -509,7 +509,7 @@ export const lessons = {
     title: 'Đánh giá vết thương',
     quick: [
       'Mở “Cần đánh giá” và chọn bộ ảnh đúng vết thương, đúng thời điểm.',
-      'Điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần.',
+      'Điền các mục bắt buộc. Mở “Bổ sung” nếu cần.',
       'Chọn “Lưu ảnh và phiếu” cho bộ mới hoặc “Lưu phiếu” cho ảnh đã có.',
     ],
     purpose: 'Mỗi bộ ảnh có một phiếu đánh giá tình trạng vết thương tại thời điểm chụp.',
@@ -517,7 +517,7 @@ export const lessons = {
       'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ chọn bệnh nhân” để giữ thời gian và trạng thái phiếu khi xem các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
       scrollFilters,
       'Nếu không có phiếu phù hợp, chọn “Xóa tất cả bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
-      'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
+      'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Bổ sung” nếu cần ghi thêm thông tin.',
       'Xem lại nội dung rồi chọn “Lưu ảnh và phiếu” hoặc “Lưu phiếu”.',
     ],
     result: 'Sau khi lưu, xem “Kết quả lần khám” rồi mở “Tóm tắt diễn biến”. Biểu đồ dừng ở lần vừa ghi nhận. Các phiếu đã lưu nằm trong thẻ “Đã đánh giá”.',
@@ -552,13 +552,14 @@ export const lessons = {
     quick: [
       'Đối chiếu diện tích và nguồn số đo với ảnh đại diện.',
       'Nếu đường viền chưa đúng, chọn “Chỉnh đường viền”.',
-      'Kiểm tra bờ vết thương và vùng mô. Nếu chưa khoanh vùng, tỷ lệ mô chưa được xác định.',
+      'Chọn loại mô, bờ vết, hốc dưới bờ và độ sâu nhìn thấy. Tỷ lệ mô chỉ có khi đã khoanh vùng.',
     ],
     purpose: 'Kiểm tra dữ liệu trên ảnh đại diện trước khi ghi nhận diện tích và tình trạng nền vết thương vào phiếu.',
     steps: [
       'Đọc diện tích và nguồn số đo. Phân biệt giá trị tạm tính với kết quả bác sĩ đã xác nhận.',
       'Nếu cần sửa đường viền, chọn “Chỉnh đường viền”. Sau khi trở về phiếu, kiểm tra lại các giá trị đã thay đổi.',
-      'Đối chiếu các vùng mô với ảnh, chỉnh vùng nếu cần và hoàn thành các tiêu chí về bờ và nền vết thương đang hiển thị.',
+      'Đối chiếu các vùng mô với ảnh, chỉnh vùng nếu cần. Chọn mọi loại mô thấy được, rồi trả lời các câu về bờ vết, hốc dưới bờ và độ sâu.',
+      'Khi có hốc hoặc vết qua hết da, phiếu hỏi thêm độ sâu đo bằng que thăm. Chưa đo được thì chọn “Không thể đánh giá”.',
     ],
     result: 'Phiếu thể hiện thông tin diện tích và tình trạng mô đã ghi nhận cho bộ ảnh.',
     note: 'Không điền 0% chỉ vì chưa có vùng mô được khoanh trên ảnh.',
@@ -566,15 +567,15 @@ export const lessons = {
   exudate: {
     title: 'Dịch tiết và da quanh vết thương',
     quick: [
-      'Chọn lượng dịch tiết quan sát được. Chỉ chọn “Giữ nguyên” nếu đã kiểm tra và thấy giống lần trước.',
+      'Chọn lượng dịch tiết quan sát được. Kết quả lần trước chỉ để tham khảo, không điền sẵn.',
       'Nếu có dịch, ghi nhận tính chất dịch theo các lựa chọn trên phiếu.',
-      'Chọn những biểu hiện đã quan sát ở da quanh vết thương. Mở “Đánh giá bổ sung” nếu cần.',
+      'Chọn những biểu hiện đã quan sát ở da quanh vết thương. Có thể chọn nhiều mục.',
     ],
     purpose: 'Ghi riêng đặc điểm dịch tiết và tình trạng da quanh vết thương ở thời điểm đánh giá.',
     steps: [
       'Chọn mức lượng dịch tiết phù hợp với quan sát của bác sĩ. Kiểm tra các trường hiện ra sau khi chọn.',
       'Khi có dịch tiết, ghi nhận tính chất dịch theo các lựa chọn trên phiếu. Nếu thay đổi lượng dịch, kiểm tra lại mục này.',
-      'Xem xét từng biểu hiện ở vùng da xung quanh. Chọn các biểu hiện đã ghi nhận và mở “Đánh giá bổ sung” khi cần.',
+      'Xem xét từng biểu hiện ở vùng da xung quanh. Chọn các biểu hiện đã ghi nhận. Chọn “Da lành” khi không thấy bất thường.',
     ],
     result: 'Các lựa chọn được tổng hợp trong phần xem lại của phiếu đánh giá.',
     note: 'Danh sách tiêu chí có thể khác nhau giữa các khoa. Ưu tiên hoàn thành các mục bắt buộc đang hiển thị.',
@@ -582,15 +583,15 @@ export const lessons = {
   symptom: {
     title: 'Triệu chứng và diễn biến',
     quick: [
-      'Chọn nguồn thông tin và ghi mức đau theo thang 0–10.',
+      'Ghi mức đau theo thang 0–10 và chọn ai cho biết mức đau.',
       'Ghi nhận các dấu hiệu nghi nhiễm trùng đã quan sát.',
       'So sánh với lần ghi nhận trước. Nếu chưa thể so sánh, chọn “Chưa đủ dữ liệu”.',
     ],
     purpose: 'Ghi lại triệu chứng khi đánh giá và nhận định của bác sĩ về diễn biến so với lần trước.',
     steps: [
-      'Chọn “Nguồn thông tin” phù hợp. Khi ghi mức đau, 0 tương ứng với không đau và 10 là mức đau nhất có thể.',
-      'Kiểm tra các dấu hiệu đã ghi ở bước trước rồi hoàn thành mục dấu hiệu nghi nhiễm trùng trên phiếu.',
-      'Đối chiếu thông tin của cùng vết thương ở hai bộ ảnh. Chọn mức diễn biến phù hợp hoặc “Chưa đủ dữ liệu” khi chưa thể so sánh.',
+      'Khi ghi mức đau, 0 là không đau và 10 là mức đau nhất có thể. Ở câu “Ai cho biết mức đau?”, chọn người đã trả lời.',
+      'Chọn mọi dấu hiệu nghi nhiễm trùng thấy được. Chọn “Không ghi nhận” khi không có dấu hiệu nào.',
+      'Đối chiếu thông tin của cùng vết thương ở hai bộ ảnh. Chọn mức tiến triển phù hợp hoặc “Chưa đủ dữ liệu” khi chưa thể so sánh.',
     ],
     result: 'Phiếu ghi nhận triệu chứng và nhận định diễn biến của lần đánh giá hiện tại.',
     note: 'Nếu là lần đánh giá đầu tiên, tránh dùng lựa chọn “Ổn định” khi chưa có dữ liệu để so sánh.',
@@ -600,13 +601,13 @@ export const lessons = {
     quick: [
       'Mở các mục được đánh dấu còn thiếu để bổ sung.',
       'Kiểm tra số đo và kết quả đánh giá mô. Chọn “Chỉ xem mục thay đổi” để đối chiếu, sau đó chọn “Xem toàn bộ phiếu”.',
-      'Chọn “Lưu phiếu” để hoàn tất hoặc “Lưu nháp” để làm tiếp sau.',
+      'Chọn “Lưu phiếu” để hoàn tất. Nội dung đang điền được tự lưu nháp.',
     ],
     purpose: 'Rà soát nội dung của cả phiếu và phân biệt việc lưu một bản đang làm dở với xác nhận kết quả chính thức.',
     steps: [
       'Kiểm tra đúng vết thương và bộ ảnh. Mở từng mục cần sửa, bổ sung thông tin rồi quay lại màn xem lại.',
       'Khi đã đủ các mục bắt buộc, kiểm tra nội dung lần cuối.',
-      'Chọn “Lưu phiếu” khi đã hoàn tất. Nếu cần bổ sung sau, chọn “Lưu nháp”.',
+      'Chọn “Lưu phiếu” khi đã hoàn tất. Nếu cần bổ sung sau, mở menu ba chấm và chọn “Lưu nháp”.',
     ],
     result: 'Phiếu đã xác nhận nằm trong “Đã đánh giá”. Bản nháp vẫn cần được hoàn thành.',
     note: 'Nếu lưu không thành công, kiểm tra thông báo và thử lưu lại trước khi rời màn hình.',

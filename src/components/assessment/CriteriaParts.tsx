@@ -30,18 +30,19 @@ const pts = (arr: Pt) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 // ---- Thanh tiến trình ----
 export type StepMark = 'done' | 'missing' | 'todo';
-export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS }: { current: number; marks: StepMark[]; onJump: (i: number) => void; items?: readonly { code?: string; title: string }[] }) {
+/** slim: thanh mảnh dưới tiêu đề, các đoạn đã qua và đang mở cùng màu, chỉ đoạn còn thiếu có dấu. */
+export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS, slim }: { current: number; marks: StepMark[]; onJump: (i: number) => void; items?: readonly { code?: string; title: string }[]; slim?: boolean }) {
   return <View testID="thanh-tien-trinh" style={{ flexDirection: 'row', gap: 4 }}>
     {items.map((g, i) => {
       const on = i === current;
       const m = marks[i];
       const label = `Bước ${i + 1}: ${g.title}${on ? ', đang mở' : ''}${m === 'done' ? ', đã hoàn thành' : m === 'missing' ? ', còn mục bắt buộc' : ''}`;
-      const color = on ? C.primary : m === 'missing' ? C.red : m === 'done' ? C.green : C.border;
+      const color = on || (slim && i < current && m !== 'missing') ? C.primary : m === 'missing' ? C.red : m === 'done' ? C.green : C.border;
       return <Pressable key={g.code ?? g.title} testID={`doan-${i + 1}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onJump(i)}
-        style={{ flex: 1, minHeight: size.touch, justifyContent: 'center', alignItems: 'center' }}>
-        <View style={{ alignSelf: 'stretch', height: on ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
+        style={{ flex: 1, minHeight: size.touch, marginVertical: slim ? -space.m : 0, justifyContent: 'center', alignItems: 'center' }}>
+        <View style={{ alignSelf: 'stretch', height: on && !slim ? 6 : 5, borderRadius: 3, backgroundColor: color }} />
         {/* Dấu bằng hình (không chỉ màu): tích = xong, chấm than = còn thiếu. */}
-        {!on && m === 'done' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+        {!on && !slim && m === 'done' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="checkmark" size={11} color={C.onPrimary} />
         </View> : null}
         {!on && m === 'missing' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
@@ -357,7 +358,7 @@ export function CriterionField({ c, ef, onChange, error, previous, locked, locke
 }
 type ResultStatusExtra = 'not_applicable' | 'unable';
 
-function NumberInput({ c, value, onChange, error }: { c: CatalogCriterion; value: number | null; onChange: (v: number | null) => void; error: boolean }) {
+export function NumberInput({ c, value, onChange, error }: { c: CatalogCriterion; value: number | null; onChange: (v: number | null) => void; error: boolean }) {
   const [text, setText] = useState(value === null ? '' : String(value).replace('.', ','));
   const [last, setLast] = useState(value);
   if (value !== last) { setLast(value); setText(value === null ? '' : String(value).replace('.', ',')); }

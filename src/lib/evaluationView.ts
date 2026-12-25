@@ -83,11 +83,12 @@ export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evalua
     const r = (id: string) => e.criteria!.results.find((x) => x.criterionId === id && x.status === 'assessed');
     const out: string[] = [];
     const pr = r('course-progress');
-    if (typeof pr?.value === 'string' && pr.value !== 'insufficient') out.push(({ improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi' } as Record<string, string>)[pr.value] ?? pr.value);
+    if (typeof pr?.value === 'string' && pr.value !== 'insufficient') out.push(({ improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi', healed: 'Đã liền' } as Record<string, string>)[pr.value] ?? pr.value);
     const ex = r('exu-amount');
     if (typeof ex?.value === 'string') out.push(`Dịch tiết ${(({ low: 'ít', medium: 'vừa', high: 'nhiều' } as Record<string, string>)[ex.value] ?? ex.value)}`);
     const inf = r('sym-infection');
-    if (Array.isArray(inf?.value)) out.push(...inf.value.map((c) => ({ purulent: 'Chảy mủ', spreading: 'Đỏ lan rộng', fever: 'Sốt', friable: 'Mô hạt dễ chảy máu', breakdown: 'Bục vết' } as Record<string, string>)[c] ?? c));
+    if (Array.isArray(inf?.value)) out.push(...inf.value.map((c) => ({ purulent: 'Chảy mủ', spreading: 'Đỏ lan rộng', fever: 'Sốt', friable: 'Mô hạt dễ chảy máu', breakdown: 'Vết rộng ra',
+      erythema: 'Đỏ da', warmth: 'Nóng', edema: 'Sưng', pain_up: 'Đau tăng', odor: 'Mùi hôi', erythema_2cm: 'Đỏ lan trên 2 cm' } as Record<string, string>)[c] ?? c));
     return out;
   }
   const l = e.labels;

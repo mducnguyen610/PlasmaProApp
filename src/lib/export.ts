@@ -103,7 +103,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
   // 09/12/2026: kích thước lấy từ chính tệp ảnh trong ZIP (ảnh giữ kích thước gốc), để dựng lại lớp vùng mô khớp điểm ảnh.
   const labels = researchLabels(data, images, mode).map((l) => { const s = sizes.get(l.image_id); return { ...l, ...(s ? { image_width: s.width, image_height: s.height } : {}), raters: raters.get(l.image_id) ?? null }; });
   zip.file('labels.json', JSON.stringify(labels, null, 2));
-  zip.file('assessment-codes.json', JSON.stringify({ version: 1, rules: DATASET_CODES }, null, 2));
+  zip.file('assessment-codes.json', JSON.stringify({ version: 2, rules: DATASET_CODES }, null, 2));
   zip.file('tissue-codes.json', JSON.stringify(TISSUE_CODES, null, 2));
   zip.file('capture-quality.json', JSON.stringify(researchCaptureMetadata(images), null, 2));
   zip.file(
@@ -112,8 +112,8 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'Bo du lieu anh vet thuong da duoc bac si gan nhan va xac nhan (loai anh, vien vet, 5 tinh chat, muc tin cay, chat luong Dat).',
       mode === 'all' ? 'filename trỏ tới original/. Các bản trong area/ và assessment/ dùng cùng điểm ảnh, không tính thành mẫu mới.' : 'filename trỏ tới images/.',
       'labels.json có ba tên logic trong filenames. null khi thiếu dữ liệu. Tên quá dài dùng hậu tố _assessment.',
-      'assessment-codes.json V1: mã là chỉ số mảng từ 0, bỏ chuỗi rỗng. Boolean 0 = không, 1 = có. Nhiều lựa chọn nối bằng dấu -.',
-      'assessment_codes.results chỉ gồm tiêu chí V1. Xem status và source để phân biệt chưa nhập, không áp dụng, ước lượng và số đo. Mã phân loại không phải điểm lâm sàng.',
+      'assessment-codes.json V2 (mã V1 giữ nguyên, mục và lựa chọn mới thêm vào cuối): mã là chỉ số mảng từ 0, bỏ chuỗi rỗng. Boolean 0 = không, 1 = có. Nhiều lựa chọn nối bằng dấu -.',
+      'assessment_codes.results chỉ gồm tiêu chí có trong assessment-codes.json. Xem status và source để phân biệt chưa nhập, không áp dụng, ước lượng và số đo. Mã phân loại không phải điểm lâm sàng.',
       'Chi gom anh da xac nhan nhan, chat luong Dat, khong danh dau Khong su dung, va benh nhan dong y dung du lieu.',
       'Anh PNG la ban ve lai da bo metadata; anh goc va du doan AI ban dau duoc giu rieng trong ung dung.',
       'CSV va labels.json khong co ho ten, dien thoai, nam sinh, ngay chup, ma ho so lam sang hay ghi chu tu do.',

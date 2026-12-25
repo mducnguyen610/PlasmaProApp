@@ -123,7 +123,7 @@ async function run() {
       await go('/evaluate/w-3');
       await primary('Tiếp tục');
       for (const id of ['doan-1', 'doan-2', 'doan-3']) assert.ok((await tid(id).boundingBox()).height >= 44);
-      assert.ok((await btn(/Tình trạng bờ: Không thể/).boundingBox()).height >= 44);
+      assert.ok((await tid('tc-size-edge-unable').boundingBox()).height >= 44);
       await shot('phieu-' + width);
       await go('/evaluate/w-3?imageId=IMG9103');
       // Phiếu chưa gắn ảnh vừa mở ở trên có thể đã tự lưu nháp. Khi đó ứng dụng hỏi trước khi tạo phiếu cho ảnh.
