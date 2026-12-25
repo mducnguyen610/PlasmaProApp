@@ -102,7 +102,7 @@ Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho c
 
 Chỉ dùng cho việc đã xảy ra: ba màn tra cứu của bác sĩ, phiên đã thực hiện của bệnh nhân, lỗi đồng bộ của quản trị viên. Lịch điều trị sắp tới xếp theo ngày, không dùng các nhóm này.
 
-- Tính theo lịch Việt Nam. Nhóm đầu ghi “Hôm nay” trong danh sách bệnh nhân của bác sĩ, “Vừa thực hiện” ở các danh sách còn lại. Nhóm “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Khi lọc theo bệnh nhân đã quét, hiện thời điểm tạo hồ sơ nếu có và nút “Bỏ lọc”.
+- Tính theo lịch Việt Nam. Nhóm đầu (hôm nay) ghi “Hôm nay” trong danh sách bệnh nhân của bác sĩ, “Vừa thực hiện” ở các danh sách còn lại, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Khi lọc theo bệnh nhân đã quét, hiện thời điểm tạo hồ sơ nếu có và nút “Bỏ chọn bệnh nhân”. Nút này bỏ hồ sơ, vết thương và lần chụp đang chọn, giữ các tiêu chí độc lập và thẻ đang xem. Khi không có kết quả, “Xóa tất cả bộ lọc” bỏ mọi tiêu chí. Hình ảnh và Đánh giá giữ thẻ đang xem. Bệnh nhân về “Tất cả” và trang đầu.
 - Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn. Khi chọn “Còn việc”, ghi lý do ở từng hồ sơ.
 - Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày ghi nhận lấy ngày chụp của bộ ảnh hoặc ngày đánh giá khi không có ảnh.
 - Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo thời gian chụp ảnh đầu tiên của bộ mới. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
@@ -440,6 +440,16 @@ Khi thay đổi giao diện, đối chiếu bản trước và sau ở 320 × 56
 Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở cỡ chữ 100%, 115% và 130%. Đối chiếu nhãn dài nhất, thông tin hồ sơ, số đo, hướng dẫn, lỗi và trạng thái trống. Kiểm tra cả khi thay đổi cỡ chữ trong lúc sử dụng.
 
 Khi sửa buồng chụp, chạy `scripts/kiem-thu-nam-anh.cjs` cho cả hai chế độ. Dùng `SECTIONS=1 RETAKE=1 ZOOM=1 REVIEW_EDIT=1` để thử kiểm tra độ phủ, thay ảnh và sửa ba bước của phiếu. Chạy thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` cho ảnh mờ, phiếu đánh giá và khảo sát. Kiểm tra cả lúc mở menu, chụp lại và khôi phục nháp.
+
+Chạy thêm `scripts/kiem-thu-14-muc-buong-chup.cjs` (34 ca: nhận diện vết, cảnh báo theo ảnh, bố cục, nhãn số đo) và `scripts/kiem-thu-bon-to-hop.cjs` (hai chế độ, liên kết dữ liệu, lỗi lưu, quyền camera) cho cả bản đầy đủ và bản thu thập. Khi sửa tên vết, thẻ hồ sơ, bài học hoặc cỡ chữ, chạy `scripts/kiem-thu-tuong-thich-pr111.cjs` (HC01 đến HC06: thẻ hồ sơ và ngày, nhiều vết, bộ lọc việc còn lại, quy tắc tem, bố cục 320 đến 430 px với chữ 100, 115 và 130%). Mỗi lần chỉ chạy một bản: hai bản cùng lúc làm máy thử chậm và khung xem giả lập không kịp cập nhật.
+
+Quy tắc của buồng chụp bác sĩ:
+
+- Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm ở dòng trạng thái sát trên nút chụp, nêu số ảnh và lý do, không ra lệnh di chuyển.
+- Viền trực tiếp là nét đứt vàng kèm nhãn “Viền gợi ý”, không dùng màu của trạng thái sẵn sàng.
+- Diện tích đo theo tem luôn đi kèm “Ước tính theo tem · Chưa kiểm chứng” (`src/lib/areaLabel.ts`), kể cả sau khi bác sĩ xác nhận bờ.
+- Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
+- Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.
 
 - Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-ba-vai-tro.cjs`.
 - Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu-thanh-tab.cjs`.

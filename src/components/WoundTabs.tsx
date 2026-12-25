@@ -1,5 +1,6 @@
+import { areaMethodText, withAreaStatus } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 /** Hồ sơ bác sĩ theo bộ ảnh. Ảnh đang xem và ảnh nguồn đánh giá là hai trạng thái độc lập. */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -133,11 +134,11 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
         </View>
         {im ? <>
         <PhotoGallery context="wound" coverId={cover?.id} images={list} selected={im} select={select} representative={rep?.id}
-          title={patientTitle(p) + ' · ' + woundShortName(w)} withLabels initialOverlay />
+          title={patientTitle(p) + ' · ' + doctorWoundName(w, data)} withLabels initialOverlay />
         {im.uri && <ColorReview key={im.id} uri={im.uri} color={im.capture?.framing?.color} />}
         <InfoRow label="Diện tích toàn vết" value={visit?.areaCm2 != null ? formatAreaDisplay(visit.areaCm2)
           : areaStatus === 'not_measured' ? 'Chưa có số đo' : areaStatus === 'unable' && !rep?.unavailableAreaReason ? 'Không thể đo' : missingMeasure(rep ?? im)} />
-        {!!visit?.areaMethod && <Muted>{visit.areaMethod}</Muted>}
+        {!!visit?.areaMethod && <Muted>{areaMethodText(visit.areaMethod)}</Muted>}
         </> : null}
         {work.blocked ? <Muted>{work.blocked}</Muted> : null}
         <VisitLink work={work} />
@@ -154,7 +155,7 @@ export function WoundPhotosTab({ patient: p, wound: w, canEdit, initialImage, se
             onPress={()=>select(primary.id)} style={{width:100,gap:space.xs}}>
             <SetThumbnail image={primary} representative={false} selected={v===visit}/>
             <Text style={{fontWeight:'600',color:v===visit ? C.primary : C.text,fontSize:T.caption}}>{visitMoment(v,today)}</Text>
-            <Text style={{color:C.textBody,fontSize:T.small}}>{v.areaCm2 == null ? 'Chưa đo' : formatAreaDisplay(v.areaCm2)}</Text>
+            <Text style={{color:C.textBody,fontSize:T.small}}>{v.areaCm2 == null ? 'Chưa đo' : withAreaStatus(formatAreaDisplay(v.areaCm2), v.areaMethod)}</Text>
           </Pressable>)}
         </ScrollView>
         <Disclosure title="Chi tiết các bộ khác">
@@ -239,7 +240,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           {visit ? <VisitStamp when={visitMoment(visit, today)} /> : <Text>Chưa có bộ ảnh</Text>}
           <Chip label={work.set?.needsReconfirm ? 'Cần xác nhận lại' : draft ? 'Bản nháp' : evaluation ? 'Đã lưu' : 'Chưa đánh giá'} tone={work.set?.needsReconfirm || draft ? 'amber' : evaluation ? 'green' : 'gray'} />
         </View>
-          {past && visit && <Muted>{visit.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(visit.areaCm2)}</Muted>}
+          {past && visit && <Muted>{visit.areaCm2 == null ? 'Chưa có số đo' : withAreaStatus(formatAreaDisplay(visit.areaCm2), visit.areaMethod)}</Muted>}
         {draft ? <Muted>{phase == null ? 'Phiếu đang nhập' : !pages[phase] ? 'Xem lại đánh giá' : `Bước ${phase + 1}/${pages.length} · ${pages[phase].title}`}</Muted>
           : evaluation ? <>
             <Text style={{ color: C.text }}>{progress(evaluation)}</Text>
@@ -261,7 +262,7 @@ export function WoundAssessTab({ patient: p, wound: w, canEdit, selection }: Vis
           <View testID="chi-so-hien-tai">
             {past && stats.current ? <Muted>Lần đo gần nhất</Muted> : null}
             <Text style={[{ fontSize: T.titleL, fontWeight: '700', color: C.text },numeric]}>{stats.current ? formatAreaDisplay(stats.current.areaCm2!) : 'Chưa có số đo'}</Text>
-            {stats.current ? <Muted>{[visitMoment(stats.current, today), stats.current.areaMethod].filter(Boolean).join(' · ')}</Muted> : null}
+            {stats.current ? <Muted>{[visitMoment(stats.current, today), areaMethodText(stats.current.areaMethod)].filter(Boolean).join(' · ')}</Muted> : null}
           </View>
           {stats.previous && <View style={{ flexDirection: 'row', gap: 8 }}>
             <Metric testID="chi-so-lan-truoc" label="So với lần đo trước" change={stats.previous} />

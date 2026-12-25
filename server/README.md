@@ -1,0 +1,113 @@
+# Máy chủ Plasma Pro
+
+Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền, hồ sơ, vết thương, ảnh và phiếu đánh giá. Ứng dụng chưa kết nối tới đây.
+Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/types.ts`](../src/lib/types.ts). Khi tài liệu thiết kế khác mã ứng dụng thì theo mã.
+
+## Chạy
+
+Cần Docker. Chạy trong thư mục `server/`:
+
+```bash
+docker compose up -d api     # tạo bảng, nạp dữ liệu mô phỏng, khởi động server
+docker compose logs -f api   # chờ dòng "Server chạy ở cổng 3000", bấm Ctrl+C để thoát
+```
+
+Mở <http://localhost:3000/docs> để thử từng API.
+
+- Cổng bận thì đặt `DB_PORT` hoặc `API_PORT` trước lệnh.
+- Tắt: `docker compose stop`. Sau khi cập nhật mã, chạy lại `docker compose up -d --force-recreate api`.
+- Mở dòng lệnh SQL: `docker compose exec db psql -U plasma`.
+- Xóa hết để làm lại: `docker compose down -v`. Lệnh này xóa toàn bộ dữ liệu trong cơ sở dữ liệu.
+- Kiểm thử: `docker compose run --rm setup sh -c "npm ci && npm test"`. Kiểm thử tạo cơ sở dữ liệu tạm rồi xóa.
+
+## Thử đăng nhập
+
+Tài khoản mô phỏng, mật khẩu `Demo@123`: `bacsi1`, `bacsi2`, `quantri`, `bn001`, `bn002`.
+
+1. Ở trang `/docs`, mở `POST /auth/login`, bấm **Try it out**, rồi **Execute**.
+2. Chép `accessToken` trong kết quả.
+3. Bấm **Authorize** ở đầu trang và dán token. Token hết hạn sau 15 phút.
+
+## API
+
+| API | Ai gọi được |
+|---|---|
+| `POST /auth/login`, `/auth/refresh`, `/auth/activate` | Không cần đăng nhập, tối đa 10 lần mỗi phút |
+| `GET /auth/me`, `POST /auth/logout`, `/auth/password` | Mọi tài khoản |
+| `GET /patients` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình. Quản trị: chỉ mã hồ sơ |
+| `GET /patients/:id` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình |
+| `POST /patients/:id/activation` | Bác sĩ phụ trách |
+| `POST /patients`, `PATCH /patients/:id` | Bác sĩ tạo; bác sĩ phụ trách sửa |
+| `POST /patients/:id/archive`, `/restore` | Bác sĩ phụ trách |
+| `POST /patients/:id/wounds`, `PATCH /wounds/:id` | Bác sĩ phụ trách |
+| `POST /wounds/:id/capture-sets` (5 ảnh) | Bác sĩ phụ trách |
+| `POST /wounds/:id/photos` | Bệnh nhân, cho vết của mình |
+| `GET /wounds/:id/images`, `/images/:id/file` | Bác sĩ; bệnh nhân chỉ ảnh đã duyệt |
+| `PATCH /images/:id/share` | Bác sĩ phụ trách |
+| `GET /wounds/:id/evaluations` | Bác sĩ; bệnh nhân chỉ phiếu đã công bố |
+| `POST /wounds/:id/evaluations`, `PATCH /evaluations/:id` | Bác sĩ phụ trách |
+| `GET /evaluations/:id/revisions` | Bác sĩ |
+| `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
+
+Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
+
+Trước khi chạy máy chủ thật: đặt `NODE_ENV=production` và `JWT_SECRET`, đổi mật khẩu cơ sở dữ liệu, đặt HTTPS phía trước. Chưa có lệnh tạo tài khoản quản trị đầu tiên và cấu hình proxy. Hai phần này làm ở bước triển khai.
+
+## Bảng
+
+```mermaid
+erDiagram
+  account ||--o{ auth_session : "đăng nhập"
+  account ||--o{ account_activation : "kích hoạt"
+  account ||--o{ patient : "bác sĩ phụ trách"
+  patient |o--o| account : "tài khoản bệnh nhân"
+  patient ||--o{ research_consent : "đồng ý, rút lại"
+  patient ||--o{ wound : ""
+  patient ||--o{ visit : ""
+  wound ||--o{ wound_cause : ""
+  wound ||--o{ capture_set : ""
+  visit |o--o{ capture_set : ""
+  capture_set |o--o{ wound_image : "tối đa 5 ảnh"
+  wound ||--o{ wound_image : ""
+  wound_image ||--o{ ai_result : ""
+  wound_image ||--o{ image_label : "phiên bản"
+  wound_image ||--o{ tissue_label : "phiên bản"
+  wound_image ||--o{ measurement : ""
+  wound ||--o{ evaluation : ""
+  capture_set |o--o| evaluation : "một phiếu hiệu lực"
+  evaluation ||--o{ evaluation_revision : "bản cũ"
+```
+
+Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log` và `schema_migration`.
+
+## Cơ sở dữ liệu tự bảo đảm
+
+- Ảnh, bộ ảnh, lượt khám, phiếu và vết thương luôn cùng một bệnh nhân.
+- Bộ ảnh có đúng một ảnh đại diện thuộc chính bộ đó, và tối đa 5 ảnh. Bộ ảnh cùng các ảnh lưu trong một giao dịch.
+- Phiếu mới chỉ gắn ảnh đại diện của bộ ảnh đang dùng. Mỗi bộ ảnh có một phiếu, sửa phiếu thì bản cũ được giữ lại.
+- Kết quả AI, nhãn, số đo, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
+- Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
+
+## Gửi lại và sửa đồng thời
+
+- Khi tạo, ứng dụng gửi kèm `id` (UUID) tự sinh. Mất mạng rồi gửi lại cùng `id` thì nhận bản đã lưu, không tạo thêm.
+- Khi sửa hồ sơ, vết thương gửi `version`; sửa phiếu gửi `revision`. Người sửa sau với số cũ nhận mã 409.
+- Ảnh lưu thành tệp trong `STORAGE_DIR` (Docker: volume `photos`). Sao lưu phải gồm cả tệp và cơ sở dữ liệu.
+- Server giữ nguyên tệp ảnh nhận được, kể cả thông tin EXIF như vị trí chụp nếu điện thoại có ghi.
+
+## API ghi dữ liệu phải tự kiểm
+
+- Bộ ảnh mới đủ 5 ảnh. Ứng dụng đang yêu cầu đủ 5, nhưng bộ ảnh cũ có thể ít hơn nên cơ sở dữ liệu chỉ chặn quá 5.
+- Mã vị trí, nguyên nhân, tiêu chí đúng danh mục. Các danh mục còn thay đổi nên chưa khóa trong bảng.
+- Trùng hồ sơ theo họ tên, ngày sinh, số điện thoại.
+
+## Chưa có
+
+- Phác đồ, thiết bị, phiên điều trị, báo cáo triệu chứng: làm sau khi chốt giao thức với nhóm firmware.
+- Mẫu đánh giá của khoa. Phiếu nháp và bộ ảnh đang chụp dở vẫn nằm trên máy.
+- Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
+- API cho nhãn, vùng mô, số đo, kết quả AI, nguyên nhân vết, kết thúc theo dõi vết, thay bộ ảnh chụp lại, loại ảnh.
+
+## Đổi bảng
+
+Thêm tệp SQL mới vào `db/migrations/` theo số thứ tự kế tiếp. Không sửa tệp đã chạy: lệnh migrate so mã băm và dừng nếu tệp cũ bị đổi.

@@ -1,3 +1,4 @@
+import { areaMethodText, isStampMethod } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { WoundContextLine, usePairHeading } from '@/components/assessment/WoundContextLine';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -8,6 +9,7 @@ import { ExpandBadge } from '@/components/PhotoViewer';
 import { Text } from '@/components/Text';
 
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
 import { BottomActionBar, Button, Card, Disclosure, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
@@ -57,7 +59,7 @@ export default function Compare() {
   const representatives = visits.flatMap(v => visitPhoto(v, allImages) ?? []);
   const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? representatives : allImages;
   const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.at ? `${fmtDate(v.date)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
-  const woundName = me?.role === 'doctor' ? woundShortName(w) : w.code;
+  const woundName = me?.role === 'doctor' ? doctorWoundName(w, data) : w.code;
   const title = byVisit ? 'So sánh hai bộ ảnh' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
   const withVisit = visits.filter(v => representatives.some(i => v.imageIds.includes(i.id)));
   const repId = (id?: string) => id && representatives.find(i => visitOf(id)?.imageIds.includes(i.id))?.id;
@@ -68,7 +70,7 @@ export default function Compare() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}>
+      <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p, wound: w.code, location: me?.role === 'doctor' ? doctorWoundName(w, data) : woundShortName(w) }} />}>
         <Empty icon="images-outline" text={byVisit ? 'Cần hai bộ ảnh hợp lệ để so sánh.' : images.length === 0 ? `${woundName} chưa có ảnh nào để so sánh.` : `${woundName} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
@@ -90,7 +92,7 @@ export default function Compare() {
     const tileW = Math.floor((content - 12 * (cols - 1)) / cols);
     return (
       <Screen
-        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn bộ ảnh trước' : 'Chọn bộ ảnh sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}
+        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn bộ ảnh trước' : 'Chọn bộ ảnh sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p, wound: w.code, location: me?.role === 'doctor' ? doctorWoundName(w, data) : woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
         <Muted>{me?.role === 'doctor' ? `Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
@@ -142,7 +144,7 @@ export default function Compare() {
   return (
     <Screen
       header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title}>
-        <WoundContextLine patient={doctor ? patientTitle(p) : p.code} wound={doctor ? undefined : w.code} location={[woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
+        <WoundContextLine patient={doctor ? patientTitle(p) : p.code} wound={doctor ? undefined : w.code} location={[doctor ? doctorWoundName(w, data) : woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
       </Header>}
       footer={
         <BottomActionBar>
@@ -197,8 +199,8 @@ export default function Compare() {
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
-              {areaOf(im) !== null && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
-              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${methodOfArea(im)?.trim() || 'chưa ghi'}`}</Muted>}
+              {areaOf(im) !== null && !(doctor && isStampMethod(methodOfArea(im))) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
+              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
 
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>
