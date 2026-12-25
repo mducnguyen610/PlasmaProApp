@@ -1,4 +1,4 @@
-// 34 ca nghiệm thu buồng chụp của bác sĩ, mã BC01-A đến BC14-B. Chạy được trên bản đầy đủ và bản thu thập ảnh.
+// 34 ca nghiệm thu và 2 ca hồi quy BC01-D, BC01-E buồng chụp của bác sĩ, mã BC01-A đến BC14-B. Chạy được trên bản đầy đủ và bản thu thập ảnh.
 // Hồ sơ giả và camera giả tạo trong lib-14-muc.cjs, lib-camera-gia.cjs, không cần tệp video hay đăng nhập thật.
 // Dựng:  EXPO_PUBLIC_APP_VARIANT=day-du npx expo export -p web --clear --output-dir dist
 // Chạy:  node scripts/kiem-thu-14-muc-buong-chup.cjs <thư mục bản web> [BC01-A,BC05,...] [thư mục ảnh]
@@ -88,6 +88,7 @@ const CA = {
     await moBuongChup(p); await wait(p, 800);
     ok(/cách mắt cá 3 cm/.test(await chuCua(p, 'ngu-canh-chup')), 'camera thiếu mô tả: ' + await chuCua(p, 'ngu-canh-chup'));
     await chup(p, 1);
+    await hoi(p, async () => (await anhNhap(p, 'kt-ta')).length === 1); // nháp được ghi sau khi giao diện báo đã có ảnh
     ok((await anhNhap(p, 'kt-ta')).length === 1 && !(await nhap(p, 'kt-tb')), 'nháp gắn sai vết');
     await go('/capture?bn=kt-trung');
     const ds = await moiChu(p);
@@ -102,6 +103,39 @@ const CA = {
     await btn(p, 'Đúng vết này').click();
     await moBuongChup(p);
     ok(/19\/12\/2026/.test(await chuCua(p, 'ngu-canh-chup')), 'camera thiếu dấu hiệu phân biệt');
+  }],
+  'BC01-D': ['Vị trí nhập tay chỉ khác khoảng trắng và hoa thường vẫn phải phân biệt', {}, async (s, ok) => {
+    const { p, go } = s;
+    await go('/doctor', 300);
+    for (const chu of ['Gót chân phải ', '  GÓT CHÂN   PHẢI']) {
+      await seed(p, `const w = d.wounds.find(x => x.id === 'kt-tb'); w.location = ${JSON.stringify(chu)}; delete w.locationCode;`);
+      await go('/guided-capture?woundId=kt-ta', 1500);
+      ok(await mot(p, 'chan-trung-vet'), `"${chu}": bỏ qua bước phân biệt hai vết`);
+      ok(await p.evaluate(() => window.__moCamera) === 0, `"${chu}": camera đã mở`);
+      ok(await btn(p, 'Chụp toàn vết').count() === 0, `"${chu}": vào thẳng chọn chế độ`);
+    }
+  }],
+  'BC01-E': ['Ảnh đối chiếu chưa tải được thì không xác nhận được vết', {}, async (s, ok) => {
+    const { p, go } = s;
+    const nut = () => p.getByRole('button', { name: 'Đúng vết này', exact: true }).last();
+    const khoa = async () => (await nut().count()) === 0 || (await nut().getAttribute('aria-disabled')) === 'true';
+    await go('/doctor', 300);
+    // Ảnh tốt: nút mở sau khi ảnh tải xong.
+    await go('/guided-capture?woundId=kt-ca', 1500);
+    ok(await hoi(p, async () => !await khoa()), 'ảnh tốt mà nút vẫn khóa');
+    await seed(p, "d.images.find(x => x.id === 'KTIMG1').uri = 'data:image/jpeg;base64,AAAA';");
+    await go('/guided-capture?woundId=kt-ca', 1800);
+    ok(await mot(p, 'chan-trung-vet'), 'không dừng để phân biệt');
+    ok(await khoa(), 'ảnh hỏng mà vẫn xác nhận được');
+    ok(await mot(p, 'anh-doi-chieu-loi'), 'không báo ảnh lỗi');
+    ok(await btn(p, 'Thử tải lại ảnh').count() === 1 && await btn(p, 'Bổ sung mô tả').count() === 1, 'thiếu cách khắc phục');
+    await btn(p, 'Thử tải lại ảnh').click(); await wait(p, 900);
+    ok(await khoa() && await p.evaluate(() => window.__moCamera) === 0, 'thử lại ảnh hỏng mà mở khóa hoặc mở camera');
+    await s.anh('anh-hong');
+    // Ảnh lấy từ bộ nháp bị hỏng cũng phải khóa.
+    await seed(p, "const by = d.patients.find(x => x.id === 'kt-trung').doctorId; (d.captureDrafts ??= []).push({ patientId: 'kt-trung', woundId: 'kt-ta', scope: 'kt-ta', by, params: { woundId: 'kt-ta' }, shots: [{ key: 'h1', uri: 'data:image/jpeg;base64,AAAA', capture: {} }], updatedAt: '2026-12-21T01:00:00.000Z' });");
+    await go('/guided-capture?woundId=kt-ta', 1800);
+    ok(await mot(p, 'chan-trung-vet') && await khoa(), 'ảnh nháp hỏng mà vẫn xác nhận được');
   }],
   'BC01-C': ['Nháp hai ảnh của vết thứ hai không sang vết thứ nhất, lưu xong chỉ thuộc vết thứ hai', {}, async (s, ok) => {
     const { p, go } = s;
@@ -606,7 +640,10 @@ const CA = {
     // Hủy.
     if (await mot(p, 'nut-chup-bo')) { await wait(p, 600); await id(p, 'nut-chup-bo').click(); await btn(p, 'Tìm tem trong ảnh').waitFor(); await btn(p, 'Chụp lại').click(); await wait(p, 800); ok((await anhNhap(p, 'kt-d')).length === 1, 'hủy mà tiến độ tăng'); }
     // Hai tem hợp lệ; toàn vết chỉ cần một; quá tối thì khóa.
-    await s.canh({ tem2: [110, 700], ...{ hoaTiet: true }, dx: -180 }); await wait(p, 1500); await chup(p, 2); ok((await anhNhap(p, 'kt-d')).length === 2, 'hai tem hợp lệ không được nhận');
+    await dungTuChup(p); // như trên: dừng tự chụp trước khi đổi cảnh, để chỉ có ảnh chụp tay
+    await s.canh({ tem2: [110, 700], ...{ hoaTiet: true }, dx: -180 }); await wait(p, 1500); await chup(p, 2);
+    await hoi(p, async () => (await anhNhap(p, 'kt-d')).length >= 2);
+    const haiTem = (await anhNhap(p, 'kt-d')).length; ok(haiTem === 2, 'hai tem hợp lệ: có ' + haiTem + ' ảnh thay vì 2');
     await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false, dx: 0 }); await vao(s, 'kt-l2'); await dungTuChup(p); await wait(p, 1200); // dừng tự chụp ngay, nếu không máy thử chậm thì ảnh tự chụp đến trước ảnh chụp tay
     ok(!/Thiếu/.test(await chuCua(p, 'dong-trang-thai')), 'toàn vết đòi hai tem'); await chup(p, 1); const motTem = (await anhNhap(p, 'kt-l2')).length; ok(motTem === 1, 'toàn vết một tem: có ' + motTem + ' ảnh thay vì 1');
     await s.canh({ toi: true }); ok(await hoi(p, async () => /^Đỏ/.test((await vien(p)).doc) && (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) === 'true'), 'quá tối không khóa nút');
