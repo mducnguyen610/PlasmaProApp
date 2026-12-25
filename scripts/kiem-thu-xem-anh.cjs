@@ -205,7 +205,7 @@ async function run() {
       localStorage.setItem(key, JSON.stringify(d));
     });
     await admin.goto(base + '/admin/dataset');
-    // Màn Dữ liệu mở sẵn "Hiệu chỉnh màu" (bộ 5 ảnh có tem). Ảnh thử này chỉ có nhãn.
+    // Màn Dữ liệu mở sẵn "Bộ ảnh hiệu chỉnh màu" (bộ 5 ảnh có tem). Ảnh thử này chỉ có nhãn.
     await admin.getByText('Ảnh có nhãn', { exact: true }).click();
     await admin.getByTestId('anh-nghien-cuu').first().click();
     const modal = admin.getByTestId('xem-anh-lon');

@@ -1,5 +1,6 @@
 import { FIXED_STAMP_LABEL } from './stampCalibration';
 import { demoBarcodeMode } from './barcodeVault';
+import { stampRule } from './capture/protocol';
 import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
@@ -166,7 +167,7 @@ export const lessons = {
     title: 'Danh sách bệnh nhân',
     quick: [
       'Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân”.',
-      'Trên web, chọn “Có báo cáo”, “Chưa xong” hoặc “Tái khám” để lọc công việc.',
+      'Trên web, chọn “Có báo cáo”, “Còn việc” hoặc “Tái khám” để lọc công việc.',
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ trong danh sách bệnh nhân phụ trách hoặc bằng cách quét mã vạch.',
@@ -295,11 +296,13 @@ export const lessons = {
     title: 'Chuẩn bị và chụp đủ 5 ảnh',
     quick: [
       `Dán tem ${FIXED_STAMP_LABEL} theo hướng dẫn của khoa.`,
-      'Chọn chụp toàn vết nếu lấy đủ bờ trong một ảnh. Nếu không, chọn chụp từng phần.',
-      'Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh.',
+      `Toàn vết. ${stampRule.standard} Giữ nguyên vị trí tem khi đổi góc chụp.`,
+      `Từng phần. ${stampRule.sections} Dán tem dọc theo vết thương, tránh che bờ.`,
     ],
     purpose: 'Ghi đủ vết thương bằng 5 góc nhìn hoặc 5 phần có vùng chồng lấn.',
     steps: [
+      'Chọn chụp toàn vết nếu lấy đủ bờ trong một ảnh. Nếu không, chọn chụp từng phần.',
+      'Giữ rõ viền trắng, cả 4 góc của tem và 9 ô màu.',
       'Đối chiếu hồ sơ bệnh nhân và vị trí. Chọn “Chụp toàn vết” hoặc “Chụp từng phần” để mở máy ảnh.',
       'Lần đầu, hoàn thành 5 bài mô phỏng. Dùng dấu hỏi để ôn lại. Máy tạm dừng tự chụp trong lúc học.',
       'Nút chụp luôn ở giữa. Chọn “Tạm dừng” để chụp tay, “Tự chụp” để tiếp tục. Chụp tay cũng tạm dừng tự động.',

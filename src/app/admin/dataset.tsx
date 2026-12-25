@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { TabActions } from '@/components/TabActions';
 import { MONO, Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Header, Muted, Screen, Section, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { colorSets } from '@/lib/colorDataset';
 import { buildCsv, exportColorSets, exportDataset } from '@/lib/export';
@@ -32,25 +32,29 @@ export default function TechnicalDataset() {
   if (me.role !== 'admin' && !(doctor && allowed)) return <NoAccess />;
   // Bác sĩ tự hoàn tất ảnh nên cần biết ảnh còn thiếu gì. Ảnh hỗ trợ của bộ 5 ảnh không gán nhãn, không tính là thiếu.
   const missing = new Map<ExportBlocker, number>();
-  if (doctor) for (const im of data.images) {
+  if (doctor && !color) for (const im of data.images) {
     const why = exportBlockers(im, data.patients.find(p => p.id === im.patientId)).filter(x => x === 'no_consent' || x === 'awaiting_label' || x === 'quality_fail');
     if (im.setRole !== 'supporting') why.forEach(x => missing.set(x, (missing.get(x) ?? 0) + 1));
   }
   const sets = color ? colorSets(data,me.id) : [];
-  const selected = sets.filter(s => subject === 'all' || subject === s.subject);
   const eligible = color ? sets.flatMap(s=>s.images) : trainingImages(data, me);
-  const readyCount = color ? eligible.length : eligibleImages(data).length;
+  const readyCount = color || allowed ? eligible.length : eligibleImages(data).length;
   const subjects = [...new Set(eligible.map(im => data.patients.find(p => p.id === im.patientId)!.researchCode!))];
+  const selected = sets.filter(s => subject === 'all' || subject === s.subject);
   const filtered = eligible.filter(im => subject === 'all' || data.patients.find(p => p.id === im.patientId)?.researchCode === subject);
   const shown = color ? filtered : filtered.filter(im => selectedName(data, im, mode));
   const titleOf = (im: typeof shown[number]) => color
     ? `Bộ ${selected.findIndex(s=>s.id===im.captureSetId)+1} · Ảnh ${im.setSeq}/5`
     : researchFilename(data, im, mode);
-  // Q02 (Stage 6): bộ lọc và thẻ tải lên trên lưới ảnh; điều kiện tắt nút tải (chưa có quyền, không có ảnh) giữ nguyên.
-  // Stage 9A (bố cục riêng Q02): một thẻ chính cho việc xuất: số ảnh sẵn sàng, trạng thái quyền, chọn mã nghiên cứu, nút tải và
-  // nội dung tệp ZIP ngay dưới nút. Hai câu về bảo vệ dữ liệu gom vào một khung có biểu tượng khiên ngay dưới thẻ, không bỏ câu nào.
+  // Lọc theo cách đặt tên có thể cho 0 kết quả. Vẫn phải đổi được cách đặt tên.
+  const blocked = !allowed ? 'Tài khoản chưa có quyền xuất. Mở menu để xem quyền của tài khoản.'
+    : !filtered.length && subject !== 'all' && subjects.length ? 'Mã đã chọn không còn ảnh đủ điều kiện. Chọn lại mã nghiên cứu.'
+    : !filtered.length ? (color ? 'Cần đủ 5 ảnh có tem và có đồng ý nghiên cứu.'
+      : !data.images.length ? (doctor ? 'Chưa có ảnh. Hãy chụp ảnh và xác nhận nhãn.' : 'Chưa có ảnh. Xem điều kiện xuất bên dưới.')
+      : 'Chưa có ảnh phù hợp. Xem điều kiện xuất bên dưới.')
+    : !shown.length ? 'Chọn cách đặt tên khác để tìm ảnh.' : undefined;
   const download = async () => {
-    if (running.current) return;
+    if (running.current || blocked) return;
     running.current = true; setBusy(true);
     try { const result = color ? await exportColorSets(data,selected.map(s=>s.id),me.id) : await exportDataset(data, shown, me.id, mode); success('Đã xuất dữ liệu', `${result.count} ảnh. ${result.location}`); }
     catch(e) { notify('Chưa xuất được dữ liệu', e instanceof Error ? e.message : String(e)); }
@@ -62,33 +66,35 @@ export default function TechnicalDataset() {
     ]} />} />}>
     <Card>
       <Choices<'color'|'labels'> value={kind} onChange={v=>{setKind(v);setSubject('all');}} options={[
-        {value:'color',label:'Hiệu chỉnh màu'}, {value:'labels',label:'Ảnh có nhãn'},
+        {value:'color',label:'Bộ ảnh hiệu chỉnh màu'}, {value:'labels',label:'Ảnh có nhãn'},
       ]}/>
-      {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
-      {(!color || allowed) && <Text testID="so-anh-du-dieu-kien"  style={{ fontSize: T.titleL, fontWeight: '700', color: C.text }}>{color ? `${selected.length} bộ · ${shown.length} ảnh` : `${readyCount} ảnh đủ điều kiện xuất`}</Text>}
-      <View style={{ flexDirection: 'row' }}><Chip label={allowed ? 'Tài khoản có quyền xuất' : 'Tài khoản chưa có quyền xuất'} tone={allowed ? 'green' : 'amber'} icon={allowed ? 'checkmark' : 'key-outline'} /></View>
+      {(!color || allowed) && <Text testID="so-anh-du-dieu-kien" style={{ fontSize: T.titleL, fontWeight: '700', color: C.text }}>
+        {color ? `${selected.length} bộ · ${shown.length} ảnh` : `${readyCount} ảnh đủ điều kiện xuất`}
+      </Text>}
+      {!!blocked && <Text testID="ly-do-chua-xuat" style={{ color: C.textBody }}>{blocked}</Text>}
       {missing.size > 0 && <View testID="anh-con-thieu" style={{ gap: space.xs }}>
         <Text style={{ color: C.text, fontWeight: '600' }}>Ảnh chưa xuất được</Text>
         {[...missing].map(([why, n]) => <Muted key={why}>{`${EXPORT_BLOCKER_LABEL[why]}: ${n} ảnh`}</Muted>)}
       </View>}
-      {!allowed && <Muted>{`${readyCount ? `${readyCount} ảnh đang chờ. ` : ''}Mở biểu tượng ba chấm để cấp quyền xuất cho tài khoản.`}</Muted>}
-    </Card>
-    <Section title="Bộ dữ liệu"><Card>
-      <Text style={{ fontWeight: '700', color: C.text }}>Mã nghiên cứu</Text>
-      <Choices value={subject} onChange={setSubject} options={[{ value: 'all', label: 'Tất cả' }, ...subjects.map(value => ({ value, label: value }))]} />
-      {!color && <>
-      <Text style={{ fontWeight: '700', color: C.text }}>Tên ảnh khi xuất</Text>
-      <Choices<DatasetMode> value={mode} onChange={setMode} options={[
-        { value: 'original', label: 'Tên gốc' }, { value: 'area', label: 'Diện tích' },
-        { value: 'assessment', label: 'Tình trạng' }, { value: 'all', label: 'Cả ba' },
-      ]} />
-      {mode === 'all' && <Muted>Tệp ZIP có thể chứa ba bản của mỗi ảnh.</Muted>}
-      {mode === 'area' && <Muted>Chỉ gồm ảnh có diện tích đã xác nhận.</Muted>}
-      {mode === 'assessment' && <Muted>Chỉ gồm ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
+      {allowed && subjects.length > 0 && <>
+        <Text style={{ fontWeight: '700', color: C.text }}>Mã nghiên cứu</Text>
+        <Choices value={subject} onChange={setSubject} options={[{ value: 'all', label: 'Tất cả' }, ...subjects.map(value => ({ value, label: value }))]} />
       </>}
-      <Button label={color?'Tải bộ 5 ảnh và dữ liệu tem':'Tải bộ dữ liệu'} icon="download-outline" disabled={!shown.length || !allowed} loading={busy} onPress={download}
-        reason={!allowed ? 'Tài khoản chưa được cấp quyền xuất dữ liệu nghiên cứu.' : color ? 'Chưa có bộ đủ 5 ảnh có tem và đồng ý nghiên cứu.' : filtered.length ? "Chọn cách đặt tên khác để tìm ảnh." : "Chưa có ảnh phù hợp. Kiểm tra điều kiện xuất."} />
-    </Card></Section>
+      {!color && allowed && filtered.length > 0 && <>
+        <Text style={{ fontWeight: '700', color: C.text }}>Tên ảnh khi xuất</Text>
+        <Choices<DatasetMode> value={mode} onChange={setMode} options={[
+          { value: 'original', label: 'Tên gốc' }, { value: 'area', label: 'Diện tích' },
+          { value: 'assessment', label: 'Tình trạng' }, { value: 'all', label: 'Cả ba' },
+        ]} />
+        {mode === 'all' && <Muted>Tệp ZIP có thể chứa ba bản của mỗi ảnh.</Muted>}
+        {mode === 'area' && <Muted>Chỉ gồm ảnh có diện tích đã xác nhận.</Muted>}
+        {mode === 'assessment' && <Muted>Chỉ gồm ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
+      </>}
+      <Button label={color?'Tải bộ 5 ảnh và dữ liệu tem':'Tải bộ dữ liệu'} icon="download-outline"
+        disabled={!!blocked} loading={busy} onPress={download} />
+      {allowed && <View style={{ flexDirection: 'row' }}><Chip label="Tài khoản có quyền xuất" tone="green" icon="checkmark" /></View>}
+      {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
+    </Card>
     <Card style={{ paddingVertical: space.xs, gap: 0 }}>
       <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
         {color ? <Muted>Chỉ xuất bộ đã lưu khi bệnh nhân đồng ý nghiên cứu. Bỏ cả bộ nếu thiếu ảnh, thiếu tem, có ảnh bị loại, không đạt hoặc đang chờ chụp lại. Không yêu cầu nhãn mô.</Muted> :

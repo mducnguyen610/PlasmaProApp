@@ -4,6 +4,11 @@ import type { HelpGroup, Lesson } from './helpBook';
 export const COLLECT_DROPPED: readonly string[] = ['devices', 'deviceLog', 'plan'];
 
 export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
+  records: {
+    quick: ['Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân” và quét mã vạch bệnh viện.',
+      'Chọn “Còn việc” để xem lý do cần xử lý ở từng hồ sơ.',
+      'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.'],
+  },
   notifications: {
     quick: ['Mở nhóm ảnh cần chụp lại hoặc chưa đủ nhãn.', 'Chạm từng dòng để xem chi tiết.', 'Quay lại danh sách sau khi xử lý.'],
     steps: ['Kiểm tra vị trí vết và thời điểm trước khi mở.', 'Mở nhóm ảnh cần chụp lại hoặc ảnh chưa đủ nhãn.', 'Sau khi xử lý, quay lại danh sách để kiểm tra.'],
@@ -53,12 +58,13 @@ export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
     quick: ['Mở “Dữ liệu” trên thanh dưới.', 'Xem số ảnh đủ điều kiện và lý do ảnh chưa xuất được.', 'Chọn “Tải bộ dữ liệu” rồi chọn nơi gửi.'],
     purpose: 'Gửi ảnh và nhãn đã xác nhận cho nhóm nghiên cứu.',
     steps: [
+      'Chọn “Bộ ảnh hiệu chỉnh màu” để tải bộ 5 ảnh và dữ liệu tem hoặc “Ảnh có nhãn” để tải dữ liệu huấn luyện.',
       'Kiểm tra mục “Ảnh chưa xuất được”. Bổ sung đồng ý hoặc xác nhận nhãn khi cần.',
       'Xem lại ảnh sẽ xuất. Bỏ ảnh có khuôn mặt, giấy tờ hoặc dấu nhận dạng.',
-      'Chọn “Tải bộ dữ liệu”. Gửi tệp qua kênh được đơn vị cho phép.',
+      'Khi có ảnh đủ điều kiện, chọn mã nghiên cứu. Với ảnh có nhãn, chọn cách đặt tên rồi nhấn “Tải bộ dữ liệu”. Gửi tệp qua kênh được đơn vị cho phép.',
     ],
-    result: 'Tệp ZIP có ảnh PNG, labels.csv và labels.json, dùng mã nghiên cứu.',
-    note: 'Mỗi lần xuất gồm mọi ảnh đủ điều kiện trên máy, kể cả ảnh đã gửi lần trước.',
+    result: 'Tệp ZIP dùng mã nghiên cứu. Bộ ảnh hiệu chỉnh màu có dữ liệu tem. Ảnh có nhãn đi kèm labels.csv và labels.json.',
+    note: 'Tệp có thể gồm cả ảnh đã xuất lần trước nếu còn phù hợp với lựa chọn.',
   },
 };
 export const COLLECT_GROUP: HelpGroup = ['Đồng ý và xuất dữ liệu', 'server-outline', ['consent', 'export']];

@@ -8,7 +8,8 @@ import { FontScaleContext, Text } from '@/components/Text';
 import { TabBarHeight, TAB_BAR_HEIGHT, useLayoutTier } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
-import { APP_NAME, features } from '@/lib/variant';
+import { AppMark } from '@/components/AppMark';
+import { APP_NAME } from '@/lib/variant';
 import { C, FONT_SCALE, radius, radiusExtra, size, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -68,7 +69,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           ) : null}
         </View>
         <FontScaleContext.Provider value={FONT_SCALE}>
-          <Text maxFontSizeMultiplier={1.3} style={{ fontSize: labelSize, lineHeight: 20, textAlign: 'center', color: on ? C.primary : C.textSoft, fontWeight: '500' }}>
+          <Text maxFontSizeMultiplier={1.3} style={{ maxWidth: '100%', fontSize: labelSize, lineHeight: 20, textAlign: 'center', color: on ? C.primary : C.textSoft, fontWeight: '500' }}>
             {twoLines ? label.replace(' ', '\n') : label}
           </Text>
         </FontScaleContext.Provider>
@@ -84,7 +85,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           minHeight: TAB_BAR_HEIGHT + insets.bottom, borderTopWidth: 1, borderTopColor: C.border }}>
           {Platform.OS === 'web'
             ? <ScrollView ref={strip} horizontal onLayout={e => setStripWidth(e.nativeEvent.layout.width)}
-                contentContainerStyle={{ flexGrow: 1 }}>{items.map(render)}</ScrollView>
+                contentContainerStyle={{ width: '100%', minWidth: minTabWidth * items.length }}>{items.map(render)}</ScrollView>
             : items.map(render)}
         </View>
       </View>
@@ -103,7 +104,7 @@ function SideBar({ items, state, emitter, navigateToTab }: Pick<BottomTabBarProp
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: 12, gap: 4, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><AppIcon name={features.devices ? 'plasma-device' : 'scan-outline'} size={20} color={C.navy} /></View>
+        <AppMark compact />
         <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>{APP_NAME}</Text>
       </View>
       {items.filter((x) => !x.def.hidden).map((x) => {

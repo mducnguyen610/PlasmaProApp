@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Header, Screen } from '@/components/ui';
 import { captureUI, radius, space, stage, T } from '@/theme';
-import { shotInstruction } from '@/lib/capture/protocol';
+import { shotInstruction, stampRule } from '@/lib/capture/protocol';
 import type { Edge } from '@/lib/capture/ghostFrame';
 import { Grip, Motion, Placement } from './ShotGuide';
 
@@ -60,11 +60,15 @@ export function CaptureTraining({ replay, close, done }: { replay:boolean; close
       </View>
       <Text accessibilityRole="header" style={{...copy,fontSize:T.titleM,fontWeight:'700'}}>{titles[page]}</Text>
       {page===0 && <>
+        <View style={{gap:space.s}}>
+          <Text testID="quy-tac-toan-vet" style={copy}><Text style={{...copy,fontWeight:'700'}}>Toàn vết. </Text>{stampRule.standard}</Text>
+          <Text testID="quy-tac-tung-phan" style={copy}><Text style={{...copy,fontWeight:'700'}}>Từng phần. </Text>{stampRule.sections}</Text>
+        </View>
+        <Text style={copy}>Khi chụp toàn vết, giữ nguyên vị trí tem khi đổi góc chụp.</Text>
         <Placement split={false} index={0}/>
-        <Text style={copy}>Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Giữ nguyên vị trí các tem. Giữ rõ viền trắng, 4 góc và 9 ô màu.</Text>
+        <Text style={copy}>Khi chụp từng phần, dán tem dọc theo vết thương, tránh che bờ.</Text>
         <Placement split index={1}/>
-        <Text style={copy}>Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh. Dán dọc theo vết thương, tránh che bờ.</Text>
-        <Text style={{color:stage.textSoft}}>Hình chỉ minh họa. Số tem và vị trí dán tùy theo phạm vi chụp.</Text>
+        <Text style={{color:stage.textSoft}}>Mỗi tem phải thấy rõ viền trắng, cả 4 góc của tem và 9 ô màu. Hình chỉ minh họa cách dán.</Text>
       </>}
       {page===1 && <>
         <Grip tilt={false}/>
