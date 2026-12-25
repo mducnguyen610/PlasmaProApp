@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { Platform } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-type CaptureIcon = 'capture-undo' | 'capture-redo' | 'capture-skip' | 'capture-edit-outline' | 'capture-tap' | 'capture-done';
+type CaptureIcon = 'capture-undo' | 'capture-redo' | 'capture-skip' | 'capture-edit-outline' | 'capture-tap' | 'capture-done' | 'capture-erase';
 
 const capturePaths: Record<CaptureIcon, string> = {
   'capture-undo': 'M9 4 3 10l6 6 M4 10h10a7 7 0 0 1 7 7v2',
@@ -13,6 +13,8 @@ const capturePaths: Record<CaptureIcon, string> = {
   'capture-edit-outline': 'M5 8Q6 4 11 4 M15 4Q22 6 20 14 M18 18Q6 24 4 12 M6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   'capture-tap': 'M5 9a5.5 5.5 0 1 1 10 0 M8.5 14V7a1.7 1.7 0 0 1 3.4 0v4l6.4 1.6a3 3 0 0 1 2.2 3.5L19 22h-9l-6-7a1.8 1.8 0 0 1 2.5-2.5L8.5 14Z',
   'capture-done': 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7 12l3.5 3.5L17 9',
+  // Cục tẩy nằm nghiêng, vạch chia hai đầu, đường nền bên dưới.
+  'capture-erase': 'M8 20 3.2 15.2a2 2 0 0 1 0-2.8L12.4 3.2a2 2 0 0 1 2.8 0L20.8 8.8a2 2 0 0 1 0 2.8L12.4 20Z M7.8 7.8 16.2 16.2 M4 20H21',
 };
 
 function isCaptureIcon(name: string): name is CaptureIcon {

@@ -363,6 +363,15 @@ export const layout = {
   maxContentWide: 760,
 } as const;
 
+/**
+ * Khoảng từ hàng nút ở chân màn tới mép màn. Có thanh hệ thống thì cách thanh đó 12; máy không có thì cách mép kính tối thiểu 24 (màn thấp dưới 640: 16).
+ * sideExtra: phần cộng thêm vào lề nội dung để đủ 24 khi nội dung phía trên sát mép (Gán vùng mô). Màn hẹp giữ 16, máy tính bảng đã có 24.
+ */
+export const footerEdge = {
+  bottom: (inset: number, height: number) => Math.max(inset + space.m, height < 640 ? space.l : space.xl),
+  sideExtra: (width: number) => width < 360 || width >= layout.breakpoint.tablet ? 0 : space.xl - layout.gutter.phone,
+} as const;
+
 /** Chữ số đều bề rộng cho số liệu lâm sàng, giờ, mã (cột số thẳng hàng). */
 export const numeric = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
 
