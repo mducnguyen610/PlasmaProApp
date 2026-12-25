@@ -8,10 +8,10 @@ import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView } from 'expo-camera';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
-import { ActivityIndicator, Animated, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild } from '@/components/ARCameraView';
@@ -104,8 +104,12 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Reserve the parent header, filmstrip and fixed shutter plus the guidance rows.
   // Large text can wrap both the identity in the parent and the instruction.
   // Keep a stable minimum across live messages and reserve extra space for wrapping.
-  const [panelHeight, setPanelHeight] = useState(0);
+  const [rowHeight, setRowHeight] = useState(0);
+  const [hintHeight, setHintHeight] = useState(0);
   const roomy = winH - insets.top - insets.bottom - winW >= 418 && fontScale<=1.15;
+  // Màn rất hẹp với chữ lớn: câu nhắc chính cao hơn hai dòng thường thì bỏ lời mời chạm, giữ chỗ cho khung ngắm. Kết quả sau khi chạm vẫn hiện.
+  const crowded = winW < 340 && rowHeight > GUIDE_PANEL - 22;
+  const panelHeight = rowHeight + (crowded && !controller.aim || !hintHeight ? 0 : hintHeight + space.xxs);
   const extraPanel = roomy ? 0 : Math.max(0, panelHeight - GUIDE_PANEL, winW < 340 ? 0 : 98 - GUIDE_PANEL);
   const wrappedIdentity = Math.max(0,(props.identityHeight ?? 0)-18);
   const controlsHeight = (roomy ? 312 : 319) + wrappedIdentity + Math.max(0,fontScale-1)*90 + extraPanel;
@@ -135,6 +139,10 @@ export function CaptureCamera(props: CaptureCameraProps) {
     ease.start();
     return ()=>ease.stop();
   },[green,guideScale,roomy]);
+  const keepTallest = (set: Dispatch<SetStateAction<number>>) => ({ nativeEvent }: LayoutChangeEvent) => {
+    const height = Math.ceil(nativeEvent.layout.height);
+    if (!busy && !holding && !roomy) set(old => Math.max(old, height));
+  };
   const cameraSide = compact && onStage
     ? Math.max(138, Math.min(winW, winH - insets.top - insets.bottom - controlsHeight))
     : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
@@ -144,7 +152,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const guideWidth = roomy ? 224 : winW < 340 ? 96 : Math.min(160, Math.round(winW * 0.4));
   // Khung nhỏ hơn mức này thì lời nhắc chạm chuyển ra ngoài ảnh để không che tâm, bờ và tem.
   const hintOutside = compact && cameraSide < 260;
-  const aimHint = controller.canAim && !holding ? <AimHint aim={controller.aim} found={!!liveWound?.found} outside={hintOutside} /> : undefined;
+  const aimHint = controller.canAim && !holding && !(hintOutside && crowded && !controller.aim) ? <AimHint aim={controller.aim} found={!!liveWound?.found} outside={hintOutside} /> : undefined;
 
   const K = useInk();
   const TONE_COLOR = toneColor(K);
@@ -271,14 +279,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
         style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:space.m}}>
       </View>}
     </View>
-    {compact && liveVisible && onStage && <View style={{ gap: space.xxs }}
-      onLayout={({ nativeEvent }) => {
-        if (!busy && !holding && !roomy) {
-          const height = Math.ceil(nativeEvent.layout.height);
-          setPanelHeight(old => Math.max(old, height));
-        }
-      }}>
-      <View style={{flexDirection:roomy?'column-reverse':'row',alignItems:'center',paddingHorizontal:space.xs,gap:roomy?space.m:space.xs,paddingTop:roomy?space.s:0}}>
+    {compact && liveVisible && onStage && <View style={{ gap: space.xxs }}>
+      <View onLayout={keepTallest(setRowHeight)} style={{flexDirection:roomy?'column-reverse':'row',alignItems:'center',paddingHorizontal:space.xs,gap:roomy?space.m:space.xs,paddingTop:roomy?space.s:0}}>
         {guideIndex!==undefined && <Animated.View testID="minh-hoa-chup" style={{width:guideWidth,alignItems:'center',transform:[{scale:guideScale}]}}>
           {needTwo ? <ScanCue edge={reference.edge} index={guideIndex} captured={props.captured ?? guideIndex} arrow={scanArrow(prompt,guidance.move)} height={roomy?88:Math.min(88,guideWidth/2)}/>
             : guideIndex ? <AngleCue index={guideIndex} height={roomy?90:Math.round(guideWidth*(winW<340?0.5:2/3))}/> : <Grip compact tilt={false} height={roomy?undefined:Math.round(guideWidth*128/300)}/>}
@@ -287,7 +289,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
         {instructionText}
         </View>
       </View>
-      {hintOutside && aimHint}
+      {hintOutside && aimHint && <View onLayout={keepTallest(setHintHeight)}>{aimHint}</View>}
     </View>}
     {onStage && !compact ? instructionText : null}
     {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
