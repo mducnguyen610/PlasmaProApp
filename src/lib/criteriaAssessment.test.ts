@@ -2,7 +2,7 @@
 // 14/12/2026: phiếu 6 bước đồng bộ Scan & Marking: tỷ lệ vùng mô hình học (hợp, trong đường bao, không chuẩn hóa),
 // giá trị liên kết một nguồn, trạng thái tách bạch, nháp giữ phiên bản danh mục, xác nhận lại khi đường bao đổi, chống lưu trùng.
 import assert from 'node:assert/strict';
-import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG } from './criteriaCatalog.ts';
+import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG, TRIAL_CATALOG } from './criteriaCatalog.ts';
 import {
   createDraftWriter, applyFinalizeCriteria, applySaveCriteriaDraft, areaChange, compareCriterion, draftFromAssessment, reuseDescription, courseComparison, compositionOf, confirmedArea, criteriaDraftsOf, draftProblems, effective, entryFor, linkedValue, measureVersionOf,
   newCriteriaDraft, previousOf, resultText, tissueComposition, tissueVersionOf, toggleOption, type CriteriaDraft,
@@ -343,4 +343,30 @@ console.log('criteriaAssessment: đạt');
   const final = applyFinalizeCriteria(savedDraft.data,'REUSE',{actor:doctor,now,today}).data.evaluations[0].criteria!;
   assert.equal(draftFromAssessment(final,DEFAULT_CATALOG).entries[exu.id].reusedFrom,'prior');
   assert.equal(final.results.find(r=>r.criterionId==='exu-type')?.status,'not_applicable');
+}
+
+// ---- 26/12/2026: V1.0 mới. Độ sâu cm theo điều kiện, tỷ lệ mô đi theo loại mô bác sĩ chọn, tiến triển "Đã liền" ----
+{
+  const v1 = (id: string) => TRIAL_CATALOG.criteria.find((x) => x.id === id)!;
+  const one = (value: string) => ({ status: 'assessed' as const, value, source: 'manual' as const });
+  const none = { image: undefined, hasPrevious: false };
+  const depth = (entries: CriteriaDraft['entries']) => effective(v1('size-depth'), { entries }, none).status;
+  assert.equal(depth({}), 'not_applicable');
+  assert.equal(depth({ 'size-undermining': { status: 'no_sign', value: 'none', source: 'manual' }, 'size-depth-class': one('superficial') }), 'not_applicable');
+  assert.equal(depth({ 'size-undermining': one('present') }), 'empty');
+  assert.equal(depth({ 'size-depth-class': one('full') }), 'empty');
+  assert.equal(depth({ 'size-depth-class': one('deep') }), 'empty');
+  const missing = (entries: CriteriaDraft['entries']) => draftProblems(TRIAL_CATALOG, { ...newCriteriaDraft(TRIAL_CATALOG), entries }, { ...none, today: '2026-12-26', measureNow: null, tissueNow: null }).map((x) => x.criterionId);
+  assert.ok(missing({ 'size-depth-class': one('full') }).includes('size-depth'));
+  assert.ok(!missing({ 'size-depth-class': one('full'), 'size-depth': { status: 'unable', value: null } }).includes('size-depth'));
+  assert.ok(!missing({}).some((x) => x?.endsWith('-pct')), 'tỷ lệ mô không bắt buộc');
+
+  const im = (confirmed: boolean) => ({ id: 'i', label: { outline }, tissue: { version: 1, regions: [{ id: 'R1', tissue: 'granulation', polygon: [[0.2, 0.2], [0.4, 0.2], [0.4, 0.6], [0.2, 0.6]] }],
+    ...(confirmed ? { confirmedAt: '2026-12-26T00:00:00.000Z', confirmedBy: 'bs', confirmedVersion: 1 } : {}) } }) as unknown as WoundImage;
+  const image = im(false), ctx = { image, hasPrevious: false, comp: compositionOf(image) };
+  assert.equal(effective(v1('bed-gran-pct'), { entries: {} }, ctx).status, 'empty', 'chưa chọn loại mô thì tỷ lệ chỉ là tạm tính');
+  const picked = { entries: { 'bed-tissue': { status: 'assessed' as const, value: ['granulation', 'necrotic'], source: 'manual' as const } } };
+  const pct = effective(v1('bed-gran-pct'), picked, ctx);
+  assert.equal(pct.source, 'region_estimate'); near(pct.value as number, 50);
+  assert.equal(effective(v1('bed-necrotic-pct'), picked, ctx).status, 'empty', 'thấy mô nhưng chưa vẽ vùng thì không có tỷ lệ');
 }

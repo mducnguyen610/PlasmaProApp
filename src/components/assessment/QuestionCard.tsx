@@ -17,8 +17,9 @@ import { gridRows } from '@/lib/typography';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
 /** Thẻ rộng hơn lề trang một chút để ba cột vừa một dòng trên điện thoại 390. */
-export const cardBox = { backgroundColor: C.card, borderRadius: radius.card, borderWidth: 1, borderColor: C.cardBorder, marginHorizontal: -6, paddingHorizontal: 10 } as const;
-const CARD_EDGE = space.l - 6 + 10 + 1;
+export const cardBox = { backgroundColor: C.card, borderRadius: radius.card, borderWidth: 1, borderColor: C.cardBorder, marginHorizontal: -10, paddingHorizontal: space.s } as const;
+const CARD_EDGE = space.l - 10 + space.s + 1;
+const GAP = 6;
 
 export interface Choice { code: string; label: string; dot?: string; note?: string }
 
@@ -33,14 +34,14 @@ export function ChoiceGrid({ items, value, onPick, multi, wide, columns, testID,
   const first = items.find((o) => o.code === wide);
   const rest = items.filter((o) => o !== first);
   const { columns: cols, rows } = gridRows(rest.map((o) => o.label + (o.note ? ' ' + o.note : '') + (o.dot ? '   ' : '')), available, fontScale, columns);
-  const cell = (available - space.s * (cols - 1)) / cols;
+  const cell = (available - GAP * (cols - 1)) / cols;
   const on = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
   const box = (o: Choice, span: number) => {
     const picked = on(o.code);
     return <Pressable key={o.code} testID={testID ? `${testID}-${o.code}` : undefined} disabled={disabled} onPress={() => onPick(o.code)}
       accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityLabel={`${o.label}${o.note ? ' ' + o.note : ''}${picked ? ', đang chọn' : ''}`}
       accessibilityState={{ checked: picked, disabled }} aria-checked={picked}
-      style={({ pressed }) => ({ width: cell * span + space.s * (span - 1), minHeight: 48, paddingVertical: space.xs, opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ width: cell * span + GAP * (span - 1), minHeight: 48, paddingVertical: space.xs, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexGrow: 1, minHeight: 40, paddingHorizontal: picked ? 0 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
         borderRadius: radius.m, borderWidth: picked ? 2 : 1, borderColor: picked ? C.primary : C.cardBorder, backgroundColor: picked ? C.primarySoft : C.card }}>
         {o.dot ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: o.dot }} /> : null}
@@ -50,7 +51,7 @@ export function ChoiceGrid({ items, value, onPick, multi, wide, columns, testID,
   };
   return <View accessibilityRole={multi ? undefined : 'radiogroup'} accessibilityLabel={label} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
     {first ? box(first, cols) : null}
-    {rows.map((row, i) => <View key={i} style={{ flexDirection: 'row', gap: space.s }}>
+    {rows.map((row, i) => <View key={i} style={{ flexDirection: 'row', gap: GAP }}>
       {row.map(({ index, span }) => box(rest[index], span))}
     </View>)}
   </View>;
@@ -60,7 +61,7 @@ export function QuestionCard({ title, answered, optional, action, note, previous
   title: string; answered?: boolean; optional?: boolean; action?: ReactNode; note?: string | null;
   previous?: string | null; error?: string | null; children?: ReactNode; testID?: string;
 }) {
-  return <View testID={testID} style={[cardBox, error ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: 9 } : null, { paddingTop: space.xs, paddingBottom: space.xs }]}>
+  return <View testID={testID} style={[cardBox, error ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: space.s - 1 } : null, { paddingTop: space.xs, paddingBottom: space.xs }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
       <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
         <Text accessibilityRole="header" accessibilityLabel={`${title}${answered ? ', đã trả lời' : ''}`} style={{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.label }}>
