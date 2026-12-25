@@ -107,3 +107,45 @@ export function restOf(outline: Point[], saved: TissueRegion[]): Shape[] {
     return regionArea(s) / edge > 0.005;
   });
 }
+
+type Ring = [number, number][];
+/** Bao lồi (monotone chain) của hai đầu vệt tẩy. */
+function hull(points: Ring): Ring {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: Ring) => {
+    const out: Ring = [];
+    for (const q of list) {
+      while (out.length > 1) {
+        const [a, b] = out.slice(-2);
+        if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(q);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(p), ...half([...p].reverse())];
+}
+
+/**
+ * Tẩy theo vệt tay: bỏ khỏi mọi vùng phần nằm dưới cọ. Cọ tròn trên màn hình nên trên tọa độ chuẩn hóa là elip (rx, ry).
+ * Vùng bị cắt rời thành nhiều vùng, mảnh quá nhỏ bị bỏ. Vùng không chạm tới được giữ nguyên.
+ */
+export function eraseRegions(saved: TissueRegion[], path: Point[], rx: number, ry: number): TissueRegion[] {
+  if (!path.length || !(rx > 0) || !(ry > 0)) return saved;
+  const line = path.filter((p, i) => !i || i === path.length - 1 || Math.hypot((p[0] - path[i - 1][0]) / rx, (p[1] - path[i - 1][1]) / ry) > 0.2);
+  const dot = ([x, y]: Point): Ring => Array.from({ length: 16 }, (_, i): [number, number] => [x + rx * Math.cos((i * Math.PI) / 8), y + ry * Math.sin((i * Math.PI) / 8)]);
+  const brush: Polygon[] = line.length === 1 ? [[dot(line[0])]] : line.slice(1).map((p, i) => [hull([...dot(line[i]), ...dot(p)])]);
+  const used = [...saved];
+  return saved.flatMap((r): TissueRegion[] => {
+    const parts = shapes(run('difference', geom(r), ...brush));
+    if (parts.length === 1 && Math.abs(regionArea(parts[0]) - regionArea(r)) < 1e-6) return [r];
+    const { holes: _, ...rest } = r;
+    return parts.map((s, i) => {
+      const id = i ? newRegionId(used) : r.id;
+      if (i) used.push({ ...r, id });
+      return { ...rest, ...s, id, edited: true };
+    });
+  });
+}
