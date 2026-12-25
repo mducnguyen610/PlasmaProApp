@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
@@ -33,7 +34,7 @@ function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
   const right = recordMoment(date, today, row.at);
   const updated = activityTime(row.activityAt);
   const updateLabel = updated && localDay(updated) !== date ? `Cập nhật ${recordMoment(row.activityAt, today)}` : '';
-  const title = patient.code;
+  const title = patientTitle(patient);
   const sub = woundShortName(wound);
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
@@ -72,7 +73,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     { key: 'range', label: 'Ngày ghi nhận', options: [{ value: 'all', label: 'Mọi thời điểm' },
       ...['7', '30', '90'].map(value => ({ value, label: value + ' ngày gần nhất', short: value + ' ngày' }))] },
     { key: 'wound', label: 'Vết thương', options: [{ value: 'all', label: 'Tất cả' },
-      ...Array.from(wounds.values(), r => ({ value: r.wound.id, label: [r.patient.code, woundShortName(r.wound)].join(' · ') }))] },
+      ...Array.from(wounds.values(), r => ({ value: r.wound.id, label: [patientTitle(r.patient), woundShortName(r.wound)].join(' · ') }))] },
   ];
   if (!done) defs.push({ key: 'status', label: 'Trạng thái phiếu', options: [{ value: 'all', label: 'Tất cả' },
     ...Object.entries(states).map(([value, label]) => ({ value, label }))] });
@@ -99,7 +100,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
     }]} />;
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
     <PatientScanRow
-      selected={exact ? data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)?.code ?? 'Hồ sơ không khả dụng' : undefined}
+      selected={exact ? patientTitle(data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)) : undefined}
       onClear={() => { setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />

@@ -548,3 +548,9 @@ t('Đổi ảnh toàn vết thành ảnh một phần chỉ giữ số đo trên
   }
 });
 console.log(`captureRecord: ${n}/${n} đạt`);
+
+// 25/12/2026: giờ tạo hồ sơ theo giờ Việt Nam, 10 ký tự đầu là ngày tại chỗ.
+{
+  const { vnTimestamp } = await import('./captureRecord.ts');
+  assert.equal(vnTimestamp(Date.parse('2026-12-24T18:30:00Z')), '2026-12-25T01:30:00+07:00');
+}

@@ -1,3 +1,4 @@
+import { canScanPatient } from '@/lib/barcodeVault';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -27,9 +28,12 @@ export default function PickCaptureTarget() {
   const [wid, setWid] = useState('');
   if (me?.role !== 'doctor') return <NoAccess />;
   const chosen = data.patients.find(p => p.id === bn && p.doctorId === me.id && !p.archivedAt);
-  if (!chosen) return <Redirect href="/patients/new?from=capture" />;
+  if (!chosen) return <Redirect href={canScanPatient ? '/patients/new?from=capture' : '/doctor/patients'} />;
   const wounds = data.wounds.filter(w => w.patientId === chosen.id && w.status !== 'closed');
   const woundId = wounds.some(w => w.id === wid) ? wid : wounds.length === 1 ? wounds[0].id : '';
+  const names = wounds.map(w => woundShortName(w));
+  const duplicateNames = new Set(names.filter((name, i) => names.indexOf(name) !== i));
+  const missingLocation = names.includes('Chưa ghi vị trí');
   const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId } });
   const addNew = () => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: chosen.id, chup: '1' } });
   return (
@@ -40,19 +44,28 @@ export default function PickCaptureTarget() {
       <Card testID="bn-da-chon" style={{ borderColor: C.primary, borderWidth: 1.5, paddingVertical: 10 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
           <Ionicons name="checkmark-circle" size={22} color={C.primary} />
-          <Text style={{ flexGrow: 1, flexShrink: 1, fontWeight: '700', color: C.text }}>{patientTitle(chosen) !== chosen.code ? `${patientTitle(chosen)} · ${chosen.code}` : chosen.code}</Text>
-          <TextLink label="Quét mã khác" accessibilityLabel="Quét mã bệnh nhân khác" onPress={() => router.push('/patients/new?from=capture')} />
+          <Text style={{ flexGrow: 1, flexShrink: 1, fontWeight: '700', color: C.text }}>{patientTitle(chosen)}</Text>
+          {canScanPatient
+            ? <TextLink label="Quét mã khác" accessibilityLabel="Quét mã bệnh nhân khác" onPress={() => router.push('/patients/new?from=capture')} />
+            : <TextLink label="Đổi bệnh nhân" onPress={() => router.navigate('/doctor/patients')} />}
         </View>
         <Muted>{`${wounds.length} vết thương đang theo dõi`}</Muted>
       </Card>
       <SectionTitle>2. Vết thương</SectionTitle>
+      {(duplicateNames.size > 0 || missingLocation) && <Card>
+        {duplicateNames.size > 0 && <Muted>Nhiều vết cùng vị trí. Kiểm tra ngày bắt đầu và ảnh trước khi chọn.</Muted>}
+        {missingLocation && <Muted>Có vết chưa ghi vị trí. Mở hồ sơ để kiểm tra và bổ sung vị trí trước khi chụp.</Muted>}
+        <TextLink label="Xem lại hồ sơ" onPress={() => router.push({ pathname: '/patients/[id]', params: { id: chosen.id } })} />
+      </Card>}
       {wounds.length === 0 ? <Muted>Hồ sơ chưa có vết thương đang theo dõi.</Muted> : (
         <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
           {wounds.map((w) => {
             const on = w.id === woundId;
             const last = coverImage(imagesOf(w.id), w.id, data.visits);
             const name = woundShortName(w);
-            return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={name}
+            const start = duplicateNames.has(name) ? (w.startDate ? 'Bắt đầu ' + fmtDate(w.startDate) : 'Chưa ghi ngày bắt đầu') : '';
+            const latest = last ? 'Ghi nhận gần nhất ' + fmtDate(last.captureDate) : 'Chưa có ảnh';
+            return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={start ? [name, start, latest].join(', ') : name}
               onPress={() => setWid(w.id)}
               style={({ pressed }) => ({ borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption), opacity: pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -60,7 +73,8 @@ export default function PickCaptureTarget() {
                   : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{name}</Text>
-                  <Muted>{last ? `Ghi nhận gần nhất ${fmtDate(last.captureDate)}` : 'Chưa có ảnh'}</Muted>
+                  {start ? <Muted>{start}</Muted> : null}
+                  <Muted>{latest}</Muted>
                 </View>
                 {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
               </View>

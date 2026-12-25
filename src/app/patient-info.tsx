@@ -27,7 +27,7 @@ export default function PatientInfo() {
       else router.replace({ pathname: '/patients/[id]', params: { id } });
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa lưu được thông tin.'); setBusy(false); }
   };
-  return <Screen header={<Header back title="Thông tin bệnh nhân" identity={{ patient: p.code }} />}
+  return <Screen header={<Header back title="Thông tin bệnh nhân" identity={{ patient: p }} />}
     footer={<Button loading={busy} disabled={!valid || !sex} label={from === 'edit' ? 'Lưu' : 'Tiếp tục'} onPress={() => void save()} />}>
     <Card>
       <SectionTitle>Giới tính</SectionTitle>

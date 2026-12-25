@@ -1,6 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Platform, Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
@@ -26,9 +26,19 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
   // Máy hẹp hoặc phóng chữ: nhãn xuống hai dòng, giữ nguyên cỡ chữ.
   const twoLines = winW / Math.min(fontScale, 1.3) < 380;
   const tier = useLayoutTier();
+  const strip = useRef<ScrollViewInstance>(null);
+  const [stripWidth, setStripWidth] = useState(0);
   const all = state.routes.map((r, i) => ({ route: r, index: i, def: tabs.find((t) => t.name === r.name)! })).filter((x) => x.def);
-  if (all.find((x) => x.index === state.index)?.def.hidden) return null;
   const items = all.filter((x) => !x.def.hidden);
+  const selected = items.findIndex(x => x.index === state.index);
+  // Khi phóng to trên web, cho phép cuộn ngang và giữ tab đang chọn trong tầm nhìn.
+  const minTabWidth = 60;
+  useEffect(() => {
+    if (stripWidth && selected >= 0) {
+      strip.current?.scrollTo({ x: Math.max(0, minTabWidth * (selected + 0.5) - stripWidth / 2), animated: false });
+    }
+  }, [selected, stripWidth]);
+  if (selected < 0) return null;
   if (tier === 'desktop') return <SideBar items={items} state={state} emitter={emitter} navigateToTab={navigateToTab} />;
   const render = (x: (typeof items)[number]) => {
     const on = state.index === x.index;
@@ -45,7 +55,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={{ flex: !twoLines && label === 'Bệnh nhân' ? 1.12 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
+        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: !twoLines && label === 'Bệnh nhân' ? 1.12 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
         <View>
           {on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>
@@ -72,7 +82,10 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
       <View style={{ width: '100%', maxWidth: 1080 }}>
         <View style={{ flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: 4,
           minHeight: TAB_BAR_HEIGHT + insets.bottom, borderTopWidth: 1, borderTopColor: C.border }}>
-          {items.map(render)}
+          {Platform.OS === 'web'
+            ? <ScrollView ref={strip} horizontal onLayout={e => setStripWidth(e.nativeEvent.layout.width)}
+                contentContainerStyle={{ flexGrow: 1 }}>{items.map(render)}</ScrollView>
+            : items.map(render)}
         </View>
       </View>
     </View>

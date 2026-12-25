@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { WoundContextLine, usePairHeading } from '@/components/assessment/WoundContextLine';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -67,7 +68,7 @@ export default function Compare() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (images.length < 2) {
     return (
-      <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}>
+      <Screen header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title} identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}>
         <Empty icon="images-outline" text={byVisit ? 'Cần hai bộ ảnh hợp lệ để so sánh.' : images.length === 0 ? `${woundName} chưa có ảnh nào để so sánh.` : `${woundName} mới có 1 ảnh. Cần ít nhất 2 ảnh để so sánh.`} />
         <Button label="Quay lại" variant="secondary" onPress={back} />
       </Screen>
@@ -89,7 +90,7 @@ export default function Compare() {
     const tileW = Math.floor((content - 12 * (cols - 1)) / cols);
     return (
       <Screen
-        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn bộ ảnh trước' : 'Chọn bộ ảnh sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
+        header={<Header back title={byVisit ? (picking === 0 ? 'Chọn bộ ảnh trước' : 'Chọn bộ ảnh sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
         <Muted>{me?.role === 'doctor' ? `Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
@@ -141,7 +142,7 @@ export default function Compare() {
   return (
     <Screen
       header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title}>
-        <WoundContextLine patient={p.code} wound={doctor ? undefined : w.code} location={[woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
+        <WoundContextLine patient={doctor ? patientTitle(p) : p.code} wound={doctor ? undefined : w.code} location={[woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
       </Header>}
       footer={
         <BottomActionBar>

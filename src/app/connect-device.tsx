@@ -219,7 +219,7 @@ export default function ConnectDevice() {
     <Screen
       header={
         <Header back help="prepare" title="Chuẩn bị phiên điều trị"
-          identity={{ patient: p.code, wound: selected?.wound.code, location: selected ? woundShortName(selected.wound) : 'Chưa chọn vết thương' }}>
+          identity={{ patient: p, wound: selected?.wound.code, location: selected ? woundShortName(selected.wound) : 'Chưa chọn vết thương' }}>
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><DeviceStatusBar status={status} deviceCode={deviceCode} linkState={link.state} simulated={link.kind === 'simulated'} sessionText={sessionText} updatedAt={updatedAt} /></View>
         </Header>
       }

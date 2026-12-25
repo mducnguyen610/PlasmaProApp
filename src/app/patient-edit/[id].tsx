@@ -12,7 +12,7 @@ import { maskDateInput } from '@/lib/format';
 import { isoToVn, patientFormDirty, validatePatientEdit, type PatientFormErrors } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 
-// B04a – Chỉnh sửa hồ sơ (bác sĩ phụ trách): họ tên, ngày sinh (Giai đoạn B, XN-11), số điện thoại. Mã hồ sơ, giới tính và bác sĩ phụ trách chỉ xem.
+// B04a – Chỉnh sửa hồ sơ (bác sĩ phụ trách): họ tên, ngày sinh (Giai đoạn B, XN-11), số điện thoại. Giới tính và bác sĩ phụ trách chỉ xem.
 // Lưu gọi updatePatient (cùng hàm với đồng ý nghiên cứu); quyền và kiểm tra nằm ở store, màn này chỉ hiện lỗi theo ô.
 export default function PatientEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,7 +54,7 @@ export default function PatientEdit() {
     if (Object.keys(errs).length) return;
     // CN1 H3: chỉ trùng số điện thoại thì hỏi lại, vẫn cho lưu.
     if (warnings.phone && !force) {
-      confirm(`Lưu số này cho ${p.code}?`, warnings.phone, () => { void save(true); }, 'Vẫn lưu', 'Sửa lại');
+      confirm(`Lưu số này vào hồ sơ đang mở?`, warnings.phone, () => { void save(true); }, 'Vẫn lưu', 'Sửa lại');
       return;
     }
     saving.current = true;
@@ -63,7 +63,7 @@ export default function PatientEdit() {
       const iso = birthDate.trim().split('/').reverse().join('-');
       await updatePatient(p.id, { name, birthDate: iso, phone: phone.trim() });
       allowLeave();
-      success('Đã lưu hồ sơ', `Thông tin của ${p.code} đã được cập nhật. Vết thương và lịch sử điều trị giữ nguyên.`);
+      success('Đã lưu hồ sơ', `Thông tin hồ sơ đã được cập nhật. Vết thương và lịch sử điều trị giữ nguyên.`);
       leave();
     } catch (e) {
       // Lưu lỗi: dữ liệu đã lưu không đổi, nội dung đang nhập giữ nguyên để sửa rồi lưu lại.
@@ -105,7 +105,6 @@ export default function PatientEdit() {
       </Card>
       <SectionTitle>Không đổi ở màn này</SectionTitle>
       <Card>
-        <InfoRow label="Mã hồ sơ" value={p.code} />
         <InfoRow label="Giới tính" value={p.sex} />
         <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
         <Muted>Đổi bác sĩ phụ trách do quản trị thực hiện.</Muted>

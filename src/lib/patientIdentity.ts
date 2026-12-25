@@ -5,6 +5,8 @@
  * - Trùng cả họ tên, ngày sinh, số điện thoại: chặn và mở hồ sơ có sẵn. Chỉ trùng số điện thoại: cảnh báo, vẫn cho tạo.
  * - Tìm kiếm chỉ theo mã bệnh nhân, cho phép một phần mã, 20 hồ sơ mỗi trang.
  */
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { fmtDate, fmtDateTime } from './format.ts';
 import type { Patient } from './types.ts';
 
 export const PAGE_SIZE = 20;
@@ -128,8 +130,8 @@ export function validateNewPatient(input: PatientFormInput, patients: Patient[],
   else if (!PHONE_RE.test(normalizePhone(phone))) errors.phone = 'Số điện thoại gồm 10 số bắt đầu bằng 0, hoặc +84 và 9 số.';
   if (Object.keys(errors).length) return { errors, warnings: {}, phoneOnly: [] };
   const { exact, phoneOnly } = findDuplicates(patients, { name, birthDate: bd.value!, phone });
-  const warnings: PatientFormErrors = phoneOnly.length ? { phone: `Số điện thoại đã có ở hồ sơ ${phoneOnly.map((p) => p.code).join(', ')}. Kiểm tra lại trước khi tạo hồ sơ mới.` } : {};
-  if (exact) return { errors: { name: `Đã có hồ sơ ${exact.code} trùng họ tên, ngày sinh và số điện thoại.` }, warnings, exact, phoneOnly };
+  const warnings: PatientFormErrors = phoneOnly.length ? { phone: `Số điện thoại đã dùng cho ${phoneOnly.length} hồ sơ khác. Kiểm tra lại trước khi tạo hồ sơ mới.` } : {};
+  if (exact) return { errors: { name: `Đã có hồ sơ trùng họ tên, ngày sinh và số điện thoại.` }, warnings, exact, phoneOnly };
   return { errors, warnings, phoneOnly, value: { name, birthDate: bd.value!, birthYear: Number(bd.value!.slice(0, 4)), phone } };
 }
 
@@ -150,8 +152,8 @@ export function validatePatientEdit(input: PatientFormInput, current: Patient, p
   else if (changedPhone && !PHONE_RE.test(normalizePhone(phone))) errors.phone = 'Số điện thoại gồm 10 số bắt đầu bằng 0, hoặc +84 và 9 số.';
   if (Object.keys(errors).length) return { errors, warnings: {} };
   const { exact, phoneOnly } = findDuplicates(patients, { name, birthDate: bd.value!, phone }, current.id);
-  if (exact) return { errors: { name: `Trùng họ tên, ngày sinh và số điện thoại với hồ sơ ${exact.code}.` }, warnings: {} };
-  const warnings: PatientFormErrors = changedPhone && phoneOnly.length ? { phone: `Số điện thoại đã có ở hồ sơ ${phoneOnly.map((p) => p.code).join(', ')}.` } : {};
+  if (exact) return { errors: { name: `Trùng họ tên, ngày sinh và số điện thoại với hồ sơ khác.` }, warnings: {} };
+  const warnings: PatientFormErrors = changedPhone && phoneOnly.length ? { phone: `Số điện thoại đã dùng cho ${phoneOnly.length} hồ sơ khác.` } : {};
   return { errors, warnings, value: { name, birthDate: bd.value!, birthYear: Number(bd.value!.slice(0, 4)), phone } };
 }
 
@@ -165,13 +167,12 @@ export function birthShort(p: Pick<Patient, 'birthDate' | 'birthYear'>): string 
   return p.birthDate ? isoToVn(p.birthDate) : p.birthYear ? `${p.birthYear}, chưa đủ ngày sinh` : 'không thu thập';
 }
 
-/**
- * 05/12/2026 (Quản lý bệnh nhân theo mã): tên hiển thị của hồ sơ trên giao diện bác sĩ là mã hồ sơ, kể cả hồ sơ cũ có họ tên.
- * Họ tên, ngày sinh, giới, số điện thoại của hồ sơ cũ vẫn lưu nguyên trong dữ liệu (không xóa), chỉ không hiển thị cho bác sĩ.
- * Bệnh nhân xem hồ sơ của chính mình dùng ownName.
- */
-export function patientTitle(p: Pick<Patient, 'code' | 'name'>): string {
-  return p.code;
+/** Ngữ cảnh để nhận ra hồ sơ. Không dùng ngày tạo để tìm, ghép hay xác minh bệnh nhân. */
+export function patientTitle(p?: Pick<Patient, 'createdAt'>): string {
+  if (!p) return 'Hồ sơ không khả dụng';
+  const at = p.createdAt;
+  if (!at || !Number.isFinite(Date.parse(at))) return 'Hồ sơ bệnh nhân';
+  return 'Hồ sơ tạo ' + (at.includes('T') ? fmtDateTime(at) : fmtDate(at));
 }
 /** Tên bệnh nhân tự xem trên màn của mình: họ tên nếu hồ sơ cũ có, không thì mã. */
 export function ownName(p: Pick<Patient, 'code' | 'name'>): string {
@@ -179,5 +180,5 @@ export function ownName(p: Pick<Patient, 'code' | 'name'>): string {
 }
 /** Dòng phụ của hồ sơ trên giao diện bác sĩ: chỉ cho biết kiểu hồ sơ, không hiện ngày sinh, giới (Quản lý bệnh nhân theo mã). */
 export function patientIdLine(p: Pick<Patient, 'code' | 'identity'>): string {
-  return p.identity === 'code_only' ? 'Hồ sơ theo mã' : 'Hồ sơ cũ';
+  return p.identity === 'code_only' ? 'Hồ sơ bệnh nhân' : 'Hồ sơ cũ';
 }

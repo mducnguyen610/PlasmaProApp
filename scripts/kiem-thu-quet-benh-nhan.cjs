@@ -31,17 +31,17 @@ async function check(browser, width) {
     await go(path);
     await shot(name);
     if (before) continue;
-    if (name === 'capture') { // Chưa có hồ sơ thì vào thẳng màn quét; bản web chỉ báo chưa hỗ trợ.
-      await p.getByText(/Bản này chưa hỗ trợ quét/).waitFor();
-      continue;
-    }
-    await button(label).waitFor();
+    if (name === 'capture') await p.waitForURL(/doctor\/patients/);
+    assert.equal(await button(label).count(), 0);
+    if (name === 'home') await button('Xem bệnh nhân phụ trách').waitFor();
     assert.equal(await p.getByRole('textbox').count(),0,name);
     if (['patients','images','evaluations'].includes(name)) await p.getByTestId('nut-loc').last().waitFor();
     await p.addStyleTag({content:width===360||width===430?'[dir=auto]{font-size:21px!important;line-height:28px!important}':'[dir=auto]{font-size:23px!important;line-height:30px!important}'});
     await shot(name+'-large');
-    await button(label).click();
-    await p.getByText(/Bản này chưa hỗ trợ quét/).waitFor();
+    if (name === 'home') {
+      await button('Xem bệnh nhân phụ trách').click();
+      await p.waitForURL(/doctor\/patients/);
+    }
     assert.doesNotMatch(await p.locator('body').innerText(),/Nhập mã bệnh nhân/);
   }
   if (!before) {
@@ -50,12 +50,14 @@ async function check(browser, width) {
     await p.getByTestId('loi-vao-luu-tru').last().click();
     await p.getByText('Hồ sơ đã lưu trữ',{exact:true}).last().waitFor();
     assert.equal(await p.getByRole('textbox').count(),0);
-    await button('Quét mã bệnh nhân').click();
-    await p.waitForURL(/from=archive/);
+    assert.equal(await button('Quét mã bệnh nhân').count(),0);
+    await go('/patients/new?from=archive');
+    await p.getByText(/Bản này chưa hỗ trợ quét/).waitFor();
     for (const name of ['images','evaluations']) {
       await go('/doctor/'+name+'?scanned=p-1&scanAt=1');
       const clear = p.getByTestId('bo-loc-benh-nhan');
-      assert.match(await clear.innerText(),/BN001/);
+      assert.match(await clear.innerText(),/Hồ sơ tạo/);
+      assert.doesNotMatch(await clear.innerText(),/BN001/);
       await shot(name+'-scanned');
       await clear.click();
       await clear.waitFor({state:'hidden'});

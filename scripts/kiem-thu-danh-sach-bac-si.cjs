@@ -40,12 +40,12 @@ async function check(browser, width) {
     for (const route of ['doctor/evaluations','doctor/patients','doctor/images','doctor/devices','doctor','evaluate/w-3','wound-new/p-3','criteria-survey']) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
-      if (route === 'doctor') await p.getByTestId('quet-ma-bn').waitFor();
+      if (route === 'doctor') await p.getByTestId('mo-benh-nhan').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
         assert.match(await header.innerText(), /Bệnh\s+nhân/);
-        const scroll = p.getByRole('button',{name:'Quét mã bệnh nhân',exact:true}).last().locator('xpath=ancestor::div').filter({visible:true});
+        const scroll = p.getByTestId('nut-loc').last().locator('xpath=ancestor::div').filter({visible:true});
         const moved = await scroll.evaluateAll(nodes => {
           const view = nodes.find(e => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight);
           if (!view) return false;
@@ -59,9 +59,12 @@ async function check(browser, width) {
           return [s.boxShadow, s.borderBottomWidth];
         }), ['none', '0px']);
         await shot('benh-nhan-cuon');
-        await p.getByRole('button',{name:'Quét mã bệnh nhân',exact:true}).last().scrollIntoViewIfNeeded();
+        await p.getByTestId('nut-loc').last().scrollIntoViewIfNeeded();
       }
-      if (route === 'doctor/evaluations') assert.match(await rows.first().innerText(), /BN-2026-1234567890/);
+      if (route === 'doctor/evaluations') {
+        assert.match(await rows.first().innerText(), /Hồ sơ tạo/);
+        assert.doesNotMatch(await p.locator('body').innerText(), /BN-2026-1234567890/);
+      }
       for (const scale of [1,1.15,1.3]) {
         const overflow = await p.evaluate(k => {
           const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('GoogleSans'));

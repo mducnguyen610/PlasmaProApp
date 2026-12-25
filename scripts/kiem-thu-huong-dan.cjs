@@ -106,7 +106,7 @@ async function run() {
       assert.equal(await search.inputValue(),'duong vien');
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/patients');
-      await button('Quét mã bệnh nhân').waitFor();
+      await page.getByTestId('nut-loc').last().waitFor();
       assert.equal(await page.getByRole('textbox').count(),0);
       await open();
       await readable();
@@ -114,7 +114,7 @@ async function run() {
       assert.equal(await page.getByText('Mục đích', { exact:true }).count(), 0);
       await text('Xem hướng dẫn đầy đủ').click();
       for (const label of ['Mục đích', 'Cách thực hiện', 'Kết quả', 'Lưu ý']) await text(label).waitFor();
-      await page.getByText(/Mã bệnh nhân trong ứng dụng và mã vạch bệnh viện/).waitFor();
+      await page.getByText(/Tìm đúng hồ sơ trong danh sách bệnh nhân phụ trách/).waitFor();
       await readable();
       await check('bai-ho-so-'+width);
       await button('Quay lại hướng dẫn').click();
@@ -124,7 +124,7 @@ async function run() {
       await text('Theo chức năng').waitFor();
       await button('Quay lại hướng dẫn').click();
       await text('Đã hiểu').click();
-      await button('Quét mã bệnh nhân').waitFor();
+      await page.getByTestId('nut-loc').last().waitFor();
       // Buồng chụp có nút "Ôn cách chụp" riêng, nên xem bài chụp từ thư viện.
       await page.goto(base+'/doctor');
       await open();

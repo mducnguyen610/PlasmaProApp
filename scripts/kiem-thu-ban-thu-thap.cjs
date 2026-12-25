@@ -56,9 +56,16 @@ const DATA = `
 
     const screens = { 'trang-chu': '/doctor', 'benh-nhan': '/doctor/patients', 'hinh-anh': '/doctor/images', 'danh-gia': '/doctor/evaluations', 'du-lieu': '/doctor/dataset', 'cai-dat': '/doctor/account',
       'ho-so': '/patients/p-t', 'vet': '/wounds/w-t', 'vet-phac-do': '/wounds/w-t?the=phac-do', 'vet-danh-gia': '/wounds/w-t?the=danh-gia', 'lich-su': '/wound-history/w-t', 'anh': '/images/IMG0001', 'chup': '/guided-capture?woundId=w-t', 'phieu-danh-gia': '/evaluate/w-t', 'sua-vet': '/wound-edit/w-t', 'nguyen-nhan': '/wound-cause/w-t', 'so-sanh': '/compare/w-t', 'them-benh-nhan': '/patients/new', 'khao-sat': '/criteria-survey', 'thong-bao': '/notifications', 'dieu-khoan': '/terms' };
-    const leaks = [];
+    const leaks = [], exposed = [];
+    const checkPatientCode = async name => {
+      const surface = await p.evaluate(() => [document.body.innerText,
+        ...Array.from(document.querySelectorAll('[aria-label],[title],[alt],input,textarea'), e =>
+          [e.getAttribute('aria-label'), e.title, e.alt, e.value, e.placeholder].join(' '))].join('\n').replace(/\s+/g, ' '));
+      if (/BN-001|mã hồ sơ|nhập mã bệnh nhân|đối chiếu mã bệnh nhân/i.test(surface)) exposed.push(name);
+    };
     for (const [name, url] of Object.entries(screens)) {
       await go(url);
+      await checkPatientCode(name);
       const text = await body(p), m = text.match(TREATMENT);
       if (m) leaks.push(`${name}: ${text.slice(Math.max(0, m.index - 40), m.index + 40)}`);
       if (text.length < 40) leaks.push(name + ': màn trống');
@@ -71,6 +78,7 @@ const DATA = `
     rec('TT-08', `${blocked.length} đường dẫn ngoài phạm vi đều về Trang chủ`, !bad.length, bad.join(', '));
 
     await go('/help');
+    await checkPatientCode('huong-dan');
     const help = await body(p);
     rec('TT-09', 'Hướng dẫn có bài đồng ý và xuất dữ liệu, không có Thiết bị, Phác đồ', /Đồng ý và xuất dữ liệu/.test(help) && !/Phác đồ|Thiết bị/.test(help), help);
 
@@ -82,6 +90,7 @@ const DATA = `
     await go('/patients/p-t');
     await shot(p, '04-ho-so-chua-dong-y');
     await btn(p, 'Ghi nhận phiếu đồng ý').click(); await id(p, 'hop-dong-y').waitFor(); await wait(p);
+    await checkPatientCode('hop-dong-y');
     await btn(p, 'Lưu phiếu đồng ý').click(); await wait(p, 300);
     rec('TT-11', 'Thiếu mã phiếu thì không lưu', /Nhập mã phiếu đồng ý/.test(await body(p)) && !(await store(p)).patients[0].researchConsent);
     await field(p, 'Ngày ký').fill('31/12/2026'); await field(p, 'Mã phiếu').fill('PDY-001');
@@ -94,6 +103,8 @@ const DATA = `
     await go('/patients/p-t'); await shot(p, '06-ho-so-da-dong-y');
 
     await go('/doctor/dataset');
+    await checkPatientCode('du-lieu-co-anh');
+    rec('TT-MA', 'Không hiện hay yêu cầu mã hồ sơ trên màn hình, nhãn trợ năng và phiếu đồng ý', !exposed.length, exposed.join(', '));
     rec('TT-14', 'Đã đồng ý: 1 ảnh đủ điều kiện', /1 ảnh đủ điều kiện/.test(await body(p)), await body(p));
     await shot(p, '07-du-lieu-san-sang');
     const [dl] = await Promise.all([p.waitForEvent('download'), btn(p, 'Tải bộ dữ liệu').click()]);

@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { AppIcon } from '@/components/AppIcon';
 import { TabActions } from '@/components/TabActions';
 import { ActivityCard } from '@/components/ActivityHeading';
@@ -92,7 +93,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
         ]} />
       } />
     : <Header back help="devices" title="Thiết bị" />}>
-    <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder="Tìm mã" value={query} onChangeText={setQuery}
+    <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder={admin ? 'Tìm mã' : 'Tìm máy'} value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
       filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {me?.role === 'doctor' && <DoctorQuickTabs value={filter === 'all' ? assignment : filter} options={[
@@ -121,7 +122,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
         </Text>
         <ActivityCard>{devices.map(d => {
           const owner = patient(d.patientId);
-          const info = [owner && 'Bệnh nhân ' + owner.code, d.serial && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
+          const info = [owner && (admin ? 'Bệnh nhân ' + owner.code : patientTitle(owner)), d.serial && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
           const sync = d.lastSync ? 'Đồng bộ gần nhất · ' + fmtDateTime(d.lastSync) : 'Chưa từng đồng bộ';
           const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
           return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}

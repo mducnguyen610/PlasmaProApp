@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { AppIcon } from '@/components/AppIcon';
 import { confirm, notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import { C, size, space, T } from '@/theme';
  * chăm sóc máy, ghi đã xử lý lỗi. `readOnly`: quản trị viên xem cùng thẻ trạng thái, không có thao tác của bác sĩ. Không kết nối, không gửi lệnh xuống máy (D6). Thu hồi làm trên hồ sơ bệnh nhân giữ máy.
  */
 export function DeviceManageCard({ device, readOnly }: { device: Device; readOnly?: boolean }) {
-  const { setLifecycle, markCareDone, clearDeviceFault } = useStore();
+  const { me, setLifecycle, markCareDone, clearDeviceFault } = useStore();
   const { patient, account } = useLookups();
   const [note, setNote] = useState('');
   const busy = useRef(false);
@@ -42,12 +43,12 @@ export function DeviceManageCard({ device, readOnly }: { device: Device; readOnl
       <View style={{ flexDirection: 'row' }}><Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} icon={st === 'fault' ? 'warning-outline' : undefined} /></View>
       <InfoRow label="Số sê-ri" value={device.serial || '—'} />
       <InfoRow label="Dòng máy" value={device.model} />
-      <InfoRow label="Bệnh nhân đang giữ" value={owner?.code ?? 'Chưa giao'} />
+      <InfoRow label="Bệnh nhân đang giữ" value={owner ? me?.role === 'doctor' ? patientTitle(owner) : owner.code : 'Chưa giao'} />
       {owner && device.assignedAt && <InfoRow label="Thời điểm giao" value={`${fmtDateTime(device.assignedAt)} · ${account(device.assignedBy)?.name ?? '—'}`} />}
       {device.fault && (
         <View style={{ gap: 8 }}>
           <Notice tone="red" icon="warning-outline">{`Máy báo lỗi lúc ${fmtDateTime(device.fault.at)}. ${device.fault.message}`}</Notice>
-          <InfoRow label="Bệnh nhân giữ máy khi xảy ra lỗi" value={faultOwner?.code ?? '—'} />
+          <InfoRow label="Bệnh nhân giữ máy khi xảy ra lỗi" value={me?.role === 'doctor' ? patientTitle(faultOwner) : faultOwner?.code ?? '—'} />
           {readOnly ? <Muted>Bác sĩ phụ trách kiểm tra máy và ghi nhận cách xử lý.</Muted> : <>
           <Muted>Ứng dụng không gửi lệnh khắc phục đến máy. Hãy kiểm tra máy theo hướng dẫn của nhà sản xuất rồi ghi lại cách xử lý.</Muted>
           <Field label="Ghi chú xử lý lỗi" value={note} onChangeText={setNote} placeholder="Ví dụ: đã kiểm tra cáp, máy hoạt động lại" />
@@ -80,7 +81,7 @@ export function DeviceManageCard({ device, readOnly }: { device: Device; readOnl
 
 /** Giai đoạn B (CN4 D4, AU-27): lịch sử máy: giao, thu hồi, khử khuẩn, kết nối, ngắt kết nối, nạp phác đồ, phiên, lỗi. Chỉ xem. */
 export function DeviceHistoryCard({ device, eventsOnly }: { device: Device; eventsOnly?: boolean }) {
-  const { data } = useStore();
+  const { data, me } = useStore();
   const { patient, account } = useLookups();
   const rows = deviceHistory(device.id, data.deviceEvents ?? [], eventsOnly ? [] : data.sessions, eventsOnly ? [] : data.deviceLinks ?? []);
   const [all, setAll] = useState(false);
@@ -93,7 +94,7 @@ export function DeviceHistoryCard({ device, eventsOnly }: { device: Device; even
         <View key={r.key} accessible style={{ gap: 4, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border }}>
           <Text style={{ fontSize: T.body, fontWeight: '700', color: r.kind === 'error' ? C.red : C.text }}>{DEVICE_EVENT_LABEL[r.kind]}</Text>
           <Muted>{fmtDateTime(r.at)}</Muted>
-          {[r.patientId ? `Bệnh nhân ${patient(r.patientId)?.code ?? '—'}` : '', r.by ? `Người ghi ${account(r.by)?.name ?? '—'}` : '', r.detail ?? '']
+          {[r.patientId ? me?.role === 'doctor' ? patientTitle(patient(r.patientId)) : `Bệnh nhân ${patient(r.patientId)?.code ?? '—'}` : '', r.by ? `Người ghi ${account(r.by)?.name ?? '—'}` : '', r.detail ?? '']
             .filter(Boolean).map((t, i) => <Muted key={i}>{t}</Muted>)}
         </View>
       ))}

@@ -1,0 +1,1298 @@
+[
+  {
+    "id": "patients-1280-1",
+    "w": 1280,
+    "h": 720,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1280-1.25",
+    "w": 1280,
+    "h": 720,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1280-1.5",
+    "w": 1280,
+    "h": 720,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1280-2",
+    "w": 1280,
+    "h": 720,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-1280-1",
+    "w": 1280,
+    "h": 720,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1280-1.25",
+    "w": 1280,
+    "h": 720,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1280-1.5",
+    "w": 1280,
+    "h": 720,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1280-2",
+    "w": 1280,
+    "h": 720,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1280-1",
+    "w": 1280,
+    "h": 720,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1280-1.25",
+    "w": 1280,
+    "h": 720,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1280-1.5",
+    "w": 1280,
+    "h": 720,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1280-2",
+    "w": 1280,
+    "h": 720,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1280-1",
+    "w": 1280,
+    "h": 720,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1280-1.25",
+    "w": 1280,
+    "h": 720,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1280-1.5",
+    "w": 1280,
+    "h": 720,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1280-2",
+    "w": 1280,
+    "h": 720,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1366-1",
+    "w": 1366,
+    "h": 768,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1366-1.25",
+    "w": 1366,
+    "h": 768,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1366-1.5",
+    "w": 1366,
+    "h": 768,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1366-2",
+    "w": 1366,
+    "h": 768,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-1366-1",
+    "w": 1366,
+    "h": 768,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1366-1.25",
+    "w": 1366,
+    "h": 768,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1366-1.5",
+    "w": 1366,
+    "h": 768,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1366-2",
+    "w": 1366,
+    "h": 768,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1366-1",
+    "w": 1366,
+    "h": 768,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1366-1.25",
+    "w": 1366,
+    "h": 768,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1366-1.5",
+    "w": 1366,
+    "h": 768,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1366-2",
+    "w": 1366,
+    "h": 768,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1366-1",
+    "w": 1366,
+    "h": 768,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1366-1.25",
+    "w": 1366,
+    "h": 768,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1366-1.5",
+    "w": 1366,
+    "h": 768,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1366-2",
+    "w": 1366,
+    "h": 768,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1440-1",
+    "w": 1440,
+    "h": 900,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1440-1.25",
+    "w": 1440,
+    "h": 900,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1440-1.5",
+    "w": 1440,
+    "h": 900,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1440-2",
+    "w": 1440,
+    "h": 900,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-1440-1",
+    "w": 1440,
+    "h": 900,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1440-1.25",
+    "w": 1440,
+    "h": 900,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1440-1.5",
+    "w": 1440,
+    "h": 900,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1440-2",
+    "w": 1440,
+    "h": 900,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1440-1",
+    "w": 1440,
+    "h": 900,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1440-1.25",
+    "w": 1440,
+    "h": 900,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1440-1.5",
+    "w": 1440,
+    "h": 900,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1440-2",
+    "w": 1440,
+    "h": 900,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1440-1",
+    "w": 1440,
+    "h": 900,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1440-1.25",
+    "w": 1440,
+    "h": 900,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1440-1.5",
+    "w": 1440,
+    "h": 900,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1440-2",
+    "w": 1440,
+    "h": 900,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1536-1",
+    "w": 1536,
+    "h": 864,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1536-1.25",
+    "w": 1536,
+    "h": 864,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1536-1.5",
+    "w": 1536,
+    "h": 864,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1536-2",
+    "w": 1536,
+    "h": 864,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-1536-1",
+    "w": 1536,
+    "h": 864,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1536-1.25",
+    "w": 1536,
+    "h": 864,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1536-1.5",
+    "w": 1536,
+    "h": 864,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1536-2",
+    "w": 1536,
+    "h": 864,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1536-1",
+    "w": 1536,
+    "h": 864,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1536-1.25",
+    "w": 1536,
+    "h": 864,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1536-1.5",
+    "w": 1536,
+    "h": 864,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1536-2",
+    "w": 1536,
+    "h": 864,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1536-1",
+    "w": 1536,
+    "h": 864,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1536-1.25",
+    "w": 1536,
+    "h": 864,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1536-1.5",
+    "w": 1536,
+    "h": 864,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1536-2",
+    "w": 1536,
+    "h": 864,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1920-1",
+    "w": 1920,
+    "h": 1080,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1920-1.25",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1920-1.5",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-1920-2",
+    "w": 1920,
+    "h": 1080,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-1920-1",
+    "w": 1920,
+    "h": 1080,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1920-1.25",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1920-1.5",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-1920-2",
+    "w": 1920,
+    "h": 1080,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1920-1",
+    "w": 1920,
+    "h": 1080,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1920-1.25",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1920-1.5",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-1920-2",
+    "w": 1920,
+    "h": 1080,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1920-1",
+    "w": 1920,
+    "h": 1080,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1920-1.25",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1920-1.5",
+    "w": 1920,
+    "h": 1080,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-1920-2",
+    "w": 1920,
+    "h": 1080,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-2560-1",
+    "w": 2560,
+    "h": 1440,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-2560-1.25",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-2560-1.5",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-2560-2",
+    "w": 2560,
+    "h": 1440,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-2560-1",
+    "w": 2560,
+    "h": 1440,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-2560-1.25",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-2560-1.5",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-2560-2",
+    "w": 2560,
+    "h": 1440,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-2560-1",
+    "w": 2560,
+    "h": 1440,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-2560-1.25",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-2560-1.5",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-2560-2",
+    "w": 2560,
+    "h": 1440,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-2560-1",
+    "w": 2560,
+    "h": 1440,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-2560-1.25",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-2560-1.5",
+    "w": 2560,
+    "h": 1440,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-2560-2",
+    "w": 2560,
+    "h": 1440,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-768-1",
+    "w": 768,
+    "h": 1024,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-768-1.25",
+    "w": 768,
+    "h": 1024,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-768-1.5",
+    "w": 768,
+    "h": 1024,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-768-2",
+    "w": 768,
+    "h": 1024,
+    "z": 2,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "images-768-1",
+    "w": 768,
+    "h": 1024,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-768-1.25",
+    "w": 768,
+    "h": 1024,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-768-1.5",
+    "w": 768,
+    "h": 1024,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-768-2",
+    "w": 768,
+    "h": 1024,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-768-1",
+    "w": 768,
+    "h": 1024,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-768-1.25",
+    "w": 768,
+    "h": 1024,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-768-1.5",
+    "w": 768,
+    "h": 1024,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-768-2",
+    "w": 768,
+    "h": 1024,
+    "z": 2,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "devices-768-1",
+    "w": 768,
+    "h": 1024,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-768-1.25",
+    "w": 768,
+    "h": 1024,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-768-1.5",
+    "w": 768,
+    "h": 1024,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-768-2",
+    "w": 768,
+    "h": 1024,
+    "z": 2,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "patients-390-1",
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "overflow": 0,
+    "controls": 23,
+    "missingName": 0
+  },
+  {
+    "id": "patients-390-1.25",
+    "w": 390,
+    "h": 844,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "patients-390-1.5",
+    "w": 390,
+    "h": 844,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "patients-390-2",
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-390-1",
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-390-1.25",
+    "w": 390,
+    "h": 844,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-390-1.5",
+    "w": 390,
+    "h": 844,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-390-2",
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "overflow": 0,
+    "controls": 25,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-390-1",
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-390-1.25",
+    "w": 390,
+    "h": 844,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-390-1.5",
+    "w": 390,
+    "h": 844,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 13,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-390-2",
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "overflow": 0,
+    "controls": 13,
+    "missingName": 0
+  },
+  {
+    "id": "devices-390-1",
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-390-1.25",
+    "w": 390,
+    "h": 844,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-390-1.5",
+    "w": 390,
+    "h": 844,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 18,
+    "missingName": 0
+  },
+  {
+    "id": "devices-390-2",
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "overflow": 7,
+    "controls": 18,
+    "missingName": 0
+  },
+  {
+    "id": "patients-320-1",
+    "w": 320,
+    "h": 568,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "patients-320-1.25",
+    "w": 320,
+    "h": 568,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "patients-320-1.5",
+    "w": 320,
+    "h": 568,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "patients-320-2",
+    "w": 320,
+    "h": 568,
+    "z": 2,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-320-1",
+    "w": 320,
+    "h": 568,
+    "z": 1,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-320-1.25",
+    "w": 320,
+    "h": 568,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-320-1.5",
+    "w": 320,
+    "h": 568,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 24,
+    "missingName": 0
+  },
+  {
+    "id": "images-320-2",
+    "w": 320,
+    "h": 568,
+    "z": 2,
+    "overflow": 0,
+    "controls": 25,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-320-1",
+    "w": 320,
+    "h": 568,
+    "z": 1,
+    "overflow": 0,
+    "controls": 12,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-320-1.25",
+    "w": 320,
+    "h": 568,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 13,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-320-1.5",
+    "w": 320,
+    "h": 568,
+    "z": 1.5,
+    "overflow": 0,
+    "controls": 13,
+    "missingName": 0
+  },
+  {
+    "id": "evaluations-320-2",
+    "w": 320,
+    "h": 568,
+    "z": 2,
+    "overflow": 0,
+    "controls": 13,
+    "missingName": 0
+  },
+  {
+    "id": "devices-320-1",
+    "w": 320,
+    "h": 568,
+    "z": 1,
+    "overflow": 0,
+    "controls": 17,
+    "missingName": 0
+  },
+  {
+    "id": "devices-320-1.25",
+    "w": 320,
+    "h": 568,
+    "z": 1.25,
+    "overflow": 0,
+    "controls": 18,
+    "missingName": 0
+  },
+  {
+    "id": "devices-320-1.5",
+    "w": 320,
+    "h": 568,
+    "z": 1.5,
+    "overflow": 2,
+    "controls": 18,
+    "missingName": 0
+  },
+  {
+    "id": "devices-320-2",
+    "w": 320,
+    "h": 568,
+    "z": 2,
+    "overflow": 14,
+    "controls": 18,
+    "missingName": 0
+  }
+]

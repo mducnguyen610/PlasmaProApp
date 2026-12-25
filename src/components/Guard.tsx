@@ -25,6 +25,11 @@ export function useCanView(patient?: Patient) {
  * còn lại là không có quyền. Tiêu đề ngắn để không bị cắt trên máy 360 pt.
  */
 export function NoAccess({ notFound = false, reason }: { notFound?: boolean; reason?: string }): ReactNode {
+  const { me } = useStore();
+  if (!me) return <Screen header={<Header title="Mở lại phiên làm việc" />}>
+    <Empty icon="lock-closed-outline" text="Đăng nhập lại để tiếp tục." />
+    <Button label="Đăng nhập" onPress={() => router.replace('/')} />
+  </Screen>;
   return (
     <Screen header={<Header back title={reason ? 'Không dùng được ảnh này' : notFound ? 'Không tìm thấy' : 'Không có quyền'} />}>
       {reason ? <View testID="ly-do-tu-choi"><Empty icon="images-outline" text={reason} /></View> : notFound

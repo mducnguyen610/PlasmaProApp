@@ -7,11 +7,11 @@ import { Text } from '@/components/Text';
 import { useStore } from '@/lib/store';
 import type { Patient, Wound } from '@/lib/types';
 import { C, numeric, radius, semantic, space, T } from '@/theme';
-import { patientIdLine } from '@/lib/patientIdentity';
+import { patientTitle, patientIdLine } from '@/lib/patientIdentity';
 
 /**
  * P0 G1 (ID-04, ID-07): thanh ngữ cảnh lâm sàng đặt đầu nội dung các màn thao tác lâm sàng.
- * Luôn có hai định danh bệnh nhân (họ tên và mã hồ sơ) cùng năm sinh, giới; dòng vết thương khi màn gắn với một vết.
+ * Hiển thị theo vai trò và kèm vị trí khi đã có vết.
  * Chỉ dùng trường đã có trong model, không thêm trường định danh mới (AHRQ PSNet 2023: không dựa vào một định danh đơn lẻ).
  * Không cố định khi cuộn, để không che nội dung hay nút Dừng ở T02.
  * - wound === null: màn cần vết thương nhưng chưa chọn, ghi rõ "Chưa chọn vết thương".
@@ -23,11 +23,7 @@ export function ClinicalContext({ patient, wound, patientChanged, action }: { pa
   const idLine = patientIdLine(patient);
   const { me } = useStore();
   const woundLine = wound ? me?.role === 'doctor' ? woundShortName(wound) : `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
-  // 02/12/2026 (tối ưu 22 màn, mục 3.4): một kiểu thanh ngữ cảnh cho mọi màn con: dòng 1 "Họ tên · mã hồ sơ", dòng 2 là vị trí vết thương.
-  // Năm sinh và giới không lặp ở đây (đã có ở hồ sơ bệnh nhân), vẫn đọc cho trình đọc màn hình. Hai định danh (họ tên, mã) giữ nguyên.
-  // compact: giữ để tương thích, nay cùng hình thức; action là thao tác nhỏ bên phải (Kiểm tra vị trí).
-  // 05/12/2026 (Quản lý bệnh nhân theo mã): dòng 1 chỉ có mã hồ sơ, không hiện họ tên kể cả hồ sơ cũ.
-  const first = patient.code;
+  const first = me?.role === 'doctor' ? patientTitle(patient) : patient.code;
   return (
     <View testID="clinical-context" style={{ borderWidth: 1, borderColor: patientChanged ? warn.fg : C.border, borderRadius: radius.m, backgroundColor: C.card, overflow: 'hidden' }}>
       {patientChanged && (

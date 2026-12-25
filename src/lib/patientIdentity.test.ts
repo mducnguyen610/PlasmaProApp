@@ -56,7 +56,7 @@ assert.equal(nv('Nguyễn Văn A', '12/03/1958', '0912345678').exact?.id, 'p-1')
 assert.equal(nv('Nguyễn Văn A', '12/03/1958', '0912345678').value, undefined, 'trùng 3 trường thì không có giá trị để tạo');
 const warn = nv('Nguyễn Văn Z', '12/03/1958', '0912345678');
 assert.ok(warn.value, 'chỉ trùng số vẫn tạo được');
-assert.ok(warn.warnings.phone?.includes('BN001'));
+assert.ok(warn.warnings.phone?.includes('1 hồ sơ khác'));
 
 // validatePatientEdit: hồ sơ cũ phải bổ sung ngày sinh đầy đủ
 const ed = (cur: never, name: string, bd: string, phone: string) => validatePatientEdit({ name, birthDate: bd, phone }, cur, all, TODAY);
@@ -64,9 +64,9 @@ assert.ok(ed(legacy, 'Phạm Thị B', '', '09xx xxx 002').errors.birthDate?.inc
 assert.deepEqual(ed(legacy, 'Phạm Thị B', '05/06/1965', '09xx xxx 002').value, { name: 'Phạm Thị B', birthDate: '1965-06-05', birthYear: 1965, phone: '09xx xxx 002' }, 'số đã che không đổi thì không kiểm định dạng');
 assert.ok(ed(p3, 'Trần Văn M', '01/01/1972', '').errors.phone, 'không bỏ trống số');
 assert.ok(ed(p3, 'Trần Văn M', '01/01/1972', '12345').errors.phone);
-assert.ok(ed(p3, 'Nguyễn Văn A', '12/03/1958', '0912345678').errors.name?.includes('BN001'), 'sửa thành trùng 3 trường: chặn');
+assert.ok(ed(p3, 'Nguyễn Văn A', '12/03/1958', '0912345678').errors.name?.includes('hồ sơ khác'), 'sửa thành trùng 3 trường: chặn');
 const ew = ed(p3, 'Trần Văn M', '01/01/1972', '0912345678');
-assert.ok(ew.value && ew.warnings.phone?.includes('BN001'), 'đổi sang số trùng: cảnh báo, vẫn lưu được');
+assert.ok(ew.value && ew.warnings.phone?.includes('1 hồ sơ khác'), 'đổi sang số trùng: cảnh báo, vẫn lưu được');
 assert.equal(ed(p1, 'Nguyễn Văn A', '12/03/1958', '0912345678').warnings.phone, undefined, 'không đổi số thì không cảnh báo');
 assert.equal(patientFormDirty({ name: 'Nguyễn Văn A', birthDate: '12/03/1958', phone: '0912 345 678' }, p1), false);
 assert.equal(patientFormDirty({ name: 'Nguyễn Văn A', birthDate: '13/03/1958', phone: '0912345678' }, p1), true);
@@ -102,16 +102,16 @@ assert.equal(log[0].at, '2026-11-23T10:00:00Z');
 assert.deepEqual(patientEditEntries(legacy, { ...(legacy as object), birthDate: '1965-06-05' } as never, 'u', 't', String).map((x) => [x.from, x.to]), [['—', '05/06/1965']]);
 assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
 
-// 05/12/2026 (Quản lý bệnh nhân theo mã): giao diện bác sĩ chỉ hiện mã, kể cả hồ sơ cũ có họ tên; dữ liệu cũ không bị xóa.
+// 05/12/2026 (Quản lý bệnh nhân theo mã): giao diện bác sĩ ẩn mã, kể cả hồ sơ cũ có họ tên; dữ liệu cũ không bị xóa.
 {
   const old = P({ code: 'BN001' });
-  assert.equal(patientTitle(old), 'BN001', 'hồ sơ cũ: tiêu đề là mã, không là họ tên');
+  assert.equal(patientTitle(old), 'Hồ sơ tạo 01/10/2026', 'không lộ mã hoặc tên hồ sơ cũ');
   assert.equal(patientIdLine(old), 'Hồ sơ cũ', 'dòng phụ không có ngày sinh, giới');
   assert.equal(ownName(old), 'Nguyễn Văn A', 'bệnh nhân tự xem vẫn thấy họ tên của mình');
   assert.equal((old as { name?: string }).name, 'Nguyễn Văn A', 'không xóa họ tên đã lưu');
   const coded = { id: 'p-2', code: 'BN-012', identity: 'code_only', doctorId: 'u-bs1', researchConsent: false } as never;
-  assert.equal(patientTitle(coded), 'BN-012');
-  assert.equal(patientIdLine(coded), 'Hồ sơ theo mã');
+  assert.equal(patientTitle(coded), 'Hồ sơ bệnh nhân');
+  assert.equal(patientIdLine(coded), 'Hồ sơ bệnh nhân');
   assert.equal(ownName(coded), 'BN-012');
   // Tìm theo mã không phân biệt dấu gạch: "BN012", "bn-012", "012" đều khớp BN-012; mã cũ BN001 khớp "BN-001".
   assert.equal(matchesCode(coded, 'BN012'), true);

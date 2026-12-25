@@ -104,7 +104,7 @@ export default function EvaluationDetail() {
       </Card> : null}
   </>;
   const when = evaluationWhen(data, e, today);
-  const identity = {patient:p.code,location:woundShortName(w)};
+  const identity = {patient:p,location:woundShortName(w)};
   // Mốc cuối là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ.
   const follow = <View style={{gap:8}}>
     {features.plan && <Button label="Xem phác đồ" variant="secondary" onPress={()=>router.push({pathname:'/wounds/[id]',params:{id:w.id,the:'phac-do'}})} />}

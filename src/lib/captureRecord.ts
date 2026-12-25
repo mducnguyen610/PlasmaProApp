@@ -61,11 +61,14 @@ export function nextPatientCode(patients: Pick<Patient, 'code'>[], counter = 0):
 }
 
 /** Hồ sơ chỉ có mã. Không có họ tên, điện thoại, ngày sinh, năm sinh, giới; không điền giá trị giả cho các trường đó. */
-export function codeOnlyPatient(args: { id: string; code: string; doctorId: string; today: string; researchCode: string }): Patient {
+/** Giờ Việt Nam kèm múi, để 10 ký tự đầu vẫn là ngày tại chỗ. Dùng cho giờ tạo hồ sơ. */
+export const vnTimestamp = (at = Date.now()) => new Date(at + 420 * 60000).toISOString().slice(0, 19) + '+07:00';
+
+export function codeOnlyPatient(args: { id: string; code: string; doctorId: string; today: string; researchCode: string; createdAt?: string }): Patient {
   return {
     id: args.id, code: args.code, identity: 'code_only', researchCode: args.researchCode, doctorId: args.doctorId,
     // Đồng ý nghiên cứu do bệnh nhân tự chọn khi kích hoạt tài khoản (quy trình cũ giữ nguyên); mặc định chưa đồng ý.
-    researchConsent: false, createdAt: args.today,
+    researchConsent: false, createdAt: args.createdAt ?? args.today,
   };
 }
 
@@ -293,7 +296,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
     if (input.flow !== 'new_wound') fail('Luồng vết thương cũ không tạo hồ sơ mới.');
     const next = nextPatientCode(d.patients, d.counters.patient);
     patientCounter = next.n;
-    newPatient = codeOnlyPatient({ id: ids.patientId, code: next.code, doctorId: actor!.id, today, researchCode: ids.researchCode });
+    newPatient = codeOnlyPatient({ id: ids.patientId, code: next.code, doctorId: actor!.id, today, researchCode: ids.researchCode, createdAt: vnTimestamp() });
     patient = newPatient;
   }
 
