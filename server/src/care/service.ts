@@ -3,6 +3,7 @@ import { ConflictException, ForbiddenException, BadRequestException, Injectable 
 import { randomUUID } from 'node:crypto';
 import { assertCanRead, lockOwnedPatient, notFound, outOfScope, today, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
+import { closeDraft } from '../drafts/close.js';
 import { audit, type Queryable } from '../db.js';
 import type { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
 
@@ -55,6 +56,7 @@ export class CareService {
       const existing = await this.plan(tx, body.id);
       if (existing) {
         if (existing.woundId !== body.woundId) throw new ConflictException('Mã phác đồ đã được dùng.');
+        await closeDraft(tx, user, body.draft);
         return existing;
       }
     }
@@ -100,6 +102,7 @@ export class CareService {
         body.sessionsPerDay, body.minIntervalMin, body.durationSec, body.doseLevel, body.treatmentMode, body.phases && JSON.stringify(body.phases), body.notes ?? '', body.reason, user.id, body.extra && JSON.stringify(body.extra)],
     );
     await audit(tx, { actorId: user.id, action: 'plan_create', patientId: wound.patient_id, targetType: 'treatment_plan', targetId: id });
+    await closeDraft(tx, user, body.draft);
     return this.plan(tx, id);
   }
 

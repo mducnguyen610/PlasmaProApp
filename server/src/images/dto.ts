@@ -1,5 +1,6 @@
 import { plainToInstance, Type } from 'class-transformer';
 import { BadRequestException } from '@nestjs/common';
+import { CreateAnnotation } from '../research/dto.js';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsISO8601, IsNotEmpty, IsObject, IsOptional, IsUUID, Max, Min, ValidateNested, validateSync } from 'class-validator';
 
 export class ImageMeta {
@@ -12,6 +13,10 @@ export class ImageMeta {
   /** Phần bác sĩ đánh dấu, gán trên ảnh (WoundImage trong src/lib/types.ts, không gồm capture). */
   @IsOptional() @IsObject() marks?: object;
 }
+/** annotation: nhãn của ảnh đại diện, trùng với marks.label. Ghi thành phiên bản nhãn trong cùng giao dịch. */
+class SetImageMeta extends ImageMeta {
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => CreateAnnotation) annotation?: CreateAnnotation;
+}
 export class CaptureSetMeta {
   @IsUUID() @IsNotEmpty() id!: string;
   @IsOptional() @IsUUID() visitId?: string;
@@ -19,7 +24,7 @@ export class CaptureSetMeta {
   /** Thứ tự ảnh đại diện trong 5 tệp, từ 1. */
   @IsInt() @Min(1) @Max(5) representative!: number;
   /** Bộ mới phải đủ 5 ảnh (SET_MIN trong src/lib/captureSet.ts). */
-  @IsArray() @ArrayMinSize(5) @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => ImageMeta) images!: ImageMeta[];
+  @IsArray() @ArrayMinSize(5) @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => SetImageMeta) images!: SetImageMeta[];
 }
 
 /** Trường meta trong multipart là chuỗi JSON, nên tự đọc và kiểm. */
