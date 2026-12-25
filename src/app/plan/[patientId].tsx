@@ -21,6 +21,7 @@ import { addDays, courseProgress, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, loca
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { reconciledThrough } from '@/lib/patientSessions';
+import { draftWarning } from '@/components/server/ServerDrafts';
 import { useLookups, useStore } from '@/lib/store';
 import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan } from '@/lib/types';
 import { C, radius, space, T } from '@/theme';
@@ -180,7 +181,7 @@ export default function Plan() {
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
   const { width, fontScale } = useWindowDimensions();
   const stackDates = width / fontScale < 350;
-  const { data, me, savePlan, savePlanDraft, discardPlanDraft } = useStore();
+  const { data, me, server, savePlan, savePlanDraft, discardPlanDraft } = useStore();
   const { patient, account, woundsOf, imagesOf, device, sessionsOfPatient } = useLookups();
   const p = patient(patientId);
   // Mức và chế độ chọn trong năng lực của mẫu thiết bị gán cho người bệnh; ứng dụng không tự đặt giá trị.
@@ -425,7 +426,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, notes } });
       setInitial(snapshot);
-      success('Đã lưu nháp', `Chỉ bác sĩ phụ trách thấy bản nháp của ${w ? doctorWoundName(w, data) : 'vết này'}. Chọn “Tiếp tục bản nháp” ở thẻ vết để mở lại.`);
+      if (server) success('Đã lưu tạm phác đồ', `${draftWarning} Để mở lại, vào “Phác đồ” của vết thương và chọn “Tiếp tục thiết lập”.`);
+      else success('Đã lưu nháp', `Chỉ bác sĩ phụ trách thấy bản nháp của ${w ? doctorWoundName(w, data) : 'vết này'}. Chọn “Tiếp tục bản nháp” ở thẻ vết để mở lại.`);
     } catch (e) {
       notify('Chưa lưu được nháp', e instanceof Error ? e.message : 'Lỗi không xác định.');
     }
@@ -441,7 +443,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
         {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Muted style={{ flex: 1 }}>{savedDraft ? `Nháp lưu lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chưa lưu nháp'}</Muted>
+          <Muted style={{ flex: 1 }}>{server ? (savedDraft ? `Lưu tạm lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chỉ lưu nháp trong phiên này') : savedDraft ? `Nháp lưu lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chưa lưu nháp'}</Muted>
           <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w ? doctorWoundName(w, data) : ''}`} />
         </View>}
         {step === 3 && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}

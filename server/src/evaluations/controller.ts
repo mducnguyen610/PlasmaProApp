@@ -1,6 +1,10 @@
 import { Body, ConflictException, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { closeDraft } from '../drafts/close.js';
+import { ClosesDraft } from '../drafts/dto.js';
+import { DraftsService } from '../drafts/service.js';
 import { assertCanRead, assertNotArchived, lockOwnedPatient, notFound, stale, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
@@ -15,6 +19,7 @@ class EvaluationBody {
   @ApiProperty({ ...optional, enum: ['mild', 'moderate', 'severe'] }) @IsOptional() @IsIn(['mild', 'moderate', 'severe']) severity?: string;
   @ApiProperty({ ...optional, example: '2027-01-10' }) @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsISO8601({ strict: true }) nextReview?: string;
   @ApiProperty(optional) @IsOptional() @IsBoolean() visibleToPatient?: boolean;
+  @ApiProperty({ ...optional, description: 'Nháp vừa được lưu thành phiếu này' }) @IsOptional() @IsObject() @ValidateNested() @Type(() => ClosesDraft) draft?: ClosesDraft;
 }
 class CreateEvaluation extends EvaluationBody {
   @ApiProperty(optional) @IsOptional() @IsUUID() id?: string;
@@ -39,7 +44,7 @@ const PATIENT_COLUMNS = `id, wound_id AS "woundId", evaluated_at AS "evaluatedAt
 @ApiBearerAuth()
 @Controller()
 export class EvaluationsController {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly drafts: DraftsService) {}
 
   @Roles('doctor', 'patient') @Get('wounds/:woundId/evaluations')
   async list(@CurrentUser() user: User, @Param('woundId', ParseUUIDPipe) woundId: string) {
@@ -54,14 +59,15 @@ export class EvaluationsController {
   }
 
   @Roles('doctor') @Post('wounds/:woundId/evaluations')
-  create(@CurrentUser() user: User, @Param('woundId', ParseUUIDPipe) woundId: string, @Body() body: CreateEvaluation) {
-    return this.db.transaction(async (tx) => {
+  async create(@CurrentUser() user: User, @Param('woundId', ParseUUIDPipe) woundId: string, @Body() body: CreateEvaluation) {
+    const saved = await this.db.transaction(async (tx) => {
       const wound = await woundOf(tx, woundId);
       const patient = await lockOwnedPatient(tx, user, wound.patient_id, { allowArchived: true });
       if (body.id) {
         const { rows: [existing] } = await tx.query(`SELECT ${EVALUATION_COLUMNS} FROM evaluation WHERE id = $1`, [body.id]);
         if (existing) {
           if (existing.woundId !== woundId) throw new ConflictException('Mã phiếu đã được dùng.');
+          await closeDraft(tx, user, body.draft);
           return existing;
         }
       }
@@ -85,8 +91,11 @@ export class EvaluationsController {
           JSON.stringify(body.content), body.areaCm2, body.trend ?? 'insufficient', body.severity, body.nextReview, body.visibleToPatient ?? false],
       );
       await audit(tx, { actorId: user.id, action: 'evaluation_create', patientId: wound.patient_id, targetType: 'evaluation', targetId: evaluation.id });
+      await closeDraft(tx, user, body.draft);
       return evaluation;
     });
+    if (body.draft) await this.drafts.purge();
+    return saved;
   }
 
   /** Sửa phiếu: content gửi đủ, các trường khác không gửi thì giữ nguyên. Bản cũ được cơ sở dữ liệu giữ lại. */
@@ -107,6 +116,7 @@ export class EvaluationsController {
       );
       if (!evaluation) throw stale();
       await audit(tx, { actorId: user.id, action: 'evaluation_update', patientId: found.patient_id, targetType: 'evaluation', targetId: id });
+      await closeDraft(tx, user, body.draft);
       return evaluation;
     });
   }
