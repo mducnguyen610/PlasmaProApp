@@ -22,9 +22,9 @@ import { useWoundSelection, WoundAssessTab, WoundPhotosTab, WoundPlanTab } from 
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { Button, Chip, Disclosure, Header, InfoRow, Notice, Screen, Segmented, StatusChip } from '@/components/ui';
+import { Chip, Disclosure, Header, InfoRow, Notice, Screen, Segmented, StatusChip } from '@/components/ui';
 import { causeText } from '@/lib/clinicalCatalog';
-import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
+import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS, imageCode } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
@@ -85,7 +85,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const tab: WoundTab = WOUND_TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh';
   const [tabNow, setTabState] = useState<WoundTab>(tab);
   const selection = useWoundSelection(w, tabNow === 'anh', initialImage);
-  const footer = server || tabNow === 'phac-do' ? null : visitFooter(selection.work, canEdit && w.status !== 'closed', tabNow === 'anh');
+  const footer = tabNow === 'phac-do' ? null : visitFooter(selection.work, canEdit && w.status !== 'closed', tabNow === 'anh');
   const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
   const location = doctorWoundName(w, data);
 
@@ -98,13 +98,13 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         {w.onsetDate || w.onsetUnknown ? <InfoRow label="Ngày xuất hiện" value={w.onsetUnknown ? 'Không rõ ngày' : onsetText(w.onsetDate)} /> : null}
         {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
-        {features.plan && !server && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
+        {features.plan && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
         {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
         <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa gán'} />
       </View>
     </Disclosure>
   );
-  const careChip = features.plan && !server ? careKey !== 'treating' : careKey === 'revisit' || careKey === 'ended';
+  const careChip = features.plan ? careKey !== 'treating' : careKey === 'revisit' || careKey === 'ended';
   const showChips = careChip || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
 
   // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
@@ -117,11 +117,11 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       {undo && w.status === 'closed' ? <UndoNotice text={`Đã kết thúc theo dõi ${location}.`} busy={undoBusy} onUndo={() => void undoEnd()} onClose={() => setUndo(false)} /> : null}
       {ended ? <View testID="da-ket-thuc-theo-doi"><Notice tone="gray" icon="archive-outline">{`Kết thúc theo dõi ${fmtDateTime(ended.at)} bởi ${account(ended.by)?.name ?? ended.by}. Lý do: ${ended.reason}${ended.note ? `. Ghi chú: ${ended.note}` : ''}.`}</Notice></View> : null}
       {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {((features.plan && !server) || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
+        {(features.plan || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
         {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
         {retakes.length > 0 && (
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => inform(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${im.id}: ${im.retakeRequested}`).join('\n'))}>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => inform(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${imageCode(im.id)}: ${im.retakeRequested}`).join('\n'))}>
             <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
           </Pressable>
         )}
@@ -135,18 +135,12 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         confirmLabel="Mở lại theo dõi" onClose={() => setReopenOpen(false)} onConfirm={async (reason) => { await reopenWoundTracking({ woundId: w.id, reason }); }} />}
 
       {/* 09/12/2026: ba tab cố định Ảnh → Đánh giá → Phác đồ, cùng kiểu Segmented với hồ sơ bệnh nhân; tab ghi lên đường dẫn (?the=). */}
-      {server ? <>
-        <Notice icon="cloud-outline" tone="gray">Ảnh, phiếu đánh giá và phác đồ trên máy chủ chưa hiện ở màn này.</Notice>
-        {details()}
-        {canEdit && w.status === 'closed' && <Button label="Mở lại theo dõi" variant="secondary" icon="arrow-undo-outline" onPress={() => setReopenOpen(true)} />}
-      </> : <>
       <View testID="tab-ho-so-vet">
         <Segmented<WoundTab> value={tabNow} onChange={setTab} options={WOUND_TABS} />
       </View>
       {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
         : tabNow === 'danh-gia' ? <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
         : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
-      </>}
     </View>
     </Screen>
   );

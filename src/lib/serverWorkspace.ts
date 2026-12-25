@@ -8,7 +8,12 @@ import { vnTimestamp } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ServerError, type ServerUser } from './serverApi.ts';
 import type { LocationCode, WoundCause } from './clinicalCatalog';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { NO_IMAGE, toClinical, type ServerChildren, type ServerDevice } from './serverClinical.ts';
 import type { Account, AppData, Patient, TrackingEvent, Wound, WoundStatus } from './types';
+
+/** Phần đang nhập dở: chỉ ở bộ nhớ, đăng xuất là mất. */
+export type LocalDrafts = Pick<AppData, 'evaluationDrafts' | 'planDrafts' | 'captureDrafts'>;
 
 type Demographic = NonNullable<Patient['demographics']>[number];
 type ServerSex = 'male' | 'female' | 'unknown';
@@ -19,7 +24,7 @@ export interface ServerWoundRecord {
   updatedAt: string; revisitAt: string | null; closureCheck1: string | null; followUpFrom: string | null; onsetDate: string | null; onsetUnknown: boolean;
   causes: (Pick<WoundCause, 'group' | 'subtype' | 'at' | 'by'> & { confirmation: WoundCause['confirmation'] | null })[];
 }
-export interface ServerRecord {
+export interface ServerRecord extends ServerChildren {
   id: string; code: string; identityMode: 'full' | 'code_only'; name: string | null; birthDate: string | null; birthYear: number | null; sex: ServerSex | null; phone: string | null;
   doctorId: string; createdAt: string; version: number; archivedAt: string | null; archivedBy: string | null; archiveReason: string | null; archiveEffectiveDate: string | null;
   researchConsent: boolean | null; consentAt: string | null;
@@ -29,9 +34,14 @@ export interface ServerRecord {
 }
 export type WoundCauseInput = { group: WoundCause['group']; subtype: WoundCause['subtype']; confirmation?: WoundCause['confirmation'] };
 type Request = (path: string, method?: string, body?: unknown) => Promise<any>;
-export interface WorkspaceClient { request: Request; current(): { url: string; user: ServerUser } | null; logout(): Promise<void> }
+export interface WorkspaceClient { request: Request; image?(id: string): Promise<string | null>; current(): { url: string; user: ServerUser } | null; logout(): Promise<void> }
 /** error: lần tải gần nhất lỗi, màn hình đang hiện bản tải lúc syncedAt. */
-export interface ServerState { url: string; user: ServerUser; records: ServerRecord[]; syncedAt: number; error: string | null }
+export interface ServerState {
+  url: string; user: ServerUser; records: ServerRecord[]; devices: ServerDevice[]; syncedAt: number; error: string | null;
+  /** Mã ảnh → data URL đã tải về. */
+  files: Record<string, string>;
+  drafts: LocalDrafts;
+}
 
 const SEX: Record<ServerSex, Demographic['sex']> = { male: 'Nam', female: 'Nữ', unknown: 'Chưa rõ' };
 const toServerSex = (sex: Demographic['sex']) => (Object.keys(SEX) as ServerSex[]).find((k) => SEX[k] === sex)!;
@@ -53,13 +63,16 @@ function toPatient(r: ServerRecord): Patient {
 }
 
 /** Dựng dữ liệu cho các màn hình từ hồ sơ máy chủ. `empty` là kho trống (seed.createEmpty). */
-export function toAppData({ user, records }: Pick<ServerState, 'user' | 'records'>, empty: AppData): AppData {
+export function toAppData({ user, records, devices, files, drafts }: Pick<ServerState, 'user' | 'records'> & Partial<Pick<ServerState, 'devices' | 'files' | 'drafts'>>, empty: AppData): AppData {
   const names = new Map(records.flatMap((r) => r.tracking.map((e) => [e.by, e.byName] as const)));
   names.set(user.id, user.name);
+  const clinical = toClinical(records, devices ?? [], files ?? {});
   return {
     ...empty,
+    ...clinical,
+    ...drafts,
     accounts: [...names].map(([id, name]): Account => ({ id, name, role: 'doctor', username: id === user.id ? user.username : '', locked: false })),
-    patients: records.map(toPatient),
+    patients: records.map((r) => ({ ...toPatient(r), ...(clinical.holders.has(r.id) ? { deviceId: clinical.holders.get(r.id) } : {}) })),
     wounds: records.flatMap((r) => r.wounds.map(toWound)),
     trackingEvents: records.flatMap((r) => r.tracking.map(({ byName: _byName, ...e }) => ({ ...compact(e), patientId: r.id }) as TrackingEvent)),
   };
@@ -78,10 +91,27 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     return job;
   };
 
+  /** Tải tệp ảnh chưa có, không chặn thao tác khác. Ảnh lỗi thì thử lại ở lần tải sau. */
+  const fetchFiles = async () => {
+    const opened = state;
+    if (!opened || !client.image) return;
+    const missing = opened.records.flatMap((r) => r.images ?? []).map((i) => i.id).filter((id) => !opened.files[id]);
+    for (let i = 0; i < missing.length; i += 4) {
+      const got = await Promise.all(missing.slice(i, i + 4).map(async (id) => [id, await client.image!(id).then((url) => url ?? NO_IMAGE).catch(() => null)] as const));
+      if (!state || state.user.id !== opened.user.id) return;
+      set({ ...state, files: { ...state.files, ...Object.fromEntries(got.filter(([, url]) => url)) as Record<string, string> } });
+    }
+  };
+
+  const fetchAll = async () => {
+    const [records, devices] = await Promise.all([client.request('/patients/mine'), client.request('/devices')]);
+    return { records: records as ServerRecord[], devices: (devices ?? []) as ServerDevice[] };
+  };
   const load = async (opened: ServerState | null) => {
     try {
-      const records = await client.request('/patients/mine');
-      if (state === opened) set({ ...opened!, records, syncedAt: Date.now(), error: null });
+      const got = await fetchAll();
+      // Trong lúc chờ có thể nháp hoặc ảnh đã đổi: chỉ thay phần lấy từ máy chủ.
+      if (state && state.user.id === opened!.user.id) { set({ ...state, ...got, syncedAt: Date.now(), error: null }); void fetchFiles(); }
     } catch (e) {
       if (state === opened) set({ ...opened!, error: client.current() ? (e as Error).message : 'Phiên đăng nhập máy chủ đã hết. Đăng xuất rồi đăng nhập lại.' });
     }
@@ -129,12 +159,20 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     open: () => serial(async () => {
       const session = client.current();
       if (session?.user.role !== 'doctor') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ.');
-      const records = await client.request('/patients/mine');
+      const got = await fetchAll();
       pending.clear();
-      set({ ...session, records, syncedAt: Date.now(), error: null });
+      set({ ...session, ...got, syncedAt: Date.now(), error: null, files: {}, drafts: {} });
+      void fetchFiles();
     }),
     refresh: () => serial(async () => { if (state) await load(state); }),
     close: () => { set(null); pending.clear(); void client.logout(); },
+
+    /** Đổi phần nhập dở trong bộ nhớ. */
+    setDrafts: (drafts: LocalDrafts) => { if (state) set({ ...state, drafts: { ...state.drafts, ...drafts } }); },
+    /** Một thao tác gồm một hay nhiều lần ghi, xong thì tải lại. `create` gửi lại cùng nội dung không tạo bản thứ hai. */
+    send: <T>(work: (api: { request: Request; create: typeof create }) => Promise<T>) => write(async (opened) => {
+      try { return await work({ request: client.request, create }); } finally { await load(opened); }
+    }),
 
     createPatient: (age: number, sex: Demographic['sex']) => write(async (opened) => {
       const made = await create<ServerRecord>('/patients', { identityMode: 'code_only', age, demographicSex: toServerSex(sex) });
@@ -166,5 +204,12 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
 const SERVER_ROUTES = new Set([
   'index', '+not-found', 'doctor', 'patients/[id]', 'patient-info', 'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]',
   'server', 'notifications', 'help', 'terms', 'compliance',
+  // Ảnh và chụp ảnh
+  'capture', 'guided-capture', 'new-capture', 'images/[id]', 'compare/[woundId]', 'measurements/[id]', 'visits/[visitKey]',
+  'wound-history/[woundId]/index', 'wound-history/[woundId]/anh/[imageId]', 'wound-history/[woundId]/ban-ghi/[recordId]', 'wound-history/[woundId]/dot-dieu-tri',
+  // Phiếu đánh giá
+  'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]', 'wound-assessments/[woundId]',
+  // Phác đồ và thiết bị
+  'plan/[patientId]', 'plan-detail/[protocolId]', 'devices/index', 'devices/[id]',
 ]);
 export const serverRouteReady = (name: string) => SERVER_ROUTES.has(name);

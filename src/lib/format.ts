@@ -68,3 +68,6 @@ export function longDay(date: string, today: string): string {
   const [y, m, d] = date.split('-');
   return `${WEEKDAY[new Date(at).getUTCDay()]}, ${d}/${m}${y === today.slice(0, 4) ? '' : `/${y}`}`;
 }
+
+/** Mã ảnh để hiện trên màn. Ảnh trên máy chủ có mã UUID dài: hiện 6 ký tự cuối. Mã trên máy (IMG0001) giữ nguyên. */
+export const imageCode = (id: string) => (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id) ? `IMG-${id.slice(-6).toUpperCase()}` : id);

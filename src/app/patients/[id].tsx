@@ -151,7 +151,7 @@ export default function PatientDetail() {
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
     ...(isOwner && canScanPatient && !server ? [entry(barcodeTitle, 'barcode-outline')] : []),
-    ...(features.devices && !server ? [entry('Thiết bị', 'plasma-device')] : []),
+    ...(features.devices ? [entry('Thiết bị', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
   const overview = (
@@ -161,12 +161,12 @@ export default function PatientDetail() {
           <Text style={{ fontWeight: '700', color: C.text }}>{demographics.sex} · {demographics.age} tuổi</Text>
           <Text style={{ fontSize: T.small, color: C.textSoft }}>Ghi nhận tuổi ngày {fmtDate(demographics.date)}</Text>
         </View>}
-        {!server && <View testID="kham-gan-nhat" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
+        <View testID="kham-gan-nhat" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>{lastV ? 'Lần khám gần nhất' : 'Chưa có ghi nhận'}</Text>
           {lastV && <Text style={[numeric, { marginLeft: 'auto', color: C.text, fontWeight: '600', fontSize: T.small }]}>
             {visitMoment(lastV, today)}
           </Text>}
-        </View>}
+        </View>
         {dev && (dev.fault ?
           <Pressable testID="xem-loi-thiet-bi" accessibilityRole="button" accessibilityLabel={`Xem lỗi thiết bị ${dev.code}`}
             onPress={() => setPanel('Thiết bị')}
@@ -200,15 +200,14 @@ export default function PatientDetail() {
       )}
 
       {features.paperConsent && <ConsentCard patient={p} canEdit={canEdit} />}
-      {server ? <Notice icon="cloud-outline" tone="gray">Ảnh, phiếu đánh giá, phác đồ và thiết bị trên máy chủ chưa hiện ở màn này.</Notice>
-        : <Segmented<RecordTab> value={tab} onChange={setTab} options={RECORD_TABS} />}
+      <Segmented<RecordTab> value={tab} onChange={setTab} options={RECORD_TABS} />
 
-      {(tab === 'vet' || server) && <>
+      {tab === 'vet' && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{isDoctor ? `${wounds.filter(w => w.status !== 'closed').length} vết đang theo dõi` : `Danh sách (${wounds.length})`}</Text>
           {canEdit && <TextLink label="+ Thêm vết thương" onPress={() => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } })} />}
         </View>
-        {wounds.filter(w => !isDoctor || w.status !== 'closed').map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && !server && w.status !== 'closed'} primary={wounds.length === 1} />)}
+        {wounds.filter(w => !isDoctor || w.status !== 'closed').map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={isDoctor && canEdit && w.status !== 'closed'} primary={wounds.length === 1} />)}
         {isDoctor && wounds.some(w => w.status === 'closed') && <Disclosure title={'Đã kết thúc theo dõi (' + wounds.filter(w => w.status === 'closed').length + ')'}>
           {wounds.filter(w => w.status === 'closed').map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
         </Disclosure>}
@@ -222,7 +221,7 @@ export default function PatientDetail() {
       rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${record}`} items={menu} />} />}>
       {isDoctor ? <View style={{ gap: space.m }}>{overview}</View> : overview}
 
-      {tab === 'lan-kham' && !server && <>
+      {tab === 'lan-kham' && <>
       {/* Nhóm theo ngày và giữ một thẻ riêng cho từng bộ ảnh. */}
       <SectionTitle icon="calendar-outline">{`Lịch sử ghi nhận (${pVisits.length})`}</SectionTitle>
       {pVisits.length === 0 ? <Card><Muted>Chưa có ghi nhận.</Muted></Card> : visitsByDay(pVisits).map((g) => (
@@ -283,7 +282,7 @@ export default function PatientDetail() {
             {!p.archivedAt && <Button variant="secondary" label="Cập nhật tuổi và giới tính" onPress={() => { closePanel(); router.push({ pathname: '/patient-info', params: { id: p.id, from: 'edit' } }); }} />}
           </>}
           {isOwner && !server && <InfoRow label="Liên kết quét" value={(demoBarcodeMode ? data.demoBarcodeLinks : data.barcodeLinks)?.some(link => link.patientId === p.id) ? 'Đã liên kết' : 'Chưa liên kết'} />}
-          {isDoctor && features.plan && !server && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
+          {isDoctor && features.plan && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
           {flaggedNotes.length > 0 && <Card>
             {flaggedNotes.map(({ s, n }) => (
@@ -345,7 +344,7 @@ export default function PatientDetail() {
               </Disclosure>
             )}
             {/* Giai đoạn B (CN1 H8): nhật ký sửa hồ sơ, mới trước. */}
-            {isDoctor && !server && (() => {
+            {isDoctor && (() => {
               const edits = (data.patientEdits ?? []).filter((x) => x.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at));
               return (
                 <Disclosure title="Lịch sử sửa hồ sơ" summary={edits.length ? `${edits.length} thay đổi` : 'Chưa có thay đổi'}>

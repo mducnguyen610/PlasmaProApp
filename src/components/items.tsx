@@ -8,7 +8,7 @@ import { Text } from '@/components/Text';
 import { patientSeverity, SEVERITY } from '@/lib/access';
 import { latestAreaIncrease } from '@/lib/areaChange';
 import { LookupRow, Chip, IconBadge, PatientAvatar, StatusChip, WoundPhoto, type IconName } from '@/components/ui';
-import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
+import { fmtDate, fmtDateTime, LABEL_STATUS, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
@@ -125,7 +125,7 @@ export function ImageTile({ image, width = 150, showOwner, hideSource }: { image
     <Pressable
       onPress={() => router.push({ pathname: '/images/[id]', params: { id: image.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`Ảnh ${image.id}, ${image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : 'chưa đo diện tích'}${image.retakeRequested ? ', cần chụp lại' : ''}`}
+      accessibilityLabel={`Ảnh ${imageCode(image.id)}, ${image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : 'chưa đo diện tích'}${image.retakeRequested ? ', cần chụp lại' : ''}`}
       style={{ width }}>
       <WoundPhoto image={image} style={{ width, height: width * 0.75, borderRadius: radius.m }} />
       <View style={{ position: 'absolute', top: 6, left: 6 }}>
@@ -136,7 +136,7 @@ export function ImageTile({ image, width = 150, showOwner, hideSource }: { image
           <Chip label="Chụp lại" tone="amber" icon="refresh" />
         </View>
       )}
-      <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{image.id} · {image.capture?.sourceDateKnown === false ? 'Ngày chụp chưa rõ' : fmtDate(image.captureDate)}</Text>
+      <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{imageCode(image.id)} · {image.capture?.sourceDateKnown === false ? 'Ngày chụp chưa rõ' : fmtDate(image.captureDate)}</Text>
       {showOwner ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{patientTitle(patient(image.patientId))} · {ownerWound ? woundShortName(ownerWound) : 'Chưa ghi vị trí'}</Text> : null}
       {/* Giai đoạn B (CN2 S1, A9): trạng thái nhãn và loại ảnh (ví dụ "Ảnh sau điều trị" bệnh nhân gửi). */}
       <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{[LABEL_STATE[labelState(image)].label, image.label?.imageType ? IMAGE_TYPE_LABEL[image.label.imageType] : null].filter(Boolean).join(' · ')}</Text>

@@ -313,3 +313,19 @@ export function traceOutline(stroke: Point[], ratio: number, limit = 32): Point[
   }
   return points.filter((_, i) => keep.has(i));
 }
+
+/** Lưu nhãn đang gán của một ảnh. Kho trên máy và hồ sơ máy chủ dùng chung; người gọi kiểm quyền trước. */
+export function withLabelPatch<I extends Pick<WoundImage, 'label' | 'labelHistory'>>(im: I, patch: Parameters<typeof applyLabelPatch>[1], by: string, at: string): I {
+  if (patch.outline && (patch.outline.length < 3 || patch.outline.some(([x, y]) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1)))) throw new Error('Vùng vết cần ít nhất 3 điểm nằm trong ảnh.');
+  if (patch.quality === 'fail' && !patch.qualityReason?.trim()) throw new Error('Chọn lý do ảnh không đạt.');
+  const { label, events } = applyLabelPatch(im.label, patch, by, at);
+  return events.length ? { ...im, label, labelHistory: [...(im.labelHistory ?? []), ...events] } : im;
+}
+/** Xác nhận nhãn khi đủ mục (K1). Đã xác nhận thì giữ nguyên. */
+export function withLabelConfirmed<I extends Pick<WoundImage, 'label' | 'labelHistory' | 'status'>>(im: I, by: string, at: string): I {
+  if (im.status === 'excluded') throw new Error('Ảnh đã đánh dấu Không sử dụng.');
+  const missing = missingForConfirm(im.label);
+  if (missing.length) throw new Error(`Chưa xác nhận được, còn thiếu: ${missing.join('; ')}.`);
+  if (im.label?.confirmedAt) return im;
+  return { ...im, label: { ...im.label, confirmedAt: at, confirmedBy: by }, labelHistory: [...(im.labelHistory ?? []), { at, by, action: 'confirm' as const, detail: 'Bác sĩ xác nhận nhãn.' }] };
+}
