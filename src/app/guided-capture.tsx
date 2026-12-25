@@ -214,6 +214,8 @@ export default function CaptureFlow() {
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight, fontScale } = useWindowDimensions();
   const [identityHeight,setIdentityHeight] = useState(0);
+  const [footerHeight,setFooterHeight] = useState(0);
+  const footerGap = screenHeight < 640 ? space.xs : space.s;
   const shortFooter = screenWidth / fontScale < 370;
   const [auto, setAuto] = useState(false);
   const [chooseDirection, setChooseDirection] = useState(false);
@@ -1526,6 +1528,7 @@ export default function CaptureFlow() {
           </View> : null}
           {!restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} auto={auto} setAuto={setAuto}
             scanEdge={sections?edge:undefined} captured={shots.length} identityHeight={identityHeight}
+            footerExtra={Math.max(0, footerHeight - Math.ceil(T.small * 1.5) - footerGap - captureUI.shutter)}
             suspendAuto={draftMenu || !!pickedShot || !!resumeDraft || checking || busy || draftSave === 'saving' || draftSave === 'error'}
             needTwo={sections} compact={setMode} adding={shots.length > 0 && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             primaryPhoto={!sections && (retakeKey ? retakeKey===measuredKey : position===0)}
@@ -1976,7 +1979,8 @@ export default function CaptureFlow() {
       <Button label="Đã kiểm tra bờ và tem"  disabled={busy || analyzing || !!(suggested && targetProblem) || showUnable || !!unavailableReason.trim() || !stampEst?.areaCm2 || invalidComparison}
         onPress={()=>{keepSuggestion();setUnavailableReason('');approve(true);setError('');setErrors({});showRemeasure(false);goNext('verify');}}/>
     </BottomActionBar>
-  </View> : setMode && name === 'capture' ? <View style={{ gap: screenHeight < 640 ? space.xs : space.s }}>
+  </View> : setMode && name === 'capture' ? <View style={{ gap: footerGap }}
+    onLayout={!preview && !restoring && !checking && !error && draftSave !== 'error' && (shots.length < SET_MAX || !!retakeKey) ? e => { const h = Math.ceil(e.nativeEvent.layout.height); setFooterHeight(old => Math.max(old, h)); } : undefined}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red }}>{error}</Text> : null}
     {draftSave === 'error' && shots.length > 0 ? <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được bộ ảnh. Chọn “Thử lưu lại”.</Text> : null}
     {statusLine}

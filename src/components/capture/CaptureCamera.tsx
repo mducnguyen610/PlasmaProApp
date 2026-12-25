@@ -1,7 +1,7 @@
 import { AngleCue, Grip, ScanCue } from './ShotGuide';
 import { cameraPrompt, scanArrow } from './cameraPrompt';
 import { AimHint, AimLayer } from './AimLayer';
-import { LiveGuide, ReferenceBand } from './LiveGuide';
+import { arrowSpot, LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
 import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
@@ -84,6 +84,8 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   adding?:boolean;
   captured?:number;
   identityHeight?:number;
+  /** Phần chân màn cao hơn một dòng trạng thái và hàng nút chụp, khi chữ lớn làm nhãn xuống dòng. */
+  footerExtra?:number;
 };
 
 /** Phần dưới khung ngắm trên màn thấp: hai dòng câu nhắc và một dòng gợi ý chạm. Giữ sẵn chỗ để khung không co khi câu nhắc đổi. */
@@ -107,12 +109,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const [rowHeight, setRowHeight] = useState(0);
   const [hintHeight, setHintHeight] = useState(0);
   const roomy = winH - insets.top - insets.bottom - winW >= 418 && fontScale<=1.15;
-  // Màn rất hẹp với chữ lớn: câu nhắc chính cao hơn hai dòng thường thì bỏ lời mời chạm, giữ chỗ cho khung ngắm. Kết quả sau khi chạm vẫn hiện.
+  // Màn rất hẹp với chữ lớn: câu nhắc chính cao hơn hai dòng thường thì bỏ lời mời chạm, hình cầm máy nhỏ và rút gọn dòng trạng thái,
+  // để câu nhắc không bị cắt. Hình lớn vẫn có ở nút trợ giúp. Kết quả sau khi chạm vẫn hiện.
   const crowded = winW < 340 && rowHeight > GUIDE_PANEL - 22;
   const panelHeight = rowHeight + (crowded && !controller.aim || !hintHeight ? 0 : hintHeight + space.xxs);
   const extraPanel = roomy ? 0 : Math.max(0, panelHeight - GUIDE_PANEL, winW < 340 ? 0 : 98 - GUIDE_PANEL);
   const wrappedIdentity = Math.max(0,(props.identityHeight ?? 0)-18);
-  const controlsHeight = (roomy ? 312 : 319) + wrappedIdentity + Math.max(0,fontScale-1)*90 + extraPanel;
+  const controlsHeight = (roomy ? 312 : 319) + wrappedIdentity + Math.max((fontScale-1)*90, props.footerExtra ?? 0, 0) + extraPanel;
   const shutterDisabled = live ? !canTake : busy || opening;
   const prompt = cameraPrompt(controller);
   const steady = stability === 'steady';
@@ -195,7 +198,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     : aligned(guidance,useAr) ? tip : prompt.action;
   const detail = !canTake ? 'Chưa thể chụp'
     : needsCorrection ? prompt.detail || stamps.label
-    : manualCheck ? 'Tự kiểm tra góc chụp'
+    : manualCheck ? crowded ? 'Kiểm tra góc' : 'Tự kiểm tra góc chụp'
     : green && guidance.border ? 'Bờ '+guidance.border+' · '+stamps.label
     : green ? stamps.label
     : matched ? (guideIndex===4 ? 'Đã khớp. Kiểm tra bờ cuối' : 'Đã thấy vùng chung')
@@ -205,6 +208,10 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const showCount = canTake && !green && !needsCorrection && stamps.count!==null && detail!==stamps.label;
   // Một hướng duy nhất cho câu nhắc, mũi tên trên ảnh, sơ đồ quét và nhãn trợ năng.
   const move = waiting || !allowed ? null : manualCheck ? guidance.move : good ? null : prompt.move;
+  // Nhãn "Viền gợi ý" tránh cả tem lẫn mũi tên dịch máy.
+  const spot = move && view.width > 0 ? arrowSpot(view.width, move, guidance.stamps.overlay) : undefined;
+  const avoid = [...(guidance.stamps.overlay?.corners ?? []),
+    ...(spot ? [[-1, 1].map(k => [(spot.x + k * spot.diameter / 2) / view.width, (spot.y + k * spot.diameter / 2) / view.width])] : [])];
   // Số tem còn thiếu hiện ngay trên nút chụp. Dòng này không khóa chụp tay và không tính là đủ điều kiện.
   const lacking = canTake && stamps.count !== null ? Math.max(0, stamps.required - stamps.count) : 0;
   const status = !liveVisible || !ready || busy ? '' : lacking ? `Thiếu ${lacking} tem`
@@ -263,7 +270,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
           <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{<>Ứng dụng kiểm tra độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.</>}</Text>
         </View>}
       {liveVisible && onStage && !holding ? <Viewfinder compact={compact} /> : null}
-      {liveVisible && !holding && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} suggestion={compact} avoid={guidance.stamps.overlay?.corners}
+      {liveVisible && !holding && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} suggestion={compact} avoid={avoid}
         label={compact ? undefined : gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
       {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
@@ -281,7 +288,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     </View>
     {compact && liveVisible && onStage && <View style={{ gap: space.xxs }}>
       <View onLayout={keepTallest(setRowHeight)} style={{flexDirection:roomy?'column-reverse':'row',alignItems:'center',paddingHorizontal:space.xs,gap:roomy?space.m:space.xs,paddingTop:roomy?space.s:0}}>
-        {guideIndex!==undefined && <Animated.View testID="minh-hoa-chup" style={{width:guideWidth,alignItems:'center',transform:[{scale:guideScale}]}}>
+        {guideIndex!==undefined && !crowded && <Animated.View testID="minh-hoa-chup" style={{width:guideWidth,alignItems:'center',transform:[{scale:guideScale}]}}>
           {needTwo ? <ScanCue edge={reference.edge} index={guideIndex} captured={props.captured ?? guideIndex} arrow={scanArrow(prompt,guidance.move)} height={roomy?88:Math.min(88,guideWidth/2)}/>
             : guideIndex ? <AngleCue index={guideIndex} height={roomy?90:Math.round(guideWidth*(winW<340?0.5:2/3))}/> : <Grip compact tilt={false} height={roomy?undefined:Math.round(guideWidth*128/300)}/>}
         </Animated.View>}
