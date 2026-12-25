@@ -14,11 +14,11 @@ import { Text } from '@/components/Text';
 import { entryFor, STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { gridRows } from '@/lib/typography';
-import { C, numeric, radius, size, space, T } from '@/theme';
+import { C, groupCard, numeric, radius, size, space, T } from '@/theme';
 
-/** Thẻ rộng hơn lề trang một chút để ba cột vừa một dòng trên điện thoại 390. */
-export const cardBox = { backgroundColor: C.card, borderRadius: radius.card, borderWidth: 1, borderColor: C.cardBorder, marginHorizontal: -10, paddingHorizontal: space.s } as const;
-const CARD_EDGE = space.l - 10 + space.s + 1;
+/** Thẻ trắng đổ bóng nhẹ trên nền trắng, như thẻ ngoài cùng của các màn khác. Rộng hơn lề trang một chút để ba cột vừa một dòng trên điện thoại 390. */
+export const cardBox = { backgroundColor: C.card, ...groupCard, marginHorizontal: -10, paddingHorizontal: space.s } as const;
+const CARD_EDGE = space.l - 10 + space.s;
 const GAP = 6;
 
 export interface Choice { code: string; label: string; dot?: string; note?: string }
@@ -61,7 +61,7 @@ export function QuestionCard({ title, answered, optional, action, note, previous
   title: string; answered?: boolean; optional?: boolean; action?: ReactNode; note?: string | null;
   previous?: string | null; error?: string | null; children?: ReactNode; testID?: string;
 }) {
-  return <View testID={testID} style={[cardBox, error ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: space.s - 1 } : null, { paddingTop: space.xs, paddingBottom: space.xs }]}>
+  return <View testID={testID} style={[cardBox, error ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: space.s - 2 } : null, { paddingTop: space.xs, paddingBottom: space.xs }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
       <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
         <Text accessibilityRole="header" accessibilityLabel={`${title}${answered ? ', đã trả lời' : ''}`} style={{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.label }}>
