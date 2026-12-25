@@ -1,8 +1,16 @@
 # PlasmaPro · Trải nghiệm bác sĩ
 
-**Quyết định đề nghị:** ưu tiên nhận diện đúng vết trước khi chụp và bỏ yêu cầu nhớ mã hồ sơ trước khi đổi giao diện tiếp nhận. Trên bản web e49c1c2, bác sĩ có thể chọn một trong ba vết có nhãn giống hệt nhau và tiếp tục chụp. Khi tải lại album, phạm vi từ một vết mở rộng thành cả bệnh nhân. Cả hai đều có thể xảy ra dù bác sĩ đã thao tác đúng ở bước trước.
+## Cập nhật trên PR #108
 
-Đây là audit role bác sĩ trên dữ liệu demo, phân tách từ PR106. Các đề xuất chờ duyệt. **[Bốn mockup tương tác](mockups/Phuong_an_UI_bac_si.html)** cho phép đối chiếu kết quả quan sát, thử chọn vết, giữ phạm vi ảnh, thoát khi đang sửa và mở công việc đang xử lý.
+Bác sĩ mở công việc được giao hoặc quét mã của bệnh viện trên thiết bị hỗ trợ. Mã hồ sơ do ứng dụng cấp chỉ dùng để liên kết dữ liệu. Danh sách hiển thị thời điểm tạo hồ sơ, vị trí vết và việc cần xử lý khi có. Ngày tạo có thể trùng nhau và không đủ để xác định bệnh nhân. Khi chưa phân biệt được, cần đối chiếu hồ sơ hoặc quét lại trước khi thao tác.
+
+Đã sửa bộ chọn vết, bộ lọc ảnh, cảnh báo khi rời biểu mẫu, phân trang, màn hết phiên và bố cục tìm thiết bị. Xem [kết quả kiểm thử sau khi sửa](../../testing/doctor/06-test-execution-report.md). Cần kiểm tra lại bằng thiết bị Android và với bác sĩ thực tế.
+
+## Hiện trạng ban đầu tại e49c1c2
+
+**Ưu tiên ban đầu** — ưu tiên nhận diện đúng vết trước khi chụp và bỏ yêu cầu nhớ mã hồ sơ trước khi đổi giao diện tiếp nhận. Trên bản web e49c1c2, bác sĩ có thể chọn một trong ba vết có nhãn giống hệt nhau và tiếp tục chụp. Khi tải lại album, phạm vi từ một vết mở rộng thành cả bệnh nhân. Cả hai đều có thể xảy ra dù bác sĩ đã thao tác đúng ở bước trước.
+
+Đây là audit role bác sĩ trên dữ liệu demo, phân tách từ PR106. **[Bốn mockup tương tác](mockups/Phuong_an_UI_bac_si.html)** cho phép đối chiếu kết quả quan sát, thử chọn vết, giữ phạm vi ảnh, thoát khi đang sửa và mở công việc đang xử lý.
 
 ## Kết quả ưu tiên
 

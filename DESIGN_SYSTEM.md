@@ -45,7 +45,7 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 
 | Nhiệm vụ | Nội dung ưu tiên | Cách bố trí |
 | --- | --- | --- |
-| Chụp ảnh | Vị trí, mã bệnh nhân, mã vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
+| Chụp ảnh | Hồ sơ đang mở, vị trí vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng bộ | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
 | Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
@@ -80,7 +80,7 @@ Cố định “Đo lại” và “Đã kiểm tra bờ và tem” ở cuối b
 
 ### Vị trí nút thao tác
 
-- Mỗi màn có tối đa một nút chính nền xanh. Nút “Quét mã bệnh nhân” đặt đầu trang. Dùng PatientScanRow trong Bệnh nhân, Hình ảnh và Đánh giá, tách nút bộ lọc khỏi nút quét. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
+- Mỗi màn có tối đa một nút chính nền xanh. Chỉ đặt nút “Quét mã bệnh nhân” ở đầu trang khi thiết bị hỗ trợ quét. Trên web, mở danh sách bệnh nhân phụ trách và lọc theo công việc. Dùng PatientScanRow trong Bệnh nhân, Hình ảnh và Đánh giá, tách nút bộ lọc khỏi nút quét. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
 - Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
 - Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
 - Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của bộ ảnh phải dùng đúng bộ ảnh đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
@@ -95,14 +95,14 @@ Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho c
 - Trang chủ, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Trang chủ dùng lưới 2 × 2, ô cao tối thiểu 100 dp, biểu tượng 34 dp. Ẩn nhóm công việc khi trống.
 - Google Sans Flex. Sau quy đổi cỡ chữ bác sĩ, tiêu đề màn 24 Bold, tiêu đề nhóm 20 Bold, mã chính 18 Bold, nội dung và nút 18, dòng phụ 16, nhãn điều hướng 15–16. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Thông báo có nút quay lại.
-- Màn chi tiết dùng `Header.identity` cho mã bệnh nhân và mã vết nếu đã có. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
+- Màn chi tiết truyền hồ sơ vào `Header.identity` để hiện thông tin theo vai trò. Với bác sĩ, dùng thời điểm tạo hồ sơ nếu có, kèm vị trí vết. Mã hồ sơ nội bộ không xuất hiện trong nội dung, nhãn trợ năng, tìm kiếm hoặc xác nhận. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
 - Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng `kiem-thu-quet-benh-nhan.cjs`, `kiem-thu-bo-anh-khao-sat.cjs` và `kiem-thu-thong-bao.cjs`. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
 
 ### 1.4 Nhóm thời gian trong danh sách lịch sử
 
 Chỉ dùng cho việc đã xảy ra: ba màn tra cứu của bác sĩ, phiên đã thực hiện của bệnh nhân, lỗi đồng bộ của quản trị viên. Lịch điều trị sắp tới xếp theo ngày, không dùng các nhóm này.
 
-- Tính theo lịch Việt Nam. “Vừa thực hiện” là hôm nay, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Khi lọc theo bệnh nhân đã quét, hiện mã BN và nút “Bỏ lọc”.
+- Tính theo lịch Việt Nam. “Vừa thực hiện” là hôm nay, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Khi lọc theo bệnh nhân đã quét, hiện thời điểm tạo hồ sơ nếu có và nút “Bỏ lọc”.
 - Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn.
 - Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày ghi nhận lấy ngày chụp của bộ ảnh hoặc ngày đánh giá khi không có ảnh.
 - Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo thời gian chụp ảnh đầu tiên của bộ mới. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
@@ -290,7 +290,7 @@ Cần bổ sung: viền `cardBorder` và viền khi focus (hiện viền `border
 | 2 đến 8 lựa chọn, nhãn có độ dài khác nhau (mức năng lượng, chế độ, phân loại vết thương) | `Choices` (xuống dòng) |
 | Bật hoặc tắt một quyền có hiệu lực ngay | `SwitchRow` |
 | Xác nhận có hậu quả (bác sĩ xác nhận liều) | Ô tích có câu đầy đủ, không dùng công tắc (V12) |
-| Danh sách dài (chọn bệnh nhân) | Quét mã bệnh nhân hoặc chọn hồ sơ từ danh sách. Không nhập mã BN để tìm hồ sơ |
+| Danh sách dài (chọn bệnh nhân) | Quét mã bệnh viện trên thiết bị hỗ trợ hoặc chọn từ công việc được giao. Không yêu cầu bác sĩ biết mã hồ sơ |
 
 Ứng dụng không có danh sách thả xuống và không cần thêm.
 
@@ -336,9 +336,9 @@ Viên tròn `radiusExtra.pill`, chữ `caption`, biểu tượng 12 đến 16. T
 ### Navigation (`Header`, `HeaderButton`, `RoleTabs`)
 
 - Màn chính đặt tiêu đề bên trái. Bên phải là `TabActions`. Màn chi tiết và biểu mẫu căn giữa tiêu đề, dùng nút quay lại tròn 40 dp trong vùng chạm 48 dp.
-- Hàng điều hướng cao tối thiểu 56 dp, không tính vùng an toàn. Ưu tiên tên một dòng, nhường khoảng trống cho tên dài và cho phép tăng chiều cao khi người dùng tăng cỡ chữ. Không cắt mã hồ sơ hoặc tên vị trí.
-- Thanh tiêu đề giữ nguyên nền của màn hình, không kẻ viền và không đổ bóng kể cả khi cuộn. Ngày khám gần nhất nằm trong nội dung hồ sơ. Biểu mẫu đánh giá và chi tiết vết thương giữ mã bệnh nhân và mã vết trên dải nền nhạt bên dưới.
-- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện mã bệnh nhân và mã vết dạng chữ, tiến trình theo các bước đánh dấu áp dụng cho ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
+- Hàng điều hướng cao tối thiểu 56 dp, không tính vùng an toàn. Ưu tiên tên một dòng, nhường khoảng trống cho tên dài và cho phép tăng chiều cao khi người dùng tăng cỡ chữ. Không cắt thông tin hồ sơ hoặc tên vị trí.
+- Thanh tiêu đề giữ nguyên nền của màn hình, không kẻ viền và không đổ bóng kể cả khi cuộn. Ngày khám gần nhất nằm trong nội dung hồ sơ. Biểu mẫu đánh giá và chi tiết vết thương hiện ngữ cảnh hồ sơ và vị trí vết trên dải nền nhạt bên dưới.
+- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện ngữ cảnh hồ sơ và vị trí vết, tiến trình theo các bước đánh dấu áp dụng cho ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
 - `RoleTabs` hiển thị các mục theo vai trò. Nhãn tối thiểu 14 pt và được xuống dòng. Nội dung trang chừa khoảng trống theo chiều cao thực tế của thanh điều hướng sau khi thay đổi cỡ chữ.
 - Bước trong một luồng: dòng tên bước và `StepRow compact`, dùng chung ở lập phác đồ và chuẩn bị phiên.
 
@@ -423,7 +423,7 @@ Các bảng tông hiện có sẽ được thay khi chuyển màn: `SEVERITY` (`
 
 Khi thay đổi giao diện, đối chiếu bản trước và sau ở 320 × 568 và 390 × 844. Thử thêm cỡ chữ lớn và bàn phím mở nếu có ô nhập. Kiểm tra các trạng thái liên quan gồm chưa có dữ liệu, đang xử lý, đủ điều kiện, bị chặn và lỗi. Xác nhận nút chính dễ tìm, vùng bấm tách biệt, thanh cố định không che nội dung và người dùng biết cách khắc phục khi bị chặn.
 
-Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở cỡ chữ 100%, 115% và 130%. Đối chiếu nhãn dài nhất, mã hồ sơ, số đo, hướng dẫn, lỗi và trạng thái trống. Kiểm tra cả khi thay đổi cỡ chữ trong lúc sử dụng.
+Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở cỡ chữ 100%, 115% và 130%. Đối chiếu nhãn dài nhất, thông tin hồ sơ, số đo, hướng dẫn, lỗi và trạng thái trống. Kiểm tra cả khi thay đổi cỡ chữ trong lúc sử dụng.
 
 Khi sửa buồng chụp, chạy `scripts/kiem-thu-nam-anh.cjs` cho cả hai chế độ. Dùng `SECTIONS=1 RETAKE=1 ZOOM=1 REVIEW_EDIT=1` để thử kiểm tra độ phủ, thay ảnh và sửa ba bước của phiếu. Chạy thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` cho ảnh mờ, phiếu đánh giá và khảo sát. Kiểm tra cả lúc mở menu, chụp lại và khôi phục nháp.
 

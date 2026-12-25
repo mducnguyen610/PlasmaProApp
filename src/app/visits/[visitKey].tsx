@@ -47,7 +47,7 @@ export default function VisitScreen() {
   if (only) {
     return (
       <Screen header={<Header help="visitDetail" back title={me?.role === 'doctor' ? 'Chi tiết ghi nhận' : woundShortName(only)}
-        identity={{ patient: p.code, wound: only.code, location: me?.role === 'doctor' ? woundShortName(only) + ' · ' + dateTime : dateTime }} />}
+        identity={{ patient: p, wound: only.code, location: me?.role === 'doctor' ? woundShortName(only) + ' · ' + dateTime : dateTime }} />}
         footer={group && me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && only.status !== 'closed'
           ? <Button label="Chụp bộ ảnh mới" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: only.id } })} /> : null}>
         {visit.inferred ? <InferredNotice /> : null}
@@ -66,8 +66,8 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header help="visitDetail" back title="Chi tiết ghi nhận" identity={me?.role === 'doctor' ? { patient: p.code } : undefined}
-      subtitle={me?.role === 'doctor' ? dateTime : `${patientTitle(p)} · ${dateTime}`} />}>
+    <Screen header={<Header help="visitDetail" back title="Chi tiết ghi nhận" identity={me?.role === 'doctor' ? { patient: p } : undefined}
+      subtitle={me?.role === 'doctor' ? dateTime : `${p.code} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card><Muted>Chưa có ảnh hoặc phiếu.</Muted></Card> : null}
       {visit.wounds.map((g) => {
@@ -205,7 +205,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
     <>
       <Card testID={`nhom-vet-${w.code}`} style={{ gap: 10 }}>
         {cur ? <>
-          <PhotoGallery context="visit" selected={cur} images={images} select={setSel} title={p.code + ' · ' + (me?.role === 'doctor' ? woundShortName(w) : w.code)} />
+          <PhotoGallery context="visit" selected={cur} images={images} select={setSel} title={(me?.role === 'doctor' ? patientTitle(p) : p.code) + ' · ' + (me?.role === 'doctor' ? woundShortName(w) : w.code)} />
           <OldPhotos group={g} />
           <Divider />
           <View testID="dien-tich-anh" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>

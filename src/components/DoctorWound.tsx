@@ -1,7 +1,8 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { confirmDanger, inform, notify, success } from '@/lib/dialog';
 /**
  * 09/12/2026: hồ sơ vết tổ chức lại thành ba tab Ảnh → Đánh giá → Phác đồ (WoundTabs.tsx), cùng kiểu Segmented với hồ sơ bệnh nhân.
- * Đầu màn: tên màn cố định, bên dưới là bệnh nhân và vị trí kèm mô tả. Chi tiết có mã bệnh nhân, trạng thái.
+ * Đầu màn: tên màn cố định, bên dưới là bệnh nhân và vị trí kèm mô tả. Chi tiết có trạng thái theo dõi.
  * Bỏ hai nút lần khám ở đầu màn (nút Chụp ảnh / Chụp lại ở tab Ảnh), bỏ thẻ "Ảnh ngoài lần khám" và "Tất cả ảnh".
  * 08/12/2026 (chỉnh UI ba nhóm): hồ sơ vết trả lời "Vết này đang điều trị và tiến triển thế nào?": nhận diện và hai nút lần khám,
  * phác đồ hiện tại, diễn biến diện tích, lịch sử lần khám; sau đó mục Đánh giá (mở màn Xem đánh giá), album ảnh, buổi điều trị (thu gọn),
@@ -91,7 +92,6 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
       <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
-        <InfoRow label="Mã bệnh nhân" value={p.code} />
         <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
         <InfoRow label="Vị trí" value={location} />
         <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
@@ -110,7 +110,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
   // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
   return (
-    <Screen footer={footer} rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title="Vết thương" identity={{ patient: p.code, location }} subtitleTestID="dong-benh-nhan" rightInline
+    <Screen footer={footer} rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={menu}>{details}</MoreMenu>} />}>
     <View style={{ gap: 16 }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
@@ -126,11 +126,11 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
           </Pressable>
         )}
       </View> : null}
-      {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title="Kết thúc theo dõi?" target={`${p.code} · ${location}`}
-        consequence={`Vết thương này ngừng nhận ảnh và phiếu mới cho tới khi mở lại. Ảnh, số đo và lịch sử vẫn xem được. Các vết khác của ${p.code} không thay đổi.`}
+      {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title="Kết thúc theo dõi?" target={`${patientTitle(p)} · ${location}`}
+        consequence={`Vết thương này ngừng nhận ảnh và phiếu mới cho tới khi mở lại. Ảnh, số đo và lịch sử vẫn xem được. Các vết khác trong hồ sơ không thay đổi.`}
         suggestions={END_REASON_SUGGESTIONS} withNote confirmLabel="Kết thúc theo dõi" onClose={() => setEndOpen(false)}
         onConfirm={async (reason, note) => { await endWoundTracking({ woundId: w.id, reason, ...(note ? { note } : {}) }); setUndo(true); }} />}
-      {canEdit && <ReasonSheet visible={reopenOpen} testID="hop-mo-lai-theo-doi" title="Mở lại theo dõi?" target={`${p.code} · ${location}`}
+      {canEdit && <ReasonSheet visible={reopenOpen} testID="hop-mo-lai-theo-doi" title="Mở lại theo dõi?" target={`${patientTitle(p)} · ${location}`}
         consequence="Vết trở về đúng trạng thái trước khi kết thúc và nhận lại ảnh, phiếu mới. Thao tác được ghi vào lịch sử."
         confirmLabel="Mở lại theo dõi" onClose={() => setReopenOpen(false)} onConfirm={async (reason) => { await reopenWoundTracking({ woundId: w.id, reason }); }} />}
 

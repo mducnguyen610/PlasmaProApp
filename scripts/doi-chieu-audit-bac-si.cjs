@@ -12,10 +12,10 @@ const rows=[];
 function check(id,issue,want,ok,actual){rows.push({id,issue,want,status:ok?'PASS':'FAIL',actual});}
 check('T01','UX01','Phân biệt ba vết bằng thông tin đã lưu trước chụp',new Set(t['wounds-3'].names).size===3,'Số nhãn riêng: '+new Set(t['wounds-3'].names).size);
 check('T02','UX01','Chọn sẵn chỉ khi có đúng một vết',[1,3,10,20].every(n=>t['wounds-'+n].enabledBefore===(n===1)),'1, 3, 10, 20 vết');
-check('T03','UX03','Bộ chọn còn thao tác được khi location thiếu',[s['legacy-null'],s['legacy-undefined']].every(x=>x.controls>0),'Số điều khiển: '+[s['legacy-null'].controls,s['legacy-undefined'].controls].join('/'));
+check('T03','UX03','Bộ chọn còn thao tác được khi location thiếu',[s['legacy-null'],s['legacy-undefined']].every(x=>x.controls>0) && s['missing-location']?.canReview && s['missing-location'].summary.includes('Chưa ghi vị trí'),'Số điều khiển: '+[s['legacy-null'].controls,s['legacy-undefined'].controls].join('/'));
 check('T04','UX04','Back giữ vết đã lọc',e['wound-filter-refresh'].fromBack.includes('Bàn tay'),'Giữ tên vết trên chip');
 check('T05','UX04','Tải lại giữ bộ lọc trong cùng hồ sơ',e['wound-filter-refresh'].afterRefresh===1,'Số chip vết còn lại: '+e['wound-filter-refresh'].afterRefresh);
-check('T06','UX05','Back/Forward giữ phần sửa vị trí chưa lưu',e['lost-edit'].value==='Mô tả đang soạn',e['lost-edit'].value);
+check('T06','UX05','Bảo vệ mô tả chưa lưu khi quay lại',e['lost-edit'].warned === true && e['lost-edit'].value==='Mô tả đang soạn',e['lost-edit'].value);
 const webList = r.R02.summary;
 const offersScan = webList.includes('Quét mã bệnh nhân');
 const hasWorkFilter = webList.includes('Có báo cáo') && webList.includes('Tái khám');

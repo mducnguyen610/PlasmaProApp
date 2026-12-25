@@ -21,16 +21,20 @@ async function run(){
     await load(db);
     async function snapshot(id,extra={},shot=true){
       await page.evaluate(()=>document.fonts.ready);
-      const state=await page.evaluate(()=>{
+      const state=await page.evaluate(codes=>{
         const visible=e=>e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0;
         const body=document.body.innerText.replace(/\u00a0/g,' ');
+        const surface=[body,...Array.from(document.querySelectorAll('[aria-label],[title],input,textarea,[alt]'),
+          e=>[e.getAttribute('aria-label'),e.title,e.alt,e.value,e.placeholder].join(' '))].join('\n').replace(/\s+/g,' ');
+        const patientCodeVisible=codes.some(code=>code && surface.includes(code)) ||
+          /mã hồ sơ|nhập mã bệnh nhân|kiểm tra mã BN/i.test(surface);
         const buttons=[...document.querySelectorAll('[role="button"],button,[role="radio"],[role="tab"]')].filter(visible);
-        return {url:location.pathname+location.search,viewport:[innerWidth,innerHeight],summary:body.slice(0,600),tail:body.slice(-230),
+        return {patientCodeVisible,url:location.pathname+location.search,viewport:[innerWidth,innerHeight],summary:body.slice(0,600),tail:body.slice(-230),
           overflow:document.documentElement.scrollWidth-innerWidth,controls:buttons.length,
           small:buttons.filter(e=>{const r=e.getBoundingClientRect();return r.width<24 || r.height<24;}).map(e=>(e.ariaLabel||e.textContent).slice(0,85)).slice(0,12),
           missingName:buttons.filter(e=>!(e.ariaLabel||e.innerText||'').trim()).length,
           woundCodes:[...new Set(body.match(/\bVT\d+\b/g)||[])],inputs:[...document.querySelectorAll('input,textarea')].filter(visible).map(e=>e.placeholder)};
-      });
+      },db.patients.map(p=>p.code));
       if(shot)await page.screenshot({path:path.join(dest,id+'.jpg'),type:'jpeg',quality:65});
       rows.push({id,...extra,...state,shot:shot?id+'.jpg':null});save();
     }
@@ -74,9 +78,10 @@ async function run(){
       for(const [i,target] of targets.entries()){
         await page.getByTestId(target).click();await page.waitForURL(/\/patients\//);
         await page.getByTestId('tom-tat-benh-nhan').waitFor();
-        const code=target.slice(7),matches=(await page.locator('body').innerText()).includes(code);
+        const patientId = target.slice('the-bn-'.length);
+        const matches = decodeURIComponent(new URL(page.url()).pathname) === '/patients/' + patientId;
         await page.goBack();await cards.first().waitFor();
-        rows.push({id:'shift-'+i,code,matches,page:await page.getByTestId('phan-trang').innerText()});save();
+        rows.push({id:'shift-'+i,patientId,matches,page:await page.getByTestId('phan-trang').innerText()});save();
         if(!await page.getByTestId(targets[Math.min(i+1,targets.length-1)]).count())await btn('Trang sau').click();
       }
       await load(db);await go(photo);
@@ -112,12 +117,18 @@ async function run(){
       await snapshot('double-select',{checked:await page.locator('[role="radio"][aria-checked="true"]').count()});
       const empty=structuredClone(db);empty.patients=[];empty.wounds=[];empty.images=[];empty.evaluations=[];
       await load(empty);await go('/doctor/patients');await snapshot('empty-list');
+      const noSite=structuredClone(db);
+      Object.assign(noSite.wounds.find(w=>w.id==='w-3'),{location:null,locationCode:undefined});
+      await load(noSite);await go('/capture?bn=p-3');
+      await snapshot('missing-location',{canReview:await page.getByText('Xem lại hồ sơ',{exact:true}).isVisible()});
       for(const value of [null,undefined]){
         const legacy=structuredClone(db);legacy.wounds.find(x=>x.id==='w-3').location=value;
         await load(legacy);await go('/capture?bn=p-3');await snapshot('legacy-'+String(value),{runtime:[...page.errors]});
       }
     }
     rows.push({id:'runtime',errors:page.errors});save();
+    const leaks=rows.filter(row=>row.patientCodeVisible).map(row=>row.id);
+    if(leaks.length)throw new Error('Còn mã hồ sơ hoặc yêu cầu nhập mã tại '+leaks.join(', '));
   }finally{await browser.close();server.close();}
 }
 run().catch(e=>{rows.push({id:'interrupted',error:String(e)});save();console.error(e);process.exitCode=1;});

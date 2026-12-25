@@ -33,7 +33,7 @@ export default function PhotoViewer() {
   // Bệnh nhân xem ảnh ngay trong hồ sơ vết thương, thẻ Ảnh.
   if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
   const doctor = me?.role === 'doctor';
-  const title = doctor ? p.code + ' · ' + woundShortName(w) : w.code;
+  const title = doctor ? patientTitle(p) + ' · ' + woundShortName(w) : w.code;
   const visit = data.visits?.find(v => v.patientId === p.id && v.id === im.visitId);
   const set = doctor && im.captureSetId ? data.captureSets?.find(x => x.id === im.captureSetId && x.patientId === p.id &&
     x.woundId === w.id && x.visitId === im.visitId && x.imageIds.includes(im.id)) : undefined;
@@ -56,7 +56,6 @@ export default function PhotoViewer() {
   const supporting = inSet ? im.id !== set.representativeImageId : im.setRole === 'supporting';
   const area = confirmedArea(im).value;
   const status = doctor && !inSet ? dataStatus(data, im) : undefined;
-  const name = doctor && patientTitle(p) !== p.code ? patientTitle(p) : '';
   const detail = () => {
     if (navAt.current) return;
     navAt.current = true;
@@ -72,7 +71,7 @@ export default function PhotoViewer() {
       select={id => { if (id !== im.id) router.setParams({ imageId: id }); }}
       representative={inSet ? set.representativeImageId : undefined} withLabels={doctor} />
     <Card testID="thong-tin-xem-truoc" style={{ gap: 8 }}>
-      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{[name, title, visit?.code].filter(Boolean).join(' · ')}</Text>
+      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{[title, visit?.code].filter(Boolean).join(' · ')}</Text>
       <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{photoDay(im)} · {im.id}</Text>
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         <Chip label={supporting || area === null ? missingMeasure(im) : 'Bác sĩ đo ' + formatAreaDisplay(area)}

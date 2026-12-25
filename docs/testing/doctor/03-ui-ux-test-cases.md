@@ -1,5 +1,7 @@
 # Ca kiểm và tiêu chí nghiệm thu
 
+Bảng bên dưới ghi lại kết quả ban đầu tại e49c1c2. Xem [lần chạy lại trên PR #108](06-test-execution-report.md) để đối chiếu.
+
 Mọi ca dùng role bác sĩ và dữ liệu giả. Viewport mặc định 1366×768; T03, T11, T12 dùng 320×568; T15 dùng ma trận; T19–20 cần điện thoại thật. T01–18 thực thi bằng script; T19 cần phần cứng, T20 cần bác sĩ. FAIL ở tiêu chí đề xuất là khoảng cách với yêu cầu đang xét duyệt, chưa phải điều kiện CI của sản phẩm.
 
 | ID / yêu cầu | Module / ưu tiên | Given | When | Then | Thực tế / trạng thái | Khóa bằng chứng / phạm vi hồi quy |

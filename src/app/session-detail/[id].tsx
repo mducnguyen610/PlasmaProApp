@@ -56,7 +56,7 @@ export default function SessionDetail() {
       : s.endState === 'error' ? 'Máy báo lỗi nên phiên dừng trước khi đủ thời gian.'
       : s.stopCause === 'patient_stop' ? 'Bạn đã dừng phiên trước khi đủ thời gian.' : 'Phiên dừng trước khi đủ thời gian.';
     return (
-      <Screen header={<Header back help="sessionNote" title="Kết quả phiên điều trị" identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa gắn vết thương' }} />}>
+      <Screen header={<Header back help="sessionNote" title="Kết quả phiên điều trị" identity={{ patient: p, wound: w?.code, location: w ? woundShortName(w) : 'Chưa gắn vết thương' }} />}>
         <Card testID="chi-tiet-phien">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>{recordMoment(s.start, today)}</Text>
@@ -82,7 +82,7 @@ export default function SessionDetail() {
 
   return (
     <Screen header={<Header back title="Chi tiết phiên"
-      identity={{ patient: p.code, wound: w?.code, location: me?.role === 'doctor' && w ? woundShortName(w) : undefined }} />}>
+      identity={{ patient: p, wound: w?.code, location: me?.role === 'doctor' && w ? woundShortName(w) : undefined }} />}>
       <Card testID="chi-tiet-phien">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Trạng thái</Text>

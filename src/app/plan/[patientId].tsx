@@ -254,7 +254,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const single = shown.length === 1 ? shown[0].w : undefined;
     const mine = sessionsOfPatient(p.id);
     return (
-      <Screen header={<Header back help="plan" title="Phác đồ" identity={{ patient: p.code, wound: single?.code, location: single && woundShortName(single) }} />}>
+      <Screen header={<Header back help="plan" title="Phác đồ" identity={{ patient: p, wound: single?.code, location: single && woundShortName(single) }} />}>
         {shown.length === 0 ? <Empty icon="document-text-outline" text="Chưa có phác đồ được bác sĩ xác nhận." /> : shown.map(({ w, plan }) => (
           <View key={w.id} style={{ gap: space.xl }}>
             {shown.length > 1 && <Text accessibilityRole="header" style={{ color: C.navy, fontSize: T.titleL, fontWeight: '700' }}>{`${w.code} · ${w.location}`}</Text>}
@@ -271,7 +271,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = plans.filter((x) => x.status !== 'draft');
     const w0 = wounds.find((x) => x.id === woundId);
     return (
-      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p.code, location: w0 ? woundShortName(w0) : 'Chưa chọn vết thương' }} />}>
+      <Screen header={<Header back title="Đợt điều trị" identity={{ patient: p, location: w0 ? woundShortName(w0) : 'Chưa chọn vết thương' }} />}>
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: woundShortName(x) }))} />}
         {shown.length === 0 ? <Card><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
@@ -426,7 +426,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   return (
     <Screen
       header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
-        identity={{ patient: p.code, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
+        identity={{ patient: p, location: w ? woundShortName(w) : 'Chưa chọn vết thương' }} />}
       footer={(!blockedNew || dirty || !!savedDraft) && (
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}

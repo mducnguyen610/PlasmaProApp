@@ -24,11 +24,16 @@ async function run() {
         ...Array.from(document.querySelectorAll('[aria-label],input,textarea'), e =>
           [e.getAttribute('aria-label'), e.value, e.placeholder].join(' '))].join('\n').replace(/\s+/g, ' '));
       assert.doesNotMatch(visible, /VT\d+|mã vết/i, screen + ' còn mã vết');
+      for (const patient of initial.patients) {
+        assert.ok(!visible.includes(patient.code), screen + ' còn mã hồ sơ trong giao diện hoặc nhãn trợ năng');
+      }
+      assert.doesNotMatch(visible, /mã hồ sơ|nhập mã bệnh nhân|kiểm tra mã BN/i, screen);
       if (expected) assert.match(visible, expected, screen + ' thiếu vị trí hoặc mô tả');
       console.log('Đạt', screen);
     };
     const site = /Bàn tay trái · mu bàn tay/;
     for (const [url, expected] of [
+      ['/doctor'], ['/doctor/patients'], ['/doctor/images'], ['/doctor/devices'], ['/devices/d-1'],
       ['/patients/p-3', site], ['/wounds/w-3', site], ['/wounds/w-3?the=phac-do', site],
       ['/wounds/w-3?the=danh-gia', site], ['/capture?bn=p-3', /sát gốc ngón út/],
       ['/doctor/images?scanned=p-3', site], ['/doctor/evaluations'], ['/notifications'],

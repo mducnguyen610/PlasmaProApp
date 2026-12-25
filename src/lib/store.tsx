@@ -107,7 +107,7 @@ async function removeImageFile(uri: string | undefined): Promise<void> {
 /** Hồ sơ có cùng số điện thoại (quy tắc trùng của addPatient). Màn hình bắt lỗi này để cho bác sĩ xem hồ sơ trùng. */
 export class DuplicatePatientError extends Error {
   constructor(public duplicate: Patient, message?: string) {
-    super(message ?? `Số điện thoại đã có hồ sơ ${duplicate.code}. Nếu bệnh nhân đã tự đăng ký, nhờ quản trị phân công hồ sơ đó cho bạn thay vì tạo hồ sơ mới.`);
+    super(message ?? `Số điện thoại đã có hồ sơ. Nếu bệnh nhân đã tự đăng ký, nhờ quản trị phân công hồ sơ đó cho bạn thay vì tạo hồ sơ mới.`);
     this.name = 'DuplicatePatientError';
   }
 }
@@ -115,7 +115,7 @@ export class DuplicatePatientError extends Error {
 /** Giai đoạn B (CN1 H3): chỉ trùng số điện thoại. Không chặn; nơi gọi hỏi bác sĩ rồi gọi lại với allowPhoneDuplicate. */
 export class PhoneDuplicateWarning extends Error {
   constructor(public duplicates: Patient[]) {
-    super(`Số điện thoại đã có ở hồ sơ ${duplicates.map((p) => p.code).join(', ')}.`);
+    super(`Số điện thoại đã dùng cho ${duplicates.length} hồ sơ khác.`);
     this.name = 'PhoneDuplicateWarning';
   }
 }
@@ -546,7 +546,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (meRef.current?.role !== 'doctor' || p.doctorId !== meRef.current.id) throw new Error('Cần quyền bác sĩ phụ trách.');
     // Giai đoạn B (CN1 H1, H3): kiểm lại ở kho, không chỉ ở màn. Ngày sinh nhận dạng yyyy-mm-dd.
     const check = validateNewPatient({ name: p.name ?? '', birthDate: isoToVn(p.birthDate), phone: p.phone ?? '' }, dataRef.current.patients, todayIso());
-    if (check.exact) throw new DuplicatePatientError(check.exact, `Đã có hồ sơ ${check.exact.code} trùng họ tên, ngày sinh và số điện thoại. Mở hồ sơ có sẵn thay vì tạo mới.`);
+    if (check.exact) throw new DuplicatePatientError(check.exact, `Đã có hồ sơ trùng họ tên, ngày sinh và số điện thoại. Mở hồ sơ có sẵn thay vì tạo mới.`);
     if (!check.value) throw new Error(Object.values(check.errors).join(' '));
     if (check.phoneOnly.length && !opts?.allowPhoneDuplicate) throw new PhoneDuplicateWarning(check.phoneOnly);
     const n = dataRef.current.counters.patient + 1;
@@ -1791,13 +1791,11 @@ export function useLookups() {
   return useMemo(() => {
     const patient = (id?: string) => data.patients.find((p) => p.id === id);
     const wound = (id?: string) => data.wounds.find((w) => w.id === id);
-    // 05/12/2026 (Quản lý bệnh nhân theo mã): với người xem là bác sĩ, tài khoản bệnh nhân hiện bằng mã hồ sơ thay cho họ tên
-    // (ví dụ "Người tải", "Người ghi"). Chỉ đổi giá trị trả về để hiển thị, dữ liệu tài khoản giữ nguyên.
+    // Trong lịch sử ảnh và phiên, chỉ nêu vai trò người ghi cho bác sĩ.
     const account = (id?: string) => {
       const a = data.accounts.find((x) => x.id === id);
       if (!a || !viewerIsDoctor || a.role !== 'patient') return a;
-      const code = data.patients.find((p) => p.id === a.patientId)?.code;
-      return code ? { ...a, name: code } : a;
+      return { ...a, name: 'Bệnh nhân' };
     };
     const device = (id?: string) => data.devices.find((x) => x.id === id);
     const woundsOf = (patientId: string) => data.wounds.filter((w) => w.patientId === patientId);

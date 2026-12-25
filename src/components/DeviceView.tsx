@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
@@ -199,7 +200,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         </View>
         <Divider />
         <SectionTitle icon="list-outline">Phiên sử dụng</SectionTitle>
-        {doctorView && owner && <Muted>{`${owner.code} · ${sessions.length} phiên · ${totalMin} phút`}</Muted>}
+        {doctorView && owner && <Muted>{`${patientTitle(owner)} · ${sessions.length} phiên · ${totalMin} phút`}</Muted>}
         {sessions.length === 0 && <Empty text="Chưa có phiên nào được ghi nhận." />}
         {sessions.slice(0, allSessions ? (doctorView ? sessions.length : 30) : 5).map((s) => (
           <View key={s.sessionId} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, gap: space.xxs }}>

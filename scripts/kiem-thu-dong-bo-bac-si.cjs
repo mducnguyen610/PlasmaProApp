@@ -36,7 +36,8 @@ async function run() {
     };
     const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
-      await header.getByLabel('Bệnh nhân ' + patient, { exact: true }).waitFor();
+      await header.getByLabel(/^Hồ sơ tạo /).waitFor();
+      assert.doesNotMatch(await header.innerText(), /BN-?\d+/);
       const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
       await header.getByText(site, { exact: false }).first().waitFor();
       assert.doesNotMatch(await header.innerText(), /VT\d+/);
@@ -150,7 +151,7 @@ async function run() {
         assert.ok(box.y + box.height <= height && box.y > height / 2, name);
         await shot(path.split('/')[1] + '-' + width);
       }
-      console.log('Đạt toàn màn hình, mã hồ sơ, vùng chạm và hành động chính', width);
+      console.log('Đạt toàn màn hình, ẩn mã hồ sơ, vùng chạm và hành động chính', width);
     }
     await go('/experience-survey');
     await btn('Bắt đầu khảo sát').click();

@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { hasOverlay, PhotoLabelLayer } from '@/components/OverlayPhoto';
 import { PhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
@@ -253,7 +254,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const layers = isDoctor && !measuring && hasOverlay(im);
   const showLabels = layers && view === 'labels';
   return (
-    <Screen scrollRef={scrollRef} header={<Header help="photo" back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p.code, wound: w.code, location: woundShortName(w) }} />}
+    <Screen scrollRef={scrollRef} header={<Header help="photo" back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}
       footer={measuring ? (
         <BottomActionBar>
           <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
@@ -344,7 +345,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <View style={{ gap: 4 }}>
           <Button label={next.patientId !== im.patientId ? `Ảnh chưa đo tiếp theo, bệnh nhân khác (${queue.length})` : `Ảnh chưa đo tiếp theo (${queue.length})`} icon="arrow-forward" variant="secondary"
             onPress={() => router.replace({ pathname: '/images/[id]', params: { id: next.id, tuBenhNhan: im.patientId } })} />
-          <Muted>{`Tiếp theo: ${next.id} · ${nextP.code} · ${woundShortName(nextW)}`}</Muted>
+          <Muted>{`Tiếp theo: ${next.id} · ${patientTitle(nextP)} · ${woundShortName(nextW)}`}</Muted>
         </View>
       ) : <Muted>Không còn ảnh chưa đo.</Muted>)}
 
@@ -580,7 +581,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           </>}
           <Text style={{ color: C.textSoft, fontSize: T.caption }}>{isDoctor ? 'Phần tên ảnh' : 'Tên tệp hiện tại'}</Text>
           <Text selectable style={{ fontFamily: MONO, fontSize: T.small, color: C.text, backgroundColor: C.surfaceMuted, padding: 10, borderRadius: 10 }}>{isDoctor ? imageName(im.filename) : im.filename}</Text>
-          <InfoRow label="Mã bệnh nhân" value={p.code} />
+          {!isDoctor && <InfoRow label="Mã bệnh nhân" value={p.code} />}
           <InfoRow label={isDoctor ? 'Vị trí' : 'Mã vết thương'} value={woundName} />
           <InfoRow label="Mã ảnh (cố định)" value={im.id} />
           {canEditImg && !(editing && mode === 'full') && (

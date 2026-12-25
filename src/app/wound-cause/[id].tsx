@@ -43,7 +43,7 @@ export default function WoundCauseEdit() {
     finally { setBusy(false); }
   };
   return (
-    <Screen header={<Header back identity={{ patient: p.code, location: woundShortName(w) }} title="Nguyên nhân vết thương" />}
+    <Screen header={<Header back identity={{ patient: p, location: woundShortName(w) }} title="Nguyên nhân vết thương" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>

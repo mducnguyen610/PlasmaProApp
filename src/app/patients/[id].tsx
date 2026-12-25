@@ -9,7 +9,7 @@ import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
-import { demoBarcodeMode } from '@/lib/barcodeVault';
+import { canScanPatient, demoBarcodeMode } from '@/lib/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -62,6 +62,7 @@ export default function PatientDetail() {
 
   const isDoctor = me?.role === 'doctor';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem được hồ sơ và lịch sử, không sửa. Mọi nút sửa chỉ cho bác sĩ phụ trách.
+  const record = isDoctor ? patientTitle(p) : p.code;
   const isOwner = isDoctor && p.doctorId === me?.id;
   // Hồ sơ đã lưu trữ: chỉ xem. Ẩn các nút tạo dữ liệu mới; store cũng từ chối (requireDoctor), không chỉ dựa vào việc ẩn nút.
   const archived = !!p.archivedAt;
@@ -91,12 +92,12 @@ export default function PatientDetail() {
   // UX-07 (Đợt 8): giao máy cần xác nhận, nêu mã máy và hồ sơ, vì giao nhầm thì thu hồi kéo theo khử khuẩn. Quy tắc giao giữ nguyên.
   const giveDevice = (deviceId: string, code: string) =>
     confirm(
-      `Giao máy ${code} cho ${p.code}?`,
-      `Đối chiếu mã máy và mã bệnh nhân trước khi giao. Phác đồ nạp xuống máy và các phiên điều trị sẽ gắn với hồ sơ này.\nNếu giao nhầm, máy phải thu hồi và chờ khử khuẩn.`,
+      `Giao máy ${code} cho ${record}?`,
+      `Kiểm tra đúng bệnh nhân và mã máy trước khi giao. Phác đồ nạp xuống máy và các phiên điều trị sẽ gắn với hồ sơ này.\nNếu giao nhầm, máy phải thu hồi và chờ khử khuẩn.`,
       async () => {
         try {
           await assignDevice(deviceId, p.id);
-          success(`Đã giao máy ${code} cho ${p.code}`);
+          success(`Đã giao máy ${code} cho ${record}`);
         } catch (e) {
           notify('Chưa giao được máy', e instanceof Error ? e.message : String(e));
         }
@@ -104,7 +105,7 @@ export default function PatientDetail() {
       `Giao ${code}`,
     );
   const takeBack = () =>
-    confirmDanger(`Thu hồi máy ${dev?.code ?? ''} từ ${p.code}?`, 'Đối chiếu mã máy và mã bệnh nhân trước khi thu hồi.\nMáy sẽ được gỡ khỏi hồ sơ, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.', async () => {
+    confirmDanger(`Thu hồi máy ${dev?.code ?? ''} từ ${record}?`, 'Kiểm tra đúng bệnh nhân và mã máy trước khi thu hồi.\nMáy sẽ được gỡ khỏi hồ sơ, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.', async () => {
       try {
         if (dev) { await setLifecycle(dev.id, 'returned'); success(`Đã thu hồi máy ${dev.code}`); }
       } catch (e) {
@@ -122,7 +123,7 @@ export default function PatientDetail() {
   const woundLines = woundsOf(p.id).map((w) => `${woundShortName(w)}: ${WOUND_STATUS[w.status].label}`);
   const doArchive = async (input: { reason: string; effectiveDate: string; confirmed: boolean }) => {
     await archivePatient({ patientId: p.id, ...input });
-    setUndo(`Đã lưu trữ hồ sơ ${p.code}.`);
+    setUndo(`Đã lưu trữ hồ sơ.`);
   };
   const undoArchive = async () => {
     if (archiving) return;
@@ -146,7 +147,7 @@ export default function PatientDetail() {
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
-    ...(isOwner ? [entry(barcodeTitle, 'barcode-outline')] : []),
+    ...(isOwner && canScanPatient ? [entry(barcodeTitle, 'barcode-outline')] : []),
     ...(features.devices ? [entry('Thiết bị', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
@@ -213,8 +214,8 @@ export default function PatientDetail() {
   );
   return (
     <Screen
-      rememberScroll={p.id + tab} header={<Header help="patient" back title={patientTitle(p)} titleTestID="thong-tin-ca-nhan"
-      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${p.code}`} items={menu} />} />}>
+      rememberScroll={p.id + tab} header={<Header help="patient" back title={record} titleTestID="thong-tin-ca-nhan"
+      rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title={`Quản lý hồ sơ · ${record}`} items={menu} />} />}>
       {isDoctor ? <View style={{ gap: space.m }}>{overview}</View> : overview}
 
       {tab === 'lan-kham' && <>
@@ -267,9 +268,9 @@ export default function PatientDetail() {
       ))}
       </>}
 
-      {panel && <Sheet visible title={`${panel} · ${p.code}`} testID="chi-tiet-ho-so" onClose={closePanel}>
+      {panel && <Sheet visible title={`${panel} · ${record}`} testID="chi-tiet-ho-so" onClose={closePanel}>
         {panel === 'Thông tin hồ sơ' && <>
-          <InfoRow label="Mã hồ sơ" value={p.code} mono />
+          {!isDoctor && <InfoRow label="Mã hồ sơ" value={p.code} mono />}
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
           {isOwner && p.identity === 'code_only' && <>
@@ -277,7 +278,7 @@ export default function PatientDetail() {
             <InfoRow label="Tuổi" value={p.demographics?.length ? `${p.demographics.at(-1)!.age} tuổi · ${fmtDate(p.demographics.at(-1)!.date)}` : 'Chưa ghi'} />
             {!p.archivedAt && <Button variant="secondary" label="Cập nhật tuổi và giới tính" onPress={() => { closePanel(); router.push({ pathname: '/patient-info', params: { id: p.id, from: 'edit' } }); }} />}
           </>}
-          <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
+          {isOwner && <InfoRow label="Liên kết quét" value={(demoBarcodeMode ? data.demoBarcodeLinks : data.barcodeLinks)?.some(link => link.patientId === p.id) ? 'Đã liên kết' : 'Chưa liên kết'} />}
           {isDoctor && features.plan && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
           {flaggedNotes.length > 0 && <Card>
@@ -359,9 +360,9 @@ export default function PatientDetail() {
         )}
       </Sheet>}
 
-      {isOwner && <ArchiveSheet visible={archiveOpen} code={p.code} today={localDay()} blocker={archiveWhy} openPlans={openPlans} woundLines={woundLines}
+      {isOwner && <ArchiveSheet visible={archiveOpen} record={record} today={localDay()} blocker={archiveWhy} openPlans={openPlans} woundLines={woundLines}
         suggestions={ARCHIVE_REASON_SUGGESTIONS} onClose={() => setArchiveOpen(false)} onConfirm={doArchive} />}
-      {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ ${p.code}?`} testID="hop-khoi-phuc" target={`${p.code} · ${woundsOf(p.id).length} vết thương`}
+      {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ này?`} testID="hop-khoi-phuc" target={`${record} · ${woundsOf(p.id).length} vết thương`}
         consequence="Hồ sơ trở lại danh sách đang theo dõi và thêm được dữ liệu mới. Trạng thái từng vết giữ như trước khi lưu trữ. Máy không được tự giao lại và điều trị không tự khởi động lại."
         confirmLabel="Khôi phục hồ sơ" onClose={() => setRestoreOpen(false)} onConfirm={async (reason) => { await restorePatient({ patientId: p.id, reason }); }} />}
     </Screen>
