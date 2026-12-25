@@ -52,7 +52,7 @@ export function NoFilterResults({ text, onClear }: { text: string; onClear: () =
   return (
     <Card style={{ gap: space.m }}>
       <Muted style={{ textAlign: 'center' }}>{text}</Muted>
-      <Button label="Xóa bộ lọc" variant="secondary" icon="refresh-outline" onPress={onClear} />
+      <Button label="Xóa tất cả bộ lọc" variant="secondary" icon="refresh-outline" onPress={onClear} />
     </Card>
   );
 }

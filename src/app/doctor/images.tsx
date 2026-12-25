@@ -32,19 +32,26 @@ const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 export default function DoctorImages() {
   const params = useLocalSearchParams<{ trangThai?: string; scanned?: string; scanAt?: string }>();
   const [individual, setIndividual] = useState(!!params.trangThai && !params.scanned);
-  return <Album individual={individual} setIndividual={setIndividual} key={JSON.stringify([params.scanned, params.scanAt])} scanned={params.scanned} trangThai={params.scanned ? undefined : params.trangThai} />;
+  // Lần quét mới tạo lại album. Khi bỏ chọn, chỉ chuyển tiếp các tiêu chí độc lập với hồ sơ.
+  const [retained, setRetained] = useState<FilterValues>();
+  return <Album key={JSON.stringify([params.scanned, params.scanAt])}
+    scanned={params.scanned} trangThai={params.scanned ? undefined : params.trangThai}
+    individual={individual} setIndividual={setIndividual}
+    retained={params.scanned ? undefined : retained} onRetain={setRetained} />;
 }
 
-function Album({ scanned, trangThai, individual, setIndividual }: {
+function Album({ scanned, trangThai, individual, setIndividual, retained, onRetain }: {
   scanned?: string;
   trangThai?: string;
   individual: boolean;
   setIndividual: (value: boolean) => void;
+  retained?: FilterValues;
+  onRetain: (values: FilterValues | undefined) => void;
 }) {
   const { data, me } = useStore();
   const mine = data.patients.filter(p => p.doctorId === me?.id && !p.archivedAt);
   const scope = useLocalSearchParams<{ vet?: string; lan?: string }>();
-  const [f, setF] = useState<FilterValues>(() => ({ range: 'all', wound: scanned && scope.vet || 'all', visit: scanned && scope.lan || 'all', cause: 'all', verify: 'all', status: STATUS_KEYS.includes(trangThai as DataStatus) ? trangThai as string : 'all' }));
+  const [f, setF] = useState<FilterValues>(() => retained ?? ({ range: 'all', wound: scanned && scope.vet || 'all', visit: scanned && scope.lan || 'all', cause: 'all', verify: 'all', status: STATUS_KEYS.includes(trangThai as DataStatus) ? trangThai as string : 'all' }));
   const [overview, setOverview] = useState(false);
   const exact = scanned;
   const [sheet, setSheet] = useState(false);
@@ -155,8 +162,10 @@ function Album({ scanned, trangThai, individual, setIndividual }: {
       lan: values.wound === 'all' || values.visit === 'all' ? undefined : values.visit,
     });
   };
-  const clearFilters = () => {
-    setF(filterDefaults(defs));
+  const clearPatient = (keepCriteria: boolean) => {
+    const values = keepCriteria ? { ...f, wound: 'all', visit: 'all' } : filterDefaults(defs);
+    onRetain(keepCriteria ? values : undefined);
+    setF(values);
     router.setParams({ scanned: undefined, scanAt: undefined, vet: undefined, lan: undefined, trangThai: undefined });
   };
   const setStatus = (v: DataStatus | 'all') => { setIndividual(true); setF(x => ({ ...x, status: v })); };
@@ -204,7 +213,7 @@ function Album({ scanned, trangThai, individual, setIndividual }: {
   const head = <View style={{ gap: space.s, marginBottom: space.m }}>
     <PatientScanRow
       selected={exact ? patientTitle(single) : undefined}
-      onClear={clearFilters}
+      onClear={() => clearPatient(true)}
       scanLabel="Quét mã bệnh nhân để tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
       filterLabel={countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh'} filtered={countActive > 0} onFilter={() => setSheet(true)} />
     {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết đã lọc không còn trong hồ sơ. Đang hiển thị mọi vết của bệnh nhân này.</Muted>
@@ -254,7 +263,7 @@ function Album({ scanned, trangThai, individual, setIndividual }: {
           contentContainerStyle={style}
           ListHeaderComponent={head}
           ListEmptyComponent={filtered
-            ? <NoFilterResults text="Không có ảnh phù hợp với bộ lọc." onClear={clearFilters} />
+            ? <NoFilterResults text="Không có ảnh phù hợp với bộ lọc." onClear={() => clearPatient(false)} />
             : <Card><Empty icon="images-outline" text="Chưa có ảnh để hiển thị." /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
