@@ -19,7 +19,8 @@ export function woundLocationText(loc: LocationCode, detail?: string): string {
   return d ? `${locationText(loc)} · ${d}` : locationText(loc);
 }
 
-const norm = (s: string) => s.trim().toLocaleLowerCase('vi').replace(/\s+/g, ' ');
+/** Dữ liệu cũ có thể thiếu trường vị trí. */
+const norm = (s?: string | null) => (s ?? '').trim().toLocaleLowerCase('vi').replace(/\s+/g, ' ');
 
 /**
  * Vết của cùng hồ sơ trùng vùng, vị trí và bên (theo mã vị trí; vết cũ chỉ có chữ thì so câu vị trí theo danh mục).
@@ -59,12 +60,15 @@ export function woundLocationProblem<T extends W>(loc: Partial<LocationCode>, de
  */
 export function woundShortName(w: { location: string; locationCode?: LocationCode }): string {
   const loc = w.locationCode;
-  if (!loc) return w.location;
+  // 25/12/2026: bản ghi thiếu vị trí không được làm trắng cả danh sách vết.
+  const text = w.location ?? '';
+  const saved = text.trim() ? text : 'Chưa ghi vị trí';
+  if (!loc) return saved;
   const r = regionOf(loc.region);
   const s = r?.sites.find((x) => x.code === loc.site);
-  if (!r || !s) return w.location;
+  if (!r || !s) return saved;
   const full = locationText(loc);
-  const detail = w.location.startsWith(full) ? w.location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
+  const detail = text.startsWith(full) ? text.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
   // 15/12/2026: tên tự nhiên dùng chung với màn chọn vị trí (woundSites.naturalLocation); vị trí "Khác" lấy tên đã nhập.
   if (isOtherSite(loc.site)) return naturalLocation(loc, detail || s.label);
   const base = naturalLocation(loc);
@@ -79,4 +83,10 @@ export function woundDisplayName<T extends { id: string; patientId: string; code
   const name = woundShortName(w);
   const dup = wounds.some((x) => x.id !== w.id && x.patientId === w.patientId && woundShortName(x) === name);
   return dup ? `${name} · ${w.code}` : name;
+}
+
+/** Id của các vết có tên trùng với vết khác trong cùng danh sách: cần thêm thông tin để chọn đúng. */
+export function sameNameWounds(wounds: { id: string; location: string; locationCode?: LocationCode }[]): Set<string> {
+  const names = wounds.map((w) => norm(woundShortName(w)));
+  return new Set(wounds.filter((_, i) => names.indexOf(names[i]) !== names.lastIndexOf(names[i])).map((w) => w.id));
 }

@@ -55,7 +55,7 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
         ${e.characteristics ? `Đặc điểm: ${esc(e.characteristics)}<br/>` : ''}${e.symptoms ? `Triệu chứng: ${esc(e.symptoms)} (nguồn: ${esc(e.symptomSource)})<br/>` : ''}
         ${e.instructions ? `Hướng dẫn: ${esc(e.instructions)}` : ''}</li>`)
       .join('');
-    sections.push(`<h2>${esc(w.code)} · ${esc(w.location)}</h2>
+    sections.push(`<h2>${esc(w.code)} · ${esc(w.location ?? 'Chưa ghi vị trí')}</h2>
       <p class="muted">Theo dõi từ ${fmtDate(w.startDate)} · ${esc(WOUND_STATUS[w.status].label)} · ${imgs.length} ảnh</p>
       <h3>Diện tích bác sĩ đã nhập</h3>
       ${rows ? `<table><tr><th>Ngày chụp</th><th>Mã ảnh</th><th>Diện tích</th><th>Phương pháp đo</th></tr>${rows}</table>` : '<p class="muted">Chưa có số đo.</p>'}

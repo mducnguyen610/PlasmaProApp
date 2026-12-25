@@ -97,3 +97,17 @@ console.log(`woundSites: ${n}/${n} đạt`);
   assert.equal(onsetText('2026-12'), 'Tháng 12/2026'); assert.equal(onsetText('2026-12-03'), '03/12/2026'); assert.equal(onsetText(undefined), 'Chưa rõ');
   console.log('woundSites: thời điểm khởi phát đạt');
 }
+
+// 25/12/2026: vết thiếu vị trí và vết trùng tên ở bộ chọn chụp.
+{
+  const { sameNameWounds, woundShortName, sameLocationWounds } = await import('./woundLocation.ts');
+  const handL = { region: 'upper_limb', site: 'hand', side: 'left' } as const;
+  for (const location of [null, undefined, '  '] as unknown as string[]) {
+    assert.equal(woundShortName({ location }), 'Chưa ghi vị trí');
+    assert.equal(woundShortName({ location, locationCode: handL }), 'Bàn tay trái');
+    assert.deepEqual(sameLocationWounds([{ id: 'a', patientId: 'p', code: 'VT01', location, status: 'active' }], 'p', handL), []);
+  }
+  const list = [{ id: 'a', location: 'Gót chân phải' }, { id: 'b', location: 'gót chân  phải' }, { id: 'c', location: 'Cẳng chân' }];
+  assert.deepEqual([...sameNameWounds(list)], ['a', 'b']);
+  console.log('bộ chọn vết (thiếu vị trí, trùng tên): đạt');
+}

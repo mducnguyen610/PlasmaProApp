@@ -27,7 +27,7 @@ export default function WoundEdit() {
   const baseText = w?.locationCode ? locationText(w.locationCode) : '';
   // 15/12/2026: bỏ sơ đồ cơ thể; chọn nhóm vùng rồi vị trí cụ thể và bên (cùng danh mục với màn "Vị trí vết thương").
   // Mô tả cũ (vết lưu kèm mô tả phân biệt) giữ nguyên khi chỉ đổi vị trí; vị trí "Khác" dùng tên nhập tay.
-  const savedDetail = w?.locationCode && w.location.startsWith(`${baseText} · `) ? w.location.slice(baseText.length + 3) : '';
+  const savedDetail = w?.locationCode && w.location?.startsWith(`${baseText} · `) ? w.location.slice(baseText.length + 3) : '';
   const [draft, setDraft] = useState<SiteDraft>(() => locationToDraft(w?.locationCode, savedDetail));
   const [note, setNote] = useState(isOtherSite(w?.locationCode?.site) ? '' : savedDetail);
   const picked = draftToLocation(draft);
