@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
-import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { LookupRow, Empty, Header, Screen } from '@/components/ui';
@@ -55,14 +55,20 @@ function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
 
 export default function DoctorEvaluations() {
   const { scanned, scanAt, history } = useLocalSearchParams<{ scanned?: string; scanAt?: string; history?: string }>();
-  return <EvaluationList key={scanAt} scanned={scanned} history={history === '1'} />;
+  const [retained, setRetained] = useState<FilterValues>();
+  return <EvaluationList key={JSON.stringify([scanned, scanAt])} exact={scanned} history={history === '1'}
+    retained={scanned ? undefined : retained} onRetain={setRetained} />;
 }
 
-function EvaluationList({ scanned, history }: { scanned?: string; history: boolean }) {
+function EvaluationList({ exact, history, retained, onRetain }: {
+  exact?: string;
+  history: boolean;
+  retained?: FilterValues;
+  onRetain: (values: FilterValues | undefined) => void;
+}) {
   const { data, me } = useStore();
   const [done, setDone] = useState(history);
-  const [exact, setExact] = useState(scanned);
-  const [filters, setFilters] = useState<FilterValues>({ range: 'all', wound: 'all', status: 'all' });
+  const [filters, setFilters] = useState<FilterValues>(retained ?? { range: 'all', wound: 'all', status: 'all' });
   const [sheet, setSheet] = useState(false);
   const survey = me ? doctorSurveyState(data, me.id) : null;
   const remind = survey && surveyReminder(survey);
@@ -86,8 +92,13 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const at = (r: EvaluationRow) => activityTime(r.date);
   const grouped = !exact;
   const groups = grouped ? byPeriod(rows, at, today) : [];
-  const emptyMessage = exact || count ? 'Không có phiếu phù hợp.'
-    : done ? 'Chưa có phiếu đánh giá nào được lưu.'
+  const clearPatient = (keepCriteria: boolean) => {
+    const values = keepCriteria ? { ...filters, wound: 'all' } : { status: 'all', ...filterDefaults(defs) };
+    onRetain(keepCriteria ? values : undefined);
+    setFilters(values);
+    if (exact) router.setParams({ scanned: undefined, scanAt: undefined, history: done ? '1' : '0' });
+  };
+  const emptyMessage = done ? 'Chưa có phiếu đánh giá nào được lưu.'
     : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
   const menu = <TabActions topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
@@ -101,7 +112,7 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   return <Screen rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
     <PatientScanRow
       selected={exact ? patientTitle(data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)) : undefined}
-      onClear={() => { setExact(undefined); setFilters(f => ({ ...f, wound: 'all' })); }}
+      onClear={() => clearPatient(true)}
       scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
       filterLabel={count ? `Lọc đánh giá, ${count} tiêu chí` : 'Lọc đánh giá'} filtered={count > 0} onFilter={() => setSheet(true)} />
     <DoctorQuickTabs value={done ? 'done' : 'pending'} onChange={value => setDone(value === 'done')} options={tabs.map(t=>({...t,label:t.label+' ('+totals.filter(r=>t.value==='done' ? r.state==='done' : r.state!=='done' && (filters.status==='all' || r.state===filters.status)).length+')'}))} />
@@ -113,6 +124,8 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
         {items.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}
       </ActivityCard>
     </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}</View> :
-      <Empty icon="clipboard-outline" text={emptyMessage} />}
+      exact || count > 0
+        ? <NoFilterResults text="Không có phiếu phù hợp." onClear={() => clearPatient(false)} />
+        : <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;
 }
