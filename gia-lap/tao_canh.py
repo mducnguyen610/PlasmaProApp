@@ -1,5 +1,6 @@
 """Ảnh camera giả cho máy Android giả lập. Ảnh vết công khai (assets/public-wounds, CC BY 4.0) và tem vẽ theo mã màu thiết kế."""
 import os, sys, math, random
+from PIL.TiffImagePlugin import IFDRational
 from PIL import Image, ImageDraw, ImageFilter
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 goc = os.path.join(os.path.dirname(__file__), '..')
@@ -30,9 +31,11 @@ def luu(ten, vuong, huong, dai=2000):
     dung = Image.new('RGB', (w, h), (201, 153, 124)); dung.paste(vuong, ((w - N) // 2, (h - N) // 2))
     vuong.save(f'{out}/{ten}-dung.png')
     tho = {1: dung, 3: dung.transpose(Image.ROTATE_180), 6: dung.transpose(Image.ROTATE_90), 8: dung.transpose(Image.ROTATE_270)}[huong]
+    # Phải là kiểu phân số như máy ảnh thật; kiểu số thực bị thư viện EXIF của Android bỏ qua.
+    R = lambda a, b=1: IFDRational(a, b)
     ex = Image.Exif(); ex[0x0112] = huong; ex[0x010F] = 'MayThu'; ex[0x0110] = 'BIMAT-MODEL'; ex[0x0132] = '2026:12:25 10:00:00'
-    i = ex.get_ifd(0x8769); i[0x829A] = 1 / 60; i[0x829D] = 1.8; i[0x8827] = 200; i[0x9204] = -0.5; i[0xA403] = 0; i[0x9003] = '2026:12:25 10:00:00'
-    g = ex.get_ifd(0x8825); g[1] = 'N'; g[2] = (21.0, 0.0, 17.0); g[3] = 'E'; g[4] = (105.0, 50.0, 45.0)
+    i = ex.get_ifd(0x8769); i[0x829A] = R(1, 60); i[0x829D] = R(18, 10); i[0x8827] = 200; i[0x9204] = R(-1, 2); i[0xA403] = 0; i[0x9003] = '2026:12:25 10:00:00'
+    g = ex.get_ifd(0x8825); g[1] = 'N'; g[2] = (R(21), R(0), R(17)); g[3] = 'E'; g[4] = (R(105), R(50), R(45))
     tho.save(f'{out}/{ten}.jpg', quality=95, exif=ex)
 
 luu('1', canh(), 6)
