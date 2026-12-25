@@ -244,7 +244,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
         <LiveGuide width={view.width} height={view.height} arc={arc}
           stability={guidance.stability} preview={guidance.stamps.overlay}/>}
       {controller.canAim && !holding && view.width>0 && <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />}
-      {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
+      {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityRole="image" accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
         style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:radius.m}} />}
       {compact && liveVisible && !!message.text && <View pointerEvents="none" testID="thong-bao-anh" style={{ position: 'absolute', left: space.m, right: space.m, [place]: space.m, alignItems: 'center' }}>
         <View onLayout={({ nativeEvent: { layout } }) => setMessageSize(old => old.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height })}

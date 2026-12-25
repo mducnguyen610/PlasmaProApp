@@ -1733,7 +1733,7 @@ export default function CaptureFlow() {
           {currentFrame && !sections && <Card>
             {estText ? <>
               {!remeasure && !showUnable && !unavailableReason && <SectionTitle>Viền đã đúng chưa?</SectionTitle>}
-              <View testID="doi-chieu-tem" style={{gap:space.xs}}>
+              <View testID="doi-chieu-tem" accessibilityLiveRegion="polite" style={{gap:space.xs}}>
                 <Text style={[{color:K.text,fontSize:T.stat,fontWeight:'700'},numeric]}>{estText}</Text>
                 <Text testID="uoc-tinh-tem" style={{color:K.amber,fontWeight:'600'}}>{STAMP_AREA_LABEL}</Text>
               </View>
