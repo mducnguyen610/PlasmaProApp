@@ -29,13 +29,16 @@ assert.ok(listed.length > 20);
 for (const r of listed) assert.ok(r === 'doctor' || routes.includes(r), 'Không có màn ' + r);
 
 // Tên, mã ứng dụng của hai bản.
-const config = createRequire(import.meta.url)('../../app.config.js') as (x: { config: Record<string, unknown> }) => { name: string; icon: string; ios: { bundleIdentifier: string }; android: { package: string; allowBackup?: boolean; adaptiveIcon: { foregroundImage: string } } };
+const config = createRequire(import.meta.url)('../../app.config.js') as (x: { config: Record<string, unknown> }) => { name: string; icon: string; web: { favicon: string }; ios: { bundleIdentifier: string }; android: { package: string; allowBackup?: boolean; adaptiveIcon: { foregroundImage: string } } };
 const base = JSON.parse(readFileSync(new URL('app.json', root), 'utf8')).expo;
 const build = (v?: string) => { if (v === undefined) delete process.env.EXPO_PUBLIC_APP_VARIANT; else process.env.EXPO_PUBLIC_APP_VARIANT = v; return config({ config: structuredClone(base) }); };
 assert.deepEqual(build(), base);
 assert.deepEqual(build('day-du'), base);
 const c = build('thu-thap');
 assert.notEqual(c.name, base.name);
+assert.equal(base.web.favicon, base.icon);
+assert.equal(c.web.favicon, c.icon);
+assert.notEqual(c.web.favicon, base.web.favicon);
 assert.notEqual(c.android.package, base.android.package);
 assert.notEqual(c.ios.bundleIdentifier, base.ios.bundleIdentifier);
 assert.equal(c.android.allowBackup, false);

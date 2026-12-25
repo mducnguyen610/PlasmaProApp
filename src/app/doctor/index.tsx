@@ -110,7 +110,7 @@ export default function DoctorHome() {
             <SectionTitle>Vừa cập nhật</SectionTitle>
             <TextLink label="Xem tất cả" onPress={() => router.navigate('/doctor/patients')} />
           </View>
-          <ListCard>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={activityLabel(stamp!,today)} />)}</ListCard>
+          <ListCard>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={stamp} />)}</ListCard>
         </>}
       </View>
       {survey && surveyReminder(survey) ? <LinkRow tone="blue" icon="assessment-list" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />
