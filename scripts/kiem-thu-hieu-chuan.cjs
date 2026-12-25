@@ -59,7 +59,7 @@ async function doctor(browser, base) {
     await p.waitForTimeout(300);
     assert.match(await text(id(p, 'nhom-thoi-gian')), /^Hôm nay/);
     const rows = p.getByTestId(/^the-bn-/).filter({visible:true});
-    await cardDates(rows.first(), '22/12/2026', 'Hôm nay');
+    await cardDates(rows.first(), '22/12/2026', 'hôm nay');
     await cardDates(id(p, 'the-bn-p-1'), '21/11/2026', '06/12/2026');
     assert.equal(await font(title), 18);
     assert.equal(await font(id(p,'khung-tieu-de').getByText('Bệnh nhân',{exact:true})), 24);
