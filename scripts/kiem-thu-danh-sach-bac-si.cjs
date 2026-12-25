@@ -99,6 +99,7 @@ async function checkServerList(p, shot) {
     if (path === '/auth/login') return route.fulfill({ json: { accessToken: 'mock', refreshToken: 'mock' } });
     if (path === '/auth/me') return route.fulfill({ json: user });
     if (path === '/patients') return route.fulfill({ json: [] });
+    if (path === '/devices') return route.fulfill({ json: [] });
     if (path === '/patients/mine') return route.fulfill(offline
       ? { status: 503, json: { message: 'Không thể tải hồ sơ.' } } : { json: records });
     return route.abort();
@@ -122,7 +123,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
   assert.deepEqual(await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts(), ['Tất cả', 'Tái khám']);
-  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) assert.equal(await tab(name).count(), 0);
+  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) assert.equal(await tab(name).count(), 1);
   await p.waitForTimeout(400);
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();

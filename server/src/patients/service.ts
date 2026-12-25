@@ -5,6 +5,7 @@ import { audit, Db, type Queryable } from '../db.js';
 import { NOTE, PLAN, SESSION, settlePlans } from '../care/service.js';
 import { EVALUATION_COLUMNS } from '../evaluations/controller.js';
 import { IMAGE_COLUMNS, IMAGE_FROM } from '../images/service.js';
+import { LABEL_BLOCKERS, LATEST_LABEL, USE_BLOCKERS } from '../research/labels.js';
 import { WOUND_COLUMNS } from '../wounds/columns.js';
 import type { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
 
@@ -55,7 +56,10 @@ export class PatientsService {
       visits: 'SELECT p.patient_id AS "patientId", p.id, p.code, p.started_at AS "startedAt", p.started_by AS "startedBy" FROM visit p WHERE p.patient_id = ANY ($1) ORDER BY p.started_at',
       captureSets: `SELECT patient_id AS "patientId", id, wound_id AS "woundId", visit_id AS "visitId", doctor_id AS "doctorId", representative_image_id AS "representativeImageId",
         captured_at AS "capturedAt", status, created_at AS "createdAt", updated_at AS "updatedAt" FROM capture_set WHERE patient_id = ANY ($1) ORDER BY captured_at`,
-      images: `SELECT i.patient_id AS "patientId", i.uploaded_at AS "uploadedAt", i.uploaded_by AS "uploadedBy", ${IMAGE_COLUMNS} ${IMAGE_FROM}
+      images: `SELECT i.patient_id AS "patientId", i.uploaded_at AS "uploadedAt", i.uploaded_by AS "uploadedBy", ${IMAGE_COLUMNS},
+        json_build_object('version', coalesce(l.version, 0), 'confirmed', coalesce(l.confirmed, false), 'quality', l.quality,
+          'confirmedAt', CASE WHEN l.confirmed THEN l.recorded_at END, 'confirmedBy', CASE WHEN l.confirmed THEN l.recorded_by END,
+          'blockers', ${LABEL_BLOCKERS} || ${USE_BLOCKERS}) AS research ${IMAGE_FROM} ${LATEST_LABEL}
         WHERE i.patient_id = ANY ($1) ORDER BY i.captured_at, i.set_seq`,
       evaluations: `SELECT patient_id AS "patientId", ${EVALUATION_COLUMNS} FROM evaluation WHERE patient_id = ANY ($1) ORDER BY evaluated_at`,
       plans: `SELECT ${PLAN} FROM treatment_plan p WHERE p.patient_id = ANY ($1) ORDER BY p.created_at, p.version`,
