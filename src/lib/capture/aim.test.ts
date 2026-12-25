@@ -64,6 +64,12 @@ assert.deepEqual(chooseAtTap(v5, null, [0.3, 0.3])?.hull, box(0.2, 0.4), 'Chọn
 assert.equal(chooseAtTap(v5, box(0.18, 0.42), [0.3, 0.3])?.modelId, V5_ID, 'Ưu tiên V5 khi hai viền gần bằng nhau');
 assert.equal(chooseAtTap(v5, box(0.1, 0.5), [0.3, 0.3])?.modelId, TAP_ID, 'V5 chỉ bắt đốm nhỏ thì dùng viền từ điểm chạm');
 assert.equal(chooseAtTap(v5, null, [0.5, 0.5]), null);
-assert.equal(chooseAtTap({ ...region(0.2, 0.4), modelId: 'color_mlp_v2' }, null, [0.3, 0.3]), null, 'Không đưa viền của bộ dò màu ra xác nhận');
+// Máy không có V5: chạm trong vùng màu thì dùng vùng đó và ghi rõ nguồn. Chạm ngoài vùng thì không gợi ý.
+const color = { ...region(0.2, 0.4), modelId: 'color_mlp_v2' };
+const fallback = chooseAtTap(color, null, [0.3, 0.3]);
+assert.deepEqual([fallback?.modelId, fallback?.modelVersion, fallback?.hull], [TAP_ID, '1+color_mlp_v2', box(0.2, 0.4)]);
+assert.equal(chooseAtTap(color, null, [0.5, 0.5]), null, 'Không đưa viền của bộ dò màu khi điểm chạm nằm ngoài');
+assert.equal(chooseAtTap({ ...color, found: false }, null, [0.3, 0.3]), null);
+assert.equal(chooseAtTap(color, box(0.25, 0.35), [0.3, 0.3])?.modelVersion, '1', 'Có bờ quanh điểm chạm thì ưu tiên bờ đó');
 assert.equal(nothingAtTap(v5).found, false);
 console.log('aim: đạt');
