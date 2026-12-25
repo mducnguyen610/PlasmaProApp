@@ -5,6 +5,8 @@ import { canExportResearch, researchSourceValid } from './imageLabel.ts';
 // @ts-ignore TS5097: kiểm thử Node
 import { framingProblem } from './capture/protocol.ts';
 // @ts-ignore TS5097: kiểm thử Node
+import { captureDevice } from './datasetPackage.ts';
+// @ts-ignore TS5097: kiểm thử Node
 import { colorMetadata, imageSize } from './research.ts';
 // @ts-ignore TS5097: kiểm thử Node
 import { STAMP_SRGB } from './capture/stampColor.ts';
@@ -67,7 +69,7 @@ export async function colorArchive(data: AppData, actorId: string, ids: string[]
       manifest.push(row);
       zip.file(row.filename,bytes);
       zip.file(row.metadata,JSON.stringify({
-        ...row, image_width:size.width, image_height:size.height, capture_mode:frame.mode,
+        ...row, image_width:size.width, image_height:size.height, device:captureDevice(im), capture_mode:frame.mode,
         stamp_count:frame.stamps.length, stamp_corners:frame.stamps, stamp_size_mm:15,
         coordinates:'saved_image_normalized', reference_srgb_hex:STAMP_SRGB,
         needs_resampling:!frame.readings, color_calibration:colorMetadata(frame),
@@ -82,6 +84,7 @@ export async function colorArchive(data: AppData, actorId: string, ids: string[]
     'color_calibration.readings lưu dữ liệu từng tem 15 mm. centers và samples_rgb8 theo thứ tự A1..C3 như reference_srgb_hex.',
     'automatic là tự dò, assisted là dò lại vùng chọn. crop_px = [x,y,rộng,cao]. quality_flag=true là mẫu có vấn đề.',
     'needs_resampling=true khi bộ cũ thiếu dữ liệu từng ô. Dùng stamp_corners để đọc lại trên PNG.',
+    'device là dòng máy và hệ điều hành lúc chụp, không có mã máy. dataset-info.json ghi phiên bản. SHA256SUMS.txt là mã kiểm tra từng tệp.',
     'Nếu status=unavailable, kiểm tra reason trước khi dùng. Ma trận ước tính chưa được kiểm chứng.',
   ].join('\n'));
   return zip;

@@ -1,4 +1,6 @@
 import { Asset } from 'expo-asset';
+import Constants from 'expo-constants';
+import * as Crypto from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { colorArchive } from './colorDataset';
 import { discardTempPhoto } from './capture/tempPhoto';
@@ -6,11 +8,12 @@ import JSZip from 'jszip';
 import { Platform } from 'react-native';
 
 import { DATASET_CODES, datasetNames, selectedName, type DatasetMode } from './datasetNames';
+import { excludedImages, raterCodes, sealPackage } from './datasetPackage';
 import { trainingImages } from './imageLabel';
 import { imageSize, researchCaptureMetadata, researchCsv, researchFilename, researchLabels, TISSUE_CODES } from './research';
 import { DEMO_ASSETS } from './seed';
 import type { AppData, WoundImage } from './types';
-import { features } from './variant';
+import { features, VARIANT } from './variant';
 
 export function exportableImages(data: AppData, actorId: string): WoundImage[] {
   return trainingImages(data, data.accounts.find(a => a.id === actorId));
@@ -29,6 +32,12 @@ export async function readImageBytes(im: WoundImage): Promise<Uint8Array> {
   const asset = await Asset.fromModule(DEMO_ASSETS[im.demoAsset ?? 1]).downloadAsync();
   return new File(asset.localUri ?? asset.uri).bytes();
 }
+
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, new Uint8Array(bytes));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+const appInfo = () => ({ version: Constants.expoConfig?.version ?? null, variant: VARIANT });
 
 /**
  * Giai đoạn B (CN2): bản PNG vẽ lại từ điểm ảnh để bỏ metadata (EXIF, vị trí, thiết bị). Ảnh gốc không bị sửa.
@@ -90,8 +99,9 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     }
   }
   zip.file('labels.csv', buildCsv(data, images, mode));
+  const raters = await raterCodes(data, images, sha256);
   // 09/12/2026: kích thước lấy từ chính tệp ảnh trong ZIP (ảnh giữ kích thước gốc), để dựng lại lớp vùng mô khớp điểm ảnh.
-  const labels = researchLabels(data, images, mode).map((l) => { const s = sizes.get(l.image_id); return s ? { ...l, image_width: s.width, image_height: s.height } : l; });
+  const labels = researchLabels(data, images, mode).map((l) => { const s = sizes.get(l.image_id); return { ...l, ...(s ? { image_width: s.width, image_height: s.height } : {}), raters: raters.get(l.image_id) ?? null }; });
   zip.file('labels.json', JSON.stringify(labels, null, 2));
   zip.file('assessment-codes.json', JSON.stringify({ version: 1, rules: DATASET_CODES }, null, 2));
   zip.file('tissue-codes.json', JSON.stringify(TISSUE_CODES, null, 2));
@@ -116,16 +126,23 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'tissue-codes.json: bang ma mo. Dich tiet, dau hieu nhiem trung o phieu danh gia, khong phai vung.',
       'color_calibration.readings lưu từng tem 15 mm. method là automatic hoặc assisted. corners và centers là tọa độ 0..1 trên ảnh lưu. crop_px là [x,y,rộng,cao] theo pixel.',
       'samples_rgb8 và reference_srgb_hex theo thứ tự A1 đến C3. quality_flag=true khi mẫu có vấn đề. Khi status=unavailable, chỉ dùng dữ liệu để kiểm tra lại. Ma trận ước tính chưa được kiểm chứng.',
-      'capture-quality.json: nguon anh, ROI, chat luong thu nghiem va so do tham chieu; khong co ID thiet bi/bac si, thoi gian hay ghi chu tu do.',
+      'capture-quality.json: nguon anh, ROI, chat luong thu nghiem va so do tham chieu; khong co ma may, ma tai khoan bac si, thoi gian hay ghi chu tu do.',
       'automatic_area_cm2: uoc luong AR (vung khoanh theo mau + khoang cach + noi tham so camera), CHUA KIEM CHUNG; null neu khong co AR. Nhan chuan la area_reference_cm2 do bac si xac nhan. Nhan synthetic_demo chi la du lieu mo phong.',
+      'area_reference_method (area_method trong CSV): cách đo của diện tích tham chiếu, giải nghĩa ở dataset-info.json. ar_estimate không độc lập với AR. Không dùng làm đáp án khi đánh giá AI nếu chưa đối chiếu.',
+      'device: dòng máy và hệ điều hành lúc chụp trực tiếp. null với ảnh từ thư viện hoặc ảnh cũ thiếu thông tin.',
+      'raters: mã ẩn danh của người xác nhận nhãn, diện tích, vùng mô và phiếu. Cùng tài khoản có cùng mã ở mọi lần xuất. null khi không có.',
+      'dataset-info.json: phiên bản cấu trúc gói, phiên bản ứng dụng, ảnh không vào gói và lý do. Người chưa đồng ý chỉ được đếm số ảnh.',
+      'SHA256SUMS.txt: mã kiểm tra từng tệp. Giải nén rồi chạy sha256sum -c SHA256SUMS.txt.',
       `Xuat luc: ${new Date().toISOString()}`,
     ].join('\n'),
   );
+  await sealPackage(zip, { kind: mode, image_count: images.length, app: appInfo(), excluded: excludedImages(data, images, mode) }, sha256);
   return saveArchive(zip,mode,images.length,actorId);
 }
 
 export async function exportColorSets(data: AppData, ids: string[], actorId: string) {
   const zip = await colorArchive(data, actorId, ids, im => strippedBytes({...im,researchUri:undefined}));
+  await sealPackage(zip, { kind: 'color', image_count: ids.length*5, app: appInfo(), excluded: null }, sha256);
   return saveArchive(zip,'color',ids.length*5,actorId);
 }
 
