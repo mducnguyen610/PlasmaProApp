@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { DialogActions } from '@/components/DialogHost';
+import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, SwitchRow, type IconName } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, Screen, SwitchRow, type IconName } from '@/components/ui';
 import { adminTasks } from '@/lib/adminTasks';
 import { ROLE_LABEL } from '@/lib/adminView';
 import { localDay } from '@/lib/course';
@@ -38,6 +39,7 @@ function Row({ icon, title, value, onPress, last }: { icon: IconName; title: str
  */
 export function AccountScreen() {
   const { data, me, server, logout, resetDemo, setResearchConsent } = useStore();
+  const logoutWarning = useDraftLogoutWarning();
   const [askLogout, setAskLogout] = useState(false);
   if (!me) return null;
   const doctor = me.role === 'doctor';
@@ -93,6 +95,7 @@ export function AccountScreen() {
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
       <Sheet centered visible={askLogout} title="Đăng xuất?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
+        {logoutWarning && <Notice tone="amber">{logoutWarning}</Notice>}
         <Muted>{server ? 'Hồ sơ vẫn ở trên máy chủ.' : 'Dữ liệu vẫn được lưu trên thiết bị này.'}</Muted>
         <DialogActions ok="Đăng xuất" cancel="Hủy" danger onCancel={() => setAskLogout(false)} onOk={() => { setAskLogout(false); logout(); router.replace('/'); }} />
         {doctor && !server && <Button variant="ghost" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
