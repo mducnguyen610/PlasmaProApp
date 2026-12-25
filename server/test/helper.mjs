@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { databaseUrl } from '../db/config.mjs';
+import { databaseUrl, required } from '../db/config.mjs';
 import { migrate } from '../db/migrate.mjs';
 import { seed } from '../db/seed.mjs';
 
@@ -21,7 +21,8 @@ export async function startServer() {
   const db = new pg.Client({ connectionString: url });
   await db.connect();
   // Server đọc cấu hình lúc nạp, nên đặt biến môi trường trước khi import.
-  process.env.DATABASE_URL = url;
+  // Server trong kiểm thử chạy bằng plasma_app như khi triển khai, để thiếu quyền thì lộ ra ngay.
+  process.env.DATABASE_URL = Object.assign(new URL(url), { username: 'plasma_app', password: required('APP_DB_PASSWORD') }).href;
   process.env.AUTH_PER_MINUTE = '1000';
   const { createApp } = await import('../dist/src/app.js');
   const app = await createApp();

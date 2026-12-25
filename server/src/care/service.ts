@@ -22,6 +22,8 @@ export const LINK = `p.id, p.patient_id AS "patientId", p.plan_id AS "planId", p
 
 /** Tới ngày thì bản chờ thành bản áp dụng; quá ngày kết thúc thì hết hạn. Gọi trước khi đọc hoặc ghi phác đồ. */
 export async function settlePlans(tx: Queryable, patientId: string) {
+  // Mọi đường ghi khóa hồ sơ trước khi trigger đồng bộ lấy khóa chung. Ngược thứ tự thì hai giao dịch chờ nhau (deadlock).
+  await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
   const day = today();
   const { rows: due } = await tx.query(
     `SELECT id, plan_key, version FROM treatment_plan WHERE patient_id = $1 AND status = 'scheduled' AND effective_from <= $2 ORDER BY version`,
@@ -175,6 +177,7 @@ export class CareService {
 
   async putNote(tx: Queryable, user: User, body: PushSessionNote) {
     const patientId = this.ownPatient(user);
+    await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
     const { rows: [session] } = await tx.query('SELECT patient_id FROM treatment_session WHERE id = $1', [body.sessionId]);
     if (!session) throw notFound();
     if (session.patient_id !== patientId) throw outOfScope();

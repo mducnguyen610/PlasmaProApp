@@ -8,14 +8,16 @@ Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/typ
 Cần Docker. Chạy trong thư mục `server/`:
 
 ```bash
-docker run --rm -v "${PWD}:/server" -w /server node:24-alpine node db/make-env.mjs   # chỉ lần đầu: tạo .env
+docker run --rm -v "${PWD}:/server" -w /server node:24-alpine node db/make-env.mjs   # tạo .env, hoặc thêm dòng còn thiếu
 docker compose up -d api     # tạo bảng, nạp dữ liệu mô phỏng, khởi động server
 docker compose logs -f api   # chờ dòng "Server chạy ở cổng 3000", bấm Ctrl+C để thoát
 ```
 
 Mở <http://localhost:3000/docs> để thử từng API.
 
-Tệp `.env` chứa mật khẩu ngẫu nhiên của cơ sở dữ liệu (`POSTGRES_PASSWORD`), khóa ký phiên (`JWT_SECRET`) và mật khẩu tài khoản mô phỏng (`DEMO_PASSWORD`). Git bỏ qua tệp này, không gửi lên kho mã.
+Tệp `.env` chứa mật khẩu ngẫu nhiên của chủ cơ sở dữ liệu (`POSTGRES_PASSWORD`), của vai trò server (`APP_DB_PASSWORD`), khóa ký phiên (`JWT_SECRET`) và mật khẩu tài khoản mô phỏng (`DEMO_PASSWORD`). Git bỏ qua tệp này, không gửi lên kho mã.
+
+Cập nhật từ bản chưa có `APP_DB_PASSWORD`: chạy lại lệnh `make-env` ở trên rồi `docker compose up -d --force-recreate api`. Dữ liệu được giữ.
 
 Máy đã chạy bản cũ (mật khẩu ghi trong mã): cơ sở dữ liệu vẫn giữ mật khẩu cũ nên bản mới không vào được. Chỉ có dữ liệu mô phỏng thì chạy `docker compose down -v` rồi `up` lại. Muốn giữ dữ liệu thì chạy `docker compose up -d db`, rồi `docker compose exec db psql -U plasma -c "ALTER USER plasma PASSWORD '<POSTGRES_PASSWORD trong .env>'"`; tài khoản mô phỏng khi đó vẫn dùng mật khẩu cũ.
 
@@ -120,6 +122,10 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 - Bộ ảnh có đúng một ảnh đại diện thuộc chính bộ đó, và tối đa 5 ảnh. Bộ ảnh cùng các ảnh lưu trong một giao dịch.
 - Phiếu mới chỉ gắn ảnh đại diện của bộ ảnh đang dùng. Mỗi bộ ảnh có một phiếu, sửa phiếu thì bản cũ được giữ lại.
 - Kết quả AI, nhãn, số đo, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
+- Server đăng nhập bằng vai trò `plasma_app`: không xóa được dòng nào, không đổi được bảng, chỉ sửa được các bảng được cấp `UPDATE` trong migration 007. Migration và sao lưu dùng tài khoản chủ `plasma`. Bảng mới muốn server sửa được thì migration phải cấp `UPDATE`.
+- Hồ sơ, vết thương, lượt khám, ảnh, phiếu, phác đồ, báo cáo không xóa được, kể cả bằng tài khoản chủ khi chưa gỡ trigger.
+- Ảnh đã lưu không đổi được tệp, người bệnh, vết thương, nguồn, người tải và thời điểm.
+- Sửa ghi chú sau phiên thì bản trước nằm trong `session_note_revision`.
 - Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
 
 ## Gửi lại và sửa đồng thời
@@ -163,7 +169,7 @@ Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác 
 
 ## Dữ liệu nghiên cứu
 
-- Đồng ý: mỗi lần đổi là một dòng mới, dòng mới nhất đang áp dụng.
+- Đồng ý: mỗi lần đổi là một dòng mới, dòng mới nhất đang áp dụng. Phiếu giấy có ngày ký không sau lần rút gần nhất bị từ chối.
 - Nhãn: mỗi lần sửa gửi đủ nội dung và `baseVersion`, tạo phiên bản mới.
 - `POST /datasets` đóng băng mọi ảnh đang đủ điều kiện cùng phiên bản nhãn: nhãn mới nhất đã xác nhận, chất lượng Đạt, ảnh không bị loại, bệnh nhân còn đồng ý. Ảnh mô phỏng không có tệp nên không vào bộ.
 - Mỗi lần xuất xét lại đồng ý: người đã rút thì ảnh bị bỏ khỏi tệp mới. Tệp đã tải về trước đó không thu hồi được; bảng `dataset_export` ghi ảnh nào đã ra ngoài.
@@ -179,6 +185,8 @@ docker compose start api
 ```
 
 Trên PowerShell, đặt `$env:BACKUP = "<ngày-giờ>"` trước rồi chạy lệnh `restore`.
+
+- Bản sao lưu cũ hơn mã đang chạy: chạy `docker compose run --rm setup` sau `restore`, trước `start api`, để tạo lại bảng và quyền còn thiếu.
 
 - Khôi phục thay toàn bộ cơ sở dữ liệu đang có. Sao lưu bản hiện tại trước.
 - Bản sao lưu chưa mã hóa và chứa đủ hồ sơ, ảnh. Cất ở máy khác, nơi chỉ người phụ trách mở được. Lịch chạy tự động làm ở bước triển khai.
