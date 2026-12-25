@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { NavCircle } from '@/components/NavCircle';
 import { HelpButton } from '@/components/HelpGuide';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
@@ -7,7 +8,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type GestureResponderEvent, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -18,7 +19,7 @@ import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } fro
 import { hasHelp, type HelpTopic } from '@/lib/help';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
-import type { Role, WoundImage } from '@/lib/types';
+import type { Patient, Role, WoundImage } from '@/lib/types';
 import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -35,7 +36,7 @@ export function Header({
   title: string; subtitle?: string; back?: boolean; right?: ReactNode; children?: ReactNode;
   help?: HelpTopic; titleTestID?: string; subtitleTestID?: string;
   rightInline?: boolean; onBack?: () => void; backTestID?: string; backLabel?: string; disabled?: boolean;
-  identity?: { patient: string; wound?: string; location?: string };
+  identity?: { patient: Patient | undefined; wound?: string; location?: string };
 }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
@@ -43,9 +44,11 @@ export function Header({
   const ink = dark ? stage.text : C.text;
   // 22/12/2026: ba vai trò dùng chung thanh tiêu đề. Nút trợ giúp chỉ hiện khi vai trò có bài cho mục đó.
   const inApp = !!me && !dark;
+  const record = me?.role === 'doctor' ? patientTitle(identity?.patient) : identity?.patient?.code ?? '';
   const showHelp = !!help && hasHelp(me?.role, help);
   const { width, fontScale } = useWindowDimensions();
   const inline = !!right && !!rightInline;
+  const wrapActions = Platform.OS === 'web' && !back && inline;
   const side = navigation.touch * (showHelp && inline ? 2 : 1);
   // Giữ tâm màn hình nếu đủ chỗ. Thu khoảng trống bên trái trước khi phải ngắt tên dài.
   const inset = back && width < 360 ? 0 : space.xs;
@@ -56,22 +59,22 @@ export function Header({
       <View style={{ backgroundColor: dark ? stage.bg : C.card, paddingTop: insets.top }}>
         <StatusBar style={dark ? 'light' : 'dark'} />
         <View testID="thanh-tieu-de" style={{ minHeight: navigation.height, flexDirection: 'row', alignItems: 'center',
-          paddingHorizontal: inset, paddingLeft: back ? inset : space.l }}>
+          flexWrap: wrapActions ? 'wrap' : 'nowrap', paddingHorizontal: inset, paddingLeft: back || wrapActions ? inset : space.l }}>
           {back && <View style={{ width: side, minWidth: navigation.touch, flexShrink: 1 }}>
             <NavCircle action="back" dark={dark} testID={backTestID} disabled={disabled} label={backLabel} onPress={goBack} />
           </View>}
           <Text testID={titleTestID} accessibilityRole="header"
             accessibilityLabel={me ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : title}
-            style={{ flexGrow: 1, flexShrink: back ? 0 : 1, maxWidth: back ? titleWidth : undefined, minWidth: 0, textAlign: back ? 'center' : 'left', color: ink,
+            style={{ flexGrow: 1, flexBasis: wrapActions ? navigation.touch * 2 : undefined, marginLeft: wrapActions ? space.l - inset : undefined, flexShrink: back ? 0 : 1, maxWidth: back ? titleWidth : undefined, minWidth: 0, textAlign: back ? 'center' : 'left', color: ink,
               fontSize: inApp ? T.screenTitle : back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>
-          <View style={{ width: back ? side : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <View style={{ width: back ? side : undefined, marginLeft: wrapActions ? 'auto' : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
             {showHelp && <HelpButton topic={help} dark={dark} color={dark ? ink : C.primary} />}
             {inline && right}
           </View>
         </View>
         {identity && <View testID={subtitleTestID} style={s.identity}>
           <View style={s.identityItem}><Ionicons name="person-outline" color={C.primary} size={19} />
-            <Text style={s.identityText} accessibilityLabel={`Bệnh nhân ${identity.patient}`}>{identity.patient}</Text></View>
+            <Text style={s.identityText} accessibilityLabel={me?.role === 'doctor' ? record : `Bệnh nhân ${record}`}>{record}</Text></View>
           {me?.role !== 'doctor' && identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
           <View style={s.identityItem}><Ionicons name="bandage-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
@@ -200,6 +203,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
   const localScroll = useRef<ScrollViewInstance>(null);
+  useImperativeHandle(scrollRef, () => localScroll.current!);
   const activeKey = useRef<string | undefined>(undefined);
   useFocusEffect(useCallback(() => {
     if (!rememberScroll) return;
@@ -235,7 +239,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
-        : <ScrollView ref={rememberScroll ? localScroll : scrollRef}
+        : <ScrollView ref={localScroll}
           scrollEventThrottle={32} onScroll={rememberScroll ? e => {
             if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
           } : undefined}
@@ -508,10 +512,10 @@ export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconNam
 }
 
 export function Button({
-  label, accessibilityLabel, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
+  label, testID, accessibilityLabel, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
   /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
+  label: string; testID?: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -547,6 +551,7 @@ export function Button({
   );
   const btn = (
     <Target
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={off ? reason : undefined}

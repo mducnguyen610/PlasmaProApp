@@ -65,7 +65,7 @@ export default function Report() {
     // Giai đoạn 5 giao diện theo tác vụ: nút Lưu ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
     <Screen header={<Header back help="report" title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : 'Báo bất thường'}
-      identity={{ patient: ownPatient?.code ?? '', ...(kind === 'device' ? { location: held ? `Máy ${held.code}` : 'Hiện không giữ máy nào' } : ownWound ? { wound: ownWound.code, location: woundShortName(ownWound) } : { location: 'Báo chung cho hồ sơ' }) }} />}
+      identity={{ patient: ownPatient, ...(kind === 'device' ? { location: held ? `Máy ${held.code}` : 'Hiện không giữ máy nào' } : ownWound ? { wound: ownWound.code, location: woundShortName(ownWound) } : { location: 'Báo chung cho hồ sơ' }) }} />}
       footer={<Button label="Lưu báo cáo" icon="save-outline" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để lưu.' : 'Nhập mô tả sự cố để lưu.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh

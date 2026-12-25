@@ -8,7 +8,7 @@ import { consentProblem } from '@/lib/consent';
 import { localDay } from '@/lib/course';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 import { fmtDate, maskDateInput } from '@/lib/format';
-import { isoToVn } from '@/lib/patientIdentity';
+import { isoToVn, patientTitle } from '@/lib/patientIdentity';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
 import { C, space } from '@/theme';
@@ -51,7 +51,7 @@ export function ConsentCard({ patient: p, canEdit }: { patient: Patient; canEdit
     {canEdit && (p.researchConsent
       ? <Button label="Ghi nhận rút đồng ý" variant="ghost" onPress={withdraw} />
       : <Button label="Ghi nhận phiếu đồng ý" icon="document-text-outline" variant="secondary" onPress={start} />)}
-    <Sheet visible={open} title={`Phiếu đồng ý · ${p.code}`} testID="hop-dong-y" onClose={() => setOpen(false)}>
+    <Sheet visible={open} title={`Phiếu đồng ý · ${patientTitle(p)}`} testID="hop-dong-y" onClose={() => setOpen(false)}>
       <Muted>Nhập theo phiếu giấy đã có chữ ký của bệnh nhân hoặc người đại diện.</Muted>
       <Field label="Ngày ký" value={date} onChangeText={v => setDate(maskDateInput(v))} keyboardType="number-pad" placeholder="ngày/tháng/năm" maxLength={10} />
       <Field label="Mã phiếu" value={code} onChangeText={setCode} hint="Mã ghi trên phiếu lưu tại đơn vị. Không nhập họ tên bệnh nhân." maxLength={40} autoCapitalize="characters" error={error} />

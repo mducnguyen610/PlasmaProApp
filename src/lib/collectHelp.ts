@@ -6,13 +6,13 @@ export const COLLECT_DROPPED: readonly string[] = ['devices', 'deviceLog', 'plan
 export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
   notifications: {
     quick: ['Mở nhóm ảnh cần chụp lại hoặc chưa đủ nhãn.', 'Chạm từng dòng để xem chi tiết.', 'Quay lại danh sách sau khi xử lý.'],
-    steps: ['Đối chiếu mã bệnh nhân và thời điểm trước khi mở.', 'Mở nhóm ảnh cần chụp lại hoặc ảnh chưa đủ nhãn.', 'Sau khi xử lý, quay lại danh sách để kiểm tra.'],
+    steps: ['Kiểm tra vị trí vết và thời điểm trước khi mở.', 'Mở nhóm ảnh cần chụp lại hoặc ảnh chưa đủ nhãn.', 'Sau khi xử lý, quay lại danh sách để kiểm tra.'],
   },
   start: {
-    quick: ['Khai họ tên bác sĩ trong lần mở đầu tiên.', 'Quét mã bệnh nhân rồi ghi nhận phiếu đồng ý.', 'Chụp ảnh, gán nhãn rồi xuất dữ liệu.'],
+    quick: ['Khai họ tên bác sĩ trong lần mở đầu tiên.', 'Mở hồ sơ rồi ghi nhận phiếu đồng ý.', 'Chụp ảnh, gán nhãn rồi xuất dữ liệu.'],
     purpose: 'Thu thập ảnh vết thương đã gán nhãn từ lúc quét mã đến lúc xuất tệp.',
     steps: [
-      'Quét mã để mở hoặc tạo hồ sơ. Ghi nhận phiếu đồng ý đã ký trong hồ sơ bệnh nhân.',
+      'Mở hồ sơ trong danh sách bệnh nhân phụ trách. Trên điện thoại hỗ trợ quét, quét mã bệnh viện để mở hoặc tạo hồ sơ. Ghi nhận phiếu đồng ý đã ký trong hồ sơ bệnh nhân.',
       'Chọn vết thương đang theo dõi hoặc thêm vết thương mới. Kiểm tra bên cơ thể.',
       'Chụp một bộ ảnh, chọn một ảnh đại diện để đo và gán nhãn. Kiểm tra lại đường viền do ứng dụng gợi ý.',
       'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để tiếp tục bản nháp, mở mục “Đang thực hiện” trên Trang chủ.',
@@ -25,9 +25,9 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
   },
   position: { result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.' },
   wound: {
-    quick: ['Đối chiếu mã bệnh nhân, vị trí và mô tả phân biệt.', 'Mở “Ảnh” để xem bộ ảnh theo thời điểm chụp.', 'Chọn “Đánh giá” để xem diễn biến.'],
+    quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Mở “Ảnh” để xem bộ ảnh theo thời điểm chụp.', 'Chọn “Đánh giá” để xem diễn biến.'],
     steps: [
-      'Đối chiếu mã bệnh nhân, vị trí và mô tả ở đầu màn hình.',
+      'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
       'Trong thẻ “Ảnh”, tìm bộ ảnh cần xem. Mở bộ ảnh để kiểm tra ảnh đại diện và các ảnh bổ sung.',
       'Chuyển sang “Đánh giá” để xem tình trạng đã ghi nhận.',
     ],

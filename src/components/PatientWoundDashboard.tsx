@@ -60,7 +60,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   const openMeasure = () => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id, tab: 'dien-tich' } });
 
   return (
-    <Screen rememberScroll={w.id + tab} header={<Header back help="wound" title={title} titleTestID="vi-tri-vet" identity={{ patient: p.code, wound: w.code, location }} rightInline
+    <Screen rememberScroll={w.id + tab} header={<Header back help="wound" title={title} titleTestID="vi-tri-vet" identity={{ patient: p, wound: w.code, location }} rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={[
         ...(photos.length >= 2 ? [{ label: 'So sánh hai ảnh', icon: 'images-outline' as const, onPress: compare }] : []),
         { label: 'Lịch sử số đo', icon: 'analytics-outline', onPress: openMeasure },

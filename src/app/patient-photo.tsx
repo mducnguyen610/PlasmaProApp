@@ -64,7 +64,7 @@ export default function PatientPhoto() {
   // Mở từ menu (không kèm phiên): chọn phiên trước, chỉ gồm phiên của chính bệnh nhân đã gắn vết thương.
   if (!sessionId) {
     const own = data.sessions.filter((s) => ownerOf(s) === p.id && !!s.woundId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
-    return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p.code }} />}>
+    return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p }} />}>
       {own.length ? <Section title="Chọn phiên điều trị" testID="chon-phien"><ListCard>
         {own.map((s) => { const x = wound(s.woundId); return <LinkRow key={s.sessionId} testID={`chon-phien-${s.sessionId}`} icon="camera-outline" tone="blue" title={recordMoment(s.start, today)}
           sub={x ? `${woundShortName(x)} · ${x.code}` : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
@@ -104,7 +104,7 @@ export default function PatientPhoto() {
       } catch { if (camera.current === current) notify('Chưa chụp được ảnh', 'Hãy thử lại hoặc chọn ảnh từ thư viện.'); }
       finally { lock.current = false; setBusy(false); }
     };
-    return <Screen header={<Header title="Chụp ảnh" identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : '' }} />}
+    return <Screen header={<Header title="Chụp ảnh" identity={{ patient: p, wound: w?.code, location: w ? woundShortName(w) : '' }} />}
       footer={<BottomActionBar>
         <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => setLive(false)} />
         <Button label="Chụp ảnh" icon="camera" disabled={!ready} loading={busy} onPress={capture} />
@@ -142,7 +142,7 @@ export default function PatientPhoto() {
 
   return (
     <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị"
-      identity={{ patient: p.code, wound: w?.code, location: w ? woundShortName(w) : 'Chưa xác định vết thương' }} />}
+      identity={{ patient: p, wound: w?.code, location: w ? woundShortName(w) : 'Chưa xác định vết thương' }} />}
       footer={<View style={{ gap: space.s }}>
         {saved ? <BottomActionBar>
             {state === 'failed' ? <Button label="Gửi lại" icon="refresh-outline" variant="secondary" loading={busy} onPress={send} /> : null}

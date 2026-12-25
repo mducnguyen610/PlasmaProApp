@@ -115,7 +115,7 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         effective: '01/01/2026',
         issuer: 'Quốc hội',
         appliesTo: 'Ảnh vết thương, triệu chứng, nhật ký điều trị là dữ liệu về tình trạng sức khỏe, thuộc dữ liệu cá nhân nhạy cảm; cần sự đồng ý của chủ thể dữ liệu.',
-        inApp: 'Thông báo xử lý dữ liệu khi đăng nhập; đồng ý nghiên cứu riêng cho từng bệnh nhân, rút lại được; xuất dữ liệu chỉ bằng mã hồ sơ.',
+        inApp: 'Ứng dụng thông báo về xử lý dữ liệu khi đăng nhập. Từng bệnh nhân có thể đồng ý hoặc rút lại sự đồng ý nghiên cứu. Dữ liệu xuất chỉ dùng mã nội bộ để liên kết với bệnh nhân.',
         source: 'https://ketoananpha.vn/luat-bao-ve-du-lieu-ca-nhan-nam-2025',
         verified: true,
       },

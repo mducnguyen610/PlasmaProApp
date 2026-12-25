@@ -48,9 +48,20 @@ async function run(){
   const first=p.locator('[data-testid^="the-bn-"]').first();
   await record('page-change',{first:await first.getAttribute('data-testid'),box:await first.boundingBox(),height:await p.evaluate(()=>innerHeight)});
   await load(original);await go('/wounds/w-3');
-  await go('/wound-edit/w-3');const edit=p.locator('input[value="mu bàn tay"]');await edit.fill('Mô tả đang soạn');await p.goBack();await p.getByTestId('khung-tieu-de').last().waitFor();
-  await p.goForward();await p.locator('input[value="mu bàn tay"]').waitFor();
-  await record('lost-edit',{value:await p.locator('input[value="mu bàn tay"]').inputValue()});
+  await go('/wound-edit/w-3');const edit=p.locator('input[value="mu bàn tay"]');await edit.click();
+  await edit.fill('Mô tả đang soạn');
+  let warned = false;
+  p.once('dialog', async dialog => {
+    warned = dialog.type() === 'beforeunload';
+    await dialog.dismiss();
+  });
+  await p.goBack({timeout: 3000}).catch(error => {
+    if (!warned) throw error;
+  });
+  if (!warned) await p.goForward();
+  const value = await p.locator('input[placeholder="Ví dụ cách mắt cá 3 cm"]').inputValue();
+  await record('lost-edit', {warned, value});
+  await p.locator('input[placeholder="Ví dụ cách mắt cá 3 cm"]').fill('mu bàn tay');
   await p.evaluate(()=>localStorage.removeItem('plasmapro.session.v1'));await go('/patients/p-3');await record('session-cleared',{route:p.url().split(server.base)[1],body:(await p.locator('body').innerText()).slice(0,260)});
  }finally{await b.close();server.close();}
 }
