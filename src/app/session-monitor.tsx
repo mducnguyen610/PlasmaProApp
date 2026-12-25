@@ -298,7 +298,7 @@ export default function SessionMonitor() {
     <Screen
       header={
         <Header back help="monitor" title="Theo dõi phiên điều trị"
-          identity={{ patient: p.code, ...(w && w.patientId === p.id ? { wound: w.code, location: woundShortName(w) } : { location: 'Chưa chọn vết thương' }) }}>
+          identity={{ patient: p, ...(w && w.patientId === p.id ? { wound: w.code, location: woundShortName(w) } : { location: 'Chưa chọn vết thương' }) }}>
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><DeviceStatusBar status={status} deviceCode={deviceCode} linkState={link.state} simulated={link.kind === 'simulated'} sessionText={sessionText} updatedAt={link.lastStatusAt} /></View>
         </Header>
       }

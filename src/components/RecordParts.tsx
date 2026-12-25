@@ -132,8 +132,8 @@ const toIso = (dmy: string): string | null => {
   return Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== iso ? null : iso;
 };
 
-export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLines, suggestions, onClose, onConfirm }: {
-  visible: boolean; code: string; today: string; blocker: string | null; openPlans: string[]; woundLines: string[]; suggestions: readonly string[];
+export function ArchiveSheet({ visible, record, today, blocker, openPlans, woundLines, suggestions, onClose, onConfirm }: {
+  visible: boolean; record: string; today: string; blocker: string | null; openPlans: string[]; woundLines: string[]; suggestions: readonly string[];
   onClose: () => void; onConfirm: (input: { reason: string; effectiveDate: string; confirmed: boolean }) => Promise<void>;
 }) {
   const [reason, setReason] = useState('');
@@ -158,7 +158,7 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
     'Có thể khôi phục hồ sơ sau. Khôi phục không tự giao lại máy hay khởi động lại điều trị.',
   ];
   return (
-    <Sheet centered visible={visible} title={`Lưu trữ hồ sơ ${code}?`} onClose={onClose} testID="hop-luu-tru"
+    <Sheet centered visible={visible} title={`Lưu trữ hồ sơ này? · ${record}`} onClose={onClose} testID="hop-luu-tru"
       footer={<View style={{ gap: 8 }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu trữ hồ sơ" variant="danger" loading={busy} disabled={!!blocker} reason={blocker ?? undefined} onPress={() => void submit()} />
@@ -177,7 +177,7 @@ export function ArchiveSheet({ visible, code, today, blocker, openPlans, woundLi
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Khi lưu trữ</Text>
         <Bullets items={consequences} />
       </View>
-      <CheckBox testID="xac-nhan-luu-tru" on={confirmed} onToggle={() => setConfirmed(!confirmed)} label={`Đã đọc các thay đổi trên và đồng ý lưu trữ hồ sơ ${code}`} />
+      <CheckBox testID="xac-nhan-luu-tru" on={confirmed} onToggle={() => setConfirmed(!confirmed)} label={`Đã đọc các thay đổi trên và đồng ý lưu trữ hồ sơ này`} />
     </Sheet>
   );
 }

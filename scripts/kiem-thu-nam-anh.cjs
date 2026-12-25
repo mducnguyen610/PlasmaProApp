@@ -31,15 +31,15 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    const before=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if (process.env.SCAN) {
      await go('/capture');
-     await p.waitForURL(/patients\/new\?from=capture/);
+     await p.waitForURL(/doctor\/patients/);
      assert.equal(await p.getByRole('textbox').count(),0);
      assert.equal(await p.getByRole('radio').count(),0);
      await shot('scan');
      await go('/capture?bn=p-1');
      await p.getByTestId('bn-da-chon').waitFor();
      await shot('patient');
-     await click('Quét mã bệnh nhân khác');
-     await p.waitForURL(/patients\/new\?from=capture/);
+     await click('Đổi bệnh nhân');
+     await p.waitForURL(/doctor\/patients/);
    }
    if(process.env.NEW) {
      // Hồ sơ mô phỏng, không dùng mã bệnh viện thật.

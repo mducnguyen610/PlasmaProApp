@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, PhotoPreview, photoSource } from '@/components/PhotoViewer';
@@ -480,7 +481,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
 
-  const identity = { patient: p.code, location: woundShortName(w) };
+  const identity = { patient: p, location: woundShortName(w) };
 
   if (historical) {
     return <Screen header={<Header back title="Phiếu nháp cũ" identity={identity} />}>
@@ -1083,7 +1084,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>}>
-        <WoundContextLine {...identity} />
+        <WoundContextLine patient={patientTitle(p)} location={identity.location} />
       </Header>
       <View testID="dau-buoc" style={{paddingHorizontal:space.l,paddingTop:space.xs,paddingBottom:space.s,backgroundColor:C.card}}>
         {page && <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>

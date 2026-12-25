@@ -19,7 +19,7 @@ export function woundLocationText(loc: LocationCode, detail?: string): string {
   return d ? `${locationText(loc)} · ${d}` : locationText(loc);
 }
 
-const norm = (s: string) => s.trim().toLocaleLowerCase('vi').replace(/\s+/g, ' ');
+const norm = (s: string) => (s ?? '').trim().toLocaleLowerCase('vi').replace(/\s+/g, ' ');
 
 /**
  * Vết của cùng hồ sơ trùng vùng, vị trí và bên (theo mã vị trí; vết cũ chỉ có chữ thì so câu vị trí theo danh mục).
@@ -59,12 +59,13 @@ export function woundLocationProblem<T extends W>(loc: Partial<LocationCode>, de
  */
 export function woundShortName(w: { location: string; locationCode?: LocationCode }): string {
   const loc = w.locationCode;
-  if (!loc) return w.location;
+  const location = typeof w.location === 'string' && w.location.trim() ? w.location : 'Chưa ghi vị trí';
+  if (!loc) return location;
   const r = regionOf(loc.region);
   const s = r?.sites.find((x) => x.code === loc.site);
-  if (!r || !s) return w.location;
+  if (!r || !s) return location;
   const full = locationText(loc);
-  const detail = w.location.startsWith(full) ? w.location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
+  const detail = location.startsWith(full) ? location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
   // 15/12/2026: tên tự nhiên dùng chung với màn chọn vị trí (woundSites.naturalLocation); vị trí "Khác" lấy tên đã nhập.
   if (isOtherSite(loc.site)) return naturalLocation(loc, detail || s.label);
   const base = naturalLocation(loc);

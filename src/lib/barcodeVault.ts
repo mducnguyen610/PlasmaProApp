@@ -15,3 +15,5 @@ export const barcodeVault = Platform.OS === 'android' ? requireOptionalNativeMod
   read(token: string, patient: string, digest: string): Promise<string>;
   remove(token: string): Promise<boolean>;
 }>('PlasmaBarcode') : null;
+
+export const canScanPatient = demoBarcodeMode || !!barcodeVault;

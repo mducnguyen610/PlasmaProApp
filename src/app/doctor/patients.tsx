@@ -1,9 +1,10 @@
+import { canScanPatient } from '@/lib/barcodeVault';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityLabel, byPeriod, patientActivity } from '@/lib/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
@@ -29,6 +30,11 @@ export default function PatientList() {
   const care = f.care as CareStatus | 'all';
   const planF = f.plan as PlanFilter;
   const [page, setPage] = useState(1);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const changePage = (next: number) => {
+    setPage(next);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
   const [showArchived, setShowArchived] = useState(false);
   useFocusEffect(useCallback(() => {
     if (!showArchived) return;
@@ -75,7 +81,7 @@ export default function PatientList() {
   const totals = paged.pages > 1 && grouped ? new Map(byPeriod(sorted, at, today).map(g => [g.label, g.items.length])) : null;
   const count = (f: (id: string) => boolean) => mine.filter(p => f(p.id)).length;
   const defs: FilterDef[] = [
-    { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map(value =>
+    { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).filter(value => value !== 'code').map(value =>
       ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
     ...(features.plan ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
@@ -88,7 +94,7 @@ export default function PatientList() {
   if (showArchived) {
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
-        <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />
+        {canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />}
         <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
         {archivedList.length ? heading : <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
@@ -99,7 +105,7 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" header={<Header title="Bệnh nhân" rightInline right={
+    <Screen rememberScroll="active" scrollRef={scroll} header={<Header title="Bệnh nhân" rightInline right={
       <TabActions topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
@@ -109,7 +115,9 @@ export default function PatientList() {
         scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
         filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />
       {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
-      <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'}, {value:'revisit',label:'Tái khám'}, {value:'unfinished',label:'Chưa xong'}, {value:'report',label:'Có báo cáo'}]}
+      <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
+        ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []), {value:'unfinished',label:'Chưa xong'},
+        ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
         onChange={v => {setQuick(v);setPage(1);}} />
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
@@ -126,9 +134,9 @@ export default function PatientList() {
       </View>
       {paged.pages > 1 && (
         <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1 }}><Button label="Trang trước" variant="secondary" icon="chevron-back" disabled={paged.page <= 1} onPress={() => setPage(paged.page - 1)} /></View>
+          <View style={{ flex: 1 }}><Button label="Trang trước" variant="secondary" icon="chevron-back" disabled={paged.page <= 1} onPress={() => changePage(paged.page - 1)} /></View>
           <Text style={{ color: C.textSoft }}>{`Trang ${paged.page}/${paged.pages}`}</Text>
-          <View style={{ flex: 1 }}><Button label="Trang sau" variant="secondary" icon="chevron-forward" disabled={paged.page >= paged.pages} onPress={() => setPage(paged.page + 1)} /></View>
+          <View style={{ flex: 1 }}><Button label="Trang sau" variant="secondary" icon="chevron-forward" disabled={paged.page >= paged.pages} onPress={() => changePage(paged.page + 1)} /></View>
         </View>
       )}
     </Screen>

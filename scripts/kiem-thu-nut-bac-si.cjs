@@ -51,7 +51,7 @@ async function run() {
     for (const [width, height] of [[320,568],[360,780],[390,844],[430,932]]) {
       await page.setViewportSize({ width, height });
       for (const [slug, path, name] of [
-        ['quet', '/doctor', 'Quét mã bệnh nhân'],
+        ['phu-trach', '/doctor', 'Xem bệnh nhân phụ trách'],
         ['chup', '/patients/p-3', 'Chụp vết thương này'],
         ['xem', '/wound-history/w-3/anh/IMG9103?album=1', 'Xem chi tiết'],
       ]) {

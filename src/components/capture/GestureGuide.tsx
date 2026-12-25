@@ -9,7 +9,7 @@ import { inkFor, radius, T } from '@/theme';
 export const captions = {
   fit: 'Kiểm tra bờ vết thương và vị trí tem trước khi tiếp tục.',
   pick: 'Chọn loại mô rồi di ngón tay theo bờ vùng mô. Mỗi vùng chỉ gán một loại mô.',
-  review: 'Đối chiếu mã bệnh nhân, vị trí vết thương, ảnh và nhãn trước khi lưu. Chọn “Sửa” nếu cần.',
+  review: 'Kiểm tra đúng bệnh nhân, vị trí vết thương, ảnh và nhãn trước khi lưu. Chọn “Sửa” nếu cần.',
   outline: 'Kiểm tra đường viền gợi ý nếu có. Chỉnh đường viền hoặc khoanh thủ công khi cần.',
   stamp: 'Chạm lần lượt bốn góc theo một chiều quanh tem.',
   corner: 'Kéo từng điểm về đúng góc tem.',

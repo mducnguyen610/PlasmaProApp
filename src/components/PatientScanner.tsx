@@ -1,3 +1,5 @@
+import { woundShortName } from '@/lib/woundLocation';
+import { patientTitle } from '@/lib/patientIdentity';
 import { CameraView, type BarcodeScanningResult, type BarcodeSettings } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +28,7 @@ const guidance = {
   far: 'Lùi máy ra để thấy đủ hai đầu mã.',
   inside: 'Đã thấy mã. Giữ yên điện thoại.',
 };
-type Preview = { plan: ScanDecision; suffix?: string; photo?: string } &
+type Preview = { plan: ScanDecision; photo?: string } &
   ({ native: NativeReview } | { demo: DemoScan });
 
 function discard(token?: string) {
@@ -108,7 +110,7 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
         const demo = { digest, target: patient?.id, previous, lookupOnly: scope !== 'record', archiveOnly: scope === 'archive' };
         const plan = demoPlan(data, me.id, hospitalSite, demo);
         const photo = plan.action === 'open' ? undefined : await captureDemoCode(cam, event, side.current);
-        result = { demo, plan, photo, suffix: code.slice(-4) };
+        result = { demo, plan, photo };
       } else if (barcodeVault) {
         const first = !data.barcodeLinks?.length;
         const picture = await cam.takePictureAsync({ pictureRef: true, quality: 1, exif: false });
@@ -124,7 +126,7 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
           const target = patient ? { id: patient.id, previous } : undefined;
           const plan = nativeDecision(data, me.id, hospitalSite, scan.digest, scope, target);
           result = { native: { scan: { token: scan.token, digest: scan.digest }, plan, first, scope, target }, plan,
-            photo: plan.action === 'open' ? undefined : checked?.photo, suffix: checked ? value?.slice(-4) : undefined };
+            photo: plan.action === 'open' ? undefined : checked?.photo };
         } finally { picture.release(); }
       } else throw new BarcodeError('Bản cài đặt này chưa hỗ trợ quét mã.');
       if (!current()) return;
@@ -185,6 +187,9 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
     ? <Button label="Chuyển sang chụp mã" variant="secondary" onPress={() => { setManual(true); reset(); }} />
     : null;
   const plan = preview?.plan;
+  const linkedWounds = plan && plan.action !== 'create'
+    ? data.wounds.filter(w => w.patientId === plan.patient.id && w.status !== 'closed')
+    : [];
   const action = plan?.action === 'create' ? 'Tạo hồ sơ' : plan?.action === 'link' ? 'Liên kết mã' :
     plan?.action === 'photo' ? (previous ? 'Thay ảnh mã' : 'Lưu ảnh mã') :
     scope === 'active' ? 'Xem kết quả' : capture && !plan?.patient.archivedAt ? 'Tiếp tục' : 'Mở hồ sơ';
@@ -197,8 +202,8 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
       {manualOption}
     </Card> : preview && plan ? <Card>
       <Text style={{ fontWeight: '700', color: C.navy }}>{plan.action === 'create' ? 'Mã mới trên thiết bị này' :
-        plan.action === 'link' ? 'Liên kết với ' + plan.patient.code + '?' : 'Bệnh nhân ' + plan.patient.code + (plan.patient.archivedAt ? ' · Đã lưu trữ' : '')}</Text>
-      {preview.suffix && <Muted>Mã vừa quét · …{preview.suffix}</Muted>}
+        plan.action === 'link' ? 'Liên kết với ' + patientTitle(plan.patient) + '?' : patientTitle(plan.patient) + (plan.patient.archivedAt ? ' · Đã lưu trữ' : '')}</Text>
+      {linkedWounds.length > 0 && <Muted>{linkedWounds.map(woundShortName).join(' · ')}</Muted>}
       {preview.photo && <Image accessibilityLabel="Ảnh mã vừa chụp" source={{ uri: 'data:image/jpeg;base64,' + preview.photo }}
         resizeMode="contain" style={{ width: '100%', height: 144 }} />}
       {plan.action === 'create' && <Muted>Đã có hồ sơ? Mở hồ sơ đó để liên kết mã.</Muted>}
@@ -206,7 +211,7 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
         'Kiểm tra mã rõ, đủ hai đầu và không kèm thông tin khác.'}</Muted>
       <Button label="Quét lại" variant="secondary" disabled={busy} onPress={reset} />
     </Card> : <>
-      {patient && <Text style={{ fontWeight: '700', color: C.navy }}>Hồ sơ {patient.code}</Text>}
+      {patient && <Text style={{ fontWeight: '700', color: C.navy }}>{patientTitle(patient)}</Text>}
       <Text accessibilityLiveRegion="polite" style={{ color: C.navy, fontWeight: '600' }}>
         {busy ? 'Đang kiểm tra mã…' : !ready ? 'Đang mở camera…' : automatic ? guidance[hint] : guidance.frame}
       </Text>

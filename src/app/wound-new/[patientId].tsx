@@ -49,7 +49,6 @@ export default function WoundLocationScreen() {
   if (!canManage) return <NoAccess />;
   if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
 
-  const who = p.code;
   const problem = siteDraftProblem(draft);
   const on = readOnset(onset, todayIso(),unknown);
   const cProblem = causeProblem(cause) ?? on.error;
@@ -94,7 +93,7 @@ export default function WoundLocationScreen() {
 
   return (
     <Screen header={<Header help="location" back title="Thêm vết thương"
-      identity={{ patient: who, location: step===3 && site ? woundShortName({ location: woundLocationText(site.loc, site.detail), locationCode: site.loc }) : undefined }} onBack={step > 1 ? back : undefined} />}
+      identity={{ patient: p, location: step===3 && site ? woundShortName({ location: woundLocationText(site.loc, site.detail), locationCode: site.loc }) : undefined }} onBack={step > 1 ? back : undefined} />}
       footer={step === 1 ? <Button label="Xác nhận vị trí" icon="checkmark" disabled={!!problem} reason={problem ?? undefined} onPress={confirmSite} />
         : step === 3 ? <BottomActionBar>
           <Button label="Bước trước" icon="chevron-back" variant="ghost" onPress={back} disabled={busy} />

@@ -15,7 +15,7 @@ import { C, T } from '@/theme';
 
 /**
  * 09/12/2026 (tab Quản lý): một báo cáo bất thường của bệnh nhân (triệu chứng hoặc sự cố máy). Bác sĩ mở từ Thông báo hoặc từ dải
- * "báo cáo cần xử lý" ở đầu hồ sơ; nhóm báo cáo đã rời tab Quản lý. Màn nêu mã bệnh nhân, vết thương hoặc thiết bị liên quan (mỗi mục
+ * "báo cáo cần xử lý" ở đầu hồ sơ; nhóm báo cáo đã rời tab Quản lý. Màn nêu hồ sơ, vết thương hoặc thiết bị liên quan (mỗi mục
  * mở được), nút đánh dấu đã xử lý (chỉ bác sĩ phụ trách, quy tắc giữ như cũ) và các báo cáo khác của cùng hồ sơ, kể cả đã xử lý.
  * Quyền xem theo reportsVisibleTo: bác sĩ phụ trách thấy mọi báo cáo của hồ sơ; bác sĩ khác không thấy; quản trị chỉ thấy sự cố máy.
  */
@@ -41,7 +41,7 @@ export default function ReportDetail() {
   const doctor = me?.role === 'doctor';
   const site = w && w.patientId === r.patientId ? woundShortName(w) : undefined;
   const identity = p ? {
-    patient: p.code, wound: !doctor && w?.patientId === p.id ? w.code : undefined,
+    patient: p, wound: !doctor && w?.patientId === p.id ? w.code : undefined,
     location: doctor ? site : me?.role === 'admin' && d ? `Máy ${d.code}` : undefined,
   } : undefined;
   const content = doctor ? doctorReportText(r, data.wounds) : r.content;
@@ -65,7 +65,7 @@ export default function ReportDetail() {
       {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>
       <SectionTitle>Liên quan</SectionTitle>
       <ListCard>
-        {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title={`Hồ sơ ${p.code}`}
+        {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
         {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? woundShortName(w) : `${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
@@ -75,7 +75,7 @@ export default function ReportDetail() {
       </>}
 
       {others.length > 0 && <>
-        <SectionTitle>{`Báo cáo khác của ${p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
+        <SectionTitle>{`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
         <ListCard>
           {others.map((x) => (
             <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}

@@ -1,3 +1,4 @@
+import { canScanPatient } from '@/lib/barcodeVault';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -21,6 +22,7 @@ import { useActivityDay } from '@/components/ActivityHeading';
 
 export default function DoctorHome() {
   const { data, me } = useStore();
+  const primaryLabel = canScanPatient ? 'Quét mã bệnh nhân' : 'Xem bệnh nhân phụ trách';
   const tasks = doctorTasks(data, me?.id);
   const tasksInProgress = doctorInProgress(data, me?.id, localDay());
   const [filter, setFilter] = useState('all');
@@ -57,12 +59,12 @@ export default function DoctorHome() {
       } />
     }>
       <View style={{ gap: space.s }}>
-        <Pressable testID="quet-ma-bn" accessibilityRole="button" accessibilityLabel="Quét mã bệnh nhân"
-          onPress={() => { router.push({ pathname: '/patients/new', params: { from: 'capture' } }); }}
+        <Pressable testID={canScanPatient ? 'quet-ma-bn' : 'mo-benh-nhan'} accessibilityRole="button" accessibilityLabel={primaryLabel}
+          onPress={() => canScanPatient ? router.push({ pathname: '/patients/new', params: { from: 'capture' } }) : router.navigate('/doctor/patients')}
           style={({ pressed }) => ({ ...shadow, minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
-          <Ionicons name="barcode-outline" size={30} color={C.onPrimary} />
-          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>Quét mã bệnh nhân</Text>
+          <Ionicons name={canScanPatient ? 'barcode-outline' : 'people-outline'} size={30} color={C.onPrimary} />
+          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>{primaryLabel}</Text>
         </Pressable>
       </View>
       {(tasks.reports.length + tasks.faults.length + tasks.retakes.length) > 0 && <View style={{ gap: space.xs }}>

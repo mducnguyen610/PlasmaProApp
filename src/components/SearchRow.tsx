@@ -1,3 +1,4 @@
+import { canScanPatient } from '@/lib/barcodeVault';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
@@ -23,8 +24,8 @@ const button = {
 
 export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered, onFilter, ...input }: Props) {
   return (
-    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-      <View style={{ flex: 1 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center' }}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 136 }}>
         <SearchField {...input} />
       </View>
       {onScan && <Pressable testID={scanTestID} accessibilityRole="button" accessibilityLabel={scanLabel}
@@ -44,10 +45,14 @@ export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered
 export function PatientScanRow({ scanLabel, onScan, filterLabel, filtered, onFilter, selected, onClear }:
   Required<Pick<Props, 'scanLabel' | 'onScan' | 'filterLabel' | 'filtered' | 'onFilter'>> &
   { selected?: string; onClear?: () => void }) {
+  if (!canScanPatient && !selected) {
+    return <Button testID="nut-loc" variant="secondary" label={filterLabel} icon="options-outline" onPress={onFilter} />;
+  }
   return <View style={{ gap: space.s }}>
     <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
-        <Button label="Quét mã bệnh nhân" accessibilityLabel={scanLabel} icon="barcode-outline" onPress={onScan} />
+        {canScanPatient ? <Button label="Quét mã bệnh nhân" accessibilityLabel={scanLabel} icon="barcode-outline" onPress={onScan} />
+          : <Text style={{ color: C.text, fontWeight: '600' }}>Đang lọc theo bệnh nhân</Text>}
       </View>
       <Pressable testID="nut-loc" accessibilityRole="button" accessibilityLabel={filterLabel}
         accessibilityState={{ selected: filtered }} onPress={onFilter}

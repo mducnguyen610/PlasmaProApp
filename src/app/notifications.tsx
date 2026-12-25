@@ -1,3 +1,4 @@
+import { patientTitle } from '@/lib/patientIdentity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -32,14 +33,14 @@ function DoctorNotifications() {
   const t = doctorTasks(data, me.id);
   const who = (pid: string, wid?: string) => {
     const w = wid ? wound(wid) : undefined;
-    return [patient(pid)?.code, w && w.patientId === pid && woundShortName(w)].filter(Boolean).join(' · ');
+    return [patientTitle(patient(pid)), w && w.patientId === pid && woundShortName(w)].filter(Boolean).join(' · ');
   };
   const timestamp = (at: string) => <Text style={{ flexShrink: 1, color: C.textSoft, fontSize: T.caption }}>
     {fmtDateTime(at).replace(' ', ' · ')}
   </Text>;
   const faults = t.faults.map(d => (
     <LinkRow key={`fault-${d.id}`} testID={`tb-loi-may-${d.id}`} icon="warning-outline" tone="red"
-      title={`${d.code} báo lỗi`} sub={[d.patientId && patient(d.patientId)?.code, d.fault!.message].filter(Boolean).join(' · ')}
+      title={`${d.code} báo lỗi`} sub={[d.patientId && patientTitle(patient(d.patientId)), d.fault!.message].filter(Boolean).join(' · ')}
       below={timestamp(d.fault!.at)} onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} />
   ));
   const reports = t.reports.map(r => {
@@ -51,7 +52,7 @@ function DoctorNotifications() {
       r.painLevel !== undefined && r.painLevel >= REPORT_HIGH_PAIN ? 'báo đau nhiều' : 'báo triệu chứng';
     return <LinkRow key={`report-${r.id}`} testID={`tb-bao-cao-${r.id}`}
       icon={isDevice ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone="amber"
-      title={`${patient(r.patientId)?.code ?? 'Bệnh nhân'} ${event}`}
+      title={`${patientTitle(patient(r.patientId))} ${event}`}
       sub={[pain, w && woundShortName(w), dev?.code].filter(Boolean).join(' · ')}
       below={timestamp(r.date)} onPress={() => router.push({ pathname: '/reports/[id]', params: { id: r.id } })} />;
   });
