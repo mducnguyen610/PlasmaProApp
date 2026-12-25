@@ -1,4 +1,4 @@
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { Onset } from '@/components/Onset';
 import { readOnset, onsetText } from '@/lib/woundSites';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,7 +18,7 @@ import { C } from '@/theme';
 /** 01/12/2026 (mục 10): ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; phiếu cũ vẫn ghi nguyên nhân tại thời điểm đánh giá. */
 export default function WoundCauseEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { me, setWoundCause } = useStore();
+  const { data, me, setWoundCause } = useStore();
   const { wound, patient, account } = useLookups();
   const w = wound(id);
   const p = patient(w?.patientId);
@@ -43,7 +43,7 @@ export default function WoundCauseEdit() {
     finally { setBusy(false); }
   };
   return (
-    <Screen header={<Header back identity={{ patient: p, location: woundShortName(w) }} title="Nguyên nhân vết thương" />}
+    <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân vết thương" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>

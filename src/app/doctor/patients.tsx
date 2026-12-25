@@ -9,7 +9,7 @@ import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
-import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { doctorInProgress } from '@/lib/inProgress';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
@@ -24,9 +24,11 @@ import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
 
+const initialFilters: FilterValues = { care: 'all', plan: 'all', sort: 'default' };
+
 export default function PatientList() {
   const { data, me } = useStore();
-  const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'default' });
+  const [f, setF] = useState<FilterValues>(initialFilters);
   const care = f.care as CareStatus | 'all';
   const planF = f.plan as PlanFilter;
   const [page, setPage] = useState(1);
@@ -99,8 +101,7 @@ export default function PatientList() {
 
   const countActive = activeFilterCount(defs, f);
   const firstRecord = features.doctorExport && all.length === 0;
-  const emptyText = countActive || quick !== 'all' ? 'Không có hồ sơ phù hợp với bộ lọc.'
-    : archivedList.length ? 'Tất cả hồ sơ đã được lưu trữ. Mở menu để xem hồ sơ đã lưu trữ.'
+  const emptyText = archivedList.length ? 'Tất cả hồ sơ đã được lưu trữ. Mở menu để xem hồ sơ đã lưu trữ.'
     : 'Chưa có hồ sơ bệnh nhân.';
   const patientCard = (p: Patient) => (
     <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id}
@@ -142,7 +143,13 @@ export default function PatientList() {
           onChange={v => {setQuick(v);setPage(1);}} />
         <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
         <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
-        {list.length === 0 && <Empty icon="people-outline" text={emptyText} />}
+        {list.length === 0 && (quick !== 'all' || care !== 'all' || planF !== 'all'
+          ? <NoFilterResults text="Không có hồ sơ phù hợp với bộ lọc." onClear={() => {
+              setQuick('all');
+              setF(initialFilters);
+              changePage(1);
+            }} />
+          : <Empty icon="people-outline" text={emptyText} />)}
       </>}
       {list.length > 0 && (care !== 'all' || planF !== 'all') &&
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}

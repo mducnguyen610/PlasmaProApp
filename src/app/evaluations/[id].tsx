@@ -1,3 +1,4 @@
+import { areaMethodText, withAreaStatus } from '@/lib/areaLabel';
 import { features } from '@/lib/variant';
 import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { VisitAreaChart } from '@/components/WoundVisits';
@@ -16,7 +17,7 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary, revisionsOf } from '@/lib/criteriaAssessment';
 import { customSummary } from '@/lib/deptTemplate';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
@@ -104,7 +105,7 @@ export default function EvaluationDetail() {
       </Card> : null}
   </>;
   const when = evaluationWhen(data, e, today);
-  const identity = {patient:p,location:woundShortName(w)};
+  const identity = {patient:p,location:doctorWoundName(w, data)};
   // Mốc cuối là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ.
   const follow = <View style={{gap:8}}>
     {features.plan && <Button label="Xem phác đồ" variant="secondary" onPress={()=>router.push({pathname:'/wounds/[id]',params:{id:w.id,the:'phac-do'}})} />}
@@ -127,9 +128,9 @@ export default function EvaluationDetail() {
         <Card>
           <SectionTitle>{'Đến lần ghi nhận ' + visitMoment(current,today)}</SectionTitle>
           <InfoRow label="Lần này" value={current.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(current.areaCm2)}/>
-          {!!current.areaMethod && <Muted>{current.areaMethod}</Muted>}
+          {!!current.areaMethod && <Muted>{areaMethodText(current.areaMethod)}</Muted>}
           {previous && <InfoRow label={visitMoment(previous,today)} value={previous.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(previous.areaCm2)}/>}
-          {!!previous?.areaMethod && <Muted>{previous.areaMethod}</Muted>}
+          {!!previous?.areaMethod && <Muted>{areaMethodText(previous.areaMethod)}</Muted>}
           <InfoRow label="So với lần trước" value={compareText(stats.previous)}/>
           {history.length>2 && <InfoRow label="So với lần đầu" value={compareText(stats.first)}/>}
           {pair && <Button variant="secondary" label="So sánh hai bộ ảnh" onPress={()=>router.push({pathname:'/compare/[woundId]',params:{woundId:w.id,kieu:'lan-kham',...pair}})}/>}
@@ -195,7 +196,7 @@ export default function EvaluationDetail() {
           return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
             <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{evaluationWhen(data, x, today)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
-              {x.criteria ? `${criteriaSummary(x.criteria, catalogAt(data, x.criteria.catalogVersion)?.label)} · ${x.areaCm2 != null ? formatAreaDisplay(x.areaCm2) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
+              {x.criteria ? `${criteriaSummary(x.criteria, catalogAt(data, x.criteria.catalogVersion)?.label)} · ${x.areaCm2 != null ? withAreaStatus(formatAreaDisplay(x.areaCm2), x.criteria.areaMethod) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>
           </View>;
         })}

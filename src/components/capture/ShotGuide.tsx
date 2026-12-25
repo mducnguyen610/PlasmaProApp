@@ -27,8 +27,8 @@ export function Placement({ split, index, small=false }: { split: boolean; index
   </Svg>;
 }
 
-export function Grip({ tilt, split=false, compact=false }: { tilt: boolean; split?:boolean; compact?:boolean }) {
-  return <Svg width="100%" height={compact?82:128} viewBox="0 0 300 128">
+export function Grip({ tilt, split=false, compact=false, height }: { tilt: boolean; split?:boolean; compact?:boolean; height?:number }) {
+  return <Svg testID="hinh-cam-may" width="100%" height={height ?? (compact?82:128)} viewBox="0 0 300 128">
     <Rect width={300} height={128} rx={12} fill={ink.surface}/>
     <Rect x={52} y={10} width={62} height={108} rx={10} fill={ink.bg} stroke={ink.textSoft} strokeWidth={2}/>
     <Rect x={57} y={17} width={52} height={90} rx={6} fill={ink.amberSoft}/>
@@ -71,9 +71,9 @@ export function Motion({ split, index, compact=false }: { split: boolean; index:
 }
 
 // Nhìn từ trên xuống. Điện thoại ở phía cần dịch, tia ngắm luôn hướng về tâm.
-export function AngleCue({ index }: { index: number }) {
+export function AngleCue({ index, height=90 }: { index: number; height?: number }) {
   const [x,y] = [[36,24],[10,24],[62,24],[36,10],[36,38]][index] ?? [36,24];
-  return <Svg width="100%" height={90} viewBox="0 0 72 48">
+  return <Svg testID="hinh-goc-may" width="100%" height={height} viewBox={x===36?"0 0 72 48":"2 10 68 28"}>
     <Ellipse cx={36} cy={24} rx={11} ry={7} fill={ink.red}/>
     <Path d={`M${x} ${y} L36 24`} stroke={ink.guide} strokeWidth={3}/>
     <Rect x={x-6} y={y-9} width={12} height={18} rx={3} stroke={ink.text} fill={ink.surfaceHi}/>
@@ -82,11 +82,12 @@ export function AngleCue({ index }: { index: number }) {
 }
 
 // Sơ đồ hướng đi, không suy ra độ phủ thực tế từ số ảnh đã chụp.
-export function ScanCue({ edge, index, captured }: { edge:number; index:number; captured:number }) {
+export function ScanCue({ edge, index, captured, arrow='forward', height=88 }: { edge:number; index:number; captured:number; arrow?:'forward'|'back'|null; height?:number }) {
   const vertical = edge%2===1;
-  return <Svg testID="so-do-quet" width="100%" height={88} viewBox={vertical?'0 0 66 142':'0 0 142 66'}>
+  return <Svg testID="so-do-quet" width="100%" height={height} viewBox={vertical?'0 0 66 142':'0 0 142 66'}>
     <G transform={'translate('+(vertical?'33 71':'71 33')+') rotate('+edge*90+') translate(-71 -33)'}>
-      <Path d="M11 12 H131 L123 5 M131 12 L123 19" stroke={ink.marker} strokeWidth={3} fill="none"/>
+      {arrow && <Path testID={'mui-ten-quet-'+(arrow==='back'?'nguoc':'xuoi')} stroke={arrow==='back'?ink.amber:ink.marker} strokeWidth={3} fill="none"
+        d={arrow==='back'?'M131 12 H11 L19 5 M11 12 L19 19':'M11 12 H131 L123 5 M131 12 L123 19'}/>}
       <Ellipse cx={71} cy={41} rx={65} ry={15} fill={ink.red} opacity={0.7}/>
       {[0,1,2,3,4].map(i=>{
         const current = i===index, done = i<captured && !current;

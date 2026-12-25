@@ -8,6 +8,7 @@ import { Pressable, View } from 'react-native';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
+import { withAreaStatus } from '@/lib/areaLabel';
 import { visitMoment } from '@/lib/activityGroups';
 import { Button, Card, Disclosure, Chip, Divider, Header, Muted, Notice, Screen, TextLink, WoundPhoto } from '@/components/ui';
 import { isHistoricalSource } from '@/lib/captureSet';
@@ -18,8 +19,9 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
-import { visitPhoto, confirmedArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
+import { visitPhoto, confirmedArea, methodOfArea, patientVisits, visitTime, woundVisits, type PatientVisit, type Visit } from '@/lib/visits';
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, space, T } from '@/theme';
 
 export default function VisitScreen() {
@@ -47,12 +49,12 @@ export default function VisitScreen() {
   if (only) {
     return (
       <Screen header={<Header help="visitDetail" back title={me?.role === 'doctor' ? 'Chi tiết ghi nhận' : woundShortName(only)}
-        identity={{ patient: p, wound: only.code, location: me?.role === 'doctor' ? woundShortName(only) + ' · ' + dateTime : dateTime }} />}
+        identity={{ patient: p, wound: only.code, location: me?.role === 'doctor' ? doctorWoundName(only, data) + ' · ' + dateTime : dateTime }} />}
         footer={group && me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && only.status !== 'closed'
           ? <Button label="Chụp bộ ảnh mới" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: only.id } })} /> : null}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
-          : <Card><Muted>{`${me?.role === 'doctor' ? woundShortName(only) : only.code} không có ảnh hoặc phiếu trong bộ này.`}</Muted></Card>}
+          : <Card><Muted>{`${me?.role === 'doctor' ? doctorWoundName(only, data) : only.code} không có ảnh hoặc phiếu trong bộ này.`}</Muted></Card>}
         {visit.wounds.length > 1 ? (
           <Pressable testID="xem-ca-luot" accessibilityRole="link" onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id } })}
             style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
@@ -101,9 +103,9 @@ function OldPhotos({ group }: { group: Visit }) {
 
 function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations }: { patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[] }) {
   const openImage = (im: WoundImage) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: im.id } });
-  const { me } = useStore();
+  const { data, me } = useStore();
   const doctor = me?.role === 'doctor';
-  const name = woundShortName(w);
+  const name = doctor ? doctorWoundName(w, data) : woundShortName(w);
   const single = images.length === 1;
   const [gridWidth, setGridWidth] = useState(0);
   return (
@@ -140,7 +142,7 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
 /** Lối vào phiếu của vết trong lượt: phiếu đã hoàn tất (xem), phiếu nháp của chính bác sĩ phụ trách (tiếp tục). */
 function FormLinks({ patient: p, wound: w, visit, evaluations, imageId }: { patient: Patient; wound: Wound; visit: PatientVisit; evaluations: Evaluation[]; imageId?: string }) {
   const { data, me } = useStore();
-  const woundName = me?.role === 'doctor' ? woundShortName(w) : w.code;
+  const woundName = me?.role === 'doctor' ? doctorWoundName(w, data) : w.code;
   const isOwner = me?.role === 'doctor' && p.doctorId === me.id;
   const canEdit = isOwner && !p.archivedAt && w.status !== 'closed';
   const draftHere = canEdit ? draftsOf(data, w.id, me?.id).find(d =>
@@ -195,9 +197,9 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const [sel, setSel] = useState<string | undefined>(first);
   const cur = images.find((i) => i.id === sel) ?? images[0];
   const curArea = cur ? confirmedArea(cur) : null;
-  const areaText = curArea !== null ? formatAreaDisplay(curArea)
+  const areaText = curArea !== null ? withAreaStatus(formatAreaDisplay(curArea), me?.role === 'doctor' && cur ? methodOfArea(cur) : undefined)
     : cur?.frameFit === 'beyond' ? 'Ảnh chỉ hiển thị một phần vết thương, không thể đo toàn bộ diện tích'
-    : g.areaCm2 !== null ? `Chưa đo trên ảnh này (số đo của bộ ảnh: ${formatAreaDisplay(g.areaCm2)})` : 'Chưa đo';
+    : g.areaCm2 !== null ? `Chưa đo trên ảnh này (số đo của bộ ảnh: ${withAreaStatus(formatAreaDisplay(g.areaCm2), me?.role === 'doctor' ? g.areaMethod : undefined)})` : 'Chưa đo';
   const evOfCur = cur ? evaluations.find((e) => e.imageId === cur.id) : undefined;
   const shownEvals = evOfCur ? [evOfCur, ...evaluations.filter((e) => e.id !== evOfCur.id)] : evaluations;
   const visitsWithImages = woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).filter((v) => v.imageIds.length > 0).length;
@@ -205,7 +207,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
     <>
       <Card testID={`nhom-vet-${w.code}`} style={{ gap: 10 }}>
         {cur ? <>
-          <PhotoGallery context="visit" selected={cur} images={images} select={setSel} title={(me?.role === 'doctor' ? patientTitle(p) : p.code) + ' · ' + (me?.role === 'doctor' ? woundShortName(w) : w.code)} />
+          <PhotoGallery context="visit" selected={cur} images={images} select={setSel} title={(me?.role === 'doctor' ? patientTitle(p) : p.code) + ' · ' + (me?.role === 'doctor' ? doctorWoundName(w, data) : w.code)} />
           <OldPhotos group={g} />
           <Divider />
           <View testID="dien-tich-anh" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>

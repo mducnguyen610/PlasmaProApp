@@ -12,6 +12,7 @@ import { Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, Vi
 import Svg, { Circle, Line, Rect, G, Text as SvgText } from 'react-native-svg';
 
 import { useActivityDay } from '@/components/ActivityHeading';
+import { areaMethodText, withAreaStatus } from '@/lib/areaLabel';
 import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 import { Text, useScaledSize } from '@/components/Text';
 import { Sheet } from '@/components/Sheet';
@@ -82,7 +83,7 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
     style={{minHeight:size.touch,flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:space.xs,paddingHorizontal:space.s,
       backgroundColor:v.key===selectedKey?C.primarySoft:C.card,borderRadius:radius.s}}>
     <Text style={{flexGrow:1,color:C.textBody,fontSize:T.small}}>{stamp}</Text>
-    <Text style={[numeric,{fontWeight:'700',color:C.text}]}>{v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2)}</Text>
+    <Text style={[numeric,{flexShrink:1,fontWeight:'700',color:C.text}]}>{v.areaCm2==null?'Chưa đo':withAreaStatus(formatAreaDisplay(v.areaCm2),v.areaMethod)}</Text>
     <Ionicons name="chevron-forward" size={16} color={C.textSoft}/>
   </Pressable>;
   const rowDetail = ({v,i}: typeof points[number]) =>
@@ -139,7 +140,7 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
               style={{position:'absolute',left:x-cell/2,width:cell,height,top:0}}/>;
             return <Pressable key={v.key} testID={`${v.areaCm2!=null?'diem-dien-tich':'moc-chua-do'}-${v.code??v.key}`}
               accessibilityRole="button" accessibilityState={{selected:v.key===selectedKey}}
-              accessibilityLabel={visitLabel(v,today)+', '+(v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2))+', '+(v.areaMethod??'')+'. Mở nguồn ghi nhận'}
+              accessibilityLabel={visitLabel(v,today)+', '+(v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2))+', '+(areaMethodText(v.areaMethod)??'')+'. Mở nguồn ghi nhận'}
               style={{position:'absolute',left:x-cell/2,width:cell,height,top:0}} onPress={()=>openVisitSource(v,patientId)}/>;
           })}
         </View>}
@@ -199,7 +200,7 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
             <Text style={[{color:C.textBody,fontSize:T.small}, numeric]}>
               {v.imageIds.length} ảnh · {v.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(v.areaCm2)}
             </Text>
-            {!!v.areaMethod && <Muted>{v.areaMethod}</Muted>}
+            {!!v.areaMethod && <Muted>{areaMethodText(v.areaMethod)}</Muted>}
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>

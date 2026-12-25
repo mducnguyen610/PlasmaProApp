@@ -4,6 +4,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
+import { areaMethodText } from '@/lib/areaLabel';
 import { assessmentPages, catalogAt, catalogName, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
 import type { AppData, WoundImage } from '@/lib/types';
@@ -95,7 +96,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
             borderColor: C.divider, borderLeftWidth: j && !vertical ? 1 : 0, paddingLeft: j && !vertical ? 12 : 0 }}>
             <Muted>{label}</Muted>
             <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
-            {!i && !j && areaMethod && find('size-area') ? <Muted>{areaMethod}</Muted> : null}
+            {!i && !j && areaMethod && find('size-area') ? <Muted>{areaMethodText(areaMethod)}</Muted> : null}
           </View>)}
           {photo ? <ReportPhoto image={photo} compact /> : null}
         </View>;

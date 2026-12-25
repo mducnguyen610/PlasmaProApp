@@ -1,0 +1,46 @@
+# Chỉ dùng trên máy phát triển. Cổng chỉ mở cho chính máy này.
+name: plasmapro
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: plasma
+      POSTGRES_PASSWORD: plasma_dev
+      POSTGRES_DB: plasma
+    ports: ['127.0.0.1:${DB_PORT:-5432}:5432']
+    # Từ bản 18, ảnh Docker lưu dữ liệu trong thư mục con theo phiên bản của /var/lib/postgresql.
+    volumes: ['db:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'plasma', '-d', 'plasma']
+      interval: 2s
+      retries: 30
+
+  # Tạo bảng, nạp dữ liệu mô phỏng rồi thoát.
+  setup:
+    image: node:24-alpine
+    working_dir: /server
+    volumes: ['.:/server', 'deps:/server/node_modules']
+    environment:
+      DATABASE_URL: postgres://plasma:plasma_dev@db:5432/plasma
+    command: sh -c "npm ci --no-audit --no-fund && npm run db:migrate && npm run db:seed"
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Server API. Chờ setup chạy xong rồi biên dịch và khởi động.
+  api:
+    image: node:24-alpine
+    working_dir: /server
+    volumes: ['.:/server', 'deps:/server/node_modules', 'photos:/data/photos']
+    environment:
+      DATABASE_URL: postgres://plasma:plasma_dev@db:5432/plasma
+      STORAGE_DIR: /data/photos
+      HOST: 0.0.0.0
+    ports: ['127.0.0.1:${API_PORT:-3000}:3000']
+    command: sh -c "npm run build && npm start"
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+volumes:
+  db:
+  deps:
+  photos:

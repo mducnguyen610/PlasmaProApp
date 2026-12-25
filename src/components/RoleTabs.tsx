@@ -9,8 +9,8 @@ import { TabBarHeight, TAB_BAR_HEIGHT, useLayoutTier } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { AppMark } from '@/components/AppMark';
-import { APP_NAME } from '@/lib/variant';
-import { C, FONT_SCALE, radius, radiusExtra, size, T } from '@/theme';
+import { APP_NAME, features } from '@/lib/variant';
+import { C, FONT_SCALE, radius, radiusExtra, size, space, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 /** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh. short: nhãn ngắn trên thanh đáy, tên đọc màn hình vẫn là title. */
@@ -32,7 +32,8 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
   const all = state.routes.map((r, i) => ({ route: r, index: i, def: tabs.find((t) => t.name === r.name)! })).filter((x) => x.def);
   const items = all.filter((x) => !x.def.hidden);
   const selected = items.findIndex(x => x.index === state.index);
-  // Khi phóng to trên web, cho phép cuộn ngang và giữ tab đang chọn trong tầm nhìn.
+  // Trên web, chia chiều rộng khả dụng trước khi đo chữ để nhãn dài không đẩy tab cuối ra ngoài.
+  // Chỉ cuộn khi không đủ chỗ cho vùng chạm tối thiểu của tất cả các tab.
   const minTabWidth = 60;
   useEffect(() => {
     if (stripWidth && selected >= 0) {
@@ -56,7 +57,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: !twoLines && label === 'Bệnh nhân' ? 1.12 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
+        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, paddingHorizontal: space.xxs, flex: !twoLines && label === 'Bệnh nhân' ? 1.12 : 1, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
         <View>
           {on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>
@@ -81,7 +82,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
       onLayout={e => onHeight(Math.max(TAB_BAR_HEIGHT, Math.ceil(e.nativeEvent.layout.height - insets.bottom)))}
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
       <View style={{ width: '100%', maxWidth: 1080 }}>
-        <View style={{ flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: 4,
+        <View style={{ flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: space.xs,
           minHeight: TAB_BAR_HEIGHT + insets.bottom, borderTopWidth: 1, borderTopColor: C.border }}>
           {Platform.OS === 'web'
             ? <ScrollView ref={strip} horizontal onLayout={e => setStripWidth(e.nativeEvent.layout.width)}

@@ -1,0 +1,151 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { assertCanRead, lockOwnedPatient, nextCode, notFound, woundOf } from '../access.js';
+import type { User } from '../auth/user.js';
+import { audit, Db, type Queryable } from '../db.js';
+import type { CaptureSetMeta, ImageMeta } from './dto.js';
+import { imageType, removeFiles, saveFile } from './storage.js';
+
+const COLUMNS = `i.id, i.wound_id AS "woundId", i.visit_id AS "visitId", i.capture_set_id AS "captureSetId", i.set_seq AS "setSeq",
+  i.source, i.mime, i.width, i.height, i.byte_size AS "byteSize", encode(i.sha256, 'hex') AS sha256, i.captured_at AS "capturedAt",
+  i.shared_at AS "sharedAt", i.version, s.representative_image_id = i.id AS representative`;
+const FROM = 'FROM wound_image i LEFT JOIN capture_set s ON s.id = i.capture_set_id';
+
+@Injectable()
+export class ImagesService {
+  constructor(private readonly db: Db) {}
+
+  async list(user: User, woundId: string) {
+    const [wound] = await this.db.query('SELECT patient_id FROM wound WHERE id = $1', [woundId]);
+    if (!wound) throw notFound();
+    assertCanRead(user, wound.patient_id);
+    // Bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt (patientCanSeeImage trong src/lib/patientView.ts).
+    const visible = user.role === 'patient' ? 'AND i.shared_at IS NOT NULL AND i.excluded_at IS NULL' : '';
+    return this.db.query(`SELECT ${COLUMNS} ${FROM} WHERE i.wound_id = $1 ${visible} ORDER BY i.captured_at, i.set_seq`, [woundId]);
+  }
+
+  async file(user: User, id: string) {
+    const [image] = await this.db.query('SELECT patient_id, storage_key, mime, shared_at, excluded_at FROM wound_image WHERE id = $1', [id]);
+    if (!image) throw notFound();
+    assertCanRead(user, image.patient_id);
+    if (user.role === 'patient' && (!image.shared_at || image.excluded_at)) throw notFound();
+    return image as { storage_key: string; mime: string };
+  }
+
+  /**
+   * Lưu cả bộ 5 ảnh trong một giao dịch. Ứng dụng sinh id của bộ; gửi lại cùng id trả về bộ đã lưu.
+   * Lỗi giữa chừng thì xóa các tệp vừa ghi.
+   */
+  async createCaptureSet(user: User, woundId: string, meta: CaptureSetMeta, files: Express.Multer.File[]) {
+    if (files.length !== meta.images.length) throw new BadRequestException(`Cần đúng ${meta.images.length} tệp ảnh.`);
+    const prepared = files.map((f, i) => this.prepare(f, meta.images[i]));
+    const written: string[] = [];
+    try {
+      return await this.db.transaction(async (tx) => {
+        const wound = await woundOf(tx, woundId);
+        await lockOwnedPatient(tx, user, wound.patient_id);
+        const { rows: [existing] } = await tx.query('SELECT wound_id FROM capture_set WHERE id = $1', [meta.id]);
+        if (existing) {
+          if (existing.wound_id !== woundId) throw new ConflictException('Mã bộ ảnh đã được dùng.');
+          return this.setResult(tx, meta.id);
+        }
+        if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
+        if (meta.visitId) await this.ensureVisit(tx, user, wound.patient_id, meta.visitId, meta.capturedAt);
+        const representative = prepared[meta.representative - 1].id;
+        await tx.query(
+          `INSERT INTO capture_set (id, patient_id, wound_id, visit_id, doctor_id, representative_image_id, cover_image_id, captured_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $6, $7)`,
+          [meta.id, wound.patient_id, woundId, meta.visitId, user.id, representative, meta.capturedAt],
+        );
+        for (const [i, image] of prepared.entries()) {
+          await this.insertImage(tx, written, image, {
+            patientId: wound.patient_id, woundId, visitId: meta.visitId, setId: meta.id, seq: i + 1, source: 'doctor', userId: user.id,
+            capturedAt: image.meta.capturedAt ?? meta.capturedAt,
+          });
+        }
+        await audit(tx, { actorId: user.id, action: 'capture_set_create', patientId: wound.patient_id, targetType: 'capture_set', targetId: meta.id });
+        return this.setResult(tx, meta.id);
+      });
+    } catch (e) {
+      await removeFiles(written);
+      throw e;
+    }
+  }
+
+  /** Ảnh bệnh nhân tự chụp tại nhà. */
+  async createPatientPhoto(user: User, woundId: string, meta: ImageMeta, file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Thiếu tệp ảnh.');
+    const image = this.prepare(file, meta);
+    const written: string[] = [];
+    try {
+      return await this.db.transaction(async (tx) => {
+        const wound = await woundOf(tx, woundId);
+        if (wound.patient_id !== user.patientId) throw notFound();
+        const { rows: [patient] } = await tx.query('SELECT archived_at FROM patient WHERE id = $1 FOR UPDATE', [wound.patient_id]);
+        const read = async () => (await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.id = $1`, [image.id])).rows[0];
+        const { rows: [existing] } = await tx.query('SELECT wound_id, source FROM wound_image WHERE id = $1', [image.id]);
+        if (existing) {
+          if (existing.wound_id !== woundId || existing.source !== 'patient') throw new ConflictException('Mã ảnh đã được dùng.');
+          return read();
+        }
+        if (patient.archived_at || wound.status === 'closed') throw new ConflictException('Hồ sơ hoặc vết thương đã ngừng theo dõi.');
+        await this.insertImage(tx, written, image, { patientId: wound.patient_id, woundId, source: 'patient', userId: user.id, capturedAt: meta.capturedAt });
+        await audit(tx, { actorId: user.id, action: 'patient_photo_create', patientId: wound.patient_id, targetType: 'wound_image', targetId: image.id });
+        return read();
+      });
+    } catch (e) {
+      await removeFiles(written);
+      throw e;
+    }
+  }
+
+  async share(user: User, id: string, shared: boolean) {
+    return this.db.transaction(async (tx) => {
+      const { rows: [image] } = await tx.query('SELECT patient_id, excluded_at FROM wound_image WHERE id = $1', [id]);
+      if (!image) throw notFound();
+      await lockOwnedPatient(tx, user, image.patient_id);
+      if (shared && image.excluded_at) throw new ConflictException('Ảnh đã bị loại, không duyệt cho bệnh nhân xem.');
+      await tx.query('UPDATE wound_image SET shared_at = CASE WHEN $2::boolean THEN coalesce(shared_at, now()) END, shared_by = CASE WHEN $2::boolean THEN coalesce(shared_by, $3::uuid) END WHERE id = $1', [id, shared, user.id]);
+      await audit(tx, { actorId: user.id, action: shared ? 'image_share' : 'image_unshare', patientId: image.patient_id, targetType: 'wound_image', targetId: id });
+      return (await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.id = $1`, [id])).rows[0];
+    });
+  }
+
+  private prepare(file: Express.Multer.File, meta: ImageMeta) {
+    const type = imageType(file.buffer);
+    if (!type) throw new BadRequestException('Chỉ nhận ảnh JPEG, PNG, WebP hoặc HEIC.');
+    return { id: meta.id ?? randomUUID(), meta, data: file.buffer, ...type };
+  }
+
+  private async ensureVisit(tx: Queryable, user: User, patientId: string, visitId: string, startedAt: string) {
+    const { rows: [visit] } = await tx.query('SELECT patient_id FROM visit WHERE id = $1', [visitId]);
+    if (visit) {
+      if (visit.patient_id !== patientId) throw new ConflictException('Lượt khám thuộc hồ sơ khác.');
+      return;
+    }
+    await tx.query('INSERT INTO visit (id, patient_id, code, started_at, started_by) VALUES ($1, $2, $3, $4, $5)',
+      [visitId, patientId, await nextCode(tx, 'visit', 'LK', patientId), startedAt, user.id]);
+  }
+
+  private async insertImage(tx: Queryable, written: string[], image: ReturnType<ImagesService['prepare']>,
+    to: { patientId: string; woundId: string; visitId?: string; setId?: string; seq?: number; source: 'doctor' | 'patient'; userId: string; capturedAt?: string }) {
+    const key = `${to.patientId}/${image.id}.${image.ext}`;
+    await tx.query(
+      `INSERT INTO wound_image (id, patient_id, wound_id, visit_id, capture_set_id, set_seq, source, storage_key, sha256, byte_size, mime, width, height, captured_at, uploaded_by, capture)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+      [image.id, to.patientId, to.woundId, to.visitId, to.setId, to.seq, to.source, key, createHash('sha256').update(image.data).digest(), image.data.length,
+        image.mime, image.meta.width, image.meta.height, to.capturedAt, to.userId, image.meta.capture && JSON.stringify(image.meta.capture)],
+    );
+    // Ghi tệp sau khi dòng được chấp nhận: id trùng thì không đụng tới tệp đã có.
+    await saveFile(key, image.data);
+    written.push(key);
+  }
+
+  private async setResult(tx: Queryable, setId: string) {
+    const { rows: [set] } = await tx.query(
+      `SELECT id, wound_id AS "woundId", visit_id AS "visitId", representative_image_id AS "representativeImageId", captured_at AS "capturedAt", status, version
+       FROM capture_set WHERE id = $1`, [setId]);
+    const { rows: images } = await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.capture_set_id = $1 ORDER BY i.set_seq`, [setId]);
+    return { ...set, images };
+  }
+}

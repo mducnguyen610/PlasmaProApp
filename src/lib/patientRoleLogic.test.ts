@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { reportsVisibleTo } from './access.ts';
 import { courseProgress, localDay, sessionsForWound } from './course.ts';
 import { patientHomeCourses } from './patientHome.ts';
-import { dedupeSessions, deviceHolderAt, reconciledThrough, resolveSessionLink, sessionOwner, sessionResultLabel, sessionsOfPatient, syncText, unlinkedSessions } from './patientSessions.ts';
+import { dedupeSessions, deviceHolderAt, reconciledThrough, recordSession, resolveSessionLink, sessionOwner, sessionResultLabel, sessionsOfPatient, syncText, unlinkedSessions } from './patientSessions.ts';
 import { NO_DOCTOR_EVALUATION, patientCanSeeImage, patientImagesOf, publishedEvaluations } from './patientView.ts';
 import { canLoadPlan, inEffectVersion, loadBlocker, needsPatientAck } from './planVersion.ts';
 import { reportTarget, startBlocker } from './patientFlow.ts';
@@ -328,4 +328,29 @@ const base30 = (x: object = {}) => ({ plans: [A1, B1, QA1], wounds: woundsPQ, pa
   assert.equal(retakeBlocker(null), null, 'T23: hủy yêu cầu luôn được');
 }
 
-console.log('patientRoleLogic.test: đạt (T01 đến T23)');
+// T24. Mất cáp hoặc rời màn rồi theo dõi lại cùng phiên: còn một bản ghi, giữ mã phiên và liên kết phác đồ cũ.
+{
+  const other = S({ sessionId: 'truoc', start: at(TODAY, '08:00') });
+  const lost = S({ sessionId: 'D1-1', status: 'unknown', durationMin: 1, patientId: 'P', woundId: 'B', planId: 'B1', planVersion: 1, protocolId: 'prB', linkId: 'l1' });
+  const base = [other, lost];
+  const done = S({ sessionId: 'D1-1', durationMin: 3, endedAt: at(TODAY, '09:03'), endState: 'done', patientId: 'P', linkIssue: 'wound_mismatch' });
+  const merged = recordSession(base, done);
+  assert.equal(merged.length, 2, 'T24: không thêm bản ghi thứ hai');
+  assert.equal(merged[0], other, 'T24: phiên khác giữ nguyên');
+  assert.deepEqual([merged[1].sessionId, merged[1].status, merged[1].durationMin, merged[1].endState], ['D1-1', 'completed', 3, 'done']);
+  assert.deepEqual([merged[1].woundId, merged[1].planId, merged[1].linkId, merged[1].linkIssue], ['B', 'B1', 'l1', undefined], 'T24: giữ liên kết đã xác định');
+  assert.equal(recordSession(merged, done), merged, 'T24: gửi lại không đổi gì');
+  assert.equal(recordSession(merged, { ...lost, durationMin: 2 }), merged, 'T24: bản "chưa đủ dữ liệu" đến muộn không đè kết quả máy báo');
+  // Mất lần nữa trước khi xong: vẫn một bản, chưa đủ dữ liệu, thời lượng dài hơn.
+  const again = recordSession(base, { ...lost, durationMin: 2 });
+  assert.deepEqual([again.length, again[1].status, again[1].durationMin], [2, 'unknown', 2]);
+  assert.equal(recordSession(base, { ...lost }), base, 'T24: gửi lại bản không dài hơn thì bỏ');
+  // Dừng hoặc lỗi sau khi nối lại: theo trạng thái máy báo, không thành hoàn thành.
+  assert.equal(recordSession(base, { ...done, status: 'interrupted', endState: 'stopped' })[1].status, 'interrupted');
+  // Khác máy, khác bệnh nhân, hoặc phiên bắt đầu sau: giữ hai bản ghi.
+  for (const x of [{ deviceId: 'D2' }, { patientId: 'Q' }, { start: at(TODAY, '09:02') }]) {
+    assert.equal(recordSession(base, { ...done, sessionId: 'moi', ...x }).length, 3, 'T24: ' + JSON.stringify(x));
+  }
+}
+
+console.log('patientRoleLogic.test: đạt (T01 đến T24)');
