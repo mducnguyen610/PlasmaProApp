@@ -16,7 +16,7 @@ import { captureTopics, type Topic } from '@/lib/doctorHelp';
 import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
 import { searchBook, type HelpBook } from '@/lib/helpBook';
 import { useStore } from '@/lib/store';
-import { C, groupCard, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
+import { C, groupCard, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
 
 type Props = { topic?: HelpTopic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -130,7 +130,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const showDocument = doctor && ((context && (CAPTURE.includes(context) || ['photo', 'select', 'visit'].includes(context))) ||
     (screen === 'chapter' && chapter === captureIndex));
   const documentLink = () => link('Xem tài liệu', 'document-text-outline', () => push({ ...current, documentOpen: true }));
-  if (training && doctor && me) return <FontScaleContext.Provider value={FONT_SCALE}>
+  if (training && doctor && me) return <FontScaleContext.Provider value={APP_SCALE}>
     <CaptureLessons doctorId={me.id} mode={training} close={() => setTraining(undefined)} /></FontScaleContext.Provider>;
   return <FontScaleContext.Provider value={FONT_SCALE}><Modal transparent animationType="fade" visible onRequestClose={back}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', paddingHorizontal: sheet ? 20 : 0, backgroundColor: C.scrimSheet }}>
