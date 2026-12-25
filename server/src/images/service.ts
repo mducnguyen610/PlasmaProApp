@@ -1,15 +1,26 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { assertCanRead, lockOwnedPatient, nextCode, notFound, outOfScope, woundOf } from '../access.js';
+import { assertCanRead, assertNotArchived, lockOwnedPatient, nextCode, notFound, outOfScope, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
 import type { CaptureSetMeta, ImageMeta } from './dto.js';
+import { stripMetadata } from './metadata.js';
 import { imageType, removeFiles, saveFile } from './storage.js';
 
 const COLUMNS = `i.id, i.wound_id AS "woundId", i.visit_id AS "visitId", i.capture_set_id AS "captureSetId", i.set_seq AS "setSeq",
   i.source, i.mime, i.width, i.height, i.byte_size AS "byteSize", encode(i.sha256, 'hex') AS sha256, i.captured_at AS "capturedAt",
   i.shared_at AS "sharedAt", i.version, s.representative_image_id = i.id AS representative`;
 const FROM = 'FROM wound_image i LEFT JOIN capture_set s ON s.id = i.capture_set_id';
+
+/** Xóa các tệp vừa ghi trước khi giao dịch hủy, lúc yêu cầu cùng id còn đang chờ khóa. */
+async function removeOnError<T>(written: string[], work: () => Promise<T>) {
+  try {
+    return await work();
+  } catch (e) {
+    await removeFiles(written);
+    throw e;
+  }
+}
 
 @Injectable()
 export class ImagesService {
@@ -40,15 +51,15 @@ export class ImagesService {
     if (files.length !== meta.images.length) throw new BadRequestException(`Cần đúng ${meta.images.length} tệp ảnh.`);
     const prepared = files.map((f, i) => this.prepare(f, meta.images[i]));
     const written: string[] = [];
-    try {
-      return await this.db.transaction(async (tx) => {
+    return this.db.transaction((tx) => removeOnError(written, async () => {
         const wound = await woundOf(tx, woundId);
-        await lockOwnedPatient(tx, user, wound.patient_id);
+        const patient = await lockOwnedPatient(tx, user, wound.patient_id, { allowArchived: true });
         const { rows: [existing] } = await tx.query('SELECT wound_id FROM capture_set WHERE id = $1', [meta.id]);
         if (existing) {
           if (existing.wound_id !== woundId) throw new ConflictException('Mã bộ ảnh đã được dùng.');
           return this.setResult(tx, meta.id);
         }
+        assertNotArchived(patient);
         if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
         if (meta.visitId) await this.ensureVisit(tx, user, wound.patient_id, meta.visitId, meta.capturedAt);
         const representative = prepared[meta.representative - 1].id;
@@ -65,11 +76,7 @@ export class ImagesService {
         }
         await audit(tx, { actorId: user.id, action: 'capture_set_create', patientId: wound.patient_id, targetType: 'capture_set', targetId: meta.id });
         return this.setResult(tx, meta.id);
-      });
-    } catch (e) {
-      await removeFiles(written);
-      throw e;
-    }
+      }));
   }
 
   /** Ảnh bệnh nhân tự chụp tại nhà. */
@@ -77,8 +84,7 @@ export class ImagesService {
     if (!file) throw new BadRequestException('Thiếu tệp ảnh.');
     const image = this.prepare(file, meta);
     const written: string[] = [];
-    try {
-      return await this.db.transaction(async (tx) => {
+    return this.db.transaction((tx) => removeOnError(written, async () => {
         const wound = await woundOf(tx, woundId);
         if (wound.patient_id !== user.patientId) throw outOfScope();
         const { rows: [patient] } = await tx.query('SELECT archived_at FROM patient WHERE id = $1 FOR UPDATE', [wound.patient_id]);
@@ -92,11 +98,7 @@ export class ImagesService {
         await this.insertImage(tx, written, image, { patientId: wound.patient_id, woundId, source: 'patient', userId: user.id, capturedAt: meta.capturedAt });
         await audit(tx, { actorId: user.id, action: 'patient_photo_create', patientId: wound.patient_id, targetType: 'wound_image', targetId: image.id });
         return read();
-      });
-    } catch (e) {
-      await removeFiles(written);
-      throw e;
-    }
+      }));
   }
 
   async share(user: User, id: string, shared: boolean) {
@@ -113,8 +115,11 @@ export class ImagesService {
 
   private prepare(file: Express.Multer.File, meta: ImageMeta) {
     const type = imageType(file.buffer);
-    if (!type) throw new BadRequestException('Chỉ nhận ảnh JPEG, PNG, WebP hoặc HEIC.');
-    return { id: meta.id ?? randomUUID(), meta, data: file.buffer, ...type };
+    // HEIC chưa gỡ được siêu dữ liệu nên chưa nhận.
+    if (!type || type.mime === 'image/heic') throw new BadRequestException('Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
+    const data = stripMetadata(file.buffer, type.mime);
+    if (!data) throw new BadRequestException('Tệp ảnh bị hỏng.');
+    return { id: meta.id ?? randomUUID(), meta, data, ...type };
   }
 
   private async ensureVisit(tx: Queryable, user: User, patientId: string, visitId: string, startedAt: string) {
@@ -136,7 +141,7 @@ export class ImagesService {
       [image.id, to.patientId, to.woundId, to.visitId, to.setId, to.seq, to.source, key, createHash('sha256').update(image.data).digest(), image.data.length,
         image.mime, image.meta.width, image.meta.height, to.capturedAt, to.userId, image.meta.capture && JSON.stringify(image.meta.capture)],
     );
-    // Ghi tệp sau khi dòng được chấp nhận: id trùng thì không đụng tới tệp đã có.
+    // Ghi tệp sau khi dòng được chấp nhận: id trùng thì không tới đây, nên tệp cùng tên (nếu còn) không thuộc dòng nào.
     await saveFile(key, image.data);
     written.push(key);
   }
