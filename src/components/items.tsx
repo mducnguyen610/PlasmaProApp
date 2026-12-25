@@ -164,28 +164,38 @@ export function DoctorPatientCard({ patient, readOnly, activity }: { patient: Pa
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const last = activity ? null : lastVisitDate(wounds.map(w => w.id), data.images, data.evaluations, data.visits ?? []);
   const date = activity?.text || (activity?.full ? 'Hôm nay' : last ? fmtDate(last) : 'Chưa ghi nhận');
-  const mostRecent = !readOnly && wounds.map(w => ({w, at:woundUpdatedAt(w,data.images,data.plans,data.sessions)}))
-    .sort((a,b)=>b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code))[0];
+  const [mostRecent, second] = readOnly ? [] : wounds
+    .map(w => ({ w, at: woundUpdatedAt(w, data.images, data.plans, data.sessions) }))
+    .sort((a, b) => b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code));
+  const secondTitle = second ? woundShortName(second.w) : undefined;
+  const remaining = Math.max(0, wounds.length - 2);
   const attention = !readOnly && !patient.archivedAt && (data.reports.some(r => !r.handled && r.patientId === patient.id)
     ? 'Có báo cáo' : wounds.some(w => woundCareStatus(w,data.plans) === 'revisit') ? 'Cần tái khám' : '');
-  // Nhiều hồ sơ có thể được tạo cùng ngày. Ưu tiên vị trí vết vừa cập nhật.
+  // Hiện hai vị trí gần nhất để phân biệt các hồ sơ cùng ngày tạo. Giữ tổng số vết cho trình đọc màn hình.
   const title = mostRecent ? woundShortName(mostRecent.w) : patientTitle(patient);
   // 25/12/2026: ảnh vết mới nhất giúp phân biệt các hồ sơ trùng vị trí. Hồ sơ chỉ xem của bác sĩ khác không hiện ảnh.
   const photo = readOnly ? undefined : [mostRecent && mostRecent.w, ...wounds]
     .map(w => w ? coverImage(data.images, w.id, data.visits ?? []) : undefined).find(Boolean);
-  const detail = [mostRecent && patientTitle(patient), wounds.length + '\u00a0vết\u00a0thương'].filter(Boolean).join(' · ');
+  const count = wounds.length + '\u00a0vết\u00a0thương';
+  const detail = [mostRecent && patientTitle(patient), !second && count].filter(Boolean).join(' · ');
   return (
     <LookupRow testID={`the-bn-${patient.id}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
-      accessibilityLabel={[title, attention, detail, activity ? (activity.full ? 'Cập nhật ' + activity.full : null) : last ? 'Khám gần nhất ' + date : date,
+      accessibilityLabel={[title, attention, secondTitle, second && count, detail, activity ? (activity.full ? 'Cập nhật ' + activity.full : null) : last ? 'Khám gần nhất ' + date : date,
         readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+      <View style={{ flexDirection: 'row', alignItems: second ? 'flex-start' : 'center', gap: space.m }}>
         {readOnly ? null : photo ? <WoundPhoto image={photo} style={{ width: 56, height: 56, borderRadius: 12 }} />
           : <View testID="ho-so-chua-co-anh" style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={22} color={C.textSoft} /></View>}
         <View style={{ flex: 1, gap: space.xxs }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
-          <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', paddingRight: space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
+          <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', flexGrow: second ? 1 : 0, flexBasis: second ? '55%' : 'auto', paddingRight: second ? 0 : space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
           {!!date && <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>}
         </View>
+        {second && (
+          <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '500' }}>
+            {'+\u00a0' + secondTitle}
+            {remaining > 0 && <Text style={{ color: C.textSoft, fontSize: T.small }}>{' ·\u00a0' + remaining + '\u00a0vết\u00a0khác'}</Text>}
+          </Text>
+        )}
         <Text style={{ fontSize: T.small, color: C.textSoft, paddingRight: space.s }}>{attention ? <Text style={{color:C.amber,fontWeight:'700'}}>{attention} · </Text> : null}{detail}</Text>
         {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
         </View>
