@@ -1,16 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Header, Muted, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
+import { Button, Card, Header, Muted, Screen, Notice, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { coverImage } from '@/lib/woundImages';
 import { fmtDate } from '@/lib/format';
 import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
-import { woundShortName } from '@/lib/woundLocation';
+import { sameNameWounds, woundShortName } from '@/lib/woundLocation';
 import { C, doctorOption, T } from '@/theme';
 
 /**
@@ -30,6 +30,14 @@ export default function PickCaptureTarget() {
   if (!chosen) return <Redirect href="/patients/new?from=capture" />;
   const wounds = data.wounds.filter(w => w.patientId === chosen.id && w.status !== 'closed');
   const woundId = wounds.some(w => w.id === wid) ? wid : wounds.length === 1 ? wounds[0].id : '';
+  // 25/12/2026: vết trùng tên thì thêm ngày bắt đầu theo dõi và lối mở hồ sơ để đối chiếu.
+  const sameName = sameNameWounds(wounds);
+  const facts = wounds.map((w) => {
+    const last = coverImage(imagesOf(w.id), w.id, data.visits);
+    const seen = last ? `Ghi nhận gần nhất ${fmtDate(last.captureDate)}` : 'Chưa có ảnh';
+    const started = sameName.has(w.id) && w.startDate ? `Bắt đầu theo dõi ${fmtDate(w.startDate)}` : '';
+    return { w, last, name: woundShortName(w), lines: started ? [started, seen] : [seen] };
+  });
   const openCamera = () => router.push({ pathname: '/guided-capture', params: { woundId } });
   const addNew = () => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: chosen.id, chup: '1' } });
   return (
@@ -46,13 +54,15 @@ export default function PickCaptureTarget() {
         <Muted>{`${wounds.length} vết thương đang theo dõi`}</Muted>
       </Card>
       <SectionTitle>2. Vết thương</SectionTitle>
+      {sameName.size ? <Notice icon="copy-outline">Có vết thương trùng tên. Đối chiếu ngày và ảnh trước khi chụp.</Notice> : null}
       {wounds.length === 0 ? <Muted>Hồ sơ chưa có vết thương đang theo dõi.</Muted> : (
         <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-          {wounds.map((w) => {
+          {facts.map(({ w, last, name, lines }) => {
             const on = w.id === woundId;
-            const last = coverImage(imagesOf(w.id), w.id, data.visits);
-            const name = woundShortName(w);
-            return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={name}
+            // Trùng cả ngày lẫn trạng thái ảnh, không có ảnh để nhìn: nói rõ là chưa đủ thông tin.
+            const unclear = !last && sameName.has(w.id) && facts.some((x) => x.w.id !== w.id && !x.last && x.name === name && x.lines.join() === lines.join());
+            const shown = unclear ? [...lines, 'Chưa đủ thông tin để phân biệt'] : lines;
+            return <Fragment key={w.id}><Pressable testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={sameName.has(w.id) ? [name, ...shown].join(', ') : name}
               onPress={() => setWid(w.id)}
               style={({ pressed }) => ({ borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption), opacity: pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -60,11 +70,13 @@ export default function PickCaptureTarget() {
                   : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>{name}</Text>
-                  <Muted>{last ? `Ghi nhận gần nhất ${fmtDate(last.captureDate)}` : 'Chưa có ảnh'}</Muted>
+                  {shown.map((line) => <Muted key={line}>{line}</Muted>)}
                 </View>
                 {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
               </View>
-            </Pressable>;
+            </Pressable>
+            {on && sameName.has(w.id) ? <TextLink label="Mở hồ sơ vết để đối chiếu" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
+            </Fragment>;
           })}
         </View>
       )}
