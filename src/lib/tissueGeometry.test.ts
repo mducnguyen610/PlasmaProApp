@@ -1,7 +1,7 @@
 // Chạy: node src/lib/tissueGeometry.test.ts
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097: kiểm thử bằng Node
-import { cutRegion, placeRegion, restOf } from './tissueGeometry.ts';
+import { cutRegion, eraseRegions, placeRegion, restOf } from './tissueGeometry.ts';
 // @ts-ignore TS5097
 import { applyTissue, inRegion, labelPoint, rasterize, regionArea, regionPath, regionProblems, tissueExport, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
 // @ts-ignore TS5097
@@ -92,4 +92,19 @@ for (let run = 0; run < 15; run++) {
   applyTissue(undefined, applyTissue(undefined, list, 'bs', '1')!.regions, 'bs', '2');
   if (list.length > 1) assert.ok(cutRegion(list, list[0]).next.length);
 }
+// Tẩy kiểu xoa cọ (26/12/2026).
+{
+  const base = [region('a', 'granulation', box(0.2, 0.2, 0.8, 0.8)), region('b', 'slough', box(0.82, 0.2, 0.95, 0.35))];
+  const dot = eraseRegions(base, [[0.5, 0.5]], 0.03, 0.03);
+  assert.equal(dot[0].holes?.length, 1, 'chạm giữa vùng chỉ khoét một chấm');
+  assert.equal(dot[0].edited, true);
+  assert.equal(dot[1], base[1], 'vùng không chạm tới giữ nguyên');
+  const edge = eraseRegions(base, [[0.8, 0.3], [0.8, 0.7]], 0.05, 0.05);
+  assert.ok(regionArea(edge[0]) < regionArea(base[0]) - 0.015, 'xoa dọc mép thì bớt mép');
+  const split = eraseRegions(base, [[0.5, 0.1], [0.5, 0.9]], 0.04, 0.04);
+  assert.equal(split.filter((r) => r.tissue === 'granulation').length, 2, 'xoa ngang qua thì tách hai vùng');
+  assert.equal(new Set(split.map((r) => r.id)).size, split.length, 'mã vùng không trùng');
+  assert.equal(eraseRegions(base, [[0.5, 0.5]], 0.6, 0.6).length, 0, 'tẩy hết thì không còn vùng');
+}
+
 console.log(`tissueGeometry: đạt (${steps} thao tác ngẫu nhiên)`);
