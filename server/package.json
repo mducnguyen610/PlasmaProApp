@@ -1,0 +1,12 @@
+{
+  "name": "plasmapro-server",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "db:migrate": "node db/migrate.mjs",
+    "db:seed": "node db/seed.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": { "pg": "^8.23.1" }
+}
