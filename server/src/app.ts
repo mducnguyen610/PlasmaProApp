@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Controller, Get, Module, ValidationPipe } from '@nestjs/common';
-import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -10,6 +10,11 @@ import { AuthGuard, Public } from './auth/guard.js';
 import { AuthService } from './auth/service.js';
 import { config } from './config.js';
 import { Db } from './db.js';
+import { DatabaseErrorFilter } from './errors.js';
+import { EvaluationsController } from './evaluations/controller.js';
+import { ImagesController } from './images/controller.js';
+import { ImagesService } from './images/service.js';
+import { WoundsController } from './wounds/controller.js';
 import { PatientsController } from './patients/controller.js';
 import { PatientsService } from './patients/service.js';
 
@@ -29,8 +34,8 @@ class HealthController {
     JwtModule.register({ secret: config.jwtSecret, signOptions: { expiresIn: config.accessTokenSeconds, algorithm: 'HS256' } }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.authPerMinute }]),
   ],
-  controllers: [HealthController, AuthController, PatientsController, AccountsController],
-  providers: [Db, AuthService, PatientsService, { provide: APP_GUARD, useClass: AuthGuard }],
+  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController],
+  providers: [Db, AuthService, PatientsService, ImagesService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 class AppModule {}
 

@@ -1,6 +1,12 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { lockOwnedPatient, nextCode, stale, today } from '../access.js';
 import type { User } from '../auth/user.js';
-import { Db } from '../db.js';
+import { audit, Db, type Queryable } from '../db.js';
+import type { ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
+
+// Cùng cách so khớp với normalizeName, normalizePhone trong src/lib/patientIdentity.ts.
+const normalizeName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ');
+const normalizePhone = (s: string) => s.replace(/\s/g, '');
 
 /**
  * Quyền xem theo src/lib của ứng dụng:
@@ -35,6 +41,100 @@ export class PatientsService {
       [id],
     );
     return { ...patient, canEdit: user.role === 'doctor' && patient.doctorId === user.id && !patient.archivedAt, wounds };
+  }
+
+  /**
+   * Ứng dụng tự sinh id khi mất mạng. Gửi lại cùng id trả về hồ sơ đã tạo, không tạo thêm.
+   */
+  async create(user: User, input: CreatePatient) {
+    const full = input.identityMode !== 'code_only';
+    if (full && (!input.name?.trim() || !input.birthDate || !input.sex || !input.phone)) {
+      throw new BadRequestException('Cần họ tên, ngày sinh, giới tính và số điện thoại.');
+    }
+    if (!full && (input.name || input.birthDate || input.phone || input.sex || input.age === undefined)) {
+      throw new BadRequestException('Hồ sơ theo mã chỉ nhận tuổi và giới, không nhận thông tin nhận dạng.');
+    }
+    if (input.birthDate && input.birthDate > today()) throw new BadRequestException('Ngày sinh không được sau hôm nay.');
+
+    const id = await this.db.transaction(async (tx) => {
+      if (input.id) {
+        // Hai lần gửi đồng thời cùng id: lần sau chờ lần trước xong.
+        await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [input.id]);
+        const { rows: [existing] } = await tx.query('SELECT doctor_id FROM patient WHERE id = $1', [input.id]);
+        if (existing) {
+          if (existing.doctor_id !== user.id) throw new ConflictException('Mã hồ sơ đã được dùng.');
+          return input.id;
+        }
+      }
+      if (full) await this.checkDuplicate(tx, input.name!, input.birthDate!, input.phone!, input.allowPhoneDuplicate);
+      const { rows: [patient] } = await tx.query(
+        `INSERT INTO patient (id, identity_mode, name, birth_date, birth_year, sex, phone, doctor_id)
+         VALUES (coalesce($1, uuidv7()), $2, $3, $4, extract(year FROM $4::date), $5, $6, $7) RETURNING id`,
+        [input.id, full ? 'full' : 'code_only', full ? normalizeName(input.name!) : null, input.birthDate, full ? input.sex : null, input.phone && normalizePhone(input.phone), user.id],
+      );
+      if (!full) {
+        await tx.query('INSERT INTO patient_demographic (patient_id, age, sex, recorded_on, recorded_by) VALUES ($1, $2, $3, $4, $5)', [patient.id, input.age, input.demographicSex ?? 'unknown', today(), user.id]);
+      }
+      if (input.woundLocation) {
+        await tx.query('INSERT INTO wound (patient_id, code, location, start_date) VALUES ($1, $2, $3, $4)', [patient.id, await nextCode(tx, 'wound', 'VT', patient.id), input.woundLocation, today()]);
+      }
+      await audit(tx, { actorId: user.id, action: 'patient_create', patientId: patient.id });
+      return patient.id as string;
+    });
+    return this.get(user, id);
+  }
+
+  async update(user: User, id: string, input: UpdatePatient) {
+    await this.db.transaction(async (tx) => {
+      const patient = await lockOwnedPatient(tx, user, id);
+      const { version, allowPhoneDuplicate, ...fields } = input;
+      if (patient.version !== version) throw stale();
+      if (patient.identity_mode === 'code_only') throw new BadRequestException('Hồ sơ theo mã không có thông tin nhận dạng để sửa.');
+      if (fields.birthDate && fields.birthDate > today()) throw new BadRequestException('Ngày sinh không được sau hôm nay.');
+      const { rows: [before] } = await tx.query("SELECT name, to_char(birth_date, 'YYYY-MM-DD') AS \"birthDate\", sex, phone FROM patient WHERE id = $1", [id]);
+      const after = {
+        name: fields.name ? normalizeName(fields.name) : before.name, birthDate: fields.birthDate ?? before.birthDate,
+        sex: fields.sex ?? before.sex, phone: fields.phone ? normalizePhone(fields.phone) : before.phone,
+      };
+      if (after.birthDate && after.phone) await this.checkDuplicate(tx, after.name, after.birthDate, after.phone, allowPhoneDuplicate || after.phone === before.phone, id);
+      await tx.query('UPDATE patient SET name = $2, birth_date = $3, birth_year = coalesce(extract(year FROM $3::date), birth_year), sex = $4, phone = $5 WHERE id = $1',
+        [id, after.name, after.birthDate, after.sex, after.phone]);
+      await audit(tx, { actorId: user.id, action: 'patient_update', patientId: id, before, after });
+    });
+    return this.get(user, id);
+  }
+
+  /** Lưu trữ (xóa mềm) và khôi phục, có lý do và lịch sử như src/lib/tracking.ts. */
+  async setArchived(user: User, id: string, archived: boolean, input: ArchivePatient) {
+    await this.db.transaction(async (tx) => {
+      const patient = await lockOwnedPatient(tx, user, id, { allowArchived: true });
+      if (!!patient.archived_at === archived) throw new ConflictException(archived ? 'Hồ sơ đã lưu trữ.' : 'Hồ sơ đang theo dõi.');
+      const effective = input.effectiveDate ?? today();
+      if (effective > today()) throw new BadRequestException('Ngày hiệu lực không được sau hôm nay.');
+      await tx.query(
+        'UPDATE patient SET archived_at = CASE WHEN $2::boolean THEN now() END, archived_by = $3, archive_reason = $4, archive_effective_date = $5 WHERE id = $1',
+        [id, archived, archived ? user.id : null, archived ? input.reason : null, archived ? effective : null],
+      );
+      await tx.query(
+        'INSERT INTO tracking_event (kind, patient_id, recorded_by, recorded_at, reason, effective_date, before) VALUES ($1, $2, $3, now(), $4, $5, $6)',
+        [archived ? 'patient_archive' : 'patient_restore', id, user.id, input.reason, archived ? effective : null, JSON.stringify({ archived: !archived })],
+      );
+    });
+    return this.get(user, id);
+  }
+
+  /** Trùng cả họ tên, ngày sinh, số điện thoại thì chặn. Chỉ trùng số thì cảnh báo, gửi allowPhoneDuplicate để vẫn lưu. */
+  private async checkDuplicate(tx: Queryable, name: string, birthDate: string, phone: string, allowPhone = false, exceptId?: string) {
+    const key = normalizePhone(phone);
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`phone:${key}`]);
+    const { rows } = await tx.query(
+      "SELECT id, name, to_char(birth_date, 'YYYY-MM-DD') AS birth FROM patient WHERE regexp_replace(phone, '\\s', '', 'g') = $1 AND id IS DISTINCT FROM $2",
+      [key, exceptId],
+    );
+    const lower = (s: string) => normalizeName(s ?? '').toLocaleLowerCase('vi');
+    const exact = rows.find((r) => r.birth === birthDate && lower(r.name) === lower(name));
+    if (exact) throw new ConflictException({ statusCode: 409, code: 'duplicate_patient', patientId: exact.id, message: 'Đã có hồ sơ trùng họ tên, ngày sinh và số điện thoại.' });
+    if (rows.length && !allowPhone) throw new ConflictException({ statusCode: 409, code: 'duplicate_phone', message: 'Số điện thoại đã dùng cho hồ sơ khác.' });
   }
 
   /** Chỉ bác sĩ phụ trách, hồ sơ chưa lưu trữ. */
