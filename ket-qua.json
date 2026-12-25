@@ -1,0 +1,192 @@
+[
+ [
+  "Mở được buồng chụp",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 1 được nhận",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 1: vuông 1500 và khớp kích thước ghi",
+  true,
+  "((1500, 1500), 1500, 1500)"
+ ],
+ [
+  "Ảnh 1: đúng chiều, không cắt lệch",
+  true,
+  "tương quan 0/90/180/270 = [1.0, 0.008, -0.245, 0.008], thẻ hướng 1"
+ ],
+ [
+  "Ảnh 1: thông số phơi sáng",
+  true,
+  "{'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}"
+ ],
+ [
+  "Ảnh 1: EXIF riêng tư không vào hồ sơ và tệp ảnh",
+  true,
+  ""
+ ],
+ [
+  "Tem rõ: không cảnh báo màu",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 2 lóa được nhận",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 2loa: vuông 1500 và khớp kích thước ghi",
+  true,
+  "((1500, 1500), 1500, 1500)"
+ ],
+ [
+  "Ảnh 2loa: đúng chiều, không cắt lệch",
+  true,
+  "tương quan 0/90/180/270 = [1.0, 0.086, -0.052, 0.087], thẻ hướng 1"
+ ],
+ [
+  "Ảnh 2loa: thông số phơi sáng",
+  true,
+  "{'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}"
+ ],
+ [
+  "Ảnh 2loa: EXIF riêng tư không vào hồ sơ và tệp ảnh",
+  true,
+  ""
+ ],
+ [
+  "Tem lóa: có cảnh báo màu",
+  true,
+  ""
+ ],
+ [
+  "Chụp lại thay ảnh 2",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 2: vuông 1500 và khớp kích thước ghi",
+  true,
+  "((1500, 1500), 1500, 1500)"
+ ],
+ [
+  "Ảnh 2: đúng chiều, không cắt lệch",
+  true,
+  "tương quan 0/90/180/270 = [1.0, 0.088, -0.053, 0.088], thẻ hướng 1"
+ ],
+ [
+  "Ảnh 2: thông số phơi sáng",
+  true,
+  "{'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}"
+ ],
+ [
+  "Ảnh 2: EXIF riêng tư không vào hồ sơ và tệp ảnh",
+  true,
+  ""
+ ],
+ [
+  "Chụp lại xong thì hết cảnh báo màu",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 3 được nhận",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 3: vuông 1500 và khớp kích thước ghi",
+  true,
+  "((1500, 1500), 1500, 1500)"
+ ],
+ [
+  "Ảnh 3: đúng chiều, không cắt lệch",
+  true,
+  "tương quan 0/90/180/270 = [1.0, 0.092, -0.242, 0.092], thẻ hướng 1"
+ ],
+ [
+  "Ảnh 3: thông số phơi sáng",
+  true,
+  "{'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}"
+ ],
+ [
+  "Ảnh 3: EXIF riêng tư không vào hồ sơ và tệp ảnh",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 3: không cảnh báo màu",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 4 được nhận",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 4: vuông 1500 và khớp kích thước ghi",
+  true,
+  "((1500, 1500), 1500, 1500)"
+ ],
+ [
+  "Ảnh 4: đúng chiều, không cắt lệch",
+  true,
+  "tương quan 0/90/180/270 = [1.0, 0.09, 0.036, 0.09], thẻ hướng 1"
+ ],
+ [
+  "Ảnh 4: thông số phơi sáng",
+  true,
+  "{'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}"
+ ],
+ [
+  "Ảnh 4: EXIF riêng tư không vào hồ sơ và tệp ảnh",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 4: không cảnh báo màu",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 5 được nhận",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 5: vuông 1500 và khớp kích thước ghi",
+  true,
+  "((1500, 1500), 1500, 1500)"
+ ],
+ [
+  "Ảnh 5: đúng chiều, không cắt lệch",
+  true,
+  "tương quan 0/90/180/270 = [1.0, 0.027, -0.314, 0.027], thẻ hướng 1"
+ ],
+ [
+  "Ảnh 5: thông số phơi sáng",
+  true,
+  "{'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}"
+ ],
+ [
+  "Ảnh 5: EXIF riêng tư không vào hồ sơ và tệp ảnh",
+  true,
+  ""
+ ],
+ [
+  "Ảnh 5: không cảnh báo màu",
+  true,
+  ""
+ ],
+ [
+  "Đủ bộ 5 ảnh",
+  true,
+  ""
+ ]
+]

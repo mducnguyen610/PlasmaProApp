@@ -1,0 +1,51 @@
+ĐẠT Mở được buồng chụp 
+   số lần bấm 2 
+ĐẠT Ảnh 1 được nhận 
+ĐẠT Ảnh 1: vuông 1500 và khớp kích thước ghi ((1500, 1500), 1500, 1500)
+ĐẠT Ảnh 1: đúng chiều, không cắt lệch tương quan 0/90/180/270 = [1.0, 0.008, -0.245, 0.008], thẻ hướng 1
+ĐẠT Ảnh 1: thông số phơi sáng {'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}
+ĐẠT Ảnh 1: EXIF riêng tư không vào hồ sơ và tệp ảnh 
+   chế độ guided_photo standard_live tem [[[0.7605351125726162, 0.13297175748056367], [0.8737161821774362, 0.13299388922085037], [0.8723083125462499, 0.2468992477227143], [0.7607907581945228, 0.24696606569188398]]] màu estimated None vết plasma_seg_v5
+ĐẠT Tem rõ: không cảnh báo màu 
+   số lần bấm 4 
+ĐẠT Ảnh 2 lóa được nhận 
+ĐẠT Ảnh 2loa: vuông 1500 và khớp kích thước ghi ((1500, 1500), 1500, 1500)
+ĐẠT Ảnh 2loa: đúng chiều, không cắt lệch tương quan 0/90/180/270 = [1.0, 0.086, -0.052, 0.087], thẻ hướng 1
+ĐẠT Ảnh 2loa: thông số phơi sáng {'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}
+ĐẠT Ảnh 2loa: EXIF riêng tư không vào hồ sơ và tệp ảnh 
+   chế độ guided_photo standard_live tem [[[0.7612578670952278, 0.17204001892050247], [0.864946951217256, 0.1729991955721896], [0.8653015127357077, 0.2876786240502824], [0.7610617554532869, 0.2872234779705658]]] màu unavailable quality vết plasma_seg_v5
+ĐẠT Tem lóa: có cảnh báo màu 
+   số lần bấm 1 
+ĐẠT Chụp lại thay ảnh 2 
+ĐẠT Ảnh 2: vuông 1500 và khớp kích thước ghi ((1500, 1500), 1500, 1500)
+ĐẠT Ảnh 2: đúng chiều, không cắt lệch tương quan 0/90/180/270 = [1.0, 0.088, -0.053, 0.088], thẻ hướng 1
+ĐẠT Ảnh 2: thông số phơi sáng {'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}
+ĐẠT Ảnh 2: EXIF riêng tư không vào hồ sơ và tệp ảnh 
+   chế độ guided_photo standard_live tem [[[0.7610291501342086, 0.17293048366141864], [0.8652600651967215, 0.172593105435796], [0.8651475770092141, 0.28758039760802395], [0.7613813577243641, 0.2875653846095724]]] màu estimated None vết plasma_seg_v5
+ĐẠT Chụp lại xong thì hết cảnh báo màu 
+   số lần bấm 1 
+ĐẠT Ảnh 3 được nhận 
+ĐẠT Ảnh 3: vuông 1500 và khớp kích thước ghi ((1500, 1500), 1500, 1500)
+ĐẠT Ảnh 3: đúng chiều, không cắt lệch tương quan 0/90/180/270 = [1.0, 0.092, -0.242, 0.092], thẻ hướng 1
+ĐẠT Ảnh 3: thông số phơi sáng {'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}
+ĐẠT Ảnh 3: EXIF riêng tư không vào hồ sơ và tệp ảnh 
+   chế độ guided_photo standard_live tem [[[0.6800998518603407, 0.18076071440694283], [0.7768527172430137, 0.1816838383909759], [0.7768182311048589, 0.2925005580808005], [0.679907324173368, 0.2930458693551215]]] màu estimated None vết plasma_seg_v5
+ĐẠT Ảnh 3: không cảnh báo màu 
+   số lần bấm 3 
+ĐẠT Ảnh 4 được nhận 
+ĐẠT Ảnh 4: vuông 1500 và khớp kích thước ghi ((1500, 1500), 1500, 1500)
+ĐẠT Ảnh 4: đúng chiều, không cắt lệch tương quan 0/90/180/270 = [1.0, 0.09, 0.036, 0.09], thẻ hướng 1
+ĐẠT Ảnh 4: thông số phơi sáng {'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}
+ĐẠT Ảnh 4: EXIF riêng tư không vào hồ sơ và tệp ảnh 
+   chế độ guided_photo standard_live tem [[[0.7237915043372729, 0.09284128995625691], [0.8151738126162015, 0.0924880654176404], [0.8150945855317459, 0.20750615529341124], [0.7246876093244097, 0.20753424814832233]]] màu estimated None vết plasma_seg_v5
+ĐẠT Ảnh 4: không cảnh báo màu 
+   số lần bấm 1 
+ĐẠT Ảnh 5 được nhận 
+ĐẠT Ảnh 5: vuông 1500 và khớp kích thước ghi ((1500, 1500), 1500, 1500)
+ĐẠT Ảnh 5: đúng chiều, không cắt lệch tương quan 0/90/180/270 = [1.0, 0.027, -0.314, 0.027], thẻ hướng 1
+ĐẠT Ảnh 5: thông số phơi sáng {'timeS': 0.016666666666666666, 'iso': 200, 'fNumber': 1.8, 'biasEv': -0.5, 'whiteBalance': 'auto'}
+ĐẠT Ảnh 5: EXIF riêng tư không vào hồ sơ và tệp ảnh 
+   chế độ guided_photo standard_live tem [[[0.702398804498824, 0.20575927424407536], [0.802798287911494, 0.2060447714226288], [0.8023912742408952, 0.32051540239319043], [0.7029145736905936, 0.32054309560278804]]] màu estimated None vết plasma_seg_v5
+ĐẠT Ảnh 5: không cảnh báo màu 
+ĐẠT Đủ bộ 5 ảnh 
+Kết quả: 38/38 đạt
