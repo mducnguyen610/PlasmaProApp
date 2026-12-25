@@ -28,6 +28,13 @@ jobs:
           W=$(ls -d *.xcworkspace); xcodebuild -workspace "$W" -scheme "${W%.xcworkspace}" -configuration Release -sdk ${{ matrix.sdk }} -derivedDataPath ../dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > ../dung.log 2>&1 || { grep -n "error:\|Undefined\|ld:" ../dung.log | sort -u -k2 | head -40 > ../kq/loi-dung.txt; tail -40 ../dung.log > ../kq/dung.log; cat ../kq/loi-dung.txt; exit 1; }
           cd ..; A=$(ls -d dd/Build/Products/*/*.app); du -sk "$A" "$A"/*.bundle | sort -n | tail -8 > kq/co-goi.txt; ls "$A"/PlasmaSegModel.bundle >> kq/co-goi.txt
           grep "plasma-seg.*warning:" dung.log | sort -u | head -20 > kq/canh-bao.txt || true
+      - name: Đóng gói IPA chưa ký
+        if: matrix.sdk == 'iphoneos'
+        run: |
+          mkdir Payload; cp -R dd/Build/Products/Release-iphoneos/PlasmaPro.app Payload/; zip -qry PlasmaPro-v5-chua-ky.ipa Payload; ls -l *.ipa | tee -a kq/co-goi.txt; shasum -a 256 *.ipa >> kq/co-goi.txt
+      - if: matrix.sdk == 'iphoneos'
+        uses: actions/upload-artifact@v4
+        with: { name: PlasmaPro-v5-chua-ky, path: PlasmaPro-v5-chua-ky.ipa, retention-days: 14, compression-level: 0 }
       - name: Chạy trên iPhone giả lập
         if: matrix.sdk == 'iphonesimulator'
         run: |
