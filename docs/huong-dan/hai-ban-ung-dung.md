@@ -23,7 +23,7 @@ node scripts/kiem-thu-ban-thu-thap.cjs dist-thu-thap
 
 Đổi bản thì thêm `--clear`, vì giá trị biến được ghi vào gói JS lúc dựng.
 
-GitHub Actions dựng cả hai APK khi mở hoặc cập nhật PR và khi gộp vào `master`. Chạy tay thì chọn bản ở ô "Bản cần dựng".
+GitHub Actions chỉ dựng APK khi được yêu cầu: chạy tay ở thẻ Actions (chọn nhánh và chọn bản ở ô "Bản cần dựng"), đẩy nhánh `apk/*` (dựng cả hai) hoặc đẩy tag phát hành. Mở, cập nhật hay gộp PR không tự dựng.
 
 | Tag | APK trên trang Release |
 |---|---|

@@ -111,7 +111,7 @@ Nên ghi kết quả vào `test-results/`. Git bỏ qua thư mục này. Trướ
 
 ## Tạo và phát hành bản cài đặt Android
 
-[Quy trình tạo tệp APK](.github/workflows/android-apk.yml) chạy trên GitHub Actions khi mở hoặc cập nhật yêu cầu hợp nhất mã (pull request), khi đẩy mã lên nhánh `master` hoặc các nhánh `apk/*`. Bạn cũng có thể khởi chạy thủ công trong thẻ **Actions**.
+[Quy trình tạo tệp APK](.github/workflows/android-apk.yml) chỉ chạy trên GitHub Actions khi được yêu cầu: khởi chạy thủ công trong thẻ **Actions**, đẩy mã lên nhánh `apk/*` hoặc đẩy tag phát hành. Mở, cập nhật hay gộp yêu cầu hợp nhất mã (pull request) không tự dựng APK.
 
 - **Tải bản kiểm thử.** Đăng nhập GitHub, mở lần chạy thành công và tải tệp trong mục **Artifacts**.
 - **Phát hành phiên bản.** Khi đẩy thẻ phiên bản bắt đầu bằng `v`, chẳng hạn `v1.0.1`, quy trình sẽ tạo tệp APK và đính kèm vào bản phát hành tương ứng trong **Releases**.
