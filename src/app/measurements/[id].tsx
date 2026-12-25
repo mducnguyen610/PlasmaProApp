@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Card, Header, InfoRow, Muted, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
@@ -41,7 +41,7 @@ export default function MeasurementRecord() {
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <WoundPhoto image={im} style={{ width: 72, height: 72, borderRadius: 10 }} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: C.text, fontWeight: '600' }}>{`${im.id} · Vết thương quá lớn`}</Text>
+            <Text style={{ color: C.text, fontWeight: '600' }}>{`${imageCode(im.id)} · Vết thương quá lớn`}</Text>
             <Muted>Ảnh chỉ chứa một phần vết. Diện tích không suy ra từ ảnh này.</Muted>
             <TextLink label="Mở ảnh" onPress={() => router.push({ pathname: '/images/[id]', params: { id: im.id } })} />
           </View>

@@ -1,16 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { assertCanRead, assertNotArchived, lockOwnedPatient, nextCode, notFound, outOfScope, woundOf } from '../access.js';
+import { assertCanRead, assertNotArchived, lockOwnedPatient, nextCode, notFound, outOfScope, stale, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
 import type { CaptureSetMeta, ImageMeta } from './dto.js';
 import { stripMetadata } from './metadata.js';
 import { imageType, removeFiles, saveFile } from './storage.js';
 
-const COLUMNS = `i.id, i.wound_id AS "woundId", i.visit_id AS "visitId", i.capture_set_id AS "captureSetId", i.set_seq AS "setSeq",
+export const IMAGE_COLUMNS = `i.id, i.wound_id AS "woundId", i.visit_id AS "visitId", i.capture_set_id AS "captureSetId", i.set_seq AS "setSeq",
   i.source, i.mime, i.width, i.height, i.byte_size AS "byteSize", encode(i.sha256, 'hex') AS sha256, i.captured_at AS "capturedAt",
-  i.shared_at AS "sharedAt", i.version, s.representative_image_id = i.id AS representative`;
-const FROM = 'FROM wound_image i LEFT JOIN capture_set s ON s.id = i.capture_set_id';
+  i.shared_at AS "sharedAt", i.version, i.marks, i.capture, s.representative_image_id = i.id AS representative`;
+export const IMAGE_FROM = 'FROM wound_image i LEFT JOIN capture_set s ON s.id = i.capture_set_id';
 
 /** Xóa các tệp vừa ghi trước khi giao dịch hủy, lúc yêu cầu cùng id còn đang chờ khóa. */
 async function removeOnError<T>(written: string[], work: () => Promise<T>) {
@@ -32,7 +32,9 @@ export class ImagesService {
     assertCanRead(user, wound.patient_id);
     // Bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt (patientCanSeeImage trong src/lib/patientView.ts).
     const visible = user.role === 'patient' ? 'AND i.shared_at IS NOT NULL AND i.excluded_at IS NULL' : '';
-    return this.db.query(`SELECT ${COLUMNS} ${FROM} WHERE i.wound_id = $1 ${visible} ORDER BY i.captured_at, i.set_seq`, [woundId]);
+    const rows = await this.db.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.wound_id = $1 ${visible} ORDER BY i.captured_at, i.set_seq`, [woundId]);
+    // Phần bác sĩ gán trên ảnh và metadata lúc chụp không gửi cho bệnh nhân.
+    return user.role === 'patient' ? rows.map(({ marks, capture, ...row }) => row) : rows;
   }
 
   async file(user: User, id: string) {
@@ -88,7 +90,7 @@ export class ImagesService {
         const wound = await woundOf(tx, woundId);
         if (wound.patient_id !== user.patientId) throw outOfScope();
         const { rows: [patient] } = await tx.query('SELECT archived_at FROM patient WHERE id = $1 FOR UPDATE', [wound.patient_id]);
-        const read = async () => (await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.id = $1`, [image.id])).rows[0];
+        const read = async () => (await tx.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.id = $1`, [image.id])).rows[0];
         const { rows: [existing] } = await tx.query('SELECT wound_id, source FROM wound_image WHERE id = $1', [image.id]);
         if (existing) {
           if (existing.wound_id !== woundId || existing.source !== 'patient') throw new ConflictException('Mã ảnh đã được dùng.');
@@ -101,6 +103,19 @@ export class ImagesService {
       }));
   }
 
+  /** Phần bác sĩ gán trên ảnh đã lưu. Tệp và nguồn gốc ảnh không đổi (trigger keep_original_image). */
+  async setMarks(user: User, id: string, version: number, marks: object) {
+    return this.db.transaction(async (tx) => {
+      const { rows: [image] } = await tx.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
+      if (!image) throw notFound();
+      await lockOwnedPatient(tx, user, image.patient_id);
+      const { rowCount } = await tx.query('UPDATE wound_image SET marks = $3 WHERE id = $1 AND version = $2', [id, version, JSON.stringify(marks)]);
+      if (!rowCount) throw stale();
+      await audit(tx, { actorId: user.id, action: 'image_marks', patientId: image.patient_id, targetType: 'wound_image', targetId: id });
+      return (await tx.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.id = $1`, [id])).rows[0];
+    });
+  }
+
   async share(user: User, id: string, shared: boolean) {
     return this.db.transaction(async (tx) => {
       const { rows: [image] } = await tx.query('SELECT patient_id, excluded_at FROM wound_image WHERE id = $1', [id]);
@@ -109,7 +124,7 @@ export class ImagesService {
       if (shared && image.excluded_at) throw new ConflictException('Ảnh đã bị loại, không duyệt cho bệnh nhân xem.');
       await tx.query('UPDATE wound_image SET shared_at = CASE WHEN $2::boolean THEN coalesce(shared_at, now()) END, shared_by = CASE WHEN $2::boolean THEN coalesce(shared_by, $3::uuid) END WHERE id = $1', [id, shared, user.id]);
       await audit(tx, { actorId: user.id, action: shared ? 'image_share' : 'image_unshare', patientId: image.patient_id, targetType: 'wound_image', targetId: id });
-      return (await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.id = $1`, [id])).rows[0];
+      return (await tx.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.id = $1`, [id])).rows[0];
     });
   }
 
@@ -136,10 +151,10 @@ export class ImagesService {
     to: { patientId: string; woundId: string; visitId?: string; setId?: string; seq?: number; source: 'doctor' | 'patient'; userId: string; capturedAt?: string }) {
     const key = `${to.patientId}/${image.id}.${image.ext}`;
     await tx.query(
-      `INSERT INTO wound_image (id, patient_id, wound_id, visit_id, capture_set_id, set_seq, source, storage_key, sha256, byte_size, mime, width, height, captured_at, uploaded_by, capture)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+      `INSERT INTO wound_image (id, patient_id, wound_id, visit_id, capture_set_id, set_seq, source, storage_key, sha256, byte_size, mime, width, height, captured_at, uploaded_by, capture, marks)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
       [image.id, to.patientId, to.woundId, to.visitId, to.setId, to.seq, to.source, key, createHash('sha256').update(image.data).digest(), image.data.length,
-        image.mime, image.meta.width, image.meta.height, to.capturedAt, to.userId, image.meta.capture && JSON.stringify(image.meta.capture)],
+        image.mime, image.meta.width, image.meta.height, to.capturedAt, to.userId, image.meta.capture && JSON.stringify(image.meta.capture), image.meta.marks && JSON.stringify(image.meta.marks)],
     );
     // Ghi tệp sau khi dòng được chấp nhận: id trùng thì không tới đây, nên tệp cùng tên (nếu còn) không thuộc dòng nào.
     await saveFile(key, image.data);
@@ -150,7 +165,7 @@ export class ImagesService {
     const { rows: [set] } = await tx.query(
       `SELECT id, wound_id AS "woundId", visit_id AS "visitId", representative_image_id AS "representativeImageId", captured_at AS "capturedAt", status, version
        FROM capture_set WHERE id = $1`, [setId]);
-    const { rows: images } = await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.capture_set_id = $1 ORDER BY i.set_seq`, [setId]);
+    const { rows: images } = await tx.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.capture_set_id = $1 ORDER BY i.set_seq`, [setId]);
     return { ...set, images };
   }
 }

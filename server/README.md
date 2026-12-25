@@ -76,7 +76,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `POST /wounds/:id/capture-sets` (5 ảnh) | Bác sĩ phụ trách |
 | `POST /wounds/:id/photos` | Bệnh nhân, cho vết của mình |
 | `GET /wounds/:id/images`, `/images/:id/file` | Bác sĩ; bệnh nhân chỉ ảnh đã duyệt |
-| `PATCH /images/:id/share` | Bác sĩ phụ trách |
+| `PATCH /images/:id/share`, `/images/:id/marks` | Bác sĩ phụ trách |
 | `GET /wounds/:id/evaluations` | Bác sĩ; bệnh nhân chỉ phiếu đã công bố |
 | `POST /wounds/:id/evaluations`, `PATCH /evaluations/:id` | Bác sĩ phụ trách |
 | `GET /evaluations/:id/revisions` | Bác sĩ |
@@ -145,6 +145,7 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 
 - Mẫu đánh giá của khoa. Phiếu nháp và bộ ảnh đang chụp dở vẫn nằm trên máy.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
+- Loại ảnh, yêu cầu chụp lại, sửa diện tích tay hoặc đường viền trên ảnh đã lưu, gia hạn và xóa phác đồ từ ứng dụng.
 - API cho vùng mô, số đo, kết quả AI, xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
 
 ## Đổi bảng
@@ -161,7 +162,12 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 
 - Dữ liệu trên máy giữ nguyên, không trộn và không tự chuyển lên máy chủ. Hồ sơ máy chủ không ghi xuống máy: đóng ứng dụng thì đăng nhập lại.
 - Mất mạng thì xem được bản đã tải, không ghi được. Bấm lại cùng nội dung không tạo bản ghi thứ hai.
-- Ảnh, phiếu đánh giá, phác đồ, thiết bị chưa nối vào các màn chính. Ứng dụng báo rõ và không cho nhập ở đó.
+- Ảnh, phiếu đánh giá, phác đồ và thiết bị cũng đọc, ghi trên máy chủ: chụp bộ 5 ảnh kèm phiếu, sửa phiếu, gán nhãn chất lượng ảnh, cho bệnh nhân xem ảnh, tạo phác đồ và phiên bản mới, tạm dừng, chạy tiếp, kết thúc, giao và thu hồi máy, ghi đã khử khuẩn. Bác sĩ nay ghi được trạng thái khử khuẩn và sẵn sàng của máy (trước đó chỉ quản trị).
+- Phiếu nháp, phác đồ nháp và bộ ảnh đang chụp chỉ ở bộ nhớ: đăng xuất hoặc đóng ứng dụng là mất. Hồ sơ phải có trước khi chụp.
+- Nhãn ảnh gán ở màn chính lưu cùng ảnh, chưa vào bảng `image_label` của dữ liệu nghiên cứu. Lý do tạm dừng phác đồ không hiện lại sau khi tải lại.
+- Ảnh được tải toàn bộ về bộ nhớ, chỉ hợp với lượng dữ liệu thử.
+- Chưa nối: loại ảnh, yêu cầu chụp lại, sửa diện tích tay, sửa đường viền ảnh đã lưu, gia hạn và xóa phác đồ, hoãn và hủy phiên, xác nhận liền thương, đăng ký và chăm sóc máy, báo cáo của bệnh nhân, tệp độ sâu. Ứng dụng báo rõ và không ghi.
+- Ứng dụng và máy chủ phải cập nhật cùng lúc (migration 008).
 
 ## Thử phác đồ và phiên trên ứng dụng
 

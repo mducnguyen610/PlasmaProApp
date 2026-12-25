@@ -28,6 +28,8 @@ export function normalizeServerUrl(value: string): string {
 }
 
 const TIMEOUT_MS = 15_000;
+/** Gửi bộ ảnh trên mạng yếu lâu hơn một yêu cầu thường. */
+const UPLOAD_TIMEOUT_MS = 120_000;
 type Tokens = { accessToken: string; refreshToken: string };
 
 export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(...args)) {
@@ -36,14 +38,15 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
 
   async function send(url: string, path: string, method: string, body?: unknown, token?: string): Promise<any> {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+    const form = typeof FormData !== 'undefined' && body instanceof FormData;
+    const timer = setTimeout(() => abort.abort(), form ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
     let response: Response;
     let text: string;
     try {
       response = await fetchImpl(`${url}/api/v1${path}`, {
         method, signal: abort.signal,
-        headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
-        body: body ? JSON.stringify(body) : undefined,
+        headers: { ...(body && !form ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: form ? body : body ? JSON.stringify(body) : undefined,
       });
       text = await response.text();
     } catch {
@@ -99,6 +102,23 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     async logout() {
       try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
       session = null;
+    },
+    /** Tệp ảnh dạng data URL để hiện trên màn (thẻ ảnh không gửi kèm được token). null khi máy chủ không có tệp. */
+    async image(id: string): Promise<string | null> {
+      const current = session;
+      if (!current) return null;
+      const get = () => fetchImpl(`${current.url}/api/v1/images/${id}/file`, { headers: { authorization: `Bearer ${current.accessToken}` } });
+      let response = await get();
+      if (response.status === 401 && session === current) { await refresh(); response = await get(); }
+      if (response.status === 404) return null;
+      if (!response.ok) throw new ServerError(`Máy chủ báo lỗi ${response.status}.`, response.status);
+      const blob = await response.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Không đọc được ảnh tải về.'));
+        reader.readAsDataURL(blob);
+      });
     },
     /** Gọi một đường dẫn bất kỳ của máy chủ bằng phiên hiện tại. */
     request,

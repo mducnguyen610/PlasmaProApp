@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, StreamableFile, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean } from 'class-validator';
+import { IsBoolean, IsInt, IsObject } from 'class-validator';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { notFound } from '../access.js';
@@ -13,6 +13,11 @@ import { storagePath } from './storage.js';
 
 class Share {
   @ApiProperty() @IsBoolean() shared!: boolean;
+}
+
+class Marks {
+  @ApiProperty({ description: 'version đọc được lúc mở ảnh' }) @IsInt() version!: number;
+  @ApiProperty() @IsObject() marks!: object;
 }
 
 const LIMITS = { fileSize: 10 * 1024 * 1024, files: 5, fields: 1, fieldSize: 200_000 };
@@ -57,6 +62,11 @@ export class ImagesController {
     // Dữ liệu mô phỏng chỉ có thông tin ảnh, không có tệp.
     if (!(await stat(path).catch(() => null))) throw notFound();
     return new StreamableFile(createReadStream(path), { type: image.mime });
+  }
+
+  @Roles('doctor') @Patch('images/:id/marks')
+  marks(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: Marks) {
+    return this.images.setMarks(user, id, body.version, body.marks);
   }
 
   @Roles('doctor') @Patch('images/:id/share')

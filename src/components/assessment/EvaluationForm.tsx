@@ -36,7 +36,7 @@ import { isHistoricalSource, assessmentSourceProblem, representativeOf, setDraft
 import {
   assessmentPages, catalogAt, catalogName, GROUP_TITLE, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode,
 } from '@/lib/criteriaCatalog';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 
 import { todayIso, useLookups, useStore } from '@/lib/store';
@@ -1181,7 +1181,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           <Ionicons name={im.id === imgId ? 'radio-button-on' : 'radio-button-off'} size={20} color={im.id === imgId ? C.primary : C.textSoft} />
           <View style={{ flex: 1 }}>
             <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{imageSourceLine(im, records)}</Text>
-            <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{im.id}</Text>
+            <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{imageCode(im.id)}</Text>
           </View>
         </Pressable>)}
         {imgSet ? null : <Button label="Không gắn ảnh" variant="secondary" onPress={() => changeImage(null)} />}

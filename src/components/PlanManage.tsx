@@ -7,7 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
-import { fmtDateTime, PLAN_STATUS } from '@/lib/format';
+import { fmtDateTime, PLAN_STATUS, imageCode } from '@/lib/format';
 import { planDeleteBlocker } from '@/lib/planVersion';
 import { useLookups, useStore } from '@/lib/store';
 import type { TreatmentPlan, WoundImage } from '@/lib/types';
@@ -41,7 +41,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
               <WoundPhoto image={im} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={16} color={on ? C.primary : C.textSoft} />
-                <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{im.id}</Text>
+                <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{imageCode(im.id)}</Text>
               </View>
               {i === 0 && <Text style={{ fontSize: T.caption, color: C.textSoft }}>Đề xuất</Text>}
             </Pressable>
