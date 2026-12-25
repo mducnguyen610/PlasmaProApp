@@ -40,7 +40,7 @@ export function QuestionList({ questions, answers, onChange, problems = {}, prev
   /** Câu trả lời của lần kê trước, chỉ để xem. */
   previous?: Answers;
 }) {
-  return <View style={{ gap: space.s }}>
+  return <View style={{ gap: space.m }}>
     {visibleQuestions(questions, answers).map((q) => {
       const v = answers[q.id];
       const set = (next: Answer | undefined) => { const rest = { ...answers }; delete rest[q.id]; onChange(next === undefined ? rest : { ...rest, [q.id]: next }); };

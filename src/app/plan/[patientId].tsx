@@ -27,6 +27,8 @@ import { draftWarning } from '@/components/server/ServerDrafts';
 import { useLookups, useStore } from '@/lib/store';
 import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan } from '@/lib/types';
 import { C, radius, space, T } from '@/theme';
+import { isStampMethod } from '@/lib/areaLabel';
+import { withStampAreas } from '@/lib/stampArea';
 
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {
@@ -205,7 +207,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // Giai đoạn B (AU-05): phiên bản cũ đã được gán vết thương khi đọc dữ liệu (migratePlans), không còn suy theo vị trí trong mảng.
   const plans = data.plans.filter((x) => x.patientId === patientId && x.woundId === woundId).sort((a, b) => b.version - a.version);
   const latest = plans[0];
-  const lastArea = woundId ? [...imagesOf(woundId)].reverse().find((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting') : undefined;
+  const lastArea = woundId ? withStampAreas(imagesOf(woundId)).reverse().find((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting') : undefined;
 
   // Logic chốt 25/11/2026 (mục 4.3, P4, M33): biểu mẫu 4 bước, lưu luôn là Đang áp dụng và đã xác nhận (bỏ chọn trạng thái).
   // Phiên bản mới của phác đồ đang mở có ngày bắt đầu áp dụng (M24); tới ngày đó mới thay phiên bản cũ.
@@ -458,7 +460,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // Stage 9A (bố cục riêng B06): thứ tự theo việc của bác sĩ: ai, vết nào (ngữ cảnh), đang áp dụng gì (tóm tắt), lập phiên bản mới
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
   return (
-    <Screen tinted={step === CHECK && !blockedNew}
+    <Screen
       header={<Header help="plan" back title={isNewProtocol ? 'Tạo phác đồ mới' : 'Đổi thông số'}
         identity={{ patient: p, location: w ? doctorWoundName(w, data) : 'Chưa chọn vết thương' }} />}
       footer={(!blockedNew || dirty || !!savedDraft) && (
@@ -487,7 +489,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       {base && (
         <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
       )}
-      {isNewProtocol && woundId && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
+      {isNewProtocol && woundId && (step === INFO || blockedNew) && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
       {!blockedNew && <Card>
         {isNewProtocol && latest && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
         {!isNewProtocol && <Muted>{`Phiên bản mới (${nextVersion})`}</Muted>}
@@ -589,7 +591,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <Field label="Hệ số (giây cho mỗi cm²)" value={spc} onChangeText={setSpc} keyboardType="decimal-pad" hint="Chưa xác nhận cho HFP. Tham khảo: 30 đến 45 giây/cm² (thiết bị khác)." />
           {lastArea ? (
             <Text style={{ color: C.text }}>
-              Diện tích đo gần nhất {String(lastArea.areaCm2).replace('.', ',')} cm² ({fmtDate(lastArea.captureDate)})
+              Diện tích đo gần nhất {String(lastArea.areaCm2).replace('.', ',')} cm² ({fmtDate(lastArea.captureDate)}{isStampMethod(lastArea.measureMethod) ? ', ước tính theo tem' : ''})
               {suggestion != null ? ` × ${spc} giây = ${fmtDuration(suggestion)}.` : '.'}
             </Text>
           ) : <Muted>Chưa có diện tích đã đo cho vết thương này.</Muted>}
@@ -635,7 +637,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       </Card>}
       {!blockedNew && step === CHECK && <>
         <QuestionList questions={checkQuestions} answers={checks} onChange={(v) => { setChecks(v); unconfirm(); }} problems={checkTried ? problemsOf(checkQuestions, checks, localDay()) : {}} previous={latest?.checks} />
-        {!server && !factors ? <Card><Muted>Chưa ghi bệnh kèm, thuốc và thiết bị điện cấy của bệnh nhân.</Muted>
+        {!server && !factors ? <Card><Muted>Chưa ghi bệnh kèm, thuốc và máy điện cấy của bệnh nhân.</Muted>
           <TextLink label="Ghi yếu tố của bệnh nhân" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } })} /></Card> : null}
       </>}
     </Screen>

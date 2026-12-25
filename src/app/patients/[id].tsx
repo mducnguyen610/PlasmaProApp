@@ -155,7 +155,7 @@ export default function PatientDetail() {
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
-    ...(canEdit && !server ? [{ label: 'Yếu tố ảnh hưởng liền vết', icon: 'clipboard-outline' as const, testID: 'menu-yeu-to', onPress: openFactors }] : []),
+    ...(canEdit && !server ? [{ label: 'Yếu tố liền vết', icon: 'clipboard-outline' as const, testID: 'menu-yeu-to', onPress: openFactors }] : []),
     ...(isOwner && canScanPatient && !server ? [entry(barcodeTitle, 'barcode-outline')] : []),
     ...(features.devices ? [entry('Thiết bị', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
@@ -184,7 +184,7 @@ export default function PatientDetail() {
             <Ionicons name="chevron-forward" size={size.icon.s} color={C.red} />
           </Pressable>
           : <Chip label={`Đang giữ ${dev.code}`} tone="teal" icon="plasma-device" />)}
-        <FormPrompt testID="ghi-yeu-to" label="Ghi yếu tố ảnh hưởng liền vết" left={factorsLeft} onPress={openFactors} />
+        <FormPrompt testID="ghi-yeu-to" label="Ghi yếu tố liền vết" left={factorsLeft} onPress={openFactors} />
         {!!attention && <Pressable testID="xem-ghi-chu" accessibilityRole="button" onPress={() => setPanel('Thông tin hồ sơ')}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, opacity: pressed ? 0.7 : 1 })}>
           <Ionicons name="document-text-outline" size={size.icon.m} color={C.primary} />

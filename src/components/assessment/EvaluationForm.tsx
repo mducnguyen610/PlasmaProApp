@@ -1053,7 +1053,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       {image && !sectioned ? <TextLink label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} onPress={() => void openTool('outline')} /> : null}
     </View>;
     const missing = !!c && !!showsError(c.id);
-    return <View key="dien-tich" {...(c ? track('cau-hoi', c.id) : {})} testID="ket-qua-do" style={[cardBox, missing ? { borderWidth: 2, borderColor: C.red } : null, { paddingVertical: space.s, gap: space.s }]}>
+    return <View key="dien-tich" {...(c ? track('cau-hoi', c.id) : {})} testID="ket-qua-do" style={[cardBox, missing ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: space.s - 2 } : null, { paddingVertical: space.s, gap: space.s }]}>
       {ackBanner('measure')}
       {!image ? <>
         <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
@@ -1073,7 +1073,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const filled = optional.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
     const bad = warn && problems.some((x) => optional.some((c) => c.id === x.criterionId));
     const g = groups[0];
-    return <View testID="cau-hoi" onLayout={(e) => { cardY.current['cau-hoi'] = e.nativeEvent.layout.y; }} style={{ gap: space.s }}>
+    return <View testID="cau-hoi" onLayout={(e) => { cardY.current['cau-hoi'] = e.nativeEvent.layout.y; }} style={{ gap: space.m }}>
       {groups.includes('size') ? areaCard() : null}
       {first.map((c) => cardOf(c))}
       {core.filter((c) => !first.includes(c)).flatMap((c) => [cardOf(c), ...(c.id === 'sym-pain' ? [sourceCard()] : [])])}
@@ -1215,7 +1215,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     .map((g) => ({ ...g, items: problems.filter((x) => x.group === g.code) })).filter((g) => g.items.length);
 
   return (
-    <Screen tinted={cards && !!page} scrollRef={scrollRef} header={<View>
+    <Screen scrollRef={scrollRef} header={<View>
       <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline context={cards ? <Text testID="so-buoc" accessibilityLabel={`${page ? `Bước ${step + 1}/${REVIEW}. ` : ''}Bệnh nhân ${patientTitle(p)}, vết thương ${identity.location}`}
         style={{textAlign:'center',color:C.textSoft,fontSize:T.caption}}>{identity.location} · {patientTitle(p)}</Text> : undefined} right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />

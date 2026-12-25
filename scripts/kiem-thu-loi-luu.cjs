@@ -1,7 +1,7 @@
 // Bộ nhớ máy lỗi trên bản web tĩnh: ghi thất bại khi lưu báo cáo, phác đồ, phiên điều trị; dữ liệu hỏng; kho không đọc được.
 // Lỗi được giả lập bằng cách cho localStorage ném lỗi như khi hết dung lượng.
 // node scripts/kiem-thu-loi-luu.cjs <thư mục web> [nhóm: bao-cao,phac-do,phien,khoi-phuc,hong,khong-doc] [thư mục kết quả]
-const { KEY, wait, id, btn, field, store, body, vis, chay } = require('./lib-kiem-thu.cjs');
+const { KEY, wait, id, btn, field, store, body, vis, chay, truocKhiKe } = require('./lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);
 /** Bật lỗi ghi cho trang đang mở. Trả về hàm tắt lỗi. */
 async function hetCho(p) {
@@ -32,7 +32,7 @@ async function baoCao({ p, go, rec }) {
 
 async function phacDo({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1'); await field(p, 'Lý do đổi thông số').fill('Thử lưu lỗi');
-  for (let i = 0; i < 3; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); }
+  for (let i = 0; i < 4; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); if (i === 0) await truocKhiKe(p); }
   const agree = vis(p.getByRole('checkbox', { name: /^Tôi xác nhận liều và lịch này/ })).last(); await agree.click();
   const ok = await hetCho(p), count = async () => (await store(p)).plans.filter((x) => x.woundId === 'w-1').length;
   await btn(p, 'Lưu phiên bản 3').click(); await wait(p, 900);

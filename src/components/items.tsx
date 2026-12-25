@@ -21,6 +21,8 @@ import { bar, C, numeric, radius, size, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
 import { TODAY_LABEL, type Attention, type TodayState } from '@/lib/attention';
 import { patientIdLine, patientTitle } from '@/lib/patientIdentity';
+import { shortAreaStatus } from '@/lib/areaLabel';
+import { stampArea, withStampArea } from '@/lib/stampArea';
 
 /** Một lịch hẹn: vạch màu, ngày (đỏ nếu hôm nay), tiêu đề đậm, mô tả. Dùng chung cho Trang chủ và Lịch trình. */
 /** Ô ngày làm điểm neo: số ngày lớn, tháng nhỏ; nền đỏ nhạt nếu là hôm nay. */
@@ -119,6 +121,8 @@ export function PatientCard({ patient, attention, readOnly }: { patient: Patient
 
 /** showOwner: thêm dòng ngữ cảnh hồ sơ và vị trí vết (B12 gom ảnh của nhiều bệnh nhân). Tên tệp chỉ xem ở B11 (A17). */
 export function ImageTile({ image, width = 150, showOwner, hideSource }: { image: WoundImage; width?: number; showOwner?: boolean; hideSource?: boolean }) {
+  const measured = withStampArea(image);
+  const areaText = measured.areaCm2 !== null ? shortAreaStatus(formatAreaDisplay(measured.areaCm2), measured.measureMethod) : null;
   const st = LABEL_STATUS[image.status];
   const { patient, wound } = useLookups();
   const ownerWound = showOwner ? wound(image.woundId) : undefined;
@@ -126,11 +130,11 @@ export function ImageTile({ image, width = 150, showOwner, hideSource }: { image
     <Pressable
       onPress={() => router.push({ pathname: '/images/[id]', params: { id: image.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`Ảnh ${imageCode(image.id)}, ${image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : 'chưa đo diện tích'}${image.retakeRequested ? ', cần chụp lại' : ''}`}
+      accessibilityLabel={`Ảnh ${imageCode(image.id)}, ${areaText ?? 'chưa đo diện tích'}${image.retakeRequested ? ', cần chụp lại' : ''}`}
       style={{ width }}>
-      <WoundPhoto image={image} style={{ width, height: width * 0.75, borderRadius: radius.m }} />
+      <WoundPhoto image={image} fit="contain" style={{ width, height: width * 4 / 3, borderRadius: radius.m }} />
       <View style={{ position: 'absolute', top: 6, left: 6 }}>
-        <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : 'Chưa đo'} tone={st.tone} />
+        <Chip label={areaText ?? 'Chưa đo'} tone={st.tone} />
       </View>
       {image.retakeRequested && (
         <View style={{ position: 'absolute', top: 6, right: 6 }}>
@@ -142,7 +146,7 @@ export function ImageTile({ image, width = 150, showOwner, hideSource }: { image
       {/* Giai đoạn B (CN2 S1, A9): trạng thái nhãn và loại ảnh (ví dụ "Ảnh sau điều trị" bệnh nhân gửi). */}
       <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{[LABEL_STATE[labelState(image)].label, image.label?.imageType ? IMAGE_TYPE_LABEL[image.label.imageType] : null].filter(Boolean).join(' · ')}</Text>
       {/* PP-01: ảnh có diện tích thì ghi nguồn số đo ngay dưới ảnh. */}
-      {image.areaCm2 !== null && !hideSource ? <View style={{ flexDirection: 'row', marginTop: 4 }}><StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} /></View> : null}
+      {image.areaCm2 !== null && stampArea(image) === null && !hideSource ? <View style={{ flexDirection: 'row', marginTop: 4 }}><StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} /></View> : null}
     </Pressable>
   );
 }

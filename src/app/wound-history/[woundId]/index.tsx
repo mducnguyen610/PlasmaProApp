@@ -19,6 +19,8 @@ import { useLookups, useStore } from '@/lib/store';
 import { buildTimeline, groupImagesByDay, measurementHistory, orderPair, parseSelection, plansOfWound, toggleSelection, type MeasurementEntry, type TimelineEntry } from '@/lib/woundHistory';
 import { C, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
+import { areaMethodText, isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
+import { stampArea, withStampArea } from '@/lib/stampArea';
 
 // Giao diện theo tác vụ, giai đoạn 4 (B08 Lịch sử và so sánh ảnh): "Lịch sử vết thương" là một tác vụ toàn màn, chỉ đọc, ba thẻ:
 // - Lịch sử: dòng thời gian (đánh giá, ảnh, phiên bản đợt, buổi điều trị), mỗi dòng mở chi tiết ở màn riêng.
@@ -221,10 +223,11 @@ export default function WoundHistory() {
         sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''} · ${e.visibleToPatient ? 'hiện với bệnh nhân' : 'chỉ nội bộ'}`;
       }
     } else if (entry.kind === 'anh') {
-      const im = images.find((x) => x.id === entry.id);
-      if (im) {
+      const found = images.find((x) => x.id === entry.id);
+      if (found) {
+        const im = withStampArea(found);
         title = `Ảnh ${imageCode(im.id)}`;
-        sub = `${day} · ${im.areaCm2 === null ? 'chưa đo' : `${formatAreaDisplay(im.areaCm2)}, bác sĩ đo`}`;
+        sub = `${day} · ${im.areaCm2 === null ? 'chưa đo' : stampArea(found) !== null ? shortAreaStatus(formatAreaDisplay(im.areaCm2), im.measureMethod) : `${formatAreaDisplay(im.areaCm2)}, bác sĩ đo`}`;
       }
     } else if (entry.kind === 'dot') {
       const pl = data.plans.find((x) => x.id === entry.id);
@@ -262,7 +265,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today, doctor }
   doctor: boolean;
   today: string;
   entries: MeasurementEntry[];
-  images: { id: string; areaCm2: number | null; measureMethod?: string; history: { at: string; by: string; toArea: number | null }[]; capture?: { manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } } }[];
+  images: { id: string; areaCm2: number | null; status?: string; stamp?: { invalidatedAt?: string | null }; stampEstimate?: { areaCm2?: number | null }; stampReview?: { accepted: boolean; areaCm2: number; by: string; at: string }; measureMethod?: string; history: { at: string; by: string; toArea: number | null }[]; capture?: { manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } } }[];
   accountName: (id: string) => string | undefined;
   onOpen: (m: MeasurementEntry) => void;
 }) {
@@ -275,24 +278,25 @@ function MeasurementList({ entries, images, accountName, onOpen, today, doctor }
         const day = m.dateKnown ? recordDay(m.at, today) : 'Ngày chụp chưa rõ';
         const im = m.recordKind === 'anh' ? images.find((x) => x.id === m.recordId) : undefined;
         const src = m.kind === 'bac-si' && im ? measurementSource(im) : null;
+        const stamped = m.kind === 'bac-si' && isStampMethod(m.method);
         return (
           <View key={`${m.kind}-${m.recordId}`} testID={`ket-qua-do-${m.kind}`}>
             {i > 0 && <Divider />}
             <LinkRow
               icon={m.kind === 'tham-khao' ? 'sparkles-outline' : m.kind === 'danh-gia' ? 'clipboard-outline' : 'resize-outline'}
               tone={m.kind === 'tham-khao' ? 'violet' : 'teal'}
-              title={m.kind === 'tham-khao' ? `${formatAreaDisplay(m.areaCm2)} (chưa kiểm chứng)` : formatAreaDisplay(m.areaCm2)}
+              title={m.kind === 'tham-khao' ? `${formatAreaDisplay(m.areaCm2)} (chưa kiểm chứng)` : shortAreaStatus(formatAreaDisplay(m.areaCm2), m.method)}
               sub={`${day} · ${m.recordKind === 'anh' ? doctor ? `ảnh ${m.recordId}` : 'đo trên ảnh' : 'lần đánh giá'}`}
               accessibilityLabel={`${m.kind === 'tham-khao' ? `Ước lượng ${m.refSource === 'ai' ? 'AI' : 'AR'} tham khảo` : m.kind === 'danh-gia' ? 'Diện tích ghi trong đánh giá' : 'Số đo bác sĩ'} ${formatAreaDisplay(m.areaCm2)}, ${day}. Mở chi tiết`}
               onPress={() => onOpen(m)}
               below={
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {m.kind === 'bac-si' && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
+                    {m.kind === 'bac-si' && !stamped && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
                     {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="violet" icon="clipboard-outline" />}
                     {m.kind === 'tham-khao' && <StatusChip status={SOURCE.ai} label={m.refSource === 'ai' ? 'Ước lượng AI (tham khảo)' : 'Ước lượng AR (tham khảo)'} />}
                   </View>
-                  {doctor && m.kind === 'bac-si' && <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Phương pháp: ${m.method ?? 'chưa ghi'}${src ? ` · Nhập bởi ${accountName(src.by) ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : ''}`}</Text>}
+                  {doctor && m.kind === 'bac-si' && <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Phương pháp: ${areaMethodText(m.method) ?? 'chưa ghi'}${src ? ` · Nhập bởi ${accountName(src.by) ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : ''}`}</Text>}
                   {m.replaced && m.replaced.length > 0 && (
                     <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Đã sửa ${m.replaced.length} lần. Các số đo cũ vẫn được lưu: ${m.replaced.map((h) => formatAreaDisplay(h.fromArea)).join(', ')}`}</Text>
                   )}
