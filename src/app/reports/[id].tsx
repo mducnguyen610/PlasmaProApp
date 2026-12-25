@@ -11,6 +11,7 @@ import { fmtDateTime } from '@/lib/format';
 import { doctorReportText, reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, T } from '@/theme';
 
 /**
@@ -39,7 +40,7 @@ export default function ReportDetail() {
     try { await setReportHandled(r.id); success('Đã xử lý báo cáo'); } catch (e) { notify('Chưa đánh dấu được', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const doctor = me?.role === 'doctor';
-  const site = w && w.patientId === r.patientId ? woundShortName(w) : undefined;
+  const site = w && w.patientId === r.patientId ? me?.role === 'doctor' ? doctorWoundName(w, data) : woundShortName(w) : undefined;
   const identity = p ? {
     patient: p, wound: !doctor && w?.patientId === p.id ? w.code : undefined,
     location: doctor ? site : me?.role === 'admin' && d ? `Máy ${d.code}` : undefined,
@@ -58,7 +59,7 @@ export default function ReportDetail() {
         <InfoRow label="Thời điểm báo" value={fmtDateTime(r.date)} />
         {/* 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định". */}
         {r.kind === 'device' && <InfoRow label="Máy" value={d?.code ?? 'Chưa xác định'} />}
-        {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={me?.role === 'doctor' ? woundShortName(w) : `${w.code} · ${w.location}`} />}
+        {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code} · ${w.location}`} />}
         {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu đã xử lý.</Muted> : null}
       </Card>
 
@@ -67,7 +68,7 @@ export default function ReportDetail() {
       <ListCard>
         {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
-        {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? woundShortName(w) : `${woundShortName(w)} · ${w.code}`}
+        {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? doctorWoundName(w, data) : `${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
         {d && me?.role !== 'patient' ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}

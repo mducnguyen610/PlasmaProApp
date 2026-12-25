@@ -20,27 +20,30 @@ type Prompt = {
   action: string;
   detail: string;
   tone: 'neutral' | 'attention' | 'positive';
-  showDirection: boolean;
+  /** Hướng dịch máy của chính câu nhắc này. Mũi tên và nhãn trợ năng lấy từ đây, không tự suy ra hướng khác. */
+  move: Move;
 };
+type Move = CameraGuidance['move'];
 
-function attention(action: string, detail = '', showDirection = false): Prompt {
-  return { action, detail, tone: 'attention', showDirection };
+function attention(action: string, detail = '', move: Move = null): Prompt {
+  return { action, detail, tone: 'attention', move };
 }
 
-const directionText = {
-  left: 'Dịch máy sang trái',
-  right: 'Dịch máy sang phải',
-  up: 'Dịch máy lên trên',
-  down: 'Dịch máy xuống dưới',
+const moveText = {
+  trái: 'Dịch máy sang trái',
+  phải: 'Dịch máy sang phải',
+  lên: 'Dịch máy lên trên',
+  xuống: 'Dịch máy xuống dưới',
 };
+const opposite = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;
 
 // Pick one instruction. Neither a match nor a steady frame authorizes capture.
 export function cameraPrompt(c: CaptureController): Prompt {
   const { guidance: g, reference } = c;
   const { stamps, pose, overlap } = g;
-  const step = g.direction ? directionText[g.direction] : g.tip;
-  const neutral = (action: string, detail = '', showDirection = false): Prompt =>
-    ({ action, detail, tone: 'neutral', showDirection });
+  const step = g.move ? moveText[g.move] : g.tip;
+  const neutral = (action: string, detail = '', move: Move = null): Prompt =>
+    ({ action, detail, tone: 'neutral', move });
 
   if (c.busy) return neutral('Đang xử lý ảnh…');
   if (!c.allowed) return attention(c.statusText);
@@ -59,28 +62,29 @@ export function cameraPrompt(c: CaptureController): Prompt {
   }
   if (g.warning) return attention(g.warning);
   if (g.mode === 'sections' && reference.visible) {
-    const reverse = { left: 'right', right: 'left', up: 'down', down: 'up' } as const;
-    const back = g.direction ? directionText[reverse[g.direction]] : 'Dịch về phần trước';
+    // Mất vùng chung thì căn ngược hướng quét. Khớp lại thì trở về hướng quét, tiến độ 5 phần không đổi.
+    const reverse = g.move && opposite[g.move];
+    const back = reverse ? moveText[reverse] : 'Dịch về phần trước';
     switch (overlap?.status) {
-      case 'duplicate': return attention(step + ' thêm một chút', 'Có thể trùng ảnh trước', true);
-      case 'insufficient': return attention(back + ' đến khi khớp dải mờ', 'Chưa đủ chi tiết để đối chiếu');
-      case 'weak': return attention(back + ' đến khi khớp dải mờ', 'Khó nhận diện vùng chung');
+      case 'duplicate': return attention(step + ' thêm một chút', 'Có thể trùng ảnh trước', g.move);
+      case 'insufficient': return attention(back + ' đến khi khớp dải mờ', 'Chưa đủ chi tiết để đối chiếu', reverse);
+      case 'weak': return attention(back + ' đến khi khớp dải mờ', 'Khó nhận diện vùng chung', reverse);
       case 'ambiguous': return attention('Căn một chi tiết trùng với dải mờ', 'Nhiều vùng giống nhau');
       case 'matched': return {
         action: g.index === 4 ? 'Kiểm tra bờ cuối' : 'Kiểm tra phần mới',
-        detail: 'Đã tìm thấy vùng chung', tone: 'positive', showDirection: false,
+        detail: 'Đã tìm thấy vùng chung', tone: 'positive', move: null,
       };
     }
-    return neutral(g.tip, reference.status === 'fallback' ? g.message : 'Đối chiếu với ảnh trước', true);
+    return neutral(g.tip, reference.status === 'fallback' ? g.message : 'Đối chiếu với ảnh trước', g.move);
   }
   if (pose?.status === 'tracked' && pose.source === 'ar' && g.direction) {
     switch (pose.direction) {
       case 'expected': return {
-        action: 'Hướng ống kính vào tâm', detail: 'Đúng hướng dịch máy', tone: 'positive', showDirection: false,
+        action: 'Hướng ống kính vào tâm', detail: 'Đúng hướng dịch máy', tone: 'positive', move: null,
       };
-      case 'opposite': return attention(step, 'Đang đi ngược hướng', true);
-      case 'off_axis': return attention(step, 'Đang lệch hướng', true);
-      case 'stationary': return neutral(step, 'Dịch cả máy, tránh chỉ xoay', true);
+      case 'opposite': return attention(step, 'Đang đi ngược hướng', g.move);
+      case 'off_axis': return attention(step, 'Đang lệch hướng', g.move);
+      case 'stationary': return neutral(step, 'Dịch cả máy, tránh chỉ xoay', g.move);
     }
   }
   if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
@@ -89,11 +93,17 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
   if (stamps.overlay.markers.filter(m=>m.valid && !m.issues.length).length < stamps.required)
     return attention('Lấy rõ bốn góc mỗi tem', 'Chưa đủ tem rõ');
-  return neutral(g.tip, 'Giữ máy đứng yên', true);
+  return neutral(g.tip, 'Giữ máy đứng yên', g.move);
 }
 
 export function stampText({ label, count, required }: CameraGuidance['stamps']) {
   if (count === null) return `Chưa có dữ liệu tem`;
   if (count === 0) return `0/${required} tem`;
   return `${label} · cần ≥${required}`;
+}
+
+/** Mũi tên trên sơ đồ quét: theo hướng quét, ngược lại khi đang căn lại, ẩn khi câu nhắc không chỉ hướng nào. */
+export function scanArrow(prompt: Pick<Prompt, 'move' | 'tone'>, scan: Move): 'forward' | 'back' | null {
+  if (prompt.move && scan) return prompt.move === scan ? 'forward' : 'back';
+  return prompt.tone === 'attention' ? null : 'forward';
 }

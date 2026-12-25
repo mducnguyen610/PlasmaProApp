@@ -1,14 +1,19 @@
 // Thực hành qua giao diện trước khi mở camera. Không đặt cờ hoàn thành thay bác sĩ.
+// Đi qua mọi bài đang mở, dù là cả khóa hay chỉ các bài còn thiếu của một chế độ. Trả về số thứ tự các bài đã học.
 const assert = require('node:assert/strict');
 module.exports = async function learn(page, snap) {
   const id = key=>page.getByTestId(key).last();
+  const open = page.getByTestId(/^hoc-chup-\d$/).filter({visible:true});
   const click = async name=>{
     await page.getByRole('button',{name,exact:true}).last().click();
     await page.waitForTimeout(390);
   };
-  await id('hoc-chup-0').waitFor();
-  for(let i=0;i<5;i++){
-    await id('hoc-chup-'+i).waitFor();
+  await open.first().waitFor();
+  const done = [];
+  while (await open.count() && done.length<5) {
+    const i = Number((await open.last().getAttribute('data-testid')).slice(-1));
+    assert.ok(!done.includes(i),'Bài '+i+' bị lặp');
+    done.push(i);
     assert.equal(await page.getByTestId('nut-chup-bo').count(),0);
     assert.equal(await page.locator('video').count(),0);
     if (snap) await snap('course'+i);
@@ -23,6 +28,8 @@ module.exports = async function learn(page, snap) {
       await click('Bấm chụp ngay');
       await page.getByText(/Cần thấy đủ tem trước/).last().waitFor();
       await click('Đưa tem vào khung');
-    } else await click('Tiếp tục');
+      await page.waitForTimeout(300);
+    } else await click(await page.getByRole('button',{name:'Xong',exact:true}).filter({visible:true}).count() ? 'Xong' : 'Tiếp tục');
   }
+  return done;
 };

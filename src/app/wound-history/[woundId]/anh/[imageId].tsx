@@ -1,4 +1,6 @@
-import { woundShortName } from '@/lib/woundLocation';
+import { isStampMethod, withAreaStatus } from '@/lib/areaLabel';
+import { methodOfArea } from '@/lib/visits';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
 import { View } from 'react-native';
@@ -33,7 +35,7 @@ export default function PhotoViewer() {
   // Bệnh nhân xem ảnh ngay trong hồ sơ vết thương, thẻ Ảnh.
   if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
   const doctor = me?.role === 'doctor';
-  const title = doctor ? patientTitle(p) + ' · ' + woundShortName(w) : w.code;
+  const title = doctor ? patientTitle(p) + ' · ' + doctorWoundName(w, data) : w.code;
   const visit = data.visits?.find(v => v.patientId === p.id && v.id === im.visitId);
   const set = doctor && im.captureSetId ? data.captureSets?.find(x => x.id === im.captureSetId && x.patientId === p.id &&
     x.woundId === w.id && x.visitId === im.visitId && x.imageIds.includes(im.id)) : undefined;
@@ -74,8 +76,8 @@ export default function PhotoViewer() {
       <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{[title, visit?.code].filter(Boolean).join(' · ')}</Text>
       <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{photoDay(im)} · {im.id}</Text>
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Chip label={supporting || area === null ? missingMeasure(im) : 'Bác sĩ đo ' + formatAreaDisplay(area)}
-          tone={supporting ? 'gray' : area === null ? 'amber' : 'green'} />
+        <Chip label={supporting || area === null ? missingMeasure(im) : doctor && isStampMethod(methodOfArea(im)) ? withAreaStatus(formatAreaDisplay(area), methodOfArea(im)) : 'Bác sĩ đo ' + formatAreaDisplay(area)}
+          tone={supporting ? 'gray' : area === null || (doctor && isStampMethod(methodOfArea(im))) ? 'amber' : 'green'} />
         {replaced && <Chip label="Bộ ảnh đã được thay thế" tone="gray" />}
         {im.status === 'excluded' && <Chip label="Không sử dụng" tone="gray" />}
       </View>

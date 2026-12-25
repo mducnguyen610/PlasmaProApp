@@ -11,7 +11,7 @@ import { readColorStamps } from '@/lib/capture/readStamp';
 import { fitSamples } from '@/lib/capture/stampColor';
 
 import type { CaptureShot } from '@/lib/types';
-import { distinct, quickFrame, requiredStamps } from '@/lib/capture/protocol';
+import { distinct, quickFrame, requiredStamps, stampRule } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
 import type { Point } from '@/lib/photoMarks';
 import { type Quad } from '@/lib/stampCalibration';
@@ -31,14 +31,14 @@ export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void
         const label = split ? 'Chụp từng phần' : 'Chụp toàn vết';
         return <View key={m} style={{gap:space.xs,padding:space.s,borderRadius:radius.card,borderWidth:1,
           backgroundColor:stage.surface,borderColor:stage.border}}>
-          <Pressable accessibilityRole="button" accessibilityLabel={label}
+          <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={stampRule[m]}
             style={{gap:space.s}} onPress={()=>start(m)}>
             <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
               <Ionicons name="camera-outline" color={stage.accent} size={22}/>
               <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
             </View>
+            <Muted>{(split ? 'Không. Chụp 5 phần có vùng chung. ' : 'Có. Chụp 5 góc. ') + stampRule[m]}</Muted>
             <Placement small={small} split={split} index={split?1:0}/>
-            <Muted>{split?'Không. Chụp 5 phần có vùng chung. Mỗi ảnh ít nhất 2 tem.':'Có. Chụp 5 góc. Mỗi ảnh trọn bờ và ít nhất 1 tem.'}</Muted>
           </Pressable>
 
         </View>;

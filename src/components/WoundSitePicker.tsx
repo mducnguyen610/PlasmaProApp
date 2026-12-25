@@ -12,6 +12,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
+import { doctorWoundName, startText } from '@/lib/woundIdentity';
 import { Text } from '@/components/Text';
 import { boxText, Button, Field, Muted, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
@@ -106,10 +107,10 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
             : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{woundShortName(w)}</Text>
-            <Text style={{ color: C.textSoft, fontSize: T.small }}>{im ? `Ghi nhận gần nhất ${fmtDate(im.captureDate)}` : `Chưa có ảnh · bắt đầu ${fmtDate(w.startDate)}`}</Text>
+            <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${startText(w)} · ${im ? `Ghi nhận gần nhất ${fmtDate(im.captureDate)}` : 'Chưa có ảnh'}`}</Text>
           </View>
         </View>
-        <Button label={wounds.length > 1 ? `Tiếp tục theo dõi ${woundShortName(w)}` : 'Tiếp tục theo dõi vết thương hiện có'} icon="camera-outline" onPress={() => onContinue(w)} />
+        <Button label={wounds.length > 1 ? `Tiếp tục theo dõi ${doctorWoundName(w, { wounds })}` : 'Tiếp tục theo dõi vết thương hiện có'} icon="camera-outline" onPress={() => onContinue(w)} />
       </View>;
     })}
   </Sheet>;
