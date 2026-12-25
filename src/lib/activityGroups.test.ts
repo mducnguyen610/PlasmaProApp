@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { captureTimeAt, recordDay, recordMoment, visitMoment, activityLabel, activityStamp, activityTime, byPeriod, patientActivity, periodOf, periods, photoTime } from './activityGroups.ts';
+import { captureTimeAt, recordDay, recordMoment, visitMoment, activityLabel, activityStamp, activityTime, byPeriod, patientActivity, patientCardDate, periodOf, periods, photoTime } from './activityGroups.ts';
 import type { AppData, WoundImage } from './types';
 import { evaluationList } from './evaluationList.ts';
 
@@ -32,6 +32,11 @@ assert.equal(label('2026-01-01T16:59:59Z'), '01/01');
 assert.equal(patientActivity(d, 'd').get('p')?.hasTime, false);
 d.images[0].label!.updatedAt = '2026-01-01T17:00:00Z';
 assert.equal(patientActivity(d, 'd').get('p')?.hasTime, true);
+assert.equal(patientCardDate(activityStamp(today)), '02/01/2026');
+assert.equal(patientCardDate(activityStamp('2025-12-31T18:05:00Z')), '01:05 01/01/2026');
+assert.equal(patientCardDate(patientActivity(d, 'd').get('p')), '00:00 02/01/2026');
+assert.equal(patientCardDate(undefined), 'Chưa rõ');
+assert.equal(patientCardDate(activityStamp('')), 'Chưa rõ');
 assert.equal(recordDay(today, today), 'Hôm nay');
 assert.equal(recordMoment('2026-01-01T17:00:00Z', today), 'Hôm nay · 00:00');
 assert.equal(recordMoment('2025-12-26', today, '2025-12-26T08:00:00Z'), '26/12 · 15:00');

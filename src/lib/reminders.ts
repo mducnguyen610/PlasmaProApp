@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import { followUpDates } from './course';
 import { fmtDate } from './format';
+import { woundShortName } from './woundLocation';
 import type { AppData } from './types';
 
 export interface Reminder {
@@ -11,6 +12,8 @@ export interface Reminder {
   title: string;
   body: string;
   shortBody?: string;
+  /** Tiêu đề trong ứng dụng. Giữ riêng với nội dung thông báo trên màn hình khóa. */
+  homeTitle?: string;
 }
 
 const addDays = (iso: string, n: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -33,7 +36,9 @@ export function computeReminders(data: AppData, patientId: string, today: string
   // Sau khi liền: hẹn chụp ảnh kiểm tra ở các mốc theo dõi (FDA 2006: ít nhất 3 tháng; mốc cụ thể chờ bác sĩ chọn).
   for (const w of data.wounds.filter((x) => x.patientId === patientId && x.status === 'follow_up' && x.followUpFrom)) {
     for (const m of followUpDates(w.followUpFrom!).filter((x) => x.date >= today)) {
-      out.push({ id: `fu-${w.id}-${m.days}`, date: m.date, kind: 'followup', title: `Kiểm tra sau điều trị ${w.code}`, body: `${m.days} ngày sau khi liền: tái khám để bác sĩ chụp ảnh ${w.location}, chắc vết thương không mở lại.` });
+      out.push({ id: `fu-${w.id}-${m.days}`, date: m.date, kind: 'followup',
+        homeTitle: `Kiểm tra sau điều trị · ${woundShortName(w)}`,
+        title: `Kiểm tra sau điều trị ${w.code}`, body: `${m.days} ngày sau khi liền: tái khám để bác sĩ chụp ảnh ${w.location}, chắc vết thương không mở lại.` });
     }
   }
 
@@ -43,7 +48,9 @@ export function computeReminders(data: AppData, patientId: string, today: string
       const base = imgs[0]?.captureDate ?? w.startDate;
       let due = addDays(base, every);
       if (due < today) due = today;
-      out.push({ id: `photo-${w.id}`, date: due, kind: 'photo', shortBody: `${w.location} · Lần trước ${fmtDate(base)}`, title: `Hẹn bác sĩ chụp ảnh ${w.code}`, body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
+      out.push({ id: `photo-${w.id}`, date: due, kind: 'photo',
+        homeTitle: `Hẹn bác sĩ chụp ảnh · ${woundShortName(w)}`,
+        shortBody: `${w.location} · Lần trước ${fmtDate(base)}`, title: `Hẹn bác sĩ chụp ảnh ${w.code}`, body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
     }
     for (const im of imgs.filter((i) => i.retakeRequested)) {
       out.push({ id: `retake-${im.id}`, date: today, kind: 'retake', title: `Hẹn bác sĩ chụp lại ${w.code}`, body: im.retakeRequested! });
@@ -52,7 +59,9 @@ export function computeReminders(data: AppData, patientId: string, today: string
       .filter((e) => e.woundId === w.id && e.visibleToPatient && e.nextReview)
       .sort((a, b) => b.date.localeCompare(a.date))[0];
     if (ev?.nextReview && ev.nextReview >= today) {
-      out.push({ id: `review-${ev.id}`, date: ev.nextReview, kind: 'review', shortBody: w.code, title: 'Tái đánh giá với bác sĩ', body: `Lịch tái đánh giá ${w.code} ngày ${fmtDate(ev.nextReview)}.` });
+      out.push({ id: `review-${ev.id}`, date: ev.nextReview, kind: 'review',
+        homeTitle: `Tái đánh giá với bác sĩ · ${woundShortName(w)}`,
+        shortBody: w.code, title: 'Tái đánh giá với bác sĩ', body: `Lịch tái đánh giá ${w.code} ngày ${fmtDate(ev.nextReview)}.` });
     }
   }
   if (plan && plan.endDate >= today) {

@@ -167,13 +167,14 @@ export const lessons = {
     title: 'Danh sách bệnh nhân',
     quick: [
       'Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân”.',
-      'Trên web, chọn “Có báo cáo”, “Chưa xong” hoặc “Tái khám” để lọc công việc.',
+      'Trên web, chọn “Có báo cáo”, “Còn việc” hoặc “Tái khám” để lọc công việc.',
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ trong danh sách bệnh nhân phụ trách hoặc bằng cách quét mã vạch.',
     steps: [
       'Trên điện thoại, đưa trọn mã vạch vào khung. Ứng dụng tự tìm hồ sơ đã liên kết.',
       'Nếu đã có hồ sơ nhưng chưa liên kết, mở đúng hồ sơ đó trước khi gắn mã vạch.',
+      'Thẻ hiển thị tối đa hai vị trí vết thương vừa cập nhật. Mở hồ sơ để xem tất cả các vết thương.',
       'Ngày tạo, vị trí vết và thời điểm cập nhật giúp xem lại công việc. Không dùng riêng các thông tin này để xác minh bệnh nhân.',
     ],
     result: 'Hồ sơ hiển thị các vết thương đã ghi nhận cho bệnh nhân vừa chọn.',

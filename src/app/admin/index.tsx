@@ -50,7 +50,7 @@ export default function AdminHome() {
       </View>}
 
       {t.pending.length + t.unassigned.length === 0
-        ? <View testID="viec-dang-cho"><Muted>Không có việc đang chờ.</Muted></View>
+        ? <View testID="viec-dang-cho"><Muted>Không có tài khoản chờ duyệt hoặc hồ sơ chờ phân công.</Muted></View>
         : <Section title="Việc đang chờ" testID="viec-dang-cho">
         <ListCard>
           {t.pending.length > 0 && <LinkRow testID="cho-duyet" icon="person-add-outline" tone="amber" title={`${t.pending.length} tài khoản chờ duyệt`}
