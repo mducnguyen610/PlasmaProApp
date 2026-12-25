@@ -361,7 +361,7 @@ Viên tròn `radiusExtra.pill`, chữ `caption`, biểu tượng 12 đến 16. T
 - Màn chính đặt tiêu đề bên trái. Bên phải là `TabActions`. Màn chi tiết và biểu mẫu căn giữa tiêu đề, dùng nút quay lại tròn 40 dp trong vùng chạm 48 dp.
 - Hàng điều hướng cao tối thiểu 56 dp, không tính vùng an toàn. Ưu tiên tên một dòng, nhường khoảng trống cho tên dài và cho phép tăng chiều cao khi người dùng tăng cỡ chữ. Không cắt thông tin hồ sơ hoặc tên vị trí.
 - Thanh tiêu đề giữ nguyên nền của màn hình, không kẻ viền và không đổ bóng kể cả khi cuộn. Ngày khám gần nhất nằm trong nội dung hồ sơ. Biểu mẫu đánh giá và chi tiết vết thương hiện ngữ cảnh hồ sơ và vị trí vết trên dải nền nhạt bên dưới.
-- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện ngữ cảnh hồ sơ và vị trí vết, tiến trình theo các bước đánh dấu áp dụng cho ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
+- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện ngữ cảnh hồ sơ và vị trí vết. Tiêu đề nêu bước đang làm, không có thanh tiến trình trên ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
 - `RoleTabs` hiển thị các mục theo vai trò. Nhãn tối thiểu 14 pt và được xuống dòng. Nội dung trang chừa khoảng trống theo chiều cao thực tế của thanh điều hướng sau khi thay đổi cỡ chữ.
 - Bước trong một luồng: dòng tên bước và `StepRow compact`, dùng chung ở lập phác đồ và chuẩn bị phiên.
 
