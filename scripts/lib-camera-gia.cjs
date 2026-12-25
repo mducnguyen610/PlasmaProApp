@@ -23,17 +23,18 @@ const MAC_DINH = {
 async function lapCamera(page, dau = {}) {
   const anh = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, '../assets/public-wounds/wound_main-1639.jpg')).toString('base64');
   await page.addInitScript(({ anh, canh }) => {
-    const N = 900;
+    // Khung 3:4 cầm dọc như cảm biến điện thoại. Tọa độ cảnh tính trên ô vuông 900 ở giữa, phần trên và dưới chỉ có khi chụp toàn vết.
+    const N = 900, CAO = 1200, LE = (CAO - N) / 2;
     // Cảnh đã đổi bằng canh() được giữ khi trang tải lại.
     window.__canh = { ...canh, ...JSON.parse(sessionStorage.getItem('__canh') ?? '{}') };
     const img = new Image(); img.src = anh;
     const mau = ['#EFEFEF', '#858585', '#383838', '#BE4144', '#E4B138', '#428660', '#802F42', '#DB997D', '#406DA5'];
     // Vân da cố định để ảnh có chi tiết ở mức điểm ảnh như ảnh máy chụp.
-    const van = document.createElement('canvas'); van.width = van.height = N;
+    const van = document.createElement('canvas'); van.width = N; van.height = CAO;
     {
-      const c = van.getContext('2d'), d = c.createImageData(N, N);
+      const c = van.getContext('2d'), d = c.createImageData(N, CAO);
       let s = 9;
-      for (let i = 0; i < N * N; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d.data[i * 4 + 3] = (s >> 8) % 46; }
+      for (let i = 0; i < N * CAO; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d.data[i * 4 + 3] = (s >> 8) % 46; }
       c.putImageData(d, 0, 0);
     }
     // Đốm sẫm, sáng rải ngẫu nhiên theo hạt giống cố định trên vùng rộng gấp ba khung.
@@ -50,16 +51,16 @@ async function lapCamera(page, dau = {}) {
     const ve = (c) => {
       const k = window.__canh;
       const goc = () => {
-        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.setTransform(1, 0, 0, 1, 0, LE);
         c.translate(N / 2, N / 2); c.scale(Math.cos((k.nghieng * Math.PI) / 180), 1); c.translate(-N / 2, -N / 2);
         c.translate(k.dx + (Math.random() - 0.5) * 2 * k.rung, k.dy + (Math.random() - 0.5) * 2 * k.rung);
       };
       c.setTransform(1, 0, 0, 1, 0, 0);
-      c.fillStyle = '#c9997c'; c.fillRect(0, 0, N, N);
+      c.fillStyle = '#c9997c'; c.fillRect(0, 0, N, CAO);
       goc();
       if (k.hoaTiet) c.drawImage(dom, -N, -N);
-      if (k.vet && img.complete) c.drawImage(img, 48, 78, 240, 240, -90, -90, N + 180, N + 180);
-      c.drawImage(van, 0, 0);
+      if (k.vet && img.complete) c.drawImage(img, 48, 44.67, 240, 286.33, -90, -240, N + 180, 1288.5);
+      c.drawImage(van, 0, -LE);
       for (const [x, y, co = 100] of [k.tem && [690, 120], k.tem2].filter(Boolean)) {
         const mm = co / 15;
         c.save();
@@ -70,13 +71,13 @@ async function lapCamera(page, dau = {}) {
         c.restore();
       }
       c.setTransform(1, 0, 0, 1, 0, 0);
-      if (k.loa) { c.fillStyle = '#fff'; c.beginPath(); c.arc(N / 2, N / 2, k.loa === true ? 130 : k.loa, 0, 7); c.fill(); }
-      if (k.toi) { c.fillStyle = 'rgba(0,0,0,.93)'; c.fillRect(0, 0, N, N); }
+      if (k.loa) { c.fillStyle = '#fff'; c.beginPath(); c.arc(N / 2, CAO / 2, k.loa === true ? 130 : k.loa, 0, 7); c.fill(); }
+      if (k.toi) { c.fillStyle = 'rgba(0,0,0,.93)'; c.fillRect(0, 0, N, CAO); }
     };
     navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'gia', label: 'Camera giả', groupId: '' }];
     navigator.mediaDevices.getUserMedia = async () => {
       await img.decode().catch(() => {});
-      const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
+      const canvas = document.createElement('canvas'); canvas.width = N; canvas.height = CAO;
       const c = canvas.getContext('2d');
       ve(c);
       const nhip = setInterval(() => ve(c), 60);

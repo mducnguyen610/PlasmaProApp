@@ -57,9 +57,9 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yê
 - Chụp toàn vết ở 5 góc. Mỗi ảnh thấy trọn bờ và ít nhất 1 tem. Sau hiệu chuẩn, chuyển thẳng đến đường viền, xác nhận diện tích rồi gán vùng mô. Mở phiếu ngay sau gán mô. Nếu không thể xác định mô, phải ghi rõ lý do. Không gán tỷ lệ bằng 0 khi thiếu nhãn.
 - Chụp 5 phần chồng lấn. Mỗi phần thấy ít nhất 2 tem riêng biệt. Xác nhận lần lượt 4 cặp liền kề rồi xác nhận độ phủ cả bộ. Khi thay ảnh, kiểm tra lại các cặp có ảnh vừa thay. Chỉ nhận số đo độc lập toàn vết nếu có. Chuyển sang phiếu để đánh giá mô.
 
-Ghi góc chụp hoặc phần cần chụp dưới từng ô. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
+Ghi góc chụp hoặc phần cần chụp trong nhãn trợ năng của dải ảnh và trên tiêu đề. Dải ảnh không in “3/5”. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
 
-Cố định “Đo lại” và “Đã kiểm tra bờ và tem” ở cuối bước đo toàn vết. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
+Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Thấy loại mô nào?”, cho chọn nhiều loại. Loại không chọn là chưa đánh giá, không ghi 0%. Loại mô bắt buộc mà không chọn thì hỏi thêm ô “Không ghi nhận”. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
@@ -69,7 +69,11 @@ Cố định “Đo lại” và “Đã kiểm tra bờ và tem” ở cuối b
 
 ### Buồng chụp V5.1
 
-- Dùng vòng tròn cố định để căn tâm. Đếm ngược trên nút chụp. Màu cam cần nêu thao tác cụ thể hoặc lý do đang chờ. Chỉ báo lỗi có tín hiệu xác định.
+- Khung camera toàn vết theo tỷ lệ 3:4, rộng hết màn khi đủ chỗ. Cỡ khung, cỡ ô ảnh và chỗ đặt thông báo tính trong `src/lib/capture/stageLayout.ts`. Ảnh lưu 3:4 đúng phần nhìn thấy, không thu nhỏ. Chụp từng phần vẫn dùng khung vuông.
+- Thứ tự trên màn: thanh đầu có tên bước và tên vết, khung camera, dải 5 ảnh, nút chụp. Hướng dẫn cầm máy nằm trong bài học (dấu hỏi), không hiện khi ngắm.
+- Mỗi lúc chỉ một thông báo, nằm trong ảnh. Ưu tiên lý do khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn. Thông báo ở mép dưới, chuyển lên mép trên khi che tem, vết hoặc cung chỉ hướng.
+- Một cung ở mép khung chỉ hướng dịch máy: cam kèm mũi tên khi cần dịch, xanh khi đã đúng góc. Không làm mờ vùng ngoài cung vì có thể che tem.
+- Đếm ngược trên nút chụp. Màu cam cần nêu thao tác cụ thể hoặc lý do đang chờ. Chỉ báo lỗi có tín hiệu xác định.
 - Dùng hướng trên màn hình để chỉ bờ đầu, bờ cuối và hướng dịch. Sơ đồ đánh dấu phần đã chụp, phần đang căn và phần còn lại. Khi có thể, đặt mũi tên ở vị trí tránh che tem.
 - Thiếu tem trên ảnh gốc thì ưu tiên chụp lại. Chỉ hiện phóng to khi chọn tìm tem. Đánh số tem theo thứ tự hiệu chuẩn và giữ trạng thái ước tính cạnh diện tích.
 - Kiểm tra chất lượng trước khi xác nhận độ phủ. Cảnh báo có nút xem tại nhóm ảnh. Sau lưu, hiển thị thông báo trong phiếu và đặt liên kết góp ý ở cuối nếu đủ điều kiện.
@@ -446,8 +450,8 @@ Chạy thêm `scripts/kiem-thu-14-muc-buong-chup.cjs` (34 ca: nhận diện vế
 
 Quy tắc của buồng chụp bác sĩ:
 
-- Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm ở dòng trạng thái sát trên nút chụp, nêu số ảnh và lý do, không ra lệnh di chuyển.
-- Viền trực tiếp là nét đứt vàng kèm nhãn “Viền gợi ý”, không dùng màu của trạng thái sẵn sàng.
+- Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm trong khung camera, thay chỗ câu hướng dẫn, nêu số ảnh và lý do, không ra lệnh di chuyển.
+- Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết. Viền gợi ý chỉ hiện trên ảnh đã chụp để bác sĩ xác nhận.
 - Diện tích đo theo tem luôn đi kèm “Ước tính theo tem · Chưa kiểm chứng” (`src/lib/areaLabel.ts`), kể cả sau khi bác sĩ xác nhận bờ.
 - Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
 - Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.

@@ -19,23 +19,28 @@ async function run() {
       else await button.click();
       await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
       const video = page.locator('video').last();
-      const side = await video.evaluate(v => Math.min(v.videoWidth, v.videoHeight));
+      const size = await video.evaluate((v, r) => {
+        const h = Math.min(v.videoHeight, v.videoWidth / r);
+        return [Math.round(h * r), Math.round(h)];
+      }, doctor ? 0.75 : 1);
       for (const [width, height] of [[320, 568], [390, 844]]) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(500);
         const box = await video.boundingBox();
-        assert.ok(box.width > 0 && box.width === box.height && box.width <= width);
+        assert.ok(box.width > 0 && box.width <= width);
+        // Bác sĩ chụp toàn vết dùng khung 3:4, bệnh nhân vẫn dùng khung vuông.
+        assert.ok(Math.abs(box.width / box.height - (doctor ? 0.75 : 1)) < 0.01, JSON.stringify(box));
         if (doctor) {
-          const guide = await page.getByTestId('khung-ngam').locator(':scope > div').last().boundingBox();
-          assert.ok(Math.abs(guide.width - guide.height) < 1);
+          const guide = await page.getByTestId('khung-camera').locator(':scope > div').last().boundingBox();
+          assert.ok(guide.width <= box.width + 1);
         }
       }
-      const hasPhoto = n => [...document.images].some(i => i.naturalWidth === n && i.naturalHeight === n && i.checkVisibility());
-      assert.equal(await page.evaluate(hasPhoto, side), false);
+      const hasPhoto = ([w, h]) => [...document.images].some(i => Math.abs(i.naturalWidth - w) <= 1 && Math.abs(i.naturalHeight - h) <= 1 && i.checkVisibility());
+      assert.equal(await page.evaluate(hasPhoto, size), false);
       await button.click();
-      await page.waitForFunction(hasPhoto, side);
+      await page.waitForFunction(hasPhoto, size);
       assert.deepEqual(page.errors, []);
-      console.log(role, side, '×', side, 'đạt');
+      console.log(role, size.join('×'), 'đạt');
       await ctx.close();
     }
   } finally { await browser.close(); srv.close(); }

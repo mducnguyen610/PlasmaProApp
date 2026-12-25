@@ -674,40 +674,71 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
 
   // ---- 2/6: danh sách loại mô (chấm màu, tên, tỷ lệ), độ phủ, một cảnh báo gộp ----
-  const sectionTissues = () => {
-    const items = cat.criteria.filter(c => c.active && c.link?.startsWith('tissue.'));
+  const tissueCriteria = cat.criteria.filter(c => c.active && c.link?.startsWith('tissue.'));
+  // Chưa có vùng mô trên ảnh thì hỏi một lần "Thấy loại mô nào?". Đã vẽ vùng thì mỗi loại hiện tỷ lệ lấy từ vùng đó.
+  const pickTissues = sectioned || tissueCriteria.every(c => {
+    const lv = linkedValue(c.link!, image, comp);
+    return lv.value === null && lv.provisional == null;
+  });
+  /** So tỷ lệ với lần trước, chỉ khi hai lần đều có số. */
+  const tissueBars = (c: CatalogCriterion) => {
+    const ef = effective(c, cd, ctx), old = prior.get(c.id);
+    const code = c.link!.slice('tissue.'.length) as (typeof REGION_TISSUES)[number]['code'];
+    if (!difference(c) || ef.unit !== '%' || typeof old?.value !== 'number' || typeof ef.value !== 'number' ||
+      Math.min(old.value, ef.value) < 0 || Math.max(old.value, ef.value) > 100) return null;
+    return <View testID={`ty-le-${c.id}`} style={{gap:space.xxs}}>
+      {[old.value, ef.value].map((v,index)=><View key={index} style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
+        <Text style={{flex:1,color:C.textBody,fontSize:T.small}}>{index ? 'Hiện tại' : 'Lần trước'}</Text>
+        <Text style={[{color:C.textBody,fontSize:T.small,fontWeight:'600'},numeric]}>{comma(v)}%</Text>
+        <View style={{flex:2,height:space.s,backgroundColor:C.surfaceMuted,borderRadius:radius.s,overflow:'hidden'}}>
+          <View style={{height:'100%',width:`${v}%`,backgroundColor:index ? TISSUE_COLOR[code] : C.textSoft}}/>
+        </View>
+      </View>)}
+    </View>;
+  };
+  const tissuePicker = (container = 'mo') => {
+    const items = tissueCriteria;
     const unable = items.every(c => cd.entries[c.id]?.status === 'unable');
+    const anyPicked = items.some(c => cd.entries[c.id]?.status === 'assessed');
+    // Từng phần cho phép chỉ ghi "có", toàn vết cần tỷ lệ ước lượng.
+    const picked: DraftEntry = sectioned ? {status:'assessed',value:true,source:'manual'} : {status:'assessed',value:null,source:'estimate'};
     const toggle = (id?: string) => {
       const entries = {...cd.entries};
       for (const c of items) {
         if (!id && !unable) entries[c.id] = {status:'unable',value:null};
-        else if (c.id === id && entries[id]?.status !== 'assessed') entries[id] = {status:'assessed',value:true,source:'manual'};
+        else if (c.id === id && entries[id]?.status !== 'assessed') entries[id] = picked;
         else if (!id || c.id === id || entries[c.id]?.status === 'unable') delete entries[c.id];
       }
       const apply = () => setCd({...cd, entries});
-      if (!id && !unable && items.some(c => cd.entries[c.id]?.status === 'assessed')) {
+      if (!id && !unable && anyPicked) {
         confirmDanger('Bỏ đánh giá mô đã nhập?', 'Các loại mô và tỷ lệ đã nhập sẽ được thay bằng “Không thể đánh giá”.', apply, 'Bỏ đánh giá', 'Giữ lại');
       } else apply();
     };
-    return <>
-      <Muted>Chọn các loại mô quan sát được trên toàn vết. Mục bỏ trống không được tính là 0%.</Muted>
+    const nameOf = (c: CatalogCriterion) => REGION_TISSUES.find(t => c.link === 'tissue.'+t.code)?.label ?? c.name;
+    return <View testID="chon-loai-mo" style={{gap:space.xs}}>
+      <Muted>Chọn mọi loại thấy được. Loại bỏ trống không tính là 0%.</Muted>
       {items.map(c => {
-        const label = REGION_TISSUES.find(t => c.link === 'tissue.'+t.code)?.label ?? c.name;
-        const entry = cd.entries[c.id];
+        const label = nameOf(c), entry = cd.entries[c.id];
         const on = entry?.status === 'assessed';
-        return <View key={c.id} {...track('mo',c.id)}>
+        // Tiêu chí bắt buộc không được chọn vẫn cần bác sĩ tự xác nhận là không ghi nhận.
+        const askNone = !sectioned && c.required && !on && (entry?.status === 'no_sign' ||
+          (effective(c,cd,ctx).status === 'empty' && (anyPicked || !!errOf(c.id))));
+        return <View key={c.id} testID={`tieu-chi-${c.id}`} {...track(container,c.id)} style={{gap:space.xs}}>
           <CheckRow on={on} label={label} onPress={()=>toggle(c.id)} />
-          {historyLine(c)}
-          {on && (showPercent || typeof entry.value === 'number') && <PercentInput label={label} testID={`tc-${c.id}-uoc-luong`}
+          {on && (!sectioned || showPercent || typeof entry.value === 'number') && <PercentInput label={`Ước lượng ${label.toLowerCase()}`} testID={`tc-${c.id}-uoc-luong`}
             value={typeof entry.value==='number'?entry.value:null} onChange={v=>setEntry(c.id,v==null
-              ? {status:'assessed',value:true,source:'manual'} : {status:'assessed',value:v,source:'estimate'})} />}
-          {errOf(c.id) && <Text style={{color:C.red}}>{errOf(c.id)}</Text>}
+              ? picked : {status:'assessed',value:v,source:'estimate'})} />}
+          {askNone && <View style={{paddingLeft:space.xl}}><CheckRow on={entry?.status === 'no_sign'} label={`Không ghi nhận ${label.toLowerCase()}`}
+            onPress={()=>setEntry(c.id, entry?.status === 'no_sign' ? null : {status:'no_sign',value:null,source:'manual'})} /></View>}
+          {historyLine(c)}
+          {tissueBars(c)}
+          {errOf(c.id) && <Text style={{color:C.red,fontWeight:'600',fontSize:T.small}}>{errOf(c.id)}</Text>}
         </View>;
       })}
       <CheckRow on={unable} label="Không thể đánh giá mô" onPress={()=>toggle()} />
-      {!showPercent && items.some(c=>cd.entries[c.id]?.status==='assessed') &&
+      {sectioned && !showPercent && anyPicked &&
         <Button variant="ghost" label="Ước lượng tỷ lệ (tùy chọn)" onPress={()=>setShowPercent(true)} />}
-    </>;
+    </View>;
   };
   const tissueRow = (c: CatalogCriterion, container = 'mo') => {
     const code = c.link!.slice('tissue.'.length) as (typeof REGION_TISSUES)[number]['code'];
@@ -720,9 +751,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       : lv.provisional != null ? `${comma(lv.provisional)}%` : image && comp ? 'Chưa gán' : '–';
     const sub = lv.value !== null ? null : ef.status === 'assessed' ? SOURCE_LABEL[ef.source ?? 'estimate'] : ef.status === 'empty' && lv.provisional != null ? 'Tạm tính · chưa xác nhận' : null;
     const manual = lv.value === null;
-    const old = prior.get(c.id);
-    const comparable = difference(c) && ef.unit === '%' && typeof old?.value === 'number' &&
-      typeof ef.value === 'number' && old.value >= 0 && old.value <= 100 && ef.value >= 0 && ef.value <= 100 ? [old.value, ef.value] : null;
     const implicit = !cd.entries[c.id] && ef.status === 'unable';
     return <View key={c.id} testID={`tieu-chi-${c.id}`} {...track(container, c.id)} style={{gap:space.xs,paddingVertical:space.xs,borderTopWidth: 1, borderTopColor: C.divider }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
@@ -740,15 +768,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         onChange={(v) => setEntry(c.id, { status: 'assessed', value: v, source: 'estimate' })} /> : null}
       {manual && !implicit && ef.status !== 'empty' ? <View style={{ flexDirection: 'row' }}><TextLink label="Đổi" accessibilityLabel={`Đổi kết quả ${label.toLowerCase()}`} onPress={() => setEntry(c.id, null)} /></View> : null}
       {historyLine(c)}
-      {comparable && <View testID={`ty-le-${c.id}`} style={{gap:space.xxs}}>
-        {comparable.map((v,index)=><View key={index} style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
-          <Text style={{flex:1,color:C.textBody,fontSize:T.small}}>{index ? 'Hiện tại' : 'Lần trước'}</Text>
-          <Text style={[{color:C.textBody,fontSize:T.small,fontWeight:'600'},numeric]}>{comma(v)}%</Text>
-          <View style={{flex:2,height:space.s,backgroundColor:C.surfaceMuted,borderRadius:radius.s,overflow:'hidden'}}>
-            <View style={{height:'100%',width:`${v}%`,backgroundColor:index ? TISSUE_COLOR[code] : C.textSoft}}/>
-          </View>
-        </View>)}
-      </View>}
+      {tissueBars(c)}
       {errOf(c.id) ? <Text style={{ color: C.red, fontWeight: '600', fontSize: T.small }}>{errOf(c.id)}</Text> : null}
     </View>;
   };
@@ -782,7 +802,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         return <>
           {ackBanner('tissue')}
           {image ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card testID="thanh-phan-nen" style={{ gap: 8 }}>
-            <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Nền vết thương</Text>
+            <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{pickTissues ? 'Thấy loại mô nào?' : 'Nền vết thương'}</Text>
             {st === 'draft' ? <View testID="vung-mo-chua-xac-nhan" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Chip label="Vùng mô chưa xác nhận" tone="amber" icon="alert-circle-outline" />
               <Text style={{ flex: 1, minWidth: 140, color: C.textBody, fontSize: T.small }}>Tỷ lệ tạm tính từ các vùng đã khoanh. Cần xác nhận trước khi sử dụng.</Text>
@@ -809,8 +829,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                 }
                 setCd({...cd,entries});
               }}/>}
-            {comp && !sectioned ? linked.map(c => tissueRow(c)) : null}
-            {sectioned ? sectionTissues() : st === 'none'
+            {pickTissues ? tissuePicker() : comp ? linked.map(c => tissueRow(c)) : null}
+            {sectioned ? null : st === 'none'
               ? <Button variant="secondary" label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
               : <Button label={st === 'draft' ? 'Chỉnh vùng mô' : 'Chỉnh sửa vùng mô'} icon="create-outline" variant="secondary" onPress={() => void openTool('tissue')} />}
             {pending && !sectioned && st==='none' && <>
@@ -820,7 +840,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {cd.tissueReason!=null && <Field label="Lý do" placeholder="Nhập lý do" value={cd.tissueReason} onChangeText={tissueReason=>setCd({...cd,tissueReason})}/>}
             </>}
           </Card></View> : null}
-          {!sectioned && (!image || !comp) ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0}}>{linked.map(c => tissueRow(c))}</Card></View> : null}
+          {!sectioned && (pickTissues ? !image : !comp) ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:space.xs}}>
+            {pickTissues ? <><Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Thấy loại mô nào?</Text>{tissuePicker()}</> : linked.map(c => tissueRow(c))}
+          </Card></View> : null}
           {listCard('bed', crit('bed').filter((c) => !c.link))}
         </>;
       }
@@ -884,7 +906,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   /** "Đánh giá bổ sung" của một bước: thu gọn mặc định, không bắt buộc; mở tự động khi có giá trị sai cần sửa. */
   const extrasBlock = (groups: GroupCode[]): ReactNode => {
     const g = groups[0];
-    const ex = groups.flatMap(group => tierCriteria(cat, group, 'extra')).filter(c => !(sectioned && c.link?.startsWith('tissue.')) && !effective(c, cd, ctx).auto);
+    const ex = groups.flatMap(group => tierCriteria(cat, group, 'extra')).filter(c => !(pickTissues && c.link?.startsWith('tissue.')) && !effective(c, cd, ctx).auto);
     if (!ex.length) return null;
     const filled = ex.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
     const bad = showErrors && problems.some((x) => ex.some((c) => c.id === x.criterionId));

@@ -56,7 +56,7 @@ export function movement(split: boolean, index: number, edge: number) {
     : (['trái', 'phải', 'lên', 'xuống'] as const)[index - 1];
 }
 
-// Normalized coordinates on a square frame. Shape is a proxy, not a pose estimate.
+// Normalized coordinates on the visible frame. Shape is a proxy, not a pose estimate.
 export function markerEvidence(corners: Quad, uneven: boolean, image?: Raster) {
   const margin = Math.min(...corners.map(([x, y]) => Math.min(x, y, 1 - x, 1 - y)));
   const geometry = markerGeometry(corners, image?.width, image?.height);
@@ -93,7 +93,7 @@ export function inspectPreview(
   stamps: Quad[] = [],
 ): GuideSample | null {
   const { width: w, height: h, channels: c, data } = frame;
-  if (w !== h || w < 48 || (c !== 3 && c !== 4) || data.length !== w * h * c) return null;
+  if (Math.min(w, h) < 48 || (c !== 3 && c !== 4) || data.length !== w * h * c) return null;
   const boxes = stamps.map((q) => {
     const xs = q.map((p) => p[0]),
       ys = q.map((p) => p[1]);
@@ -117,7 +117,7 @@ export function inspectPreview(
       let total = 0;
       for (const dy of [-1, 1])
         for (const dx of [-1, 1]) {
-          const j = c * (Math.floor((v + dy / 128) * w) * w + Math.floor((u + dx / 128) * w));
+          const j = c * (Math.floor((v + dy / 128) * h) * w + Math.floor((u + dx / 128) * w));
           const r = data[j],
             g = data[j + 1],
             b = data[j + 2],
@@ -219,13 +219,14 @@ export function outlinePath(frame: Pixels) {
 export function trackingFrame<T extends Pixels>(frame: T) {
   const { width, height, data, channels } = frame;
   const side = 120;
-  if (width !== height || width <= side || (channels !== 3 && channels !== 4) ||
+  if (width > height || width <= side || (channels !== 3 && channels !== 4) ||
       data.length !== width * height * channels) return frame;
-  const pixels = new Uint8Array(side * side * 4);
-  const scale = width / side;
-  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+  const rows = Math.round(height * side / width);
+  const pixels = new Uint8Array(side * rows * 4);
+  const scale = width / side, down = height / rows;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < side; x++) {
     const x0 = Math.round(x * scale), x1 = Math.round((x + 1) * scale);
-    const y0 = Math.round(y * scale), y1 = Math.round((y + 1) * scale);
+    const y0 = Math.round(y * down), y1 = Math.round((y + 1) * down);
     let r = 0, g = 0, b = 0;
     for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
       const offset = (j * width + i) * channels;
@@ -237,5 +238,5 @@ export function trackingFrame<T extends Pixels>(frame: T) {
     pixels[dest + 2] = Math.round(b / n);
     pixels[dest + 3] = 255;
   }
-  return { data: pixels, width: side, height: side, channels: 4 };
+  return { data: pixels, width: side, height: rows, channels: 4 };
 }

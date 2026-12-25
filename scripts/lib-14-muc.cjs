@@ -86,6 +86,8 @@ const chuCua = async (p, t) => (await mot(p, t)) ? (await id(p, t).innerText()).
 const khung = (p, t) => id(p, t).boundingBox();
 /** Hỏi lại tới khi đúng hoặc hết giờ. Đồng hồ của trang là đồng hồ giả nên không dùng waitForFunction. */
 const hoi = async (p, xem, t = 6000) => { for (const het = Date.now() + t; Date.now() < het; await wait(p, 100)) if (await xem()) return true; return false; };
+/** Tiến độ của dải ảnh trên màn chụp. Không in số ra màn nên đọc từ nhãn trợ năng. */
+const tienDo = async (p) => (await mot(p, 'dai-anh')) ? await id(p, 'dai-anh').getAttribute('aria-label') : '';
 const soAnh = (p) => vis(p.getByTestId(/^o-anh-\d$/)).count();
 const nhap = async (p, vet) => (await store(p)).captureDrafts?.find((x) => x.woundId === vet || x.scope?.includes(vet));
 /** Chữ và nhãn trợ năng đang có trên màn. */
@@ -123,12 +125,12 @@ const chon = async (p, t, v) => { if (await mot(p, t + '-mo-bang')) await tap(p,
 async function coVien(p) {
   await id(p, 'anh-duong-vien').waitFor();
   await wait(p, 900);
-  if (!await btn(p, 'Đã kiểm tra bờ và tem').count()) { await cham(p, 'anh-duong-vien'); await btn(p, 'Đã kiểm tra bờ và tem').waitFor(); await wait(p, 500); }
+  if (!await btn(p, 'Đúng').count()) { await cham(p, 'anh-duong-vien'); await btn(p, 'Đúng').waitFor(); await wait(p, 500); }
 }
 /** Từ màn viền: xác nhận bờ và tem rồi sang phiếu. */
 async function xacNhanVien(p) {
   await coVien(p);
-  await btn(p, 'Đã kiểm tra bờ và tem').click();
+  await btn(p, 'Đúng').click();
   await wait(p, 900);
 }
 /** Điền phiếu tới bước Xem lại, chưa lưu. */
@@ -156,4 +158,4 @@ async function luuPhieu(p, { sections } = {}) {
   await p.waitForURL(/\/evaluations\//); await wait(p, 900);
   return store(p);
 }
-module.exports = { KEY, NOW, DAI, vis, wait, id, btn, field, store, body, seed, canh, chuanBi, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, cham, tap, chon, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup };
+module.exports = { KEY, NOW, DAI, tienDo, vis, wait, id, btn, field, store, body, seed, canh, chuanBi, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, cham, tap, chon, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup };
