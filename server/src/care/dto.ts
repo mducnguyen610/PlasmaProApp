@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
 const opt = { required: false } as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,6 +29,7 @@ export class CreatePlan {
   @ApiProperty({ ...opt, type: [PhaseDto] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PhaseDto) phases?: PhaseDto[];
   @ApiProperty(opt) @IsOptional() @IsString() @MaxLength(4000) notes?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+  @ApiProperty({ ...opt, description: 'Trường chỉ ứng dụng dùng, lưu và trả lại nguyên vẹn' }) @IsOptional() @IsObject() extra?: object;
 }
 
 export class PlanAction {

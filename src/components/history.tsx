@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import { Chip, WoundPhoto } from '@/components/ui';
 import { activityTime, recordTime } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { WoundImage } from '@/lib/types';
 import type { RecordKind, SaveState } from '@/lib/woundHistory';
@@ -60,11 +60,11 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
     ? [image.capture?.capturedAt, image.capturedAt, image.captureDate].find(at =>
         recordTime(at) && localDay(activityTime(at)) === localDay(activityTime(image.captureDate)))
     : undefined;
-  const caption = grouped ? [image.id, recordTime(time)].filter(Boolean).join(' · ') : `${image.id} · ${day}`;
+  const caption = grouped ? [imageCode(image.id), recordTime(time)].filter(Boolean).join(' · ') : `${imageCode(image.id)} · ${day}`;
   const when = [day, recordTime(time)].filter(Boolean).join(', ');
   const a11y = label ?? (role === 'button'
-    ? `Xem ảnh ${image.id}, ${when}, ${area}`
-    : `Ảnh ${image.id}, ${when}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
+    ? `Xem ảnh ${imageCode(image.id)}, ${when}, ${area}`
+    : `Ảnh ${imageCode(image.id)}, ${when}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>

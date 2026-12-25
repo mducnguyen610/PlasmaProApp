@@ -16,7 +16,7 @@ import { BottomActionBar, Button, Card, Disclosure, Chip, Empty, Header, Muted, 
 import { InfoTip } from '@/components/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { alignRotation } from '@/lib/photoMarks';
-import { fmtDate, fmtDateTime } from '@/lib/format';
+import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -82,7 +82,7 @@ export default function Compare() {
   const picking: 0 | 1 | null = chon === 'truoc' ? 0 : chon === 'sau' ? 1 : null;
   const pick = (side: 0 | 1, id: string) => router.setParams(side === 0 ? { truoc: id, sau: B.id, chon: undefined } : { truoc: A.id, sau: id, chon: undefined });
   const dayText = (i: typeof A) => (i.capture?.sourceDateKnown === false ? 'Chưa rõ ngày' : fmtDate(i.captureDate));
-  const changeLabel = (side: 0 | 1, im: typeof A) => `Đổi ảnh ${side === 0 ? 'trước' : 'sau'}, đang chọn ${im.id}, ${dayText(im)}`;
+  const changeLabel = (side: 0 | 1, im: typeof A) => `Đổi ảnh ${side === 0 ? 'trước' : 'sau'}, đang chọn ${imageCode(im.id)}, ${dayText(im)}`;
 
   if (picking !== null) {
     const current = picking === 0 ? A : B;
@@ -190,7 +190,7 @@ export default function Compare() {
               <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
             </View>
             </View>
-            <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${im.id}, ${dayText(im)}`}>
+            <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${imageCode(im.id)}, ${dayText(im)}`}>
               <View style={{overflow:'hidden',borderRadius:radius.m,backgroundColor:C.photoPlaceholder,alignItems:'center',justifyContent:'center',height:stacked ? undefined : colW}}>
                 <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
                 <ExpandBadge compact={!stacked} />

@@ -10,7 +10,7 @@ export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "
   to_char(p.start_date, 'YYYY-MM-DD') AS "startDate", to_char(p.end_date, 'YYYY-MM-DD') AS "endDate", to_char(p.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
   p.sessions_per_day AS "sessionsPerDay", p.min_interval_min AS "minIntervalMin", p.duration_sec AS "durationSec", p.dose_level::float8 AS "doseLevel",
   p.treatment_mode AS "treatmentMode", p.phases, p.notes, p.reason, p.created_by AS "createdBy", p.created_at AS "createdAt",
-  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy"`;
+  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy", p.extra`;
 export const SESSION = `p.id, p.device_id AS "deviceId", p.device_session_id AS "deviceSessionId", p.patient_id AS "patientId", p.wound_id AS "woundId", p.plan_id AS "planId",
   p.started_at AS "startedAt", p.ended_at AS "endedAt", p.duration_sec AS "durationSec", p.energy_wh::float8 AS "energyWh", p.status, p.source,
   p.end_state AS "endState", p.stop_cause AS "stopCause", p.received_at AS "receivedAt"`;
@@ -94,10 +94,10 @@ export class CareService {
     }
     await tx.query(
       `INSERT INTO treatment_plan (id, plan_key, version, patient_id, wound_id, status, title, start_date, end_date, effective_from,
-         sessions_per_day, min_interval_min, duration_sec, dose_level, treatment_mode, phases, notes, reason, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+         sessions_per_day, min_interval_min, duration_sec, dose_level, treatment_mode, phases, notes, reason, created_by, extra)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
       [id, planKey, version, wound.patient_id, body.woundId, waits ? 'scheduled' : paused ? 'paused' : 'active', body.title, body.startDate, body.endDate, effectiveFrom,
-        body.sessionsPerDay, body.minIntervalMin, body.durationSec, body.doseLevel, body.treatmentMode, body.phases && JSON.stringify(body.phases), body.notes ?? '', body.reason, user.id],
+        body.sessionsPerDay, body.minIntervalMin, body.durationSec, body.doseLevel, body.treatmentMode, body.phases && JSON.stringify(body.phases), body.notes ?? '', body.reason, user.id, body.extra && JSON.stringify(body.extra)],
     );
     await audit(tx, { actorId: user.id, action: 'plan_create', patientId: wound.patient_id, targetType: 'treatment_plan', targetId: id });
     return this.plan(tx, id);
