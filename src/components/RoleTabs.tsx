@@ -9,7 +9,7 @@ import { TabBarHeight, TAB_BAR_HEIGHT, useLayoutTier } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { AppMark } from '@/components/AppMark';
-import { APP_NAME, features } from '@/lib/variant';
+import { APP_NAME } from '@/lib/variant';
 import { C, FONT_SCALE, radius, radiusExtra, size, space, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
