@@ -83,6 +83,18 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
   const listeners = new Set<() => void>();
   const set = (next: ServerState | null) => { state = next; listeners.forEach((f) => f()); };
 
+  /**
+   * Một lần mở hồ sơ. Trạng thái đổi liên tục (ảnh tải xong, nháp sửa), nên kết quả về muộn được đối chiếu với phiên này, không với `state`.
+   * pending: mất phản hồi rồi bấm lại cùng nội dung thì dùng lại mã đã sinh, máy chủ không tạo bản ghi thứ hai.
+   */
+  type Session = { pending: Map<string, string> };
+  let session: Session | null = null;
+  let closes = 0;
+  const closed = () => new ServerError('Phiên máy chủ đã đóng. Mở lại hồ sơ rồi thử lại.');
+  const assertOpen = (at: Session) => { if (session !== at) throw closed(); };
+  /** Ghép vào trạng thái mới nhất của đúng phiên. Phiên đã đóng thì bỏ. */
+  const merge = (at: Session, change: (now: ServerState) => Partial<ServerState>) => { if (state && session === at) set({ ...state, ...change(state) }); };
+
   // Lần lượt từng yêu cầu: bản tải bắt đầu trước một lần ghi không đè lên kết quả của lần ghi đó.
   let tail: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
@@ -92,14 +104,13 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
   };
 
   /** Tải tệp ảnh chưa có, không chặn thao tác khác. Ảnh lỗi thì thử lại ở lần tải sau. */
-  const fetchFiles = async () => {
-    const opened = state;
-    if (!opened || !client.image) return;
-    const missing = opened.records.flatMap((r) => r.images ?? []).map((i) => i.id).filter((id) => !opened.files[id]);
-    for (let i = 0; i < missing.length; i += 4) {
+  const fetchFiles = async (at: Session) => {
+    if (!state || !client.image) return;
+    const { files, records } = state;
+    const missing = records.flatMap((r) => r.images ?? []).map((i) => i.id).filter((id) => !files[id]);
+    for (let i = 0; i < missing.length && session === at; i += 4) {
       const got = await Promise.all(missing.slice(i, i + 4).map(async (id) => [id, await client.image!(id).then((url) => url ?? NO_IMAGE).catch(() => null)] as const));
-      if (!state || state.user.id !== opened.user.id) return;
-      set({ ...state, files: { ...state.files, ...Object.fromEntries(got.filter(([, url]) => url)) as Record<string, string> } });
+      merge(at, (now) => ({ files: { ...now.files, ...Object.fromEntries(got.filter(([, url]) => url)) as Record<string, string> } }));
     }
   };
 
@@ -107,76 +118,105 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     const [records, devices] = await Promise.all([client.request('/patients/mine'), client.request('/devices')]);
     return { records: records as ServerRecord[], devices: (devices ?? []) as ServerDevice[] };
   };
-  const load = async (opened: ServerState | null) => {
+  const load = async (at: Session) => {
+    if (session !== at) return;
     try {
       const got = await fetchAll();
-      // Trong lúc chờ có thể nháp hoặc ảnh đã đổi: chỉ thay phần lấy từ máy chủ.
-      if (state && state.user.id === opened!.user.id) { set({ ...state, ...got, syncedAt: Date.now(), error: null }); void fetchFiles(); }
+      // Chỉ thay phần lấy từ máy chủ: nháp và ảnh có thể đã đổi trong lúc chờ.
+      merge(at, () => ({ ...got, syncedAt: Date.now(), error: null }));
+      void fetchFiles(at);
     } catch (e) {
-      if (state === opened) set({ ...opened!, error: client.current() ? (e as Error).message : 'Phiên đăng nhập máy chủ đã hết. Đăng xuất rồi đăng nhập lại.' });
+      merge(at, () => ({ error: client.current() ? (e as Error).message : 'Phiên đăng nhập máy chủ đã hết. Đăng xuất rồi đăng nhập lại.' }));
     }
   };
-  const write = <T>(work: (current: ServerState) => Promise<T>): Promise<T> => serial(async () => {
-    const opened = state;
-    if (!opened) throw new ServerError('Cần đăng nhập máy chủ.');
-    try { return await work(opened); } catch (e) {
-      // Người khác đã sửa, hoặc quyền đã đổi: tải bản mới để lần thử sau dùng đúng phiên bản.
-      if (e instanceof ServerError && [403, 404, 409].includes(e.status)) await load(opened);
-      throw e;
-    }
-  });
-  /** Bỏ kết quả nếu đã đăng xuất trong lúc chờ. */
-  const put = (opened: ServerState, record: ServerRecord) => {
-    if (state !== opened) return;
-    const known = opened.records.some((r) => r.id === record.id);
-    set({ ...opened, records: known ? opened.records.map((r) => (r.id === record.id ? record : r)) : [...opened.records, record] });
+  /** Việc đang đợi của phiên đã đóng không chạy: máy chủ có thể đã nhận phiên của tài khoản khác. */
+  const write = <T>(work: (at: Session) => Promise<T>): Promise<T> => {
+    const at = session;
+    return serial(async () => {
+      if (!at) throw new ServerError('Cần đăng nhập máy chủ.');
+      assertOpen(at);
+      try { return await work(at); } catch (e) {
+        // Người khác đã sửa, hoặc quyền đã đổi: tải bản mới để lần thử sau dùng đúng phiên bản.
+        if (e instanceof ServerError && [403, 404, 409].includes(e.status)) await load(at);
+        throw e;
+      }
+    });
   };
-  const putWound = (opened: ServerState, wound: ServerWoundRecord) => {
-    const record = opened.records.find((r) => r.id === wound.patientId);
-    if (record) put(opened, { ...record, wounds: [...record.wounds.filter((w) => w.id !== wound.id), wound].sort((a, b) => a.code.localeCompare(b.code)) });
-  };
-  const versionOf = (opened: ServerState, woundId: string) => {
-    const wound = opened.records.flatMap((r) => r.wounds).find((w) => w.id === woundId);
+  const put = (at: Session, record: ServerRecord) => merge(at, ({ records }) => ({
+    records: records.some((r) => r.id === record.id) ? records.map((r) => (r.id === record.id ? record : r)) : [...records, record],
+  }));
+  const putWound = (at: Session, wound: ServerWoundRecord) => merge(at, ({ records }) => ({
+    records: records.map((r) => (r.id !== wound.patientId ? r
+      : { ...r, wounds: [...r.wounds.filter((w) => w.id !== wound.id), wound].sort((a, b) => a.code.localeCompare(b.code)) })),
+  }));
+  const versionOf = (woundId: string) => {
+    const wound = state?.records.flatMap((r) => r.wounds).find((w) => w.id === woundId);
     if (!wound) throw new ServerError('Không tìm thấy vết thương.');
     return wound.version;
   };
 
-  // Mất phản hồi rồi bấm lại cùng nội dung: dùng lại mã đã sinh để máy chủ không tạo bản ghi thứ hai.
-  const pending = new Map<string, string>();
-  const create = async <T>(path: string, body: object): Promise<T> => {
-    const key = path + JSON.stringify(body);
-    if (!pending.has(key)) pending.set(key, newId());
-    const made = await client.request(path, 'POST', { ...body, id: pending.get(key) });
-    pending.delete(key);
-    return made;
+  /** Các bước gửi của một thao tác. Phiên đóng giữa chừng thì bước sau không gửi. */
+  const requests = (at: Session) => {
+    const request: Request = async (...args) => { assertOpen(at); return client.request(...args); };
+    const create = async <T>(path: string, body: object): Promise<T> => {
+      const key = path + JSON.stringify(body);
+      if (!at.pending.has(key)) at.pending.set(key, newId());
+      const made = await request(path, 'POST', { ...body, id: at.pending.get(key) });
+      at.pending.delete(key);
+      return made;
+    };
+    return { request, create };
   };
-  const record = (path: string, body: object) => write(async (opened) => put(opened, await client.request(path, 'POST', body)));
+  const record = (path: string, body: object) => write(async (at) => put(at, await client.request(path, 'POST', body)));
 
   return {
     subscribe: (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; },
     state: () => state,
     /** Mở hồ sơ của tài khoản vừa đăng nhập. Lỗi thì ném, không đổi màn hình. */
-    open: () => serial(async () => {
-      const session = client.current();
-      if (session?.user.role !== 'doctor') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ.');
-      const got = await fetchAll();
-      pending.clear();
-      set({ ...session, ...got, syncedAt: Date.now(), error: null, files: {}, drafts: {} });
-      void fetchFiles();
-    }),
-    refresh: () => serial(async () => { if (state) await load(state); }),
-    close: () => { set(null); pending.clear(); void client.logout(); },
+    open: () => {
+      const at = closes;
+      return serial(async () => {
+        const login = client.current();
+        if (login?.user.role !== 'doctor') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ.');
+        const got = await fetchAll();
+        const now = client.current();
+        if (closes !== at || now?.url !== login.url || now.user.id !== login.user.id) throw closed();
+        // Hết phiên rồi đăng nhập lại đúng tài khoản khi hồ sơ còn mở: vẫn là phiên làm việc đó, giữ nháp và ảnh.
+        const same = session && state?.url === login.url && state.user.id === login.user.id;
+        if (!session || !same) session = { pending: new Map() };
+        set({ ...login, ...got, syncedAt: Date.now(), error: null, files: same ? state!.files : {}, drafts: same ? state!.drafts : {} });
+        void fetchFiles(session);
+      });
+    },
+    refresh: () => { const at = session; return serial(async () => { if (at) await load(at); }); },
+    close: () => {
+      closes++;
+      session = null;
+      // Lần đăng nhập sau không phải đợi yêu cầu còn treo của phiên này.
+      tail = Promise.resolve();
+      set(null);
+      void client.logout();
+    },
 
     /** Đổi phần nhập dở trong bộ nhớ. */
-    setDrafts: (drafts: LocalDrafts) => { if (state) set({ ...state, drafts: { ...state.drafts, ...drafts } }); },
-    /** Một thao tác gồm một hay nhiều lần ghi, xong thì tải lại. `create` gửi lại cùng nội dung không tạo bản thứ hai. */
-    send: <T>(work: (api: { request: Request; create: typeof create }) => Promise<T>) => write(async (opened) => {
-      try { return await work({ request: client.request, create }); } finally { await load(opened); }
+    setDrafts: (drafts: LocalDrafts) => { if (session) merge(session, (now) => ({ drafts: { ...now.drafts, ...drafts } })); },
+    /** Đổi dựa trên nháp mới nhất. */
+    editDrafts: (change: (drafts: LocalDrafts) => LocalDrafts) => { if (session) merge(session, (now) => ({ drafts: { ...now.drafts, ...change(now.drafts) } })); },
+    /**
+     * Một thao tác gồm một hay nhiều lần ghi, xong thì tải lại. `create` gửi lại cùng nội dung không tạo bản thứ hai.
+     * done: dọn nháp sau khi mọi lần ghi thành công, tính trên nháp mới nhất. Lưu lỗi thì nháp còn nguyên.
+     */
+    send: <T>(work: (api: ReturnType<typeof requests>) => Promise<T>, done?: (drafts: LocalDrafts) => LocalDrafts) => write(async (at) => {
+      try {
+        const result = await work(requests(at));
+        if (done) merge(at, ({ drafts }) => ({ drafts: { ...drafts, ...done(drafts) } }));
+        return result;
+      } finally { await load(at); }
     }),
 
-    createPatient: (age: number, sex: Demographic['sex']) => write(async (opened) => {
-      const made = await create<ServerRecord>('/patients', { identityMode: 'code_only', age, demographicSex: toServerSex(sex) });
-      put(opened, made);
+    createPatient: (age: number, sex: Demographic['sex']) => write(async (at) => {
+      const made = await requests(at).create<ServerRecord>('/patients', { identityMode: 'code_only', age, demographicSex: toServerSex(sex) });
+      put(at, made);
       return made.id;
     }),
     recordDemographics: (id: string, age: number, sex: Demographic['sex']) => record(`/patients/${id}/demographics`, { age, sex: toServerSex(sex) }),
@@ -185,17 +225,17 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     endWound: (id: string, reason: string, note?: string) => record(`/wounds/${id}/end`, { reason, note }),
     reopenWound: (id: string, reason: string) => record(`/wounds/${id}/reopen`, { reason }),
 
-    addWound: (patientId: string, input: { location: string; locationCode?: LocationCode; cause?: WoundCauseInput; onsetDate?: string; onsetUnknown?: boolean }) => write(async (opened) => {
-      const wound = await create<ServerWoundRecord>(`/patients/${patientId}/wounds`, input);
-      putWound(opened, wound);
+    addWound: (patientId: string, input: { location: string; locationCode?: LocationCode; cause?: WoundCauseInput; onsetDate?: string; onsetUnknown?: boolean }) => write(async (at) => {
+      const wound = await requests(at).create<ServerWoundRecord>(`/patients/${patientId}/wounds`, input);
+      putWound(at, wound);
       return toWound(wound);
     }),
-    updateWound: (id: string, input: { location?: string; locationCode?: LocationCode; revisit?: boolean }) => write(async (opened) =>
-      putWound(opened, await client.request(`/wounds/${id}`, 'PATCH', { version: versionOf(opened, id), ...input }))),
+    updateWound: (id: string, input: { location?: string; locationCode?: LocationCode; revisit?: boolean }) => write(async (at) =>
+      putWound(at, await client.request(`/wounds/${id}`, 'PATCH', { version: versionOf(id), ...input }))),
     /** onset: undefined là giữ nguyên ngày xuất hiện, null là không rõ. */
-    setCause: (id: string, cause: WoundCauseInput, onset?: string | null) => write(async (opened) =>
-      putWound(opened, await client.request(`/wounds/${id}/causes`, 'POST', {
-        version: versionOf(opened, id), cause, ...(onset === undefined ? {} : onset ? { onsetDate: onset } : { onsetUnknown: true }),
+    setCause: (id: string, cause: WoundCauseInput, onset?: string | null) => write(async (at) =>
+      putWound(at, await client.request(`/wounds/${id}/causes`, 'POST', {
+        version: versionOf(id), cause, ...(onset === undefined ? {} : onset ? { onsetDate: onset } : { onsetUnknown: true }),
       }))),
   };
 }
