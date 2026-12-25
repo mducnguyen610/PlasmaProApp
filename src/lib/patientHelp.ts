@@ -150,7 +150,7 @@ export const lessons = {
     steps: [
       'Kiểm tra phiên và vết thương ở đầu trang.',
       'Chụp thẳng vết thương ở nơi đủ sáng, hoặc chọn ảnh có sẵn.',
-      'Xem lại ảnh. Chạm “Chọn lại” nếu ảnh bị mờ.',
+      'Xem lại ảnh. Ứng dụng có thể nhắc khi ảnh mờ hoặc tối. Chạm “Chọn lại” nếu ảnh không rõ.',
       'Chạm “Lưu ảnh”.',
     ],
     result: 'Ảnh được lưu cùng phiên điều trị trên điện thoại này.',

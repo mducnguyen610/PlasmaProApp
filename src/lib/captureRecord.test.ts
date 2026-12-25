@@ -107,6 +107,12 @@ t('REC-05 luồng B: giữ woundId, tạo imageId mới, lịch sử có thêm �
   assert.equal(r.data.evaluations[0].characteristics, 'Ghi chú cũ tự do');
 });
 t('REC-06 bấm lưu lặp với cùng lần chụp không tạo bản ghi trùng', () => {
+// "Ảnh đo đạt chất lượng" ở cuối buồng chụp: chỉ ghi khi bác sĩ trả lời, không tự xác nhận nhãn.
+const passed = applyCaptureRecord(base(), { ...flowB('CAP-DAT'), imageQuality: 'pass' }, ctx('2b'));
+const passedImage = passed.data.images.find((i) => i.id === passed.imageId)!;
+assert.equal(passedImage.label?.quality, 'pass');
+assert.equal(passedImage.label?.confirmedAt, undefined);
+assert.equal(applyCaptureRecord(base(), flowB('CAP-HOI'), ctx('2c')).data.images.at(-1)!.label?.quality, undefined);
   const r1 = applyCaptureRecord(base(), flowA('CAP-DUP'), ctx('3'));
   const r2 = applyCaptureRecord(r1.data, flowA('CAP-DUP'), ctx('4'));
   assert.equal(r2.duplicate, true);

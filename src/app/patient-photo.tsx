@@ -3,7 +3,9 @@ import { router, useLocalSearchParams, useIsFocused, useFocusEffect, usePreventR
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { cropPhoto, discardShot } from '@/lib/capture/cropPhoto';
-import { SQUARE_RATIO } from '@/lib/capture/square';
+import { WHOLE_RATIO } from '@/lib/capture/square';
+import { analyzeImage } from '@/lib/capture/analyzeImage';
+import { DEFAULT_ROI } from '@/lib/capture/quality';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import { localDay } from '@/lib/course';
@@ -24,7 +26,7 @@ import { issue } from '@/lib/errorCatalog';
 import { pickPhoto, type PickedPhoto } from '@/lib/photos';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
-import { C, space } from '@/theme';
+import { C, radius, space, stage, T } from '@/theme';
 
 /**
  * Giai đoạn B (CN2 A9): bệnh nhân chụp ảnh vết sau một phiên điều trị tại nhà. Ảnh gắn đúng phiên (DeviceSession.sessionId)
@@ -42,6 +44,8 @@ export default function PatientPhoto() {
   const ses = data.sessions.find((s) => s.sessionId === sessionId);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
+  // Cảnh báo mờ, tối của ảnh đang chọn (cùng bộ kiểm tra với buồng chụp, chưa được kiểm chứng). Chỉ nhắc, không chặn lưu.
+  const [check, setCheck] = useState<{ uri: string; text: string } | null>(null);
   const [permission, ask] = useCameraPermissions();
   const focused = useIsFocused();
   const [live, setLive] = useState(false);
@@ -59,6 +63,15 @@ export default function PatientPhoto() {
   usePreventRemove(live && focused, () => { if (!lock.current) setLive(false); });
   // Ảnh tạm được xóa khi chọn lại hoặc rời màn (ảnh đã lưu là bản chép riêng). Đang lưu dở thì không xóa.
   const tempUri = photo?.uri;
+  useEffect(() => {
+    if (!tempUri) return;
+    let alive = true;
+    void analyzeImage(tempUri, DEFAULT_ROI).then((q) => {
+      const problems = [q.sharpness === 'warn' && 'mờ', q.lighting === 'warn' && 'tối hoặc chói'].filter(Boolean).join(', ');
+      if (alive && problems) setCheck({ uri: tempUri, text: `Ảnh có vẻ bị ${problems}. Phóng to để xem lại, nên chụp lại nếu không rõ.` });
+    });
+    return () => { alive = false; };
+  }, [tempUri]);
   useEffect(() => () => { if (tempUri && !lock.current) void discardTempPhoto([tempUri]); }, [tempUri]);
 
   if (me?.role !== 'patient' || !p) return <NoAccess />;
@@ -98,7 +111,7 @@ export default function PatientPhoto() {
         const captureDate = localDay(new Date().toISOString());
         const shot = await current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false });
         if (!shot?.uri) throw new Error();
-        const result = await cropPhoto({ uri: shot.uri, width: shot.width, height: shot.height, ext: 'jpg', captureDate, sourceDateKnown: true }, SQUARE_RATIO);
+        const result = await cropPhoto({ uri: shot.uri, width: shot.width, height: shot.height, ext: 'jpg', captureDate, sourceDateKnown: true }, WHOLE_RATIO);
         if (camera.current !== current) { await discardShot(result); return; }
         setPhoto(result);
         setLive(false);
@@ -110,11 +123,13 @@ export default function PatientPhoto() {
         <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => setLive(false)} />
         <Button label="Chụp ảnh" icon="camera" disabled={!ready} loading={busy} onPress={capture} />
       </BottomActionBar>}>
-      <View testID="patient-camera-square" style={{ width: Math.min(width - 32, Math.max(146, height - 300)), maxWidth: '100%', aspectRatio: 1, alignSelf: 'center', overflow: 'hidden', borderRadius: 12 }}>
+      <View testID="patient-camera-frame" style={{ width: Math.min(width - 32, Math.max(180, (height - 220) * WHOLE_RATIO)), maxWidth: '100%', aspectRatio: WHOLE_RATIO, alignSelf: 'center', overflow: 'hidden', borderRadius: radius.m, backgroundColor: stage.bg }}>
         <CameraView ref={camera} style={{ flex: 1 }} facing="back" onCameraReady={() => setReady(true)}
           onMountError={() => { setLive(false); notify('Không mở được camera', 'Hãy thử lại hoặc chọn ảnh từ thư viện.'); }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: space.s, right: space.s, bottom: space.s, padding: space.s, borderRadius: radius.s, backgroundColor: stage.surface }}>
+          <Text style={{ color: stage.text, textAlign: 'center', fontSize: T.small, fontWeight: '600' }}>{`Đặt trọn vết thương trong khung. Cách ${CAPTURE_DISTANCE}.`}</Text>
+        </View>
       </View>
-      <Muted>{`Đặt trọn vết thương trong khung vuông, cách ${CAPTURE_DISTANCE}.`}</Muted>
     </Screen>;
   }
   const saved = savedId ? data.images.find((i) => i.id === savedId) : undefined;
@@ -161,7 +176,6 @@ export default function PatientPhoto() {
       </View>}>
       <Card>
         <InfoRow label="Phiên điều trị" value={recordMoment(ses.start, today)} />
-        <InfoRow label="Thời lượng" value={`${ses.durationMin} phút`} />
       </Card>
       {!woundId && <Notice icon="link-outline">Chưa lưu được ảnh vì phiên này chưa gắn với vết thương nào. Hãy liên hệ bác sĩ.</Notice>}
       {device ? deviceWarnings(device).map((c) => <IssueNotice key={c} code={c} />) : null}
@@ -173,6 +187,7 @@ export default function PatientPhoto() {
         </Notice>
         {state === 'failed' ? <IssueNotice code="send_failed" actions={['resend']} onAction={{ resend: () => void send() }} /> : null}
       </View> : null}
+      {!saved && photo && check?.uri === photo.uri ? <Notice icon="alert-circle-outline">{check.text}</Notice> : null}
       {photo
         ? <PhotoPreview source={{ uri: photo.uri }} title="Ảnh vừa chọn" label="Phóng to ảnh vừa chọn" />
         : <Notice tone="blue" icon="camera-outline">{`Lau ống kính. Chụp thẳng, đủ sáng, cách vết thương ${CAPTURE_DISTANCE}.`}</Notice>}

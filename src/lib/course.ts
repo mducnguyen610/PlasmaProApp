@@ -1,4 +1,6 @@
 import type { CoursePhase, DeviceSession, TreatmentPlan, WoundImage } from './types';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 
 /**
  * Đợt điều trị plasma theo vết thương (tài liệu ui-review/chuc-nang-theo-dac-thu-dieu-tri-plasma.md):
@@ -202,7 +204,7 @@ export interface AreaReview {
  */
 export function areaReview(images: WoundImage[], plan: Pick<TreatmentPlan, 'startDate' | 'reviewAtDay' | 'areaAtStart'>, today: string): AreaReview {
   const reviewDate = addDays(plan.startDate, plan.reviewAtDay ?? DEFAULT_REVIEW_DAY);
-  const labeled = images.filter((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+  const labeled = withStampAreas(images).filter((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
   const before = labeled.filter((i) => i.captureDate <= plan.startDate);
   const baseImg = before[before.length - 1] ?? labeled[0];
   const baseline = plan.areaAtStart ?? baseImg?.areaCm2 ?? null;
