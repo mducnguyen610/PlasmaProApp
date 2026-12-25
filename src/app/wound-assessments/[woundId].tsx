@@ -24,6 +24,7 @@ import { useActivityDay } from '@/components/ActivityHeading';
 import { PWAT_MAX } from '@/lib/pwat';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, T } from '@/theme';
 
 export default function WoundAssessments() {
@@ -53,12 +54,12 @@ export default function WoundAssessments() {
   const openEval = (id: string) => router.push({ pathname: '/evaluations/[id]', params: { id } });
   const blocked = p.archivedAt ? 'Hồ sơ đã lưu trữ, chỉ xem.' : w.status === 'closed' ? 'Vết đã kết thúc theo dõi. Mở lại theo dõi trước.' : 'Chỉ bác sĩ phụ trách thêm được đánh giá.';
   const lastTotal = last && !isDoctor ? totalOf(last) : null;
-  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${woundShortName(w)}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
+  const dropDraft = (draft: typeof drafts[number], title: string, when: string) => confirmDanger('Bỏ phiếu nháp?', `Phiếu nháp “${title}” của ${doctorWoundName(w, data)}, ${when}, sẽ bị xóa. Thao tác này không thể hoàn tác.`, async () => {
     try { await discardEvaluationDraft(draft.id); } catch (e) { notify('Chưa bỏ được phiếu nháp', e instanceof Error ? e.message : String(e)); }
   }, 'Bỏ nháp', 'Giữ nháp');
 
   return (
-    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}
+    <Screen header={<Header back title="Xem đánh giá" identity={{ patient: p, wound: w.code, location: isDoctor ? doctorWoundName(w, data) : woundShortName(w) }} />}
       footer={isDoctor ? <Button label="Thêm đánh giá mới" icon="add" variant={draft ? 'secondary' : 'primary'} disabled={!canEdit} reason={canEdit ? undefined : blocked}
         onPress={() => router.push({ pathname: '/new-evaluation/[woundId]', params: { woundId: w.id } })} /> : null}>
       {/* Đánh giá gần nhất: chạm để đọc phiếu đã hoàn tất. */}

@@ -63,6 +63,21 @@ export function ReferenceBand({ uri, side, reference, overlap }: { overlap: Came
 
 const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up', xuống: 'arrow-down' } as const;
 
+/** Chỗ đặt mũi tên dịch máy trên ảnh: mép theo hướng dịch, tránh tem đã thấy. Trả về tâm và đường kính. */
+export function arrowSpot(side: number, move: CameraGuidance['move'], preview: StampPreview | null) {
+  const mid = side / 2;
+  const diameter = Math.min(50,Math.max(36,side*0.16));
+  const inset = 12 + diameter/2;
+  // Try three positions on the leading edge to avoid obscuring a detected marker.
+  const horizontal = move === 'trái' || move === 'phải';
+  const lead = move === 'trái' || move === 'lên' ? inset : side-inset;
+  const choices = [inset,side-inset,mid].map(v=>horizontal?[lead,v]:[v,lead]);
+  const [x,y] = choices.find(([x,y])=>!preview?.markers.some(({corners})=>
+    [x,y].every((v,i)=>v>=Math.min(...corners.map(p=>p[i]*side))-diameter/2 &&
+      v<=Math.max(...corners.map(p=>p[i]*side))+diameter/2))) ?? choices[0];
+  return { x, y, diameter };
+}
+
 export function LiveGuide({
   side,
   move,
@@ -76,15 +91,7 @@ export function LiveGuide({
 }) {
   const r = Math.max(9, Math.min(16, side * 0.045));
   const mid = side / 2;
-  const diameter = Math.min(50,Math.max(36,side*0.16));
-  const inset = 12 + diameter/2;
-  // Try three positions on the leading edge to avoid obscuring a detected marker.
-  const horizontal = move === 'trái' || move === 'phải';
-  const lead = move === 'trái' || move === 'lên' ? inset : side-inset;
-  const choices = [inset,side-inset,mid].map(v=>horizontal?[lead,v]:[v,lead]);
-  const [arrowX,arrowY] = choices.find(([x,y])=>!preview?.markers.some(({corners})=>
-    [x,y].every((v,i)=>v>=Math.min(...corners.map(p=>p[i]*side))-diameter/2 &&
-      v<=Math.max(...corners.map(p=>p[i]*side))+diameter/2))) ?? choices[0];
+  const { x: arrowX, y: arrowY, diameter } = arrowSpot(side, move, preview);
   return (
     <View
       pointerEvents="none"

@@ -4,8 +4,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Header, Screen } from '@/components/ui';
 import { captureUI, radius, space, stage, T } from '@/theme';
-import { shotInstruction } from '@/lib/capture/protocol';
+import { shotInstruction, stampRule } from '@/lib/capture/protocol';
 import type { Edge } from '@/lib/capture/ghostFrame';
+import type { Lesson } from '@/lib/capture/lessons';
+import type { Framing } from '@/lib/capture/types';
 import { Grip, Motion, Placement } from './ShotGuide';
 
 const moves = ['Sang phải', 'Xuống dưới', 'Sang trái', 'Lên trên'];
@@ -32,39 +34,54 @@ const signals = [
   ['Xanh', 'Giữ yên 3 giây để máy tự chụp khi đang bật tự động.', stage.green, 'checkmark-circle'],
 ] as const;
 
-export function CaptureTraining({ replay, close, done }: { replay:boolean; close:()=>void; done:()=>void }) {
-  const [page, setPage] = useState(0);
+/**
+ * Học hoặc ôn cách chụp. lessons: các bài cần qua, theo thứ tự. onLesson báo ngay khi xong từng bài để lưu tiến độ;
+ * mở bài hoặc thoát giữa bài không tính là đã học.
+ */
+export function CaptureTraining({ replay, mode, lessons: planned, close, done, onLesson }: {
+  replay:boolean; mode?:Framing['mode']; lessons:readonly Lesson[]; close:()=>void; done:()=>void; onLesson?:(lesson:Lesson)=>void;
+}) {
+  // Giữ danh sách bài của lần mở này, kể cả khi tiến độ đã lưu thay đổi.
+  const [lessons] = useState(planned);
+  const [at, setAt] = useState(0);
   const [step, setStep] = useState(0);
   const [retry, setRetry] = useState(false);
+  const page = lessons[at];
+  const last = at===lessons.length-1;
   const whole = page===2, split = page===3, practice = whole || split;
   const hint = shotInstruction(split?'sections':'standard', step);
   const next = () => {
     if (practice && step<4) return setStep(step+1);
-    if (page===4) return done();
-    setStep(0); setPage(page+1);
+    onLesson?.(page);
+    if (last) return done();
+    setStep(0); setAt(at+1);
   };
   const back = () => {
-    if (!page || replay) return close();
-    setStep(0); setRetry(false); setPage(page-1);
+    if (!at || replay) return close();
+    setStep(0); setRetry(false); setAt(at-1);
   };
   const copy = {color:stage.text,fontSize:T.body};
   return <Screen key={page} header={<Header back title={replay?'Ôn cách chụp':'Học cách chụp'} onBack={back} backLabel={replay?'Đóng':'Quay lại'}/>}
     footer={<View style={{gap:space.s}}>
       {page===4 && <Button variant="secondary" label="Bấm chụp ngay" onPress={()=>setRetry(true)}/>}
-      <Button label={page===4?'Đưa tem vào khung':practice && step<4?'Thử ảnh '+(step+2):'Tiếp tục'} onPress={next}/>
+      <Button label={page===4?'Đưa tem vào khung':practice && step<4?'Thử ảnh '+(step+2):last?'Xong':'Tiếp tục'} onPress={next}/>
     </View>}>
     <View key={page} testID={'hoc-chup-'+page} style={{gap:space.m}}>
-      <Text style={{color:stage.accent,fontWeight:'600'}}>Bài {page+1}/5 · Mô phỏng, không lưu ảnh</Text>
+      <Text testID="tien-do-hoc" style={{color:stage.accent,fontWeight:'600'}}>Bài {at+1}/{lessons.length}{mode?mode==='sections'?' · Từng phần':' · Toàn vết':''} · Mô phỏng, không lưu ảnh</Text>
       <View style={{flexDirection:'row',gap:space.xs}}>
-        {titles.map((title,i)=><View key={title} style={{flex:1,height:space.xs,borderRadius:radius.m,backgroundColor:i<=page?stage.accent:stage.border}}/>)}
+        {lessons.map((x,i)=><View key={x} style={{flex:1,height:space.xs,borderRadius:radius.m,backgroundColor:i<=at?stage.accent:stage.border}}/>)}
       </View>
       <Text accessibilityRole="header" style={{...copy,fontSize:T.titleM,fontWeight:'700'}}>{titles[page]}</Text>
       {page===0 && <>
+        <View style={{gap:space.s}}>
+          <Text testID="quy-tac-toan-vet" style={copy}><Text style={{...copy,fontWeight:'700'}}>Toàn vết. </Text>{stampRule.standard}</Text>
+          <Text testID="quy-tac-tung-phan" style={copy}><Text style={{...copy,fontWeight:'700'}}>Từng phần. </Text>{stampRule.sections}</Text>
+        </View>
+        <Text style={copy}>Khi chụp toàn vết, giữ nguyên vị trí tem khi đổi góc chụp.</Text>
         <Placement split={false} index={0}/>
-        <Text style={copy}>Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Giữ nguyên vị trí các tem. Giữ rõ viền trắng, 4 góc và 9 ô màu.</Text>
+        <Text style={copy}>Khi chụp từng phần, dán tem dọc theo vết thương, tránh che bờ.</Text>
         <Placement split index={1}/>
-        <Text style={copy}>Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh. Dán dọc theo vết thương, tránh che bờ.</Text>
-        <Text style={{color:stage.textSoft}}>Hình chỉ minh họa. Số tem và vị trí dán tùy theo phạm vi chụp.</Text>
+        <Text style={{color:stage.textSoft}}>Mỗi tem phải thấy rõ viền trắng, cả 4 góc của tem và 9 ô màu. Hình chỉ minh họa cách dán.</Text>
       </>}
       {page===1 && <>
         <Grip tilt={false}/>
@@ -77,6 +94,7 @@ export function CaptureTraining({ replay, close, done }: { replay:boolean; close
         <Text accessibilityLiveRegion="polite" style={{...copy,fontWeight:'700'}}>{whole?'Ảnh '+(step+1)+'/5 · ':''}{hint.title}</Text>
         <Text style={copy}>{split ? (step===0?'Lấy trọn bờ trái và đủ tem.':step===4?'Giữ vùng chung và lấy trọn bờ phải.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
           step===0?'Chụp chính diện, lấy trọn bờ và đủ tem.':hint.detail + '. Xác nhận góc nếu máy yêu cầu.'}</Text>
+        <Text style={{color:stage.textSoft}}>{split?stampRule.sections:stampRule.standard}</Text>
         <Grip compact split={split} tilt={whole && step>0}/>
         {split && <Text style={{color:stage.textSoft}}>Ví dụ đi từ trái sang phải. Chọn hướng theo vết thương khi chụp thật.</Text>}
       </>}

@@ -14,6 +14,8 @@ import { STEP_LABEL, type StepName } from './captureSteps.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { woundShortName, woundLocationText } from './woundLocation.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { doctorWoundName } from './woundIdentity.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentPages, catalogAt, currentCatalog } from './criteriaCatalog.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
@@ -59,7 +61,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const identity = patientTitle(p);
     const { kv, vt, ben, vung, mt } = d.params;
     const locationCode = {region:kv, site:vt, side:ben, area:vung} as Parameters<typeof woundLocationText>[0];
-    const detail = w ? woundShortName(w) : kv && vt && ben
+    const detail = w ? doctorWoundName(w, data) : kv && vt && ben
       ? woundShortName({locationCode, location:woundLocationText(locationCode, mt)}) : mt || 'Vết thương mới';
     const form = d.annotation?.inForm === false ? undefined : d.annotation?.criteria;
     const pages = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
@@ -80,8 +82,8 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     out.push({
       key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu đánh giá nháp',
       identity: patientTitle(p),
-      detail: woundShortName(w),
-      context: [patientTitle(p), woundShortName(w)].filter(Boolean).join(' · '),
+      detail: doctorWoundName(w, data),
+      context: [patientTitle(p), doctorWoundName(w, data)].filter(Boolean).join(' · '),
       step, at: d.updatedAt,
       href: { pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } },
     });
@@ -96,8 +98,8 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     out.push({
       key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn ảnh chưa xong',
       identity: patientTitle(p),
-      detail: woundShortName(w),
-      context: [patientTitle(p), woundShortName(w), im.id].join(' · '),
+      detail: doctorWoundName(w, data),
+      context: [patientTitle(p), doctorWoundName(w, data), im.id].join(' · '),
       step: STEP_LABEL[l.step as StepName] ?? null, at: l.at,
       href: { pathname: '/guided-capture', params: { woundId: w.id, anh: im.id, tu: 'ho-so' } },
     });

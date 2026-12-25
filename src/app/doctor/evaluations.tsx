@@ -16,7 +16,7 @@ import { evaluationList, type EvaluationRow } from '@/lib/evaluationList';
 import { localDay } from '@/lib/course';
 import { inRange, type RangeKey } from '@/lib/imageRows';
 import { useStore } from '@/lib/store';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, space, T } from '@/theme';
 
 const tabs = [{ value: 'pending', label: 'Cần đánh giá' }, { value: 'done', label: 'Đã đánh giá' }];
@@ -31,11 +31,12 @@ function openRow({ action, wound }: EvaluationRow) {
 
 function EvaluationCard({ row, today }: { row: EvaluationRow; today: string }) {
   const { patient, wound, date, state } = row;
+  const { data } = useStore();
   const right = recordMoment(date, today, row.at);
   const updated = activityTime(row.activityAt);
   const updateLabel = updated && localDay(updated) !== date ? `Cập nhật ${recordMoment(row.activityAt, today)}` : '';
   const title = patientTitle(patient);
-  const sub = woundShortName(wound);
+  const sub = doctorWoundName(wound, data);
   const tag = state === 'done' ? '' : states[state];
   const line = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s } as const;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
@@ -79,7 +80,7 @@ function EvaluationList({ exact, history, retained, onRetain }: {
     { key: 'range', label: 'Ngày ghi nhận', options: [{ value: 'all', label: 'Mọi thời điểm' },
       ...['7', '30', '90'].map(value => ({ value, label: value + ' ngày gần nhất', short: value + ' ngày' }))] },
     { key: 'wound', label: 'Vết thương', options: [{ value: 'all', label: 'Tất cả' },
-      ...Array.from(wounds.values(), r => ({ value: r.wound.id, label: [patientTitle(r.patient), woundShortName(r.wound)].join(' · ') }))] },
+      ...Array.from(wounds.values(), r => ({ value: r.wound.id, label: [patientTitle(r.patient), doctorWoundName(r.wound, data)].join(' · ') }))] },
   ];
   if (!done) defs.push({ key: 'status', label: 'Trạng thái phiếu', options: [{ value: 'all', label: 'Tất cả' },
     ...Object.entries(states).map(([value, label]) => ({ value, label }))] });

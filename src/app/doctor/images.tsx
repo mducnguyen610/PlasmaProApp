@@ -1,5 +1,5 @@
 import { patientTitle } from '@/lib/patientIdentity';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
@@ -61,7 +61,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   const matched = exact ? mine.filter(p => p.id === exact) : mine;
   const single = exact && matched.length === 1 ? matched[0] : undefined;
   const recordTitles = new Map(mine.map(p => [p.id, patientTitle(p)]));
-  const woundNames = new Map(data.wounds.map(w => [w.id, woundShortName(w)]));
+  const woundNames = new Map(data.wounds.map(w => [w.id, doctorWoundName(w, data)]));
   const woundOpts = single ? data.wounds.filter((w) => w.patientId === single.id) : [];
   // Vết thương đang lọc phải thuộc bệnh nhân đang xác định; đổi bệnh nhân thì giá trị không còn hợp lệ được coi là "Tất cả".
   const wf = woundOpts.some((w) => w.id === f.wound) ? f.wound as string : 'all';
@@ -148,7 +148,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   // Cấu hình tiêu chí của Hình ảnh; giá trị lấy từ danh mục dùng chung (CAUSE_GROUPS, VERIFICATION_LABEL, DATA_STATUS_LABEL).
   const defs: FilterDef[] = [
     { key: 'range', label: 'Ngày chụp', options: [{ value: 'all', label: 'Mọi thời điểm' }, { value: '7', label: '7 ngày gần nhất', short: '7 ngày' }, { value: '30', label: '30 ngày gần nhất', short: '30 ngày' }, { value: '90', label: '90 ngày gần nhất', short: '90 ngày' }] },
-    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: woundShortName(w) }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
+    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: doctorWoundName(w, data) }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
     { key: 'visit', label: 'Thời điểm chụp', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết thương đã có ảnh' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
     { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },

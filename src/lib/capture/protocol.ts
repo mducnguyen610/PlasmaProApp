@@ -7,6 +7,12 @@ export const ANGLES = ['Chính diện', 'Từ trái', 'Từ phải', 'Từ trên
 // Minimum per frame. Legacy 'large' frames were saved with a pair of markers.
 export const requiredStamps = (mode: Framing['mode']) => mode === 'standard' ? 1 : 2;
 
+/** Dùng chung quy tắc từng ảnh cho bài học, trợ giúp và bước chọn cách chụp. */
+export const stampRule = {
+  standard: `Mỗi ảnh cần thấy trọn vết thương và ít nhất ${requiredStamps('standard')} tem rõ.`,
+  sections: `Mỗi ảnh cần thấy ít nhất ${requiredStamps('sections')} tem riêng biệt.`,
+} as const;
+
 export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode !== 'sections') return { title: ANGLES[index], detail: [
     'Lấy trọn bờ vết thương', 'Dịch máy sang trái, hướng vào tâm', 'Dịch máy sang phải, hướng vào tâm',
