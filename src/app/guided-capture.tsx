@@ -82,7 +82,8 @@ import { polygonArea, regionPath, selfIntersects, regionProblems, sameRegions, T
 import { imageSourceLine } from '@/lib/woundImages';
 import { segmentCmByStamp, buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, Wound, WoundImage } from '@/lib/types';
-import { captureUI, FONT_SCALE, inkFor, navigation as nav, numeric, radius, space, T } from '@/theme';
+import { captureUI, FONT_SCALE, inkFor, navigation as nav, numeric, radius, space, stage, T } from '@/theme';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
   const hit = photo?.ar?.centerHit;
@@ -328,7 +329,7 @@ export default function CaptureFlow() {
   }, [editing, editIm?.capture?.framing, name, photo, stampDecision, attempt, resumeDraft, candidateStamp, frameFit]);
   const [noStampOpen, setNoStampOpen] = useState(false);
   // 14/12/2026: hướng dẫn từng thao tác. tissuePhase: trạng thái màn Gán vùng mô (chọn loại mô, kéo điểm, đã ghi nhận vùng).
-  const [tissueUi, setTissueUi] = useState<{ phase: TissuePhase; tissue: RegionTissue | null; index: number; drawing?: boolean }>({ phase: 'pick', tissue: null, index: 1 });
+  const [tissueUi, setTissueUi] = useState<{ phase: TissuePhase; tissue: RegionTissue | null; index: number; undo?: boolean; redo?: boolean }>({ phase: 'paint', tissue: null, index: 1 });
   const [initialRegion, setInitialRegion] = useState<TissueRegion | null>(null);
   const [editorKey, setEditorKey] = useState(0);
   const tissuePhase = tissueUi.phase;
@@ -432,7 +433,7 @@ export default function CaptureFlow() {
   const checkFrame = usePhotoFrame(photo?.width && photo.height ? photo.width / photo.height : 4 / 3, CHECK_RESERVED);
   const editingStamp = !!stampEdit;
   useEffect(() => { if (name === 'fit') scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, frameFit, editingStamp]);
-  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, drawingOpen, drawing?.mode, manualOpen, tissuePhase, tissueUi.drawing]);
+  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [name, drawingOpen, drawing?.mode, manualOpen, tissuePhase]);
   const captureId = useRef<string | null>(null);
   const tempUris = useRef<string[]>([]);
 
@@ -1680,11 +1681,11 @@ export default function CaptureFlow() {
         return <>
           {needsTissueReview ? <Notice>Đường viền đã đổi. Kiểm tra lại các vùng mô trước khi xác nhận.</Notice> : null}
           <View testID="buoc-vung-mo">
-            <TissueRegionEditor compactTitle={screenHeight < 700} source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={wholeOutline} value={regions} near={target}
+            <TissueRegionEditor source={{ uri: photo!.uri }} width={photo!.width} height={photo!.height} outline={wholeOutline} value={regions}
               key={editorKey} initial={initialRegion} control={tissueCtl}
-              onPhase={(phase, tissue, index, drawing) => {
-                setTissueUi({ phase, tissue, index, drawing });
-                if (phase !== 'edit' && phase !== 'add') setInitialRegion(null);
+              onPhase={(phase, tissue, index, history) => {
+                setTissueUi({ phase, tissue, index, ...history });
+                if (phase !== 'edit') setInitialRegion(null);
               }}
               onChange={(r) => { setReason(null); if (!needsTissueReview) setTissueDone(true); setRegions(r); setError(''); setErrors({}); }} />
           </View>
@@ -1892,10 +1893,8 @@ export default function CaptureFlow() {
     ...(outlineFor !== null && outlineFor === targetVersion ? { outline: { label: 'Tiếp', onPress: next } }
       : dark ? { outline: sFit === 'contains_target' && !keptOutline ? { label: 'Xác nhận đường viền', icon: 'checkmark-circle-outline' as const, onPress: confirmSuggestion }
         : { label: keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công', icon: keptOutline ? 'capture-edit-outline' as const : 'shapes-outline' as const, onPress: openDraw } } : {}),
-    tissue: tissuePhase === 'edit' ? { disabled: tissueUi.drawing, label: shortFooter ? 'Xác nhận' : `Xác nhận vùng ${tissueUi.index}`, icon: 'checkmark', onPress: () => tissueCtl.current?.finish() }
-      : tissuePhase === 'add' ? { label: 'Xong', disabled: !regions.length, onPress: () => { tissueCtl.current?.back(); } }
-      : tissuePhase === 'pick' ? undefined
-      : { label: needsTissueReview ? 'Xác nhận lại vùng mô' : editing ? 'Tiếp tục' : 'Về phiếu đánh giá', onPress: next },
+    tissue: tissuePhase === 'edit' ? { label: shortFooter ? 'Xác nhận' : `Xác nhận vùng ${tissueUi.index}`, icon: 'checkmark', onPress: () => tissueCtl.current?.finish() }
+      : { label: needsTissueReview ? 'Xác nhận lại vùng mô' : 'Xong', disabled: !editing && !regions.length, onPress: next },
     verify: { label: sections && !editing ? 'Điền phiếu' : 'Tiếp', disabled: sections ? analyzing : !!currentFrame && !approved && refArea === null, onPress: next },
   };
   const action = primaryFor[name];
@@ -1918,9 +1917,7 @@ export default function CaptureFlow() {
   const backTissue = () => {
     if (tissueCtl.current?.back()) return;
     if (tissuePhase === 'edit') {
-      confirmDanger('Bỏ thay đổi ở vùng này?', 'Các vùng đã xác nhận được giữ nguyên.', () => {
-        setInitialRegion(null); setEditorKey((k) => k + 1);
-      }, 'Bỏ thay đổi');
+      confirmDanger('Bỏ thay đổi ở vùng này?', 'Các vùng đã xác nhận được giữ nguyên.', () => tissueCtl.current?.discard(), 'Bỏ thay đổi');
     } else back();
   };
   const subFooter = drawingNow ? { label: 'Lưu đường viền', onPress: finishDraw, cancel: cancelDraw, err: error }
@@ -2050,9 +2047,8 @@ export default function CaptureFlow() {
       {missingStamp && !noStampOpen && candidateStamp?.status === 'error' ? <Button label="Dò lại tem" variant="ghost" onPress={scanAgain} /> : null}
       {missingStamp && !noStampOpen && !editing ? <View testID="chup-lai-tem"><Button label="Chụp lại" variant="ghost" onPress={retake} /></View> : null}
     </> : null}
-    {name === 'tissue' && tissuePhase === 'pick' && !regions.length ?
-      editing ? <Button label="Tiếp tục" variant="secondary" onPress={next} />
-        : reason === null ? <Button label="Không thể khoanh vùng mô" variant="secondary" icon="help-circle-outline" onPress={()=>setReason('')} />
+    {name === 'tissue' && tissuePhase === 'paint' && !regions.length && !editing ?
+      reason === null ? <Button label="Không thể khoanh vùng mô" variant="secondary" icon="help-circle-outline" onPress={()=>setReason('')} />
         : <View style={{gap:space.s}}>
             <Field label="Lý do không thể khoanh vùng mô" placeholder="Nhập lý do" value={reason} onChangeText={setReason} />
             <BottomActionBar>
@@ -2061,14 +2057,18 @@ export default function CaptureFlow() {
             </BottomActionBar>
           </View> : null}
 
-    <BottomActionBar>
+    {annotating && tissuePhase === 'paint' ? <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+      <HistoryButton testID="hoan-tac-cac-vung" label="Hoàn tác" icon="capture-undo" disabled={!tissueUi.undo} onPress={() => tissueCtl.current?.undo()} />
+      <HistoryButton testID="lam-lai-cac-vung" label="Làm lại" icon="capture-redo" disabled={!tissueUi.redo} onPress={() => tissueCtl.current?.redo()} />
+      <View style={{ flex: 1 }}>{action && <Button label={action.label} disabled={action.disabled} onPress={action.onPress} />}</View>
+    </View> : <BottomActionBar>
       {idx > 0 || stampEdit || noStampOpen ? previousButton : null}
       {name === 'review'
         ? <Button label={busy ? 'Đang lưu…' : saveLabel} icon={shortFooter ? undefined : 'save-outline'} loading={busy} disabled={!editing && !capabilities} onPress={() => void saveLabels()} />
         : name === 'fit' && blurry ? <Button label="Chụp lại" icon="camera-reverse-outline" onPress={retakeNow} />
         : beyondOpen || missingStamp || (name === 'fit' && noStampOpen) ? null
         : primaryFor[name] ? <Button label={primaryFor[name]!.label} icon={shortFooter ? undefined : primaryFor[name]!.icon ?? 'chevron-forward'} disabled={busy || primaryFor[name]!.disabled} onPress={primaryFor[name]!.onPress} /> : null}
-    </BottomActionBar>
+    </BottomActionBar>}
   </View>;
 
   const startOver = () => {
@@ -2113,6 +2113,7 @@ export default function CaptureFlow() {
     </Pressable> : null}>
     {!shooting && <View testID="ngu-canh-chup" accessible accessibilityLabel={context}
       style={{ alignItems: 'center', paddingHorizontal: space.l, gap: space.xs }}>
+      {annotating ? <Text style={{textAlign:'center',color:K.text,fontSize:T.small,fontWeight:'600'}}>{record} · {placeName}</Text> : <>
       <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{color:K.text,fontWeight:'700',fontSize:T.small,textAlign:'center',flexShrink:1}}>{placeName}</Text>
       </View>
@@ -2120,6 +2121,7 @@ export default function CaptureFlow() {
         <Ionicons name="person-outline" size={16} color={K.textSoft} />
         <Text style={[{ color: K.textSoft, fontSize: T.small, textAlign: 'center', flexShrink: 1 }, numeric]}>{idLine}</Text>
       </View>
+      </>}
       {!choosingSet && !editing && draftSave === 'error' && <TextLink label="Chưa lưu được nháp. Thử lại" onPress={() => {
         if (shotRef.current) applySet(shotRef.current);
       }} />}
@@ -2156,6 +2158,10 @@ export default function CaptureFlow() {
                 </Disclosure>
               </Card>
             </> : null}
+            {annotating && tissuePhase === 'paint' && regions.length ? <View testID="danh-sach-vung" style={{ gap: space.s }}>
+              {regions.map((r, i) => <Button key={r.id} label={`Sửa vùng ${i + 1} · ${TISSUE_LABEL[r.tissue]}`} variant="ghost" icon="create-outline"
+                onPress={() => { setDraftMenu(false); tissueCtl.current?.edit(r.id); }} />)}
+            </View> : null}
             {annotating && tissuePhase === 'edit' ? <>
               <Button label="Đổi loại mô" variant="ghost" icon="swap-horizontal" onPress={() => { setDraftMenu(false); tissueCtl.current?.changeType(); }} />
               <Button label="Xóa vùng" variant="ghost" icon="trash-outline" onPress={() => {
@@ -2206,10 +2212,10 @@ export default function CaptureFlow() {
   return <FontScaleContext.Provider value={FONT_SCALE}><SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
     <Spotlight menu={draftMenu} paused={name==='capture' || auto || preparing || !!candidate || (name === 'fit' && !!currentFrame) || !!resumeDraft || !!preview || pending || manualNow || noStampOpen || !!error ||
       (name === 'fit' && (blurry || analyzing))}
-      automatic={name !== 'review' && !(name === 'fit' && !stampEdit && !!frameFit) && !(name === 'tissue' && tissuePhase === 'done')}
+      automatic={name !== 'review' && !(name === 'fit' && !stampEdit && !!frameFit)}
       fallback={name === 'fit' ? stampEdit ? stampEdit.length === 4 ? 'corner' : 'stamp' : 'fit'
         : name === 'head' ? 'head' : name === 'outline' ? 'outline'
-        : name === 'tissue' ? tissuePhase === 'pick' ? 'pick' : 'tissue'
+        : name === 'tissue' ? tissuePhase === 'paint' && !tissueUi.tissue ? 'pick' : 'tissue'
         : name === 'verify' || name === 'review' || name === 'set' || name === 'capture' ? name : undefined}>
     <CaptureBack onBack={previousStep} />
     <Screen scrollRef={scrollRef} padded={!shooting} footer={resumeDraft || preparing || candidate || (name === 'fit' && currentFrame && !blurry && !analyzing) ? null : footer}
@@ -2285,6 +2291,14 @@ function SlotButton({ testID, label, icon, disabled, onPress }: { testID: string
 }
 
 // Chỉ nhận Back trên màn đang mở. Modal tự xử lý onRequestClose.
+/** Nút tròn Hoàn tác, Làm lại ở chân màn Gán vùng mô. */
+function HistoryButton({ testID, label, icon, disabled, onPress }: { testID: string; label: string; icon: AppIconName; disabled: boolean; onPress: () => void }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: stage.surfaceHi, opacity: disabled ? 0.45 : 1 }}>
+    <AppIcon name={icon} size={22} color={stage.text} />
+  </Pressable>;
+}
+
 function CaptureBack({ onBack }: { onBack: () => void }) {
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android') return;
