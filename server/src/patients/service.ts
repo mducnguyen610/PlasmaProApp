@@ -120,6 +120,8 @@ export class PatientsService {
       if (after.birthDate && after.phone) await this.checkDuplicate(tx, after.name, after.birthDate, after.phone, allowPhoneDuplicate || after.phone === before.phone, id);
       await tx.query('UPDATE patient SET name = $2, birth_date = $3, birth_year = coalesce(extract(year FROM $3::date), birth_year), sex = $4, phone = $5 WHERE id = $1',
         [id, after.name, after.birthDate, after.sex, after.phone]);
+      // Tài khoản bệnh nhân giữ bản chép của họ tên.
+      if (after.name !== before.name) await tx.query('UPDATE account SET name = $2 WHERE patient_id = $1', [id, after.name]);
       await audit(tx, { actorId: user.id, action: 'patient_update', patientId: id, before, after });
     });
     return this.get(user, id);

@@ -51,6 +51,14 @@ export class ResearchController {
       const { rows: [last] } = await tx.query(`SELECT ${CONSENT} FROM research_consent WHERE patient_id = $1 ORDER BY seq DESC LIMIT 1`, [patientId]);
       // Gửi lại cùng nội dung: không thêm dòng.
       if (last && last.granted === body.granted && last.formCode === formCode && last.recordedBy === user.id) return last;
+      // Phiếu ký trước hoặc cùng ngày với lần rút đồng ý không được mở lại đồng ý.
+      if (body.granted && body.signedOn) {
+        const { rowCount } = await tx.query(
+          `SELECT 1 FROM research_consent WHERE patient_id = $1 AND NOT granted AND (effective_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $2::date`,
+          [patientId, body.signedOn],
+        );
+        if (rowCount) throw new ConflictException('Phiếu ký không sau lần rút đồng ý gần nhất. Cần phiếu ký mới.');
+      }
       const { rows: [row] } = await tx.query(
         `INSERT INTO research_consent (patient_id, granted, method, form_code, recorded_by, effective_at)
          VALUES ($1, $2, $3, $4, $5, coalesce($6::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh', now())) RETURNING ${CONSENT}`,
