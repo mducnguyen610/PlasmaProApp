@@ -16,7 +16,7 @@ import { IssueNotice } from '@/components/RecordParts';
 import { BottomActionBar, Button, Card, Empty, Header, InfoRow, LinkRow, ListCard, Muted, Notice, Screen, Section } from '@/components/ui';
 import { deviceWarnings, type DeviceReading } from '@/lib/deviceCheck';
 import { readDevice } from '@/lib/deviceCheckRead';
-import { SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
+import { SEND_STATE_DETAIL, SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
 import { recordMoment } from '@/lib/activityGroups';
 import { notify } from '@/lib/dialog';
 import { issue } from '@/lib/errorCatalog';
@@ -168,7 +168,7 @@ export default function PatientPhoto() {
         <Notice tone={state === 'sent' || state === 'saved_local' ? 'green' : state === 'failed' ? 'red' : state === 'sending' ? 'blue' : 'amber'} icon={state === 'failed' ? 'alert-circle-outline' : state === 'sending' ? 'time-outline' : 'checkmark-circle-outline'}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{state === 'sending' ? 'Đang xử lý' : SEND_STATE_LABEL[state]}</Text>
           {'\n'}
-          <Text style={{ color: C.textBody }}>{state === 'sent' ? 'Nơi nhận đã xác nhận nhận được ảnh.' : state === 'sending' ? 'Hãy giữ ứng dụng mở.' : 'Ảnh chỉ lưu trên thiết bị này. Ứng dụng không gửi ảnh đến bác sĩ.'}</Text>
+          <Text style={{ color: C.textBody }}>{SEND_STATE_DETAIL[state]}</Text>
         </Notice>
         {state === 'failed' ? <IssueNotice code="send_failed" actions={['resend']} onAction={{ resend: () => void send() }} /> : null}
       </View> : null}
@@ -178,7 +178,7 @@ export default function PatientPhoto() {
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
         <Card>
-          <Text style={{ color: C.textBody }}>Ảnh chỉ lưu trên máy. Liên hệ trực tiếp nếu cần bác sĩ xem ảnh.</Text>
+          {!saved && <Text style={{ color: C.textBody }}>Ảnh chỉ lưu trên máy. Liên hệ trực tiếp nếu cần bác sĩ xem ảnh.</Text>}
           <Text style={{ color: C.textBody }}>{`Vết thương đau hơn, sưng đỏ, chảy dịch hoặc có mùi bất thường: hãy liên hệ ${contact}.`}</Text>
           <Muted>Lưu ảnh không thay thế lần khám. Hãy tái khám đúng hẹn.</Muted>
         </Card>

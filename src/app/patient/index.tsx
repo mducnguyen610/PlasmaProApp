@@ -2,7 +2,7 @@ import { inform, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
 import { CheckRow } from '@/components/Consent';
@@ -21,6 +21,7 @@ import { patientHomeCourses } from '@/lib/patientHome';
 import { ownName } from '@/lib/patientIdentity';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { patientTasks } from '@/lib/patientTasks';
+import { woundShortName } from '@/lib/woundLocation';
 import { computeReminders } from '@/lib/reminders';
 import { scheduleItems } from '@/lib/sessionSchedule';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
@@ -38,7 +39,7 @@ const TILES: HomeTile[] = [
 ];
 
 /**
- * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, phiên gần nhất, việc cần làm, vết thương đang theo dõi,
+ * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, nhắc hẹn hôm nay, phiên gần nhất, việc cần làm, vết thương đang theo dõi,
  * ghi chú của bác sĩ, truy cập nhanh, hỗ trợ. Mục không có dữ liệu thì không hiện, trừ phiên điều trị.
  */
 export default function PatientHome() {
@@ -60,7 +61,18 @@ export default function PatientHome() {
     plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions,
     today, from: addDays(today, 1), to: addDays(today, 30), confirmedOnly: true, reconciledThrough: reconciledThrough(),
   }).filter((x) => x.status === 'upcoming'))[0];
-  const visit = computeReminders(data, p.id, today).find((r) => r.date >= today && r.kind !== 'retake');
+  const visits = computeReminders(data, p.id, today).filter(r => r.date >= today && r.kind !== 'retake');
+  const due = visits.filter(r => r.date === today);
+  const reminders = due.length ? due : visits.slice(0, 1);
+  const leadWithReminder = !sessions.length && due.length > 0;
+  const reminderCard = reminders.length > 0 && <Section title="Lịch dự kiến" testID="lich-hen">
+    <ListCard>
+      {reminders.map(r => <LinkRow key={r.id} icon="calendar-outline" tone="blue"
+        accessibilityLabel={`${longDay(r.date, today)}. ${r.homeTitle ?? r.title}. Dự kiến. Chạm để xem và bật nhắc lịch.`}
+        title={longDay(r.date, today)} sub={r.homeTitle ?? r.title}
+        onPress={() => router.push('/notifications')} />)}
+    </ListCard>
+  </Section>;
   const nextCheck = followUp?.w.followUpFrom ? followUpDates(followUp.w.followUpFrom).find((x) => x.date >= today) : undefined;
   const tracked = wounds.filter((w) => w.status !== 'closed').sort((a, b) => a.code.localeCompare(b.code));
   const note = data.evaluations.filter((e) => e.visibleToPatient && !!e.instructions?.trim() && wounds.some((w) => w.id === e.woundId))
@@ -96,6 +108,7 @@ export default function PatientHome() {
         {!dev && treatingAll.length > 0 && <HomeAlert icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy liên hệ bác sĩ phụ trách." />}
       </View>}
 
+      {leadWithReminder && reminderCard}
       <Section testID="viec-hom-nay" title={sessions.length || !nextDay ? 'Phiên hôm nay' : 'Phiên sắp tới'}
         right={nextDay ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{longDay(nextDay.date, today)}</Text> : undefined}>
         {nextDay ? <ScheduleItemList items={nextDay.items} wounds={wounds} today={today} /> : <Card>
@@ -116,21 +129,15 @@ export default function PatientHome() {
             `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nPhiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />}
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
         </Card>}
-        {visit && <Pressable testID="lich-hen" accessibilityRole="button" onPress={() => router.push('/notifications')}
-          accessibilityLabel={`Mốc tái khám dự kiến: ${visit.title}, ${longDay(visit.date, today)}. Chạm để xem và bật nhắc lịch`}
-          style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
-          <Ionicons name="calendar-outline" size={20} color={C.primary} />
-          <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>{`${visit.title}: ${longDay(visit.date, today).replace(/^./, (c) => c.toLocaleLowerCase('vi'))}`}</Text>
-          <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-        </Pressable>}
       </Section>
+      {!leadWithReminder && reminderCard}
 
       {todo.total > 0 && <Section testID="viec-can-lam" title="Việc cần làm">
         {todo.plans.map((plan) => <Card key={plan.id}><PlanAckCard plan={plan} wound={wounds.find((w) => w.id === plan.woundId)} /></Card>)}
         {todo.retakes.length > 0 && <ListCard>
           {todo.retakes.map((im) => {
             const w = wounds.find((x) => x.id === im.woundId);
-            return <LinkRow key={im.id} icon="camera-outline" tone="amber" title={`Hẹn bác sĩ chụp lại ảnh${w ? ` ${w.code}` : ''}`} sub={im.retakeRequested}
+            return <LinkRow key={im.id} icon="camera-outline" tone="amber" title={`Hẹn bác sĩ chụp lại ảnh${w ? ` · ${woundShortName(w)}` : ''}`} sub={im.retakeRequested}
               onPress={() => (w ? router.push({ pathname: '/wounds/[id]', params: { id: w.id } }) : router.navigate('/patient/history'))} />;
           })}
         </ListCard>}

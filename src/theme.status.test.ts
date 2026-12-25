@@ -2,11 +2,18 @@
 // Kiểm tra token design system: vai trò ngữ nghĩa đạt WCAG AA, biểu tượng có trong Ionicons, ngưỡng độ tin cậy AI.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { C, interaction, semantic, size, space } from './theme.ts';
+import { C, displaySize, FONT_SCALE, interaction, ROLE_SCALE, semantic, size, space, T } from './theme.ts';
 import * as S from './theme.status.ts';
 import { contrast } from './theme.contrast.test.ts';
 import * as F from './lib/format.ts';
 import { SEVERITY } from './lib/access.ts';
+
+// Cỡ hiển thị trước trợ năng. Không nhân hệ số lần thứ hai trong component.
+const sizes = [T.screenTitle, T.titleL, T.titleM, T.body, T.cardTitle, T.small, T.caption];
+assert.deepEqual(sizes.map(n => displaySize(n, FONT_SCALE)), [22, 20, 18, 16, 16, 15, 14]);
+for (const scale of Object.values(ROLE_SCALE)) {
+  assert.deepEqual(sizes.map(n => displaySize(n, scale)), [24, 22, 20, 18, 18, 16, 16]);
+}
 
 const AA = 4.5;
 for (const [role, v] of Object.entries(semantic)) {

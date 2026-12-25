@@ -102,12 +102,13 @@ Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho c
 
 Chỉ dùng cho việc đã xảy ra: ba màn tra cứu của bác sĩ, phiên đã thực hiện của bệnh nhân, lỗi đồng bộ của quản trị viên. Lịch điều trị sắp tới xếp theo ngày, không dùng các nhóm này.
 
-- Tính theo lịch Việt Nam. “Vừa thực hiện” là hôm nay, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Khi lọc theo bệnh nhân đã quét, hiện thời điểm tạo hồ sơ nếu có và nút “Bỏ chọn bệnh nhân”. Nút này bỏ hồ sơ, vết thương và lần chụp đang chọn, giữ các tiêu chí độc lập và thẻ đang xem. Khi không có kết quả, “Xóa tất cả bộ lọc” bỏ mọi tiêu chí. Hình ảnh và Đánh giá giữ thẻ đang xem. Bệnh nhân về “Tất cả” và trang đầu.
-- Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn.
+- Tính theo lịch Việt Nam. Nhóm đầu (hôm nay) ghi “Hôm nay” trong danh sách bệnh nhân của bác sĩ, “Vừa thực hiện” ở các danh sách còn lại, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm màu xanh đậm 20 Bold, số mục sau lọc 16 Medium màu xám. Tiêu đề nằm phía trên một thẻ trắng bo 16 dp, đổ bóng nhẹ cho toàn nhóm. Chỉ dùng đường mảnh ngăn các hàng bên trong thẻ. Khi lọc theo bệnh nhân đã quét, hiện thời điểm tạo hồ sơ nếu có và nút “Bỏ chọn bệnh nhân”. Nút này bỏ hồ sơ, vết thương và lần chụp đang chọn, giữ các tiêu chí độc lập và thẻ đang xem. Khi không có kết quả, “Xóa tất cả bộ lọc” bỏ mọi tiêu chí. Hình ảnh và Đánh giá giữ thẻ đang xem. Bệnh nhân về “Tất cả” và trang đầu.
+- Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn. Khi chọn “Còn việc”, ghi lý do ở từng hồ sơ.
 - Đánh giá dùng ngày lưu nháp, cập nhật phiếu hoặc cập nhật bộ ảnh chờ đánh giá. Bộ lọc ngày ghi nhận lấy ngày chụp của bộ ảnh hoặc ngày đánh giá khi không có ảnh.
 - Hình ảnh dùng lưới ảnh vuông thu nhỏ, tối đa ba cột trên điện thoại, giảm số cột khi chữ lớn. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo thời gian chụp ảnh đầu tiên của bộ mới. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
 
-- Hồ sơ và Đánh giá căn phải mốc thời gian bằng chữ 13 Regular màu xám. Hôm nay hiện HH:mm nếu có giờ thực. Trong lịch sử bệnh nhân và biểu đồ, hiện thêm giây khi hai bộ trùng phút. Từ 1 đến 7 ngày trước hiện DD/MM. Cũ hơn hiện DD/MM/YYYY. Ảnh chụp hôm nay không lặp ngày dưới ảnh, các nhóm ảnh khác hiện DD/MM. Hiện giờ chụp khi có và giữ cảnh báo ngày chưa rõ. Khi lọc theo bệnh nhân đã quét, giữ ngày đầy đủ. Trình đọc màn hình vẫn có ngày đầy đủ.
+- Trên mỗi thẻ bệnh nhân của bác sĩ, góc phải dòng tiêu đề ghi “Cập nhật” kèm mốc rút gọn (giờ hoặc “hôm nay” trong ngày, ngày tháng nếu cũ hơn; chưa có thì “Cập nhật chưa rõ”). Dòng phụ ghi “Hồ sơ tạo” với ngày đầy đủ, thêm giờ nếu biết. Nhiều vết thì hiện vị trí thứ hai và số vết còn lại. Nhãn trợ năng đọc đủ ngày tạo hồ sơ, lần cập nhật gần nhất (đủ ngày và giờ) và tổng số vết. Dùng cùng dữ liệu cập nhật trên trang chủ, danh sách, kết quả lọc, mọi cách sắp xếp và hồ sơ lưu trữ. Ngày khám là thông tin riêng.
+- Đánh giá căn phải mốc thời gian bằng chữ 13 Regular màu xám. Hôm nay hiện HH:mm nếu có giờ thực. Trong lịch sử bệnh nhân và biểu đồ, hiện thêm giây khi hai bộ trùng phút. Từ 1 đến 7 ngày trước hiện DD/MM. Cũ hơn hiện DD/MM/YYYY. Ảnh chụp hôm nay không lặp ngày dưới ảnh, các nhóm ảnh khác hiện DD/MM. Hiện giờ chụp khi có và giữ cảnh báo ngày chưa rõ. Khi lọc theo bệnh nhân đã quét, giữ ngày đầy đủ. Trình đọc màn hình vẫn có ngày đầy đủ.
 
 ### 1.5 Ngày giờ trong hồ sơ bác sĩ
 
@@ -187,9 +188,22 @@ Quy tắc:
 
 ### 3.1 Typography (`typeScale`)
 
-Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Ba vai trò dùng cùng hệ số 1,0. Cỡ chữ hiển thị tối thiểu trong Text và TextInput là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
+Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
 
-| Bậc | Cỡ / dòng | Đậm | Dùng cho | Hiện tại |
+| Thành phần | Token gốc | Hệ số 1,0 | Trong phiên của cả ba vai trò |
+| --- | --- | --- | --- |
+| Tiêu đề tab chính | `T.screenTitle` | 22 | 24 |
+| Tiêu đề lớn | `T.titleL` | 20 | 22 |
+| Tiêu đề nhóm | `T.titleM` | 18 | 20 |
+| Nội dung, tên hồ sơ, nhãn | `T.body`, `T.cardTitle`, `T.label` | 16 | 18 |
+| Mô tả | `T.small` | 15 | 16 |
+| Chú thích | `T.caption` | 14 | 16 |
+
+- Chưa đăng nhập và phần thao tác buồng chụp có `FontScaleContext` riêng dùng 1,0. Bài học trước khi vào camera kế thừa cỡ trong phiên. Thanh tab dưới dùng 15 khi rộng dưới 420 và 16 từ 420 trở lên.
+- Sau đăng nhập, ba vai trò cùng dùng `APP_SCALE` 1,125. Làm tròn đến số nguyên gần nhất, riêng cỡ gốc 22 thành 24, 20 thành 22 và từ 15 trở xuống thành 16. Hộp thông báo giữa màn hình dùng cùng quy tắc. Không đặt trực tiếp cỡ hiển thị thay token gốc.
+- Bảng `typeScale` dưới đây ghi cỡ và chiều cao dòng gốc. Khi có chiều cao dòng định sẵn, điều chỉnh theo tỷ lệ cỡ hiển thị trên cỡ gốc.
+
+| Bậc | Cỡ gốc / dòng | Đậm | Dùng cho | Hiện tại |
 | --- | --- | --- | --- | --- |
 | `display` | 40 / 48 | 700 | Một số chính của màn: diện tích B05, N05 | Nhiều cỡ khác nhau |
 | `timer` | 44 / (không đặt) | 700 | Đồng hồ đếm ngược T02 (PP-17, giữ cỡ đang hiển thị) | Đúng |
