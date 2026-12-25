@@ -27,7 +27,7 @@ async function opened() {
   const ask = (path: string, method = 'GET', body?: any) => new Promise<any>((resolve, reject) => { calls.push({ path, method, body, resolve, reject }); });
   const ws = createServerWorkspace({
     current: () => session, logout: async () => undefined,
-    request: async (path, method, body) => (path === '/devices' ? [] : ask(path, method, body)),
+    request: async (path, method, body) => (path === '/devices' || path.startsWith('/drafts') ? [] : ask(path, method, body)),
     image: (id) => ask(`image:${id}`),
   }, () => `new${++n}`);
   /** Yêu cầu đang chờ đầu tiên của một đường dẫn. */

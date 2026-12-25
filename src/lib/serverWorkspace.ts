@@ -7,13 +7,14 @@
 import { vnTimestamp } from './captureRecord.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ServerError, type ServerUser } from './serverApi.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { createDraftSync, NO_IMAGE, memoryFiles, type DraftFiles, type DraftKind, type DraftSyncMap, type LocalDrafts } from './draftSync.ts';
 import type { LocationCode, WoundCause } from './clinicalCatalog';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { NO_IMAGE, toClinical, type ServerChildren, type ServerDevice } from './serverClinical.ts';
-import type { Account, AppData, Patient, TrackingEvent, Wound, WoundStatus } from './types';
+import { toClinical, type ServerChildren, type ServerDevice } from './serverClinical.ts';
+import type { Account, AppData, CaptureSetDraft, Patient, TrackingEvent, Wound, WoundStatus } from './types';
 
-/** Phần đang nhập dở: chỉ ở bộ nhớ, đăng xuất là mất. */
-export type LocalDrafts = Pick<AppData, 'evaluationDrafts' | 'planDrafts' | 'captureDrafts'>;
+export type { LocalDrafts };
 
 type Demographic = NonNullable<Patient['demographics']>[number];
 type ServerSex = 'male' | 'female' | 'unknown';
@@ -34,13 +35,15 @@ export interface ServerRecord extends ServerChildren {
 }
 export type WoundCauseInput = { group: WoundCause['group']; subtype: WoundCause['subtype']; confirmation?: WoundCause['confirmation'] };
 type Request = (path: string, method?: string, body?: unknown) => Promise<any>;
-export interface WorkspaceClient { request: Request; image?(id: string): Promise<string | null>; current(): { url: string; user: ServerUser } | null; logout(): Promise<void> }
+export interface WorkspaceClient { request: Request; image?(id: string): Promise<string | null>; file?(path: string): Promise<string | null>; current(): { url: string; user: ServerUser } | null; logout(): Promise<void> }
 /** error: lần tải gần nhất lỗi, màn hình đang hiện bản tải lúc syncedAt. */
 export interface ServerState {
   url: string; user: ServerUser; records: ServerRecord[]; devices: ServerDevice[]; syncedAt: number; error: string | null;
   /** Mã ảnh → data URL đã tải về. */
   files: Record<string, string>;
+  /** Phần đang nhập dở. Máy chủ giữ bản sao, tình trạng từng nháp ở draftSync (draftSync.ts). */
   drafts: LocalDrafts;
+  draftSync: DraftSyncMap;
 }
 
 const SEX: Record<ServerSex, Demographic['sex']> = { male: 'Nam', female: 'Nữ', unknown: 'Chưa rõ' };
@@ -78,7 +81,7 @@ export function toAppData({ user, records, devices, files, drafts }: Pick<Server
   };
 }
 
-export function createServerWorkspace(client: WorkspaceClient, newId: () => string) {
+export function createServerWorkspace(client: WorkspaceClient, newId: () => string, { draftFiles = memoryFiles, retryMs }: { draftFiles?: DraftFiles; retryMs?: number } = {}) {
   let state: ServerState | null = null;
   const listeners = new Set<() => void>();
   const set = (next: ServerState | null) => { state = next; listeners.forEach((f) => f()); };
@@ -87,13 +90,28 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
    * Một lần mở hồ sơ. Trạng thái đổi liên tục (ảnh tải xong, nháp sửa), nên kết quả về muộn được đối chiếu với phiên này, không với `state`.
    * pending: mất phản hồi rồi bấm lại cùng nội dung thì dùng lại mã đã sinh, máy chủ không tạo bản ghi thứ hai.
    */
-  type Session = { pending: Map<string, string> };
+  type Session = { pending: Map<string, string>; sync: ReturnType<typeof createDraftSync>; over: boolean };
   let session: Session | null = null;
   let closes = 0;
   const closed = () => new ServerError('Phiên máy chủ đã đóng. Mở lại hồ sơ rồi thử lại.');
   const assertOpen = (at: Session) => { if (session !== at) throw closed(); };
   /** Ghép vào trạng thái mới nhất của đúng phiên. Phiên đã đóng thì bỏ. */
   const merge = (at: Session, change: (now: ServerState) => Partial<ServerState>) => { if (state && session === at) set({ ...state, ...change(state) }); };
+
+  const newSession = (): Session => {
+    const at: Session = {
+      pending: new Map(), over: false,
+      sync: createDraftSync({
+        request: async (...args) => { if (at.over) throw closed(); return client.request(...args); },
+        file: client.file && (async (path) => { if (at.over || !client.current()) throw closed(); return client.file!(path); }),
+        files: draftFiles, newId, retryMs,
+        get: () => (session === at ? state : null),
+        set: (change) => merge(at, () => change),
+      }),
+    };
+    return at;
+  };
+  const end = (at: Session | null) => { if (at) { at.over = true; at.sync.stop(); } };
 
   // Lần lượt từng yêu cầu: bản tải bắt đầu trước một lần ghi không đè lên kết quả của lần ghi đó.
   let tail: Promise<unknown> = Promise.resolve();
@@ -167,6 +185,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     };
     return { request, create };
   };
+  const openSync = async () => { if (!session) throw closed(); return session.sync; };
   const record = (path: string, body: object) => write(async (at) => put(at, await client.request(path, 'POST', body)));
 
   return {
@@ -178,19 +197,32 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
       return serial(async () => {
         const login = client.current();
         if (login?.user.role !== 'doctor') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ.');
-        const got = await fetchAll();
+        // Hết phiên rồi đăng nhập lại đúng tài khoản khi hồ sơ còn mở: vẫn là phiên làm việc đó, giữ nháp và ảnh.
+        const same = session && state?.url === login.url && state.user.id === login.user.id ? session : null;
+        const next = same ?? newSession();
+        const [got, showDrafts] = await Promise.all([fetchAll(), next.sync.load()]);
         const now = client.current();
         if (closes !== at || now?.url !== login.url || now.user.id !== login.user.id) throw closed();
-        // Hết phiên rồi đăng nhập lại đúng tài khoản khi hồ sơ còn mở: vẫn là phiên làm việc đó, giữ nháp và ảnh.
-        const same = session && state?.url === login.url && state.user.id === login.user.id;
-        if (!session || !same) session = { pending: new Map() };
-        set({ ...login, ...got, syncedAt: Date.now(), error: null, files: same ? state!.files : {}, drafts: same ? state!.drafts : {} });
-        void fetchFiles(session);
+        if (!same) end(session);
+        session = next;
+        set({ ...login, ...got, syncedAt: Date.now(), error: null, files: same ? state!.files : {}, drafts: same ? state!.drafts : {}, draftSync: same ? state!.draftSync : {} });
+        showDrafts();
+        void fetchFiles(next);
       });
     },
-    refresh: () => { const at = session; return serial(async () => { if (at) await load(at); }); },
+    refresh: () => {
+      const at = session;
+      return serial(async () => {
+        if (!at) return;
+        await load(at);
+        // Hồ sơ tải được mà danh sách nháp lỗi thì giữ nháp đang có, lần tải sau thử lại.
+        const show = await at.sync.load().catch(() => null);
+        if (session === at) show?.();
+      });
+    },
     close: () => {
       closes++;
+      end(session);
       session = null;
       // Lần đăng nhập sau không phải đợi yêu cầu còn treo của phiên này.
       tail = Promise.resolve();
@@ -198,10 +230,17 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
       void client.logout();
     },
 
-    /** Đổi phần nhập dở trong bộ nhớ. */
-    setDrafts: (drafts: LocalDrafts) => { if (session) merge(session, (now) => ({ drafts: { ...now.drafts, ...drafts } })); },
+    /** Đổi phần nhập dở: hiện ngay, gửi máy chủ ở nền. Tình trạng gửi ở state().draftSync. */
+    setDrafts: (drafts: LocalDrafts) => session?.sync.apply(drafts),
     /** Đổi dựa trên nháp mới nhất. */
-    editDrafts: (change: (drafts: LocalDrafts) => LocalDrafts) => { if (session) merge(session, (now) => ({ drafts: { ...now.drafts, ...change(now.drafts) } })); },
+    editDrafts: (change: (drafts: LocalDrafts) => LocalDrafts) => { if (session && state) session.sync.apply(change(state.drafts)); },
+    keepShots: async (draft: CaptureSetDraft) => (await openSync()).keepShots(draft),
+    restoreShots: async (id: string, now: string) => (await openSync()).restore(id, now),
+    dropDraft: async (kind: DraftKind, id: string) => (await openSync()).drop(kind, id),
+    retryDraft: async (kind: DraftKind, id: string) => (await openSync()).retry(kind, id),
+    /** Máy khác đã sửa cùng nháp: giữ bản của máy này (ghi đè) hoặc lấy bản trên máy chủ. */
+    resolveDraft: async (kind: DraftKind, id: string, keep: 'mine' | 'server') => (await openSync()).resolve(kind, id, keep),
+    draftRef: (kind: DraftKind, id: string | undefined) => session?.sync.ref(kind, id) ?? {},
     /**
      * Một thao tác gồm một hay nhiều lần ghi, xong thì tải lại. `create` gửi lại cùng nội dung không tạo bản thứ hai.
      * done: dọn nháp sau khi mọi lần ghi thành công, tính trên nháp mới nhất. Lưu lỗi thì nháp còn nguyên.
@@ -209,7 +248,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     send: <T>(work: (api: ReturnType<typeof requests>) => Promise<T>, done?: (drafts: LocalDrafts) => LocalDrafts) => write(async (at) => {
       try {
         const result = await work(requests(at));
-        if (done) merge(at, ({ drafts }) => ({ drafts: { ...drafts, ...done(drafts) } }));
+        if (done && state && session === at) at.sync.apply(done(state.drafts));
         return result;
       } finally { await load(at); }
     }),
