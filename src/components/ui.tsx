@@ -20,7 +20,7 @@ import { hasHelp, type HelpTopic } from '@/lib/help';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
-import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
+import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, footerEdge, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -230,6 +230,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const tabBarHeight = useContext(TabBarHeight);
   const hasTabBar = inTabGroup && !sidebar && !NO_TAB_BAR.includes(segments.slice(0, 2).join('/'));
   const gutter = layout.gutter[tier];
+  const { height: screenHeight } = useWindowDimensions();
   // Có thanh tab: mục cuối dừng ngay trên thanh, chừa thêm 8. Màn không có thanh tab chỉ chừa vùng an toàn và 16.
   // Có footer: vùng an toàn đáy do footer chừa, nội dung chỉ cần khoảng thở 16 trên footer.
   const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? tabBarHeight + insets.bottom + space.s : insets.bottom + 16;
@@ -259,7 +260,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}
       {footer ? (
-        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: insets.bottom + space.m, paddingHorizontal: gutter }]}>
+        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: footerEdge.bottom(insets.bottom, screenHeight), paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{footer}</ActionLock.Provider></View>
         </View>
       ) : null}
