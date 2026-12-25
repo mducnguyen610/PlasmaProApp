@@ -47,7 +47,7 @@ export class CareService {
 
   async createPlan(tx: Queryable, user: User, body: CreatePlan) {
     const wound = await woundOf(tx, body.woundId);
-    await lockOwnedPatient(tx, user, wound.patient_id);
+    const patient = await lockOwnedPatient(tx, user, wound.patient_id, { allowArchived: true });
     await settlePlans(tx, wound.patient_id);
     if (body.id) {
       const existing = await this.plan(tx, body.id);
@@ -56,6 +56,7 @@ export class CareService {
         return existing;
       }
     }
+    if (patient.archived_at) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
     if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
     const { rows: versions } = await tx.query('SELECT id, plan_key, version, status FROM treatment_plan WHERE wound_id = $1', [body.woundId]);
     const open = versions.filter((v) => ['active', 'paused', 'scheduled'].includes(v.status));
