@@ -176,7 +176,7 @@ export const lessons = {
       'Ngày tạo, vị trí vết và thời điểm cập nhật giúp xem lại công việc. Không dùng riêng các thông tin này để xác minh bệnh nhân.',
     ],
     result: 'Hồ sơ hiển thị các vết thương đã ghi nhận cho bệnh nhân vừa chọn.',
-    note: 'Nếu không có hồ sơ phù hợp, chọn “Xóa bộ lọc” để về “Tất cả”. Nếu vẫn không thấy hồ sơ, kiểm tra danh sách đã lưu trữ trước khi quét lại.',
+    note: 'Nếu không có hồ sơ phù hợp, chọn “Xóa tất cả bộ lọc” để về “Tất cả”. Nếu vẫn không thấy hồ sơ, kiểm tra danh sách đã lưu trữ trước khi quét lại.',
   },
   barcode: demoBarcodeMode ? {
     title: 'Quét mã bệnh nhân',
@@ -478,8 +478,8 @@ export const lessons = {
     ],
     purpose: 'Tìm ảnh theo thời gian và phân biệt ảnh dùng để đo với các ảnh bổ sung trong cùng bộ.',
     steps: [
-      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ lọc” để xem các bệnh nhân khác.',
-      'Nếu không có ảnh phù hợp, chọn “Xóa bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
+      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ chọn bệnh nhân” để giữ thời gian, nguyên nhân, kiểm chứng và điều kiện xuất khi xem ảnh của các bệnh nhân khác.',
+      'Nếu không có ảnh phù hợp, chọn “Xóa tất cả bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
       'Đối chiếu vị trí, mô tả và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
       'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
@@ -496,8 +496,8 @@ export const lessons = {
     ],
     purpose: 'Mỗi bộ ảnh có một phiếu đánh giá tình trạng vết thương tại thời điểm chụp.',
     steps: [
-      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ lọc” để xem lại các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
-      'Nếu không có phiếu phù hợp, chọn “Xóa bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
+      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ chọn bệnh nhân” để giữ thời gian và trạng thái phiếu khi xem các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
+      'Nếu không có phiếu phù hợp, chọn “Xóa tất cả bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
       'Xem lại nội dung rồi chọn “Lưu ảnh và phiếu” hoặc “Lưu phiếu”.',
     ],
