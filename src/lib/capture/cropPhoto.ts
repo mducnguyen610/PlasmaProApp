@@ -1,7 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PickedPhoto } from '../photos';
 import type { ARCaptureData } from './ar';
-import { squareCrop, squareIntrinsics } from './square';
+import { centerCrop, cropIntrinsics } from './square';
 import { discardTempPhoto } from './tempPhoto';
 
 type Shot = PickedPhoto & { ar?: ARCaptureData };
@@ -11,12 +11,13 @@ export function discardShot(photo: Shot) {
 }
 
 // Chỉ nhận ảnh tạm vừa chụp. Bản đồ chiều sâu giữ hệ tọa độ cảm biến.
-export async function squarePhoto(photo: Shot): Promise<Shot> {
+// Cắt giữa ảnh về đúng tỷ lệ khung ngắm, không thu nhỏ. Ảnh đã đúng tỷ lệ thì giữ nguyên tệp gốc.
+export async function cropPhoto(photo: Shot, ratio: number): Promise<Shot> {
   const { width, height, ar } = photo;
   let output: string | undefined;
   try {
-    const crop = squareCrop(width, height);
-    if (width === height) return photo;
+    const crop = centerCrop(width, height, ratio);
+    if (crop.width === width && crop.height === height) return photo;
     const context = ImageManipulator.manipulate(photo.uri);
     try {
       context.crop(crop);
@@ -24,9 +25,9 @@ export async function squarePhoto(photo: Shot): Promise<Shot> {
       try {
         const result = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 1 });
         output = result.uri;
-        if (result.width !== crop.width || result.height !== crop.height) throw new Error('Ảnh chưa đúng khung vuông. Hãy chụp lại.');
+        if (result.width !== crop.width || result.height !== crop.height) throw new Error('Ảnh chưa đúng khung ngắm. Hãy chụp lại.');
         return { ...photo, uri: output, ext: 'jpg', width: result.width, height: result.height,
-          ar: ar && { ...ar, intrinsics: squareIntrinsics(ar.intrinsics, width, height) } };
+          ar: ar && { ...ar, intrinsics: cropIntrinsics(ar.intrinsics, width, height, ratio) } };
       } finally { rendered.release(); }
     } finally { context.release(); }
   } catch (error) {

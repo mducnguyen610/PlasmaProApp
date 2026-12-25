@@ -210,18 +210,18 @@ const CA = {
     await go('/guided-capture?woundId=kt-d'); await qua('học lần đầu'); // bản chưa có BC06 dạy trước khi chọn chế độ
     await doc('bước chuẩn bị', [MOT, HAI]); await s.anh('chuan-bi');
     await btn(p, 'Chụp từng phần').click(); await wait(p, 600); await qua('học từng phần');
-    await id(p, 'huong-quet-0').click(); await id(p, 'khung-ngam').waitFor(); await wait(p, 900);
+    await id(p, 'huong-quet-0').click(); await id(p, 'khung-camera').waitFor(); await wait(p, 900);
     await doc('camera từng phần', []); ok(/[≥2]|2 tem/.test(gon(await moiChu(p))), 'camera từng phần không nêu số tem');
     await chupBo(s, { den: 2, canhBo: PHAN });
     await id(p, 'hoc-lai').click(); await wait(p, 600); await qua('ôn giữa bộ ảnh');
     // Khi kết thúc bài ôn, khung ngắm có thể hiện muộn hơn lúc bài vừa đóng.
-    const camera = id(p, 'khung-ngam'), close = btn(p, 'Đóng');
+    const camera = id(p, 'khung-camera'), close = btn(p, 'Đóng');
     await camera.or(close).first().waitFor();
     if (!await camera.isVisible()) await close.click();
     await camera.waitFor();
     ok(await hoi(p, async () => await soAnh(p) === 2), 'ôn giữa bộ làm mất ảnh: ' + await soAnh(p));
     // Đổi sang toàn vết, một tem là đủ.
-    await go('/guided-capture?woundId=kt-v17'); await btn(p, 'Chụp toàn vết').click(); await wait(p, 600); await qua('học toàn vết'); await id(p, 'khung-ngam').waitFor(); await wait(p, 900);
+    await go('/guided-capture?woundId=kt-v17'); await btn(p, 'Chụp toàn vết').click(); await wait(p, 600); await qua('học toàn vết'); await id(p, 'khung-camera').waitFor(); await wait(p, 900);
     await doc('camera toàn vết', []); ok(!/≥\s?2 tem|cần 2 tem|đủ 2 tem/.test(gon(await moiChu(p))), 'camera toàn vết đòi hai tem');
     await chup(p, 1); ok(await soAnh(p) === 1, 'một tem rõ mà không chụp được toàn vết');
     await go('/doctor'); await id(p, 'mo-huong-dan').click(); await wait(p, 600); await doc('trợ giúp', []);
@@ -271,7 +271,7 @@ for (const width of [320, 360, 390, 414, 430]) {
       const chupO = await khung(p, 'nut-chup-bo'), cam = await khung(p, 'khung-camera');
       ok(chupO.y + chupO.height <= height + 1 && cam.y + cam.height <= chupO.y + 1, `${noi} camera che nút chụp hoặc nút ra ngoài màn`);
       // Câu nhắc phải đọc được trọn vẹn, kể cả khi chân màn thêm dòng cảnh báo của ảnh vừa chụp.
-      const troNhac = async (luc) => { const h = await khung(p, 'huong-dan-chup'), f = await khung(p, 'screen-footer'); ok(h.y + h.height <= f.y + 1, `${noi} ${luc}: chân màn che câu nhắc ${Math.round(h.y + h.height - f.y)} px`); };
+      const troNhac = async (luc) => { const h = await khung(p, 'thong-bao-anh'), f = await khung(p, 'screen-footer'); ok(h.y + h.height <= f.y + 1, `${noi} ${luc}: chân màn che câu nhắc ${Math.round(h.y + h.height - f.y)} px`); };
       await troNhac('camera'); await xem('camera');
       await chup(p, 2); await wait(p, 500); ok(await mot(p, 'canh-bao-anh'), noi + ' ảnh trùng góc không sinh cảnh báo'); await troNhac('có cảnh báo'); await xem('canh-bao');
       if (chu === 1) { // đổi cỡ chữ của hệ điều hành khi đang chụp: không mất ảnh

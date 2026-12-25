@@ -18,7 +18,8 @@ import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { waitForFrame } from './waitForFrame';
 import { coverMap } from './woundDetect';
-import { squarePhoto, discardShot } from './squarePhoto';
+import { cropPhoto, discardShot } from './cropPhoto';
+import { SQUARE_RATIO, WHOLE_RATIO } from './square';
 import { nearEdge } from './protocol';
 import type { PoseAnchor } from './relativePose';
 import { useGhostFrame, usePhotoReference } from './useGhostFrame';
@@ -99,6 +100,8 @@ export function useCaptureCamera({
   const [primary, setPrimary] = useState<{ uri: string; anchor: PoseAnchor | null } | null>(null);
   const comparePrimary = compact && !needTwo && !!guideIndex && focused && active && live;
   const { reference, dispatch, grid } = useGhostFrame(compact && needTwo ? previous : undefined, scanEdge);
+  // Khung ngắm, bộ dò và ảnh lưu dùng cùng một tỷ lệ: thấy gì trên khung thì có đúng phần đó trong ảnh.
+  const ratio = compact && !needTwo ? WHOLE_RATIO : SQUARE_RATIO;
   const guideKey = guideIndex === undefined ? undefined : `${needTwo ? 'sections' : 'standard'}:${guideIndex}`;
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
@@ -111,6 +114,7 @@ export function useCaptureCamera({
     shutter,
     guideKey,
     previous,
+    ratio,
   );
   const primaryGrid = usePhotoReference(comparePrimary && !useAr ? primary?.uri : undefined)?.grid ?? null;
   const band = tracker.guide?.band ?? null;
@@ -351,7 +355,7 @@ export function useCaptureCamera({
         return;
       }
       const { g, capturedAt } = out.value;
-      const photo = await squarePhoto(out.value.photo);
+      const photo = await cropPhoto(out.value.photo, ratio);
       if (token !== generation.current || !mounted.current) {
         await discardShot(photo);
         return;
