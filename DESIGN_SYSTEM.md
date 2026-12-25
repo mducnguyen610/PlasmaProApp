@@ -61,6 +61,8 @@ Ghi góc chụp hoặc phần cần chụp trong nhãn trợ năng của dải �
 
 Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: nền trắng, mỗi câu một thẻ trắng đổ bóng nhẹ `groupCard` không viền, lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái nháp, lưu nháp, xem ảnh và hướng dẫn nằm trong menu ba chấm.
 
+Câu hỏi ngoài phiếu (`src/lib/clinicalQuestions.ts`) dùng `QuestionList`, cùng kiểu thẻ: một lần mỗi bệnh nhân, một lần mỗi vết theo nguyên nhân, bước “Trước khi kê” của phác đồ, sau phiên, kết cục. Không hỏi lại điều máy đã báo hoặc hồ sơ đã có. Câu một lần còn thiếu thì nhắc bằng `FormPrompt`, đủ rồi chỉ còn trong menu ba chấm.
+
 Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Loại mô thấy được”, cho chọn nhiều loại. Tỷ lệ chỉ lấy từ vùng đã vẽ, không ghi 0% cho loại chưa vẽ. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, đặt thao tác lưu nháp và thoát và bỏ nháp trong menu ba chấm. Lỗi lưu phải hiện ngay cả khi menu đóng.
 
 ### Khung ảnh hiệu chuẩn và gán nhãn

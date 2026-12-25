@@ -55,7 +55,7 @@ const DATA = `
     await shot(p, '02-trang-chu');
 
     const screens = { 'trang-chu': '/doctor', 'benh-nhan': '/doctor/patients', 'hinh-anh': '/doctor/images', 'danh-gia': '/doctor/evaluations', 'du-lieu': '/doctor/dataset', 'cai-dat': '/doctor/account',
-      'ho-so': '/patients/p-t', 'vet': '/wounds/w-t', 'vet-phac-do': '/wounds/w-t?the=phac-do', 'vet-danh-gia': '/wounds/w-t?the=danh-gia', 'lich-su': '/wound-history/w-t', 'anh': '/images/IMG0001', 'chup': '/guided-capture?woundId=w-t', 'phieu-danh-gia': '/evaluate/w-t', 'sua-vet': '/wound-edit/w-t', 'nguyen-nhan': '/wound-cause/w-t', 'so-sanh': '/compare/w-t', 'them-benh-nhan': '/patients/new', 'khao-sat': '/criteria-survey', 'thong-bao': '/notifications', 'dieu-khoan': '/terms' };
+      'ho-so': '/patients/p-t', 'vet': '/wounds/w-t', 'vet-phac-do': '/wounds/w-t?the=phac-do', 'vet-danh-gia': '/wounds/w-t?the=danh-gia', 'lich-su': '/wound-history/w-t', 'anh': '/images/IMG0001', 'chup': '/guided-capture?woundId=w-t', 'phieu-danh-gia': '/evaluate/w-t', 'sua-vet': '/wound-edit/w-t', 'nguyen-nhan': '/wound-cause/w-t', 'yeu-to': '/clinical-form?kind=patient&id=p-t', 'phan-loai-vet': '/clinical-form?kind=wound&id=w-t', 'so-sanh': '/compare/w-t', 'them-benh-nhan': '/patients/new', 'khao-sat': '/criteria-survey', 'thong-bao': '/notifications', 'dieu-khoan': '/terms' };
     const leaks = [], exposed = [];
     const checkPatientCode = async name => {
       const surface = await p.evaluate(() => [document.body.innerText,

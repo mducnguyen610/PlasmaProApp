@@ -34,7 +34,7 @@ export const HOME_TITLE = features.roles ? APP_NAME : 'Thu thập ảnh';
 const COLLECT_ROUTES = new Set([
   'index', '+not-found', 'doctor', 'patients/[id]', 'patients/new', 'patient-info',
   'capture', 'guided-capture', 'new-capture', 'images/[id]', 'compare/[woundId]', 'measurements/[id]',
-  'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]', 'wound-assessments/[woundId]',
+  'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]', 'clinical-form', 'wound-assessments/[woundId]',
   'wound-history/[woundId]/index', 'wound-history/[woundId]/ban-ghi/[recordId]', 'wound-history/[woundId]/anh/[imageId]', 'visits/[visitKey]',
   'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]',
   'notifications', 'help', 'terms', 'compliance', 'criteria-survey', 'experience-survey',
