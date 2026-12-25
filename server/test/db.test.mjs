@@ -7,6 +7,7 @@ import { databaseUrl } from '../db/config.mjs';
 import { migrate } from '../db/migrate.mjs';
 import { ID, imageRow, insert, insertCaptureSet, seed } from '../db/seed.mjs';
 
+process.env.DEMO_PASSWORD = randomUUID();
 const name = `plasma_test_${randomUUID().replaceAll('-', '')}`;
 const url = Object.assign(new URL(databaseUrl), { pathname: `/${name}` }).href;
 const AT = '2026-12-20T02:00:00Z';
@@ -16,7 +17,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 3);
+  assert.equal((await migrate(url)).length, 7);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();
@@ -79,7 +80,7 @@ rolledBack('tài khoản: tên đăng nhập, mật khẩu, liên kết hồ sơ
   const doctor = { role: 'doctor', name: 'X' };
   await rejects(() => insert(db, 'account', { ...doctor, username: 'bacsi1' }), UNIQUE);
   await rejects(() => insert(db, 'account', { ...doctor, username: 'BacSi9' }), CHECK);
-  await rejects(() => insert(db, 'account', { ...doctor, username: 'x', password_hash: 'Demo@123' }), CHECK);
+  await rejects(() => insert(db, 'account', { ...doctor, username: 'x', password_hash: 'mat-khau-tho' }), CHECK);
   await rejects(() => insert(db, 'account', { ...doctor, username: 'x', patient_id: ID.patient3 }), CHECK);
   await rejects(() => insert(db, 'account', { role: 'patient', name: 'X', username: 'x' }), CHECK);
   await insert(db, 'account', { ...doctor, username: 'x', password_hash: '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA' });

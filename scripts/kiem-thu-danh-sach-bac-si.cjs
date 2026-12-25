@@ -80,6 +80,89 @@ async function checkScrollFilters(p, route, shot) {
   await list.dispose();
 }
 
+// API giả trong trình duyệt. Không đọc hoặc ghi vào máy chủ thật.
+async function checkServerList(p, shot) {
+  const user = { id: 'doctor-ui', name: 'Bác sĩ thử nghiệm', username: 'doctor-ui', role: 'doctor' };
+  const positions = ['Mặt ngoài cẳng chân phải, gần mắt cá chân', 'Mu bàn chân trái, sát gốc ngón chân cái', 'Mặt sau đùi trái, gần nếp khoeo', 'Mặt trong cổ chân trái, phía trên mắt cá', 'Đầu gối trái'];
+  const records = Array.from({ length: 10 }, (_, i) => {
+    const id = 'server-' + i;
+    return { id, code: 'TEST' + i, identityMode: 'code_only', doctorId: user.id, version: 1,
+      createdAt: '2026-12-18T01:15:06Z', demographics: [], tracking: [],
+      wounds: (i === 0 ? positions : [positions[1 + i % 3]]).map((location, k) => ({
+        id: id + '-' + k, patientId: id, location, code: 'VT0' + (k + 1), causes: [], status: 'active',
+        startDate: '2026-12-18', version: 1, updatedAt: '2026-12-' + (22 - k - Math.min(i, 3)) + 'T06:00:00Z',
+      })) };
+  });
+  let offline = false;
+  await p.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname.split('/api/v1')[1];
+    if (path === '/auth/login') return route.fulfill({ json: { accessToken: 'mock', refreshToken: 'mock' } });
+    if (path === '/auth/me') return route.fulfill({ json: user });
+    if (path === '/patients') return route.fulfill({ json: [] });
+    if (path === '/patients/mine') return route.fulfill(offline
+      ? { status: 503, json: { message: 'Không thể tải hồ sơ.' } } : { json: records });
+    return route.abort();
+  });
+  const button = name => p.getByRole('button', { name, exact: true }).last();
+  const tab = name => p.getByRole('tab', { name, exact: true }).last();
+  await p.goto(base + '/server');
+  await p.getByText('Địa chỉ máy chủ', { exact: true }).waitFor();
+  const inputs = p.locator('input');
+  await inputs.nth(0).fill(new URL(base).origin);
+  await inputs.nth(1).fill(user.username);
+  await inputs.nth(2).fill('test');
+  await button('Đăng nhập').click();
+  await button('Mở hồ sơ trên máy chủ').click();
+  await tab('Bệnh nhân').click();
+  const add = button('Thêm hồ sơ');
+  await add.waitFor();
+  const row = p.getByTestId('the-bn-server-0').last();
+  await row.waitFor();
+  assert.match(await row.innerText(), /18\/12\/2026/);
+  assert.match(await row.innerText(), /Cập nhật.*22\/12/);
+  assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
+  assert.deepEqual(await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts(), ['Tất cả', 'Tái khám']);
+  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) assert.equal(await tab(name).count(), 0);
+  await p.waitForTimeout(400);
+  await shot('may-chu');
+  const more = p.getByTestId('mo-rong-vet-server-0').last();
+  await more.click();
+  const fifth = p.getByText(/Đầu gối trái/).last();
+  await fifth.waitFor();
+  await p.waitForTimeout(300);
+  await shot('may-chu-mo-rong');
+  await more.click();
+  await fifth.waitFor({ state: 'hidden' });
+  const list = await add.evaluateHandle(el => {
+    while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+    return el;
+  });
+  for (const y of [320, 230, 0]) {
+    await list.evaluate((el, top) => { el.scrollTop = top; }, y);
+    await p.waitForTimeout(250);
+    assert.equal(await p.getByTestId('loc-thu-gon').count(), 0);
+    assert.equal(await p.getByTestId('loc-nhanh-khi-cuon').count(), y === 230 ? 1 : 0);
+  }
+  await list.dispose();
+  offline = true;
+  await tab('Trang chủ').click();
+  await tab('Bệnh nhân').click();
+  const refresh = button('Tải lại');
+  await refresh.waitFor();
+  assert.ok(await row.isVisible());
+  await shot('may-chu-loi');
+  offline = false;
+  await refresh.click();
+  await refresh.waitFor({ state: 'hidden' });
+  await add.click();
+  await p.waitForURL('**/patient-info');
+  await button('Tạo hồ sơ').waitFor();
+  assert.ok(await button('Tạo hồ sơ').isDisabled());
+  await button('Nữ').click();
+  await p.locator('input:visible').last().fill('45');
+  await button('Tạo hồ sơ').click({ trial: true });
+}
+
 async function check(browser, width) {
   const height = width === 320 ? 568 : 844;
   const p = await browser.newPage({ viewport: { width, height } });
@@ -216,6 +299,8 @@ async function check(browser, width) {
         await p.setViewportSize({width,height});
       }
     }
+    // Mở lại trang để bỏ cỡ chữ mô phỏng của ca cuối.
+    await checkServerList(p, shot);
     assert.deepEqual(errors, []);
     console.log('Đạt', width);
   } finally { await p.close(); }

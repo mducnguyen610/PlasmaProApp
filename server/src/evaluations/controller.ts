@@ -1,7 +1,7 @@
 import { Body, ConflictException, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
-import { assertCanRead, lockOwnedPatient, notFound, stale, woundOf } from '../access.js';
+import { assertCanRead, assertNotArchived, lockOwnedPatient, notFound, stale, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
 import { audit, Db } from '../db.js';
@@ -57,7 +57,7 @@ export class EvaluationsController {
   create(@CurrentUser() user: User, @Param('woundId', ParseUUIDPipe) woundId: string, @Body() body: CreateEvaluation) {
     return this.db.transaction(async (tx) => {
       const wound = await woundOf(tx, woundId);
-      await lockOwnedPatient(tx, user, wound.patient_id);
+      const patient = await lockOwnedPatient(tx, user, wound.patient_id, { allowArchived: true });
       if (body.id) {
         const { rows: [existing] } = await tx.query(`SELECT ${COLUMNS} FROM evaluation WHERE id = $1`, [body.id]);
         if (existing) {
@@ -65,6 +65,7 @@ export class EvaluationsController {
           return existing;
         }
       }
+      assertNotArchived(patient);
       if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
       let { captureSetId, imageId } = body;
       let visitId: string | null = null;
@@ -88,17 +89,21 @@ export class EvaluationsController {
     });
   }
 
-  /** Gửi lại toàn bộ nội dung phiếu. Bản cũ được cơ sở dữ liệu giữ lại. */
+  /** Sửa phiếu: content gửi đủ, các trường khác không gửi thì giữ nguyên. Bản cũ được cơ sở dữ liệu giữ lại. */
   @Roles('doctor') @Patch('evaluations/:id')
   update(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateEvaluation) {
     return this.db.transaction(async (tx) => {
       const { rows: [found] } = await tx.query('SELECT patient_id FROM evaluation WHERE id = $1', [id]);
       if (!found) throw notFound();
       await lockOwnedPatient(tx, user, found.patient_id);
+      // Trường không gửi thì giữ giá trị đang có; gửi null mới xóa.
+      const { rows: [old] } = await tx.query(`SELECT ${COLUMNS} FROM evaluation WHERE id = $1`, [id]);
+      const next = <T>(sent: T | undefined, current: T) => (sent === undefined ? current : sent);
       const { rows: [evaluation] } = await tx.query(
         `UPDATE evaluation SET content = $3, area_cm2 = $4, trend = $5, severity = $6, next_review = $7, visible_to_patient = $8, updated_by = $9
          WHERE id = $1 AND revision = $2 RETURNING ${COLUMNS}`,
-        [id, body.revision, JSON.stringify(body.content), body.areaCm2, body.trend ?? 'insufficient', body.severity, body.nextReview, body.visibleToPatient ?? false, user.id],
+        [id, body.revision, JSON.stringify(body.content), next(body.areaCm2, old.areaCm2), next(body.trend, old.trend) ?? 'insufficient',
+          next(body.severity, old.severity), next(body.nextReview, old.nextReview), next(body.visibleToPatient, old.visibleToPatient) ?? false, user.id],
       );
       if (!evaluation) throw stale();
       await audit(tx, { actorId: user.id, action: 'evaluation_update', patientId: found.patient_id, targetType: 'evaluation', targetId: id });

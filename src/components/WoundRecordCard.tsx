@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { WOUND_STATUS } from '@/lib/format';
+import { fmtDate, WOUND_STATUS } from '@/lib/format';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useLookups, useStore } from '@/lib/store';
 import type { Wound, WoundImage } from '@/lib/types';
@@ -34,7 +34,7 @@ function Thumbnail({ image }: { image?: WoundImage }) {
 }
 
 export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: Wound; today: string; canCapture?: boolean; primary?: boolean }) {
-  const { data, me } = useStore();
+  const { data, me, server } = useStore();
   const { imagesOf } = useLookups();
   const images = imagesOf(wound.id);
   const cover = coverImage(images, wound.id, data.visits);
@@ -44,7 +44,7 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
   // Bệnh nhân chỉ thấy ngày của ảnh và nhận xét bác sĩ đã chia sẻ.
   const evaluations = ownFile ? data.evaluations.filter((e) => e.visibleToPatient) : data.evaluations;
   const latest = woundVisits(wound.id, images, evaluations, ownFile ? [] : data.visits).at(-1);
-  const date = latest ? visitMoment(latest, today) : ownFile ? 'Chưa có ảnh hoặc nhận xét' : 'Chưa có ghi nhận';
+  const date = latest ? visitMoment(latest, today) : ownFile ? 'Chưa có ảnh hoặc nhận xét' : server ? `Theo dõi từ ${fmtDate(wound.startDate)}` : 'Chưa có ghi nhận';
   const doctor = me?.role === 'doctor';
   const name = doctor ? doctorWoundName(wound, data) : woundDisplayName(wound, data.wounds);
   const status = ownFile ? wound.status === 'active' ? null : WOUND_STATUS[wound.status].label : wound.status === 'closed' || wound.status === 'awaiting_closure'

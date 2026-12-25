@@ -164,12 +164,13 @@ export function TaskRow({ icon, tone, title, detail, onPress }: { icon: IconName
 export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pending }: {
   patient: Patient; readOnly?: boolean; activity: ActivityStamp | undefined; lastVisit?: string | null; pending?: ReadonlyMap<string, ReadonlySet<string>>;
 }) {
-  const { data } = useStore();
+  const { data, server } = useStore();
   const today = useActivityDay();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
   const stamp = activityLabel(activity ?? { time: 0, hasTime: false }, today);
-  const date = 'Cập nhật ' + (stamp.full ? stamp.text || 'hôm nay' : 'chưa rõ');
-  const visit = lastVisit === undefined ? '' : lastVisit ? 'Khám ' + fmtDate(lastVisit) : 'Chưa có lần khám';
+  // Hồ sơ máy chủ chưa tải ảnh, phiếu: không nói là chưa khám hay chưa rõ mốc.
+  const date = stamp.full ? 'Cập nhật ' + (stamp.text || 'hôm nay') : server ? '' : 'Cập nhật chưa rõ';
+  const visit = lastVisit === undefined || server ? '' : lastVisit ? 'Khám ' + fmtDate(lastVisit) : 'Chưa có lần khám';
   const [mostRecent, second, ...others] = readOnly ? [] : wounds
     .map(w => ({ w, at: woundUpdatedAt(w, data.images, data.plans, data.sessions) }))
     .sort((a, b) => b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code));
@@ -197,7 +198,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pend
       </View>
     ))}
   </>;
-  const updated = <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: second ? 0 : 'auto' }, numeric]}>{date}</Text>;
+  const updated = !!date && <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: second ? 0 : 'auto' }, numeric]}>{date}</Text>;
   const info = <Text style={{ color: C.textSoft, fontSize: T.small, paddingRight: second ? 0 : space.s }}>
     {[creation, detail].filter(Boolean).join(' · ')}
   </Text>;
@@ -214,7 +215,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pend
   );
   return (
     <LookupRow testID={`the-bn-${patient.id}`} footer={footer} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
-      accessibilityLabel={[title, attention, ...tasks.flatMap(task => [task.location, task.reason]), secondTitle, second && count, creation, detail, 'Cập nhật gần nhất ' + patientCardDate(activity),
+      accessibilityLabel={[title, attention, ...tasks.flatMap(task => [task.location, task.reason]), secondTitle, second && count, creation, detail, date && 'Cập nhật gần nhất ' + patientCardDate(activity),
         readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
       <View style={{ flexDirection: 'row', alignItems: second ? 'flex-start' : 'center', gap: second ? space.s : space.m }}>
         {readOnly ? null : photo ? <WoundPhoto image={photo} style={thumb} />
