@@ -7,8 +7,8 @@ jobs:
   ios:
     strategy:
       fail-fast: false
-      matrix: { sdk: [iphonesimulator, iphoneos] }
-    runs-on: macos-26
+      matrix: { include: [{ sdk: iphonesimulator, may: macos-26 }, { sdk: iphoneos, may: macos-26-intel }] }
+    runs-on: ${{ matrix.may }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
