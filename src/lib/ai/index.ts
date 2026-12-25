@@ -24,11 +24,12 @@ const colorRecognizer: WoundRecognizer = {
   trackFrame: (data, width, height, channels, stamps) => detectWound(data, width, height, channels, stamps),
 };
 
-const native = Platform.OS === 'android'
+// Expo Go và bản dựng cũ không có mô-đun này, khi đó dùng bộ dò màu.
+const native = Platform.OS !== 'web'
   ? requireOptionalNativeModule<{ segment(uri: string): Promise<string> }>('PlasmaSeg')
   : null;
 
-// Camera trực tiếp vẫn dùng bộ dò màu nhẹ. V5 chỉ xử lý ảnh tĩnh trên Android.
+// Camera trực tiếp vẫn dùng bộ dò màu nhẹ. V5 chỉ xử lý ảnh tĩnh, trên Android và iPhone.
 const v5Recognizer: WoundRecognizer | null = native && {
   ...colorRecognizer,
   id: V5_ID,
