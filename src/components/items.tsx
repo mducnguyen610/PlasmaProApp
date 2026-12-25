@@ -13,6 +13,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
 import { lastVisitDate } from '@/lib/visits';
+import { coverImage } from '@/lib/woundImages';
 import type { Patient, WoundImage } from '@/lib/types';
 import { bar, C, numeric, radius, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
@@ -169,17 +170,26 @@ export function DoctorPatientCard({ patient, readOnly, activity }: { patient: Pa
     ? 'Có báo cáo' : wounds.some(w => woundCareStatus(w,data.plans) === 'revisit') ? 'Cần tái khám' : '');
   // Nhiều hồ sơ có thể được tạo cùng ngày. Ưu tiên vị trí vết vừa cập nhật.
   const title = mostRecent ? woundShortName(mostRecent.w) : patientTitle(patient);
-  const detail = [mostRecent && patientTitle(patient), wounds.length + ' vết thương'].filter(Boolean).join(' · ');
+  // 25/12/2026: ảnh vết mới nhất giúp phân biệt các hồ sơ trùng vị trí. Hồ sơ chỉ xem của bác sĩ khác không hiện ảnh.
+  const photo = readOnly ? undefined : [mostRecent && mostRecent.w, ...wounds]
+    .map(w => w ? coverImage(data.images, w.id, data.visits ?? []) : undefined).find(Boolean);
+  const detail = [mostRecent && patientTitle(patient), wounds.length + '\u00a0vết\u00a0thương'].filter(Boolean).join(' · ');
   return (
     <LookupRow testID={`the-bn-${patient.id}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
       accessibilityLabel={[title, attention, detail, activity ? (activity.full ? 'Cập nhật ' + activity.full : null) : last ? 'Khám gần nhất ' + date : date,
         readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
-        <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', paddingRight: space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
-        {!!date && <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        {readOnly ? null : photo ? <WoundPhoto image={photo} style={{ width: 56, height: 56, borderRadius: 12 }} />
+          : <View testID="ho-so-chua-co-anh" style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={22} color={C.textSoft} /></View>}
+        <View style={{ flex: 1, gap: space.xxs }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
+          <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', paddingRight: space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
+          {!!date && <Text testID="kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>}
+        </View>
+        <Text style={{ fontSize: T.small, color: C.textSoft, paddingRight: space.s }}>{attention ? <Text style={{color:C.amber,fontWeight:'700'}}>{attention} · </Text> : null}{detail}</Text>
+        {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
+        </View>
       </View>
-      <Text style={{ fontSize: T.small, color: C.textSoft, paddingRight: space.s }}>{attention ? <Text style={{color:C.amber,fontWeight:'700'}}>{attention} · </Text> : null}{detail}</Text>
-      {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
     </LookupRow>
   );
 }

@@ -24,7 +24,7 @@ import { applyLabelPatch, missingForConfirm, retakeBlocker, type ImageLabel } fr
 import { isPendingCapture } from './pendingCapture';
 import { protocolProblem } from './capture/protocol';
 import { applyCompletedCapture, type DraftRef } from './captureAssessment';
-import { applyImageMarks, recordReference, reconcileReference, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, type CaptureRecordInput } from './captureRecord';
+import { applyImageMarks, recordReference, reconcileReference, type ImageMarksInput, applyLabeledEvaluation, applyWoundCause, codeOnlyPatient, nextPatientCode, vnTimestamp, type CaptureRecordInput } from './captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { causeProblem } from './clinicalCatalog';
@@ -554,7 +554,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...p, ...check.value,
       researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
       // Giai đoạn B (CN1): mã nội bộ ổn định, không dựa vào giờ máy.
-      id: 'p-' + Crypto.randomUUID(), code: `BN${String(n).padStart(3, '0')}`, createdAt: todayIso(),
+      id: 'p-' + Crypto.randomUUID(), code: `BN${String(n).padStart(3, '0')}`, createdAt: vnTimestamp(),
     };
     const wound: Wound | null = woundLocation
       ? { id: 'w-' + Crypto.randomUUID(), patientId: patient.id, code: 'VT01', location: woundLocation, startDate: todayIso(), status: 'active' }
@@ -1126,7 +1126,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const current = check(dataRef.current);
       if (current.action === 'open') return current.patient;
       const id = plan.action === 'create' ? 'p-' + Crypto.randomUUID() : plan.patient.id;
-      const candidate = codeOnlyPatient({ id, code: '', doctorId: actor.id, today: todayIso(),
+      const candidate = codeOnlyPatient({ id, code: '', doctorId: actor.id, today: todayIso(), createdAt: vnTimestamp(),
         researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase() });
       const at = nowIso();
       saved = await vault.save(scan.token, id, scan.digest, first);
