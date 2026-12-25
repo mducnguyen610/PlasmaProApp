@@ -16,6 +16,8 @@ export const config = {
   activationDays: 7,
   /** Số lần gọi đăng nhập, kích hoạt, làm mới phiên trong một phút từ một địa chỉ mạng. */
   authPerMinute: Number(process.env.AUTH_PER_MINUTE ?? 10),
+  /** Thư mục chứa tệp ảnh. Sao lưu cùng cơ sở dữ liệu. */
+  storageDir: process.env.STORAGE_DIR ?? 'storage',
   port: Number(process.env.PORT ?? 3000),
   host: process.env.HOST ?? '127.0.0.1',
 };
