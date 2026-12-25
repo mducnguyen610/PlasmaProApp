@@ -16,3 +16,6 @@ export function areaMethodText(method?: string | null): string | undefined {
 
 /** Diện tích kèm trạng thái, dùng khi màn không có dòng phương pháp riêng: "0,7 cm² · Ước tính theo tem · Chưa kiểm chứng". */
 export const withAreaStatus = (area: string, method?: string | null) => (isStampMethod(method) ? `${area} · ${STAMP_AREA_LABEL}` : area);
+
+/** Ô ảnh, chip và dòng ngắn: số đo theo tem thêm một chữ "Ước tính". Nhãn đầy đủ nằm ở chi tiết. */
+export const shortAreaStatus = (area: string, method?: string | null) => (isStampMethod(method) ? `${area} · Ước tính` : area);
