@@ -796,24 +796,25 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
  * Khối thu gọn. Mặc định tự giữ trạng thái mở (initiallyOpen). Truyền `open` cùng `onToggle` để màn cha điều khiển,
  * ví dụ mở nhóm chứa trường lỗi khi lưu (B07); không truyền `open` thì hành vi như cũ.
  */
-export function Disclosure({ title, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; summary?: string; icon?: AppIconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
+export function Disclosure({ title, expandedTitle, compact, testID, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; expandedTitle?: string; compact?: boolean; testID?: string; summary?: string; icon?: AppIconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
   const [openState, setOpenState] = useState(initiallyOpen);
   const open = openProp ?? openState;
   const setOpen = (next: boolean) => { if (openProp === undefined) setOpenState(next); onToggle?.(next); };
   const K = useInk();
+  const label = open && expandedTitle ? expandedTitle : title;
   return (
-    <View style={{ gap: 10 }}>
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${title}, ${summary}` : title}
-        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ gap: compact ? space.s : 10 }}>
+      <Pressable testID={testID} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${label}, ${summary}` : label}
+        style={{ minHeight: compact ? size.touch : 48, flexDirection: 'row', alignItems: 'center', gap: compact ? space.s : 10 }}>
         {icon ? <AppIcon name={icon} size={20} color={K.textSoft} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
-          <Text style={{ color: K.text, fontWeight: '700' }}>{title}</Text>
+          <Text style={compact ? { color: K.primary, fontSize: T.small, fontWeight: '600' } : { color: K.text, fontWeight: '700' }}>{label}</Text>
           {summary ? <Text style={{ color: summaryTone ?? K.textSoft, fontSize: T.small }}>{summary}</Text> : null}
           {/* below: chip trạng thái nằm dưới tiêu đề khi đặt bên phải sẽ ép tiêu đề xuống dòng (A09). */}
           {below ? <View style={{ flexDirection: 'row', marginTop: 2 }}>{below}</View> : null}
         </View>
         {right}
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={K.textSoft} />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={compact ? K.primary : K.textSoft} />
       </Pressable>
       {open ? children : null}
     </View>
@@ -880,15 +881,17 @@ export function Divider() {
 }
 
 /** Một thẻ chứa cả danh sách: các mục cùng loại xếp thành dòng, tách bằng đường kẻ (kiểu inset grouped). */
-// Danh sách tra cứu có đường phân cách. Cả hàng là một vùng bấm.
-export function LookupRow({ children, onPress, accessibilityLabel, testID }: {
-  children: ReactNode; onPress: () => void; accessibilityLabel: string; testID: string;
+// Tách thao tác phụ khỏi vùng bấm mở hồ sơ, kể cả với trình đọc màn hình.
+export function LookupRow({ children, onPress, accessibilityLabel, testID, footer }: {
+  children: ReactNode; onPress: () => void; accessibilityLabel: string; testID: string; footer?: ReactNode;
 }) {
-  return <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-    style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, paddingVertical: space.m,
-      minHeight: size.touch, gap: space.xxs, borderBottomWidth: 1, borderBottomColor: C.divider })}>
+  const divider = { borderBottomWidth: 1, borderBottomColor: C.divider };
+  const row = <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+    style={({ pressed }) => [{ backgroundColor: pressed ? C.primarySoft : C.card, paddingTop: space.m,
+      paddingBottom: footer ? space.xs : space.m, minHeight: size.touch, gap: space.xxs }, !footer && divider]}>
     {children}
   </Pressable>;
+  return footer ? <View style={divider}>{row}{footer}</View> : row;
 }
 
 export function ListCard({ children, flat }: { children: ReactNode; flat?: boolean }) {
