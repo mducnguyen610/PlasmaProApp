@@ -206,7 +206,7 @@ const AppPage = createContext(false);
 /** Chiều cao các thông báo nằm trên màn. KeyboardAvoidingView tính theo khung cha nên cần cộng thêm, nếu không bàn phím che nút cuối màn. */
 export const TopNoticeHeight = createContext(0);
 
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
+export function Screen({ children, header, tinted, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { /** Nền xám nhạt cho màn phiếu mỗi câu một thẻ. */ tinted?: boolean; scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
@@ -255,7 +255,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
     </ScrollView>;
   return (
     <AppPage.Provider value={inApp}>
-    <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
+    <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : tinted ? C.surfaceMuted : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}

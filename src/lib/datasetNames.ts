@@ -26,16 +26,20 @@ export const DATASET_CODES: Rule[] = [
   { id: 'exu-amount', code: 'LD', values: ['none', 'low', 'medium', 'high'] },
   { id: 'exu-type', code: 'TD', values: ['', 'serous', 'serosanguineous', 'sanguineous', 'seropurulent', 'purulent'] },
   { id: 'exu-odor', code: 'MUI', values: 'boolean' },
-  { id: 'peri-skin', code: 'DQ', values: ['intact', 'dry', 'callus', 'pigment', 'dermatitis', 'induration'], multiple: true },
+  { id: 'peri-skin', code: 'DQ', values: ['intact', 'dry', 'callus', 'pigment', 'dermatitis', 'induration', 'maceration'], multiple: true },
   { id: 'peri-erythema', code: 'DD', values: 'boolean' },
   { id: 'peri-edema', code: 'SN', values: 'boolean' },
   { id: 'peri-warmth', code: 'TN', values: 'boolean' },
   { id: 'peri-maceration', code: 'MN', values: 'boolean' },
   { id: 'sym-pain', code: 'DAU', values: 'NRS' },
   { id: 'sym-pain-up', code: 'DTG', values: ['no', 'yes', 'insufficient'] },
-  { id: 'sym-infection', code: 'NT', values: ['none_observed', 'purulent', 'spreading', 'fever', 'friable', 'breakdown'], multiple: true },
-  { id: 'course-progress', code: 'TT', values: ['', 'improving', 'little_change', 'deteriorating', 'insufficient'] },
+  { id: 'sym-infection', code: 'NT', values: ['none_observed', 'purulent', 'spreading', 'fever', 'friable', 'breakdown', 'erythema', 'warmth', 'edema', 'pain_up', 'odor', 'erythema_2cm'], multiple: true },
+  { id: 'course-progress', code: 'TT', values: ['', 'improving', 'little_change', 'deteriorating', 'insufficient', 'healed'] },
   { id: 'course-healing', code: 'LT', values: ['', 'progressing', 'delayed', 'stalled', 'healed'] },
+  // 26/12/2026: mục mới của V1.0. Mục và lựa chọn mới luôn thêm cuối, mã cũ không đổi nghĩa.
+  { id: 'bed-tissue', code: 'LM', values: ['', 'granulation', 'slough', 'necrotic', 'epithelial'], multiple: true },
+  { id: 'size-undermining', code: 'HD', values: ['none', 'present'] },
+  { id: 'size-depth-class', code: 'MDS', values: ['', 'superficial', 'full', 'deep'] },
 ];
 
 function encode({ values, multiple }: Rule, { value, status }: CriterionResult): string | null {
@@ -96,7 +100,7 @@ export function datasetNames(data: AppData, im: WoundImage) {
     area: area === null ? null : buildFilename(p.researchCode, w.code, im.id, area, 'png'),
     assessment: parts.length ? (name.length <= 255 ? name : original.replace('.png', '_assessment.png')) : null,
   };
-  return { filenames, assessment_codes: { version: 1, catalog_version: a?.catalogVersion ?? null, results } };
+  return { filenames, assessment_codes: { version: 2, catalog_version: a?.catalogVersion ?? null, results } };
 }
 
 export function selectedName(data: AppData, im: WoundImage, mode: DatasetMode) {
