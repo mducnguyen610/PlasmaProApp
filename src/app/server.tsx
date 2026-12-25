@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { Platform, type TextInputProps } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { DoctorCare } from '@/components/server/DoctorCare';
 import { PatientCare } from '@/components/server/PatientCare';
@@ -11,6 +12,11 @@ import { todayIso, useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Ô chỉ nhập chữ không dấu. Trên Android, kiểu visible-password tắt gõ Telex: bộ gõ không đổi "bacsi1" thành "báci1". */
+const plainText = (web: 'url' | 'email'): TextInputProps => ({
+  autoCapitalize: 'none', autoCorrect: false, spellCheck: false,
+  ...(Platform.OS === 'android' ? { keyboardType: 'visible-password' } : Platform.OS === 'ios' ? { keyboardType: web === 'url' ? 'url' : 'ascii-capable' } : { inputMode: web }),
+});
 const emptyForm = () => ({ id: Crypto.randomUUID(), name: '', birthDate: '', sex: 'male' as 'male' | 'female', phone: '', wound: '' });
 
 /** Bản thử kết nối máy chủ: hồ sơ, phác đồ, phiên, báo cáo trên máy chủ. Không đụng dữ liệu hồ sơ lưu trên máy. */
@@ -82,16 +88,16 @@ export default function ServerScreen() {
   };
 
   return (
-    <Screen header={<Header back title="Máy chủ (bản thử)" />}>
+    <Screen header={<Header back title="Máy chủ (bản thử)" />}
+      footer={session ? undefined : <Button label={busy ? 'Đang đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !address.trim() || !username.trim() || !password} onPress={login} />}>
       <Notice>Chỉ nhập dữ liệu mô phỏng. Hồ sơ ở đây nằm trên máy chủ, tách khỏi hồ sơ trên máy này.</Notice>
       {error ? <Notice tone="red">{error}</Notice> : null}
       {done ? <Notice tone="green" icon="checkmark-circle-outline">{done}</Notice> : null}
       {!session ? (
         <Card style={{ gap: 12 }}>
-          <Field label="Địa chỉ máy chủ" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false} inputMode="url" placeholder="http://192.168.1.10:3000" />
-          <Field label="Tên đăng nhập" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Địa chỉ máy chủ" value={address} onChangeText={setAddress} {...plainText('url')} placeholder="http://192.168.1.10:3000" />
+          <Field label="Tên đăng nhập" value={username} onChangeText={setUsername} {...plainText('email')} />
           <Field label="Mật khẩu" value={password} onChangeText={setPassword} secureTextEntry />
-          <Button label={busy ? 'Đang đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !address.trim() || !username.trim() || !password} onPress={login} />
         </Card>
       ) : (
         <>

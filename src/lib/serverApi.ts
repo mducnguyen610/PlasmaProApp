@@ -52,7 +52,10 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       clearTimeout(timer);
     }
     let data: any = null;
-    try { data = text ? JSON.parse(text) : null; } catch { throw new ServerError('Địa chỉ này không phải máy chủ Plasma Pro.', response.status); }
+    try { data = text ? JSON.parse(text) : null; } catch {
+      // Đường hầm hoặc proxy vẫn trả trang lỗi HTML khi máy chủ phía sau đã tắt.
+      throw new ServerError(response.status >= 500 ? 'Máy chủ đang tắt hoặc chưa sẵn sàng. Thử lại sau.' : 'Địa chỉ này không phải máy chủ Plasma Pro.', response.status);
+    }
     if (!response.ok) {
       const message = Array.isArray(data?.message) ? 'Thông tin nhập chưa đúng định dạng.' : data?.message;
       throw new ServerError(response.status === 429 ? 'Thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);

@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import { Redirect, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { StoreProvider, useStore } from '@/lib/store';
 import { DialogHost } from '@/components/DialogHost';
 import { PersistBanner } from '@/components/PersistBanner';
 import { ServerBanner, ServerNotReady } from '@/components/server/ServerMode';
+import { TopNoticeHeight } from '@/components/ui';
 import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
 import { serverRouteReady } from '@/lib/serverWorkspace';
 import { routeAllowed } from '@/lib/variant';
@@ -34,6 +35,7 @@ function Root() {
     'GoogleSansFlex-Medium': require('../../assets/fonts/GoogleSansFlex-Medium.ttf'),
     'GoogleSansFlex-Bold': require('../../assets/fonts/GoogleSansFlex-Bold.ttf'),
   });
+  const [noticeHeight, setNoticeHeight] = useState(0);
   const done = ready && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (done) SplashScreen.hideAsync().catch(() => {});
@@ -45,11 +47,15 @@ function Root() {
       {/* Stage 9C (gói D): thông báo sự cố lưu trữ ở đầu màn, chỉ hiện khi có sự cố. Cây cố định để không dựng lại điều hướng. */}
       <PrimaryActionWeightContext.Provider value={primaryActionWeight[me?.role ?? 'default']}>
         <View style={{ flex: 1, backgroundColor: C.bg }}>
-          <PersistBanner />
-          <ServerBanner />
+          <View onLayout={(e) => setNoticeHeight(e.nativeEvent.layout.height)}>
+            <PersistBanner />
+            <ServerBanner />
+          </View>
           {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
+          <TopNoticeHeight.Provider value={noticeHeight}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
             screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name) ? <ServerNotReady /> : children} />
+          </TopNoticeHeight.Provider>
           <DialogHost />
         </View>
       </PrimaryActionWeightContext.Provider>
