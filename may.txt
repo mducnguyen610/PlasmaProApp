@@ -1,0 +1,14 @@
+== Devices ==
+-- iOS 26.2 --
+    iPhone 16e (9BCEBB3C-0C28-41F3-AB47-A863C2F4A483) (Booted) 
+-- iOS 26.4 --
+-- iOS 26.5 --
+-- tvOS 26.2 --
+-- tvOS 26.4 --
+-- tvOS 26.5 --
+-- watchOS 26.2 --
+-- watchOS 26.4 --
+-- watchOS 26.5 --
+-- visionOS 26.2 --
+-- visionOS 26.4 --
+-- visionOS 26.5 --

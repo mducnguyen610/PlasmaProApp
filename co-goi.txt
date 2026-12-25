@@ -1,0 +1,19 @@
+8	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/ExpoNotifications_privacy.bundle
+8	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/ExpoSystemUI_privacy.bundle
+8	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/React-cxxreact_privacy.bundle
+8	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/React-timing_privacy.bundle
+8	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/RNCAsyncStorage_resources.bundle
+12	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/RNSVGFilters.bundle
+55972	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app/PlasmaSegModel.bundle
+156632	dd/Build/Products/Release-iphonesimulator/PlasmaPro.app
+Info.plist
+v5.part0
+v5.part1
+v5.part2
+v5.part3
+v5.part4
+v5.part5
+v5.part6
+v5.part7
+v5.part8
+v5.part9
