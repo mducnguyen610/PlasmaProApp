@@ -1,6 +1,8 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { activeCriteria, datasetNames, referenceArea, selectedName, type DatasetMode } from './datasetNames.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { areaMethodCode, captureDevice } from './datasetPackage.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { PWAT_FIELDS, type PwatAssessment } from './pwat.ts';
@@ -38,7 +40,7 @@ export function colorMetadata(frame?: Framing) {
 /**
  * Giai đoạn B (CN2 N9, C1, C2): xuất tập huấn luyện từ ảnh đã xác nhận nhãn.
  * Chỉ dùng mã nghiên cứu; không có họ tên, số điện thoại, năm sinh, mã hồ sơ lâm sàng, ngày chụp tuyệt đối,
- * mã bác sĩ hay mã thiết bị. Mốc thời gian quy về số ngày kể từ ngày bắt đầu theo dõi vết.
+ * mã tài khoản bác sĩ hay mã thiết bị (chỉ có dòng máy, hệ điều hành). Mốc thời gian quy về số ngày kể từ ngày bắt đầu theo dõi vết.
  * Tuổi chỉ ghi theo nhóm 10 năm lúc chụp, không ghi năm sinh (người dùng chốt 24/11/2026).
  */
 export function researchFilename(data: AppData, im: WoundImage, mode?: DatasetMode) {
@@ -111,13 +113,16 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
     'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
     // 16/12/2026: liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
     'capture_set_id', 'set_seq', 'image_role', 'criteria_version',
-    'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm'];
+    'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm',
+    // 25/12/2026: cách đo của area_cm2 (mã cố định), dòng máy và hệ điều hành lúc chụp trực tiếp.
+    'area_method', 'device_platform', 'device_model', 'device_os_version'];
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
     const t = researchTimeline(data, im);
     const s = sessionLink(data, im);
     const pw = pwatOfImage(data, im);
+    const device = captureDevice(im);
     return [im.id, researchFilename(data, im, mode), p.researchCode!, w.code, splitForPatient(p.researchCode!), ageGroup(p, im.captureDate) ?? '', im.label?.imageType ?? '', labelState(im),
       im.label?.confidence ?? '', im.label?.quality ?? '', ...TRAITS.map(tr => im.label?.traits?.[tr.key]?.level ?? ''),
       referenceArea(im) !== null ? formatAreaForName(referenceArea(im)!) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
@@ -125,7 +130,8 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
       pw.scale ?? '', pw.pwat?.status ?? '', pw.pwat?.totalScore ?? '', ...PWAT_FIELDS.map(f => pw.pwat?.scores[f] ?? ''), pw.pwat?.selectedSkinFactors.join('|') ?? '',
       im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im),
       im.capture?.framing?.mode, im.capture?.framing?.stamps.length, im.stampEstimate?.areaCm2,
-      im.capture?.framing ? (im.stampReview?.accepted ? 1 : 0) : '', im.stampReview?.secondaryCm2.join('|'), im.stampReview?.distanceCm];
+      im.capture?.framing ? (im.stampReview?.accepted ? 1 : 0) : '', im.stampReview?.secondaryCm2.join('|'), im.stampReview?.distanceCm,
+      areaMethodCode(im), device?.platform, device?.model, device?.os_version];
   });
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -179,6 +185,8 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       confidence: l.confidence ?? null,
       quality: l.quality ?? null,
       area_reference_cm2: referenceArea(im),
+      area_reference_method: areaMethodCode(im),
+      device: captureDevice(im),
       ...(im.capture?.framing ? {
         capture_mode: im.capture.framing.mode,
         stamp_count: im.capture.framing.stamps.length,
@@ -217,11 +225,13 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
   });
 }
 
-/** Explicit allowlist: never export device IDs, timestamps, clinician IDs or free-text fields. */
+/** Explicit allowlist: device model and OS version only. Never export device IDs, timestamps, clinician IDs or free-text fields. */
 export function researchCaptureMetadata(images: WoundImage[]) {
   return images.map(im => ({
     image_id: im.id,
     area_reference_cm2: referenceArea(im),
+    area_reference_method: areaMethodCode(im),
+    device: captureDevice(im),
     area_reference_source: im.source === 'demo' ? 'synthetic_demo' : 'clinician_manual',
     automatic_area_cm2: im.capture?.automaticMeasurement?.areaCm2 ?? null,
     automatic_area_status: im.capture?.automaticMeasurement?.status ?? 'unavailable',
@@ -241,7 +251,7 @@ export function researchCaptureMetadata(images: WoundImage[]) {
       reviewed_lighting: im.capture.visualReview.lighting,
       reviewed_sharpness: im.capture.visualReview.sharpness,
       wound_detection: im.capture.wound ? { detector: im.capture.wound.detector, box: { ...im.capture.wound.box }, hull: im.capture.wound.hull.map(pt => [...pt]), area_fraction: im.capture.wound.areaFraction } : null,
-      // Hình học AR của đúng frame đã chụp; không có ID phiên, thời điểm hay thông tin thiết bị.
+      // Hình học AR của đúng frame đã chụp; không có ID phiên, thời điểm hay mã thiết bị.
       ar: im.capture.ar ? {
         framework: im.capture.ar.framework,
         intrinsics: { ...im.capture.ar.intrinsics },

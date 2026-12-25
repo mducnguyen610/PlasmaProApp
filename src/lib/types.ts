@@ -192,6 +192,8 @@ export interface WoundImage {
   capture?: CaptureMetadata;
   /** Giai đoạn B (CN2): nhãn theo ảnh để huấn luyện lại mô-đun nhận diện (imageLabel.ts). Ảnh gốc và capture không đổi. */
   label?: ImageLabel;
+  /** Chỉ ảnh của hồ sơ máy chủ: phiên bản nhãn nghiên cứu và lý do chưa vào bộ dữ liệu (labelSync.ts). Không ghi ngược lên máy chủ. */
+  research?: import('./labelSync').ImageResearch;
   /** Lịch sử sửa và xác nhận nhãn (N6). Chỉ thêm. */
   labelHistory?: LabelEvent[];
   /** A9: ảnh sau điều trị bệnh nhân chụp, gắn phiên điều trị (DeviceSession.sessionId). */

@@ -85,6 +85,7 @@ export const lessons = {
     quick: ['Chạm nút ba chấm và chọn “Lưu nháp và thoát”.', 'Nếu báo lỗi, chọn “Thử lưu lại” khi có và chờ lưu thành công.', 'Trên Trang chủ, mở “Đang thực hiện” và chọn đúng bộ ảnh hoặc nhãn đang làm.'],
     purpose: 'Tạm dừng mà vẫn giữ được ảnh và phần gán nhãn đang làm.',
     steps: [
+      'Với hồ sơ trên máy chủ, hãy hoàn tất bộ ảnh trước khi đăng xuất hoặc đóng ứng dụng. Bản nháp chỉ còn trong phiên này.',
       'Khi đang chụp, chạm nút ba chấm để kiểm tra trạng thái lưu bộ ảnh. Nếu còn đang lưu, chờ hoàn tất.',
       'Khi đang đánh dấu, chọn “Lưu nháp và thoát”. Khi đang điền phiếu của bộ ảnh mới, mở menu ba chấm và chọn “Tạm dừng và thoát”.',
       'Ở “Đang thực hiện”, chọn “Xem tất cả” nếu cần. Đối chiếu hồ sơ và vị trí, mở đúng nháp và kiểm tra ảnh đại diện. Với nháp chỉnh nhãn, chọn “Tiếp tục” để giữ phần đang làm hoặc “Bắt đầu lại” để trở về nhãn đã lưu.',
@@ -151,11 +152,11 @@ export const lessons = {
   },
   storage: {
     title: 'Lưu trữ và bảo vệ dữ liệu',
-    quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Tiếp tục công việc trên cùng thiết bị. Dữ liệu không tự đồng bộ với máy chủ.'],
+    quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Khi dùng máy chủ, hoàn tất bản nháp trước khi đăng xuất hoặc đóng ứng dụng.'],
     purpose: 'Biết dữ liệu được lưu ở đâu và tránh mất dữ liệu khi đổi máy.',
-    steps: ['Ảnh, nhãn, phiếu đánh giá, bản nháp và khảo sát được lưu trên thiết bị này. Dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Bản nháp chưa phải là hồ sơ hoàn tất.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
-    result: 'Có thể kiểm tra dữ liệu đã lưu trên thiết bị đang dùng. Máy khác không tự nhận dữ liệu này.',
-    note: 'Không có bản sao lưu tự động trên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
+    steps: ['Ở chế độ lưu trên máy, dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Với hồ sơ trên máy chủ, bộ ảnh nháp, phiếu đánh giá nháp và phác đồ nháp sẽ mất khi đăng xuất hoặc đóng ứng dụng.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Bản nháp chưa phải là hồ sơ hoàn tất.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
+    result: 'Dữ liệu lưu trên máy tách riêng với hồ sơ lưu trên máy chủ.',
+    note: 'Dữ liệu trên thiết bị không tự sao lưu lên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
   },
   visitDetail: {
     title: 'Chi tiết ghi nhận',
@@ -168,13 +169,14 @@ export const lessons = {
   records: {
     title: 'Danh sách bệnh nhân',
     quick: [
-      'Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân”.',
-      'Trên web, chọn “Có báo cáo”, “Còn việc” hoặc “Tái khám” để lọc công việc.',
+      'Với hồ sơ trên máy, chọn “Quét mã bệnh nhân” nếu điện thoại hỗ trợ.',
+      'Với hồ sơ trên máy chủ, chọn “Lọc và sắp xếp” cạnh “Thêm hồ sơ”.',
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ trong danh sách bệnh nhân phụ trách hoặc bằng cách quét mã vạch.',
     steps: [
       'Trên điện thoại, đưa trọn mã vạch vào khung. Ứng dụng tự tìm hồ sơ đã liên kết.',
+      'Với hồ sơ trên máy, chọn “Có báo cáo”, “Còn việc” hoặc “Tái khám” để lọc công việc khi có các mục này.',
       scrollFilters,
       'Nếu đã có hồ sơ nhưng chưa liên kết, mở đúng hồ sơ đó trước khi gắn mã vạch.',
       'Thẻ hiện hai vị trí vừa cập nhật. Ảnh thu nhỏ chỉ thuộc vị trí in đậm.',
@@ -197,7 +199,7 @@ export const lessons = {
       'Cho phép dùng camera. Quét một mã mẫu, sau đó chọn “Tạo hồ sơ” hoặc “Mở hồ sơ”.',
       'Với hồ sơ mới, chọn giới tính và nhập tuổi tại ngày ghi nhận. Chọn “Tiếp tục”.',
       'Để gắn mã vào hồ sơ có sẵn, mở mục “Mã thử nghiệm” trong hồ sơ và chọn “Liên kết mã thử nghiệm”.',
-      'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên máy.',
+      'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên máy. Với hồ sơ trên máy chủ, dùng bộ lọc thay cho quét mã.',
     ],
     result: 'Quét lại cùng mã trên máy này để tìm hồ sơ đã liên kết.',
     note: 'Chỉ dùng mã giả. Ảnh được lưu trên máy một lần. Để xem hoặc thay ảnh, mở “Mã thử nghiệm” trong hồ sơ và quét lại đúng mã khi thay.',

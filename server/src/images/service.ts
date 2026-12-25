@@ -3,6 +3,8 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { assertCanRead, assertNotArchived, lockOwnedPatient, nextCode, notFound, outOfScope, stale, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
+import type { CreateAnnotation } from '../research/dto.js';
+import { assertLabelMatches, labelChanged, writeLabel } from '../research/labels.js';
 import type { CaptureSetMeta, ImageMeta } from './dto.js';
 import { stripMetadata } from './metadata.js';
 import { imageType, removeFiles, saveFile } from './storage.js';
@@ -76,6 +78,11 @@ export class ImagesService {
             capturedAt: image.meta.capturedAt ?? meta.capturedAt,
           });
         }
+        for (const [i, { annotation, marks }] of meta.images.entries()) {
+          if (!annotation) continue;
+          assertLabelMatches(user, marks, annotation);
+          await writeLabel(tx, user, prepared[i].id, annotation);
+        }
         await audit(tx, { actorId: user.id, action: 'capture_set_create', patientId: wound.patient_id, targetType: 'capture_set', targetId: meta.id });
         return this.setResult(tx, meta.id);
       }));
@@ -103,12 +110,24 @@ export class ImagesService {
       }));
   }
 
-  /** Phần bác sĩ gán trên ảnh đã lưu. Tệp và nguồn gốc ảnh không đổi (trigger keep_original_image). */
-  async setMarks(user: User, id: string, version: number, marks: object) {
+  /**
+   * Phần bác sĩ gán trên ảnh đã lưu. Tệp và nguồn gốc ảnh không đổi (trigger keep_original_image).
+   * Nhãn đổi thì phiên bản nhãn mới được ghi trong cùng giao dịch: lỗi ở đâu cũng không còn nửa nào.
+   */
+  async setMarks(user: User, id: string, version: number, marks: object, annotation?: CreateAnnotation) {
     return this.db.transaction(async (tx) => {
-      const { rows: [image] } = await tx.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
-      if (!image) throw notFound();
-      await lockOwnedPatient(tx, user, image.patient_id);
+      const { rows: [found] } = await tx.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
+      if (!found) throw notFound();
+      await lockOwnedPatient(tx, user, found.patient_id);
+      const { rows: [image] } = await tx.query('SELECT patient_id, version, marks FROM wound_image WHERE id = $1', [id]);
+      if (image.version !== version) throw stale();
+      if (annotation) {
+        assertLabelMatches(user, marks, annotation);
+        await writeLabel(tx, user, id, annotation);
+      } else if (labelChanged(image.marks, marks)) {
+        // Ứng dụng bản cũ: nếu nhận, bộ dữ liệu vẫn dùng nhãn trước khi sửa.
+        throw new BadRequestException('Ứng dụng này chưa gửi đủ thông tin nhãn. Cập nhật ứng dụng rồi lưu lại nhãn.');
+      }
       const { rowCount } = await tx.query('UPDATE wound_image SET marks = $3 WHERE id = $1 AND version = $2', [id, version, JSON.stringify(marks)]);
       if (!rowCount) throw stale();
       await audit(tx, { actorId: user.id, action: 'image_marks', patientId: image.patient_id, targetType: 'wound_image', targetId: id });
