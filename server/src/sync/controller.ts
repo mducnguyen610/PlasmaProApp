@@ -51,20 +51,29 @@ export class SyncController {
   @Post('push') @HttpCode(200)
   async push(@CurrentUser() user: User, @Body() body: Push) {
     const results = [];
-    const done = async (changeId: string) => (await this.db.query('SELECT 1 FROM sync_change WHERE change_id = $1', [changeId])).length > 0;
+    // 'duplicate' chỉ khi chính tài khoản này đã gửi changeId đó; người khác dùng thì từ chối, không báo như đã nhận.
+    const done = async (changeId: string) => {
+      const [row] = await this.db.query('SELECT account_id FROM sync_change WHERE change_id = $1', [changeId]);
+      if (!row) return null;
+      return row.account_id === user.id
+        ? { changeId, status: 'duplicate' }
+        : { changeId, status: 'rejected', code: 409, message: 'Mã thay đổi đã được dùng.' };
+    };
     for (const { changeId, type, data } of body.changes) {
-      if (await done(changeId)) { results.push({ changeId, status: 'duplicate' }); continue; }
+      const before = await done(changeId);
+      if (before) { results.push(before); continue; }
       const [dto, method] = OPS[type];
       try {
         const value = await validator.transform(data, { type: 'body', metatype: dto });
         const record = await this.db.transaction(async (tx: Queryable) => {
-          await tx.query(`SELECT set_config('app.change_id', $1, true)`, [changeId]);
+          await tx.query(`SELECT set_config('app.change_id', $1, true), set_config('app.account_id', $2, true)`, [changeId, user.id]);
           return (this.care[method] as (tx: Queryable, user: User, body: unknown) => Promise<unknown>).call(this.care, tx, user, value);
         });
         results.push({ changeId, status: 'applied', record });
       } catch (e: any) {
         // Cùng changeId vừa được một yêu cầu khác ghi xong.
-        if (e?.code === '23505' && (await done(changeId))) { results.push({ changeId, status: 'duplicate' }); continue; }
+        const other = e?.code === '23505' ? await done(changeId) : null;
+        if (other) { results.push(other); continue; }
         const invalid = typeof e?.code === 'string' && /^(22|23)/.test(e.code);
         if (!(e instanceof HttpException) && !invalid) throw e;
         if (isDenied(e)) await logDenied(this.db, user, `sync ${type}`);

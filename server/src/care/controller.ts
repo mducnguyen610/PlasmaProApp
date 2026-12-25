@@ -49,6 +49,9 @@ export class CareController {
     return this.db.transaction(async (tx) => {
       const date = today();
       await settlePlans(tx, user.patientId!);
+      const { rows: [patient] } = await tx.query('SELECT archived_at FROM patient WHERE id = $1', [user.patientId]);
+      // Hồ sơ lưu trữ: không còn phiên nào đến lịch.
+      if (patient.archived_at) return { date, items: [] };
       const { rows: plans } = await tx.query(
         `SELECT ${PLAN} FROM treatment_plan p WHERE p.patient_id = $1 AND p.status IN ('active', 'paused') ORDER BY p.created_at`, [user.patientId]);
       const { rows: sessions } = await tx.query(

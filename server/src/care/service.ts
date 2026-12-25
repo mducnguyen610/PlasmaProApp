@@ -150,8 +150,9 @@ export class CareService {
       if (existing.patientId !== patientId) throw outOfScope();
       return existing;
     }
+    // Đồng hồ điện thoại có thể lệch máy chủ: chấp nhận sai số 5 phút.
     const { rowCount } = await tx.query(
-      `SELECT 1 FROM device_assignment WHERE device_id = $1 AND patient_id = $2 AND assigned_at <= $3 AND (returned_at IS NULL OR returned_at > $3)`,
+      `SELECT 1 FROM device_assignment WHERE device_id = $1 AND patient_id = $2 AND assigned_at <= $3::timestamptz + interval '5 minutes' AND (returned_at IS NULL OR returned_at > $3::timestamptz - interval '5 minutes')`,
       [body.deviceId, patientId, body.startedAt],
     );
     if (!rowCount) throw new ForbiddenException('Bạn không giữ máy này lúc phiên bắt đầu.');

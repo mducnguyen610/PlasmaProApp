@@ -2,6 +2,7 @@
  * Gọi máy chủ Plasma Pro (thư mục server/). Không phụ thuộc React, chạy được bằng node để kiểm thử.
  * Phiên đăng nhập chỉ giữ trong bộ nhớ: đóng ứng dụng thì đăng nhập lại, không ghi token xuống máy.
  * Dữ liệu máy chủ tách khỏi dữ liệu lưu trên máy (store.tsx): hai bên chưa đồng bộ với nhau.
+ * Phác đồ, phiên, báo cáo: serverCare.ts. Hàng đợi gửi lại khi mất mạng: syncQueue.ts.
  */
 export type ServerRole = 'doctor' | 'patient' | 'admin';
 export interface ServerUser { name: string; username: string; role: ServerRole }
@@ -39,7 +40,7 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     let response: Response;
     let text: string;
     try {
-      response = await fetchImpl(url + path, {
+      response = await fetchImpl(`${url}/api/v1${path}`, {
         method, signal: abort.signal,
         headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
         body: body ? JSON.stringify(body) : undefined,
@@ -96,6 +97,8 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
       session = null;
     },
+    /** Gọi một đường dẫn bất kỳ của máy chủ bằng phiên hiện tại. */
+    request,
     patients: (): Promise<ServerPatient[]> => request('/patients'),
     patient: (id: string): Promise<ServerPatient & { wounds: ServerWound[] }> => request(`/patients/${id}`),
     createPatient: (input: NewServerPatient): Promise<ServerPatient> => request('/patients', 'POST', input),

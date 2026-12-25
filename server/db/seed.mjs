@@ -55,6 +55,11 @@ async function setDemoPasswords(client) {
   }
 }
 
+/** Hai máy mô phỏng để thử giao máy và ghi phiên. Chạy lại không thêm trùng. */
+async function addDemoDevices(client) {
+  await client.query(`INSERT INTO device (code, serial, model) VALUES ('TB-901', 'MO-PHONG-901', 'Plasma Pro (mô phỏng)'), ('TB-902', 'MO-PHONG-902', 'Plasma Pro (mô phỏng)') ON CONFLICT DO NOTHING`);
+}
+
 /** Dữ liệu mô phỏng: không có người thật. */
 export async function seed(url = databaseUrl) {
   if (process.env.NODE_ENV === 'production') throw new Error('Không nạp dữ liệu mô phỏng vào máy chủ thật.');
@@ -65,6 +70,7 @@ export async function seed(url = databaseUrl) {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('plasma-seed'))");
     if ((await client.query('SELECT 1 FROM account LIMIT 1')).rowCount) {
       await setDemoPasswords(client);
+      await addDemoDevices(client);
       await client.query('COMMIT');
       return false;
     }
@@ -113,6 +119,7 @@ export async function seed(url = databaseUrl) {
       patient_id: ID.patient1, wound_id: ID.wound1, source: 'patient', captured_at: '2026-12-10T12:00:00Z', uploaded_by: ID.patientUser1,
     }));
     await setDemoPasswords(client);
+    await addDemoDevices(client);
     await client.query('COMMIT');
     return true;
   } catch (e) {

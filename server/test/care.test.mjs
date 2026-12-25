@@ -124,3 +124,25 @@ test('thu hồi máy rồi mới khử khuẩn và cấp lại', async () => {
   ok(await step('disinfected'));
   assert.equal(ok(await step('ready')).patientId, null);
 });
+
+test('đổi bác sĩ thì bác sĩ mới kéo đủ dữ liệu cũ; changeId của người khác không bị coi là gửi lại', async () => {
+  const before = await pull(other);
+  const change = { changeId: randomUUID(), type: 'report.create', data: { kind: 'symptom', content: 'Ngứa' } };
+  assert.equal((await push(patient, [change]))[0].status, 'applied');
+  const stranger = await server.token('bn002');
+  assert.deepEqual((await push(stranger, [change])).map((r) => [r.status, r.code]), [['rejected', 409]]);
+  ok(await call('PATCH', `/patients/${ID.patient1}/doctor`, { token: admin, body: { doctorId: ID.doctor2 } }));
+  const got = (await pull(other, before.next)).changes.map((c) => c.entity);
+  for (const entity of ['patient', 'wound', 'treatment_plan', 'treatment_session', 'session_note', 'symptom_report']) assert.ok(got.includes(entity), entity);
+  ok(await call('PATCH', `/patients/${ID.patient1}/doctor`, { token: admin, body: { doctorId: ID.doctor1 } }));
+});
+
+test('còn giữ máy thì không lưu trữ được; hồ sơ lưu trữ không còn lịch hôm nay', async () => {
+  const device = ok(await call('POST', '/devices', { token: admin, body: { code: 'TB-002', serial: 'SN2', model: 'Plasma Pro' } }), 201);
+  ok(await call('POST', `/devices/${device.id}/assign`, { token: doctor, body: { patientId: ID.patient1 } }));
+  const archive = () => call('POST', `/patients/${ID.patient1}/archive`, { token: doctor, body: { reason: 'Kết thúc theo dõi' } });
+  assert.equal((await archive()).status, 409);
+  ok(await call('POST', `/devices/${device.id}/return`, { token: doctor }));
+  ok(await archive());
+  assert.deepEqual(ok(await call('GET', '/me/today', { token: patient })).items, []);
+});
