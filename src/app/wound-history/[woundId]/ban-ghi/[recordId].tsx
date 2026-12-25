@@ -16,6 +16,8 @@ import { useLookups, useStore } from '@/lib/store';
 import { buildTimeline, findRecord } from '@/lib/woundHistory';
 import { C, T } from '@/theme';
 import { SOURCE, TREND_ROLE } from '@/theme.status';
+import { areaMethodText } from '@/lib/areaLabel';
+import { stampArea, withStampArea } from '@/lib/stampArea';
 
 // Giai đoạn 4 giao diện theo tác vụ: chi tiết một bản ghi trong Lịch sử vết thương, màn riêng, chỉ đọc.
 // Đường dẫn mang woundId (vết), recordId (mã bản ghi) và loai (đánh giá, ảnh, đợt, buổi). Bản ghi phải nằm trong dòng thời gian
@@ -96,6 +98,8 @@ export default function HistoryRecord() {
 
   if (entry.kind === 'anh') {
     const im = images.find((x) => x.id === entry.id)!;
+    const measured = withStampArea(im);
+    const stamped = stampArea(im) !== null;
     const src = measurementSource(im);
     const ar = im.capture?.automaticMeasurement;
     const ai = im.capture?.wound;
@@ -116,12 +120,12 @@ export default function HistoryRecord() {
         </Card>
         <Card>
           <SectionTitle icon="resize-outline">Số đo đã lưu</SectionTitle>
-          {im.areaCm2 === null ? <Muted>Ảnh này chưa có số đo của bác sĩ.</Muted> : (
+          {measured.areaCm2 === null ? <Muted>Ảnh này chưa có số đo của bác sĩ.</Muted> : (
             <>
-              <InfoRow label="Diện tích" value={formatAreaDisplay(im.areaCm2)} />
-              <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} /></View>
-              <InfoRow label="Phương pháp" value={im.measureMethod?.trim() || 'chưa ghi'} />
-              <Muted>{src ? `Nhập bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : 'Chưa có thông tin người nhập'}</Muted>
+              <InfoRow label="Diện tích" value={formatAreaDisplay(measured.areaCm2)} />
+              {!stamped && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} /></View>}
+              <InfoRow label="Phương pháp" value={areaMethodText(measured.measureMethod) ?? 'chưa ghi'} />
+              <Muted>{src ? `${stamped ? 'Xác nhận' : 'Nhập'} bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : 'Chưa có thông tin người nhập'}</Muted>
             </>
           )}
           {replaced.length > 0 && (

@@ -1,3 +1,7 @@
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { areaMethodText } from './areaLabel.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 /**
  * P2-02a: dữ liệu cho biểu đồ đường "Tiến triển diện tích" (đặc tả PLASMA_PRO_P2_WOUND_PROGRESS_CHART_SPEC mục 3 đến 7).
  * Hàm thuần, không đọc store. Chỉ đọc số đo đã lưu trên chính ảnh (WoundImage.areaCm2); không tính lại diện tích,
@@ -45,13 +49,13 @@ const validDay = (d: string) => ISO.test(d) && !Number.isNaN(Date.parse(`${d}T00
 
 /** Khóa nhóm phương pháp: chuỗi đã trim, không phân biệt hoa thường; trống là nhóm "Chưa ghi phương pháp". Không gộp chuỗi khác nhau. */
 export function methodKey(method?: string | null): string { return (method ?? '').trim().toLowerCase(); }
-export function methodLabel(method?: string | null): string { return (method ?? '').trim() || 'Chưa ghi phương pháp'; }
+export function methodLabel(method?: string | null): string { return areaMethodText(method) ?? 'Chưa ghi phương pháp'; }
 
 export function progressInput<T extends Img>(images: T[], woundId: string, today: string, evaluations: Ev[] = [], sourceOf: (im: T) => { by: string; at: string | null } | null = () => null): ProgressInput {
   const excluded: ExcludedCount = { unmeasured: 0, unknownDate: 0, invalid: 0, sameDayHidden: 0, rejected: 0 };
   const unmeasuredDates = new Set<string>();
   const valid: T[] = [];
-  for (const im of images) {
+  for (const im of withStampAreas(images)) {
     if (im.woundId !== woundId) continue; // V1
     if (im.status === 'excluded') { excluded.rejected++; continue; }
     // 16/12/2026 (review PR 101, P0-01): ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
