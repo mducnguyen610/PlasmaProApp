@@ -72,25 +72,25 @@ async function session(b, video = 'wound.y4m') {
   s = await session();
   await s.login();
   await s.go('/evaluate/w-3?imageId=IMG9103', 2000);
-  check('B-UI-01', 'Phiếu V1.0: 3 màn ("Bước 1/3"), ẩn phiên bản khi nhập', (await s.text('so-buoc')).replace(/\u00a0/g, ' ') === 'Bước 1/3' && !(await s.has('phien-ban-tieu-chi')), `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`);
-  check('B-UI-02', 'Màn 1 gộp Kích thước và Nền vết thương', (await s.has('nhom-size')) && (await s.has('nhom-bed')));
-  check('B-UI-03', '"Đánh giá bổ sung" thu gọn mặc định: chưa thấy Độ sâu', (await s.has('bo-sung-size')) && !(await s.has('tc-size-depth-mo-bang')) && !(await s.has('tieu-chi-size-depth')));
+  check('B-UI-01', 'Phiếu V1.0: 3 màn, ẩn phiên bản khi nhập', /^Bước 1\/3/.test(await s.tid('so-buoc').getAttribute('aria-label')) && !(await s.has('phien-ban-tieu-chi')), `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`);
+  check('B-UI-02', 'Màn 1 gộp Kích thước và Nền vết thương', (await s.has('ket-qua-do')) && (await s.has('tieu-chi-bed-tissue')) && (await s.has('tieu-chi-size-edge')));
+  check('B-UI-03', '"Bổ sung" thu gọn mặc định; chưa hỏi độ sâu cm khi chưa có hốc', (await s.has('bo-sung-size')) && !(await s.has('tieu-chi-size-closure')) && !(await s.has('tieu-chi-size-depth')));
   await s.full('10-phieu-danh-gia-v1-man-1');
   await s.click(s.tid('bo-sung-size').getByRole('button').first(), 600);
   await s.shot('11-danh-gia-bo-sung-mo');
   const body = await s.p.locator('body').innerText();
-  check('B-UI-04', 'Mở "Đánh giá bổ sung" của Kích thước: thấy Độ sâu, Tình trạng khép miệng (không bắt buộc)', /Độ sâu/.test(body), '');
-  await s.clickBtn('Lưu nháp', 1200);
+  check('B-UI-04', 'Mở "Bổ sung": thấy Khép mép vết mổ, Loại mô hoại tử, Chất lượng mô hạt', /Khép mép vết mổ/.test(body) && /Loại mô hoại tử/.test(body) && /Chất lượng mô hạt/.test(body), '');
+  await s.click(s.tid('menu-phieu'), 600); await s.clickBtn('Lưu nháp', 1200);
   d = await s.data();
   const dr = (d.evaluationDrafts ?? []).find((x) => x.woundId === 'w-3');
-  check('B-UI-05', 'Nháp ghi thống kê sử dụng: đã hiện tiêu chí cốt lõi màn 1 và tiêu chí bổ sung vừa mở, số lần mở = 1', !!dr?.criteria?.usage && dr.criteria.usage.shown.includes('size-edge') && dr.criteria.usage.shown.includes('size-depth') && dr.criteria.usage.extrasOpened === 1,
+  check('B-UI-05', 'Nháp ghi thống kê sử dụng: đã hiện tiêu chí cốt lõi màn 1 và tiêu chí bổ sung vừa mở, số lần mở = 1', !!dr?.criteria?.usage && dr.criteria.usage.shown.includes('size-edge') && dr.criteria.usage.shown.includes('size-closure') && !dr.criteria.usage.shown.includes('size-depth') && dr.criteria.usage.extrasOpened === 1,
     dr?.criteria?.usage ? `${dr.criteria.usage.shown.length} tiêu chí đã hiện, mở ${dr.criteria.usage.extrasOpened}` : 'không có');
   await s.clickBtn('Tiếp tục', 900); await s.clickBtn('Tiếp tục', 900);
-  check('B-UI-06', 'Màn 3 "Triệu chứng và diễn biến"; nút "Xem lại"', /Triệu chứng và diễn biến/.test(await s.text('ten-nhom')) && (await s.hasBtn('Xem lại')), await s.text('ten-nhom'));
+  check('B-UI-06', 'Màn 3 "Triệu chứng, diễn biến"; nút "Xem lại"', /Triệu chứng, diễn biến/.test(await s.p.locator('body').innerText()) && (await s.hasBtn('Xem lại')));
   await s.clickBtn('Xem lại', 900);
   check('B-UI-07a', 'Không hỏi quyền chia sẻ khi xem lại', !(await s.has('chia-se-yes')) && !(await s.has('chia-se-no')) && !(await s.hasBtn('Xác nhận và lưu')));
   const review = await s.p.locator('body').innerText();
-  check('B-UI-09', 'Xem lại: ba nhóm, có số mục còn thiếu, ẩn bổ sung chưa nhập', (await s.has('sua-nhom-3')) && !(await s.has('sua-nhom-4')) && /Còn 8 mục cần hoàn thành/.test(review) && !/tiêu chí bổ sung chưa nhập/.test(review));
+  check('B-UI-09', 'Xem lại: ba nhóm, có số mục còn thiếu, ẩn bổ sung chưa nhập', (await s.has('sua-nhom-3')) && !(await s.has('sua-nhom-4')) && /Còn 9 mục cần hoàn thành/.test(review) && !/tiêu chí bổ sung chưa nhập/.test(review));
   await s.click(s.p.getByText('Xem các mục còn thiếu', { exact: true }).last(), 900);
   const missing = await s.p.locator('[data-testid^="thieu-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
   const extraIds = ['size-depth', 'size-closure', 'bed-necrotic-type', 'bed-gran-quality', 'bed-epi-pct', 'bed-slough-pct', 'exu-odor', 'peri-erythema', 'peri-edema', 'peri-warmth', 'peri-maceration', 'sym-pain-up', 'course-healing'];

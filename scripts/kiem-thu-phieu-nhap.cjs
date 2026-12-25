@@ -4,8 +4,8 @@ const { wait, id, btn, store, body, seed, vis, chay } = require('./lib-kiem-thu.
 const [web, only, out] = process.argv.slice(2);
 const drafts = async (p) => ((await store(p)).evaluationDrafts ?? []).filter((x) => x.woundId === 'w-3');
 const entries = (d) => d?.criteria?.entries ?? {};
-/** Chọn một loại mô trong câu "Thấy loại mô nào?". */
-const mo = (p, ten) => id(p, 'chon-loai-mo').getByRole('checkbox', { name: ten, exact: true });
+/** Chọn một loại mô trong câu "Loại mô thấy được". Nhãn có thêm ", đang chọn" sau khi chọn. */
+const mo = (p, ten) => id(p, 'tieu-chi-bed-tissue').getByRole('checkbox', { name: ten });
 
 async function moKhongNhap({ p, go, rec }) {
   await go('/evaluate/w-3', 3000);
@@ -17,12 +17,12 @@ async function moKhongNhap({ p, go, rec }) {
 async function tuLuu({ p, go, rec }) {
   await go('/evaluate/w-3'); await mo(p, 'Mô hạt').click(); await wait(p, 2500);
   const all = (await drafts(p)).filter((x) => Object.keys(entries(x)).length), d = all[0];
-  rec('TL-01', 'Nhập một mục: tự lưu vào một nháp của đúng vết, đúng bác sĩ', all.length === 1 && d.patientId === 'p-3' && d.doctorId === 'u-bs1' && entries(d)['bed-gran-pct']?.status === 'assessed' && /Đã lưu nháp/.test(await body(p)), JSON.stringify(all));
+  rec('TL-01', 'Nhập một mục: tự lưu vào một nháp của đúng vết, đúng bác sĩ', all.length === 1 && d.patientId === 'p-3' && d.doctorId === 'u-bs1' && entries(d)['bed-tissue']?.value.join() === 'granulation', JSON.stringify(all));
   await go('/evaluate/w-3?nhap=' + d.id);
-  rec('TL-02', 'Mở lại nháp: giữ lựa chọn đã nhập', await mo(p, 'Mô hạt').isChecked(), await id(p, 'chon-loai-mo').innerText());
+  rec('TL-02', 'Mở lại nháp: giữ lựa chọn đã nhập', await mo(p, 'Mô hạt').isChecked(), await id(p, 'tieu-chi-bed-tissue').innerText());
   await mo(p, 'Mô hoại tử').click(); await wait(p, 2500);
   const again = (await drafts(p)).filter((x) => Object.keys(entries(x)).length);
-  rec('TL-03', 'Sửa tiếp: cập nhật cùng nháp, không tạo bản thứ hai', again.length === 1 && again[0].id === d.id && Object.keys(entries(again[0])).length === 2, JSON.stringify(again.map((x) => [x.id, Object.keys(entries(x))])));
+  rec('TL-03', 'Sửa tiếp: cập nhật cùng nháp, không tạo bản thứ hai', again.length === 1 && again[0].id === d.id && entries(again[0])['bed-tissue'].value.join() === 'granulation,necrotic', JSON.stringify(again.map((x) => [x.id, Object.keys(entries(x))])));
   rec('TL-04', 'Nháp chưa thành phiếu chính thức', !(await store(p)).evaluations.some((e) => e.woundId === 'w-3' && e.id === d.evaluationId));
 }
 
@@ -40,7 +40,7 @@ async function anhKhac({ p, go, rec }) {
   await btn(p, 'Tạo đánh giá cho ảnh vừa chọn').click(); await mo(p, 'Mô hạt').waitFor();
   await mo(p, 'Mô hoại tử').click(); await wait(p, 2500);
   const all = await drafts(p), second = all.find((x) => x.imageId === 'IMG-KT2');
-  rec('AK-04', 'Tạo mới: hai nháp tách riêng, dữ liệu không lẫn', all.length === 2 && Object.keys(entries(second)).join() === 'bed-necrotic-pct' && Object.keys(entries(all.find((x) => x.id === first.id))).join() === 'bed-gran-pct', JSON.stringify(all.map((x) => [x.imageId, Object.keys(entries(x))])));
+  rec('AK-04', 'Tạo mới: hai nháp tách riêng, dữ liệu không lẫn', all.length === 2 && entries(second)['bed-tissue'].value.join() === 'necrotic' && entries(all.find((x) => x.id === first.id))['bed-tissue'].value.join() === 'granulation', JSON.stringify(all.map((x) => [x.imageId, Object.keys(entries(x))])));
 }
 
 chay({ web, only, out, groups: [['mo-khong-nhap', 'doctor', moKhongNhap], ['tu-luu', 'doctor', tuLuu], ['anh-khac', 'doctor', anhKhac]] });
