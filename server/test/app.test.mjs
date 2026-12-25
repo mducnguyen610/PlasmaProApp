@@ -118,7 +118,7 @@ test('sửa phiếu giữ bản cũ; gắn nhãn, duyệt ảnh cho bệnh nhân
   assert.equal(data().evaluations.find((e) => e.id === evaluationId).revision, 2);
   assert.equal(data().evaluationRevisions.filter((x) => x.id === evaluationId).length, 1);
 
-  await clinical.updateImage(imageId, (im) => withLabelPatch(im, { quality: 'pass', confidence: 'sure' }, actor().id, now()));
+  await clinical.updateImage(imageId, (im) => withLabelPatch(im, { quality: 'pass', confidence: 'certain' }, actor().id, now()));
   assert.equal(data().images.find((i) => i.id === imageId).label.quality, 'pass');
   await clinical.shareImage(imageId, true);
   assert.ok(data().images.find((i) => i.id === imageId).sharedWithPatientAt);

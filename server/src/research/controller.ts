@@ -11,17 +11,9 @@ import { audit, Db, type Queryable } from '../db.js';
 import { stripMetadata } from '../images/metadata.js';
 import { storagePath } from '../images/storage.js';
 import { CreateAnnotation, CreateConsent, CreateDataset, TRAITS } from './dto.js';
+import { LABEL, LABEL_BLOCKERS, LATEST_LABEL, USE_BLOCKERS, writeLabel } from './labels.js';
 
 const CONSENT = `seq::int, granted, method, form_code AS "formCode", recorded_by AS "recordedBy", effective_at AS "effectiveAt", created_at AS "createdAt"`;
-const LABEL = `image_id AS "imageId", version, image_type AS "imageType", outline, outline_source AS "outlineSource", traits, note, confidence, quality,
-  quality_reason AS "qualityReason", confirmed, recorded_by AS "recordedBy", recorded_at AS "recordedAt"`;
-
-/** Ảnh được phép dùng: bệnh nhân còn đồng ý, ảnh không bị loại, đúng nguồn. Xét lại ở mỗi lần xuất. */
-const ALLOWED = `i.excluded_at IS NULL AND i.retake_requested IS NULL AND i.frame_fit IS DISTINCT FROM 'beyond'
-  AND NOT EXISTS (SELECT 1 FROM wound_image r WHERE r.replaces = i.id)
-  AND (i.capture_set_id IS NULL OR EXISTS (SELECT 1 FROM capture_set s WHERE s.id = i.capture_set_id AND s.representative_image_id = i.id AND s.status = 'complete' AND NOT s.needs_reconfirm))
-  AND (SELECT c.granted FROM patient_consent_current c WHERE c.patient_id = i.patient_id)`;
-
 @ApiTags('Dữ liệu nghiên cứu')
 @ApiBearerAuth()
 @Controller()
@@ -78,32 +70,20 @@ export class ResearchController {
   @Roles('doctor') @Post('images/:id/annotations')
   annotate(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: CreateAnnotation) {
     return this.db.transaction(async (tx) => {
-      const { rows: [image] } = await tx.query(
-        `SELECT i.patient_id, i.excluded_at, i.capture_set_id IS NOT NULL AND s.representative_image_id <> i.id AS supporting
-         FROM wound_image i LEFT JOIN capture_set s ON s.id = i.capture_set_id WHERE i.id = $1`, [id]);
+      const { rows: [image] } = await tx.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
       if (!image) throw notFound();
       await lockOwnedPatient(tx, user, image.patient_id);
-      if (image.supporting) throw new ConflictException('Chỉ gán nhãn cho ảnh đại diện của bộ.');
-      if (image.excluded_at) throw new ConflictException('Ảnh đã bị loại, không gán nhãn.');
-      if (body.outline?.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every((v) => typeof v === 'number' && v >= 0 && v <= 1))) {
-        throw new BadRequestException('Mỗi điểm của vùng vết là [x, y] từ 0 đến 1.');
+      const { label, added } = await writeLabel(tx, user, id, body);
+      if (added) {
+        // Màn hình đọc nhãn từ marks: ghi cùng giao dịch để ứng dụng thấy đúng bản này.
+        const at = label.recordedAt.toISOString();
+        const { baseVersion: _base, confirmed, ...content } = body;
+        const shown = { ...content, updatedAt: at, updatedBy: user.id, ...(confirmed ? { confirmedAt: at, confirmedBy: user.id } : {}) };
+        const event = { at, by: user.id, action: confirmed ? 'confirm' : 'save', detail: `Phiên bản nhãn ${label.version} ghi qua API.` };
+        await tx.query(
+          `UPDATE wound_image SET marks = coalesce(marks, '{}') || jsonb_build_object('label', $2::jsonb, 'labelHistory', coalesce(marks->'labelHistory', '[]') || $3::jsonb) WHERE id = $1`,
+          [id, JSON.stringify(shown), JSON.stringify(event)]);
       }
-      if (body.confirmed) {
-        const missing = [
-          !body.imageType && 'loại ảnh', (body.outline?.length ?? 0) < 3 && 'vùng vết', TRAITS.some((t) => !body.traits?.[t]?.level) && 'đủ 5 tính chất',
-          !body.confidence && 'mức tin cậy', body.quality !== 'pass' && 'chất lượng Đạt',
-        ].filter(Boolean);
-        if (missing.length) throw new BadRequestException(`Chưa xác nhận được nhãn, còn thiếu: ${missing.join(', ')}.`);
-      }
-      const { rows: [{ latest }] } = await tx.query('SELECT coalesce(max(version), 0) AS latest FROM image_label WHERE image_id = $1', [id]);
-      if (latest !== body.baseVersion) throw new ConflictException('Nhãn đã có phiên bản mới hơn. Tải lại rồi sửa trên bản mới nhất.');
-      const { rows: [label] } = await tx.query(
-        `INSERT INTO image_label (image_id, version, image_type, outline, outline_source, traits, note, confidence, quality, quality_reason, confirmed, recorded_by, recorded_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now()) RETURNING ${LABEL}`,
-        [id, latest + 1, body.imageType, body.outline && JSON.stringify(body.outline), body.outlineSource, JSON.stringify(body.traits ?? {}), body.note,
-          body.confidence, body.quality, body.quality === 'fail' ? body.qualityReason : null, body.confirmed ?? false, user.id],
-      );
-      await audit(tx, { actorId: user.id, action: body.confirmed ? 'label_confirm' : 'label_save', patientId: image.patient_id, targetType: 'wound_image', targetId: id });
       return label;
     });
   }
@@ -117,6 +97,21 @@ export class ResearchController {
        FROM dataset d ORDER BY d.created_at DESC`);
   }
 
+  /** Số ảnh đủ điều kiện và số ảnh theo từng lý do. Một ảnh có thể có nhiều lý do. Chỉ trả số đếm, không trả mã ảnh hay hồ sơ. */
+  @Roles('doctor') @Get('datasets/eligibility')
+  async eligibility(@CurrentUser() user: User) {
+    await this.assertResearcher(user);
+    const rows = await this.db.query(`SELECT i.storage_key, ${LABEL_BLOCKERS} || ${USE_BLOCKERS} AS blockers FROM wound_image i ${LATEST_LABEL}`);
+    const reasons: Record<string, number> = {};
+    let eligible = 0;
+    for (const row of rows) {
+      const blockers: string[] = row.blockers.length ? row.blockers : await hasFile(row.storage_key) ? [] : ['no_file'];
+      if (!blockers.length) eligible++;
+      for (const b of blockers) reasons[b] = (reasons[b] ?? 0) + 1;
+    }
+    return { total: rows.length, eligible, reasons };
+  }
+
   /** Đóng băng một bộ từ mọi ảnh đang đủ điều kiện: nhãn mới nhất đã xác nhận, chất lượng Đạt, bệnh nhân còn đồng ý. */
   @Roles('doctor') @Post('datasets')
   async createDataset(@CurrentUser() user: User, @Body() body: CreateDataset) {
@@ -124,9 +119,8 @@ export class ResearchController {
     return this.db.transaction(async (tx) => {
       const { rows } = await tx.query(
         `SELECT i.id, i.patient_id, i.storage_key, l.version
-         FROM wound_image i JOIN LATERAL (SELECT * FROM image_label WHERE image_id = i.id ORDER BY version DESC LIMIT 1) l ON true
-         WHERE l.confirmed AND l.quality = 'pass' AND ${ALLOWED}`);
-      const found = await Promise.all(rows.map((r) => access(storagePath(r.storage_key)).then(() => true, () => false)));
+         FROM wound_image i ${LATEST_LABEL} WHERE ${LABEL_BLOCKERS} || ${USE_BLOCKERS} = '{}'`);
+      const found = await Promise.all(rows.map((r) => hasFile(r.storage_key)));
       const images = shuffle(rows.filter((_, i) => found[i]));
       if (!images.length) throw new ConflictException('Chưa có ảnh nào đủ điều kiện: nhãn đã xác nhận, chất lượng Đạt, bệnh nhân còn đồng ý.');
       const patients = [...new Set(images.map((r) => r.patient_id))];
@@ -151,7 +145,7 @@ export class ResearchController {
       await tx.query('SELECT 1 FROM patient WHERE id IN (SELECT i.patient_id FROM dataset_item t JOIN wound_image i ON i.id = t.image_id WHERE t.dataset_id = $1) ORDER BY id FOR SHARE', [id]);
       const { rows } = await tx.query(
         `SELECT t.seq, t.subject, i.storage_key, i.mime, i.width, i.height, l.image_type, l.outline, l.outline_source, l.traits, l.confidence,
-           (i.captured_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - w.start_date AS day, (${ALLOWED}) AS allowed
+           (i.captured_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - w.start_date AS day, ${USE_BLOCKERS} = '{}' AS allowed
          FROM dataset_item t JOIN wound_image i ON i.id = t.image_id JOIN wound w ON w.id = i.wound_id
            JOIN image_label l ON l.image_id = t.image_id AND l.version = t.label_version
          WHERE t.dataset_id = $1 ORDER BY t.seq`, [id]);
@@ -187,6 +181,8 @@ export class ResearchController {
     if (!account?.research_access) throw new ForbiddenException('Tài khoản chưa được cấp quyền dữ liệu nghiên cứu.');
   }
 }
+
+const hasFile = (key: string) => access(storagePath(key)).then(() => true, () => false);
 
 function shuffle<T>(list: T[]): T[] {
   const out = [...list];
