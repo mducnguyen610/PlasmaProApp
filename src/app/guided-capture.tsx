@@ -216,6 +216,9 @@ export default function CaptureFlow() {
   const [identityHeight,setIdentityHeight] = useState(0);
   const [footerHeight,setFooterHeight] = useState(0);
   const footerGap = screenHeight < 640 ? space.xs : space.s;
+  // Phần cao hơn một dòng trạng thái và hàng nút chụp. Sai lệch làm tròn tới 2 px không tính.
+  const footerOver = footerHeight - Math.ceil(T.small * 1.4) - footerGap - captureUI.shutter;
+  const footerExtra = footerOver > 2 ? footerOver : 0;
   const shortFooter = screenWidth / fontScale < 370;
   const [auto, setAuto] = useState(false);
   const [chooseDirection, setChooseDirection] = useState(false);
@@ -1528,7 +1531,7 @@ export default function CaptureFlow() {
           </View> : null}
           {!restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} auto={auto} setAuto={setAuto}
             scanEdge={sections?edge:undefined} captured={shots.length} identityHeight={identityHeight}
-            footerExtra={Math.max(0, footerHeight - Math.ceil(T.small * 1.5) - footerGap - captureUI.shutter)}
+            footerExtra={footerExtra}
             suspendAuto={draftMenu || !!pickedShot || !!resumeDraft || checking || busy || draftSave === 'saving' || draftSave === 'error'}
             needTwo={sections} compact={setMode} adding={shots.length > 0 && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             primaryPhoto={!sections && (retakeKey ? retakeKey===measuredKey : position===0)}
