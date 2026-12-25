@@ -278,7 +278,7 @@ for (const width of [320, 360, 390, 414, 430]) {
         const r = await o.boundingBox(); ok(r.y >= 0 && r.y + r.height <= Math.round(height * 0.55), 'bàn phím che ô nhập'); ok(!(await doBoCuc(p)).some((x) => /^(trang )?tràn/.test(x)), 'bàn phím mở làm tràn ngang');
       }
       // Giải phóng camera trước khi chuyển cỡ chữ, cả ở trang đầu do bộ chạy quản lý.
-      if (t === s) await p.goto('about:blank');
+      if (t === s) await go('/doctor', 100);
       else await t.ctx.close();
     }
   }];
