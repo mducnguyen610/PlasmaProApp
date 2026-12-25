@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -10,6 +10,7 @@ import { StoreProvider, useStore } from '@/lib/store';
 import { DialogHost } from '@/components/DialogHost';
 import { PersistBanner } from '@/components/PersistBanner';
 import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
+import { routeAllowed } from '@/lib/variant';
 import { C, FONT_SCALE, primaryActionWeight, ROLE_SCALE } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -43,7 +44,9 @@ function Root() {
       <PrimaryActionWeightContext.Provider value={primaryActionWeight[me?.role ?? 'default']}>
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <PersistBanner />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+          {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
+            screenLayout={({ route, children }) => routeAllowed(route.name) ? children : <Redirect href="/" />} />
           <DialogHost />
         </View>
       </PrimaryActionWeightContext.Provider>

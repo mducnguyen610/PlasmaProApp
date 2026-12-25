@@ -9,6 +9,7 @@ import { woundShortName } from '@/lib/woundLocation';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS, photoDay } from '@/components/history';
 import { BottomActionBar, Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/course';
 import { fmtDate, fmtDateTime, PLAN_STATUS, TREND } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
@@ -99,7 +100,7 @@ export default function WoundHistory() {
     options={[
       { value: 'kham' as const, label: 'Tất cả', a11y: 'Khám và đánh giá' },
       { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
-      { value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` },
+      ...(features.plan ? [{ value: 'buoi' as const, label: `Buổi (${sessionCount})`, a11y: `Buổi điều trị (${sessionCount})` }] : []),
     ]}
   />;
 

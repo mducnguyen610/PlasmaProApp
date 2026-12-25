@@ -8,6 +8,7 @@ import { FontScaleContext, Text } from '@/components/Text';
 import { TabBarHeight, TAB_BAR_HEIGHT, useLayoutTier } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
+import { APP_NAME, features } from '@/lib/variant';
 import { C, FONT_SCALE, radius, radiusExtra, size, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -89,8 +90,8 @@ function SideBar({ items, state, emitter, navigateToTab }: Pick<BottomTabBarProp
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: 12, gap: 4, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="plasma-device" size={20} color={C.navy} /></View>
-        <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>Plasma Pro</Text>
+        <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: C.brandMint, alignItems: 'center', justifyContent: 'center' }}><AppIcon name={features.devices ? 'plasma-device' : 'scan-outline'} size={20} color={C.navy} /></View>
+        <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>{APP_NAME}</Text>
       </View>
       {items.filter((x) => !x.def.hidden).map((x) => {
         const on = state.index === x.index;

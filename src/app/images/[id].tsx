@@ -28,6 +28,7 @@ import { C, T } from '@/theme';
 import { AI_CONFIDENCE, LABEL, SOURCE, aiConfidenceLevel } from '@/theme.status';
 import type { WoundImage } from '@/lib/types';
 import { DATA_STATUS_LABEL, dataStatus, exportReasons, VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { features } from '@/lib/variant';
 import { EXPORT_BLOCKER_LABEL, labelState } from '@/lib/imageLabel';
 import { evaluationBadge } from '@/lib/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
@@ -221,7 +222,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
     if (!reason) return;
     // R-06: "Loại" có hộp xác nhận; ô lý do vẫn bắt buộc như trước.
     // Giai đoạn B (CN2 A5): "Không sử dụng" giữ ảnh, không tính cho phác đồ, biểu đồ và tập huấn luyện. Có thể dùng lại sau.
-    confirmDanger('Đánh dấu Không sử dụng?', `Ảnh ${im.id} vẫn được giữ nhưng không tính vào phác đồ, biểu đồ và tập huấn luyện. Có thể dùng lại sau.\nLý do: ${reason}.`, () => {
+    confirmDanger('Đánh dấu Không sử dụng?', `Ảnh ${im.id} vẫn được giữ nhưng không tính vào ${features.plan ? 'phác đồ, ' : ''}biểu đồ và tập huấn luyện. Có thể dùng lại sau.\nLý do: ${reason}.`, () => {
       persist(() => setExcluded(im.id, reason), () => setExcludeReason(''));
     }, 'Không sử dụng');
   };
@@ -483,9 +484,9 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <SectionTitle icon="cloud-download-outline">Điều kiện xuất dữ liệu</SectionTitle>
           <View style={{ flexDirection: 'row' }}><Chip label={DATA_STATUS_LABEL[st]} tone={st === 'eligible' ? 'green' : st === 'excluded' ? 'gray' : 'amber'} /></View>
           {/* 10/12/2026: lý do trùng chữ của nhãn trạng thái không lặp lại. */}
-          {reasons.length ? reasons.filter((r) => EXPORT_BLOCKER_LABEL[r] !== DATA_STATUS_LABEL[st]).map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.</Muted>}
+          {reasons.length ? reasons.filter((r) => EXPORT_BLOCKER_LABEL[r] !== DATA_STATUS_LABEL[st]).map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>{features.doctorExport ? 'Ảnh có trong tệp xuất ở mục Dữ liệu.' : 'Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.'}</Muted>}
           {reasons.includes('awaiting_label') && canEditImg && <Button label="Mở phần gán nhãn" icon="pricetags-outline" variant="secondary" onPress={() => { setOpenEditor(true); goToLabel(); }} />}
-          <Muted>Quyền xuất thuộc tài khoản quản trị viên.</Muted>
+          {!features.doctorExport && <Muted>Quyền xuất thuộc tài khoản quản trị viên.</Muted>}
         </Card>;
       })()}
       {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất có nhãn theo danh mục), trình bày bằng cùng thành phần với
@@ -594,7 +595,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               {[...im.history].reverse().map((h, i) => (
                 <View key={i} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
                   <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>
-                    {fmtDateTime(h.at)} · {account(h.by)?.name ?? 'Dữ liệu mô phỏng'}
+                    {fmtDateTime(h.at)} · {account(h.by)?.name ?? (features.demoData ? 'Dữ liệu mô phỏng' : 'Không rõ người sửa')}
                   </Text>
                   <Muted>{formatAreaDisplay(h.fromArea)} → {formatAreaDisplay(h.toArea)}</Muted>
                   <Text style={{ fontFamily: MONO, fontSize: T.caption, color: C.textFaint }}>{imageName(h.toName)}</Text>

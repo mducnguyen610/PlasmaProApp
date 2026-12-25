@@ -9,6 +9,15 @@ import { inRegion, MIN_REGION_AREA, newRegionId, polygonArea, polygonProblem, re
 
 type Shape = Pick<TissueRegion, 'polygon' | 'holes'>;
 const geom = (r: Shape): Polygon => [r.polygon, ...(r.holes ?? [])];
+/** Thư viện cắt có thể dừng khi hai bờ gần trùng nhau. Đặt lại các điểm lên lưới thưa dần rồi thử lại. */
+function run(op: 'union' | 'difference', first: Polygon, ...others: Polygon[]): MultiPolygon {
+  let problem: unknown;
+  for (const grid of [10000, 5000, 2048, 1000, 500]) {
+    const snap = (g: Polygon): Polygon => g.map((ring) => ring.map(([x, y]) => [Math.round(x * grid) / grid, Math.round(y * grid) / grid]));
+    try { return clip[op](snap(first), ...others.map(snap)); } catch (e) { problem = e; }
+  }
+  throw problem;
+}
 const round = (v: number) => Math.min(1, Math.max(0, Math.round(v * 10000) / 10000));
 const open = (ring: readonly (readonly [number, number])[]): Point[] => {
   const out: Point[] = [];
@@ -26,12 +35,12 @@ function shapes(result: MultiPolygon, pass = 0): Shape[] {
     const [polygon, ...rest] = poly.map(open);
     const holes = rest.filter((h) => h.length >= 3 && polygonArea(h) >= MIN_REGION_AREA / 4);
     if (polygon.length < 3) return [];
-    if (pass < 4 && (selfIntersects(polygon) || holes.some(selfIntersects))) return shapes(clip.union([polygon, ...holes]), pass + 1);
+    if (pass < 4 && (selfIntersects(polygon) || holes.some(selfIntersects))) return shapes(run('union', [polygon, ...holes]), pass + 1);
     const shape: Shape = holes.length ? { polygon, holes } : { polygon };
     return !polygonProblem(polygon) && regionArea(shape) >= MIN_REGION_AREA ? [shape] : [];
   }).sort((a, b) => regionArea(b) - regionArea(a));
 }
-const minus = (a: Shape, others: Shape[]) => others.length ? shapes(clip.difference(geom(a), ...others.map(geom))) : [a];
+const minus = (a: Shape, others: Shape[]) => others.length ? shapes(run('difference', geom(a), ...others.map(geom))) : [a];
 
 const mix = (a?: RegionSource, b?: RegionSource): RegionSource => (a ?? 'draw') === (b ?? 'draw') ? a ?? 'draw' : 'mixed';
 
@@ -65,7 +74,7 @@ export function joinRegion(saved: TissueRegion[], next: TissueRegion, ratio: num
   const others = saved.filter((r) => r.tissue !== next.tissue);
   for (const r of saved) {
     if (r.tissue !== next.tissue) continue;
-    let parts = shapes(clip.union(geom(r), geom(merged)));
+    let parts = shapes(run('union', geom(r), geom(merged)));
     if (parts.length !== 1) {
       // Hai lần chạm cạnh nhau hay chừa một khe hẹp. Lấp khe nhưng giữ các lỗ cũ và chỗ của loại mô khác.
       const outer = bridge(r.polygon, merged.polygon, ratio);

@@ -27,6 +27,7 @@ import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
+import { features } from '@/lib/variant';
 import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
 import { onsetText } from '@/lib/woundSites';
 import { WOUND } from '@/theme.status';
@@ -36,7 +37,8 @@ const byCapture = (a: WoundImage, b: WoundImage) => (a.captureDate || a.uploadDa
 
 /** 09/12/2026: ba tab của hồ sơ vết. Giá trị ghi lên đường dẫn (?the=); giá trị cũ khác (ví dụ lan-kham) mở tab Ảnh. */
 export type WoundTab = 'anh' | 'danh-gia' | 'phac-do';
-export const WOUND_TABS: { value: WoundTab; label: string }[] = [{ value: 'anh', label: 'Ảnh' }, { value: 'danh-gia', label: 'Đánh giá' }, { value: 'phac-do', label: 'Phác đồ' }];
+export const WOUND_TABS: { value: WoundTab; label: string }[] = [{ value: 'anh', label: 'Ảnh' }, { value: 'danh-gia', label: 'Đánh giá' },
+  ...(features.plan ? [{ value: 'phac-do' as const, label: 'Phác đồ' }] : [])];
 
 export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: { patient: Patient; wound: Wound; initialTab?: string; initialImage?: string }) {
   const { data, me, setWoundRevisit, deleteWound, endWoundTracking, reopenWoundTracking } = useStore();
@@ -96,13 +98,14 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         {w.onsetDate || w.onsetUnknown ? <InfoRow label="Ngày xuất hiện" value={w.onsetUnknown ? 'Không rõ ngày' : onsetText(w.onsetDate)} /> : null}
         {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
-        <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />
+        {features.plan && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
         {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
         <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa gán'} />
       </View>
     </Disclosure>
   );
-  const showChips = careKey !== 'treating' || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
+  const careChip = features.plan ? careKey !== 'treating' : careKey === 'revisit' || careKey === 'ended';
+  const showChips = careChip || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
 
   // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
   // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
@@ -114,7 +117,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       {undo && w.status === 'closed' ? <UndoNotice text={`Đã kết thúc theo dõi ${location}.`} busy={undoBusy} onUndo={() => void undoEnd()} onClose={() => setUndo(false)} /> : null}
       {ended ? <View testID="da-ket-thuc-theo-doi"><Notice tone="gray" icon="archive-outline">{`Kết thúc theo dõi ${fmtDateTime(ended.at)} bởi ${account(ended.by)?.name ?? ended.by}. Lý do: ${ended.reason}${ended.note ? `. Ghi chú: ${ended.note}` : ''}.`}</Notice></View> : null}
       {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Chip label={care.label} tone={care.tone} icon="medkit-outline" />
+        {(features.plan || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
         {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
         {retakes.length > 0 && (
@@ -133,9 +136,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
 
       {/* 09/12/2026: ba tab cố định Ảnh → Đánh giá → Phác đồ, cùng kiểu Segmented với hồ sơ bệnh nhân; tab ghi lên đường dẫn (?the=). */}
       <View testID="tab-ho-so-vet">
-        <Segmented<WoundTab> value={tabNow} onChange={setTab} options={[
-          { value: 'anh', label: "Ảnh" }, { value: 'danh-gia', label: "Đánh giá" }, { value: 'phac-do', label: 'Phác đồ' },
-        ]} />
+        <Segmented<WoundTab> value={tabNow} onChange={setTab} options={WOUND_TABS} />
       </View>
       {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
         : tabNow === 'danh-gia' ? <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />

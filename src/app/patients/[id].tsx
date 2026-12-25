@@ -21,6 +21,8 @@ import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, radius, groupCard, raised, size, space, T } from '@/theme';
 import { lastVisit, patientVisits, visitsByDay, visitTime } from '@/lib/visits';
+import { ConsentCard } from '@/components/ConsentCard';
+import { features } from '@/lib/variant';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
 import { patientTitle } from '@/lib/patientIdentity';
@@ -145,7 +147,7 @@ export default function PatientDetail() {
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
     ...(isOwner ? [entry(barcodeTitle, 'barcode-outline')] : []),
-    entry('Thiết bị', 'plasma-device'),
+    ...(features.devices ? [entry('Thiết bị', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
   const overview = (
@@ -193,6 +195,7 @@ export default function PatientDetail() {
         <Notice icon="archive-outline" tone="gray">{`Hồ sơ đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}${account(p.archivedBy ?? '')?.name ? ` bởi ${account(p.archivedBy ?? '')!.name}` : ''}${p.archiveReason ? `. Lý do: ${p.archiveReason}` : ''}${p.archiveEffectiveDate ? `. Hiệu lực từ ${fmtDate(p.archiveEffectiveDate)}` : ''}. Khôi phục hồ sơ để thêm hoặc sửa dữ liệu.`}</Notice>
       )}
 
+      {features.paperConsent && <ConsentCard patient={p} canEdit={canEdit} />}
       <Segmented<RecordTab> value={tab} onChange={setTab} options={RECORD_TABS} />
 
       {tab === 'vet' && <>
@@ -275,7 +278,7 @@ export default function PatientDetail() {
             {!p.archivedAt && <Button variant="secondary" label="Cập nhật tuổi và giới tính" onPress={() => { closePanel(); router.push({ pathname: '/patient-info', params: { id: p.id, from: 'edit' } }); }} />}
           </>}
           <InfoRow label="Định danh" value={p.identity === 'code_only' ? 'Theo mã nội bộ' : 'Hồ sơ cũ, định danh không hiển thị'} />
-          {isDoctor && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
+          {isDoctor && features.plan && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
           {flaggedNotes.length > 0 && <Card>
             {flaggedNotes.map(({ s, n }) => (
