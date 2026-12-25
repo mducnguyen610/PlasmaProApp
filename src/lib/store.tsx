@@ -46,11 +46,12 @@ import { afterSend, defaultTransport, type SendState } from './photoSend';
 import { DEMO_ACCOUNT_DEPARTMENT, DEPT_TEMPLATES_RETIRED, TemplateError, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, openProtocolId, planDeleteBlocker, planPhotoCandidates, protocolIdFor } from './planVersion';
 import { reportTarget, startBlocker } from './patientFlow';
-import { deviceHolderAt, resolveSessionLink, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
+import { deviceHolderAt, recordSession, resolveSessionLink, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
 import { patientCanSeeImage } from './patientView';
 import { applyExtension, extendBlocker, isOpenStatus, pendingExtension, protocolVersions, runBlocker, settlePlans } from './planLifecycle';
 import { protocolSlots, slotChangeBlocker } from './sessionSchedule';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor } from './device/capabilities';
+import { runningStartAt, sharedSessionMemory } from './device/session-tracker';
 import type {
   Account, AppData, AuditEntry, CaptureSetDraft, Device, DeviceEvent, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, Patient, SessionNote, SymptomReport, TreatmentPlan, Wound, WoundImage,
 } from './types';
@@ -465,6 +466,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const loginDemo = useCallback((role: Account['role']) => {
     const account = availableDemo(dataRef.current.accounts, role);
     if (!account || meRef.current) return;
+    // Phiên theo dõi dở của tài khoản trước không tính tiếp cho tài khoản này.
+    sharedSessionMemory.running = null;
     const id = account.id;
     setMeId(id);
     persistence.saveSession(id).catch(() => {});
@@ -1711,26 +1714,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được phiên cho hồ sơ của mình.');
     } else throw new Error('Chỉ bệnh nhân ghi phiên điều trị từ máy của mình. Bác sĩ chỉ xem lịch sử phiên.');
     const d0 = dataRef.current;
+    const unknown = entry.outcome === 'unknown';
+    // 25/12/2026: màn theo dõi mở lại giữa phiên chỉ biết lúc mở lại. Lấy lúc bắt đầu thật để bản này nối vào bản "chưa đủ dữ liệu" trước đó.
+    const startedAt = (unknown && runningStartAt(entry.startedAt)) || entry.startedAt;
+    const durationSec = entry.durationSec + (new Date(entry.startedAt).getTime() - new Date(startedAt).getTime()) / 1000;
     // 30/11/2026 (FR8): máy của phiên là máy màn theo dõi đã kết nối lúc phiên bắt đầu, không phải máy hồ sơ giữ lúc ghi. Bác sĩ thu hồi
     // hoặc đổi máy trong lúc phiên chạy thì phiên vẫn thuộc máy đó; chỉ nhận khi bệnh nhân giữ máy đó lúc bắt đầu.
     const devId = entry.deviceId ?? d0.patients.find((p) => p.id === entry.patientId)?.deviceId;
     const dev = d0.devices.find((x) => x.id === devId);
     if (!dev) return false;
-    const holder = deviceHolderAt(dev.id, entry.startedAt, { devices: d0.devices, deviceEvents: d0.deviceEvents }) ?? dev.patientId;
+    const holder = deviceHolderAt(dev.id, startedAt, { devices: d0.devices, deviceEvents: d0.deviceEvents }) ?? dev.patientId;
     if (holder !== entry.patientId) return false;
     // Gói D: phiên chỉ gắn vết thương khi vết đó thuộc chính hồ sơ này. Không tự gán vết khi không rõ (woundId để trống).
     if (entry.woundId && d0.wounds.find((w) => w.id === entry.woundId)?.patientId !== entry.patientId) throw new Error('Vết thương không thuộc hồ sơ này.');
     // 27/11/2026 (FR8): vết và phiên bản lấy từ lần nạp CHÍNH máy này đã nhận cho hồ sơ này trước lúc bắt đầu (resolveSessionLink),
     // không chọn lại phiên bản mới nhất. Không xác định được thì phiên vẫn được ghi, không gắn vết, kèm lý do để đối soát.
-    const resolved = resolveSessionLink({ links: d0.deviceLinks ?? [], plans: d0.plans, patientId: entry.patientId, deviceId: dev.id, startedAt: entry.startedAt, woundId: entry.woundId, linkId: entry.linkId });
-    const unknown = entry.outcome === 'unknown';
+    const resolved = resolveSessionLink({ links: d0.deviceLinks ?? [], plans: d0.plans, patientId: entry.patientId, deviceId: dev.id, startedAt, woundId: entry.woundId, linkId: entry.linkId });
     // ICD chưa có mã phiên của máy: ghép mã thiết bị với mốc bắt đầu, sessionsOf bỏ bản ghi trùng theo mã này.
     const session: DeviceSession = {
-      sessionId: `${dev.code}-${new Date(entry.startedAt).getTime()}`,
+      sessionId: `${dev.code}-${new Date(startedAt).getTime()}`,
       deviceId: dev.id,
       patientId: entry.patientId,
-      start: entry.startedAt,
-      durationMin: Math.round(entry.durationSec / 6) / 10,
+      start: startedAt,
+      durationMin: Math.round(durationSec / 6) / 10,
       energyWh: null,
       status: entry.outcome === 'done' ? 'completed' : unknown ? 'unknown' : 'interrupted',
       source: 'device',
@@ -1748,10 +1754,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const e = isError ? deviceEvent(dev.id, 'error', { patientId: entry.patientId, detail: STA_ERROR_FAULT.message }) : null;
     await commit((d) => {
       // Bản ghi gửi lại cùng mã phiên: không ghi phiên, lỗi hay nhật ký lần hai (FR11, NFR4).
-      const dup = d.sessions.some((x) => x.sessionId === session.sessionId);
+      const sessions = recordSession(d.sessions, session);
+      const dup = sessions === d.sessions;
       return {
         ...d,
-        sessions: dup ? d.sessions : [...d.sessions, session],
+        sessions,
         liveSessions: (d.liveSessions ?? []).filter((l) => l.deviceId !== dev.id),
         devices: d.devices.map((x) => (x.id === dev.id ? { ...x, lastSync: at, ...(fault && !dup ? { fault } : {}) } : x)),
         ...(e && !dup ? { deviceEvents: withEvent(d, e) } : {}),
