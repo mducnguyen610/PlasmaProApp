@@ -1,0 +1,47 @@
+import 'reflect-metadata';
+import { Controller, Get, Module, ValidationPipe } from '@nestjs/common';
+import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AccountsController } from './accounts/controller.js';
+import { AuthController } from './auth/controller.js';
+import { AuthGuard, Public } from './auth/guard.js';
+import { AuthService } from './auth/service.js';
+import { config } from './config.js';
+import { Db } from './db.js';
+import { PatientsController } from './patients/controller.js';
+import { PatientsService } from './patients/service.js';
+
+@Controller('health')
+class HealthController {
+  constructor(private readonly db: Db) {}
+
+  @Public() @Get()
+  async health() {
+    await this.db.query('SELECT 1');
+    return { ok: true };
+  }
+}
+
+@Module({
+  imports: [
+    JwtModule.register({ secret: config.jwtSecret, signOptions: { expiresIn: config.accessTokenSeconds, algorithm: 'HS256' } }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.authPerMinute }]),
+  ],
+  controllers: [HealthController, AuthController, PatientsController, AccountsController],
+  providers: [Db, AuthService, PatientsService, { provide: APP_GUARD, useClass: AuthGuard }],
+})
+class AppModule {}
+
+export async function createApp() {
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  // Trang thử API chỉ mở khi phát triển.
+  if (process.env.NODE_ENV !== 'production') {
+    const document = new DocumentBuilder().setTitle('Plasma Pro API').addBearerAuth().build();
+    SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, document));
+  }
+  app.enableShutdownHooks();
+  return app;
+}
