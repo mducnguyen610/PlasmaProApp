@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Controller, Get, Module, ValidationPipe } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditController } from './accounts/audit.js';
@@ -9,6 +10,8 @@ import { AccountsController } from './accounts/controller.js';
 import { CareController } from './care/controller.js';
 import { DevicesController } from './care/devices.js';
 import { CareService } from './care/service.js';
+import { DraftsController } from './drafts/controller.js';
+import { DraftsService } from './drafts/service.js';
 import { ResearchController } from './research/controller.js';
 import { SyncController } from './sync/controller.js';
 import { AuthController } from './auth/controller.js';
@@ -40,13 +43,15 @@ class HealthController {
     JwtModule.register({ secret: config.jwtSecret, signOptions: { expiresIn: config.accessTokenSeconds, algorithm: 'HS256' } }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.authPerMinute }]),
   ],
-  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController],
-  providers: [Db, CareService, AuthService, PatientsService, ImagesService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }],
+  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController, DraftsController],
+  providers: [Db, CareService, AuthService, PatientsService, ImagesService, DraftsService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 class AppModule {}
 
 export async function createApp() {
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
+  // Nháp bộ ảnh mang thông số chụp và phiếu của 5 ảnh, vượt mức 100 KB mặc định.
+  app.useBodyParser('json', { limit: '1mb' });
   app.setGlobalPrefix('api/v1');
   // Bản web của ứng dụng chạy ở địa chỉ khác nên cần khai báo. Ứng dụng trên điện thoại không cần.
   if (config.corsOrigins.length) app.enableCors({ origin: config.corsOrigins });
