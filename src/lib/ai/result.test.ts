@@ -75,6 +75,17 @@ assert.equal(forTarget(small, [0.5, 0.5]), null);
 assert.equal(forTarget({ ...small, alternatives: [small] }, [0.15, 0.1]), null);
 assert.equal(fromV5(packed(512, 256, [[100, 100, 6, 5]])).found, true);
 assert.equal(fromV5(packed(512, 512, [[0, 40, 10, 10]])).found, false);
+// Chụp từng phần: khung cắt ngang vết nên giữ vùng chạm mép, đúng diện tích, tọa độ trong ảnh. Vùng bên trong không đổi.
+for (const [at, x, y] of [[[0, 100, 150, 150], 0, 100], [[362, 100, 150, 150], 362, 100], [[100, 0, 150, 150], 100, 0], [[100, 362, 150, 150], 100, 362], [[0, 0, 150, 150], 0, 0], [[362, 362, 150, 150], 362, 362]] as [number[], number, number][]) {
+  const cut = packed(512, 512, [at]);
+  assert.equal(fromV5(cut).found, false);
+  const part = fromV5(cut, true), side = 150 / 512;
+  assert.ok(part.found && part.hull.every((p) => p.every((v) => v >= 0 && v <= 1)));
+  assert.ok(Math.abs(part.areaFraction! - side * side) < 0.001);
+  assert.ok(Math.abs(part.box!.x - x / 512) < 0.003 && Math.abs(part.box!.y - y / 512) < 0.003);
+}
+assert.deepEqual(fromV5(mask, true), result);
+assert.equal(fromV5(packed(512, 512, [[0, 0, 512, 512]]), true).found, false);
 assert.throws(() => fromV5('512:512:AA=='));
 // Hai vết có độ nét khác nhau. Đổi điểm qua lại phải đổi cả vùng kiểm tra lẫn kết quả.
 const pixels = new Uint8Array(256 * 128 * 4);
@@ -110,6 +121,9 @@ async function checkFallback() {
   assert.equal(blank.found, false);
   assert.equal(blank.modelId, V5_ID);
   assert.equal((await recognizeV5(async () => mask, fallback)).modelId, V5_ID);
+  const cut = packed(512, 512, [[0, 100, 150, 150]]);
+  assert.equal((await recognizeV5(async () => cut, fallback)).found, false);
+  assert.equal((await recognizeV5(async () => cut, fallback, true)).found, true);
   // V5 treo: tới 12 giây thì dùng bộ dò màu, kết quả V5 đến muộn bị bỏ.
   mock.timers.enable({ apis: ['setTimeout'] });
   let answer!: (mask: string) => void, calls = 0, settled = false;

@@ -7,7 +7,7 @@ import { pointInPolygon, type Point } from '../captureSteps.ts';
 import { polygonArea, selfIntersects } from '../tissueRegions.ts';
 
 export const V5_ID = 'plasma_seg_v5';
-export const V5_VERSION = '5-2d5674ae-512-p50-min002';
+export const V5_VERSION = '5-2d5674ae-512-p50-min002-s2';
 // Áp dụng cùng ngưỡng cho vùng pixel và đa giác sau khi rút gọn.
 const MIN_AREA_FRACTION = 0.0002; // 0,02% ảnh sau khi bỏ đệm.
 const empty = (): RecognitionResult => ({
@@ -15,8 +15,11 @@ const empty = (): RecognitionResult => ({
   areaFraction: null, areaCm2: null, contrast: null, confidence: null,
 });
 
-/** Tách các vùng liên thông 4 hướng. Không gộp nhiều vết vào cùng đường bao. */
-export function fromV5(encoded: string): RecognitionResult {
+/**
+ * Tách các vùng liên thông 4 hướng. Không gộp nhiều vết vào cùng đường bao.
+ * partial: ảnh chụp từng phần, khung cắt ngang vết nên giữ cả vùng chạm mép.
+ */
+export function fromV5(encoded: string, partial = false): RecognitionResult {
   const parts = encoded.split(':');
   const w = Number(parts[0]), h = Number(parts[1]), n = w * h;
   if (parts.length !== 3 || !Number.isInteger(w) || !Number.isInteger(h) ||
@@ -42,11 +45,9 @@ export function fromV5(encoded: string): RecognitionResult {
         }
       }
     }
-    // Vùng chạm mép cần xem lại thủ công.
-    if (clipped || count < MIN_AREA_FRACTION * n || count >= 0.68 * n) continue;
-    for (let i = 0; i < count; i++) mask[queue[i]] = 1;
-    const hull = traceMask(mask, w, h);
-    for (let i = 0; i < count; i++) mask[queue[i]] = 0;
+    // Ảnh toàn vết: vùng chạm mép là vết bị cắt mất một phần, cần xem lại thủ công.
+    if ((clipped && !partial) || count < MIN_AREA_FRACTION * n || count >= 0.68 * n) continue;
+    const hull = clipped ? traceClipped(queue.subarray(0, count), w, h) : traceRegion(mask, queue.subarray(0, count), w, h);
     if (hull.length < 3 || selfIntersects(hull)) continue;
     const areaFraction = polygonArea(hull);
     if (areaFraction < MIN_AREA_FRACTION || areaFraction >= 0.68) continue;
@@ -66,14 +67,29 @@ export function forTarget(result: RecognitionResult | null, target: Point | null
   return matches.length === 1 ? matches[0] : null;
 }
 
+function traceRegion(mask: Uint8Array, cells: Int32Array, w: number, h: number): Point[] {
+  for (const i of cells) mask[i] = 1;
+  const hull = traceMask(mask, w, h);
+  for (const i of cells) mask[i] = 0;
+  return hull;
+}
+
+/** traceMask cần một ô trống quanh vùng, nên thêm viền một ô rồi đổi lại tọa độ. */
+function traceClipped(cells: Int32Array, w: number, h: number): Point[] {
+  const W = w + 2, H = h + 2, mask = new Uint8Array(W * H);
+  for (const i of cells) mask[(Math.floor(i / w) + 1) * W + (i % w) + 1] = 1;
+  const back = (v: number, padded: number, size: number) => Math.max(0, Math.min(1, (v * padded - 1) / size));
+  return traceMask(mask, W, H).map(([x, y]): Point => [back(x, W, w), back(y, H, h)]);
+}
+
 /** Kết quả rỗng hợp lệ vẫn thuộc V5. Chỉ dùng bộ dò màu khi thiếu mô-đun hoặc lỗi kỹ thuật. */
-export async function recognizeV5(segment: () => Promise<string>, fallback: () => Promise<RecognitionResult>) {
+export async function recognizeV5(segment: () => Promise<string>, fallback: () => Promise<RecognitionResult>, partial = false) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('V5 timeout')), 12000);
     });
-    return fromV5(await Promise.race([segment(), deadline]));
+    return fromV5(await Promise.race([segment(), deadline]), partial);
   } catch {
     return fallback();
   } finally {
