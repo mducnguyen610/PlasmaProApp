@@ -57,6 +57,7 @@ export function AccountScreen() {
         {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
         {me.role !== 'patient' && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
         <Muted>Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.</Muted>
+        {doctor && features.demoData && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value="Hồ sơ trên máy chủ, tách khỏi máy này" onPress={() => router.push('/server')} />}
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
         <Row last={doctor} icon="notifications-outline" title="Thông báo" value={total ? `${total} ${mine}` : `Không có ${mine}`} onPress={() => router.push('/notifications')} />

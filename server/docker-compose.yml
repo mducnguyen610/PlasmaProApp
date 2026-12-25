@@ -34,13 +34,36 @@ services:
     environment:
       DATABASE_URL: postgres://plasma:plasma_dev@db:5432/plasma
       STORAGE_DIR: /data/photos
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-8081}
       HOST: 0.0.0.0
-    ports: ['127.0.0.1:${API_PORT:-3000}:3000']
+    # API_BIND=0.0.0.0 để điện thoại cùng mạng Wi-Fi gọi được.
+    ports: ['${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000']
     command: sh -c "npm run build && npm start"
     depends_on:
       setup: { condition: service_completed_successfully }
 
+  # Ứng dụng bản web, để thử trên máy chưa cài Node: docker compose --profile web up -d web
+  web:
+    profiles: [web]
+    image: node:24-alpine
+    working_dir: /app
+    volumes: ['..:/app', 'app-deps:/app/node_modules']
+    environment:
+      EXPO_PUBLIC_API_URL: http://localhost:${API_PORT:-3000}
+      EXPO_NO_TELEMETRY: 1
+      CI: 1
+    ports: ['127.0.0.1:${WEB_PORT:-8081}:8081']
+    command: sh -c "npm ci --no-audit --no-fund && npx expo start --web --port 8081"
+
+  # Địa chỉ https tạm thời ra Internet qua Cloudflare. Ai biết địa chỉ cũng gọi được, chỉ bật với dữ liệu mô phỏng.
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://api:3000
+    depends_on: [api]
+
 volumes:
   db:
   deps:
+  app-deps:
   photos:
