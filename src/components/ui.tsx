@@ -201,7 +201,7 @@ const AppPage = createContext(false);
 /** Chiều cao các thông báo nằm trên màn. KeyboardAvoidingView tính theo khung cha nên cần cộng thêm, nếu không bàn phím che nút cuối màn. */
 export const TopNoticeHeight = createContext(0);
 
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll }: { rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
+export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
@@ -237,19 +237,22 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const maxContent = tier === 'desktop' ? layout.maxContentWide : size.maxContent;
   const onStage = useSurface() === 'stage';
   const inApp = !!useStore().me && !onStage;
+  const body = renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
+    : <ScrollView ref={localScroll}
+      scrollEventThrottle={32} onScroll={rememberScroll || scrollTools ? e => {
+        const y = Math.max(0, e.nativeEvent.contentOffset.y);
+        if (rememberScroll && activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, y);
+        scrollTools?.onScroll(y);
+      } : undefined}
+      contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>;
   return (
     <AppPage.Provider value={inApp}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
-      {renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
-        : <ScrollView ref={localScroll}
-          scrollEventThrottle={32} onScroll={rememberScroll ? e => {
-            if (activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, Math.max(0, e.nativeEvent.contentOffset.y));
-          } : undefined}
-          contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>}
+      {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}
       {footer ? (
         <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: insets.bottom + space.m, paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{footer}</ActionLock.Provider></View>
@@ -800,24 +803,25 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
  * Khối thu gọn. Mặc định tự giữ trạng thái mở (initiallyOpen). Truyền `open` cùng `onToggle` để màn cha điều khiển,
  * ví dụ mở nhóm chứa trường lỗi khi lưu (B07); không truyền `open` thì hành vi như cũ.
  */
-export function Disclosure({ title, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; summary?: string; icon?: AppIconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
+export function Disclosure({ title, expandedTitle, compact, testID, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; expandedTitle?: string; compact?: boolean; testID?: string; summary?: string; icon?: AppIconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
   const [openState, setOpenState] = useState(initiallyOpen);
   const open = openProp ?? openState;
   const setOpen = (next: boolean) => { if (openProp === undefined) setOpenState(next); onToggle?.(next); };
   const K = useInk();
+  const label = open && expandedTitle ? expandedTitle : title;
   return (
-    <View style={{ gap: 10 }}>
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${title}, ${summary}` : title}
-        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ gap: compact ? space.s : 10 }}>
+      <Pressable testID={testID} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${label}, ${summary}` : label}
+        style={{ minHeight: compact ? size.touch : 48, flexDirection: 'row', alignItems: 'center', gap: compact ? space.s : 10 }}>
         {icon ? <AppIcon name={icon} size={20} color={K.textSoft} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
-          <Text style={{ color: K.text, fontWeight: '700' }}>{title}</Text>
+          <Text style={compact ? { color: K.primary, fontSize: T.small, fontWeight: '600' } : { color: K.text, fontWeight: '700' }}>{label}</Text>
           {summary ? <Text style={{ color: summaryTone ?? K.textSoft, fontSize: T.small }}>{summary}</Text> : null}
           {/* below: chip trạng thái nằm dưới tiêu đề khi đặt bên phải sẽ ép tiêu đề xuống dòng (A09). */}
           {below ? <View style={{ flexDirection: 'row', marginTop: 2 }}>{below}</View> : null}
         </View>
         {right}
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={K.textSoft} />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={compact ? K.primary : K.textSoft} />
       </Pressable>
       {open ? children : null}
     </View>
@@ -884,15 +888,17 @@ export function Divider() {
 }
 
 /** Một thẻ chứa cả danh sách: các mục cùng loại xếp thành dòng, tách bằng đường kẻ (kiểu inset grouped). */
-// Danh sách tra cứu có đường phân cách. Cả hàng là một vùng bấm.
-export function LookupRow({ children, onPress, accessibilityLabel, testID }: {
-  children: ReactNode; onPress: () => void; accessibilityLabel: string; testID: string;
+// Tách thao tác phụ khỏi vùng bấm mở hồ sơ, kể cả với trình đọc màn hình.
+export function LookupRow({ children, onPress, accessibilityLabel, testID, footer }: {
+  children: ReactNode; onPress: () => void; accessibilityLabel: string; testID: string; footer?: ReactNode;
 }) {
-  return <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-    style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, paddingVertical: space.m,
-      minHeight: size.touch, gap: space.xxs, borderBottomWidth: 1, borderBottomColor: C.divider })}>
+  const divider = { borderBottomWidth: 1, borderBottomColor: C.divider };
+  const row = <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+    style={({ pressed }) => [{ backgroundColor: pressed ? C.primarySoft : C.card, paddingTop: space.m,
+      paddingBottom: footer ? space.xs : space.m, minHeight: size.touch, gap: space.xxs }, !footer && divider]}>
     {children}
   </Pressable>;
+  return footer ? <View style={divider}>{row}{footer}</View> : row;
 }
 
 export function ListCard({ children, flat }: { children: ReactNode; flat?: boolean }) {
