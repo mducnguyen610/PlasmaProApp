@@ -33,6 +33,8 @@ import { createEmpty, createSeed } from './seed';
 import { serverClient } from './serverApi';
 import { createServerWorkspace, toAppData, type ServerState } from './serverWorkspace';
 import { serverClinical } from './serverClinical';
+import { draftFiles as serverDraftFiles } from './draftFiles';
+import { draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
@@ -43,7 +45,7 @@ import { applyCampaignMin, applyCampaignStatus, applyCreateCampaign, applyDiscar
 import { applyRefreshReconfirm, applyDisplayCover, applyChangeRepresentative, applyDropCaptureDraft, applySaveCaptureDraft, canAccessCaptureDraft, assessmentSourceProblem, markSourceProblem } from './captureSet';
 import { draftImageBackend, webSetImages } from './draftImageBackend';
 import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
-import { applyDiscardPlanDraft, applySavePlanDraft } from './planCard';
+import { applyDiscardPlanDraft, applySavePlanDraft, planDraftOf } from './planCard';
 import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
 import { afterSend, defaultTransport, type SendState } from './photoSend';
 import { DEMO_ACCOUNT_DEPARTMENT, DEPT_TEMPLATES_RETIRED, TemplateError, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
@@ -135,6 +137,14 @@ interface Store {
   /** Mở hồ sơ của tài khoản bác sĩ vừa đăng nhập máy chủ. Dữ liệu trên máy giữ nguyên, không trộn. */
   openServer: () => Promise<void>;
   refreshServer: () => Promise<void>;
+  /** Tình trạng giữ nháp trên máy chủ. undefined khi không có nháp đó hoặc đang dùng dữ liệu trên máy (nháp đã ghi xuống máy). */
+  getDraftSyncInfo: (kind: DraftKind, id: string) => DraftSyncInfo | undefined;
+  /** Đếm theo công việc, không trùng. Dùng dữ liệu trên máy thì mọi số là 0. */
+  getDraftSummary: () => DraftSummary;
+  /** Gửi lại một nháp. Ném lỗi khi máy chủ vẫn chưa giữ được. Không tự ghi đè bản của máy khác. */
+  retryDraftSync: (kind: DraftKind, id: string) => Promise<void>;
+  /** Trạng thái 'conflict': giữ bản của máy này (ghi đè máy chủ) hoặc lấy bản trên máy chủ (bỏ bản của máy này). Giao diện hỏi bác sĩ trước. */
+  resolveDraftConflict: (kind: DraftKind, id: string, keep: 'mine' | 'server') => Promise<void>;
   /** Tạo hồ sơ theo mã trên máy chủ. Trả mã hồ sơ. */
   createServerPatient: (age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<string>;
   data: AppData;
@@ -330,14 +340,16 @@ export class PersistError extends Error {
 /** Mã kích hoạt chỉ trả về một lần cho bác sĩ; trong dữ liệu chỉ lưu bản băm. */
 export interface Activation { username: string; code: string; expiresAt: string }
 
-type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'createServerPatient'>;
+type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'retryDraftSync' | 'resolveDraftConflict'>;
 type DeviceStore = Omit<Store, 'server' | keyof ServerActions>;
 
 const Ctx = createContext<Store | null>(null);
 /** Kho trên máy, chỉ ServerLayer đọc. */
 const DeviceCtx = createContext<DeviceStore | null>(null);
 
-const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID());
+const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles });
+// Lần trước tắt đột ngột có thể còn sót ảnh nháp trong bộ nhớ đệm.
+serverDraftFiles.clear();
 /** Kho trống cho hồ sơ máy chủ, có đủ danh mục tiêu chí như dữ liệu trên máy. */
 const emptyForServer = ensureTrialCatalog(createEmpty(), new Date().toISOString());
 let shown: { state: ServerState; data: AppData } | null = null;
@@ -387,25 +399,41 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     saveCaptureRecord: async (input, ref) => { checkCaptureInput(input); return clinical.saveCaptureRecord(input, ref); },
     savePlan: clinical.savePlan, setPlanPaused: clinical.setPlanPaused, endPlan: clinical.endPlan,
     assignDevice: clinical.assignDevice, setLifecycle: clinical.setLifecycle, setImageSharedWithPatient: clinical.shareImage,
-    // Phần đang nhập dở chỉ ở bộ nhớ: không ghi xuống máy.
+    // Phần đang nhập dở: giữ trong bộ nhớ và gửi máy chủ ở nền, không ghi xuống máy. Tình trạng gửi xem getDraftSyncInfo.
     saveCriteriaDraft: async (input) => {
       const r = applySaveCriteriaDraft(serverData(), input, { ...ctxNow(), ids: { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: Crypto.randomUUID() } });
       workspace.setDrafts({ evaluationDrafts: r.data.evaluationDrafts });
       return r.draftId;
     },
-    discardEvaluationDraft: async (id) => workspace.setDrafts({ evaluationDrafts: applyDiscardDraft(serverData(), id, ctxNow().actor).evaluationDrafts }),
+    discardEvaluationDraft: async (id) => {
+      applyDiscardDraft(serverData(), id, ctxNow().actor);
+      await workspace.dropDraft('evaluation', id);
+    },
     savePlanDraft: async (input) => {
       const r = applySavePlanDraft(serverData(), input, { ...ctxNow(), id: 'pd-' + Crypto.randomUUID() });
       workspace.setDrafts({ planDrafts: r.data.planDrafts });
       return r.draftId;
     },
-    discardPlanDraft: async (woundId) => workspace.setDrafts({ planDrafts: applyDiscardPlanDraft(serverData(), woundId, ctxNow().actor?.id).planDrafts }),
-    saveCaptureDraft: async (draft) => {
-      workspace.setDrafts({ captureDrafts: applySaveCaptureDraft(serverData(), draft, ctxNow().actor).captureDrafts });
-      return draft;
+    discardPlanDraft: async (woundId) => {
+      const draft = planDraftOf(serverData(), woundId, ctxNow().actor?.id);
+      if (draft) await workspace.dropDraft('plan', draft.id);
     },
-    restoreCaptureDraft: async (draft) => ({ draft, missing: [] }),
-    dropCaptureDraft: async (id) => workspace.setDrafts({ captureDrafts: applyDropCaptureDraft(serverData(), id, ctxNow().actor).captureDrafts }),
+    saveCaptureDraft: async (draft) => {
+      applySaveCaptureDraft(serverData(), draft, ctxNow().actor);
+      if (!draft.shots.length) { await workspace.dropDraft('capture', draft.id); return draft; }
+      const kept = await workspace.keepShots(draft);
+      workspace.setDrafts({ captureDrafts: applySaveCaptureDraft(serverData(), kept, ctxNow().actor).captureDrafts });
+      return kept;
+    },
+    restoreCaptureDraft: async (draft) => {
+      const stored = serverData().captureDrafts?.find((x) => x.id === draft.id);
+      if (!stored || !canAccessCaptureDraft(serverData(), stored, ctxNow().actor)) throw new Error('Nháp không còn khả dụng.');
+      return workspace.restoreShots(draft.id, nowIso());
+    },
+    dropCaptureDraft: async (id) => {
+      applyDropCaptureDraft(serverData(), id, ctxNow().actor);
+      await workspace.dropDraft('capture', id);
+    },
     archivePatient: async ({ patientId, reason, effectiveDate }) => { await workspace.archive(patientId, reason, effectiveDate); return patientId; },
     restorePatient: ({ patientId, reason }) => workspace.restore(patientId, reason),
     addWound: (patientId, location, _group, locationCode, extra) => workspace.addWound(patientId, { location, locationCode, ...extra }),
@@ -1823,6 +1851,10 @@ function ServerLayer({ children }: { children: ReactNode }) {
       device.logout();
     },
     refreshServer: workspace.refresh, createServerPatient: workspace.createPatient,
+    getDraftSyncInfo: (kind, id) => (server ? draftSyncInfo(server, kind, id) : undefined),
+    getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, savingCount: 0, syncedCount: 0 }),
+    retryDraftSync: async (kind, id) => { if (server) await workspace.retryDraft(kind, id); },
+    resolveDraftConflict: async (kind, id, keep) => { if (server) await workspace.resolveDraft(kind, id, keep); },
   };
   const value: Store = server && data ? { ...serverStore(device, server, data), ...actions, server } : { ...device, ...actions, server: null };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
