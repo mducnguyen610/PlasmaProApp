@@ -1,6 +1,6 @@
 import { canScanPatient } from '@/lib/barcodeVault';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { activityLabel, byPeriod, patientActivity, periods } from '@/lib/activityGroups';
+import { byPeriod, patientActivity, periods } from '@/lib/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -19,6 +19,7 @@ import { features } from '@/lib/variant';
 import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
+import type { Patient } from '@/lib/types';
 import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
@@ -101,15 +102,19 @@ export default function PatientList() {
   const emptyText = countActive || quick !== 'all' ? 'Không có hồ sơ phù hợp với bộ lọc.'
     : archivedList.length ? 'Tất cả hồ sơ đã được lưu trữ. Mở menu để xem hồ sơ đã lưu trữ.'
     : 'Chưa có hồ sơ bệnh nhân.';
-  const heading = <Text style={{ textAlign: 'right', fontSize: T.small, color: C.textSoft, fontWeight: '600' }}>Gần nhất</Text>;
+  const patientCard = (p: Patient) => (
+    <DoctorPatientCard key={p.id} patient={p} readOnly={p.doctorId !== me?.id}
+      activity={activity.get(p.id)} reason={showArchived ? undefined : reasonOf(p.id)}
+      lastVisit={showArchived || !grouped ? lastOf(p) : undefined} />
+  );
   if (showArchived) {
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
         {canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />}
         <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
-        {archivedList.length ? heading : <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
+        {archivedList.length === 0 && <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
-          {archivedList.map(p => <DoctorPatientCard key={p.id} patient={p} />)}
+          {archivedList.map(patientCard)}
         </View>
       </Screen>
     );
@@ -145,9 +150,9 @@ export default function PatientList() {
         {grouped ? groups.map(({ label, items }, i) => <View key={label}>
           <ActivityHeading label={label === periods[0] ? 'Hôm nay' : label} first={i === 0} count={totals?.get(label) ?? items.length} />
           <ActivityCard>
-            {items.map(p => <DoctorPatientCard key={p.id} patient={p} grouped reason={reasonOf(p.id)} activity={activityLabel(activity.get(p.id) ?? { time: 0, hasTime: false }, today)} />)}
+            {items.map(patientCard)}
           </ActivityCard>
-        </View>) : list.map((p) => <DoctorPatientCard key={p.id} patient={p} reason={reasonOf(p.id)} readOnly={p.doctorId !== me?.id} />)}
+        </View>) : list.map(patientCard)}
       </View>
       {paged.pages > 1 && (
         <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
