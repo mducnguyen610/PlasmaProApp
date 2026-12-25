@@ -1,0 +1,77 @@
+import * as Crypto from 'expo-crypto';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Button, Card, Empty, Field, InfoRow, Muted, Notice, SectionTitle, Segmented } from '@/components/ui';
+import { care, PLAN_STATUS, queueFor, simulatedSession, TODAY_STATUS, type CareDevice, type CarePlan, type TodayItem } from '@/lib/serverCare';
+import { queueStorage } from '@/lib/store';
+import type { ChangeType } from '@/lib/syncQueue';
+
+interface Data { items: TodayItem[]; plans: CarePlan[]; device?: CareDevice }
+
+/** Bệnh nhân: lịch hôm nay, xác nhận đọc phác đồ, ghi phiên mô phỏng và gửi báo cáo. Ghi được cả khi mất mạng. */
+export function PatientCare({ url, username, busy, run }: { url: string; username: string; busy: boolean; run: (work: () => Promise<void>) => void }) {
+  const queue = useMemo(() => queueFor(queueStorage, url, username), [url, username]);
+  const [data, setData] = useState<Data | null>(null);
+  const [pending, setPending] = useState(0);
+  const [note, setNote] = useState('');
+  const [kind, setKind] = useState<'symptom' | 'device'>('symptom');
+  const [content, setContent] = useState('');
+  // Phiên vừa ghi còn chờ gửi: không cho bấm ghi lần nữa thành hai phiên.
+  const [waiting, setWaiting] = useState<string[]>([]);
+
+  const load = useCallback(async () => {
+    const [today, devices] = await Promise.all([care.today(), care.devices()]);
+    const plans = (await Promise.all(today.items.map((i) => care.plans(i.woundId)))).flat();
+    setData({ items: today.items, plans, device: devices[0] });
+  }, []);
+  /** Gửi hàng đợi rồi tải lại. Mất mạng thì giữ hàng đợi, giữ dữ liệu đang xem. */
+  const sync = useCallback(async () => {
+    try {
+      const result = await queue.flush();
+      setNote(result.rejected.join(' '));
+      await load();
+      setWaiting([]);
+    } finally {
+      setPending(await queue.pending());
+    }
+  }, [queue, load]);
+  useFocusEffect(useCallback(() => { run(sync); }, [run, sync]));
+
+  const send = (type: ChangeType, body: Record<string, unknown>) => run(async () => {
+    await queue.add({ changeId: Crypto.randomUUID(), type, data: body });
+    setPending(await queue.pending());
+    await sync();
+  });
+
+  return (
+    <>
+      {pending ? <Notice tone="amber" icon="cloud-upload-outline">{`Còn ${pending} mục chờ gửi.`}</Notice> : null}
+      {note ? <Notice tone="red">{note}</Notice> : null}
+      <Button label="Đồng bộ" variant="secondary" icon="refresh" disabled={busy} onPress={() => run(sync)} />
+      {data && !data.items.length ? <Empty text="Chưa có phác đồ đang áp dụng." /> : null}
+      {data?.items.map((item) => {
+        const plan = data.plans.find((p) => p.id === item.planId)!;
+        return (
+          <Card key={item.planId} style={{ gap: 8 }} testID="phac-do-hom-nay">
+            <InfoRow label="Phác đồ" value={`Phiên bản ${plan.version}, ${PLAN_STATUS[plan.status]}`} />
+            <InfoRow label="Lịch" value={`${plan.sessionsPerDay ?? '?'} lần mỗi ngày, tới ${plan.endDate}`} />
+            <InfoRow label="Hôm nay" value={TODAY_STATUS[item.status] ?? item.status} />
+            {!plan.patientAckAt
+              ? <Button label="Tôi đã đọc phác đồ" disabled={busy} onPress={() => send('plan.ack', { planId: plan.id })} />
+              : data.device
+                ? plan.status === 'active' && item.completed < (plan.sessionsPerDay ?? Infinity) && !waiting.includes(plan.id) && <Button label="Ghi phiên mô phỏng đã hoàn thành" icon="checkmark" disabled={busy}
+                    onPress={() => { setWaiting((all) => [...all, plan.id]); send('session.create', simulatedSession(plan, data.device!)); }} />
+                : <Muted>Chưa được giao máy nên chưa ghi được phiên.</Muted>}
+          </Card>
+        );
+      })}
+      <Card style={{ gap: 12 }}>
+        <SectionTitle>Gửi báo cáo</SectionTitle>
+        <Segmented value={kind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố máy' }]} onChange={setKind} />
+        <Field label="Nội dung" value={content} onChangeText={setContent} multiline />
+        <Button label="Gửi báo cáo" icon="send-outline" disabled={busy || !content.trim()}
+          onPress={() => { send('report.create', { id: Crypto.randomUUID(), kind, content: content.trim() }); setContent(''); }} />
+      </Card>
+    </>
+  );
+}

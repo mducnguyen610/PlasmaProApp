@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { DEMO_PASSWORD, ID } from '../db/seed.mjs';
-import { startServer } from './helper.mjs';
+import { ID } from '../db/seed.mjs';
+import { DEMO_PASSWORD, startServer } from './helper.mjs';
 
 let server, db, call, login, token;
 before(async () => {

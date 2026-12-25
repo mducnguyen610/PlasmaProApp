@@ -4,11 +4,11 @@ import { config } from '../config.js';
 
 export const storagePath = (key: string) => join(resolve(config.storageDir), key);
 
-/** Ghi tệp mới. Không bao giờ ghi đè tệp đã có. */
+/** Ghi tệp của một dòng vừa chèn được. Tệp cùng tên còn sót từ lần gửi hỏng thì ghi đè. */
 export async function saveFile(key: string, data: Buffer) {
   const path = storagePath(key);
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, data, { flag: 'wx' });
+  await writeFile(path, data);
 }
 
 export const removeFiles = (keys: string[]) => Promise.all(keys.map((k) => rm(storagePath(k), { force: true })));

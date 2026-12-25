@@ -2,9 +2,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { databaseUrl } from '../db/config.mjs';
+import { databaseUrl, required } from '../db/config.mjs';
 import { migrate } from '../db/migrate.mjs';
-import { DEMO_PASSWORD, seed } from '../db/seed.mjs';
+import { seed } from '../db/seed.mjs';
+
+// Chỉ dùng cho cơ sở dữ liệu tạm của lần chạy này.
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD = randomUUID();
+process.env.JWT_SECRET = randomUUID();
 
 export async function startServer() {
   const name = `plasma_api_test_${randomUUID().replaceAll('-', '')}`;
@@ -17,14 +21,15 @@ export async function startServer() {
   const db = new pg.Client({ connectionString: url });
   await db.connect();
   // Server đọc cấu hình lúc nạp, nên đặt biến môi trường trước khi import.
-  process.env.DATABASE_URL = url;
+  // Server trong kiểm thử chạy bằng plasma_app như khi triển khai, để thiếu quyền thì lộ ra ngay.
+  process.env.DATABASE_URL = Object.assign(new URL(url), { username: 'plasma_app', password: required('APP_DB_PASSWORD') }).href;
   process.env.AUTH_PER_MINUTE = '1000';
   const { createApp } = await import('../dist/src/app.js');
   const app = await createApp();
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
 
-  const raw = (path, token, init = {}) => fetch(base + path, { ...init, headers: { ...(token && { authorization: `Bearer ${token}` }), ...init.headers } });
+  const raw = (path, token, init = {}) => fetch(`${base}/api/v1${path}`, { ...init, headers: { ...(token && { authorization: `Bearer ${token}` }), ...init.headers } });
   async function call(method, path, { token, body, form } = {}) {
     const res = await raw(path, token, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: form ?? (body && JSON.stringify(body)) });
     const text = await res.text();

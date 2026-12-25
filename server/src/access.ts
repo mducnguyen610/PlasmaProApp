@@ -3,11 +3,14 @@ import type { User } from './auth/user.js';
 import type { Queryable } from './db.js';
 
 export const notFound = () => new NotFoundException('Không tìm thấy.');
+/** Bản ghi của người khác: trả lời như không tồn tại, nhưng ghi nhật ký. */
+export class OutOfScope extends NotFoundException {}
+export const outOfScope = () => new OutOfScope('Không tìm thấy.');
 export const stale = () => new ConflictException('Dữ liệu đã được người khác sửa. Tải lại rồi thử lại.');
 
 /** Đọc: bác sĩ xem mọi hồ sơ, bệnh nhân chỉ hồ sơ của mình (hồ sơ khác coi như không có). */
 export function assertCanRead(user: User, patientId: string) {
-  if (user.role === 'patient' && user.patientId !== patientId) throw notFound();
+  if (user.role === 'patient' && user.patientId !== patientId) throw outOfScope();
   if (user.role === 'admin') throw new ForbiddenException('Quản trị viên không mở được hồ sơ lâm sàng.');
 }
 
@@ -19,8 +22,12 @@ export async function lockOwnedPatient(tx: Queryable, user: User, patientId: str
   const { rows: [patient] } = await tx.query('SELECT * FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
   if (!patient) throw notFound();
   if (user.role !== 'doctor' || patient.doctor_id !== user.id) throw new ForbiddenException('Chỉ bác sĩ phụ trách được thực hiện.');
-  if (patient.archived_at && !allowArchived) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
+  if (!allowArchived) assertNotArchived(patient);
   return patient;
+}
+
+export function assertNotArchived(patient: { archived_at: Date | null }) {
+  if (patient.archived_at) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
 }
 
 export async function woundOf(tx: Queryable, woundId: string): Promise<{ id: string; patient_id: string; status: string }> {
