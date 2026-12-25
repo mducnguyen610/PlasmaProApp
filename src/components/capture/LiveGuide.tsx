@@ -80,6 +80,7 @@ export function LiveGuide({ width, height, arc, stability, preview }: {
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
       accessible
+      accessibilityRole="image"
       accessibilityLabel={
         [arc && (arc.done ? 'Đã đúng góc' : 'Gợi ý dịch máy sang hướng ' + arc.side), stability === 'steady' && 'Khung hình ổn định']
           .concat(preview?.markers.map((m, i) => 'Tem ' + (i + 1) + (m.issues.length ? ' cần kiểm tra' : ' đã nhận diện')) ?? [])

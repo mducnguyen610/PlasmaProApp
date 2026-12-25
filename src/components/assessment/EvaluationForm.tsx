@@ -935,7 +935,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     if (!set || !image) return null;
     const list = setImages(data, set);
     return <View testID="bo-anh-phieu" style={{ gap: 8 }}>
-      {compact ? <Pressable accessibilityRole="button" accessibilityLabel="Xem bộ ảnh" onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
+      {compact ? <Pressable accessibilityRole="button" accessibilityLabel={`Ảnh nguồn đánh giá · ${list.length} ảnh. Xem bộ ảnh`} onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
         <View style={{ width: 54 }}><SetThumbnail image={image} representative /></View>
         <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
