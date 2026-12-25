@@ -1,3 +1,5 @@
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 /**
  * P1-02: tóm tắt một vết thương từ dữ liệu sẵn có, dùng cho B04 (dòng vết) và B05 (khối Hiện trạng). Chỉ đọc, không suy luận.
  * - chartPoints: đúng quy tắc chọn điểm của AreaChart (ảnh đã gán nhãn, có số, rõ ngày chụp; mỗi ngày lấy ảnh mã nhỏ nhất).
@@ -8,7 +10,7 @@ type Ev = { woundId: string; date: string };
 
 export function chartPoints<T extends Img>(images: T[]): T[] {
   const byDate = new Map<string, T>();
-  for (const im of images) {
+  for (const im of withStampAreas(images)) {
     if (im.status !== 'labeled' || im.areaCm2 === null || im.setRole === 'supporting' || im.capture?.sourceDateKnown === false) continue;
     const prev = byDate.get(im.captureDate);
     if (!prev || im.id < prev.id) byDate.set(im.captureDate, im);
@@ -19,7 +21,7 @@ export function chartPoints<T extends Img>(images: T[]): T[] {
 export interface WoundSummary<T, E> { latest: T | null; previous: T | null; newerUnmeasured: T[]; lastEval: E | null }
 
 export function woundSummary<T extends Img, E extends Ev>(images: T[], evaluations: E[], woundId: string): WoundSummary<T, E> {
-  const mine = images.filter((i) => i.woundId === woundId);
+  const mine = withStampAreas(images).filter((i) => i.woundId === woundId);
   const labeled = mine.filter((i) => i.status === 'labeled' && i.areaCm2 !== null && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
   const latest = labeled[labeled.length - 1] ?? null;
   const pts = chartPoints(mine);

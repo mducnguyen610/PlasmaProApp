@@ -16,6 +16,8 @@ import { formatAreaDisplay } from '@/lib/naming';
 import type { Evaluation, WoundImage } from '@/lib/types';
 import { C, T } from '@/theme';
 import { SOURCE, TREND_ROLE } from '@/theme.status';
+import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
+import { stampArea } from '@/lib/stampArea';
 
 // Khoảng và nút "Hiện cả phương pháp khác" giữ theo vết trong phiên dùng (đặc tả mục 5, 7.6), không lưu bền.
 const session = new Map<string, { range: RangeKey; others: boolean }>();
@@ -51,7 +53,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
   const mine = images.filter((i) => i.woundId === woundId);
   const demo = shown.some((p) => p.source === 'demo');
   const ev = !isDoctor ? evaluations.filter((e) => e.woundId === woundId && e.visibleToPatient).sort((a, b) => b.date.localeCompare(a.date))[0] : undefined;
-  const newestUnmeasured = mine.filter((i) => i.status === 'unlabeled').sort((a, b) => b.captureDate.localeCompare(a.captureDate) || b.id.localeCompare(a.id))[0];
+  const newestUnmeasured = mine.filter((i) => i.status === 'unlabeled' && stampArea(i) === null).sort((a, b) => b.captureDate.localeCompare(a.captureDate) || b.id.localeCompare(a.id))[0];
 
   const setRange = (v: RangeKey) => { setRangeState(v); keep(v, others); if (selected && !inRange(input.points, v, today).some((p) => p.imageId === selected)) setSelected(null); };
   const toggleOthers = () => { const v = !others; setOthersState(v); keep(r, v); if (!v && selected && !split.main.some((p) => p.imageId === selected)) setSelected(null); };
@@ -87,11 +89,11 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
       {/* Tóm tắt (mục 6): số gần nhất của nhóm chính, dòng thay đổi bằng chữ và mũi tên, cùng màu nhấn cho tăng và giảm. */}
       <View style={{ gap: 4 }}>
         {/* Màn bác sĩ đã có số lớn ở khối Hiện trạng; ở đây chỉ ghi ngày và số của lần đo gần nhất trong nhóm chính. */}
-        {isDoctor ? <Muted>{`Lần đo gần nhất ${formatAreaDisplay(latest.areaCm2)}, chụp ${fmtDate(latest.date)}`}</Muted> : <>
+        {isDoctor ? <Muted>{`Lần đo gần nhất ${shortAreaStatus(formatAreaDisplay(latest.areaCm2), latest.method)}, chụp ${fmtDate(latest.date)}`}</Muted> : <>
           <Text style={{ color: C.textSoft, fontWeight: '600' }}>Lần đo gần nhất</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
             <Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy }}>{formatAreaDisplay(latest.areaCm2)}</Text>
-            <Muted>{fmtDate(latest.date)}</Muted>
+            <Muted>{[fmtDate(latest.date), isStampMethod(latest.method) ? 'Số ước tính' : ''].filter(Boolean).join(' · ')}</Muted>
           </View>
         </>}
         {text.headline && <Text style={{ color: isDoctor ? C.primary : C.text, fontWeight: '700', fontSize: T.cardTitle }}>{text.headline}</Text>}
@@ -108,7 +110,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
       {/* QĐ-P2-1 = C: nhóm phương pháp khác không giấu im lặng. */}
       {hasOthers && (
         <View style={{ gap: 4 }}>
-          <Muted>{`Đang hiện ${split.main.length} lần đo bằng ${split.mainLabel}. ${others ? 'Các phương pháp khác vẽ bằng dấu vuông hoặc tam giác, đường đứt, không nối với phương pháp chính.' : `Ẩn ${split.others.length} lần đo bằng phương pháp khác.`}`}</Muted>
+          <Muted>{`Đang hiện ${split.main.length} lần đo ${isDoctor ? `bằng ${split.mainLabel}` : 'cùng cách đo'}. ${others ? 'Các phương pháp khác vẽ bằng dấu vuông hoặc tam giác, đường đứt, không nối với phương pháp chính.' : `Ẩn ${split.others.length} lần đo bằng phương pháp khác.`}`}</Muted>
           <Button variant="secondary" label={others ? 'Chỉ hiện phương pháp chính' : 'Hiện cả phương pháp khác'} onPress={toggleOthers} />
         </View>
       )}
@@ -121,7 +123,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
             'Chạm vào biểu đồ để xem từng lần đo.',
             input.unmeasuredDates.some((d) => d >= from) ? 'Vòng tròn rỗng sát trục là ảnh chưa có số đo.' : '',
             isDoctor && markers.some((m) => m.date >= from) ? 'Vạch đứt là ngày bắt đầu đợt điều trị.' : '',
-            others && groups.length > 1 ? groups.map((g) => `${g.shape === 'circle' ? 'Tròn' : g.shape === 'square' ? 'Vuông' : 'Tam giác'}: ${g.label}`).join('. ') + '.' : '',
+            isDoctor && others && groups.length > 1 ? groups.map((g) => `${g.shape === 'circle' ? 'Tròn' : g.shape === 'square' ? 'Vuông' : 'Tam giác'}: ${g.label}`).join('. ') + '.' : '',
           ].filter(Boolean).join(' ')}</Muted>
         </View>
       ) : null}
@@ -135,12 +137,12 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
         <View testID="chi-tiet-lan-do" style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Ngày đo ${fmtDate(sel.date)}${prevOf(sel) ? ` · cách lần trước ${dayDiff(prevOf(sel)!.date, sel.date)} ngày` : ''}`}</Text>
           <Text style={{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }}>{formatAreaDisplay(sel.areaCm2)}</Text>
-          <Text style={{ color: C.text }}>{`Phương pháp: ${methodLabel(sel.method)}`}</Text>
+          <Text style={{ color: C.text }}>{isDoctor ? `Phương pháp: ${methodLabel(sel.method)}` : isStampMethod(sel.method) ? 'Số ước tính từ ảnh, bác sĩ đã xác nhận.' : 'Số bác sĩ đo.'}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />
+            {!isStampMethod(sel.method) && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
             {sel.source === 'demo' && <SimBadge />}
           </View>
-          <Muted>{sel.enteredBy ? `Nhập bởi ${accountName(sel.enteredBy) ?? 'tài khoản không còn trong danh sách'}${sel.enteredAt ? ` lúc ${fmtDateTime(sel.enteredAt)}` : ''}` : 'Chưa ghi nhận người nhập.'}</Muted>
+          {isDoctor && <Muted>{sel.enteredBy ? `${isStampMethod(sel.method) ? 'Xác nhận' : 'Nhập'} bởi ${accountName(sel.enteredBy) ?? 'tài khoản không còn trong danh sách'}${sel.enteredAt ? ` lúc ${fmtDateTime(sel.enteredAt)}` : ''}` : 'Chưa ghi nhận người nhập.'}</Muted>}
           {(() => { const im = mine.find((i) => i.id === sel.imageId); return im ? <ImageTile image={im} width={160} /> : null; })()}
           {sel.evaluationId && (() => { const e = evaluations.find((x) => x.id === sel.evaluationId); return e ? <Muted>{`Có nhận xét của bác sĩ ngày ${fmtDate(e.date).slice(0, 5)} (xem mục ${isDoctor ? 'Đánh giá gần nhất' : 'Nhận xét của bác sĩ'}).`}</Muted> : null; })()}
           <TextLink label={isDoctor ? 'Mở ảnh để xem hoặc sửa số đo' : 'Mở ảnh của lần đo này'} onPress={() => router.push({ pathname: '/images/[id]', params: { id: sel.imageId } })} />
@@ -148,18 +150,18 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
       )}
 
       {/* Danh sách các lần đo: mới trước; cũng là phương án thay thế biểu đồ cho trình đọc màn hình. */}
-      <Disclosure icon="list-outline" title={`Các lần đo (${listed.length})`} summary={hasOthers && !others ? `Chỉ ${split.mainLabel}` : undefined}>
+      <Disclosure icon="list-outline" title={`Các lần đo (${listed.length})`} summary={isDoctor && hasOthers && !others ? `Chỉ ${split.mainLabel}` : undefined}>
         {listed.map((p, i) => {
           const hidden = !drawn.includes(p);
           const prev = hidden ? null : prevOf(p);
           return (
             <Pressable key={p.imageId} accessibilityRole="button"
-              accessibilityLabel={`${fmtDate(p.date)}, ${formatAreaDisplay(p.areaCm2)}, ${methodLabel(p.method)}${hidden ? ', cùng ngày, không vẽ, mở ảnh' : ''}`}
+              accessibilityLabel={`${fmtDate(p.date)}, ${formatAreaDisplay(p.areaCm2)}, ${isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo'}${hidden ? ', cùng ngày, không vẽ, mở ảnh' : ''}`}
               accessibilityState={{ selected: p.imageId === sel?.imageId }}
               onPress={() => (hidden ? router.push({ pathname: '/images/[id]', params: { id: p.imageId } }) : setSelected(p.imageId))}
               style={[{ minHeight: 44, paddingVertical: 8, gap: 2 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }, p.imageId === sel?.imageId && { backgroundColor: C.primarySoft }]}>
               <Text style={{ color: C.text, fontWeight: '600' }}>{`${fmtDate(p.date)} · ${formatAreaDisplay(p.areaCm2)}`}</Text>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>{[methodLabel(p.method), hidden ? 'cùng ngày, không vẽ' : prev ? `cách lần trước ${dayDiff(prev.date, p.date)} ngày` : 'lần đo đầu trong khoảng'].join(' · ')}</Text>
+              <Text style={{ color: C.textSoft, fontSize: T.small }}>{[isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo', hidden ? 'cùng ngày, không vẽ' : prev ? `cách lần trước ${dayDiff(prev.date, p.date)} ngày` : 'lần đo đầu trong khoảng'].join(' · ')}</Text>
             </Pressable>
           );
         })}
