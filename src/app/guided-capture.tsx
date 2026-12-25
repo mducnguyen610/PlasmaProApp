@@ -2085,7 +2085,9 @@ export default function CaptureFlow() {
     : manualNow ? 'Nhập diện tích' : sections && name === 'verify' ? 'Số đo toàn vết' : shortStep ?? STEP_LABEL[name];
   const shooting = name==='capture' && setMode && !preparing && !candidate && !preview;
   const angle = !sections && position >= 0 && position < SET_MAX ? ' · ' + ANGLES[position] : '';
-  const shootingTitle = (retakeKey ? sections ? 'Chụp lại ' + unit + ' ' + (position + 1) : 'Chụp lại ' + seqText(retakeKey) : sections ? 'Từng phần' : 'Toàn vết') + angle;
+  // Màn rất hẹp: tiêu đề giữ một dòng để nhường chỗ cho khung ngắm. Chế độ vẫn đọc được từ dải ô "Ảnh" hoặc "Phần".
+  const shootingTitle = angle && screenWidth < 340 ? (retakeKey ? 'Chụp lại ' + unit + ' ' + (position + 1) : ANGLES[position])
+    : (retakeKey ? sections ? 'Chụp lại ' + unit + ' ' + (position + 1) : 'Chụp lại ' + seqText(retakeKey) : sections ? 'Từng phần' : 'Toàn vết') + angle;
   const identity = <Header back onBack={previousStep} disabled={pending} title={shooting ? shootingTitle : title} titleTestID="ten-buoc"
     backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Quay lại bộ ảnh' : 'Quay lại'}
     help={shooting || preparing ? undefined : stampEdit || noStampOpen ? 'calib' : resumeDraft ? 'draft' : candidate ? 'fit' : name === 'fit' && currentFrame ? 'calib' : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
