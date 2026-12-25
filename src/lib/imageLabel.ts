@@ -8,6 +8,8 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentSourceProblem } from './captureSet.ts';
 import type { AppData, Patient, WoundImage } from './types.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { features } from './variant.ts';
 
 /** L1: loại ảnh. "data_collection" không gắn phiên, không tính cho phác đồ. */
 export type ImageType = 'baseline' | 'follow_up' | 'post_session' | 'data_collection';
@@ -273,9 +275,9 @@ export function trainingImages(
   return eligibleImages(data);
 }
 
-/** Quyền xuất của tài khoản (tách khỏi điều kiện của ảnh): quản trị viên đang hoạt động, được cấp quyền dữ liệu nghiên cứu. */
+/** Quyền xuất của tài khoản (tách khỏi điều kiện của ảnh): quản trị viên đang hoạt động, được cấp quyền dữ liệu nghiên cứu. Bản thu thập: bác sĩ dùng máy. */
 export function canExportResearch(actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined): boolean {
-  return !!actor && !actor.locked && !actor.pendingApproval && actor.role === 'admin' && !!actor.researchAccess;
+  return !!actor && !actor.locked && !actor.pendingApproval && (actor.role === 'admin' || (features.doctorExport && actor.role === 'doctor')) && !!actor.researchAccess;
 }
 
 /** Giữ các chỗ đổi hướng lớn nhất của nét khép kín, tính khoảng cách theo khổ ảnh.

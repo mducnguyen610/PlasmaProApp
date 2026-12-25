@@ -15,6 +15,7 @@ import { localDay } from '@/lib/course';
 import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { paginate } from '@/lib/patientIdentity';
+import { features } from '@/lib/variant';
 import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
@@ -76,10 +77,10 @@ export default function PatientList() {
   const defs: FilterDef[] = [
     { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).map(value =>
       ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
-    { key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
+    ...(features.plan ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
     { key: 'plan', label: 'Phác đồ', options: [{ value: 'all', label: 'Tất cả' },
-      { value: 'has', label: `Có phác đồ hoạt động (${count(hasActive)})`, short: 'Có phác đồ hoạt động' }, { value: 'none', label: `Chưa có phác đồ hoạt động (${count((id) => !hasActive(id))})`, short: 'Chưa có phác đồ hoạt động' }] },
+      { value: 'has', label: `Có phác đồ hoạt động (${count(hasActive)})`, short: 'Có phác đồ hoạt động' }, { value: 'none', label: `Chưa có phác đồ hoạt động (${count((id) => !hasActive(id))})`, short: 'Chưa có phác đồ hoạt động' }] }] : []),
   ];
 
   const countActive = activeFilterCount(defs, f);

@@ -29,6 +29,8 @@ import { gateRecordValid } from './capture/gate';
 import type { AssessmentDraft, AssessmentLabels, CauseConfirmationCode, CauseGroupCode, CauseSubtypeCode, LocationCode } from './clinicalCatalog';
 import { causeProblem } from './clinicalCatalog';
 import { createSeed } from './seed';
+import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
+import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
 import { applyCatalogEdit, applyPublishPrepared, currentCatalog, ensureTrialCatalog, type CatalogEdit } from './criteriaCatalog';
@@ -124,6 +126,10 @@ interface Store {
   me: Account | null;
   loginDemo: (role: Account['role']) => void;
   setResearchConsent: (consent: boolean) => Promise<void>;
+  /** Bản thu thập: bác sĩ khai tên lần đầu mở ứng dụng. */
+  setupDoctor: (name: string) => Promise<void>;
+  /** Bản thu thập: bác sĩ phụ trách ghi nhận phiếu đồng ý đã ký; null là bệnh nhân rút đồng ý. */
+  recordPaperConsent: (patientId: string, form: { date: string; code: string } | null) => Promise<void>;
   logout: () => void;
   finishOnboarding: () => Promise<void>;
   resetDemo: () => void;
@@ -467,6 +473,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMeId(null);
     persistence.clearSession().catch(() => {});
   }, []);
+  const setupDoctor: Store['setupDoctor'] = async (input) => {
+    const name = input.trim().replace(/\s+/g, ' ');
+    if (features.demoData || dataRef.current.accounts.length) throw new Error('Máy này đã có tài khoản.');
+    if (name.length < 2 || name.length > 100) throw new Error('Nhập họ tên từ 2 đến 100 ký tự.');
+    const account: Account = { id: 'u-' + Crypto.randomUUID(), role: 'doctor', name: 'BS. ' + name.replace(/^BS\.?\s+/i, ''), username: 'bacsi', locked: false, researchAccess: true };
+    await commit(d => d.accounts.length ? d : { ...d, accounts: [account] });
+    loginDemo('doctor');
+  };
   const finishOnboarding = async () => {
     const actor = meRef.current;
     if (!actor) return;
@@ -497,6 +511,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const actor = meRef.current;
     if (!actor || actor.locked || actor.role !== 'patient') throw new Error('Chỉ bệnh nhân cập nhật đồng ý của mình.');
     await commit(d => ({ ...d, patients: d.patients.map(p => p.id === actor.patientId ? { ...p, researchConsent: consent, consentDate: nowIso() } : p) }));
+  };
+  const recordPaperConsent: Store['recordPaperConsent'] = async (patientId, form) => {
+    if (!features.paperConsent) throw new Error('Chỉ bệnh nhân cập nhật đồng ý của mình.');
+    const actor = requireDoctor(patientId);
+    const problem = form && consentProblem(form, todayIso());
+    if (problem) throw new Error(problem);
+    const at = nowIso();
+    await commit(d => {
+      const before = d.patients.find(p => p.id === patientId)!;
+      const after = form ? applyPaperConsent(before, form, actor.id, at) : withdrawConsent(before, todayIso());
+      return { ...d, patients: d.patients.map(p => p.id === patientId ? after : p),
+        patientEdits: [...(d.patientEdits ?? []), ...patientEditEntries(before, after, actor.id, at, () => 'pe-' + Crypto.randomUUID())] };
+    });
   };
   // Giai đoạn B (CN2): bỏ bước bác sĩ bấm chia sẻ từng ảnh (setResearchReady). Tập huấn luyện suy ra từ nhãn đã xác nhận
   // (imageLabel.trainingImages); bản PNG bỏ metadata tạo lúc xuất (export.ts). Trường researchReady, researchUri cũ giữ nguyên trong dữ liệu.
@@ -1740,7 +1767,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
   const value: Store = {
-    ready, data, me, loginDemo, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
+    ready, data, me, loginDemo, setupDoctor, setResearchConsent, recordPaperConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setWoundCause, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeCover, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
