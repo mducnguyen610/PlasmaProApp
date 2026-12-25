@@ -1,8 +1,12 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { hash } from '@node-rs/argon2';
 import pg from 'pg';
 import { databaseUrl } from './config.mjs';
+
+/** Mật khẩu của tài khoản mô phỏng, trùng DEMO_PASSWORD của ứng dụng. */
+export const DEMO_PASSWORD = 'Demo@123';
 
 /** UUID cố định cho dữ liệu mô phỏng, để kiểm thử và tài liệu gọi đúng bản ghi. */
 export const ID = Object.fromEntries([
@@ -41,7 +45,17 @@ export async function insertCaptureSet(client, { id, imageIds, patientId, woundI
   }
 }
 
-/** Dữ liệu mô phỏng: không có người thật. Tài khoản chưa có mật khẩu nên chưa đăng nhập được. */
+/** Đặt mật khẩu cho tài khoản mô phỏng chưa có, kể cả cơ sở dữ liệu đã nạp từ trước. */
+async function setDemoPasswords(client) {
+  const ids = [ID.admin, ID.doctor1, ID.doctor2, ID.patientUser1, ID.patientUser2];
+  const { rows } = await client.query('SELECT id FROM account WHERE id = ANY($1) AND password_hash IS NULL', [ids]);
+  for (const { id } of rows) {
+    const hashed = await hash(DEMO_PASSWORD, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    await client.query('UPDATE account SET password_hash = $2 WHERE id = $1', [id, hashed]);
+  }
+}
+
+/** Dữ liệu mô phỏng: không có người thật. */
 export async function seed(url = databaseUrl) {
   if (process.env.NODE_ENV === 'production') throw new Error('Không nạp dữ liệu mô phỏng vào máy chủ thật.');
   const client = new pg.Client({ connectionString: url });
@@ -50,7 +64,8 @@ export async function seed(url = databaseUrl) {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(hashtext('plasma-seed'))");
     if ((await client.query('SELECT 1 FROM account LIMIT 1')).rowCount) {
-      await client.query('ROLLBACK');
+      await setDemoPasswords(client);
+      await client.query('COMMIT');
       return false;
     }
     await insert(client, 'department', { code: 'CTCH', name: 'Khoa Chấn thương chỉnh hình (mô phỏng)' });
@@ -97,6 +112,7 @@ export async function seed(url = databaseUrl) {
     await insert(client, 'wound_image', imageRow(ID.homePhoto, {
       patient_id: ID.patient1, wound_id: ID.wound1, source: 'patient', captured_at: '2026-12-10T12:00:00Z', uploaded_by: ID.patientUser1,
     }));
+    await setDemoPasswords(client);
     await client.query('COMMIT');
     return true;
   } catch (e) {

@@ -2,11 +2,33 @@
   "name": "plasmapro-server",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "db:migrate": "node db/migrate.mjs",
     "db:seed": "node db/seed.mjs",
-    "test": "node --test test/*.test.mjs"
+    "build": "tsc",
+    "start": "node dist/src/main.js",
+    "test": "tsc && node --test test/*.test.mjs"
   },
-  "dependencies": { "pg": "^8.23.1" }
+  "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/jwt": "^12.0.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/swagger": "^12.2.0",
+    "@nestjs/throttler": "^6.8.0",
+    "@node-rs/argon2": "^2.2.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "typescript": "~6.0.3"
+  }
 }
