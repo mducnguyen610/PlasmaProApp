@@ -22,7 +22,6 @@ import { AccessibilityInfo, AppState, BackHandler, Platform, Image as RNImage, M
 
 import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
-import { FlowProgress } from '@/components/capture/FlowProgress';
 import { FrameFitCards } from '@/components/capture/FrameFitCards';
 import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
@@ -2085,8 +2084,6 @@ export default function CaptureFlow() {
     }, 'Làm lại');
   };
   const hasMenu = !candidate && !resumeDraft;
-  const markSteps = local.filter(step => !!MARK_ICON[step] && (editing || !['fit','verify'].includes(step)));
-  const markIndex = markSteps.indexOf(name);
   const compactTitles: Partial<Record<StepName, string>> = { head: 'Hướng đầu', set: 'Ảnh đại diện' };
   const shortStep = screenWidth / fontScale < 360 ? compactTitles[name] : undefined;
   const frameScreen = !resumeDraft && (preparing || !!candidate || (name==='fit' && !!currentFrame && !blurry && !analyzing));
@@ -2242,7 +2239,6 @@ export default function CaptureFlow() {
             if (adjacent) setPickedShot(adjacent.key);
           }} />
       </View> : undefined}>
-    {markIndex >= 0 ? <FlowProgress nameShown barOnly steps={markSteps.map(step => STEP_LABEL[step])} current={markIndex} flow={flow} /> : null}
     {editing && resumeDraft ? <Card testID="tiep-tuc-nhap" style={{ gap: 8 }}>
       <Text style={{ color: K.text, fontWeight: '700' }}>{`Có phần gán nhãn chưa lưu lúc ${fmtDateTime(resumeDraft.at)}`}</Text>
       <Muted>{`Tiếp tục từ bước ${STEP_LABEL[resumeMarkStep(labelEditSteps('within', false), resumeDraft.step)]} hoặc bắt đầu lại từ nhãn đã lưu.`}</Muted>
