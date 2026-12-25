@@ -82,7 +82,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET /evaluations/:id/revisions` | Bác sĩ |
 | `GET`, `POST /patients/:id/consents` | Bệnh nhân tự đồng ý hoặc rút; bác sĩ phụ trách ghi phiếu giấy; mọi bác sĩ xem |
 | `GET`, `POST /images/:id/annotations` | Bác sĩ xem; bác sĩ phụ trách gán nhãn |
-| `GET`, `POST /datasets`, `GET /datasets/:id/export` | Bác sĩ được cấp quyền dữ liệu nghiên cứu |
+| `GET`, `POST /datasets`, `GET /datasets/eligibility`, `GET /datasets/:id/export` | Bác sĩ được cấp quyền dữ liệu nghiên cứu |
 | `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
 
 Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
@@ -165,7 +165,7 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 - Kết quả lưu và lỗi tải lại luôn hiện, kể cả khi ảnh đang tải nền hoặc nháp vừa sửa. Kết quả về sau khi đã đóng phiên bị bỏ; việc còn đợi của phiên đó không gửi nữa.
 - Ảnh, phiếu đánh giá, phác đồ và thiết bị cũng đọc, ghi trên máy chủ: chụp bộ 5 ảnh kèm phiếu, sửa phiếu, gán nhãn chất lượng ảnh, cho bệnh nhân xem ảnh, tạo phác đồ và phiên bản mới, tạm dừng, chạy tiếp, kết thúc, giao và thu hồi máy, ghi đã khử khuẩn. Bác sĩ nay ghi được trạng thái khử khuẩn và sẵn sàng của máy (trước đó chỉ quản trị).
 - Phiếu nháp, phác đồ nháp và bộ ảnh đang chụp được gửi lên máy chủ ở nền (xem **Nháp**). Phần chưa gửi xong chỉ ở bộ nhớ: đăng xuất hoặc đóng ứng dụng là mất. Hồ sơ phải có trước khi chụp.
-- Nhãn ảnh gán ở màn chính lưu cùng ảnh, chưa vào bảng `image_label` của dữ liệu nghiên cứu. Lý do tạm dừng phác đồ không hiện lại sau khi tải lại.
+- Nhãn ảnh gán ở màn chính được ghi vào `marks` và thành phiên bản trong `image_label` ở cùng một giao dịch. Lý do tạm dừng phác đồ không hiện lại sau khi tải lại.
 - Ảnh được tải toàn bộ về bộ nhớ, chỉ hợp với lượng dữ liệu thử.
 - Chưa nối: loại ảnh, yêu cầu chụp lại, sửa diện tích tay, sửa đường viền ảnh đã lưu, gia hạn và xóa phác đồ, hoãn và hủy phiên, xác nhận liền thương, đăng ký và chăm sóc máy, báo cáo của bệnh nhân, tệp độ sâu. Ứng dụng báo rõ và không ghi.
 - Ứng dụng và máy chủ phải cập nhật cùng lúc (migration 008).
@@ -188,7 +188,11 @@ Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác 
 ## Dữ liệu nghiên cứu
 
 - Đồng ý: mỗi lần đổi là một dòng mới, dòng mới nhất đang áp dụng. Phiếu giấy có ngày ký không sau lần rút gần nhất bị từ chối.
-- Nhãn: mỗi lần sửa gửi đủ nội dung và `baseVersion`, tạo phiên bản mới.
+- Nhãn: mỗi lần sửa gửi đủ nội dung và `baseVersion`, tạo phiên bản mới. Nội dung không đổi thì không tạo phiên bản.
+- `PATCH /images/:id/marks` đổi nhãn thì phải kèm `annotation` (kiểu `CreateAnnotation`) trùng với `marks.label`. Thiếu thì trả 400: ứng dụng bản cũ cần cập nhật. Đổi trường khác thì không cần `annotation`.
+- Máy chủ không suy ra xác nhận từ `marks`. `GET /patients/mine` trả `research` theo từng ảnh: phiên bản, đã xác nhận, chất lượng và lý do chưa đủ điều kiện (`blockers`).
+- Lý do: `excluded`, `invalid_source`, `supporting`, `frame_partial`, `no_consent`, `quality_fail`, `awaiting_label`, `label_unsynced` (nhãn trên ảnh khác phiên bản mới nhất, hoặc nhãn cũ ghi đã xác nhận mà không có bản xác nhận). `GET /datasets/eligibility` đếm theo lý do, thêm `no_file`.
+- Đối soát nhãn cũ: xem số `label_unsynced`. Không tự chuyển. Bác sĩ mở ảnh, kiểm tra và bấm xác nhận lại thì mới có phiên bản đã xác nhận.
 - `POST /datasets` đóng băng mọi ảnh đang đủ điều kiện cùng phiên bản nhãn: nhãn mới nhất đã xác nhận, chất lượng Đạt, ảnh không bị loại, bệnh nhân còn đồng ý. Ảnh mô phỏng không có tệp nên không vào bộ.
 - Mỗi lần xuất xét lại đồng ý: người đã rút thì ảnh bị bỏ khỏi tệp mới. Tệp đã tải về trước đó không thu hồi được; bảng `dataset_export` ghi ảnh nào đã ra ngoài.
 - Tệp ZIP chỉ có ảnh đã gỡ siêu dữ liệu và `labels.json`, dùng mã người bệnh riêng của bộ. Không có họ tên, mã hồ sơ, ngày thật hay ghi chú tự do. Khuôn mặt hoặc chữ nằm trong ảnh thì không tự che.
