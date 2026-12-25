@@ -457,6 +457,8 @@ Quy tắc của buồng chụp bác sĩ:
 - Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm trong khung camera, thay chỗ câu hướng dẫn, nêu số ảnh và lý do, không ra lệnh di chuyển.
 - Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết. Viền gợi ý chỉ hiện trên ảnh đã chụp để bác sĩ xác nhận.
 - Diện tích đo theo tem luôn đi kèm “Ước tính theo tem · Chưa kiểm chứng” (`src/lib/areaLabel.ts`), kể cả sau khi bác sĩ xác nhận bờ.
+- Ô ảnh, chip và biểu đồ dùng dạng ngắn “· Ước tính”; chi tiết số đo giữ nhãn đầy đủ. Bệnh nhân chỉ thấy “Số ước tính”, không thấy tên phương pháp và người nhập.
+- Màn đọc số đo lấy qua `src/lib/stampArea.ts`, không đọc thẳng `areaCm2`. Ảnh góc bổ sung ghi tên góc, không ghi “Chưa đo”.
 - Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
 - Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.
 

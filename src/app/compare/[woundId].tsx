@@ -187,7 +187,7 @@ export default function Compare() {
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
-      </View> : doctor && !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
+      </View> : null}
       {sharedSeqs.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {sharedSeqs.map(n => <Button key={n} style={{ flexGrow: 1, flexBasis: '30%' }} variant={(seq ?? A.setSeq) === n ? 'primary' : 'secondary'} label={ANGLES[n - 1]} onPress={() => setAngle(n)} />)}
       </View>}
@@ -201,7 +201,7 @@ export default function Compare() {
             <View style={{minHeight:headings.minHeight}}>
             <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
-              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
+              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedSeqs.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
             </View>
             </View>
             <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${imageCode(im.id)}, ${dayText(im)}`}>
@@ -212,9 +212,9 @@ export default function Compare() {
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
+              {im.source === 'patient' && <Text style={{ color: C.textSoft, fontSize: T.small }}>Bệnh nhân gửi</Text>}
               {areaOf(im) !== null && !(doctor && isStampMethod(methodOfArea(im))) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
-              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
+              {doctor && areaOf(im) !== null && <Muted>{isStampMethod(methodOfArea(im)) ? areaMethodText(methodOfArea(im)) : `Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
 
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>

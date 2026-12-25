@@ -13,6 +13,7 @@ import { C, T, radius, space, type Tone } from '@/theme';
 import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
 import { shortAreaStatus } from '@/lib/areaLabel';
 import { withStampArea } from '@/lib/stampArea';
+import { angleName } from '@/lib/photoShape';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -57,7 +58,9 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
     : image.status === 'excluded' ? 'Không sử dụng' : image.frameFit === 'beyond' ? 'Ảnh một phần' : undefined;
   const measured = withStampArea(image);
   const areaText = measured.areaCm2 !== null ? shortAreaStatus(formatAreaDisplay(measured.areaCm2), measured.measureMethod) : null;
-  const area = areaText === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : areaText;
+  // Ảnh góc bổ sung không dùng để đo: ghi tên góc thay cho "Chưa đo".
+  const extra = areaText === null && image.setRole === 'supporting' ? angleName(image) ?? 'Ảnh bổ sung' : null;
+  const area = extra ? extra.toLowerCase() : areaText === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : areaText;
   const checked = !!pick;
   // Không lấy giờ tải lên hoặc giờ lượt khám thay cho giờ chụp.
   const time = grouped && image.capture?.sourceDateKnown !== false
@@ -85,7 +88,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
         )}
       </View>
       {albumCount === undefined && <View style={{ marginTop: space.xs }}>
-        <Chip label={areaText ?? photoKindText(image.frameFit) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : areaText !== null ? 'green' : 'amber'} />
+        <Chip label={areaText ?? photoKindText(image.frameFit) ?? extra ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' || extra ? 'gray' : areaText !== null ? 'green' : 'amber'} />
       </View>}
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}
