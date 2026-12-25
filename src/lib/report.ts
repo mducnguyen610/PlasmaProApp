@@ -71,8 +71,8 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
     h3{font-size:11pt;margin:14px 0 6px} .muted{color:#5B6785}
     table{border-collapse:collapse;width:100%} td,th{border:1px solid #E3E8F2;padding:5px 8px;text-align:left} th{background:#E7EFFE}
     .grid{display:flex;flex-wrap:wrap;gap:10px} figure{margin:0;width:150px;page-break-inside:avoid}
-    figure img{width:150px;height:112px;object-fit:cover;border-radius:8px} figcaption{font-size:9pt}
-    .noimg{width:150px;height:112px;background:#eee} .warn{background:#FDF1DC;color:#B45309;padding:8px;border-radius:6px;font-size:9pt}
+    figure img{width:150px;height:200px;object-fit:contain;border-radius:8px} figcaption{font-size:9pt}
+    .noimg{width:150px;height:200px;background:#eee} .warn{background:#FDF1DC;color:#B45309;padding:8px;border-radius:6px;font-size:9pt}
   </style></head><body>
     <h1>Báo cáo theo dõi vết thương</h1>
     <p class="muted">Plasma Pro · Lập lúc ${fmtDateTime(new Date().toISOString())} bởi ${esc(authorName)}</p>

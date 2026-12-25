@@ -72,7 +72,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
-        <WoundPhoto image={image} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 0.75 : 1), borderRadius: radius.m - 2 }} />
+        <WoundPhoto image={image} fit={albumCount === undefined ? 'contain' : 'cover'} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 4 / 3 : 1), borderRadius: radius.m - 2 }} />
         {albumCount !== undefined && albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
             flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 4 }}>
             <Ionicons name="layers-outline" size={16} color={C.onPrimary} />
