@@ -86,7 +86,11 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 
 - Mỗi màn có tối đa một nút chính nền xanh. Chỉ đặt nút “Quét mã bệnh nhân” ở đầu trang khi thiết bị hỗ trợ quét. Trên web, mở danh sách bệnh nhân phụ trách và lọc theo công việc. Dùng PatientScanRow trong Bệnh nhân, Hình ảnh và Đánh giá, tách nút bộ lọc khỏi nút quét. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
 - Trong Bệnh nhân, Hình ảnh và Đánh giá của bác sĩ, khi cuộn xuống qua nút lọc, đưa lối mở bộ lọc lên thanh tiêu đề. Cuộn lên để hiện lại hàng lọc nhanh. Chừa sẵn chiều rộng trên thanh tiêu đề để tránh đổi chiều cao khi cuộn. Giữ vị trí đọc khi đóng bảng hoặc áp dụng lại cùng tiêu chí. Khi đổi tiêu chí hoặc sắp xếp, đưa danh sách về đầu để hiện kết quả đầu tiên. Khi album đổi số cột, tránh để hàng lọc nhanh che nút lọc gốc.
-- Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
+- Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Lề hàng nút lấy từ `footerEdge` trong `theme.ts`, không ghi số riêng ở từng màn:
+  - Dưới: cách thanh hệ thống 12 dp; máy không có thanh hệ thống (vùng an toàn bằng 0) cách mép kính 24 dp, riêng màn thấp dưới 640 dp là 16 dp để không che nội dung. Công thức `max(vùng an toàn + 12, 24)`.
+  - Hai bên: theo lề nội dung 16 dp. Khi nội dung phía trên sát mép và nút nằm ở góc màn (Gán vùng mô) dùng 24 dp, bằng lề dưới tối thiểu để góc nút cách đều góc bo của máy. Màn hẹp hơn 360 dp giữ 16 dp.
+  - Giữa các nút: 12 dp. Nút tròn 52 dp, vùng chạm tối thiểu 48 dp.
+  - Mốc đối chiếu: Material 3 `FloatingToolbarDefaults.ScreenOffset` 16 dp; Signal iOS (thanh sửa ảnh) lề dưới tối đa 28 pt trên máy có thanh Home, lề bên bằng lề dưới. Mức 24 dp là lựa chọn của ứng dụng trong khoảng này.
 - Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
 - Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của bộ ảnh phải dùng đúng bộ ảnh đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
 - Buồng chụp đặt nút chụp ở giữa. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.

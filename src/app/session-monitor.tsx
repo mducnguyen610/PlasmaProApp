@@ -22,7 +22,7 @@ import { clampOrb, liveSessionView, mmss, orbSize } from '@/lib/liveSessionView'
 import { sessionDisplay } from '@/lib/sessionDisplay';
 import { simStartGate } from '@/lib/simStartGate';
 import { useLookups, useStore } from '@/lib/store';
-import { C, semantic, space, T, typeScale } from '@/theme';
+import { C, footerEdge, semantic, space, T, typeScale } from '@/theme';
 import { woundShortName } from '@/lib/woundLocation';
 
 /**
@@ -234,7 +234,7 @@ export default function SessionMonitor() {
     const hint = live.tone === 'lost' ? `Hãy cắm lại cáp. ${lastSeen}`.trim() : live.tone === 'stale' ? `Kiểm tra cáp còn cắm chặt. ${lastSeen}`.trim() : null;
     // Vòng tròn lấy phần chiều cao còn lại (đo thật sau lần vẽ đầu); trước khi đo dùng ước lượng theo cửa sổ.
     const measured = liveHeaderH > 0 && liveFooterH > 0 && liveRestH > 0;
-    const avail = win.height - liveHeaderH - (liveFooterH + 25 + insets.bottom) - liveRestH - space.l * 5; // đệm trên, đệm dưới và ba khoảng cách của thân màn (hai ô đệm, vòng, phần dưới)
+    const avail = win.height - liveHeaderH - (liveFooterH + space.m + 1 + footerEdge.bottom(insets.bottom, win.height)) - liveRestH - space.l * 5; // đệm trên, đệm dưới và ba khoảng cách của thân màn (hai ô đệm, vòng, phần dưới)
     const size = measured ? clampOrb(avail, win.width) : orbSize(win.height, win.width);
     // Màn cao còn thừa chỗ: chia đều khoảng trống trên vòng, giữa vòng và trạng thái (như ảnh mẫu), tối đa 40 mỗi chỗ.
     const spare = measured ? Math.max(0, Math.min(40, Math.floor((avail - size) / 2))) : 0;

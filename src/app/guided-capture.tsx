@@ -82,7 +82,7 @@ import { polygonArea, regionPath, selfIntersects, regionProblems, sameRegions, T
 import { imageSourceLine } from '@/lib/woundImages';
 import { segmentCmByStamp, buildStampCalibration, FIXED_STAMP, FIXED_STAMP_LABEL, STAMP_PRESETS, NO_STAMP_LABEL, quadProblem, sizeProblem, STAMP_ESTIMATE_NOTE, stampEstimate, type NoStampReason, type StampCalibration, type StampInput, type StampKind, type StampSize } from '@/lib/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, Wound, WoundImage } from '@/lib/types';
-import { captureUI, FONT_SCALE, inkFor, navigation as nav, numeric, radius, space, stage, T } from '@/theme';
+import { captureUI, FONT_SCALE, footerEdge, inkFor, navigation as nav, numeric, radius, space, stage, T } from '@/theme';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
@@ -819,7 +819,7 @@ export default function CaptureFlow() {
     : freshResume ? { testID: 'mo-lai-bo-anh', text: freshResume, warn: false } : null;
   // Đầu màn, dải ảnh và chân màn chiếm chỗ trước, khung camera lấy phần còn lại và giữ đúng tỷ lệ.
   const layout = stageLayout({ width: screenWidth, ratio: sections ? SQUARE_RATIO : WHOLE_RATIO, gap: space.s,
-    available: screenHeight - (headerHeight || insets.top + nav.height) - (footerHeight || captureUI.shutter) - insets.bottom - 2 * space.m - space.l
+    available: screenHeight - (headerHeight || insets.top + nav.height) - (footerHeight || captureUI.shutter) - footerEdge.bottom(insets.bottom, screenHeight) - space.m - space.l
       - (deviceNoticeHeight && device && deviceWarnings(device).length ? deviceNoticeHeight + space.s : 0) });
   const continueAfterNotice = () => {
     setNoticeKey(null);
@@ -2057,7 +2057,7 @@ export default function CaptureFlow() {
             </BottomActionBar>
           </View> : null}
 
-    {annotating && tissuePhase === 'paint' ? <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+    {annotating && tissuePhase === 'paint' ? <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingHorizontal: footerEdge.sideExtra(screenWidth) }}>
       <HistoryButton testID="hoan-tac-cac-vung" label="Hoàn tác" icon="capture-undo" disabled={!tissueUi.undo} onPress={() => tissueCtl.current?.undo()} />
       <HistoryButton testID="lam-lai-cac-vung" label="Làm lại" icon="capture-redo" disabled={!tissueUi.redo} onPress={() => tissueCtl.current?.redo()} />
       <View style={{ flex: 1 }}>{action && <Button label={action.label} disabled={action.disabled} onPress={action.onPress} />}</View>
