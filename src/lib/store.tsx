@@ -378,7 +378,7 @@ const ctxNow = () => ({ actor: serverData().accounts.find((a) => a.id === worksp
 function checkCaptureInput(input: CaptureRecordInput) {
   const issue = protocolProblem([input.photo.capture, ...(input.set?.supporting ?? []).map(s => s.photo.capture)]);
   if (issue) throw new Error(issue);
-  const fit = input.photo.capture.framing?.mode === 'sections' ? 'beyond' : 'within';
+  const fit = input.photo.capture.framing?.whole === false ? 'beyond' : 'within';
   if (input.marks?.frameFit !== fit || input.stamp?.kind !== 'stamp') throw new Error('Xác nhận tem và phạm vi ảnh trước khi lưu.');
 }
 const notConnected = async (): Promise<never> => { throw new Error('Phần này chưa nối máy chủ. Chưa lưu gì.'); };

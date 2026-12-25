@@ -9,19 +9,20 @@ import { Button, Field, Muted, SectionTitle } from '@/components/ui';
 import { radius, space, stage } from '@/theme';
 import type { CaptureSetDraft, CaptureShot } from '@/lib/types';
 import { ColorReview } from './ColorReview';
+import { shotName, type Mode } from '@/lib/capture/protocol';
 import { ShotPreview } from './PhotoSet';
 
 type Part = Pick<CaptureShot, 'uri' | 'width' | 'height'> & Partial<Pick<CaptureShot,'capture'>>;
 
 /** Xem ảnh nguyên gốc. Không ghép, cắt hoặc suy ra độ phủ từ vị trí tem. */
-export function PartPair({ first, second, index }: { first: Part; second: Part; index: number }) {
+export function PartPair({ first, second, index, mode = 'sections' }: { mode?: Mode; first: Part; second: Part; index: number }) {
   const K = useInk();
   const [zoom, setZoom] = useState<number | null>(null);
   return <View style={{flexDirection:'row', gap:space.s}}>
-    {[first,second].map((shot,i) => <Pressable key={i} accessibilityRole="imagebutton" accessibilityLabel={`Phóng to phần ${index+i+1}`}
+    {[first,second].map((shot,i) => <Pressable key={i} accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ${shotName(mode,index+i).toLowerCase()}`}
       onPress={()=>setZoom(i)} style={{flex:1,gap:space.xs}}>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-        <Text style={{color:K.text,fontWeight:'700'}}>Phần {index+i+1}</Text>
+        <Text style={{color:K.text,fontWeight:'700'}}>{shotName(mode,index+i)}</Text>
         <Ionicons name="expand-outline" size={20} color={K.primary} />
       </View>
       <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1,borderRadius:radius.m}} />
@@ -29,8 +30,8 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
     {zoom !== null && <Modal visible onRequestClose={()=>setZoom(null)}>
       <SafeAreaView style={{flex:1,backgroundColor:stage.bg}}>
         <View style={{flex:1,padding:space.m}}>
-          <SectionTitle>Phần {index+zoom+1}</SectionTitle>
-          <ShotPreview key={zoom} photo={zoom === 0 ? first : second} title={`Phần ${index+zoom+1}`}
+          <SectionTitle>{shotName(mode,index+zoom)}</SectionTitle>
+          <ShotPreview key={zoom} photo={zoom === 0 ? first : second} title={shotName(mode,index+zoom)}
             onSwipe={step=>setZoom(Math.max(0,Math.min(1,zoom+step)))} />
           <ColorReview key={"color"+zoom} uri={zoom===0?first.uri:second.uri} color={(zoom===0?first:second).capture?.framing?.color} />
           <Button variant="secondary" label="Đóng" icon="close" onPress={()=>setZoom(null)} />
@@ -42,10 +43,10 @@ export function PartPair({ first, second, index }: { first: Part; second: Part; 
 
 export type Coverage = NonNullable<CaptureSetDraft['coverage']>;
 
-export function CoverageReview({shots, value, change, retake, warnings, initial, choiceRef, measureCoverage}: {
+export function CoverageReview({mode, shots, value, change, retake, warnings, initial, choiceRef, measureCoverage}: {
   choiceRef: React.RefObject<React.ComponentRef<typeof View> | null>;
   measureCoverage:(height:number)=>void;
-  initial:number; shots: CaptureShot[]; warnings: string[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
+  mode: Mode; initial:number; shots: CaptureShot[]; warnings: string[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
 }) {
   const K = useInk();
   const {width,fontScale} = useWindowDimensions();
@@ -54,9 +55,9 @@ export function CoverageReview({shots, value, change, retake, warnings, initial,
   const pair = active===null ? null : Math.max(0,active-1);
   const captureIds = shots.map(s=>s.capture.captureId);
   return <View style={{gap:space.s}}>
-    <Muted>Chạm từng phần để xem cùng ảnh liền kề.</Muted>
+    <Muted>{mode==='planes'?'Chạm từng ảnh để xem cùng ảnh liền kề.':'Chạm từng phần để xem cùng ảnh liền kề.'}</Muted>
     <View style={{flexDirection:'row',gap:space.xs}}>
-      {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem phần ${i+1}`} accessibilityHint={warnings[i]}
+      {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem ${shotName(mode,i).toLowerCase()}`} accessibilityHint={warnings[i]}
         accessibilityState={{selected:active===i}} onPress={()=>setActive(i)}
         style={{flex:1,minHeight:48,overflow:'hidden',borderRadius:radius.s,borderColor:active===i?K.primary:K.border,borderWidth:2}}>
         <Image source={{uri:shot.uri}} contentFit="contain" style={{width:'100%',aspectRatio:1}} />
@@ -66,17 +67,18 @@ export function CoverageReview({shots, value, change, retake, warnings, initial,
         </View>
       </Pressable>)}
     </View>
-    {active!==null && !!warnings[active] && <Text style={{color:K.amber}} accessibilityLiveRegion="polite">Phần {active+1} · {warnings[active]}</Text>}
+    {active!==null && !!warnings[active] && <Text style={{color:K.amber}} accessibilityLiveRegion="polite">{shotName(mode,active)} · {warnings[active]}</Text>}
     {pair!==null && <>
-      <PartPair index={pair} first={shots[pair]} second={shots[pair+1]} />
+      <PartPair mode={mode} index={pair} first={shots[pair]} second={shots[pair+1]} />
       <View style={{flexDirection:'row',gap:space.s}}>
-        {[pair,pair+1].map(i=><Button key={i} style={{flex:1}} variant="secondary" label={`Chụp lại phần ${i+1}`} onPress={()=>retake(shots[i].key)} />)}
+        {[pair,pair+1].map(i=><Button key={i} style={{flex:1}} variant="secondary" label={mode==='planes'?`Chụp lại ảnh ${i+1}`:`Chụp lại phần ${i+1}`} onPress={()=>retake(shots[i].key)} />)}
       </View>
       <Button variant="ghost" label="Thu gọn" onPress={()=>setActive(null)} />
     </>}
     <View testID="tong-quan-do-phu" onLayout={e=>measureCoverage(e.nativeEvent.layout.height)} style={{gap:space.s,borderTopWidth:1,borderColor:K.border,paddingTop:space.m}}>
-      <SectionTitle>2. Độ phủ của 5 phần</SectionTitle>
-      <Muted>Kiểm tra hai đầu vết thương và vùng chung giữa các phần. Nếu còn thiếu, chụp lại phần đó hoặc ghi lý do.</Muted>
+      <SectionTitle>{mode==='planes'?'2. Độ phủ của hai mặt':'2. Độ phủ của 5 phần'}</SectionTitle>
+      <Muted>{mode==='planes'?'Kiểm tra bờ vết trên cả hai mặt và phần giáp nhau. Nếu còn thiếu, chụp lại ảnh đó hoặc ghi lý do.'
+        :'Kiểm tra hai đầu vết thương và vùng chung giữa các phần. Nếu còn thiếu, chụp lại phần đó hoặc ghi lý do.'}</Muted>
       <View accessibilityRole="radiogroup" accessibilityLabel="Độ phủ bộ ảnh" style={{flexDirection:stacked?'column':'row',gap:space.s}}>
         {(['full','partial'] as const).map(status=>{
           const on=value?.status===status;

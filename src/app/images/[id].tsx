@@ -35,9 +35,10 @@ import { features } from '@/lib/variant';
 import { EXPORT_BLOCKER_LABEL, labelState } from '@/lib/imageLabel';
 import { evaluationBadge } from '@/lib/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
+import { faceAreas } from '@/lib/capture/protocol';
 import { MarksOverlay } from '@/components/capture/PhotoMarker';
 import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/photoMarks';
-import { photoMeasureText } from '@/lib/captureSteps';
+import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
 
 type Mode = 'area' | 'full';
 
@@ -117,6 +118,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   // Bệnh nhân xem ảnh trong hồ sơ vết thương: cùng trình xem, không có thông số chụp và tên tệp.
   if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
   const isDoctor = me?.role === 'doctor';
+  const faces = faceAreas(im.captureSetId ? data.images.filter(i => i.captureSetId === im.captureSetId).map(i => i.capture) : [im.capture]);
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
   const canEditImg = isDoctor && !markProblem && p.doctorId === me?.id && !p.archivedAt;
@@ -327,7 +329,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <SectionTitle>Đánh dấu trên ảnh</SectionTitle>
         {(im.head || im.lines || im.target) ? <PhotoPreview source={source} ratio={markRatio} label="Phóng to ảnh có đánh dấu"
           title={`Ảnh ${imageCode(im.id)}`} layer={ratio => <MarksOverlay ratio={ratio} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />} /> : null}
-        {im.frameFit ? <InfoRow label="Phân loại" value={FRAME_FIT_LABEL[im.frameFit]} /> : null}
+        {im.frameFit ? <InfoRow label="Phân loại" value={photoKindText(im.frameFit, im.capture?.framing?.mode) ?? FRAME_FIT_LABEL[im.frameFit]} /> : null}
         {photoMeasureText(im.frameFit) ? <InfoRow label="Số đo" value={photoMeasureText(im.frameFit)!} /> : null}
         {im.independentArea ? <View testID="so-do-doc-lap" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <InfoRow label="Số đo độc lập" value={`${formatAreaDisplay(im.independentArea.areaCm2)} · ${im.independentArea.method}`} />
@@ -360,6 +362,10 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <InfoRow label="Diện tích" value={`${formatAreaDisplay(im.stampReview.areaCm2)} · ${STAMP_AREA_LABEL}`} />
           {im.stampReview.secondaryCm2.map((v,i) => v ? <InfoRow key={i} label={'Tem đối chiếu '+(i+2)} value={formatAreaDisplay(v)} /> : null)}
           {im.stampReview.distanceCm ? <InfoRow label="Khoảng cách AB" value={im.stampReview.distanceCm.toFixed(2).replace('.',',') + ' cm'} /> : null}
+        </>}
+        {im.capture?.framing?.mode === 'planes' && im.status !== 'excluded' && <>
+          {faces.areas.map((area, k) => <InfoRow key={k} label={`Diện tích mặt ${k + 1}`} value={area ? `${formatAreaDisplay(area.areaCm2)} · ${STAMP_AREA_LABEL}` : 'Không đo'} />)}
+          {faces.total !== null && <InfoRow label="Tổng hai mặt" value={`${formatAreaDisplay(faces.total)} · ${STAMP_AREA_LABEL}`} />}
         </>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {(!partialPhoto || im.status === 'excluded') && <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />}

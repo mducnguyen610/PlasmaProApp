@@ -11,18 +11,32 @@ export function ChartIcon() {
 }
 
 // Six marks illustrate one possible layout. Each square includes two complete marks.
-export function Placement({ split, index, small=false }: { split: boolean; index: number; small?:boolean }) {
+export function Placement({ kind, index, small=false }: { kind: 'standard'|'large'|'sections'|'planes'; index: number; small?:boolean }) {
+  const split = kind==='sections', large = kind==='large';
+  // Hai mặt gặp nhau ở cạnh giữa hình, mỗi mặt có một tem riêng.
+  if (kind==='planes') return <Svg width="100%" height={small?62:116} viewBox="0 0 300 116">
+    <Rect width={300} height={116} rx={12} fill={ink.surface}/>
+    <Path d="M40 34 L150 14 V94 L40 110 Z" fill={ink.amberSoft}/>
+    <Path d="M150 14 L260 34 V110 L150 94 Z" fill={ink.surfaceHi}/>
+    <Path d="M150 36 Q104 40 102 62 Q104 84 150 78 Z" fill={ink.red}/>
+    <Path d="M150 36 Q196 40 198 62 Q196 84 150 78 Z" fill={ink.red} opacity={0.75}/>
+    <Path d="M150 14 V94" stroke={ink.text} strokeWidth={2} strokeDasharray="5 4"/>
+    <G transform="matrix(.6 -.11 0 .7 62 58)"><ChartIcon/></G>
+    <G transform="matrix(.6 .11 0 .7 218 54)"><ChartIcon/></G>
+    <Label x={52} y={26} fontSize={16} fontWeight="bold" textAnchor="middle" fill={ink.guide}>1</Label>
+    <Label x={248} y={26} fontSize={16} fontWeight="bold" textAnchor="middle" fill={ink.guide}>2</Label>
+  </Svg>;
   return <Svg width="100%" height={small?62:116} viewBox="0 0 300 116">
     <Rect width={300} height={116} rx={12} fill={ink.surface}/>
     <Rect x={4} y={26} width={292} height={84} rx={32} fill={ink.amberSoft}/>
-    <Ellipse cx={150} cy={68} rx={split?126:51} ry={split?15:22} fill={ink.red}/>
+    <Ellipse cx={150} cy={68} rx={split?126:large?78:51} ry={split?15:22} fill={ink.red}/>
     {split && index>0 && <Rect x={8+index*52} y={30} width={24} height={76} fill={ink.marker} opacity={0.32}/>}
-    {(split?[20,72,124,176,228,280]:[78]).map((x,i)=>
-      <G key={x} transform={`translate(${x-9} ${i%2?85:33}) scale(0.6)`}><ChartIcon/></G>)}
+    {(split?[20,72,124,176,228,280]:large?[60,240]:[78]).map((x,i)=>
+      <G key={x} transform={`translate(${x-9} ${large?59:i%2?85:33}) scale(0.6)`}><ChartIcon/></G>)}
     {split ? [0,1,2,3,4].map(i=><G key={i}>
       <Label x={46+i*52} y={20} fontSize={16} fontWeight="bold" textAnchor="middle" fill={i===index?ink.guide:ink.text}>{i+1}</Label>
       <Rect x={8+i*52} y={30} width={76} height={76} rx={5} fill="none" stroke={ink.textSoft} strokeDasharray="4 4"/>
-    </G>) : <Rect x={48} y={10} width={204} height={100} rx={8} fill="none" stroke={ink.guide} strokeWidth={2}/>}
+    </G>) : <Rect x={large?36:48} y={10} width={large?228:204} height={100} rx={8} fill="none" stroke={ink.guide} strokeWidth={2}/>}
     {split && <Rect x={8+index*52} y={30} width={76} height={76} rx={5} fill="none" stroke={ink.guide} strokeWidth={3}/>}
   </Svg>;
 }

@@ -118,7 +118,7 @@ async function doctor(browser, base) {
 }
 
 async function lesson(p, variant) {
-  await button(p, 'Chụp toàn vết').click();
+  await button(p, 'Vừa khung').click();
   const one = id(p, 'quy-tac-toan-vet'), two = id(p, 'quy-tac-tung-phan');
   assert.match(await text(one), /trọn vết thương và ít nhất 1 tem rõ/);
   assert.match(await text(two), /ít nhất 2 tem riêng biệt/);
