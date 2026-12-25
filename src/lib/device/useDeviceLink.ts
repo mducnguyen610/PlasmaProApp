@@ -10,7 +10,7 @@ import { toDeviceMessage } from './protocol';
 import type { DeviceMessage, TreatmentConfig } from './protocol';
 import { identifyDevice, sendConfig } from './sender';
 import { createSingleFlight } from './configCommand';
-import { createSessionTracker } from './session-tracker';
+import { createSessionTracker, sharedSessionMemory } from './session-tracker';
 import type { FinishedSession } from './session-tracker';
 import type { DeviceIdentity, SendResult } from './sender';
 import type { LinkState } from './transport';
@@ -51,6 +51,7 @@ export function useDeviceLink(opts: DeviceLinkOptions = {}) {
         sendFlight.reset();
         lastState = 'disconnected';
         lastIdentity = null;
+        sharedSessionMemory.running = null;
         setState('disconnected');
         setDetail(undefined);
         setIdentity(null);
@@ -63,10 +64,10 @@ export function useDeviceLink(opts: DeviceLinkOptions = {}) {
 
   useEffect(() => {
     const reader = createCodec(PROTOCOL).createReader('device_to_app');
-    const tracker = createSessionTracker();
+    const tracker = createSessionTracker(sharedSessionMemory);
     const offState = transport.onState((s, d) => {
       lastState = s;
-      // Mất kết nối giữa phiên: bỏ phiên dở, không ghi.
+      // Mất kết nối giữa phiên: bỏ phiên dở, không ghi. Cắm lại khi máy còn chạy đúng phiên đó thì tính tiếp từ mốc cũ.
       if (s !== 'connected') tracker.reset();
       setState(s);
       setDetail(d);

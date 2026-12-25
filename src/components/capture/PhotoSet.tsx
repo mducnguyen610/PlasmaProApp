@@ -12,32 +12,44 @@ import { numeric, primaryActionWeight, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
 
-/** Dải 5 ô phía trên ảnh. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
-  shots: ShotView[]; sections?: boolean; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
+/** Dấu cảnh báo ở góc ô, có nền riêng để nhìn rõ trên mọi ảnh. */
+function WarningMark({ index }: { index: number }) {
+  const K = useInk();
+  return <View pointerEvents="none" testID={'danh-dau-anh-'+(index+1)} style={{position:'absolute',right:0,top:0,borderBottomLeftRadius:6,backgroundColor:K.bg}}>
+    <Ionicons name="alert-circle" size={16} color={K.amber}/>
+  </View>;
+}
+
+/** Dải 5 ô phía trên ảnh. warnings: cảnh báo của từng ảnh, theo đúng vị trí ô. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
+export function ShotStrip({ shots, warnings, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
+  shots: ShotView[]; warnings?: string[]; sections?: boolean; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
   const { width, fontScale } = useWindowDimensions();
-  const short = width / fontScale < 370;
+  // Tên góc đầy đủ luôn có ở tiêu đề và nhãn trợ năng. Dải ô chỉ hiện tên khi đủ chỗ, thiếu chỗ thì hiện số.
+  const short = width / fontScale < 370, named = width / fontScale >= 430;
+  const cell = width >= 360 ? 48 : 44;
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
   const current = activeKey ? shots.findIndex(s=>s.key===activeKey) : index>=0 ? index : Math.min(n,MAX-1);
   if (instructionTitle && !selectedKey) return <View testID="dai-anh" style={{flexDirection:'row',alignItems:'center',gap:6}}>
-    <Text testID="dem-anh" accessibilityLiveRegion="polite" style={[{flexShrink:1,color:K.text,fontWeight:'700',fontSize:T.small},numeric]}>
-      {sections ? instructionTitle : `${current+1}/5 · ${ANGLES[current]}`}
+    <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={sections ? instructionTitle : `Ảnh ${current+1}/${MAX}, ${ANGLES[current]}`}
+      style={[{flexShrink:1,color:K.text,fontWeight:'700',fontSize:T.small},numeric]}>
+      {sections ? short ? `${current+1}/${MAX}` : instructionTitle : `${current+1}/${MAX}${named ? ' · '+ANGLES[current] : ''}`}
     </Text>
-    <View accessibilityLabel={sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'} style={{flex:1,flexDirection:'row',alignItems:'center'}}>
+    <View accessibilityLabel={sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'} style={{flexGrow:1,flexShrink:0,flexDirection:'row',alignItems:'center'}}>
       {Array.from({length:MAX},(_,i)=>{
         const shot=shots[i], active=current===i;
         return <Pressable key={i} testID={shot?`o-anh-${i+1}`:`o-trong-${i+1}`} disabled={!shot||checking||locked}
           accessibilityRole="button" accessibilityState={{selected:active}}
-          accessibilityLabel={`${sections?'Phần '+(i+1):ANGLES[i]}, ${shot?'đã chụp, chạm để xem':'chưa chụp'}`}
-          onPress={()=>shot&&onPress(shot.key)} style={{flex:1,height:46,justifyContent:'center'}}>
+          accessibilityLabel={`${sections?'Phần '+(i+1):ANGLES[i]}, ${shot?'đã chụp, chạm để xem':'chưa chụp'}`} accessibilityHint={shot&&warnings?.[i]?'Cảnh báo: '+warnings[i]:undefined}
+          onPress={()=>shot&&onPress(shot.key)} style={{flexGrow:1,flexBasis:cell,minWidth:cell,height:48,justifyContent:'center'}}>
           <View style={{height:sections?26:22,marginHorizontal:sections?0:2,overflow:'hidden',borderRadius:sections?5:8,
             borderWidth:active?2:1,borderColor:active?K.primary:K.border,alignItems:'center',justifyContent:'center',
             backgroundColor:active?K.primary:K.surfaceMuted}}>
             {shot ? <Image source={{uri:shot.uri}} style={{width:'100%',height:'100%'}} contentFit="cover"/> :
               <Text style={{fontSize:T.caption,fontWeight:'700',color:active?K.bg:K.textSoft}}>{i+1}</Text>}
+            {!!shot&&!!warnings?.[i]&&<WarningMark index={i}/>}
           </View>
         </Pressable>;
       })}
@@ -55,15 +67,16 @@ export function ShotStrip({ shots, sections, instructionTitle, activeKey, checki
         const label = sections ? `Phần ${i+1}` : ANGLES[i];
         return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:3}}>
           <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
-          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`}
+          accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`} accessibilityHint={s && warnings?.[i] ? 'Cảnh báo: ' + warnings[i] : undefined}
           onPress={() => s && onPress(s.key)}
           style={{ width:'100%', height:48, borderRadius: 8, overflow: 'hidden', borderWidth: active || sel ? 2 : 1, borderStyle: s ? 'solid' : 'dashed', borderColor: border, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           {s ? <Image source={{ uri: s.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={`Ảnh ${i + 1}`} />
             : active && checking ? <ActivityIndicator color={K.primary} />
             : <Text style={[{ color: active ? K.primary : K.textSoft, fontWeight: '700' }, numeric]}>{i + 1}</Text>}
           {s && active && checking ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }}><ActivityIndicator color={K.primary} /></View> : null}
+          {!!s && !!warnings?.[i] && <WarningMark index={i} />}
         </Pressable>
-          {!sections && !short && <Text style={{textAlign:'center',fontSize:T.caption,color:active?K.primary:K.textSoft}}>{['Thẳng','Trái','Phải','Trên','Dưới'][i]}</Text>}
+          {(!!s || named) && <Text style={{textAlign:'center',fontSize:T.caption,color:active||sel?K.primary:K.textSoft}}>{named && !sections ? ANGLES[i] : i+1}</Text>}
         </View>;
       })}
     </View>
@@ -80,11 +93,11 @@ function IconAction({ icon, label, onPress, testID, tone }: { icon: keyof typeof
   </Pressable>;
 }
 
-export function RepresentativeStrip({ shots, index, select, warnings }: { warnings?: string[]; shots: ShotView[]; index: number; select: (key: string) => void }) {
+export function RepresentativeStrip({ shots, index, select, warnings, sections }: { warnings?: string[]; sections?: boolean; shots: ShotView[]; index: number; select: (key: string) => void }) {
   const K = useInk();
   return <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     {shots.map((shot, i) => <Pressable key={shot.key} testID={`chon-dai-dien-${i + 1}`} accessibilityRole="button"
-      accessibilityLabel={`Xem ảnh ${i + 1}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
+      accessibilityLabel={sections ? `Xem phần ${i + 1}` : `Xem ảnh ${i + 1}, ${ANGLES[i]}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
       style={{ flex: 1, maxWidth: 76, minHeight: 44, overflow: 'hidden', borderRadius: 10, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
       <Image source={{ uri: shot.uri }} contentFit="cover" style={{ width: '100%', aspectRatio:1.2, minHeight:40 }} />
       {!!warnings && <View style={{flexDirection:'row', justifyContent:'center', alignItems:'center'}}>

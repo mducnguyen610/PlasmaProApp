@@ -7,6 +7,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { GestureGuide, hasGestureGuide } from './capture/GestureGuide';
 import { GuideSteps, reading } from './GuideSteps';
+import { CaptureLessons } from './capture/CaptureLessons';
 import { CaptureDocument } from './CaptureDocument';
 import { NavCircle } from './NavCircle';
 import { FontScaleContext, Text, TextInput } from './Text';
@@ -15,7 +16,7 @@ import { captureTopics, type Topic } from '@/lib/doctorHelp';
 import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
 import { searchBook, type HelpBook } from '@/lib/helpBook';
 import { useStore } from '@/lib/store';
-import { C, groupCard, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
+import { C, groupCard, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, T } from '@/theme';
 
 type Props = { topic?: HelpTopic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -75,7 +76,9 @@ export function HelpButton(props: Props) {
 // Một modal duy nhất để không đổi route, mất vị trí cuộn hoặc khởi động lại camera.
 export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const safe = useSafeAreaInsets();
-  const role = useStore().me?.role ?? 'doctor';
+  const { me } = useStore();
+  const role = me?.role ?? 'doctor';
+  const [training, setTraining] = useState<'standard' | 'sections'>();
   const book = helpBook(role);
   const { lessons } = book;
   const chapters = book.groups;
@@ -127,6 +130,8 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const showDocument = doctor && ((context && (CAPTURE.includes(context) || ['photo', 'select', 'visit'].includes(context))) ||
     (screen === 'chapter' && chapter === captureIndex));
   const documentLink = () => link('Xem tài liệu', 'document-text-outline', () => push({ ...current, documentOpen: true }));
+  if (training && doctor && me) return <FontScaleContext.Provider value={APP_SCALE}>
+    <CaptureLessons doctorId={me.id} mode={training} close={() => setTraining(undefined)} /></FontScaleContext.Provider>;
   return <FontScaleContext.Provider value={FONT_SCALE}><Modal transparent animationType="fade" visible onRequestClose={back}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', paddingHorizontal: sheet ? 20 : 0, backgroundColor: C.scrimSheet }}>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
@@ -207,6 +212,8 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                     <Text style={[title, { color: K.text }]}>Chụp ảnh và gán nhãn</Text>
                   </View>
                 </Pressable>
+                {!!me && link('Học chụp toàn vết', 'camera-outline', () => { Keyboard.dismiss(); setTraining('standard'); })}
+                {!!me && link('Học chụp từng phần', 'camera-outline', () => { Keyboard.dismiss(); setTraining('sections'); })}
                 {documentLink()}
               </View>}
               {'start' in lessons && <View style={card}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}

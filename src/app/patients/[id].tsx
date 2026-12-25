@@ -1,3 +1,4 @@
+import { withAreaStatus } from '@/lib/areaLabel';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -31,6 +32,7 @@ import { protocolsOfWound } from '@/lib/planLifecycle';
 import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIND_LABEL, trackingHistory } from '@/lib/tracking';
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
@@ -119,9 +121,9 @@ export default function PatientDetail() {
   const historyWound = (id: string) => {
     const w = wounds.find(item => item.id === id);
     if (!w) return '';
-    return isDoctor ? woundShortName(w) : w.code;
+    return isDoctor ? doctorWoundName(w, data) : w.code;
   };
-  const woundLines = woundsOf(p.id).map((w) => `${woundShortName(w)}: ${WOUND_STATUS[w.status].label}`);
+  const woundLines = woundsOf(p.id).map((w) => `${isDoctor ? doctorWoundName(w, data) : woundShortName(w)}: ${WOUND_STATUS[w.status].label}`);
   const doArchive = async (input: { reason: string; effectiveDate: string; confirmed: boolean }) => {
     await archivePatient({ patientId: p.id, ...input });
     setUndo(`Đã lưu trữ hồ sơ.`);
@@ -228,15 +230,15 @@ export default function PatientDetail() {
           <Text style={[{ color: isDoctor ? C.navy : C.textSoft, fontWeight: '700', fontSize: isDoctor ? T.titleM : T.small }, numeric]}>{isDoctor ? recordDay(g.date, today) : fmtDate(g.date)}</Text>
           {g.visits.map((v, i) => {
             const ws = v.wounds.map((x) => ({ v: x, w: data.wounds.find((y) => y.id === x.woundId) })).filter((x): x is { v: typeof x.v; w: NonNullable<typeof x.w> } => !!x.w);
-            const names = ws.map(({ w }) => woundShortName(w));
+            const names = ws.map(({ w }) => isDoctor ? doctorWoundName(w, data) : woundShortName(w));
             const where = names.map((n, k) => (k ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ');
             const imgs = v.wounds.flatMap((x) => x.imageIds).map((id) => data.images.find((im) => im.id === id)).filter((im): im is NonNullable<typeof im> => !!im);
             const nImg = imgs.length;
             const time = captureTimeAt(g.visits, i);
             const results = ws.map(({ v: x, w }) => {
-              const area = x.areaCm2 !== null ? formatAreaDisplay(x.areaCm2) : 'chưa đo';
+              const area = x.areaCm2 !== null ? isDoctor ? withAreaStatus(formatAreaDisplay(x.areaCm2), x.areaMethod) : formatAreaDisplay(x.areaCm2) : 'chưa đo';
               if (!isDoctor) return w.code + ' ' + area;
-              return ws.length > 1 ? woundShortName(w) + ' · ' + area : area;
+              return ws.length > 1 ? doctorWoundName(w, data) + ' · ' + area : area;
             });
             const last = i === g.visits.length - 1;
             return (

@@ -33,6 +33,8 @@ const chupTay = async (p, n) => {
   await id(p, 'nut-chup-bo').click();
   if (n < 5) await p.getByTestId('o-anh-' + n).first().waitFor();
   await wait(p, 600);
+  // Ảnh cuối có cảnh báo thì máy dừng ở bộ ảnh để bác sĩ chọn, chưa sang bước đo.
+  if (n === 5 && await btn(p, 'Tiếp tục đo').count()) { await btn(p, 'Tiếp tục đo').click(); await wait(p, 600); }
 };
 
 /** Chạm một điểm theo tỉ lệ 0..1 của phần tử. */
@@ -120,11 +122,11 @@ const groups = [
     await vao(s);
     await chupTay(p, 1);
     await chupTay(p, 2);
-    rec('BC-17', 'Chụp lại đúng cảnh cũ thì báo gần trùng', /Ảnh gần trùng\. Thử góc khác/.test(await body(p)), await body(p));
+    rec('BC-17', 'Chụp lại đúng cảnh cũ thì báo gần trùng', /Ảnh 2 gần trùng ảnh 1/.test(await body(p)), await body(p));
     await canh(p, { dx: -90, dy: 60 });
     await wait(p, 1200);
     await chupTay(p, 3);
-    rec('BC-18', 'Chỉ dịch máy mà không nghiêng thì báo góc gần giống', /Góc gần giống ảnh 1\. Nghiêng máy thêm/.test(await body(p)), await body(p));
+    rec('BC-18', 'Chỉ dịch máy mà không nghiêng thì báo góc gần giống', /Ảnh 3 có góc gần giống ảnh 1/.test(await body(p)), await body(p));
     await canh(p, { nghieng: 25 });
     await wait(p, 1200);
     await chupTay(p, 4);
@@ -157,7 +159,7 @@ const groups = [
     for (let n = 1; n <= 5; n++) await chupTay(p, n);
     const anh = await shots(p);
     rec('BC-26', 'Ảnh chụp giữ điểm chạm đúng bên, viền chứa điểm đó', !!anh[0].target && anh[0].target[0] < 0.44 && anh[0].capture.wound?.detector === 'tap_lab_v1' && trong(anh[0].target, anh[0].capture.wound.hull), JSON.stringify([anh[0].target, anh[0].capture.wound?.detector]));
-    rec('BC-27', 'Màn Viền và diện tích đưa viền ra để xác nhận', await choChu(p, /Đường nét đứt là gợi ý/), await body(p));
+    rec('BC-27', 'Màn Viền và diện tích đưa viền ra để xác nhận', await choChu(p, /Đường nét đứt là viền gợi ý/), await body(p));
     await id(p, 'anh-duong-vien').scrollIntoViewIfNeeded();
     await cham(p, 'anh-duong-vien', 0.06, 0.94);
     rec('BC-28', 'Chạm vào da thì báo và giữ viền cũ', await choChu(p, /Vẫn giữ viền gợi ý cũ/) && !!await tamVien(p, 'anh-duong-vien'), await body(p));
@@ -176,7 +178,7 @@ const groups = [
     for (let n = 1; n <= 5; n++) await chupTay(p, n);
     rec('BC-32', 'Chưa chạm thì màn viền mời chạm hoặc khoanh', await choChu(p, /Chạm vào giữa vết để tìm viền, hoặc khoanh thủ công/), await body(p));
     await cham(p, 'anh-duong-vien', 0.5, 0.5);
-    rec('BC-33', 'Chạm vào vết trên ảnh đã chụp thì ra viền gợi ý', await choChu(p, /Đường nét đứt là gợi ý/), await body(p));
+    rec('BC-33', 'Chạm vào vết trên ảnh đã chụp thì ra viền gợi ý', await choChu(p, /Đường nét đứt là viền gợi ý/), await body(p));
     await wait(p, 1500);
     const dich = (await shots(p))[0].target;
     await p.reload();

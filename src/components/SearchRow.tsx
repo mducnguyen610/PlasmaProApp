@@ -60,13 +60,17 @@ export function PatientScanRow({ scanLabel, onScan, filterLabel, filtered, onFil
         <Ionicons name="options-outline" size={24} color={C.primary} />
       </Pressable>
     </View>
-    {selected && <Pressable testID="bo-loc-benh-nhan" accessibilityRole="button" accessibilityLabel={'Bỏ lọc bệnh nhân ' + selected}
-      onPress={onClear} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m,
+    {selected && <Pressable testID="bo-loc-benh-nhan" accessibilityRole="button" accessibilityLabel={'Bỏ chọn bệnh nhân ' + selected}
+      onPress={onClear} style={{ gap: space.xs, padding: space.m,
         borderRadius: radius.m, backgroundColor: C.primarySoft }}>
-      <Ionicons name="person-outline" size={20} color={C.primary} />
-      <Text style={{ color: C.navy, flex: 1, fontWeight: '700' }}>{selected}</Text>
-      <Text style={{ color: C.primary }}>Bỏ lọc</Text>
-      <Ionicons name="close-circle" size={20} color={C.primary} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        <Ionicons name="person-outline" size={20} color={C.primary} />
+        <Text style={{ color: C.navy, flex: 1, fontWeight: '700' }}>{selected}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <Ionicons name="close-circle-outline" size={20} color={C.primary} />
+        <Text style={{ color: C.primary, flex: 1 }}>Bỏ chọn bệnh nhân</Text>
+      </View>
     </Pressable>}
   </View>;
 }

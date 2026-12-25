@@ -49,6 +49,29 @@ export function dedupeSessions<T extends Pick<DeviceSession, 'sessionId'>>(list:
   return list.filter((s) => (seen.has(s.sessionId) ? false : (seen.add(s.sessionId), true)));
 }
 
+/**
+ * 25/12/2026: ghi một phiên nhận từ máy. Phiên từng ghi "chưa đủ dữ liệu" vì mất cáp hoặc rời màn, rồi theo dõi lại được, thì bản mới
+ * thay bản cũ. `next.start` là lúc bắt đầu thật (session-tracker), nên bản "chưa đủ dữ liệu" cùng máy, cùng bệnh nhân nằm trong khoảng
+ * của `next` là cùng một phiên: một máy chỉ chạy một phiên một lúc. Giữ mã phiên cũ để ghi chú đau, ảnh sau phiên không mất liên kết,
+ * và giữ liên kết phác đồ đã xác định trước đó. Trả lại chính `sessions` khi bản ghi gửi trùng.
+ */
+export function recordSession(sessions: DeviceSession[], next: DeviceSession): DeviceSession[] {
+  const start = new Date(next.start).getTime();
+  const end = next.endedAt ? new Date(next.endedAt).getTime() : start + next.durationMin * 60000;
+  const i = sessions.findIndex((s) => {
+    const t = new Date(s.start).getTime();
+    return s.status === 'unknown' && s.source === 'device' && s.deviceId === next.deviceId && s.patientId === next.patientId && t >= start && t <= end;
+  });
+  if (i < 0) return sessions.some((s) => s.sessionId === next.sessionId) ? sessions : [...sessions, next];
+  const old = sessions[i];
+  // Gửi lại bản "chưa đủ dữ liệu" không dài hơn thì không có gì mới.
+  if (next.status === 'unknown' && next.start === old.start && next.durationMin <= old.durationMin) return sessions;
+  const link = old.woundId && !old.linkIssue
+    ? { planId: old.planId, planVersion: old.planVersion, protocolId: old.protocolId, woundId: old.woundId, linkId: old.linkId, linkIssue: undefined }
+    : {};
+  return sessions.map((s, k) => (k === i ? { ...next, ...link, sessionId: old.sessionId } : s));
+}
+
 /** Phiên của một bệnh nhân (mọi máy bệnh nhân từng giữ), đã bỏ bản trùng, mới trước. */
 export function sessionsOfPatient<T extends DeviceSession>(sessions: T[], patientId: string, ctx: OwnerCtx): T[] {
   return dedupeSessions(sessions.filter((s) => sessionOwner(s, ctx) === patientId)).sort((a, b) => b.start.localeCompare(a.start));
