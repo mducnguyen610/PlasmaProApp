@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { assertCanRead, lockOwnedPatient, nextCode, notFound, woundOf } from '../access.js';
+import { assertCanRead, lockOwnedPatient, nextCode, notFound, outOfScope, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
 import type { CaptureSetMeta, ImageMeta } from './dto.js';
@@ -80,7 +80,7 @@ export class ImagesService {
     try {
       return await this.db.transaction(async (tx) => {
         const wound = await woundOf(tx, woundId);
-        if (wound.patient_id !== user.patientId) throw notFound();
+        if (wound.patient_id !== user.patientId) throw outOfScope();
         const { rows: [patient] } = await tx.query('SELECT archived_at FROM patient WHERE id = $1 FOR UPDATE', [wound.patient_id]);
         const read = async () => (await tx.query(`SELECT ${COLUMNS} ${FROM} WHERE i.id = $1`, [image.id])).rows[0];
         const { rows: [existing] } = await tx.query('SELECT wound_id, source FROM wound_image WHERE id = $1', [image.id]);
