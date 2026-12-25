@@ -1,0 +1,249 @@
+/** Phác đồ, phiên, báo cáo, nhật ký gửi máy. Mỗi hàm ghi chạy trong giao dịch, dùng chung cho API thường và đồng bộ. */
+import { ConflictException, ForbiddenException, BadRequestException, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { assertCanRead, lockOwnedPatient, notFound, outOfScope, today, woundOf } from '../access.js';
+import type { User } from '../auth/user.js';
+import { audit, type Queryable } from '../db.js';
+import type { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
+
+export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "patientId", p.wound_id AS "woundId", p.status, p.title,
+  to_char(p.start_date, 'YYYY-MM-DD') AS "startDate", to_char(p.end_date, 'YYYY-MM-DD') AS "endDate", to_char(p.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
+  p.sessions_per_day AS "sessionsPerDay", p.min_interval_min AS "minIntervalMin", p.duration_sec AS "durationSec", p.dose_level::float8 AS "doseLevel",
+  p.treatment_mode AS "treatmentMode", p.phases, p.notes, p.reason, p.created_by AS "createdBy", p.created_at AS "createdAt",
+  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy"`;
+export const SESSION = `p.id, p.device_id AS "deviceId", p.device_session_id AS "deviceSessionId", p.patient_id AS "patientId", p.wound_id AS "woundId", p.plan_id AS "planId",
+  p.started_at AS "startedAt", p.ended_at AS "endedAt", p.duration_sec AS "durationSec", p.energy_wh::float8 AS "energyWh", p.status, p.source,
+  p.end_state AS "endState", p.stop_cause AS "stopCause", p.received_at AS "receivedAt"`;
+export const NOTE = `p.session_id AS "sessionId", p.patient_id AS "patientId", p.pain_before AS "painBefore", p.pain_after AS "painAfter", p.burning, p.stinging,
+  p.redness_next_day AS "rednessNextDay", p.swelling_next_day AS "swellingNextDay", p.updated_at AS "updatedAt"`;
+export const REPORT = `p.id, p.patient_id AS "patientId", p.kind, p.content, p.pain_level AS "painLevel", p.wound_id AS "woundId", p.device_id AS "deviceId",
+  p.created_at AS "createdAt", p.handled_at AS "handledAt", p.handled_by AS "handledBy"`;
+export const LINK = `p.id, p.patient_id AS "patientId", p.plan_id AS "planId", p.device_id AS "deviceId", p.account_id AS "accountId", p.at, p.transport, p.result, p.attempts, p.code`;
+
+/** Tới ngày thì bản chờ thành bản áp dụng; quá ngày kết thúc thì hết hạn. Gọi trước khi đọc hoặc ghi phác đồ. */
+export async function settlePlans(tx: Queryable, patientId: string) {
+  // Mọi đường ghi khóa hồ sơ trước khi trigger đồng bộ lấy khóa chung. Ngược thứ tự thì hai giao dịch chờ nhau (deadlock).
+  await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
+  const day = today();
+  const { rows: due } = await tx.query(
+    `SELECT id, plan_key, version FROM treatment_plan WHERE patient_id = $1 AND status = 'scheduled' AND effective_from <= $2 ORDER BY version`,
+    [patientId, day],
+  );
+  for (const v of due) {
+    const { rows: older } = await tx.query(
+      `WITH old AS (SELECT id, status FROM treatment_plan WHERE plan_key = $1 AND version < $2 AND status IN ('active', 'paused', 'expired', 'scheduled') FOR UPDATE)
+       UPDATE treatment_plan t SET status = 'ended', superseded_by = $3 FROM old WHERE t.id = old.id RETURNING old.status`,
+      [v.plan_key, v.version, v.id],
+    );
+    await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [v.id, older.some((o) => o.status === 'paused') ? 'paused' : 'active']);
+  }
+  await tx.query(`UPDATE treatment_plan SET status = 'expired' WHERE patient_id = $1 AND status = 'active' AND end_date < $2`, [patientId, day]);
+}
+
+@Injectable()
+export class CareService {
+  private async plan(tx: Queryable, id: string) {
+    const { rows: [plan] } = await tx.query(`SELECT ${PLAN} FROM treatment_plan p WHERE p.id = $1`, [id]);
+    return plan;
+  }
+
+  async createPlan(tx: Queryable, user: User, body: CreatePlan) {
+    const wound = await woundOf(tx, body.woundId);
+    const patient = await lockOwnedPatient(tx, user, wound.patient_id, { allowArchived: true });
+    await settlePlans(tx, wound.patient_id);
+    if (body.id) {
+      const existing = await this.plan(tx, body.id);
+      if (existing) {
+        if (existing.woundId !== body.woundId) throw new ConflictException('Mã phác đồ đã được dùng.');
+        return existing;
+      }
+    }
+    if (patient.archived_at) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
+    if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
+    const { rows: versions } = await tx.query('SELECT id, plan_key, version, status FROM treatment_plan WHERE wound_id = $1', [body.woundId]);
+    const open = versions.filter((v) => ['active', 'paused', 'scheduled'].includes(v.status));
+    let version = 1;
+    let paused = false;
+    if (body.planKey) {
+      const mine = versions.filter((v) => v.plan_key === body.planKey);
+      if (!mine.length) throw notFound();
+      if (open.some((v) => v.plan_key !== body.planKey)) throw new ConflictException('Vết thương đang có phác đồ khác.');
+      const latest = Math.max(...mine.map((v) => v.version));
+      // Hai bác sĩ (hoặc hai máy) sửa cùng một bản gốc: bản đến sau bị từ chối.
+      if (body.baseVersion !== latest) throw new ConflictException('Phác đồ đã có phiên bản mới hơn. Tải lại rồi sửa trên bản mới nhất.');
+      if (!mine.some((v) => ['active', 'paused', 'scheduled', 'expired'].includes(v.status))) throw new ConflictException('Phác đồ đã kết thúc. Lập phác đồ mới.');
+      version = latest + 1;
+      paused = mine.some((v) => v.status === 'paused');
+    } else if (open.length) {
+      throw new ConflictException('Vết thương đang có phác đồ mở. Gửi planKey và baseVersion để tạo phiên bản mới.');
+    }
+    const day = today();
+    const effectiveFrom = version === 1 ? body.startDate : (body.effectiveFrom ?? day);
+    if (body.endDate < body.startDate || effectiveFrom > body.endDate) throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu và ngày áp dụng.');
+    if (body.endDate < day) throw new BadRequestException('Ngày kết thúc đã qua.');
+    if (version > 1 && effectiveFrom < day) throw new BadRequestException('Ngày bắt đầu áp dụng không được trước hôm nay.');
+    const waits = version > 1 && effectiveFrom > day;
+    const id = body.id ?? randomUUID();
+    const planKey = body.planKey ?? randomUUID();
+    if (version > 1) {
+      // Bản chờ cũ luôn bị thay; bản đang áp dụng chỉ bị thay khi bản mới áp dụng ngay.
+      await tx.query(
+        `UPDATE treatment_plan SET status = 'ended', superseded_by = $2 WHERE plan_key = $1 AND status = ANY ($3)`,
+        [planKey, id, waits ? ['scheduled'] : ['scheduled', 'active', 'paused', 'expired']],
+      );
+    }
+    await tx.query(
+      `INSERT INTO treatment_plan (id, plan_key, version, patient_id, wound_id, status, title, start_date, end_date, effective_from,
+         sessions_per_day, min_interval_min, duration_sec, dose_level, treatment_mode, phases, notes, reason, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+      [id, planKey, version, wound.patient_id, body.woundId, waits ? 'scheduled' : paused ? 'paused' : 'active', body.title, body.startDate, body.endDate, effectiveFrom,
+        body.sessionsPerDay, body.minIntervalMin, body.durationSec, body.doseLevel, body.treatmentMode, body.phases && JSON.stringify(body.phases), body.notes ?? '', body.reason, user.id],
+    );
+    await audit(tx, { actorId: user.id, action: 'plan_create', patientId: wound.patient_id, targetType: 'treatment_plan', targetId: id });
+    return this.plan(tx, id);
+  }
+
+  async changePlan(tx: Queryable, user: User, id: string, body: PlanAction) {
+    const found = await this.plan(tx, id);
+    if (!found) throw notFound();
+    await lockOwnedPatient(tx, user, found.patientId);
+    await settlePlans(tx, found.patientId);
+    const plan = await this.plan(tx, id);
+    const { rows: [{ latest }] } = await tx.query('SELECT max(version) AS latest FROM treatment_plan WHERE plan_key = $1', [plan.planKey]);
+    if (body.action === 'end') {
+      const { rowCount } = await tx.query(`UPDATE treatment_plan SET status = 'ended' WHERE plan_key = $1 AND status <> 'ended'`, [plan.planKey]);
+      if (!rowCount) throw new ConflictException('Phác đồ đã kết thúc.');
+    } else {
+      const from = body.action === 'pause' ? 'active' : 'paused';
+      if (plan.version !== latest || plan.status !== from) throw new ConflictException(body.action === 'pause' ? 'Chỉ tạm dừng phác đồ đang áp dụng.' : 'Phác đồ không ở trạng thái tạm dừng.');
+      await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [id, body.action === 'pause' ? 'paused' : 'active']);
+    }
+    await audit(tx, { actorId: user.id, action: `plan_${body.action}`, patientId: plan.patientId, targetType: 'treatment_plan', targetId: id, after: { reason: body.reason } });
+    return this.plan(tx, id);
+  }
+
+  async ackPlan(tx: Queryable, user: User, body: AckPlan) {
+    const found = await this.plan(tx, body.planId);
+    if (!found) throw notFound();
+    if (user.role !== 'patient' || user.patientId !== found.patientId) throw outOfScope();
+    await settlePlans(tx, found.patientId);
+    const plan = await this.plan(tx, body.planId);
+    if (plan.status !== 'active' && plan.status !== 'paused') throw new ConflictException('Phiên bản này không còn áp dụng.');
+    if (!plan.patientAckAt) {
+      await tx.query('UPDATE treatment_plan SET patient_ack_at = now() WHERE id = $1', [body.planId]);
+      await audit(tx, { actorId: user.id, action: 'plan_ack', patientId: plan.patientId, targetType: 'treatment_plan', targetId: body.planId });
+    }
+    return this.plan(tx, body.planId);
+  }
+
+  private ownPatient(user: User) {
+    if (user.role !== 'patient' || !user.patientId) throw new ForbiddenException('Chỉ bệnh nhân ghi được cho hồ sơ của mình.');
+    return user.patientId;
+  }
+
+  async createSession(tx: Queryable, user: User, body: CreateSession) {
+    const patientId = this.ownPatient(user);
+    // Khóa hồ sơ rồi tới máy, cùng thứ tự với lúc giao máy. Hai lần gửi cùng lúc không tạo hai bản ghi.
+    await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
+    const { rows: [device] } = await tx.query('SELECT id FROM device WHERE id = $1 FOR UPDATE', [body.deviceId]);
+    if (!device) throw notFound();
+    const { rows: [existing] } = await tx.query(`SELECT ${SESSION} FROM treatment_session p WHERE p.device_id = $1 AND p.device_session_id = $2`, [body.deviceId, body.deviceSessionId]);
+    if (existing) {
+      if (existing.patientId !== patientId) throw outOfScope();
+      return existing;
+    }
+    // Đồng hồ điện thoại có thể lệch máy chủ: chấp nhận sai số 5 phút.
+    const { rowCount } = await tx.query(
+      `SELECT 1 FROM device_assignment WHERE device_id = $1 AND patient_id = $2 AND assigned_at <= $3::timestamptz + interval '5 minutes' AND (returned_at IS NULL OR returned_at > $3::timestamptz - interval '5 minutes')`,
+      [body.deviceId, patientId, body.startedAt],
+    );
+    if (!rowCount) throw new ForbiddenException('Bạn không giữ máy này lúc phiên bắt đầu.');
+    let woundId = body.woundId;
+    if (body.planId) {
+      const plan = await this.plan(tx, body.planId);
+      if (!plan || plan.patientId !== patientId) throw notFound();
+      if (woundId && woundId !== plan.woundId) throw new BadRequestException('Phác đồ không thuộc vết thương này.');
+      woundId = plan.woundId;
+    }
+    const id = body.id ?? randomUUID();
+    await tx.query(
+      `INSERT INTO treatment_session (id, device_id, device_session_id, patient_id, wound_id, plan_id, started_at, ended_at, duration_sec, energy_wh, status, source, end_state, stop_cause)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [id, body.deviceId, body.deviceSessionId, patientId, woundId, body.planId, body.startedAt, body.endedAt, body.durationSec, body.energyWh, body.status, body.source, body.endState, body.stopCause],
+    );
+    await audit(tx, { actorId: user.id, action: 'session_create', patientId, targetType: 'treatment_session', targetId: id });
+    return (await tx.query(`SELECT ${SESSION} FROM treatment_session p WHERE p.id = $1`, [id])).rows[0];
+  }
+
+  async putNote(tx: Queryable, user: User, body: PushSessionNote) {
+    const patientId = this.ownPatient(user);
+    await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
+    const { rows: [session] } = await tx.query('SELECT patient_id FROM treatment_session WHERE id = $1', [body.sessionId]);
+    if (!session) throw notFound();
+    if (session.patient_id !== patientId) throw outOfScope();
+    await tx.query(
+      `INSERT INTO session_note (session_id, patient_id, pain_before, pain_after, burning, stinging, redness_next_day, swelling_next_day)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (session_id) DO UPDATE SET pain_before = $3, pain_after = $4, burning = $5, stinging = $6, redness_next_day = $7, swelling_next_day = $8, updated_at = now()`,
+      [body.sessionId, patientId, body.painBefore, body.painAfter, body.burning, body.stinging, body.rednessNextDay, body.swellingNextDay],
+    );
+    await audit(tx, { actorId: user.id, action: 'session_note', patientId, targetType: 'treatment_session', targetId: body.sessionId });
+    return (await tx.query(`SELECT ${NOTE} FROM session_note p WHERE p.session_id = $1`, [body.sessionId])).rows[0];
+  }
+
+  async createReport(tx: Queryable, user: User, body: CreateReport) {
+    const patientId = this.ownPatient(user);
+    await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
+    const read = async (id: string) => (await tx.query(`SELECT ${REPORT} FROM symptom_report p WHERE p.id = $1`, [id])).rows[0];
+    if (body.id) {
+      const existing = await read(body.id);
+      if (existing) {
+        if (existing.patientId !== patientId) throw new ConflictException('Mã báo cáo đã được dùng.');
+        return existing;
+      }
+    }
+    if (body.woundId && (await woundOf(tx, body.woundId)).patient_id !== patientId) throw outOfScope();
+    const id = body.id ?? randomUUID();
+    // Sự cố thiết bị gắn máy đang giữ lúc báo; không giữ máy nào thì để trống.
+    await tx.query(
+      `INSERT INTO symptom_report (id, patient_id, kind, content, pain_level, wound_id, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $3 = 'device' THEN (SELECT device_id FROM device_assignment WHERE patient_id = $2 AND returned_at IS NULL) END)`,
+      [id, patientId, body.kind, body.content, body.painLevel, body.woundId],
+    );
+    await audit(tx, { actorId: user.id, action: 'report_create', patientId, targetType: 'symptom_report', targetId: id });
+    return read(id);
+  }
+
+  async handleReport(tx: Queryable, user: User, id: string) {
+    const { rows: [report] } = await tx.query('SELECT patient_id, handled_at FROM symptom_report WHERE id = $1', [id]);
+    if (!report) throw notFound();
+    await lockOwnedPatient(tx, user, report.patient_id, { allowArchived: true });
+    if (!report.handled_at) {
+      await tx.query('UPDATE symptom_report SET handled_at = now(), handled_by = $2 WHERE id = $1', [id, user.id]);
+      await audit(tx, { actorId: user.id, action: 'report_handled', patientId: report.patient_id, targetType: 'symptom_report', targetId: id });
+    }
+    return (await tx.query(`SELECT ${REPORT} FROM symptom_report p WHERE p.id = $1`, [id])).rows[0];
+  }
+
+  async createLink(tx: Queryable, user: User, body: CreateLink) {
+    const plan = await this.plan(tx, body.planId);
+    if (!plan) throw notFound();
+    assertCanRead(user, plan.patientId);
+    if (user.role === 'doctor') await lockOwnedPatient(tx, user, plan.patientId);
+    else await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [plan.patientId]);
+    const read = async (id: string) => (await tx.query(`SELECT ${LINK} FROM device_link_log p WHERE p.id = $1`, [id])).rows[0];
+    if (body.id) {
+      const existing = await read(body.id);
+      if (existing) {
+        if (existing.patientId !== plan.patientId) throw new ConflictException('Mã nhật ký đã được dùng.');
+        return existing;
+      }
+    }
+    const id = body.id ?? randomUUID();
+    await tx.query(
+      `INSERT INTO device_link_log (id, patient_id, plan_id, device_id, account_id, transport, result, attempts, code) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [id, plan.patientId, body.planId, body.deviceId, user.id, body.transport, body.result, body.attempts, body.code],
+    );
+    return read(id);
+  }
+}

@@ -213,7 +213,12 @@ const CA = {
     await id(p, 'huong-quet-0').click(); await id(p, 'khung-ngam').waitFor(); await wait(p, 900);
     await doc('camera từng phần', []); ok(/[≥2]|2 tem/.test(gon(await moiChu(p))), 'camera từng phần không nêu số tem');
     await chupBo(s, { den: 2, canhBo: PHAN });
-    await id(p, 'hoc-lai').click(); await wait(p, 600); await qua('ôn giữa bộ ảnh'); if (!await mot(p, 'khung-ngam')) await btn(p, 'Đóng').click();
+    await id(p, 'hoc-lai').click(); await wait(p, 600); await qua('ôn giữa bộ ảnh');
+    // Khi kết thúc bài ôn, khung ngắm có thể hiện muộn hơn lúc bài vừa đóng.
+    const camera = id(p, 'khung-ngam'), close = btn(p, 'Đóng');
+    await camera.or(close).first().waitFor();
+    if (!await camera.isVisible()) await close.click();
+    await camera.waitFor();
     ok(await hoi(p, async () => await soAnh(p) === 2), 'ôn giữa bộ làm mất ảnh: ' + await soAnh(p));
     // Đổi sang toàn vết, một tem là đủ.
     await go('/guided-capture?woundId=kt-v17'); await btn(p, 'Chụp toàn vết').click(); await wait(p, 600); await qua('học toàn vết'); await id(p, 'khung-ngam').waitFor(); await wait(p, 900);

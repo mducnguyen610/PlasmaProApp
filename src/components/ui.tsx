@@ -198,6 +198,9 @@ export function BottomActionBar({ children }: { children: ReactNode }) {
 /** true ở mọi màn sau đăng nhập, trừ buồng chụp nền tối: bật kiểu trình bày chung của ba vai trò. */
 const AppPage = createContext(false);
 
+/** Chiều cao các thông báo nằm trên màn. KeyboardAvoidingView tính theo khung cha nên cần cộng thêm, nếu không bàn phím che nút cuối màn. */
+export const TopNoticeHeight = createContext(0);
+
 export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const actionLock = useActionLock();
@@ -227,8 +230,9 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
   const bottom = footer ? 16 : sidebar ? insets.bottom + 32 : hasTabBar ? tabBarHeight + insets.bottom + space.s : insets.bottom + 16;
   // Giai đoạn 2: màn có footer và ô nhập (B07) cần đẩy footer lên trên bàn phím; ứng dụng edge-to-edge nên cửa sổ không tự co.
   // Chỉ bọc khi có footer để các màn khác giữ nguyên hành vi.
+  const noticeHeight = useContext(TopNoticeHeight);
   const Wrap = footer ? KeyboardAvoidingView : View;
-  const wrapProps = footer ? { behavior: Platform.OS === 'ios' ? ('padding' as const) : ('height' as const) } : {};
+  const wrapProps = footer ? { behavior: Platform.OS === 'ios' ? ('padding' as const) : ('height' as const), keyboardVerticalOffset: noticeHeight } : {};
   // Bề rộng nội dung: điện thoại và máy tính bảng giữ một cột đọc được (size.maxContent); máy tính rộng hơn (layout.maxContentWide).
   const maxContent = tier === 'desktop' ? layout.maxContentWide : size.maxContent;
   const onStage = useSurface() === 'stage';

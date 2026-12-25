@@ -38,9 +38,26 @@ export async function migrate(url = databaseUrl) {
       }
       ran.push(name);
     }
+    await setAppPassword(client);
     return ran;
   } finally {
     await client.end();
+  }
+}
+
+/** Server đăng nhập bằng plasma_app, không phải chủ cơ sở dữ liệu. Mật khẩu không ghi trong tệp migration. */
+async function setAppPassword(client) {
+  const password = process.env.APP_DB_PASSWORD;
+  if (!password) return;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await client.query(`ALTER ROLE plasma_app LOGIN PASSWORD ${client.escapeLiteral(password)}`);
+      return;
+    } catch (e) {
+      // Vai trò dùng chung cho cả cụm: hai cơ sở dữ liệu cùng đổi một lúc thì một bên báo lỗi này.
+      if (e.code !== 'XX000' || attempt >= 5) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+    }
   }
 }
 
