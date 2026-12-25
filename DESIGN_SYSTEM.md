@@ -65,7 +65,7 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 
 - Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
-- Đặt công cụ dưới ảnh. Tại Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
+- Đặt công cụ dưới ảnh. Tại Gán vùng mô, ảnh sát hai mép; thông báo, “Tô nốt” và nút phóng 1×, 2×, 3× nằm trong ảnh. Một hàng chọn cọ gồm 5 chấm mô, vạch ngăn và Tẩy, chỉ một vòng chọn. Chân màn cố định Hoàn tác, Làm lại, Xong. Sửa từng vùng mở từ nút ba chấm.
 
 ### Buồng chụp V5.1
 
@@ -86,7 +86,11 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 
 - Mỗi màn có tối đa một nút chính nền xanh. Chỉ đặt nút “Quét mã bệnh nhân” ở đầu trang khi thiết bị hỗ trợ quét. Trên web, mở danh sách bệnh nhân phụ trách và lọc theo công việc. Dùng PatientScanRow trong Bệnh nhân, Hình ảnh và Đánh giá, tách nút bộ lọc khỏi nút quét. Giữ nguyên nút dừng điều trị và các điều kiện an toàn.
 - Trong Bệnh nhân, Hình ảnh và Đánh giá của bác sĩ, khi cuộn xuống qua nút lọc, đưa lối mở bộ lọc lên thanh tiêu đề. Cuộn lên để hiện lại hàng lọc nhanh. Chừa sẵn chiều rộng trên thanh tiêu đề để tránh đổi chiều cao khi cuộn. Giữ vị trí đọc khi đóng bảng hoặc áp dụng lại cùng tiêu chí. Khi đổi tiêu chí hoặc sắp xếp, đưa danh sách về đầu để hiện kết quả đầu tiên. Khi album đổi số cột, tránh để hàng lọc nhanh che nút lọc gốc.
-- Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Giữ khoảng đệm sẵn có 12 dp trên vùng an toàn. Không nâng cả thanh nút.
+- Dùng `Screen.footer` ngoài vùng cuộn, cùng nền màn hình, không viền hay bóng. Lề hàng nút lấy từ `footerEdge` trong `theme.ts`, không ghi số riêng ở từng màn:
+  - Dưới: cách thanh hệ thống 12 dp; máy không có thanh hệ thống (vùng an toàn bằng 0) cách mép kính 24 dp, riêng màn thấp dưới 640 dp là 16 dp để không che nội dung. Công thức `max(vùng an toàn + 12, 24)`.
+  - Hai bên: theo lề nội dung 16 dp. Khi nội dung phía trên sát mép và nút nằm ở góc màn (Gán vùng mô) dùng 24 dp, bằng lề dưới tối thiểu để góc nút cách đều góc bo của máy. Màn hẹp hơn 360 dp giữ 16 dp.
+  - Giữa các nút: 12 dp. Nút tròn 52 dp, vùng chạm tối thiểu 48 dp.
+  - Mốc đối chiếu: Material 3 `FloatingToolbarDefaults.ScreenOffset` 16 dp; Signal iOS (thanh sửa ảnh) lề dưới tối đa 28 pt trên máy có thanh Home, lề bên bằng lề dưới. Mức 24 dp là lựa chọn của ứng dụng trong khoảng này.
 - Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
 - Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của bộ ảnh phải dùng đúng bộ ảnh đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
 - Buồng chụp đặt nút chụp ở giữa. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
@@ -357,7 +361,7 @@ Viên tròn `radiusExtra.pill`, chữ `caption`, biểu tượng 12 đến 16. T
 - Màn chính đặt tiêu đề bên trái. Bên phải là `TabActions`. Màn chi tiết và biểu mẫu căn giữa tiêu đề, dùng nút quay lại tròn 40 dp trong vùng chạm 48 dp.
 - Hàng điều hướng cao tối thiểu 56 dp, không tính vùng an toàn. Ưu tiên tên một dòng, nhường khoảng trống cho tên dài và cho phép tăng chiều cao khi người dùng tăng cỡ chữ. Không cắt thông tin hồ sơ hoặc tên vị trí.
 - Thanh tiêu đề giữ nguyên nền của màn hình, không kẻ viền và không đổ bóng kể cả khi cuộn. Ngày khám gần nhất nằm trong nội dung hồ sơ. Biểu mẫu đánh giá và chi tiết vết thương hiện ngữ cảnh hồ sơ và vị trí vết trên dải nền nhạt bên dưới.
-- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện ngữ cảnh hồ sơ và vị trí vết, tiến trình theo các bước đánh dấu áp dụng cho ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
+- Buồng chụp dùng cùng hàng điều hướng trên nền tối, không bóng. Hiện ngữ cảnh hồ sơ và vị trí vết. Tiêu đề nêu bước đang làm, không có thanh tiến trình trên ảnh. Mũi tên lùi một bước. Menu có thao tác thoát khi đang đánh dấu.
 - `RoleTabs` hiển thị các mục theo vai trò. Nhãn tối thiểu 14 pt và được xuống dòng. Nội dung trang chừa khoảng trống theo chiều cao thực tế của thanh điều hướng sau khi thay đổi cỡ chữ.
 - Bước trong một luồng: dòng tên bước và `StepRow compact`, dùng chung ở lập phác đồ và chuẩn bị phiên.
 
