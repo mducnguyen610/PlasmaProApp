@@ -3,8 +3,8 @@ import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/Acti
 import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import { useDoctorListFilters } from '@/components/useDoctorListFilters';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
@@ -85,7 +85,13 @@ function EvaluationList({ exact, history, retained, onRetain }: {
   ];
   if (!done) defs.push({ key: 'status', label: 'Trạng thái phiếu', options: [{ value: 'all', label: 'Tất cả' },
     ...Object.entries(states).map(([value, label]) => ({ value, label }))] });
-  const shown = { ...filters, wound: wounds.has(String(filters.wound)) ? filters.wound : 'all', status: done ? 'all' : filters.status };
+  const shown: FilterValues = { ...filters, wound: wounds.has(String(filters.wound)) ? filters.wound : 'all', status: done ? 'all' : filters.status };
+  const scroll = useRef<ScrollViewInstance>(null);
+  const applyFilters = (values: FilterValues) => {
+    if (!defs.some(d => values[d.key] !== shown[d.key])) return;
+    setFilters(f => ({ ...values, status: done ? f.status : values.status }));
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
   const count = activeFilterCount(defs, shown);
   const today = useActivityDay();
   const totals = matching.filter(r => (shown.wound === 'all' || shown.wound === r.wound.id) && inRange({capturedAt:r.date},filters.range as RangeKey,today));
@@ -116,7 +122,7 @@ function EvaluationList({ exact, history, retained, onRetain }: {
     }] : [{
       label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'),
     }]} />;
-  return <Screen scrollTools={bar.tools} rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
+  return <Screen scrollRef={scroll} scrollTools={bar.tools} rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
     <View style={{ gap: space.s }}>
       <PatientScanRow
         selected={exact ? patientTitle(data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)) : undefined}
@@ -124,9 +130,9 @@ function EvaluationList({ exact, history, retained, onRetain }: {
         scanLabel="Quét mã bệnh nhân để tìm phiếu đánh giá" onScan={() => router.push({ pathname: '/patients/new', params: { from: done ? 'evaluated' : 'evaluations' } })}
         filterLabel={filterLabel} filtered={count > 0} onFilter={() => setSheet(true)} />
       {bar.quick}
-      <ActiveFilters defs={defs} values={shown} onClear={k => setFilters(f => ({ ...f, [k]: filterDefaults(defs)[k] }))} />
+      <ActiveFilters defs={defs} values={shown} onClear={k => applyFilters({ ...shown, [k]: filterDefaults(defs)[k] })} />
     </View>
-    <FilterSheet visible={sheet} defs={defs} values={shown} onApply={v => setFilters(f => ({ ...v, status: done ? f.status : v.status }))} onClose={() => setSheet(false)} />
+    <FilterSheet visible={sheet} defs={defs} values={shown} onApply={applyFilters} onClose={() => setSheet(false)} />
     {rows.length ? <View>{grouped ? groups.map(({ label, items }, i) => <View key={label}>
       <ActivityHeading label={label} count={items.length} first={i === 0} />
       <ActivityCard>

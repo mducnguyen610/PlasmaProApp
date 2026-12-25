@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useLayoutTier } from '@/components/ui';
@@ -14,6 +14,11 @@ export function useDoctorListFilters(tabs: ReactNode, label: string, active: boo
   const [height, setHeight] = useState(0);
   const edge = useRef(0);
   const tabsTop = useRef(0);
+
+  const reset = useCallback(() => {
+    edge.current = 0;
+    setMode('top');
+  }, []);
 
   const onScroll = (y: number) => {
     if (y < size.button + space.l) {
@@ -58,5 +63,5 @@ export function useDoctorListFilters(tabs: ReactNode, label: string, active: boo
       <View style={{ width: '100%', maxWidth: tier === 'desktop' ? layout.maxContentWide : size.maxContent }}>{tabs}</View>
     </View>
   );
-  return { compact, quick, tools: { onScroll, overlay } };
+  return { compact, quick, reset, tools: { onScroll, overlay } };
 }

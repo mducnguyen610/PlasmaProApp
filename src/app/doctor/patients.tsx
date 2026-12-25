@@ -102,6 +102,11 @@ export default function PatientList() {
       { value: 'has', label: `Có phác đồ hoạt động (${count(hasActive)})`, short: 'Có phác đồ hoạt động' }, { value: 'none', label: `Chưa có phác đồ hoạt động (${count((id) => !hasActive(id))})`, short: 'Chưa có phác đồ hoạt động' }] }] : []),
   ];
 
+  const applyFilters = (values: FilterValues) => {
+    if (!defs.some(d => values[d.key] !== f[d.key])) return;
+    setF(values);
+    changePage(1);
+  };
   const countActive = activeFilterCount(defs, f);
   const firstRecord = features.doctorExport && all.length === 0;
   const emptyText = archivedList.length ? 'Tất cả hồ sơ đã được lưu trữ. Mở menu để xem hồ sơ đã lưu trữ.'
@@ -116,7 +121,7 @@ export default function PatientList() {
     <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
           ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []), {value:'unfinished',label:'Còn việc'},
           ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
-          onChange={v => {setQuick(v);setPage(1);}} />,
+          onChange={v => { if (v !== quick) { setQuick(v); changePage(1); } }} />,
     filterLabel, quick !== 'all' || countActive > 0, () => setSheet(true),
   );
   if (showArchived) {
@@ -150,11 +155,11 @@ export default function PatientList() {
         {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
         {!firstRecord && <>
           {bar.quick}
-          <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
+          <ActiveFilters defs={defs} values={f} onClear={k => applyFilters({ ...f, [k]: filterDefaults(defs)[k] })} />
         </>}
       </View>
       {!firstRecord && <>
-        <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
+        <FilterSheet visible={sheet} defs={defs} values={f} onApply={applyFilters} onClose={() => setSheet(false)} />
         {list.length === 0 && (quick !== 'all' || care !== 'all' || planF !== 'all'
           ? <NoFilterResults text="Không có hồ sơ phù hợp với bộ lọc." onClear={() => {
               setQuick('all');
