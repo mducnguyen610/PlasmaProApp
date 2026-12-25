@@ -1,6 +1,6 @@
 # Máy chủ Plasma Pro
 
-Hiện có cơ sở dữ liệu lõi trên PostgreSQL 18. Chưa có API, ứng dụng chưa kết nối tới đây.
+Gồm cơ sở dữ liệu trên PostgreSQL 18 và server NestJS cho đăng nhập, phân quyền ba vai trò. Ứng dụng chưa kết nối tới đây.
 Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/types.ts`](../src/lib/types.ts). Khi tài liệu thiết kế khác mã ứng dụng thì theo mã.
 
 ## Chạy
@@ -8,17 +8,40 @@ Bảng viết theo kiểu dữ liệu ứng dụng đang dùng ở [`src/lib/typ
 Cần Docker. Chạy trong thư mục `server/`:
 
 ```bash
-docker compose up -d db          # PostgreSQL ở localhost:5432
-docker compose run --rm setup    # tạo bảng, nạp dữ liệu mô phỏng
-docker compose exec db psql -U plasma   # mở dòng lệnh SQL
+docker compose up -d api     # tạo bảng, nạp dữ liệu mô phỏng, khởi động server
+docker compose logs -f api   # chờ dòng "Server chạy ở cổng 3000", bấm Ctrl+C để thoát
 ```
 
-- Cổng 5432 đang bận thì đặt `DB_PORT=5433` trước lệnh đầu tiên.
-- Xóa hết để làm lại: `docker compose down -v`. Lệnh này xóa toàn bộ dữ liệu trong cơ sở dữ liệu.
-- Kiểm thử: `docker compose run --rm setup sh -c "npm ci && npm test"`. Kiểm thử tạo một cơ sở dữ liệu tạm rồi xóa.
-- Có Node 22 trở lên thì chạy thẳng được `npm ci`, `npm run db:migrate`, `npm run db:seed`, `npm test`. Nếu đã đổi cổng, đặt `DATABASE_URL`.
+Mở <http://localhost:3000/docs> để thử từng API.
 
-Mật khẩu trong `docker-compose.yml` chỉ dành cho máy phát triển. Không dùng tệp này để chạy máy chủ thật.
+- Cổng bận thì đặt `DB_PORT` hoặc `API_PORT` trước lệnh.
+- Tắt: `docker compose stop`. Sau khi cập nhật mã, chạy lại `docker compose up -d --force-recreate api`.
+- Mở dòng lệnh SQL: `docker compose exec db psql -U plasma`.
+- Xóa hết để làm lại: `docker compose down -v`. Lệnh này xóa toàn bộ dữ liệu trong cơ sở dữ liệu.
+- Kiểm thử: `docker compose run --rm setup sh -c "npm ci && npm test"`. Kiểm thử tạo cơ sở dữ liệu tạm rồi xóa.
+
+## Thử đăng nhập
+
+Tài khoản mô phỏng, mật khẩu `Demo@123`: `bacsi1`, `bacsi2`, `quantri`, `bn001`, `bn002`.
+
+1. Ở trang `/docs`, mở `POST /auth/login`, bấm **Try it out**, rồi **Execute**.
+2. Chép `accessToken` trong kết quả.
+3. Bấm **Authorize** ở đầu trang và dán token. Token hết hạn sau 15 phút.
+
+## API
+
+| API | Ai gọi được |
+|---|---|
+| `POST /auth/login`, `/auth/refresh`, `/auth/activate` | Không cần đăng nhập, tối đa 10 lần mỗi phút |
+| `GET /auth/me`, `POST /auth/logout`, `/auth/password` | Mọi tài khoản |
+| `GET /patients` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình. Quản trị: chỉ mã hồ sơ |
+| `GET /patients/:id` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình |
+| `POST /patients/:id/activation` | Bác sĩ phụ trách |
+| `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
+
+Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
+
+Trước khi chạy máy chủ thật: đặt `NODE_ENV=production` và `JWT_SECRET`, đổi mật khẩu cơ sở dữ liệu, đặt HTTPS phía trước. Chưa có lệnh tạo tài khoản quản trị đầu tiên và cấu hình proxy. Hai phần này làm ở bước triển khai.
 
 ## Bảng
 
@@ -55,9 +78,8 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 - Kết quả AI, nhãn, số đo, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
 - Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
 
-## Máy chủ phải tự kiểm
+## API ghi dữ liệu phải tự kiểm
 
-- Quyền xem và sửa theo vai trò, theo bác sĩ phụ trách.
 - Bộ ảnh mới đủ 5 ảnh. Ứng dụng đang yêu cầu đủ 5, nhưng bộ ảnh cũ có thể ít hơn nên cơ sở dữ liệu chỉ chặn quá 5.
 - Mã vị trí, nguyên nhân, tiêu chí đúng danh mục. Các danh mục còn thay đổi nên chưa khóa trong bảng.
 - Trùng hồ sơ theo họ tên, ngày sinh, số điện thoại.
@@ -67,7 +89,7 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 - Phác đồ, thiết bị, phiên điều trị, báo cáo triệu chứng: làm sau khi chốt giao thức với nhóm firmware.
 - Mẫu đánh giá của khoa. Phiếu nháp và bộ ảnh đang chụp dở vẫn nằm trên máy.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
-- Tài khoản mô phỏng chưa có mật khẩu. Phần đăng nhập sẽ đặt mật khẩu băm Argon2id.
+- API thêm, sửa hồ sơ, vết thương, ảnh và phiếu.
 
 ## Đổi bảng
 

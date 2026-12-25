@@ -26,6 +26,19 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  # Server API. Chờ setup chạy xong rồi biên dịch và khởi động.
+  api:
+    image: node:24-alpine
+    working_dir: /server
+    volumes: ['.:/server', 'deps:/server/node_modules']
+    environment:
+      DATABASE_URL: postgres://plasma:plasma_dev@db:5432/plasma
+      HOST: 0.0.0.0
+    ports: ['127.0.0.1:${API_PORT:-3000}:3000']
+    command: sh -c "npm run build && npm start"
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
 volumes:
   db:
   deps:

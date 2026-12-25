@@ -1,0 +1,141 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { config } from '../config.js';
+import { audit, Db, type Queryable } from '../db.js';
+import { checkPassword, hashPassword } from './password.js';
+import type { User } from './user.js';
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const BAD_ACTIVATION = 'Mã kích hoạt không đúng hoặc đã hết hạn.';
+
+interface AccountRow { id: string; role: string; token_version: number; password_hash: string | null; locked: boolean; pending_approval: boolean }
+
+@Injectable()
+export class AuthService {
+  constructor(private readonly db: Db, private readonly jwt: JwtService) {}
+
+  async login(username: string, password: string, deviceName?: string) {
+    const [account] = await this.db.query<AccountRow>('SELECT * FROM account WHERE username = $1', [username.trim().toLowerCase()]);
+    if (!(await checkPassword(account?.password_hash, password))) throw new UnauthorizedException('Sai tên đăng nhập hoặc mật khẩu.');
+    // Chỉ người biết đúng mật khẩu mới được biết tài khoản đang khóa hay chờ duyệt.
+    if (account.locked) throw new ForbiddenException('Tài khoản đã bị khóa.');
+    if (account.pending_approval) throw new ForbiddenException('Tài khoản đang chờ duyệt.');
+    return this.db.transaction((tx) => this.openSession(tx, account, deviceName));
+  }
+
+  /**
+   * Refresh token có dạng "mã phiên.chuỗi bí mật" và đổi sau mỗi lần dùng.
+   * Đúng mã phiên nhưng sai chuỗi nghĩa là token cũ bị dùng lại, có thể đã bị sao chép: thu hồi cả phiên.
+   */
+  async refresh(refreshToken: string) {
+    const invalid = new UnauthorizedException('Phiên đăng nhập đã hết hạn.');
+    const [sessionId, secret] = refreshToken.split('.');
+    if (!UUID.test(sessionId) || !secret) throw invalid;
+    const next = randomBytes(32).toString('base64url');
+    const [account] = await this.db.query<AccountRow & { sid: string }>(
+      `UPDATE auth_session s SET refresh_hash = $3, last_used_at = now()
+       FROM account a
+       WHERE s.id = $1 AND s.refresh_hash = $2 AND s.revoked_at IS NULL AND s.expires_at > now()
+         AND a.id = s.account_id AND NOT a.locked AND NOT a.pending_approval
+       RETURNING a.id, a.role, a.token_version, s.id AS sid`,
+      [sessionId, sha256(secret), sha256(next)],
+    );
+    if (account) return this.tokens(account, account.sid, next);
+    await this.db.query(
+      "UPDATE auth_session SET revoked_at = now(), revoke_reason = 'reuse_detected' WHERE id = $1 AND refresh_hash <> $2 AND revoked_at IS NULL",
+      [sessionId, sha256(secret)],
+    );
+    throw invalid;
+  }
+
+  async logout(user: User) {
+    await this.db.query("UPDATE auth_session SET revoked_at = now(), revoke_reason = 'logout' WHERE id = $1 AND revoked_at IS NULL", [user.sessionId]);
+  }
+
+  /** Đổi mật khẩu đăng xuất mọi thiết bị khác và cấp phiên mới cho thiết bị đang dùng. */
+  async changePassword(user: User, current: string, next: string) {
+    const [account] = await this.db.query<AccountRow>('SELECT * FROM account WHERE id = $1', [user.id]);
+    if (!(await checkPassword(account.password_hash, current))) throw new BadRequestException('Mật khẩu hiện tại không đúng.');
+    const hashed = await hashPassword(next);
+    return this.db.transaction(async (tx) => {
+      const { rows: [updated] } = await tx.query('UPDATE account SET password_hash = $2, token_version = token_version + 1 WHERE id = $1 RETURNING id, role, token_version', [user.id, hashed]);
+      await revokeSessions(tx, user.id, 'password_changed');
+      await audit(tx, { actorId: user.id, action: 'password_change', targetType: 'account', targetId: user.id });
+      return this.openSession(tx, updated);
+    });
+  }
+
+  /** Bệnh nhân dùng mã 6 chữ số bác sĩ cấp để tự đặt mật khẩu. Mỗi mã thử tối đa 5 lần. */
+  async activate(username: string, code: string, password: string) {
+    // Trừ lượt thử trước khi so mã, để nhiều yêu cầu song song không vượt quá 5 lần.
+    const [activation] = await this.db.query<{ id: string; code_hash: string; account_id: string }>(
+      `UPDATE account_activation v SET attempts = v.attempts + 1
+       FROM account a
+       WHERE v.account_id = a.id AND a.username = $1 AND NOT a.locked
+         AND v.used_at IS NULL AND v.expires_at > now() AND v.attempts < 5
+       RETURNING v.id, v.code_hash, v.account_id`,
+      [username.trim().toLowerCase()],
+    );
+    if (!(await checkPassword(activation?.code_hash, code))) throw new BadRequestException(BAD_ACTIVATION);
+    const hashed = await hashPassword(password);
+    await this.db.transaction(async (tx) => {
+      const used = await tx.query('UPDATE account_activation SET used_at = now() WHERE id = $1 AND used_at IS NULL', [activation.id]);
+      if (!used.rowCount) throw new BadRequestException(BAD_ACTIVATION);
+      await tx.query('UPDATE account SET password_hash = $2, token_version = token_version + 1 WHERE id = $1', [activation.account_id, hashed]);
+      await revokeSessions(tx, activation.account_id, 'activation');
+      await audit(tx, { actorId: activation.account_id, action: 'account_activate', targetType: 'account', targetId: activation.account_id });
+    });
+  }
+
+  /** Tạo mã mới cho tài khoản bệnh nhân của hồ sơ; tạo tài khoản nếu chưa có. Mã cũ hết hiệu lực. */
+  async issueActivation(doctor: User, patientId: string) {
+    const code = String(randomInt(1_000_000)).padStart(6, '0');
+    const codeHash = await hashPassword(code);
+    return this.db.transaction(async (tx) => {
+      // Khóa hồ sơ để hai lần cấp mã đồng thời không tạo hai tài khoản.
+      const { rows: [patient] } = await tx.query('SELECT code, name FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
+      let { rows: [account] } = await tx.query('SELECT id, username FROM account WHERE patient_id = $1', [patientId]);
+      if (!account) {
+        const base = patient.code.toLowerCase();
+        const taken = await tx.query('SELECT 1 FROM account WHERE username = $1', [base]);
+        const username = taken.rowCount ? `${base}.${randomBytes(2).toString('hex')}` : base;
+        ({ rows: [account] } = await tx.query(
+          "INSERT INTO account (role, name, username, patient_id) VALUES ('patient', $1, $2, $3) RETURNING id, username",
+          [patient.name ?? patient.code, username, patientId],
+        ));
+      }
+      await tx.query('UPDATE account_activation SET expires_at = now() WHERE account_id = $1 AND used_at IS NULL AND expires_at > now()', [account.id]);
+      const { rows: [row] } = await tx.query(
+        `INSERT INTO account_activation (account_id, code_hash, issued_by, expires_at)
+         VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING expires_at`,
+        [account.id, codeHash, doctor.id, config.activationDays],
+      );
+      await audit(tx, { actorId: doctor.id, action: 'activation_issue', patientId, targetType: 'account', targetId: account.id });
+      return { username: account.username as string, code, expiresAt: row.expires_at as Date };
+    });
+  }
+
+  private async openSession(db: Queryable, account: { id: string; role: string; token_version: number }, deviceName?: string) {
+    const secret = randomBytes(32).toString('base64url');
+    const { rows: [session] } = await db.query(
+      'INSERT INTO auth_session (account_id, refresh_hash, device_name, expires_at) VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING id',
+      [account.id, sha256(secret), deviceName, config.refreshTokenDays],
+    );
+    return this.tokens(account, session.id, secret);
+  }
+
+  private async tokens(account: { id: string; role: string; token_version: number }, sessionId: string, secret: string) {
+    return {
+      accessToken: await this.jwt.signAsync({ sub: account.id, sid: sessionId, ver: account.token_version }),
+      expiresIn: config.accessTokenSeconds,
+      refreshToken: `${sessionId}.${secret}`,
+      role: account.role,
+    };
+  }
+}
+
+export async function revokeSessions(db: Queryable, accountId: string, reason: string) {
+  await db.query('UPDATE auth_session SET revoked_at = now(), revoke_reason = $2 WHERE account_id = $1 AND revoked_at IS NULL', [accountId, reason]);
+}
