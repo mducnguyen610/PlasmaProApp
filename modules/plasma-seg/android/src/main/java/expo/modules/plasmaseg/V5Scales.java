@@ -27,6 +27,12 @@ final class V5Scales {
     return new int[]{Math.max(1, Math.round(srcW * k)), Math.max(1, Math.round(srcH * k))};
   }
 
+  /** Trên CPU ARM, sigmoid của ONNX Runtime có thể ra -6e-8. Đưa về 0..1, còn NaN và giá trị sai hẳn vẫn bị loại. */
+  static float probability(float p) {
+    if (!(p >= -1e-4f && p <= 1 + 1e-4f)) throw new IllegalArgumentException("Invalid probability");
+    return Math.max(0, Math.min(1, p));
+  }
+
   /** Mặt nạ nhị phân cỡ fit(srcW, srcH, 1), bit thấp trước. */
   static byte[] mask(int srcW, int srcH, Net net) throws Exception {
     int[] full = fit(srcW, srcH, 1), small = fit(srcW, srcH, SCALES[0]);
