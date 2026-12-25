@@ -7,6 +7,7 @@ import {
   BarcodeError, barcodeFrame, checkPatientPayload, nativeDecision, scanStability,
   type CodeReading, type NativeReview, type ScanDecision, type ScanScope,
 } from '@/lib/barcode';
+import { features } from '@/lib/variant';
 import { barcodeVault, demoBarcodeMode, hospitalSite } from '@/lib/barcodeVault';
 import { demoPayload, demoPlan, type DemoScan } from '@/lib/demoBarcode';
 import { captureDemoCode } from '@/lib/demoBarcodePhoto';
@@ -228,7 +229,7 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
         <Button label="Khởi động lại camera" variant="ghost" onPress={reset} />
       </>}
       <Muted>{scope === 'archive' ? 'Chỉ tra cứu hồ sơ đã lưu trữ.' : scope === 'active' ? 'Chỉ tra cứu hồ sơ đang theo dõi.' :
-        'Chỉ dùng mã thử nghiệm. Ảnh mã được lưu khi xác nhận liên kết.'}</Muted>
+        `${features.demoData || demoBarcodeMode ? 'Chỉ dùng mã thử nghiệm.' : 'Chỉ quét mã của bệnh nhân tham gia thu thập ảnh.'} Ảnh mã được lưu khi xác nhận liên kết.`}</Muted>
     </>}
   </Screen>;
 }

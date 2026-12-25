@@ -16,6 +16,7 @@ import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate } from '@/lib/format';
 import { patientTasks } from '@/lib/patientTasks';
 import { useStore } from '@/lib/store';
+import { APP_NAME, features } from '@/lib/variant';
 import { C, space, T } from '@/theme';
 
 function Row({ icon, title, value, onPress, last }: { icon: IconName; title: string; value?: string; onPress?: () => void; last?: boolean }) {
@@ -50,8 +51,8 @@ export function AccountScreen() {
   return (
     <Screen rememberScroll="settings" header={<Header back title="Cài đặt" help={doctor ? undefined : 'storage'} />}>
       <Card style={{ gap: 8 }}>
-        {!doctor && <InfoRow label="Tài khoản" value={me.name} />}
-        <InfoRow label="Vai trò" value={`${ROLE_LABEL[me.role]} · Bản trình diễn`} />
+        {(!doctor || !features.demoData) && <InfoRow label="Tài khoản" value={me.name} />}
+        <InfoRow label="Vai trò" value={features.demoData ? `${ROLE_LABEL[me.role]} · Bản trình diễn` : ROLE_LABEL[me.role]} />
         {own && <InfoRow label="Mã hồ sơ" value={own.code} />}
         {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
         {me.role !== 'patient' && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
@@ -70,7 +71,7 @@ export function AccountScreen() {
         </Disclosure>
       </Card>}
       <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
-        <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`Plasma Pro ${Constants.expoConfig?.version ?? ''}`}>
+        <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`${APP_NAME} ${Constants.expoConfig?.version ?? ''}`}>
           <InfoRow label="Ngôn ngữ" value="Tiếng Việt" />
           <InfoRow label="Giao diện" value={doctor ? 'Sáng, trừ buồng chụp' : 'Sáng'} />
           <InfoRow label="Thông báo trong ứng dụng" value="Luôn bật" />

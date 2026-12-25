@@ -1,3 +1,4 @@
+import { features } from '@/lib/variant';
 import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { VisitAreaChart } from '@/components/WoundVisits';
 import { adjacentPair, compareText, photoVisits, visitSummary, woundVisits } from '@/lib/visits';
@@ -106,7 +107,7 @@ export default function EvaluationDetail() {
   const identity = {patient:p.code,location:woundShortName(w)};
   // Mốc cuối là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ.
   const follow = <View style={{gap:8}}>
-    <Button label="Xem phác đồ" variant="secondary" onPress={()=>router.push({pathname:'/wounds/[id]',params:{id:w.id,the:'phac-do'}})} />
+    {features.plan && <Button label="Xem phác đồ" variant="secondary" onPress={()=>router.push({pathname:'/wounds/[id]',params:{id:w.id,the:'phac-do'}})} />}
     {canEdit && <Button variant="secondary" label="Chụp vết thương khác" onPress={()=>router.replace({pathname:'/capture',params:{bn:p.id}})} />}
     <Button label="Về hồ sơ bệnh nhân" variant="ghost" onPress={()=>router.replace({pathname:'/patients/[id]',params:{id:p.id}})} />
     <Button label="Khám bệnh nhân tiếp theo" icon="people-outline" onPress={()=>router.navigate('/doctor/patients')} />
