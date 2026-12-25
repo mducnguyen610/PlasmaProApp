@@ -8,6 +8,7 @@ import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
+import { useDoctorListFilters } from '@/components/useDoctorListFilters';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { doctorInProgress } from '@/lib/inProgress';
@@ -20,7 +21,7 @@ import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
 import type { Patient } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, space, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
 
@@ -110,6 +111,14 @@ export default function PatientList() {
       activity={activity.get(p.id)} pending={!showArchived && quick === 'unfinished' ? pending.get(p.id) : undefined}
       lastVisit={showArchived || !grouped ? lastOf(p) : undefined} />
   );
+  const filterLabel = 'Lọc và sắp xếp';
+  const bar = useDoctorListFilters(
+    <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
+          ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []), {value:'unfinished',label:'Còn việc'},
+          ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
+          onChange={v => {setQuick(v);setPage(1);}} />,
+    filterLabel, quick !== 'all' || countActive > 0, () => setSheet(true),
+  );
   if (showArchived) {
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
@@ -124,26 +133,27 @@ export default function PatientList() {
   }
 
   return (
-    <Screen rememberScroll="active" scrollRef={scroll} header={<Header title="Bệnh nhân" rightInline right={
-      <TabActions topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
+    <Screen scrollTools={firstRecord ? undefined : bar.tools} rememberScroll="active" scrollRef={scroll} header={<Header title="Bệnh nhân" rightInline right={
+      <TabActions filter={!firstRecord && bar.compact} topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} />
     } />}>
-      {firstRecord && <Empty icon="barcode-outline" text={canScanPatient
-        ? 'Chưa có hồ sơ bệnh nhân. Chọn “Quét mã bệnh nhân” để quét mã vạch bệnh viện và tạo hồ sơ đầu tiên.'
-        : 'Chưa có hồ sơ bệnh nhân. Để tạo hồ sơ đầu tiên, hãy quét mã vạch bệnh viện trong ứng dụng trên điện thoại hỗ trợ.'} />}
-      {firstRecord ? (canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />) :
-        <PatientScanRow
-          scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
-          filterLabel="Lọc và sắp xếp" filtered={countActive > 0} onFilter={() => setSheet(true)} />}
-      {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
+      <View style={{ gap: space.s }}>
+        {firstRecord && <Empty icon="barcode-outline" text={canScanPatient
+          ? 'Chưa có hồ sơ bệnh nhân. Chọn “Quét mã bệnh nhân” để quét mã vạch bệnh viện và tạo hồ sơ đầu tiên.'
+          : 'Chưa có hồ sơ bệnh nhân. Để tạo hồ sơ đầu tiên, hãy quét mã vạch bệnh viện trong ứng dụng trên điện thoại hỗ trợ.'} />}
+        {firstRecord ? (canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />) :
+          <PatientScanRow
+            scanLabel="Quét mã bệnh nhân" onScan={() => router.push('/patients/new')}
+            filterLabel={filterLabel} filtered={countActive > 0} onFilter={() => setSheet(true)} />}
+        {archivedReports > 0 && <Button label={archivedReports + ' báo cáo chưa xử lý trong hồ sơ lưu trữ'} icon="warning-outline" variant="secondary" onPress={() => setShowArchived(true)} />}
+        {!firstRecord && <>
+          {bar.quick}
+          <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
+        </>}
+      </View>
       {!firstRecord && <>
-        <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
-          ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []), {value:'unfinished',label:'Còn việc'},
-          ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
-          onChange={v => {setQuick(v);setPage(1);}} />
-        <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
         <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
         {list.length === 0 && (quick !== 'all' || care !== 'all' || planF !== 'all'
           ? <NoFilterResults text="Không có hồ sơ phù hợp với bộ lọc." onClear={() => {
