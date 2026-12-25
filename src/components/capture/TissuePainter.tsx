@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useId, useRef, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Mask, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 
+import { AppIcon } from '@/components/AppIcon';
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
@@ -155,7 +155,7 @@ export function TissuePainter({ source, ratio, outline, regions, walls, tool, on
       })}
       <View style={{ width: 1, height: 44, marginTop: 4, backgroundColor: C.border }} />
       <Brush testID="tay" label="Tẩy" text="Tẩy" on={erasing} onPress={() => onTool('erase')} share="">
-        <Ionicons name="backspace-outline" size={22} color={C.text} />
+        <AppIcon name="capture-erase" size={22} color={C.text} />
       </Brush>
     </View>
   </View>;
