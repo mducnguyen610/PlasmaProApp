@@ -12,6 +12,8 @@ import { applyCompletedCapture } from './captureAssessment.ts';
 import { applyFinalizeCriteria } from './criteriaAssessment.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applySavePlan, type PlanInput } from './planSave.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { annotationFor, annotationProblem } from './labelSync.ts';
 import type { CaptureRecordInput } from './captureRecord';
 import type { DraftRef } from './captureAssessment';
 import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';
@@ -41,7 +43,7 @@ function toImage(row: Row, files: Record<string, string>, code: string): WoundIm
     id: row.id, woundId: row.woundId, patientId: row.patientId, uri: files[row.id] ?? NO_IMAGE, ext: EXT[row.mime], source: row.source,
     uploadDate: vnDay(row.uploadedAt), uploadedBy: row.uploadedBy,
     ...compact({ capturedAt: row.capturedAt, visitId: row.visitId, capture: row.capture, captureSetId: row.captureSetId, setSeq: row.setSeq,
-      setRole: row.captureSetId ? (row.representative ? 'representative' : 'supporting') : null, sharedWithPatientAt: row.sharedAt }),
+      setRole: row.captureSetId ? (row.representative ? 'representative' : 'supporting') : null, sharedWithPatientAt: row.sharedAt, research: row.research }),
   } as WoundImage;
 }
 
@@ -188,9 +190,12 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
         form.append('meta', JSON.stringify({
           id: captureSet.id, visitId, capturedAt: capturedAt ?? now(), representative: images.findIndex((i: WoundImage) => i.id === captureSet.representativeImageId) + 1,
           images: images.map((image: WoundImage) => {
-            const { uri: _uri, capture, id, patientId: _pid, woundId: _wid, source: _src, capturedAt: at, captureSetId: _cs, setSeq: _seq, setRole: _role, visitId: _v, ...marks } = image;
+            // Nhãn quá giới hạn của máy chủ thì chỉ lưu cùng ảnh, không chặn việc lưu bộ ảnh vừa chụp.
+            const annotation = image.label && !annotationProblem(image.label) ? annotationFor(undefined, image.label, 0) : null;
+            const { uri: _uri, research: _research, capture, id, patientId: _pid, woundId: _wid, source: _src, capturedAt: at, captureSetId: _cs, setSeq: _seq, setRole: _role, visitId: _v, ...marks } = image;
             return { id, width: capture!.width, height: capture!.height, capturedAt: at, capture,
-              marks: id === captureSet.representativeImageId ? { ...marks, set: setExtra } : marks };
+              marks: id === captureSet.representativeImageId ? { ...marks, set: setExtra } : marks,
+              ...(annotation && id === captureSet.representativeImageId ? { annotation } : {}) };
           }),
         }));
         blobs.forEach((blob, i) => form.append('files', blob, `anh${i + 1}.${images[i].ext}`));
@@ -243,11 +248,19 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
     async updateImage(imageId: string, change: (image: WoundImage) => WoundImage) {
       const image = data().images.find((i) => i.id === imageId);
       if (!image) throw new Error('Không tìm thấy ảnh.');
-      const next = change(image);
+      // "Đã xác nhận" còn lại từ bản cũ mà máy chủ không có bản xác nhận: bác sĩ bấm lại thì tính là xác nhận mới.
+      let next = change(image);
+      if (next === image && image.label?.confirmedAt && image.research?.blockers.includes('label_unsynced')) {
+        const { confirmedAt: _at, confirmedBy: _by, ...label } = image.label;
+        const open = { ...image, label };
+        next = change(open);
+        if (next === open) return;
+      }
       if (next === image) return;
       const row = workspace.state()!.records.flatMap((r) => r.images ?? []).find((i) => i.id === imageId)!;
       const own = { ...(row.marks as Row), filename: next.filename, captureDate: next.captureDate, areaCm2: next.areaCm2, status: next.status, history: next.history, label: next.label, labelHistory: next.labelHistory };
-      await workspace.send(({ request }) => request(`/images/${imageId}/marks`, 'PATCH', { version: row.version, marks: own }));
+      const annotation = annotationFor(image.label, next.label, image.research?.version ?? 0);
+      await workspace.send(({ request }) => request(`/images/${imageId}/marks`, 'PATCH', { version: row.version, marks: own, ...(annotation ? { annotation } : {}) }));
     },
 
     async shareImage(imageId: string, shared: boolean) {
