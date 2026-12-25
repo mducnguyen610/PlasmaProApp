@@ -1,7 +1,7 @@
 import { Body, Controller, ConflictException, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { lockOwnedPatient, nextCode, stale, today, woundOf } from '../access.js';
+import { assertNotArchived, lockOwnedPatient, nextCode, stale, today, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
 import { audit, Db } from '../db.js';
@@ -30,7 +30,7 @@ export class WoundsController {
   @Post('patients/:patientId/wounds')
   create(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string, @Body() body: CreateWound) {
     return this.db.transaction(async (tx) => {
-      await lockOwnedPatient(tx, user, patientId);
+      const patient = await lockOwnedPatient(tx, user, patientId, { allowArchived: true });
       if (body.id) {
         const { rows: [existing] } = await tx.query(`SELECT ${COLUMNS} FROM wound WHERE id = $1`, [body.id]);
         if (existing) {
@@ -38,6 +38,7 @@ export class WoundsController {
           return existing;
         }
       }
+      assertNotArchived(patient);
       const { rows: [wound] } = await tx.query(
         `INSERT INTO wound (id, patient_id, code, location, location_code, start_date)
          VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
