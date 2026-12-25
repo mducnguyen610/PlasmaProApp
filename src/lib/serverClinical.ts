@@ -11,10 +11,16 @@ import { applyCompletedCapture } from './captureAssessment.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyFinalizeCriteria } from './criteriaAssessment.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { planDraftOf } from './planCard.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applySavePlan, type PlanInput } from './planSave.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { annotationFor, annotationProblem } from './labelSync.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { NO_IMAGE } from './draftSync.ts';
 import type { CaptureRecordInput } from './captureRecord';
 import type { DraftRef } from './captureAssessment';
-import type { createServerWorkspace } from './serverWorkspace';
+import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';
 import type { Account, AppData, CaptureSet, Device, DeviceLifecycle, DeviceSession, Evaluation, EvaluationRevision, SessionNote, TreatmentPlan, VisitRecord, WoundImage } from './types';
 
 type Row = Record<string, any>;
@@ -25,8 +31,6 @@ export interface ServerChildren {
 }
 export interface ServerDevice { id: string; code: string; serial: string; model: string; lifecycle: DeviceLifecycle; patientId: string | null; assignedAt: string | null }
 
-/** Ảnh chưa tải xong hoặc máy chủ không có tệp. Để trống thì thẻ ảnh sẽ hiện ảnh mẫu của ứng dụng. */
-export const NO_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAMzMzAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
 const EXT: Record<string, WoundImage['ext']> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic' };
 const compact = (row: Row) => Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null && v !== undefined)) as Row;
 const vnDay = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
@@ -41,7 +45,7 @@ function toImage(row: Row, files: Record<string, string>, code: string): WoundIm
     id: row.id, woundId: row.woundId, patientId: row.patientId, uri: files[row.id] ?? NO_IMAGE, ext: EXT[row.mime], source: row.source,
     uploadDate: vnDay(row.uploadedAt), uploadedBy: row.uploadedBy,
     ...compact({ capturedAt: row.capturedAt, visitId: row.visitId, capture: row.capture, captureSetId: row.captureSetId, setSeq: row.setSeq,
-      setRole: row.captureSetId ? (row.representative ? 'representative' : 'supporting') : null, sharedWithPatientAt: row.sharedAt }),
+      setRole: row.captureSetId ? (row.representative ? 'representative' : 'supporting') : null, sharedWithPatientAt: row.sharedAt, research: row.research }),
   } as WoundImage;
 }
 
@@ -55,6 +59,12 @@ function toEvaluation(row: Row): Evaluation {
     ...compact({ imageId: row.imageId, visitId: row.visitId, severity: row.severity, nextReview: row.nextReview }),
   } as Evaluation;
 }
+
+/** So nội dung, không xét thứ tự trường (jsonb đổi thứ tự) và thời điểm ghi. */
+const contentKey = (value: unknown): string => JSON.stringify(value, (_key, v) => {
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return undefined;
+  return v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v;
+});
 
 /** Trường của biểu mẫu phác đồ máy chủ không có cột riêng. */
 const EXTRA = ['targetEnergyWh', 'reviewSchedule', 'timeWindow', 'secondsPerCm2', 'areaAtStart', 'reviewAtDay', 'confirmed', 'basisImageId', 'suggestedBasisImageId'] as const;
@@ -128,52 +138,81 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
   const evaluationBody = (ev: Evaluation) => ({
     content: ev, areaCm2: ev.areaCm2, trend: ev.trend, severity: ev.severity, nextReview: ev.nextReview, visibleToPatient: ev.visibleToPatient,
   });
-  const createEvaluation = (request: (path: string, method?: string, body?: unknown) => Promise<any>, ev: Evaluation, captureSetId?: string | null) =>
+  const createEvaluation = (request: (path: string, method?: string, body?: unknown) => Promise<any>, ev: Evaluation, captureSetId?: string | null, draft: object = {}) =>
     request(`/wounds/${ev.woundId}/evaluations`, 'POST', {
       ...evaluationBody(ev), id: ev.id, captureSetId: captureSetId ?? undefined, imageId: ev.imageId, evaluatedAt: ev.evaluatedAt ?? now(),
-      formKind: 'criteria', catalogVersion: String(ev.criteria?.catalogVersion ?? 1),
+      formKind: 'criteria', catalogVersion: String(ev.criteria?.catalogVersion ?? 1), ...draft,
     });
-  /** Mã của một lần lưu bộ ảnh, giữ theo nháp: gửi lại sau khi đứt mạng không tạo vết, bộ ảnh, phiếu thứ hai. */
-  const captures = new Map<string, { woundId: string; setId: string; imageIds: string[]; evaluationId: string; visitId: string }>();
+  /**
+   * Mã của một lần lưu bộ ảnh, suy ra từ mã nháp: gửi lại sau khi đứt mạng, đóng mở ứng dụng hoặc từ máy khác
+   * đều dùng cùng mã, không tạo vết, bộ ảnh, phiếu thứ hai.
+   */
+  const captures = new Map<string, string>();
+  const captureIds = (draftId: string) => {
+    let base = /[0-9a-f]{8}-[0-9a-f-]{27}$/i.exec(draftId)?.[0] ?? captures.get(draftId);
+    if (!base) captures.set(draftId, base = newId());
+    const id = (n: number) => base.slice(0, -4) + ((parseInt(base.slice(-4), 16) + n) % 0x10000).toString(16).padStart(4, '0');
+    return { woundId: id(1), setId: id(2), evaluationId: id(3), visitId: id(4), imageIds: [5, 6, 7, 8, 9].map(id) };
+  };
   const latestPlan = (protocolId: string) => data().plans.filter((p) => p.protocolId === protocolId).sort((a, b) => b.version - a.version)[0];
 
   return {
     async finalizeCriteria(draftId: string) {
       const r = applyFinalizeCriteria(data(), draftId, { actor: actor(), now: now(), today: today() });
       const ev = r.data.evaluations.find((e: Evaluation) => e.id === r.evaluationId)!;
-      if (!r.duplicate) {
+      const drop = (drafts: LocalDrafts) => ({ evaluationDrafts: drafts.evaluationDrafts?.filter((x) => x.id !== draftId) });
+      if (r.duplicate) workspace.editDrafts(drop);
+      else {
         await workspace.send(async ({ request }) => {
           const old = data().evaluations.find((e) => e.id === ev.id);
-          if (old) await request(`/evaluations/${ev.id}`, 'PATCH', { ...evaluationBody(ev), revision: old.revision });
-          else await createEvaluation(request, ev, ev.criteria?.captureSetId);
-        });
+          const draft = workspace.draftRef('evaluation', draftId);
+          if (old) await request(`/evaluations/${ev.id}`, 'PATCH', { ...evaluationBody(ev), revision: old.revision, ...draft });
+          else await createEvaluation(request, ev, ev.criteria?.captureSetId, draft);
+        }, drop);
       }
-      workspace.setDrafts({ evaluationDrafts: r.data.evaluationDrafts });
       return { evaluationId: r.evaluationId, duplicate: r.duplicate };
     },
 
     async saveCaptureRecord(input: CaptureRecordInput, ref: DraftRef) {
       if (!input.set) throw new Error('Cần đánh giá trên bộ ảnh đại diện.');
       if (input.patient.kind !== 'existing') throw new Error('Tạo hồ sơ trên máy chủ trước, rồi chụp ảnh cho hồ sơ đó.');
-      let ids = captures.get(ref.id);
-      if (!ids) {
-        ids = { woundId: newId(), setId: newId(), imageIds: [newId(), ...input.set.supporting.map(() => newId())], evaluationId: newId(), visitId: newId() };
-        captures.set(ref.id, ids);
-      }
+      if ([input.photo, ...input.set.supporting.map((s) => s.photo)].some((p) => p.uri === NO_IMAGE)) throw new Error('Ảnh của nháp chưa tải xong. Kiểm tra mạng rồi mở lại nháp.');
+      const ids = captureIds(ref.id);
       const set = { ...input.set, id: ids.setId, supporting: input.set.supporting.map((s, i) => ({ ...s, id: ids.imageIds[i + 1] })) };
-      const before = data();
+      // Lần trước máy chủ đã nhận bộ ảnh nhưng chưa nhận phiếu: tính lại như chưa lưu, các bước đã xong gửi lại cùng mã nên không tạo thêm.
+      const all = data();
+      const half = all.captureSets?.some((s) => s.id === ids.setId && !s.assessmentId);
+      const before = !half ? all : {
+        ...all, captureSets: all.captureSets!.filter((s) => s.id !== ids.setId), images: all.images.filter((i) => i.captureSetId !== ids.setId),
+        wounds: all.wounds.filter((w) => w.id !== ids.woundId), visits: all.visits?.filter((v) => v.id !== ids.visitId),
+      };
       const r = applyCompletedCapture(before, { ...input, set }, {
         actor: actor(), now: now(), today: today(),
         ids: { patientId: newId(), researchCode: '', woundId: ids.woundId, imageId: ids.imageIds[0], evaluationId: ids.evaluationId, visitId: ids.visitId },
       }, ref);
       const out = { patientId: r.patientId, woundId: r.woundId, imageId: r.imageId, evaluationId: r.evaluationId, duplicate: r.duplicate };
-      if (r.duplicate) return out;
+      const drop = (drafts: LocalDrafts) => ({ captureDrafts: drafts.captureDrafts?.filter((x) => x.id !== ref.id) });
+      if (r.duplicate) { workspace.editDrafts(drop); return out; }
       const captureSet = r.data.captureSets!.find((s: CaptureSet) => s.id === ids.setId)!;
       const images = captureSet.imageIds.map((id: string) => r.data.images.find((i: WoundImage) => i.id === id)!);
       const evaluation = r.data.evaluations.find((e: Evaluation) => e.id === r.evaluationId)!;
       const wound = r.data.wounds.find((w) => w.id === r.woundId)!;
-      const blobs = await Promise.all(images.map((i: WoundImage) => readFile(i.uri!)));
+      const toMeta = (image: WoundImage) => {
+        const { id: _id, patientId: _p, woundId: _w, imageIds: _i, representativeImageId: _r, status: _s, createdAt: _c, updatedAt: _u, visitId: _v, capturedAt: _t, assessmentId: _a, doctorId: _d, ...set } = captureSet;
+        const { uri: _uri, research: _research, capture, id, patientId: _pid, woundId: _wid, source: _src, capturedAt: at, captureSetId: _cs, setSeq: _seq, setRole: _role, visitId: _iv, ...marks } = image;
+        return { id, width: capture!.width, height: capture!.height, capturedAt: at, capture, marks: id === captureSet.representativeImageId ? { ...marks, set } : marks };
+      };
+      if (half) {
+        const stored = workspace.state()!.records.flatMap((x) => x.images ?? []);
+        const unchanged = images.map(toMeta).every(({ id, capture, marks }) => {
+          const old = stored.find((x) => x.id === id);
+          return old && contentKey([old.capture, old.marks]) === contentKey([capture, marks]);
+        });
+        if (!unchanged) throw new Error('Máy chủ đã nhận bộ ảnh này ở lần lưu trước, còn ảnh hoặc dấu đo đã đổi sau lần đó. Mở bộ ảnh trong hồ sơ để đánh giá, rồi bỏ nháp này.');
+      }
+      // Đọc tệp bên trong thao tác: phiên đóng trong lúc đọc thì không gửi bằng phiên khác.
       await workspace.send(async ({ request }) => {
+        const blobs = await Promise.all(images.map((i: WoundImage) => readFile(i.uri!)));
         if (!before.wounds.some((w) => w.id === wound.id)) {
           await request(`/patients/${wound.patientId}/wounds`, 'POST', {
             id: wound.id, location: wound.location, locationCode: wound.locationCode,
@@ -182,21 +221,19 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
           });
         }
         const form = new FormData();
-        const { id: _id, patientId: _p, woundId: _w, imageIds: _i, representativeImageId: _r, status: _s, createdAt: _c, updatedAt: _u, visitId, capturedAt, assessmentId: _a, doctorId: _d, ...setExtra } = captureSet;
+        const { visitId, capturedAt } = captureSet;
         form.append('meta', JSON.stringify({
           id: captureSet.id, visitId, capturedAt: capturedAt ?? now(), representative: images.findIndex((i: WoundImage) => i.id === captureSet.representativeImageId) + 1,
           images: images.map((image: WoundImage) => {
-            const { uri: _uri, capture, id, patientId: _pid, woundId: _wid, source: _src, capturedAt: at, captureSetId: _cs, setSeq: _seq, setRole: _role, visitId: _v, ...marks } = image;
-            return { id, width: capture!.width, height: capture!.height, capturedAt: at, capture,
-              marks: id === captureSet.representativeImageId ? { ...marks, set: setExtra } : marks };
+            // Nhãn quá giới hạn của máy chủ thì chỉ lưu cùng ảnh, không chặn việc lưu bộ ảnh vừa chụp.
+            const annotation = image.label && !annotationProblem(image.label) ? annotationFor(undefined, image.label, 0) : null;
+            return { ...toMeta(image), ...(annotation && image.id === captureSet.representativeImageId ? { annotation } : {}) };
           }),
         }));
         blobs.forEach((blob, i) => form.append('files', blob, `anh${i + 1}.${images[i].ext}`));
         await request(`/wounds/${wound.id}/capture-sets`, 'POST', form);
-        await createEvaluation(request, evaluation, captureSet.id);
-      });
-      workspace.setDrafts({ captureDrafts: r.data.captureDrafts, evaluationDrafts: r.data.evaluationDrafts });
-      captures.delete(ref.id);
+        await createEvaluation(request, evaluation, captureSet.id, workspace.draftRef('capture', ref.id));
+      }, drop);
       return out;
     },
 
@@ -206,13 +243,15 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       const next = applySavePlan(data(), input, { ...ids, by: actorId(), now: now(), today: today() });
       const plan = next.plans.find((p: TreatmentPlan) => p.id === ids.planId)!;
       const versions = data().plans.filter((p) => p.protocolId === plan.protocolId);
+      // Chỉ phác đồ mới có nháp. Sửa phiên bản không đụng nháp của vết.
+      const draft = versions.length ? undefined : planDraftOf(data(), plan.woundId!, actorId());
       await workspace.send(({ create }) => create('/plans', {
         woundId: plan.woundId, ...(versions.length ? { planKey: plan.protocolId, baseVersion: Math.max(...versions.map((p) => p.version)) } : {}),
         title: plan.title, startDate: plan.startDate, endDate: plan.endDate, effectiveFrom: plan.effectiveFrom,
         sessionsPerDay: plan.sessionsPerDay ?? undefined, minIntervalMin: plan.minIntervalMin ?? undefined, durationSec: plan.durationSec ?? undefined,
         doseLevel: plan.doseLevel ?? undefined, treatmentMode: plan.treatmentMode ?? undefined, phases: plan.phases, notes: plan.notes, reason: plan.reason,
-        extra: Object.fromEntries(EXTRA.map((k) => [k, plan[k]])),
-      }));
+        extra: Object.fromEntries(EXTRA.map((k) => [k, plan[k]])), ...workspace.draftRef('plan', draft?.id),
+      }), (drafts) => (draft ? { planDrafts: drafts.planDrafts?.filter((x) => x.id !== draft.id) } : {}));
     },
     async setPlanPaused(planId: string, paused: boolean, reason: string) {
       await workspace.send(({ request }) => request(`/plans/${planId}`, 'PATCH', { action: paused ? 'pause' : 'resume', reason }));
@@ -242,11 +281,19 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
     async updateImage(imageId: string, change: (image: WoundImage) => WoundImage) {
       const image = data().images.find((i) => i.id === imageId);
       if (!image) throw new Error('Không tìm thấy ảnh.');
-      const next = change(image);
+      // "Đã xác nhận" còn lại từ bản cũ mà máy chủ không có bản xác nhận: bác sĩ bấm lại thì tính là xác nhận mới.
+      let next = change(image);
+      if (next === image && image.label?.confirmedAt && image.research?.blockers.includes('label_unsynced')) {
+        const { confirmedAt: _at, confirmedBy: _by, ...label } = image.label;
+        const open = { ...image, label };
+        next = change(open);
+        if (next === open) return;
+      }
       if (next === image) return;
       const row = workspace.state()!.records.flatMap((r) => r.images ?? []).find((i) => i.id === imageId)!;
       const own = { ...(row.marks as Row), filename: next.filename, captureDate: next.captureDate, areaCm2: next.areaCm2, status: next.status, history: next.history, label: next.label, labelHistory: next.labelHistory };
-      await workspace.send(({ request }) => request(`/images/${imageId}/marks`, 'PATCH', { version: row.version, marks: own }));
+      const annotation = annotationFor(image.label, next.label, image.research?.version ?? 0);
+      await workspace.send(({ request }) => request(`/images/${imageId}/marks`, 'PATCH', { version: row.version, marks: own, ...(annotation ? { annotation } : {}) }));
     },
 
     async shareImage(imageId: string, shared: boolean) {

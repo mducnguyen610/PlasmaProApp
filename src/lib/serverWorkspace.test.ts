@@ -36,7 +36,7 @@ let session: { url: string; user: typeof user } | null = { url: 'http://x', user
 let n = 0;
 const ws = createServerWorkspace({
   current: () => session, logout: async () => { session = null; },
-  request: async (path, method = 'GET', body) => { if (path === '/devices') return []; calls.push({ path, method, body }); return answer(path, method, body); },
+  request: async (path, method = 'GET', body) => { if (path === '/devices' || path.startsWith('/drafts')) return []; calls.push({ path, method, body }); return answer(path, method, body); },
 }, () => `id${++n}`);
 await assert.rejects(ws.addWound('p1', { location: 'x' }), /Cần đăng nhập/);
 await ws.open();

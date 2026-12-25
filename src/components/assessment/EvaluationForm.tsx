@@ -6,6 +6,7 @@ import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, PhotoPreview, photoSource } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ServerDraftNotice } from '@/components/server/ServerDrafts';
 import { OverlayPhoto } from '@/components/OverlayPhoto';
 import { FullWoundPhoto } from '@/components/PhotoGallery';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
@@ -108,7 +109,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const { woundId, imageId: imageParam, visitId, nhap, sua, tuChup } = pending
     ? { woundId: pending.preview.woundId, imageId: pending.preview.imageId, tuChup: '1', visitId: undefined, nhap: undefined, sua: undefined }
     : route;
-  const { data: stored, me, saveCriteriaDraft, finalizeCriteria, discardEvaluationDraft } = useStore();
+  const { data: stored, me, server, saveCriteriaDraft, finalizeCriteria, discardEvaluationDraft } = useStore();
   const { wound, patient, imagesOf } = useLookups();
   const data = pending?.preview.data ?? stored;
   const w = pending ? data.wounds.find(x => x.id === woundId) : wound(woundId);
@@ -1100,7 +1101,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <StepBar current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
           </View>}
           {dirty ? <Text testID="nhap-chua-luu" style={{color:C.amber,fontSize:T.caption}}>{pending || narrow ? 'Chưa lưu' : 'Chưa lưu thay đổi'}</Text>
-            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={savedLabel(savedAt,nowIso)}>{narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
+            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? 'Đã lưu tạm trong phiên này' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
           {image && page && !page.groups.includes('size') && <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={()=>setPhotoOpen(true)}
             style={{width:size.touch,height:size.touch,alignItems:'center',justifyContent:'center'}}>
             <Ionicons name="images-outline" size={23} color={C.primary}/>
@@ -1124,6 +1125,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
+      {step === 0 && <ServerDraftNotice />}
       {step===0 && intake && <Card>
         {!intakeError && !editIntake ? intakeSummary : <>
           <CausePicker value={intake.cause} onChange={cause=>setCd({...cd,newWound:{...intake,cause}})}/>
@@ -1144,6 +1146,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
         <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
+        <ServerDraftNotice />
         {pending ? <>
           <Muted>Bộ ảnh và phiếu vẫn là bản nháp. Có thể mở lại trong mục “Đang thực hiện”.</Muted>
           <Button label={sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
