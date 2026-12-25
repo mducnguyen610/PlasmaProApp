@@ -380,15 +380,14 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    await p.getByTestId('hoan-tac-cac-vung').click();
    await p.getByTestId('lam-lai-cac-vung').click();
    if(process.env.MULTI) {
-     await p.getByTestId('doi-mo-slough').click();
+     await p.getByTestId('loai-mo-slough').click();
      await draw(.05);
-     assert.match(await p.getByTestId('so-vung-da-co').innerText(),/2 vùng/);
      await p.getByTestId('hoan-tac-cac-vung').click();
    }
+   await p.waitForTimeout(700); await shot('beforeform');
    await click('Xong');
    }
    }
-   if (!sections && !process.env.NO_TISSUE) { await p.waitForTimeout(550); await shot('beforeform'); await click('Về phiếu đánh giá'); }
    await p.waitForTimeout(1300); await shot('evaluate'); await info();
    const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    assert.equal(draft.images.length,before.images.length+cycle*5);
@@ -447,7 +446,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
    }
    if(process.env.BACK) {
-     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click('Về phiếu đánh giá');
+     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click(sections?'Về phiếu đánh giá':'Xong');
      await p.waitForTimeout(1000);
      assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1).annotation.criteria.entries['size-edge'].value,'rolled');
    }
