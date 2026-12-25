@@ -4,7 +4,11 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { databaseUrl } from '../db/config.mjs';
 import { migrate } from '../db/migrate.mjs';
-import { DEMO_PASSWORD, seed } from '../db/seed.mjs';
+import { seed } from '../db/seed.mjs';
+
+// Chỉ dùng cho cơ sở dữ liệu tạm của lần chạy này.
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD = randomUUID();
+process.env.JWT_SECRET = randomUUID();
 
 export async function startServer() {
   const name = `plasma_api_test_${randomUUID().replaceAll('-', '')}`;

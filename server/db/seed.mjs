@@ -3,10 +3,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { hash } from '@node-rs/argon2';
 import pg from 'pg';
-import { databaseUrl } from './config.mjs';
-
-/** Mật khẩu của tài khoản mô phỏng, trùng DEMO_PASSWORD của ứng dụng. */
-export const DEMO_PASSWORD = 'Demo@123';
+import { databaseUrl, required } from './config.mjs';
 
 /** UUID cố định cho dữ liệu mô phỏng, để kiểm thử và tài liệu gọi đúng bản ghi. */
 export const ID = Object.fromEntries([
@@ -50,7 +47,7 @@ async function setDemoPasswords(client) {
   const ids = [ID.admin, ID.doctor1, ID.doctor2, ID.patientUser1, ID.patientUser2];
   const { rows } = await client.query('SELECT id FROM account WHERE id = ANY($1) AND password_hash IS NULL', [ids]);
   for (const { id } of rows) {
-    const hashed = await hash(DEMO_PASSWORD, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    const hashed = await hash(required('DEMO_PASSWORD'), { memoryCost: 19456, timeCost: 2, parallelism: 1 });
     await client.query('UPDATE account SET password_hash = $2 WHERE id = $1', [id, hashed]);
   }
 }
