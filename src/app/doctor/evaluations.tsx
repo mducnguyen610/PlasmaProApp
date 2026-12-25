@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
-import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { LookupRow, Empty, Header, Screen } from '@/components/ui';
@@ -86,8 +86,12 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
   const at = (r: EvaluationRow) => activityTime(r.date);
   const grouped = !exact;
   const groups = grouped ? byPeriod(rows, at, today) : [];
-  const emptyMessage = exact || count ? 'Không có phiếu phù hợp.'
-    : done ? 'Chưa có phiếu đánh giá nào được lưu.'
+  const clearFilters = () => {
+    setExact(undefined);
+    setFilters({ status: 'all', ...filterDefaults(defs) });
+    if (scanned) router.setParams({ scanned: undefined, scanAt: undefined, history: done ? '1' : '0' });
+  };
+  const emptyMessage = done ? 'Chưa có phiếu đánh giá nào được lưu.'
     : all.length ? 'Đã xử lý tất cả các phiếu.'
     : 'Chưa có bộ ảnh nào sẵn sàng để đánh giá.';
   const menu = <TabActions topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
@@ -113,6 +117,8 @@ function EvaluationList({ scanned, history }: { scanned?: string; history: boole
         {items.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}
       </ActivityCard>
     </View>) : rows.map(row => <EvaluationCard key={row.key} row={row} today={today} />)}</View> :
-      <Empty icon="clipboard-outline" text={emptyMessage} />}
+      exact || count > 0
+        ? <NoFilterResults text="Không có phiếu phù hợp." onClear={clearFilters} />
+        : <Empty icon="clipboard-outline" text={emptyMessage} />}
   </Screen>;
 }
