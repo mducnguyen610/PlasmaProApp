@@ -8,6 +8,12 @@ import type { WoundImage } from './types';
 
 export type SendState = NonNullable<WoundImage['send']>['state'];
 export const SEND_STATE_LABEL: Record<SendState, string> = { saved_local: 'Đã lưu trên máy', sending: 'Đang gửi', failed: 'Gửi thất bại', sent: 'Đã gửi' };
+export const SEND_STATE_DETAIL: Record<SendState, string> = {
+  saved_local: 'Ảnh chỉ lưu trên thiết bị này. Liên hệ trực tiếp nếu cần bác sĩ xem ảnh.',
+  sending: 'Hãy giữ ứng dụng mở.',
+  failed: 'Ảnh vẫn còn trên máy. Bên nhận chưa xác nhận. Hãy thử gửi lại.',
+  sent: 'Bên nhận xác nhận ảnh đã đến nơi.',
+};
 export type SendResult = { ok: true; receivedAt: string } | { ok: false; reason: 'offline' | 'server' | 'not_configured' };
 
 export interface PhotoTransport { send: (image: Pick<WoundImage, 'id' | 'uri' | 'patientId' | 'woundId'>) => Promise<SendResult> }

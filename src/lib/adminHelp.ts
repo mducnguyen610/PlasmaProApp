@@ -122,13 +122,13 @@ export const lessons = {
     title: 'Dữ liệu nghiên cứu',
     quick: [
       'Kiểm tra số ảnh đủ điều kiện và quyền xuất của tài khoản.',
-      'Chọn “Hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
       'Chọn mã nghiên cứu rồi tải tệp ZIP.',
     ],
     purpose: 'Xuất bộ ảnh kèm dữ liệu tem hoặc ảnh có nhãn đã xác nhận.',
     steps: [
       'Nếu tài khoản chưa có quyền xuất, cấp quyền trong chi tiết tài khoản.',
-      'Chọn “Hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
       'Kiểm tra số ảnh phù hợp rồi tải bộ dữ liệu.',
     ],
     result: 'Bộ màu có 5 cặp PNG và JSON theo thứ tự chụp. Tệp manifest.json liên kết mỗi ảnh với dữ liệu tem tương ứng.',

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/AppIcon';
+import { AppMark } from '@/components/AppMark';
 import { Text } from '@/components/Text';
 import { Button, Card, Field, Muted, TextLink, type IconName } from '@/components/ui';
 import { availableDemo } from '@/lib/auth';
@@ -36,7 +36,7 @@ function CollectorLogin() {
   if (account) return <Button label={`Tiếp tục với ${account.name}`} icon="medkit-outline" onPress={() => loginDemo('doctor')} />;
   return <Card testID="khai-bac-si" style={{ gap: 14 }}>
     <Field label="Họ tên bác sĩ" value={name} onChangeText={setName} error={error} maxLength={100} autoCapitalize="words" autoComplete="name"
-      hint="Tên lưu trên máy này để ghi người gán nhãn. Tệp xuất không có tên bác sĩ." />
+      hint="Máy này lưu tên bác sĩ để ghi lại ai đã gán nhãn. Tệp xuất không chứa tên bác sĩ." />
     <Button label="Bắt đầu" loading={busy} onPress={() => void start()} />
   </Card>;
 }
@@ -53,9 +53,7 @@ export default function Login() {
       <StatusBar style="dark" />
       <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: 24 }}>
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 60, height: 60, borderRadius: radius.card, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
-            <AppIcon name={features.devices ? 'plasma-device' : 'scan-outline'} size={40} color={C.brandMint} />
-          </View>
+          <AppMark />
           <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.display, textAlign: 'center' }}>{APP_NAME}</Text>
           <Muted style={{ textAlign: 'center' }}>{features.demoData ? 'Bản trình diễn chỉ dùng dữ liệu mô phỏng. Dữ liệu chỉ lưu trên thiết bị này.'
             : 'Chụp ảnh vết thương và gán nhãn cho nghiên cứu. Dữ liệu chỉ lưu trên thiết bị này.'}</Muted>

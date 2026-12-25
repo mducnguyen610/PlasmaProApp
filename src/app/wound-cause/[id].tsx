@@ -15,7 +15,7 @@ import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { C } from '@/theme';
 
-/** 01/12/2026 (mục 10): ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; đánh giá cũ giữ nguyên nguyên nhân lúc đánh giá. */
+/** 01/12/2026 (mục 10): ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; phiếu cũ vẫn ghi nguyên nhân tại thời điểm đánh giá. */
 export default function WoundCauseEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { me, setWoundCause } = useStore();
@@ -54,7 +54,7 @@ export default function WoundCauseEdit() {
         <SectionTitle>Lịch sử nguyên nhân</SectionTitle>
         {w.cause ? <InfoRow label={`Hiện tại · ${fmtDateTime(w.cause.at)}`} value={`${causeText(w.cause)} · ${account(w.cause.by)?.name ?? ''}`} /> : null}
         {[...(w.causeHistory ?? [])].reverse().map((c) => <InfoRow key={c.at} label={fmtDateTime(c.at)} value={`${causeText(c)} · ${account(c.by)?.name ?? ''}`} />)}
-        <Muted>Đánh giá cũ giữ nguyên nguyên nhân ghi lúc đánh giá.</Muted>
+        <Muted>Phiếu đánh giá cũ vẫn ghi nguyên nhân tại thời điểm đánh giá.</Muted>
       </Card> : null}
     </Screen>
   );
