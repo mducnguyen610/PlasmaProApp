@@ -1,4 +1,4 @@
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -21,8 +21,8 @@ import { patientTitle, patientIdLine } from '@/lib/patientIdentity';
 export function ClinicalContext({ patient, wound, patientChanged, action }: { patient: Patient; wound?: Wound | null; patientChanged?: boolean; compact?: boolean; action?: ReactNode }) {
   const warn = semantic.warning;
   const idLine = patientIdLine(patient);
-  const { me } = useStore();
-  const woundLine = wound ? me?.role === 'doctor' ? woundShortName(wound) : `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
+  const { data, me } = useStore();
+  const woundLine = wound ? me?.role === 'doctor' ? doctorWoundName(wound, data) : `${wound.code} · ${wound.location}` : 'Chưa chọn vết thương';
   const first = me?.role === 'doctor' ? patientTitle(patient) : patient.code;
   return (
     <View testID="clinical-context" style={{ borderWidth: 1, borderColor: patientChanged ? warn.fg : C.border, borderRadius: radius.m, backgroundColor: C.card, overflow: 'hidden' }}>

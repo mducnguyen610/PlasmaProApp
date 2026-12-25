@@ -16,7 +16,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { visitFooter } from '@/components/WoundSets';
 import { useWoundSelection, WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
@@ -77,7 +77,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } },
     ...(w.status !== 'closed' ? [{ label: 'Kết thúc theo dõi', icon: 'archive-outline' as const, testID: 'menu-ket-thuc-theo-doi', onPress: askEnd }] : []),
-    ...(!deleteWhy && !server ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirmDanger(`Xóa vết thương?`, `Vết ở ${woundShortName(w)} chưa có ảnh, phác đồ hay phiên điều trị.\nThao tác được ghi vào nhật ký và không thể hoàn tác.`, async () => {
+    ...(!deleteWhy && !server ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirmDanger(`Xóa vết thương?`, `Vết ở ${doctorWoundName(w, data)} chưa có ảnh, phác đồ hay phiên điều trị.\nThao tác được ghi vào nhật ký và không thể hoàn tác.`, async () => {
       try { await deleteWound(w.id); success('Đã xóa vết thương'); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
     }, 'Xóa vết') }] : []),
   ] : [];
@@ -87,7 +87,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const selection = useWoundSelection(w, tabNow === 'anh', initialImage);
   const footer = server || tabNow === 'phac-do' ? null : visitFooter(selection.work, canEdit && w.status !== 'closed', tabNow === 'anh');
   const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
-  const location = woundShortName(w);
+  const location = doctorWoundName(w, data);
 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>

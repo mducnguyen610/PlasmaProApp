@@ -10,6 +10,7 @@ import { validateWoundLocation } from '@/lib/patientRecord';
 import { SiteChooser } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
 import { DETAIL_MAX, woundShortName, sameLocationWounds, woundLocationProblem, woundLocationText } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { draftToLocation, isOtherSite, locationToDraft, type SiteDraft } from '@/lib/woundSites';
 import { useLookups, useStore } from '@/lib/store';
 
@@ -64,7 +65,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header help="position" back identity={{ patient: p, location: woundShortName(w) }} title="Chỉnh sửa vị trí" />}>
+      <Screen header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -107,14 +108,14 @@ export default function WoundEdit() {
       patch.group !== undefined ? `Nhóm tổn thương: đổi “${w.group ?? 'chưa ghi'}” thành “${patch.group || 'chưa ghi'}”.` : '',
       'Ảnh, số đo, đánh giá và buổi điều trị vẫn gắn với vết này.',
     ].filter(Boolean);
-    confirm(`Lưu thay đổi cho ${woundShortName(w)}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
+    confirm(`Lưu thay đổi cho ${doctorWoundName(w, data)}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
   };
 
   // Stage 9A (bố cục riêng): thanh ngữ cảnh đã ghi vị trí đang lưu nên bỏ dòng phụ đề trùng;
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header help="position" back identity={{ patient: p, location: woundShortName(w) }} title="Chỉnh sửa vị trí" />}
+      header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}
       footer={
         <View style={{ gap: 8 }}>
           <BottomActionBar>
@@ -125,12 +126,12 @@ export default function WoundEdit() {
       }>
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
       <Card style={{ gap: 14 }}>
-        <InfoRow label="Vị trí đang lưu" value={woundShortName(w)} />
+        <InfoRow label="Vị trí đang lưu" value={doctorWoundName(w, data)} />
         <SiteChooser draft={draft} onChange={setLoc} />
         {picked && !isOtherSite(picked.loc.site) && <Field label="Mô tả phân biệt" optional
           value={note} onChangeText={text => { setNote(text); setError(null); }}
           placeholder="Ví dụ cách mắt cá 3 cm" maxLength={DETAIL_MAX} />}
-        {dupes.length ? <Notice icon="copy-outline">{`Vết cùng vị trí: ${dupes.map(woundShortName).join(', ')}. Thêm mô tả để phân biệt.`}</Notice> : null}
+        {dupes.length ? <Notice icon="copy-outline">{`Vết cùng vị trí: ${dupes.map((x) => doctorWoundName(x, data)).join(', ')}. Thêm mô tả để phân biệt.`}</Notice> : null}
         {error ? <Notice>{error}</Notice> : null}
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />
       </Card>

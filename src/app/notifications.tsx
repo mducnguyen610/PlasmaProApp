@@ -10,7 +10,7 @@ import { Button, Chip, Empty, Header, LinkRow, ListCard, Screen, Section } from 
 import { doctorTasks } from '@/lib/doctorTasks';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { REPORT_HIGH_PAIN } from '@/lib/reportView';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { C, T } from '@/theme';
 
@@ -33,7 +33,7 @@ function DoctorNotifications() {
   const t = doctorTasks(data, me.id);
   const who = (pid: string, wid?: string) => {
     const w = wid ? wound(wid) : undefined;
-    return [patientTitle(patient(pid)), w && w.patientId === pid && woundShortName(w)].filter(Boolean).join(' · ');
+    return [patientTitle(patient(pid)), w && w.patientId === pid && doctorWoundName(w, data)].filter(Boolean).join(' · ');
   };
   const timestamp = (at: string) => <Text style={{ flexShrink: 1, color: C.textSoft, fontSize: T.caption }}>
     {fmtDateTime(at).replace(' ', ' · ')}
@@ -53,7 +53,7 @@ function DoctorNotifications() {
     return <LinkRow key={`report-${r.id}`} testID={`tb-bao-cao-${r.id}`}
       icon={isDevice ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone="amber"
       title={`${patientTitle(patient(r.patientId))} ${event}`}
-      sub={[pain, w && woundShortName(w), dev?.code].filter(Boolean).join(' · ')}
+      sub={[pain, w && doctorWoundName(w, data), dev?.code].filter(Boolean).join(' · ')}
       below={timestamp(r.date)} onPress={() => router.push({ pathname: '/reports/[id]', params: { id: r.id } })} />;
   });
   const alerts = group === 'reports' ? [...reports, ...faults] : [...faults, ...reports];

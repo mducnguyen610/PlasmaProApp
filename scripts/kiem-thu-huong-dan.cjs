@@ -130,7 +130,7 @@ async function run() {
       await open();
       await button('Chụp ảnh và gán nhãn').click();
       await text('Chuẩn bị và chụp đủ 5 ảnh').click();
-      await page.getByText(/ít nhất 1 tem ở mỗi góc/).or(page.getByText(/bằng 5 góc nhìn/)).first().waitFor();
+      await page.getByText(/ít nhất 1 tem rõ/).or(page.getByText(/bằng 5 góc nhìn/)).first().waitFor();
       await readable();
       await check('chup-'+width);
       await text('Xem tài liệu').click();

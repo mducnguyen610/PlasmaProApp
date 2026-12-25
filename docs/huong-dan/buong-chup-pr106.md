@@ -2,17 +2,18 @@
 
 ## Quy trình V5.1
 
-1. Hoàn thành năm bài mô phỏng trên thiết bị ở lần dùng đầu tiên của mỗi bác sĩ. Không ghi ảnh trong bài tập. Nhấn dấu hỏi để học lại. Khi quay về, máy chờ bác sĩ chủ động tiếp tục.
-2. Kiểm tra mã bệnh nhân và vị trí. Chọn chụp toàn vết hay từng phần theo khả năng lấy trọn bờ trong một khung.
+1. Kiểm tra mã bệnh nhân, vị trí và ngày bắt đầu của vết. Vết chưa có vị trí thì phải bổ sung vị trí trước khi chụp. Nhiều vết trùng cả vị trí và ngày thì đối chiếu ảnh rồi xác nhận.
+2. Chọn chụp toàn vết hay từng phần theo khả năng lấy trọn bờ trong một khung. Lần đầu dùng mỗi chế độ, bác sĩ học các bài mô phỏng còn thiếu của chế độ đó. Không ghi ảnh trong bài tập. Nhấn dấu hỏi để học trước hoặc học lại. Khi quay về, máy chờ bác sĩ chủ động tiếp tục.
 3. Khi bắt đầu bộ mới, máy tự chụp sau 3 giây đủ điều kiện liên tục. Viền khung và nút chụp cùng màu. Đỏ khóa chụp, cam cần kiểm tra trước khi chụp tay, xanh sẵn sàng. Nút giữa chụp tay và tạm dừng tự động. Chọn **Tạm dừng** hoặc **Tự chụp** để điều khiển.
-4. Chạm ảnh thu nhỏ để xem hoặc thay ảnh. Quay lại khi chưa chụp để chọn cách khác. Khi có ảnh, chọn **Lưu nháp và thoát** hoặc **Bỏ bộ ảnh nháp**. Xác nhận trước khi bỏ. Khi mở lại nháp, kiểm tra hướng rồi tiếp tục chụp.
+4. Nếu ảnh vừa chụp có cảnh báo, máy tạm dừng, nêu số ảnh và lý do. Chọn chụp lại ảnh đó hoặc tiếp tục. Cảnh báo vẫn còn ở phần kiểm tra trước khi lưu.
+5. Chạm ảnh thu nhỏ để xem hoặc thay ảnh. Quay lại khi chưa chụp để chọn cách khác. Khi có ảnh, chọn **Lưu nháp và thoát** hoặc **Bỏ bộ ảnh nháp**. Xác nhận trước khi bỏ. Khi mở lại nháp, kiểm tra hướng rồi tiếp tục chụp.
 
 ## Căn máy
 
 - **Toàn vết.** Vết nhỏ cần ít nhất 1 tem ngoài bờ trong mỗi ảnh. Giữ các tem cố định. Dùng tem chính để quy đổi diện tích và các tem còn lại để đối chiếu. Bắt đầu ở chính diện. Từ ảnh thứ hai, mũi tên gợi ý vị trí máy so với vị trí chính diện. Hướng ống kính về tâm và kiểm tra bờ vết thương, kể cả ở góc nghiêng. Ưu tiên xử lý cảnh báo của camera khi có.
 - **Từng phần.** Bắt đầu ở một đầu vết thương. Từ phần thứ hai, dải sát cạnh hiển thị một phần ảnh trước. Dịch máy theo hướng mũi tên. Căn một chi tiết chung rồi kiểm tra phần mới và hai tem. Kết thúc ở bờ cuối. Nếu sai hướng, chọn **Tạm dừng**, **Đổi hướng**, chọn hướng mới rồi nhấn **Tự chụp**.
 - **Đối chiếu.** Chọn hướng ngay sau khi chọn chụp từng phần. Dải ảnh mờ nằm ở cạnh đối diện. Sơ đồ nhỏ bên dưới là hướng dẫn theo thứ tự chụp. Kiểm tra lại độ phủ thực tế khi xem bộ ảnh.
-- **Vòng ngắm.** Dùng vòng tròn giữa ảnh để căn tâm. Vòng quanh nút chụp thể hiện tiến độ đếm ngược. Kiểm tra góc, độ nét, vị trí tem và vùng chung. Với camera thường ở góc bổ sung, chọn **Xác nhận góc chụp** để cho phép tự chụp.
+- **Vòng ngắm.** Dùng vòng tròn giữa ảnh để căn tâm. Vòng quanh nút chụp thể hiện tiến độ đếm ngược. Kiểm tra góc, độ nét, vị trí tem và vùng chung. Với camera thường ở góc bổ sung, chọn **Xác nhận góc chụp** bên trái nút chụp để cho phép tự chụp.
 - **Chạm vào vết.** Khi chụp toàn vết, chạm vào vết trên khung camera để tìm lại viền. Bản Android lấy nét ngay tại điểm chạm. Ở màn **Viền và diện tích**, chạm vào giữa vết trên ảnh cũng tìm lại được. Vẫn phải kiểm tra bờ trước khi xác nhận.
 - **Tem.** Đường bao xanh lam là vị trí dò được trên ảnh xem trước. Màu vàng nhắc kiểm tra tem sát mép, biến dạng hoặc có ô màu bất thường. Nếu thiếu tín hiệu, kiểm tra trực tiếp từng tem. Việc nhận diện trên ảnh gốc vẫn diễn ra sau khi chụp. Nếu tem ngoài ảnh, chọn **Chụp lại**. Nếu tem có trong ảnh, chọn **Tìm tem trong ảnh**, căn trọn tem trong khung vàng rồi chọn **Nhận diện lại**.
 - **Diện tích.** Tem 1 là tem chính. Đối chiếu đường viền và vị trí các tem đã đánh số. Mở **Xem chi tiết hiệu chuẩn** để xem từng kết quả và độ lệch. Các số đo theo tem là ước tính chưa kiểm chứng.

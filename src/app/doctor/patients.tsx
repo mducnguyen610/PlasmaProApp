@@ -9,7 +9,7 @@ import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 import { DoctorPatientCard } from '@/components/items';
 import { Text } from '@/components/Text';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
-import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { doctorInProgress } from '@/lib/inProgress';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { localDay } from '@/lib/course';
@@ -24,10 +24,12 @@ import { C, T } from '@/theme';
 
 type PlanFilter = 'all' | 'has' | 'none';
 
+const initialFilters: FilterValues = { care: 'all', plan: 'all', sort: 'default' };
+
 export default function PatientList() {
   const { data, me, server, refreshServer } = useStore();
   useFocusEffect(useCallback(() => { void refreshServer(); }, [refreshServer]));
-  const [f, setF] = useState<FilterValues>({ care: 'all', plan: 'all', sort: 'default' });
+  const [f, setF] = useState<FilterValues>(initialFilters);
   const care = f.care as CareStatus | 'all';
   const planF = f.plan as PlanFilter;
   const [page, setPage] = useState(1);
@@ -122,7 +124,13 @@ export default function PatientList() {
         onChange={v => {setQuick(v);setPage(1);}} />
       <ActiveFilters defs={defs} values={f} onClear={k => { setF(x => ({ ...x, [k]: filterDefaults(defs)[k] })); setPage(1); }} />
       <FilterSheet visible={sheet} defs={defs} values={f} onApply={v => { setF(v); setPage(1); }} onClose={() => setSheet(false)} />
-      {list.length === 0 && <Empty icon="people-outline" text={countActive || quick !== 'all' ? 'Không có hồ sơ phù hợp với bộ lọc.' : 'Chưa có hồ sơ bệnh nhân.'} />}
+      {list.length === 0 && (quick !== 'all' || care !== 'all' || planF !== 'all'
+        ? <NoFilterResults text="Không có hồ sơ phù hợp với bộ lọc." onClear={() => {
+            setQuick('all');
+            setF(initialFilters);
+            changePage(1);
+          }} />
+        : <Empty icon="people-outline" text="Chưa có hồ sơ bệnh nhân." />)}
       {list.length > 0 && (care !== 'all' || planF !== 'all') &&
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{paged.total} kết quả</Text>}
       <View testID="ds-the-bn">

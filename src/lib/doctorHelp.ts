@@ -1,5 +1,6 @@
 import { FIXED_STAMP_LABEL } from './stampCalibration';
 import { demoBarcodeMode } from './barcodeVault';
+import { stampRule } from './capture/protocol';
 import { CAPTURE_DISTANCE } from './capture/ar';
 import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
@@ -176,7 +177,7 @@ export const lessons = {
       'Ngày tạo, vị trí vết và thời điểm cập nhật giúp xem lại công việc. Không dùng riêng các thông tin này để xác minh bệnh nhân.',
     ],
     result: 'Hồ sơ hiển thị các vết thương đã ghi nhận cho bệnh nhân vừa chọn.',
-    note: 'Nếu không thấy hồ sơ, kiểm tra bộ lọc và danh sách đã lưu trữ trước khi quét lại.',
+    note: 'Nếu không có hồ sơ phù hợp, chọn “Xóa tất cả bộ lọc” để về “Tất cả”. Nếu vẫn không thấy hồ sơ, kiểm tra danh sách đã lưu trữ trước khi quét lại.',
   },
   barcode: demoBarcodeMode ? {
     title: 'Quét mã bệnh nhân',
@@ -285,7 +286,8 @@ export const lessons = {
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
       'Quét mã bệnh nhân và kiểm tra hồ sơ. Nếu đang ở đúng hồ sơ, bạn có thể chụp ngay. Chọn “Quét mã khác” để đổi bệnh nhân.',
-      'Đối chiếu vị trí và bên cơ thể. Nếu có nhiều vết ở gần nhau, kiểm tra thêm mô tả phân biệt và ảnh cũ.',
+      'Đối chiếu vị trí và bên cơ thể. Các vết trùng tên hiện thêm ngày bắt đầu. Nếu vẫn giống nhau, đối chiếu ảnh cũ hoặc chọn “Bổ sung mô tả” trước khi chụp.',
+      'Nếu vết chưa có vị trí, chọn “Bổ sung vị trí” và lưu để chụp tiếp. Bộ ảnh nháp vẫn được giữ.',
       'Chạm “Chụp vết thương này” để mở hướng dẫn dán tem.',
     ],
     result: 'Buồng chụp mở với thông tin nhận diện của vết thương đã chọn.',
@@ -295,25 +297,31 @@ export const lessons = {
     title: 'Chuẩn bị và chụp đủ 5 ảnh',
     quick: [
       `Dán tem ${FIXED_STAMP_LABEL} theo hướng dẫn của khoa.`,
-      'Chọn chụp toàn vết nếu lấy đủ bờ trong một ảnh. Nếu không, chọn chụp từng phần.',
-      'Chụp toàn vết cần ít nhất 1 tem ở mỗi góc. Chụp từng phần cần ít nhất 2 tem riêng biệt trong mỗi ảnh.',
+      `Toàn vết. ${stampRule.standard} Giữ nguyên vị trí tem khi đổi góc chụp.`,
+      `Từng phần. ${stampRule.sections} Dán tem dọc theo vết thương, tránh che bờ.`,
     ],
     purpose: 'Ghi đủ vết thương bằng 5 góc nhìn hoặc 5 phần có vùng chồng lấn.',
     steps: [
+      'Chọn chụp toàn vết nếu lấy đủ bờ trong một ảnh. Nếu không, chọn chụp từng phần.',
+      'Giữ rõ viền trắng, cả 4 góc của tem và 9 ô màu.',
       'Đối chiếu hồ sơ bệnh nhân và vị trí. Chọn “Chụp toàn vết” hoặc “Chụp từng phần” để mở máy ảnh.',
-      'Lần đầu, hoàn thành 5 bài mô phỏng. Dùng dấu hỏi để ôn lại. Máy tạm dừng tự chụp trong lúc học.',
+      'Lần đầu dùng mỗi chế độ, hoàn thành các bài mô phỏng của chế độ đó. Có thể học trước trong mục hướng dẫn này. Dùng dấu hỏi để ôn lại. Máy tạm dừng tự chụp trong lúc học.',
       'Nút chụp luôn ở giữa. Chọn “Tạm dừng” để chụp tay, “Tự chụp” để tiếp tục. Chụp tay cũng tạm dừng tự động.',
       `Khoảng cách gợi ý là ${CAPTURE_DISTANCE}. Giữ đủ tem trong khung.`,
+      `Toàn vết. ${stampRule.standard}`,
+      `Từng phần. ${stampRule.sections}`,
       'Với vết mới, điền nguyên nhân và ngày xuất hiện ở đầu phiếu sau khi chụp. Chọn “Tính lùi” để kiểm tra ngày theo số ngày, tuần hoặc tháng đã qua.',
       'Ứng dụng tự tìm tem trên cả 5 ảnh. Giữ tem trong khung ở mọi góc chụp.',
-      'Chụp chính diện trước. Tiếp theo dịch máy sang trái, sang phải, lên trên và xuống dưới so với vị trí ban đầu. Hướng ống kính vào tâm. Nếu thấy “Xác nhận góc chụp”, hãy kiểm tra góc rồi nhấn để bắt đầu đếm ngược khi đủ điều kiện.',
+      'Chụp chính diện trước. Tiếp theo dịch máy sang trái, sang phải, lên trên và xuống dưới so với vị trí ban đầu. Hướng ống kính vào tâm. Nếu thấy “Xác nhận góc chụp” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',
       'Khi chụp từng phần, chọn hướng di chuyển từ đầu. Giữ cùng một chi tiết trong dải ảnh mờ và khung mới. Nếu cần, chọn “Tạm dừng”, “Đổi hướng” rồi “Tự chụp”.',
       'Viền đỏ khóa nút chụp. Viền cam cho phép chụp tay sau khi kiểm tra. Viền xanh cho biết đủ điều kiện. Nếu bật tự chụp, giữ yên 3 giây. Khi mất tín hiệu, máy đếm lại từ đầu.',
+      'Viền vàng nét đứt có chữ “Viền gợi ý” giúp ngắm vết khi xem trực tiếp. Viền này không dùng để đo. Sau khi chụp, bạn cần xem, chỉnh và xác nhận viền trên ảnh.',
+      'Dòng ngay trên nút chụp cho biết còn thiếu mấy tem.',
       'Chạm ảnh đã chụp để xem lại hoặc chụp lại. Nút quay lại đưa về bước chuẩn bị nếu chưa chụp ảnh. Khi đang chụp dở, có thể lưu nháp và thoát hoặc bỏ bộ nháp sau khi xác nhận.',
       'Mũi tên gợi ý hướng di chuyển. Căn tâm bằng vòng tròn giữa ảnh. Vòng quanh nút chụp cho biết tiến độ tự chụp. Tự kiểm tra góc chụp, độ nét và vùng chung trước khi bấm chụp.',
     ],
     result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở phiếu đánh giá toàn vết. Không cộng diện tích các phần.',
-    note: 'Nếu có cảnh báo ảnh gần giống, kiểm tra góc máy hoặc phần mới chụp. Có thể giữ ảnh nếu đúng yêu cầu.',
+    note: 'Khi có cảnh báo, ứng dụng nêu đúng số ảnh và tạm dừng tự chụp. Chọn “Chụp lại” để thay riêng ảnh đó hoặc “Tiếp tục” nếu ảnh đúng yêu cầu.',
   },
   set: {
     title: 'Chọn ảnh đại diện',
@@ -393,7 +401,7 @@ export const lessons = {
       'Dùng hai ngón để phóng hoặc di chuyển ảnh. Có thể hoàn tác rồi vẽ lại.',
       'Chọn “Lưu đường viền” và kiểm tra toàn bộ đường viền.',
     ],
-    result: 'Đường viền được dùng để tính diện tích theo tem.',
+    result: 'Đường viền được dùng để ước tính diện tích theo tem. Xác nhận bờ và tem không thay cho việc kiểm chứng phương pháp đo.',
     note: 'Sau khi chỉnh đường viền, cần xác nhận lại diện tích và kiểm tra vùng mô.',
   },
   tissue: {
@@ -478,7 +486,8 @@ export const lessons = {
     ],
     purpose: 'Tìm ảnh theo thời gian và phân biệt ảnh dùng để đo với các ảnh bổ sung trong cùng bộ.',
     steps: [
-      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ lọc” để xem các bệnh nhân khác.',
+      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ chọn bệnh nhân” để giữ thời gian, nguyên nhân, kiểm chứng và điều kiện xuất khi xem ảnh của các bệnh nhân khác.',
+      'Nếu không có ảnh phù hợp, chọn “Xóa tất cả bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
       'Đối chiếu vị trí, mô tả và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
       'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
@@ -495,7 +504,8 @@ export const lessons = {
     ],
     purpose: 'Mỗi bộ ảnh có một phiếu đánh giá tình trạng vết thương tại thời điểm chụp.',
     steps: [
-      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ lọc” để xem lại các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
+      'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân” để lọc phiếu của một bệnh nhân. Đối chiếu vị trí và ngày chụp. Chọn “Bỏ chọn bệnh nhân” để giữ thời gian và trạng thái phiếu khi xem các bệnh nhân khác. Nếu đã có bản nháp, mở lại để tiếp tục.',
+      'Nếu không có phiếu phù hợp, chọn “Xóa tất cả bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Đánh giá bổ sung” nếu cần ghi thêm thông tin.',
       'Xem lại nội dung rồi chọn “Lưu ảnh và phiếu” hoặc “Lưu phiếu”.',
     ],

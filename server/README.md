@@ -25,7 +25,7 @@ Máy đã chạy bản cũ (mật khẩu ghi trong mã): cơ sở dữ liệu v�
 - Tắt: `docker compose stop`. Sau khi cập nhật mã, chạy lại `docker compose up -d --force-recreate api`.
 - Mở dòng lệnh SQL: `docker compose exec db psql -U plasma`.
 - Xóa hết để làm lại: `docker compose down -v`. Lệnh này xóa toàn bộ dữ liệu trong cơ sở dữ liệu.
-- Kiểm thử: `docker compose run --rm setup sh -c "npm ci && npm test"`. Kiểm thử tạo cơ sở dữ liệu tạm rồi xóa.
+- Kiểm thử: `docker compose run --rm -v ../src:/src:ro setup sh -c "npm ci && npm test"`. Kiểm thử tạo cơ sở dữ liệu tạm rồi xóa.
 
 ## Thử cùng ứng dụng
 

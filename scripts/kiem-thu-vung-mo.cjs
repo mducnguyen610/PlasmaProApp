@@ -23,6 +23,9 @@ async function toiVungMo({ p, go }) {
     await p.getByTestId('nut-chup-bo').click();
     if (i < 5) await p.getByTestId('o-anh-' + i).first().waitFor();
   }
+  // Năm ảnh cùng một cảnh nên ảnh cuối có cảnh báo gần trùng.
+  await wait(p, 900);
+  if (await btn(p, 'Tiếp tục đo').count()) await btn(p, 'Tiếp tục đo').click();
   await btn(p, 'Khoanh thủ công').or(btn(p, 'Chỉnh sửa')).last().waitFor({ timeout: 20000 });
   if (!await p.getByTestId('ve-vien-moi').count()) {
     if (await btn(p, 'Chỉnh sửa').count()) await btn(p, 'Chỉnh sửa').click();

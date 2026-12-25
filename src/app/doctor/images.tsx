@@ -1,5 +1,5 @@
 import { patientTitle } from '@/lib/patientIdentity';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
@@ -14,7 +14,7 @@ import { Text } from '@/components/Text';
 import { TabActions } from '@/components/TabActions';
 import { Sheet } from '@/components/Sheet';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
-import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
 import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
 import { DATA_STATUS_LABEL, dataStatus, datasetCounts, VERIFICATION_LABEL, type DataStatus } from '@/lib/captureRecord';
 import { CAUSE_GROUPS } from '@/lib/clinicalCatalog';
@@ -31,15 +31,27 @@ const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 
 export default function DoctorImages() {
   const params = useLocalSearchParams<{ trangThai?: string; scanned?: string; scanAt?: string }>();
-  return <Album key={JSON.stringify([params.scanned, params.scanAt])} scanned={params.scanned} trangThai={params.scanned ? undefined : params.trangThai} />;
+  const [individual, setIndividual] = useState(!!params.trangThai && !params.scanned);
+  // Lần quét mới tạo lại album. Khi bỏ chọn, chỉ chuyển tiếp các tiêu chí độc lập với hồ sơ.
+  const [retained, setRetained] = useState<FilterValues>();
+  return <Album key={JSON.stringify([params.scanned, params.scanAt])}
+    scanned={params.scanned} trangThai={params.scanned ? undefined : params.trangThai}
+    individual={individual} setIndividual={setIndividual}
+    retained={params.scanned ? undefined : retained} onRetain={setRetained} />;
 }
 
-function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string }) {
+function Album({ scanned, trangThai, individual, setIndividual, retained, onRetain }: {
+  scanned?: string;
+  trangThai?: string;
+  individual: boolean;
+  setIndividual: (value: boolean) => void;
+  retained?: FilterValues;
+  onRetain: (values: FilterValues | undefined) => void;
+}) {
   const { data, me } = useStore();
   const mine = data.patients.filter(p => p.doctorId === me?.id && !p.archivedAt);
   const scope = useLocalSearchParams<{ vet?: string; lan?: string }>();
-  const [f, setF] = useState<FilterValues>(() => ({ range: 'all', wound: scanned && scope.vet || 'all', visit: scanned && scope.lan || 'all', cause: 'all', verify: 'all', status: STATUS_KEYS.includes(trangThai as DataStatus) ? trangThai as string : 'all' }));
-  const [individual, setIndividual] = useState(!!trangThai);
+  const [f, setF] = useState<FilterValues>(() => retained ?? ({ range: 'all', wound: scanned && scope.vet || 'all', visit: scanned && scope.lan || 'all', cause: 'all', verify: 'all', status: STATUS_KEYS.includes(trangThai as DataStatus) ? trangThai as string : 'all' }));
   const [overview, setOverview] = useState(false);
   const exact = scanned;
   const [sheet, setSheet] = useState(false);
@@ -49,7 +61,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const matched = exact ? mine.filter(p => p.id === exact) : mine;
   const single = exact && matched.length === 1 ? matched[0] : undefined;
   const recordTitles = new Map(mine.map(p => [p.id, patientTitle(p)]));
-  const woundNames = new Map(data.wounds.map(w => [w.id, woundShortName(w)]));
+  const woundNames = new Map(data.wounds.map(w => [w.id, doctorWoundName(w, data)]));
   const woundOpts = single ? data.wounds.filter((w) => w.patientId === single.id) : [];
   // Vết thương đang lọc phải thuộc bệnh nhân đang xác định; đổi bệnh nhân thì giá trị không còn hợp lệ được coi là "Tất cả".
   const wf = woundOpts.some((w) => w.id === f.wound) ? f.wound as string : 'all';
@@ -136,7 +148,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   // Cấu hình tiêu chí của Hình ảnh; giá trị lấy từ danh mục dùng chung (CAUSE_GROUPS, VERIFICATION_LABEL, DATA_STATUS_LABEL).
   const defs: FilterDef[] = [
     { key: 'range', label: 'Ngày chụp', options: [{ value: 'all', label: 'Mọi thời điểm' }, { value: '7', label: '7 ngày gần nhất', short: '7 ngày' }, { value: '30', label: '30 ngày gần nhất', short: '30 ngày' }, { value: '90', label: '90 ngày gần nhất', short: '90 ngày' }] },
-    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: woundShortName(w) }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
+    { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: doctorWoundName(w, data) }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
     { key: 'visit', label: 'Thời điểm chụp', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết thương đã có ảnh' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
     { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
@@ -149,6 +161,12 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
       vet: values.wound === 'all' ? undefined : values.wound,
       lan: values.wound === 'all' || values.visit === 'all' ? undefined : values.visit,
     });
+  };
+  const clearPatient = (keepCriteria: boolean) => {
+    const values = keepCriteria ? { ...f, wound: 'all', visit: 'all' } : filterDefaults(defs);
+    onRetain(keepCriteria ? values : undefined);
+    setF(values);
+    router.setParams({ scanned: undefined, scanAt: undefined, vet: undefined, lan: undefined, trangThai: undefined });
   };
   const setStatus = (v: DataStatus | 'all') => { setIndividual(true); setF(x => ({ ...x, status: v })); };
   // Một số liệu của Tổng quan dữ liệu; chạm để lọc album theo trạng thái tương ứng (chạm lại để bỏ lọc).
@@ -195,7 +213,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
   const head = <View style={{ gap: space.s, marginBottom: space.m }}>
     <PatientScanRow
       selected={exact ? patientTitle(single) : undefined}
-      onClear={() => router.setParams({ scanned: undefined, scanAt: undefined, vet: undefined, lan: undefined })}
+      onClear={() => clearPatient(true)}
       scanLabel="Quét mã bệnh nhân để tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
       filterLabel={countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh'} filtered={countActive > 0} onFilter={() => setSheet(true)} />
     {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết đã lọc không còn trong hồ sơ. Đang hiển thị mọi vết của bệnh nhân này.</Muted>
@@ -220,7 +238,7 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
           <Muted style={{ flex: 1 }}>{features.doctorExport ? 'Xuất dữ liệu ở mục Dữ liệu.' : 'Chỉ quản trị viên được cấp quyền mới có thể xuất dữ liệu.'}</Muted>
         </View>
     </Sheet>
-    {(filtered || individual) && <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">
+    {tiles.length > 0 && (filtered || individual) && <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">
       {individual ? (filtered ? rows.length + ' ảnh phù hợp' : 'Tất cả ảnh') : tiles.length + ' kết quả'}
     </Text>}
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={applyFilters} onClose={() => setSheet(false)} />
@@ -244,7 +262,9 @@ function Album({ scanned, trangThai }: { scanned?: string; trangThai?: string })
           keyExtractor={r => r.key}
           contentContainerStyle={style}
           ListHeaderComponent={head}
-          ListEmptyComponent={<Card><Empty icon="images-outline" text={filtered ? 'Không có ảnh phù hợp với bộ lọc.' : 'Chưa có ảnh để hiển thị.'} /></Card>}
+          ListEmptyComponent={filtered
+            ? <NoFilterResults text="Không có ảnh phù hợp với bộ lọc." onClear={() => clearPatient(false)} />
+            : <Card><Empty icon="images-outline" text="Chưa có ảnh để hiển thị." /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}
