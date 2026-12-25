@@ -1,0 +1,29 @@
+import { Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CurrentUser, Roles } from '../auth/guard.js';
+import { AuthService } from '../auth/service.js';
+import type { User } from '../auth/user.js';
+import { PatientsService } from './service.js';
+
+@ApiTags('Hồ sơ bệnh nhân')
+@ApiBearerAuth()
+@Controller('patients')
+export class PatientsController {
+  constructor(private readonly patients: PatientsService, private readonly auth: AuthService) {}
+
+  @Get()
+  list(@CurrentUser() user: User) {
+    return this.patients.list(user);
+  }
+
+  @Roles('doctor', 'patient') @Get(':id')
+  get(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.patients.get(user, id);
+  }
+
+  @Roles('doctor') @Post(':id/activation')
+  async activation(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    await this.patients.assertOwner(user, id);
+    return this.auth.issueActivation(user, id);
+  }
+}
