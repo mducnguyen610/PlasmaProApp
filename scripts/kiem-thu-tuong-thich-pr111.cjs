@@ -17,7 +17,10 @@ const the = (p, bn) => id(p, 'the-bn-' + bn);
 const docThe = async (p, bn) => {
   const o = the(p, bn); await o.waitFor();
   const lay = async (t) => { const x = o.getByTestId(t); return await x.count() ? gon(await x.first().innerText()) : null; };
-  return { ten: await lay('tieu-de-ho-so'), tao: await lay('ngay-tao-ho-so'), sua: await lay('cap-nhat-ho-so'), kham: await lay('kham-gan-nhat'), chu: gon(await o.innerText()), nhan: gon(await o.getAttribute('aria-label') ?? '') };
+  // Thẻ ghi mốc cập nhật rút gọn; hai mốc đầy đủ đọc từ nhãn trợ năng.
+  const nhanDayDu = gon(await o.getAttribute('aria-label') ?? '');
+  const moc = (re, dau) => { const m = nhanDayDu.match(re); return m ? dau + m[1] : null; };
+  return { ten: await lay('tieu-de-ho-so'), tao: moc(/Hồ sơ tạo ((?:\d\d:\d\d )?\d\d\/\d\d\/\d{4})/, 'Tạo '), sua: moc(/Cập nhật gần nhất ((?:\d\d:\d\d )?\d\d\/\d\d\/\d{4})/, 'Cập nhật '), kham: await lay('kham-gan-nhat'), chu: gon(await o.innerText()), nhan: gon(await o.getAttribute('aria-label') ?? '') };
 };
 const ds = async (s, bn) => { await s.go('/doctor/patients'); return docThe(s.p, bn); };
 const boSau = (d, vet) => d.captureSets.filter((x) => x.woundId === vet).at(-1);
@@ -77,7 +80,7 @@ const CA = {
     await go('/doctor', 300); await seed(p, NHIEU_VET);
     if (s.env.moi) {
       const t = await ds(s, 'kt-nhieu');
-      ok(t.ten === 'Vùng cùng cụt' && t.chu.includes('5 vết thương'), 'thẻ đại diện: ' + t.chu);
+      ok(t.ten === 'Vùng cùng cụt' && t.chu.includes('Mu bàn tay trái') && t.chu.includes('3 vết khác') && t.nhan.includes('5 vết thương'), 'thẻ đại diện: ' + t.chu);
     } else bo('thông tin đại diện trên thẻ');
     await go('/capture?bn=kt-nhieu');
     ok(await vis(p.getByRole('radio', { checked: true })).count() === 0, 'tự chọn vết cập nhật gần nhất để chụp');

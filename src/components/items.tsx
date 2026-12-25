@@ -12,7 +12,8 @@ import { fmtDate, fmtDateTime, LABEL_STATUS } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
-import { activityStamp, patientCardDate, type ActivityStamp } from '@/lib/activityGroups';
+import { activityLabel, patientCardDate, type ActivityStamp } from '@/lib/activityGroups';
+import { useActivityDay } from '@/components/ActivityHeading';
 import { coverImage } from '@/lib/woundImages';
 import type { Patient, WoundImage } from '@/lib/types';
 import { bar, C, numeric, radius, T, space } from '@/theme';
@@ -163,43 +164,52 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, reas
   patient: Patient; readOnly?: boolean; activity: ActivityStamp | undefined; lastVisit?: string | null; reason?: string;
 }) {
   const { data } = useStore();
+  const today = useActivityDay();
   const wounds = data.wounds.filter(w => w.patientId === patient.id);
-  const created = patientCardDate(activityStamp(patient.createdAt));
-  const updated = patientCardDate(activity);
+  const stamp = activityLabel(activity ?? { time: 0, hasTime: false }, today);
+  const date = 'Cập nhật ' + (stamp.full ? stamp.text || 'Hôm nay' : 'chưa rõ');
   const visit = lastVisit === undefined ? '' : lastVisit ? 'Khám ' + fmtDate(lastVisit) : 'Chưa có lần khám';
-  const mostRecent = !readOnly && wounds.map(w => ({w, at:woundUpdatedAt(w,data.images,data.plans,data.sessions)}))
-    .sort((a,b)=>b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code))[0];
+  const [mostRecent, second] = readOnly ? [] : wounds
+    .map(w => ({ w, at: woundUpdatedAt(w, data.images, data.plans, data.sessions) }))
+    .sort((a, b) => b.at.localeCompare(a.at) || b.w.code.localeCompare(a.w.code));
+  const secondTitle = second ? woundShortName(second.w) : undefined;
+  const remaining = Math.max(0, wounds.length - 2);
   const attention = !readOnly && !patient.archivedAt && (data.reports.some(r => !r.handled && r.patientId === patient.id)
     ? 'Có báo cáo' : wounds.some(w => woundCareStatus(w,data.plans) === 'revisit') ? 'Cần tái khám' : '');
-  // Nhiều hồ sơ có thể được tạo cùng ngày. Ưu tiên vị trí vết vừa cập nhật.
-  const title = mostRecent ? woundShortName(mostRecent.w) : 'Hồ sơ bệnh nhân';
+  // Hiện hai vị trí gần nhất để phân biệt các hồ sơ cùng ngày tạo. Giữ tổng số vết cho trình đọc màn hình.
+  const title = mostRecent ? woundShortName(mostRecent.w) : patientTitle(patient);
   // 25/12/2026: ảnh vết mới nhất giúp phân biệt các hồ sơ trùng vị trí. Hồ sơ chỉ xem của bác sĩ khác không hiện ảnh.
   const photo = readOnly ? undefined : [mostRecent && mostRecent.w, ...wounds]
     .map(w => w ? coverImage(data.images, w.id, data.visits ?? []) : undefined).find(Boolean);
   const count = wounds.length + '\u00a0vết\u00a0thương';
-  const dateStyle = { maxWidth: '100%' as const, color: C.textSoft, fontSize: T.caption };
+  const creation = mostRecent ? patientTitle(patient) : '';
+  const detail = [!second && count, visit].filter(Boolean).join(' · ');
   return (
     <LookupRow testID={`the-bn-${patient.id}`} onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
-      accessibilityLabel={[title, attention, reason, count, visit, 'Ngày tạo hồ sơ ' + created, 'Cập nhật gần nhất ' + updated,
+      accessibilityLabel={[title, attention, reason, secondTitle, second && count, creation, detail, 'Cập nhật gần nhất ' + patientCardDate(activity),
         readOnly ? 'Bác sĩ khác phụ trách, chỉ xem' : null, patient.archivedAt ? 'Đã lưu trữ' : null].filter(Boolean).join(', ')}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+      <View style={{ flexDirection: 'row', alignItems: second ? 'flex-start' : 'center', gap: space.m }}>
         {readOnly ? null : photo ? <WoundPhoto image={photo} style={{ width: 56, height: 56, borderRadius: 12 }} />
           : <View testID="ho-so-chua-co-anh" style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={22} color={C.textSoft} /></View>}
         <View style={{ flex: 1, gap: space.xxs }}>
-          <Text testID="tieu-de-ho-so" style={[{ fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
+            <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', flexGrow: second ? 1 : 0, flexBasis: second ? '55%' : 'auto', paddingRight: second ? 0 : space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
+            <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: 'auto' }, numeric]}>{date}</Text>
+          </View>
+          {second && (
+            <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '500' }}>
+              {'+\u00a0' + secondTitle}
+              {remaining > 0 && <Text style={{ color: C.textSoft, fontSize: T.small }}>{' ·\u00a0' + remaining + '\u00a0vết\u00a0khác'}</Text>}
+            </Text>
+          )}
           {!!(attention || reason) && <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '700' }}>
             {[attention, reason].filter(Boolean).join(' · ')}
           </Text>}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: space.s }}>
-            <Text style={{ fontSize: T.small, color: C.textSoft }}>{count}</Text>
-            {!!visit && <Text testID="kham-gan-nhat" style={dateStyle}>{visit}</Text>}
-          </View>
+          {!!(creation || detail) && <Text style={{ fontSize: T.small, color: C.textSoft, paddingRight: space.s }}>
+            {!!creation && <Text testID="ngay-tao-ho-so">{creation}</Text>}{creation && detail ? ' · ' : ''}{detail}
+          </Text>}
           {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
         </View>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.s }}>
-        <Text testID="ngay-tao-ho-so" style={dateStyle}>{'Tạo ' + created}</Text>
-        <Text testID="cap-nhat-ho-so" style={dateStyle}>{'Cập nhật ' + updated}</Text>
       </View>
     </LookupRow>
   );
