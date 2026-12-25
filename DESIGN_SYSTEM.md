@@ -65,7 +65,7 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 
 - Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
-- Đặt công cụ dưới ảnh. Tại Gán vùng mô, dùng nút bốn góc kèm mức 1×, 2× hoặc 3×. Tô màu nhấn khi phóng. Giữ nút xóa bên trái và nút thêm bên phải khi có cả hai thao tác.
+- Đặt công cụ dưới ảnh. Tại Gán vùng mô, ảnh sát hai mép; thông báo, “Tô nốt” và nút phóng 1×, 2×, 3× nằm trong ảnh. Một hàng chọn cọ gồm 5 chấm mô, vạch ngăn và Tẩy, chỉ một vòng chọn. Chân màn cố định Hoàn tác, Làm lại, Xong. Sửa từng vùng mở từ nút ba chấm.
 
 ### Buồng chụp V5.1
 
