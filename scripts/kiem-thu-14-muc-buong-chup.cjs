@@ -607,8 +607,8 @@ const CA = {
     if (await mot(p, 'nut-chup-bo')) { await wait(p, 600); await id(p, 'nut-chup-bo').click(); await btn(p, 'Tìm tem trong ảnh').waitFor(); await btn(p, 'Chụp lại').click(); await wait(p, 800); ok((await anhNhap(p, 'kt-d')).length === 1, 'hủy mà tiến độ tăng'); }
     // Hai tem hợp lệ; toàn vết chỉ cần một; quá tối thì khóa.
     await s.canh({ tem2: [110, 700], ...{ hoaTiet: true }, dx: -180 }); await wait(p, 1500); await chup(p, 2); ok((await anhNhap(p, 'kt-d')).length === 2, 'hai tem hợp lệ không được nhận');
-    await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false, dx: 0 }); await vao(s, 'kt-l2'); await wait(p, 1200);
-    ok(!/Thiếu/.test(await chuCua(p, 'dong-trang-thai')), 'toàn vết đòi hai tem'); await chup(p, 1); ok((await anhNhap(p, 'kt-l2')).length === 1, 'toàn vết một tem không nhận');
+    await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false, dx: 0 }); await vao(s, 'kt-l2'); await dungTuChup(p); await wait(p, 1200); // dừng tự chụp ngay, nếu không máy thử chậm thì ảnh tự chụp đến trước ảnh chụp tay
+    ok(!/Thiếu/.test(await chuCua(p, 'dong-trang-thai')), 'toàn vết đòi hai tem'); await chup(p, 1); const motTem = (await anhNhap(p, 'kt-l2')).length; ok(motTem === 1, 'toàn vết một tem: có ' + motTem + ' ảnh thay vì 1');
     await s.canh({ toi: true }); ok(await hoi(p, async () => /^Đỏ/.test((await vien(p)).doc) && (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) === 'true'), 'quá tối không khóa nút');
   }],
   // ---------- BC11 ----------
