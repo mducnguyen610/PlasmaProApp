@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { photoDay } from '@/components/history';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, stage, T } from '@/theme';
+import { angleName } from '@/lib/photoShape';
 
 type Props = {
   images: WoundImage[]; selected: WoundImage; select: (id: string) => void;
@@ -108,7 +109,7 @@ export function PhotoGallery({ images, selected, select, representative, coverId
     </View>}
     {(multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
       <Text testID="so-thu-tu-anh" style={[{ color: C.textBody, fontWeight: '600', fontSize: T.small, flexGrow: 1 }, numeric]}>
-        {[`Ảnh ${count}`, role].filter(Boolean).join(' · ')}
+        {[`Ảnh ${count}`, plain ? '' : angleName(selected), role].filter(Boolean).join(' · ')}
       </Text>
       {labelled && <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }}
         accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(v => !v)}
