@@ -26,6 +26,8 @@ import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 import { SEVERITY_ROLE, TREND_ROLE, WOUND } from '@/theme.status';
+import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
+import { stampArea, STAMP_METHOD } from '@/lib/stampArea';
 
 type Tab = 'tong-quan' | 'anh' | 'nhan-xet';
 const TABS: { value: Tab; label: string }[] = [{ value: 'tong-quan', label: 'Tổng quan' }, { value: 'anh', label: 'Ảnh' }, { value: 'nhan-xet', label: 'Nhận xét' }];
@@ -132,7 +134,7 @@ function AreaCard({ wound: w, images, evaluations, today, onOpen }: { wound: Wou
       {!latest ? <Muted>{images.length ? noPointsText(input.excluded, images.length) : 'Chưa có ảnh để đo.'}</Muted> : <>
         <View accessible style={{ gap: space.xxs }}>
           <Text style={[{ fontSize: T.titleL, fontWeight: '700', color: C.navy }, numeric]}>{formatAreaDisplay(latest.areaCm2)}</Text>
-          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Lần đo gần nhất · ảnh chụp ${recordDay(latest.date, today)}`}</Text>
+          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${isStampMethod(latest.method) ? 'Số ước tính' : 'Lần đo gần nhất'} · ảnh chụp ${recordDay(latest.date, today)}`}</Text>
         </View>
         {text.headline || text.detail ? <Text style={{ color: C.textBody }}>{text.headline ? text.headline.replace(/^\S\s/, '') : text.detail}</Text> : null}
         {split.main.length >= 2 && <View testID="bieu-do-thu-gon">
@@ -158,7 +160,7 @@ function PhotoTab({ photos, initial, wound: w, today, onCompare }: { photos: Wou
       <PhotoGallery context="album" plain images={photos} selected={im} select={select} title={w.code} />
       <View>
         <InfoRow label="Ngày chụp" value={photoDate(im, today)} />
-        <InfoRow label="Diện tích" value={area === null ? 'Chưa đo' : formatAreaDisplay(area)} />
+        <InfoRow label="Diện tích" value={area === null ? 'Chưa đo' : stampArea(im) !== null ? shortAreaStatus(formatAreaDisplay(area), STAMP_METHOD) : formatAreaDisplay(area)} />
       </View>
       {im.status === 'excluded' && <Muted>Bác sĩ không dùng ảnh này để theo dõi.</Muted>}
       {im.retakeRequested && <Notice icon="camera-outline">{`Cần hẹn bác sĩ chụp lại. ${im.retakeRequested}`}</Notice>}

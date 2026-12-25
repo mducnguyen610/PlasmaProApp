@@ -1,0 +1,138 @@
+/**
+ * 26/12/2026: mỗi câu hỏi của phiếu là một thẻ trắng, lựa chọn xếp lưới đều cột.
+ * - ChoiceGrid: 2, 3 hoặc 4 cột bằng nhau. Mục cuối kéo hết hàng nên không có hàng lồi thụt. Lựa chọn loại trừ ("Không có") chiếm cả hàng đầu
+ *   khi danh sách dài. Chữ lớn hoặc màn hẹp thì giảm số cột, không cắt chữ.
+ * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
+ * Ô nhìn thấy cao 40, vùng chạm cao 48. Ô đang chọn có viền đậm và chữ đậm hơn, không chỉ dựa vào màu.
+ */
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState, type ReactNode } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+
+import { NumberInput } from '@/components/assessment/CriteriaParts';
+import { Text } from '@/components/Text';
+import { entryFor, STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
+import { activeOptions, type CatalogCriterion } from '@/lib/criteriaCatalog';
+import { gridRows } from '@/lib/typography';
+import { C, groupCard, numeric, radius, size, space, T } from '@/theme';
+
+/** Thẻ trắng đổ bóng nhẹ trên nền trắng, như thẻ ngoài cùng của các màn khác. Rộng hơn lề trang một chút để ba cột vừa một dòng trên điện thoại 390. */
+export const cardBox = { backgroundColor: C.card, ...groupCard, marginHorizontal: -10, paddingHorizontal: space.s } as const;
+const CARD_EDGE = space.l - 10 + space.s;
+const GAP = 6;
+
+export interface Choice { code: string; label: string; dot?: string; note?: string }
+
+export function ChoiceGrid({ items, value, onPick, multi, wide, columns, testID, label, disabled }: {
+  items: Choice[]; value: CriterionValue; onPick: (code: string) => void; multi?: boolean;
+  /** Mã lựa chọn chiếm cả hàng đầu. */
+  wide?: string; columns?: number; testID?: string; label?: string; disabled?: boolean;
+}) {
+  const { width, fontScale } = useWindowDimensions();
+  const [measured, setMeasured] = useState(0);
+  const available = measured || Math.min(width, size.maxContent) - 2 * CARD_EDGE;
+  const first = items.find((o) => o.code === wide);
+  const rest = items.filter((o) => o !== first);
+  const { columns: cols, rows } = gridRows(rest.map((o) => o.label + (o.note ? ' ' + o.note : '') + (o.dot ? '   ' : '')), available, fontScale, columns);
+  const cell = (available - GAP * (cols - 1)) / cols;
+  const on = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
+  const box = (o: Choice, span: number) => {
+    const picked = on(o.code);
+    return <Pressable key={o.code} testID={testID ? `${testID}-${o.code}` : undefined} disabled={disabled} onPress={() => onPick(o.code)}
+      accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityLabel={`${o.label}${o.note ? ' ' + o.note : ''}${picked ? ', đang chọn' : ''}`}
+      accessibilityState={{ checked: picked, disabled }} aria-checked={picked}
+      style={({ pressed }) => ({ width: cell * span + GAP * (span - 1), minHeight: 48, paddingVertical: space.xs, opacity: pressed ? 0.8 : 1 })}>
+      <View style={{ flexGrow: 1, minHeight: 40, paddingHorizontal: picked ? 0 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
+        borderRadius: radius.m, borderWidth: picked ? 2 : 1, borderColor: picked ? C.primary : C.cardBorder, backgroundColor: picked ? C.primarySoft : C.card }}>
+        {o.dot ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: o.dot }} /> : null}
+        <Text style={[{ flexShrink: 1, textAlign: 'center', fontSize: T.caption, color: picked ? C.primary : C.text, fontWeight: picked ? '600' : '500' }, numeric]}>{o.label}{o.note ? ` ${o.note}` : ''}</Text>
+      </View>
+    </Pressable>;
+  };
+  return <View accessibilityRole={multi ? undefined : 'radiogroup'} accessibilityLabel={label} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
+    {first ? box(first, cols) : null}
+    {rows.map((row, i) => <View key={i} style={{ flexDirection: 'row', gap: GAP }}>
+      {row.map(({ index, span }) => box(rest[index], span))}
+    </View>)}
+  </View>;
+}
+
+export function QuestionCard({ title, answered, optional, action, note, previous, error, children, testID }: {
+  title: string; answered?: boolean; optional?: boolean; action?: ReactNode; note?: string | null;
+  previous?: string | null; error?: string | null; children?: ReactNode; testID?: string;
+}) {
+  return <View testID={testID} style={[cardBox, error ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: space.s - 2 } : null, { paddingTop: space.xs, paddingBottom: space.xs }]}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <Text accessibilityRole="header" accessibilityLabel={`${title}${answered ? ', đã trả lời' : ''}`} style={{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.label }}>
+          {title}{optional ? <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text> : null}
+        </Text>
+        {answered ? <Ionicons name="checkmark" size={18} color={C.primary} /> : null}
+      </View>
+      {action}
+    </View>
+    {error || previous ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>
+      {error ? <Text accessibilityLiveRegion="polite" style={{ color: C.red, fontWeight: '700' }}>{error}</Text> : null}
+      {error && previous ? ' · ' : ''}{previous}
+    </Text> : null}
+    {note ? <Text style={{ color: C.textBody, fontSize: T.small }}>{note}</Text> : null}
+    {children}
+  </View>;
+}
+
+/** Liên kết ở hàng tiêu đề, bật tắt được ("Không thể đánh giá"). */
+export function HeaderChoice({ label, on, onPress, name, testID }: { label: string; on: boolean; onPress: () => void; name: string; testID?: string }) {
+  return <Pressable testID={testID} onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on}
+    accessibilityLabel={`${name}: ${label}`}
+    style={({ pressed }) => ({ minHeight: size.touch, marginVertical: -space.xs, justifyContent: 'center', marginLeft: 'auto', opacity: pressed ? 0.6 : 1 })}>
+    <Text style={{ fontSize: T.caption, color: on ? C.primary : C.textSoft, fontWeight: on ? '700' : '400', textDecorationLine: on ? 'none' : 'underline' }}>{on ? '✓ ' : ''}{label}</Text>
+  </Pressable>;
+}
+
+/** Thang 0 đến 10 trong hai hàng sáu cột, số cuối kéo hết hàng. */
+export function ScaleGrid({ min = 0, max = 10, value, onPick, testID, label }: { min?: number; max?: number; value: number | null; onPick: (n: number) => void; testID?: string; label?: string }) {
+  const nums = Array.from({ length: max - min + 1 }, (_, i) => String(min + i));
+  return <ChoiceGrid label={label} testID={testID} columns={nums.length > 6 ? 6 : nums.length} items={nums.map((n) => ({ code: n, label: n }))}
+    value={value === null ? null : String(value)} onPick={(n) => onPick(Number(n))} />;
+}
+
+/** Một tiêu chí của danh mục dưới dạng thẻ câu hỏi. decorate: chấm màu và tỷ lệ của loại mô. */
+export function CriterionCard({ c, ef, onChange, previous, error, note, decorate, children }: {
+  c: CatalogCriterion; ef: Effective; onChange: (e: DraftEntry | null) => void; previous?: string | null; error?: string | null; note?: string | null;
+  decorate?: (code: string) => Pick<Choice, 'dot' | 'note'>; children?: ReactNode;
+}) {
+  const value = ef.status === 'assessed' || ef.status === 'no_sign' ? ef.value : null;
+  const locked = ef.auto === 'linked';
+  const picked = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
+  const all = activeOptions(c).concat((c.options ?? []).filter((o) => o.inactive && picked(o.code)));
+  // "Chưa đủ dữ liệu" của câu so sánh nằm ở hàng tiêu đề, thay cho "Không thể đánh giá".
+  const unsure = c.firstVisit ? all.find((o) => o.code === c.firstVisit) : undefined;
+  const options = all.filter((o) => o !== unsure);
+  const multi = c.kind === 'multi';
+  const pick = (v: CriterionValue) => onChange(v === null || (Array.isArray(v) && !v.length) ? null : entryFor(c, v));
+  const none = multi && options.length > 4 ? options.find((o) => o.noSign)?.code : undefined;
+  const toggle = (status: 'unable' | 'not_applicable') => onChange(ef.status === status ? null : { status, value: null });
+  const links = locked ? null : unsure
+    ? <HeaderChoice testID={`tc-${c.id}-${unsure.code}`} name={c.name} label={unsure.label} on={value === unsure.code} onPress={() => pick(value === unsure.code ? null : unsure.code)} />
+    : <>
+      {c.allowNA && !c.applyIf && !c.applyAny ? <HeaderChoice testID={`tc-${c.id}-not_applicable`} name={c.name} label={STATUS_LABEL.not_applicable} on={ef.status === 'not_applicable'} onPress={() => toggle('not_applicable')} /> : null}
+      <HeaderChoice testID={`tc-${c.id}-unable`} name={c.name} label={STATUS_LABEL.unable} on={ef.status === 'unable'} onPress={() => toggle('unable')} />
+    </>;
+  const answer = () => {
+    switch (c.kind) {
+      case 'yes_no': return <ChoiceGrid label={c.name} testID={`tc-${c.id}`} items={[{ code: 'no', label: 'Không' }, { code: 'yes', label: 'Có' }]}
+        value={value === true ? 'yes' : value === false ? 'no' : null} onPick={(k) => pick(k === 'yes')} />;
+      case 'single': case 'multi': return <ChoiceGrid label={c.name} testID={`tc-${c.id}`} multi={multi} wide={none} disabled={locked}
+        items={options.map((o) => ({ ...o, ...decorate?.(o.code) }))} value={value} onPick={(k) => pick(multi ? toggleOption(c, value, k) : k)} />;
+      case 'scale': return <ScaleGrid label={c.name} testID={`tc-${c.id}`} min={c.min} max={c.max} value={typeof value === 'number' ? value : null} onPick={pick} />;
+      case 'number': case 'percent': return <NumberInput c={c} value={typeof value === 'number' ? value : null} onChange={pick} error={!!error} />;
+      default: return null;
+    }
+  };
+  const empty = ef.status === 'empty' || (Array.isArray(value) && !value.length);
+  return <QuestionCard testID={`tieu-chi-${c.id}`} title={c.name} answered={!empty && !error} optional={!c.required} action={links}
+    error={error ? (empty ? (c.kind === 'number' ? 'Chưa nhập' : 'Chưa chọn') : error) : null} note={note} previous={previous ? `Lần trước: ${previous}` : null}>
+    {answer()}
+    {children}
+  </QuestionCard>;
+}

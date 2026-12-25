@@ -227,11 +227,22 @@ export interface EvalContext { image: WoundImage | undefined; hasPrevious: boole
 export interface Effective { status: ResultStatus; value: CriterionValue; source: ValueSource | null; unit: string | null; auto: 'linked' | 'condition' | 'first' | null }
 
 export function conditionMet(c: CatalogCriterion, entries: Record<string, DraftEntry>): boolean {
+  if (c.applyAny) return c.applyAny.some((rule) => {
+    const v = entries[rule.criterionId];
+    return v?.status === 'assessed' && typeof v.value === 'string' && rule.values.includes(v.value);
+  });
   if (!c.applyIf) return true;
   const e = entries[c.applyIf.criterionId];
   // Chỉ hỏi tính chất và mùi sau khi đã ghi nhận có dịch tiết.
   if (!e || e.status === 'empty') return c.applyIf.criterionId !== 'exu-amount';
   return e.status === 'assessed' || e.status === 'no_sign' ? typeof e.value === 'string' && c.applyIf.values.includes(e.value) : false;
+}
+
+/** Loại mô có vùng vẽ nằm trong đường bao. confirmed: chỉ đọc vùng đã xác nhận. */
+export function tissuesOf(ctx: Pick<EvalContext, 'image' | 'comp'>, confirmed: boolean): string[] {
+  if (confirmed && tissueState(ctx.image?.tissue) !== 'confirmed') return [];
+  const comp = ctx.comp === undefined ? compositionOf(ctx.image) : ctx.comp;
+  return comp ? ['granulation', 'slough', 'necrotic', 'epithelial'].filter((code) => (comp.pct[code as RegionTissue] ?? 0) > 0) : [];
 }
 
 export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entries' | 'tissueReason'>, ctx: EvalContext): Effective {
@@ -245,6 +256,11 @@ export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entri
       return {status:'not_measured',value:null,source:null,unit:lv.unit,auto:null};
     if (!e && draft.tissueReason?.trim() && c.link.startsWith('tissue.') && ctx.image?.capture?.framing?.whole && !ctx.image.tissue?.regions.length)
       return {status:'unable',value:null,source:null,unit:lv.unit,auto:null};
+    // V1.0 từ 26/12/2026: bác sĩ chọn loại mô thì tỷ lệ của vùng đã vẽ được ghi kèm, nguồn là ước lượng theo vùng.
+    const picked = draft.entries['bed-tissue'];
+    if (!e && c.link.startsWith('tissue.') && picked?.status === 'assessed' && Array.isArray(picked.value) && picked.value.includes(c.link.slice(7))
+      && lv.provisional != null && !ctx.comp?.overlap && !ctx.comp?.outside)
+      return {status:'assessed',value:lv.provisional,source:'region_estimate',unit:'%',auto:null};
     if (c.link.startsWith('tissue.') && e?.status === 'assessed') {
       if (ctx.image?.capture?.framing?.mode === 'sections' && e.source === 'manual' && e.value === true)
         return {status:'assessed',value:true,source:'manual',unit:null,auto:null};
@@ -256,6 +272,12 @@ export function effective(c: CatalogCriterion, draft: Pick<CriteriaDraft, 'entri
       return { status: e.status, value: e.status === 'assessed' ? e.value : null, source: e.status === 'assessed' ? 'estimate' : e.status === 'no_sign' ? 'manual' : null, unit: lv.unit, auto: null };
     }
     return { status: 'empty', value: null, source: null, unit: lv.unit, auto: null };
+  }
+  // Vùng mô đã xác nhận là nguồn chính của loại mô, bác sĩ không chọn lại.
+  if (c.id === 'bed-tissue') {
+    const seen = tissuesOf(ctx, true);
+    if (seen.length) return { status: 'assessed', value: seen, source: 'tissue_label', unit, auto: 'linked' };
+    if (!draft.entries[c.id] && draft.tissueReason?.trim()) return { status: 'unable', value: null, source: null, unit, auto: null };
   }
   if (c.firstVisit && !ctx.hasPrevious) return { status: 'assessed', value: c.firstVisit, source: 'manual', unit, auto: 'first' };
   const e = draft.entries[c.id];
@@ -692,7 +714,7 @@ export function compareCriterion(c: CatalogCriterion, current: Effective, prior:
   return current.status === prior.status && normalize(current.value) === normalize(prior.value) ? 'same' : 'changed';
 }
 
-const reusable = new Set(['size-edge', 'exu-amount', 'exu-type', 'peri-skin', 'bed-necrotic-type', 'bed-gran-quality']);
+const reusable = new Set(['size-edge', 'size-undermining', 'size-depth-class', 'exu-amount', 'exu-type', 'peri-skin', 'bed-necrotic-type', 'bed-gran-quality']);
 /** Chỉ gọi khi bác sĩ xác nhận từng mô tả. Không kế thừa phép đo, triệu chứng hay kết luận. */
 export function reuseDescription(c: CatalogCriterion, prior: CriterionResult, version: number, evaluationId: string): DraftEntry | null {
   if (!evaluationId || !reusable.has(c.id) || c.id !== prior.criterionId || !c.active || c.link ||

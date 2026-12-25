@@ -74,7 +74,7 @@ export function ageGroup(p: { birthYear?: number; birthDate?: string; demographi
   return `${lo}-${lo + 9}`;
 }
 
-const dayIndex = (iso: string) => Math.floor(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
+export const dayIndex = (iso: string) => Math.floor(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** Số ngày từ ngày bắt đầu theo dõi vết đến ngày chụp, và thứ tự chụp trong vết (1 là ảnh đầu). */
 export function researchTimeline(data: AppData, im: WoundImage) {
@@ -102,7 +102,7 @@ function pwatOfImage(data: AppData, im: WoundImage): { scale: string | null; pwa
   return ev.labels.pwat ? { scale: ev.labels.pwat.version, pwat: ev.labels.pwat } : { scale: 'legacy_catalog', pwat: null };
 }
 
-const csvCell = (v: string | number | null | undefined) => {
+export const csvCell = (v: string | number | null | undefined) => {
   const s = v === null || v === undefined ? '' : String(v);
   return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };

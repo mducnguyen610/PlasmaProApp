@@ -2,7 +2,7 @@
 // 16/12/2026 (review PR 101): P1-01 nháp chỉnh sửa khảo sát tách khỏi phản hồi đã gửi, P1-02 điều kiện tối thiểu và tỷ lệ phản hồi.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại, tệp kết thúc với mã lỗi.
 import assert from 'node:assert/strict';
-import { CORE_IDS, EXTRA_IDS, TRIAL_CATALOG } from './criteriaCatalog.ts';
+import { TRIAL_CATALOG } from './criteriaCatalog.ts';
 import { experienceCsv, saveExperience, scoreSUS, type Experience } from './experienceSurvey.ts';
 import * as S from './criteriaSurvey.ts';
 import type { Account, AppData, Evaluation } from './types.ts';
@@ -23,6 +23,8 @@ const admin = { id: 'u-qt', role: 'admin', name: 'QT', username: 'qt', locked: f
 const doc = (i: number, dep: string, extra: Partial<Account> = {}) => ({ id: `u-bs${i}`, role: 'doctor', name: `BS${i}`, username: `bs${i}`, locked: false, departmentCode: dep, ...extra }) as Account;
 type D = Pick<AppData, 'evaluations' | 'criteriaCatalogs' | 'surveyCampaigns' | 'surveyResponses' | 'accounts' | 'images'>;
 const V = TRIAL_CATALOG.version;
+const CORE_IDS = TRIAL_CATALOG.criteria.filter((c) => c.active && c.tier === 'core').map((c) => c.id);
+const EXTRA_IDS = TRIAL_CATALOG.criteria.filter((c) => c.active && c.tier === 'extra').map((c) => c.id);
 const ev = (id: string, doctorId: string, at = now): Evaluation => ({
   id, woundId: 'w', date: at.slice(0, 10), evaluatedAt: at, doctorId, areaCm2: null, characteristics: '', symptoms: '', symptomSource: '', trend: 'stable', instructions: '', visibleToPatient: false,
   criteria: { kind: 'criteria', catalogVersion: V, imageId: null, measureVersion: null, tissueVersion: null, tissueCoverage: null, symptomSource: null, followUp: 'continue', reviewDate: 'undetermined', visibleToPatient: false, confirmedBy: doctorId, confirmedAt: at, results: [] },

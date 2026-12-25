@@ -10,6 +10,8 @@
  * - "record_id" của màn chi tiết là cặp (loại, id) với id là Evaluation.id, WoundImage.id, TreatmentPlan.id hoặc DeviceSession.sessionId.
  */
 import type { DeviceSession, Evaluation, TreatmentPlan, Wound, WoundImage } from './types';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 
 export type RecordKind = 'danh-gia' | 'anh' | 'dot' | 'buoi';
 export const RECORD_KINDS: RecordKind[] = ['danh-gia', 'anh', 'dot', 'buoi'];
@@ -71,7 +73,7 @@ export function buildTimeline(input: {
     if (e.woundId !== wound.id || (!isDoctor && !e.visibleToPatient)) continue;
     out.push({ kind: 'danh-gia', id: e.id, at: e.date, dateKnown: true, state: 'da-luu' });
   }
-  for (const im of input.images) {
+  for (const im of withStampAreas(input.images)) {
     if (im.woundId !== wound.id) continue;
     out.push({ kind: 'anh', id: im.id, at: im.captureDate, dateKnown: im.capture?.sourceDateKnown !== false, state: imageState(im) });
   }
@@ -179,7 +181,7 @@ export function measurementHistory(input: { woundId: string; images: MImg[]; eva
  */
 export type PairIssue = 'truoc-khong-hop-le' | 'sau-khong-hop-le' | 'cung-mot-anh' | 'thieu-ngay' | 'thieu-so-do';
 export function resolvePair<T extends Img>(images: T[], woundId: string, truoc: string | undefined, sau: string | undefined): { A: T | null; B: T | null; issues: PairIssue[] } {
-  const same = images.filter((i) => i.woundId === woundId).sort((a, b) => a.captureDate.localeCompare(b.captureDate) || a.id.localeCompare(b.id));
+  const same = withStampAreas(images).filter((i) => i.woundId === woundId).sort((a, b) => a.captureDate.localeCompare(b.captureDate) || a.id.localeCompare(b.id));
   const issues: PairIssue[] = [];
   if (same.length === 0) return { A: null, B: null, issues };
   const find = (id: string | undefined) => (id ? same.find((i) => i.id === id) ?? null : null);
