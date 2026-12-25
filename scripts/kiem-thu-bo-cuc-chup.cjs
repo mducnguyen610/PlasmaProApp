@@ -35,8 +35,9 @@ const [base,media,out] = process.argv.slice(2);
       localStorage.setItem('plasmapro.capture.guidance.v1','off');
     });
     await go('/guided-capture?woundId=w-1');
-    await require('./hoc-chup.cjs')(page);
     await btn('Chụp toàn vết').waitFor();
+    await click(btn('Chụp toàn vết'));
+    await require('./hoc-chup.cjs')(page);
     await page.reload();
     await click(btn('Chụp toàn vết'));
     if(denied) {
@@ -98,7 +99,8 @@ const [base,media,out] = process.argv.slice(2);
           assert.ok(Math.abs((b.x+b.width/2)/width-.5)<.005);
           assert.ok(cam.y>=head.y+head.height-1 && cam.y+cam.height<=foot.y+1 && hint.y+hint.height<=foot.y+1,JSON.stringify({width,scale,cam,head,foot,hint}));
           const detail=await id('tem-xem-truoc').boundingBox();
-          assert.ok(detail && detail.y+detail.height<=foot.y+1,JSON.stringify({width,scale,detail,foot}));
+          // Số tem nằm cùng dòng trạng thái sát trên nút chụp: dưới khung camera, không chạm nút.
+          assert.ok(detail && detail.y>=cam.y+cam.height-1 && detail.y+detail.height<=b.y+1,JSON.stringify({width,scale,detail,cam,b}));
           if(hand==='left') await snap('screen'+width+'-'+scale);
         }
       }

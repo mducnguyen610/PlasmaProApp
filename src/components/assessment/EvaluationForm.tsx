@@ -1,3 +1,5 @@
+import { methodOfArea } from '@/lib/visits';
+import { areaMethodText, isStampMethod, STAMP_AREA_LABEL } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
@@ -41,7 +43,7 @@ import { todayIso, useLookups, useStore } from '@/lib/store';
 import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import type { EvaluationDraftRecord, WoundImage } from '@/lib/types';
 import { imageSourceLine, imageWhen, woundImagesNewest } from '@/lib/woundImages';
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
 /**
@@ -405,7 +407,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     setMenu(false);
     if (lock.current) return;
     if (!writer.hasDraft()) { lock.current = true; setLeaving(true); allowLeave(); router.back(); return; }
-    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${woundShortName(w!)} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
+    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${doctorWoundName(w!, data)} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
       if (lock.current) return;
       lock.current = true; setBusy(true);
       try {
@@ -481,7 +483,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
 
-  const identity = { patient: p, location: woundShortName(w) };
+  const identity = { patient: p, location: doctorWoundName(w, data) };
 
   if (historical) {
     return <Screen header={<Header back title="Phiếu nháp cũ" identity={identity} />}>
@@ -642,7 +644,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const note = missingMeasure(image, 'measure.area');
     if(pending && lv.value!==null) return <View testID="do-area" style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6}}>
       <Text style={{color:C.text,fontWeight:'700'}}>Diện tích {formatAreaDisplay(lv.value)}</Text>
-      <Text testID="nguon-do" style={{color:C.textSoft,fontSize:T.small}}>{image?.stampReview?.accepted?'Đã xác nhận theo tem':'Đo độc lập'}</Text>
+      <Text testID="nguon-do" style={{color:C.textSoft,fontSize:T.small}}>{image && isStampMethod(methodOfArea(image)) ? STAMP_AREA_LABEL : 'Đo độc lập'}</Text>
       {historyLine(c)}
     </View>;
     const detail = !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(lv.note);
@@ -661,10 +663,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </View>
       {historyLine(c)}
       {lv.value !== null && lv.source ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Ionicons name="checkmark-circle" size={18} color={C.green} />
+        <Ionicons name={isStampMethod(lv.note) ? 'information-circle-outline' : 'checkmark-circle'} size={18} color={isStampMethod(lv.note) ? C.amber : C.green} />
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
-          {lv.note && lv.note !== 'Đã xác nhận' ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{isStampMethod(lv.note) ? STAMP_AREA_LABEL : lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
+          {lv.note && lv.note !== 'Đã xác nhận' && !isStampMethod(lv.note) ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
         </View>
       </View> : detail ? <Text testID="ghi-chu-do" style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
     </>;
@@ -855,7 +857,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               !image ? <Muted>Chưa có ảnh của lần này để đối chiếu.</Muted> :
               !prev.image ? <View testID="phieu-thieu-anh" style={{gap:4}}>
                 <Muted>Phiếu gần nhất{prev.at ? ' ngày '+fmtDate(vn(prev.at).slice(0,10)) : ''} không có ảnh để đối chiếu.</Muted>
-                {prev.area !== null && <Text style={{color:C.text}}>Diện tích trên phiếu {formatAreaDisplay(prev.area)}{prev.method ? ' · '+prev.method : ''}</Text>}
+                {prev.area !== null && <Text style={{color:C.text}}>Diện tích trên phiếu {formatAreaDisplay(prev.area)}{prev.method ? ' · '+areaMethodText(prev.method) : ''}</Text>}
               </View> : <>
                 {warning ? <Notice icon="alert-circle-outline">{warning}</Notice> :
                   <Text testID="thay-doi-dien-tich" style={[{color:C.text,fontWeight:'700'},numeric]}>{changeText}</Text>}
@@ -1214,7 +1216,7 @@ function CompareCol({title,image,at,timed,area,method,testID,stacked,headings,in
       <ExpandBadge compact={!stacked}/>
     </Pressable> : <View style={{aspectRatio:1,width:'100%',justifyContent:'center',alignItems:'center',backgroundColor:C.surfaceMuted}}><Muted>Thiếu tệp ảnh</Muted></View>}
     <Text testID={testID+'-so-do'} style={[{color:C.text,fontWeight:'700',fontSize:T.titleM},numeric]}>{area!==null ? formatAreaDisplay(area) : 'Chưa đo'}</Text>
-    {area!==null && <Muted>{method || 'Chưa ghi phương pháp đo'}</Muted>}
+    {area!==null && <Muted>{areaMethodText(method) || 'Chưa ghi phương pháp đo'}</Muted>}
     {open && available && <Modal visible animationType="fade" onRequestClose={()=>setOpen(false)}>
       <FullWoundPhoto image={photo} title={title+' · '+date} overlay close={()=>setOpen(false)}/>
     </Modal>}

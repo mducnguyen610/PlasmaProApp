@@ -1,4 +1,4 @@
-import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 4.2; M26, M33, M35): chi tiết phác đồ, 5 nhóm. Nút "Đổi thông số" (tạo phiên bản
@@ -49,7 +49,7 @@ export default function PlanDetail() {
   const canChange = canEdit && view.open && cur.status !== 'expired';
 
   return (
-    <Screen header={<Header back title={view.title} identity={{ patient: p, location: woundShortName(w) }} />}
+    <Screen header={<Header back title={view.title} identity={{ patient: p, location: doctorWoundName(w, data) }} />}
       footer={canChange ? <Button label="Đổi thông số" icon="create-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} /> : undefined}>
       <Card testID="nhom-1">
         <SectionTitle>Hiệu lực</SectionTitle>

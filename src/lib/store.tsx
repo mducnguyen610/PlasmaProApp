@@ -7,6 +7,7 @@ import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError } from './access';
 import { ACTIVATION_DAYS, generateActivationCode, hashDemoPassword, availableDemo, isSampleAccount } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readLessons, type Lesson } from './capture/lessons';
 import { createPersistence, withSetImages } from './persistence';
 import { newIntegrityIssues, type IntegrityIssue } from './integrity';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -1852,6 +1853,10 @@ export const captureGuidance = {
 
 // Không dùng cờ hướng dẫn cũ để bỏ qua thực hành V5. Mỗi bác sĩ học một lần trên máy.
 export const captureTraining = {
-  read: async (id: string) => (await AsyncStorage.getItem('plasmapro.capture.training.v5.'+id)) === 'done',
-  complete: (id: string) => AsyncStorage.setItem('plasmapro.capture.training.v5.'+id, 'done'),
+  read: async (id: string) => readLessons(await AsyncStorage.getItem('plasmapro.capture.training.v5.' + id), await AsyncStorage.getItem('plasmapro.capture.training.v6.' + id)),
+  /** Ghi các bài đã học xong, gộp với tiến độ đang có. */
+  complete: async (id: string, lessons: readonly Lesson[]) => {
+    const done = await captureTraining.read(id);
+    if (lessons.some((x) => !done.includes(x))) await AsyncStorage.setItem('plasmapro.capture.training.v6.' + id, JSON.stringify([...new Set([...done, ...lessons])]));
+  },
 };

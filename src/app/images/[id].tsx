@@ -1,3 +1,4 @@
+import { STAMP_AREA_LABEL } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { hasOverlay, PhotoLabelLayer } from '@/components/OverlayPhoto';
 import { PhotoPreview } from '@/components/PhotoViewer';
@@ -11,6 +12,7 @@ import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { MONO, Text } from '@/components/Text';
 
 import { woundShortName } from '@/lib/woundLocation';
+import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { patientCanSeeImage } from '@/lib/patientView';
 import { ImageLabelCard } from '@/components/ImageLabelCard';
@@ -118,7 +120,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
   const canEditImg = isDoctor && !markProblem && p.doctorId === me?.id && !p.archivedAt;
-  const woundName = isDoctor ? woundShortName(w) : w.code;
+  const woundName = isDoctor ? doctorWoundName(w, data) : w.code;
   // Chỉ cho sửa phần tên từ mã ảnh. Hai mã nội bộ được ghép lại trước khi kiểm tra.
   const prefix = `${p.code}_${w.code}_`;
   const imageName = (name: string) => {
@@ -254,7 +256,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const layers = isDoctor && !measuring && hasOverlay(im);
   const showLabels = layers && view === 'labels';
   return (
-    <Screen scrollRef={scrollRef} header={<Header help="photo" back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p, wound: w.code, location: woundShortName(w) }} />}
+    <Screen scrollRef={scrollRef} header={<Header help="photo" back title={measuring ? 'Đo ảnh' : 'Chi tiết ảnh'} identity={{ patient: p, wound: w.code, location: isDoctor ? doctorWoundName(w, data) : woundShortName(w) }} />}
       footer={measuring ? (
         <BottomActionBar>
           <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
@@ -345,7 +347,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <View style={{ gap: 4 }}>
           <Button label={next.patientId !== im.patientId ? `Ảnh chưa đo tiếp theo, bệnh nhân khác (${queue.length})` : `Ảnh chưa đo tiếp theo (${queue.length})`} icon="arrow-forward" variant="secondary"
             onPress={() => router.replace({ pathname: '/images/[id]', params: { id: next.id, tuBenhNhan: im.patientId } })} />
-          <Muted>{`Tiếp theo: ${next.id} · ${patientTitle(nextP)} · ${woundShortName(nextW)}`}</Muted>
+          <Muted>{`Tiếp theo: ${next.id} · ${patientTitle(nextP)} · ${doctorWoundName(nextW, data)}`}</Muted>
         </View>
       ) : <Muted>Không còn ảnh chưa đo.</Muted>)}
 
@@ -355,7 +357,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             gợi ý AI (nền tím, ghi "chưa kiểm chứng") tách bằng nhãn rõ. Nguồn ảnh, thời điểm chụp, nhận diện chuyển vào "Thông tin lần chụp". */}
         {!measuring && <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>}
         {im.stampReview && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2 && <>
-          <InfoRow label={im.stampReview.accepted ? 'Ước tính theo tem đã xác nhận' : 'Ước tính theo tem'} value={formatAreaDisplay(im.stampReview.areaCm2)} />
+          <InfoRow label="Diện tích" value={`${formatAreaDisplay(im.stampReview.areaCm2)} · ${STAMP_AREA_LABEL}`} />
           {im.stampReview.secondaryCm2.map((v,i) => v ? <InfoRow key={i} label={'Tem đối chiếu '+(i+2)} value={formatAreaDisplay(v)} /> : null)}
           {im.stampReview.distanceCm ? <InfoRow label="Khoảng cách AB" value={im.stampReview.distanceCm.toFixed(2).replace('.',',') + ' cm'} /> : null}
         </>}
