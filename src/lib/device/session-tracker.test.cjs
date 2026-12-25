@@ -11,7 +11,7 @@ function load(file) {
   new Function('require', 'module', 'exports', code)(() => ({}), mod, mod.exports);
   return mod.exports;
 }
-const { createSessionTracker } = load('session-tracker');
+const { createSessionTracker, runningStartAt } = load('session-tracker');
 
 const t0 = Date.UTC(2026, 10, 11, 1, 0, 0);
 const at = (s) => new Date(t0 + s * 1000);
@@ -49,5 +49,46 @@ const at = (s) => new Date(t0 + s * 1000);
   tr.push({ state: 'running', remainingSec: 30 }, at(0));
   tr.reset();
   assert.equal(tr.push({ state: 'done', remainingSec: 0 }, at(40)), null);
+}
+// 25/12/2026: theo dõi lại khi máy còn chạy đúng phiên cũ thì tính tiếp từ lúc bắt đầu đầu tiên (cắm lại cáp: reset; mở lại màn: tracker mới).
+for (const resume of ['cable', 'screen']) {
+  const memory = { running: null };
+  let tr = createSessionTracker(memory);
+  tr.push({ state: 'running', remainingSec: 180 }, at(0));
+  tr.push({ state: 'running', remainingSec: 120 }, at(60));
+  if (resume === 'cable') tr.reset(); else tr = createSessionTracker(memory);
+  tr.push({ state: 'running', remainingSec: 100 }, at(80));
+  assert.equal(runningStartAt(at(80).toISOString(), memory), at(0).toISOString());
+  const f = tr.push({ state: 'done', remainingSec: 0 }, at(180));
+  assert.equal(f.startedAt.getTime(), at(0).getTime(), resume);
+  assert.equal(f.durationSec, 180);
+  // Hết phiên thì quên mốc: phiên sau không nối vào phiên này.
+  assert.equal(memory.running, null);
+  assert.equal(runningStartAt(at(181).toISOString(), memory), null);
+}
+// Lệch đúng 5 giây còn nhận, quá 5 giây (phiên khác) hoặc thiếu thời gian còn lại thì là phiên mới.
+for (const [before, after, same] of [[120, 105, true], [120, 95, true], [120, 106, false], [120, 94, false], [120, 180, false], [null, 100, false], [120, null, false]]) {
+  const tr = createSessionTracker({ running: null });
+  tr.push({ state: 'running', remainingSec: before }, at(0));
+  tr.reset();
+  tr.push({ state: 'running', remainingSec: after }, at(20));
+  assert.equal(tr.push({ state: 'done', remainingSec: 0 }, at(200)).startedAt.getTime(), at(same ? 0 : 20).getTime(), `${before} rồi ${after}`);
+}
+// Cắm lại thấy máy đã nghỉ: phiên chạy sau đó là phiên mới.
+{
+  const tr = createSessionTracker({ running: null });
+  tr.push({ state: 'running', remainingSec: 60 }, at(0));
+  tr.reset();
+  tr.push({ state: 'idle', remainingSec: null }, at(5));
+  tr.push({ state: 'running', remainingSec: 50 }, at(10));
+  assert.equal(tr.push({ state: 'done', remainingSec: 0 }, at(60)).durationSec, 50);
+}
+// Mốc chỉ dùng cho thời điểm nằm trong phiên đang nhớ.
+{
+  const memory = { running: null };
+  createSessionTracker(memory).push({ state: 'running', remainingSec: 60 }, at(10));
+  assert.equal(runningStartAt(at(9).toISOString(), memory), null);
+  assert.equal(runningStartAt(at(16).toISOString(), memory), null);
+  assert.equal(runningStartAt(at(11).toISOString(), memory), at(10).toISOString());
 }
 console.log('session-tracker.test: ok');
