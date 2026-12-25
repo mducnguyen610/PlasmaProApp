@@ -31,12 +31,16 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
 /** Không tính vùng an toàn vào chiều cao hàng điều hướng. */
 export function Header({
   help, title, subtitle, back, right, children, titleTestID, subtitleTestID, rightInline, onBack,
-  backTestID, backLabel = 'Quay lại', disabled, identity,
+  backTestID, backLabel = 'Quay lại', disabled, identity, context, titleLabel,
 }: {
   title: string; subtitle?: string; back?: boolean; right?: ReactNode; children?: ReactNode;
   help?: HelpTopic; titleTestID?: string; subtitleTestID?: string;
   rightInline?: boolean; onBack?: () => void; backTestID?: string; backLabel?: string; disabled?: boolean;
   identity?: { patient: Patient | undefined; wound?: string; location?: string };
+  /** Dòng ngữ cảnh ngay dưới tiêu đề, cùng khối với nút lùi (màn chụp cần nhường chiều cao cho camera). */
+  context?: ReactNode;
+  /** Lời đọc của tiêu đề khi cần nói rõ hơn chữ trên màn. */
+  titleLabel?: string;
 }) {
   const insets = useSafeAreaInsets();
   const { me } = useStore();
@@ -54,6 +58,10 @@ export function Header({
   const inset = back && width < 360 ? 0 : space.xs;
   const titleWidth = Math.max(0, width - side - navigation.touch - 2 * inset);
   const goBack = () => onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/');
+  const heading = <Text testID={titleTestID} accessibilityRole="header"
+    accessibilityLabel={me ? `${titleLabel ?? title}. Vai trò: ${ROLE_BADGE[me.role].label}` : titleLabel ?? title}
+    style={{ flexGrow: 1, flexBasis: wrapActions ? navigation.touch * 2 : undefined, marginLeft: wrapActions ? space.l - inset : undefined, flexShrink: back ? 0 : 1, maxWidth: back ? titleWidth : undefined, minWidth: 0, textAlign: back ? 'center' : 'left', color: ink,
+      fontSize: inApp ? T.screenTitle : back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>;
   return (
     <HeaderToneContext.Provider value={dark ? 'dark' : 'light'}>
       <View style={{ backgroundColor: dark ? stage.bg : C.card, paddingTop: insets.top }}>
@@ -63,10 +71,7 @@ export function Header({
           {back && <View style={{ width: side, minWidth: navigation.touch, flexShrink: 1 }}>
             <NavCircle action="back" dark={dark} testID={backTestID} disabled={disabled} label={backLabel} onPress={goBack} />
           </View>}
-          <Text testID={titleTestID} accessibilityRole="header"
-            accessibilityLabel={me ? `${title}. Vai trò: ${ROLE_BADGE[me.role].label}` : title}
-            style={{ flexGrow: 1, flexBasis: wrapActions ? navigation.touch * 2 : undefined, marginLeft: wrapActions ? space.l - inset : undefined, flexShrink: back ? 0 : 1, maxWidth: back ? titleWidth : undefined, minWidth: 0, textAlign: back ? 'center' : 'left', color: ink,
-              fontSize: inApp ? T.screenTitle : back ? T.titleM : width / fontScale < 360 ? T.titleL : T.screenTitle, fontWeight: '700' }}>{title}</Text>
+          {context ? <View style={{ flexGrow: 1, maxWidth: titleWidth, minWidth: 0, paddingVertical: space.xs }}>{heading}{context}</View> : heading}
           <View style={{ width: back ? side : undefined, marginLeft: wrapActions ? 'auto' : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
             {showHelp && <HelpButton topic={help} dark={dark} color={dark ? ink : C.primary} />}
             {inline && right}

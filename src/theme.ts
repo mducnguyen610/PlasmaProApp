@@ -138,6 +138,8 @@ export const stage = {
   dim: 'rgba(0,0,0,0.55)',
   /** Nét lót tối dưới đường vẽ trên ảnh: viền và điểm nhìn rõ trên cả ảnh sáng lẫn ảnh tối. */
   underlay: 'rgba(0,0,0,0.6)',
+  /** Nền thông báo trên ảnh camera: chữ trắng đọc được cả khi phía sau là tem trắng. */
+  messageBg: 'rgba(18,20,23,0.84)',
 } as const;
 
 /**
@@ -370,7 +372,7 @@ export const navigation = {
 
 // Buồng chụp dùng cùng kích thước cho nút ở chân màn, menu và hướng dẫn.
 export const captureUI = {
-  touch: navigation.touch, shutter: 70, disc: 56, icon: 22,
+  touch: navigation.touch, shutter: 76, disc: 60, icon: 22,
   card: { borderRadius: radius.card, padding: space.m, gap: space.s, backgroundColor: stage.surfaceHi },
   action: { minHeight: navigation.touch, minWidth: navigation.touch, alignItems: 'center', justifyContent: 'center' },
   label: { color: stage.accent, fontSize: T.small, fontWeight: '600', textAlign: 'center' },

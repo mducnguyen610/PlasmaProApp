@@ -15,8 +15,8 @@ export const stampRule = {
 
 export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode !== 'sections') return { title: ANGLES[index], detail: [
-    'Lấy trọn bờ vết thương', 'Dịch máy sang trái, hướng vào tâm', 'Dịch máy sang phải, hướng vào tâm',
-    'Dịch máy lên trên, hướng vào tâm', 'Dịch máy xuống dưới, hướng vào tâm',
+    'Lấy trọn bờ vết thương', 'Dịch máy sang trái', 'Dịch máy sang phải',
+    'Dịch máy lên trên', 'Dịch máy xuống dưới',
   ][index] };
   const part = ['Lấy bờ đầu', 'Dịch máy, giữ vùng chung', 'Tiếp tục giữ vùng chung', 'Chụp tiếp, giữ vùng chung', 'Lấy bờ cuối và vùng chung'][index];
   return { title: `Phần ${index + 1}/5`, detail: `${part} · Đủ tem` };

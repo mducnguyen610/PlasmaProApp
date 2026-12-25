@@ -4,11 +4,12 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, useWindowDimensions, type GestureResponderEvent, Pressable, View } from 'react-native';
 
+import { arrows } from './LiveGuide';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { ANGLES } from '@/lib/capture/protocol';
 import { SET_MAX as MAX } from '@/lib/captureSet';
-import { numeric, primaryActionWeight, T } from '@/theme';
+import { numeric, primaryActionWeight, radius, space, T } from '@/theme';
 
 export interface ShotView { key: string; uri: string }
 
@@ -20,40 +21,40 @@ function WarningMark({ index }: { index: number }) {
   </View>;
 }
 
-/** Dải 5 ô phía trên ảnh. warnings: cảnh báo của từng ảnh, theo đúng vị trí ô. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, warnings, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress }: {
+/** Dải 5 ô: dưới khung camera khi chụp, trên ảnh khi xem lại. warnings: cảnh báo của từng ảnh, theo đúng vị trí ô. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
+export function ShotStrip({ shots, warnings, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress, cell = 48, arrow }: {
+  /** Chiều cao ô trong màn chụp, tính ở stageLayout. */
+  cell?: number;
+  /** Hướng quét, hiện ở ô đang chụp khi chụp từng phần. */
+  arrow?: keyof typeof arrows | null;
   shots: ShotView[]; warnings?: string[]; sections?: boolean; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
   const { width, fontScale } = useWindowDimensions();
   // Tên góc đầy đủ luôn có ở tiêu đề và nhãn trợ năng. Dải ô chỉ hiện tên khi đủ chỗ, thiếu chỗ thì hiện số.
   const short = width / fontScale < 370, named = width / fontScale >= 430;
-  const cell = width >= 360 ? 48 : 44;
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
   const current = activeKey ? shots.findIndex(s=>s.key===activeKey) : index>=0 ? index : Math.min(n,MAX-1);
-  if (instructionTitle && !selectedKey) return <View testID="dai-anh" style={{flexDirection:'row',alignItems:'center',gap:6}}>
-    <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={sections ? instructionTitle : `Ảnh ${current+1}/${MAX}, ${ANGLES[current]}`}
-      style={[{flexShrink:1,color:K.text,fontWeight:'700',fontSize:T.small},numeric]}>
-      {sections ? short ? `${current+1}/${MAX}` : instructionTitle : `${current+1}/${MAX}${named ? ' · '+ANGLES[current] : ''}`}
-    </Text>
-    <View accessibilityLabel={sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'} style={{flexGrow:1,flexShrink:0,flexDirection:'row',alignItems:'center'}}>
-      {Array.from({length:MAX},(_,i)=>{
-        const shot=shots[i], active=current===i;
-        return <Pressable key={i} testID={shot?`o-anh-${i+1}`:`o-trong-${i+1}`} disabled={!shot||checking||locked}
-          accessibilityRole="button" accessibilityState={{selected:active}}
-          accessibilityLabel={`${sections?'Phần '+(i+1):ANGLES[i]}, ${shot?'đã chụp, chạm để xem':'chưa chụp'}`} accessibilityHint={shot&&warnings?.[i]?'Cảnh báo: '+warnings[i]:undefined}
-          onPress={()=>shot&&onPress(shot.key)} style={{flexGrow:1,flexBasis:cell,minWidth:cell,height:48,justifyContent:'center'}}>
-          <View style={{height:sections?26:22,marginHorizontal:sections?0:2,overflow:'hidden',borderRadius:sections?5:8,
-            borderWidth:active?2:1,borderColor:active?K.primary:K.border,alignItems:'center',justifyContent:'center',
-            backgroundColor:active?K.primary:K.surfaceMuted}}>
-            {shot ? <Image source={{uri:shot.uri}} style={{width:'100%',height:'100%'}} contentFit="cover"/> :
-              <Text style={{fontSize:T.caption,fontWeight:'700',color:active?K.bg:K.textSoft}}>{i+1}</Text>}
-            {!!shot&&!!warnings?.[i]&&<WarningMark index={i}/>}
-          </View>
-        </Pressable>;
-      })}
-    </View>
+  const name = (i: number) => sections ? `Phần ${i+1}/${MAX}` : `Ảnh ${i+1}/${MAX}, ${ANGLES[i]}`;
+  if (instructionTitle && !selectedKey) return <View testID="dai-anh" accessibilityLabel={`${sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'}. ${name(current)}`}
+    style={{flexDirection:'row',gap:space.s}}>
+    {Array.from({length:MAX},(_,i)=>{
+      const shot=shots[i], active=current===i;
+      return <Pressable key={i} testID={shot?`o-anh-${i+1}`:`o-trong-${i+1}`} disabled={!shot||checking||locked}
+        accessibilityRole="button" accessibilityState={{selected:active}}
+        accessibilityLabel={`${name(i)}, ${shot?'đã chụp, chạm để xem':active?'đang chụp':'chưa chụp'}`} accessibilityHint={shot&&warnings?.[i]?'Cảnh báo: '+warnings[i]:undefined}
+        onPress={()=>shot&&onPress(shot.key)} style={{flex:1,height:cell,overflow:'hidden',borderRadius:radius.m,
+          borderWidth:active?2:1,borderColor:active?K.primary:K.border,alignItems:'center',justifyContent:'center',
+          backgroundColor:active?K.primary:K.surfaceMuted}}>
+        {shot ? <Image source={{uri:shot.uri}} style={{width:'100%',height:'100%'}} contentFit="cover"/> :
+          <View style={{flexDirection:'row',alignItems:'center'}}>
+            <Text style={{fontSize:T.titleM,fontWeight:'700',color:active?K.bg:K.textSoft}}>{i+1}</Text>
+            {active&&!!arrow&&<Ionicons testID={'mui-ten-o-'+arrow} name={arrows[arrow]} size={18} color={K.bg}/>}
+          </View>}
+        {!!shot&&!!warnings?.[i]&&<WarningMark index={i}/>}
+      </Pressable>;
+    })}
   </View>;
   return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap' }}>
     <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={`${sections?'Phần':'Ảnh'} ${current+1}/${MAX}. ${instructionTitle ?? ''}`}

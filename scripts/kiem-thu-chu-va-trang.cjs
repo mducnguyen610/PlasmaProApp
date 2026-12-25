@@ -102,7 +102,7 @@ async function checkRole(browser, role, viewport) {
     await p.goto(base + '/guided-capture?woundId=w-1');
     await require('./mo-buong-chup.cjs')(p);
     await checkText(p);
-    assert.match(await p.getByTestId('dem-anh').last().innerText(), /^1\/5/);
+    assert.match(await p.getByTestId('dai-anh').last().getAttribute('aria-label'), /Ảnh 1\/5/);
     const actions = await p.getByTestId('camera-actions').boundingBox();
     const message = await p.getByTestId('huong-dan-chup').boundingBox();
     assert.ok(message.y + message.height < actions.y);

@@ -3,7 +3,7 @@ import { colorGrids } from './colorGrid';
 import { trackingFrame, inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
 import { LIVE_STAMP_SIDE } from './markerQuality';
-import { squareFrame } from './square';
+import { cropFrame, SQUARE_RATIO } from './square';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
@@ -33,7 +33,7 @@ export interface TrackedWound { detection: WoundDetection; at: number }
  * - Camera thường: lấy khung định kỳ (web đọc video, Expo Go chụp ảnh nhỏ im lặng).
  */
 export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
-  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: string, referenceUri?: string) {
+  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: string, referenceUri?: string, ratio: number = SQUARE_RATIO) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
   // A new step/reference must never register the last frame of the preceding step,
   // including the render before the sampling effect has had a chance to reset.
@@ -74,7 +74,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
     const track = getRecognizer().trackFrame;
 
-    let visible = squareFrame(frame);
+    let visible = cropFrame(frame, ratio);
     // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
     if (visible.width>=320 && visible.channels===4 && (mode === 'ar' || Date.now()-lastPreview.current>=SCAN_INTERVAL)) {
       lastPreview.current=Date.now();
@@ -92,7 +92,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     if (guideKey !== undefined) {
       const next=inspectPreview(visible, prior.current, at, stamps);
       prior.current=next;
-      setGuide(next ? {scope, value: {...next,band:luminanceGrid(visible)}} : null);
+      setGuide(next ? {scope, value: {...next,band:luminanceGrid(cropFrame(visible, SQUARE_RATIO))}} : null);
     }
     if (!track) return;
     // Dò vết tốn nhiều hơn phần còn lại. Trên điện thoại chỉ dò cách khung, kết quả vẫn mới hơn WOUND_MAX_AGE_MS.
@@ -117,7 +117,7 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     const next = smoothDetection(previous.current, raw, 0.75);
     previous.current = next.found ? next : null;
     setTracked({ detection: next, at: Date.now() });
-  }, [guideKey, mode, scope]);
+  }, [guideKey, mode, ratio, scope]);
 
   const pushBase64Frame = useCallback((frame: { width: number; height: number; channels: number; data: string }) => {
     if (!active || mode !== 'ar' || busy.current) return;

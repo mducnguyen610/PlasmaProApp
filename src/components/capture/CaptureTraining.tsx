@@ -85,7 +85,7 @@ export function CaptureTraining({ replay, mode, lessons: planned, close, done, o
       </>}
       {page===1 && <>
         <Grip tilt={false}/>
-        <Text style={copy}>Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp. Dùng vòng tròn giữa khung để căn tâm.</Text>
+        <Text style={copy}>Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp. Đặt vết ở giữa khung.</Text>
         <Grip tilt/>
         <Text style={copy}>Khi đổi góc, dịch cả máy rồi nghiêng nhẹ ống kính về tâm. Tránh để tay che sáng.</Text>
       </>}

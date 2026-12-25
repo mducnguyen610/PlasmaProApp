@@ -5,7 +5,7 @@
 // SONG_SONG=3 là số ca chạy cùng lúc. Mã thoát khác 0 khi có ca không đạt.
 const fs = require('node:fs'), path = require('node:path');
 const L = require('./lib-14-muc.cjs');
-const { vis, wait, id, btn, store, body, seed, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, tap, cham, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup } = L;
+const { vis, wait, id, btn, store, body, seed, moTrang, mot, chuCua, tienDo, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, tap, cham, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup } = L;
 const [, , web, loc, out] = process.argv;
 if (!web) throw new Error('Thiếu thư mục bản web.');
 if (out) fs.mkdirSync(out, { recursive: true });
@@ -17,14 +17,11 @@ const nhanTem = (t) => t.replace(/\u00a0/g, ' ').includes(NHAN);
 const nhanSai = (t) => /Đã xác nhận theo tem|(?<!Ước tính )[Đđ]o theo tem(?! · Chưa)/.test(t.replace(/\u00a0/g, ' '));
 const giao = (a, b) => a && b && a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 const anhNhap = async (p, vet) => (await nhap(p, vet))?.shots ?? [];
-/** Vùng vẽ thực của hình minh họa cầm máy, đo từ các nét trong SVG nằm giữa khung camera và chân màn. */
-const vungHinh = (p) => p.evaluate(() => {
-  const thay = (t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].filter((e) => e.checkVisibility()).at(-1)?.getBoundingClientRect();
-  const cam = thay('khung-camera'), chan = thay('screen-footer');
-  const hop = [...document.querySelectorAll('svg')].filter((e) => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.top >= cam.bottom - 2 && r.top < chan.top; })
-    .map((e) => { const r = [...e.querySelectorAll('path,rect,ellipse,circle,line,polygon')].map((x) => x.getBoundingClientRect()).filter((x) => x.width || x.height); return { x: Math.min(...r.map((v) => v.left)), y: Math.min(...r.map((v) => v.top)), right: Math.max(...r.map((v) => v.right)), bottom: Math.max(...r.map((v) => v.bottom)) }; })
-    .map((r) => ({ x: r.x, y: r.y, width: r.right - r.x, height: r.bottom - r.y })).sort((a, b) => b.width * b.height - a.width * a.height)[0];
-  return hop && { ...hop, ho: chan.top - hop.y - hop.height };
+/** Khung bao của các dấu tem, cung và mũi tên chỉ hướng vẽ trên khung xem. */
+const hinhVe = (p) => p.evaluate(() => {
+  const thay = (t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].filter((e) => e.checkVisibility()).at(-1);
+  const hop = (e) => { const r = e?.getBoundingClientRect(); return r && { x: r.x, y: r.y, width: r.width, height: r.height }; };
+  return { tem: [...(thay('lop-chi-dan')?.querySelectorAll('polygon') ?? [])].map(hop), cung: hop(thay('cung-chi-huong') ?? thay('cung-dung-goc')), muiTen: hop(thay('mui-ten-dich')) };
 });
 const tron = (r) => r && `${Math.round(r.width)}×${Math.round(r.height)}`;
 const vien = (p) => p.evaluate(() => {
@@ -47,7 +44,8 @@ const coHuong = async (p) => ({
   chu: (await chuCua(p, 'huong-dan-chup')).match(/sang trái|sang phải|lên trên|xuống dưới/)?.[0],
   doc: await p.evaluate(() => [...document.querySelectorAll('[aria-label^="Gợi ý dịch máy sang hướng"]')].filter((e) => e.checkVisibility()).map((e) => e.getAttribute('aria-label').match(/hướng ([^.]+)/)[1])),
   hinh: await vis(p.getByTestId('mui-ten-dich')).count(),
-  so: await p.getByTestId(/^mui-ten-quet-/).evaluateAll((l) => l.filter((e) => e.checkVisibility()).map((e) => e.dataset.testid)),
+  cung: await vis(p.getByTestId('cung-chi-huong')).count(),
+  xanh: await vis(p.getByTestId('cung-dung-goc')).count(),
 });
 const LOI = { trái: 'sang trái', phải: 'sang phải', lên: 'lên trên', xuống: 'xuống dưới' };
 
@@ -165,7 +163,7 @@ const CA = {
     const { p, go } = s;
     const chan = async (noi) => {
       await wait(p, 3600);
-      ok(await p.evaluate(() => window.__moCamera) === 0 && !await mot(p, 'khung-ngam'), noi + ': camera đã khởi động');
+      ok(await p.evaluate(() => window.__moCamera) === 0 && !await mot(p, 'khung-camera'), noi + ': camera đã khởi động');
       ok(await btn(p, 'Bổ sung vị trí').count() > 0, noi + ': thiếu nút Bổ sung vị trí');
       ok(await vis(p.getByRole('button', { name: /^(Chụp vết thương này|Chụp ảnh|Chụp ảnh mới)$/ })).count() === 0, noi + ': còn nút chụp');
     };
@@ -206,7 +204,7 @@ const CA = {
     await btn(p, 'Bổ sung vị trí').click(); await wait(p, 900);
     await chonViTri(p, 'got trai'); await luuViTri(p); await wait(p, 900);
     ok(p.url().includes('woundId=kt-vt'), 'không quay lại buồng chụp của vết: ' + p.url());
-    await id(p, 'khung-ngam').waitFor(); await wait(p, 900);
+    await id(p, 'khung-camera').waitFor(); await wait(p, 900);
     ok(await soAnh(p) === 2 && /Gót chân trái/.test(await chuCua(p, 'ngu-canh-chup')), 'không mở lại đúng vết và hai ảnh nháp');
     await s.canh(GOC[2]); await wait(p, 1000); await chup(p, 3);
     const d = await store(p);
@@ -244,8 +242,8 @@ const CA = {
       const h = await coHuong(p);
       ok(dung && h.chu === LOI[can], `quét ${quet}: chữ ${JSON.stringify(h.chu)}, cần ${can}`);
       ok(h.hinh === 1 && h.doc.length === 1 && h.doc[0] === can, `quét ${quet}: mũi tên và nhãn trợ năng ${JSON.stringify(h.doc)}`);
-      ok(h.so.join() === 'mui-ten-quet-nguoc', `quét ${quet}: sơ đồ quét ${h.so}`);
-      ok(/2\/5/.test(await chuCua(p, 'dem-anh')), 'mất tiến độ phần 2/5');
+      ok(h.cung === 1 && h.xanh === 0, `quét ${quet}: cung chỉ hướng ${JSON.stringify(h)}`);
+      ok(/2\/5/.test(await tienDo(p)), 'mất tiến độ phần 2/5');
       await s.anh('huong-' + quet);
     }
   }],
@@ -256,27 +254,27 @@ const CA = {
     await s.canh(PHAN[1]);
     ok(await hoi(p, async () => /Sẵn sàng/.test(await chuCua(p, 'huong-dan-chup'))), 'không khớp vùng chung: ' + await chuCua(p, 'huong-dan-chup'));
     let h = await coHuong(p);
-    ok(h.hinh === 0 && h.so.join() === 'mui-ten-quet-xuoi', 'khớp rồi còn mũi tên cũ: ' + JSON.stringify(h));
+    ok(h.hinh === 0 && h.cung === 0, 'khớp rồi còn mũi tên cũ: ' + JSON.stringify(h));
     await s.canh({ dx: PHAN[0].dx + 640 });
     ok(await hoi(p, async () => (await coHuong(p)).chu === 'sang trái'), 'mất khớp không nhắc căn lại');
     h = await coHuong(p); ok(h.doc.join() === 'trái', 'hai hướng trái ngược: ' + JSON.stringify(h));
     await id(p, 'doi-huong').or(btn(p, 'Đổi hướng')).last().click(); await wait(p, 700); await id(p, 'huong-quet-1').click();
     ok(await hoi(p, async () => (await coHuong(p)).chu === 'lên trên'), 'đổi hướng còn câu nhắc cũ');
-    h = await coHuong(p); ok(h.doc.join() === 'lên' && h.so.join() === 'mui-ten-quet-nguoc', 'đổi hướng còn mũi tên cũ: ' + JSON.stringify(h));
+    h = await coHuong(p); ok(h.doc.join() === 'lên' && h.cung === 1, 'đổi hướng còn mũi tên cũ: ' + JSON.stringify(h));
     await s.canh({ dx: PHAN[0].dx, dy: -180 });
     ok(await hoi(p, async () => /Sẵn sàng/.test(await chuCua(p, 'huong-dan-chup'))), 'không khớp lại được');
-    h = await coHuong(p); ok(h.hinh === 0 && h.so.join() === 'mui-ten-quet-xuoi', 'khớp lại chưa về hướng quét');
+    h = await coHuong(p); ok(h.hinh === 0 && h.cung === 0, 'khớp lại còn mũi tên cũ');
     ok(await soAnh(p) === 1 && (await anhNhap(p, 'kt-d')).map((x) => x.key).join() === truoc.join(), 'ảnh đã nhận bị đặt lại');
   }],
   // ---------- BC04 ----------
   'BC04-A': ['Ảnh 2 gần trùng ảnh 1: báo đúng ảnh ở bước 3/5, lệnh dịch máy chỉ cho ảnh 3', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 900); await chup(p, 1); await chup(p, 2);
-    ok(/3\/5/.test(await chuCua(p, 'dem-anh')), 'không ở bước 3/5');
+    ok(/3\/5/.test(await tienDo(p)), 'không ở bước 3/5');
     ok((await chuCua(p, 'canh-bao-anh')) === 'Ảnh 2 gần trùng ảnh 1', 'cảnh báo: ' + await body(p));
     ok(await mot(p, 'danh-dau-anh-2') && !await mot(p, 'danh-dau-anh-1'), 'ô 2 chưa được đánh dấu');
     ok(await btn(p, 'Chụp lại ảnh 2').count() === 1 && await btn(p, 'Tiếp tục ảnh 3').count() === 1, 'thiếu lựa chọn ngay cạnh');
-    ok(/Từ phải/.test(await chuCua(p, 'ten-buoc')) && /sang phải/.test(await chuCua(p, 'huong-dan-chup')), 'hướng dẫn hiện tại không phải của ảnh 3');
+    ok(/Từ phải/.test(await chuCua(p, 'ten-buoc')) && (await coHuong(p)).doc.join() === 'phải', 'hướng dẫn hiện tại không phải của ảnh 3');
     ok(!/Thử góc khác/.test(await body(p)), 'còn lệnh cho ảnh cũ');
     await s.anh('canh-bao');
   }],
@@ -286,7 +284,7 @@ const CA = {
     await s.canh({ dx: -90, dy: 60 }); await wait(p, 1200); await chup(p, 2);
     const t = await body(p);
     ok((await chuCua(p, 'canh-bao-anh')) === 'Ảnh 2 có góc gần giống ảnh 1', 'cảnh báo: ' + t);
-    ok(/sang phải/.test(await chuCua(p, 'huong-dan-chup')) && !/Nghiêng máy thêm/.test(t), 'hai lệnh cùng lúc: ' + t);
+    ok((await coHuong(p)).doc.join() === 'phải' && !await mot(p, 'huong-dan-chup') && !/Nghiêng máy thêm/.test(t), 'hai lệnh cùng lúc: ' + t);
     await s.anh('goc-gan-giong');
   }],
   'BC04-C': ['Tiếp tục, chụp lại ảnh 2, chạm nhanh hai lần, phần khó thấy vùng chung', { cam: { ...CAM_PHAN } }, async (s, ok) => {
@@ -306,17 +304,17 @@ const CA = {
     const k2 = (await anhNhap(p, 'kt-d')).map((x) => x.key);
     ok(k2.length === 2 && k2[0] === k1[0] && k2[1] !== k1[1], 'chụp lại không thay đúng ô 2');
     ok(!await mot(p, 'canh-bao-anh') && !await mot(p, 'danh-dau-anh-2'), 'cảnh báo cũ không được tính lại');
-    ok(/3\/5/.test(await chuCua(p, 'dem-anh')), 'không về bước 3/5');
+    ok(/3\/5/.test(await tienDo(p)), 'không về bước 3/5');
     // Tiếp tục với cảnh báo mềm.
     await wait(p, 800); await chup(p, 3);
     ok((await chuCua(p, 'canh-bao-anh')).startsWith('Ảnh 3 gần trùng ảnh 2'), 'thiếu cảnh báo ảnh 3');
     await btn(p, 'Tiếp tục ảnh 4').click(); await wait(p, 700);
-    ok(!await mot(p, 'canh-bao-anh') && await mot(p, 'danh-dau-anh-3') && await soAnh(p) === 3 && /4\/5/.test(await chuCua(p, 'dem-anh')), 'tiếp tục không giữ ảnh và dấu ô 3');
+    ok(!await mot(p, 'canh-bao-anh') && await mot(p, 'danh-dau-anh-3') && await soAnh(p) === 3 && /4\/5/.test(await tienDo(p)), 'tiếp tục không giữ ảnh và dấu ô 3');
     // Từng phần: khó thấy vùng chung.
     await s.canh({ ...CAM_PHAN, dx: 0, dy: 0, nghieng: 0 });
     await vao(s, 'kt-l2', PHAN_MODE); await wait(p, 900); await chup(p, 1);
     await s.canh({ dx: -1100, dy: -500 }); await wait(p, 1300); await chup(p, 2);
-    ok((await chuCua(p, 'canh-bao-anh')) === 'Phần 2 khó thấy vùng chung với phần 1', 'từng phần: ' + await chuCua(p, 'dong-trang-thai'));
+    ok((await chuCua(p, 'canh-bao-anh')) === 'Phần 2 khó thấy vùng chung với phần 1', 'từng phần: ' + await body(p));
     ok(await btn(p, 'Chụp lại phần 2').count() === 1 && await btn(p, 'Tiếp tục phần 3').count() === 1, 'từng phần thiếu lựa chọn');
     await s.anh('tung-phan');
   }],
@@ -328,19 +326,21 @@ const CA = {
     const cam = await khung(p, 'khung-camera'), ngu = await chuCua(p, 'ngu-canh-chup');
     ok(ngu.includes('Gót chân phải') && ngu.includes(L.DAI), 'cắt bên hoặc mô tả: ' + ngu);
     ok(cam.width >= 198, 'khung ngắm nhỏ: ' + tron(cam)); s.do(`khung góc 2: ${tron(cam)} px`);
-    const nhac = await khung(p, 'nhac-cham-vet'), xn = await khung(p, 'xac-nhan-goc');
-    ok(/Viền sai\? Chạm vào vết/.test(await chuCua(p, 'nhac-cham-vet')), 'thiếu gợi ý chạm');
-    ok(!giao(nhac, cam), 'gợi ý chạm che ảnh');
-    ok(!giao(xn, cam) && !giao(xn, nhac), 'nút xác nhận góc che ảnh hoặc gợi ý');
+    ok(Math.abs(cam.width / cam.height - 0.75) < 0.01, 'khung camera không phải 3:4: ' + tron(cam));
+    const xn = await khung(p, 'xac-nhan-goc'), dai = await khung(p, 'dai-anh'), chan = await khung(p, 'screen-footer');
+    ok(!giao(xn, cam) && !giao(dai, cam) && dai.y >= cam.y + cam.height - 1, 'nút xác nhận góc hoặc dải ảnh che khung camera');
     ok(await mot(p, 'mui-ten-dich'), 'thiếu mũi tên');
-    const chan = await khung(p, 'screen-footer');
-    for (const t of ['huong-dan-chup', 'nhac-cham-vet', 'khung-camera']) { const r = await khung(p, t); ok(r.y + r.height <= chan.y + 1, t + ' bị chân màn che'); }
-    const co = await p.evaluate(() => Math.min(...['huong-dan-chup', 'nhac-cham-vet', 'dem-anh'].map((t) => parseFloat(getComputedStyle([...document.querySelectorAll(`[data-testid="${t}"]`)].filter((e) => e.checkVisibility()).at(-1)).fontSize))));
+    for (const t of ['khung-camera', 'dai-anh']) { const r = await khung(p, t); ok(r.y + r.height <= chan.y + 1, t + ' bị chân màn che'); }
+    const co = await p.evaluate(() => parseFloat(getComputedStyle([...document.querySelectorAll('[data-testid="huong-dan-chup"]')].filter((e) => e.checkVisibility()).at(-1)).fontSize));
     ok(co >= 14, 'ép chữ nhỏ: ' + co);
     await s.anh('goc-2');
-    // Tem sát mép vẫn thấy.
-    for (const [dx, dy] of [[-570, 0], [100, 700], [100, -110]]) { await s.canh({ dx, dy }); await wait(p, 700); const nh = await vis(p.getByTestId('nhan-vien-goi-y')).count() ? await khung(p, 'nhan-vien-goi-y') : null;
-      const v = cam.width / 900, tem = { x: cam.x + (690 + dx) * v, y: cam.y + (120 + dy) * v, width: 100 * v, height: 100 * v }; ok(!giao(nh, tem), `nhãn viền che tem ở ${dx},${dy}`); }
+    // Thông báo nằm trong ảnh nhưng không che tem, kể cả khi tem sát mép.
+    for (const [dx, dy] of [[0, 0], [-570, 0], [100, 700], [100, -110], [-300, 560]]) { await s.canh({ dx, dy }); await wait(p, 1200);
+      const bao = await p.evaluate(() => { const r = [...document.querySelectorAll('[data-testid="thong-bao-anh"]')].filter((e) => e.checkVisibility()).at(-1).firstElementChild.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+      const { tem, cung, muiTen } = await hinhVe(p);
+      ok(bao.x >= cam.x && bao.x + bao.width <= cam.x + cam.width + 1 && bao.y >= cam.y && bao.y + bao.height <= cam.y + cam.height + 1, `thông báo ra ngoài khung ở ${dx},${dy}`);
+      ok(!tem.some((t) => giao(bao, t)), `thông báo che tem ở ${dx},${dy}`); ok(!giao(bao, muiTen), `thông báo che mũi tên ở ${dx},${dy}`); ok(!tem.some((t) => giao(muiTen, t)), `mũi tên che tem ở ${dx},${dy}`);
+      if (!dx && !dy) ok(tem.length > 0 && !!cung, 'cảnh thử phải có dấu tem và cung'); }
     await s.canh({ dx: 0, dy: 0 }); await wait(p, 900);
     await id(p, 'xac-nhan-goc').click(); await wait(p, 300);
     ok(!await mot(p, 'xac-nhan-goc') && await soAnh(p) === 1, 'nút xác nhận góc không bấm được');
@@ -406,12 +406,12 @@ const CA = {
     await go('/guided-capture?woundId=kt-d'); await bam('Chụp toàn vết');
     ok(await bai() === 1, 'mở bài đã bị tính là học xong, hoặc lặp bài đã xong: bài ' + await bai());
     const da = await require('./hoc-chup.cjs')(p); ok(da.join() === '1,2,4', 'phần còn thiếu của Toàn vết: ' + da);
-    await id(p, 'khung-ngam').waitFor();
+    await id(p, 'khung-camera').waitFor();
     // Lần đầu sang Từng phần chỉ còn bài 3.
     await go('/guided-capture?woundId=kt-d'); await bam('Chụp từng phần'); ok(await bai() === 3, 'Từng phần: bài ' + await bai());
     await s.anh('hoc-tung-phan');
     const them = await require('./hoc-chup.cjs')(p); ok(them.join() === '3', 'lặp phần đã học: ' + them);
-    await id(p, 'huong-quet-0').click(); await id(p, 'khung-ngam').waitFor();
+    await id(p, 'huong-quet-0').click(); await id(p, 'khung-camera').waitFor();
     // Tiến độ của tài khoản khác không được dùng.
     await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('plasmapro.capture.training.')) { localStorage.setItem(k.replace(/[^.]+$/, 'bac-si-khac'), localStorage.getItem(k)); localStorage.removeItem(k); } });
     await go('/guided-capture?woundId=kt-d'); await bam('Chụp toàn vết'); ok(await bai() === 0, 'dùng tiến độ của bác sĩ khác');
@@ -429,11 +429,11 @@ const CA = {
     await btn(p, 'Tiếp tục').click(); await wait(p, 400);
     await id(p, 'khung-tieu-de').getByRole('button').first().click(); await wait(p, 700);
     if (await vis(p.getByTestId(/^hoc-chup-/)).count()) await id(p, 'khung-tieu-de').getByRole('button').first().click();
-    await id(p, 'khung-ngam').waitFor(); await wait(p, 700);
-    ok(/3\/5/.test(await chuCua(p, 'dem-anh')) && await soAnh(p) === 2, 'mất bước 3/5');
+    await id(p, 'khung-camera').waitFor(); await wait(p, 700);
+    ok(/3\/5/.test(await tienDo(p)) && await soAnh(p) === 2, 'mất bước 3/5');
     ok(await khongThem(p, 2, 4500), 'tự chụp lại khi vừa đóng bài');
     ok((await anhNhap(p, 'kt-d')).map((x) => x.key).join() === truoc, 'ảnh đã chụp bị đổi');
-    ok(await hoi(p, async () => (await coHuong(p)).so.length === 1), 'mất sơ đồ hướng quét');
+    ok(await hoi(p, async () => !!await tienDo(p) && await mot(p, 'mui-ten-o-phải')), 'mất mũi tên hướng quét trên dải ảnh');
     await btn(p, 'Tiếp tục tự chụp').click();
     ok(await hoi(p, async () => await soAnh(p) === 3, 12000), 'chủ động tiếp tục mà không tự chụp');
   }],
@@ -508,13 +508,15 @@ const CA = {
     await coVien(p); await xem('màn đo'); await s.anh('man-do');
     const soCm = (t) => t.replace(/\u00a0/g, ' ').match(/\d+(?:,\d+)? cm²/)?.[0];
     const so = soCm(await body(p));
+    // Màn kết quả rút gọn phần thập phân bằng 0: 19,0 cm² ghi là 19 cm².
+    const cungSo = (t) => [so, so.replace(',0 ', ' ')].some((x) => t.replace(/\u00a0/g, ' ').includes(x));
     await xacNhanVien(p); await xem('phiếu', await chuCua(p, 'nguon-do')); await id(p, 'nguon-do').scrollIntoViewIfNeeded(); await s.anh('phieu');
     ok((await body(p)).replace(/\u00a0/g, ' ').includes(so), 'phiếu đổi giá trị ' + so);
     await dienPhieu(p); await xem('Xem lại và Kiểm chứng'); await s.anh('xem-lai');
     const d = await luuPhieu(p); await xem('kết quả'); await s.anh('ket-qua');
     const bo = d.captureSets.at(-1), dd = d.images.find((x) => x.id === bo.representativeImageId), pd = d.evaluations.find((x) => x.id === bo.assessmentId);
     ok(JSON.stringify(dd).includes('"methodValidated":false') && !JSON.stringify(d).includes('"methodValidated":true'), 'cờ kiểm chứng bị đổi');
-    await p.reload(); await wait(p, 1200); await xem('kết quả sau tải trang'); ok((await body(p)).replace(/\u00a0/g, ' ').includes(so), 'kết quả đổi giá trị ' + so);
+    await p.reload(); await wait(p, 1200); await xem('kết quả sau tải trang'); ok(cungSo(await body(p)), 'kết quả đổi giá trị ' + so + ' thành ' + (await body(p)).match(/[^\n]{0,30}cm²/g));
     for (const [noi, u] of [['hồ sơ vết', '/wounds/kt-d'], ['đánh giá của vết', '/wounds/kt-d?the=danh-gia'], ['ảnh', '/images/' + dd.id]]) {
       await go(u, 1300); const t = await body(p); if (/cm²/.test(t)) await xem(noi, t); else s.do(noi + ': không hiện diện tích');
     }
@@ -526,13 +528,13 @@ const CA = {
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s); await xacNhanVien(p); await wait(p, 1200);
     await go('/guided-capture?woundId=kt-d', 1800); if (await btn(p, 'Tiếp').count()) { await btn(p, 'Tiếp').click(); await wait(p, 900); }
     ok(nhanTem(await body(p)), 'mở nháp mất nhãn');
-    if (await btn(p, 'Đã kiểm tra bờ và tem').count() === 0) { await id(p, 'khung-tieu-de').getByRole('button').first().click(); await wait(p, 900); }
-    await btn(p, 'Chỉnh sửa').click(); await wait(p, 500); await btn(p, 'Chỉnh đường viền').click(); await wait(p, 900);
+    if (await btn(p, 'Đúng').count() === 0) { await id(p, 'khung-tieu-de').getByRole('button').first().click(); await wait(p, 900); }
+    await btn(p, 'Sửa').click(); await wait(p, 500); await btn(p, 'Chỉnh đường viền').click(); await wait(p, 900);
     const o = await khung(p, 've-vien-moi');
     for (let k = 0; k <= 40; k++) { const a = k * Math.PI / 20; await p.mouse.move(o.x + o.width * (0.5 + 0.2 * Math.cos(a)), o.y + o.height * (0.5 + 0.2 * Math.sin(a))); if (!k) await p.mouse.down(); }
     await p.mouse.up(); await wait(p, 500); await btn(p, 'Lưu đường viền').click(); await wait(p, 900);
     ok(nhanTem(await body(p)), 'sửa viền xong mất nhãn');
-    await btn(p, 'Đã kiểm tra bờ và tem').click(); await wait(p, 900);
+    await btn(p, 'Đúng').click(); await wait(p, 900);
     ok(nhanTem(await chuCua(p, 'nguon-do')), 'phiếu sau sửa viền: ' + await chuCua(p, 'nguon-do'));
     await dienPhieu(p); const d = await luuPhieu(p); const pd = d.evaluations.at(-1).id;
     // Bản ghi cũ thiếu cờ.
@@ -555,7 +557,7 @@ const CA = {
     await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false, ...GOC[0] });
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s);
     await coVien(p);
-    await btn(p, 'Chỉnh sửa').click(); await wait(p, 500); await btn(p, 'Nhập số đo độc lập').click(); await wait(p, 700);
+    await btn(p, 'Sửa').click(); await wait(p, 500); await btn(p, 'Nhập số đo độc lập').click(); await wait(p, 700);
     await p.getByPlaceholder('Ví dụ 5,5').last().fill('12,5'); await vis(p.getByText('Phần mềm đo trên ảnh', { exact: true })).last().click();
     await btn(p, 'Lưu số đo').click(); await wait(p, 1000);
     const nguon = await chuCua(p, 'nguon-do'); ok(!nhanTem(nguon) && !nhanSai(nguon) && /độc lập|Phần mềm đo trên ảnh/i.test(nguon), 'số đo độc lập: ' + nguon); await s.anh('so-do-doc-lap');
@@ -604,29 +606,27 @@ const CA = {
     s.do('AR không có trên web, phần chuyển AR sang camera thường chưa kiểm trên thiết bị thật');
   }],
   // ---------- BC10 ----------
-  'BC10-A': ['Từng phần: báo đúng số tem thiếu sát nút chụp, 1 tem không tự chụp', { width: 360, height: 740, cam: { ...CAM_PHAN, tem2: null, khoa: true } }, async (s, ok) => {
+  'BC10-A': ['Từng phần: báo thiếu tem ngay trong ảnh, 1 tem không tự chụp', { width: 360, height: 740, cam: { ...CAM_PHAN, tem2: null, khoa: true } }, async (s, ok) => {
     const { p } = s;
     await s.go('/guided-capture?woundId=kt-d'); await btn(p, 'Chụp từng phần').click(); await id(p, 'huong-quet-0').click();
-    ok(await hoi(p, async () => /Đang dò tem/.test(await chuCua(p, 'dong-trang-thai')), 5000), 'không báo đang dò tem');
+    await wait(p, 1500); ok(!!await chuCua(p, 'huong-dan-chup') && !/Sẵn sàng|Giữ yên/.test(await chuCua(p, 'huong-dan-chup')), 'chưa đọc được khung xem mà báo sẵn sàng: ' + await chuCua(p, 'huong-dan-chup'));
     ok(await id(p, 'nut-chup-bo').getAttribute('aria-disabled') === 'true', 'chụp được khi chưa đọc được khung xem');
     await s.canh({ khoa: false });
-    const dong = () => chuCua(p, 'tem-xem-truoc');
-    ok(await hoi(p, async () => await dong() === 'Thiếu 1 tem'), '1 tem: ' + await dong());
-    const d = await khung(p, 'tem-xem-truoc'), n = await khung(p, 'nut-chup-bo'); ok(n.y - d.y - d.height >= 0 && n.y - d.y - d.height <= 24, 'dòng báo xa nút chụp: ' + Math.round(n.y - d.y - d.height));
-    ok(/tem/i.test(await chuCua(p, 'huong-dan-chup')), 'mất hướng dẫn khắc phục');
+    const dong = () => chuCua(p, 'huong-dan-chup');
+    ok(await hoi(p, async () => await dong() === 'Đưa thêm tem vào khung'), '1 tem: ' + await dong());
     ok(/^Cam/.test((await vien(p)).doc), '1 tem phải là trạng thái cam'); await s.anh('thieu-1');
     ok(await khongThem(p, 0, 4200), '1 tem vẫn tự chụp');
     await dungTuChup(p); await id(p, 'nut-chup-bo').click(); await btn(p, 'Tìm tem trong ảnh').waitFor();
     ok(await btn(p, 'Chụp lại').count() === 1 && (await anhNhap(p, 'kt-d')).length === 0, 'thiếu lựa chọn hoặc tiến độ đã tăng');
     await btn(p, 'Chụp lại').click(); await wait(p, 900);
-    await s.canh({ tem: false }); ok(await hoi(p, async () => await dong() === 'Thiếu 2 tem'), '0 tem: ' + await dong());
-    await s.canh({ tem: true, tem2: [110, 700] }); ok(await hoi(p, async () => /Thấy 2 tem/.test(await dong())), '2 tem: ' + await dong());
+    await s.canh({ tem: false }); ok(await hoi(p, async () => await dong() === 'Đưa tem vào khung'), '0 tem: ' + await dong());
+    await s.canh({ tem: true, tem2: [110, 700] }); ok(await hoi(p, async () => (await hinhVe(p)).tem.length === 4 && !/tem vào khung/.test(await dong())), '2 tem: ' + await dong());
   }],
   'BC10-B': ['Tìm tem thứ hai trên ảnh gốc: giữ tem 1, chỉ tăng một phần; trùng, không thấy, hủy thì không tăng', { cam: { ...CAM_PHAN, tem2: [760, 700, 36] } }, async (s, ok) => {
     const { p } = s;
     await s.canh({ hoaTiet: false });
     await vao(s, 'kt-d', PHAN_MODE); await wait(p, 1500); await dungTuChup(p);
-    ok(await hoi(p, async () => /Thiếu 1 tem/.test(await chuCua(p, 'dong-trang-thai'))), 'cảnh thử phải nhận 1/2 tem: ' + await chuCua(p, 'dong-trang-thai'));
+    ok(await hoi(p, async () => /Đưa thêm tem/.test(await chuCua(p, 'huong-dan-chup'))), 'cảnh thử phải nhận 1/2 tem: ' + await chuCua(p, 'huong-dan-chup'));
     await id(p, 'nut-chup-bo').click(); await btn(p, 'Tìm tem trong ảnh').click(); await id(p, 'chon-vung-tem').waitFor(); await wait(p, 500);
     ok(/Đã nhận 1\/2 tem/.test(await body(p)), 'không giữ tem thứ nhất');
     const dua = async (fx, fy, z = 2) => { await btn(p, `Phóng ${z} lần`).click(); await wait(p, 300); const r = await khung(p, 'chon-vung-tem'); const w = Math.min(r.width, r.height), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
@@ -645,31 +645,29 @@ const CA = {
     await hoi(p, async () => (await anhNhap(p, 'kt-d')).length >= 2);
     const haiTem = (await anhNhap(p, 'kt-d')).length; ok(haiTem === 2, 'hai tem hợp lệ: có ' + haiTem + ' ảnh thay vì 2');
     await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false, dx: 0 }); await vao(s, 'kt-l2'); await dungTuChup(p); await wait(p, 1200); // dừng tự chụp ngay, nếu không máy thử chậm thì ảnh tự chụp đến trước ảnh chụp tay
-    ok(!/Thiếu/.test(await chuCua(p, 'dong-trang-thai')), 'toàn vết đòi hai tem'); await chup(p, 1); const motTem = (await anhNhap(p, 'kt-l2')).length; ok(motTem === 1, 'toàn vết một tem: có ' + motTem + ' ảnh thay vì 1');
+    ok(!/tem vào khung/.test(await chuCua(p, 'huong-dan-chup')), 'toàn vết đòi hai tem'); await chup(p, 1); const motTem = (await anhNhap(p, 'kt-l2')).length; ok(motTem === 1, 'toàn vết một tem: có ' + motTem + ' ảnh thay vì 1');
     await s.canh({ toi: true }); ok(await hoi(p, async () => /^Đỏ/.test((await vien(p)).doc) && (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) === 'true'), 'quá tối không khóa nút');
   }],
   // ---------- BC11 ----------
-  'BC11-A': ['Viền trực tiếp là viền gợi ý ở cả khung cam và khung xanh', {}, async (s, ok) => {
+  'BC11-A': ['Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết ở cả khung cam và khung xanh', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await dungTuChup(p); await wait(p, 900);
     const xem = async (ten, mau) => {
-      ok(await hoi(p, async () => new RegExp('^' + mau).test((await vien(p)).doc) && await mot(p, 'vien-goi-y')), `${ten}: không dựng được cảnh ${mau} có viền`);
-      const v = await vien(p), net = v.net.find((x) => x.dut && x.mau !== '#22F4FF');
-      ok(!!net, ten + ': viền không phải nét đứt: ' + JSON.stringify(v.net)); if (net) ok(rgb(net.mau) !== v.khung, `${ten}: viền cùng màu khung ${v.khung}`);
-      ok((await chuCua(p, 'nhan-vien-goi-y')) === 'Viền gợi ý' && /Viền gợi ý.*Chưa dùng để đo/.test(await id(p, 'vien-goi-y').getAttribute('aria-label')), ten + ': thiếu nhãn');
-      await s.anh(ten); return net?.mau;
+      ok(await hoi(p, async () => new RegExp('^' + mau).test((await vien(p)).doc) && (await hinhVe(p)).tem.length > 0), `${ten}: không dựng được cảnh ${mau} có dấu tem`);
+      const { net } = await vien(p), { tem } = await hinhVe(p);
+      ok(tem.length > 0 && net.length === tem.length, `${ten}: có viền ngoài dấu tem: ${JSON.stringify(net)}`);
+      ok(!/viền/i.test(await body(p)), ten + ': còn nhắc tới viền lúc ngắm');
+      await s.anh(ten);
     };
-    const xanh = await xem('khung-xanh', 'Xanh');
-    await chup(p, 1); const cam = await xem('khung-cam', 'Cam');
-    ok(xanh === cam, 'viền gợi ý đổi màu theo trạng thái chụp');
-    ok(!/xác nhận (đường )?viền|đã duyệt/i.test(await body(p)), 'gọi viền tạm là đã xác nhận');
+    await xem('khung-xanh', 'Xanh');
+    await chup(p, 1); await xem('khung-cam', 'Cam');
   }],
   'BC11-B': ['Sau chụp: có đề xuất thì xem, chỉnh, xác nhận; chưa có thì chạm hoặc khoanh; không lưu viền tạm', {}, async (s, ok) => {
     const { p } = s;
     // Có chạm chọn vết trước khi chụp.
     await vao(s, 'kt-d'); await dungTuChup(p); await cham(p, 'lop-cham-vet'); await wait(p, 1500); await chupBo(s);
     await id(p, 'anh-duong-vien').waitFor(); await wait(p, 1500);
-    ok(/viền gợi ý tìm lại trên ảnh này, không phải viền lúc ngắm/.test(await body(p)) && await btn(p, 'Chỉnh sửa').count() && await btn(p, 'Đã kiểm tra bờ và tem').count(), 'có đề xuất: ' + (await body(p)).slice(0, 300)); await s.anh('co-de-xuat');
+    ok(/Viền đã đúng chưa\?/.test(await body(p)) && await btn(p, 'Sửa').count() && await btn(p, 'Đúng').count(), 'có đề xuất: ' + (await body(p)).slice(0, 300)); await s.anh('co-de-xuat');
     let n = await nhap(p, 'kt-d'); ok(!n.annotation?.outline && !JSON.stringify(n.annotation ?? {}).includes('"accepted":true'), 'viền tạm đã lưu khi chưa duyệt');
     ok(!(await store(p)).images.some((x) => x.woundId === 'kt-d'), 'đã lưu ảnh khi chưa duyệt');
     // Không chạm, ảnh gốc không có viền.
@@ -724,32 +722,36 @@ const CA = {
     }
     await s.canh({ ...CAM_PHAN, nghieng: 0, dy: 0 }); await s.p.setViewportSize({ width: 390, height: 844 });
     await vao(s, 'kt-l2', PHAN_MODE); await wait(s.p, 600);
-    for (let n = 1; n <= 5; n++) { ok((await chuCua(s.p, 'dem-anh')).startsWith(`Phần ${n}/5`), `từng phần ${n}: ` + await chuCua(s.p, 'dem-anh')); const t = await moiChu(s.p); ok(!/Chính diện|Từ trái|Từ phải|Từ trên|Từ dưới/.test(t), `phần ${n} mang tên góc`); await chupBo(s, { tu: n, den: n, canhBo: PHAN }); }
+    for (let n = 1; n <= 5; n++) { ok((await tienDo(s.p)).includes(`Phần ${n}/5`), `từng phần ${n}: ` + await tienDo(s.p)); const t = await moiChu(s.p); ok(!/Chính diện|Từ trái|Từ phải|Từ trên|Từ dưới/.test(t), `phần ${n} mang tên góc`); await chupBo(s, { tu: n, den: n, canhBo: PHAN }); }
   }],
   // ---------- BC14 ----------
-  'BC14-A': ['Hình cầm máy trên 360×740 và 360×800, cam và xanh', { width: 360, height: 740 }, async (s, ok) => {
+  'BC14-A': ['Khung camera 3:4 sát hai mép trên 360×740 và 360×800, giữ nguyên khi đổi màu; cung cam rồi xanh', { width: 360, height: 740 }, async (s, ok) => {
     for (const h of [740, 800]) {
       const t = h === 740 ? s : await moTrang(s.env, { width: 360, height: h }); const { p } = t;
+      const anh = async (ten) => { if (out) await p.screenshot({ path: path.join(out, `BC14-A-${h}-${ten}.png`) }); };
       await vao(t, 'kt-d'); await dungTuChup(p); await hoi(p, async () => /^Xanh/.test((await vien(p)).doc)); await wait(p, 500);
-      const xanh = await vungHinh(p), nx = await khung(p, 'khung-camera');
-      await t.canh({ rung: 45 }); await hoi(p, async () => /^Cam/.test((await vien(p)).doc)); await wait(p, 500); const cam = await vungHinh(p); if (out) await p.screenshot({ path: path.join(out, `BC14-A-${h}-cam.png`) });
-      await t.canh({ rung: 0 }); await hoi(p, async () => /^Xanh/.test((await vien(p)).doc)); await wait(p, 500); if (out) await p.screenshot({ path: path.join(out, `BC14-A-${h}-xanh.png`) });
-      s.do(`360×${h}: cam ${tron(cam)}, xanh ${tron(xanh)}`);
-      ok(cam.width >= 130 && xanh.width >= 130, `360×${h}: hình còn ${tron(cam)} / ${tron(xanh)}`);
-      ok(Math.abs(cam.width / cam.height - xanh.width / xanh.height) < 0.1, '360×' + h + ': sai tỷ lệ khi đổi màu'); ok(xanh.y >= nx.y + nx.height - 1 && xanh.ho >= 0, '360×' + h + ': hình che camera hoặc nút');
-      await chup(p, 1); await wait(p, 500); const goc = await vungHinh(p); s.do(`360×${h} góc 2: ${tron(goc)}`); ok(goc.width >= 70, `360×${h}: hình góc 2 còn ${tron(goc)}`); if (out) await p.screenshot({ path: path.join(out, `BC14-A-${h}-goc2.png`) });
-      if (h !== 740) await t.ctx.close();
+      const xanh = await khung(p, 'khung-camera'); await anh('xanh');
+      await t.canh({ rung: 45 }); await hoi(p, async () => /^Cam/.test((await vien(p)).doc)); await wait(p, 500); const cam = await khung(p, 'khung-camera'); await anh('cam');
+      await t.canh({ rung: 0 }); await hoi(p, async () => /^Xanh/.test((await vien(p)).doc)); await wait(p, 500);
+      s.do(`360×${h}: khung ${tron(xanh)}`);
+      ok(xanh.width >= 340 && Math.abs(xanh.width / xanh.height - 0.75) < 0.01, `360×${h}: khung ${tron(xanh)}`);
+      ok(Math.abs(cam.width - xanh.width) <= 1 && Math.abs(cam.y - xanh.y) <= 1, `360×${h}: khung nhảy khi đổi màu`);
+      await chup(p, 1); await wait(p, 500); const c = await khung(p, 'khung-camera'), dai = await khung(p, 'dai-anh'), chan = await khung(p, 'screen-footer');
+      ok((await coHuong(p)).cung === 1, `360×${h}: góc 2 thiếu cung chỉ hướng`); ok(dai.y >= c.y + c.height - 1 && dai.y + dai.height <= chan.y + 1, `360×${h}: dải ảnh che camera hoặc nút`); await anh('goc2');
+      await btn(p, 'Tiếp tục tự chụp').click(); await id(p, 'xac-nhan-goc').click(); await wait(p, 300);
+      const v = await coHuong(p); ok(v.xanh === 1 && v.cung === 0 && v.hinh === 0, `360×${h}: xác nhận góc rồi mà cung chưa xanh: ${JSON.stringify(v)}`);
+      await dungTuChup(p); if (h !== 740) await t.ctx.close();
     }
   }],
-  'BC14-B': ['Màn 320 và 390, chữ lớn, giảm chuyển động; xem hình lớn trong trợ giúp', { width: 320, height: 568 }, async (s, ok) => {
+  'BC14-B': ['Màn 320 và 390, chữ lớn, giảm chuyển động; hình cầm máy chỉ có trong trợ giúp', { width: 320, height: 568 }, async (s, ok) => {
     for (const [width, height, chu] of [[320, 568, 1], [390, 844, 1.3]]) {
       const t = width === 320 ? s : await moTrang(s.env, { width, height, chu }); const { p } = t; await p.emulateMedia({ reducedMotion: 'reduce' });
-      await vao(t, 'kt-d'); await wait(p, 900); await chup(p, 1); const h = await vungHinh(p), c = await khung(p, 'khung-camera'); s.do(`${width} chữ ${chu * 100}%: ${tron(h)}`);
-      ok(h && h.y >= c.y + c.height - 1, width + ': hình che camera'); ok(h.width >= (width === 320 ? 57 : 81), width + ': hình nhỏ hơn bản cũ: ' + tron(h)); ok((await chuCua(p, 'huong-dan-chup')).length > 5, width + ': mất chỉ dẫn chữ');
+      await vao(t, 'kt-d'); await wait(p, 900); await chup(p, 1); s.do(`${width} chữ ${chu * 100}%: khung ${tron(await khung(p, 'khung-camera'))}`);
+      ok(await p.locator('[data-testid^="hoc-chup-"]').count() === 0, width + ': còn hình cầm máy trên màn chụp'); ok((await chuCua(p, 'huong-dan-chup')).length > 5, width + ': mất chỉ dẫn chữ');
       await btn(p, 'Tiếp tục tự chụp').click(); await wait(p, 300); await id(p, 'hoc-lai').click(); await wait(p, 600); await btn(p, 'Tiếp tục').click(); await wait(p, 500);
       const lon = await p.evaluate(() => Math.max(...[...document.querySelectorAll('[data-testid^="hoc-chup-"] svg')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height > 60).map((e) => e.getBoundingClientRect().width))); s.do(`${width} hình lớn: ${Math.round(lon)} px`); ok(lon >= 240, width + ': hình lớn trong trợ giúp ' + lon);
       if (out) await p.screenshot({ path: path.join(out, `BC14-B-${width}-tro-giup.png`) });
-      await p.getByRole('button', { name: 'Đóng' }).last().click(); await wait(p, 700); if (!await mot(p, 'khung-ngam')) await p.getByRole('button', { name: 'Đóng' }).last().click(); await id(p, 'khung-ngam').waitFor();
+      await p.getByRole('button', { name: 'Đóng' }).last().click(); await wait(p, 700); if (!await mot(p, 'khung-camera')) await p.getByRole('button', { name: 'Đóng' }).last().click(); await id(p, 'khung-camera').waitFor();
       ok(await khongThem(p, 1, 4000) && await soAnh(p) === 1, width + ': đóng trợ giúp làm mất tiến độ hoặc tự chụp'); if (width !== 320) await t.ctx.close();
     }
   }],

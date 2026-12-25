@@ -1,17 +1,15 @@
-import { AngleCue, Grip, ScanCue } from './ShotGuide';
-import { cameraPrompt, scanArrow } from './cameraPrompt';
-import { AimHint, AimLayer } from './AimLayer';
-import { arrowSpot, LiveGuide, ReferenceBand } from './LiveGuide';
+import { cameraPrompt } from './cameraPrompt';
+import { AimLayer, aimText } from './AimLayer';
+import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
 import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView } from 'expo-camera';
-import { useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
-import { ActivityIndicator, Animated, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/RecordParts';
 import { ARCameraView, arViewInBuild } from '@/components/ARCameraView';
@@ -19,9 +17,12 @@ import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/ui';
 import { WoundOverlay } from '@/components/WoundOverlay';
+import { movement } from '@/lib/capture/liveGuidance';
+import { arcSpot, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
+import { coverMap } from '@/lib/capture/woundDetect';
 import { CAPTURE_DISTANCE, type ARTone } from '@/lib/capture/ar';
 import { CAPTURE_PROFILE_LABEL, type GateCheck } from '@/lib/capture/gate';
-import { C, captureUI, space, stage, T, type Ink } from '@/theme';
+import { C, captureUI, radius, space, stage, T, type Ink } from '@/theme';
 
 export type { CapturedPhoto } from '@/lib/capture/useCaptureCamera';
 
@@ -31,22 +32,20 @@ const toneColor = (K: Ink): Record<ARTone, string> => ({ green: K.green, amber: 
  * 14/12/2026: khung ngắm kiểu Face ID trên màn camera của buồng chụp nền tối: bốn góc sáng nhẹ và làm tối phần ngoài khung.
  * Chỉ là lớp phủ hướng dẫn trên màn hình (pointerEvents none); ảnh chụp lấy từ camera nên không chứa lớp phủ này.
  */
-export function Viewfinder({ testID = 'khung-ngam', compact = false }: { testID?: string; compact?: boolean }) {
-  const inset = compact ? { x: '4%', y: '4%' } as const : { x: '10%', y: '10%' } as const;
-  const arm = compact ? 16 : 30, thick = compact ? 2 : 3;
+function Viewfinder() {
+  const inset = { x: '10%', y: '10%' } as const;
+  const arm = 30, thick = 3;
   const corner = (pos: 'tl' | 'tr' | 'bl' | 'br') => {
     const top = pos[0] === 't', left = pos[1] === 'l';
     return <View key={pos} style={{ position: 'absolute', width: arm, height: arm, [top ? 'top' : 'bottom']: -thick, [left ? 'left' : 'right']: -thick,
       [top ? 'borderTopWidth' : 'borderBottomWidth']: thick, [left ? 'borderLeftWidth' : 'borderRightWidth']: thick, borderColor: stage.corner,
       [`border${top ? 'Top' : 'Bottom'}${left ? 'Left' : 'Right'}Radius`]: 10, opacity: 0.92 }} />;
   };
-  return <View pointerEvents="none" testID={testID} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-    {!compact && <>
+  return <View pointerEvents="none" testID="khung-ngam" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: inset.y, backgroundColor: stage.dim }} />
     <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: inset.y, backgroundColor: stage.dim }} />
     <View style={{ position: 'absolute', left: 0, top: inset.y, bottom: inset.y, width: inset.x, backgroundColor: stage.dim }} />
     <View style={{ position: 'absolute', right: 0, top: inset.y, bottom: inset.y, width: inset.x, backgroundColor: stage.dim }} />
-    </>}
     <View style={{ position: 'absolute', left: inset.x, right: inset.x, top: inset.y, bottom: inset.y }}>
       {(['tl', 'tr', 'bl', 'br'] as const).map(corner)}
     </View>
@@ -82,40 +81,23 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   onControls?:(controls:SetControls|null)=>void;
   direction?:keyof typeof Ionicons.glyphMap;
   adding?:boolean;
-  captured?:number;
-  identityHeight?:number;
-  /** Phần chân màn cao hơn một dòng trạng thái và hàng nút chụp, khi chữ lớn làm nhãn xuống dòng. */
-  footerExtra?:number;
+  /** Cỡ khung ngắm do màn chụp tính, xem stageLayout. */
+  frame?:{ width: number; height: number };
+  /** Cảnh báo của ảnh vừa chụp hoặc tin ngắn của bộ ảnh. Hiện trong ảnh, thay cho câu hướng dẫn. */
+  notice?:{ testID: string; text: string; warn: boolean } | null;
 };
 
-/** Phần dưới khung ngắm trên màn thấp: hai dòng câu nhắc và một dòng gợi ý chạm. Giữ sẵn chỗ để khung không co khi câu nhắc đổi. */
-const GUIDE_PANEL = 74;
-
 export function CaptureCamera(props: CaptureCameraProps) {
-  const {needTwo,guideIndex,direction,compact=false,adding=false,onControls}=props;
+  const {needTwo,guideIndex,direction,compact=false,adding=false,onControls,notice}=props;
   const controller=useCaptureCamera({...props,arViewInBuild});
   const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,view,
     liveWound,gate,statusText,firstBlock,error,issueCode,blocked,guidance,reference}=controller;
   const {camera,arCamera,focusPoint,onCameraReady,onCameraError,onTracking,onARError,setView}=controller.bindings;
   const {start,take,switchCamera,aimAt}=controller.actions;
   const {uri:previous,visible:ghost,holding}=reference;
-  const {tip,ar:{distanceM:distance,farther},stamps,stability}=guidance;
-  const { height: winH, width: winW, fontScale } = useWindowDimensions();
+  const {tip,ar:{distanceM:distance,farther},stability}=guidance;
+  const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
-  const insets = useSafeAreaInsets();
-  // Reserve the parent header, filmstrip and fixed shutter plus the guidance rows.
-  // Large text can wrap both the identity in the parent and the instruction.
-  // Keep a stable minimum across live messages and reserve extra space for wrapping.
-  const [rowHeight, setRowHeight] = useState(0);
-  const [hintHeight, setHintHeight] = useState(0);
-  const roomy = winH - insets.top - insets.bottom - winW >= 418 && fontScale<=1.15;
-  // Màn rất hẹp với chữ lớn: câu nhắc chính cao hơn hai dòng thường thì bỏ lời mời chạm, hình cầm máy nhỏ và rút gọn dòng trạng thái,
-  // để câu nhắc không bị cắt. Hình lớn vẫn có ở nút trợ giúp. Kết quả sau khi chạm vẫn hiện.
-  const crowded = winW < 340 && rowHeight > GUIDE_PANEL - 22;
-  const panelHeight = rowHeight + (crowded && !controller.aim || !hintHeight ? 0 : hintHeight + space.xxs);
-  const extraPanel = roomy ? 0 : Math.max(0, panelHeight - GUIDE_PANEL, winW < 340 ? 0 : 98 - GUIDE_PANEL);
-  const wrappedIdentity = Math.max(0,(props.identityHeight ?? 0)-18);
-  const controlsHeight = (roomy ? 312 : 319) + wrappedIdentity + Math.max((fontScale-1)*90, props.footerExtra ?? 0, 0) + extraPanel;
   const shutterDisabled = live ? !canTake : busy || opening;
   const prompt = cameraPrompt(controller);
   const steady = stability === 'steady';
@@ -136,27 +118,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const green = good && (!manualAngle || angleConfirmed);
   const signal = !canTake ? stage.red : green ? stage.green : stage.amber;
   const counting = green && auto && autoAvailable && !suspendAuto && !busy;
-  const [guideScale] = useState(()=>new Animated.Value(1));
-  useLayoutEffect(()=>{
-    const ease = Animated.timing(guideScale,{toValue:green&&roomy?0.8:1,duration:200,useNativeDriver:false});
-    ease.start();
-    return ()=>ease.stop();
-  },[green,guideScale,roomy]);
-  const keepTallest = (set: Dispatch<SetStateAction<number>>) => ({ nativeEvent }: LayoutChangeEvent) => {
-    const height = Math.ceil(nativeEvent.layout.height);
-    if (!busy && !holding && !roomy) set(old => Math.max(old, height));
-  };
-  const cameraSide = compact && onStage
-    ? Math.max(138, Math.min(winW, winH - insets.top - insets.bottom - controlsHeight))
-    : Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
-
-  // Hình minh họa rộng khoảng 40% màn từ 360 px, giữ tỷ lệ và không thu nhỏ khi sẵn sàng.
-  // Màn hẹp hơn nhường chỗ cho khung ngắm và câu nhắc, hình lớn xem ở nút trợ giúp.
-  const guideWidth = roomy ? 224 : winW < 340 ? 96 : Math.min(160, Math.round(winW * 0.4));
-  // Khung nhỏ hơn mức này thì lời nhắc chạm chuyển ra ngoài ảnh để không che tâm, bờ và tem.
-  const hintOutside = compact && cameraSide < 260;
-  const aimHint = controller.canAim && !holding && !(hintOutside && crowded && !controller.aim) ? <AimHint aim={controller.aim} found={!!liveWound?.found} outside={hintOutside} /> : undefined;
-
+  const side = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
+  const frame = compact && props.frame ? props.frame : { width: side, height: side };
   const K = useInk();
   const TONE_COLOR = toneColor(K);
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
@@ -183,46 +146,46 @@ export function CaptureCamera(props: CaptureCameraProps) {
       void actions.current.take(HOLD_MS);
     }
   }, [auto, autoAvailable, suspendAuto, busy, guidance, good, useAr, setAuto, verifyAngle, guideIndex, error, issueCode, liveVisible]);
+  const [place, setPlace] = useState<Place>('bottom');
+  const [messageSize, setMessageSize] = useState({ width: 220, height: 40 });
   const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
   const waiting = auto && (suspendAuto || busy);
   const needsCorrection = prompt.tone === 'attention' || holding;
   const confirmNow = verifyAngle && !needsCorrection && autoAvailable && !waiting && allowed;
   const manualCheck = manualAngle && !angleConfirmed && !needsCorrection;
-  const checking = !guidance.quality || !stamps.overlay;
   const instruction = !compact ? tip : waiting ? 'Đang xử lý ảnh…'
-    : !allowed ? statusText : needsCorrection ? prompt.action
+    : !allowed ? statusText
+    // Bác sĩ vừa chạm vào vết thì trả lời thao tác đó trước, câu này tự tắt.
+    : aimText(controller.aim) && !counting ? aimText(controller.aim)
+    : needsCorrection ? prompt.action
     : manualCheck ? tip
     : counting ? 'Giữ yên · Tự chụp sau ' + seconds + ' giây'
     : green ? 'Sẵn sàng. Bấm chụp'
     : matched ? 'Giữ yên, kiểm tra vùng chung'
-    : aligned(guidance,useAr) ? tip : prompt.action;
-  const detail = !canTake ? 'Chưa thể chụp'
-    : needsCorrection ? prompt.detail || stamps.label
-    : manualCheck ? crowded ? 'Kiểm tra góc' : 'Tự kiểm tra góc chụp'
-    : green && guidance.border ? 'Bờ '+guidance.border+' · '+stamps.label
-    : green ? stamps.label
-    : matched ? (guideIndex===4 ? 'Đã khớp. Kiểm tra bờ cuối' : 'Đã thấy vùng chung')
-    : checking ? (stamps.count === null ? 'Đang kiểm tra tem' : stamps.label)
-    : !aligned(guidance,useAr) ? prompt.detail || 'Kiểm tra trước khi chụp tay'
-    : 'Giữ yên';
-  const showCount = canTake && !green && !needsCorrection && stamps.count!==null && detail!==stamps.label;
-  // Một hướng duy nhất cho câu nhắc, mũi tên trên ảnh, sơ đồ quét và nhãn trợ năng.
-  const move = waiting || !allowed ? null : manualCheck ? guidance.move : good ? null : prompt.move;
-  // Nhãn "Viền gợi ý" tránh cả tem lẫn mũi tên dịch máy.
-  const spot = move && view.width > 0 ? arrowSpot(view.width, move, guidance.stamps.overlay) : undefined;
-  const avoid = [...(guidance.stamps.overlay?.corners ?? []),
-    ...(spot ? [[-1, 1].map(k => [(spot.x + k * spot.diameter / 2) / view.width, (spot.y + k * spot.diameter / 2) / view.width])] : [])];
-  // Số tem còn thiếu hiện ngay trên nút chụp. Dòng này không khóa chụp tay và không tính là đủ điều kiện.
-  const lacking = canTake && stamps.count !== null ? Math.max(0, stamps.required - stamps.count) : 0;
-  const status = !liveVisible || !ready || busy ? '' : lacking ? `Thiếu ${lacking} tem`
-    : stamps.count === null && checking ? 'Đang dò tem' : detail + (showCount ? ' · ' + stamps.label : '');
-  const statusColor = lacking ? stage.amber : green || !canTake || needsCorrection ? signal : stage.textBody;
-  const symbol = !canTake ? 'close-circle' : green ? 'checkmark-circle' : 'alert-circle';
+    : angleConfirmed ? 'Giữ yên' : aligned(guidance,useAr) ? tip : prompt.action;
+  // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
+  const move = waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
+  const angleDone = allowed && !waiting && !move && (angleConfirmed || matched || (useAr && guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar' && guidance.pose.direction === 'expected'));
+  const target = move ?? (angleDone ? movement(needTwo ?? false, guideIndex ?? 0, reference.edge) : null);
+  const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map(q => pointsBox(q, view.width, view.height, space.s));
+  const arc = target && view.width > 0 ? { ...arcSpot(view.width, view.height, target, stampBoxes), side: target, done: !move } : null;
+  // Chỉ một thông báo mỗi lúc: lỗi khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn cho ảnh sắp chụp.
+  const failure = error || (!allowed && ready ? blocked[0] ?? statusText : '');
+  const message = failure ? { testID: 'huong-dan-chup', text: failure, tint: stage.red, icon: 'close-circle' as const }
+    : notice && !waiting ? { testID: notice.testID, text: notice.text, tint: notice.warn ? stage.amber : stage.accent, icon: notice.warn ? 'alert-circle' as const : 'information-circle' as const }
+    : { testID: 'huong-dan-chup', text: instruction ?? '', tint: signal, icon: waiting || !ready ? 'ellipsis-horizontal-circle' as const : !canTake ? 'close-circle' as const : green ? 'checkmark-circle' as const : 'alert-circle' as const };
+  const woundBox = liveWound?.found && liveWound.box && view.width > 0 ? (() => {
+    const map = coverMap(liveWound.width, liveWound.height, view.width, view.height), { x, y, width, height } = liveWound.box;
+    const a = map.toView(x, y), b = map.toView(x + width, y + height);
+    return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+  })() : null;
+  // Thông báo ở mép dưới, chuyển lên mép trên khi che tem, cung chỉ hướng hoặc vết.
+  const wanted = view.width > 0 ? messagePlace(place, view, messageSize, space.m, arc ? [...stampBoxes, arc.box] : stampBoxes, woundBox ? [woundBox] : []) : place;
+  if (wanted !== place) setPlace(wanted);
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
       busy, needsPermission, autoAvailable: autoAvailable || !!(auto && liveVisible && ready),
-      status, statusColor, lacking,
       confirmAngle: confirmNow ? () => confirmAngle(guideIndex) : undefined,
       shutter: <ActionPressable testID="nut-chup-bo" accessibilityRole="button"
         accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện') : (useAr ? 'Mở camera AR' : 'Mở camera')}
@@ -243,7 +206,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     });
     return () => onControls(null);
   }, [onControls, needsPermission, opening, live, allowed, busy, useAr, shutterDisabled, adding, autoAvailable, signal, setAuto, auto, liveVisible, ready, counting, countdown,
-    status, statusColor, lacking, confirmNow, guideIndex]);
+    confirmNow, guideIndex]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, shutterDisabled, busy, useAr, adding, start, take }} />;
   if (needsPermission && !permission) return <View />;
   if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
@@ -251,17 +214,16 @@ export function CaptureCamera(props: CaptureCameraProps) {
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
   </View>;
-  const instructionText = <View style={{ alignItems: 'center', gap: space.xxs }}>
+  const instructionText = compact ? null : <View style={{ alignItems: 'center', gap: space.xxs }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-      {compact && <Ionicons name={symbol} size={20} color={signal} />}
       {direction && allowed && !guidance.correction && <Ionicons name={direction} size={22} color={K.text} />}
-      <Text testID="huong-dan-chup" accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: compact && winW>=365 ? T.titleM : T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>
+      <Text testID="huong-dan-chup" accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: T.body, fontWeight: '700', textAlign: 'center', color: K.text }}>{instruction}</Text>
     </View>
-    {!compact && <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther && distance!==null ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>}
+    <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}>{farther && distance!==null ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}` : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}</Text>
   </View>;
   return <View style={{ gap: compact ? space.xs : space.m }}>
     {onStage ? null : instructionText}
-    <View testID="khung-camera" onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ width: compact && issueCode ? 0 : cameraSide, maxWidth: '100%', aspectRatio: 1, alignSelf: 'center', backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? 12 : 24, overflow: 'hidden' }}>
+    <View testID="khung-camera" onLayout={(e) => setView({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ width: compact && issueCode ? 0 : frame.width, maxWidth: '100%', aspectRatio: frame.width / frame.height, alignSelf: 'center', backgroundColor: onStage ? '#000000' : C.text, borderRadius: onStage ? radius.m : 24, overflow: 'hidden' }}>
       {liveVisible ? useAr
         ? <ARCameraView ref={arCamera} style={{ flex: 1 }} focusPoint={focusPoint} onTracking={onTracking} onError={onARError} />
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
@@ -269,9 +231,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
           <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
           <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{<>Ứng dụng kiểm tra độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.</>}</Text>
         </View>}
-      {liveVisible && onStage && !holding ? <Viewfinder compact={compact} /> : null}
-      {liveVisible && !holding && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor} suggestion={compact} avoid={avoid}
-        label={compact ? undefined : gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
+      {liveVisible && onStage && !compact ? <Viewfinder /> : null}
+      {liveVisible && !compact && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor}
+        label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
       {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
@@ -279,33 +241,28 @@ export function CaptureCamera(props: CaptureCameraProps) {
       {compact && previous && ghost && liveVisible && view.width>0 &&
         <ReferenceBand uri={previous} side={view.width} reference={reference} overlap={guidance.overlap}/>}
       {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
-        <LiveGuide side={view.width} move={move}
+        <LiveGuide width={view.width} height={view.height} arc={arc}
           stability={guidance.stability} preview={guidance.stamps.overlay}/>}
-      {controller.canAim && !holding && view.width>0 && <AimLayer side={view.width} aim={controller.aim} onAim={aimAt} hint={hintOutside ? undefined : aimHint} />}
+      {controller.canAim && !holding && view.width>0 && <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />}
       {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
-        style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:space.m}}>
+        style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:radius.m}} />}
+      {compact && liveVisible && !!message.text && <View pointerEvents="none" testID="thong-bao-anh" style={{ position: 'absolute', left: space.m, right: space.m, [place]: space.m, alignItems: 'center' }}>
+        <View onLayout={({ nativeEvent: { layout } }) => setMessageSize(old => old.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%', paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, backgroundColor: stage.messageBg }}>
+          <Ionicons name={message.icon} size={22} color={message.tint} />
+          <Text testID={message.testID} accessibilityLiveRegion="polite" accessibilityRole={failure || notice?.warn ? 'alert' : undefined}
+            style={{ flexShrink: 1, color: stage.text, fontSize: frame.width < 260 ? T.min : T.body, fontWeight: '700' }}>{message.text}</Text>
+        </View>
       </View>}
     </View>
-    {compact && liveVisible && onStage && <View style={{ gap: space.xxs }}>
-      <View onLayout={keepTallest(setRowHeight)} style={{flexDirection:roomy?'column-reverse':'row',alignItems:'center',paddingHorizontal:space.xs,gap:roomy?space.m:space.xs,paddingTop:roomy?space.s:0}}>
-        {guideIndex!==undefined && !crowded && <Animated.View testID="minh-hoa-chup" style={{width:guideWidth,alignItems:'center',transform:[{scale:guideScale}]}}>
-          {needTwo ? <ScanCue edge={reference.edge} index={guideIndex} captured={props.captured ?? guideIndex} arrow={scanArrow(prompt,guidance.move)} height={roomy?88:Math.min(88,guideWidth/2)}/>
-            : guideIndex ? <AngleCue index={guideIndex} height={roomy?90:Math.round(guideWidth*(winW<340?0.5:2/3))}/> : <Grip compact tilt={false} height={roomy?undefined:Math.round(guideWidth*128/300)}/>}
-        </Animated.View>}
-        <View style={{flex:roomy?undefined:1, gap:space.xxs, alignItems:'center'}}>
-        {instructionText}
-        </View>
-      </View>
-      {hintOutside && aimHint && <View onLayout={keepTallest(setHintHeight)}>{aimHint}</View>}
-    </View>}
     {onStage && !compact ? instructionText : null}
     {liveVisible && !compact ? <Text testID="trang-thai-dieu-kien" accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontWeight: '600', color: gate.allowed ? K.green : K.amber }}>{gate.allowed || !ready ? statusText : `Cần sửa: ${statusText}`}</Text> : null}
     {onStage ? shootRow : null}
     {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Camera thường không đo khoảng cách.'}`}</Muted>}
     {!compact && live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
-    {error && (!compact || !liveVisible || !allowed) ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
+    {error && (!compact || !liveVisible) ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start() }} /> : null}
-    {blocked.length ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
+    {blocked.length && !compact ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     {onStage ? null : shootRow}
     {liveVisible && ready && !compact && <Card>
       <Disclosure title="Kiểm tra trước khi chụp" summary={gate.allowed ? 'Có thể chụp' : statusText} icon="checkmark-done-outline">
@@ -317,8 +274,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
 }
 
 export type SetControls = { needsPermission: boolean; busy: boolean; autoAvailable: boolean; shutter: ReactNode;
-  /** Dòng trạng thái sát nút chụp và số tem còn thiếu. */
-  status: string; statusColor: string; lacking: number;
   /** Có khi không dùng AR và ảnh hiện tại đang chờ bác sĩ xác nhận đúng góc. Chỉ có hiệu lực cho một góc. */
   confirmAngle?: () => void };
 
