@@ -8,6 +8,8 @@ import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 
+import { FormPrompt } from '@/components/FormPrompt';
+import { latestForm, missingCount, patientQuestions } from '@/lib/clinicalQuestions';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { canScanPatient, demoBarcodeMode } from '@/lib/barcodeVault';
@@ -147,9 +149,13 @@ export default function PatientDetail() {
   const lastLine = lastV ? `Gần nhất · ${fmtDate(lastV.date)}${lastV.at ? ` lúc ${visitTime(lastV.at)}` : ''}` : 'Chưa có ghi nhận';
   const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
 
+  // 26/12/2026: bảy câu hỏi một lần mỗi bệnh nhân. Chưa ghi thì nhắc một dòng ở đầu hồ sơ, ghi rồi chỉ còn trong menu.
+  const openFactors = () => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } });
+  const factorsLeft = canEdit && !server ? missingCount(patientQuestions(), latestForm(data, { kind: 'patient', patientId: p.id })?.answers) : 0;
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
+    ...(canEdit && !server ? [{ label: 'Yếu tố ảnh hưởng liền vết', icon: 'clipboard-outline' as const, testID: 'menu-yeu-to', onPress: openFactors }] : []),
     ...(isOwner && canScanPatient && !server ? [entry(barcodeTitle, 'barcode-outline')] : []),
     ...(features.devices ? [entry('Thiết bị', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
@@ -178,6 +184,7 @@ export default function PatientDetail() {
             <Ionicons name="chevron-forward" size={size.icon.s} color={C.red} />
           </Pressable>
           : <Chip label={`Đang giữ ${dev.code}`} tone="teal" icon="plasma-device" />)}
+        <FormPrompt testID="ghi-yeu-to" label="Ghi yếu tố ảnh hưởng liền vết" left={factorsLeft} onPress={openFactors} />
         {!!attention && <Pressable testID="xem-ghi-chu" accessibilityRole="button" onPress={() => setPanel('Thông tin hồ sơ')}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, opacity: pressed ? 0.7 : 1 })}>
           <Ionicons name="document-text-outline" size={size.icon.m} color={C.primary} />
