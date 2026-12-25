@@ -45,5 +45,7 @@ const offline = createServerClient((async () => { throw new TypeError('offline')
 await assert.rejects(offline.login('x', 'u', 'p'), /Không kết nối được/);
 const html = createServerClient((async () => new Response('<html>', { status: 200 })) as typeof fetch);
 await assert.rejects(html.login('x', 'u', 'p'), /không phải máy chủ/);
+const down = createServerClient((async () => new Response('<html>', { status: 530 })) as typeof fetch);
+await assert.rejects(down.login('x', 'u', 'p'), /Máy chủ đang tắt/);
 
 console.log('serverApi.test: đạt');
