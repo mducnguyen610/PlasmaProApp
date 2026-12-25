@@ -1,0 +1,21 @@
+8	dd/Build/Products/Release-iphoneos/PlasmaPro.app/ExpoNotifications_privacy.bundle
+8	dd/Build/Products/Release-iphoneos/PlasmaPro.app/ExpoSystemUI_privacy.bundle
+8	dd/Build/Products/Release-iphoneos/PlasmaPro.app/React-cxxreact_privacy.bundle
+8	dd/Build/Products/Release-iphoneos/PlasmaPro.app/React-timing_privacy.bundle
+8	dd/Build/Products/Release-iphoneos/PlasmaPro.app/RNCAsyncStorage_resources.bundle
+12	dd/Build/Products/Release-iphoneos/PlasmaPro.app/RNSVGFilters.bundle
+55972	dd/Build/Products/Release-iphoneos/PlasmaPro.app/PlasmaSegModel.bundle
+155804	dd/Build/Products/Release-iphoneos/PlasmaPro.app
+Info.plist
+v5.part0
+v5.part1
+v5.part2
+v5.part3
+v5.part4
+v5.part5
+v5.part6
+v5.part7
+v5.part8
+v5.part9
+-rw-r--r--  1 runner  staff  82911328 Dec 25 23:37 PlasmaPro-v5-chua-ky.ipa
+b5a2cf670b34dd31c89b44dd58430c7964904ab47e1c705fc7716fe24bbc9986  PlasmaPro-v5-chua-ky.ipa
