@@ -3,6 +3,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { base64ToBytes } from './grabFrame';
 import { outlinePath } from './liveGuidance';
 import { type Edge, bandGeometry, edgeLabels, ghostReducer, initialGhost, layerLabels, luminanceGrid } from './ghostFrame';
+import { cropFrame, SQUARE_RATIO } from './square';
 import { smallJpeg } from './smallJpeg';
 
 type Reference = { uri: string; grid: Uint8Array | null; path: string };
@@ -19,7 +20,7 @@ export function usePhotoReference(previous?: string, withOutline = false) {
           ...decode(base64ToBytes(bytes), { useTArray: true, maxMemoryUsageInMB: 16, maxResolutionInMP: 1 }),
           channels: 4,
         };
-        setResult({ uri: previous, grid: luminanceGrid(frame), path: withOutline ? outlinePath(frame) : '' });
+        setResult({ uri: previous, grid: luminanceGrid(cropFrame(frame, SQUARE_RATIO)), path: withOutline ? outlinePath(frame) : '' });
       })
       .catch(() => {
         if (!cancelled) setResult({ uri: previous, grid: null, path: '' });

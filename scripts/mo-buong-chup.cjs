@@ -5,7 +5,7 @@ module.exports = async function moBuongChup(page, { mode = 'Chụp toàn vết',
   const course = page.getByTestId(/^hoc-chup-\d$/).filter({ visible: true }).first();
   const choose = page.getByRole('button', { name: mode, exact: true }).last();
   const direction = page.getByTestId('huong-quet-' + quet).last();
-  const camera = page.getByTestId('khung-ngam').last();
+  const camera = page.getByTestId('khung-camera').last();
   const learned = [];
   await course.or(choose).first().waitFor();
   if (await course.count()) learned.push(...await learn(page)); // bản trước 25/12/2026 dạy cả khóa trước khi chọn chế độ

@@ -26,15 +26,15 @@ async function toiVungMo({ p, go }) {
   // Năm ảnh cùng một cảnh nên ảnh cuối có cảnh báo gần trùng.
   await wait(p, 900);
   if (await btn(p, 'Tiếp tục đo').count()) await btn(p, 'Tiếp tục đo').click();
-  await btn(p, 'Khoanh thủ công').or(btn(p, 'Chỉnh sửa')).last().waitFor({ timeout: 20000 });
+  await btn(p, 'Khoanh thủ công').or(btn(p, 'Sửa')).last().waitFor({ timeout: 20000 });
   if (!await p.getByTestId('ve-vien-moi').count()) {
-    if (await btn(p, 'Chỉnh sửa').count()) await btn(p, 'Chỉnh sửa').click();
+    if (await btn(p, 'Sửa').count()) await btn(p, 'Sửa').click();
     await wait(p, 300);
     if (!await p.getByTestId('ve-vien-moi').count()) await btn(p, await btn(p, 'Chỉnh đường viền').count() ? 'Chỉnh đường viền' : 'Khoanh thủ công').click();
   }
   await ve(p, 0.5, 0.5, 0.3); await btn(p, 'Lưu đường viền').click();
   for (let k = 0; k < 12 && !await btn(p, 'Gán nhãn vùng mô').count(); k++) {
-    for (const t of ['Xác nhận đường viền', 'Tiếp tục', 'Đã kiểm tra bờ và tem', 'Tiếp'])
+    for (const t of ['Xác nhận đường viền', 'Tiếp tục', 'Đúng', 'Tiếp'])
       if (await btn(p, t).count() && await btn(p, t).isEnabled()) { await btn(p, t).click(); break; }
     await wait(p, 900);
   }

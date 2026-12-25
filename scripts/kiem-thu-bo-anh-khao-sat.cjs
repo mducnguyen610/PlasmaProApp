@@ -48,7 +48,7 @@ async function session(b, video = 'wound.y4m') {
   s.enabled = async (name) => (await s.hasBtn(name)) && (await s.btn(name).getAttribute('aria-disabled')) !== 'true';
   s.tap = async (id, fx, fy) => { const box = await s.tid(id).boundingBox(); if (!box) return; await p.mouse.click(box.x + box.width * fx, box.y + box.height * fy); await p.waitForTimeout(400); };
   s.title = () => s.text('ten-buoc');
-  s.count = async () => Number(((await s.text('dem-anh')).match(/(\d+)\s*\/\s*5/) || [0, -1])[1]);
+  s.count = async () => Number(((await p.getByTestId('dai-anh').last().getAttribute('aria-label')).match(/(\d+)\s*\/\s*5/) || [0, -1])[1]);
   s.login = async (user = 'bacsi', seed = true) => {
     await s.go('/', 800); await p.evaluate(() => localStorage.clear()); await s.go('/', 1000);
     await require('./chon-vai-tro.cjs')(p, user);
@@ -104,7 +104,7 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/guided-capture?woundId=w-3&tu=ho-so', 1500);
   await moBuongChup(s.p);
   await s.snap(4000);
-  check('A-UI-20', 'Ảnh mờ không được nhận vào bộ: chưa có ảnh nào, có thông báo kết quả kiểm tra', !(await s.has('o-anh-1')) && /bị mờ/.test(await s.text('ket-qua-anh')), `${await s.text('dem-anh')} · ${(await s.text('ket-qua-anh')).slice(0, 80)}`);
+  check('A-UI-20', 'Ảnh mờ không được nhận vào bộ: chưa có ảnh nào, có thông báo kết quả kiểm tra', !(await s.has('o-anh-1')) && /bị mờ/.test(await s.text('ket-qua-anh')), `${(await s.text('ket-qua-anh')).slice(0, 80)}`);
   await s.browser.close();
 
   // ================= C. Khảo sát bộ tiêu chí (bác sĩ) =================

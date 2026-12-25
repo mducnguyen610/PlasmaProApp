@@ -2,7 +2,8 @@ import { PhotoPreview } from '@/components/PhotoViewer';
 import { router, useLocalSearchParams, useIsFocused, useFocusEffect, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { squarePhoto, discardShot } from '@/lib/capture/squarePhoto';
+import { cropPhoto, discardShot } from '@/lib/capture/cropPhoto';
+import { SQUARE_RATIO } from '@/lib/capture/square';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import { localDay } from '@/lib/course';
@@ -97,7 +98,7 @@ export default function PatientPhoto() {
         const captureDate = localDay(new Date().toISOString());
         const shot = await current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false });
         if (!shot?.uri) throw new Error();
-        const result = await squarePhoto({ uri: shot.uri, width: shot.width, height: shot.height, ext: 'jpg', captureDate, sourceDateKnown: true });
+        const result = await cropPhoto({ uri: shot.uri, width: shot.width, height: shot.height, ext: 'jpg', captureDate, sourceDateKnown: true }, SQUARE_RATIO);
         if (camera.current !== current) { await discardShot(result); return; }
         setPhoto(result);
         setLive(false);

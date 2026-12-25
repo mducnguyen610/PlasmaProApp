@@ -5,6 +5,7 @@ import Svg, { Circle, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 import type { CameraReference } from '@/lib/capture/useGhostFrame';
 import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
 import type { StampPreview } from '@/lib/capture/liveGuidance';
+import type { arcSpot, Direction } from '@/lib/capture/stageLayout';
 import { Text } from '@/components/Text';
 import { space, stage, T } from '@/theme';
 
@@ -61,59 +62,41 @@ export function ReferenceBand({ uri, side, reference, overlap }: { overlap: Came
   );
 }
 
-const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up', xuống: 'arrow-down' } as const;
+export const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up', xuống: 'arrow-down' } as const;
 
-/** Chỗ đặt mũi tên dịch máy trên ảnh: mép theo hướng dịch, tránh tem đã thấy. Trả về tâm và đường kính. */
-export function arrowSpot(side: number, move: CameraGuidance['move'], preview: StampPreview | null) {
-  const mid = side / 2;
-  const diameter = Math.min(50,Math.max(36,side*0.16));
-  const inset = 12 + diameter/2;
-  // Try three positions on the leading edge to avoid obscuring a detected marker.
-  const horizontal = move === 'trái' || move === 'phải';
-  const lead = move === 'trái' || move === 'lên' ? inset : side-inset;
-  const choices = [inset,side-inset,mid].map(v=>horizontal?[lead,v]:[v,lead]);
-  const [x,y] = choices.find(([x,y])=>!preview?.markers.some(({corners})=>
-    [x,y].every((v,i)=>v>=Math.min(...corners.map(p=>p[i]*side))-diameter/2 &&
-      v<=Math.max(...corners.map(p=>p[i]*side))+diameter/2))) ?? choices[0];
-  return { x, y, diameter };
-}
+/** Cung chỉ hướng: cam kèm mũi tên khi cần dịch máy, xanh lá khi đã đúng góc. */
+export type Arc = ReturnType<typeof arcSpot> & { side: Direction; done: boolean };
 
-export function LiveGuide({
-  side,
-  move,
-  stability,
-  preview,
-}: {
-  side: number;
-  move: CameraGuidance['move'];
+export function LiveGuide({ width, height, arc, stability, preview }: {
+  width: number;
+  height: number;
+  arc: Arc | null;
   stability: CameraGuidance['stability'];
   preview: StampPreview | null;
 }) {
-  const r = Math.max(9, Math.min(16, side * 0.045));
-  const mid = side / 2;
-  const { x: arrowX, y: arrowY, diameter } = arrowSpot(side, move, preview);
+  const tint = arc?.done ? stage.green : stage.amber;
   return (
     <View
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
       accessible
       accessibilityLabel={
-        [move && 'Gợi ý dịch máy sang hướng ' + move, stability === 'steady' && 'Khung hình ổn định']
+        [arc && (arc.done ? 'Đã đúng góc' : 'Gợi ý dịch máy sang hướng ' + arc.side), stability === 'steady' && 'Khung hình ổn định']
           .concat(preview?.markers.map((m, i) => 'Tem ' + (i + 1) + (m.issues.length ? ' cần kiểm tra' : ' đã nhận diện')) ?? [])
           .filter(Boolean)
-          .join('. ') || 'Tâm ngắm'
+          .join('. ') || 'Khung ngắm'
       }
     >
-      <Svg testID="luoi-can-khung" width={side} height={side}>
+      <Svg testID="lop-chi-dan" width={width} height={height}>
         {preview?.markers.map(({ corners, valid, issues }, i) => {
           const review = !valid || issues.length > 0;
           const color = review ? stage.amber : stage.marker;
-          const points = corners.map(([x, y]) => [x * side, y * side].join(',')).join(' ');
+          const points = corners.map(([x, y]) => [x * width, y * height].join(',')).join(' ');
           // Place the badge outside the marker, including when it touches the top edge.
-          const x = Math.max(10, Math.min(side - 10, corners[0][0] * side));
-          const top = Math.min(...corners.map(p => p[1] * side));
-          const bottom = Math.max(...corners.map(p => p[1] * side));
-          const y = top >= 21 ? top - 11 : Math.min(side - 10, bottom + 11);
+          const x = Math.max(10, Math.min(width - 10, corners[0][0] * width));
+          const top = Math.min(...corners.map(p => p[1] * height));
+          const bottom = Math.max(...corners.map(p => p[1] * height));
+          const y = top >= 21 ? top - 11 : Math.min(height - 10, bottom + 11);
           return <G key={i}>
             <Polygon points={points} fill="none" stroke={stage.underlay} strokeWidth={4} />
             <Polygon points={points} fill="none" stroke={color} strokeWidth={2}
@@ -125,22 +108,16 @@ export function LiveGuide({
             </G>
           </G>;
         })}
-        <Circle cx={mid} cy={mid} r={r} fill="none" stroke={stage.bg} strokeWidth={3} opacity={0.55} />
-        <Circle cx={mid} cy={mid} r={r} fill="none" stroke={stage.text} strokeWidth={1.2} />
-        <Circle cx={mid} cy={mid} r={2} fill={stage.text} stroke={stage.bg} strokeWidth={1}/>
+        {arc && <>
+          <Path d={arc.path} fill="none" stroke={stage.underlay} strokeWidth={11} strokeLinecap="round" />
+          <Path testID={arc.done ? 'cung-dung-goc' : 'cung-chi-huong'} d={arc.path} fill="none" stroke={tint} strokeWidth={7} strokeLinecap="round" />
+        </>}
       </Svg>
-      {move && (
-        <View
-          style={{
-            position: 'absolute',
-            left: arrowX-diameter/2, top: arrowY-diameter/2,
-            borderRadius: diameter/2, width: diameter, height: diameter,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: stage.underlay,
-          }}
-        >
-          <Ionicons testID="mui-ten-dich" name={arrows[move]} size={diameter*0.8} color={stage.marker} />
+      {arc && !arc.done && (
+        <View style={{ position: 'absolute', left: arc.arrow.x - arc.arrow.diameter / 2, top: arc.arrow.y - arc.arrow.diameter / 2,
+          borderRadius: arc.arrow.diameter / 2, width: arc.arrow.diameter, height: arc.arrow.diameter,
+          alignItems: 'center', justifyContent: 'center', backgroundColor: stage.underlay }}>
+          <Ionicons testID="mui-ten-dich" name={arrows[arc.side]} size={arc.arrow.diameter * 0.7} color={tint} />
         </View>
       )}
     </View>

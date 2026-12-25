@@ -21,8 +21,8 @@ async function quaBoAnh(p, opts = {}) {
   const n = opts.n ?? 3, rep = opts.rep ?? 1, wait = opts.wait ?? 3500;
   const tid = (id) => p.locator(`[data-testid="${id}"]:visible`).last();
   const btn = (name) => p.getByRole('button', { name, exact: true }).locator('visible=true').last();
-  if (!(await tid('dem-anh').count())) return false;
-  const count = async () => Number(((await tid('dem-anh').innerText().catch(() => '0')).match(/(\d+)\s*\/\s*5/) || [0, 0])[1]);
+  if (!(await tid('dai-anh').count())) return false;
+  const count = async () => Number(((await tid('dai-anh').getAttribute('aria-label').catch(() => '0')).match(/(\d+)\s*\/\s*5/) || [0, 0])[1]);
   if ((await count()) < 1) return false;
   for (let guard = 0; guard < 8 && (await count()) < n; guard++) {
     await tid('nut-chup-bo').click(); await p.waitForTimeout(wait);

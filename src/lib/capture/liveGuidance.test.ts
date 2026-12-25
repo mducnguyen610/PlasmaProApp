@@ -456,4 +456,14 @@ for (const channels of [3,4]) {
   const nextScan = inspectPreview(scan,first,400)!;
   assert.deepEqual(first.grid, nextScan.grid);
   assert.equal(inspectPreview(normal,nextScan,700)?.since,100);
+  // Khung 3:4: ảnh nhỏ và khung lớn thu về cùng lưới, không bóp méo thành khung vuông.
+  const tall = (width: number) => {
+    const height = width / 3 * 4, k = width / 120, data = new Uint8Array(width * height * channels);
+    for (let i = 0; i < width * height; i++)
+      data.fill(60 + ((Math.floor(Math.floor(i / width) / k) * 120 + Math.floor((i % width) / k)) * 17) % 140, i * channels, (i + 1) * channels);
+    return { width, height, channels, data };
+  };
+  const fitted = trackingFrame(tall(360));
+  assert.deepEqual([fitted.width, fitted.height], [120, 160]);
+  assert.deepEqual(inspectPreview(tall(120), null, 100)!.grid, inspectPreview(fitted, null, 100)!.grid);
 }
