@@ -11,6 +11,7 @@ import { DATASET_CODES, datasetNames, selectedName, type DatasetMode } from './d
 import { excludedImages, raterCodes, sealPackage } from './datasetPackage';
 import { trainingImages } from './imageLabel';
 import { imageSize, researchCaptureMetadata, researchCsv, researchFilename, researchLabels, TISSUE_CODES } from './research';
+import { researchTables } from './researchTables';
 import { DEMO_ASSETS } from './seed';
 import type { AppData, WoundImage } from './types';
 import { features, VARIANT } from './variant';
@@ -104,6 +105,7 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
   const labels = researchLabels(data, images, mode).map((l) => { const s = sizes.get(l.image_id); return { ...l, ...(s ? { image_width: s.width, image_height: s.height } : {}), raters: raters.get(l.image_id) ?? null }; });
   zip.file('labels.json', JSON.stringify(labels, null, 2));
   zip.file('assessment-codes.json', JSON.stringify({ version: 2, rules: DATASET_CODES }, null, 2));
+  for (const [name, content] of Object.entries(researchTables(data, images))) zip.file(name, content);
   zip.file('tissue-codes.json', JSON.stringify(TISSUE_CODES, null, 2));
   zip.file('capture-quality.json', JSON.stringify(researchCaptureMetadata(images), null, 2));
   zip.file(
@@ -129,6 +131,10 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
       'capture-quality.json: nguon anh, ROI, chat luong thu nghiem va so do tham chieu; khong co ma may, ma tai khoan bac si, thoi gian hay ghi chu tu do.',
       'automatic_area_cm2: uoc luong AR (vung khoanh theo mau + khoang cach + noi tham so camera), CHUA KIEM CHUNG; null neu khong co AR. Nhan chuan la area_reference_cm2 do bac si xac nhan. Nhan synthetic_demo chi la du lieu mo phong.',
       'area_reference_method (area_method trong CSV): cách đo của diện tích tham chiếu, giải nghĩa ở dataset-info.json. ar_estimate không độc lập với AR. Không dùng làm đáp án khi đánh giá AI nếu chưa đối chiếu.',
+      'patients.csv, wounds.csv, plans.csv, sessions.csv: nối với labels.csv bằng subject_code và wound_code. Mã giải nghĩa ở clinical-codes.json. Ô trống = chưa ghi, unable = bác sĩ không đánh giá được, nhiều lựa chọn nối bằng dấu |.',
+      'Cột _day là số ngày so với ngày bắt đầu theo dõi vết. plans.csv: câu trả lời trước khi kê và liều bác sĩ kê; phases = ngày đầu:ngày cuối:kiểu lịch:n. sessions.csv: liều theo phác đồ đã nạp và thời gian máy báo.',
+      'seconds_per_cm2 tính từ diện tích xác nhận gần nhất trước ngày đó, có thể là ước tính theo tem. energy_level không cùng thang liều giữa ba chế độ. source = simulated là phiên của máy giả lập, không dùng để huấn luyện.',
+      'Liều trong plans.csv là quyết định của bác sĩ, không phải liều tối ưu.',
       'device: dòng máy và hệ điều hành lúc chụp trực tiếp. null với ảnh từ thư viện hoặc ảnh cũ thiếu thông tin.',
       'raters: mã ẩn danh của người xác nhận nhãn, diện tích, vùng mô và phiếu. Cùng tài khoản có cùng mã ở mọi lần xuất. null khi không có.',
       'dataset-info.json: phiên bản cấu trúc gói, phiên bản ứng dụng, ảnh không vào gói và lý do. Người chưa đồng ý chỉ được đếm số ảnh.',
