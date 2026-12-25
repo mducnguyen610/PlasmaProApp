@@ -86,6 +86,8 @@ export interface Patient {
   /** Đồng ý cho phép dùng ảnh (đã mã hóa) để nghiên cứu, huấn luyện mô hình. */
   researchConsent: boolean;
   consentDate?: string;
+  /** Bản thu thập: phiếu đồng ý trên giấy do bác sĩ ghi nhận. Mã phiếu để đối chiếu với bản lưu, không đưa vào tệp xuất. */
+  consentForm?: { code: string; by: string; at: string };
   createdAt: string;
   /**
    * Lưu trữ hồ sơ (xóa mềm): thời điểm bác sĩ phụ trách lưu trữ. Có giá trị thì hồ sơ rời danh sách đang theo dõi,
