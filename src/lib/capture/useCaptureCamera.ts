@@ -19,6 +19,7 @@ import { useWoundTracker } from './useWoundTracker';
 import { waitForFrame } from './waitForFrame';
 import { coverMap } from './woundDetect';
 import { squarePhoto, discardShot } from './squarePhoto';
+import { readExposure, uprightSize } from './exposure';
 import { nearEdge } from './protocol';
 import type { PoseAnchor } from './relativePose';
 import { useGhostFrame, usePhotoReference } from './useGhostFrame';
@@ -305,6 +306,8 @@ export function useCaptureCamera({
             return {
               g,
               capturedAt,
+              tagged: false,
+              exposure: undefined,
               photo: {
                 uri: shot.uri,
                 ext: 'jpg' as const,
@@ -328,19 +331,22 @@ export function useCaptureCamera({
           const picture = await camera.current.takePictureAsync({
             quality: 1,
             imageType: 'jpg',
-            exif: false,
+            // Chỉ để đọc thông số phơi sáng. Xem uprightSize về chiều ảnh.
+            exif: true,
             skipProcessing: false,
           });
           if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
+          const { tagged, ...size } = uprightSize(picture.width, picture.height, picture.exif, Platform.OS);
           return {
             g,
             capturedAt,
+            tagged,
+            exposure: readExposure(picture.exif),
             photo: {
               uri: picture.uri,
               ext: 'jpg' as const,
               captureDate: localDay(capturedAt),
-              width: picture.width,
-              height: picture.height,
+              ...size,
               sourceDateKnown: true,
             },
           };
@@ -350,8 +356,8 @@ export function useCaptureCamera({
         if (out.reason === 'blocked') setBlocked(out.gate?.reasons ?? []);
         return;
       }
-      const { g, capturedAt } = out.value;
-      const photo = await squarePhoto(out.value.photo);
+      const { g, capturedAt, tagged, exposure } = out.value;
+      const photo = await squarePhoto(out.value.photo, tagged);
       if (token !== generation.current || !mounted.current) {
         await discardShot(photo);
         return;
@@ -381,8 +387,13 @@ export function useCaptureCamera({
         sessionId: session.current,
         target,
         gate: gateRecord(g, capturedAt),
-        shutter: autoHoldMs ? { trigger: 'steady_auto', stabilitySource: 'preview_frames',
-          holdMs: autoHoldMs, sceneConfirmed: true } : undefined,
+        shutter: {
+          ...(autoHoldMs
+            ? { trigger: 'steady_auto' as const, stabilitySource: 'preview_frames' as const, holdMs: autoHoldMs }
+            : { trigger: 'manual' as const, stabilitySource: null, holdMs: null }),
+          sceneConfirmed: true,
+          ...(exposure ? { exposure } : {}),
+        },
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.');

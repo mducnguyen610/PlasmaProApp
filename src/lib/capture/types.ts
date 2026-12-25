@@ -36,7 +36,9 @@ export interface CaptureMetadata {
   referenceOnly?: boolean;
   schemaVersion: '1.0' | '1.1'; captureId: string; sessionId: string; selectedFrameId: string;
   imageSource: 'live_camera' | 'gallery'; mode: 'guided_photo' | 'ar_photo';
-  shutter?: { trigger: 'manual' | 'gallery' | 'steady_auto'; stabilitySource: 'device_motion' | 'preview_frames' | null; holdMs: number | null; sceneConfirmed: boolean };
+  shutter?: { trigger: 'manual' | 'gallery' | 'steady_auto'; stabilitySource: 'device_motion' | 'preview_frames' | null; holdMs: number | null; sceneConfirmed: boolean;
+    /** Có khi chụp bằng camera thường và máy cung cấp. Ảnh AR và ảnh cũ để trống. */
+    exposure?: import('./exposure').Exposure };
   width: number; height: number; capturedAt: string | null; recordedAt: string; sourceDateKnown: boolean;
   roi: Roi; roiCoordinates: 'saved_image_normalized'; previewGuideMapped: false;
   quality: CaptureQuality; capabilities: DeviceCapabilities;
