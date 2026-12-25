@@ -74,6 +74,18 @@ assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC0
   const middle = shotWarnings([clean[0], clean[1], shot(3, { lighting: 'warn', reflection: 'warn' }), clean[3], clean[4]], false);
   assert.deepEqual(middle.map((x) => x.length), [0, 0, 2, 0, 0], 'BC07-C cảnh báo thuộc ảnh 3, không theo độ dài bộ');
   assert.equal(warningText(middle[2]), 'Kiểm tra ánh sáng · Kiểm tra vùng lóa', 'BC07-A ánh sáng và lóa');
+  // Màu tem hỏng: nhắc đúng ảnh, không dùng kind 'stamp' vì kind đó ẩn nút tiếp tục.
+  const stamped = (seed: number, color: object | undefined, extra = {}) => {
+    const s = shot(seed);
+    return { ...s, capture: { ...s.capture, framing: { mode: 'standard', whole: true, stamps: [], color }, ...extra } } as unknown as Shot;
+  };
+  const color = (status: string, reason?: string) => ({ version: 'plasma15-srgb-1', status, reason });
+  const tinted = shotWarnings([stamped(1, color('estimated')), stamped(2, color('unavailable', 'quality')), stamped(3, color('unavailable', 'inconsistent')),
+    stamped(5, undefined), stamped(7, color('unavailable', 'missing'))], false);
+  assert.deepEqual(tinted.map((x) => x.map((w) => w.kind)), [[], ['stamp_color'], ['stamp_color'], [], []], 'Màu tem hỏng gắn đúng ảnh, bộ cũ không có màu thì không nhắc');
+  assert.equal(warningNotice(tinted[1], 1, false), 'Ảnh 2 có màu tem không dùng được, kiểm tra bóng và lóa');
+  assert.equal(warningNotice(tinted[2], 2, false), 'Ảnh 3 có màu giữa các tem lệch nhau');
+  assert.deepEqual(shotWarnings([stamped(1, color('unavailable', 'quality'), { referenceOnly: true })], false)[0].map((w) => w.kind), ['stamp'], 'Thiếu tem thì không nhắc thêm về màu');
   const pattern = Array.from({ length: 256 }, (_, i) => (i * 73 + i * i * 37) % 251);
   const noOverlap = Array.from({ length: 256 }, (_, i) => Math.round(120 + 90 * Math.cos(i * i)));
   const gap = shotWarnings([...clean.slice(1, 4), { ...clean[4], previewGrid: pattern }, { ...clean[4], previewGrid: noOverlap }], true);
