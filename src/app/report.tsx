@@ -19,7 +19,7 @@ import { C, space, T } from '@/theme';
 const HIGH_PAIN = 7;
 export default function Report() {
   const params = useLocalSearchParams<{ kind?: string; woundId?: string }>();
-  const { me, data, addReport } = useStore();
+  const { me, data, server, addReport } = useStore();
   const { wound, patient, device } = useLookups();
   const today = useActivityDay();
   // 30/11/2026 (FR10): mở từ Thiết bị thì là sự cố thiết bị; mở từ hồ sơ vết thì là bất thường của đúng vết đó. Cùng một biểu mẫu,
@@ -56,7 +56,7 @@ export default function Report() {
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    success('Đã lưu báo cáo', 'Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho bác sĩ để thông báo.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.');
+    success('Đã lưu báo cáo', `${server ? 'Báo cáo được gửi lên máy chủ (mất mạng thì gửi sau).' : 'Báo cáo chỉ lưu trên điện thoại này.'} Hãy gọi cho bác sĩ để thông báo.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
     router.back();
   };
 
