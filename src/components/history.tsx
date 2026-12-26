@@ -1,4 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { EvaluationFrame } from '@/components/EvaluationMark';
+import type { EvaluationTodo } from '@/theme.status';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
@@ -52,8 +54,8 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   grouped?: boolean; albumCount?: number; image: WoundImage; width: number; onPress: () => void; selecting?: boolean; pick?: string | null; disabledNote?: string; role?: 'button' | 'checkbox' | 'radio';
   /** 02/12/2026 (album ảnh): dòng chữ dưới ảnh do màn gọi đặt (album bác sĩ: ngày chụp, rồi "BN · VT"); bỏ trống thì giữ "IMG · ngày". */
   title?: string; sub?: string; label?: string; testID?: string;
-  /** Album bác sĩ: việc còn phải làm. */
-  status?: string;
+  /** Album bác sĩ: việc đánh giá còn phải làm, hiện bằng ký hiệu và viền. Nhãn chữ nằm trong `label`. */
+  status?: EvaluationTodo;
 }) {
   const day = photoDay(image);
   const note = albumCount === undefined ? undefined
@@ -76,20 +78,21 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
     : `Ảnh ${imageCode(image.id)}, ${when}, ${area}${pick ? `, đang chọn làm ảnh ${pick.toLowerCase()}` : ''}${disabledNote ? `, ${disabledNote}` : ''}`);
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
-        <WoundPhoto image={image} fit={albumCount === undefined ? 'contain' : 'cover'} style={{ width: width - 6, height: (width - 6) * 4 / 3, borderRadius: radius.m - 2 }} />
+      {albumCount !== undefined ? <EvaluationFrame state={status}>
+        <WoundPhoto image={image} style={{ width: width - 8, height: (width - 8) * 4 / 3, borderRadius: radius.m - 2 }} />
+      </EvaluationFrame> : <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
+        <WoundPhoto image={image} fit="contain" style={{ width: width - 6, height: (width - 6) * 4 / 3, borderRadius: radius.m - 2 }} />
         {selecting && (
           <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>
             {checked ? <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{pick}</Text> : <Ionicons name="ellipse-outline" size={16} color={C.textSoft} />}
           </View>
         )}
-      </View>
+      </View>}
       {albumCount === undefined && <View style={{ marginTop: space.xs }}>
         <Chip label={areaText ?? photoKindText(image.frameFit, image.capture?.framing?.mode) ?? extra ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' || extra ? 'gray' : areaText !== null ? 'green' : 'amber'} />
       </View>}
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}
-      {status && <Text style={{ fontSize: T.caption, fontWeight: '600', color: C.amber }}>{status}</Text>}
       {note && <Text style={{ fontSize: T.caption, fontWeight: '500', color: C.amber }}>{note}</Text>}
       {disabledNote ? <Text style={{ fontSize: T.caption, color: C.textSoft }}>{disabledNote}</Text> : null}
     </Pressable>

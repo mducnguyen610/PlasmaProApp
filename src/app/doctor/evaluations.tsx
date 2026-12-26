@@ -9,9 +9,10 @@ import { View, type ScrollViewInstance } from 'react-native';
 import { useDoctorListFilters } from '@/components/useDoctorListFilters';
 import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
+import { EvaluationFrame } from '@/components/EvaluationMark';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { Chip, LookupRow, Empty, Header, Screen, WoundPhoto } from '@/components/ui';
+import { LookupRow, Empty, Header, Screen, WoundPhoto } from '@/components/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
 import { evaluationList, savedArea, type EvaluationRow } from '@/lib/evaluationList';
 import { dayDiff, localDay } from '@/lib/course';
@@ -20,6 +21,7 @@ import { inRange, type RangeKey } from '@/lib/imageRows';
 import { useStore } from '@/lib/store';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, size, space, T } from '@/theme';
+import { EVALUATION_TODO } from '@/theme.status';
 
 const tabs = [{ value: 'pending', label: 'Cần đánh giá' }, { value: 'done', label: 'Đã đánh giá' }];
 const states = { none: 'Chưa đánh giá', draft: 'Bản nháp', reconfirm: 'Cần xác nhận lại' };
@@ -30,6 +32,8 @@ function openRow({ action, wound }: EvaluationRow) {
   const { imageId, visitId, nhap, sua } = action;
   router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId, visitId, nhap, sua } });
 }
+
+const photo = { width: size.listPhoto, height: size.listPhoto * 4 / 3, borderRadius: radius.m } as const;
 
 function EvaluationCard({ row, today, waiting }: { row: EvaluationRow; today: string; waiting?: boolean }) {
   const { patient, wound, date, state } = row;
@@ -45,17 +49,18 @@ function EvaluationCard({ row, today, waiting }: { row: EvaluationRow; today: st
   const saved = row.action.kind === 'read' ? savedArea(data, row.action.id, row.at) : null;
   const measure = saved ? saved.area === null ? 'Chưa đo' : [formatAreaDisplay(saved.area), saved.change].filter(Boolean).join(' ') : '';
   const days = waiting ? dayDiff(date, today) : 0;
-  const tag = state === 'reconfirm' ? { label: 'Xác nhận lại', tone: 'amber' as const }
-    : state === 'draft' ? { label: 'Bản nháp', tone: 'gray' as const }
-    : days > 0 ? { label: `Chờ ${days} ngày`, tone: 'amber' as const }
-    : saved?.first ? { label: 'Lần đầu', tone: 'gray' as const } : null;
+  const todo = state === 'draft' || state === 'reconfirm' ? state : undefined;
+  // "Chưa đánh giá" là mặc định của thẻ này nên không ghi lại ở từng hàng.
+  const tag = todo ? EVALUATION_TODO[todo] : days > 0 ? { label: `Chờ ${days} ngày`, color: C.amber }
+    : saved?.first ? { label: 'Lần đầu', color: C.textSoft } : null;
   const image = row.imageId ? data.images.find(x => x.id === row.imageId) : undefined;
   return <LookupRow testID={'danh-gia-' + row.key} onPress={() => openRow(row)}
     accessibilityLabel={[title, sub, `Thời điểm ${recordMoment(date, today, row.at)}`, measure, updateLabel,
       state === 'done' ? '' : states[state], days > 0 ? `chờ ${days} ngày` : '', saved?.first ? 'lần đo đầu' : ''].filter(Boolean).join(', ')}>
     <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
-      {image ? <WoundPhoto image={image} style={{ width: size.listPhoto, height: size.listPhoto * 4 / 3, borderRadius: radius.m }} />
-        : <View style={{ width: size.listPhoto, height: size.listPhoto * 4 / 3, borderRadius: radius.m, backgroundColor: C.photoPlaceholder }} />}
+      <EvaluationFrame state={todo}>
+        {image ? <WoundPhoto image={image} style={photo} /> : <View style={[photo, { backgroundColor: C.photoPlaceholder }]} />}
+      </EvaluationFrame>
       <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, rowGap: space.xxs }}>
         <View style={{ flexGrow: 1, flexBasis: '55%', gap: space.xxs }}>
           <Text style={{ color: C.text, fontWeight: '700', fontSize: T.body }}>{title}</Text>
@@ -64,7 +69,7 @@ function EvaluationCard({ row, today, waiting }: { row: EvaluationRow; today: st
         </View>
         <View style={{ marginLeft: 'auto', alignItems: 'flex-end', gap: space.xxs }}>
           {!!right && <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{right}</Text>}
-          {tag && <Chip label={tag.label} tone={tag.tone} />}
+          {tag && <Text style={[{ color: tag.color, fontSize: T.small, fontWeight: '600' }, numeric]}>{tag.label}</Text>}
         </View>
       </View>
     </View>
