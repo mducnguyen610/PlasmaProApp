@@ -65,12 +65,12 @@ await ws.refresh();
 assert.deepEqual([ws.state()!.records.length, ws.state()!.error], [3, 'mất mạng']);
 
 // Đăng xuất trong lúc đang tải: kết quả về sau không mở lại hồ sơ.
-let release = (_: unknown) => {};
-answer = () => new Promise((resolve) => { release = resolve; });
+const waiting: ((rows: unknown) => void)[] = [];
+answer = () => new Promise((resolve) => { waiting.push(resolve); });
 const late = ws.refresh();
 await new Promise((r) => setTimeout(r));
 ws.close();
-release([record()]);
+waiting.forEach((resolve) => resolve([record()]));
 await late;
 assert.equal(ws.state(), null);
 

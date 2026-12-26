@@ -27,7 +27,8 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Chạy lại db/make-env.mjs theo README.md}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Tạo server/.env theo README.md}
       NODE_ENV: ${NODE_ENV:-}
-    command: sh -c "npm ci --no-audit --no-fund && npm run db:migrate && npm run db:seed"
+    # --include=dev: NODE_ENV=production làm npm bỏ trình biên dịch mà api cần.
+    command: sh -c "npm ci --include=dev --no-audit --no-fund && npm run db:migrate && npm run db:seed"
     depends_on:
       db: { condition: service_healthy }
 

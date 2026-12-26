@@ -4,6 +4,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 umask 077
+export PGOPTIONS="-c client_min_messages=warning"
 source "$(dirname "$0")/crypt.sh"
 
 record() { # tên, true|false, ghi chú
@@ -56,6 +57,8 @@ once() {
     find /backups -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/20[0-9]{6}-[0-9]{6}(\.tmp)?' -mtime "+${BACKUP_KEEP_DAYS:-14}" -exec rm -r {} +
   else
     cat "$log" >&2
+    # Bản hỏng không dùng được, giữ lại thì lỗi nhiều ngày liền làm đầy ổ.
+    rm -rf "/backups/$name.tmp"
     echo "Sao lưu $name LỖI" >&2
     record "$name" false "$(tail -c 300 "$log" | tr '\n' ' ')" || true
     return 1
