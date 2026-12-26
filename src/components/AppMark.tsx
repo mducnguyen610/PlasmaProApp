@@ -5,7 +5,7 @@ import { C } from '@/theme';
 /** Logo vẽ dạng nét, cùng hình với biểu tượng cài đặt (scripts/tao-bieu-tuong.cjs). Tên ứng dụng nằm ngay cạnh. */
 export function AppMark({ compact = false }: { compact?: boolean }) {
   const width = compact ? 28 : 104;
-  return <Svg testID="bieu-tuong-ung-dung" accessible={false} width={width} height={width * 727 / 783} viewBox="33 71 783 727">
+  return <Svg testID="bieu-tuong-ung-dung" accessible={false} style={{ flexShrink: 0 }} width={width} height={width * 727 / 783} viewBox="33 71 783 727">
     <G fill="none" stroke={compact ? C.onPrimary : C.logo} strokeWidth={57.4} strokeMiterlimit={10}>
       <Path d="M59 85L184 365.5L284 141.5L384 365.5L509 85" />
       <Path d="M59 785L184 504.5L284 728.5L384 504.5L509 785" />

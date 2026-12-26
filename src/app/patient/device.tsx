@@ -57,9 +57,9 @@ export default function PatientDevice() {
         { label: 'Báo sự cố thiết bị', icon: 'warning-outline', testID: 'menu-bao-su-co', onPress: report },
       ]} />} />}>
       {!d ? <Card testID="may-duoc-giao"><Empty icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy liên hệ bác sĩ phụ trách." /></Card> : <Card testID="may-duoc-giao">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.m }}>
           <AppIcon name="plasma-device" size={size.icon.l} color={C.primary} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flexGrow: 1 }}>
             <Text style={{ color: C.textSoft, fontSize: T.small }}>Máy được giao</Text>
             <Text style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{d.code}</Text>
           </View>

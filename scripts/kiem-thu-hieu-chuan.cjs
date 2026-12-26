@@ -13,27 +13,27 @@ const shot = (p, name) => out && p.screenshot({path:path.join(out, name + '.png'
 const font = loc => loc.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
 const bottom = async loc => { const box = await loc.boundingBox(); assert.ok(box); return box.y + box.height; };
 
-// So tệp thật sau khi trình duyệt tải logo, không so tên lớp CSS hoặc URL có mã băm.
+// Logo trên màn phải cùng nét vẽ với biểu tượng cài đặt (scripts/tao-bieu-tuong.cjs).
 async function brand(browser, base, collecting) {
   const p = await browser.newPage({viewport:{width:1280,height:800}});
   p.setDefaultTimeout(8000);
-  const source = fs.readFileSync(path.join(__dirname,'../assets/images',collecting ? 'thu-thap' : '', 'icon.png'));
+  const source = fs.readFileSync(path.join(__dirname,'tao-bieu-tuong.cjs'),'utf8');
   const checkMark = async size => {
     const mark = id(p,'bieu-tuong-ung-dung');
     await mark.waitFor();
-    const url = await mark.evaluate(el => el.querySelector('img')?.src || el.src);
-    assert.ok(url);
-    assert.equal((await mark.boundingBox()).width, size);
-    assert.deepEqual(await (await p.request.get(url)).body(), source);
+    const shape = await mark.evaluate(el => [...el.querySelectorAll('path')].map(x => x.getAttribute('d')));
+    assert.equal(shape.length, 4);
+    for (const d of shape) assert.ok(source.includes(d), 'logo trên màn khác logo trong biểu tượng cài đặt');
+    assert.equal(Math.round((await mark.boundingBox()).width), size);
   };
   await p.goto(base);
-  await checkMark(60);
+  await checkMark(104);
   if (collecting) {
     await p.getByLabel('Họ tên bác sĩ',{exact:true}).fill('BS. Thử nghiệm');
     await button(p,'Bắt đầu').click();
     await p.waitForURL('**/doctor');
   } else await require('./chon-vai-tro.cjs')(p,'bacsi');
-  await checkMark(26);
+  await checkMark(28);
   await shot(p, collecting ? 'thanh-ben-thu-thap' : 'thanh-ben-day-du');
   await p.close();
 }
@@ -70,9 +70,9 @@ async function doctor(browser, base) {
     const rows = p.getByTestId(/^the-bn-/).filter({visible:true});
     await cardDates(rows.first(), '22/12/2026', 'hôm nay');
     await cardDates(id(p, 'the-bn-p-1'), '21/11/2026', '06/12/2026');
-    assert.equal(await font(title), 18);
-    assert.equal(await font(id(p,'khung-tieu-de').getByText('Bệnh nhân',{exact:true})), 24);
-    assert.equal(await font(id(p,'dieu-huong').getByText('Bệnh nhân',{exact:true})), 15);
+    assert.equal(await font(title), 21);
+    assert.equal(await font(id(p,'khung-tieu-de').getByText('Bệnh nhân',{exact:true})), 27);
+    assert.equal(await font(id(p,'dieu-huong').getByText('Bệnh nhân',{exact:true})), 16);
     const delta = (await rows.nth(1).boundingBox()).y - (await rows.first().boundingBox()).y;
     console.log('Bệnh nhân', width, 'khoảng cách hai hàng', delta);
     assert.ok(delta <= 170, 'Thẻ không được cao quá mức');
@@ -139,10 +139,10 @@ async function lesson(p, variant) {
 async function patient(browser, base) {
   const { page:p, go, ctx } = await open(browser, base, 'patient', narrow);
   await go('/patient');
-  const reminder = id(p, 'lich-hen'), sessions = id(p, 'viec-hom-nay');
-  assert.match(await text(reminder), /dự kiến.*Hôm nay.*Hẹn bác sĩ chụp ảnh.*Cẳng chân trái/i);
+  const reminder = id(p, 'viec-hom-nay'), sessions = id(p, 'buoi-tiep-theo');
+  assert.match(await text(reminder), /Hôm nay, thứ ba 22\/12.*Hẹn bác sĩ chụp ảnh.*Cẳng chân trái.*dự kiến/i);
   assert.doesNotMatch(await text(reminder), /VT01/);
-  assert.match(await text(sessions), /Ngày mai/);
+  assert.match(await text(sessions), /Ngày mai, thứ tư 23\/12/);
   assert.ok(await bottom(reminder) <= (await sessions.boundingBox()).y);
   await shot(p, 'hom-nay');
   await reminder.getByRole('button').first().click();

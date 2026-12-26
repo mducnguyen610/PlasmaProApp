@@ -133,7 +133,7 @@ export default function PatientHome() {
       </Section>}
 
       <FlatRows testID="muc-khac">
-        {note && noteWound && <FlatRow testID="ghi-chu-bac-si" icon="chatbox-ellipses-outline" title="Lời dặn của bác sĩ" sub={note.instructions} subLines={2}
+        {note && noteWound && <FlatRow testID="ghi-chu-bac-si" icon="chatbox-ellipses-outline" title="Lời dặn của bác sĩ" sub={note.instructions} subLines={6}
           accessibilityLabel={`Lời dặn của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${dayPast(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: noteWound.id, the: 'nhan-xet', nx: note.id } })} />}
         {tracked.map((w) => <FlatRow key={w.id} testID={`the-vet-${w.code}`} icon="bandage-outline" title={woundDisplayName(w, wounds)} sub={lastSeen(w.id)}

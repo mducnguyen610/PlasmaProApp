@@ -145,7 +145,6 @@ async function lich({ p, go, rec }) {
   const done = await id(p, 'phien-2026-12-21').innerText();
   rec('LI-03', 'Phiên đã xong hiện ngày hoặc giờ thực tế đầy đủ', !/(^|\s)\/\d{4}/.test(done), done);
   await doiVaiTro(p, go, 'bacsi', 'benhnhan'); await go('/patient/schedule');
-  await btn(p, 'Xem các ngày tiếp theo').click(); await wait(p);
   const mine = await id(p, 'phan-sap-toi').innerText();
   rec('LI-04', 'Lịch bệnh nhân: phiên 23/12 đã hoãn, 25/12 đã hủy, không lộ lý do nội bộ', /Đã hoãn/.test(mine) && /Đã hủy/.test(mine) && !/Bệnh nhân bận|Nghỉ lễ/.test(mine), mine);
 }
