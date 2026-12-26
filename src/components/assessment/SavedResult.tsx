@@ -13,13 +13,13 @@ import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { ChangeSummary, PhotoPair } from '@/components/PhotoPair';
 import { WoundPlanCard } from '@/components/PlanCard';
 import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Chip, Header, Muted, Screen, SectionTitle } from '@/components/ui';
+import { BottomActionBar, Button, Card, Header, Muted, Screen, SectionTitle } from '@/components/ui';
 import { VisitAreaChart } from '@/components/WoundVisits';
 import { recordDay } from '@/lib/activityGroups';
 import { areaMethodText } from '@/lib/areaLabel';
 import { changedResults, type CriteriaAssessment } from '@/lib/criteriaAssessment';
 import { catalogAt } from '@/lib/criteriaCatalog';
-import { evaluationsOf, trendText } from '@/lib/evaluationView';
+import { evaluationsOf } from '@/lib/evaluationView';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound } from '@/lib/types';
@@ -28,8 +28,6 @@ import { compareText, photoVisits, visitSummary, woundVisits } from '@/lib/visit
 import { changeLine, pairDay } from '@/lib/woundPage';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, size, space, T } from '@/theme';
-
-const TREND_TONE = { improving: 'green', stable: 'gray', worsening: 'amber', insufficient: 'gray' } as const;
 
 export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w, canCapture, warning, survey }: {
   evaluation: Evaluation; assessment: CriteriaAssessment; patient: Patient; wound: Wound; canCapture: boolean; warning?: ReactNode; survey?: ReactNode;
@@ -67,7 +65,6 @@ export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w
       <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
         {mine ? <PhotoPair items={[...(before ? [side(before, pairDay(day(before.visit), today))] : []), side(mine, pairDay(day(mine.visit), today))]} /> : null}
         <View style={{ paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s }}>
-          <View style={{ flexDirection: 'row' }}><Chip label={`Bác sĩ nhận định: ${trendText(e)}`} tone={TREND_TONE[e.trend]} /></View>
           {line ? <ChangeSummary line={line.number ? { ...line, sub: 'so với lần trước' } : line} visits={history} expanded={chart} onToggle={() => setChart(!chart)}
             notes={[first && first.kind !== 'insufficient' && first.kind !== 'no_baseline' && `${compareText(first)} so với lần đầu`, areaMethodText(current?.areaMethod)]} />
             : <Muted>Chưa xác định được lần khám của phiếu này.</Muted>}

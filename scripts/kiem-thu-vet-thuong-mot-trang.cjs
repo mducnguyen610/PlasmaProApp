@@ -22,6 +22,8 @@ const DATA = (P, W) => `
       criteria: { kind: 'criteria', areaMethod: 'Đo theo tem', catalogVersion: 3, imageId: ids[0], captureSetId: set, measureVersion: null, tissueVersion: null, tissueCoverage: null, symptomSource: null, visibleToPatient: true, confirmedBy: DOC, confirmedAt: at,
         results: [r('exu-amount', 'Lượng dịch tiết', k ? 'medium' : 'high'), r('course-progress', 'Diễn biến', k ? 'improving' : 'insufficient')] } });
   });`;
+/** 26/12/2026: nhận định diễn biến do bác sĩ ghi trong phiếu, không hiện thành nhãn ở màn tóm tắt và không hiện cho bệnh nhân. */
+const VERDICT = /Cải thiện|Xấu đi|Ổn định|Bác sĩ nhận định/;
 const rows = [];
 const rec = (code, name, ok, note = '') => { rows.push(!!ok); console.log(`${ok ? 'ĐẠT' : 'LỖI'} ${code} ${name}${ok ? '' : ` | ${String(note).replace(/\s+/g, ' ').slice(0, 300)}`}`); };
 const count = (p, t) => vis(p.getByTestId(t)).count();
@@ -52,10 +54,14 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   rec(K + '-05', 'Đường dẫn cũ tới một ảnh mở đúng lần khám', /^\/visits\//.test(at(p)) && /8,2 cm²/.test(await body(p)), at(p));
   await go(wound, 1300); await vis(p.locator('[data-testid^="dong-lan-kham-"]')).nth(1).click(); await wait(p, 1000); t = await body(p);
   rec(K + '-06', 'Mở một lần khám: ảnh, 13,1 cm², giảm 36% so với lần trước', /13,1 cm²/.test(t) && /36%/.test(t) && /^\/visits\//.test(at(p)), t);
+  rec(K + '-06B', 'Một lần khám không có nhãn cải thiện, xấu đi', !VERDICT.test(t), t);
   await vis(p.locator('[data-testid^="xem-phieu-"]')).first().click(); await wait(p, 900);
+  await vis(p.getByText(/Triệu chứng, diễn biến/)).last().click(); await wait(p, 400);
+  rec(K + '-07B', 'Nhận định của bác sĩ vẫn đọc được trong phiếu', /Cải thiện/.test(await body(p)), await body(p));
   rec(K + '-07', 'Phiếu mở từ lần khám', /^\/evaluations\/KT-EV1/.test(at(p)), at(p));
   await go('/evaluations/KT-EV1?saved=1', 1200); t = await body(p);
   rec(K + '-08', 'Sau khi lưu: một màn, có thay đổi diện tích và mục khác phiếu trước', await count(p, 'da-luu-phieu') === 1 && /36%/.test(t) && /Nhiều/.test(await id(p, 'thay-doi-phieu').innerText()) && /Vừa/.test(await id(p, 'thay-doi-phieu').innerText()) && (treat || !TREATMENT.test(t)), t);
+  rec(K + '-08B', 'Màn sau khi lưu không có nhãn cải thiện, xấu đi', !VERDICT.test(t), t);
   await btn(p, 'Về vết thương').click(); await wait(p, 900);
   rec(K + '-09', 'Nút "Về vết thương" về đúng vết', at(p).startsWith(wound), at(p));
 
@@ -113,6 +119,12 @@ async function doctor(K, { page: p, go }, P, W, treat) {
       rec('BN-02', 'Bệnh nhân: "Báo bất thường" luôn thấy, không có chữ của bác sĩ', await id(p, 'bao-bat-thuong').isVisible() && !/Chưa đánh giá|gán nhãn|Kết thúc theo dõi/.test(t), t);
       await go('/wounds/w-1?the=anh', 1000); rec('BN-03', 'Đường dẫn cũ ?the=anh mở tất cả ảnh', /Tất cả ảnh/.test(await body(p)) && /1\/3/.test(await body(p)), await body(p));
       await go('/wounds/w-1?the=nhan-xet', 1000); rec('BN-04', 'Đường dẫn cũ ?the=nhan-xet mở các nhận xét', /Các nhận xét trước/.test(await body(p)), await body(p));
+      const pages = ['/wounds/w-1', '/wounds/w-1?the=nhan-xet', '/wound-history/w-1', '/wound-history/w-1?tab=dien-tich', '/wound-history/w-1/ban-ghi/KT-EV1?loai=danh-gia', '/wound-assessments/w-1', '/compare/w-1?truoc=KTIMG00&sau=KTIMG20', '/patient'], bad = [];
+      for (const u of pages) {
+        await go(u, 900); if (u === '/wounds/w-1') { await vis(p.getByText('Lịch sử theo dõi', { exact: true })).last().click(); await wait(p, 400); }
+        const x = await body(p), m = x.match(VERDICT) ?? x.match(/(Giảm|giảm|Tăng|tăng) (< )?\d[\d,]*%/); if (m) bad.push(`${u}: ${m[0]}`); if (x.length < 40) bad.push(u + ': màn trống');
+      }
+      rec('BN-05', `${pages.length} màn bệnh nhân không có nhãn cải thiện, xấu đi hoặc phần trăm tăng giảm`, !bad.length, bad.join(' | '));
       return s;
     }),
   ]);

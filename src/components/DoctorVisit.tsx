@@ -24,7 +24,7 @@ import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { reconfirmReasons, setImages, woundSets } from '@/lib/captureSet';
 import { localDay } from '@/lib/course';
 import { confirmDanger, notify, success } from '@/lib/dialog';
-import { scaleName, trendText } from '@/lib/evaluationView';
+import { scaleName } from '@/lib/evaluationView';
 import { formatAreaDisplay } from '@/lib/naming';
 import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
@@ -104,7 +104,7 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
       </Card>
       <Card testID={`the-phieu-${w.code}`} style={{ paddingVertical: space.xs }}>
         {evaluations.map((e, i) => <Row key={e.id} first={!i} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`}
-          label={evaluations.length > 1 ? `Phiếu đánh giá ${i + 1}` : 'Phiếu đánh giá'} value={set?.needsReconfirm ? 'Trước khi đổi ảnh' : e.criteria ? trendText(e) : scaleName(e, data)}
+          label={evaluations.length > 1 ? `Phiếu đánh giá ${i + 1}` : 'Phiếu đánh giá'} value={set?.needsReconfirm ? 'Trước khi đổi ảnh' : e.criteria ? 'Đã lưu' : scaleName(e, data)}
           onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />)}
         {draft && canCapture ? <Row first={!evaluations.length} testID={`phieu-nhap-${w.code}`} label="Phiếu đánh giá" chip={<Chip label="Bản nháp" tone="amber" />} onPress={work.assess} />
           : !evaluations.length ? <Row first label="Phiếu đánh giá" value="Chưa có" /> : null}

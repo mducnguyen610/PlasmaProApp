@@ -104,11 +104,3 @@ export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evalua
 export function tagsShown(tags: string[], n = 2): { shown: string[]; more: number } {
   return { shown: tags.slice(0, n), more: Math.max(0, tags.length - n) };
 }
-
-const PROGRESS_TEXT: Record<string, string> = { improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi', healed: 'Đã liền', insufficient: 'Chưa đủ dữ liệu' };
-const TREND_TEXT: Record<Evaluation['trend'], string> = { improving: 'Cải thiện', stable: 'Ổn định', worsening: 'Xấu đi', insufficient: 'Chưa đủ dữ liệu' };
-/** Diễn biến do bác sĩ chọn trên phiếu tiêu chí, đúng chữ của lựa chọn. */
-export function trendText(e: Pick<Evaluation, 'criteria' | 'trend'>): string {
-  const v = e.criteria?.results.find(r => r.criterionId === 'course-progress')?.value;
-  return (typeof v === 'string' ? PROGRESS_TEXT[v] : undefined) ?? TREND_TEXT[e.trend];
-}

@@ -16,7 +16,7 @@ import { recordDay } from '@/lib/activityGroups';
 import { noPointsText, progressInput, progressSummary, splitByMethod, summaryText } from '@/lib/areaProgress';
 import { confirmedArea } from '@/lib/assessmentMeasurement';
 import { sessionsForWound } from '@/lib/course';
-import { fmtDate, TREND, WOUND_STATUS } from '@/lib/format';
+import { fmtDate, WOUND_STATUS } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { unlinkedSessions } from '@/lib/patientSessions';
@@ -26,14 +26,14 @@ import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { pairDay, firstAndLatest } from '@/lib/woundPage';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
-import { SEVERITY_ROLE, TREND_ROLE, WOUND } from '@/theme.status';
+import { SEVERITY_ROLE, WOUND } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea, STAMP_METHOD } from '@/lib/stampArea';
 
 /** Trang chính, hoặc một phần mở riêng từ trang chính. Giá trị nằm trên đường dẫn (?the=) vì các màn khác dẫn thẳng tới đây. */
 type Part = 'anh' | 'nhan-xet';
 
-const AREA_NOTE = 'Diện tích giảm chưa có nghĩa là đã lành. Hãy hỏi bác sĩ để được giải thích.';
+const AREA_NOTE = 'Diện tích nhỏ đi chưa có nghĩa là vết thương tốt hơn. Hãy hỏi bác sĩ để được giải thích.';
 
 /**
  * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. 26/12/2026: một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, phiên tiếp theo,
@@ -91,13 +91,12 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
         {evals.length > 1 && <Section title="Các nhận xét trước" testID="ds-danh-gia">
           <ListCard>
             {evals.slice(1).map((e) => (
-              <Pressable key={e.id} accessibilityRole="button" onPress={() => openEvaluation(e)} accessibilityLabel={`Nhận xét ${recordDay(e.date, today)}, ${TREND[e.trend].label}. Mở chi tiết`}
+              <Pressable key={e.id} accessibilityRole="button" onPress={() => openEvaluation(e)} accessibilityLabel={`Nhận xét ${recordDay(e.date, today)}. Mở chi tiết`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flex: 1, gap: space.xxs }}>
                   <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{recordDay(e.date, today)}</Text>
                   <Text style={{ color: C.textSoft, fontSize: T.small }}>{doctorName(e.doctorId) ?? 'Bác sĩ'}</Text>
                 </View>
-                <StatusChip status={TREND_ROLE[e.trend]} label={TREND[e.trend].label} />
                 <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
               </Pressable>
             ))}
@@ -136,9 +135,9 @@ function PairCard({ wound: w, photos, evaluations, today, onOpen }: { wound: Wou
     <View testID="the-dien-tich" style={{ padding: space.l, gap: space.xs }}>
       {w.status !== 'active' ? <View style={{ flexDirection: 'row' }}><StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} /></View> : null}
       {!area ? <Muted>{noPointsText(input.excluded, photos.length)}</Muted> : <>
-        <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{text.headline ? `Diện tích ${text.headline.slice(2).toLocaleLowerCase('vi')}` : `Diện tích ${formatAreaDisplay(area.areaCm2)}`}</Text>
+        <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Diện tích ${formatAreaDisplay(area.areaCm2)}`}</Text>
         {!text.headline && text.detail ? <Text style={{ color: C.textBody, fontSize: T.small }}>{text.detail}</Text> : null}
-        <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${text.headline ? `${formatAreaDisplay(area.areaCm2)} · ` : ''}${isStampMethod(area.method) ? 'Số ước tính' : 'Lần đo gần nhất'} · ${recordDay(area.date, today)}`}</Text>
+        <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${isStampMethod(area.method) ? 'Số ước tính' : 'Lần đo gần nhất'} · ${recordDay(area.date, today)}`}</Text>
         <Muted>{AREA_NOTE}</Muted>
       </>}
     </View>
@@ -171,7 +170,6 @@ function EvaluationCard({ evaluation: e, name, today }: { evaluation: Evaluation
   return <Card testID="nhan-xet-gan-nhat">
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
       <Text accessibilityRole="header" style={{ flexGrow: 1, color: C.text, fontWeight: '700' }}>Bác sĩ nhận xét</Text>
-      <StatusChip status={TREND_ROLE[e.trend]} label={TREND[e.trend].label} />
       {e.severity && <StatusChip status={SEVERITY_ROLE[e.severity]} label={`Mức độ ${SEVERITY[e.severity].label.toLowerCase()}`} />}
     </View>
     {e.instructions ? <Text style={{ color: C.text }}>{e.instructions}</Text> : null}
