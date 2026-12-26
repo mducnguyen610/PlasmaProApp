@@ -57,6 +57,8 @@ const pairs: [string, string, string][] = [
   ['textBody/surfaceMuted', C.textBody, C.surfaceMuted],
   ['primary/bg', C.primary, C.bg],
   ['primary/card', C.primary, C.card],
+  ['onPrimary/action', C.onPrimary, C.action],
+  ['onActionSoft/action', C.onActionSoft, C.action],
 ];
 for (const [name, fg, bg] of pairs) {
   const r = contrast(fg, bg);

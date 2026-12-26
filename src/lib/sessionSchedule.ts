@@ -243,3 +243,13 @@ export function scheduleItems(input: {
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.woundCode.localeCompare(b.woundCode) || a.protocolId.localeCompare(b.protocolId));
 }
+
+/** Buổi theo lịch, chia theo ngày để không lặp ngày ở từng dòng. */
+export function scheduleDays(items: ScheduleItem[]): { date: string; items: ScheduleItem[] }[] {
+  const days: { date: string; items: ScheduleItem[] }[] = [];
+  for (const item of items) {
+    const last = days.at(-1);
+    if (last?.date === item.date) last.items.push(item); else days.push({ date: item.date, items: [item] });
+  }
+  return days;
+}

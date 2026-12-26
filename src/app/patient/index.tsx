@@ -1,40 +1,39 @@
 import { inform, notify, success } from '@/lib/dialog';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
 import { HomeAlert, HomeBar } from '@/components/HomeShell';
-import { doseLine, NextSession, WeekCard } from '@/components/PlanWeek';
-import { scheduleDays } from '@/components/ScheduleItemList';
+import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
+import { doseLine, ProgressLine, WeekCard } from '@/components/PlanWeek';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
-import { Button, Card, LinkRow, ListCard, Muted, Screen, Section, SimBadge, TextLink } from '@/components/ui';
-import { WoundRecordCard } from '@/components/WoundRecordCard';
-import { recordDay } from '@/lib/activityGroups';
-import { addDays, followUpDates, localDay } from '@/lib/course';
-import { fmtDate, fmtDateTime, longDay } from '@/lib/format';
+import { TodayLead, usePatientToday } from '@/components/TodaySessions';
+import { Button, LinkRow, ListCard, Screen, Section, SimBadge, TextLink } from '@/components/ui';
+import { addDays, courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
+import { fmtDateTime } from '@/lib/format';
+import { dayLong, dayPast } from '@/lib/patientDate';
 import { patientHomeCourses } from '@/lib/patientHome';
 import { ownName } from '@/lib/patientIdentity';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { patientTasks } from '@/lib/patientTasks';
-import { woundInline, woundShortName } from '@/lib/woundLocation';
+import { woundDisplayName, woundInline, woundShortName } from '@/lib/woundLocation';
 import { computeReminders } from '@/lib/reminders';
-import { scheduleItems } from '@/lib/sessionSchedule';
+import { scheduleDays, scheduleItems } from '@/lib/sessionSchedule';
 import { weekDays, weekOf } from '@/lib/planWeek';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
-import { C, space, T } from '@/theme';
+import { woundVisits } from '@/lib/visits';
+import { C, numeric, space, T } from '@/theme';
 
 /**
- * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, nhắc hẹn hôm nay, buổi hôm nay hoặc buổi tiếp theo, tuần này,
- * việc cần làm, vết thương đang theo dõi, ghi chú của bác sĩ, báo bất thường. Mục không có dữ liệu thì không hiện, trừ phiên điều trị.
+ * Trang chủ bệnh nhân, ba mức (DESIGN_SYSTEM.md mục 1.10). Mức 1: việc hôm nay, không có thì buổi tiếp theo. Mức 2: buổi tiếp theo,
+ * tuần này và tiến độ; việc cần làm. Mức 3: lời dặn, vết thương, mốc hẹn, báo bất thường. Mục không có dữ liệu thì không hiện.
  * 26/12/2026: bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
  */
 export default function PatientHome() {
   const { data, me, server, addReport } = useStore();
-  const { patient, account, woundsOf, coursePlan, sessionsOfPatient, device } = useLookups();
+  const { patient, account, woundsOf, coursePlan, sessionsOfPatient, device, imagesOf } = useLookups();
   const today = useActivityDay();
   const p = patient(me?.patientId);
   const sessions = usePatientToday(p?.id);
@@ -45,7 +44,7 @@ export default function PatientHome() {
   const { treatingAll, followUp, awaiting } = patientHomeCourses(wounds.map((w) => ({ w, plan: coursePlan(w.id, { patientView: true }) })));
   const dev = device(p.deviceId);
   const stale = !!dev && sessions.length > 0 && (dev.lastSync ? localDay(dev.lastSync) : null) !== today;
-  const nextDay = sessions.length ? undefined : scheduleDays(scheduleItems({
+  const nextDay = scheduleDays(scheduleItems({
     plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions,
     today, from: addDays(today, 1), to: addDays(today, 30), confirmedOnly: true, reconciledThrough: reconciledThrough(),
   }).filter((x) => x.status === 'upcoming'))[0];
@@ -54,19 +53,11 @@ export default function PatientHome() {
   const week = weekOf(today);
   const weekItems = scheduleItems({ plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: week[0], to: week[6], confirmedOnly: true, reconciledThrough: reconciledThrough() });
   const nextPlan = nextDay?.items.length === 1 ? coursePlan(nextDay.items[0].woundId, { patientView: true }) : undefined;
+  const nextWounds = nextDay?.items.map((x) => wounds.find((w) => w.id === x.woundId)).filter((w) => !!w).map(woundShortName).join(', ');
   const nextDetail = nextPlan ? doseLine(nextPlan) : `${nextDay?.items.length ?? 0} buổi`;
   const visits = computeReminders(data, p.id, today).filter(r => r.date >= today && r.kind !== 'retake');
-  const due = visits.filter(r => r.date === today);
-  const reminders = due.length ? due : visits.slice(0, 1);
-  const leadWithReminder = !sessions.length && due.length > 0;
-  const reminderCard = reminders.length > 0 && <Section title="Lịch dự kiến" testID="lich-hen">
-    <ListCard>
-      {reminders.map(r => <LinkRow key={r.id} icon="calendar-outline" tone="blue"
-        accessibilityLabel={`${longDay(r.date, today)}. ${r.homeTitle ?? r.title}. Dự kiến. Chạm để xem và bật nhắc lịch.`}
-        title={longDay(r.date, today)} sub={r.homeTitle ?? r.title}
-        onPress={() => router.push('/notifications')} />)}
-    </ListCard>
-  </Section>;
+  const due = visits.filter((r) => r.date === today);
+  const nextVisit = visits.find((r) => r.date > today);
   const nextCheck = followUp?.w.followUpFrom ? followUpDates(followUp.w.followUpFrom).find((x) => x.date >= today) : undefined;
   const tracked = wounds.filter((w) => w.status !== 'closed').sort((a, b) => a.code.localeCompare(b.code));
   const note = data.evaluations.filter((e) => e.visibleToPatient && !!e.instructions?.trim() && wounds.some((w) => w.id === e.woundId))
@@ -79,6 +70,16 @@ export default function PatientHome() {
     : awaiting ? `Đã dừng điều trị vết ở ${woundInline(awaiting.w)}, chờ bác sĩ xác nhận liền ở lần khám sau.`
     : hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
     : wounds.length ? 'Bác sĩ chưa xác nhận phác đồ.' : 'Hồ sơ đang chờ bác sĩ tiếp nhận.';
+
+  const busyToday = sessions.length > 0 || due.length > 0;
+  const only = treatingAll.length === 1 ? treatingAll[0] : undefined;
+  const progress = only?.plan ? courseProgress(only.plan, sessionsForWound(sessionsOfPatient(p.id), only.w.id), today, reconciledThrough()) : undefined;
+  const lastSeen = (woundId: string) => {
+    const last = woundVisits(woundId, imagesOf(woundId), data.evaluations.filter((e) => e.visibleToPatient), []).at(-1);
+    return last ? `Khám gần nhất ${dayPast(last.date, today)}` : 'Chưa có ảnh hoặc nhận xét';
+  };
+  const staleLink = (tone: string) => stale && <TextLink tone={tone} label="Chưa nhận dữ liệu hôm nay" onPress={() => inform('Chưa nhận dữ liệu hôm nay',
+    `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nPhiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />;
 
   const reopen = async () => {
     if (!followUp) return;
@@ -102,25 +103,19 @@ export default function PatientHome() {
         {!dev && treatingAll.length > 0 && <HomeAlert icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy liên hệ bác sĩ phụ trách." />}
       </View>}
 
-      {leadWithReminder && reminderCard}
-      {nextDay ? <View testID="viec-hom-nay"><NextSession date={nextDay.date} today={today} detail={nextDetail} /></View> : <Section testID="viec-hom-nay" title="Buổi hôm nay">
-        <Card>
-          {sessions.length ? <TodaySessions tasks={sessions} /> : (
-            <View testID="viec-hom-nay-trong" style={{ gap: space.xs }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-                <Ionicons name={followUp ? 'checkmark-done-circle' : 'calendar-clear-outline'} size={24} color={followUp ? C.green : C.textSoft} />
-                <Text style={{ flex: 1, color: C.text }}>{emptyText}</Text>
-              </View>
-              {followUp && <Muted>{nextCheck ? `Lần kiểm tra tiếp theo: ${fmtDate(nextCheck.date)}.` : 'Đã qua các mốc kiểm tra.'}</Muted>}
-            </View>
-          )}
-          {stale && <TextLink label="Chưa nhận dữ liệu hôm nay" onPress={() => inform('Chưa nhận dữ liệu hôm nay',
-            `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nPhiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />}
+      {busyToday ? <TodayLead tasks={sessions} due={due} today={today}>{staleLink(C.onActionSoft)}</TodayLead>
+        : nextDay ? <LeadBlock testID="viec-hom-nay" tone="next" eyebrow="Buổi điều trị tiếp theo" title={dayLong(nextDay.date, today)} lines={[nextWounds, nextDetail]} />
+        : <LeadBlock testID="viec-hom-nay" tone="next" long title={emptyText} lines={[followUp && (nextCheck ? `Lần kiểm tra tiếp theo: ${dayLong(nextCheck.date, today)}.` : 'Đã qua các mốc kiểm tra.')]}>
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
-        </Card>
-      </Section>}
-      {treatingAll.length > 0 && <WeekCard days={weekDays(weekItems, today)} today={today} />}
-      {!leadWithReminder && reminderCard}
+        </LeadBlock>}
+      {treatingAll.length > 0 && <WeekCard days={weekDays(weekItems, today)} today={today}
+        lead={busyToday && nextDay ? <View testID="buoi-tiep-theo" accessible style={{ gap: space.xxs, paddingBottom: space.s }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>Buổi điều trị tiếp theo</Text>
+          <Text style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{dayLong(nextDay.date, today)}</Text>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{nextDetail}</Text>
+        </View> : undefined}>
+        {progress && <ProgressLine done={progress.done} total={progress.total} />}
+      </WeekCard>}
 
       {(unread.length > 0 || todo.retakes.length > 0) && <Section testID="viec-can-lam" title="Việc cần làm">
         {unread.length > 0 && <ListCard>
@@ -137,21 +132,16 @@ export default function PatientHome() {
         </ListCard>}
       </Section>}
 
-      {tracked.length > 0 && <Section testID="theo-doi-vet-thuong" title="Theo dõi vết thương">
-        {tracked.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)}
-      </Section>}
-
-      {note && noteWound && <Section testID="ghi-chu-bac-si" title="Ghi chú của bác sĩ">
-        <Card accessibilityLabel={`Ghi chú của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${recordDay(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
-          onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: noteWound.id, the: 'nhan-xet', nx: note.id } })}>
-          <Text numberOfLines={4} style={{ color: C.text }}>{note.instructions}</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>{[account(note.doctorId)?.name ?? 'Bác sĩ', woundShortName(noteWound), recordDay(note.date, today)].join(' · ')}</Text>
-        </Card>
-      </Section>}
-
-      <ListCard>
-        <LinkRow testID="loi-vao-bao-bat-thuong" icon="warning-outline" tone="amber" title="Báo bất thường" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom' } })} />
-      </ListCard>
+      <FlatRows testID="muc-khac">
+        {note && noteWound && <FlatRow testID="ghi-chu-bac-si" icon="chatbox-ellipses-outline" title="Lời dặn của bác sĩ" sub={note.instructions} subLines={2}
+          accessibilityLabel={`Lời dặn của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${dayPast(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
+          onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: noteWound.id, the: 'nhan-xet', nx: note.id } })} />}
+        {tracked.map((w) => <FlatRow key={w.id} testID={`the-vet-${w.code}`} icon="bandage-outline" title={woundDisplayName(w, wounds)} sub={lastSeen(w.id)}
+          onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} />)}
+        {nextVisit && <FlatRow testID="lich-hen" icon="calendar-outline" title={nextVisit.title} sub={`${dayLong(nextVisit.date, today)}, dự kiến`}
+          accessibilityLabel={`${nextVisit.homeTitle ?? nextVisit.title}. ${dayLong(nextVisit.date, today)}, dự kiến. Chạm để xem và bật nhắc lịch.`} onPress={() => router.push('/notifications')} />}
+        <FlatRow testID="loi-vao-bao-bat-thuong" icon="warning-outline" tone="amber" title="Báo bất thường" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom' } })} />
+      </FlatRows>
       <SimBadge />
     </Screen>
   );

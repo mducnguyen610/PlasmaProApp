@@ -25,6 +25,7 @@ import { answerText, cleanAnswers, latestForm, planCautions, planQuestions, prob
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, courseProgress, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound, suggestDurationSec } from '@/lib/course';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
+import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { draftWarning } from '@/components/server/ServerDrafts';
@@ -105,23 +106,23 @@ function PatientPlanCard({ plan, editorName, wound, patientId }: { plan: Treatme
     {plan.status === 'active' && next && <NextSession date={next.date} today={today} detail={doseLine(plan)}
       action={next.date === today && task ? { label: 'Chuẩn bị điều trị', onPress: () => router.push({ pathname: '/connect-device', params: { woundId: wound.id, planId: task.item.versionId ?? '', date: task.item.date } }) } : undefined} />}
     <WeekCard days={weekDays(items, today)} today={today}>
-      <ProgressLine done={progress.done} total={progress.total} end={fmtDate(plan.endDate)} />
+      <ProgressLine done={progress.done} total={progress.total} end={dayShort(plan.endDate, today)} />
     </WeekCard>
     {plan.notes ? <Section title="Ghi chú của bác sĩ"><Card><Text style={{ color: C.text }}>{plan.notes}</Text></Card></Section> : null}
     <Card testID="chi-tiet-phac-do" style={{ paddingVertical: 6 }}>
-      <Disclosure title="Lịch cả phác đồ" summary={`${fmtDate(plan.startDate)} đến ${fmtDate(plan.endDate)}`}>
+      <Disclosure title="Lịch cả phác đồ" summary={`${dayShort(plan.startDate, today)} đến ${dayShort(plan.endDate, today)}`}>
         <PhaseList plan={plan} current={current >= 0 ? current : undefined} />
       </Disclosure>
-      <Disclosure title="Tái khám" summary={plan.reviewSchedule || `Bác sĩ xem lại ${fmtDate(plan.endDate)}`}>
+      <Disclosure title="Tái khám" summary={plan.reviewSchedule || `Bác sĩ xem lại ${dayShort(plan.endDate, today)}`}>
         <InfoRow label="Lịch tái khám" value={plan.reviewSchedule || 'Chưa có'} />
-        <InfoRow label="Bác sĩ xem lại phác đồ" value={fmtDate(plan.endDate)} />
+        <InfoRow label="Bác sĩ xem lại phác đồ" value={dayLong(plan.endDate, today)} />
         {plan.endReason && <InfoRow label="Lý do kết thúc" value={END_REASON[plan.endReason]} />}
       </Disclosure>
       <Disclosure title="Thông số điều trị" summary={doseLine(plan)}>
         <DoseRows plan={plan} />
         {plan.minIntervalMin != null && <InfoRow label="Giãn cách giữa hai lần" value={`${plan.minIntervalMin} phút`} />}
         <InfoRow label="Phiên bản" value={String(plan.version)} />
-        <InfoRow label="Bác sĩ cập nhật" value={`${editorName ?? 'Chưa rõ'}, ${fmtDateTime(plan.editedAt)}`} />
+        <InfoRow label="Bác sĩ cập nhật" value={`${editorName ?? 'Chưa rõ'}, ${dayPast(localDay(plan.editedAt), today)}`} />
       </Disclosure>
     </Card>
   </>;

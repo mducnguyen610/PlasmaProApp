@@ -8,6 +8,8 @@ export const C = {
   /** Navy sâu: thanh nhận diện, tiêu đề, nút giữa thanh tab. */
   /** Nền nút chính và khối nổi nhất của màn (26/12/2026, theo logo). primary dành cho liên kết và mục đang chọn. */
   action: '#17324D',
+  /** Chữ phụ trên nền action (9,6:1). */
+  onActionSoft: '#D3E0EC',
   primaryDark: '#17324D',
   navy: '#17324D',
   /** Logo trên nền trắng giữ màu đen của bản gốc. */

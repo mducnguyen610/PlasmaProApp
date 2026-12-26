@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
+import { LeadBlock } from '@/components/Lead';
 import { Text } from '@/components/Text';
 import { Button, Card } from '@/components/ui';
-import { longDay } from '@/lib/format';
+import { dayLong } from '@/lib/patientDate';
 import { fmtDuration } from '@/lib/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import type { WeekDay } from '@/lib/planWeek';
@@ -35,21 +36,12 @@ export function DoseGrid({ plan }: { plan: Pick<TreatmentPlan, 'durationSec' | '
   );
 }
 
-/** Buổi tiếp theo: chữ lớn nhất của màn là ngày điều trị. Có buổi hôm nay và làm được thì kèm nút. */
+/** Khối mức 1 của màn Phác đồ: ngày của buổi tiếp theo. Có buổi hôm nay và làm được thì kèm nút. */
 export function NextSession({ date, today, detail, action }: { date: string; today: string; detail: string; action?: { label: string; onPress: () => void } }) {
-  const big = longDay(date, today);
-  const d = new Date(`${date}T00:00:00Z`);
-  const full = `${['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][d.getUTCDay()]}, ${date.slice(8, 10)}/${date.slice(5, 7)}`;
   return (
-    <View testID="buoi-tiep-theo" style={{ backgroundColor: C.primarySoft, borderRadius: radius.card, padding: space.l, gap: space.xxs }}>
-      <View accessible accessibilityLabel={[`Buổi tiếp theo: ${big}`, big !== full && full, detail].filter(Boolean).join(', ')} style={{ gap: space.xxs }}>
-        <Text style={{ fontSize: T.small, fontWeight: '600', color: C.primary }}>Buổi tiếp theo</Text>
-        <Text style={{ fontSize: T.screenTitle, fontWeight: '700', color: C.navy }}>{big}</Text>
-        {big === 'Hôm nay' || big === 'Ngày mai' ? <Text style={{ fontSize: T.body, fontWeight: '600', color: C.text }}>{full}</Text> : null}
-        <Text style={{ fontSize: T.small, color: C.textSoft }}>{detail}</Text>
-      </View>
-      {action && <Button label={action.label} icon="arrow-forward-outline" onPress={action.onPress} style={{ marginTop: space.s }} />}
-    </View>
+    <LeadBlock testID="buoi-tiep-theo" tone={action ? 'now' : 'next'} eyebrow="Buổi tiếp theo" title={dayLong(date, today)} lines={[detail]}>
+      {action && <Button variant="light" label={action.label} icon="arrow-forward-outline" onPress={action.onPress} />}
+    </LeadBlock>
   );
 }
 
@@ -65,7 +57,7 @@ export function WeekStrip({ days, today }: { days: WeekDay[]; today: string }) {
         const now = date === today;
         const ink = state === 'none' && !now ? C.textSoft : C.navy;
         return (
-          <View key={date} testID={`ngay-${state}`} accessible accessibilityLabel={`${longDay(date, today)}, ${STATE_TEXT[state]}`}
+          <View key={date} testID={`ngay-${state}`} accessible accessibilityLabel={`${dayLong(date, today)}, ${STATE_TEXT[state]}`}
             style={{ flex: 1, alignItems: 'center', paddingVertical: space.xs, borderRadius: radius.m, borderWidth: 1.5, borderColor: now ? C.primary : 'transparent' }}>
             <Text style={{ fontSize: T.caption, color: C.textSoft }}>{SHORT[d.getUTCDay()]}</Text>
             <Text style={[{ fontSize: T.body, fontWeight: state === 'none' ? '400' : '700', color: now ? C.primary : ink }, numeric]}>{Number(date.slice(8, 10))}</Text>
@@ -81,13 +73,13 @@ export function WeekStrip({ days, today }: { days: WeekDay[]; today: string }) {
   );
 }
 
-/** "19 / 27 phiên" kèm ngày kết thúc và thanh tiến độ. */
-export function ProgressLine({ done, total, end }: { done: number; total: number; end: string }) {
+/** "Đã làm 19/27 buổi" kèm ngày kết thúc và thanh tiến độ. */
+export function ProgressLine({ done, total, end }: { done: number; total: number; end?: string }) {
   return (
-    <View testID="tien-do" accessible accessibilityLabel={`Đã thực hiện ${done} trên ${total} buổi, đến ngày ${end}`} style={{ gap: space.s }}>
+    <View testID="tien-do" accessible accessibilityLabel={`Đã thực hiện ${done} trên ${total} buổi${end ? `, đến ngày ${end}` : ''}`} style={{ gap: space.s }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
-        <Text style={{ color: C.textSoft }}><Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy }}>{done}</Text>{` / ${total} buổi`}</Text>
-        <Text style={{ fontSize: T.small, color: C.textSoft }}>{`Đến ${end}`}</Text>
+        <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>Đã làm <Text style={{ fontWeight: '700', color: C.navy }}>{`${done}/${total}`}</Text> buổi</Text>
+        {end ? <Text style={{ fontSize: T.small, color: C.textSoft }}>{`Đến ${end}`}</Text> : null}
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: C.divider }}>
         <View style={{ width: `${total ? Math.min(100, Math.round((done / total) * 100)) : 0}%`, height: 8, borderRadius: 4, backgroundColor: C.primary }} />
@@ -96,9 +88,11 @@ export function ProgressLine({ done, total, end }: { done: number; total: number
   );
 }
 
-export function WeekCard({ days, today, children }: { days: WeekDay[]; today: string; children?: React.ReactNode }) {
+/** `lead`: nội dung đặt trên dải tuần, ví dụ buổi tiếp theo khi khối đầu màn đã dành cho việc hôm nay. */
+export function WeekCard({ days, today, lead, children }: { days: WeekDay[]; today: string; lead?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <Card testID="the-tuan">
+      {lead}
       <Text accessibilityRole="header" style={{ fontWeight: '700', color: C.text }}>Tuần này</Text>
       <WeekStrip days={days} today={today} />
       {children}

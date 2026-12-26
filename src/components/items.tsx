@@ -23,18 +23,6 @@ import { shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea, withStampArea } from '@/lib/stampArea';
 
 /** Một lịch hẹn: vạch màu, ngày (đỏ nếu hôm nay), tiêu đề đậm, mô tả. Dùng chung cho Trang chủ và Lịch trình. */
-/** Ô ngày làm điểm neo: số ngày lớn, tháng nhỏ; nền đỏ nhạt nếu là hôm nay. */
-export function DateTile({ date, today }: { date: string; today: string }) {
-  const isToday = date === today;
-  const [, m, d] = date.split('-');
-  return (
-    <View accessible accessibilityLabel={isToday ? 'Hôm nay' : `Ngày ${Number(d)} tháng ${Number(m)}`} style={{ minWidth: 56, paddingHorizontal: space.xs, paddingVertical: 6, borderRadius: radius.m, alignItems: 'center', backgroundColor: isToday ? C.primarySoft : C.card, borderWidth: 1, borderColor: isToday ? C.primary : C.border }}>
-      <Text style={[{ fontSize: T.screenTitle, lineHeight: 28, fontWeight: '700', color: isToday ? C.primary : C.text }, numeric]}>{Number(d)}</Text>
-      <Text style={{ fontSize: T.caption, fontWeight: '600', color: isToday ? C.primary : C.textSoft }}>{isToday ? 'Hôm nay' : `Th${Number(m)}`}</Text>
-    </View>
-  );
-}
-
 /** showOwner: thêm dòng ngữ cảnh hồ sơ và vị trí vết (B12 gom ảnh của nhiều bệnh nhân). Tên tệp chỉ xem ở B11 (A17). */
 export function ImageTile({ image, width = 150, showOwner, hideSource }: { image: WoundImage; width?: number; showOwner?: boolean; hideSource?: boolean }) {
   const measured = withStampArea(image);
