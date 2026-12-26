@@ -43,8 +43,7 @@ const areaText = (v: number) => formatAreaDisplay(v).replace(' cm²', '');
 
 /** Mở nguồn của số đo đại diện (ảnh gốc hoặc phiếu). Lần chưa đo: mở màn lần ghi nhận. */
 export function openVisitSource(v: Visit, patientId: string) {
-  if (v.areaFrom?.kind === 'image') router.push({ pathname: '/images/[id]', params: { id: v.areaFrom.id } });
-  else if (v.areaFrom?.kind === 'measurement') router.push({ pathname: '/measurements/[id]', params: { id: v.areaFrom.id } });
+  if (v.areaFrom?.kind === 'image' || v.areaFrom?.kind === 'measurement') router.push({ pathname: '/images/[id]', params: { id: v.areaFrom.id } });
   else if (v.areaFrom?.kind === 'evaluation') router.push({ pathname: '/evaluations/[id]', params: { id: v.areaFrom.id } });
   else router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId, woundId: v.woundId } });
 }

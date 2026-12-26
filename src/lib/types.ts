@@ -220,7 +220,7 @@ export interface WoundImage {
   /**
    * 09/12/2026: số đo diện tích toàn vết bác sĩ đo độc lập (không tính từ ảnh), ghi kèm ảnh một phần ở bước Kiểm chứng.
    * Ảnh vẫn là "Ảnh một phần" (areaCm2 null). Biểu đồ dùng số này khi lần khám không có ảnh toàn cảnh đã xác nhận, và chạm điểm
-   * mở bản ghi đo thủ công (/measurements/[id], id là mã ảnh) để xem phương pháp.
+   * mở bản ghi đo thủ công (/images/[id], id là mã ảnh) để xem phương pháp.
    */
   independentArea?: IndependentArea;
   /** 08/12/2026: hướng đầu bệnh nhân trên ảnh gốc (0..359 độ), do bác sĩ đặt hoặc xác nhận. */

@@ -61,7 +61,7 @@ export function WoundTimeline({ limit = 10, today, onPhoto, ...input }: Timeline
         // Nhận xét mở màn chi tiết bản ghi (cùng màn "Xem đầy đủ"); buổi điều trị chỉ đọc tại chỗ (màn bản ghi buổi chỉ dành cho bác sĩ).
         if (it.evaluation) {
           const ev = it.evaluation;
-          return <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.text}, ${it.at ? recordMoment(it.at, today) : 'ngày chụp chưa rõ'}. Mở chi tiết`} onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: ev.woundId, recordId: ev.id, loai: 'danh-gia' } })} style={style}>{body}</Pressable>;
+          return <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.text}, ${it.at ? recordMoment(it.at, today) : 'ngày chụp chưa rõ'}. Mở chi tiết`} onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: ev.woundId, the: 'nhan-xet', nx: ev.id } })} style={style}>{body}</Pressable>;
         }
         return it.imageId
           ? <Pressable key={it.key} testID="muc-lich-su" accessibilityRole="button" accessibilityLabel={`${it.text}, ${it.at ? recordMoment(it.at, today) : 'ngày chụp chưa rõ'}. Mở ảnh`} onPress={() => onPhoto(it.imageId!)} style={style}>{body}</Pressable>

@@ -7,7 +7,7 @@ import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point, type Segment } from '@/lib/photoMarks';
-import { C, stage, T } from '@/theme';
+import { C, stage, T, radius } from '@/theme';
 
 /** Đánh dấu hiện trên ảnh (tọa độ 0..1 theo ảnh gốc). */
 export interface PhotoMarks {
@@ -89,7 +89,7 @@ export function MarkedPhoto({ uri, width, height, compact, marks, onTap, childre
       if (!start || !onTap || !size.w || !size.h || Math.hypot(e.pageX - start[0], e.pageY - start[1]) > 6) return;
       onTap([clamp01(e.locationX / size.w), clamp01(e.locationY / size.h)], size);
     }}
-    style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
+    style={{ width: '100%', aspectRatio: ratio, borderRadius: radius.m, overflow: 'hidden', backgroundColor: k.bg }}>
     <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" accessibilityLabel="Ảnh vừa chụp" />
     <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
       {k.lined && m.aiHull && m.aiHull.length >= 3 ? <Polygon points={pts(m.aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.01} /> : null}
@@ -108,7 +108,7 @@ export function MarkedPhoto({ uri, width, height, compact, marks, onTap, childre
     </Svg>
     {m.target && size.w ? <View pointerEvents="none" testID="dau-chon-vet" style={{ position: 'absolute', left: m.target[0] * size.w - 11, top: m.target[1] * size.h - 11,
       width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: stage.underlay }}>
-      <View style={{ flex: 1, borderRadius: 10, borderWidth: 2, borderColor: stage.marker, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, borderRadius: radius.m, borderWidth: 2, borderColor: stage.marker, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.onPrimary }} />
       </View>
     </View> : null}
@@ -128,7 +128,7 @@ export function MarkedPhoto({ uri, width, height, compact, marks, onTap, childre
 }
 
 function Tag({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
-  return <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: color }}>
+  return <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.s, backgroundColor: color }}>
     <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{text}</Text>
   </View>;
 }
@@ -157,14 +157,4 @@ export function EndHandle({ label, point, size, color, onMove, testID, active, o
       <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color, borderWidth: 3, borderColor: C.onPrimary }} />
     </View> : null}
   </View>;
-}
-
-/**
- * Đặt một đường đo: chạm lần 1 đặt đầu mút 1, chạm lần 2 đặt đầu mút 2; sau đó chạm sẽ dời đầu mút gần nhất (hoặc kéo tay nắm).
- */
-export function placeOnTap(cur: { a: Point | null; b: Point | null }, p: Point): { a: Point | null; b: Point | null } {
-  if (!cur.a) return { a: p, b: null };
-  if (!cur.b) return { a: cur.a, b: p };
-  const da = Math.hypot(cur.a[0] - p[0], cur.a[1] - p[1]), db = Math.hypot(cur.b[0] - p[0], cur.b[1] - p[1]);
-  return da <= db ? { a: p, b: cur.b } : { a: cur.a, b: p };
 }

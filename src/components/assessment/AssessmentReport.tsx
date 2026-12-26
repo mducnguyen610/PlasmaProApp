@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 import { TissueDonut } from '@/components/TissueDonut';
 import { Card, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
 import { areaMethodText } from '@/lib/areaLabel';
-import { assessmentPages, catalogAt, catalogName, isV1, type GroupCode } from '@/lib/criteriaCatalog';
+import { assessmentPages, catalogAt, isV1, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
 import { slicesOfSaved } from '@/lib/tissueChart';
 import { REGION_CHOICES } from '@/lib/tissueRegions';
@@ -115,7 +115,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
       </View> : null}
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
-      <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>
+      <SectionTitle>Chi tiết đánh giá</SectionTitle>
       {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit} />)}
     </View>
   </>;

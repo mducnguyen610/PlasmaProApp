@@ -29,7 +29,7 @@ export const CARE_DUE_SOON = 0;
  * Máy cũ đang ở "disinfected" cũng chuyển thẳng sang Sẵn sàng bằng cùng thao tác.
  */
 export const LIFECYCLE: Record<string, { label: string; next?: string; action?: string }> = {
-  in_use: { label: 'Đang giao cho bệnh nhân', next: 'returned', action: 'Thu hồi khi kết thúc đợt' },
+  in_use: { label: 'Đang giao cho bệnh nhân', next: 'returned', action: 'Thu hồi khi kết thúc phác đồ' },
   returned: { label: 'Đã thu hồi, chờ khử khuẩn', next: 'ready', action: 'Đã khử khuẩn' },
   disinfected: { label: 'Đã khử khuẩn, chờ xác nhận sẵn sàng', next: 'ready', action: 'Đã khử khuẩn' },
   ready: { label: 'Sẵn sàng cấp cho bệnh nhân' },

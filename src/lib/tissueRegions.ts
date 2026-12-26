@@ -55,11 +55,6 @@ export interface TissueLabel {
 }
 
 export type TissueState = 'none' | 'draft' | 'confirmed';
-export const TISSUE_STATE: Record<TissueState, { label: string; tone: 'gray' | 'amber' | 'green' }> = {
-  none: { label: 'Chưa gán vùng mô', tone: 'gray' },
-  draft: { label: 'Vùng mô chưa xác nhận', tone: 'amber' },
-  confirmed: { label: 'Vùng mô đã xác nhận', tone: 'green' },
-};
 
 export function tissueState(t: TissueLabel | undefined): TissueState {
   if (!t || t.regions.length === 0) return 'none';

@@ -11,12 +11,6 @@ export function CheckRow({ checked, onChange, label }: { checked: boolean; onCha
     <Text style={{ flex: 1, lineHeight: 21 }}>{label}</Text>
   </Pressable>;
 }
-/** Dùng ở màn đăng nhập khi tài khoản đã đồng ý đúng phiên bản điều khoản hiện hành: chỉ còn đường dẫn để đọc lại. */
-export function TermsLink() {
-  return <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/terms')} style={{ minHeight: 44, justifyContent: 'center' }}>
-    <Text style={{ color: C.primary, fontWeight: '500' }}>Điều khoản sử dụng và Chính sách quyền riêng tư</Text>
-  </Pressable>;
-}
 /** researchNote: false khi ngay dưới đã có ô đồng ý nghiên cứu ghi "(không bắt buộc)" (đăng ký, kích hoạt). */
 export function Consent({ agreed, onChange, researchNote = true }: { agreed: boolean; onChange: (value: boolean) => void; researchNote?: boolean }) {
   return <View style={{ gap: 4 }}>

@@ -42,7 +42,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   const input = { wounds, patientId: 'P', sessions: [], changes: [], today: TODAY, from: TODAY, to: TODAY, confirmedOnly: true };
   const a = scheduleItems({ ...input, plans: [A1, B1] });
   const b = scheduleItems({ ...input, plans: [B1, A1], wounds: [...wounds].reverse() });
-  assert.deepEqual(a.map((i) => i.woundCode), ['VT-01', 'VT-02'], 'T01: hai phiên hôm nay, một cho mỗi vết');
+  assert.deepEqual(a.map((i) => i.woundCode), ['VT-01', 'VT-02'], 'T01: hai buổi hôm nay, một cho mỗi vết');
   assert.deepEqual(a.map((i) => i.key), b.map((i) => i.key), 'T01: thứ tự không phụ thuộc thứ tự mảng');
   assert.ok(a.every((i) => i.status === 'due_today'), 'T01: cả hai đến hạn hôm nay');
   // Trang chủ không tự chọn vết: nhiều vết đang điều trị thì treating trống, liệt kê tất cả.
@@ -51,7 +51,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.deepEqual(home.treatingAll.map((c) => c.w.id), ['A', 'B']);
 }
 
-// T02. Định danh phiên theo lịch là (mã phác đồ, ngày) của bác sĩ; không có mã phiên giả. Chọn B trả đúng phiên bản B1.
+// T02. Định danh buổi theo lịch là (mã phác đồ, ngày) của bác sĩ; không có mã phiên giả. Chọn B trả đúng phiên bản B1.
 {
   const items = scheduleItems({ plans: [A1, B1], wounds, patientId: 'P', sessions: [], changes: [], today: TODAY, from: TODAY, to: TODAY, confirmedOnly: true });
   const b = items.find((i) => i.woundId === 'B')!;
@@ -91,7 +91,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(r.link?.planVersion, 1);
   // Sau khi B2 có hiệu lực, nạp lại B1 bị chặn, và B2 cần xác nhận đọc.
   const after = { plans: [A1, { ...B1, status: 'ended' as const }, B2], wounds, patients, devices };
-  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /không còn đợt|đã áp dụng phiên bản 2/);
+  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /không còn phác đồ|đã áp dụng phiên bản 2/);
   assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B2', deviceId: 'D1' })!, /chưa xác nhận đã đọc phiên bản 2/);
 }
 

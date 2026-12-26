@@ -67,12 +67,12 @@ export function ChangeSummary({ line, notes, visits, expanded, onToggle, testID 
   const extra = (notes ?? []).filter((x): x is string => !!x);
   const said = `${line.arrow === 'down' ? 'Diện tích giảm ' : line.arrow === 'up' ? 'Diện tích tăng ' : ''}${line.main}, ${line.sub}`;
   const chart = !!onToggle && !!visits?.some(v => v.areaCm2 != null);
-  const body = <><View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+  const body = <><View style={{ flexDirection: 'row', flexWrap: chart ? 'nowrap' : 'wrap', alignItems: 'center', columnGap: space.m }}>
     {line.number || line.arrow ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
       {line.arrow ? <Ionicons name={line.arrow === 'down' ? 'arrow-down' : 'arrow-up'} size={size.icon.m} color={C.text} /> : null}
       {line.number ? <Text style={[{ color: C.text, fontSize: T.stat, fontWeight: '700' }, numeric]}>{line.main}</Text> : null}
     </View> : null}
-    <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: line.number && !chart ? 100 : 0, minWidth: 0, gap: space.xxs }}>
       {!line.number ? <Text style={{ color: C.text, fontWeight: '700' }}>{line.main}</Text> : null}
       <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{line.sub}</Text>
     </View>

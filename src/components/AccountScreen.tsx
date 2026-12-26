@@ -44,25 +44,28 @@ export function AccountScreen() {
   if (!me) return null;
   const doctor = me.role === 'doctor';
   const total = doctor ? doctorTasks(data, me.id).total : me.role === 'admin' ? adminTasks(data).total : patientTasks(data, me.patientId).total;
+  // Phần đang thử nghiệm, để trong "Thông tin ứng dụng". Đang dùng máy chủ thì luôn có lối vào.
+  const serverRow = (doctor || me.role === 'patient') && features.demoData;
   const own = me.role === 'patient' ? data.patients.find((p) => p.id === me.patientId) : undefined;
   const consent = !!own?.researchConsent;
   const setConsent = async (v: boolean) => {
     try { await setResearchConsent(v); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
+  const admin = me.role === 'admin' ? adminTasks(data) : null;
+  const alerts = admin ? admin.faults.length + admin.reports.length : 0;
   const mine = doctor ? 'việc cần xử lý' : me.role === 'admin' ? 'việc đang chờ' : 'việc cần làm';
   return (
     <Screen rememberScroll="settings" header={<Header back title="Cài đặt" help={doctor ? undefined : 'storage'} />}>
       <Card style={{ gap: 8 }}>
         {(!doctor || !features.demoData) && <InfoRow label="Tài khoản" value={me.name} />}
-        <InfoRow label="Vai trò" value={features.demoData && !server ? `${ROLE_LABEL[me.role]} · Bản trình diễn` : ROLE_LABEL[me.role]} />
+        <InfoRow label="Vai trò" value={ROLE_LABEL[me.role]} />
         {own && <InfoRow label="Mã hồ sơ" value={own.code} />}
         {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
-        {me.role !== 'patient' && !server && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
+        {me.role === 'admin' && !server && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
         <Muted>{server ? `Hồ sơ lưu trên máy chủ ${server.url}, không lưu trên thiết bị này.` : 'Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.'}</Muted>
-        {(doctor || me.role === 'patient') && features.demoData && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, thiết bị, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi máy này'} onPress={() => router.push('/server')} />}
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
-        <Row last={doctor} icon="notifications-outline" title="Thông báo" value={total ? `${total} ${mine}` : `Không có ${mine}`} onPress={() => router.push('/notifications')} />
+        <Row last={doctor} icon="notifications-outline" title="Thông báo" value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
         {!doctor && <Row last={me.role === 'admin'} icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />}
         {me.role === 'patient' && <Row last icon="play-circle-outline" title="Xem lại hướng dẫn lần đầu" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
       </Card>
@@ -79,7 +82,8 @@ export function AccountScreen() {
           <InfoRow label="Giao diện" value={doctor ? 'Sáng, trừ buồng chụp' : 'Sáng'} />
           <InfoRow label="Thông báo trong ứng dụng" value="Luôn bật" />
           <Row icon="shield-checkmark-outline" title="Điều khoản sử dụng" value={!doctor && me.termsAcceptedAt ? `Đã đồng ý ngày ${fmtDate(localDay(me.termsAcceptedAt))}` : undefined} onPress={() => router.push('/terms')} />
-          <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last />
+          <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last={!serverRow} />
+          {serverRow && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, thiết bị, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi máy này'} onPress={() => router.push('/server')} />}
         </Disclosure>
       </Card>
       {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy: chỉ quản trị viên thấy, nằm trong mục thu gọn, tách khỏi nút Đăng xuất. */}

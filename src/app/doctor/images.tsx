@@ -28,7 +28,7 @@ import { evaluationList } from '@/lib/evaluationList';
 import { EvaluationLegend } from '@/components/EvaluationMark';
 import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';
-import { C, layout, numeric, size, space, T } from '@/theme';
+import { C, layout, numeric, size, space, T, radius } from '@/theme';
 
 const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 
@@ -184,9 +184,9 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     return <Pressable key={testID} testID={testID} disabled={!st} onPress={() => { if (!st) return; setStatus(on ? 'all' : st); close?.(); }}
       accessibilityRole={st ? 'button' : undefined} accessibilityState={st ? { selected: on } : undefined}
       accessibilityLabel={`${label}: ${n}${st ? (on ? ', đang lọc, chạm để bỏ lọc' : ', chạm để lọc') : ''}`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, gap: 2,
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: 8, paddingHorizontal: 6, borderRadius: radius.m, gap: 2,
         backgroundColor: on ? C.primarySoft : pressed ? C.bg : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: C.primary })}>
-      <Text style={[{ color, fontSize: 22, lineHeight: 28, fontWeight: '700' }, numeric]}>{String(n)}</Text>
+      <Text style={[{ color, fontSize: T.screenTitle, lineHeight: 28, fontWeight: '700' }, numeric]}>{String(n)}</Text>
       <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 19 }}>{label}</Text>
     </Pressable>;
   };
@@ -213,7 +213,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     // Ghi vị trí ngay lúc mở ảnh; sự kiện cuộn phát sinh khi màn bị ẩn không ghi đè giá trị này.
     saved.current = offset.current;
     setTimeout(() => { navAt.current = false; }, 1000);
-    router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId, imageId, album: '1' } });
+    router.push({ pathname: '/images/[id]', params: { id: imageId } });
   };
 
   const countActive = activeFilterCount(defs, shown);

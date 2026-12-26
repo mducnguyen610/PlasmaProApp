@@ -428,10 +428,10 @@ const SERVER_ROUTES = new Set([
   'index', '+not-found', 'doctor', 'patients/[id]', 'patient-info', 'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]',
   'server', 'notifications', 'reports/[id]', 'help', 'terms', 'compliance',
   // Ảnh và chụp ảnh
-  'capture', 'guided-capture', 'new-capture', 'images/[id]', 'compare/[woundId]', 'measurements/[id]', 'visits/[visitKey]',
-  'wound-history/[woundId]/index', 'wound-history/[woundId]/anh/[imageId]', 'wound-history/[woundId]/ban-ghi/[recordId]', 'wound-history/[woundId]/dot-dieu-tri',
+  'capture', 'guided-capture', 'images/[id]', 'compare/[woundId]', 'visits/[visitKey]',
+  'wound-history/[woundId]/index',
   // Phiếu đánh giá
-  'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]', 'wound-assessments/[woundId]',
+  'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]',
   // Phác đồ và thiết bị
   'wound-plan/[woundId]', 'plan/[patientId]', 'plan-detail/[protocolId]', 'devices/index', 'devices/[id]',
   // Câu hỏi lâm sàng và phiên

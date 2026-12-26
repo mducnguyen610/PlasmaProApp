@@ -53,7 +53,6 @@ async function run() {
       for (const [slug, path, name] of [
         ['phu-trach', '/doctor', 'Xem bệnh nhân phụ trách'],
         ['chup', '/patients/p-3', 'Chụp vết thương này'],
-        ['xem', '/wound-history/w-3/anh/IMG9103?album=1', 'Xem chi tiết'],
       ]) {
         await go(path);
         await check(name, slug === 'chup' ? 'Medium' : 'Bold');

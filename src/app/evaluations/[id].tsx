@@ -24,7 +24,7 @@ import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { CATALOG_DISCLAIMER, causeText, SYMPTOM_SOURCES, evaluationBadge, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
 import { PWAT_NOTE } from '@/lib/pwat';
-import { fmtDate, fmtDateTime, TREND, imageCode } from '@/lib/format';
+import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, T } from '@/theme';
@@ -75,8 +75,8 @@ export default function EvaluationDetail() {
         {s?.location && s.location !== w.location ? <InfoRow label="Vị trí lúc đánh giá" value={s.location} /> : null}
         <InfoRow label="Nguyên nhân lúc đánh giá" value={causeText(s?.cause)} />
       </Card>
-      {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel={`Ảnh tham chiếu ${imageCode(img.id)}`}>
-        <SectionTitle>{`Ảnh tham chiếu ${imageCode(img.id)}`}</SectionTitle>
+      {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel="Ảnh tham chiếu">
+        <SectionTitle>Ảnh tham chiếu</SectionTitle>
         {!a && <WoundPhotoPreview image={img} title="Ảnh đánh giá" label="Phóng to ảnh đánh giá" />}
         {s ? <>
           <InfoRow label="Nguồn ảnh" value={s.captureProfile ? CAPTURE_PROFILE_LABEL[s.captureProfile] : 'Ảnh cũ'} />

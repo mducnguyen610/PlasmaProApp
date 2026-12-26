@@ -59,12 +59,14 @@ export function createSeed(): AppData {
   if (!features.demoData) return createEmpty();
   const T = localDay();
   const D = (n: number) => addDays(T, n);
+  // Hồ sơ ảnh mẫu công khai có ngày cũ hơn để xếp sau các hồ sơ đang theo dõi.
+  const SAMPLE = D(-60);
   const images: WoundImage[] = examples.map((key, i) => {
     const id = 'IMG' + String(i + 1).padStart(4, '0');
     return {
       id, woundId: 'w-md-' + key, patientId: 'p-md-' + key, uri: null, demoAsset: key,
       ext: 'jpg', filename: buildFilename('MD' + key, 'VT01', id, null, 'jpg'),
-      captureDate: T, uploadDate: T, uploadedBy: DOCTOR, source: 'demo', areaCm2: null,
+      captureDate: SAMPLE, uploadDate: SAMPLE, uploadedBy: DOCTOR, source: 'demo', areaCm2: null,
       status: 'unlabeled', researchReady: false, history: [],
     };
   });
@@ -103,7 +105,7 @@ export function createSeed(): AppData {
       { id: 'p-3', code: 'BN003', researchCode: 'RS-DEMO003', name: 'Trần Văn M', birthYear: 1972, sex: 'Nam', phone: '09xx xxx 003', doctorId: DOCTOR, researchConsent: false, createdAt: D(-26) },
       ...examples.map(key => ({
         id: 'p-md-' + key, code: 'MD' + key, identity: 'code_only' as const,
-        doctorId: DOCTOR, researchConsent: false, createdAt: T,
+        doctorId: DOCTOR, researchConsent: false, createdAt: SAMPLE,
       })),
     ],
     wounds: [
@@ -112,7 +114,7 @@ export function createSeed(): AppData {
       { id: 'w-3', patientId: 'p-3', code: 'VT01', location: 'Mu bàn tay trái', startDate: D(-26), status: 'paused' },
       ...examples.map(key => ({
         id: 'w-md-' + key, patientId: 'p-md-' + key, code: 'VT01',
-        location: 'Ảnh mẫu · Mendeley ' + key, startDate: T, status: 'active' as const,
+        location: 'Ảnh mẫu · Mendeley ' + key, startDate: SAMPLE, status: 'active' as const,
       })),
     ],
     images,
@@ -131,7 +133,7 @@ export function createSeed(): AppData {
         id: 'pl-1', patientId: 'p-1', woundId: 'w-1', version: 2, status: 'active', sessionsPerDay: 1, minIntervalMin: null, targetEnergyWh: null,
         ...plan1, doseLevel: 4, treatmentMode: 'cold', durationSec: 180, secondsPerCm2: 20, areaAtStart: 12.5, reviewAtDay: 28,
         reviewSchedule: 'Tái đánh giá mỗi 7 ngày',
-        notes: 'Mức năng lượng, thời gian và lịch là giá trị mô phỏng theo dạng liệu trình trên slide 34 và 39, không phải chỉ định điều trị.',
+        notes: 'Mức năng lượng, thời gian và lịch là giá trị mô phỏng, không phải chỉ định điều trị.',
         editedBy: DOCTOR, editedAt: at(D(-16), '09:00'), reason: 'Vết thương cải thiện: chuyển sang 3 buổi mỗi tuần', confirmed: true,
         // Giai đoạn B: dữ liệu mẫu coi như bệnh nhân đã đọc phiên bản này ngay sau khi bác sĩ áp dụng.
         protocolId: 'pr-demo-1', patientAckAt: at(D(-16), '19:00'),
@@ -156,7 +158,7 @@ export function createSeed(): AppData {
       { sessionId: sesP1[6].sessionId, painBefore: 3, painAfter: 2, at: sesP1[6].start },
     ],
     reports: [
-      { id: 'r-1', patientId: 'p-2', date: at(D(-16), '08:30'), kind: 'symptom', content: 'Rát nhẹ quanh vết thương sau buổi điều trị.', painLevel: 3, handled: false },
+      { id: 'r-1', patientId: 'p-2', date: at(D(-16), '08:30'), kind: 'symptom', content: 'Rát nhẹ quanh vết thương sau phiên điều trị.', painLevel: 3, handled: false },
       { id: 'r-2', patientId: 'p-2', deviceId: 'd-2', date: at(D(-17), '08:30'), kind: 'device', content: 'Thiết bị không hiện kết nối Wi-Fi.', handled: false },
     ],
     syncErrors: [

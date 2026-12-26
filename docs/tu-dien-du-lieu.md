@@ -133,7 +133,7 @@ Mỗi dòng một phiên bản phác đồ bác sĩ đã xác nhận.
 | `area_day` | số nguyên | ngày | Ngày có diện tích dùng để tính. Số ngày so với ngày bắt đầu theo dõi vết. Số âm là trước ngày đó. |
 | `area_image_id` | chữ |  | Ảnh có diện tích dùng để tính. Trống khi ảnh đó không có trong gói. |
 | `seconds_per_cm2` | số | giây/cm² | Thời gian chiếu trên diện tích. duration_sec chia area_cm2. |
-| `goal` | chữ |  | Mục tiêu liệu trình. `bacterial` Giảm vi khuẩn; `healing` Kích thích liền; `both` Cả hai. |
+| `goal` | chữ |  | Mục tiêu điều trị. `bacterial` Giảm vi khuẩn; `healing` Kích thích liền; `both` Cả hai. |
 | `bed_prep` | chữ |  | Nền vết trước khi chiếu. `cleaned` Đã làm sạch; `debrided` Đã cắt lọc; `not_cleaned` Chưa làm sạch. |
 | `moisture` | chữ |  | Độ ẩm bề mặt. `dry` Khô; `moist` Ẩm; `wet` Ướt, đọng dịch. `unable`: không đánh giá được. |
 | `limb_pulse` | chữ |  | Mạch ở chi có vết. `present` Bắt được; `weak` Yếu; `absent` Không có. `unable`: không đánh giá được. |

@@ -81,3 +81,9 @@ export function woundDisplayName<T extends { id: string; patientId: string; code
   const dup = wounds.some((x) => x.id !== w.id && x.patientId === w.patientId && woundShortName(x) === name);
   return dup ? `${name} · ${w.code}` : name;
 }
+
+/** Tên vết đặt giữa câu của bệnh nhân: "cẳng chân trái". Bệnh nhân nhận ra vết theo vị trí, không theo mã. */
+export function woundInline(w: { location: string; locationCode?: LocationCode }): string {
+  const name = woundShortName(w);
+  return name.charAt(0).toLocaleLowerCase('vi') + name.slice(1);
+}

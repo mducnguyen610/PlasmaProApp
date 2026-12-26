@@ -1,6 +1,6 @@
 // Chạy: node src/lib/woundHistory.test.ts
 import assert from 'node:assert/strict';
-import { buildTimeline, findRecord, groupImagesByDay, imageState, measurementHistory, orderPair, parseSelection, planState, plansOfWound, resolvePair, toggleSelection } from './woundHistory.ts';
+import { buildTimeline, groupImagesByDay, imageState, measurementHistory, planState, plansOfWound, resolvePair } from './woundHistory.ts';
 
 const img = (id: string, woundId: string, captureDate: string, areaCm2: number | null, extra: Record<string, unknown> = {}) => ({
   id, woundId, captureDate, areaCm2, status: (areaCm2 === null ? 'unlabeled' : 'labeled') as 'unlabeled' | 'labeled' | 'excluded', measureMethod: areaCm2 === null ? undefined : 'Thước', history: [] as { at: string; by: string; fromArea: number | null; toArea: number | null }[], ...extra,
@@ -51,13 +51,6 @@ assert.deepEqual(pat.map((t) => `${t.kind}:${t.id}`), ['danh-gia:e1', 'anh:IMG2'
 // Vết chưa có lịch sử.
 assert.deepEqual(buildTimeline({ wound: { id: 'w-3', patientId: 'p-3' }, firstWoundId: 'w-3', images, evaluations, plans, sessions, isDoctor: true }), []);
 
-// Tìm bản ghi: phải đúng loại và id trong dòng thời gian của vết.
-assert.equal(findRecord(doc, 'danh-gia', 'e1')?.id, 'e1');
-assert.equal(findRecord(doc, 'anh', 'e1'), null);
-assert.equal(findRecord(doc, 'danh-gia', 'e9'), null);
-assert.equal(findRecord(pat, 'danh-gia', 'e2'), null);
-assert.equal(findRecord(doc, undefined, undefined), null);
-
 // Nhóm ảnh theo ngày, mới trước; nhiều ảnh trong một ngày; ngày chưa rõ ở nhóm cuối; không lẫn vết khác.
 const withUnknown = [...images, img('IMG4', 'w-1', '2026-11-08', null, { capture: { sourceDateKnown: false } })];
 const groups = groupImagesByDay(withUnknown, 'w-1');
@@ -88,6 +81,9 @@ assert.equal(measurementHistory({ woundId: 'w-1', images: [img('IMG5', 'w-1', '2
 const p0 = resolvePair(images, 'w-1', undefined, undefined);
 assert.deepEqual([p0.A?.id, p0.B?.id], ['IMG1', 'IMG3']);
 assert.deepEqual(p0.issues, ['thieu-so-do']);
+// Bộ ảnh nhiều góc: ảnh bổ sung có mã lớn hơn ảnh đại diện vẫn không làm mặc định.
+const pSet = resolvePair([...images, img('IMG8', 'w-1', '2026-11-20', null, { setRole: 'representative' }), img('IMG9', 'w-1', '2026-11-20', null, { setRole: 'supporting' })], 'w-1', undefined, undefined);
+assert.equal(pSet.B?.id, 'IMG8');
 const p1 = resolvePair(images, 'w-1', 'IMG9', 'IMG2');
 assert.deepEqual([p1.A?.id, p1.B?.id, p1.issues], ['IMG1', 'IMG2', ['truoc-khong-hop-le']]);
 const p2 = resolvePair(images, 'w-1', 'IMG2', 'IMG2');
@@ -97,13 +93,6 @@ assert.ok(p3.issues.includes('thieu-ngay'));
 assert.deepEqual(resolvePair(images, 'w-3', 'IMG1', 'IMG2'), { A: null, B: null, issues: [] });
 
 // Lựa chọn ảnh để so sánh: chỉ id của vết, tối đa 2, ảnh thứ ba thay ảnh chọn sớm nhất.
-assert.deepEqual(parseSelection('IMG1,IMG9,IMG1,IMG2,IMG3', images, 'w-1'), ['IMG1', 'IMG2']);
-assert.deepEqual(parseSelection(undefined, images, 'w-1'), []);
-assert.deepEqual(toggleSelection(['IMG1'], 'IMG2'), ['IMG1', 'IMG2']);
-assert.deepEqual(toggleSelection(['IMG1', 'IMG2'], 'IMG3'), ['IMG2', 'IMG3']);
-assert.deepEqual(toggleSelection(['IMG1', 'IMG2'], 'IMG1'), ['IMG2']);
 // Ảnh chụp sớm hơn là "Trước" bất kể thứ tự chọn.
-assert.deepEqual(orderPair(['IMG2', 'IMG1'], images)?.map((i) => i.id), ['IMG1', 'IMG2']);
-assert.equal(orderPair(['IMG2'], images), null);
 
 console.log('woundHistory: đạt');

@@ -2,7 +2,7 @@ import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { PainScale } from '@/components/PainScale';
@@ -75,6 +75,7 @@ export default function Report() {
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ color: C.red, fontWeight: '700' }}>Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.</Text>
           <Text style={{ color: C.textBody, fontSize: T.small }}>Báo cáo chỉ lưu trên thiết bị này, không gửi đến bác sĩ. Hãy gọi cho bác sĩ để thông báo.</Text>
+          {Platform.OS !== 'web' && <Button label="Gọi 115" icon="call" variant="danger" onPress={() => Linking.openURL('tel:115').catch(() => {})} />}
         </View>
       </Card>
       {!fixedKind && <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Vết thương' }, { value: 'device', label: 'Thiết bị' }]} />}
@@ -98,7 +99,7 @@ export default function Report() {
           <ListCard>
             {mine.map((r) => (
               <View key={r.id} style={{ gap: space.xs, paddingVertical: space.m }}>
-                <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `Vết thương${r.woundId ? ` ${wound(r.woundId)?.code ?? ''}` : ''}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Thiết bị ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>
+                <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Thiết bị ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>
                 <Text style={{ color: C.textBody }}>{r.content}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
                   <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'gray'} icon={r.handled ? 'checkmark-circle-outline' : 'time-outline'} />

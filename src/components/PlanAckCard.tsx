@@ -12,6 +12,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { pendingExtension } from '@/lib/planLifecycle';
 import { useStore } from '@/lib/store';
 import type { TreatmentPlan, Wound } from '@/lib/types';
+import { woundInline } from '@/lib/woundLocation';
 import { C, space, T } from '@/theme';
 
 const title = { color: C.text, fontSize: T.cardTitle, fontWeight: '700' } as const;
@@ -42,7 +43,7 @@ export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction =
   if (ext) {
     return (
       <View style={{ gap: space.m }} testID="xac-nhan-gia-han">
-        <Text accessibilityRole="header" style={title}>{`Phác đồ${wound ? ` ${wound.code}` : ''} được gia hạn`}</Text>
+        <Text accessibilityRole="header" style={title}>{`Phác đồ${wound ? ` cho ${woundInline(wound)}` : ''} được gia hạn`}</Text>
         <Text style={{ color: C.text }}>{`Ngày kết thúc mới là ${fmtDate(ext.toEnd)}, trước đây là ${fmtDate(ext.fromEnd)}. Liều và lịch không đổi.`}</Text>
         <Notice tone="amber" icon="calendar-outline">{`Hãy xác nhận đã đọc. Nếu chưa xác nhận, không thể thực hiện phiên sau ngày ${fmtDate(ext.fromEnd)}.`}</Notice>
         {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} onPress={ack} />}
@@ -53,7 +54,7 @@ export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction =
   return (
     <View style={{ gap: space.m }} testID="xac-nhan-phien-ban">
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={title}>{`Phác đồ mới${wound ? ` cho ${wound.code}` : ''}`}</Text>
+        <Text accessibilityRole="header" style={title}>{`Phác đồ mới${wound ? ` cho ${woundInline(wound)}` : ''}`}</Text>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Phiên bản ${plan.version} · cập nhật ${fmtDateTime(plan.editedAt)}`}</Text>
       </View>
       {footerAction ? (
