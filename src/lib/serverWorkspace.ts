@@ -24,7 +24,7 @@ type Nullable<T> = { [K in keyof T]: T[K] | null };
 
 export interface ServerWoundRecord {
   id: string; patientId: string; code: string; location: string; locationCode: LocationCode | null; startDate: string; status: WoundStatus; version: number;
-  updatedAt: string; revisitAt: string | null; closureCheck1: string | null; followUpFrom: string | null; onsetDate: string | null; onsetUnknown: boolean;
+  updatedAt: string; revisitAt: string | null; revisitDate: string | null; closureCheck1: string | null; followUpFrom: string | null; onsetDate: string | null; onsetUnknown: boolean;
   causes: (Pick<WoundCause, 'group' | 'subtype' | 'at' | 'by'> & { confirmation: WoundCause['confirmation'] | null })[];
 }
 export interface ServerRecord extends ServerChildren {
@@ -414,7 +414,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
       putWound(at, wound);
       return toWound(wound);
     }, patientId),
-    updateWound: (id: string, input: { location?: string; locationCode?: LocationCode; revisit?: boolean }) => write(async (at) =>
+    updateWound: (id: string, input: { location?: string; locationCode?: LocationCode; revisit?: boolean; revisitDate?: string }) => write(async (at) =>
       putWound(at, await client.request(`/wounds/${id}`, 'PATCH', { version: versionOf(id), ...input })), findWound(id)?.patientId),
     /** onset: undefined là giữ nguyên ngày xuất hiện, null là không rõ. */
     setCause: (id: string, cause: WoundCauseInput, onset?: string | null) => write(async (at) =>
