@@ -20,6 +20,26 @@ export function readIndependent(draft: CriteriaDraft['independent'], accepting =
 
 export type DraftRef = Pick<CaptureSetDraft, 'id' | 'updatedAt'>;
 
+export interface CaptureSaveIds { woundId: string; setId: string; evaluationId: string; visitId: string; imageIds: string[] }
+/** Mã các bản ghi của một lần lưu lên máy chủ, suy ra từ mã nháp (uuid). null khi mã nháp không có uuid. */
+export function captureSaveIds(draftId: string): CaptureSaveIds | null {
+  const base = /[0-9a-f]{8}-[0-9a-f-]{27}$/i.exec(draftId)?.[0];
+  if (!base) return null;
+  const id = (n: number) => base.slice(0, -4) + ((parseInt(base.slice(-4), 16) + n) % 0x10000).toString(16).padStart(4, '0');
+  return { woundId: id(1), setId: id(2), evaluationId: id(3), visitId: id(4), imageIds: [5, 6, 7, 8, 9].map(id) };
+}
+/**
+ * Máy chủ nhận bộ ảnh rồi mới nhận phiếu. Mất mạng ở giữa thì bộ ảnh của nháp này đã có nhưng thiếu phiếu.
+ * Bỏ bộ đó khỏi dữ liệu tính toán để nháp mở lại và lưu tiếp được. Bộ của nháp khác và bộ đã có phiếu giữ nguyên.
+ */
+export function withoutHalfSaved(d: AppData, ids: CaptureSaveIds | null): AppData {
+  if (!ids || !d.captureSets?.some((s) => s.id === ids.setId && !s.assessmentId)) return d;
+  return {
+    ...d, captureSets: d.captureSets.filter((s) => s.id !== ids.setId), images: d.images.filter((i) => i.captureSetId !== ids.setId),
+    wounds: d.wounds.filter((w) => w.id !== ids.woundId), visits: d.visits?.filter((v) => v.id !== ids.visitId),
+  };
+}
+
 /** Dựng đúng số đo, nhãn và ảnh tham khảo cho phiếu. Không ghi mã tạm vào kho. */
 export function previewCapture(d: AppData, input: CaptureRecordInput, actor: Account, now: string, today: string) {
   if (!input.set) throw new Error('Chưa đủ bộ ảnh.');
