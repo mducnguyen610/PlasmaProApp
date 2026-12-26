@@ -509,6 +509,8 @@ Quy tắc của buồng chụp bác sĩ:
 - Phác đồ và Trang chủ đặt ngày điều trị lên trước: `NextSession`, dải `WeekStrip` (dấu tích đã làm, chấm có lịch, dấu hỏi chưa hoàn thành hoặc chưa đủ dữ liệu; không tự ghi "bỏ lỡ"), `ProgressLine`. Lịch cả đợt, tái khám và thông số nằm trong mục mở rộng. Không dùng chuỗi ngày hay huy hiệu.
 - Không hiện cho bệnh nhân: lý do sửa hoặc gia hạn phác đồ, mức độ vết thương.
 - Trang chủ không có "Truy cập nhanh" và "Hỗ trợ" vì đã có thanh tab và menu; "Báo bất thường" là một dòng riêng cuối trang.
+- Chi tiết phác đồ của bác sĩ dùng cùng bố cục (`NextSession`, `WeekCard`, `ProgressLine`, ghi chú, mục mở rộng), thêm dòng trạng thái kèm ngày bệnh nhân đã đọc, "Kết quả từng phiên" (chỉ nêu nhóm khác 0) và "Lịch sử thay đổi". "Tạm dừng, gia hạn hoặc kết thúc" nằm trong menu ba chấm. Mục "Xóa phác đồ" chỉ hiện khi xóa được. "Đang áp dụng" dùng màu info.
+- Bệnh nhân thấy đường diện tích qua các lần đo (số và ngày) ở màn vết thương; không thấy mức chênh lệch, phần trăm hay nhãn cải thiện, xấu đi.
 
 Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Màn vết thương không còn tab (mục 1.7). Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
 

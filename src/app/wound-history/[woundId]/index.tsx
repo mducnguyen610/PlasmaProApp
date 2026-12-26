@@ -184,7 +184,7 @@ export default function WoundHistory() {
           {measureView === 'bieu-do' ? (
             <Card>
               <SectionTitle icon="stats-chart-outline" right={images.length >= 2 ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })} /> : null}>
-                Tiến triển diện tích
+                {isDoctor ? 'Tiến triển diện tích' : 'Diện tích qua các lần đo'}
               </SectionTitle>
               {/* Cùng biểu đồ đường và tham số với giai đoạn 1 (P2-02d, QĐ-P2-5): vạch ngày bắt đầu từng đợt chỉ ở phía bác sĩ. */}
               <AreaProgress code={isDoctor ? doctorWoundName(w, data) : w.code} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={isDoctor} markers={isDoctor ? courseMarkers : []} accountName={(id) => account(id)?.name}  />

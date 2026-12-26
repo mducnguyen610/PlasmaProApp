@@ -108,7 +108,7 @@ async function hetHan({ p, go, rec }) {
   rec('HH-01', 'Qua ngày kết thúc: thẻ ghi Hết hạn, nói rõ bệnh nhân không chạy được phiên', /Hết hạn/.test(text) && /Bệnh nhân không chạy được phiên/.test(text) && await btn(p, 'Gia hạn').isVisible() && !(await btn(p, 'Đổi thông số').count()), text);
   await id(p, 'menu-phac-do').click(); await id(p, 'menu-gia-han').waitFor();
   rec('HH-02', 'Menu phác đồ hết hạn không còn Tạm dừng', !(await vis(p.getByTestId('menu-tam-dung')).count()));
-  await go('/plan-detail/pr-demo-1');
+  await go('/plan-detail/pr-demo-1'); await btn(p, /^Lịch sử thay đổi/).click(); await wait(p, 300);
   rec('HH-03', 'Lịch sử thay đổi ghi hết hạn do hệ thống', /Hết hạn \(tự động khi qua ngày kết thúc\) Tự động/.test(await body(p)), await body(p));
 
   await doiVaiTro(p, go, 'bacsi', 'benhnhan');

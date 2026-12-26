@@ -31,7 +31,7 @@ export const fromVnDate = (s: string) => {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 };
 
-const PLAN_TONE: Record<TreatmentPlan['status'], 'green' | 'amber' | 'gray' | 'blue'> = { active: 'green', paused: 'amber', expired: 'amber', ended: 'gray', draft: 'gray', scheduled: 'blue' };
+const PLAN_TONE: Record<TreatmentPlan['status'], 'amber' | 'gray' | 'blue'> = { active: 'blue', paused: 'amber', expired: 'amber', ended: 'gray', draft: 'gray', scheduled: 'gray' };
 
 /** Tóm tắt thông số và lịch của một phiên bản (một dòng mỗi ý). */
 export function planSummaryLines(v: TreatmentPlan): string[] {

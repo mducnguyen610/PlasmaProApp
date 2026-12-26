@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
+import { AreaLineChart } from '@/components/AreaLineChart';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { PhotoPair } from '@/components/PhotoPair';
 import { PatientPlanCard } from '@/components/PlanCard';
@@ -69,7 +70,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
         {evals[0] ? <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} />
           : <Card testID="nhan-xet-gan-nhat"><Muted>{NO_DOCTOR_EVALUATION}</Muted></Card>}
         <PatientPlanCard patient={p} wound={w} />
-        <PairCard wound={w} photos={photos} evaluations={data.evaluations} today={today} onOpen={(id) => open('anh', id)} />
+        <PairCard wound={w} photos={photos} evaluations={data.evaluations} today={today} onOpen={(id) => open('anh', id)} onMeasure={openMeasure} />
         <ListCard>
           {photos.length > 0 && <Entry label="Tất cả ảnh" value={String(photos.length)} onPress={() => open('anh')} />}
           <Entry label="Lịch sử số đo" onPress={openMeasure} />
@@ -119,13 +120,14 @@ function Entry({ label, value, onPress }: { label: string; value?: string; onPre
 }
 
 /** Ảnh lần đầu cạnh ảnh gần nhất. Câu về diện tích lấy từ các lần đo bác sĩ đã xác nhận, không kết luận tốt hay xấu hơn. */
-function PairCard({ wound: w, photos, evaluations, today, onOpen }: { wound: Wound; photos: WoundImage[]; evaluations: Evaluation[]; today: string; onOpen: (id: string) => void }) {
+function PairCard({ wound: w, photos, evaluations, today, onOpen, onMeasure }: { wound: Wound; photos: WoundImage[]; evaluations: Evaluation[]; today: string; onOpen: (id: string) => void; onMeasure: () => void }) {
   const { visits, images } = useWoundVisits(w);
   const { first, latest } = firstAndLatest(visits, images.filter((i) => i.patientId === w.patientId));
   const shown = latest?.primary ?? photos[0];
   if (!shown) return <Card testID="anh-gan-nhat"><Empty icon="image-outline" text="Chưa có ảnh vết thương." /></Card>;
   const input = progressInput(photos, w.id, today, evaluations, measurementSource);
-  const area = splitByMethod(input.points).main.at(-1);
+  const { main, mainKey, mainLabel } = splitByMethod(input.points);
+  const area = main.at(-1);
   const text = summaryText(progressSummary(input.points));
   const when = photoDate(shown, today);
   return <Card testID="anh-gan-nhat" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
@@ -137,6 +139,11 @@ function PairCard({ wound: w, photos, evaluations, today, onOpen }: { wound: Wou
         <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Diện tích ${formatAreaDisplay(area.areaCm2)}`}</Text>
         {!text.headline && text.detail ? <Text style={{ color: C.textBody, fontSize: T.small }}>{text.detail}</Text> : null}
         <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${isStampMethod(area.method) ? 'Số ước tính' : 'Lần đo gần nhất'} · ${recordDay(area.date, today)}`}</Text>
+        {/* 26/12/2026: đường diện tích qua các lần đo, chỉ số và ngày; không ghi tăng giảm, tốt hay xấu hơn. */}
+        {main.length >= 2 ? <View testID="bieu-do-dien-tich" style={{ gap: space.xs, paddingTop: space.s }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích qua các lần đo (cm²)</Text>
+          <AreaLineChart code={w.code} groups={[{ key: mainKey!, label: mainLabel!, shape: 'circle', points: main }]} from={main[0].date} to={today} unmeasuredDates={[]} selectedId={null} onSelect={onMeasure} height={180} />
+        </View> : null}
         <Muted>{AREA_NOTE}</Muted>
       </>}
     </View>
