@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Section, Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen } from '@/components/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
@@ -64,7 +64,7 @@ export default function ReportDetail() {
       </Card>
 
       {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>
-      <SectionTitle>Liên quan</SectionTitle>
+      <Section title="Liên quan">
       <ListCard flat>
         {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
@@ -73,10 +73,11 @@ export default function ReportDetail() {
         {d && me?.role !== 'patient' ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}
       </ListCard>
+      </Section>
       </>}
 
       {others.length > 0 && <>
-        <SectionTitle>{`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
+        <Section title={`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}>
         <ListCard flat>
           {others.map((x) => (
             <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
@@ -84,6 +85,7 @@ export default function ReportDetail() {
               onPress={() => router.push({ pathname: '/reports/[id]', params: { id: x.id } })} />
           ))}
         </ListCard>
+        </Section>
       </>}
     </Screen>
   );

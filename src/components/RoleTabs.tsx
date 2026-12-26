@@ -29,15 +29,15 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
   const [stripWidth, setStripWidth] = useState(0);
   const all = state.routes.map((r, i) => ({ route: r, index: i, def: tabs.find((t) => t.name === r.name)! })).filter((x) => x.def);
   const items = all.filter((x) => !x.def.hidden);
+  const minTabWidth = 48;
   // Bề rộng tab chia theo độ dài nhãn. Chỉ xuống hai dòng khi tổng các nhãn thật sự không vừa một hàng; giữ nguyên cỡ chữ.
-  const labelWidth = (x: (typeof items)[number]) => (x.def.short ?? x.def.title).length * labelSize * 0.62 * Math.min(fontScale, 1.3) + space.s;
-  const twoLines = items.reduce<number>((sum, x) => sum + labelWidth(x), space.s) > winW;
+  const labelWidth = (x: (typeof items)[number]) => Math.max(minTabWidth, (x.def.short ?? x.def.title).length * labelSize * 0.6 * Math.min(fontScale, 1.3) + space.xxs);
+  const twoLines = items.reduce<number>((sum, x) => sum + labelWidth(x), 2 * space.m) > winW;
   const parent = all.find((x) => x.index === state.index)?.def.parent;
   const selected = items.findIndex(x => x.index === state.index || x.def.name === parent);
   const current = items[selected]?.index;
   // Trên web, chia chiều rộng khả dụng trước khi đo chữ để nhãn dài không đẩy tab cuối ra ngoài.
   // Chỉ cuộn khi không đủ chỗ cho vùng chạm tối thiểu của tất cả các tab.
-  const minTabWidth = 48;
   useEffect(() => {
     if (stripWidth && selected >= 0) {
       strip.current?.scrollTo({ x: Math.max(0, minTabWidth * (selected + 0.5) - stripWidth / 2), animated: false });
@@ -68,8 +68,8 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
             <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
           </View>
           {x.def.badge ? (
-            <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs }}>
-              <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{x.def.badge}</Text>
+            <View style={{ position: 'absolute', top: -4, right: -12, minWidth: 20, minHeight: 20, borderRadius: radiusExtra.pill, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs }}>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: C.onPrimary, fontSize: T.caption, lineHeight: 16, fontWeight: '700' }}>{x.def.badge}</Text>
             </View>
           ) : null}
         </View>
@@ -86,7 +86,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
       onLayout={e => onHeight(Math.max(TAB_BAR_HEIGHT, Math.ceil(e.nativeEvent.layout.height - insets.bottom)))}
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }} pointerEvents="box-none">
       <View style={{ width: '100%', maxWidth: 1080 }}>
-        <View style={{ flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: space.xs,
+        <View style={{ flexDirection: 'row', backgroundColor: C.card, paddingBottom: insets.bottom, paddingHorizontal: space.m,
           minHeight: TAB_BAR_HEIGHT + insets.bottom, borderTopWidth: 1, borderTopColor: C.border }}>
           {Platform.OS === 'web'
             ? <ScrollView ref={strip} horizontal onLayout={e => setStripWidth(e.nativeEvent.layout.width)}

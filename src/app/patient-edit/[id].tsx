@@ -5,7 +5,7 @@ import { space } from '@/theme';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Button, Card, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
+import { Section, Button, Card, Field, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
 import { localDay } from '@/lib/course';
 import { confirm, success } from '@/lib/dialog';
 import { maskDateInput } from '@/lib/format';
@@ -87,7 +87,7 @@ export default function PatientEdit() {
           </View>
         </View>
       }>
-      <SectionTitle>Thông tin sửa được</SectionTitle>
+      <Section title="Thông tin sửa được">
       <Card flat style={{ gap: space.m }}>
         <Field label="Họ và tên" value={name} onChangeText={(v) => { setName(v); setErrors((x) => ({ ...x, name: undefined })); }} error={errors.name} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
@@ -101,12 +101,14 @@ export default function PatientEdit() {
           </View>
         </View>
       </Card>
-      <SectionTitle>Không đổi được ở đây</SectionTitle>
+      </Section>
+      <Section title="Không đổi được ở đây">
       <Card flat>
         <InfoRow label="Giới tính" value={p.sex} />
         <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
         <Muted>Quản trị viên là người đổi bác sĩ phụ trách.</Muted>
       </Card>
+      </Section>
     </Screen>
   );
 }
