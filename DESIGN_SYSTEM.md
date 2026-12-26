@@ -518,6 +518,16 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
 
 Ảnh nằm trọn trong khung nền tối. Khi xem toàn màn hình, chạm để ẩn hoặc hiện các nút. Vuốt ngang ở 1× để đổi ảnh trong danh sách hiện tại. Khi đã phóng to, kéo để di chuyển ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.
 
+### 1.9 Thông tin hiển thị và từ ngữ chung (26/12/2026)
+
+- Mỗi bản ghi chỉ có một màn gốc. Lịch sử vết thương của bác sĩ là dòng thời gian; mỗi dòng mở màn gốc của ảnh, phiếu, phiên hoặc phác đồ. Không tạo thêm màn xem lại cho cùng dữ liệu.
+- Người dùng nhận ra hồ sơ và ảnh theo nội dung, không theo mã: bác sĩ thấy "Hồ sơ tạo dd/mm/yyyy" và vị trí vết; ảnh gọi theo ngày chụp và góc chụp; bệnh nhân thấy vị trí vết. Mã vết chỉ xuất hiện khi hai vết của một người trùng vị trí (`woundDisplayName`). Quản trị viên chỉ thấy mã.
+- Thông tin phục vụ nghiên cứu (điều kiện xuất, kiểm chứng, AI) nằm trong mục mở rộng "Dữ liệu nghiên cứu", đóng sẵn ở bản đầy đủ và mở sẵn ở bản thu thập. Không có dữ liệu thì không hiện dòng trống.
+- Ngày đứng trước giờ.
+- "Phác đồ" là kế hoạch điều trị; "buổi" là lần hẹn trong lịch; "phiên" là một lần máy chạy. Không dùng "đợt điều trị", "liệu trình" cho phác đồ.
+- "Ảnh đại diện" là ảnh dùng để đo và đánh giá; "ảnh bìa" chỉ là ảnh hiển thị đầu bộ. Không dùng lẫn.
+- Bo góc lấy từ `radius`, cỡ chữ lấy từ `T`. ESLint báo lỗi khi viết số trực tiếp (`no-restricted-syntax` trong `eslint.config.js`).
+
 ### Hướng dẫn động tác của bác sĩ
 
 - Lớp hướng dẫn làm tối cả màn hình. Hình mẫu chuyển động nằm trong hộp ở giữa màn hình. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.

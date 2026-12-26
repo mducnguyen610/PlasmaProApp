@@ -12,6 +12,8 @@ import { startBlocker, type StartCheckData } from './patientFlow.ts';
 import { needsPatientAck } from './planVersion.ts';
 // @ts-ignore TS5097
 import { scheduleItems, type ScheduleItem } from './sessionSchedule.ts';
+// @ts-ignore TS5097
+import { woundDisplayName } from './woundLocation.ts';
 import type { DeviceSession, LiveSession, SessionChange, Wound } from './types.ts';
 
 export type TodayStep = 'read' | 'load' | 'loaded' | 'running' | 'done' | 'closed';
@@ -51,7 +53,7 @@ export function todayTasks(
   return items.map((item) => {
     const w = wounds.find((x) => x.id === item.woundId);
     const plan = d.plans.find((p) => p.id === item.versionId);
-    const base = { item, location: w?.location ?? '' };
+    const base = { item, location: w ? woundDisplayName(w, d.wounds) : '' };
     if (item.status === 'running') return { ...base, step: 'running' as const, stepLabel: STEP_LABEL.running, reason: null };
     if (item.status === 'completed') return { ...base, step: 'done' as const, stepLabel: STEP_LABEL.done, reason: null };
     if (item.status !== 'due_today' && item.status !== 'upcoming') return { ...base, step: 'closed' as const, stepLabel: STEP_LABEL.closed, reason: null };
