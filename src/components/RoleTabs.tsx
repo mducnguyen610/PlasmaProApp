@@ -23,7 +23,7 @@ type TabDef = { name: string; title: string; short?: string; icon: AppIconName; 
 function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabBarProps & { onHeight: (height: number) => void; tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
   const { width: winW, fontScale } = useWindowDimensions();
-  const labelSize = winW < 420 ? T.small : T.body;
+  const labelSize = winW < 420 ? T.caption : T.body;
   // Máy hẹp hoặc phóng chữ: nhãn xuống hai dòng, giữ nguyên cỡ chữ.
   const twoLines = winW / Math.min(fontScale, 1.3) < 380;
   const tier = useLayoutTier();

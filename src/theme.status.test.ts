@@ -10,9 +10,9 @@ import { SEVERITY } from './lib/access.ts';
 
 // Cỡ hiển thị trước trợ năng. Không nhân hệ số lần thứ hai trong component.
 const sizes = [T.screenTitle, T.titleL, T.titleM, T.body, T.cardTitle, T.small, T.caption];
-assert.deepEqual(sizes.map(n => displaySize(n, FONT_SCALE)), [22, 20, 18, 16, 16, 15, 14]);
+assert.deepEqual(sizes.map(n => displaySize(n, FONT_SCALE)), [25, 22, 21, 19, 19, 18, 16]);
 for (const scale of Object.values(ROLE_SCALE)) {
-  assert.deepEqual(sizes.map(n => displaySize(n, scale)), [24, 22, 20, 18, 18, 16, 16]);
+  assert.deepEqual(sizes.map(n => displaySize(n, scale)), [27, 25, 22, 21, 21, 19, 19]);
 }
 
 const AA = 4.5;

@@ -228,7 +228,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
             <View style={card}>{book.related[sheet].map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))}</View>
           </View>}
         </ScrollView>
-        {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.primary, marginHorizontal: 20, marginTop: 8 }]} onPress={close}>
+        {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.action, marginHorizontal: 20, marginTop: 8 }]} onPress={close}>
           <Text style={{ color: C.onPrimary, fontSize: T.titleM, fontWeight: primaryActionWeight.doctor }}>Đã hiểu</Text>
         </Pressable>}
       </View>

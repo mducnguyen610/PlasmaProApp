@@ -27,8 +27,8 @@ export function displayText(text: string): string {
 
 // Không ép chiều cao cho đồng hồ, số liệu lớn và chữ có khung riêng.
 export function readingLine(size: number): number | undefined {
-  if (size < 13 || size > 24) return undefined;
-  return size <= 16 ? Math.floor(size * 1.5) : Math.min(30, size + 8);
+  if (size < 13 || size > 28) return undefined;
+  return Math.round(size * 1.35);
 }
 
 // Ước lượng để chọn bố cục ban đầu. Nhãn vẫn được phép xuống dòng.
