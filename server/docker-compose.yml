@@ -32,7 +32,8 @@ services:
   api:
     image: node:24-alpine
     working_dir: /server
-    volumes: ['.:/server', 'deps:/server/node_modules', 'photos:/data/photos']
+    # ../src: quy tắc kiểm dữ liệu và hàm xuất dùng chung với ứng dụng (src/shared.ts).
+    volumes: ['.:/server', '../src:/src:ro', 'deps:/server/node_modules', 'photos:/data/photos']
     environment:
       # Server không dùng tài khoản chủ: plasma_app không xóa được và không đổi được bảng.
       DATABASE_URL: postgres://plasma_app:${APP_DB_PASSWORD}@db:5432/plasma

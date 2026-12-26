@@ -11,7 +11,7 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { latestForm, outcomeQuestions, patientQuestions, problemsOf, sessionContext, sessionQuestions, woundQuestions, type Answers, type FormKind } from '@/lib/clinicalQuestions';
+import { latestForm, problemsOf, questionsFor, sessionContext, type Answers, type FormKind } from '@/lib/clinicalQuestions';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { patientTitle } from '@/lib/patientIdentity';
@@ -24,7 +24,7 @@ const SAVED: Record<FormKind, string> = { patient: 'Đã lưu yếu tố của b
 
 export default function ClinicalFormScreen() {
   const { kind, id } = useLocalSearchParams<{ kind: FormKind; id: string }>();
-  const { data, me, server, saveClinicalForm } = useStore();
+  const { data, me, saveClinicalForm } = useStore();
   const { patient, wound } = useLookups();
   const session = kind === 'session' ? data.sessions.find((s) => s.sessionId === id) : undefined;
   const context = session ? sessionContext(data, session) : undefined;
@@ -41,9 +41,9 @@ export default function ClinicalFormScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const allowLeave = useDiscardGuard(JSON.stringify(answers) !== initial);
   if (!TITLE[kind] || !p || (kind !== 'patient' && kind !== 'session' && !w)) return <NoAccess notFound />;
-  if (me?.role !== 'doctor' || !canManage || p.archivedAt || server) return <NoAccess />;
+  if (me?.role !== 'doctor' || !canManage || p.archivedAt) return <NoAccess />;
 
-  const questions = kind === 'patient' ? patientQuestions() : kind === 'wound' ? woundQuestions(w!) : kind === 'outcome' ? outcomeQuestions() : sessionQuestions(session!, context!.hasEarlier);
+  const questions = questionsFor(kind, { cause: w?.cause, session, hasEarlier: context?.hasEarlier });
   const found = problemsOf(questions, answers, todayIso());
   const problems = tried ? found : {};
   const left = Object.keys(problems).length;

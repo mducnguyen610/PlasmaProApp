@@ -34,7 +34,7 @@ import { Onset } from '@/components/Onset';
 import { readOnset, onsetText } from '@/lib/woundSites';
 import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
-  aiArea, conditionMet, compareCriterion, reuseDescription, courseComparison, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
+  aiArea, conditionMet, compareCriterion, reuseDescription, courseComparison, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, sameMeasure, newCriteriaDraft, previousOf,
   resultText, reviewValues, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
 import { isHistoricalSource, assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
@@ -587,7 +587,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   </Card>;
 
   const ackBanner = (kind: 'measure' | 'tissue') => {
-    const changed = kind === 'measure' ? cd.ack?.measure != null && cd.ack.measure !== measureNow : cd.ack?.tissue != null && cd.ack.tissue !== tissueNow;
+    const changed = kind === 'measure' ? cd.ack?.measure != null && !sameMeasure(cd.ack.measure, image) : cd.ack?.tissue != null && cd.ack.tissue !== tissueNow;
     if (!changed || !image) return null;
     return <View testID={`xac-nhan-lai-${kind}`} style={{ gap: 8, padding: 12, borderRadius: radius.m, borderWidth: 1, borderColor: C.amber, backgroundColor: C.amberSoft }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>

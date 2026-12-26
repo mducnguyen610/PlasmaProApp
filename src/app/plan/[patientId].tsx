@@ -637,7 +637,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       </Card>}
       {!blockedNew && step === CHECK && <>
         <QuestionList questions={checkQuestions} answers={checks} onChange={(v) => { setChecks(v); unconfirm(); }} problems={checkTried ? problemsOf(checkQuestions, checks, localDay()) : {}} previous={latest?.checks} />
-        {!server && !factors ? <Card><Muted>Chưa ghi bệnh kèm, thuốc và máy điện cấy của bệnh nhân.</Muted>
+        {!factors ? <Card><Muted>Chưa ghi bệnh kèm, thuốc và máy điện cấy của bệnh nhân.</Muted>
           <TextLink label="Ghi yếu tố của bệnh nhân" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } })} /></Card> : null}
       </>}
     </Screen>
