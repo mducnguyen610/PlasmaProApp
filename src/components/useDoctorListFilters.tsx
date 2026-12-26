@@ -57,7 +57,7 @@ export function useDoctorListFilters(tabs: ReactNode, label: string, active: boo
     tabsTop.current = box.y + (tier === 'phone' ? space.l : space.xl);
     setHeight(box.height);
   }}>{mode === 'quick' ? <View style={{ height }} /> : tabs}</View>;
-  const overlay = mode === 'quick' && (
+  const overlay = !!tabs && mode === 'quick' && (
     <View testID="loc-nhanh-khi-cuon" style={{ backgroundColor: C.card, paddingHorizontal: layout.gutter[tier],
       alignItems: 'center', position: 'absolute', top: 0, left: 0, right: 0 }}>
       <View style={{ width: '100%', maxWidth: tier === 'desktop' ? layout.maxContentWide : size.maxContent }}>{tabs}</View>

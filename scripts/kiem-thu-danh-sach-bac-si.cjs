@@ -10,7 +10,9 @@ async function checkScrollFilters(p, route, shot) {
   const compact = p.getByTestId('loc-thu-gon');
   const floating = p.getByTestId('loc-nhanh-khi-cuon');
   const strip = p.getByTestId('bo-loc-nhanh');
-  const selected = () => strip.getByRole('tab', { selected: true }).innerText();
+  // Album Hình ảnh không còn hàng tab, chỉ còn nút lọc thu gọn khi cuộn.
+  const tabs = route !== 'doctor/images';
+  const selected = () => tabs ? strip.getByRole('tab', { selected: true }).innerText() : '';
   const before = await selected();
   const list = await filter.evaluateHandle(el => {
     while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
@@ -35,11 +37,11 @@ async function checkScrollFilters(p, route, shot) {
   await p.getByTestId('bang-loc').waitFor({ state: 'hidden' });
   assert.equal(await list.evaluate(el => el.scrollTop), 194, 'Áp dụng lại tiêu chí cũ phải giữ vị trí');
   await move(150);
-  await floating.waitFor();
-  assert.equal(await strip.count(), 1);
+  if (tabs) await floating.waitFor();
+  assert.equal(await strip.count(), tabs ? 1 : 0);
   assert.equal(await selected(), before);
   const head = await p.getByTestId('khung-tieu-de').last().boundingBox();
-  assert.ok(Math.abs((await floating.boundingBox()).y - head.y - head.height) <= 1);
+  if (tabs) assert.ok(Math.abs((await floating.boundingBox()).y - head.y - head.height) <= 1);
   await shot(route.split('/')[1] + '-loc-khi-cuon');
   await move(196);
   assert.equal(await floating.count(), 0);
@@ -66,14 +68,13 @@ async function checkScrollFilters(p, route, shot) {
   if (route === 'doctor/images') {
     await move(200);
     await move(150);
-    await floating.waitFor();
     const original = p.viewportSize();
     for (const viewport of [{ width: 844, height: 390 }, original]) {
       await p.setViewportSize(viewport);
       await p.waitForTimeout(400);
-      assert.equal(await floating.count(), 0, 'Hàng lọc che nút lọc khi album đổi số cột');
+      assert.equal(await floating.count(), 0);
       assert.equal(await compact.count(), 0);
-      assert.equal(await strip.count(), 1);
+      assert.equal(await strip.count(), 0);
       await filter.click({ trial: true });
     }
   }
@@ -318,7 +319,7 @@ async function check(browser, width) {
               (el.scrollWidth > el.clientWidth+2 && el.tagName === 'DIV'));
           }).map(el => el.innerText);
         }, scale);
-        if (['doctor/evaluations','doctor/patients','doctor/images','doctor/devices'].includes(route)) {
+        if (['doctor/evaluations','doctor/patients','doctor/devices'].includes(route)) {
           await p.waitForTimeout(300);
           const strip = p.getByTestId('bo-loc-nhanh');
           const tabs = strip.getByRole('tab');

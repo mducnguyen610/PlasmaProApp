@@ -319,6 +319,10 @@ export type TypeStep = keyof typeof typeScale;
 export const size = {
   albumMin: 82,
   albumCaption: 96,
+  /** Ảnh nhận diện trong danh sách đánh giá, khung 3:4. */
+  listPhoto: 56,
+  /** Ký hiệu việc đánh giá ở góc ảnh. */
+  evaluationMark: 18,
   touch: 44,
   input: 48,
   /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
