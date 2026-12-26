@@ -28,8 +28,8 @@ export function applySavePlan(d: AppData, p: PlanInput, ctx: { planId: string; f
   if (isNew) {
     // CN3 P1, P3 (AU-06): phác đồ mới cần ảnh của vết chụp hôm nay, chất lượng Đạt, không "Không sử dụng". Không cần AI.
     const candidates = planPhotoCandidates(d.images, p.woundId, ctx.today);
-    if (!candidates.length) throw new Error('Chưa đủ điều kiện tạo phác đồ mới: cần ít nhất một ảnh của vết chụp hôm nay, đã đánh giá chất lượng Đạt.');
-    if (!p.basisImageId || !candidates.some((c) => c.id === p.basisImageId)) throw new Error('Ảnh căn cứ phải là một ảnh hợp lệ của vết chụp hôm nay.');
+    if (!candidates.length) throw new Error('Chưa tạo được phác đồ mới. Cần ít nhất một ảnh vết thương chụp hôm nay, chất lượng Đạt.');
+    if (!p.basisImageId || !candidates.some((c) => c.id === p.basisImageId)) throw new Error('Hãy chọn một ảnh đạt của vết thương, chụp hôm nay.');
     basis = { suggestedBasisImageId: candidates[0].id, basisImageId: p.basisImageId };
   } else {
     // Phiên bản tiếp theo giữ ảnh căn cứ của phác đồ.

@@ -53,7 +53,7 @@ export function ProgressRows({ pr }: { pr: CourseProgress }) {
           { label: 'Bỏ lỡ (đã đối soát)', value: pr.missed, tone: pr.missed > 0 ? 'amber' : undefined },
           { label: 'Chưa đủ dữ liệu', value: pr.noData },
           { label: 'Ngoài lịch hoặc thừa', value: pr.extra, tone: pr.extra > 0 ? 'amber' : undefined },
-          { label: 'Thiết bị chặn', value: pr.blocked },
+          { label: 'Máy chặn', value: pr.blocked },
         ]}
       />
       {pr.next && <InfoRow label="Buổi tiếp theo" value={fmtDate(pr.next)} />}
@@ -73,8 +73,8 @@ export function ReviewNote({ review, forPatient }: { review: AreaReview; forPati
   if (forPatient) return <Text style={{ color: C.text }}>{line}</Text>;
   const low = review.state === 'low';
   return (
-    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: radius.m, backgroundColor: low ? C.amberSoft : review.state === 'ok' ? C.greenSoft : C.surfaceMuted }}>
-      <Ionicons name={low ? 'alert-circle-outline' : review.state === 'ok' ? 'checkmark-circle-outline' : 'time-outline'} size={20} color={low ? C.amber : review.state === 'ok' ? C.green : C.textSoft} />
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: radius.m, backgroundColor: low ? C.amberSoft : C.surfaceMuted }}>
+      <Ionicons name={low ? 'alert-circle-outline' : review.state === 'ok' ? 'flag-outline' : 'time-outline'} size={20} color={low ? C.amber : C.textSoft} />
       <View style={{ flex: 1, gap: space.xxs }}>
         <Text style={{ color: C.text }}>{line}</Text>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>

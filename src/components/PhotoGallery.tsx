@@ -50,7 +50,7 @@ export function PhotoGallery({ images, selected, select, representative, coverId
   const isLabelled = (x: WoundImage) => !!withLabels && hasOverlay(x) && (!representative || x.id === representative);
   const labelled = isLabelled(selected);
   const roleOf = (x: WoundImage) => plain ? '' : context === 'wound' && coverId
-    ? [x.id === coverId && 'Ảnh bìa',x.id === representative && 'Nguồn đánh giá'].filter(Boolean).join(' · ') || 'Bổ sung'
+    ? [x.id === coverId && 'Ảnh bìa',x.id === representative && 'Đại diện'].filter(Boolean).join(' · ') || 'Bổ sung'
     : representative ? x.id === representative ? 'Đại diện' : 'Bổ sung'
     : x.setRole === 'representative' ? 'Đại diện' : x.setRole === 'supporting' ? 'Bổ sung' : '';
   const role = roleOf(selected);
@@ -118,7 +118,7 @@ export function PhotoGallery({ images, selected, select, representative, coverId
         getItemLayout={(_, i) => ({ length: step, offset: i * step, index: i })}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         renderItem={({ item: x, index: i }) => <Pressable testID={miniId(x, i)} accessibilityRole="button"
-          accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', nguồn đánh giá' : ''}${x.id === coverId ? ', ảnh bìa' : ''}, ${photoDay(x)}`}
+          accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', ảnh đại diện' : ''}${x.id === coverId ? ', ảnh bìa' : ''}, ${photoDay(x)}`}
           style={{ width: step, paddingHorizontal: 3, justifyContent: 'center' }} onPress={() => select(x.id)}>
           <SetThumbnail image={x} representative={representative ? x.id === representative : x.setRole === 'representative'} selected={selected.id === x.id} />
           {x.id === coverId && <View pointerEvents="none" style={{position:'absolute',bottom:4,left:6,backgroundColor:C.navy,borderRadius:radius.s,padding:2}}>

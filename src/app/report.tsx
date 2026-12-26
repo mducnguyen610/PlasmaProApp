@@ -56,7 +56,7 @@ export default function Report() {
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    success('Đã lưu báo cáo', `${server ? 'Báo cáo được gửi lên máy chủ (mất mạng thì gửi sau).' : 'Báo cáo chỉ lưu trên điện thoại này.'} Hãy gọi cho bác sĩ để thông báo.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
+    success('Đã lưu báo cáo', `${server ? 'Báo cáo sẽ được gửi cho bác sĩ khi có mạng.' : 'Báo cáo mới lưu trên điện thoại này, bác sĩ chưa nhận được.'} Hãy gọi bác sĩ để báo tin.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
     router.back();
   };
 
@@ -64,8 +64,8 @@ export default function Report() {
   return (
     // Giai đoạn 5 giao diện theo tác vụ: nút Lưu ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
-    <Screen header={<Header back help="report" title={fixedKind === 'device' ? 'Báo sự cố thiết bị' : 'Báo bất thường'}
-      identity={{ patient: ownPatient, ...(kind === 'device' ? { location: held ? `Máy ${held.code}` : 'Hiện không giữ máy nào' } : ownWound ? { wound: ownWound.code, location: woundShortName(ownWound) } : { location: 'Báo chung cho hồ sơ' }) }} />}
+    <Screen header={<Header back help="report" title={fixedKind === 'device' ? 'Báo sự cố máy' : 'Báo bất thường'}
+      identity={{ patient: ownPatient, ...(kind === 'device' ? { location: held ? `Máy ${held.code}` : 'Bạn chưa được giao máy' } : ownWound ? { wound: ownWound.code, location: woundShortName(ownWound) } : { location: 'Báo chung cho hồ sơ' }) }} />}
       footer={<Button label="Lưu báo cáo" icon="save-outline" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để lưu.' : 'Nhập mô tả sự cố để lưu.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh
@@ -74,11 +74,11 @@ export default function Report() {
         <Ionicons name="call" size={24} color={C.red} />
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ color: C.red, fontWeight: '700' }}>Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.</Text>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>Báo cáo chỉ lưu trên thiết bị này, không gửi đến bác sĩ. Hãy gọi cho bác sĩ để thông báo.</Text>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>Báo cáo chỉ lưu trên điện thoại này, không tự gửi đến bác sĩ. Hãy gọi bác sĩ để báo tin.</Text>
           {Platform.OS !== 'web' && <Button label="Gọi 115" icon="call" variant="danger" onPress={() => Linking.openURL('tel:115').catch(() => {})} />}
         </View>
       </Card>
-      {!fixedKind && <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Vết thương' }, { value: 'device', label: 'Thiết bị' }]} />}
+      {!fixedKind && <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Vết thương' }, { value: 'device', label: 'Máy' }]} />}
       {kind === 'symptom' && (
         <Card>
             {/* P2-06 (R2-06): tiêu đề nhóm ghi rõ hai đầu thang; thang, ngưỡng và câu cảnh báo giữ nguyên. */}
@@ -86,7 +86,7 @@ export default function Report() {
             <PainScale label="Mức đau" value={pain} onChange={setPain} />
             {pain !== null && pain >= HIGH_PAIN && (
               <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '700' }}>
-                Mức đau {pain}/10 là cao. Hãy gọi bác sĩ hoặc đến cơ sở y tế ngay.
+                Mức đau {pain}/10 là đau nhiều. Hãy gọi bác sĩ hoặc đến cơ sở y tế ngay.
               </Text>
             )}
         </Card>
@@ -99,7 +99,7 @@ export default function Report() {
           <ListCard>
             {mine.map((r) => (
               <View key={r.id} style={{ gap: space.xs, paddingVertical: space.m }}>
-                <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Thiết bị ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>
+                <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Máy ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>
                 <Text style={{ color: C.textBody }}>{r.content}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
                   <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'gray'} icon={r.handled ? 'checkmark-circle-outline' : 'time-outline'} />

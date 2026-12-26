@@ -122,7 +122,7 @@ async function removeImageFile(uri: string | undefined): Promise<void> {
 /** Hồ sơ có cùng số điện thoại (quy tắc trùng của addPatient). Màn hình bắt lỗi này để cho bác sĩ xem hồ sơ trùng. */
 export class DuplicatePatientError extends Error {
   constructor(public duplicate: Patient, message?: string) {
-    super(message ?? `Số điện thoại đã có hồ sơ. Nếu bệnh nhân đã tự đăng ký, nhờ quản trị phân công hồ sơ đó cho bạn thay vì tạo hồ sơ mới.`);
+    super(message ?? `Số điện thoại đã có hồ sơ. Nếu bệnh nhân đã tự đăng ký, hãy nhờ quản trị viên phân công hồ sơ đó thay vì tạo hồ sơ mới.`);
     this.name = 'DuplicatePatientError';
   }
 }
@@ -337,7 +337,7 @@ export type PersistIssue = { kind: 'write_failed' } | { kind: 'unreadable'; back
 export class IntegrityError extends Error {
   issues: IntegrityIssue[];
   constructor(issues: IntegrityIssue[]) {
-    super('Chưa lưu vì dữ liệu sẽ bị sai liên kết: ' + issues.map((x) => x.detail).join('; ') + '.');
+    super('Chưa lưu được vì dữ liệu không khớp: ' + issues.map((x) => x.detail).join('; ') + '.');
     this.name = 'IntegrityError';
     this.issues = issues;
   }
@@ -345,7 +345,7 @@ export class IntegrityError extends Error {
 
 export class PersistError extends Error {
   constructor(public cause: unknown) {
-    super('Không ghi được vào bộ nhớ máy (có thể bộ nhớ đã đầy). Dữ liệu này chưa được lưu');
+    super('Chưa lưu được. Bộ nhớ điện thoại có thể đã đầy');
     this.name = 'PersistError';
   }
 }
@@ -462,7 +462,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     },
     restoreCaptureDraft: async (draft) => {
       const stored = serverData().captureDrafts?.find((x) => x.id === draft.id);
-      if (!stored || !canAccessCaptureDraft(serverData(), stored, ctxNow().actor)) throw new Error('Nháp không còn khả dụng.');
+      if (!stored || !canAccessCaptureDraft(serverData(), stored, ctxNow().actor)) throw new Error('Không còn bản nháp này.');
       return workspace.restoreShots(draft.id, nowIso());
     },
     dropCaptureDraft: async (id) => {
@@ -609,7 +609,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const added = newIntegrityIssues(base, next);
       return added.length ? new IntegrityError(added) : null;
     },
-    blocked: () => (readFailedRef.current ? 'Chưa đọc được bộ nhớ máy nên chưa lưu, để không ghi đè dữ liệu cũ.' : null),
+    blocked: () => (readFailedRef.current ? 'Không đọc được bộ nhớ điện thoại nên chưa lưu, để tránh mất dữ liệu cũ.' : null),
     onPersisted: (next) => { persistedRef.current = next; },
     wrapWriteError: (e) => new PersistError(e),
   });
@@ -640,7 +640,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const setupDoctor: Store['setupDoctor'] = async (input) => {
     const name = input.trim().replace(/\s+/g, ' ');
-    if (features.demoData || dataRef.current.accounts.length) throw new Error('Máy này đã có tài khoản.');
+    if (features.demoData || dataRef.current.accounts.length) throw new Error('Điện thoại này đã có tài khoản.');
     if (name.length < 2 || name.length > 100) throw new Error('Nhập họ tên từ 2 đến 100 ký tự.');
     const account: Account = { id: 'u-' + Crypto.randomUUID(), role: 'doctor', name: 'BS. ' + name.replace(/^BS\.?\s+/i, ''), username: 'bacsi', locked: false, researchAccess: true };
     await commit(d => d.accounts.length ? d : { ...d, accounts: [account] });
@@ -652,7 +652,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === actor.id ? { ...a, onboardingDoneAt: nowIso() } : a) }));
   };
   const resetDemo = () => {
-    if (meRef.current?.role !== 'admin') throw new Error('Cần quyền quản trị.');
+    if (meRef.current?.role !== 'admin') throw new Error('Chỉ quản trị viên làm được việc này.');
     if (demoBarcodeMode) {
       const links = dataRef.current.demoBarcodeLinks;
       void commit(() => createSeed()).then(() => {
@@ -745,7 +745,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       requireDoctor(id);
       const { allowed, forbidden } = splitDoctorPatientPatch(patch);
       // Không dựa vào việc ẩn nút: bác sĩ không đổi được phân công, mã hồ sơ hay trạng thái lưu trữ qua hàm này.
-      if (forbidden.length) throw new Error(`Bác sĩ không được sửa: ${forbidden.join(', ')}. Phân công bác sĩ do quản trị thực hiện ở Q01.`);
+      if (forbidden.length) throw new Error(`Bác sĩ không được sửa: ${forbidden.join(', ')}. Quản trị viên là người đổi bác sĩ phụ trách.`);
       const current = dataRef.current.patients.find(p => p.id === id)!;
       const demographic = 'name' in allowed || 'birthYear' in allowed || 'birthDate' in allowed || 'phone' in allowed;
       let profile: { name: string; birthDate: string; birthYear: number; phone: string } | undefined;
@@ -853,9 +853,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const ses = d0.sessions.find((x) => x.sessionId === sessionId);
       // 30/11/2026 (FR9, FR14): kiểm theo chủ phiên (không theo máy đang giữ, nên đổi máy vẫn gửi được) và đúng vết của phiên.
       // Phiên chưa xác định vết thì giữ để đối soát, chưa nhận ảnh.
-      if (!ses || sessionOwner(ses, { devices: d0.devices, deviceEvents: d0.deviceEvents }) !== wound.patientId) throw new Error('Ảnh sau điều trị phải gắn với một phiên điều trị của chính bạn.');
-      if (!ses.woundId) throw new Error('Phiên này chưa xác định được vết thương (đang chờ bác sĩ đối soát) nên chưa gửi ảnh được.');
-      if (ses.woundId !== woundId) throw new Error('Ảnh sau điều trị phải gắn với đúng vết thương của phiên.');
+      if (!ses || sessionOwner(ses, { devices: d0.devices, deviceEvents: d0.deviceEvents }) !== wound.patientId) throw new Error('Hãy chọn lần điều trị của bạn để lưu ảnh.');
+      if (!ses.woundId) throw new Error('Chưa rõ lần điều trị này của vết thương nào nên chưa lưu được ảnh. Hãy gọi bác sĩ.');
+      if (ses.woundId !== woundId) throw new Error('Ảnh phải thuộc đúng vết thương đã điều trị.');
       if (capture) throw new Error('Ảnh bệnh nhân gửi không kèm dữ liệu đo.');
     }
     const actor = byPatient ? me0! : requireDoctor(wound.patientId);
@@ -1115,7 +1115,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const current = () => {
       const d = dataRef.current;
       const stored = d.captureDrafts?.find(x => x.id === draft.id && x.scope === draft.scope && x.updatedAt === draft.updatedAt);
-      if (!stored || !canAccessCaptureDraft(d, stored, actorNow())) throw new Error('Nháp không còn khả dụng.');
+      if (!stored || !canAccessCaptureDraft(d, stored, actorNow())) throw new Error('Không còn bản nháp này.');
       return stored;
     };
     const restored = await restoreDraft(draftImageBackend, current(), nowIso());
@@ -1304,7 +1304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         barcodeOwner(dataRef.current, actor, id);
         const entries = dataRef.current.demoBarcodeLinks?.filter(l => l.patientId === id);
         if (entries?.length !== 1 || !entries[0].fileId || entries[0].site !== hospitalSite)
-          throw new BarcodeError('Không có ảnh mã trên máy.');
+          throw new BarcodeError('Không có ảnh mã trên điện thoại.');
         return entries[0].fileId;
       };
       const fileId = allowed();
@@ -1313,7 +1313,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return bytes;
     }
     const link = dataRef.current.barcodeLinks?.find(b => b.patientId === id);
-    if (!barcodeVault || !actor || !link || link.site !== hospitalSite) throw new BarcodeError('Không có ảnh mã trên máy.');
+    if (!barcodeVault || !actor || !link || link.site !== hospitalSite) throw new BarcodeError('Không có ảnh mã trên điện thoại.');
     barcodeOwner(dataRef.current, actor, id);
     const image = await barcodeVault.read(link.fileId, id, link.digest);
     if (meRef.current?.id !== actor || !dataRef.current.barcodeLinks?.some(b => b.patientId === id && b.fileId === link.fileId))
@@ -1342,7 +1342,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!paused && plan0.status !== 'paused') throw new Error('Phác đồ không ở trạng thái tạm dừng.');
     const w = dataRef.current.wounds.find((x) => x.id === plan0.woundId);
     // XN-05 giữ nguyên: đợt tạm dừng do ghi nhận lành lần 1 thì tiếp tục bằng "Chưa liền, tiếp tục đợt" ở màn vết thương.
-    if (!paused && w?.status === 'awaiting_closure') throw new Error('Vết đang chờ xác nhận liền. Dùng "Chưa liền, tiếp tục phác đồ" ở màn vết thương.');
+    if (!paused && w?.status === 'awaiting_closure') throw new Error('Vết đang chờ xác nhận liền. Hãy chọn “Chưa liền, theo dõi tiếp” ở vết thương.');
     const at = nowIso();
     const ev = { at, by: actor.id, action: paused ? 'pause' as const : 'resume' as const, reason: reason.trim() };
     await commit((d) => ({
@@ -1467,7 +1467,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!dev) return;
     // Giai đoạn B (AU-03): bác sĩ không điều khiển thiết bị. Chỉ bệnh nhân đang giữ máy được gửi lệnh nguồn (mô phỏng).
     const actor = meRef.current;
-    if (!actor || actor.locked || actor.role !== 'patient' || actor.patientId !== dev.patientId) throw new Error('Chỉ bệnh nhân đang giữ máy được điều khiển thiết bị.');
+    if (!actor || actor.locked || actor.role !== 'patient' || actor.patientId !== dev.patientId) throw new Error('Chỉ bệnh nhân đang giữ máy điều khiển được máy.');
     update((d) => ({ ...d, devices: d.devices.map((x) => (x.id === deviceId ? { ...x, power: 'pending' } : x)) }));
     // Mô phỏng: chỉ cập nhật trạng thái khi "thiết bị" xác nhận; thiết bị offline thì không xác nhận.
     setTimeout(() => {
@@ -1478,7 +1478,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ),
         syncErrors: dev.online
           ? d.syncErrors
-          : [...d.syncErrors, { id: `s-${Date.now()}`, at: nowIso(), deviceId, message: `${dev.code} offline, lệnh ${on ? 'bật' : 'tắt'} nguồn không được xác nhận (mô phỏng).`, resolved: false }],
+          : [...d.syncErrors, { id: `s-${Date.now()}`, at: nowIso(), deviceId, message: `${dev.code} chưa kết nối nên không ${on ? 'bật' : 'tắt'} được nguồn, dữ liệu mô phỏng.`, resolved: false }],
       }));
     }, 1500);
   };
@@ -1491,13 +1491,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const simulateSession: Store['simulateSession'] = (deviceId) => {
     const d0 = dataRef.current;
     const dev = d0.devices.find((x) => x.id === deviceId);
-    if (!dev) return { ok: false, message: 'Không tìm thấy thiết bị.' };
+    if (!dev) return { ok: false, message: 'Không tìm thấy máy.' };
     if (!dev.online) {
       update((d) => ({
         ...d,
-        syncErrors: [...d.syncErrors, { id: `s-${Date.now()}`, at: nowIso(), deviceId, message: `${dev.code} offline, phiên điều trị chưa được đồng bộ (mô phỏng).`, resolved: false }],
+        syncErrors: [...d.syncErrors, { id: `s-${Date.now()}`, at: nowIso(), deviceId, message: `${dev.code} chưa kết nối nên chưa đồng bộ được phiên điều trị, dữ liệu mô phỏng.`, resolved: false }],
       }));
-      return { ok: false, message: `${dev.code} đang offline: phiên sẽ được gửi khi thiết bị kết nối lại.` };
+      return { ok: false, message: `${dev.code} chưa kết nối. Phiên sẽ được gửi khi máy kết nối lại.` };
     }
     // Giai đoạn B (AU-04): máy chỉ chạy phiên bản bệnh nhân đã xác nhận đọc.
     const plan = d0.plans
@@ -1517,23 +1517,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Thiết bị tại nhà bị khóa thông số theo y lệnh (slide 24): không có đợt đang áp dụng, ngày nghỉ theo lịch
     // hoặc đã đủ số lần của buổi thì thiết bị không phát.
     let status: 'completed' | 'over_limit' = 'completed';
-    let message = `Thiết bị đã điều trị ở mức ${plan?.doseLevel ?? '—'} trong ${plan?.durationSec != null ? Math.round(plan.durationSec / 6) / 10 : '—'} phút và gửi phiên hoàn tất.`;
+    let message = `Máy đã điều trị ở mức ${plan?.doseLevel ?? '—'} trong ${plan?.durationSec != null ? Math.round(plan.durationSec / 6) / 10 : '—'} phút và gửi phiên hoàn tất.`;
     if (!plan) {
       status = 'over_limit';
-      message = 'Chưa có phác đồ đang áp dụng mà bệnh nhân đã xác nhận đọc: thiết bị không phát.';
+      message = 'Chưa có phác đồ đang áp dụng mà bệnh nhân đã xác nhận đọc nên máy không chạy.';
     } else if (runBlocker(plan, d0.sessionChanges ?? [], today)) {
       // Logic chốt 25/11 (M29, M32): phiên bác sĩ đã hoãn, hủy hoặc gia hạn chưa được đọc thì máy giả lập không phát.
       status = 'over_limit';
-      message = `${runBlocker(plan, d0.sessionChanges ?? [], today)} Thiết bị không phát.`;
+      message = `${runBlocker(plan, d0.sessionChanges ?? [], today)} Máy không chạy.`;
     } else if (!isScheduled(plan, today) && !(d0.sessionChanges ?? []).some((c) => c.protocolId === plan.protocolId && c.kind === 'postpone' && c.newDate === today)) {
       status = 'over_limit';
-      message = 'Hôm nay là ngày nghỉ theo lịch của phác đồ: thiết bị không phát.';
+      message = 'Hôm nay là ngày nghỉ theo lịch nên máy không chạy.';
     } else if (todayCount >= perVisit) {
       status = 'over_limit';
-      message = `Đã đủ ${perVisit} lần của buổi hôm nay: thiết bị không phát thêm.`;
+      message = `Đã đủ ${perVisit} lần của buổi hôm nay nên máy không chạy thêm.`;
     } else if (plan?.minIntervalMin != null && gapMin < plan.minIntervalMin) {
       status = 'over_limit';
-      message = `Chưa đủ giãn cách ${plan.minIntervalMin} phút (mới ${Math.max(0, Math.round(gapMin))} phút): thiết bị ngắt nguồn.`;
+      message = `Hai lần phải cách nhau ${plan.minIntervalMin} phút, mới được ${Math.max(0, Math.round(gapMin))} phút nên máy ngắt nguồn.`;
     }
     const session: DeviceSession = {
       sessionId: `${dev.code}-${now.getTime()}`,
@@ -1553,11 +1553,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sessions: resend ? [...d.sessions, session, { ...session }] : [...d.sessions, session],
       devices: d.devices.map((x) => (x.id === deviceId ? { ...x, lastSync: nowIso(), power: 'off' } : x)),
     }));
-    return { ok: status === 'completed', message: resend ? `${message} Thiết bị gửi lại bản ghi 2 lần; hệ thống chỉ đếm 1.` : message };
+    return { ok: status === 'completed', message: resend ? `${message} Máy gửi trùng 2 lần, ứng dụng chỉ tính 1.` : message };
   };
 
   const requireAdmin = () => {
-    if (meRef.current?.role !== 'admin' || meRef.current.locked) throw new Error('Cần quyền quản trị.');
+    if (meRef.current?.role !== 'admin' || meRef.current.locked) throw new Error('Chỉ quản trị viên làm được việc này.');
   };
 
   // Giai đoạn B (CN4 XN-09): việc với máy không gắn bệnh nhân (khử khuẩn, chăm sóc, xử lý lỗi máy ở phòng khám) do bác sĩ bất kỳ làm.
@@ -1565,7 +1565,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const requireDeviceDoctor = (dev: Device) => {
     if (dev.patientId) return requireDoctor(dev.patientId, { allowArchived: true });
     const actor = dataRef.current.accounts.find((a) => a.id === meRef.current?.id);
-    if (!actor || actor.locked || actor.role !== 'doctor') throw new Error('Chỉ bác sĩ thao tác với máy. Quản trị chỉ quản lý danh mục máy.');
+    if (!actor || actor.locked || actor.role !== 'doctor') throw new Error('Chỉ bác sĩ thao tác được với máy. Quản trị viên chỉ quản lý danh sách máy.');
     return actor;
   };
   const deviceEvent = (deviceId: string, kind: DeviceEvent['kind'], extra?: Pick<DeviceEvent, 'patientId' | 'detail'>): DeviceEvent =>
@@ -1585,7 +1585,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const updateDevice: Store['updateDevice'] = async (deviceId, input) => {
     requireAdmin();
     const dev = dataRef.current.devices.find((x) => x.id === deviceId);
-    if (!dev) throw new Error('Không tìm thấy thiết bị.');
+    if (!dev) throw new Error('Không tìm thấy máy.');
     const err = catalogErrors(input, dataRef.current.devices, deviceId);
     const first = err.code ?? err.serial;
     if (first) throw new Error(first);
@@ -1602,7 +1602,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // bệnh nhân đang giữ máy khác thì phải thu hồi máy đó trước. Chỉ giao khi bệnh nhân có phác đồ đang hoạt động.
   const assignDevice: Store['assignDevice'] = async (deviceId, patientId) => {
     const dev = dataRef.current.devices.find((x) => x.id === deviceId);
-    if (!dev) throw new Error('Không tìm thấy thiết bị.');
+    if (!dev) throw new Error('Không tìm thấy máy.');
     if (!patientId) {
       if (!dev.patientId) return;
       return setLifecycle(deviceId, 'returned');
@@ -1629,9 +1629,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Quản trị không thao tác với máy. Máy cũ chưa có vòng đời mà đang giao được coi là Đang giao.
   const setLifecycle: Store['setLifecycle'] = async (deviceId, next) => {
     const dev = dataRef.current.devices.find((x) => x.id === deviceId);
-    if (!dev) throw new Error('Không tìm thấy thiết bị.');
+    if (!dev) throw new Error('Không tìm thấy máy.');
     const current = dev.lifecycle ?? (dev.patientId ? 'in_use' : 'ready');
-    if (next === 'returned' && !dev.patientId) throw new Error('Thiết bị chưa giao cho bệnh nhân nào.');
+    if (next === 'returned' && !dev.patientId) throw new Error('Máy chưa giao cho bệnh nhân nào.');
     requireDeviceDoctor(dev);
     if (LIFECYCLE[current]?.next !== next) throw new Error('Bước này chưa làm được ở trạng thái hiện tại.');
     const e = deviceEvent(deviceId, next === 'returned' ? 'return' : 'disinfect', next === 'returned' ? { patientId: dev.patientId } : undefined);
@@ -1652,7 +1652,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Giai đoạn B (CN4 D5): ghi đã xử lý lỗi máy. Chỉ ghi nhận việc bác sĩ đã làm ngoài ứng dụng; không gửi lệnh nào xuống máy.
   const clearDeviceFault: Store['clearDeviceFault'] = async (deviceId, note) => {
     const dev = dataRef.current.devices.find((x) => x.id === deviceId);
-    if (!dev) throw new Error('Không tìm thấy thiết bị.');
+    if (!dev) throw new Error('Không tìm thấy máy.');
     if (!dev.fault) throw new Error('Máy không có lỗi đang mở.');
     if (!note.trim()) throw new Error('Nhập ghi chú xử lý lỗi.');
     requireDeviceDoctor(dev);
@@ -1728,12 +1728,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const updateAccount: Store['updateAccount'] = async (id, patch) => {
-    if (meRef.current?.role !== 'admin' || meRef.current.locked) throw new Error('Cần quyền quản trị.');
+    if (meRef.current?.role !== 'admin' || meRef.current.locked) throw new Error('Chỉ quản trị viên làm được việc này.');
     await commit(d => ({ ...d, accounts: d.accounts.map(a => a.id === id ? { ...a, locked: patch.locked ?? a.locked, pendingApproval: patch.pendingApproval ?? a.pendingApproval, researchAccess: patch.researchAccess ?? a.researchAccess, templateEditor: patch.templateEditor ?? a.templateEditor } : a) }));
   };
 
   const resolveSyncError: Store['resolveSyncError'] = async (id) => {
-    if (!canResolveSyncError(meRef.current)) throw new Error('Cần quyền quản trị.');
+    if (!canResolveSyncError(meRef.current)) throw new Error('Chỉ quản trị viên làm được việc này.');
     await commit((d) => ({ ...d, syncErrors: d.syncErrors.map((s) => (s.id === id ? { ...s, resolved: true } : s)) }));
   };
 

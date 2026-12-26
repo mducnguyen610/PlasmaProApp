@@ -37,12 +37,12 @@ import { withStampAreas } from '@/lib/stampArea';
 
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {
-  draft: 'Nháp: bệnh nhân không thấy và chưa nạp được.',
+  draft: 'Bản nháp chỉ bác sĩ thấy. Bệnh nhân chưa nạp được.',
   scheduled: 'Phiên bản cũ vẫn có hiệu lực đến ngày áp dụng phiên bản mới.',
   active: 'Để áp dụng, bác sĩ cần đặt mức năng lượng, thời gian điều trị và xác nhận. Sau khi lưu, bệnh nhân có thể nạp phác đồ vào máy.',
-  paused: 'Tạm dừng: bệnh nhân không nạp được cho tới khi phác đồ được áp dụng lại.',
-  expired: 'Hết hạn: đã qua ngày kết thúc dự kiến, bệnh nhân không chạy được phiên cho tới khi bác sĩ gia hạn.',
-  ended: 'Kết thúc: bệnh nhân không nạp được phác đồ này nữa.',
+  paused: 'Phác đồ đang tạm dừng. Bệnh nhân không nạp được cho tới khi bác sĩ tiếp tục phác đồ.',
+  expired: 'Phác đồ đã qua ngày kết thúc. Bệnh nhân không điều trị được cho tới khi bác sĩ gia hạn.',
+  ended: 'Phác đồ đã kết thúc. Bệnh nhân không nạp được nữa.',
 };
 
 const toVn = (iso: string) => (iso ? fmtDate(iso) : '');
@@ -54,8 +54,8 @@ const numOrNull = (s: string) => (s.trim() === '' ? null : Number(s.replace(',',
 const END_REASON = { healed: 'Đã liền thương', stopped: 'Dừng theo chỉ định', no_progress: 'Không cải thiện', other: 'Khác' } as const;
 const PATTERNS: { value: PhasePattern; label: string }[] = [
   { value: 'daily', label: 'Mỗi ngày' },
-  { value: 'every_n_days', label: 'Cách N ngày' },
-  { value: 'n_per_week', label: 'N buổi mỗi tuần' },
+  { value: 'every_n_days', label: 'Cách vài ngày' },
+  { value: 'n_per_week', label: 'Vài buổi mỗi tuần' },
 ];
 
 /** Bước của biểu mẫu phác đồ. */
@@ -365,8 +365,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const askRemovePhase = (index: number) => confirmDanger(
     `Xóa giai đoạn ${index + 1}?`,
     phases.length === 2
-      ? 'Giai đoạn còn lại sẽ áp dụng cho toàn bộ thời gian của phác đồ. Bạn không thể hoàn tác thao tác này.'
-      : 'Lịch của giai đoạn này sẽ bị xóa khỏi biểu mẫu. Bạn không thể hoàn tác thao tác này.',
+      ? 'Giai đoạn còn lại sẽ áp dụng cho toàn bộ thời gian của phác đồ. Thao tác này không thể hoàn tác.'
+      : 'Lịch của giai đoạn này sẽ bị xóa. Thao tác này không thể hoàn tác.',
     () => editPhases(phases.filter((_, k) => k !== index)),
     'Xóa giai đoạn',
   );
@@ -384,7 +384,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     if (!start || !end) errs.push({ st: INFO, msg: 'Ngày bắt đầu và ngày kết thúc theo dạng dd/mm/yyyy.' });
     else if (end < start) errs.push({ st: INFO, msg: 'Ngày kết thúc phải sau ngày bắt đầu.' });
     if (!isNewProtocol && (!eff || eff < localDay() || (end && eff > end))) errs.push({ st: INFO, msg: 'Ngày bắt đầu áp dụng theo dạng dd/mm/yyyy, từ hôm nay đến ngày kết thúc.' });
-    if (!isNewProtocol && !reason.trim()) errs.push({ st: INFO, msg: 'Nhập lý do đổi thông số để lưu vết phiên bản.' });
+    if (!isNewProtocol && !reason.trim()) errs.push({ st: INFO, msg: 'Nhập lý do đổi thông số.' });
     const checkErrs = Object.keys(problemsOf(checkQuestions, checks, localDay())).length;
     if (checkErrs) { setCheckTried(true); errs.push({ st: CHECK, msg: `Còn ${checkErrs} câu trước khi kê chưa trả lời.` }); }
     const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -401,7 +401,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         : to < from ? `Giai đoạn ${i + 1}: ngày kết thúc phải sau ngày bắt đầu.`
         // Giai đoạn trước có lỗi thì không so thứ tự với nó (trước đây đã dừng ở lỗi đầu tiên).
         : i > 0 && prevTo !== null && from <= prevTo ? `Giai đoạn ${i + 1} phải bắt đầu sau giai đoạn ${i}.`
-        : !Number.isInteger(n) || n < 1 || (ph.pattern === 'n_per_week' && n > 7) ? `Giai đoạn ${i + 1}: N phải là số nguyên${ph.pattern === 'n_per_week' ? ' từ 1 đến 7' : ' từ 1'}.`
+        : !Number.isInteger(n) || n < 1 || (ph.pattern === 'n_per_week' && n > 7) ? `Giai đoạn ${i + 1}: số ngày hoặc số buổi phải là số nguyên${ph.pattern === 'n_per_week' ? ' từ 1 đến 7' : ' từ 1'}.`
         : null;
       if (e) { errs.push({ st: INFO, msg: e }); prevTo = null; continue; }
       prevTo = to;
@@ -412,9 +412,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     }
     const nums = [perVisit, gap, level, duration, spc, reviewDay].map(numOrNull);
     if (nums.some((n) => n !== null && (!Number.isFinite(n) || n < 0))) errs.push({ st: DOSE, msg: 'Thông số phải là số không âm.' });
-    if (status === 'active' && (nums[2] === null || nums[3] === null)) errs.push({ st: DOSE, msg: 'Phác đồ "Đang áp dụng" cần mức năng lượng và thời gian điều trị để khóa trên thiết bị.' });
-    if (nums[2] !== null && !caps.energyLevels.includes(nums[2])) errs.push({ st: DOSE, msg: 'Mức năng lượng phải thuộc danh sách của mẫu thiết bị.' });
-    if (status === 'active' && caps.treatmentModes.length > 0 && !mode) errs.push({ st: DOSE, msg: 'Phác đồ "Đang áp dụng" cần chọn chế độ điều trị.' });
+    if (status === 'active' && (nums[2] === null || nums[3] === null)) errs.push({ st: DOSE, msg: 'Phác đồ đang áp dụng cần có mức năng lượng và thời gian điều trị.' });
+    if (nums[2] !== null && !caps.energyLevels.includes(nums[2])) errs.push({ st: DOSE, msg: 'Chọn mức năng lượng có trên máy.' });
+    if (status === 'active' && caps.treatmentModes.length > 0 && !mode) errs.push({ st: DOSE, msg: 'Phác đồ đang áp dụng cần có chế độ điều trị.' });
     if (!confirmed) errs.push({ st: REVIEW, msg: 'Bác sĩ cần xác nhận thông số và lịch trước khi lưu.' });
     if (errs.length) {
       const st = Math.min(...errs.map((e) => e.st));
@@ -447,7 +447,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, checks: {}, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, review, notes, reason: '', confirmed: false }));
-    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản mới áp dụng từ ${fmtDate(eff)}. Phiên bản cũ còn hiệu lực tới ngày đó.\n` : ''}Bệnh nhân cần xác nhận đã đọc rồi mới nạp được phác đồ xuống máy.`);
+    success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản mới áp dụng từ ${fmtDate(eff)}. Phiên bản cũ còn hiệu lực tới ngày đó.\n` : ''}Bệnh nhân cần xác nhận đã đọc trước khi nạp phác đồ vào máy.`);
   };
 
   // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
@@ -472,10 +472,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <View style={{ gap: 8 }}>
         {/* Câu hậu quả của trạng thái nằm ngay trên nút Lưu (D10-06h). */}
         {isNewProtocol && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Muted style={{ flex: 1 }}>{server ? (savedDraft ? `Lưu tạm lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chỉ lưu nháp trong phiên này') : savedDraft ? `Nháp lưu lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chưa lưu nháp'}</Muted>
+          <Muted style={{ flex: 1 }}>{server ? (savedDraft ? `Lưu tạm lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chỉ lưu tạm, sẽ mất khi đóng ứng dụng') : savedDraft ? `Nháp lưu lúc ${fmtDateTime(savedDraft.updatedAt)}` : 'Chưa lưu nháp'}</Muted>
           <TextLink label="Lưu nháp" onPress={saveDraft} accessibilityLabel={`Lưu nháp phác đồ ${w ? doctorWoundName(w, data) : ''}`} />
         </View>}
-        {step === REVIEW && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Áp dụng ngay khi lưu; phiên bản cũ chuyển "Đã thay thế". Bệnh nhân cần xác nhận đã đọc phiên bản mới.'}</Notice>}
+        {step === REVIEW && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Phiên bản mới áp dụng ngay khi lưu và thay phiên bản cũ. Bệnh nhân cần xác nhận đã đọc.'}</Notice>}
         {!blockedNew && <BottomActionBar>
           {step > 0 && <Button label="Bước trước" variant="ghost" onPress={() => setStep(step - 1)} />}
           {step < REVIEW
@@ -540,7 +540,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             <Choices<PhasePattern> value={ph.pattern} onChange={(v) => setPhase(i, { pattern: v })} options={PATTERNS} />
             {ph.pattern !== 'daily' && (
               <Field
-                label={ph.pattern === 'every_n_days' ? 'N (số ngày giữa hai buổi, 2 = cách ngày)' : 'N (số buổi mỗi tuần)'}
+                label={ph.pattern === 'every_n_days' ? 'Cách mấy ngày một buổi, 2 là cách ngày' : 'Số buổi mỗi tuần'}
                 value={ph.n}
                 onChangeText={(v) => setPhase(i, { n: v })}
                 keyboardType="number-pad"
@@ -558,14 +558,14 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           />
         )}
         <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Khung giờ thực hiện</Text>
-        <Muted>Chỉ để hiển thị và nhắc bệnh nhân; không chặn phiên ngoài khung giờ.</Muted>
+        <Muted>Dùng để nhắc bệnh nhân. Máy vẫn chạy được ngoài khung giờ.</Muted>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Field label="Từ giờ" optional value={tFrom} onChangeText={setTFrom} placeholder="hh:mm" maxLength={5} /></View>
           <View style={{ flex: 1 }}><Field label="Đến giờ" optional value={tTo} onChangeText={setTTo} placeholder="hh:mm" maxLength={5} /></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Field label="Số lần mỗi buổi" value={perVisit} onChangeText={edit(setPerVisit)} keyboardType="number-pad" /></View>
-          <View style={{ flex: 1 }}><Field label="Giãn cách (phút)" value={gap} onChangeText={edit(setGap)} keyboardType="number-pad" hint="Chỉ khi nhiều lần mỗi buổi." /></View>
+          <View style={{ flex: 1 }}><Field label="Giãn cách (phút)" value={gap} onChangeText={edit(setGap)} keyboardType="number-pad" hint="Chỉ cần khi mỗi buổi có nhiều lần." /></View>
         </View>
             <Field label="Ghi chú" optional value={notes} onChangeText={setNotes} multiline />
           </>
@@ -574,7 +574,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <>
         {/* R-02, UX-14 (Đợt 10): nhóm liều khóa trên máy lên đầu; công cụ gợi ý thời gian vào mục thu gọn. Trường và quy tắc giữ nguyên. */}
         <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Liều khóa trên máy</Text>
-        <Muted>Thiết bị tại nhà bị khóa ở mức và thời gian này; bệnh nhân không đổi được.</Muted>
+        <Muted>Máy chỉ chạy đúng mức và thời gian này. Bệnh nhân không đổi được.</Muted>
         <Text style={{ fontWeight: '700', color: C.text }}>Mức năng lượng</Text>
         <Choices<string> value={level} onChange={edit(setLevel)} options={caps.energyLevels.map((e) => ({ value: String(e), label: String(e) }))} />
         {caps.treatmentModes.length > 0 && (
@@ -588,7 +588,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <Disclosure title="Công cụ gợi ý thời gian" summary="Theo diện tích đo gần nhất · không bắt buộc">
         <View style={{ gap: 8, padding: 10, borderRadius: radius.m, backgroundColor: C.primarySoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Gợi ý thời gian theo diện tích</Text>
-          <Field label="Hệ số (giây cho mỗi cm²)" value={spc} onChangeText={setSpc} keyboardType="decimal-pad" hint="Chưa xác nhận cho HFP. Tham khảo: 30 đến 45 giây/cm² (thiết bị khác)." />
+          <Field label="Hệ số (giây cho mỗi cm²)" value={spc} onChangeText={setSpc} keyboardType="decimal-pad" hint="Hệ số tham khảo từ máy khác là 30 đến 45 giây cho mỗi cm², chưa được xác nhận cho máy này." />
           {lastArea ? (
             <Text style={{ color: C.text }}>
               Diện tích đo gần nhất {String(lastArea.areaCm2).replace('.', ',')} cm² ({fmtDate(lastArea.captureDate)}{isStampMethod(lastArea.measureMethod) ? ', ước tính theo tem' : ''})
@@ -600,7 +600,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </View>
         </Disclosure>
         <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Mốc xem lại</Text>
-        <Field label="Mốc xem lại hiệu quả (ngày thứ)" value={reviewDay} onChangeText={edit(setReviewDay)} keyboardType="number-pad" hint="So diện tích với đầu phác đồ; mặc định ngày 28 (Sheehan 2003)." />
+        <Field label="Mốc xem lại hiệu quả (ngày thứ)" value={reviewDay} onChangeText={edit(setReviewDay)} keyboardType="number-pad" hint="So diện tích với lúc bắt đầu phác đồ. Mặc định là ngày 28 (Sheehan 2003)." />
           </>
         )}
         {step === REVIEW && (
@@ -610,7 +610,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             {/* P0 ID-05: nêu vết thương của phiên bản sắp lưu ngay đầu bảng kiểm tra. */}
             <InfoRow label="Vết thương" value={w ? doctorWoundName(w, data) : 'Chưa chọn'} />
             <ReviewTable rows={reviewRows} baseTitle={baseTitle} />
-            <Muted>{!base ? 'Lần lập đầu cho vết thương này.' : changedCount ? `${changedCount} thay đổi được tô vàng.` : 'Không có thay đổi lịch hoặc liều so với phiên bản đang so sánh.'}</Muted>
+            <Muted>{!base ? 'Đây là phác đồ đầu tiên của vết thương này.' : changedCount ? `${changedCount} thay đổi được tô vàng.` : 'Không có thay đổi lịch hoặc liều so với phiên bản đang so sánh.'}</Muted>
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
               <TextLink label="Sửa thông tin và lịch" accessibilityLabel="Sửa thông tin và lịch, quay về bước Thông tin và lịch" onPress={() => setStep(INFO)} />
               <TextLink label="Sửa phần trước khi kê" onPress={() => setStep(CHECK)} />
@@ -624,12 +624,12 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             {checkQuestions.map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, checks[q.id])} />)}
             {cautions.length > 0 && <Notice icon="alert-circle-outline">{`Cần thận trọng: ${cautions.join(', ').toLowerCase()}. Kiểm tra lại chỉ định trước khi xác nhận.`}</Notice>}
         {clearedByEdit && !confirmed && (
-          <Notice icon="alert-circle-outline">Dấu xác nhận đã được bỏ vì lịch hoặc liều vừa thay đổi. Kiểm tra lại tóm tắt ở trên rồi tích lại.</Notice>
+          <Notice icon="alert-circle-outline">Lịch hoặc liều vừa thay đổi. Hãy kiểm tra lại phần tóm tắt rồi xác nhận lại.</Notice>
         )}
-        <CheckRow checked={confirmed} onChange={(v) => { setConfirmed(v); if (v) setClearedByEdit(false); }} label="Tôi xác nhận liều và lịch này. Bệnh nhân sẽ xem được phác đồ và nạp phác đồ xuống máy." />
+        <CheckRow checked={confirmed} onChange={(v) => { setConfirmed(v); if (v) setClearedByEdit(false); }} label="Tôi xác nhận liều và lịch này. Bệnh nhân sẽ xem được và nạp được phác đồ vào máy." />
             {/* Hậu quả của trạng thái đang chọn (V12), đặt sát nút Lưu. */}
             {willEnd.length > 0 && (
-              <Notice icon="git-branch-outline">{`${willEnd.map((x) => `Phiên bản ${x.version} (${PLAN_STATUS[x.status].label})`).join(', ')} sẽ thành Đã thay thế khi lưu. Phiên bản cũ vẫn giữ trong lịch sử thay đổi.`}</Notice>
+              <Notice tone="blue" icon="git-branch-outline">{`${willEnd.map((x) => `Phiên bản ${x.version} (${PLAN_STATUS[x.status].label})`).join(', ')} sẽ thành Đã thay thế khi lưu. Phiên bản cũ vẫn giữ trong lịch sử thay đổi.`}</Notice>
             )}
           </>
         )}

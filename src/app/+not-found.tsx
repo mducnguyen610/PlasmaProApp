@@ -18,13 +18,13 @@ export default function NotFound() {
   const { me } = useStore();
   const home = me ? HOME[me.role] : '/';
   return (
-    <Screen header={<Header title="Không tìm thấy trang" back />}>
+    <Screen header={<Header title="Không tìm thấy màn hình" back />}>
       <Card style={{ alignItems: 'center', paddingVertical: 32, gap: 14 }}>
         <View style={{ width: 56, height: 56, borderRadius: radius.m + 4, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="compass-outline" size={28} color={C.primary} />
         </View>
-        <Text accessibilityRole="header" style={{ fontSize: T.titleL, fontWeight: '700', color: C.text, textAlign: 'center' }}>Trang này không có trong ứng dụng</Text>
-        <Muted style={{ textAlign: 'center', maxWidth: 360 }}>Liên kết có thể đã cũ, gõ sai, hoặc hồ sơ đã bị xóa khỏi máy này. Dữ liệu của bạn không bị ảnh hưởng.</Muted>
+        <Text accessibilityRole="header" style={{ fontSize: T.titleL, fontWeight: '700', color: C.text, textAlign: 'center' }}>Màn hình này không có trong ứng dụng</Text>
+        <Muted style={{ textAlign: 'center', maxWidth: 360 }}>Liên kết có thể đã cũ hoặc bị gõ sai. Hồ sơ cũng có thể đã bị xóa khỏi điện thoại này.</Muted>
       </Card>
       <Button label={me ? 'Về trang chủ' : 'Về màn đăng nhập'} icon="home-outline" onPress={() => router.replace(home)} />
       {router.canGoBack() ? <Button label="Quay lại trang trước" variant="secondary" icon="arrow-back" onPress={() => router.back()} /> : null}

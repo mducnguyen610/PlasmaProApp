@@ -12,7 +12,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0, total = 0;
 const rec = (code, name, ok, note = '') => { total++; if (!ok) failed++; console.log(`${ok ? 'ĐẠT' : 'LỖI'} ${code} ${name}${ok ? '' : ' | ' + String(note).replace(/\s+/g, ' ').slice(0, 300)}`); };
 // Nhãn thuộc phạm vi điều trị không được có trên màn của bản thu thập.
-const TREATMENT = /phác đồ|thiết bị(?! này| hiện| đang| và)|\bmáy TB-|HFP|buổi điều trị|liệu trình|đợt điều trị|giao máy|dữ liệu mô phỏng|bản trình diễn|quản trị viên/i;
+const TREATMENT = /phác đồ|máy plasma|sự cố máy|\bmáy TB-|HFP|buổi điều trị|liệu trình|đợt điều trị|giao máy|dữ liệu mô phỏng|bản trình diễn|quản trị viên/i;
 const photo = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, '../assets/public-wounds/wound_main-1219.jpg')).toString('base64');
 const DATA = `
   const doctor = d.accounts[0].id;
@@ -70,7 +70,7 @@ const DATA = `
       if (m) leaks.push(`${name}: ${text.slice(Math.max(0, m.index - 40), m.index + 40)}`);
       if (text.length < 40) leaks.push(name + ': màn trống');
     }
-    rec('TT-07', `${Object.keys(screens).length} màn không có chữ về phác đồ, thiết bị, dữ liệu mẫu`, !leaks.length, leaks.join(' || '));
+    rec('TT-07', `${Object.keys(screens).length} màn không có chữ về phác đồ, máy, dữ liệu mẫu`, !leaks.length, leaks.join(' || '));
 
     const blocked = ['/doctor/devices', '/devices', '/devices/d-1', '/connect-device', '/session-monitor', '/wound-plan/w-t', '/device-diagnostics', '/plan/p-t', '/patient', '/patient/schedule', '/admin', '/admin/dataset', '/admin/accounts', '/report', '/patient-photo', '/onboarding'];
     const bad = [];
@@ -80,7 +80,7 @@ const DATA = `
     await go('/help');
     await checkPatientCode('huong-dan');
     const help = await body(p);
-    rec('TT-09', 'Hướng dẫn có bài đồng ý và xuất dữ liệu, không có Thiết bị, Phác đồ', /Đồng ý và xuất dữ liệu/.test(help) && !/Phác đồ|Thiết bị/.test(help), help);
+    rec('TT-09', 'Hướng dẫn có bài đồng ý và xuất dữ liệu, không có Máy, Phác đồ', /Đồng ý và xuất dữ liệu/.test(help) && !/Phác đồ|Máy/.test(help), help);
 
     await go('/doctor/dataset');
     const why = (await id(p, 'anh-con-thieu').innerText()).replace(/\s+/g, ' '), locked = await btn(p, 'Tải bộ dữ liệu').isDisabled();
@@ -161,7 +161,7 @@ const DATA = `
     await q.goto(f.base + '/wounds/w-1'); await wait(q, 900); const wound = await body(q);
     await q.goto(f.base + '/patients/p-1'); await wait(q, 900);
     if (out) await q.screenshot({ path: path.join(out, 'day-du-ho-so.png') });
-    rec('TT-21', 'Bản đầy đủ giữ ba vai trò, Thiết bị, Phác đồ, không có thẻ đồng ý trên giấy', three === 3 && /Thiết bị/.test(t) && !/Dữ liệu/.test(t) && /Phác đồ/.test(wound) && !await q.getByTestId('dong-y-thu-thap').count(), [three, t].join(' '));
+    rec('TT-21', 'Bản đầy đủ giữ ba vai trò, Máy, Phác đồ, không có thẻ đồng ý trên giấy', three === 3 && /Máy/.test(t) && !/Dữ liệu/.test(t) && /Phác đồ/.test(wound) && !await q.getByTestId('dong-y-thu-thap').count(), [three, t].join(' '));
     await c.close(); f.close();
   }
   await browser.close();

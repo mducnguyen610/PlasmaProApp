@@ -8,7 +8,7 @@ import { dayLong } from '@/lib/patientDate';
 import { fmtDuration } from '@/lib/course';
 import type { WeekDay } from '@/lib/planWeek';
 import type { TreatmentPlan } from '@/lib/types';
-import { C, numeric, radius, space, T } from '@/theme';
+import { bar, C, numeric, radius, space, T } from '@/theme';
 
 /** "3 phút · Mức 4 · 1 lần" của một phiên bản phác đồ. */
 export function doseLine(plan: Pick<TreatmentPlan, 'durationSec' | 'doseLevel' | 'sessionsPerDay'>): string {
@@ -37,8 +37,8 @@ export function DoseGrid({ plan }: { plan: Pick<TreatmentPlan, 'durationSec' | '
 /** Khối mức 1 của màn Phác đồ: ngày của buổi tiếp theo. Có buổi hôm nay và làm được thì kèm nút. */
 export function NextSession({ date, today, detail, action }: { date: string; today: string; detail: string; action?: { label: string; onPress: () => void } }) {
   return (
-    <LeadBlock testID="buoi-tiep-theo" tone={action ? 'now' : 'next'} eyebrow="Buổi tiếp theo" title={dayLong(date, today)} lines={[detail]}>
-      {action && <Button variant="light" label={action.label} icon="arrow-forward-outline" onPress={action.onPress} />}
+    <LeadBlock testID="buoi-tiep-theo" tone={action ? 'today' : 'next'} icon={action ? 'plasma-device' : undefined} eyebrow="Buổi tiếp theo" title={dayLong(date, today)} lines={[detail]}>
+      {action && <Button label={action.label} icon="arrow-forward-outline" onPress={action.onPress} />}
     </LeadBlock>
   );
 }
@@ -80,7 +80,7 @@ export function ProgressLine({ done, total, end }: { done: number; total: number
         {end ? <Text style={{ fontSize: T.small, color: C.textSoft }}>{`Đến ${end}`}</Text> : null}
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: C.divider }}>
-        <View style={{ width: `${total ? Math.min(100, Math.round((done / total) * 100)) : 0}%`, height: 8, borderRadius: 4, backgroundColor: C.primary }} />
+        <View style={{ width: `${total ? Math.min(100, Math.round((done / total) * 100)) : 0}%`, height: 8, borderRadius: 4, backgroundColor: total && done >= total ? bar.green : bar.blue }} />
       </View>
     </View>
   );

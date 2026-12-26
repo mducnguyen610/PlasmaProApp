@@ -19,7 +19,7 @@ async function benhNhan({ page: p, go, ids }) {
   const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Tuần này', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
   rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, tuần này, lời dặn, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
-  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Thiết bị', '/patient/device'], ['Trang chủ', '/patient']]) {
+  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
   }
@@ -27,10 +27,10 @@ async function benhNhan({ page: p, go, ids }) {
   rec('BN-03', 'Lịch một danh sách theo ngày, các buổi đã làm thu gọn; lịch tương lai không dùng nhóm thời gian quá khứ', await id(p, 'phan-sap-toi').isVisible() && !/3 ngày qua|7 ngày qua|Vừa thực hiện/.test(await body(p)), await body(p));
   await id(p, 'mo-buoi-da-lam').click(); await wait(p);
   const first = vis(p.locator('[data-testid^="phien-"]')).first(); await first.click(); await wait(p);
-  await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().click();
+  await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().click();
   await id(p, 'mo-buoi-da-lam').click(); await wait(p, 300);
   await id(p, 'mo-buoi-da-lam').click(); await wait(p, 300);
-  rec('BN-04', 'Thu gọn rồi mở lại giữ mức đau chưa lưu', (await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().getAttribute('aria-checked')) === 'true');
+  rec('BN-04', 'Thu gọn rồi mở lại giữ mức đau chưa lưu', (await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().getAttribute('aria-checked')) === 'true');
   await btn(p, 'Lưu').click(); await wait(p, 700);
   rec('BN-05', 'Đau 7/10: lưu và cảnh báo gọi 115 hoặc đến cơ sở y tế, không hứa gửi bác sĩ', /115/.test(await body(p)) && !/Bác sĩ sẽ thấy/.test(await body(p)) && (await store(p)).sessionNotes.some((n) => n.painBefore === 7), await body(p));
 
@@ -53,7 +53,7 @@ async function benhNhan({ page: p, go, ids }) {
   const n0 = (await store(p)).reports.length;
   await btn(p, 'Lưu báo cáo').click(); await wait(p, 700);
   const d = await store(p), sent = d.reports.at(-1).painLevel === 8 ? d.reports.at(-1) : d.reports[0];
-  rec('BN-11', 'Lưu báo cáo đúng vết, đúng mức đau và nói rõ chỉ lưu trên máy', d.reports.length === n0 + 1 && sent.woundId === ids.wound && sent.painLevel === 8 && /không (được )?gửi|chỉ lưu/i.test(await body(p)), JSON.stringify(sent));
+  rec('BN-11', 'Lưu báo cáo đúng vết, đúng mức đau và nói rõ chỉ lưu trên điện thoại', d.reports.length === n0 + 1 && sent.woundId === ids.wound && sent.painLevel === 8 && /không (được )?gửi|chỉ lưu/i.test(await body(p)), JSON.stringify(sent));
 
   await go('/notifications');
   rec('BN-12', 'Thông báo: có mốc sắp tới kèm lưu ý ngày dự kiến', await id(p, 'nhom-moc-sap-toi').isVisible() && /dự kiến/.test(await body(p)), await body(p));
@@ -126,12 +126,12 @@ async function quanTri({ page: p, go, ids }) {
   rec('QT-09', 'Xác nhận thì khóa', (await store(p)).accounts.find((a) => a.id === ids.doctor).locked === true);
 
   await go('/admin/devices');
-  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký thiết bị').click(); await wait(p, 500);
+  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký máy').click(); await wait(p, 500);
   await vis(p.getByPlaceholder('TB-004')).last().fill('TB-001');
   await vis(p.getByPlaceholder('Số in trên nhãn máy')).last().fill('HFP-0009'); await wait(p, 300);
   rec('QT-10', 'Đăng ký máy trùng mã: báo lỗi và khóa nút', (await btn(p, 'Đăng ký').getAttribute('aria-disabled')) === 'true' && /trùng|đã có|đã tồn tại|đã dùng/i.test(await body(p)), await badge());
   await vis(p.getByRole('button', { name: 'Đóng' })).last().click(); await wait(p, 400);
-  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký thiết bị').click(); await wait(p, 500);
+  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký máy').click(); await wait(p, 500);
   rec('QT-11', 'Đóng bảng rồi mở lại giữ dữ liệu đã nhập', (await vis(p.getByPlaceholder('Số in trên nhãn máy')).last().inputValue()) === 'HFP-0009');
   await vis(p.getByPlaceholder('TB-004')).last().fill('TB-009'); await btn(p, 'Đăng ký').click(); await wait(p, 800);
   rec('QT-12', 'Đăng ký máy mới thành công', (await store(p)).devices.some((d) => d.code === 'TB-009'));
@@ -178,7 +178,7 @@ async function danhSach({ page: p, go }, role) {
     await go('/admin/accounts');
     const over = await p.evaluate(() => [...document.querySelectorAll('[data-testid^="tai-khoan-"]')].some((e) => e.scrollWidth > e.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth + 1);
     rec('DS-01', '200 tài khoản, tên rất dài: không tràn ngang', !over && (await p.locator('[data-testid^="tai-khoan-"]').count()) >= 200);
-    await go('/admin/devices'); rec('DS-02', 'Không có thiết bị: trạng thái trống nói rõ chưa có', await has(p, 'Chưa có thiết bị.'));
+    await go('/admin/devices'); rec('DS-02', 'Không có máy: trạng thái trống nói rõ chưa có', await has(p, 'Chưa có máy.'));
     await go('/admin/logs'); rec('DS-03', 'Không có lỗi: trạng thái trống', /Không còn lỗi|Chưa có lỗi|Không có lỗi/.test(await body(p)), await body(p));
   } else {
     await go('/patient'); const t = await body(p);

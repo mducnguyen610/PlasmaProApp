@@ -84,12 +84,12 @@ export function PatientPlanCard({ patient: p, wound: w, review }: { patient: Pat
       </View>
       <Ionicons name="chevron-forward" size={size.icon.m} color={C.textSoft} />
     </View>
-    {sum.planned ? <ProgressBar pct={pct} tone={stopped ? 'amber' : 'green'} /> : null}
+    {sum.planned ? <ProgressBar pct={pct} tone={stopped ? 'gray' : pct >= 100 ? 'green' : 'blue'} /> : null}
     {reviewRow}
   </Card>;
 }
 
-function ProgressBar({ pct, tone }: { pct: number; tone: 'green' | 'amber' }) {
+function ProgressBar({ pct, tone }: { pct: number; tone: 'green' | 'blue' | 'gray' }) {
   return <View style={{ height: 6, borderRadius: 3, backgroundColor: C.neutralSoft, overflow: 'hidden' }}>
     <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: bar[tone] }} />
   </View>;
@@ -135,6 +135,6 @@ export function WoundPlanCard({ patient: p, wound: w }: { patient: Patient; woun
       {make ? <Text style={{ color: C.primary, fontWeight: '700' }}>{state.kind === 'draft' ? 'Tiếp tục' : 'Tạo'}</Text>
         : <Ionicons name="chevron-forward" size={size.icon.m} color={C.textSoft} />}
     </View>
-    {sum?.planned ? <ProgressBar pct={pct} tone={stopped ? 'amber' : 'green'} /> : null}
+    {sum?.planned ? <ProgressBar pct={pct} tone={stopped ? 'gray' : pct >= 100 ? 'green' : 'blue'} /> : null}
   </Card>;
 }

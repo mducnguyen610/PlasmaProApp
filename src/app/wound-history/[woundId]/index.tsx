@@ -90,7 +90,7 @@ export default function WoundHistory() {
       ) : null}
       {isDoctor && (
         <Card>
-          {filter === 'buoi' && !dev && sessionCount === 0 && <Muted>Bệnh nhân chưa được giao thiết bị.</Muted>}
+          {filter === 'buoi' && !dev && sessionCount === 0 && <Muted>Bệnh nhân chưa được giao máy.</Muted>}
           {shown.length === 0 && !(filter === 'buoi' && !dev) && (
             <Empty icon="time-outline" text={filter === 'danh-gia' ? 'Chưa có đánh giá.' : filter === 'buoi' ? 'Chưa có phiên nào được ghi.' : 'Vết thương này chưa có lịch sử khám, ảnh hoặc phác đồ.'} />
           )}
@@ -213,7 +213,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
             {i > 0 && <Divider />}
             <LinkRow
               icon={m.kind === 'tham-khao' ? 'sparkles-outline' : m.kind === 'danh-gia' ? 'clipboard-outline' : 'resize-outline'}
-              tone={m.kind === 'tham-khao' ? 'violet' : 'teal'}
+              tone={m.kind === 'tham-khao' ? 'gray' : 'teal'}
               title={m.kind === 'tham-khao' ? `${formatAreaDisplay(m.areaCm2)} (chưa kiểm chứng)` : shortAreaStatus(formatAreaDisplay(m.areaCm2), m.method)}
               sub={`${day} · ${m.recordKind === 'anh' ? 'đo trên ảnh' : 'lần đánh giá'}`}
               accessibilityLabel={`${m.kind === 'tham-khao' ? `Ước lượng ${m.refSource === 'ai' ? 'AI' : 'AR'} tham khảo` : m.kind === 'danh-gia' ? 'Diện tích ghi trong đánh giá' : 'Số đo bác sĩ'} ${formatAreaDisplay(m.areaCm2)}, ${day}. Mở chi tiết`}
@@ -222,7 +222,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {m.kind === 'bac-si' && !stamped && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
-                    {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="violet" icon="clipboard-outline" />}
+                    {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="teal" icon="clipboard-outline" />}
                     {m.kind === 'tham-khao' && <StatusChip status={SOURCE.ai} label={m.refSource === 'ai' ? 'Ước lượng AI (tham khảo)' : 'Ước lượng AR (tham khảo)'} />}
                   </View>
                   {m.replaced && m.replaced.length > 0 && (

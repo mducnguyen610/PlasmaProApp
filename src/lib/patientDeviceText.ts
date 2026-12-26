@@ -19,13 +19,13 @@ export const PATIENT_CONFIG_ERROR: Record<ConfigError, string> = {
   energy_not_allowed: 'Máy không có mức năng lượng trong phác đồ. Hãy báo bác sĩ.',
   mode_not_allowed: 'Máy này không có chế độ điều trị trong phác đồ. Hãy báo bác sĩ.',
   mode_not_in_spec: 'Ứng dụng chưa hỗ trợ chế độ điều trị này. Hãy báo bác sĩ.',
-  value_out_of_wire_range: 'Có giá trị máy không nhận được. Hãy báo bác sĩ.',
+  value_out_of_wire_range: 'Phác đồ có thông số máy không nhận. Hãy báo bác sĩ.',
   capabilities_unknown: 'Ứng dụng chưa có thông tin về mẫu máy này. Hãy báo bác sĩ.',
 };
 
 /** Lời giải thích mã NAK cho bệnh nhân. Mã gốc vẫn ghi kèm để báo bác sĩ hoặc kỹ thuật. Có gửi lại hay không vẫn theo nakHint. */
 const PATIENT_NAK: Record<string, string> = {
-  BAD_CHECKSUM: 'Dữ liệu gửi bị lỗi. Cắm chặt cáp, rồi chạm “Gửi lại”.',
+  BAD_CHECKSUM: 'Phác đồ gửi sang máy bị lỗi. Cắm chặt cáp, rồi chạm “Gửi lại”.',
   BAD_FIELDS: 'Máy không nhận phác đồ này. Gửi lại vẫn sẽ lỗi. Hãy báo bác sĩ.',
   BUSY: 'Máy đang điều trị hoặc đang bận. Chờ máy xong, rồi chạm “Gửi lại”.',
 };
@@ -33,15 +33,15 @@ const PATIENT_NAK: Record<string, string> = {
 export const PATIENT_UNIDENTIFIED = 'Máy chưa phản hồi. Chạm “Ngắt kết nối”, rồi chạm “Kết nối”.';
 
 export function patientIncompatible(deviceVersion: number | string, appVersion: number | string): string {
-  return `Máy và ứng dụng chưa khớp phiên bản. Hãy báo bác sĩ. (Máy: ${deviceVersion}, ứng dụng: ${appVersion}.)`;
+  return `Máy và ứng dụng chưa khớp phiên bản. Hãy báo bác sĩ hai số này: máy ${deviceVersion}, ứng dụng ${appVersion}.`;
 }
 
 export function patientSendResultLabel(r: SendResult): string {
   switch (r.kind) {
     case 'acked':
-      return r.attempts > 1 ? `Máy đã nhận phác đồ (sau ${r.attempts} lần gửi).` : 'Máy đã nhận phác đồ.';
+      return r.attempts > 1 ? `Máy đã nhận phác đồ sau ${r.attempts} lần gửi.` : 'Máy đã nhận phác đồ.';
     case 'nacked':
-      return `${PATIENT_NAK[r.code] ?? 'Máy không nhận phác đồ. Hãy báo bác sĩ.'} (Mã ${r.code}.)`;
+      return `${PATIENT_NAK[r.code] ?? 'Máy không nhận phác đồ. Hãy báo bác sĩ.'} Mã lỗi: ${r.code}.`;
     case 'timeout':
       return `Máy không phản hồi sau ${r.attempts} lần gửi. Kiểm tra máy đã bật và cáp đã cắm. Sau đó chạm “Gửi lại”.`;
     case 'corrupted':

@@ -19,7 +19,7 @@ const PAGE = 20;
 export function SessionNotePanel({ session, onDone }: { session: DeviceSession; onDone: () => void }) {
   return <View testID="ghi-cam-giac" style={{ gap: space.m }}>
     <SessionNoteForm sessionId={session.sessionId} onDone={onDone} />
-    <Button label="Lưu ảnh sau điều trị" variant="secondary" icon="camera-outline"
+    <Button label="Chụp ảnh sau điều trị" variant="secondary" icon="camera-outline"
       onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: session.sessionId } })} />
   </View>;
 }
@@ -45,13 +45,13 @@ export function SessionHistory({ sessions, wounds, today, emptyText }: { session
           {g.items.map((s) => {
             const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
             const wound = wounds.find((w) => w.id === s.woundId);
-            const name = wound ? woundDisplayName(wound, wounds) : s.woundId ? 'Vết thương không còn trong danh sách' : 'Chưa gắn vết thương, không tính tiến độ';
+            const name = wound ? woundDisplayName(wound, wounds) : s.woundId ? 'Vết thương không còn trong danh sách' : 'Chưa rõ vết thương nào';
             const when = activityLabel(activityStamp(s.start), today);
             const result = s.status === 'unknown' ? 'Chưa đủ dữ liệu' : sessionResultLabel(s);
             const expanded = open === s.sessionId;
             return <View key={s.sessionId} style={{ borderBottomWidth: 1, borderBottomColor: C.divider }}>
               <Pressable testID={`phien-${s.sessionId}`} accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
-                accessibilityLabel={`Phiên ${when.full}, ${name}, ${result}, ${s.durationMin} phút. ${syncText(s, 'patient')}. ${note ? noteText(note) : 'Chưa ghi cảm giác'}. Chạm để ${note ? 'sửa' : 'ghi'} cảm giác`}
+                accessibilityLabel={`Lần điều trị ${when.full}, ${name}, ${result}, ${s.durationMin} phút. ${syncText(s, 'patient')}. ${note ? noteText(note) : 'Chưa ghi cảm giác'}. Chạm để ${note ? 'sửa' : 'ghi'} cảm giác`}
                 onPress={() => setOpen(expanded ? null : s.sessionId)}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, gap: space.xs, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
@@ -71,6 +71,6 @@ export function SessionHistory({ sessions, wounds, today, emptyText }: { session
         </ActivityCard>
       </View>
     ))}
-    {rows.length > limit && <TextLink label={`Xem thêm ${Math.min(PAGE, rows.length - limit)} phiên`} onPress={() => setLimit(limit + PAGE)} />}
+    {rows.length > limit && <TextLink label={`Xem thêm ${Math.min(PAGE, rows.length - limit)} lần điều trị`} onPress={() => setLimit(limit + PAGE)} />}
   </View>;
 }

@@ -179,8 +179,8 @@ export default function Compare() {
         </BottomActionBar>
       }>
       {/* P0 G1: bệnh nhân và vết thương của hai ảnh. */}
-      {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${woundName} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${woundName}.`}</Notice>}
-      {same && <Notice icon="copy-outline">Hai bên đang là cùng một ảnh. Đổi một bên để so sánh.</Notice>}
+      {invalid && <Notice icon="alert-circle-outline">{`Ảnh cần xem không còn hoặc thuộc vết thương khác. Đang hiện ảnh lần đầu và gần nhất của ${woundName}.`}</Notice>}
+      {same && <Notice tone="gray" icon="copy-outline">Hai bên đang là cùng một ảnh. Hãy đổi một bên để so sánh.</Notice>}
       {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${byVisit ? vLabel(A.id) : dayText(A)}) chụp sau ảnh "Sau" (${byVisit ? vLabel(B.id) : dayText(B)}).${doctor ? ' Chênh lệch bên dưới đang tính ngược thời gian.' : ''}`}</Notice>}
       {warning && <Notice icon="alert-circle-outline">{warning}</Notice>}
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
@@ -236,7 +236,7 @@ export default function Compare() {
           {gapDays !== null && <Text style={{ color: K.textBody, fontSize: T.small }}>{gapDays === 0 ? 'Cùng ngày' : `Cách nhau ${gapDays} ngày`}</Text>}
           {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
         </View>
-        <InfoTip testID="giai-thich-so-sanh" title="Cách so sánh" text={doctor ? "Chênh lệch chỉ là phép trừ hai diện tích bác sĩ đã xác nhận. Kích thước hiển thị của hai ảnh chưa hiệu chuẩn nên không dùng để suy ra kích thước thật. Ứng dụng không tự đánh giá mức độ hồi phục." : "Diện tích là số đo trên ảnh, không cho biết vết thương tốt hay xấu hơn. Hãy hỏi bác sĩ để được giải thích."} />
+        <InfoTip testID="giai-thich-so-sanh" title="Cách so sánh" text={doctor ? "Chênh lệch là hiệu của hai diện tích bác sĩ đã xác nhận. Hai ảnh có thể hiện ở tỷ lệ khác nhau nên không so kích thước bằng mắt. Ứng dụng không tự đánh giá mức độ hồi phục." : "Diện tích chỉ là số đo trên ảnh, không cho biết vết thương tốt hay xấu hơn. Hãy hỏi bác sĩ để được giải thích."} />
       </View>
       {choices.length > 2 && <View testID="chon-lan-kham" style={{ gap: space.s }}>
         <Segmented value={side === 0 ? 'truoc' : 'sau'} onChange={v => setSide(v === 'truoc' ? 0 : 1)} options={[{ value: 'truoc', label: 'Đổi lần trước' }, { value: 'sau', label: 'Đổi lần sau' }]} />

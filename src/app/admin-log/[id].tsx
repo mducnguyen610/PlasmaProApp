@@ -37,8 +37,8 @@ export default function AdminLogDetail() {
         </View>
         <Text selectable style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26 }}>{e.message}</Text>
         <InfoRow label="Thời điểm" value={recordMoment(e.at, today)} />
-        <InfoRow label="Thiết bị" value={dev ? dev.code : 'Không gắn thiết bị'} />
-        <Muted>Bản ghi lỗi được giữ lại sau khi xử lý.</Muted>
+        <InfoRow label="Máy" value={dev ? dev.code : 'Không rõ máy nào'} />
+        <Muted>Lỗi vẫn được lưu lại sau khi xử lý.</Muted>
       </Card>
       {dev && <Section title="Liên quan"><ListCard>
         <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={dev.code} sub="Xem trạng thái và nhật ký máy" onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })} />

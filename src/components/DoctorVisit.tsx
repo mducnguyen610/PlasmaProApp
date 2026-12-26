@@ -76,16 +76,16 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
   if (im) menu.push({ label: 'Chi tiết ảnh', icon: 'image-outline', onPress: () => router.push({ pathname: '/images/[id]', params: { id: im.id } }) });
   if (list.length > 1) menu.push({ label: 'So sánh hai ảnh trong bộ', icon: 'images-outline', onPress: () => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'anh', lanKham: visit.key } }) });
   if (canCapture) {
-    if (rep && !work.blocked) menu.push({ label: 'Chỉnh đánh dấu ảnh nguồn đánh giá', icon: 'create-outline', onPress: work.mark });
+    if (rep && !work.blocked) menu.push({ label: 'Chỉnh đánh dấu ảnh đại diện', icon: 'create-outline', onPress: work.mark });
     if (set && list.length > 1) menu.push({ label: 'Đổi ảnh bìa', icon: 'image-outline', onPress: () => setCoverOpen(true) });
-    if (set) menu.push({ label: 'Đổi ảnh nguồn đánh giá', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
+    if (set) menu.push({ label: 'Đổi ảnh đại diện', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Chụp bộ ảnh mới', icon: 'add', onPress: work.start });
   }
   return <Screen footer={visitFooter(work, canCapture)}
     header={<Header back help="visitDetail" title={pairDay(visitMoment(visit, today), today)} identity={{ patient: p, location: doctorWoundName(w, data) }} rightInline
       right={menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null} />}>
     <View testID={`nhom-vet-${w.code}`} style={{ gap: space.l }}>
-      {visit.inferred ? <Notice tone="gray" icon="information-circle-outline">Dữ liệu cũ chỉ có ngày chụp.</Notice> : null}
+      {visit.inferred ? <Notice tone="gray" icon="information-circle-outline">Dữ liệu cũ chỉ có ngày chụp, không có giờ.</Notice> : null}
       {set?.coverageReview?.status === 'partial' && <Notice>{`Ảnh chưa phủ đủ vết thương. ${set.coverageReview.reason ?? ''}`.trim()}</Notice>}
       {im?.retakeRequested ? <Notice icon="camera-reverse-outline">{`Cần chụp lại ảnh này. ${im.retakeRequested}`}</Notice> : null}
       {work.blocked ? <Notice tone="gray" icon="lock-closed-outline">{work.blocked}</Notice> : null}
@@ -116,28 +116,28 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
       {others}
     </View>
     <Sheet visible={coverOpen} title="Đổi ảnh bìa" onClose={() => setCoverOpen(false)}>
-        <Muted>Giữ nguyên ảnh nguồn, số đo, nhãn và phiếu đánh giá.</Muted>
+        <Muted>Chỉ đổi ảnh hiện đầu bộ. Ảnh đại diện, số đo, nhãn và phiếu đánh giá giữ nguyên.</Muted>
         {set && canCapture && list.map((x,i) => <Pressable key={x.id} accessibilityRole="button"
           disabled={x.id === cover?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
           onPress={async () => {
             try { await changeCover(set.id, x.id); select(x.id); setCoverOpen(false); success('Đã đổi ảnh bìa'); }
-            catch (e) { notify('Chưa đổi được ảnh bìa', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
+            catch (e) { notify('Chưa đổi được ảnh bìa', e instanceof Error ? e.message : 'Hãy thử lại.'); }
           }}>
           <View style={{ width: 72 }}><SetThumbnail image={x} representative={x.id === rep?.id} /></View>
           <Text style={{flex:1,color:C.text}}>{x.id===cover?.id ? 'Ảnh bìa hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1} làm bìa`}</Text>
         </Pressable>)}
       </Sheet>
-      <Sheet visible={swap} title="Đổi ảnh nguồn đánh giá" onClose={() => setSwap(false)}>
+      <Sheet visible={swap} title="Đổi ảnh đại diện" onClose={() => setSwap(false)}>
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
           disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
             setSwap(false);
-            confirmDanger('Đổi ảnh nguồn đánh giá?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
-              try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh nguồn đánh giá'); }
-              catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Vui lòng thử lại.'); }
-            }, 'Đổi ảnh nguồn đánh giá', 'Giữ nguyên');
+            confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
+              try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
+              catch (e) { notify('Chưa đổi được ảnh', e instanceof Error ? e.message : 'Hãy thử lại.'); }
+            }, 'Đổi ảnh đại diện', 'Giữ nguyên');
           }}>
           <View style={{ width: 72 }}><SetThumbnail image={x} representative={rep?.id === x.id} /></View>
-          <Text style={{ color: C.text,flex:1 }}>{x.id === rep?.id ? 'Ảnh nguồn đánh giá hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1}`}</Text>
+          <Text style={{ color: C.text,flex:1 }}>{x.id === rep?.id ? 'Ảnh đại diện hiện tại' : `Dùng ảnh ${x.setSeq ?? i+1}`}</Text>
         </Pressable>) : null}
       </Sheet>
   </Screen>;
@@ -161,9 +161,9 @@ export function PendingAssessment({ wound, canEdit, setId }: { wound: Wound; can
   return <View style={{ gap: 8 }}>{pending.map(s => {
     const measure = reconfirmReasons(data, s).includes('measure');
     return <Card key={s.id} testID={`pending-${s.id}`} style={{ gap: 8 }}>
-      <Text style={{ color: C.text, fontWeight: '600' }}>{`Đã đổi ảnh nguồn đánh giá · ${recordMoment(s.capturedAt ?? s.createdAt, localDay())}`}</Text>
+      <Text style={{ color: C.text, fontWeight: '600' }}>{`Đã đổi ảnh đại diện · ${recordMoment(s.capturedAt ?? s.createdAt, localDay())}`}</Text>
       {canEdit && wound.status !== 'closed' ? measure
-        ? <TextLink label="Đo lại ảnh nguồn đánh giá" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />
+        ? <TextLink label="Đo lại ảnh đại diện" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />
         : <TextLink label="Xác nhận lại đánh giá" onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: wound.id, imageId: s.representativeImageId, visitId: s.visitId, sua: s.assessmentId } })} />
         : null}
     </Card>;

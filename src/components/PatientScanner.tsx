@@ -201,7 +201,7 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
       <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text>
       {manualOption}
     </Card> : preview && plan ? <Card>
-      <Text style={{ fontWeight: '700', color: C.navy }}>{plan.action === 'create' ? 'Mã mới trên thiết bị này' :
+      <Text style={{ fontWeight: '700', color: C.navy }}>{plan.action === 'create' ? 'Mã mới trên điện thoại này' :
         plan.action === 'link' ? 'Liên kết với ' + patientTitle(plan.patient) + '?' : patientTitle(plan.patient) + (plan.patient.archivedAt ? ' · Đã lưu trữ' : '')}</Text>
       {linkedWounds.length > 0 && <Muted>{linkedWounds.map(woundShortName).join(' · ')}</Muted>}
       {preview.photo && <Image accessibilityLabel="Ảnh mã vừa chụp" source={{ uri: 'data:image/jpeg;base64,' + preview.photo }}

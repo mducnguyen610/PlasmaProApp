@@ -15,8 +15,8 @@ import { methodOfArea } from '@/lib/visits';
 import { C, numeric, space, T } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
-  return <WoundPhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh nguồn đánh giá"
-    title="Ảnh nguồn đánh giá" image={image} />;
+  return <WoundPhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh đại diện"
+    title="Ảnh đại diện" image={image} />;
 }
 
 type Group = ReturnType<typeof savedGroups>[number];

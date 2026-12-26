@@ -54,7 +54,7 @@ export default function DeviceDiagnostics() {
       {problems.length > 0 && <Notice tone="red" icon="alert-circle-outline">{problems.join('\n')}</Notice>}
       <Section title="Kết nối máy"><Card>
         <UsbLinkStatus state={link.state} simulated={link.kind === 'simulated'} />
-        <InfoRow label="Đang dùng" value={link.kind === 'usb-android' ? 'USB thật (Android)' : link.kind === 'simulated' ? 'Thiết bị giả lập' : link.kind} />
+        <InfoRow label="Đang dùng" value={link.kind === 'usb-android' ? 'USB thật (Android)' : link.kind === 'simulated' ? 'Máy giả lập' : link.kind} />
         {link.detail ? <Muted>{link.detail}</Muted> : null}
         {link.state === 'connected' ? (
           <Button label="Ngắt kết nối" variant="secondary" icon="close-circle-outline" onPress={link.disconnect} />
@@ -63,7 +63,7 @@ export default function DeviceDiagnostics() {
         )}
         {usbAndroidAvailable() ? (
           transportPreference() === 'auto' ? (
-            <Button label="Chuyển sang thiết bị giả lập" variant="ghost" icon="flask-outline" onPress={() => void setTransportPreference('simulated')} />
+            <Button label="Chuyển sang máy giả lập" variant="ghost" icon="flask-outline" onPress={() => void setTransportPreference('simulated')} />
           ) : (
             <Button label="Dùng USB thật" variant="ghost" icon="plasma-device" onPress={() => void setTransportPreference('auto')} />
           )
@@ -77,12 +77,12 @@ export default function DeviceDiagnostics() {
           <InfoRow label="Giao thức của máy" value={idInfo ? String(idInfo.protocolVersion) : link.identity?.kind === 'no_reply' ? 'Máy không trả lời' : 'Không rõ'} />
           {idInfo && <InfoRow label="Firmware" value={idInfo.firmwareVersion} />}
           {idInfo && <InfoRow label="Dòng máy" value={idInfo.model} />}
-          <InfoRow label="Mức và chế độ hỗ trợ" value={link.caps ? `Mức ${link.caps.energyLevels.join(', ')}; chế độ ${link.caps.treatmentModes.map((m) => m.label).join(', ')} (${link.capsSource === 'device' ? 'máy báo về' : 'theo bảng có sẵn'})` : 'Chưa có'} stack />
+          <InfoRow label="Mức và chế độ hỗ trợ" value={link.caps ? `Mức ${link.caps.energyLevels.join(', ')}, chế độ ${link.caps.treatmentModes.map((m) => m.label).join(', ')} (${link.capsSource === 'device' ? 'máy báo về' : 'theo bảng có sẵn'})` : 'Chưa có'} stack />
           <Button label="Hỏi thông tin máy" variant="secondary" icon="help-circle-outline" onPress={link.identify} />
           {simulated ? (
             <Button label="Gửi cấu hình thử tới máy giả lập" variant="secondary" icon="send-outline" onPress={sendTest} />
           ) : (
-            <Muted>Với máy thật, hãy nạp phác đồ từ tài khoản bệnh nhân để có nhật ký nạp.</Muted>
+            <Muted>Với máy thật, hãy nạp phác đồ bằng tài khoản bệnh nhân để lần nạp được ghi lại.</Muted>
           )}
           {note && <Notice tone="blue" icon="information-circle-outline">{note}</Notice>}
         </Card></Section>

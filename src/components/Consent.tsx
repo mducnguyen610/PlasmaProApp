@@ -18,7 +18,7 @@ export function Consent({ agreed, onChange, researchNote = true }: { agreed: boo
     <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/terms')} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Text style={{ color: C.primary, fontWeight: '500' }}>Đọc điều khoản và chính sách</Text>
     </Pressable>
-    {researchNote ? <Muted>Việc dùng ảnh để nghiên cứu cần sự đồng ý riêng, không bắt buộc để sử dụng ứng dụng.</Muted> : null}
+    {researchNote ? <Muted>Dùng ảnh cho nghiên cứu cần sự đồng ý riêng. Bạn không đồng ý vẫn dùng được ứng dụng.</Muted> : null}
   </View>;
 }
 

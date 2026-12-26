@@ -54,14 +54,14 @@ async function run() {
     await go('/doctor');
     await tid('mo-huong-dan').last().click();
     const help = tid('noi-dung-huong-dan');
-    const device = help.getByText('Thiết bị', { exact: true }).locator('..');
+    const device = help.getByText('Máy', { exact: true }).locator('..');
     await device.scrollIntoViewIfNeeded();
     const plasma = await icon(device);
     assert.ok(plasma);
     await shot('huong-dan');
     await device.click();
-    assert.equal(await icon(help.getByText('Tìm và kiểm tra thiết bị', { exact: true }).locator('..')), plasma);
-    console.log('PASS biểu tượng hướng dẫn thiết bị');
+    assert.equal(await icon(help.getByText('Tìm và kiểm tra máy', { exact: true }).locator('..')), plasma);
+    console.log('PASS biểu tượng hướng dẫn máy');
     for (const [width, height] of [[320, 568], [390, 844]]) {
       await page.setViewportSize({ width, height });
       await go('/doctor/devices');

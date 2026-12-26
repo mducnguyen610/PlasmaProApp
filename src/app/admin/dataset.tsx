@@ -50,7 +50,7 @@ export default function TechnicalDataset() {
   const blocked = !allowed ? 'Tài khoản chưa có quyền xuất. Mở menu để xem quyền của tài khoản.'
     : !filtered.length && subject !== 'all' && subjects.length ? 'Mã đã chọn không còn ảnh đủ điều kiện. Chọn lại mã nghiên cứu.'
     : !filtered.length ? (color ? 'Cần đủ 5 ảnh có tem và có đồng ý nghiên cứu.'
-      : !data.images.length ? (doctor ? 'Chưa có ảnh. Hãy chụp ảnh và xác nhận nhãn.' : 'Chưa có ảnh. Xem điều kiện xuất bên dưới.')
+      : !data.images.length ? (doctor ? 'Chưa có ảnh. Hãy chụp ảnh và xác nhận nhãn.' : 'Chưa có ảnh nào. Xem điều kiện xuất bên dưới.')
       : 'Chưa có ảnh phù hợp. Xem điều kiện xuất bên dưới.')
     : !shown.length ? 'Chọn cách đặt tên khác để tìm ảnh.' : undefined;
   const download = async () => {
@@ -87,8 +87,8 @@ export default function TechnicalDataset() {
           { value: 'assessment', label: 'Tình trạng' }, { value: 'all', label: 'Cả ba' },
         ]} />
         {mode === 'all' && <Muted>Tệp ZIP có thể chứa ba bản của mỗi ảnh.</Muted>}
-        {mode === 'area' && <Muted>Chỉ gồm ảnh có diện tích đã xác nhận.</Muted>}
-        {mode === 'assessment' && <Muted>Chỉ gồm ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
+        {mode === 'area' && <Muted>Chỉ xuất ảnh có diện tích đã xác nhận.</Muted>}
+        {mode === 'assessment' && <Muted>Chỉ xuất ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
       </>}
       <Button label={color?'Tải bộ 5 ảnh và dữ liệu tem':'Tải bộ dữ liệu'} icon="download-outline"
         disabled={!!blocked} loading={busy} onPress={download} />
@@ -97,10 +97,10 @@ export default function TechnicalDataset() {
     </Card>
     <Card style={{ paddingVertical: space.xs, gap: 0 }}>
       <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
-        {color ? <Muted>Chỉ xuất bộ đã lưu khi bệnh nhân đồng ý nghiên cứu. Bỏ cả bộ nếu thiếu ảnh, thiếu tem, có ảnh bị loại, không đạt hoặc đang chờ chụp lại. Không yêu cầu nhãn mô.</Muted> :
+        {color ? <Muted>Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. Cả bộ bị bỏ nếu thiếu ảnh, thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.</Muted> :
           <Muted>Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.</Muted>}
         <Muted>Tệp dùng mã nghiên cứu. Không có họ tên, số điện thoại, năm sinh hay hồ sơ lâm sàng.</Muted>
-        <Muted>Ảnh trong tệp đã bỏ thông tin đính kèm (metadata). Ảnh gốc giữ nguyên.</Muted>
+        <Muted>Ảnh trong tệp đã bỏ thông tin ẩn như thời gian, nơi chụp. Ảnh gốc giữ nguyên.</Muted>
       </Disclosure>
       {color ? <Disclosure icon="document-text-outline" title="Nội dung tệp ZIP" summary="5 cặp PNG và JSON mỗi bộ">
         <Muted>manifest.json liệt kê các cặp ảnh và dữ liệu tem. Mỗi thư mục có ảnh 01 đến 05 theo thứ tự chụp. Ảnh cũ thiếu mẫu RGB được đánh dấu để lấy mẫu lại từ vị trí tem.</Muted>

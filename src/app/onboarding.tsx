@@ -31,10 +31,10 @@ export default function Onboarding() {
   const steps: Step[] = [
     {
       icon: 'plasma-device',
-      title: 'Thiết bị Plasma Pro là gì?',
+      title: 'Máy Plasma Pro là gì?',
       points: [
         'Plasma Pro là máy plasma lạnh cầm tay, dùng theo phác đồ bác sĩ đặt.',
-        'Ứng dụng ghi lại phiên điều trị khi điện thoại nối với máy bằng cáp USB.',
+        'Khi điện thoại nối với máy bằng cáp USB, ứng dụng tự ghi lại mỗi lần điều trị.',
         'Ứng dụng không tự chẩn đoán. Chỉ bác sĩ đánh giá vết thương.',
       ],
     },
@@ -46,7 +46,7 @@ export default function Onboarding() {
           ? `Bác sĩ đặt lịch: ${phases.map((ph) => phaseLabel(ph).toLowerCase()).join(', sau đó ')}. Lịch có thể có ngày nghỉ.`
           : p && hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
           : 'Bác sĩ chưa xác nhận phác đồ của bạn trong ứng dụng. Hãy làm theo lời dặn của bác sĩ.',
-        'Trang chủ cho biết hôm nay có phiên hay không và ngày điều trị tiếp theo.',
+        'Trang chủ cho biết hôm nay có buổi điều trị không và buổi tiếp theo là ngày nào.',
         'Bác sĩ đặt sẵn mức năng lượng và thời gian. Bạn không cần nhập thông số.',
       ],
     },
@@ -54,10 +54,10 @@ export default function Onboarding() {
       icon: 'git-commit', ordered: true,
       title: 'Nối máy và điều trị',
       points: [
-        'Vào ngày có phiên, chạm “Nạp phác đồ” trên Trang chủ.',
+        'Vào ngày có buổi điều trị, chạm “Nạp phác đồ” trên Trang chủ.',
         'Cắm cáp USB từ máy vào điện thoại, rồi chạm “Kết nối”.',
         'Chạm “Nạp phác đồ vào máy”. Chờ dòng “Máy đã nhận phác đồ”.',
-        'Bấm nút bắt đầu trên máy. Giữ màn hình mở đến hết phiên để ứng dụng ghi lại.',
+        'Bấm nút bắt đầu trên máy. Giữ ứng dụng mở đến khi máy chạy xong để kết quả được ghi lại.',
       ],
     },
     {
@@ -65,8 +65,8 @@ export default function Onboarding() {
       title: 'Báo bất thường ở đâu?',
       points: [
         'Khi bị đau, rát, chảy dịch hoặc sốt, chạm “Báo bất thường” trên Trang chủ.',
-        'Khi máy không bật hoặc báo lỗi, mở “Thiết bị” và chạm “Báo sự cố thiết bị”.',
-        `Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho ${doctor ?? 'bác sĩ phụ trách'} để thông báo.`,
+        'Khi máy không bật hoặc báo lỗi, mở mục “Máy” và chạm “Báo sự cố máy”.',
+        `Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho ${doctor ?? 'bác sĩ phụ trách'} để báo tin.`,
       ],
     },
     {
@@ -74,7 +74,7 @@ export default function Onboarding() {
       title: 'Khi khẩn cấp',
       points: [
         'Gọi 115 hoặc đến cơ sở y tế gần nhất nếu bạn đau tăng nhiều, sốt, chảy máu hoặc mủ nhiều.',
-        'Đừng chờ trả lời trong ứng dụng. Không có người theo dõi ứng dụng liên tục.',
+        'Đừng chờ trả lời trong ứng dụng. Không có người trực để xem báo cáo ngay.',
       ],
       emergency: true,
     },

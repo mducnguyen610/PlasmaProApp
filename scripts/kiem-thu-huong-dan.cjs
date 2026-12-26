@@ -176,7 +176,7 @@ async function run() {
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
     for (const [route, lesson] of [
       ['experience-survey', 'Khảo sát trải nghiệm ứng dụng'], ['criteria-survey', 'Khảo sát bộ tiêu chí đánh giá'],
-      ['wound-edit/w-3', 'Chỉnh sửa vị trí vết thương'], ['visits/V-S?patientId=p-3', 'Chi tiết ghi nhận'],
+      ['wound-edit/w-3', 'Chỉnh sửa vị trí vết thương'], ['visits/V-S?patientId=p-3', 'Chi tiết lần khám'],
       ['images/IMG9105', 'Chi tiết ảnh và đổi ảnh đại diện'], ['wound-history/w-3', 'Diễn biến vết thương'],
     ]) {
       await page.goto(base + '/' + route);
