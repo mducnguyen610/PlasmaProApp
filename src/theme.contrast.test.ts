@@ -2,7 +2,8 @@
 // Kiểm tra tỉ lệ tương phản của các cặp màu chữ/nền trong theme theo công thức WCAG 2.2
 // (relative luminance, SC 1.4.3 Contrast (Minimum): chữ thường cần tối thiểu 4,5:1).
 import assert from 'node:assert/strict';
-import { C, G, orb, stage, STAGE_C } from './theme.ts';
+import { bar, C, G, orb, semantic, stage, STAGE_C } from './theme.ts';
+import { EVALUATION_TODO } from './theme.status.ts';
 
 function lum(hex: string): number {
   const h = hex.replace('#', '');
@@ -84,4 +85,11 @@ console.log('theme: mọi cặp màu chữ/nền đạt WCAG AA (4,5:1)');
   // Nút chính trong buồng chụp vẫn nền C.primary chữ trắng; viền khối điều khiển (3:1 cho thành phần đồ họa) không áp cho viền trang trí.
   assert.equal(STAGE_C.onPrimary, C.onPrimary);
   console.log(`theme.contrast (stage): ${dark.length} cặp đạt 4,5:1`);
+}
+
+// Ký hiệu, chữ và viền việc đánh giá: màu trùng theme; chữ 4,5:1, viền 3:1 trên nền trắng (SC 1.4.11).
+for (const [key, m] of Object.entries(EVALUATION_TODO)) {
+  assert.equal(m.color, semantic[m.role].fg, `${key}: màu lệch theme`);
+  assert.equal(m.line, key === 'reconfirm' ? bar.amber : m.color, `${key}: viền lệch theme`);
+  assert.ok(contrast(m.color, C.card) >= AA && contrast(m.line, C.card) >= 3, `${key}: chưa đủ tương phản`);
 }
