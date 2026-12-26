@@ -54,7 +54,7 @@ export function LeadBlock({ tone, icon, eyebrow, title, lines = [], onPress, acc
 
 /** Nhóm dòng mức 3: không khung, không bóng, chỉ đường kẻ mảnh. */
 export function FlatRows({ children, testID }: { children: ReactNode; testID?: string }) {
-  return <View testID={testID}><ListCard flat>{children}</ListCard></View>;
+  return <View testID={testID}><ListCard>{children}</ListCard></View>;
 }
 
 export function FlatRow({ icon, title, sub, subLines, value, tone, onPress, expanded, accessibilityLabel, testID }: {

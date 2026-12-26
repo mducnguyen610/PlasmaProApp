@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
-import { Text } from '@/components/Text';
-import { Section, Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen } from '@/components/ui';
+import { LeadBlock } from '@/components/Lead';
+import { Section, Button, Header, LinkRow, ListCard, Screen } from '@/components/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
@@ -12,7 +11,6 @@ import { doctorReportText, reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C, T, space } from '@/theme';
 
 /**
  * 09/12/2026 (tab Quản lý): một báo cáo bất thường của bệnh nhân (triệu chứng hoặc sự cố máy). Bác sĩ mở từ Thông báo hoặc từ dải
@@ -49,23 +47,18 @@ export default function ReportDetail() {
   return (
     <Screen header={<Header back title="Báo cáo bất thường" identity={identity} />}
       footer={canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}>
-      <Card testID={`bao-cao-${r.id}`} style={{ gap: space.s }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          <Chip label={r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
-          <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'amber'} icon={r.handled ? 'checkmark' : 'time-outline'} />
-        </View>
-        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{reportTitle(r)}</Text>
-        <Text style={{ color: C.text }}>{content}</Text>
-        <InfoRow label="Thời điểm báo" value={fmtDateTime(r.date)} />
-        {/* 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định". */}
-        {r.kind === 'device' && <InfoRow label="Máy" value={d?.code ?? 'Chưa xác định'} />}
-        {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code} · ${w.location}`} />}
-        {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu được là đã xử lý.</Muted> : null}
-      </Card>
+      {/* 27/12/2026: báo cáo là khối chính của màn, nền theo nghĩa màu (DESIGN_SYSTEM.md 1.10). */}
+      <LeadBlock testID={`bao-cao-${r.id}`} long tone={r.handled ? 'done' : 'attention'} icon={r.kind === 'device' ? 'plasma-device' : undefined}
+        eyebrow={`${r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'} · ${r.handled ? 'Đã xử lý' : 'Chưa xử lý'}`} title={reportTitle(r)}
+        lines={[content, `Thời điểm báo: ${fmtDateTime(r.date)}`,
+          // 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định".
+          r.kind === 'device' && `Máy: ${d?.code ?? 'Chưa xác định'}`,
+          w && w.patientId === r.patientId && `Vết thương: ${me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code} · ${w.location}`}`,
+          !canHandle && !r.handled && 'Chỉ bác sĩ phụ trách đánh dấu được là đã xử lý.']} />
 
       {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>
       <Section title="Liên quan">
-      <ListCard flat>
+      <ListCard>
         {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
         {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? doctorWoundName(w, data) : `${woundShortName(w)} · ${w.code}`}
@@ -78,7 +71,7 @@ export default function ReportDetail() {
 
       {others.length > 0 && <>
         <Section title={`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}>
-        <ListCard flat>
+        <ListCard>
           {others.map((x) => (
             <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
               title={reportTitle(x)} sub={`${fmtDateTime(x.date)} · ${x.handled ? 'Đã xử lý' : 'Chưa xử lý'}`}

@@ -80,7 +80,7 @@ export default function Report() {
       </Card>
       {!fixedKind && <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Vết thương' }, { value: 'device', label: 'Máy' }]} />}
       {kind === 'symptom' && (
-        <Card flat>
+        <Card>
             {/* P2-06 (R2-06): tiêu đề nhóm ghi rõ hai đầu thang; thang, ngưỡng và câu cảnh báo giữ nguyên. */}
             <Text style={{ color: C.text, fontWeight: '600' }}>Mức đau hiện tại</Text>
             <PainScale label="Mức đau" value={pain} onChange={setPain} />
@@ -96,7 +96,7 @@ export default function Report() {
       </Card>
       {mine.length > 0 && (
         <Section title="Báo cáo đã lưu" testID="bao-cao-da-luu">
-          <ListCard flat>
+          <ListCard>
             {mine.map((r) => (
               <View key={r.id} style={{ gap: space.xs, paddingVertical: space.m }}>
                 <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Máy ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>

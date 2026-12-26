@@ -80,7 +80,7 @@ export default function PlanDetail() {
       {next ? <NextSession date={next.date} today={today} detail={[doseLine(cur), cur.treatmentMode && modeLabel(cur.treatmentMode)].filter(Boolean).join(' · ')} /> : null}
       {live ? <WeekCard days={weekDays(slots, today)} today={today}>{progress}</WeekCard> : <Card testID="the-tien-do">{progress}</Card>}
       {cur.notes ? <Section title="Ghi chú cho bệnh nhân"><Card flat><Text style={{ color: C.text }}>{cur.notes}</Text></Card></Section> : null}
-      <View testID="chi-tiet-phac-do"><ListCard flat>
+      <View testID="chi-tiet-phac-do"><ListCard>
         <Disclosure title="Lịch cả phác đồ" summary={`${fmtDate(view.startDate)} đến ${fmtDate(cur.endDate)}`}>
           <PhaseList plan={cur} current={live && phase >= 0 ? phase : undefined} />
           <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />

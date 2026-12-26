@@ -316,7 +316,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: doctorWoundName(x, data) }))} />}
         {shown.length === 0 ? <Card flat><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
-          <Card flat key={x.id} style={{ gap: space.s }}>
+          <Card key={x.id} style={{ gap: space.s }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Phiên bản {x.version}</Text>
               <StatusChip status={PLAN[x.status]} label={PLAN_STATUS[x.status].label} />

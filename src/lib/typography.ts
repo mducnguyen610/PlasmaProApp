@@ -46,7 +46,7 @@ export function choiceColumns(labels: string[], available: number, scale: number
 export function gridRows(labels: string[], available: number, scale: number, requested?: number): { columns: number; rows: { index: number; span: number }[][] } {
   const n = labels.length;
   const longest = Math.max(0, ...labels.map(label => label.length));
-  const fits = (cols: number) => (available - 6 * (cols - 1)) / cols >= 4 + longest * 9.8 * scale;
+  const fits = (cols: number) => (available - 6 * (cols - 1)) / cols >= 12 + longest * 9.8 * scale;
   // Bốn mục xếp 4 hoặc 2 cột (không 3 + 1). Từ năm mục trở lên tối đa 3 cột.
   const order = n === 4 ? [4, 2] : n < 4 ? [n, 2] : [3, 2];
   const columns = Math.max(1, Math.min(n || 1, requested ?? order.find(cols => cols <= n && fits(cols)) ?? 1));

@@ -79,7 +79,7 @@ export default function PatientPhoto() {
   if (!sessionId) {
     const own = data.sessions.filter((s) => ownerOf(s) === p.id && !!s.woundId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
     return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p }} />}>
-      {own.length ? <Section title="Chọn lần điều trị" testID="chon-phien"><ListCard flat>
+      {own.length ? <Section title="Chọn lần điều trị" testID="chon-phien"><ListCard>
         {own.map((s) => { const x = wound(s.woundId); return <LinkRow key={s.sessionId} testID={`chon-phien-${s.sessionId}`} icon="camera-outline" tone="blue" title={recordMoment(s.start, today)}
           sub={x ? woundShortName(x) : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
       </ListCard></Section> : <Empty icon="camera-outline" text="Chưa có lần điều trị nào để lưu ảnh." />}

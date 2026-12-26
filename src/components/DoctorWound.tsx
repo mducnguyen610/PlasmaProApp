@@ -31,7 +31,7 @@ import { FormPrompt } from '@/components/FormPrompt';
 import { ReasonSheet, RevisitSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { Card, Chip, Disclosure, Empty, Header, InfoRow, Notice, Screen, StatusChip, TextLink } from '@/components/ui';
+import { Card, Chip, Disclosure, Empty, Header, InfoRow, Notice, Screen, StatusChip, TextLink, MainCard } from '@/components/ui';
 import { answerText, latestForm, missingCount, outcomeQuestions, visibleQuestions, woundQuestions } from '@/lib/clinicalQuestions';
 import { causeText } from '@/lib/clinicalCatalog';
 import { fmtDate, fmtDateTime, imageCode, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
@@ -53,7 +53,8 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   // 08/12/2026: kết thúc theo dõi, mở lại (lý do bắt buộc) và thông báo Hoàn tác ngay sau khi kết thúc.
   const [endOpen, setEndOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
-  const [chart, setChart] = useState(false);
+  // Mở sẵn khi có từ hai lần đo; một điểm thì biểu đồ không nói thêm gì.
+  const [chartShown, setChart] = useState<boolean>();
   const [undo, setUndo] = useState(false);
   const [undoBusy, setUndoBusy] = useState(false);
   const archived = !!p.archivedAt;
@@ -136,6 +137,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const history: MenuItem = { label: 'Xem toàn bộ lịch sử', icon: 'time-outline', testID: 'menu-lich-su', onPress: () => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id } }) };
   const stats = areaStats(visits);
   const measured = visits.filter((v) => v.areaCm2 !== null).length;
+  const chart = chartShown ?? measured >= 2;
   const openVisit = (key: string, anh?: string) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: key, patientId: p.id, woundId: w.id, ...(anh ? { anh } : {}) } });
   const side = (s: NonNullable<typeof latest>, label: string) => ({ image: s.primary, label, area: s.visit.areaCm2 == null ? 'Chưa đo' : formatAreaDisplay(s.visit.areaCm2), onPress: () => openVisit(s.visit.key, s.primary.id) });
   const latestDay = latest && recordDay(latest.visit.date, today);
@@ -174,10 +176,9 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
       {canEdit && (w.status === 'closed' || !server) ? <ClosureActions wound={w} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} /> : null}
       <PendingAssessment wound={w} canEdit={canEdit} />
 
-      <Card testID="tien-trien-vet" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        {latest ? <PhotoPair items={[...(first ? [side(first, `Lần đầu, ${pairDay(recordDay(first.visit.date, today), today)}`)] : []), side(latest, latestDay === 'Hôm nay' ? latestDay : `Gần nhất, ${pairDay(latestDay ?? '', today)}`)]} />
-          : <Empty icon="image-outline" text="Chưa có ảnh vết thương." />}
-        {visits.length ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s, gap: space.s }}>
+      <MainCard testID="tien-trien-vet" photo={latest ? <PhotoPair items={[...(first ? [side(first, `Lần đầu, ${pairDay(recordDay(first.visit.date, today), today)}`)] : []), side(latest, latestDay === 'Hôm nay' ? latestDay : `Gần nhất, ${pairDay(latestDay ?? '', today)}`)]} />
+          : <Empty icon="image-outline" text="Chưa có ảnh vết thương." />}>
+        {visits.length ? <View style={{ gap: space.s }}>
           <ChangeSummary line={changeLine((latest?.visit ?? visits[visits.length - 1])!, latest ? first?.visit : visits.length > 1 ? visits[0] : undefined)} visits={visits} expanded={chart} onToggle={() => setChart(!chart)}
             notes={[areaMethodText((latest?.visit ?? visits[visits.length - 1])?.areaMethod)]} />
           {chart ? <View testID="dien-bien-dien-tich" style={{ gap: space.s }}>
@@ -187,12 +188,12 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
           </View> : null}
           {choices.length > 1 ? <TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', truoc: choices[1].primary.id, sau: choices[0].primary.id } })} /> : null}
         </View> : null}
-      </Card>
+      </MainCard>
 
       {features.plan && <WoundPlanCard patient={p} wound={w} />}
       <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit ? profileLeft : 0} onPress={() => openForm('wound')} />
 
-      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card flat testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
+      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
         {strayDrafts.map((d) => <TextLink key={d.id} label={`Phiếu nháp lưu ${recordDay(d.updatedAt, today).toLowerCase()}`} onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } })} />)}
         <VisitHistory patient={p} wound={w} visits={visits} loose={loose} />
       </Card> : null}

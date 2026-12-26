@@ -55,7 +55,7 @@ export default function Compliance() {
       </Notice>
       <FlatRows>
       {LEGAL_GROUPS.map((g) => <Disclosure key={g.group} title={g.group} summary={`${g.items.length} văn bản`}>
-        <ListCard flat>{g.items.map((it) => <LegalItem key={it.id} it={it} />)}</ListCard>
+        <ListCard>{g.items.map((it) => <LegalItem key={it.id} it={it} />)}</ListCard>
       </Disclosure>)}
       <Disclosure title="Tiêu chuẩn phần cứng" summary={`${HARDWARE_STANDARDS.length} tiêu chuẩn`}>
         {HARDWARE_STANDARDS.map((s) => <Text key={s} style={{ color: C.text }}>• {s}</Text>)}

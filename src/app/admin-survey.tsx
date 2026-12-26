@@ -57,7 +57,7 @@ export default function AdminSurvey() {
   const cat = campaign ? catalogAt(data, campaign.catalogVersion) : null;
   const responses = campaign ? submittedResponses(data, { campaignId: campaign.id, ...(dept !== 'all' ? { departmentId: dept } : {}) }) : [];
 
-  const filters = campaigns.length ? <Card flat style={{ gap: space.s }}>
+  const filters = campaigns.length ? <Card style={{ gap: space.s }}>
     <Disclosure title="Bộ lọc" summary={`${campaign?.name ?? 'Chọn đợt'} · ${deps.find(d => d.code === dept)?.name ?? 'Tất cả các khoa'}`}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Đợt khảo sát</Text>
       <Options testID="loc-dot" columns={1} items={campaigns.map((c) => ({ code: c.id, label: `${c.name} · ${catalogName(catalogAt(data, c.catalogVersion) ?? { version: c.catalogVersion })}` }))} value={campaignId} onPick={setCampaignId} />
@@ -146,7 +146,7 @@ export default function AdminSurvey() {
         <Muted>Tệp CSV gồm mã phản hồi, mã đợt, phiên bản và câu trả lời. Tệp không chứa thông tin bệnh nhân hay phản hồi nháp.</Muted>
       </Card>
       {responses.length === 0 ? <Card flat><Muted>Không có phản hồi phù hợp với bộ lọc.</Muted></Card> : null}
-      {(['core', 'extra'] as const).map((tier) => <Card flat key={tier} testID={`ket-qua-${tier}`} style={{ gap: 0, paddingVertical: space.s }}>
+      {(['core', 'extra'] as const).map((tier) => <Card key={tier} testID={`ket-qua-${tier}`} style={{ gap: 0, paddingVertical: space.s }}>
         <Disclosure title={tier === 'core' ? 'Tiêu chí cốt lõi (B)' : 'Tiêu chí bổ sung (C)'}>
           <Muted>{'Tỷ lệ tính trên số phản hồi hợp lệ (đã trả lời, trừ "Chưa đủ cơ sở nhận xét").'}</Muted>
           {rows.filter((r) => r.tier === tier).map((r) => <View key={r.criterionId} testID={`kq-${r.criterionId}`} style={{ gap: space.xs, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider }}>
@@ -158,7 +158,7 @@ export default function AdminSurvey() {
           </View>)}
         </Disclosure>
       </Card>)}
-      <Card flat testID="ket-qua-likert" style={{ gap: 0, paddingVertical: space.s }}>
+      <Card testID="ket-qua-likert" style={{ gap: 0, paddingVertical: space.s }}>
         <Disclosure title="Đánh giá tổng thể (D1 đến D9)">
           <Muted>Thang đánh giá từ 1 đến 5. Cần ít nhất 3 phản hồi hợp lệ để tính trung vị và 4 để tính khoảng tứ phân vị.</Muted>
           {lik.map((l) => <View key={l.id} testID={`kq-${l.id}`} style={{ gap: space.xs, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider }}>
@@ -169,7 +169,7 @@ export default function AdminSurvey() {
           </View>)}
         </Disclosure>
       </Card>
-      {opens.length || sugg.length ? <Card flat testID="ket-qua-y-kien" style={{ gap: space.s }}>
+      {opens.length || sugg.length ? <Card testID="ket-qua-y-kien" style={{ gap: space.s }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>Ý kiến và đề xuất (E)</Text>
         {opens.map((f) => <View key={f.id} style={{ gap: space.xxs }}>
           <Text style={{ color: C.text, fontWeight: '600' }}>{`${f.label} (${f.items.length})`}</Text>
@@ -193,7 +193,7 @@ export default function AdminSurvey() {
         <Text style={[{ color: C.textBody }, numeric]}>{`Thời gian thao tác: trung vị ${minutes(u.activeMs.median)} · IQR ${u.activeMs.q1 !== null && u.activeMs.q3 !== null ? `${minutes(u.activeMs.q1)} đến ${minutes(u.activeMs.q3)}` : '–'} (n = ${u.activeMs.n})`}</Text>
         <Muted>Phiếu lưu trước khi có thống kê sử dụng không có thời gian thao tác. Với các phiếu này, thống kê mặc định các tiêu chí cốt lõi đã hiển thị.</Muted>
       </Card>
-      <Card flat style={{ gap: 0, paddingVertical: space.s }}>
+      <Card style={{ gap: 0, paddingVertical: space.s }}>
         <Disclosure title="Mức sử dụng từng tiêu chí" summary={`${u.rows.length} tiêu chí`}>
           {u.rows.map((r) => <View key={r.criterionId} testID={`sd-${r.criterionId}`} style={{ gap: space.xxs, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider }}>
             <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
