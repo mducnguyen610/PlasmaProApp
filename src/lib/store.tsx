@@ -21,7 +21,7 @@ import { assignBlocker, catalogErrors, DEVICE_MODEL, STA_ERROR_FAULT } from './d
 import { buildFilename } from './naming';
 import { archiveBlocker, isArchived, splitDoctorPatientPatch, validateWoundLocation } from './patientRecord';
 import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } from './patientIdentity';
-import { woundDeleteBlocker } from './woundStatus';
+import { revisitDateBlocker, woundDeleteBlocker } from './woundStatus';
 import { retakeBlocker, type ImageLabel, withLabelConfirmed, withLabelPatch } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
 import { protocolProblem } from './capture/protocol';
@@ -185,7 +185,7 @@ interface Store {
   /** Sửa vị trí (và nhóm tổn thương) của vết thương; giữ woundId, patientId, mã vết. Trạng thái chỉ đổi qua recordClosure. */
   updateWound: (id: string, patch: Partial<Wound>) => Promise<void>;
   deleteWound: (woundId: string) => Promise<void>;
-  setWoundRevisit: (woundId: string, on: boolean) => Promise<void>;
+  setWoundRevisit: (woundId: string, on: boolean, date?: string) => Promise<void>;
   /** Bác sĩ phụ trách chụp cho vết của hồ sơ mình; bệnh nhân chỉ gửi ảnh sau điều trị cho vết của mình, gắn phiên (A9). */
   addImage: (args: { woundId: string; uri: string; ext: WoundImage['ext']; captureDate: string; source: 'doctor' | 'patient'; capture?: WoundImage['capture']; sessionId?: string }) => Promise<WoundImage>;
   /** Giai đoạn B (CN2): lưu nhãn đang gán (nháp). Sửa nhãn đã xác nhận thì nhãn về Đang gán. Có lịch sử. */
@@ -814,12 +814,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   /** Giai đoạn B (CN1 H7): bác sĩ đặt hoặc bỏ "Cần tái khám" thủ công. */
-  const setWoundRevisit: Store['setWoundRevisit'] = async (woundId, on) => {
+  const setWoundRevisit: Store['setWoundRevisit'] = async (woundId, on, date) => {
     const w = dataRef.current.wounds.find((x) => x.id === woundId);
     if (!w) throw new Error('Không tìm thấy vết thương.');
     requireDoctor(w.patientId);
+    const why = on ? revisitDateBlocker(date, localDay()) : null;
+    if (why) throw new Error(why);
     const at = nowIso();
-    await commit((d) => ({ ...d, wounds: d.wounds.map((x) => (x.id === woundId ? { ...x, revisitAt: on ? at : undefined, updatedAt: at } : x)) }));
+    await commit((d) => ({ ...d, wounds: d.wounds.map((x) => (x.id === woundId ? { ...x, revisitAt: on ? at : undefined, revisitDate: on ? date : undefined, updatedAt: at } : x)) }));
   };
 
   const updateWound: Store['updateWound'] = async (id, patch) => {
