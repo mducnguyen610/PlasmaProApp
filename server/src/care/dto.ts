@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
 const opt = { required: false } as const;
+const EVENT_KINDS = ['connected', 'disconnected', 'signal_lost', 'device_error', 'warning', 'reading'] as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class PhaseDto {
@@ -93,6 +94,17 @@ export class CreateLink {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) result!: string;
   @ApiProperty() @IsInt() @Min(1) @Max(100) attempts!: number;
   @ApiProperty(opt) @IsOptional() @IsString() @MaxLength(100) code?: string;
+}
+
+export class CreateDeviceEvent {
+  @ApiProperty({ description: 'Ứng dụng sinh; gửi lại cùng mã không tạo bản thứ hai' }) @IsUUID() id!: string;
+  @ApiProperty() @IsUUID() deviceId!: string;
+  @ApiProperty(opt) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) deviceSessionId?: string;
+  @ApiProperty({ enum: EVENT_KINDS }) @IsIn(EVENT_KINDS) kind!: (typeof EVENT_KINDS)[number];
+  @ApiProperty({ ...opt, description: 'Mã lỗi hoặc cảnh báo' }) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) code?: string;
+  @ApiProperty({ ...opt, description: 'Thông số kèm theo: tên và một số, chuỗi ngắn hoặc đúng sai. Bắt buộc với reading' }) @IsOptional() @IsObject() data?: Record<string, unknown>;
+  @ApiProperty() @IsIn(['device', 'simulated']) source!: string;
+  @ApiProperty({ description: 'Giờ trên điện thoại' }) @IsISO8601() at!: string;
 }
 
 export class CreateDevice {

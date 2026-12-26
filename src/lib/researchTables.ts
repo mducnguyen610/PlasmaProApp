@@ -13,6 +13,8 @@ import { ALL_QUESTIONS, dateColumn, latestForm, sessionEnding, type Answers, typ
 import { sessionsOfPatient } from './patientSessions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ageGroup, csvCell, dayIndex } from './research.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { localDay } from './course.ts';
 import type { AppData, Wound, WoundImage } from './types';
 
 type Cell = string | number | null | undefined;
@@ -32,8 +34,9 @@ const days = (from: string, to: string | undefined | null) => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** Diện tích xác nhận gần nhất không muộn hơn ngày cho trước. */
-function areaBefore(data: AppData, w: Wound, day: string) {
+/** Diện tích xác nhận gần nhất không muộn hơn ngày Việt Nam của thời điểm cho trước. captureDate đã là ngày Việt Nam. */
+function areaBefore(data: AppData, w: Wound, at: string) {
+  const day = at && localDay(at);
   const im = data.images.filter((i) => i.woundId === w.id && i.setRole !== 'supporting' && i.captureDate.slice(0, 10) <= day && confirmedArea(i).value !== null)
     .sort((a, b) => a.captureDate.localeCompare(b.captureDate)).at(-1);
   return im ? { cm2: confirmedArea(im).value!, day: im.captureDate, imageId: im.id } : null;
@@ -67,7 +70,7 @@ export function researchTables(data: AppData, images: WoundImage[]) {
     ...answerCells('outcome', latestForm(data, { kind: 'outcome', patientId: p.id, woundId: w.id })?.answers, w.startDate),
   }));
   const planRows = wounds.flatMap(({ p, w }) => data.plans.filter((x) => x.woundId === w.id && x.confirmed && x.status !== 'draft').sort((a, b) => a.version - b.version).map((x) => {
-    const area = areaBefore(data, w, x.editedAt.slice(0, 10));
+    const area = areaBefore(data, w, x.editedAt);
     return { ...key(p, w), plan_version: x.version, effective_day: days(w.startDate, x.effectiveFrom ?? x.startDate), end_day: days(w.startDate, x.endDate), status: x.status,
       energy_level: x.doseLevel, treatment_mode: x.treatmentMode, duration_sec: x.durationSec, sessions_per_visit: x.sessionsPerDay,
       // Mỗi giai đoạn: ngày đầu:ngày cuối:kiểu lịch:n.
@@ -78,7 +81,7 @@ export function researchTables(data: AppData, images: WoundImage[]) {
   const sessionRows = wounds.flatMap(({ p, w }) => sessionsOfPatient(data.sessions, p.id, data).filter((s) => s.woundId === w.id).sort((a, b) => a.start.localeCompare(b.start)).map((s, i) => {
     const plan = s.planId ? data.plans.find((x) => x.id === s.planId) : undefined;
     const note = data.sessionNotes.find((n) => n.sessionId === s.sessionId);
-    const area = areaBefore(data, w, s.start.slice(0, 10));
+    const area = areaBefore(data, w, s.start);
     const sec = Math.round(s.durationMin * 60), after = answerCells('session', latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers);
     const flag = (v: boolean | undefined) => (v === undefined ? null : v ? 1 : 0);
     return { ...key(p, w), session_order: i + 1, session_day: days(w.startDate, s.start), source: s.source, device_status: s.status, plan_version: s.planVersion ?? plan?.version,

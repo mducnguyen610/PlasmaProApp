@@ -5,7 +5,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsObject, IsUUID, ValidateNested } from 'class-validator';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
-import { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PushSessionNote } from '../care/dto.js';
+import { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, PushSessionNote } from '../care/dto.js';
 import { CareService, LINK, NOTE, PLAN, REPORT, SESSION, settleDue } from '../care/service.js';
 import { Db, type Queryable } from '../db.js';
 import { isDenied, logDenied } from '../errors.js';
@@ -18,6 +18,7 @@ const OPS = {
   'session.note': [PushSessionNote, 'putNote'],
   'report.create': [CreateReport, 'createReport'],
   'link.create': [CreateLink, 'createLink'],
+  'event.create': [CreateDeviceEvent, 'createEvent'],
 } as const;
 
 class Change {

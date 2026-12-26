@@ -6,7 +6,8 @@ import type { User } from '../auth/user.js';
 import { closeDraft } from '../drafts/close.js';
 import { audit, type Db, type Queryable } from '../db.js';
 import { questions } from '../shared.js';
-import type { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
+import { notify } from '../notifications/notify.js';
+import type { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
 
 export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "patientId", p.wound_id AS "woundId", p.status, p.title,
   to_char(p.start_date, 'YYYY-MM-DD') AS "startDate", to_char(p.end_date, 'YYYY-MM-DD') AS "endDate", to_char(p.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
@@ -21,6 +22,7 @@ export const NOTE = `p.session_id AS "sessionId", p.patient_id AS "patientId", p
 export const REPORT = `p.id, p.patient_id AS "patientId", p.kind, p.content, p.pain_level AS "painLevel", p.wound_id AS "woundId", p.device_id AS "deviceId",
   p.created_at AS "createdAt", p.handled_at AS "handledAt", p.handled_by AS "handledBy"`;
 export const LINK = `p.id, p.patient_id AS "patientId", p.plan_id AS "planId", p.device_id AS "deviceId", p.account_id AS "accountId", p.at, p.transport, p.result, p.attempts, p.code`;
+export const EVENT = `p.id, p.device_id AS "deviceId", p.patient_id AS "patientId", p.device_session_id AS "deviceSessionId", p.kind, p.code, p.data, p.source, p.at, p.received_at AS "receivedAt"`;
 
 /** Tới ngày thì bản chờ thành bản áp dụng; quá ngày kết thúc thì hết hạn. Gọi trước khi đọc hoặc ghi phác đồ. */
 export async function settlePlans(tx: Queryable, patientId: string) {
@@ -38,6 +40,7 @@ export async function settlePlans(tx: Queryable, patientId: string) {
       [v.plan_key, v.version, v.id],
     );
     await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [v.id, older.some((o) => o.status === 'paused') ? 'paused' : 'active']);
+    await notify(tx, 'plan_new', patientId, v.id);
   }
   await tx.query(`UPDATE treatment_plan SET status = 'expired' WHERE patient_id = $1 AND status = 'active' AND end_date < $2`, [patientId, day]);
 }
@@ -125,6 +128,8 @@ export class CareService {
       [id, planKey, version, wound.patient_id, body.woundId, waits ? 'scheduled' : paused ? 'paused' : 'active', body.title, body.startDate, body.endDate, effectiveFrom,
         body.sessionsPerDay, body.minIntervalMin, body.durationSec, body.doseLevel, body.treatmentMode, body.phases && JSON.stringify(body.phases), body.notes ?? '', body.reason, user.id, body.extra && JSON.stringify(body.extra)],
     );
+    // Bản chờ chưa hiện với bệnh nhân: tới ngày áp dụng settlePlans mới báo.
+    if (!waits) await notify(tx, 'plan_new', wound.patient_id, id);
     await audit(tx, { actorId: user.id, action: 'plan_create', patientId: wound.patient_id, targetType: 'treatment_plan', targetId: id });
     await closeDraft(tx, user, body.draft);
     return this.plan(tx, id);
@@ -138,6 +143,9 @@ export class CareService {
     const plan = await this.plan(tx, id);
     const { rows: [{ latest }] } = await tx.query('SELECT max(version) AS latest FROM treatment_plan WHERE plan_key = $1', [plan.planKey]);
     if (plan.status === 'deleted') throw new ConflictException('Phác đồ đã xóa.');
+    // Bệnh nhân không thấy bản chờ, nên việc chỉ đụng bản đó thì không báo. Xóa và kết thúc áp dụng cho mọi phiên bản.
+    const { rowCount: visible } = await tx.query(
+      `SELECT 1 FROM treatment_plan WHERE plan_key = $1 AND status IN ('active', 'paused', 'expired') AND (id = $2 OR $3) LIMIT 1`, [plan.planKey, id, ['delete', 'end'].includes(body.action)]);
     if (body.action === 'extend') {
       const open = ['active', 'paused', 'expired'].includes(plan.status);
       const why = plan.version !== latest && plan.status !== 'active' && plan.status !== 'paused' ? 'Chỉ gia hạn phiên bản đang áp dụng.'
@@ -168,6 +176,7 @@ export class CareService {
       if (plan.version !== latest || plan.status !== from) throw new ConflictException(body.action === 'pause' ? 'Chỉ tạm dừng phác đồ đang áp dụng.' : 'Phác đồ không ở trạng thái tạm dừng.');
       await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [id, body.action === 'pause' ? 'paused' : 'active']);
     }
+    if (visible) await notify(tx, 'plan_changed', plan.patientId, id);
     await audit(tx, { actorId: user.id, action: `plan_${body.action}`, patientId: plan.patientId, targetType: 'treatment_plan', targetId: id, after: { reason: body.reason } });
     return this.plan(tx, id);
   }
@@ -194,6 +203,35 @@ export class CareService {
     return user.patientId;
   }
 
+  /** Bệnh nhân có giữ máy lúc đó không. Đồng hồ điện thoại có thể lệch máy chủ: chấp nhận sai số 5 phút. */
+  private async held(tx: Queryable, deviceId: string, patientId: string, at: string) {
+    const { rowCount } = await tx.query(
+      `SELECT 1 FROM device_assignment WHERE device_id = $1 AND patient_id = $2 AND assigned_at <= $3::timestamptz + interval '5 minutes' AND (returned_at IS NULL OR returned_at > $3::timestamptz - interval '5 minutes')`,
+      [deviceId, patientId, at]);
+    return !!rowCount;
+  }
+
+  async createEvent(tx: Queryable, user: User, body: CreateDeviceEvent) {
+    const patientId = this.ownPatient(user);
+    const values = Object.values(body.data ?? {});
+    if (values.length > 30 || values.some((v) => !['number', 'boolean'].includes(typeof v) && !(typeof v === 'string' && v.length <= 200))) throw new BadRequestException('Thông số của sự kiện không hợp lệ.');
+    if (body.kind === 'reading' && !values.length) throw new BadRequestException('Thiếu thông số.');
+    await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
+    const read = async () => (await tx.query(`SELECT ${EVENT} FROM device_event p WHERE p.id = $1`, [body.id])).rows[0];
+    const existing = await read();
+    if (existing) {
+      if (existing.patientId !== patientId) throw new ConflictException('Mã sự kiện đã được dùng.');
+      return existing;
+    }
+    if (!(await this.held(tx, body.deviceId, patientId, body.at))) throw new ForbiddenException('Bạn không giữ máy này lúc sự kiện xảy ra.');
+    await tx.query(
+      `INSERT INTO device_event (id, device_id, patient_id, device_session_id, kind, code, data, source, at, recorded_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, least($9::timestamptz, now() + interval '10 minutes'), $10)`,
+      [body.id, body.deviceId, patientId, body.deviceSessionId, body.kind, body.code, body.data && JSON.stringify(body.data), body.source, body.at, user.id]);
+    if (body.kind === 'device_error') await notify(tx, 'device_error', patientId, body.id);
+    return read();
+  }
+
   async createSession(tx: Queryable, user: User, body: CreateSession) {
     const patientId = this.ownPatient(user);
     // Khóa hồ sơ rồi tới máy, cùng thứ tự với lúc giao máy. Hai lần gửi cùng lúc không tạo hai bản ghi.
@@ -210,12 +248,7 @@ export class CareService {
       await audit(tx, { actorId: user.id, action: 'session_complete', patientId, targetType: 'treatment_session', targetId: existing.id });
       return (await tx.query(`SELECT ${SESSION} FROM treatment_session p WHERE p.id = $1`, [existing.id])).rows[0];
     }
-    // Đồng hồ điện thoại có thể lệch máy chủ: chấp nhận sai số 5 phút.
-    const { rowCount } = await tx.query(
-      `SELECT 1 FROM device_assignment WHERE device_id = $1 AND patient_id = $2 AND assigned_at <= $3::timestamptz + interval '5 minutes' AND (returned_at IS NULL OR returned_at > $3::timestamptz - interval '5 minutes')`,
-      [body.deviceId, patientId, body.startedAt],
-    );
-    if (!rowCount) throw new ForbiddenException('Bạn không giữ máy này lúc phiên bắt đầu.');
+    if (!(await this.held(tx, body.deviceId, patientId, body.startedAt))) throw new ForbiddenException('Bạn không giữ máy này lúc phiên bắt đầu.');
     let woundId = body.woundId;
     if (body.planId) {
       const plan = await this.plan(tx, body.planId);
@@ -268,6 +301,7 @@ export class CareService {
        VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $3 = 'device' THEN (SELECT device_id FROM device_assignment WHERE patient_id = $2 AND returned_at IS NULL) END)`,
       [id, patientId, body.kind, body.content, body.painLevel, body.woundId],
     );
+    await notify(tx, 'report_new', patientId, id);
     await audit(tx, { actorId: user.id, action: 'report_create', patientId, targetType: 'symptom_report', targetId: id });
     return read(id);
   }
