@@ -396,7 +396,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     loginDemo: () => {}, logout: workspace.close, setSessionLive: () => {},
     loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
     recordDemographics: workspace.recordDemographics,
-    finalizeCriteria: clinical.finalizeCriteria,
+    finalizeCriteria: clinical.finalizeCriteria, saveClinicalForm: clinical.saveClinicalForm,
     saveImageLabel: (imageId, patch) => clinical.updateImage(imageId, (im) => withLabelPatch(im, patch, server.user.id, nowIso())),
     confirmImageLabel: (imageId) => clinical.updateImage(imageId, (im) => withLabelConfirmed(im, server.user.id, nowIso())),
     saveCaptureRecord: async (input, ref) => { checkCaptureInput(input); return clinical.saveCaptureRecord(input, ref); },

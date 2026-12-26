@@ -151,11 +151,11 @@ export default function PatientDetail() {
 
   // 26/12/2026: bảy câu hỏi một lần mỗi bệnh nhân. Chưa ghi thì nhắc một dòng ở đầu hồ sơ, ghi rồi chỉ còn trong menu.
   const openFactors = () => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } });
-  const factorsLeft = canEdit && !server ? missingCount(patientQuestions(), latestForm(data, { kind: 'patient', patientId: p.id })?.answers) : 0;
+  const factorsLeft = canEdit ? missingCount(patientQuestions(), latestForm(data, { kind: 'patient', patientId: p.id })?.answers) : 0;
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
-    ...(canEdit && !server ? [{ label: 'Yếu tố liền vết', icon: 'clipboard-outline' as const, testID: 'menu-yeu-to', onPress: openFactors }] : []),
+    ...(canEdit ? [{ label: 'Yếu tố liền vết', icon: 'clipboard-outline' as const, testID: 'menu-yeu-to', onPress: openFactors }] : []),
     ...(isOwner && canScanPatient && !server ? [entry(barcodeTitle, 'barcode-outline')] : []),
     ...(features.devices ? [entry('Thiết bị', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
