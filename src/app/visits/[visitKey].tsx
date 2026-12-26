@@ -70,7 +70,7 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header help="visitDetail" back title="Chi tiết ghi nhận" identity={me?.role === 'doctor' ? { patient: p } : undefined}
+    <Screen header={<Header help="visitDetail" back title="Chi tiết lần khám" identity={me?.role === 'doctor' ? { patient: p } : undefined}
       subtitle={me?.role === 'doctor' ? dateTime : `${p.code} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card><Muted>Chưa có ảnh hoặc phiếu.</Muted></Card> : null}
@@ -84,7 +84,7 @@ export default function VisitScreen() {
 }
 
 function InferredNotice() {
-  return <Notice tone="gray" icon="information-circle-outline">Dữ liệu cũ chỉ có ngày ghi nhận.</Notice>;
+  return <Notice tone="gray" icon="information-circle-outline">Dữ liệu cũ chỉ có ngày khám, không có giờ.</Notice>;
 }
 
 /** Ảnh đã được thay thế chỉ nằm trong lịch sử của nhóm ảnh. */
@@ -201,7 +201,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
   const curArea = cur ? confirmedArea(cur) : null;
   const areaText = curArea !== null ? withAreaStatus(formatAreaDisplay(curArea), me?.role === 'doctor' && cur ? methodOfArea(cur) : undefined)
     : cur?.frameFit === 'beyond' ? 'Ảnh chỉ hiển thị một phần vết thương, không thể đo toàn bộ diện tích'
-    : g.areaCm2 !== null ? `Chưa đo trên ảnh này (số đo của bộ ảnh: ${withAreaStatus(formatAreaDisplay(g.areaCm2), me?.role === 'doctor' ? g.areaMethod : undefined)})` : 'Chưa đo';
+    : g.areaCm2 !== null ? `Chưa đo trên ảnh này. Số đo của bộ ảnh: ${withAreaStatus(formatAreaDisplay(g.areaCm2), me?.role === 'doctor' ? g.areaMethod : undefined)}` : 'Chưa đo';
   const evOfCur = cur ? evaluations.find((e) => e.imageId === cur.id) : undefined;
   const shownEvals = evOfCur ? [evOfCur, ...evaluations.filter((e) => e.id !== evOfCur.id)] : evaluations;
   const visitsWithImages = woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).filter((v) => v.imageIds.length > 0).length;

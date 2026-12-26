@@ -39,11 +39,11 @@ async function duGio({ p, go, rec }) {
   rec('DG-03', 'Sau một phút: đồng hồ còn khoảng hai phút, có mốc đang thực hiện', /0?1:5\d|0?2:0\d/.test(clock) && Object.keys((await store(p)).liveSessions ?? {}).length === 1, clock);
   await p.clock.runFor(130000); await btn(p, 'Ghi cảm giác sau khi điều trị').waitFor(); await wait(p);
   const end = await body(p);
-  rec('PH-01a', 'Màn xong phiên: một thông báo nói đã xong và đã ghi, không lặp', (end.match(/đã ghi/gi) ?? []).length === 1 && /Đã xong và đã ghi phiên điều trị/.test(end), end);
+  rec('PH-01a', 'Màn xong phiên: một thông báo nói đã xong và đã ghi, không lặp', (end.match(/đã ghi/gi) ?? []).length === 1 && /Đã điều trị xong\. Đã ghi lại/.test(end), end);
   const list = await sessions(p), s = list[0];
   rec('DG-04', 'Đủ thời gian: ghi đúng một phiên hoàn thành, đúng vết, phiên bản và khoảng 3 phút', list.length === 1 && s.status === 'completed' && s.woundId === 'w-1' && s.planVersion === 2 && Math.abs(s.durationMin - 3) <= 0.1, JSON.stringify(list));
   const text = await body(p);
-  rec('DG-05', 'Màn kết quả: đã ghi, có lối chụp ảnh sau điều trị, không còn nút Dừng', /đã ghi phiên điều trị/.test(text) && await btn(p, 'Chụp ảnh vết sau điều trị').isVisible() && !(await vis(p.getByTestId('dung-phien')).count()), text);
+  rec('DG-05', 'Màn kết quả: đã ghi, có lối chụp ảnh sau điều trị, không còn nút Dừng', /Đã ghi lại .* phút điều trị/.test(text) && await btn(p, 'Chụp ảnh sau điều trị').isVisible() && !(await vis(p.getByTestId('dung-phien')).count()), text);
   rec('DG-06', 'Hết phiên thì bỏ mốc đang thực hiện', !Object.keys((await store(p)).liveSessions ?? {}).length, JSON.stringify((await store(p)).liveSessions));
   await go('/patient/schedule');
   rec('DG-07', 'Mở lại lịch: phiên vẫn còn sau khi tải trang', (await sessions(p)).length === 1);
@@ -70,9 +70,9 @@ async function matKetNoi(ctx) {
   rec('MK-04', 'Ghi một phiên "chưa đủ dữ liệu", không ghi hoàn thành', list.length === 1 && list[0].status === 'unknown', JSON.stringify(list));
   const clock = await id(p, 'dong-ho-phien').innerText().catch(() => '');
   await p.clock.runFor(200000); await wait(p, 300);
-  rec('MK-05', 'Đồng hồ không tự đếm tiếp và không tự báo xong khi mất kết nối', await id(p, 'dong-ho-phien').innerText().catch(() => '') === clock && !/đã ghi phiên điều trị/.test(await body(p)) && (await sessions(p)).length === 1, clock);
+  rec('MK-05', 'Đồng hồ không tự đếm tiếp và không tự báo xong khi mất kết nối', await id(p, 'dong-ho-phien').innerText().catch(() => '') === clock && !/Đã điều trị xong/.test(await body(p)) && (await sessions(p)).length === 1, clock);
   await btn(p, 'Kết nối').click(); await wait(p, 1500);
-  rec('MK-06', 'Kết nối lại: chưa có bản tin mới thì không báo đang điều trị, không ghi thêm phiên', (await sessions(p)).length === 1 && /Chưa nhận trạng thái từ máy/.test(await body(p)), await body(p));
+  rec('MK-06', 'Kết nối lại: chưa có bản tin mới thì không báo đang điều trị, không ghi thêm phiên', (await sessions(p)).length === 1 && /Chưa nhận được tin từ máy/.test(await body(p)), await body(p));
 }
 
 async function roiMan(ctx) {
@@ -81,9 +81,9 @@ async function roiMan(ctx) {
   rec('RM-01', 'Rời màn khi đang điều trị: hỏi lại, nút Dừng vẫn dùng được', await id(p, 'dung-phien').isVisible() && /không làm máy dừng/.test(await body(p)), await body(p));
   await btn(p, 'Ở lại').click(); await wait(p);
   rec('RM-02', 'Ở lại: vẫn ở màn theo dõi, chưa ghi phiên', p.url().includes('/session-monitor') && !(await sessions(p)).length, p.url());
-  await btn(p, 'Quay lại').click(); await btn(p, 'Vẫn rời màn').click(); await wait(p, 1200);
+  await btn(p, 'Quay lại').click(); await btn(p, 'Vẫn rời đi').click(); await wait(p, 1200);
   const list = await sessions(p);
-  rec('RM-03', 'Vẫn rời màn: rời một lần, ghi một phiên "chưa đủ dữ liệu"', !p.url().includes('/session-monitor') && list.length === 1 && list[0].status === 'unknown', JSON.stringify(list));
+  rec('RM-03', 'Vẫn rời đi: rời một lần, ghi một phiên "chưa đủ dữ liệu"', !p.url().includes('/session-monitor') && list.length === 1 && list[0].status === 'unknown', JSON.stringify(list));
 }
 
 async function taiLai(ctx) {

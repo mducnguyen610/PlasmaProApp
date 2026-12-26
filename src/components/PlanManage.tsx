@@ -21,7 +21,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
     return (
       <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
         <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
-        <Notice icon="camera-outline">Cần ảnh chụp hôm nay, đã lưu, có chất lượng Đạt và không bị đánh dấu “Không sử dụng”. Không cần kết quả AI.</Notice>
+        <Notice tone="blue" icon="camera-outline">Cần một ảnh chụp hôm nay, chất lượng Đạt và không bị đánh dấu “Không sử dụng”.</Notice>
         <Button label="Chụp ảnh vết thương" icon="camera" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />
         <Muted>Chọn “Đạt” khi lưu bộ ảnh, hoặc đánh giá ở thẻ Nhãn ảnh.</Muted>
       </Card>
@@ -30,12 +30,12 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
   return (
     <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
       <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
-      <Muted>{`Đạt điều kiện: ${candidates.length} ảnh hợp lệ hôm nay. Ảnh mới nhất làm ảnh căn cứ, đổi được.`}</Muted>
+      <Muted>{`Hôm nay có ${candidates.length} ảnh đạt. Ứng dụng chọn sẵn ảnh mới nhất, có thể đổi.`}</Muted>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {candidates.map((im, i) => {
           const on = im.id === value;
           return (
-            <Pressable key={im.id} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`Ảnh căn cứ ${im.id}${i === 0 ? ', đề xuất' : ''}`}
+            <Pressable key={im.id} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`Ảnh lập phác đồ ${im.id}${i === 0 ? ', đề xuất' : ''}`}
               onPress={() => onChange(im.id)} style={{ width: 120, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : 'transparent', padding: 2 }}>
               <WoundPhoto full image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -60,7 +60,7 @@ export function SessionHistoryCard({ woundId }: { woundId: string }) {
   const STATUS = { completed: 'Hoàn tất', interrupted: 'Gián đoạn', over_limit: 'Vượt giới hạn', unknown: 'Chưa đủ dữ liệu' } as const;
   return (
     <Card testID="lich-su-phien" style={{ gap: 6 }}>
-      <SectionTitle icon="pulse-outline" caption="Chỉ xem. Phiên cũ chưa ghi phiên bản hiện dấu gạch.">{`Lịch sử phiên (${list.length})`}</SectionTitle>
+      <SectionTitle icon="pulse-outline" caption="Dấu gạch là phiên cũ chưa ghi phiên bản phác đồ.">{`Lịch sử phiên (${list.length})`}</SectionTitle>
       {list.length === 0 && <Muted>Chưa có phiên điều trị nào của vết này.</Muted>}
       {shown.map((s) => {
         const pl = s.planId ? data.plans.find((x) => x.id === s.planId) : undefined;

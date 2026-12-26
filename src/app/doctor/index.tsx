@@ -69,7 +69,7 @@ export default function DoctorHome() {
           ]} />
       } />
     }>
-      {urgent && <LeadBlock tone="now" eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />}
+      {urgent && <LeadBlock tone={urgent.icon === 'plasma-device' ? 'danger' : 'attention'} icon={urgent.icon} eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />}
       {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
       {canScan && <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" variant={urgent ? 'secondary' : 'primary'}
         onPress={() => router.push({ pathname: '/patients/new', params: { from: 'capture' } })} />}

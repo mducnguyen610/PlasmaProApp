@@ -62,7 +62,7 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     if (!response.ok) {
       const message = Array.isArray(data?.message) ? 'Thông tin nhập chưa đúng định dạng.' : data?.message;
       // Khóa tạm do sai mật khẩu có câu riêng nêu số phút. Giới hạn tần suất chung trả câu tiếng Anh của thư viện.
-      throw new ServerError(response.status === 429 && data?.code !== 'login_locked' ? 'Thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
+      throw new ServerError(response.status === 429 && data?.code !== 'login_locked' ? 'Đã thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
     }
     return data;
   }

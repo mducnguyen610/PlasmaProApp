@@ -81,7 +81,7 @@ export default function AdminCriterion() {
   const actions: MenuItem[] = isNew ? [] : [
     { label: orig!.active ? 'Ngừng sử dụng tiêu chí' : 'Dùng lại tiêu chí', icon: orig!.active ? 'pause-circle-outline' : 'play-circle-outline', testID: 'ngung-tieu-chi', onPress: () => void toggleActive() },
     { label: 'Xóa tiêu chí', icon: 'trash-outline', danger: true, testID: 'xoa-tieu-chi', onPress: remove,
-      disabledReason: linked ? 'Tiêu chí liên kết với ảnh, không xóa được' : hasData ? 'Tiêu chí đã có dữ liệu, chỉ có thể ngừng sử dụng' : undefined },
+      disabledReason: linked ? 'Tiêu chí lấy giá trị từ ảnh, không xóa được' : hasData ? 'Tiêu chí đã có dữ liệu, chỉ ngừng sử dụng được' : undefined },
   ];
   return (
     <Screen header={<Header back help="criteria" rightInline right={<MoreMenu title={isNew ? 'Thêm tiêu chí' : 'Tiêu chí'} label="Thao tác khác với tiêu chí" testID="menu-tieu-chi" items={actions} />} title={isNew ? 'Thêm tiêu chí' : 'Sửa tiêu chí'} subtitle={`${GROUP_TITLE[f.group]} · danh mục phiên bản ${cat.version}`} />}
@@ -89,8 +89,8 @@ export default function AdminCriterion() {
         {error ? <Text accessibilityRole="alert" testID="loi-tieu-chi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={isNew ? 'Thêm vào danh mục' : 'Lưu thay đổi'} icon="save-outline" loading={busy} onPress={() => void save()} />
       </View>}>
-      {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Liên kết chụp ảnh và gán nhãn: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn liên kết bị khóa.`}</Notice></View> : null}
-      {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu nên không thể đổi kiểu dữ liệu hoặc đơn vị. Với lựa chọn đã dùng, bạn chỉ có thể ngừng sử dụng, không thể xóa.</Notice></View> : null}
+      {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Giá trị lấy từ ảnh: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn lấy không đổi được.`}</Notice></View> : null}
+      {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu nên không đổi được kiểu dữ liệu và đơn vị. Lựa chọn đã dùng chỉ ngừng được, không xóa được.</Notice></View> : null}
       <Card style={{ gap: 12 }}>
         <Field label="Tên tiêu chí" value={f.name} onChangeText={(t) => set({ name: t })} testID="o-ten" />
         <Field label="Mô tả, hướng dẫn" optional multiline value={f.description ?? ''} onChangeText={(t) => set({ description: t })} testID="o-mo-ta" />
@@ -140,7 +140,7 @@ export default function AdminCriterion() {
       </Card>
       {!linked ? <Card testID="dieu-kien" style={{ gap: 0, paddingVertical: space.xs }}>
         <Disclosure title="Điều kiện áp dụng" summary={src ? `Khi “${src.name}” có giá trị phù hợp` : 'Luôn áp dụng'} initiallyOpen={!!f.applyIf}>
-        <Muted>Khi không đúng điều kiện, phiếu tự ghi “Không áp dụng”.</Muted>
+        <Muted>Nếu không đúng điều kiện, phiếu tự ghi “Không áp dụng”.</Muted>
         <Choices value={f.applyIf?.criterionId ?? ''} options={[{ value: '', label: 'Luôn áp dụng' }, ...others.map((c) => ({ value: c.id, label: c.name }))]}
           onChange={(v) => set({ applyIf: v ? { criterionId: v, values: [] } : undefined })} />
         {src ? <View style={{ gap: 6 }}>

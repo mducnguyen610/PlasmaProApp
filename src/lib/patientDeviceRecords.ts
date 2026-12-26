@@ -18,8 +18,8 @@ export interface SessionEntry {
 
 export function buildDeviceLink(d: AppData, actor: Account | null | undefined, entry: LinkEntry, id: string, at: string): DeviceLinkLog {
   if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-  if (actor.role !== 'patient') throw new Error('Chỉ bệnh nhân nạp phác đồ xuống máy của mình. Bác sĩ không điều khiển thiết bị.');
-  if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được nhật ký cho hồ sơ của mình.');
+  if (actor.role !== 'patient') throw new Error('Chỉ bệnh nhân nạp phác đồ xuống máy của mình. Bác sĩ không điều khiển máy.');
+  if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được cho hồ sơ của mình.');
   // Giai đoạn B (AU-04): chỉ ghi lần nạp của phiên bản bệnh nhân đã xác nhận đọc. Điều kiện "đang áp dụng" kiểm trước khi gửi
   // (loadBlockerNow); ở đây ghi đúng sự việc máy đã trả lời, kể cả khi bác sĩ vừa ban hành phiên bản mới trong lúc chờ ACK.
   const plan = d.plans.find((x) => x.id === entry.planId);
@@ -34,7 +34,7 @@ export function buildDeviceLink(d: AppData, actor: Account | null | undefined, e
 export function buildDeviceSession(d: AppData, actor: Account | null | undefined, entry: SessionEntry): DeviceSession | null {
   if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
   if (actor.role !== 'patient') throw new Error('Chỉ bệnh nhân ghi phiên điều trị từ máy của mình. Bác sĩ chỉ xem lịch sử phiên.');
-  if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được phiên cho hồ sơ của mình.');
+  if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được cho hồ sơ của mình.');
   const unknown = entry.outcome === 'unknown';
   // 25/12/2026: màn theo dõi mở lại giữa phiên chỉ biết lúc mở lại. Lấy lúc bắt đầu thật để bản này nối vào bản "chưa đủ dữ liệu" trước đó.
   const startedAt = (unknown && runningStartAt(entry.startedAt)) || entry.startedAt;

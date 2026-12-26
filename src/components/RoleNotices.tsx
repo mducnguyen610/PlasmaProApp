@@ -37,7 +37,7 @@ export function PatientNotices() {
   };
   return <Screen rememberScroll="notifications" header={<Header back help="notifications" title="Thông báo" />}>
     {!t.total && !t.fault && !dates.length && <Empty icon="notifications-off-outline" text="Không có việc cần làm." />}
-    {(t.total > 0 || t.fault) && <Section title="Cần thực hiện" testID="nhom-can-thuc-hien">
+    {(t.total > 0 || t.fault) && <Section title="Việc cần làm" testID="nhom-can-thuc-hien">
       <ListCard>
         {t.fault && <LinkRow icon="warning-outline" tone="red" title={`Máy ${t.fault.code} đang báo lỗi`} sub={`${recordMoment(t.fault.fault!.at, today)}. Xem cách xử lý`} onPress={() => router.navigate('/patient/device')} />}
         {t.plans.map((plan) => {
@@ -47,12 +47,12 @@ export function PatientNotices() {
         })}
         {t.retakes.map((im) => {
           const w = wound(im.woundId);
-          return <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`Hẹn bác sĩ chụp lại ảnh${w ? ` ${woundInline(w)}` : ''}`} sub={im.retakeRequested}
+          return <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`Tái khám để chụp lại ảnh${w ? ` ${woundInline(w)}` : ''}`} sub={im.retakeRequested}
             onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: im.woundId } })} />;
         })}
       </ListCard>
     </Section>}
-    {dates.length > 0 && <Section title="Mốc sắp tới" testID="nhom-moc-sap-toi" caption="Ngày dự kiến theo lịch bác sĩ đặt, chưa phải lịch hẹn đã xác nhận.">
+    {dates.length > 0 && <Section title="Ngày tái khám sắp tới" testID="nhom-moc-sap-toi" caption="Ngày dự kiến theo lịch bác sĩ đặt. Hãy gọi bác sĩ để hẹn giờ.">
       <ListCard>
         {dates.map((r) => <LinkRow key={r.id} icon="calendar-outline" tone="blue" title={r.homeTitle ?? r.title} sub={dayLong(r.date, today)} />)}
       </ListCard>

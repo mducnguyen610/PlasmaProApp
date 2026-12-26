@@ -51,7 +51,7 @@ export default function ReportDetail() {
       footer={canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}>
       <Card testID={`bao-cao-${r.id}`} style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <Chip label={r.kind === 'device' ? 'Sự cố thiết bị' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
+          <Chip label={r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
           <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'amber'} icon={r.handled ? 'checkmark' : 'time-outline'} />
         </View>
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{reportTitle(r)}</Text>
@@ -60,7 +60,7 @@ export default function ReportDetail() {
         {/* 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định". */}
         {r.kind === 'device' && <InfoRow label="Máy" value={d?.code ?? 'Chưa xác định'} />}
         {w && w.patientId === r.patientId && <InfoRow label="Vết thương" value={me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code} · ${w.location}`} />}
-        {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu đã xử lý.</Muted> : null}
+        {!canHandle && !r.handled ? <Muted>Chỉ bác sĩ phụ trách đánh dấu được là đã xử lý.</Muted> : null}
       </Card>
 
       {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>

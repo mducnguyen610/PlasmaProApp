@@ -18,7 +18,7 @@ import type { Device } from '@/lib/types';
 import { bar, C, T, space, radius } from '@/theme';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 
-const SOURCE = { device: 'Thiết bị gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;
+const SOURCE = { device: 'Máy gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;
 const STATUS = { completed: 'Hoàn tất', interrupted: 'Bị ngắt', over_limit: 'Ngắt do vượt ngưỡng', unknown: 'Chưa đủ dữ liệu' } as const;
 
 function lastDays(n: number, end: string): string[] {
@@ -70,10 +70,10 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
   const oldest = unsyncedDays[unsyncedDays.length - 1]?.d;
   const unsyncedText =
     unsyncedDays.length === perDay.length
-      ? `Chưa có dữ liệu ${perDay.length} ngày qua (${device.lastSync ? `đồng bộ lần cuối ${fmtDateTime(device.lastSync)}` : 'chưa từng đồng bộ'}). Không tính là không sử dụng.`
+      ? `Chưa có dữ liệu ${perDay.length} ngày qua (${device.lastSync ? `đồng bộ lần cuối ${fmtDateTime(device.lastSync)}` : 'chưa từng đồng bộ'}). Chưa coi là không sử dụng.`
       : unsyncedDays.length === 1
         ? 'Hôm nay chưa có dữ liệu đồng bộ.'
-        : `Chưa có dữ liệu từ ${fmtDate(oldest).slice(0, 5)} đến nay (chưa đồng bộ). Không tính là không sử dụng.`;
+        : `Chưa có dữ liệu từ ${fmtDate(oldest).slice(0, 5)} đến nay (chưa đồng bộ). Chưa coi là không sử dụng.`;
 
   const progressCard = (
     <Card hero>
@@ -89,7 +89,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
     </Card>
   );
 
-  const powerLabel = device.power === 'pending' ? 'Đang chờ thiết bị xác nhận…' : device.power === 'on' ? 'Đang bật' : 'Đang tắt';
+  const powerLabel = device.power === 'pending' ? 'Đang chờ máy xác nhận…' : device.power === 'on' ? 'Đang bật' : 'Đang tắt';
 
   const techRows = <>
     <InfoRow label="Số sê-ri" value={device.serial || 'Chưa ghi'} />
@@ -107,14 +107,14 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
       </View>}
       {doctorView && !doctorLog && owner && progressCard}
       {doctorView && !doctorLog && <Card>
-        <SectionTitle>Thông tin thiết bị</SectionTitle>
+        <SectionTitle>Thông tin máy</SectionTitle>
         <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
         <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
         <InfoRow label="Trạng thái nguồn" value={powerLabel} />
         <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
         <Disclosure icon="hardware-chip-outline" title="Thông tin kỹ thuật">{techRows}</Disclosure>
       </Card>}
-      {tech && tab === 'care' && <Section title="Chăm sóc thiết bị"><Card>
+      {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card>
         {care.map((c) => {
           const pct = Math.max(0, Math.min(1, c.remaining / c.item.everySessions));
           const color = c.due ? bar.red : pct < 0.5 ? bar.amber : bar.green;
@@ -135,7 +135,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
             </View>
           );
         })}
-        <Muted>Cách vệ sinh là giả định cho bản trình diễn. Hãy theo hướng dẫn của nhà sản xuất khi có.</Muted>
+        <Muted>Hướng dẫn vệ sinh này dùng cho bản trình diễn. Khi có hướng dẫn của nhà sản xuất, hãy làm theo hướng dẫn đó.</Muted>
         <Muted>Bác sĩ giao, thu hồi, khử khuẩn, chăm sóc máy và ghi nhận xử lý lỗi. Quản trị viên chỉ xem.</Muted>
       </Card></Section>}
 
@@ -229,7 +229,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
       </Card>}
       {doctorView && doctorLog && !owner && <Card>
         <SectionTitle>Phiên sử dụng</SectionTitle>
-        <Muted>Thiết bị chưa được giao cho bệnh nhân. Xem các sự kiện của thiết bị bên dưới.</Muted>
+        <Muted>Máy chưa được giao cho bệnh nhân. Xem các sự kiện của máy bên dưới.</Muted>
       </Card>}
       {(doctorView && doctorLog || tech && tab === 'log') && <DeviceHistoryCard device={device} eventsOnly={doctorView} />}
     </>

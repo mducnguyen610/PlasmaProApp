@@ -38,7 +38,7 @@ export const STEP_LABEL: Record<TodayStep, string> = {
 };
 
 export function timeWindowText(tw?: { from: string; to: string }): string {
-  return tw ? `Khung giờ ${tw.from} đến ${tw.to}` : 'Bác sĩ chưa đặt khung giờ';
+  return tw ? `Từ ${tw.from} đến ${tw.to}` : 'Bác sĩ chưa đặt giờ';
 }
 
 export function todayTasks(
@@ -58,7 +58,7 @@ export function todayTasks(
     if (item.status === 'completed') return { ...base, step: 'done' as const, stepLabel: STEP_LABEL.done, reason: null };
     if (item.status !== 'due_today' && item.status !== 'upcoming') return { ...base, step: 'closed' as const, stepLabel: STEP_LABEL.closed, reason: null };
     if (plan && needsPatientAck(plan)) return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: null };
-    if (!input.deviceId) return { ...base, step: 'load' as const, stepLabel: STEP_LABEL.load, reason: 'Chưa được giao máy điều trị. Liên hệ bác sĩ phụ trách.' };
+    if (!input.deviceId) return { ...base, step: 'load' as const, stepLabel: STEP_LABEL.load, reason: 'Chưa được giao máy điều trị. Hãy gọi bác sĩ phụ trách.' };
     const why = startBlocker(d, input.actor, { patientId: input.patientId, woundId: item.woundId, deviceId: input.deviceId, now: input.now });
     // Máy giữ đúng phiên bản của dòng này và còn đủ điều kiện: bắt đầu trên máy. Không thì nạp lại (màn nạp sẽ nêu lý do nếu chưa nạp được).
     const linked = !why && plan ? true : false;

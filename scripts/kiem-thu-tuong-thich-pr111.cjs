@@ -187,7 +187,7 @@ const CA = {
         ok(line.includes('Gót chân phải · Bắt đầu 10/12/2026') && line.includes('Cần chụp lại') && !line.includes('11/12/2026') && !line.includes('KTVN'), 'sai vết cần chụp lại: ' + line);
       }
       // Đổi sắp xếp không đổi hai mốc ngày.
-      await id(p, 'nut-loc').click(); await wait(p, 400); await id(p, 'loc-sort').click(); await wait(p, 300); await vis(p.getByText('Mới ghi nhận nhất', { exact: true })).last().click(); await btn(p, 'Áp dụng').click(); await wait(p, 600);
+      await id(p, 'nut-loc').click(); await wait(p, 400); await id(p, 'loc-sort').click(); await wait(p, 300); await vis(p.getByText('Mới khám nhất', { exact: true })).last().click(); await btn(p, 'Áp dụng').click(); await wait(p, 600);
       const c = await docThe(p, 'kt-ngay'); ok(c.tao === a.tao && c.sua === a.sua && c.chu.includes('Bộ ảnh nháp'), `đổi sắp xếp làm đổi thẻ: ${c.chu}`);
       await go('/doctor/patients'); await id(p, 'menu-ho-so-bn').click(); await wait(p, 300); await id(p, 'loi-vao-luu-tru').click(); await wait(p, 600);
       const kho = await docThe(p, 'kt-dai'); ok(kho.tao === 'Tạo 20/12/2026' && !!kho.sua, 'hồ sơ lưu trữ thiếu ngày: ' + kho.chu);

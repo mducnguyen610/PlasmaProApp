@@ -55,7 +55,7 @@ export function DoctorCare({ patientId, canEdit, loadWounds, busy, run }: {
       {data.wounds.map((w) => (
         <Muted key={w.id}>
           {w.code} {w.location}: {data.plans[w.id].length
-            ? data.plans[w.id].map((p) => `v${p.version} ${PLAN_STATUS[p.status]}, ${p.sessionsPerDay ?? '?'} lần/ngày tới ${p.endDate}${p.patientAckAt ? ', bệnh nhân đã đọc' : ''}`).join('; ')
+            ? data.plans[w.id].map((p) => `Phiên bản ${p.version}, ${PLAN_STATUS[p.status]}, ${p.sessionsPerDay ?? '?'} lần/ngày tới ${p.endDate}${p.patientAckAt ? ', bệnh nhân đã đọc' : ''}`).join('; ')
             : 'chưa có phác đồ'}
         </Muted>
       ))}

@@ -45,13 +45,13 @@ export function DeviceStatusBar({ status, deviceCode, linkState, simulated, sess
     sessionText !== label && sessionText, at && `Cập nhật ${at}`].filter(Boolean).join(' · ');
   return (
     <View testID="device-status-bar" accessible accessibilityRole="summary" accessibilityLiveRegion="polite"
-      accessibilityLabel={`Trạng thái thiết bị: ${label}. Máy ${deviceCode ?? 'chưa giao'}. Cáp USB: ${LINK_LABEL[linkState]}. Phiên: ${sessionText}.${at ? ` Cập nhật lúc ${at}.` : ''}${simulated ? ' Thiết bị giả lập.' : ''}`}
+      accessibilityLabel={`Trạng thái máy: ${label}. Máy ${deviceCode ?? 'chưa giao'}. Cáp USB: ${LINK_LABEL[linkState]}. Máy đang: ${sessionText}.${at ? ` Cập nhật lúc ${at}.` : ''}${simulated ? ' Máy giả lập.' : ''}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, paddingVertical: 8, paddingRight: 10, paddingLeft: 10, borderRadius: radius.m, backgroundColor: semantic[st.role].bg, borderLeftWidth: 4, borderLeftColor: semantic[st.role].bar }}>
       <Ionicons name={st.icon} size={22} color={semantic[st.role].fg} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: typeScale.body.size, lineHeight: 22, fontWeight: '700', color: semantic[st.role].fg }}>
           {label}
-          {simulated ? <Text style={{ fontSize: typeScale.caption.size, fontWeight: '400', color: C.textSoft }}>{'  · Thiết bị giả lập'}</Text> : null}
+          {simulated ? <Text style={{ fontSize: typeScale.caption.size, fontWeight: '400', color: C.textSoft }}>{'  · Máy giả lập'}</Text> : null}
         </Text>
         <Text style={{ fontSize: typeScale.caption.size, color: C.textSoft }}>{line}</Text>
       </View>

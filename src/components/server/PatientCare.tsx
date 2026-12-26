@@ -45,9 +45,9 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
 
   return (
     <>
-      {pending ? <Notice tone="amber" icon="cloud-upload-outline">{`Còn ${pending} mục chờ gửi.`}</Notice> : null}
+      {pending ? <Notice tone="amber" icon="cloud-upload-outline">{`Còn ${pending} mục chưa gửi cho bác sĩ.`}</Notice> : null}
       {note ? <Notice tone="red">{note}</Notice> : null}
-      <Button label="Đồng bộ" variant="secondary" icon="refresh" disabled={busy} onPress={() => run(sync)} />
+      <Button label="Gửi và tải lại" variant="secondary" icon="refresh" disabled={busy} onPress={() => run(sync)} />
       {data && !data.items.length ? <Empty text="Chưa có phác đồ đang áp dụng." /> : null}
       {data?.items.map((item) => {
         const plan = data.plans.find((p) => p.id === item.planId)!;
@@ -59,9 +59,9 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
             {!plan.patientAckAt
               ? <Button label="Tôi đã đọc phác đồ" disabled={busy} onPress={() => send('plan.ack', { planId: plan.id })} />
               : data.device
-                ? plan.status === 'active' && item.completed < (plan.sessionsPerDay ?? Infinity) && !waiting.includes(plan.id) && <Button label="Ghi phiên mô phỏng đã hoàn thành" icon="checkmark" disabled={busy}
+                ? plan.status === 'active' && item.completed < (plan.sessionsPerDay ?? Infinity) && !waiting.includes(plan.id) && <Button label="Ghi lần điều trị mô phỏng" icon="checkmark" disabled={busy}
                     onPress={() => { setWaiting((all) => [...all, plan.id]); send('session.create', simulatedSession(plan, data.device!)); }} />
-                : <Muted>Chưa được giao máy nên chưa ghi được phiên.</Muted>}
+                : <Muted>Bạn chưa được giao máy nên chưa ghi được lần điều trị.</Muted>}
           </Card>
         );
       })}

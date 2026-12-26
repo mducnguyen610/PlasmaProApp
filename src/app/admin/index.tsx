@@ -41,7 +41,7 @@ export default function AdminHome() {
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/admin/account'), testID: 'menu-cai-dat' },
       ]} />} />}>
       {urgent && <View testID="canh-bao" style={{ gap: space.s }}>
-        <LeadBlock tone="now" eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />
+        <LeadBlock tone={urgent.icon === 'plasma-device' ? 'danger' : 'attention'} icon={urgent.icon} eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />
         {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
       </View>}
 

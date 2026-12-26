@@ -51,7 +51,7 @@ async function phien({ p, go, rec }) {
   await hetCho(p);
   await id(p, 'dung-phien').click(); await btn(p, 'Báo bất thường').waitFor(); await wait(p, 900);
   const text = await body(p);
-  rec('PL-01', 'Máy dừng nhưng ghi phiên thất bại: nói chưa ghi được, không nói đã ghi', /Chưa ghi được/.test(text) && !/Đã ghi \(/.test(text), text);
+  rec('PL-01', 'Máy dừng nhưng lưu phiên không thành công: nói chưa lưu được, không nói đã lưu', /Chưa lưu được/.test(text) && !/Đã lưu, /.test(text), text);
   rec('PL-02', 'Vẫn thấy máy đã xác nhận dừng', /Máy đã xác nhận/.test(text), text);
 }
 
@@ -74,7 +74,7 @@ async function khoiPhuc({ p, go, rec }) {
 async function hong({ p, go, rec }) {
   await p.evaluate((k) => localStorage.setItem(k, '{du-lieu-hong'), KEY); await go('/', 1500);
   const copies = await p.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(k + '.khong-doc-duoc.')).map((x) => localStorage.getItem(x)), KEY);
-  rec('HO-01', 'Dữ liệu hỏng: giữ một bản sao nguyên văn và báo cho người dùng', copies.length === 1 && copies[0] === '{du-lieu-hong' && /không đọc được/.test(await banner(p).innerText()), JSON.stringify(copies));
+  rec('HO-01', 'Dữ liệu hỏng: giữ một bản sao nguyên văn và báo cho người dùng', copies.length === 1 && copies[0] === '{du-lieu-hong' && /Không đọc được/.test(await banner(p).innerText()), JSON.stringify(copies));
   await banner(p).getByRole('button', { name: 'Đã hiểu' }).click(); await wait(p);
   rec('HO-02', 'Đã hiểu: tắt thông báo, ứng dụng dùng được với dữ liệu mẫu', !(await vis(p.getByTestId('persist-banner')).count()) && await id(p, 'canh-bao-bao-cao').isVisible() && /BS\. /.test(await body(p)), await body(p));
 }
@@ -84,7 +84,7 @@ async function khongDoc({ p, rec, base, ctx }) {
   const q = await ctx.newPage();
   await q.addInitScript((k) => { const get = Storage.prototype.getItem; window.__docThat = () => get.call(localStorage, k); Storage.prototype.getItem = function (key) { if (key === k) throw new Error('Lỗi đọc (giả lập)'); return get.call(this, key); }; }, KEY);
   await q.goto(base + '/'); await wait(q, 1500);
-  rec('KD-01', 'Kho không đọc được: báo tạm không lưu', /Không đọc được bộ nhớ máy/.test(await banner(q).innerText()));
+  rec('KD-01', 'Kho không đọc được: báo tạm không lưu', /Không đọc được bộ nhớ điện thoại/.test(await banner(q).innerText()));
   await id(q, 'demo-doctor').click(); await wait(q, 1200);
   rec('KD-02', 'Vẫn thao tác được nhưng không ghi đè dữ liệu cũ', await q.evaluate(() => window.__docThat()) === before);
 }

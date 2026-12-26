@@ -43,7 +43,7 @@ async function check(browser,width,height,role) {
       assert.equal(await locked(),false);
       await p.goto(base+'/admin/devices');
       await p.getByTestId('menu-thiet-bi').last().click();
-      await button('Đăng ký thiết bị');
+      await button('Đăng ký máy');
       const form=p.getByTestId('bang-dang-ky-thiet-bi');
       await form.waitFor();
       await p.waitForTimeout(380);

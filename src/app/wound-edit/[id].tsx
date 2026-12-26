@@ -66,7 +66,7 @@ export default function WoundEdit() {
   if (p.archivedAt) {
     return (
       <Screen header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}>
-        <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
+        <Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
     );

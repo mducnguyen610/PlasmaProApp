@@ -12,7 +12,7 @@ export function useDiscardGuard(dirty: boolean): () => void {
   return usePreventRemove(dirty && !leaving, ({ repeat }) => {
     confirmDanger(
       'Bỏ dữ liệu chưa lưu?',
-      'Thông tin vừa nhập sẽ mất khi rời màn này.',
+      'Thông tin vừa nhập sẽ mất nếu rời đi.',
       () => { setLeaving(true); repeat(); },
       'Bỏ dữ liệu',
       'Ở lại',

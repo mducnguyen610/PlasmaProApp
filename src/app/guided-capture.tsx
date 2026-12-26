@@ -684,7 +684,7 @@ export default function CaptureFlow() {
       <CaptureTraining key={replay?'on':'hoc'} replay={replay} mode={replay?mode:lessonMode} lessons={replay?lessonsFor(mode):lessonsLeft(lessonMode!)} close={close}
         onLesson={replay?undefined:lesson=>{
           setCourse(old=>old && {...old,done:[...new Set([...old.done,lesson])]});
-          void captureTraining.complete(me.id,[lesson]).catch(()=>setError('Chưa lưu được tiến độ học trên máy. Lần sau bạn cần học lại.'));
+          void captureTraining.complete(me.id,[lesson]).catch(()=>setError('Chưa lưu được tiến độ học. Lần sau cần học lại.'));
         }}
         done={()=>{
           if (replay) return setReplay(false);
@@ -729,7 +729,7 @@ export default function CaptureFlow() {
     setChecking(false);
     const target = retakeKey;
     if (!q.metrics) {
-      setShotMsg({ text: 'Không kiểm tra được độ nét. Vui lòng chụp lại.', tone: 'warn' });
+      setShotMsg({ text: 'Không kiểm tra được độ nét. Hãy chụp lại.', tone: 'warn' });
       setAuto(false);
       void discardTempPhoto([shot.uri]);
       return;
@@ -1351,7 +1351,7 @@ export default function CaptureFlow() {
       },
       finish: async quality => {
         const dr = shotRef.current;
-        if (!dr) throw new Error('Bộ ảnh nháp không còn khả dụng.');
+        if (!dr) throw new Error('Không còn bộ ảnh nháp này.');
         const source = assessment.input;
         if (!source.set || (sections && !coverageReady)) throw new Error('Kiểm tra đủ bộ ảnh trước khi lưu.');
         const visualReview = {framing:true, lighting:true, sharpness:true, reviewedAt:new Date().toISOString()};
@@ -1468,8 +1468,8 @@ export default function CaptureFlow() {
     if (outline && outlineFor !== null && outlineFor !== targetVersion) return { text: 'Kiểm tra lại đường viền', tone: 'warn' };
     if (outlineFor === targetVersion) return verify === 'match' ? { text: 'Đã xác nhận đường viền', tone: 'done' } : keptOutline ? { text: 'Đã ghi nhận đường viền', tone: 'done' } : { text: 'Đã chọn tiếp tục, chưa có đường viền', tone: 'done' };
     if (usingV5) return proposed
-      ? { text: 'V5 đã đề xuất viền. Xem, chỉnh nếu cần, rồi xác nhận.', tone: 'todo' }
-      : { text: 'V5 chưa xác định được viền. Chạm vào giữa vết để tìm viền hoặc khoanh thủ công.', tone: 'warn' };
+      ? { text: 'Đã có viền gợi ý. Xem, chỉnh nếu cần, rồi xác nhận.', tone: 'todo' }
+      : { text: 'Chưa tìm được viền. Chạm vào giữa vết để tìm lại, hoặc khoanh thủ công.', tone: 'warn' };
     if (sFit === 'contains_target') return { text: 'Đã có viền gợi ý. Xem, chỉnh nếu cần, rồi xác nhận.', tone: 'todo' };
     return { text: canTap ? 'Ảnh này chưa có viền. Chạm vào giữa vết để tìm viền, hoặc khoanh thủ công.' : 'Khoanh theo bờ vết thương.', tone: 'todo' };
   };
@@ -1954,7 +1954,7 @@ export default function CaptureFlow() {
     if (setMode && draftSave === 'error' && shots.length) { setDraftMenu(true); return; }
     if (resumeDraft || (editing && !editDirty)) { leave(); return; }
     if (editing) {
-      confirmDanger('Thoát gán nhãn?', 'Các thay đổi chưa lưu sẽ mất. Muốn giữ lại, hãy lưu nháp trong menu ba chấm trước khi thoát.', leave, 'Thoát', 'Ở lại');
+      confirmDanger('Thoát gán nhãn?', 'Các thay đổi chưa lưu sẽ mất. Muốn giữ lại, hãy mở menu ba chấm và chọn “Lưu nháp” trước khi thoát.', leave, 'Thoát', 'Ở lại');
       return;
     }
     cancel();
@@ -2168,7 +2168,7 @@ export default function CaptureFlow() {
                     <InfoRow label="Nguồn ảnh" value={sourceText} />
                     <InfoRow label="Thời điểm chụp" value={timeText} />
                     {recognition ? <InfoRow label="Mô-đun nhận diện" value={usingV5
-                      ? 'V5 · Phân đoạn trên thiết bị' : recognition.modelId === TAP_ID ? 'Tìm viền từ điểm chạm'
+                      ? 'V5, chạy trên điện thoại' : recognition.modelId === TAP_ID ? 'Tìm viền từ điểm chạm'
                       : `${recognition.modelId} v${recognition.modelVersion} (bộ dò màu thử nghiệm)`} /> : null}
                     <InfoRow label="Diện tích tự động" value={aiArea ? `AR: ${aiArea}` : 'Chưa có số đo'} />
                     {hit && estimate ? <InfoRow label="Khoảng cách" value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`} /> : null}
@@ -2193,13 +2193,13 @@ export default function CaptureFlow() {
             <Button label="Làm lại từ đầu" icon="refresh-outline" variant="secondary" onPress={startOver} />
             {!editing && <ServerDraftNotice />}
             <Button label="Lưu nháp và thoát" icon="save-outline" disabled={pending || !!resumeDraft} onPress={() => void saveAndLeave()} />
-            <Button label={editing ? 'Hủy chỉnh nhãn' : 'Hủy lần ghi nhận'} variant="ghost" icon="close" onPress={() => {
+            <Button label={editing ? 'Hủy chỉnh nhãn' : 'Hủy lần chụp'} variant="ghost" icon="close" onPress={() => {
               setDraftMenu(false);
               if (editing) return cancel();
-              confirmDanger('Hủy lần ghi nhận?', 'Bộ ảnh nháp và các dấu chưa lưu sẽ bị xóa.', async () => {
+              confirmDanger('Hủy lần chụp?', 'Bộ ảnh nháp và các dấu chưa lưu sẽ bị xóa.', async () => {
                 try { if (shotRef.current) await dropCaptureDraft(shotRef.current.id); leave(); }
                 catch { notify('Chưa xóa được nháp', 'Hãy thử lại.'); }
-              }, 'Hủy lần ghi nhận', 'Ở lại');
+              }, 'Hủy lần chụp', 'Ở lại');
             }} />
           </> : !shots.length ? null : <>
           {name === 'set' && browsing && shotSet && <>

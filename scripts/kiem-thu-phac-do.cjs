@@ -26,7 +26,7 @@ const photo = (quality, date = '2026-12-22') => `d.images = d.images.filter(x =>
   captureDate: '${date}', uploadDate: '${date}', uploadedBy: 'u-bs1', source: 'doctor', areaCm2: null, status: 'unlabeled', history: [], label: { quality: '${quality}' } });`;
 
 async function lapMoi({ p, go, rec }) {
-  const url = '/plan/p-3?woundId=w-3', blocked = async () => /Cần ảnh chụp hôm nay/.test(await body(p)) && !(await btn(p, 'Tiếp tục').count());
+  const url = '/plan/p-3?woundId=w-3', blocked = async () => /Cần một ảnh chụp hôm nay/.test(await body(p)) && !(await btn(p, 'Tiếp tục').count());
   await go(url);
   rec('LM-01', 'Chưa có ảnh hôm nay: chặn lập phác đồ, có nút chụp ảnh', await blocked() && await btn(p, 'Chụp ảnh vết thương').isVisible(), await body(p));
   await seed(p, photo('pass', '2026-12-21')); await go(url);
@@ -34,7 +34,7 @@ async function lapMoi({ p, go, rec }) {
   await seed(p, photo('fail')); await go(url);
   rec('LM-03', 'Ảnh hôm nay không đạt chất lượng: vẫn chặn', await blocked(), await body(p));
   await seed(p, photo('pass')); await go(url);
-  rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /1 ảnh hợp lệ hôm nay/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
+  rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /Hôm nay có 1 ảnh đạt/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
 
   await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   const errors = await body(p);
@@ -109,7 +109,7 @@ async function hetHan({ p, go, rec }) {
   await seed(p, "const x = d.plans.find(x => x.id === 'pl-1'); x.endDate = '2026-12-21'; x.phases.at(-1).to = '2026-12-21';");
   await go(url);
   const text = await body(p);
-  rec('HH-01', 'Qua ngày kết thúc: thẻ ghi Hết hạn, nói rõ bệnh nhân không chạy được phiên', /Hết hạn/.test(text) && /Bệnh nhân không chạy được phiên/.test(text) && await btn(p, 'Gia hạn').isVisible() && !(await btn(p, 'Đổi thông số').count()), text);
+  rec('HH-01', 'Qua ngày kết thúc: thẻ ghi Hết hạn, nói rõ bệnh nhân không chạy được phiên', /Hết hạn/.test(text) && /Bệnh nhân không điều trị được/.test(text) && await btn(p, 'Gia hạn').isVisible() && !(await btn(p, 'Đổi thông số').count()), text);
   await id(p, 'menu-phac-do').click(); await id(p, 'menu-gia-han').waitFor();
   rec('HH-02', 'Menu phác đồ hết hạn không còn Tạm dừng', !(await vis(p.getByTestId('menu-tam-dung')).count()));
   await go('/plan-detail/pr-demo-1'); await btn(p, /^Lịch sử thay đổi/).click(); await wait(p, 300);

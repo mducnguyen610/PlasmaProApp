@@ -42,12 +42,12 @@ assert.match(assignBlocker(d('d3'), pt('p2'), devs, plans)!, /chưa khử khuẩ
 assert.match(assignBlocker(d('d4'), pt('p2'), devs, plans)!, /đang báo lỗi/);
 assert.match(assignBlocker(d('d1'), pt('p4', { deviceId: 'd5' }), devs, [...plans, { patientId: 'p4', status: 'active' }] as never[])!, /đang giữ máy TB-005/, 'D8: không tự gỡ máy cũ');
 assert.match(assignBlocker(d('d1'), pt('p2', { archivedAt: '2026-11-01' }), devs, plans)!, /lưu trữ/);
-assert.equal(assignBlocker(undefined, pt('p2'), devs, plans), 'Không tìm thấy thiết bị.');
+assert.equal(assignBlocker(undefined, pt('p2'), devs, plans), 'Không tìm thấy máy.');
 
 // catalogErrors (AU-25)
 const cat = [{ id: 'd1', code: 'TB-001', serial: 'SN-1' }, { id: 'd2', code: 'TB-002' }] as never[];
 assert.deepEqual(catalogErrors({ code: 'tb-010', serial: 'SN-9' }, cat), {});
-assert.equal(catalogErrors({ code: 'TB-001', serial: 'SN-9' }, cat).code, 'Mã thiết bị đã tồn tại.');
+assert.equal(catalogErrors({ code: 'TB-001', serial: 'SN-9' }, cat).code, 'Mã máy đã tồn tại.');
 assert.equal(catalogErrors({ code: 'TB-001', serial: 'SN-1' }, cat, 'd1').code, undefined, 'sửa chính máy đó không tính trùng');
 assert.equal(catalogErrors({ code: 'X1', serial: '' }, cat).code, 'Định dạng TB-xxx.');
 assert.equal(catalogErrors({ code: 'TB-011', serial: 'sn-1' }, cat).serial, 'Số sê-ri đã có ở máy khác.');

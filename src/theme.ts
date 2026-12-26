@@ -1,23 +1,20 @@
 // Stage 9A, hướng thị giác "Clinical Precision" (PLASMA_PRO_STAGE_9A_VISUAL_DIRECTION.md):
-// navy và xanh y tế là bản sắc chính, mòng két chỉ dùng có chọn lọc cho chỉ báo lâm sàng phụ.
+// navy và xanh y tế là bản sắc chính. Từ 26/12/2026 mỗi màu chỉ mang một nghĩa (DESIGN_SYSTEM.md mục 1.11); tím và mòng két đã bỏ.
 // Mọi màu chữ đã kiểm theo WCAG 2.2 SC 1.4.3 (src/theme.contrast.test.ts). Giá trị gợi ý trong đặc tả Stage 9A
 // được làm tối thêm khi chưa đạt 4,5:1 trên nền nhạt tương ứng (ghi ở mục 2 DESIGN_SYSTEM Stage 9A).
 export const C = {
   /** Xanh y tế dùng cho hành động và trạng thái chọn (đặc tả #2878B8, làm tối để chữ trắng và nền nhạt đạt 5,3:1 trở lên). */
   primary: '#1F67A3',
-  /** Nền nút chính và khối nổi nhất của màn (26/12/2026, theo logo). primary dành cho liên kết và mục đang chọn. */
+  /** Nền nút chính (26/12/2026, theo logo). Navy chỉ dành cho nút và chữ; primary dành cho liên kết và mục đang chọn. */
   action: '#17324D',
-  /** Chữ phụ trên nền action (9,6:1). */
-  onActionSoft: '#D3E0EC',
+  /** Nền khối việc hôm nay (26/12/2026, DESIGN_SYSTEM.md mục 1.11). Chữ primary trên nền này đạt 4,9:1. */
+  todaySoft: '#DCECF9',
   primaryDark: '#17324D',
   /** Navy sâu: thanh nhận diện, tiêu đề, nút giữa thanh tab. */
   navy: '#17324D',
   /** Logo trên nền trắng giữ màu đen của bản gốc. */
   logo: '#000000',
   primarySoft: '#EAF3FA',
-  /** Mòng két y tế: chỉ báo lâm sàng phụ (nguồn số đo, tiến độ đợt), không làm màu chủ đạo. */
-  accent: '#087F7B',
-  accentSoft: '#E3F3F2',
   /** Điểm nhấn thương hiệu trên nền navy (dấu Plasma Pro, vạch mục đang chọn ở thanh bên): 7,7:1 trên navy. */
   brandMint: '#8FD3CF',
   /** Nền nút primary khi đang nhấn trên nền navy. */
@@ -55,11 +52,9 @@ export const C = {
   amberSoft: '#FBF0E2',
   red: '#B8323F',
   redSoft: '#FBE9EB',
-  violet: '#5A4FC4',
-  violetSoft: '#EFEEFC',
-  /** Vai trò "thông tin" (đặc tả Information #2878B8, làm tối để đạt 4,6:1 trên tealSoft). */
-  teal: '#2470AD',
-  tealSoft: '#E8F1F9',
+  /** Vai trò "thông tin": cùng sắc xanh với primary để không có hai màu xanh dương gần giống nhau. */
+  teal: '#1F67A3',
+  tealSoft: '#EAF3FA',
   /** Chữ và biểu tượng đặt trên nền màu đậm (primary, navy, red). */
   onPrimary: '#FFFFFF',
   /** Chữ phụ trên nền navy hoặc primary. */
@@ -86,8 +81,7 @@ export const bar = {
   green: '#25845A',
   amber: '#C77B27',
   red: '#C83D4D',
-  violet: '#8A80E0',
-  teal: '#087F7B',
+  teal: '#2878B8',
   gray: '#A9B6C5',
 } as const;
 
@@ -277,7 +271,7 @@ export const MIN_DISPLAY_FONT = T.caption;
 // ---------------------------------------------------------------------------
 
 /** Tên tông mà Chip, IconBadge, Notice, NumberTile nhận (src/components/ui.tsx). */
-export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'teal' | 'gray';
+export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'teal' | 'gray';
 
 /**
  * Năm vai trò ngữ nghĩa. Mỗi vai trò chỉ một nghĩa; không dùng màu trạng thái để trang trí.

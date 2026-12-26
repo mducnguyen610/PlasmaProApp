@@ -30,8 +30,8 @@ export function PersistBanner() {
         <>
           <Notice tone="red" icon="cloud-offline-outline">
             {failedAgain
-              ? 'Vẫn chưa lưu được vào bộ nhớ máy. Thay đổi gần nhất đang hiển thị nhưng có thể mất khi đóng ứng dụng. Kiểm tra dung lượng trống rồi thử lại.'
-              : 'Chưa lưu được thay đổi gần nhất vào bộ nhớ máy. Thay đổi đang hiển thị nhưng có thể mất khi đóng ứng dụng.'}
+              ? 'Vẫn chưa lưu được. Thay đổi gần nhất có thể mất khi đóng ứng dụng. Hãy kiểm tra dung lượng trống của điện thoại rồi thử lại.'
+              : 'Chưa lưu được thay đổi gần nhất. Thay đổi này có thể mất khi đóng ứng dụng.'}
           </Notice>
           <Button label="Thử lưu lại" variant="secondary" icon="refresh-outline" onPress={retry} loading={busy} />
         </>
@@ -40,15 +40,15 @@ export function PersistBanner() {
         <>
           <Notice tone="amber" icon="alert-circle-outline">
             {persistIssue.backupKey
-              ? 'Dữ liệu cũ trên máy không đọc được nên ứng dụng đang dùng dữ liệu mẫu. Bản cũ đã được giữ lại nguyên vẹn để kiểm tra.'
-              : 'Dữ liệu cũ trên máy không đọc được nên ứng dụng đang dùng dữ liệu mẫu. Chưa giữ lại được bản cũ.'}
+              ? 'Không đọc được dữ liệu cũ trên điện thoại nên ứng dụng đang dùng dữ liệu mẫu. Bản cũ vẫn được giữ lại.'
+              : 'Không đọc được dữ liệu cũ trên điện thoại nên ứng dụng đang dùng dữ liệu mẫu. Chưa giữ lại được bản cũ.'}
           </Notice>
           <Button label="Đã hiểu" variant="ghost" onPress={dismissPersistIssue} />
         </>
       )}
       {persistIssue.kind === 'read_failed' && (
         <Notice tone="red" icon="cloud-offline-outline">
-          Không đọc được bộ nhớ máy. Ứng dụng tạm không lưu thay đổi để không ghi đè dữ liệu cũ. Đóng rồi mở lại ứng dụng.
+          Không đọc được bộ nhớ điện thoại. Ứng dụng tạm ngừng lưu để tránh mất dữ liệu cũ. Hãy đóng rồi mở lại ứng dụng.
         </Notice>
       )}
     </View>
