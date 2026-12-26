@@ -30,7 +30,6 @@ const DOCTOR = (ids) => [
   ['b12b-danh-gia-vet-chua-do', '/wounds/w-3?the=danh-gia', []],
   ['b12c-danh-gia-bn001', '/wounds/w-1?the=danh-gia', []],
   ['b13-ho-so-vet-phac-do', '/wounds/w-4?the=phac-do', [600]],
-  ['b14-xem-danh-gia', '/wound-assessments/w-4', [600]],
   ['b15-phieu-danh-gia', '/evaluations/e-lk-1', [700]],
   ['b16-chi-tiet-anh', '/images/IMG9301', [700]],
   ['b17-anh-bn-gui', '/images/IMG9309', [700]],
@@ -42,20 +41,16 @@ const DOCTOR = (ids) => [
   ['b23-sua-ho-so', '/patient-edit/p-3', [700]],
   ['b24-sua-vet', '/wound-edit/w-4', [600]],
   ['b25-them-vet', '/wound-new/p-3', [700]],
-  ['b26-chup-moi', '/new-capture', [600]],
   ['b27-so-sanh-anh', '/compare/w-4', [700]],
   ['b28-lich-su-vet', '/wound-history/w-4', [700]],
-  ['b29-dot-dieu-tri', '/wound-history/w-4/dot-dieu-tri', [600]],
   ['b30-thong-bao', '/notifications', [700]],
   ['b31-tro-giup', '/help', [700]],
   ['b32-may-danh-sach', '/devices', [700]],
   ['b33-may-chi-tiet', `/devices/${ids.device}`, [700]],
   ['b37-chi-tiet-phien', `/session-detail/${ids.session}`, [600]],
   ['b38-bao-cao', `/reports/${ids.report}`, [600]],
-  ['b39-mau-khoa', '/dept-templates', [700]],
   ['b40-dien-phieu', '/evaluate/w-4', [700, 700]],
   ['b41-tuan-thu', '/compliance', [700]],
-  ['b43-sua-mau-khoa', '/dept-template-edit', [700]],
   ['b44-danh-gia-moi', '/new-evaluation/w-4', [700]],
 ];
 const PATIENT = (ids) => [
@@ -68,7 +63,6 @@ const PATIENT = (ids) => [
   ['n09-chuan-bi-phien', `/connect-device?woundId=${ids.pWound}`, [700]],
   ['n11-theo-doi-phien', `/session-monitor?woundId=${ids.pWound}`, [700]],
   ['n12-bao-bat-thuong', `/report?kind=symptom&woundId=${ids.pWound}`, [600]],
-  ['n13-dot-dieu-tri', `/wound-history/${ids.pWound}/dot-dieu-tri`, [600]],
   ['n08-ho-so-vet', `/wounds/${ids.pWound}`, [600]],
   ['n10-chi-tiet-phien', `/session-detail/${ids.pSession}`, [600]],
 ];
@@ -86,8 +80,6 @@ const ADMIN = (ids) => [
 ];
 const PUBLIC = [
   ['c01-dang-nhap', '/', []],
-  ['c02-dang-ky', '/register', [600]],
-  ['c03-kich-hoat', '/activate', [600]],
   ['c04-dieu-khoan', '/terms', [700]],
   ['c05-tro-giup', '/help', [600]],
 ];

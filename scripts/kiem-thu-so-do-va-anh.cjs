@@ -47,16 +47,16 @@ async function run() {
     await page.getByText('Lưu số mới', { exact: true }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).images
       .some(i => i.id === 'IMG9103' && i.areaCm2 === 7 && i.verification.referenceAreaCm2 === 7 && i.filename.includes('_area_7.0_')));
-    await go('/wound-history/w-3/anh/IMG9103?album=1');
-    assert.match(await tid('thong-tin-xem-truoc').innerText(), /7,0\s*cm²/);
-    console.log('PASS sửa số đo và mở lại album');
+    await go('/images/IMG9103');
+    await page.getByLabel(/^Diện tích bác sĩ đo 7,0/).first().waitFor();
+    console.log('PASS sửa số đo và mở lại ảnh');
 
     let available = false;
     await page.route('**/test-missing.png', route => route.fulfill(available
       ? { contentType: 'image/png', body: Buffer.from(png, 'base64') }
       : { status: 404, body: '' }));
-    await go('/wound-history/w-3/anh/IMG9104?album=1');
-    await tid('bat-tat-lop-nhan').click();
+    await go('/images/IMG9104');
+    await tid('bat-tat-lop-nhan').waitFor();
     await tid('anh-xem-truoc').click({ position: { x: 12, y: 12 } });
     const full = tid('xem-anh-lon');
     await full.getByText('Không thể mở ảnh').waitFor();

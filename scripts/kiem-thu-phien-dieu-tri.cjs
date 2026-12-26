@@ -55,7 +55,7 @@ async function dung(ctx) {
   rec('DU-01', 'Bấm Dừng hai lần liền: ghi một phiên gián đoạn, không tính là hoàn thành', list.length === 1 && list[0].status !== 'completed' && list[0].status !== 'unknown', JSON.stringify(list));
   rec('DU-02', 'Máy xác nhận dừng, phiên mới không tự chạy', /Máy đã xác nhận/.test(text) && !(await vis(p.getByTestId('dung-phien')).count()), text);
   await btn(p, 'Báo bất thường').click(); await btn(p, 'Lưu báo cáo').waitFor();
-  rec('DU-03', 'Báo bất thường mở đúng vết', /BN001/.test(await body(p)) && /VT01/.test(await body(p)), await body(p));
+  rec('DU-03', 'Báo bất thường mở đúng vết', !/BN001|VT01/.test(await body(p)) && /Cẳng chân trái/.test(await body(p)), await body(p));
 }
 
 async function matKetNoi(ctx) {

@@ -51,6 +51,15 @@ async function cardDates(row, created, updated) {
 
 async function doctor(browser, base) {
   const { page:p, go, ctx } = await open(browser, base, 'doctor', narrow);
+  // Ảnh mẫu có ngày cũ. Đưa các hồ sơ mẫu về hôm nay để kiểm nhóm "Hôm nay".
+  await p.evaluate(k => {
+    const d = JSON.parse(localStorage.getItem(k));
+    for (const w of d.wounds.filter(x => x.location.startsWith('Ảnh mẫu'))) {
+      w.startDate = d.patients.find(x => x.id === w.patientId).createdAt = '2026-12-22';
+      for (const i of d.images.filter(x => x.woundId === w.id)) i.captureDate = i.uploadDate = '2026-12-22';
+    }
+    localStorage.setItem(k, JSON.stringify(d));
+  }, KEY);
   await go('/doctor/patients');
   p.setDefaultTimeout(6500);
   const title = id(p, 'tieu-de-ho-so');
