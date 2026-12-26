@@ -11,7 +11,7 @@ import { noteText } from '@/components/AdherenceCalendar';
 import { SessionNotePanel } from '@/components/SessionHistory';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle } from '@/components/ui';
 import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/clinicalQuestions';
 import { fmtDuration } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
@@ -84,6 +84,8 @@ export default function SessionDetail() {
     );
   }
 
+  // Gộp các mục không có dữ liệu thành một dòng thay vì nhiều dòng "Không rõ".
+  const missing = [plan?.durationSec == null && 'thời lượng dự kiến', !s.planVersion && 'phiên bản phác đồ', s.status !== 'completed' && !s.stopCause && 'nguyên nhân dừng'].filter((x): x is string => !!x);
   // 26/12/2026: bác sĩ ghi nhận sau phiên. Ghi chú của bệnh nhân hiện cạnh đó, không tự chép sang.
   const after = latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers;
   const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
@@ -99,15 +101,19 @@ export default function SessionDetail() {
         <InfoRow label="Bệnh nhân bắt đầu" value={fmtDateTime(s.start)} />
         <InfoRow label="Thiết bị hoàn thành" value={`${fmtDateTime(end.at)}${end.estimated ? ' (ước tính từ giờ bắt đầu và thời lượng)' : ''}`} />
         <InfoRow label="Thời lượng thực tế" value={fmtDuration(Math.round(s.durationMin * 60))} />
-        <InfoRow label="Thời lượng dự kiến" value={plan?.durationSec != null ? fmtDuration(plan.durationSec) : 'Không rõ'} />
-        <InfoRow label="Thiết bị đã dùng" value={dev ? `${dev.code} · ${dev.model}` : s.deviceId} />
+        {plan?.durationSec != null ? <InfoRow label="Thời lượng dự kiến" value={fmtDuration(plan.durationSec)} /> : null}
+        <InfoRow label="Thiết bị đã dùng" value={dev?.code ?? s.deviceId} />
         <InfoRow label="Kết quả hoặc lỗi" value={result} />
-        <InfoRow label="Nguyên nhân dừng" value={s.stopCause === 'patient_stop' ? 'Bệnh nhân bấm Dừng điều trị trên ứng dụng' : s.status === 'completed' ? 'Không có' : 'Chưa ghi nhận'} />
+        {s.stopCause === 'patient_stop' ? <InfoRow label="Nguyên nhân dừng" value="Bệnh nhân bấm Dừng phiên trên ứng dụng" /> : null}
         <InfoRow label="Vết thương" value={w ? me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />
         {s.linkIssue && <InfoRow label="Lý do chưa gắn" value={LINK_ISSUE_TEXT[s.linkIssue]} />}
-        <InfoRow label="Phiên bản phác đồ đã nạp" value={s.planVersion ? `Phiên bản ${s.planVersion}` : 'Không rõ'} />
-        <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />
-        <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Thiết bị'} />
+        {s.planVersion ? <InfoRow label="Phác đồ đã nạp" value={`Phiên bản ${s.planVersion}`} /> : null}
+        {missing.length ? <InfoRow label="Thiếu dữ liệu từ máy" value={missing.join(', ')} /> : null}
+        <Disclosure title="Thông tin kỹ thuật">
+          {dev ? <InfoRow label="Dòng máy" value={dev.model} /> : null}
+          <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />
+          <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Thiết bị'} />
+        </Disclosure>
       </Card>
       {me?.role === 'doctor' ? <Card testID="sau-phien">
         <SectionTitle>Sau phiên</SectionTitle>

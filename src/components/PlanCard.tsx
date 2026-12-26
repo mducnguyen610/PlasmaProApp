@@ -148,7 +148,7 @@ export function WoundPlanCard({ patient: p, wound: w }: { patient: Patient; woun
     : state.kind === 'draft' ? 'Chưa gửi bệnh nhân'
     : closed || !action ? state.endedTitle ? 'Phác đồ trước đã kết thúc' : 'Chưa có dữ liệu'
     : ready ? 'Đã có ảnh đạt hôm nay' : 'Cần ảnh đạt chụp trong ngày';
-  const chip = stopped ? { label: PLAN_STATUS[(state as Extract<PlanCardState, { kind: 'active' }>).status].label, tone: 'amber' as const } : state.kind === 'scheduled' ? { label: 'Chờ áp dụng', tone: 'blue' as const } : null;
+  const chip = stopped ? { label: PLAN_STATUS[(state as Extract<PlanCardState, { kind: 'active' }>).status].label, tone: 'amber' as const } : state.kind === 'scheduled' ? { label: 'Chờ áp dụng', tone: 'gray' as const } : null;
   const warn = state.kind !== 'active' ? null : state.ackNeeded ? 'Bệnh nhân chưa xác nhận đã đọc' : state.pendingFrom ? `Phiên bản mới áp dụng từ ${fmtDate(state.pendingFrom)}` : null;
   const go = () => router.push(make ? { pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } } : { pathname: '/wound-plan/[woundId]', params: { woundId: w.id } });
   const pct = sum?.planned ? Math.round(sum.completed / sum.planned * 100) : 0;

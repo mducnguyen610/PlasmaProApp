@@ -19,7 +19,7 @@ import { patientHomeCourses } from '@/lib/patientHome';
 import { ownName } from '@/lib/patientIdentity';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { patientTasks } from '@/lib/patientTasks';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundInline, woundShortName } from '@/lib/woundLocation';
 import { computeReminders } from '@/lib/reminders';
 import { scheduleItems } from '@/lib/sessionSchedule';
 import { weekDays, weekOf } from '@/lib/planWeek';
@@ -75,8 +75,8 @@ export default function PatientHome() {
 
   const emptyText = treatingAll.length
     ? 'Không có phiên theo lịch trong 30 ngày tới.'
-    : followUp ? `Vết thương ${followUp.w.code} đã liền. Không cần điều trị plasma nữa.`
-    : awaiting ? `Đã dừng điều trị vết ${awaiting.w.code}, chờ bác sĩ xác nhận liền ở lần khám sau.`
+    : followUp ? `Vết thương ở ${woundInline(followUp.w)} đã liền. Không cần điều trị plasma nữa.`
+    : awaiting ? `Đã dừng điều trị vết ở ${woundInline(awaiting.w)}, chờ bác sĩ xác nhận liền ở lần khám sau.`
     : hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
     : wounds.length ? 'Bác sĩ chưa xác nhận phác đồ.' : 'Hồ sơ đang chờ bác sĩ tiếp nhận.';
 
@@ -145,7 +145,7 @@ export default function PatientHome() {
         <Card accessibilityLabel={`Ghi chú của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${recordDay(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
           onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: noteWound.id, recordId: note.id, loai: 'danh-gia' } })}>
           <Text numberOfLines={4} style={{ color: C.text }}>{note.instructions}</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>{[account(note.doctorId)?.name ?? 'Bác sĩ', noteWound.code, recordDay(note.date, today)].join(' · ')}</Text>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>{[account(note.doctorId)?.name ?? 'Bác sĩ', woundShortName(noteWound), recordDay(note.date, today)].join(' · ')}</Text>
         </Card>
       </Section>}
 

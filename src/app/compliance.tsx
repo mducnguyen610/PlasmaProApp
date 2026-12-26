@@ -22,16 +22,18 @@ function LegalItem({ it }: { it: LegalRef }) {
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={{ fontWeight: '700', color: C.text }}>{it.id}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 20 }}>{it.title}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons name={it.verified ? 'checkmark-circle' : 'alert-circle'} size={15} color={it.verified ? C.green : C.amber} />
-            <Text style={{ fontSize: T.caption, color: it.verified ? C.green : C.amber, fontWeight: '600' }}>{it.verified ? 'Đã đối chiếu nguồn' : 'Chưa xác minh'}</Text>
-          </View>
+          {it.verified ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="checkmark-circle" size={15} color={C.green} />
+            <Text style={{ fontSize: T.caption, color: C.green, fontWeight: '600' }}>Đã đối chiếu nguồn</Text>
+          </View> : null}
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} style={{ marginTop: 2 }} />
       </Pressable>
-      {it.note ? <Text style={{ color: C.amber, fontSize: T.small, lineHeight: 20 }}>{it.note}</Text> : null}
+      {it.note && it.verified ? <Text style={{ color: C.amber, fontSize: T.small, lineHeight: 20 }}>{it.note}</Text> : null}
       {open && (
         <View style={{ gap: 8, paddingTop: 2 }}>
+          {/* Phần còn phải đối chiếu của nhóm phát triển: chỉ hiện khi mở chi tiết văn bản. */}
+          {!it.verified ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Chưa đối chiếu đủ với nguồn. ${it.note ?? ''}`}</Text> : null}
           <Text style={{ color: C.textSoft, fontSize: T.caption, lineHeight: 18 }}>{meta}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 21 }}><Text style={{ fontWeight: '700', color: C.text }}>Áp dụng: </Text>{it.appliesTo}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 21 }}><Text style={{ fontWeight: '700', color: C.text }}>Trong ứng dụng: </Text>{it.inApp}</Text>
@@ -56,7 +58,7 @@ export default function Compliance() {
           <ListCard>{g.items.map((it) => <LegalItem key={it.id} it={it} />)}</ListCard>
         </View>
       ))}
-      <SectionTitle>Tiêu chuẩn phần cứng (từ slide đề tài)</SectionTitle>
+      <SectionTitle>Tiêu chuẩn phần cứng</SectionTitle>
       <Card style={{ gap: 6 }}>
         {HARDWARE_STANDARDS.map((s) => <Text key={s} style={{ color: C.text }}>• {s}</Text>)}
         <Text style={{ color: C.textSoft, fontSize: T.small, marginTop: 4 }}>Đây là tiêu chuẩn quốc tế IEC, không phải văn bản của Bộ Y tế.</Text>

@@ -88,6 +88,9 @@ assert.equal(measurementHistory({ woundId: 'w-1', images: [img('IMG5', 'w-1', '2
 const p0 = resolvePair(images, 'w-1', undefined, undefined);
 assert.deepEqual([p0.A?.id, p0.B?.id], ['IMG1', 'IMG3']);
 assert.deepEqual(p0.issues, ['thieu-so-do']);
+// Bộ ảnh nhiều góc: ảnh bổ sung có mã lớn hơn ảnh đại diện vẫn không làm mặc định.
+const pSet = resolvePair([...images, img('IMG8', 'w-1', '2026-11-20', null, { setRole: 'representative' }), img('IMG9', 'w-1', '2026-11-20', null, { setRole: 'supporting' })], 'w-1', undefined, undefined);
+assert.equal(pSet.B?.id, 'IMG8');
 const p1 = resolvePair(images, 'w-1', 'IMG9', 'IMG2');
 assert.deepEqual([p1.A?.id, p1.B?.id, p1.issues], ['IMG1', 'IMG2', ['truoc-khong-hop-le']]);
 const p2 = resolvePair(images, 'w-1', 'IMG2', 'IMG2');

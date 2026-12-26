@@ -59,12 +59,14 @@ export function createSeed(): AppData {
   if (!features.demoData) return createEmpty();
   const T = localDay();
   const D = (n: number) => addDays(T, n);
+  // Hồ sơ ảnh mẫu công khai có ngày cũ hơn để xếp sau các hồ sơ đang theo dõi.
+  const SAMPLE = D(-60);
   const images: WoundImage[] = examples.map((key, i) => {
     const id = 'IMG' + String(i + 1).padStart(4, '0');
     return {
       id, woundId: 'w-md-' + key, patientId: 'p-md-' + key, uri: null, demoAsset: key,
       ext: 'jpg', filename: buildFilename('MD' + key, 'VT01', id, null, 'jpg'),
-      captureDate: T, uploadDate: T, uploadedBy: DOCTOR, source: 'demo', areaCm2: null,
+      captureDate: SAMPLE, uploadDate: SAMPLE, uploadedBy: DOCTOR, source: 'demo', areaCm2: null,
       status: 'unlabeled', researchReady: false, history: [],
     };
   });
@@ -103,7 +105,7 @@ export function createSeed(): AppData {
       { id: 'p-3', code: 'BN003', researchCode: 'RS-DEMO003', name: 'Trần Văn M', birthYear: 1972, sex: 'Nam', phone: '09xx xxx 003', doctorId: DOCTOR, researchConsent: false, createdAt: D(-26) },
       ...examples.map(key => ({
         id: 'p-md-' + key, code: 'MD' + key, identity: 'code_only' as const,
-        doctorId: DOCTOR, researchConsent: false, createdAt: T,
+        doctorId: DOCTOR, researchConsent: false, createdAt: SAMPLE,
       })),
     ],
     wounds: [
@@ -112,7 +114,7 @@ export function createSeed(): AppData {
       { id: 'w-3', patientId: 'p-3', code: 'VT01', location: 'Mu bàn tay trái', startDate: D(-26), status: 'paused' },
       ...examples.map(key => ({
         id: 'w-md-' + key, patientId: 'p-md-' + key, code: 'VT01',
-        location: 'Ảnh mẫu · Mendeley ' + key, startDate: T, status: 'active' as const,
+        location: 'Ảnh mẫu · Mendeley ' + key, startDate: SAMPLE, status: 'active' as const,
       })),
     ],
     images,

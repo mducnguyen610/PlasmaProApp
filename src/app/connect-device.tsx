@@ -184,7 +184,7 @@ export default function ConnectDevice() {
   ) : (
     <>
       {courses.length > 1 && !params.woundId && (
-        <Choices<string> value={chosen} onChange={setChosen} options={courses.map((c) => ({ value: c.wound.id, label: `${c.wound.code}: ${c.wound.location}` }))} />
+        <Choices<string> value={chosen} onChange={setChosen} options={courses.map((c) => ({ value: c.wound.id, label: woundShortName(c.wound) }))} />
       )}
       {viewedOther && plan && (
         <Notice tone="amber" icon="document-text-outline">{`Bác sĩ đã đổi phác đồ. Máy sẽ nhận phiên bản ${plan.version}.`}</Notice>
@@ -229,7 +229,7 @@ export default function ConnectDevice() {
     <Screen
       header={
         <Header back help="prepare" title={PATIENT_STEPS[patientStep - 1]}
-          subtitle={selected ? `${woundShortName(selected.wound)} · ${selected.wound.code}` : 'Chưa chọn vết thương'}
+          subtitle={selected ? woundShortName(selected.wound) : 'Chưa chọn vết thương'}
           rightInline={link.state === 'connected'}
           right={link.state === 'connected' ? <MoreMenu title="Thiết bị" testID="menu-nap" items={[{ label: 'Ngắt kết nối', icon: 'close-circle-outline', onPress: link.disconnect, testID: 'menu-ngat-ket-noi' }]} /> : undefined}>
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><StepRow compact steps={PATIENT_STEPS} step={patientStep} /></View>

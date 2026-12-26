@@ -1,6 +1,9 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ANGLES, PLANE_VIEWS } from './capture/protocol.ts';
 
+// @ts-ignore TS5097
+import { fmtDate } from './format.ts';
+
 type ShapeImg = {
   captureSetId?: string;
   setSeq?: number;
@@ -21,4 +24,9 @@ export function angleName(im: ShapeImg): string | undefined {
   const c = im.capture;
   if (!im.captureSetId || !im.setSeq || !c?.framing || c.framing.mode === 'sections' || c.sourceDateKnown === false) return undefined;
   return (c.framing.mode === 'planes' ? PLANE_VIEWS : ANGLES)[c.framing.view ?? im.setSeq - 1];
+}
+
+/** Tên ảnh trên màn: ngày chụp và góc. Mã ảnh chỉ còn ở phần kỹ thuật và lời đọc màn hình. */
+export function photoName(im: ShapeImg & { captureDate: string }): string {
+  return [im.capture?.sourceDateKnown === false ? 'Chưa rõ ngày chụp' : fmtDate(im.captureDate), angleName(im)].filter(Boolean).join(' · ');
 }

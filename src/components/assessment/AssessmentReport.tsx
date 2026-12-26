@@ -115,7 +115,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
       </View> : null}
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
-      <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>
+      <SectionTitle>Chi tiết đánh giá</SectionTitle>
       {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit} />)}
     </View>
   </>;

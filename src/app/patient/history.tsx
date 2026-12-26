@@ -29,7 +29,7 @@ export default function PatientHistory() {
   const wounds = [...woundsOf(p.id)].sort((a, b) => Number(a.status === 'closed') - Number(b.status === 'closed') || a.code.localeCompare(b.code));
   const doctor = account(p.doctorId)?.name;
   return (
-    <Screen rememberScroll="history" header={<Header title="Hồ sơ và lịch sử" subtitle={`${ownName(p)} · ${p.code}`} rightInline right={
+    <Screen rememberScroll="history" header={<Header title="Hồ sơ và lịch sử" subtitle={ownName(p)} rightInline right={
       <TabActions topic="records" title="Hồ sơ và lịch sử" label="Thao tác khác trong mục Hồ sơ" testID="menu-ho-so" items={[
         { label: 'Báo bất thường', icon: 'warning-outline', testID: 'menu-bao-bat-thuong', onPress: () => router.push({ pathname: '/report', params: { kind: 'symptom' } }) },
         { label: 'Lưu ảnh sau điều trị', icon: 'camera-outline', testID: 'menu-anh-sau-phien', onPress: () => router.push('/patient-photo') },

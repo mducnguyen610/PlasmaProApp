@@ -11,6 +11,7 @@ import { fmtDateTime, PLAN_STATUS, imageCode } from '@/lib/format';
 import { planDeleteBlocker } from '@/lib/planVersion';
 import { useLookups, useStore } from '@/lib/store';
 import type { TreatmentPlan, WoundImage } from '@/lib/types';
+import { photoName } from '@/lib/photoShape';
 import { C, T } from '@/theme';
 
 /**
@@ -41,7 +42,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
               <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 10 }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={16} color={on ? C.primary : C.textSoft} />
-                <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{imageCode(im.id)}</Text>
+                <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{photoName(im)}</Text>
               </View>
               {i === 0 && <Text style={{ fontSize: T.caption, color: C.textSoft }}>Đề xuất</Text>}
             </Pressable>
@@ -76,7 +77,7 @@ export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
   return (
     <Card testID="quan-ly-phac-do" style={{ gap: 10 }}>
       <SectionTitle icon="options-outline">Quản lý phác đồ</SectionTitle>
-      <View style={{ flexDirection: 'row' }}><Chip label={`Phiên bản ${plan.version} · ${PLAN_STATUS[plan.status].label}`} tone={plan.status === 'active' ? 'green' : plan.status === 'paused' ? 'amber' : 'gray'} /></View>
+      <View style={{ flexDirection: 'row' }}><Chip label={`Phiên bản ${plan.version} · ${PLAN_STATUS[plan.status].label}`} tone={PLAN_STATUS[plan.status].tone} /></View>
       {canToggle && (
         <>
           <Field label={plan.status === 'active' ? 'Lý do tạm dừng' : 'Lý do tiếp tục'} value={reason} onChangeText={setReason}

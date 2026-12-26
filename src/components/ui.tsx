@@ -77,14 +77,15 @@ export function Header({
             {inline && right}
           </View>
         </View>
-        {identity && <View testID={subtitleTestID} style={s.identity}>
+        {/* Bệnh nhân chỉ xem hồ sơ của mình: dòng nhận diện là vị trí vết, không có mã hồ sơ và mã vết. */}
+        {identity && me?.role !== 'patient' && <View testID={subtitleTestID} style={s.identity}>
           <View style={s.identityItem}><Ionicons name="person-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={me?.role === 'doctor' ? record : `Bệnh nhân ${record}`}>{record}</Text></View>
           {me?.role !== 'doctor' && identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
           <View style={s.identityItem}><Ionicons name="bandage-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
         </View>}
-        {subtitle || identity?.location ? <Text testID={identity ? undefined : subtitleTestID}
+        {subtitle || identity?.location ? <Text testID={identity && me?.role !== 'patient' ? undefined : subtitleTestID}
           style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
         {children}
@@ -512,7 +513,7 @@ export function StatusChip({ status, label }: { status: { role: Semantic; icon: 
 }
 
 export function SimBadge() {
-  return <Chip label="Dữ liệu mô phỏng" tone="amber" icon="flask-outline" />;
+  return <Chip label="Dữ liệu mô phỏng" tone="gray" icon="flask-outline" />;
 }
 
 export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconName; tone?: Tone; size?: number }) {

@@ -81,7 +81,7 @@ export default function PatientPhoto() {
     return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p }} />}>
       {own.length ? <Section title="Chọn phiên điều trị" testID="chon-phien"><ListCard>
         {own.map((s) => { const x = wound(s.woundId); return <LinkRow key={s.sessionId} testID={`chon-phien-${s.sessionId}`} icon="camera-outline" tone="blue" title={recordMoment(s.start, today)}
-          sub={x ? `${woundShortName(x)} · ${x.code}` : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
+          sub={x ? woundShortName(x) : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
       </ListCard></Section> : <Empty icon="camera-outline" text="Chưa có phiên điều trị nào để lưu ảnh." />}
     </Screen>;
   }

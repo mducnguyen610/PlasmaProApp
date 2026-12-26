@@ -11,7 +11,7 @@ import { DeviceHistoryCard, DeviceManageCard } from '@/components/DeviceManage';
 import { ProgressRows } from '@/components/CourseCard';
 import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/course';
 import { reconciledThrough } from '@/lib/patientSessions';
-import { CARE_ITEMS, careStatus, LIFECYCLE } from '@/lib/maintenance';
+import { CARE_ITEMS, careStatus } from '@/lib/maintenance';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
@@ -91,6 +91,12 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
 
   const powerLabel = device.power === 'pending' ? 'Đang chờ thiết bị xác nhận…' : device.power === 'on' ? 'Đang bật' : 'Đang tắt';
 
+  const techRows = <>
+    <InfoRow label="Số sê-ri" value={device.serial || 'Chưa ghi'} />
+    <InfoRow label="Dòng máy" value={device.model} />
+    <InfoRow label="Firmware" value={device.firmware} />
+  </>;
+
   return (
     <>
       {device.simulated && <SimBadge />}
@@ -106,6 +112,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
         <InfoRow label="Trạng thái nguồn" value={powerLabel} />
         <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
+        <Disclosure icon="hardware-chip-outline" title="Thông tin kỹ thuật">{techRows}</Disclosure>
       </Card>}
       {tech && tab === 'care' && <Section title="Chăm sóc thiết bị"><Card>
         {care.map((c) => {
@@ -154,14 +161,13 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
           <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
           <InfoRow label="Trạng thái nguồn" value={powerLabel} />
-          <InfoRow label="Tình trạng sử dụng" value={LIFECYCLE[device.lifecycle ?? 'ready'].label} />
           <InfoRow label="Số phiên đã ghi" value={`${sessions.length} phiên · ${totalMin} phút`} />
           <InfoRow label="Tiến độ của phác đồ" value={pr ? `${pr.done}/${pr.total} phiên` : 'Chưa có phác đồ đang áp dụng'} />
         </Card></Section>
         <Card style={{ paddingVertical: space.xs }}>
-          <Disclosure icon="hardware-chip-outline" title="Thông số kỹ thuật" summary="Firmware và đầu phát">
+          <Disclosure icon="hardware-chip-outline" title="Thông tin kỹ thuật" summary="Số sê-ri, dòng máy, firmware, đầu phát">
             <View style={{ paddingBottom: space.s }}>
-              <InfoRow label="Firmware" value={device.firmware} />
+              {techRows}
               <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
             </View>
           </Disclosure>

@@ -28,7 +28,7 @@ import { SOURCE } from '@/theme.status';
 import { SurfaceContext } from '@/components/surface';
 import { recordDay } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
-import { angleName } from '@/lib/photoShape';
+import { angleName, photoName } from '@/lib/photoShape';
 
 /** 26/12/2026: màn so sánh nền tối như trình xem ảnh. */
 const K = inkFor('stage');
@@ -69,7 +69,7 @@ export default function Compare() {
   const representatives = visits.flatMap(v => visitPhoto(v, allImages) ?? []);
   const images = oneVisit ? allImages.filter((i) => oneVisit.imageIds.includes(i.id)) : byVisit ? representatives : allImages;
   const vLabel = (id: string) => { const v = visitOf(id); return v ? (v.at ? `${fmtDate(v.date)} · ${visitTime(v.at)}` : `${fmtDate(v.date)} · theo ngày chụp`) : null; };
-  const woundName = me?.role === 'doctor' ? doctorWoundName(w, data) : w.code;
+  const woundName = me?.role === 'doctor' ? doctorWoundName(w, data) : woundShortName(w);
   const title = byVisit ? 'So sánh hai bộ ảnh' : oneVisit ? 'So sánh hai ảnh' : 'So sánh ảnh';
   const withVisit = visits.filter(v => representatives.some(i => v.imageIds.includes(i.id)));
   const repId = (id?: string) => id && representatives.find(i => visitOf(id)?.imageIds.includes(i.id))?.id;
@@ -104,7 +104,7 @@ export default function Compare() {
       <Screen
         header={<Header back title={byVisit ? (picking === 0 ? 'Chọn bộ ảnh trước' : 'Chọn bộ ảnh sau') : picking === 0 ? 'Chọn ảnh trước' : 'Chọn ảnh sau'} identity={{ patient: p, wound: w.code, location: me?.role === 'doctor' ? doctorWoundName(w, data) : woundShortName(w) }} />}
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
-        <Muted>{me?.role === 'doctor' ? `Đang so ${A.id} (${dayText(A)}) với ${B.id} (${dayText(B)}).` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
+        <Muted>{me?.role === 'doctor' ? `Đang so ảnh ${photoName(A)} với ảnh ${photoName(B)}.` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
         {/* 08/12/2026: so sánh bộ ảnh nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
         {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
@@ -167,7 +167,7 @@ export default function Compare() {
     <SurfaceContext.Provider value="stage">
     <Screen
       header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={outcome ? `${outcome} ${gapDays ? `sau ${gapDays} ngày` : 'trong cùng ngày'}` : title}>
-        <WoundContextLine patient={doctor ? patientTitle(p) : p.code} wound={doctor ? undefined : w.code} location={[doctor ? doctorWoundName(w, data) : woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
+        <WoundContextLine patient={doctor ? patientTitle(p) : ''} location={[doctor ? doctorWoundName(w, data) : woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
       </Header>}
       footer={byVisit ? undefined :
         <BottomActionBar>
@@ -209,7 +209,7 @@ export default function Compare() {
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? K.textSoft : K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               {im.source === 'patient' && <Text style={{ color: K.textSoft, fontSize: T.small }}>Bệnh nhân gửi</Text>}
-              {areaOf(im) !== null && !(doctor && isStampMethod(methodOfArea(im))) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
+              {doctor && areaOf(im) !== null && !isStampMethod(methodOfArea(im)) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
               {doctor && areaOf(im) !== null && <Muted>{isStampMethod(methodOfArea(im)) ? areaMethodText(methodOfArea(im)) : `Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
 
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}

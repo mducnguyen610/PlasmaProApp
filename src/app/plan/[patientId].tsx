@@ -279,10 +279,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const shown = only.length ? only : perWound;
     const single = shown.length === 1 ? shown[0].w : undefined;
     return (
-      <Screen header={<Header back help="plan" title="Phác đồ" subtitle={single ? `${woundShortName(single)} · ${single.code}` : undefined} />}>
+      <Screen header={<Header back help="plan" title="Phác đồ" subtitle={single ? woundShortName(single) : undefined} />}>
         {shown.length === 0 ? <Empty icon="document-text-outline" text="Chưa có phác đồ được bác sĩ xác nhận." /> : shown.map(({ w, plan }) => (
           <View key={w.id} style={{ gap: space.xl }}>
-            {shown.length > 1 && <Text accessibilityRole="header" style={{ color: C.navy, fontSize: T.titleL, fontWeight: '700' }}>{`${w.code} · ${w.location}`}</Text>}
+            {shown.length > 1 && <Text accessibilityRole="header" style={{ color: C.navy, fontSize: T.titleL, fontWeight: '700' }}>{woundShortName(w)}</Text>}
             {needsPatientAck(plan) && <Card><PlanAckCard plan={plan} wound={w} showDetailLink={false} /></Card>}
             <PatientPlanCard plan={plan} editorName={account(plan.editedBy)?.name} wound={w} patientId={p.id} />
           </View>
@@ -588,7 +588,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             <Choices<string> value={mode} onChange={edit(setMode)} options={caps.treatmentModes} />
           </>
         )}
-        {!caps.confirmed && <Muted>Danh sách mức và chế độ chưa được firmware xác nhận.</Muted>}
+        {!caps.confirmed && <Muted>Mức và chế độ chưa được nhà sản xuất xác nhận.</Muted>}
         <Field label="Thời gian mỗi lần điều trị (giây)" value={duration} onChangeText={edit(setDuration)} keyboardType="number-pad" hint={numOrNull(duration) != null ? fmtDuration(numOrNull(duration)) : undefined} />
         <Disclosure title="Công cụ gợi ý thời gian" summary="Theo diện tích đo gần nhất · không bắt buộc">
         <View style={{ gap: 8, padding: 10, borderRadius: 10, backgroundColor: C.primarySoft }}>

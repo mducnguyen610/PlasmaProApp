@@ -1284,7 +1284,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
-        <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
         {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? 'Đã lưu tạm trong phiên này' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
         {cards && <Button label="Xem hướng dẫn" icon="help-circle-outline" variant="secondary" onPress={() => { setMenu(false); setGuide(true); }} />}
         {cards && image && page && <Button label="Xem ảnh" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPhotoOpen(true); }} />}

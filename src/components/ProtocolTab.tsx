@@ -13,7 +13,7 @@ import { Pressable, View } from 'react-native';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
 import { sessionsOfPatient } from '@/lib/patientSessions';
 import { planDraftOf } from '@/lib/planCard';
@@ -25,13 +25,13 @@ import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot }
 import { useLookups, useStore } from '@/lib/store';
 import type { Device, DeviceEvent, DeviceSession, Patient, TreatmentPlan, Wound } from '@/lib/types';
 import { bar, C, numeric, radius, T } from '@/theme';
+import { PLAN } from '@/theme.status';
 
 export const fromVnDate = (s: string) => {
   const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 };
 
-const PLAN_TONE: Record<TreatmentPlan['status'], 'amber' | 'gray' | 'blue'> = { active: 'blue', paused: 'amber', expired: 'amber', ended: 'gray', draft: 'gray', scheduled: 'gray' };
 
 /** Tóm tắt thông số và lịch của một phiên bản (một dòng mỗi ý). */
 export function planSummaryLines(v: TreatmentPlan): string[] {
@@ -148,7 +148,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
-              <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View>
+              <View style={{ flexDirection: 'row' }}><StatusChip status={PLAN[cur.status]} label={PLAN_STATUS[cur.status].label} /></View>
             </View>
             <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
