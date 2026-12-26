@@ -17,7 +17,7 @@ import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { paginate } from '@/lib/patientIdentity';
 import { features } from '@/lib/variant';
-import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
+import { lastExams, woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
 import type { Patient } from '@/lib/types';
@@ -56,7 +56,7 @@ export default function PatientList() {
   const archivedList = all.filter((p) => !!p.archivedAt).sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''));
   const archivedReports = data.reports.filter((r) => !r.handled && archivedList.some((p) => p.id === r.patientId)).length;
   const woundsOf = (id: string) => data.wounds.filter((w) => w.patientId === id);
-  const careOf = (id: string) => patientCareStatus(woundsOf(id), data.plans);
+  const careOf = (id: string) => patientCareStatus(woundsOf(id), data.plans, lastExams(data));
   const hasActive = (id: string) => data.plans.some((p) => p.patientId === id && (p.status === 'active' || p.status === 'paused'));
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
@@ -81,7 +81,7 @@ export default function PatientList() {
   }
   const filtered = mine
     .filter(p => quick === 'all' || (quick === 'report' ? tasks.reports.some(x => x.patientId === p.id)
-      : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w,data.plans) === 'revisit')))
+      : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w, data.plans, lastExams(data)) === 'revisit')))
     .filter((p) => care === 'all' || careOf(p.id) === care)
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
     // Hồ sơ mới cập nhật trước.
@@ -98,7 +98,7 @@ export default function PatientList() {
     { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).filter(value => value !== 'code').map(value =>
       ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
     ...(features.plan ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
-      ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
+      ...(['not_treated', 'treating', 'revisit', 'examined', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
     { key: 'plan', label: 'Phác đồ', options: [{ value: 'all', label: 'Tất cả' },
       { value: 'has', label: `Đang có phác đồ (${count(hasActive)})`, short: 'Đang có phác đồ' }, { value: 'none', label: `Không có phác đồ (${count((id) => !hasActive(id))})`, short: 'Không có phác đồ' }] }] : []),
   ];

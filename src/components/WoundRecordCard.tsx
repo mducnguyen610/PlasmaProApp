@@ -18,7 +18,7 @@ import { woundVisits } from '@/lib/visits';
 import { coverImage } from '@/lib/woundImages';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { doctorWoundName, hasWoundLocation } from '@/lib/woundIdentity';
-import { woundCareStatus } from '@/lib/woundStatus';
+import { lastExams, woundCareStatus } from '@/lib/woundStatus';
 import { C, numeric, radius, groupCard, space, T } from '@/theme';
 
 function Thumbnail({ image }: { image?: WoundImage }) {
@@ -50,7 +50,7 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
   const doctor = me?.role === 'doctor';
   const name = doctor ? doctorWoundName(wound, data) : woundDisplayName(wound, data.wounds);
   const status = ownFile ? wound.status === 'active' ? null : WOUND_STATUS[wound.status].label : wound.status === 'closed' || wound.status === 'awaiting_closure'
-    ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;
+    ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans, lastExams(data)) === 'revisit' ? 'Cần tái khám' : null;
   return (
     <View testID={`the-vet-${wound.code}`} style={{ backgroundColor: C.card, ...groupCard }}>
       <Pressable testID="dong-vet" accessibilityRole="button" accessibilityLabel={[name, date, status].filter(Boolean).join(', ')}

@@ -116,6 +116,8 @@ export interface Wound {
   followUpFrom?: string;
   /** Giai đoạn B (CN1 H7): thời điểm bác sĩ đặt "Cần tái khám" thủ công; trống là không đặt. */
   revisitAt?: string;
+  /** 26/12/2026: ngày hẹn tái khám (yyyy-mm-dd), không bắt buộc, đặt cùng dấu trên. Chỉ hồ sơ trên máy; máy chủ chưa có chỗ lưu. */
+  revisitDate?: string;
   /** Lần sửa vị trí, nhóm hoặc trạng thái tái khám gần nhất (để xếp vết mới cập nhật trước). */
   updatedAt?: string;
   /** 01/12/2026: vị trí theo danh mục (clinicalCatalog). location vẫn giữ câu hiển thị. Vết cũ để trống. */
