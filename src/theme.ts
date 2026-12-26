@@ -261,8 +261,8 @@ export const MIN_LINE_RATIO = 1.27;
 export const MIN_DISPLAY_FONT = T.caption;
 
 // ---------------------------------------------------------------------------
-// Design system (DESIGN_SYSTEM.md). Các token dưới đây chỉ THÊM, không đổi giá trị nào ở trên,
-// nên chưa màn nào đổi giao diện. Màn chuyển dần sang dùng token theo bảng "Lộ trình áp dụng" trong DESIGN_SYSTEM.md.
+// Design system (DESIGN_SYSTEM.md). Màn và component gọi token theo tên.
+// Đổi giá trị ở đây thì sửa mục 2 hoặc 3 của DESIGN_SYSTEM.md trong cùng PR.
 // ---------------------------------------------------------------------------
 
 /** Tên tông mà Chip, IconBadge, Notice, NumberTile nhận (src/components/ui.tsx). */
