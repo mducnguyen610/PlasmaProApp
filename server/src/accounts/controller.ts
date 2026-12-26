@@ -51,7 +51,7 @@ export class AccountsController {
 
   @Post('accounts/:id/activation')
   activation(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
-    return this.auth.reissueDoctorCode(user, id);
+    return this.auth.issueDoctorCode(user, id);
   }
 
   @Patch('accounts/:id')

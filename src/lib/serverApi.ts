@@ -123,6 +123,12 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       await send(url, '/auth/activate', 'POST', { username: username.trim(), code: code.trim(), password });
       return this.login(url, username.trim(), password);
     },
+    /** Máy chủ đăng xuất mọi máy khác và cấp phiên mới cho máy này. */
+    async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+      const current = session;
+      const tokens: Tokens = await request('/auth/password', 'POST', { currentPassword, newPassword });
+      if (session === current && current) Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+    },
     async logout() {
       const leaving = session;
       try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
