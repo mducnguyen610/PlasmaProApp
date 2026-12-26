@@ -44,8 +44,8 @@ async function vet({ p, go, rec }) {
   await go('/clinical-form?kind=wound&id=w-1');
   await seed(p, "delete d.wounds.find(w => w.id === 'w-3').cause;"); await go('/clinical-form?kind=wound&id=w-3');
   rec('VT-01', 'Chưa có nguyên nhân: chỉ hỏi tái phát, có lối ghi nguyên nhân', await vis(p.locator('[data-testid^="cau-hoi-"]')).count() === 1 && await btn(p, 'Ghi nguyên nhân').count() + await vis(p.getByText('Ghi nguyên nhân')).count() > 0, await body(p));
-  await seed(p, cause('diabetic', 'diabetic_foot_ulcer')); await go('/wounds/w-3?the=danh-gia');
-  rec('VT-02', 'Tab Đánh giá nhắc phân loại vết', /còn 4 câu/.test(await id(p, 'ghi-phan-loai').innerText()));
+  await seed(p, cause('diabetic', 'diabetic_foot_ulcer')); await go('/wounds/w-3');
+  rec('VT-02', 'Màn vết thương nhắc phân loại vết', /còn 4 câu/.test(await id(p, 'ghi-phan-loai').innerText()));
   await id(p, 'ghi-phan-loai').click(); await wait(p, 900);
   await pick(p, 'recurrent-no', 'foot_site-forefoot', 'foot_pulse-present', 'protective_sensation-lost'); await save(p);
   rec('VT-03', 'Vết đái tháo đường: lưu đủ bốn câu', (await forms(p, 'wound'))[0]?.answers.protective_sensation === 'lost', JSON.stringify(await forms(p, 'wound')));

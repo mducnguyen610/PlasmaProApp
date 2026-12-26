@@ -65,6 +65,8 @@ async function dien({ p, go, rec }) {
   await btn(p, 'Lưu phiếu').click(); await p.waitForURL(/\/evaluations\//); await wait(p, 900);
   const e = (await store(p)).evaluations.find((x) => x.imageId === 'IMG-MOI'), r = (k) => e.criteria.results.find((x) => x.criterionId === k);
   rec('PD-13', 'Phiếu chính thức: loại mô, độ sâu, tỷ lệ mô theo vùng', r('bed-tissue').value.join() === 'granulation,slough' && r('size-depth').value === 0.8 && r('bed-gran-pct').source === 'region_estimate' && r('bed-gran-pct').value > 30 && !r('bed-necrotic-pct')?.value, JSON.stringify(e.criteria.results));
+  rec('PD-15', 'Màn "Đã lưu đánh giá": không ghi mục có câu trả lời như cũ là thay đổi', await id(p, 'da-luu-phieu').isVisible() && !/([^\n]+)\s*\n\s*\S?\s*\n?\1\s*$/m.test(await id(p, 'thay-doi-phieu').innerText()), await id(p, 'thay-doi-phieu').innerText());
+  await id(p, 'xem-ca-phieu').click(); await wait(p, 900);
   rec('PD-14', 'Xem phiếu đã lưu', /1\. Vết thương/.test(await body(p)) && /Mô hoại tử Không thấy/.test((await body(p)).replace(/\u00a0/g, ' ')), await body(p));
   await anh(p, 'da-luu');
 }
