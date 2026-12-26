@@ -502,6 +502,7 @@ export const lessons = {
       'Trên điện thoại hỗ trợ quét, chạm “Quét mã bệnh nhân”, kiểm tra kết quả và chọn “Xem kết quả”. Chọn “Bỏ chọn bệnh nhân” để giữ thời gian, nguyên nhân, kiểm chứng và điều kiện xuất khi xem ảnh của các bệnh nhân khác.',
       scrollFilters,
       'Nếu không có ảnh phù hợp, chọn “Xóa tất cả bộ lọc” để xem lại danh sách của tất cả bệnh nhân phụ trách trong thẻ hiện tại.',
+      'Xem ký hiệu ở góc ảnh để biết việc còn lại: vòng tròn rỗng là chưa đánh giá, bút là bản nháp, dấu chấm than là cần xác nhận lại. Chạm “Chú giải” để hiện hoặc ẩn tên ký hiệu.',
       'Đối chiếu vị trí, mô tả và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
       'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',

@@ -1,3 +1,4 @@
+import { AssessmentReport } from '@/components/assessment/AssessmentReport';
 import { STAMP_AREA_LABEL } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { hasOverlay, PhotoLabelLayer } from '@/components/OverlayPhoto';
@@ -499,17 +500,18 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           {!features.doctorExport && <Muted>Quyền xuất thuộc tài khoản quản trị viên.</Muted>}
         </Card>;
       })()}
-      {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất có nhãn theo danh mục), trình bày bằng cùng thành phần với
+      {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất, phiếu theo tiêu chí hoặc nhãn cũ), trình bày bằng cùng thành phần với
           màn Xem lại trước khi lưu, ở chế độ chỉ xem. Không đổi dữ liệu; trạng thái xác nhận nhãn ảnh vẫn ở thẻ Nhãn ảnh phía trên. */}
       {isDoctor && !measuring && (() => {
         // Cùng ngày thì lần lưu sau (đứng sau trong danh sách) lên trước.
-        const evs = data.evaluations.filter((e) => e.imageId === im.id && e.labels).reverse().sort((a, b) => b.date.localeCompare(a.date));
+        const evs = data.evaluations.filter((e) => (e.imageId ?? e.criteria?.imageId) === im.id && (e.labels || e.criteria)).reverse().sort((a, b) => b.date.localeCompare(a.date));
         const ev = evs[0];
         return <Card style={{ paddingVertical: 4 }} testID="danh-gia-cua-anh">
           <Disclosure icon="clipboard-outline" title="Đánh giá lâm sàng"
             summary={ev ? `${ev.labels?.pwat ? `${evaluationBadge(ev.labels, undefined)} · ` : ''}${fmtDate(ev.date)} · ${account(ev.doctorId)?.name ?? 'Tài khoản không còn'}${evs.length > 1 ? ` · ${evs.length} lần` : ''}` : 'Chưa có đánh giá gắn với ảnh này'}>
             <View style={{ paddingBottom: 10 }}>
-              {ev?.labels ? <SavedAssessment labels={ev.labels} testID="ket-qua-danh-gia-anh" /> : <Muted>Chưa có đánh giá theo danh mục gắn với ảnh này. Tạo đánh giá ở mục Đánh giá.</Muted>}
+              {ev?.criteria ? <View testID="ket-qua-danh-gia-anh"><AssessmentReport data={data} a={ev.criteria} /></View>
+              : ev?.labels ? <SavedAssessment labels={ev.labels} testID="ket-qua-danh-gia-anh" /> : <Muted>Chưa có đánh giá theo danh mục gắn với ảnh này. Tạo đánh giá ở mục Đánh giá.</Muted>}
             </View>
           </Disclosure>
         </Card>;
