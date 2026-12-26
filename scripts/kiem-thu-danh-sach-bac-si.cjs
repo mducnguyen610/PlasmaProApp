@@ -125,7 +125,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /18\/12\/2026/);
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
-  assert.deepEqual(await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts(), ['Tất cả', 'Tái khám']);
+  assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
   for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
