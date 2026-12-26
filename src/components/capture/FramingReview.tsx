@@ -63,12 +63,14 @@ export function PreparePhoto({ large, setLarge, start }: { large: boolean; setLa
 
 const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4) as Point;
 
-export function StampRetry({shot,mode,initial,accept,retake,position}: {
+export function StampRetry({shot,mode,initial,accept,retake,position,view}: {
   shot: CaptureShot; mode: Mode; initial: StampReading[]; position:number;
+  /** Góc chụp (toàn vết) hoặc vị trí trong bộ (hai mặt), ghi vào Framing.view. */
+  view:number;
   accept: (framing: Framing) => void; retake: () => void;
 }) {
   const {uri,width,height} = shot;
-  const required = requiredStamps(mode,position);
+  const required = requiredStamps(mode,view);
   const [known,keep] = useState(() => required>1 && initial.length===1 ? initial : []);
   const [searching,findManually] = useState(false);
   const [reading,setReading] = useState(false);
@@ -94,7 +96,7 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
       }
       const readings=[...known,...fresh];
       if(required>1 && readings.length===1) { keep(readings); return; }
-      const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners),position);
+      const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners),view);
       if(!frame) { setError('Kiểm tra đủ bốn góc của từng tem hoặc chụp lại.');return; }
       accept({...frame,readings,color:fitSamples(readings)});
     } catch { if(active.current) setError('Không đọc được ảnh. Thử lại hoặc chụp lại.'); }

@@ -48,7 +48,7 @@ export default function Compare() {
   const [align, setAlign] = useState(true);
   const [overlay, setOverlay] = useState(true);
   const [side, setSide] = useState<0 | 1>(0);
-  const [angle, setAngle] = useState<number | null>(null);
+  const [angle, setAngle] = useState<string | null>(null);
   const stacked = width < 360 || fontScale > 1.15;
   const headings = usePairHeading(stacked);
   const [photoWidth,setPhotoWidth] = useState(0);
@@ -151,15 +151,16 @@ export default function Compare() {
   const rotation = align && rot ? rot : 0;
   // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
   const mates = (im: typeof A) => im.captureSetId ? allImages.filter(i => i.captureSetId === im.captureSetId && i.status !== 'excluded' && !i.replacedBy && angleName(i)) : [];
-  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq && angleName(j) === angleName(mates(A).find(i => i.setSeq === seq)!))).sort((a, b) => a - b) : [];
-  const seq = angle !== null && sharedSeqs.includes(angle) ? angle : null;
-  const shown = (im: typeof A) => (seq === null ? im : mates(im).find(i => i.setSeq === seq) ?? im);
+  // Ghép theo tên góc, không theo số thứ tự: ảnh chính diện là ảnh 1 ở bộ cũ và ảnh 3 ở bộ từ 26/12/2026.
+  const sharedAngles = byVisit && !same ? mates(B).sort((x, y) => x.setSeq! - y.setSeq!).map(i => angleName(i)!).filter(name => mates(A).some(j => angleName(j) === name)) : [];
+  const picked = angle !== null && sharedAngles.includes(angle) ? angle : null;
+  const shown = (im: typeof A) => (picked === null ? im : mates(im).find(i => angleName(i) === picked) ?? im);
   const [photoA, photoB] = [shown(A), shown(B)];
   const angleA = angleName(photoA), angleB = angleName(photoB);
   const invalid = issues.includes('truoc-khong-hop-le') || issues.includes('sau-khong-hop-le');
 
   const outcome = doctor && byVisit && !same && !warning && !reversed && gapDays !== null && areaA !== null && areaA > 0 && areaB !== null ? compareText(compareArea(areaB, areaA)) : null;
-  const strip = sharedSeqs.length > 1 ? mates(B).filter(i => sharedSeqs.includes(i.setSeq!)).sort((x, y) => x.setSeq! - y.setSeq!) : [];
+  const strip = sharedAngles.length > 1 ? sharedAngles.map(name => mates(B).find(i => angleName(i) === name)!) : [];
   const choices = byVisit ? [...withVisit].reverse() : [];
   const taken = side === 0 ? B : A;
   return (
@@ -196,7 +197,7 @@ export default function Compare() {
             <View style={{minHeight:headings.minHeight}}>
             <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
-              <Text style={[{ color: K.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedSeqs.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
+              <Text style={[{ color: K.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedAngles.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
             </View>
             </View>
             <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${imageCode(im.id)}, ${dayText(im)}`}>
@@ -217,8 +218,8 @@ export default function Compare() {
         ))}
       </View>
       {strip.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', gap: space.s }}>
-        {strip.map(im => { const on = (seq ?? A.setSeq) === im.setSeq; return <Pressable key={im.id} accessibilityRole="button" accessibilityLabel={angleName(im) ?? `Ảnh ${im.setSeq}`} accessibilityState={{ selected: on }}
-          onPress={() => setAngle(im.setSeq!)} style={{ flex: 1, maxWidth: 80, gap: space.xs }}>
+        {strip.map(im => { const on = (picked ?? angleName(B)) === angleName(im); return <Pressable key={im.id} accessibilityRole="button" accessibilityLabel={angleName(im) ?? `Ảnh ${im.setSeq}`} accessibilityState={{ selected: on }}
+          onPress={() => setAngle(angleName(im)!)} style={{ flex: 1, maxWidth: 80, gap: space.xs }}>
           <View style={{ borderWidth: 2, borderColor: on ? K.primary : 'transparent', borderRadius: radius.m, padding: 1 }}>
             <WoundPhoto image={im} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.s }} />
           </View>

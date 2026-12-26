@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/Text';
 import { Button, Header, Screen } from '@/components/ui';
 import { captureUI, radius, space, stage, T } from '@/theme';
-import { MODE_NAME, shotInstruction, stampRule } from '@/lib/capture/protocol';
+import { MODE_NAME, SHOT_ORDER, shotInstruction, stampRule } from '@/lib/capture/protocol';
 import type { Edge } from '@/lib/capture/ghostFrame';
 import type { Lesson } from '@/lib/capture/lessons';
 import type { Framing } from '@/lib/capture/types';
@@ -50,7 +50,8 @@ export function CaptureTraining({ replay, mode, lessons: planned, close, done, o
   const last = at===lessons.length-1;
   const whole = page===2, split = page===3, planes = page===5, practice = whole || split || planes;
   const kind = split ? 'sections' : planes ? 'planes' : mode==='large' ? 'large' : 'standard';
-  const hint = shotInstruction(kind, step);
+  const view = whole ? SHOT_ORDER[step] : step;
+  const hint = shotInstruction(kind, view);
   const next = () => {
     if (practice && step<4) return setStep(step+1);
     onLesson?.(page);
@@ -95,13 +96,13 @@ export function CaptureTraining({ replay, mode, lessons: planned, close, done, o
         <Text style={copy}>Khi đổi góc, dịch cả máy rồi nghiêng nhẹ ống kính về tâm. Tránh để tay che sáng.</Text>
       </>}
       {practice && <>
-        {split||planes?<Placement kind={kind} index={step}/>:<Motion split={false} index={step}/>}
+        {split||planes?<Placement kind={kind} index={step}/>:<Motion split={false} index={view}/>}
         <Text accessibilityLiveRegion="polite" style={{...copy,fontWeight:'700'}}>{!split?'Ảnh '+(step+1)+'/5 · ':''}{hint.title}</Text>
         <Text style={copy}>{split ? (step===0?'Lấy trọn bờ trái và đủ tem.':step===4?'Giữ vùng chung và lấy trọn bờ phải.':'Dịch máy sang phải. Giữ vùng tô sáng trong cả hai ảnh.') :
           planes ? hint.detail+(step===0?'. Dùng để đối chiếu, không dùng để đo.':step<3?'. Giữ máy song song với mặt đó. Ảnh này dùng để đo.':' để xem bờ. Xác nhận khi máy yêu cầu.') :
-          step===0?'Chụp chính diện, lấy trọn bờ và đủ tem.':hint.detail + '. Xác nhận góc nếu máy yêu cầu.'}</Text>
+          view===0?'Chụp chính diện, lấy trọn bờ và đủ tem. Ảnh này dùng để đo và gán nhãn. Chỉnh theo nhắc nhở của hai ảnh trước rồi mới chụp.':hint.detail + '. Xác nhận góc nếu máy yêu cầu.'}</Text>
         <Text style={{color:stage.textSoft}}>{stampRule[kind]}</Text>
-        <Grip compact split={split} tilt={(whole && step>0) || (planes && step>2)}/>
+        <Grip compact split={split} tilt={(whole && view>0) || (planes && step>2)}/>
         {split && <Text style={{color:stage.textSoft}}>Ví dụ đi từ trái sang phải. Chọn hướng theo vết thương khi chụp thật.</Text>}
       </>}
       {page===4 && <>

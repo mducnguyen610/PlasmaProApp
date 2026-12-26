@@ -9,6 +9,8 @@ import { PWAT_FIELDS, type PwatAssessment } from './pwat.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { formatAreaForName, splitForPatient } from './naming.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { angleName } from './photoShape.ts';
+// @ts-ignore TS5097
 import { tissueExport, TISSUE_LABEL } from './tissueRegions.ts';
 import type { AppData, WoundImage } from './types';
 import type { Framing } from './capture/types';
@@ -115,7 +117,7 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
     'capture_set_id', 'set_seq', 'image_role', 'criteria_version',
     'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm',
     // 25/12/2026: cách đo của area_cm2 (mã cố định), dòng máy và hệ điều hành lúc chụp trực tiếp.
-    'area_method', 'device_platform', 'device_model', 'device_os_version'];
+    'area_method', 'device_platform', 'device_model', 'device_os_version', 'shot_view'];
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -131,7 +133,7 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
       im.captureSetId ?? '', im.setSeq ?? '', im.setRole ?? '', criteriaVersionOf(data, im),
       im.capture?.framing?.mode, im.capture?.framing?.stamps.length, im.stampEstimate?.areaCm2,
       im.capture?.framing ? (im.stampReview?.accepted ? 1 : 0) : '', im.stampReview?.secondaryCm2.join('|'), im.stampReview?.distanceCm,
-      areaMethodCode(im), device?.platform, device?.model, device?.os_version];
+      areaMethodCode(im), device?.platform, device?.model, device?.os_version, angleName(im)];
   });
   return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -173,6 +175,8 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       // 16/12/2026: bộ ảnh. Nhãn chỉ thuộc ảnh được gán (ảnh đại diện); ảnh hỗ trợ không vào tập có nhãn.
       capture_set_id: im.captureSetId ?? null,
       set_seq: im.setSeq ?? null,
+      // Từ 26/12/2026 ảnh chính diện là ảnh 3, bộ cũ là ảnh 1: đọc góc ở đây, không suy từ set_seq.
+      shot_view: angleName(im) ?? null,
       image_role: im.setRole ?? null,
       criteria_version: criteriaVersionOf(data, im) || null,
       image_width: im.capture?.width ?? null,

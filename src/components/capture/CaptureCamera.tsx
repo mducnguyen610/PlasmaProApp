@@ -84,14 +84,14 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   /** Cỡ khung ngắm do màn chụp tính, xem stageLayout. */
   frame?:{ width: number; height: number };
   /** Cảnh báo của ảnh vừa chụp hoặc tin ngắn của bộ ảnh. Hiện trong ảnh, thay cho câu hướng dẫn. */
-  notice?:{ testID: string; text: string; warn: boolean } | null;
+  notice?:{ testID: string; text: string; warn: boolean; /** Giữ tự chụp chờ tới khi đọc xong. */ hold?: boolean } | null;
 };
 
 export function CaptureCamera(props: CaptureCameraProps) {
   const {mode='standard',guideIndex,direction,compact=false,adding=false,onControls,notice}=props;
   const needTwo=mode==='sections', planes=mode==='planes';
   const controller=useCaptureCamera({...props,arViewInBuild});
-  const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,view,
+  const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,hasPose,view,
     liveWound,gate,statusText,firstBlock,error,issueCode,blocked,guidance,reference}=controller;
   const {camera,arCamera,focusPoint,onCameraReady,onCameraError,onTracking,onARError,setView}=controller.bindings;
   const {start,take,switchCamera,aimAt}=controller.actions;
@@ -107,15 +107,15 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const { auto, setAuto, suspendAuto } = props;
   const firedIndex = useRef<number | undefined>(undefined);
   const [confirmed, confirmAngle] = useState<number | undefined>(undefined);
-  const manualAngle = !needTwo && !!guideIndex && (!useAr || planes);
+  const manualAngle = !needTwo && !!guideIndex && (!hasPose || planes);
   const angleConfirmed = manualAngle && auto && confirmed === guideIndex;
   const verifyAngle = auto && manualAngle && !angleConfirmed;
   // A pause or a different slot invalidates the prior operator confirmation.
   if (confirmed !== undefined && !angleConfirmed) confirmAngle(undefined);
   const hold = useRef(emptyHold());
   const autoAvailable = compact && guideIndex !== undefined && liveVisible && ready && !error &&
-    !issueCode && (!guideIndex || (needTwo ? ghost : !useAr || planes || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
-  const good = canTake && steady && aligned(guidance, useAr) && !holding && !error && !issueCode;
+    !issueCode && (!guideIndex || (needTwo ? ghost : !hasPose || planes || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
+  const good = canTake && steady && aligned(guidance, hasPose) && !holding && !error && !issueCode;
   const green = good && (!manualAngle || angleConfirmed);
   const signal = !canTake ? stage.red : green ? stage.green : stage.amber;
   const counting = green && auto && autoAvailable && !suspendAuto && !busy;
@@ -139,14 +139,14 @@ export function CaptureCamera(props: CaptureCameraProps) {
       if (auto && (error || issueCode)) setAuto?.(false);
       return;
     }
-    const next = autoStep(hold.current, guidance, good, Date.now(), useAr);
+    const next = autoStep(hold.current, guidance, good, Date.now(), hasPose);
     hold.current = next.state;
     setCountdown(Math.floor(next.progress*30)/30);
     if (next.fire) {
       firedIndex.current = guideIndex;
       void actions.current.take(HOLD_MS);
     }
-  }, [auto, autoAvailable, suspendAuto, busy, guidance, good, useAr, setAuto, verifyAngle, guideIndex, error, issueCode, liveVisible]);
+  }, [auto, autoAvailable, suspendAuto, busy, guidance, good, hasPose, setAuto, verifyAngle, guideIndex, error, issueCode, liveVisible]);
   const [place, setPlace] = useState<Place>('bottom');
   const [messageSize, setMessageSize] = useState({ width: 220, height: 40 });
   const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
@@ -163,7 +163,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     : counting ? 'Giữ yên · Tự chụp sau ' + seconds + ' giây'
     : green ? 'Sẵn sàng. Bấm chụp'
     : matched ? 'Giữ yên, kiểm tra vùng chung'
-    : angleConfirmed ? 'Giữ yên' : aligned(guidance,useAr) ? tip : prompt.action;
+    : angleConfirmed ? 'Giữ yên' : aligned(guidance,hasPose) ? tip : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
   const move = waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
   const angleDone = allowed && !waiting && !move && (angleConfirmed || matched || (useAr && guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar' && guidance.pose.direction === 'expected'));
@@ -173,7 +173,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Chỉ một thông báo mỗi lúc: lỗi khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn cho ảnh sắp chụp.
   const failure = error || (!allowed && ready ? blocked[0] ?? statusText : '');
   const message = failure ? { testID: 'huong-dan-chup', text: failure, tint: stage.red, icon: 'close-circle' as const }
-    : notice && !waiting ? { testID: notice.testID, text: notice.text, tint: notice.warn ? stage.amber : stage.accent, icon: notice.warn ? 'alert-circle' as const : 'information-circle' as const }
+    : notice && (!waiting || (notice.hold && !busy)) ? { testID: notice.testID, text: notice.text, tint: notice.warn ? stage.amber : stage.accent, icon: notice.warn ? 'alert-circle' as const : 'information-circle' as const }
     : { testID: 'huong-dan-chup', text: instruction ?? '', tint: signal, icon: waiting || !ready ? 'ellipsis-horizontal-circle' as const : !canTake ? 'close-circle' as const : green ? 'checkmark-circle' as const : 'alert-circle' as const };
   const woundBox = liveWound?.found && liveWound.box && view.width > 0 ? (() => {
     const map = coverMap(liveWound.width, liveWound.height, view.width, view.height), { x, y, width, height } = liveWound.box;

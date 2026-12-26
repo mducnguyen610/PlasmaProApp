@@ -392,6 +392,15 @@ console.log('PASS tư thế AR, bốn hướng, quay tại chỗ, mất tín hi�
 
 // Auto capture is armed for one frame only. A repeated preview cannot advance the timer.
 const front = derive({ index: 0 });
+// Ảnh chính diện: tem dẹt rõ thì nhắc và không tự chụp; ảnh nghiêng thì không coi là lỗi.
+{
+  const flat = (deg: number) => ({ ...preview, markers: preview.markers.map(m => ({ ...m, tilt: deg })) });
+  const tilted = derive({ index: 0, preview: flat(30) });
+  assert.match(tilted.correction ?? '', /song song/);
+  assert.equal(aligned(tilted, false), false);
+  assert.equal(aligned(derive({ index: 0, preview: flat(15) }), false), true, 'khung xem đọc góc thô nên chỉ chặn khi lệch rõ');
+  assert.equal(derive({ index: 1, preview: flat(30) }).correction, null);
+}
 assert.equal(aligned(front, false), true);
 assert.equal(aligned(derive({}), true), false);
 assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 } }), true), true);
