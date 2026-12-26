@@ -16,9 +16,9 @@ const PNG = (w, h) => { const zlib = require('zlib'); const crc = (b) => { let c
 
 async function benhNhan({ page: p, go, ids }) {
   await go('/patient');
-  const order = await p.evaluate(() => ['Phiên sắp tới', 'Theo dõi vết thương', 'Ghi chú của bác sĩ', 'Truy cập nhanh', 'Hỗ trợ'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
+  const order = await p.evaluate(() => ['Buổi tiếp theo', 'Tuần này', 'Theo dõi vết thương', 'Ghi chú của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
-  rec('BN-01', 'Trang chủ: các phần đúng thứ tự lịch, việc, vết thương, ghi chú, hướng dẫn', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
+  rec('BN-01', 'Trang chủ: buổi tiếp theo, tuần này, vết thương, ghi chú, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
   for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Thiết bị', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
@@ -74,14 +74,14 @@ async function benhNhan({ page: p, go, ids }) {
 async function phien({ page: p, go, ids }) {
   await go(`/connect-device?woundId=${ids.wound}`);
   if (await has(p, 'Đã đọc')) { const b = btn(p, /Đã đọc/, false); if (await b.count()) { await b.click(); await wait(p, 600); } }
-  rec('PH-01', 'Chuẩn bị phiên: nêu bước hiện tại, mã bệnh nhân và mã vết', /Bước 2\/4 · Nạp phác đồ/.test(await body(p)) && /BN001/.test(await body(p)) && /VT01/.test(await body(p)), await body(p));
+  rec('PH-01', 'Chuẩn bị phiên: nêu bước hiện tại và mã vết', /Nối máy và nạp/.test(await body(p)) && /VT01/.test(await body(p)), await body(p));
   await btn(p, 'Kết nối').click(); await wait(p, 2500);
   const load = btn(p, 'Nạp phác đồ vào máy'); await load.waitFor(); await wait(p, 1500);
   rec('PH-02', 'Sau kết nối: nút chính là Nạp phác đồ vào máy', await load.isVisible(), await body(p));
-  await load.click(); await btn(p, 'Theo dõi phiên điều trị').waitFor({ timeout: 8000 }).catch(() => {});
-  rec('PH-03', 'Máy xác nhận: bước 3 và nút Theo dõi phiên điều trị', /Bước 3\/4 · Máy đã nhận phác đồ/.test(await body(p)), await body(p));
-  await wait(p, 900); await btn(p, 'Theo dõi phiên điều trị').click(); await wait(p, 1200);
-  rec('PH-04', 'Mở màn Theo dõi phiên điều trị', new URL(p.url()).pathname === '/session-monitor' && await has(p, 'Theo dõi phiên điều trị'), p.url());
+  await load.click(); await btn(p, 'Bắt đầu điều trị').waitFor({ timeout: 8000 }).catch(() => {});
+  rec('PH-03', 'Máy xác nhận: báo đã nhận và dặn bấm nút trên máy', /Máy đã nhận phác đồ/.test(await body(p)) && /Bấm nút bắt đầu trên máy/.test(await body(p)), await body(p));
+  await wait(p, 900);
+  rec('PH-04', 'Tự sang màn theo dõi', new URL(p.url()).pathname === '/session-monitor' && await has(p, 'Bắt đầu trên máy'), p.url());
   await btn(p, 'Bắt đầu điều trị').click(); await wait(p, 600);
   const ask = btn(p, /^(Bắt đầu|Đồng ý|Xác nhận)$/, true); if (await ask.count()) { await ask.click(); await wait(p, 600); }
   await id(p, 'dung-phien').waitFor({ timeout: 6000 }).catch(() => {});

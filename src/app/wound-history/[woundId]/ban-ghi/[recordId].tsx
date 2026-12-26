@@ -163,7 +163,7 @@ export default function HistoryRecord() {
           <InfoRow label="Thời gian" value={`${fmtDate(pl.startDate)} đến ${fmtDate(pl.endDate)}`} />
           {pl.editedAt ? <InfoRow label="Lưu lúc" value={fmtDateTime(pl.editedAt)} /> : null}
           {pl.editedBy ? <InfoRow label="Người lưu" value={account(pl.editedBy)?.name ?? 'tài khoản không còn trong danh sách'} /> : null}
-          {pl.reason ? <Muted>{`Lý do thay đổi: ${pl.reason}`}</Muted> : null}
+          {isDoctor && pl.reason ? <Muted>{`Lý do thay đổi: ${pl.reason}`}</Muted> : null}
           {pl.notes ? <Muted>{`Ghi chú: ${pl.notes}`}</Muted> : null}
           {entry.state === 'nhap' && <Notice icon="create-outline" tone="gray">Bản nháp chưa áp dụng cho bệnh nhân và chưa gửi xuống thiết bị.</Notice>}
           <Muted>Liều, lịch và các giai đoạn xem ở màn Đợt điều trị.</Muted>
