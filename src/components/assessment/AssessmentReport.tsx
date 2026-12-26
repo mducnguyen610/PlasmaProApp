@@ -19,7 +19,7 @@ export function ReportPhoto({ image, compact = false }: { image: WoundImage; com
 type Group = ReturnType<typeof savedGroups>[number];
 
 type EditGroup = (group: GroupCode) => { onPress: () => void; warning?: string };
-function ResultGroup({ group, rows, index, badge, edit }: Group & { index: number; badge?: React.ReactNode; edit?: EditGroup }) {
+function ResultGroup({ group, rows, index, edit }: Group & { index: number; edit?: EditGroup }) {
   const [expanded, setExpanded] = useState(false);
   const [sources, setSources] = useState(false);
   const action = edit?.(group.code);
@@ -28,8 +28,7 @@ function ResultGroup({ group, rows, index, badge, edit }: Group & { index: numbe
   return <Card testID={'nhom-ket-qua-' + index} style={{ paddingVertical: 5 }}>
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
       <View style={{ flex: 1 }}>
-        <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} right={action ? undefined : badge}
-          below={action ? badge : undefined} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>
+        <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>
       </View>
       {action && <Pressable testID={'sua-nhom-' + index} accessibilityRole="button" accessibilityLabel={'Sửa ' + group.title}
         onPress={action.onPress} style={{ minHeight: 48, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
