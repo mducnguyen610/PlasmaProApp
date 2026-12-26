@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
+import { space } from '@/theme';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
@@ -78,18 +79,18 @@ export default function PatientEdit() {
     <Screen
       header={<Header back title="Chỉnh sửa hồ sơ" identity={{ patient: p }} />}
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: space.s }}>
           {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: space.s }}>
             <Button style={{ flex: 1 }} label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
             <Button style={{ flex: 1 }} label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={() => save()} />
           </View>
         </View>
       }>
       <SectionTitle>Thông tin sửa được</SectionTitle>
-      <Card style={{ gap: 14 }}>
+      <Card style={{ gap: space.m }}>
         <Field label="Họ và tên" value={name} onChangeText={(v) => { setName(v); setErrors((x) => ({ ...x, name: undefined })); }} error={errors.name} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
           <View style={{ flexGrow: 1, flexBasis: 120 }}>
             <Field label="Ngày sinh" value={birthDate} onChangeText={(v) => { setBirthDate(maskDateInput(v)); setErrors((x) => ({ ...x, birthDate: undefined })); }} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" error={errors.birthDate}
               hint={p.birthDate ? undefined : `Hồ sơ cũ chỉ có năm sinh ${p.birthYear}. Nhập ngày sinh đầy đủ.`} />

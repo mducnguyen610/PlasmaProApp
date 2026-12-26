@@ -36,10 +36,10 @@ export default function AdminCriteria() {
   };
   const openCriterion = (id: string) => router.push({ pathname: '/admin-criteria/[id]', params: { id } });
   const row = (c: CatalogCriterion, i: number, n: number) => (
-    <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
+    <View key={c.id} testID={`dong-${c.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
       <Pressable testID={`sua-${c.id}`} accessibilityRole="button" accessibilityLabel={`Sửa ${c.name}${c.active ? '' : ', đã ngừng'}`} onPress={() => openCriterion(c.id)}
-        style={({ pressed }) => ({ flex: 1, gap: 2, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        style={({ pressed }) => ({ flex: 1, gap: space.xxs, paddingVertical: space.s, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
           {c.link ? <Ionicons name="lock-closed" size={14} color={C.textSoft} accessibilityLabel="Lấy từ ảnh, có mục bị khóa" /> : null}
           <Text style={{ color: C.text, fontWeight: '700' }}>{c.name}</Text>
           {!c.active ? <Chip label="Ngừng sử dụng" tone="gray" /> : null}
@@ -69,7 +69,7 @@ export default function AdminCriteria() {
             <Disclosure title={`${gi + 1}. ${g.title}`} summary={`${items.filter(c => c.active).length}/${items.length} tiêu chí đang dùng`}>
               {items.map((c, i) => row(c, i, items.length))}
               <Pressable testID={`them-${g.code}`} accessibilityRole="button" accessibilityLabel={`Thêm tiêu chí vào nhóm ${g.title}`} onPress={() => router.push({ pathname: '/admin-criteria/[id]', params: { id: 'moi', nhom: g.code } })}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, borderTopWidth: 1, borderTopColor: C.divider }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48, borderTopWidth: 1, borderTopColor: C.divider }}>
                 <Ionicons name="add-circle-outline" size={20} color={C.primary} />
                 <Text style={{ color: C.primary, fontWeight: '700' }}>Thêm tiêu chí</Text>
               </Pressable>
@@ -87,11 +87,11 @@ export default function AdminCriteria() {
         <Muted>Bác sĩ sẽ thấy các tiêu chí sau trên phiếu đánh giá.</Muted>
         <FlatRows>{CRITERIA_GROUPS.map((g, gi) => <View key={g.code} testID={`xem-truoc-${gi + 1}`}>
           <Disclosure title={`${gi + 1}. ${g.title}`} summary={`${groupCriteria(cat, g.code).length} tiêu chí`}>
-            {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
+            {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: space.xs, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider }}>
               <Text style={{ color: C.text, fontWeight: '700' }}>{`${c.name}${c.required ? '' : ' (không bắt buộc)'}`}</Text>
               {c.link ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Lấy từ ảnh: ${LINK_LABEL[c.link]}`}</Text>
-                : c.options ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {c.options.filter((o) => !o.inactive).map((o) => <View key={o.code} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.s, borderWidth: 1, borderColor: C.cardBorder }}>
+                : c.options ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                  {c.options.filter((o) => !o.inactive).map((o) => <View key={o.code} style={{ paddingHorizontal: space.s, paddingVertical: space.s, borderRadius: radius.s, borderWidth: 1, borderColor: C.cardBorder }}>
                     <Text style={{ color: C.text, fontSize: T.small }}>{o.label}</Text>
                   </View>)}
                 </View>
@@ -101,8 +101,8 @@ export default function AdminCriteria() {
           </Disclosure>
         </View>)}</FlatRows>
       </> : <>
-        {versions.map((v) => <Card key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {versions.map((v) => <Card key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: space.xxs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <Text style={[{ flex: 1, color: C.text, fontWeight: '700' }, numeric]}>{v.label ? `${v.label} (phiên bản ${v.version})` : `Phiên bản ${v.version}`}</Text>
             {v.version === live.version ? <Chip label="Hiện hành" tone="green" /> : v.prepared ? <Chip label="Đang chuẩn bị" tone="amber" /> : null}
           </View>

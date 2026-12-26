@@ -21,7 +21,7 @@ export function DialogActions({ ok, cancel, danger, onOk, onCancel }: { ok: stri
   const { width, fontScale } = useWindowDimensions();
   const stack = width / fontScale < 350 || ok.length > 12 || (cancel?.length ?? 0) > 10;
   const cell = stack ? undefined : { flex: 1 };
-  return <View style={{ flexDirection: stack ? 'column' : 'row', gap: 10 }}>
+  return <View style={{ flexDirection: stack ? 'column' : 'row', gap: space.s }}>
     {cancel && <View style={cell}><Button variant="secondary" label={cancel} onPress={onCancel} /></View>}
     <View style={cell}><Button label={ok} variant={danger ? 'dangerSolid' : 'primary'} onPress={onOk} /></View>
   </View>;

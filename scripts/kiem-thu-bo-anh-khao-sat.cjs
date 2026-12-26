@@ -121,7 +121,7 @@ async function session(b, video = 'wound.y4m') {
     d.evaluations.push({ id: 'e-ks-1', woundId: 'w-3', patientId: 'p-3', doctorId: doc.id, date: '2026-12-09', evaluatedAt: '2026-12-09T03:00:00.000Z', trend: 'stable', criteria: { catalogVersion: ${camp.catalogVersion}, results: [], confirmedBy: doc.id, confirmedAt: '2026-12-09T03:00:00.000Z' } });
     return d;`);
   await s.go('/doctor', 1500);
-  check('C-UI-03', 'Đủ 1 phiếu V1.0: menu Trang chủ có mục khảo sát bộ tiêu chí', await s.clickId('menu-trang-chu') && await s.has('nhac-khao-sat'));
+  check('C-UI-03', 'Đủ 1 phiếu V1.0: menu Hôm nay có mục khảo sát bộ tiêu chí', await s.clickId('menu-trang-chu') && await s.has('nhac-khao-sat'));
   await s.go('/criteria-survey', 1500);
   await s.shot('12-khao-sat-trang-chinh');
   check('C-UI-04', 'Màn khảo sát: "Chưa thực hiện", 1/1 phiếu, nút "Bắt đầu khảo sát"', /Chưa thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && /1\/1/.test(await s.text('khao-sat-dieu-kien')) && (await s.hasBtn('Bắt đầu khảo sát')));
@@ -222,7 +222,7 @@ async function session(b, video = 'wound.y4m') {
   await s.clickBtn('Khảo sát lại', 1200);
   check('C-UI-15', 'Lượt mới mở phần A, phản hồi trước giữ nguyên', /Phần A/.test(await s.text('ks-phan')) && JSON.stringify((await s.data()).surveyResponses.filter(r => r.campaignId === camp.id)) === JSON.stringify(resp));
   await s.go('/doctor', 1200);
-  check('C-UI-16', 'Menu Trang chủ luôn có hai khảo sát', await s.clickId('menu-trang-chu') && await s.has('nhac-khao-sat') && await s.has('survey-ux'));
+  check('C-UI-16', 'Menu Hôm nay luôn có hai khảo sát', await s.clickId('menu-trang-chu') && await s.has('nhac-khao-sat') && await s.has('survey-ux'));
   const surveyData = await s.data();
   const pageErrC = [...s.errors];
   await s.browser.close();
@@ -237,7 +237,7 @@ async function session(b, video = 'wound.y4m') {
     d.surveyCampaigns = src.surveyCampaigns;
     return d;`);
   await s.go('/admin', 1200);
-  check('C-UI-17', 'Trang chủ quản trị có ô "Khảo sát và góp ý"', /Khảo sát và góp ý/.test(await s.p.locator('body').innerText()));
+  check('C-UI-17', 'Hôm nay của quản trị có ô "Khảo sát và góp ý"', /Khảo sát và góp ý/.test(await s.p.locator('body').innerText()));
   await s.go('/admin-survey', 1500);
   check('C-UI-18', 'Đợt khảo sát: 1 bác sĩ đủ điều kiện, 1 đã gửi, tỷ lệ phản hồi "1/1 (100%)" (tử số, mẫu số, phần trăm)', /\b1\b/.test(await s.text(`dot-${camp.id}-du-dk`)) && /1/.test(await s.text(`dot-${camp.id}-da-gui`)) && /1\/1 \(100%\)/.test(await s.text(`dot-${camp.id}-ty-le`)),
     `${await s.text(`dot-${camp.id}-du-dk`)} · ${await s.text(`dot-${camp.id}-ty-le`)}`);

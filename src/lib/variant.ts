@@ -27,8 +27,6 @@ export const featuresOf = (variant: Variant) => {
 };
 export const features = featuresOf(VARIANT);
 export const APP_NAME = features.roles ? 'Plasma Pro' : 'Plasma Pro Thu thập';
-/** Tên trên đầu Trang chủ: tên đủ của bản thu thập xuống hai dòng ở màn 390 px. */
-export const HOME_TITLE = features.roles ? APP_NAME : 'Thu thập ảnh';
 
 /** Màn được mở ở bản thu thập, theo tên tuyến gốc của Expo Router. Màn mới không có trong danh sách thì chỉ thuộc bản đầy đủ. */
 const COLLECT_ROUTES = new Set([

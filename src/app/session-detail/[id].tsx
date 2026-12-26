@@ -102,7 +102,7 @@ export default function SessionDetail() {
     <Screen header={<Header back title="Chi tiết"
       identity={{ patient: p, wound: w?.code, location: me?.role === 'doctor' && w ? doctorWoundName(w, data) : undefined }} />}>
       <Card testID="chi-tiet-phien">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Trạng thái</Text>
           <Chip label={status} tone={tone} />
         </View>

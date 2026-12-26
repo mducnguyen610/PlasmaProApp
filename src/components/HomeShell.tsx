@@ -6,12 +6,11 @@ import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { StorageNote } from '@/components/StorageNote';
 import { Text } from '@/components/Text';
 import { Header } from '@/components/ui';
-import { HOME_TITLE } from '@/lib/variant';
 import { C, T, radius, space } from '@/theme';
 
-export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactNode }) {
+export function HomeBar({ right, subtitle, title }: { title: string; subtitle?: string; right?: ReactNode }) {
   // Tên và nơi lưu hồ sơ chung một dòng; thiếu chỗ thì nơi lưu xuống dòng dưới.
-  return <Header title={HOME_TITLE} right={right} rightInline>
+  return <Header title={title} right={right} rightInline>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m, paddingHorizontal: space.l, paddingBottom: space.s }}>
       {subtitle ? <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>{subtitle}</Text> : null}
       <StorageNote />
@@ -19,7 +18,7 @@ export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactN
   </Header>;
 }
 
-/** Cảnh báo cần xem ngay ở đầu Trang chủ. Màu đi cùng biểu tượng và câu chữ. */
+/** Cảnh báo cần xem ngay ở đầu màn Hôm nay. Màu đi cùng biểu tượng và câu chữ. */
 export function HomeAlert({ text, tone = 'amber', icon = 'warning-outline', onPress, testID }: {
   text: string; tone?: 'amber' | 'red'; icon?: AppIconName; onPress?: () => void; testID?: string;
 }) {

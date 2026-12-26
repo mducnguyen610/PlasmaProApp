@@ -13,7 +13,7 @@ Hướng dẫn này áp dụng cho bản Android có mô-đun `plasma-barcode`. 
 ## Quét và liên kết mã
 
 1. Nếu bệnh nhân đã có hồ sơ chưa gắn mã, hãy mở hồ sơ đó. Chọn **Ảnh mã vạch bệnh viện** trong trình đơn rồi **Liên kết mã bệnh viện** để tránh tạo hồ sơ trùng.
-2. Từ **Bệnh nhân**, chọn **Quét mã bệnh nhân** để tìm hoặc tạo hồ sơ. Từ Trang chủ hoặc **Chụp ảnh mới**, thao tác quét đưa đến bước chọn vết thương.
+2. Từ **Bệnh nhân**, chọn **Quét mã bệnh nhân** để tìm hoặc tạo hồ sơ. Từ **Hôm nay**, quét mã cũng mở hồ sơ; chọn **Chụp lần khám mới** để chụp.
 3. Đưa trọn một mã vào giữa khung, che các mã khác và giữ yên. Chọn **Bật đèn** khi thiếu sáng. Nếu khó nhận diện, chọn **Chuyển sang chụp mã** khi gợi ý xuất hiện, rồi bấm **Chụp mã**. Kiểm tra ảnh cắt trước khi lưu.
 4. Với mã mới, chỉ chọn **Tạo hồ sơ** khi đã kiểm tra đúng mã và bệnh nhân chưa có hồ sơ. Với mã đã liên kết, đối chiếu mã BN và chọn **Mở hồ sơ** hoặc **Tiếp tục**. Chọn **Quét lại** nếu sai. Quét lại không thay ảnh đối chiếu.
 5. **Hình ảnh** và **Đánh giá** chỉ lọc theo bệnh nhân đang theo dõi. Chọn **Bỏ lọc** để bỏ giới hạn theo bệnh nhân. Trong **Hồ sơ đã lưu trữ**, quét chỉ mở hồ sơ đã lưu trữ. Cả ba màn đều không tạo hồ sơ mới.

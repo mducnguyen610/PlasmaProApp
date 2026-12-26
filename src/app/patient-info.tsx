@@ -29,7 +29,7 @@ export default function PatientInfo() {
         return;
       }
       await recordDemographics(id, Number(age), sex);
-      if (from === 'capture') router.replace({ pathname: '/capture', params: { bn: id } });
+      if (from === 'capture') router.replace({ pathname: '/patients/[id]', params: { id, chup: '1' } });
       else if (from === 'edit') router.back();
       else router.replace({ pathname: '/patients/[id]', params: { id } });
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa lưu được thông tin.'); setBusy(false); }

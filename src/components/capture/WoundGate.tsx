@@ -46,7 +46,7 @@ export function WoundGate({ kind, patient, identity, photo, others, drafted = 0,
       <Text style={{ color: C.textBody }}>{missing ? 'Bổ sung vị trí trước khi chụp để ảnh được gắn đúng vết.'
         : compare ? 'Đối chiếu ảnh gần nhất của vết đang chọn trước khi chụp.'
         : 'Vết đang chọn chưa có ảnh để đối chiếu. Bổ sung mô tả để phân biệt, ví dụ cách mắt cá 3 cm.'}</Text>
-      {drafted > 0 && <Muted>{`Bộ ảnh nháp ${drafted}/5 ảnh vẫn được giữ.`}</Muted>}
+      {drafted > 0 && <Muted>{`Đã có ${drafted}/5 ảnh, ảnh vẫn được giữ.`}</Muted>}
     </Card>
     {compare && <Card testID="anh-doi-chieu" style={{ gap: space.s }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Vết đang chọn</Text>

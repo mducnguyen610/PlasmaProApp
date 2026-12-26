@@ -13,8 +13,8 @@ import { APP_NAME } from '@/lib/variant';
 import { C, FONT_SCALE, radius, radiusExtra, size, space, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-/** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh. short: nhãn ngắn trên thanh đáy, tên đọc màn hình vẫn là title. */
-type TabDef = { name: string; title: string; short?: string; icon: AppIconName; iconOn: AppIconName; badge?: number; hidden?: boolean };
+/** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh, trừ khi có parent: thanh vẫn hiện và mục parent được đánh dấu. short: nhãn ngắn trên thanh đáy, tên đọc màn hình vẫn là title. */
+type TabDef = { name: string; title: string; short?: string; icon: AppIconName; iconOn: AppIconName; badge?: number; hidden?: boolean; parent?: string };
 
 /**
  * Thanh tab ở đáy (điện thoại, máy tính bảng), dùng chung ba vai trò từ 22/12/2026: nền trắng phẳng, viền mảnh trên,
@@ -31,7 +31,9 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
   const [stripWidth, setStripWidth] = useState(0);
   const all = state.routes.map((r, i) => ({ route: r, index: i, def: tabs.find((t) => t.name === r.name)! })).filter((x) => x.def);
   const items = all.filter((x) => !x.def.hidden);
-  const selected = items.findIndex(x => x.index === state.index);
+  const parent = all.find((x) => x.index === state.index)?.def.parent;
+  const selected = items.findIndex(x => x.index === state.index || x.def.name === parent);
+  const current = items[selected]?.index;
   // Trên web, chia chiều rộng khả dụng trước khi đo chữ để nhãn dài không đẩy tab cuối ra ngoài.
   // Chỉ cuộn khi không đủ chỗ cho vùng chạm tối thiểu của tất cả các tab.
   const minTabWidth = 60;
@@ -41,9 +43,9 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
     }
   }, [selected, stripWidth]);
   if (selected < 0) return null;
-  if (tier === 'desktop') return <SideBar items={items} state={state} emitter={emitter} navigateToTab={navigateToTab} />;
+  if (tier === 'desktop') return <SideBar items={items} current={current} state={state} emitter={emitter} navigateToTab={navigateToTab} />;
   const render = (x: (typeof items)[number]) => {
-    const on = state.index === x.index;
+    const on = current === x.index;
     const label = x.def.short ?? x.def.title;
     return (
       <Pressable
@@ -55,16 +57,16 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
         aria-selected={on}
         onPress={() => {
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
-          if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
+          if (state.index !== x.index && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines || items.length <= 4 ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
+        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines || items.length <= 4 ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: space.s, paddingTop: space.s, paddingBottom: space.xxs }}>
         <View>
           {on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>
             <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
           </View>
           {x.def.badge ? (
-            <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+            <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs }}>
               <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{x.def.badge}</Text>
             </View>
           ) : null}
@@ -100,28 +102,28 @@ type Item = { route: BottomTabBarProps['state']['routes'][number]; index: number
  * Thanh bên trái ở màn rộng (từ 1024 px, Stage 9A): nền navy liền với thanh nhận diện của màn chính, thương hiệu ở trên,
  * các mục điều hướng xếp dọc. Cùng tab, cùng sự kiện tabPress như thanh đáy.
  */
-function SideBar({ items, state, emitter, navigateToTab }: Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'> & { items: Item[] }) {
+function SideBar({ items, current, state, emitter, navigateToTab }: Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'> & { items: Item[]; current: number }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: 12, gap: 4, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size.sidebar, backgroundColor: C.navy, paddingTop: insets.top + 20, paddingHorizontal: space.m, gap: space.xs, borderRightWidth: 1, borderRightColor: C.onNavyHairline }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.s, marginBottom: space.l }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <AppMark compact />
         <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body }}>{APP_NAME}</Text>
       </View>
       {items.filter((x) => !x.def.hidden).map((x) => {
-        const on = state.index === x.index;
+        const on = current === x.index;
         return (
           <Pressable key={x.route.key} accessibilityRole="tab" accessibilityLabel={x.def.badge ? `${x.def.title}, ${x.def.badge} mục mới` : x.def.title} accessibilityState={{ selected: on }} aria-selected={on}
             onPress={() => {
               const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
-              if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
+              if (state.index !== x.index && !ev.defaultPrevented) navigateToTab(x.route.key);
             }}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.m, backgroundColor: on ? C.onNavyTint : pressed ? C.onNavyHairline : 'transparent' })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 44, paddingHorizontal: space.m, borderRadius: radius.m, backgroundColor: on ? C.onNavyTint : pressed ? C.onNavyHairline : 'transparent' })}>
             <View style={{ position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: on ? C.brandMint : 'transparent' }} />
             <AppIcon name={on ? x.def.iconOn : x.def.icon} size={20} color={on ? C.onPrimary : C.onPrimarySoft} />
             <Text style={{ flex: 1, color: on ? C.onPrimary : C.onPrimarySoft, fontWeight: on ? '700' : '500', fontSize: T.small }}>{x.def.title}</Text>
             {x.def.badge ? (
-              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
+              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs }}>
                 <Text style={{ color: C.onPrimary, fontSize: T.min, fontWeight: '700' }}>{x.def.badge}</Text>
               </View>
             ) : null}
@@ -139,7 +141,8 @@ export function RoleTabs({ role, tabs }: { role: Role; tabs: TabDef[] }) {
   if (!me || me.role !== role) return <Redirect href="/" />;
   return (
     <TabBarHeight.Provider value={height}>
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} onHeight={setHeight} tabs={tabs} />}>
+    {/* Có màn mở từ menu của một tab thì nút lùi trở về đúng nơi vừa mở, thay vì luôn về tab đầu. */}
+    <Tabs backBehavior={tabs.some((t) => t.parent) ? 'history' : undefined} screenOptions={{ headerShown: false }} tabBar={(props) => <BottomBar {...props} onHeight={setHeight} tabs={tabs} />}>
       {tabs.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}

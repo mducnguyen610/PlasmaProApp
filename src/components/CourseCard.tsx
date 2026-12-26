@@ -14,11 +14,11 @@ import { modeLabel } from '@/lib/device/capabilities';
 export function PhaseList({ plan, current }: { plan: TreatmentPlan; current?: number }) {
   const ps = phasesOf(plan);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: space.s }}>
       {ps.map((p, i) => {
         const on = i === current;
         return (
-          <View key={i} accessible accessibilityLabel={`Giai đoạn ${i + 1}: ${phaseLabel(p)}, từ ${fmtDate(p.from)} đến ${fmtDate(p.to)}${on ? ', đang áp dụng' : ''}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: 12, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : C.surfaceMuted }}>
+          <View key={i} accessible accessibilityLabel={`Giai đoạn ${i + 1}: ${phaseLabel(p)}, từ ${fmtDate(p.from)} đến ${fmtDate(p.to)}${on ? ', đang áp dụng' : ''}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center', padding: space.m, borderRadius: radius.m, backgroundColor: on ? C.primarySoft : C.surfaceMuted }}>
             <Text style={{ fontWeight: '700', color: on ? C.primary : C.textSoft, width: 22 }}>{i + 1}</Text>
             {/* Chữ hệ thống lớn: nhãn "Hiện tại" xuống dòng để ngày không bị ngắt giữa chừng. */}
             <View style={{ flex: 1, minWidth: 110 }}>
@@ -69,7 +69,7 @@ export function ReviewNote({ review, forPatient }: { review: AreaReview; forPati
   if (forPatient) return <Text style={{ color: C.text }}>{line}</Text>;
   const low = review.state === 'low';
   return (
-    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: radius.m, backgroundColor: low ? C.amberSoft : C.surfaceMuted }}>
+    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start', padding: space.m, borderRadius: radius.m, backgroundColor: low ? C.amberSoft : C.surfaceMuted }}>
       <Ionicons name={low ? 'alert-circle-outline' : review.state === 'ok' ? 'flag-outline' : 'time-outline'} size={20} color={low ? C.amber : C.textSoft} />
       <View style={{ flex: 1, gap: space.xxs }}>
         <Text style={{ color: C.text }}>{line}</Text>

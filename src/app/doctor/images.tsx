@@ -28,7 +28,7 @@ import { evaluationList } from '@/lib/evaluationList';
 import { EvaluationLegend } from '@/components/EvaluationMark';
 import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';
-import { C, layout, numeric, size, space, T, radius } from '@/theme';
+import { C, layout, navigation, numeric, size, space, T, radius } from '@/theme';
 
 const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 
@@ -133,8 +133,8 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
   const available = content - (grouped ? 2 * space.m : 0);
   const gap = space.s;
-  // Điện thoại tối đa ba cột; chữ lớn thì giảm cột để chú thích đủ chỗ xuống dòng.
-  const maxColumns = tier === 'phone' ? 3 : 6;
+  // Điện thoại tối đa ba cột, máy hẹp hai cột; chữ lớn thì giảm cột để chú thích đủ chỗ xuống dòng.
+  const maxColumns = tier === 'phone' ? (width / fontScale < 360 ? 2 : 3) : 6;
   const cols = Math.max(2, Math.min(maxColumns, Math.floor((available + gap) / (size.albumMin * fontScale + gap))));
   const tileW = Math.floor((available - gap * (cols - 1)) / cols);
   // Một phần tử FlatList là một hàng ảnh, không chia cùng hàng cho hai nhóm.
@@ -184,7 +184,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     return <Pressable key={testID} testID={testID} disabled={!st} onPress={() => { if (!st) return; setStatus(on ? 'all' : st); close?.(); }}
       accessibilityRole={st ? 'button' : undefined} accessibilityState={st ? { selected: on } : undefined}
       accessibilityLabel={`${label}: ${n}${st ? (on ? ', đang lọc, chạm để bỏ lọc' : ', chạm để lọc') : ''}`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: 8, paddingHorizontal: 6, borderRadius: radius.m, gap: 2,
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: space.s, paddingHorizontal: space.s, borderRadius: radius.m, gap: space.xxs,
         backgroundColor: on ? C.primarySoft : pressed ? C.bg : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: C.primary })}>
       <Text style={[{ color, fontSize: T.screenTitle, lineHeight: 28, fontWeight: '700' }, numeric]}>{String(n)}</Text>
       <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 19 }}>{label}</Text>
@@ -246,19 +246,19 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     <ActiveFilters defs={defs} values={shown} onClear={k => applyFilters({ ...shown, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] })} />
     <Sheet visible={overview} title="Tổng quan dữ liệu" onClose={close} testID="tong-quan-du-lieu-chi-tiet">
         <Muted>Số liệu bao gồm tất cả ảnh của các bệnh nhân do bác sĩ phụ trách, kể cả ảnh ngoài bộ lọc đang chọn.</Muted>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-lieu">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="so-lieu">
           {stat('Tổng số ảnh', counts.total, 'so-tong')}
           {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
           {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
         </View>
         <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Điều kiện xuất ảnh. Chạm để lọc</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="so-trang-thai">
           {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber', close))}
         </View>
         <Muted>Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận, được phép sử dụng và có sự đồng ý của bệnh nhân.</Muted>
         <Muted>Nếu ảnh chưa đủ điều kiện, ứng dụng hiển thị lý do đầu tiên.</Muted>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
+        <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+          <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: space.xs }} />
           <Muted style={{ flex: 1 }}>{features.doctorExport ? 'Xuất dữ liệu ở mục Dữ liệu.' : 'Chỉ quản trị viên được cấp quyền mới có thể xuất dữ liệu.'}</Muted>
         </View>
     </Sheet>
@@ -270,7 +270,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   </View>;
 
   return (
-    <Screen scrollTools={bar.tools} header={<Header title="Hình ảnh" rightInline right={
+    <Screen scrollTools={bar.tools} header={<Header title="Hình ảnh" back rightInline rightWidth={3 * navigation.touch} right={
       <TabActions filter={bar.compact} topic="album" testID="menu-album" label="Thao tác khác trong mục Hình ảnh" title="Hình ảnh" items={[
         { label: individual ? 'Theo bộ ảnh' : 'Từng ảnh', icon: individual ? 'layers-outline' : 'images-outline', testID: 'che-do-album', onPress: individual ? showSets : () => setIndividual(true) },
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },

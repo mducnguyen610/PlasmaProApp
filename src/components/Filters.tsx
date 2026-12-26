@@ -61,7 +61,7 @@ export function FilterButton({ count, onPress, testID = 'nut-loc' }: { count: nu
   const on = count > 0;
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={on ? `Lọc, ${count} tiêu chí đang áp dụng` : 'Lọc'}
-      style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 14, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+      style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: space.m, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s,
         backgroundColor: on ? C.primary : pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: on ? C.primary : C.border })}>
       <Ionicons name="funnel-outline" size={18} color={on ? C.onPrimary : C.primary} />
       <Text style={[{ color: on ? C.onPrimary : C.primary, fontWeight: '700' }, numeric]}>{on ? `Lọc (${count})` : 'Lọc'}</Text>
@@ -73,12 +73,12 @@ export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung',
   const active = defs.filter((d) => isFilterActive(d, values[d.key]));
   if (!active.length && !extra.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID} contentContainerStyle={{ gap: 8, paddingVertical: 2 }} keyboardShouldPersistTaps="handled">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID} contentContainerStyle={{ gap: space.s, paddingVertical: space.xxs }} keyboardShouldPersistTaps="handled">
       {active.map((d) => {
         const v = filterValueText(d, values[d.key]);
         return (
           <Pressable key={d.key} testID={`loc-chip-${d.key}`} onPress={() => onClear(d.key)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Bỏ lọc ${d.label}: ${filterValueText(d, values[d.key], true)}`}
-            style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
+            style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingLeft: space.m, paddingRight: space.s, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
             <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{v}</Text>
             <Ionicons name="close" size={16} color={C.primary} />
           </Pressable>
@@ -86,7 +86,7 @@ export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung',
       })}
       {extra.map((c) => (
         <Pressable key={c.key} testID={`loc-chip-${c.key}`} onPress={c.onClear} hitSlop={6} accessibilityRole="button" accessibilityLabel={c.a11y}
-          style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
+          style={({ pressed }) => ({ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingLeft: space.m, paddingRight: space.s, borderRadius: 18, backgroundColor: pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: C.primary })}>
           <Ionicons name="swap-vertical" size={14} color={C.primary} />
           <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{c.label}</Text>
           <Ionicons name="close" size={16} color={C.primary} />
@@ -106,8 +106,8 @@ export type ExtraChip = { key: string; label: string; a11y: string; onClear: () 
  */
 export function FilterBar({ search, defs, values, onOpen, onClear, extra, chips = [] }: { search: ReactNode; defs: FilterDef[]; values: FilterValues; onOpen: () => void; onClear: (key: string) => void; extra?: ReactNode; chips?: ExtraChip[] }) {
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <View style={{ flex: 1 }}>{search}</View>
         <FilterButton count={activeFilterCount(defs, values)} onPress={onOpen} />
         {extra}
@@ -126,7 +126,7 @@ export function FilterField({ def, value, onPress }: { def: FilterDef; value: Fi
   return (
     <Pressable testID={`loc-${def.key}`} disabled={empty} onPress={onPress} accessibilityRole="button" accessibilityState={{ disabled: empty }}
       accessibilityLabel={`${def.label}: ${empty ? text : filterValueText(def, value, true)}`}
-      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ color: C.text, fontWeight: '600' }}>{def.label}</Text>
       <Text style={{ flex: 1, textAlign: 'right', color: empty ? C.textFaint : active ? C.primary : C.textSoft, fontWeight: active ? '700' : '400' }}>{text}</Text>
       {!empty && <Ionicons name="chevron-forward" size={18} color={C.textFaint} />}
@@ -145,7 +145,7 @@ export function FilterOptionList({ def, value, onChange }: { def: FilterDef; val
         return (
           <Pressable key={o.value} onPress={() => onChange(def.multi ? (on ? arr.filter((x) => x !== o.value) : [...arr, o.value]) : o.value)}
             accessibilityRole={def.multi ? 'checkbox' : 'radio'} accessibilityLabel={o.label} accessibilityState={{ checked: on }} aria-checked={on}
-            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
             <Ionicons name={icon} size={22} color={on ? C.primary : C.textFaint} />
             <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
           </Pressable>
@@ -175,7 +175,7 @@ function FilterSheetBody({ defs: baseDefs, values, onApply, onClose, testID = 'b
   return (
     <Sheet visible title={def ? def.label : 'Bộ lọc'} onClose={onClose} testID={testID}
       headerRight={!def ? <Pressable testID="loc-dat-lai" disabled={!changed} onPress={() => setDraft(filterDefaults(defs))} accessibilityRole="button" accessibilityLabel="Đặt lại bộ lọc" accessibilityState={{ disabled: !changed }}
-        style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }}>
+        style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.s }}>
         <Text style={{ color: changed ? C.primary : C.textFaint, fontWeight: '600' }}>Đặt lại</Text>
       </Pressable> : null}
       footer={def
@@ -196,7 +196,7 @@ export function DataOverview({ title, items, scope, children, testID = 'tong-qua
   return (
     <>
       <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${title}: ${items.map((i) => `${i.label} ${i.value}`).join(', ')}. Mở chi tiết`}
-        style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, borderRadius: radius.m, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 10, gap: 6 })}>
+        style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, borderRadius: radius.m, borderWidth: 1, borderColor: C.border, paddingHorizontal: space.m, paddingVertical: space.s, gap: space.s })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 28 }}>
           <Text style={{ flex: 1, color: C.navy, fontWeight: '700' }}>{title}</Text>
           <Ionicons name="chevron-forward" size={18} color={C.textFaint} />

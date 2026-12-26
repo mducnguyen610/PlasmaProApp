@@ -56,10 +56,10 @@ function Viewfinder() {
 function GateList({ checks }: { checks: GateCheck[] }) {
   const C = useInk();
   const TONE_COLOR = toneColor(C);
-  return <View style={{ gap: 8 }} testID="dieu-kien-chup">
+  return <View style={{ gap: space.s }} testID="dieu-kien-chup">
     {checks.map((c) => {
       const color = c.ok === true ? TONE_COLOR.green : c.ok === false ? TONE_COLOR.amber : TONE_COLOR.gray;
-      return <View key={c.key} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }} accessibilityLabel={`${c.label}: ${c.ok === true ? 'đạt' : c.ok === false ? 'chưa đạt' : 'chưa xác định'}. ${c.detail}`}>
+      return <View key={c.key} style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }} accessibilityLabel={`${c.label}: ${c.ok === true ? 'đạt' : c.ok === false ? 'chưa đạt' : 'chưa xác định'}. ${c.detail}`}>
         <Ionicons name={c.ok === true ? 'checkmark-circle' : c.ok === false ? 'alert-circle' : 'ellipsis-horizontal-circle'} size={22} color={color} />
         <Text style={{ minWidth: 92, maxWidth: '40%', color: C.text, fontWeight: '700' }}>{c.label}</Text>
         <Text style={{ flex: 1, color }}>{c.detail}</Text>
@@ -213,7 +213,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     confirmNow, guideIndex]);
   const shootRow = onControls ? null : <CameraActions {...{ live, allowed, shutterDisabled, busy, useAr, adding, start, take }} />;
   if (needsPermission && !permission) return <View />;
-  if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: 16, alignItems: 'center', justifyContent: 'center' }}>
+  if (needsPermission) return <View testID="cap-quyen-camera" style={{ minHeight: winH * 0.44, gap: space.l, alignItems: 'center', justifyContent: 'center' }}>
     <Text style={{ color: K.text, fontWeight: '700', textAlign: 'center', fontSize: T.titleM }}>Cho phép sử dụng camera</Text>
     <Text style={{ color: K.textSoft, textAlign: 'center', fontSize: T.small }}>Tránh chụp khuôn mặt và thông tin cá nhân.</Text>
     <Button label="Cấp quyền" onPress={() => void start()} />
@@ -233,12 +233,12 @@ export function CaptureCamera(props: CaptureCameraProps) {
         : <CameraView ref={camera} style={{ flex: 1 }} facing="back" flash="off" enableTorch={false} animateShutter={false} onCameraReady={onCameraReady} onMountError={onCameraError} />
         : compact ? null : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
           <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
-          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: 12, lineHeight: 22 }}>{<>Ứng dụng kiểm tra độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.</>}</Text>
+          <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: space.m, lineHeight: 22 }}>{<>Ứng dụng kiểm tra độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.</>}</Text>
         </View>}
       {liveVisible && onStage && !compact ? <Viewfinder /> : null}
       {liveVisible && !compact && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor}
         label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
-      {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.card, backgroundColor: C.scrim }}>
+      {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.card, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}
@@ -268,7 +268,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     {!compact && live && ready && !gate.allowed && firstBlock ? <Text accessibilityLiveRegion="polite" style={{ color: firstBlock.ok === false ? K.amber : K.textSoft, fontWeight: '700' }}>{`${firstBlock.ok === false ? 'Chưa đạt' : 'Đang kiểm tra'}: ${firstBlock.label}`}</Text> : null}
     {error && (!compact || !liveVisible) ? <Text accessibilityRole="alert" style={{ color: K.red, fontWeight: '600' }}>{error}</Text> : null}
     {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start() }} /> : null}
-    {blocked.length && !compact ? <View accessibilityRole="alert" style={{ gap: 4 }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
+    {blocked.length && !compact ? <View accessibilityRole="alert" style={{ gap: space.xs }} testID="ly-do-chan">{blocked.map((r) => <Text key={r} style={{ color: K.amber, fontWeight: '600' }}>{`• ${r}`}</Text>)}</View> : null}
     {onStage ? null : shootRow}
     {liveVisible && ready && !compact && <Card>
       <Disclosure title="Kiểm tra trước khi chụp" summary={gate.allowed ? 'Có thể chụp' : statusText} icon="checkmark-done-outline">
@@ -288,7 +288,7 @@ function CameraActions({ live, allowed, shutterDisabled, busy, useAr, adding, st
   start: () => void; take: () => void;
 }) {
   return (
-    <View testID="camera-actions" style={{ flexDirection: 'row', gap: 10 }}>
+    <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.s }}>
       {live
         ? <Button label={allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện'} icon="camera" loading={busy} disabled={shutterDisabled} onPress={() => void take()} style={{ flex: 1 }} />
         : <Button label={useAr ? 'Mở camera AR' : 'Mở camera'} icon="camera" variant="primary" loading={busy} disabled={shutterDisabled} onPress={start} style={{ flex: 1 }} />}

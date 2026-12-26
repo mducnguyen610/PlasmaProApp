@@ -308,7 +308,7 @@ export const setDraft = (d: Pick<AppData, 'evaluationDrafts' | 'images'>, set: C
   (d.evaluationDrafts ?? []).find((x) => !!x.criteria && (x.captureSetId === set.id || (!!x.imageId && set.imageIds.includes(x.imageId))));
 
 export type SetAssessmentState = 'none' | 'draft' | 'done' | 'reconfirm';
-/** 16/12/2026 (review PR 101, P0-03): nút của bộ ảnh: Đánh giá vết thương, Tiếp tục đánh giá, Xem/Chỉnh sửa đánh giá, Cần xác nhận lại. */
+/** 16/12/2026 (review PR 101, P0-03): nút của bộ ảnh: Điền phiếu, Điền tiếp phiếu, Xem/Chỉnh sửa đánh giá, Cần xác nhận lại. */
 export function setAssessmentState(d: Pick<AppData, 'evaluations' | 'evaluationDrafts' | 'images'>, set: CaptureSet, doctorId?: string): SetAssessmentState {
   if (set.needsReconfirm && set.assessmentId) return 'reconfirm';
   const dr = setDraft(d, set);

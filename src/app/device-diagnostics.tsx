@@ -105,9 +105,9 @@ export default function DeviceDiagnostics() {
           ))}</ActivityCard>
         )}
       </Section>
-      <Card style={{ paddingVertical: 4 }}>
+      <Card style={{ paddingVertical: space.xs }}>
         <Disclosure icon="document-text-outline" title="Đặc tả đang dùng" summary={specSummary}>
-          <View style={{ gap: 8, paddingBottom: 10 }}>
+          <View style={{ gap: space.s, paddingBottom: space.s }}>
             <InfoRow label="Kiểu khung" value={fr.kind === 'text' ? 'Văn bản ASCII' : 'Nhị phân'} />
             <InfoRow label="Checksum" value={PROTOCOL.checksum} mono />
             <InfoRow label="Phiên bản giao thức" value={String(PROTOCOL.protocolVersion)} />

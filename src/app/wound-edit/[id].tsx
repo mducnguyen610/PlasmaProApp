@@ -2,6 +2,7 @@ import { confirm, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
+import { space } from '@/theme';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
@@ -117,7 +118,7 @@ export default function WoundEdit() {
     <Screen
       header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: space.s }}>
           <BottomActionBar>
             <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
             <Button label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />
@@ -125,7 +126,7 @@ export default function WoundEdit() {
         </View>
       }>
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
-      <Card style={{ gap: 14 }}>
+      <Card style={{ gap: space.m }}>
         <InfoRow label="Vị trí đang lưu" value={doctorWoundName(w, data)} />
         <SiteChooser draft={draft} onChange={setLoc} />
         {picked && !isOtherSite(picked.loc.site) && <Field label="Mô tả phân biệt" optional

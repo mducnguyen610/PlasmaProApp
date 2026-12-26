@@ -30,7 +30,7 @@ const MIN_SIDE = (width) => (width === 320 ? 12 : 4), MIN_TOUCH = 44;
         return { labels, boxes: boxes.map((r) => [r.width, r.height]), gap: bar.getBoundingClientRect().top - bottom };
       });
       const L = m.labels, faults = [];
-      if (L.length < 4) faults.push(`chỉ có ${L.length} tab`);
+      if (L.length < (role === 'doctor' ? 3 : 4)) faults.push(`chỉ có ${L.length} tab`);
       if (L[0].left < MIN_SIDE(width) || width - L.at(-1).right < MIN_SIDE(width)) faults.push(`sát mép: trái ${L[0].left.toFixed(1)}, phải ${(width - L.at(-1).right).toFixed(1)}`);
       for (const x of L) { if (x.lines > x.want) faults.push(`"${x.name}" tự ngắt dòng`); if (x.cut) faults.push(`"${x.name}" bị cắt`); }
       L.forEach((x, i) => { if (i && x.left < L[i - 1].right) faults.push(`"${x.name}" chồng "${L[i - 1].name}"`); });
