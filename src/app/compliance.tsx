@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
-import { Card, Header, ListCard, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
+import { FlatRows } from '@/components/Lead';
+import { Disclosure, Header, ListCard, Notice, Screen, TextLink } from '@/components/ui';
 import { HARDWARE_STANDARDS, LEGAL_GROUPS, type LegalRef } from '@/lib/compliance';
 import { C, T } from '@/theme';
 
@@ -52,17 +53,15 @@ export default function Compliance() {
       <Notice tone="gray" icon="information-circle-outline">
         Danh sách được đối chiếu số hiệu, ngày ban hành với nguồn ngày 12/10/2026. Đây không phải tư vấn pháp lý. Cần đọc văn bản gốc trước khi triển khai thật.
       </Notice>
-      {LEGAL_GROUPS.map((g) => (
-        <View key={g.group} style={{ gap: 10 }}>
-          <SectionTitle>{g.group}</SectionTitle>
-          <ListCard>{g.items.map((it) => <LegalItem key={it.id} it={it} />)}</ListCard>
-        </View>
-      ))}
-      <SectionTitle>Tiêu chuẩn phần cứng</SectionTitle>
-      <Card style={{ gap: 6 }}>
+      <FlatRows>
+      {LEGAL_GROUPS.map((g) => <Disclosure key={g.group} title={g.group} summary={`${g.items.length} văn bản`}>
+        <ListCard flat>{g.items.map((it) => <LegalItem key={it.id} it={it} />)}</ListCard>
+      </Disclosure>)}
+      <Disclosure title="Tiêu chuẩn phần cứng" summary={`${HARDWARE_STANDARDS.length} tiêu chuẩn`}>
         {HARDWARE_STANDARDS.map((s) => <Text key={s} style={{ color: C.text }}>• {s}</Text>)}
         <Text style={{ color: C.textSoft, fontSize: T.small, marginTop: 4 }}>Đây là tiêu chuẩn quốc tế IEC, không phải văn bản của Bộ Y tế.</Text>
-      </Card>
+      </Disclosure>
+      </FlatRows>
     </Screen>
   );
 }

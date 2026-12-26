@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { inform, notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -12,7 +13,7 @@ import { TodayLead, usePatientToday } from '@/components/TodaySessions';
 import { Button, Card, LinkRow, ListCard, Screen, Section, SimBadge, TextLink } from '@/components/ui';
 import { addDays, courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
-import { dayLong, dayPast } from '@/lib/patientDate';
+import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
 import { patientHomeCourses } from '@/lib/patientHome';
 import { ownName } from '@/lib/patientIdentity';
 import { reconciledThrough } from '@/lib/patientSessions';
@@ -73,7 +74,7 @@ export default function PatientHome() {
   const progress = only?.plan ? courseProgress(only.plan, sessionsForWound(sessionsOfPatient(p.id), only.w.id), today, reconciledThrough()) : undefined;
   const lastSeen = (woundId: string) => {
     const last = woundVisits(woundId, imagesOf(woundId), data.evaluations.filter((e) => e.visibleToPatient), []).at(-1);
-    return last ? `Khám gần nhất ${dayPast(last.date, today)}` : 'Chưa có lần khám nào được ghi';
+    return last ? `Khám ${dayPast(last.date, today)}` : 'Chưa có lần khám nào được ghi';
   };
   const staleLink = (tone: string) => stale && <TextLink tone={tone} label="Hôm nay chưa nhận dữ liệu từ máy" onPress={() => inform('Hôm nay chưa nhận dữ liệu từ máy',
     `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nNếu đã điều trị mà không cắm cáp, hãy báo bác sĩ vì ứng dụng không ghi lại được lần đó.`)} />;
@@ -105,14 +106,19 @@ export default function PatientHome() {
         : <LeadBlock testID="viec-hom-nay" tone="next" icon={followUp ? "checkmark-circle-outline" : undefined} eyebrow={followUp ? "Theo dõi sau khi liền" : "Lịch điều trị"} long title={emptyText} lines={[followUp && (nextCheck ? `Lần kiểm tra tiếp theo: ${dayLong(nextCheck.date, today)}.` : 'Bạn đã qua hết các lần kiểm tra theo lịch.')]}>
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
         </LeadBlock>}
-      {((busyToday && nextDay) || progress) && <Card testID="the-lich">
-        {busyToday && nextDay && <View testID="buoi-tiep-theo" accessible style={{ gap: space.xxs }}>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>Buổi điều trị tiếp theo</Text>
-          <Text style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{dayLong(nextDay.date, today)}</Text>
-          <Text style={{ color: C.textSoft, fontSize: T.small }}>{nextDetail}</Text>
-        </View>}
-        {progress && <ProgressLine done={progress.done} total={progress.total} />}
-        <TextLink label="Xem lịch" accessibilityLabel="Xem lịch điều trị" onPress={() => router.navigate('/patient/schedule')} />
+      {((busyToday && nextDay) || progress || nextVisit) && <Card testID="the-lich" accessibilityLabel={['Xem lịch điều trị', busyToday && nextDay && `buổi tiếp theo ${dayLong(nextDay.date, today)}, ${nextDetail}`, progress && `đã làm ${progress.done}/${progress.total} buổi`, nextVisit && `${nextVisit.title} ${dayLong(nextVisit.date, today)}, dự kiến`].filter(Boolean).join('. ')} onPress={() => router.navigate('/patient/schedule')}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+          <View style={{ flex: 1, gap: space.xxs }}>
+            {busyToday && nextDay && <View testID="buoi-tiep-theo" style={{ gap: space.xxs }}>
+              <Text style={{ color: C.textSoft, fontSize: T.small }}>Buổi điều trị tiếp theo</Text>
+              <Text style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{dayLong(nextDay.date, today)}</Text>
+              <Text style={{ color: C.textSoft, fontSize: T.small }}>{nextDetail}</Text>
+            </View>}
+            {progress && <ProgressLine done={progress.done} total={progress.total} />}
+            {nextVisit && <Text testID="lich-hen" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`Tái khám dự kiến: ${dayShort(nextVisit.date, today)}`}</Text>}
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+        </View>
       </Card>}
 
       {(unread.length > 0 || todo.retakes.length > 0) && <Section testID="viec-can-lam" title="Việc cần làm">
@@ -131,14 +137,13 @@ export default function PatientHome() {
       </Section>}
 
       <FlatRows testID="muc-khac">
-        {note && noteWound && <FlatRow testID="ghi-chu-bac-si" icon="chatbox-ellipses-outline" title="Lời dặn của bác sĩ" sub={note.instructions} subLines={6}
+        {note && noteWound && <FlatRow testID="ghi-chu-bac-si" icon="chatbox-ellipses-outline" title="Lời dặn của bác sĩ" sub={note.instructions} subLines={3}
           accessibilityLabel={`Lời dặn của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${dayPast(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: noteWound.id, the: 'nhan-xet', nx: note.id } })} />}
+        {/* Đứng trước danh sách vết thương để người có nhiều vết vẫn thấy khi chưa cuộn. */}
+        <FlatRow testID="loi-vao-bao-bat-thuong" icon="warning-outline" tone="amber" title="Báo bất thường" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom' } })} />
         {tracked.map((w) => <FlatRow key={w.id} testID={`the-vet-${w.code}`} icon="bandage-outline" title={woundDisplayName(w, wounds)} sub={lastSeen(w.id)}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} />)}
-        {nextVisit && <FlatRow testID="lich-hen" icon="calendar-outline" title={nextVisit.title} sub={`${dayLong(nextVisit.date, today)}, dự kiến`}
-          accessibilityLabel={`${nextVisit.homeTitle ?? nextVisit.title}. ${dayLong(nextVisit.date, today)}, dự kiến. Chạm để xem và bật nhắc lịch.`} onPress={() => router.push('/notifications')} />}
-        <FlatRow testID="loi-vao-bao-bat-thuong" icon="warning-outline" tone="amber" title="Báo bất thường" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom' } })} />
       </FlatRows>
       <SimBadge />
     </Screen>

@@ -16,9 +16,9 @@ const PNG = (w, h) => { const zlib = require('zlib'); const crc = (b) => { let c
 
 async function benhNhan({ page: p, go, ids }) {
   await go('/patient');
-  const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Xem lịch', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
+  const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
-  rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, lối vào lịch, lời dặn, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
+  rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, lời dặn, báo bất thường đúng thứ tự, chạm thẻ buổi tiếp theo để xem lịch', tops.length === 4 && await p.getByRole('button', { name: /Xem lịch điều trị/ }).locator('visible=true').count() === 1 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
   for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
@@ -105,7 +105,7 @@ async function phien({ page: p, go, ids }) {
 async function quanTri({ page: p, go, ids }) {
   const badge = async () => await body(p);
   await go('/admin');
-  rec('QT-01', 'Trang chủ: cảnh báo sự cố đứng trước Việc đang chờ, Tổng quan, Quản lý, Hoạt động', await p.evaluate(() => { const y = ['viec-dang-cho', 'tong-quan', 'hoat-dong-gan-day'].map((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].find((e) => e.checkVisibility())?.getBoundingClientRect().top); const a = [...document.querySelectorAll('[data-testid^="canh-bao"]')].find((e) => e.checkVisibility())?.getBoundingClientRect().top; return a < y[0] && y[0] < y[1] && y[1] < y[2]; }), await badge());
+  rec('QT-01', 'Trang chủ: cảnh báo sự cố đứng trước Tổng quan, Quản lý, Hoạt động; không có việc chờ thì không hiện mục', await p.evaluate(() => { const y = ['tong-quan', 'hoat-dong-gan-day'].map((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].find((e) => e.checkVisibility())?.getBoundingClientRect().top); const a = [...document.querySelectorAll('[data-testid^="canh-bao"]')].find((e) => e.checkVisibility())?.getBoundingClientRect().top; return a < y[0] && y[0] < y[1] && ![...document.querySelectorAll('[data-testid="viec-dang-cho"]')].some((e) => e.checkVisibility()); }), await badge());
   await go('/admin/accounts');
   const search = vis(p.getByPlaceholder('Tìm tên, mã')).last();
   await search.fill('khong-ton-tai'); await wait(p);

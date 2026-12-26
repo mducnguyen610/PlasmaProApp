@@ -579,13 +579,26 @@ Mỗi màu có một nghĩa ở cả ba vai trò:
 
 ### 1.12 Lịch và thanh tab của bệnh nhân (26/12/2026)
 
-- Lịch (`CareCalendar`) mở ra ở tuần này. "Xem cả tháng" mở rộng thành lưới tháng ngay tại chỗ, không sang màn khác. Mũi tên lật tuần hoặc tháng, "Về hôm nay" chỉ hiện khi đã lật đi.
+- Lịch (`CareCalendar`) mở ra ở tuần này. "Cả tháng" mở rộng thành lưới tháng ngay tại chỗ, không sang màn khác. Lịch nằm thẳng trên nền, không có thẻ. Mũi tên lật tuần hoặc tháng, "Về hôm nay" chỉ hiện khi đã lật đi.
 - Mỗi ngày chỉ có dấu khi có việc: dấu tích là đã làm, chấm là có buổi điều trị, dấu hỏi là chưa đủ dữ liệu, dấu nhân là đã hoãn hoặc hủy, tờ lịch là tái khám. Ngày nghỉ để trống. Chú giải chỉ nêu dấu đang có.
 - Hôm nay có nền `C.todaySoft`, ngày đang chọn có viền `C.primary`. Khối mức 1 dưới lịch là việc của ngày đang chọn, nên màn vẫn chỉ có một khối.
 - "Tiếp theo" liệt kê ba ngày có việc gần nhất, lấy từ toàn bộ lịch. Không cắt theo số ngày, vì cắt làm danh sách bỏ sót buổi.
-- Khối nền xanh "việc hôm nay" kèm nút làm chỉ có ở Trang chủ. Ở tab Lịch, hôm nay là một ngày như mọi ngày: thẻ trắng, tên việc, vị trí và lối "Xem việc hôm nay".
+- Khối nền xanh "việc hôm nay" kèm nút làm chỉ có ở Trang chủ. Ở tab Lịch, hôm nay là một ngày như mọi ngày: thẻ trắng, tên việc, vị trí; chạm thẻ để sang Trang chủ.
 - Trang chủ không lặp lại dải tuần. Trang chủ trả lời "hôm nay làm gì", tab Lịch trả lời "ngày nào làm gì".
 - Thanh tab xếp theo thứ tự dùng trong ngày: Trang chủ, Lịch, Máy, Hồ sơ. Bốn tab chia đều bề ngang. Tên đầy đủ vẫn dành cho trình đọc màn hình.
+
+### 1.13 Giảm cuộn (26/12/2026)
+
+Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong màn hình đầu ở cỡ 390 x 844. Cuộn chỉ để tra cứu.
+
+- Bóng chỉ dành cho khối mức 1 và mức 2. Danh sách, mục mở rộng, thông tin máy, cài đặt và thông báo nằm thẳng trên nền, dùng `FlatRows` hoặc `ListCard flat`.
+- Một giá trị ngắn đặt ở bên phải của hàng (`FlatRow value`), không xuống dòng phụ.
+- Cả thẻ dẫn tới một nơi thì chạm cả thẻ, kèm mũi tên. Không thêm một dòng liên kết riêng.
+- Không nêu nhóm bằng 0, không ghi điều tiêu đề đã nói, không giữ thẻ chỉ để báo "chưa có".
+- Đã có dữ liệu thì hiện tóm tắt kèm nút sửa, không mở sẵn biểu mẫu.
+- Biểu mẫu dài: phần đã điền thu thành một dòng tóm tắt đủ giá trị. Phần thiếu hoặc sai luôn tự mở.
+- "Báo bất thường" ở Trang chủ bệnh nhân đứng ngay sau lời dặn, trước danh sách vết thương, và luôn nằm trên thanh tab, không phải cuộn.
+- Kiểm bằng `scripts/kiem-thu-do-cuon.cjs`.
 
 ### Hướng dẫn động tác của bác sĩ
 

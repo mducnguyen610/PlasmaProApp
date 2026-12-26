@@ -164,9 +164,9 @@ async function admin(browser, base) {
     await go('/admin');
     assert.equal(await id(p,'canh-bao-su-co').isVisible(), incident);
     assert.equal(await id(p,'cho-duyet').isVisible(), pending);
-    const queue = await text(id(p,'viec-dang-cho'));
-    assert.match(queue, pending ? /1 tài khoản chờ duyệt/ : /Không có tài khoản chờ duyệt hoặc hồ sơ chờ phân công/);
-    assert.doesNotMatch(queue, /Không có việc đang chờ/);
+    // Không có việc chờ thì không giữ mục trống (DESIGN_SYSTEM.md mục 1.13).
+    assert.equal(await id(p,'viec-dang-cho').isVisible(), pending);
+    if (pending) assert.match(await text(id(p,'viec-dang-cho')), /1 tài khoản chờ duyệt/);
   }
   await p.evaluate(k => {
     const d = JSON.parse(localStorage.getItem(k));

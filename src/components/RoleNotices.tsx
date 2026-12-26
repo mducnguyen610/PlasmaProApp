@@ -38,7 +38,7 @@ export function PatientNotices() {
   return <Screen rememberScroll="notifications" header={<Header back help="notifications" title="Thông báo" />}>
     {!t.total && !t.fault && !dates.length && <Empty icon="notifications-off-outline" text="Không có việc cần làm." />}
     {(t.total > 0 || t.fault) && <Section title="Việc cần làm" testID="nhom-can-thuc-hien">
-      <ListCard>
+      <ListCard flat>
         {t.fault && <LinkRow icon="warning-outline" tone="red" title={`Máy ${t.fault.code} đang báo lỗi`} sub={`${recordMoment(t.fault.fault!.at, today)}. Xem cách xử lý`} onPress={() => router.navigate('/patient/device')} />}
         {t.plans.map((plan) => {
           const w = plan.woundId ? wound(plan.woundId) : undefined;
@@ -53,7 +53,7 @@ export function PatientNotices() {
       </ListCard>
     </Section>}
     {dates.length > 0 && <Section title="Ngày tái khám sắp tới" testID="nhom-moc-sap-toi" caption="Ngày dự kiến theo lịch bác sĩ đặt. Hãy gọi bác sĩ để hẹn giờ.">
-      <ListCard>
+      <ListCard flat>
         {dates.map((r) => <LinkRow key={r.id} icon="calendar-outline" tone="blue" title={r.title} sub={dayLong(r.date, today)} />)}
       </ListCard>
       <Button label="Bật nhắc lịch" icon="notifications-outline" variant="secondary" loading={busy} onPress={() => void remind()} />
@@ -74,7 +74,7 @@ export function AdminNotices() {
   return <Screen rememberScroll="notifications" header={<Header back help="notifications" title="Thông báo" />}>
     {!alerts && !waiting && <Empty icon="notifications-off-outline" text="Không có việc cần xử lý." />}
     {alerts > 0 && <Section title="Cảnh báo" testID="nhom-canh-bao">
-      <ListCard>
+      <ListCard flat>
         {t.errors.map((e) => <LinkRow key={e.id} icon="cloud-offline-outline" tone="red" title={e.message} sub={['Lỗi đồng bộ', device(e.deviceId)?.code, recordMoment(e.at, today)].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/admin-log/[id]', params: { id: e.id } })} />)}
         {t.faults.map((d) => <LinkRow key={d.id} icon="plasma-device" tone="red" title={`${d.code}: ${d.fault!.message}`} sub={['Máy báo lỗi', patient(d.patientId)?.code, recordMoment(d.fault!.at, today)].filter(Boolean).join(' · ')}
@@ -85,7 +85,7 @@ export function AdminNotices() {
       {t.faults.length + t.reports.length > 0 && <Muted>Bác sĩ phụ trách xử lý lỗi máy và sự cố bệnh nhân báo. Quản trị viên theo dõi.</Muted>}
     </Section>}
     {waiting > 0 && <Section title="Việc đang chờ" testID="nhom-viec-dang-cho">
-      <ListCard>
+      <ListCard flat>
         {t.pending.map((a) => <LinkRow key={a.id} icon="person-add-outline" tone="amber" title={`Duyệt tài khoản @${a.username}`} sub="Chờ duyệt" onPress={() => router.push({ pathname: '/admin-account/[id]', params: { id: a.id } })} />)}
         {t.unassigned.map((p) => <LinkRow key={p.id} icon="people-outline" tone="amber" title={`Phân công bác sĩ cho ${p.code}`} sub="Chưa có bác sĩ phụ trách"
           onPress={() => router.navigate({ pathname: '/admin/accounts', params: { loc: 'assign', request: String(Date.now()) } })} />)}
