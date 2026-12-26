@@ -32,7 +32,7 @@ async function benhNhan({ page: p, go, ids }) {
   await id(p, 'o-2027-01-01').click(); await wait(p, 300);
   rec('LB-02', 'Buổi ở tháng sau có trong lịch, chạm ngày thì khối dưới đổi theo', /Thứ sáu, 1\/1\/2027[\s\S]*Buổi điều trị/.test((await id(p, 'ngay-dang-chon').innerText()).replace(/\u00a0/g, ' ')), await body(p));
   await id(p, 've-hom-nay').click(); await wait(p, 300); await id(p, 'doi-tuan-thang').click(); await wait(p, 300);
-  rec('LB-03', 'Về hôm nay, thu gọn về tuần: bảy ngày và việc hôm nay', await cells() === 7 && await id(p, 'viec-hom-nay').isVisible(), await body(p));
+  rec('LB-03', 'Về hôm nay, thu gọn về tuần: bảy ngày, hôm nay không lặp khối của Trang chủ', await cells() === 7 && /Hôm nay/.test(await id(p, 'ngay-dang-chon').innerText()) && !await p.locator('[data-testid="viec-hom-nay"]:visible').count(), await body(p));
   await id(p, 'mo-buoi-da-lam').click(); await wait(p);
   const first = vis(p.locator('[data-testid^="phien-"]')).first(); await first.click(); await wait(p);
   await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().click();

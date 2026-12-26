@@ -11,7 +11,7 @@ import { noteText } from '@/components/SessionNoteForm';
 import { SessionHistory, SessionNotePanel } from '@/components/SessionHistory';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { TodayLead, usePatientToday } from '@/components/TodaySessions';
+import { usePatientToday } from '@/components/TodaySessions';
 import { Card, Disclosure, Header, Muted, Screen, Section, TextLink } from '@/components/ui';
 import { courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
 import { fmtDateTime, PLAN_STATUS } from '@/lib/format';
@@ -38,8 +38,8 @@ function DaySession({ session }: { session: DeviceSession }) {
   </View>;
 }
 
-/** Việc của một ngày trên lịch, trừ hôm nay khi có việc (khối đó là TodayLead, có nút bắt đầu). */
-function SelectedDay({ date, today, items, visits, sessions }: { date: string; today: string; items: ScheduleItem[]; visits: Reminder[]; sessions: DeviceSession[] }) {
+/** Việc của một ngày trên lịch. Hôm nay trình bày như mọi ngày: nút làm và lời dặn đầy đủ chỉ ở Trang chủ, đây chỉ có lối sang. */
+function SelectedDay({ date, today, items, visits, sessions, toHome }: { toHome: boolean; date: string; today: string; items: ScheduleItem[]; visits: Reminder[]; sessions: DeviceSession[] }) {
   const { data } = useStore();
   const place = (woundId: string) => { const w = data.wounds.find((x) => x.id === woundId); return w && woundDisplayName(w, data.wounds); };
   const state = dayState(items);
@@ -50,9 +50,10 @@ function SelectedDay({ date, today, items, visits, sessions }: { date: string; t
     return [place(it.woundId), date >= today && state !== 'none' && plan && doseLine(plan), it.timeWindow && date >= today && timeWindowText(it.timeWindow), it.originDate && `Hoãn từ ${dayShort(it.originDate, today)}`,
       items.length > 1 && it.status !== 'upcoming' && SLOT_STATUS[it.status].label, it.status === 'no_data' && 'Điện thoại chưa nhận đủ dữ liệu của ngày này.'];
   });
-  const visitLines = visits.flatMap((r) => [(items.length > 0 || r !== visits[0]) && `${r.title}, dự kiến`, !items.length && r.place, r.detail, !items.length && r === visits.at(-1) && 'Ngày dự kiến. Gọi bác sĩ để hẹn giờ khám.']);
+  const visitLines = visits.flatMap((r) => [(items.length > 0 || r !== visits[0]) && `${r.title}, dự kiến`, !items.length && r.place, !toHome && r.detail, !toHome && !items.length && r === visits.at(-1) && 'Ngày dự kiến. Gọi bác sĩ để hẹn giờ khám.']);
   return <LeadBlock testID="ngay-dang-chon" tone={done ? 'done' : 'next'} icon={!done && items.length ? 'plasma-device' : undefined} eyebrow={dayLong(date, today)} title={title} lines={[...itemLines, ...visitLines]}>
     {sessions.length > 0 && sessions.map((s) => <DaySession key={s.sessionId} session={s} />)}
+    {toHome && <TextLink label="Xem việc hôm nay" onPress={() => router.navigate('/patient')} />}
   </LeadBlock>;
 }
 
@@ -139,9 +140,8 @@ export function PatientSchedule() {
     <CareCalendar today={today} selected={selected} onSelect={setPicked} markOf={markOf} />
 
     <View testID="phan-sap-toi" style={{ gap: space.xl }}>
-      {selected === today && busyToday ? <TodayLead tasks={tasks} due={dueToday} today={today} />
-        : !ahead.length && selected === today && !sessionsOn(today).length ? <LeadBlock testID="ngay-dang-chon" tone="next" eyebrow={dayLong(today, today)} long title="Không có buổi điều trị nào sắp tới." />
-        : <SelectedDay key={selected} date={selected} today={today} items={itemsOn(selected)} visits={visitsOn(selected)} sessions={sessionsOn(selected)} />}
+      {!busyToday && !ahead.length && selected === today && !sessionsOn(today).length ? <LeadBlock testID="ngay-dang-chon" tone="next" eyebrow={dayLong(today, today)} long title="Không có buổi điều trị nào sắp tới." />
+        : <SelectedDay key={selected} date={selected} today={today} toHome={selected === today && (dueToday.length > 0 || tasks.some((t) => t.step !== 'done' && t.step !== 'closed'))} items={itemsOn(selected)} visits={visitsOn(selected)} sessions={sessionsOn(selected)} />}
       {next.length > 0 && <Section title="Tiếp theo">
         <FlatRows>{next.map((d) => <DateRow key={d} date={d} today={today} visit={visitsOn(d).length > 0} {...nextRow(d)} />)}</FlatRows>
       </Section>}
