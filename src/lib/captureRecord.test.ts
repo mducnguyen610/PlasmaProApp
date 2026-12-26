@@ -232,6 +232,9 @@ t('REC-14 dữ liệu cũ (ảnh, đánh giá, hồ sơ có họ tên) vẫn đ�
   const c = datasetCounts(d, d.images);
   assert.deepEqual(c, { total: 1, withReference: 1, withEvaluation: 0, excluded: 0, awaitingLabel: 1, eligible: 0 });
   assert.equal(d.patients[0].name, 'Nguyễn Văn A');
+  // Phiếu theo tiêu chí (không có labels) cũng là đánh giá lâm sàng của ảnh.
+  const criteria = { ...d, evaluations: [{ id: 'ev-c', woundId: 'w-1', criteria: { imageId: oldImage.id } } as unknown as AppData['evaluations'][number]] };
+  assert.equal(datasetCounts(criteria, criteria.images).withEvaluation, 1);
 });
 // 07/12/2026 (FR15, FR16, FR18): cùng một ảnh qua ba thời điểm; trạng thái bên bác sĩ luôn khớp việc ảnh có trong tệp xuất.
 const confirmLabel = (d: AppData, id: string): AppData => ({ ...d, images: d.images.map((i) => i.id !== id ? i : { ...i, label: { ...i.label, imageType: 'follow_up', outline: i.label?.outline ?? [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: i.label?.outlineSource ?? 'manual', traits: { granulation: { level: 'medium' }, necrosis: { level: 'none' }, exudate: { level: 'low' }, periwound: { level: 'none' }, infection: { level: 'none' } }, confidence: 'certain', quality: 'pass', confirmedAt: 't', confirmedBy: 'u-bs' } }) });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { captureTimeAt, recordDay, recordMoment, visitMoment, activityLabel, activityStamp, activityTime, byPeriod, patientActivity, patientCardDate, periodOf, periods, photoTime } from './activityGroups.ts';
 import type { AppData, WoundImage } from './types';
-import { evaluationList } from './evaluationList.ts';
+import { evaluationList, savedArea } from './evaluationList.ts';
 
 const today = '2026-01-02';
 const days = [today, '2026-01-01', '2025-12-30', '2025-12-29', '2025-12-26', '2025-12-25'];
@@ -47,3 +47,11 @@ assert.deepEqual(shots.map((_, i) => captureTimeAt(shots, i)), ['14:05:09','14:0
 assert.equal(visitMoment({date: today, at: today, inferred: false}, today), 'Hôm nay');
 assert.equal(visitMoment({date: today, at: today + 'T07:05:00Z', inferred: true}, today), 'Hôm nay');
 console.log('activityGroups: đạt');
+
+// Số đo của phiếu đã lưu: chỉ là số, so với lần trước cùng phương pháp đo; khác phương pháp thì không ghi phần trăm.
+const measured = (id: string, day: string, areaCm2: number | null, method = 'AR') => ({ id, woundId: 'w', patientId: 'p', date: day, evaluatedAt: day + 'T03:00:00Z', areaCm2, criteria: { areaMethod: method } });
+const saved = { ...d, evaluations: [measured('a', '2025-12-25', 10), measured('b', '2025-12-30', 6), measured('c', '2026-01-01', 8, 'Thước'), measured('e', today, null)] } as unknown as AppData;
+assert.deepEqual(savedArea(saved, 'a', '2025-12-25T03:00:00Z'), { area: 10, change: '', first: true });
+assert.deepEqual(savedArea(saved, 'b', '2025-12-30T03:00:00Z'), { area: 6, change: '↓ 40%', first: false });
+assert.deepEqual(savedArea(saved, 'c', '2026-01-01T03:00:00Z'), { area: 8, change: '', first: false });
+assert.deepEqual(savedArea(saved, 'e', today + 'T03:00:00Z'), { area: null, change: '', first: false });

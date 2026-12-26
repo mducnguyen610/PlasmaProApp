@@ -48,10 +48,12 @@ export const photoDay = (im: Pick<WoundImage, 'captureDate' | 'capture'>) => (im
  * Ô ảnh trong Lịch sử vết thương. Chạm mở ảnh ở chế độ xem riêng; ở chế độ chọn thì chọn hoặc bỏ chọn để so sánh.
  * `pick` là nhãn vai trò khi đang được chọn ("Trước"/"Sau"). Ảnh gốc hiển thị, không cắt sửa.
  */
-export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, selecting, pick, disabledNote, role = 'button', title, sub, label, testID }: {
+export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, selecting, pick, disabledNote, role = 'button', title, sub, status, label, testID }: {
   grouped?: boolean; albumCount?: number; image: WoundImage; width: number; onPress: () => void; selecting?: boolean; pick?: string | null; disabledNote?: string; role?: 'button' | 'checkbox' | 'radio';
   /** 02/12/2026 (album ảnh): dòng chữ dưới ảnh do màn gọi đặt (album bác sĩ: ngày chụp, rồi "BN · VT"); bỏ trống thì giữ "IMG · ngày". */
   title?: string; sub?: string; label?: string; testID?: string;
+  /** Album bác sĩ: việc còn phải làm. */
+  status?: string;
 }) {
   const day = photoDay(image);
   const note = albumCount === undefined ? undefined
@@ -75,12 +77,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
-        <WoundPhoto image={image} fit={albumCount === undefined ? 'contain' : 'cover'} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 4 / 3 : 1), borderRadius: radius.m - 2 }} />
-        {albumCount !== undefined && albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
-            flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 4 }}>
-            <Ionicons name="layers-outline" size={16} color={C.onPrimary} />
-            <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{albumCount}</Text>
-        </View>}
+        <WoundPhoto image={image} fit={albumCount === undefined ? 'contain' : 'cover'} style={{ width: width - 6, height: (width - 6) * 4 / 3, borderRadius: radius.m - 2 }} />
         {selecting && (
           <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>
             {checked ? <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{pick}</Text> : <Ionicons name="ellipse-outline" size={16} color={C.textSoft} />}
@@ -92,6 +89,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
       </View>}
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}
+      {status && <Text style={{ fontSize: T.caption, fontWeight: '600', color: C.amber }}>{status}</Text>}
       {note && <Text style={{ fontSize: T.caption, fontWeight: '500', color: C.amber }}>{note}</Text>}
       {disabledNote ? <Text style={{ fontSize: T.caption, color: C.textSoft }}>{disabledNote}</Text> : null}
     </Pressable>
