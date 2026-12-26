@@ -1,4 +1,4 @@
-Ứng dụng Expo/React Native (Expo SDK 58, Expo Router, TypeScript) cho thiết bị Plasma Pro. Bản demo: dữ liệu mô phỏng, lưu cục bộ, chưa có backend.
+Ứng dụng Expo/React Native (Expo SDK 58, Expo Router, TypeScript) cho thiết bị Plasma Pro. Có hai chế độ hồ sơ: hồ sơ trên máy (dữ liệu mô phỏng, lưu cục bộ) và hồ sơ máy chủ (`server/`, NestJS và PostgreSQL, xem `server/README.md`). `useStore().server` có giá trị khi đang mở hồ sơ máy chủ.
 
 ## Expo thay đổi theo từng SDK
 
@@ -13,7 +13,7 @@ npx expo lint            # lint
 npm test --silent > /tmp/test.log 2>&1 || tail -40 /tmp/test.log   # kiểm thử đơn vị, chỉ in đoạn cuối khi lỗi
 ```
 
-Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Mỗi tệp kiểm thử chạy bằng `node` và được liệt kê từng tệp trong script `test` của `package.json`: tệp kiểm thử mới phải thêm vào đó.
+Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Sửa `server/` thì chạy thêm `npm test` trong thư mục đó. Sửa giao diện còn phải qua bốn bước ở mục "Khi tạo hoặc sửa màn hình". Mỗi tệp kiểm thử chạy bằng `node` và được liệt kê từng tệp trong script `test` của `package.json`: tệp kiểm thử mới phải thêm vào đó.
 
 ## Đọc tiết kiệm
 
@@ -36,7 +36,7 @@ Một kho mã dựng ra bản đầy đủ và bản thu thập ảnh, chọn b�
 
 ## Giao diện
 
-- `DESIGN_SYSTEM.md` là chuẩn giao diện. Màu, cỡ chữ, khoảng cách lấy theo tên từ `src/theme.ts` và `src/theme.status.ts`; giá trị mới thêm vào `theme.ts` rồi gọi theo tên. Component dùng chung ở `src/components/ui.tsx`, không thêm thư viện UI ngoài.
+- `DESIGN_SYSTEM.md` là chuẩn giao diện. Đọc phần "Tóm tắt ngôn ngữ thiết kế" ở đầu tệp trước khi sửa màn đầu tiên trong phiên làm việc. Màu, cỡ chữ, khoảng cách lấy theo tên từ `src/theme.ts` và `src/theme.status.ts`; giá trị mới thêm vào `theme.ts` rồi gọi theo tên. Component dùng chung liệt kê ở mục 4 của tệp đó, không thêm thư viện UI ngoài.
 - Chữ trên giao diện bằng tiếng Việt; gọi người được điều trị là "bệnh nhân" (không dùng "người bệnh").
 
 ### Nhất quán giữa ba vai trò
@@ -54,10 +54,43 @@ Bác sĩ, bệnh nhân và quản trị viên dùng một bộ component và m�
 
 ### Khi tạo hoặc sửa màn hình
 
-1. Đọc mục 1.1, 1.6 và 8 của [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), thêm mục con khác khi màn liên quan (`grep -n "^##" DESIGN_SYSTEM.md` để lấy số dòng). Xác định đối tượng, nhiệm vụ chính và bước tiếp theo. Dùng buồng chụp làm mẫu về khoảng trống, cách phân nhóm và sự rõ ràng của nút chức năng cho mọi vai trò.
-2. Ưu tiên nội dung đang thao tác và một hành động chính. Bỏ tiêu đề, hướng dẫn và thông báo lặp. Đưa tùy chọn ít dùng vào menu hoặc mục mở rộng. Luôn giữ thông tin nhận diện cần thiết, cảnh báo, lỗi lưu và thao tác dừng dễ thấy.
-3. Tách vùng bấm, giữ vị trí nút ổn định và tránh để thanh cố định che nội dung. Cho phép cuộn khi cần. Giữ nguyên điều kiện chuyển bước, xác nhận trước khi xóa và dữ liệu đã nhập khi tinh gọn bố cục.
-4. So sánh ảnh trước và sau ở 320 × 568 và 390 × 844. Thử chữ lớn, bàn phím và các trạng thái liên quan theo mục 8. Cập nhật kiểm thử khi vị trí hoặc nhãn thay đổi, giữ kiểm tra hành vi. Trong PR, ghi rõ màn hình đã kiểm tra, kết quả, môi trường và phần chưa kiểm chứng trên thiết bị thật.
+Lỗi hay gặp là sửa đúng màn được nêu rồi dừng, bỏ sót màn dùng chung, trạng thái ít gặp và chi tiết nhỏ. Làm đủ bốn bước, theo thứ tự. Mỗi bước để lại một kết quả ghi trong PR.
+
+**Bước 1. Liệt kê phạm vi trước khi viết mã.**
+
+- Chép từng ý trong yêu cầu thành một dòng riêng, kể cả ý nhỏ. Giữ nguyên lời người yêu cầu.
+- Tìm mọi nơi dùng component, nhãn, tuyến sắp đổi: `grep -rn "<TênComponent\|nhãn cũ" src scripts`. Mỗi nơi là một dòng.
+- Với mỗi màn trong danh sách, ghi vai trò, bản ứng dụng, chế độ hồ sơ và các trạng thái ở R10 của mục 7 trong `DESIGN_SYSTEM.md`.
+- Xong khi mỗi kết quả `grep` đã có dòng tương ứng, hoặc lý do không cần sửa.
+
+**Bước 2. Chụp ảnh trước và chọn mẫu.**
+
+- Chụp các màn đã liệt kê ở 320 × 568 và 390 × 844 trên bản web tĩnh (`scripts/chup-ba-vai-tro.cjs`).
+- Chọn một màn mẫu cùng loại trong bảng ở phần Tóm tắt. Đọc mục 1.10, 1.14 và mục riêng của màn đó.
+- Xong khi có đủ ảnh trước và đã ghi tên màn mẫu.
+
+**Bước 3. Sửa.**
+
+- Dùng component và token có sẵn. Giữ nguyên điều kiện chuyển bước, xác nhận trước khi xóa, cảnh báo, nội dung đồng ý và dữ liệu đã nhập.
+- Đổi ở component chung thì đổi hết các nơi dùng trong cùng PR.
+- Đổi quy tắc hoặc thêm token thì sửa `DESIGN_SYSTEM.md` ở đúng mục đang có, thay câu cũ. Không thêm mục mới nói khác mục cũ.
+- Xong khi mọi dòng ở bước 1 đã được đánh dấu.
+
+**Bước 4. Rà trên ảnh, không rà trên mã.**
+
+- Dựng lại web, chụp lại đúng danh sách ở bước 1, mở từng ảnh ra xem. Đặt cạnh ảnh trước và ảnh màn mẫu.
+- Đi hết R1 đến R16 ở mục 7 của `DESIGN_SYSTEM.md` cho từng màn. Ghi lỗi thấy được, kể cả lỗi có sẵn từ trước.
+- Sửa rồi chụp lại các màn vừa sửa và rà lại từ R1. Lặp tới khi một lượt rà không còn lỗi mới.
+- Quét phần vừa thêm để bắt giá trị viết tay và từ cũ. Mỗi dòng in ra phải sửa hoặc có lý do:
+
+```bash
+git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-Za-z]*|margin[A-Za-z]*): ?[1-9]|fontWeight: ?'(500|800)'|#[0-9A-Fa-f]{6}|người bệnh|liệu trình|đợt điều trị"
+```
+
+- Chạy kịch bản web liên quan ở mục 8. Nhãn hoặc vị trí đổi thì cập nhật kịch bản, giữ nguyên kiểm tra hành vi.
+- Xong khi lượt rà cuối không còn lỗi mới và lệnh quét không còn dòng thiếu lý do.
+
+**Trong PR** ghi: danh sách ở bước 1 với trạng thái từng dòng, ảnh trước và sau, các mã R có lỗi đã sửa, lỗi còn lại, môi trường đã thử, và phần chưa kiểm trên máy thật. Mục nào chưa rà thì ghi "chưa rà", không ghi "đạt".
 
 ## Mô-đun gốc và bản dựng
 
