@@ -29,6 +29,7 @@ import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
 import { parseEveryDays, reviewDaysInput, reviewScheduleText } from '@/lib/reviewCycle';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
+import { effectiveChecks, reusableChecks } from '@/lib/planChecks';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { draftWarning } from '@/components/server/ServerDrafts';
 import { useLookups, useStore } from '@/lib/store';
@@ -64,9 +65,11 @@ const PATTERNS: { value: PhasePattern; label: string }[] = [
 const INFO = 0, CHECK = 1, DOSE = 2, REVIEW = 3;
 const STEP_NAME = ['Thông tin và lịch', 'Trước khi kê', 'Thông số', 'Xem lại'];
 
-/** Câu trả lời lúc kê của một phiên bản. Phiên bản trước 26/12/2026 không có. */
-function CheckRows({ checks }: { checks: Answers | undefined }) {
-  return checks ? <>{planQuestions(undefined).filter((q) => checks[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, checks[q.id])} />)}</> : null;
+/** Câu trả lời lúc kê của một phiên bản, hoặc của phiên bản trước mà nó dùng lại. Phiên bản trước 26/12/2026 không có. */
+function CheckRows({ plan }: { plan: TreatmentPlan }) {
+  const { data } = useStore();
+  const checks = effectiveChecks(plan, data.plans)?.checks;
+  return checks ? <>{plan.checksFrom !== undefined && <InfoRow label="Trước khi kê" value={`Dùng câu trả lời ở phiên bản ${plan.checksFrom}`} />}{planQuestions(undefined).filter((q) => checks[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, checks[q.id])} />)}</> : null;
 }
 
 function PlanDetails({ plan, editorName }: { plan: TreatmentPlan; editorName?: string }) {
@@ -79,7 +82,7 @@ function PlanDetails({ plan, editorName }: { plan: TreatmentPlan; editorName?: s
       <InfoRow label="Mốc xem lại hiệu quả" value={`Ngày thứ ${plan.reviewAtDay ?? DEFAULT_REVIEW_DAY}`} />
       {plan.endReason && <InfoRow label="Lý do kết thúc" value={END_REASON[plan.endReason]} />}
       <InfoRow label="Lịch tái khám" value={plan.reviewSchedule || '—'} />
-      <CheckRows checks={plan.checks} />
+      <CheckRows plan={plan} />
       {plan.notes ? <Muted>Ghi chú: {plan.notes}</Muted> : null}
       <Muted>Sửa bởi {editorName ?? '—'} lúc {fmtDateTime(plan.editedAt)} · Lý do: {plan.reason || '—'}</Muted>
       <Chip label={plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'} tone={plan.confirmed ? 'green' : 'gray'} />
@@ -249,9 +252,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const review = reviewScheduleText(priorReview, reviewEvery);
   const [gapAtOpen] = useState(() => gap.trim() !== '');
   const [notes, setNotes] = useState<string>(df.notes ?? latest?.notes ?? '');
-  // 26/12/2026: câu hỏi trước khi kê. Mỗi phiên bản trả lời lại, lần trước chỉ để xem.
+  // 26/12/2026: câu hỏi trước khi kê. Đổi liều hoặc tần suất thì trả lời lại, lần trước chỉ để xem (planChecks.ts).
   const [checks, setChecks] = useState<Answers>(df.checks ?? {});
   const [checkTried, setCheckTried] = useState(false);
+  const [askAgain, setAskAgain] = useState(false);
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   // UX-02 (Đợt 8): dấu xác nhận chỉ ứng với bộ lịch và liều lúc bác sĩ tích. Đổi lịch hoặc liều,
@@ -324,7 +328,6 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
 
   const checkQuestions = planQuestions(wounds.find((x) => x.id === woundId));
   const factors = latestForm(data, { kind: 'patient', patientId: p.id });
-  const cautions = planCautions(checks, factors?.answers);
   const suggestion = suggestDurationSec(lastArea?.areaCm2, numOrNull(spc));
   // Giai đoạn B (CN3 P2, P7): còn phác đồ mở thì lập phiên bản mới của nó; không còn thì lập phác đồ mới cho đợt khác,
   // cần ảnh căn cứ trong ngày (P1, P3). Nội dung phác đồ (lịch, liều) giữ như cũ (XN-01..05).
@@ -336,6 +339,16 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // R-02 (Đợt 10): so với phiên bản đang áp dụng; chưa có thì so với phiên bản gần nhất; lần lập đầu chỉ một cột.
   const base = plans.find((x) => x.status === 'active') ?? latest;
   const baseTitle = base ? (base.status === 'active' ? `Đang áp dụng (v${base.version})` : `Phiên bản ${base.version} (${PLAN_STATUS[base.status].label})`) : undefined;
+  // Ngày gõ dở thì chưa so được, coi như đã đổi.
+  const onePhase = phases.length === 1;
+  const reused = isNewProtocol || askAgain ? null : reusableChecks({
+    doseLevel: numOrNull(level), treatmentMode: mode || null, durationSec: numOrNull(duration), sessionsPerDay: numOrNull(perVisit), minIntervalMin: numOrNull(gap),
+    startDate: fromVn(startVn) ?? '', endDate: fromVn(endVn) ?? '',
+    phases: phases.map((x) => ({ from: fromVn(onePhase ? startVn : x.from) ?? '', to: fromVn(onePhase ? endVn : x.to) ?? '', pattern: x.pattern, n: Number(x.n) })),
+  }, data.plans, openProtocolId(data.plans, patientId, woundId), wounds.find((x) => x.id === woundId), localDay());
+  const answers = reused?.checks ?? checks;
+  const cautions = planCautions(answers, factors?.answers);
+  const checksLeft = reused ? 0 : Object.keys(problemsOf(checkQuestions, checks, localDay())).length;
   // Số phiên bản sắp tạo, cùng cách đánh số của savePlan (theo từng vết thương).
   const nextVersion = data.plans.filter((x) => x.patientId === patientId && (x.woundId ?? null) === (woundId ?? null)).reduce((m, x) => Math.max(m, x.version), 0) + 1;
   const dash = (v: string | null | undefined) => (v == null || v === '' ? '—' : v);
@@ -398,8 +411,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     else if (end < start) errs.push({ st: INFO, msg: 'Ngày kết thúc phải sau ngày bắt đầu.' });
     if (!isNewProtocol && (!eff || eff < localDay() || (end && eff > end))) errs.push({ st: INFO, msg: 'Ngày bắt đầu áp dụng theo dạng dd/mm/yyyy, từ hôm nay đến ngày kết thúc.' });
     if (!isNewProtocol && !reason.trim()) errs.push({ st: INFO, msg: 'Nhập lý do đổi thông số.' });
-    const checkErrs = Object.keys(problemsOf(checkQuestions, checks, localDay())).length;
-    if (checkErrs) { setCheckTried(true); errs.push({ st: CHECK, msg: `Còn ${checkErrs} câu trước khi kê chưa trả lời.` }); }
+    if (checksLeft) { setCheckTried(true); errs.push({ st: CHECK, msg: `Còn ${checksLeft} câu trước khi kê chưa trả lời.` }); }
     const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
     if ((tFrom.trim() || tTo.trim()) && (!hhmm.test(tFrom.trim()) || !hhmm.test(tTo.trim()) || tTo.trim() <= tFrom.trim())) {
       errs.push({ st: INFO, msg: 'Khung giờ theo dạng hh:mm, giờ kết thúc sau giờ bắt đầu.' });
@@ -445,7 +457,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       patientId: p.id, woundId, status, phases: parsed, sessionsPerDay: nums[0] ?? 1, minIntervalMin: nums[1], targetEnergyWh: null,
       doseLevel: nums[2], treatmentMode: mode ? mode : null, durationSec: nums[3], secondsPerCm2: nums[4], areaAtStart: lastArea?.areaCm2 ?? null, reviewAtDay: nums[5] ?? DEFAULT_REVIEW_DAY,
       startDate: start!, endDate: end!, reviewSchedule: review, notes: notes.trim(), reason: reason.trim() || 'Lập phác đồ mới', confirmed,
-      checks: cleanAnswers(checkQuestions, checks),
+      ...(reused ? { checksFrom: reused.version } : { checks: cleanAnswers(checkQuestions, checks) }),
       title: title.trim() || undefined, timeWindow: tFrom.trim() && tTo.trim() ? { from: tFrom.trim(), to: tTo.trim() } : undefined,
       ...(isNewProtocol ? {} : { effectiveFrom: eff! }),
       ...(isNewProtocol ? { basisImageId: basisId } : {}),
@@ -460,6 +472,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     setReason('');
     setChecks({});
     setCheckTried(false);
+    setAskAgain(false);
     setConfirmed(false);
     setClearedByEdit(false);
     setInitial(JSON.stringify({ title, checks: {}, startVn, endVn, effVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, reviewEvery, notes, reason: '', confirmed: false }));
@@ -620,6 +633,10 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
           <Muted>Chỉ là gợi ý. Bác sĩ quyết định thời gian cuối cùng.</Muted>
         </View>
         </Disclosure>
+        {!isNewProtocol && checksLeft > 0 && <View style={{ gap: 4 }}>
+          <Notice icon="alert-circle-outline">{`Liều hoặc tần suất đã đổi. Còn ${checksLeft} câu trước khi kê cần trả lời.`}</Notice>
+          <TextLink label="Trả lời các câu trước khi kê" onPress={() => setStep(CHECK)} />
+        </View>}
         <Text style={{ fontWeight: '700', color: C.text, marginTop: 4 }}>Mốc xem lại</Text>
         <Field label="Mốc xem lại hiệu quả (ngày thứ)" value={reviewDay} onChangeText={edit(setReviewDay)} keyboardType="number-pad" hint="So diện tích với lúc bắt đầu phác đồ. Mặc định là ngày 28 (Sheehan 2003)." />
           </>
@@ -642,7 +659,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             {!isNewProtocol && <InfoRow label="Bắt đầu áp dụng" value={effVn || '?'} />}
             <InfoRow label="Khung giờ" value={tFrom.trim() && tTo.trim() ? `${tFrom.trim()} đến ${tTo.trim()}` : 'Chưa đặt'} />
             {!isNewProtocol && <InfoRow label="Lý do" value={reason.trim() || 'Chưa nhập'} />}
-            {checkQuestions.map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, checks[q.id])} />)}
+            {reused && <InfoRow label="Trước khi kê" value={`Dùng câu trả lời ở phiên bản ${reused.version}`} />}
+            {checkQuestions.map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, answers[q.id])} />)}
             {cautions.length > 0 && <Notice icon="alert-circle-outline">{`Cần thận trọng: ${cautions.join(', ').toLowerCase()}. Kiểm tra lại chỉ định trước khi xác nhận.`}</Notice>}
         {clearedByEdit && !confirmed && (
           <Notice icon="alert-circle-outline">Lịch hoặc liều vừa thay đổi. Hãy kiểm tra lại phần tóm tắt rồi xác nhận lại.</Notice>
@@ -656,7 +674,11 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         )}
       </Card>}
       {!blockedNew && step === CHECK && <>
-        <QuestionList questions={checkQuestions} answers={checks} onChange={(v) => { setChecks(v); unconfirm(); }} problems={checkTried ? problemsOf(checkQuestions, checks, localDay()) : {}} previous={latest?.checks} />
+        {reused ? <Card testID="dung-lai-truoc-khi-ke">
+          <Notice tone="blue" icon="information-circle-outline">{`Liều và tần suất chưa đổi nên không phải trả lời lại. Đang dùng câu trả lời ở phiên bản ${reused.version}.`}</Notice>
+          {checkQuestions.map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, reused.checks[q.id])} />)}
+          <TextLink label="Trả lời lại" onPress={() => { setAskAgain(true); unconfirm(); }} />
+        </Card> : <QuestionList questions={checkQuestions} answers={checks} onChange={(v) => { setChecks(v); unconfirm(); }} problems={checkTried ? problemsOf(checkQuestions, checks, localDay()) : {}} previous={effectiveChecks(latest, data.plans)?.checks} />}
         {!factors ? <Card><Muted>Chưa ghi bệnh kèm, thuốc và máy điện cấy của bệnh nhân.</Muted>
           <TextLink label="Ghi yếu tố của bệnh nhân" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } })} /></Card> : null}
       </>}

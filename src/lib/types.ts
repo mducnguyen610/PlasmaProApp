@@ -544,6 +544,8 @@ export interface TreatmentPlan {
   endReason?: CourseEndReason;
   /** 26/12/2026: câu trả lời trước khi kê phiên bản này (clinicalQuestions.ts, planQuestions). Bản cũ để trống. */
   checks?: import('./clinicalQuestions').Answers;
+  /** 26/12/2026: phiên bản không đổi liều hay tần suất, dùng câu trả lời của phiên bản này (planChecks.ts). Khi đó checks để trống. */
+  checksFrom?: number;
   version: number;
   status: PlanStatus;
   sessionsPerDay: number | null;
