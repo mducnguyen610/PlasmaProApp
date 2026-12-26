@@ -35,8 +35,8 @@ import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
 
 // @ts-ignore TS5097: chạy trực tiếp bằng node
-import { confirmedArea, measureVersionOf, tissueVersionOf } from './assessmentMeasurement.ts';
-export { confirmedArea, measureVersionOf, tissueVersionOf };
+import { confirmedArea, measureVersionOf, sameMeasure, tissueVersionOf } from './assessmentMeasurement.ts';
+export { confirmedArea, measureVersionOf, sameMeasure, tissueVersionOf };
 
 type Point = [number, number];
 
@@ -359,7 +359,7 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
   const symptomAssessed = cat.criteria.some((c) => c.active && c.group === 'symptom' && !effective(c, draft, ctx).auto && ['assessed', 'no_sign'].includes(effective(c, draft, ctx).status));
   if (symptomAssessed && !draft.symptomSource) out.push({ criterionId: null, group: 'symptom', message: 'Chọn nguồn thông tin triệu chứng.' });
   if (ctx.image) {
-    if (draft.ack && draft.ack.measure !== null && draft.ack.measure !== ctx.measureNow) out.push({ criterionId: null, group: 'size', message: 'Số đo đã thay đổi sau khi xem: xác nhận lại kết quả đo.' });
+    if (draft.ack && draft.ack.measure !== null && draft.ack.measure !== ctx.measureNow && !sameMeasure(draft.ack.measure, ctx.image)) out.push({ criterionId: null, group: 'size', message: 'Số đo đã thay đổi sau khi xem: xác nhận lại kết quả đo.' });
     if (draft.ack && draft.ack.tissue !== ctx.tissueNow && draft.ack.tissue !== null) out.push({ criterionId: null, group: 'bed', message: 'Vùng mô hoặc đường bao đã thay đổi: xác nhận lại tỷ lệ mô.' });
   }
   return out;
@@ -654,7 +654,7 @@ export function previousOf(
     const {evaluation:e,image:im} = latest;
     const measured = confirmedArea(im).value;
     // null là chưa đo. Chỉ phục hồi trường bị thiếu trong phiếu cũ.
-    const unchanged = !e.criteria?.measureVersion || e.criteria.measureVersion === measureVersionOf(im);
+    const unchanged = !e.criteria?.measureVersion || sameMeasure(e.criteria.measureVersion, im);
     const area = e.areaCm2 === undefined ? (unchanged ? measured : null) : e.areaCm2;
     const method = e.criteria?.areaMethod?.trim() ||
       (e.snapshot?.referenceAreaCm2 === area ? e.snapshot?.referenceMethod?.trim() : undefined) ||

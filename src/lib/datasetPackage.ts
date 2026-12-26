@@ -109,7 +109,7 @@ function hasName(data: AppData, im: WoundImage, mode: DatasetMode) {
 }
 
 export interface PackageInfo {
-  kind: DatasetMode | 'color';
+  kind: DatasetMode | 'color' | 'server';
   image_count: number;
   app: { version: string | null; variant: string };
   /** null: kiểu xuất này không lập danh sách ảnh bị loại. */

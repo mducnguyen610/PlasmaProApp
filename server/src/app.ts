@@ -14,6 +14,7 @@ import { DraftsController } from './drafts/controller.js';
 import { DraftsService } from './drafts/service.js';
 import { ResearchController } from './research/controller.js';
 import { SyncController } from './sync/controller.js';
+import { ClinicalController } from './clinical/controller.js';
 import { AuthController } from './auth/controller.js';
 import { AuthGuard, Public } from './auth/guard.js';
 import { AuthService } from './auth/service.js';
@@ -43,7 +44,7 @@ class HealthController {
     JwtModule.register({ secret: config.jwtSecret, signOptions: { expiresIn: config.accessTokenSeconds, algorithm: 'HS256' } }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.authPerMinute }]),
   ],
-  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController, DraftsController],
+  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController, DraftsController, ClinicalController],
   providers: [Db, CareService, AuthService, PatientsService, ImagesService, DraftsService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 class AppModule {}

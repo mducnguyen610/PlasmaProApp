@@ -1,6 +1,7 @@
 /** Chạy trên PostgreSQL thật. Tạo một cơ sở dữ liệu tạm rồi xóa, không đụng dữ liệu đang có. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
 import { databaseUrl } from '../db/config.mjs';
@@ -17,7 +18,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 9);
+  assert.equal((await migrate(url)).length, 10);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();
@@ -199,4 +200,11 @@ rolledBack('sửa phiếu giữ mã, tăng revision và lưu nguyên bản cũ',
   assert.deepEqual([now.revision, Number(now.area_cm2)], [2, 5]);
   const { rows: [old] } = await db.query('SELECT * FROM evaluation_revision WHERE evaluation_id = $1', [ID.evaluation1]);
   assert.deepEqual([old.revision, old.superseded_by, old.data.area_cm2], [1, ID.doctor2, 6.4]);
+});
+
+test('sơ đồ trong README có đủ bảng và không nhắc bảng lạ', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const drawn = new Set([...readme.matchAll(/^ {2}(\w+) [|}o]{2}--[|{o]{2} (\w+) :/gm)].flatMap((m) => [m[1], m[2]]));
+  const { rows } = await db.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migration'");
+  assert.deepEqual([...drawn].sort(), rows.map((r) => r.tablename).sort());
 });

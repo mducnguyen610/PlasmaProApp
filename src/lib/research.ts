@@ -1,4 +1,6 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { catalogAt } from './criteriaCatalog.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { activeCriteria, datasetNames, referenceArea, selectedName, type DatasetMode } from './datasetNames.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { areaMethodCode, captureDevice } from './datasetPackage.ts';
@@ -107,8 +109,10 @@ export const csvCell = (v: string | number | null | undefined) => {
   return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
-export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetMode) {
-  const head = ['image_id', 'filename', 'subject_code', 'wound_code', 'split', 'age_group', 'image_type', 'label_state', 'confidence', 'quality',
+/** Tên tệp và tập dữ liệu do nơi xuất đặt, theo mã ảnh. Máy chủ dùng để thay tên có mã nghiên cứu bằng số thứ tự trong bộ. */
+export type FileNames = ReadonlyMap<string, { filename: string; split: string }>;
+
+export const LABEL_COLUMNS = ['image_id', 'filename', 'subject_code', 'wound_code', 'split', 'age_group', 'image_type', 'label_state', 'confidence', 'quality',
     ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
     'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
     // 16/12/2026: liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
@@ -116,6 +120,8 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
     'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm',
     // 25/12/2026: cách đo của area_cm2 (mã cố định), dòng máy và hệ điều hành lúc chụp trực tiếp.
     'area_method', 'device_platform', 'device_model', 'device_os_version'];
+
+export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetMode, names?: FileNames) {
   const rows = images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -123,7 +129,8 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
     const s = sessionLink(data, im);
     const pw = pwatOfImage(data, im);
     const device = captureDevice(im);
-    return [im.id, researchFilename(data, im, mode), p.researchCode!, w.code, splitForPatient(p.researchCode!), ageGroup(p, im.captureDate) ?? '', im.label?.imageType ?? '', labelState(im),
+    const named = names?.get(im.id);
+    return [im.id, named?.filename ?? researchFilename(data, im, mode), p.researchCode!, w.code, named?.split ?? splitForPatient(p.researchCode!), ageGroup(p, im.captureDate) ?? '', im.label?.imageType ?? '', labelState(im),
       im.label?.confidence ?? '', im.label?.quality ?? '', ...TRAITS.map(tr => im.label?.traits?.[tr.key]?.level ?? ''),
       referenceArea(im) !== null ? formatAreaForName(referenceArea(im)!) : '', t.daysSinceStart, t.captureOrder, s.linked ? 1 : 0, s.planVersion,
       // Ô trống là chưa chấm hoặc không có; không bao giờ thành 0.
@@ -133,13 +140,13 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
       im.capture?.framing ? (im.stampReview?.accepted ? 1 : 0) : '', im.stampReview?.secondaryCm2.join('|'), im.stampReview?.distanceCm,
       areaMethodCode(im), device?.platform, device?.model, device?.os_version];
   });
-  return [head, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
+  return [LABEL_COLUMNS, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';
 }
 
 function criteriaVersionOf(data: AppData, im: WoundImage): string {
   const version = activeCriteria(data, im)?.catalogVersion;
   if (version == null) return '';
-  return data.criteriaCatalogs?.find(c => c.version === version)?.label ?? String(version);
+  return catalogAt(data, version)?.label ?? String(version);
 }
 
 /** Ảnh hiển thị ở kho kỹ thuật: bản nghiên cứu đã bỏ metadata nếu có, nếu không thì ảnh demo. */
@@ -151,7 +158,7 @@ export function researchPhoto(im: WoundImage): WoundImage {
  * labels.json: viền bác sĩ chốt, mức 5 tính chất, ghi chú lâm sàng không xuất (là văn bản tự do, có thể chứa định danh).
  * Dự đoán AI gốc giữ nguyên để so sánh: viền, khung, bộ dò, diện tích ước lượng.
  */
-export function researchLabels(data: AppData, images: WoundImage[], mode?: DatasetMode) {
+export function researchLabels(data: AppData, images: WoundImage[], mode?: DatasetMode, names?: FileNames) {
   return images.map(im => {
     const p = data.patients.find(p => p.id === im.patientId)!;
     const w = data.wounds.find(w => w.id === im.woundId)!;
@@ -159,13 +166,14 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
     const s = sessionLink(data, im);
     const l = im.label ?? {};
     const pw = pwatOfImage(data, im);
+    const named = names?.get(im.id);
     return {
       image_id: im.id,
-      ...datasetNames(data, im),
-      filename: researchFilename(data, im, mode),
+      ...(named ? { assessment_codes: datasetNames(data, im).assessment_codes } : datasetNames(data, im)),
+      filename: named?.filename ?? researchFilename(data, im, mode),
       subject_code: p.researchCode,
       wound_code: w.code,
-      split: splitForPatient(p.researchCode!),
+      split: named?.split ?? splitForPatient(p.researchCode!),
       age_group: ageGroup(p, im.captureDate),
       image_type: l.imageType ?? null,
       image_type_label: l.imageType ? IMAGE_TYPE_LABEL[l.imageType] : null,
@@ -271,7 +279,7 @@ export function researchCaptureMetadata(images: WoundImage[]) {
 /** 09/12/2026: bảng mã mô của tissue_regions (tissue_code → tên), ghi vào labels.json của tệp xuất. */
 export const TISSUE_CODES = TISSUE_LABEL;
 
-/** 09/12/2026: kích thước ảnh từ phần đầu tệp PNG hoặc JPEG; null nếu không đọc được. */
+/** 09/12/2026: kích thước ảnh từ phần đầu tệp PNG, JPEG hoặc WebP; null nếu không đọc được. */
 export function imageSize(b: Uint8Array): { width: number; height: number } | null {
   if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
     const v = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
@@ -286,6 +294,14 @@ export function imageSize(b: Uint8Array): { width: number; height: number } | nu
       if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: (b[i + 5] << 8) + b[i + 6], width: (b[i + 7] << 8) + b[i + 8] };
       i += 2 + len;
     }
+  }
+  const tag = (i: number) => String.fromCharCode(...b.subarray(i, i + 4));
+  if (b.length > 29 && tag(0) === 'RIFF' && tag(8) === 'WEBP') {
+    // Ba dạng khung đầu tiên theo RFC 9649: VP8X, VP8L, VP8.
+    const kind = tag(12);
+    if (kind === 'VP8X') return { width: 1 + b[24] + (b[25] << 8) + (b[26] << 16), height: 1 + b[27] + (b[28] << 8) + (b[29] << 16) };
+    if (kind === 'VP8L') return { width: 1 + b[21] + ((b[22] & 0x3f) << 8), height: 1 + (b[22] >> 6) + (b[23] << 2) + ((b[24] & 0x0f) << 10) };
+    if (kind === 'VP8 ') return { width: b[26] + ((b[27] & 0x3f) << 8), height: b[28] + ((b[29] & 0x3f) << 8) };
   }
   return null;
 }
