@@ -3,9 +3,9 @@
  *
  * - Đã kết thúc: vết đã lành (đang theo dõi sau điều trị) hoặc đã kết thúc theo dõi.
  * - Đang điều trị: có phác đồ Đang áp dụng hoặc Tạm dừng (gồm tạm dừng tự động khi ghi nhận khép lần 1).
- * - Cần tái khám: bác sĩ đặt thủ công (Wound.revisitAt), hoặc vết từng có phác đồ, phác đồ đã kết thúc mà vết chưa lành
+ * - Cần tái khám: bác sĩ đặt thủ công (Wound.revisitAt), hoặc vết từng có phác đồ, phác đồ đã kết thúc hoặc hết hạn mà vết chưa lành
  *   (người dùng chốt 24/11/2026). Hết khi có lần khám mới, tính từ lúc đặt dấu hoặc lúc phác đồ kết thúc (người dùng chốt 26/12/2026).
- * - Đã tái khám: phác đồ đã kết thúc, vết chưa lành, đã có lần khám sau đó.
+ * - Đã tái khám: phác đồ đã kết thúc hoặc hết hạn, vết chưa lành, đã có lần khám sau đó.
  * - Chưa điều trị: chưa từng có phác đồ (bản nháp không tính).
  * Trạng thái quy trình liền thương (WoundStatus) giữ nguyên, chỉ dùng để suy ra; không đổi quy tắc 2 lần khám cách 14 ngày.
  */
@@ -67,7 +67,7 @@ export function woundCareStatus(w: Pick<Wound, 'id' | 'status' | 'revisitAt'>, p
   if (mine.some((p) => p.status === 'active' || p.status === 'paused')) return 'treating';
   if (revisitFlagged(w, exams)) return 'revisit';
   // Phiên bản bị thay không phải là phác đồ kết thúc.
-  const ended = mine.filter((p) => p.status === 'ended');
+  const ended = mine.filter((p) => p.status === 'ended' || p.status === 'expired');
   if (!ended.length) return 'not_treated';
   const own = ended.filter((p) => !p.supersededBy);
   return (exams.get(w.id) ?? -Infinity) > Math.max(...(own.length ? own : ended).map(planEndedAt)) ? 'examined' : 'revisit';
