@@ -529,7 +529,11 @@ const CA = {
     await go('/guided-capture?woundId=kt-d', 1800); if (await btn(p, 'Tiếp').count()) { await btn(p, 'Tiếp').click(); await wait(p, 900); }
     ok(nhanTem(await body(p)), 'mở nháp mất nhãn');
     if (await btn(p, 'Đúng').count() === 0) { await id(p, 'khung-tieu-de').getByRole('button').first().click(); await wait(p, 900); }
-    await btn(p, 'Sửa').click(); await wait(p, 500); await btn(p, 'Chỉnh đường viền').click(); await wait(p, 900);
+    await btn(p, 'Sửa').click(); await wait(p, 500);
+    // Bảng nền trắng mở từ buồng chụp nền tối: chữ trên nút phải đọc được.
+    const mauChu = await vis(p.getByText('Chỉnh đường viền', { exact: true })).last().evaluate((e) => getComputedStyle(e).color.match(/\d+/g).map(Number));
+    ok(mauChu.slice(0, 3).some((x) => x < 80), 'chữ nút trong bảng Sửa trùng nền trắng: ' + mauChu);
+    await btn(p, 'Chỉnh đường viền').click(); await wait(p, 900);
     const o = await khung(p, 've-vien-moi');
     for (let k = 0; k <= 40; k++) { const a = k * Math.PI / 20; await p.mouse.move(o.x + o.width * (0.5 + 0.2 * Math.cos(a)), o.y + o.height * (0.5 + 0.2 * Math.sin(a))); if (!k) await p.mouse.down(); }
     await p.mouse.up(); await wait(p, 500); await btn(p, 'Lưu đường viền').click(); await wait(p, 900);
