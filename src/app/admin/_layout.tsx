@@ -12,7 +12,7 @@ export default function AdminTabs() {
       <RoleTabs
         role="admin"
         tabs={[
-          { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home' },
+          { name: 'index', title: 'Hôm nay', icon: 'today-outline', iconOn: 'today' },
           { name: 'accounts', title: 'Tài khoản', icon: 'people-outline', iconOn: 'people' },
           { name: 'devices', title: 'Máy', icon: 'plasma-device', iconOn: 'plasma-device' },
           { name: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', iconOn: 'layers' },

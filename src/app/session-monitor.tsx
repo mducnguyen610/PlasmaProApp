@@ -198,7 +198,7 @@ export default function SessionMonitor() {
   const askOpen = leaveAsk && running && !leaving;
 
   const leaveAskBox = askOpen && (
-        <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: radius.card, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
+        <View testID="leave-ask" accessibilityRole="alert" style={{ gap: space.s, padding: space.m, borderRadius: radius.card, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Rời màn hình theo dõi?</Text>
           <Text style={{ color: C.text }}>{linkLost
             ? 'Mất kết nối nên không rõ máy còn đang chạy hay không. Lần này được ghi là “Chưa đủ dữ liệu”.'
@@ -206,7 +206,7 @@ export default function SessionMonitor() {
             ? 'Máy vẫn đang chạy. Nếu rời màn hình này, ứng dụng không nhận được kết quả và chỉ ghi là “Chưa đủ dữ liệu”.'
             : 'Máy đang chạy. Nếu rời màn hình này, ứng dụng chỉ ghi là “Chưa đủ dữ liệu”.'}</Text>
           <Muted>Rời màn hình không làm máy dừng lại.</Muted>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: space.s }}>
             <Button label="Ở lại" variant="secondary" onPress={() => setLeaveAsk(false)} style={{ flex: 1 }} />
             <Button label="Vẫn rời đi" variant="ghost" onPress={() => { setLeaveAsk(false); setLeaving(true); }} style={{ flex: 1 }} />
           </View>
@@ -243,7 +243,7 @@ export default function SessionMonitor() {
     const spare = measured ? Math.max(0, Math.min(40, Math.floor((avail - size) / 2))) : 0;
     const liveFooter = (
       // key riêng: react-native-web chỉ theo dõi onLayout nếu View có onLayout ngay lúc gắn; không có key, View chân màn cũ được dùng lại và không bao giờ đo.
-      <View key="chan-man-dang-dieu-tri" style={{ gap: 8 }} onLayout={(e) => setLiveFooterH(Math.round(e.nativeEvent.layout.height))}>
+      <View key="chan-man-dang-dieu-tri" style={{ gap: space.s }} onLayout={(e) => setLiveFooterH(Math.round(e.nativeEvent.layout.height))}>
         {leaveAskBox}
         {/* Đã gửi yêu cầu: nút khóa, ghi "Đang yêu cầu dừng"; quá ngưỡng chưa có xác nhận thì giữ cảnh báo cũ. */}
         {canStop ? <StopPill busy={live.stopLocked} onPress={requestStop} /> : noStopNotice}
@@ -284,9 +284,9 @@ export default function SessionMonitor() {
           </Header>
         }
         footer={
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: space.s }}>
             {connectButton ?? (
-              <View testID="cho-may" accessibilityLiveRegion="polite" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <View testID="cho-may" accessibilityLiveRegion="polite" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary }} />
                 <Text style={{ color: C.textSoft, fontWeight: '600' }}>Đang chờ máy bắt đầu</Text>
               </View>
@@ -298,7 +298,7 @@ export default function SessionMonitor() {
         {sent && (
           <Card testID="may-da-nhan" style={win.height < 700 ? { flexDirection: 'row', alignItems: 'center' } : { alignItems: 'center', paddingVertical: space.xl }}>
             <Ionicons name="checkmark-circle" size={win.height < 700 ? 40 : 88} color={C.green} />
-            <View style={win.height < 700 ? { flex: 1, gap: 2 } : { alignItems: 'center', gap: space.s }}>
+            <View style={win.height < 700 ? { flex: 1, gap: space.xxs } : { alignItems: 'center', gap: space.s }}>
               <Text accessibilityRole="header" style={{ fontSize: win.height < 700 ? T.body : T.titleL, fontWeight: '700', color: C.navy }}>Máy đã nhận phác đồ</Text>
               <Muted>{[deviceCode, plan?.durationSec != null && fmtDuration(plan.durationSec), plan?.doseLevel != null && `Mức ${plan.doseLevel}`, fmtClock(sent.at)].filter(Boolean).join(' · ')}</Muted>
             </View>
@@ -312,7 +312,7 @@ export default function SessionMonitor() {
         {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
         {startGate.show && (
-          <View testID={canStart ? 'bat-dau-gia-lap' : 'ly-do-chua-bat-dau'} style={{ gap: 6 }}>
+          <View testID={canStart ? 'bat-dau-gia-lap' : 'ly-do-chua-bat-dau'} style={{ gap: space.s }}>
             <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled={!canStart} reason={canStart ? undefined : startWhy ?? 'Bạn chưa xác nhận đã đọc phác đồ đang áp dụng.'} onPress={canStart ? requestStart : () => {}} />
             {canStart && <Muted style={{ textAlign: 'center' }}>Nút này chỉ có khi dùng máy giả lập.</Muted>}
           </View>
@@ -326,7 +326,7 @@ export default function SessionMonitor() {
   // Chân màn cố định: nút Dừng điều trị luôn ở đây khi máy đang điều trị, không phải cuộn, không bị hộp thoại che.
   // Nút Bắt đầu (giả lập) nằm trong thân màn, khác chỗ nút Dừng, để bấm hai lần vào Dừng không bắt đầu phiên mới.
   const footer = (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       {leaveAskBox}
       {canStop ? (
         <Button label="Dừng điều trị" variant="dangerSolid" icon="stop-circle-outline" onPress={requestStop} />
@@ -363,32 +363,32 @@ export default function SessionMonitor() {
       {/* Stage 9A: bảng điều khiển phiên riêng cho thao tác thiết bị (không phải thẻ số liệu chung): phần trên nền navy hiện
           trạng thái máy và đồng hồ đếm ngược theo bản tin máy gửi, phần dưới nền trắng là dữ liệu đối chiếu. Logic hiển thị giữ nguyên. */}
       <Card hero style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="bang-dieu-khien-phien">
-        <View style={{ backgroundColor: C.navy, paddingHorizontal: 16, paddingVertical: 20, gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View style={{ backgroundColor: C.navy, paddingHorizontal: space.l, paddingVertical: space.l, gap: space.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st?.state === 'running' && !unknownNow ? C.brandMint : st?.state === 'error' ? C.onNavyDanger : unknownNow ? C.onNavyWarn : C.onPrimarySoft }} />
             <Text style={{ color: C.onPrimarySoft, fontSize: T.caption, fontWeight: '600' }}>{`Trạng thái máy${deviceCode ? ` · ${deviceCode}` : ''}`}</Text>
           </View>
         {st && unknownNow ? (
           // P0 DV-01: không đếm ngược theo bản tin cũ, không giả định máy đã dừng hay vẫn chạy.
-          <View testID="session-unknown" accessible accessibilityLabel={`Không rõ máy đang chạy hay đã dừng. Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}`} style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
+          <View testID="session-unknown" accessible accessibilityLabel={`Không rõ máy đang chạy hay đã dừng. Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}`} style={{ alignItems: 'center', gap: space.s, paddingVertical: space.m }}>
             <Ionicons name="help-circle-outline" size={36} color={C.onNavyWarn} />
             <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary, textAlign: 'center' }}>Không rõ máy đang chạy hay đã dừng</Text>
             <Text style={{ color: C.onPrimarySoft, textAlign: 'center' }}>{`Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}. Thời gian này không còn cập nhật.`}</Text>
           </View>
         ) : st && st.state !== 'done' && st.state !== 'stopped' && st.state !== 'error' && st.remainingSec != null ? (
-          <View accessible accessibilityLabel={`${SESSION_LABEL[st.state]}, còn ${fmtRemaining(st.remainingSec)}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 8 }}>
+          <View accessible accessibilityLabel={`${SESSION_LABEL[st.state]}, còn ${fmtRemaining(st.remainingSec)}`} style={{ alignItems: 'center', gap: space.xxs, paddingVertical: space.s }}>
             <Text style={{ fontSize: T.timerLarge, lineHeight: 64, fontWeight: typeScale.timer.weight, color: C.onPrimary, fontVariant: ['tabular-nums'] }}>{fmtRemaining(st.remainingSec)}</Text>
             <Text style={{ color: C.onPrimarySoft }}>{`${SESSION_LABEL[st.state]}, còn lại`}</Text>
           </View>
         ) : (
           // Chưa nhận STA, hoặc phiên đã xong, đã dừng, lỗi: không hiện số giây cũ dễ gây hiểu nhầm.
-          <View accessible accessibilityLabel={st ? SESSION_LABEL[st.state] : 'Chưa nhận trạng thái'} style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
+          <View accessible accessibilityLabel={st ? SESSION_LABEL[st.state] : 'Chưa nhận trạng thái'} style={{ alignItems: 'center', gap: space.s, paddingVertical: space.m }}>
             <Ionicons name={!st ? 'radio-outline' : st.state === 'error' ? 'warning-outline' : st.state === 'done' ? 'checkmark-circle-outline' : 'stop-circle-outline'} size={36} color={st?.state === 'error' ? C.onNavyDanger : C.onPrimarySoft} />
             <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary }}>{st ? SESSION_LABEL[st.state] : 'Chưa nhận trạng thái'}</Text>
           </View>
         )}
         </View>
-        <View style={{ padding: 16, gap: 10 }}>
+        <View style={{ padding: space.l, gap: space.s }}>
         {!isPatient && <InfoRow label="Nhận lần cuối" value={link.lastStatusAt ? fmtDateTime(link.lastStatusAt) : '–'} />}
         {/* P0 DV-06: tách điều máy báo với việc ứng dụng đã ghi phiên hay chưa; máy xong không có nghĩa là đã ghi. */}
         {/* 26/12/2026: xong đủ thời gian thì một thông báo nói cả hai điều (máy đã xong, phiên đã ghi hay chưa), không lặp thêm dòng nào. */}
@@ -413,12 +413,12 @@ export default function SessionMonitor() {
         {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
         {startGate.show && (startWhy || ackMissing) && (
-          <View testID="ly-do-chua-bat-dau" style={{ gap: 6 }}>
+          <View testID="ly-do-chua-bat-dau" style={{ gap: space.s }}>
             <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled reason={startWhy ?? 'Bạn chưa xác nhận đã đọc phác đồ đang áp dụng.'} onPress={() => {}} />
           </View>
         )}
         {canStart && (
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: space.s }}>
             <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" onPress={requestStart} />
             <Muted>Nút này chỉ có khi dùng máy giả lập. Với máy thật, hãy bấm nút bắt đầu trên máy.</Muted>
           </View>
@@ -452,7 +452,7 @@ export default function SessionMonitor() {
               <Muted>{`Theo phác đồ ${isPatient ? 'bác sĩ đã kê' : `phiên bản ${plan.version}`}. Đây không phải số do máy báo.`}</Muted>
             </>
           ) : (
-            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy bắt đầu từ Trang chủ.</Muted>
+            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy bắt đầu từ “Hôm nay”.</Muted>
           )}
         </Card>
       </Section>

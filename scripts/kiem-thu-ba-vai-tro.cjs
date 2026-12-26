@@ -18,8 +18,8 @@ async function benhNhan({ page: p, go, ids }) {
   await go('/patient');
   const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
-  rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, lời dặn, báo bất thường đúng thứ tự, chạm thẻ buổi tiếp theo để xem lịch', tops.length === 4 && await p.getByRole('button', { name: /Xem lịch điều trị/ }).locator('visible=true').count() === 1 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
-  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy', '/patient/device'], ['Trang chủ', '/patient']]) {
+  rec('BN-01', 'Hôm nay: việc hôm nay, buổi tiếp theo, lời dặn, báo bất thường đúng thứ tự, chạm thẻ buổi tiếp theo để xem lịch', tops.length === 4 && await p.getByRole('button', { name: /Xem lịch điều trị/ }).locator('visible=true').count() === 1 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
+  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy', '/patient/device'], ['Hôm nay', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
   }
@@ -32,7 +32,7 @@ async function benhNhan({ page: p, go, ids }) {
   await id(p, 'o-2027-01-01').click(); await wait(p, 300);
   rec('LB-02', 'Buổi ở tháng sau có trong lịch, chạm ngày thì khối dưới đổi theo', /Thứ sáu, 1\/1\/2027[\s\S]*Buổi điều trị/.test((await id(p, 'ngay-dang-chon').innerText()).replace(/\u00a0/g, ' ')), await body(p));
   await id(p, 've-hom-nay').click(); await wait(p, 300); await id(p, 'doi-tuan-thang').click(); await wait(p, 300);
-  rec('LB-03', 'Về hôm nay, thu gọn về tuần: bảy ngày, hôm nay không lặp khối của Trang chủ', await cells() === 7 && /Hôm nay/.test(await id(p, 'ngay-dang-chon').innerText()) && !await p.locator('[data-testid="viec-hom-nay"]:visible').count(), await body(p));
+  rec('LB-03', 'Về hôm nay, thu gọn về tuần: bảy ngày, hôm nay không lặp khối của Hôm nay', await cells() === 7 && /Hôm nay/.test(await id(p, 'ngay-dang-chon').innerText()) && !await p.locator('[data-testid="viec-hom-nay"]:visible').count(), await body(p));
   await id(p, 'mo-buoi-da-lam').click(); await wait(p);
   const first = vis(p.locator('[data-testid^="phien-"]')).first(); await first.click(); await wait(p);
   await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().click();
@@ -105,7 +105,7 @@ async function phien({ page: p, go, ids }) {
 async function quanTri({ page: p, go, ids }) {
   const badge = async () => await body(p);
   await go('/admin');
-  rec('QT-01', 'Trang chủ: cảnh báo sự cố đứng trước Tổng quan, Quản lý, Hoạt động; không có việc chờ thì không hiện mục', await p.evaluate(() => { const y = ['tong-quan', 'hoat-dong-gan-day'].map((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].find((e) => e.checkVisibility())?.getBoundingClientRect().top); const a = [...document.querySelectorAll('[data-testid^="canh-bao"]')].find((e) => e.checkVisibility())?.getBoundingClientRect().top; return a < y[0] && y[0] < y[1] && ![...document.querySelectorAll('[data-testid="viec-dang-cho"]')].some((e) => e.checkVisibility()); }), await badge());
+  rec('QT-01', 'Hôm nay: cảnh báo sự cố đứng trước Tổng quan, Quản lý, Hoạt động; không có việc chờ thì không hiện mục', await p.evaluate(() => { const y = ['tong-quan', 'hoat-dong-gan-day'].map((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].find((e) => e.checkVisibility())?.getBoundingClientRect().top); const a = [...document.querySelectorAll('[data-testid^="canh-bao"]')].find((e) => e.checkVisibility())?.getBoundingClientRect().top; return a < y[0] && y[0] < y[1] && ![...document.querySelectorAll('[data-testid="viec-dang-cho"]')].some((e) => e.checkVisibility()); }), await badge());
   await go('/admin/accounts');
   const search = vis(p.getByPlaceholder('Tìm tên, mã')).last();
   await search.fill('khong-ton-tai'); await wait(p);

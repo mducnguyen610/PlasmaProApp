@@ -1,5 +1,5 @@
 /**
- * 15/12/2026 (Trang chủ bác sĩ, mục "Đang thực hiện"): công việc bác sĩ đang làm dở, để chạm vào tiếp tục đúng bệnh nhân, đúng vết,
+ * 15/12/2026 (Trang chủ bác sĩ, mục "Việc cần làm"): công việc bác sĩ đang làm dở, để chạm vào tiếp tục đúng bệnh nhân, đúng vết,
  * đúng lần khám và đúng bước. Hàm thuần, chạy được bằng node.
  *
  * Bốn loại, chỉ lấy dữ liệu thực tế đang có, chỉ của chính bác sĩ, chỉ hồ sơ mình phụ trách chưa lưu trữ:
@@ -23,12 +23,15 @@ import { assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
 import { patientTitle } from './patientIdentity.ts';
 import type { AppData } from './types.ts';
 
+/** Câu hỏi trước khi rời một lần khám đang làm dở, dùng chung ở buồng chụp và phiếu. */
+export const LEAVE_VISIT = { title: 'Thoát lần khám này?', message: 'Lần khám chưa hoàn tất. Ảnh và phần đã điền được giữ để làm tiếp.' };
+
 export type InProgressKind = 'capture_draft' | 'evaluation_draft' | 'label_draft' | 'open_visit';
 
 export interface InProgressItem {
   key: string;
   kind: InProgressKind;
-  /** Tên việc, ví dụ "Phiếu đánh giá nháp". */
+  /** Tên việc, ví dụ "Phiếu chưa hoàn tất". */
   title: string;
   /** Bệnh nhân · vết · lần khám. */
   context: string;
@@ -66,7 +69,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const form = d.annotation?.inForm === false ? undefined : d.annotation?.criteria;
     const pages = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
     const stage = form && d.shots.length === 5 ? (form.step >= pages ? 'Đang kiểm chứng' : 'Phiếu bước ' + (form.step+1) + '/' + pages) : d.annotation?.inForm === false ? 'Đo và gán nhãn' : '';
-    out.push({ key: 'chup-' + d.id, kind: 'capture_draft', title: 'Bộ ảnh nháp', context: identity + ' · ' + detail,
+    out.push({ key: 'chup-' + d.id, kind: 'capture_draft', title: 'Lần khám chưa hoàn tất', context: identity + ' · ' + detail,
       identity, detail, step: [d.shots.length + '/5 ảnh', stage].filter(Boolean).join(' · '), at: d.updatedAt, href: { pathname: '/guided-capture', params: d.params } });
   }
 
@@ -80,7 +83,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const steps = d.criteria ? assessmentPages(catalogAt(data, d.criteria.version) ?? currentCatalog(data)).length : 0;
     const step = d.criteria ? (d.criteria.step >= steps ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${steps}`) : null;
     out.push({
-      key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu đánh giá nháp',
+      key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu chưa hoàn tất',
       identity: patientTitle(p),
       detail: doctorWoundName(w, data),
       context: [patientTitle(p), doctorWoundName(w, data)].filter(Boolean).join(' · '),
@@ -96,7 +99,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (l.by !== doctorId || !im || !p || !w || w.patientId !== p.id || im.status === 'excluded' ||
       im.replacedBy || markSourceProblem(data, im.id)) continue;
     out.push({
-      key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn ảnh chưa xong',
+      key: `nhan-${l.imageId}`, kind: 'label_draft', title: 'Gán nhãn chưa hoàn tất',
       identity: patientTitle(p),
       detail: doctorWoundName(w, data),
       context: [patientTitle(p), doctorWoundName(w, data), im.id].join(' · '),

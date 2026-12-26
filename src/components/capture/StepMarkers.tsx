@@ -7,7 +7,7 @@ import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point, type Segment } from '@/lib/photoMarks';
-import { C, stage, T, radius } from '@/theme';
+import { C, stage, T, radius, space } from '@/theme';
 
 /** Đánh dấu hiện trên ảnh (tọa độ 0..1 theo ảnh gốc). */
 export interface PhotoMarks {
@@ -120,7 +120,7 @@ export function MarkedPhoto({ uri, width, height, compact, marks, onTap, childre
     {!m.active && m.width && size.w ? <Tag x={m.width.b[0] * size.w + 6} y={m.width.b[1] * size.h - 22} text="Rộng" color={C.green} /> : null}
     {children && size.w ? children(size) : null}
   </View></MarkingFrame>
-    {prompt ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    {prompt ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ flex: 1 }}>{prompt}</View>
       <ZoomButton zoom={zoom} onChange={setZoom} testID={`phong-to-${testID}`} />
     </View> : null}
@@ -128,7 +128,7 @@ export function MarkedPhoto({ uri, width, height, compact, marks, onTap, childre
 }
 
 function Tag({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
-  return <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.s, backgroundColor: color }}>
+  return <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, paddingHorizontal: space.s, paddingVertical: 1, borderRadius: radius.s, backgroundColor: color }}>
     <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{text}</Text>
   </View>;
 }

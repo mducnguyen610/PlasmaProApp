@@ -192,7 +192,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
         <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly={!editable || !editingOutline} onChange={moveOutline} />
       ) : <Muted>{aiHull?.length ? 'Chưa xác nhận vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}
       {editable && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {outline.length >= 3 && !editingOutline && <Button label="Chỉnh viền" variant="secondary" icon="create-outline" onPress={openOutline} />}
           {!!aiHull?.length && <Button label={outline.length ? 'Lấy lại viền AI' : 'Dùng viền AI'} variant="secondary" icon="scan-outline" onPress={() => startOutline('ai')} />}
           {!outline.length && <Button label="Khoanh từ viền mặc định" variant="secondary" icon="shapes-outline" onPress={() => startOutline('manual')} />}
@@ -314,7 +314,7 @@ export function LabelHistory({ im }: { im: WoundImage }) {
     <Disclosure icon="time-outline" title="Lịch sử nhãn" summary={history.length ? `${history.length} thay đổi` : 'Chưa có thay đổi'}>
       {history.length === 0 && <Muted>Chưa có thay đổi.</Muted>}
       {history.map((h, i) => (
-        <View key={i} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+        <View key={i} style={{ gap: space.xxs, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border }}>
           <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(h.at)} · ${by(h.by)} · ${h.action === 'confirm' ? 'Xác nhận' : h.action === 'unconfirm' ? 'Bỏ xác nhận' : 'Lưu nhãn'}`}</Text>
           <Muted>{h.detail}</Muted>
           {/* 07/12/2026 (FR17): lần đổi đường viền xem lại được hình trước và sau, kể cả khi chỉ dời một điểm. */}

@@ -13,7 +13,7 @@ import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } fr
 import { causeProblem, causeText } from '@/lib/clinicalCatalog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { C, space } from '@/theme';
 
 /** 01/12/2026 (mục 10): ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; phiếu cũ vẫn ghi nguyên nhân tại thời điểm đánh giá. */
 export default function WoundCauseEdit() {
@@ -44,7 +44,7 @@ export default function WoundCauseEdit() {
   };
   return (
     <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân vết thương" />}
-      footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
+      footer={<View style={{ gap: space.s }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       {w.group && !w.cause ? <Notice tone="blue" icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>

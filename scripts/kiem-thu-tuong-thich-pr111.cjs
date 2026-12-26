@@ -69,8 +69,7 @@ const CA = {
     } else bo('ngày và ảnh trên thẻ hồ sơ');
     const goc = (await store(p)).patients.find((x) => x.id === 'kt-don');
     await go('/doctor/patients'); await the(p, 'kt-don').click(); await p.waitForURL('**/patients/kt-don'); await wait(p, 700);
-    await btn(p, 'Chụp vết thương này').click(); await wait(p, 900);
-    if (!p.url().includes('guided-capture')) { await btn(p, 'Chụp vết thương này').click(); await wait(p, 900); }
+    await btn(p, 'Chụp lần khám mới').click(); await wait(p, 900);
     await moBuongChup(p); await wait(p, 600);
     const d = await chupLuu(p), set = boSau(d, 'kt-d');
     ok(set?.imageIds.length === 5, 'không lưu đủ năm ảnh');
@@ -112,15 +111,14 @@ const CA = {
     // Chụp hai ảnh cho ba vết khác vết đại diện, mỗi vết một nháp.
     for (const vet of ['kt-n1', 'kt-n2', 'kt-n3']) {
       const [ma, ten, dau] = VET[vet];
-      await go('/capture?bn=kt-nhieu'); await id(p, 'vet-' + ma).click(); await wait(p, 300);
-      await btn(p, 'Chụp vết thương này').click(); await wait(p, 900);
+      await go('/capture?bn=kt-nhieu'); await id(p, 'vet-' + ma).click(); await wait(p, 900);
       ok(p.url().includes('woundId=' + vet), `chọn ${vet} nhưng mở ${p.url().split('?')[1]}`);
       await moBuongChup(p); await wait(p, 600);
       const cam = await chuCua(p, 'ngu-canh-chup');
       ok(cam.includes(ten) && cam.includes(dau) && !cam.includes('cùng cụt'), `${vet} camera: ${cam}`);
       await s.anh('camera-' + vet);
       await chupBo(s, { den: 2 });
-      await id(p, 'lui-buoc-chup').click(); await wait(p, 600); await btn(p, 'Lưu nháp và thoát').click(); await wait(p, 800);
+      await id(p, 'lui-buoc-chup').click(); await wait(p, 600); await btn(p, 'Thoát lần khám').click(); await wait(p, 800);
     }
     let d = await store(p);
     const khoa = (vet) => (d.captureDrafts ?? []).filter((x) => x.woundId === vet).flatMap((x) => x.shots.map((y) => y.key));
@@ -172,14 +170,14 @@ const CA = {
       captureDate:'2026-12-11', uploadDate:'2026-12-11', retakeRequested:'Ảnh mờ' });`);
     await seed(p, "d.images.find(x=>x.id==='KTIMG1').retakeRequested='Ảnh mờ'; d.patients.find(x=>x.id==='kt-dai').archivedAt='2026-12-21';");
     await vao(s, 'kt-v18'); await chupBo(s, { den: 1 });
-    await id(p, 'lui-buoc-chup').click(); await wait(p, 600); await btn(p, 'Lưu nháp và thoát').click(); await wait(p, 800);
+    await id(p, 'lui-buoc-chup').click(); await wait(p, 600); await btn(p, 'Thoát lần khám').click(); await wait(p, 800);
     const loc2 = async () => { await go('/doctor/patients'); await vis(p.getByText(s.env.moi ? 'Còn việc' : 'Chưa xong', { exact: true })).first().click(); await wait(p, 700); };
     await loc2(); await s.anh('con-viec');
     ok(await the(p, 'kt-ngay').count() === 1, 'hồ sơ có nháp không vào bộ lọc'); ok(await the(p, 'kt-coanh').count() === 1, 'hồ sơ cần chụp lại không vào bộ lọc');
     ok(await the(p, 'kt-don').count() === 0, 'hồ sơ không có việc vẫn vào bộ lọc');
     if (s.env.moi) {
       const a = await docThe(p, 'kt-ngay'), b = await docThe(p, 'kt-coanh');
-      ok(a.chu.includes('Bộ ảnh nháp') && a.nhan.includes('Bộ ảnh nháp'), 'thiếu lý do nháp: ' + a.chu); ok(b.chu.includes('Cần chụp lại'), 'thiếu lý do chụp lại: ' + b.chu); ok(b.chu.includes('Ảnh chưa đủ nhãn'), 'thiếu lý do nhãn: ' + b.chu);
+      ok(a.chu.includes('Lần khám chưa hoàn tất') && a.nhan.includes('Lần khám chưa hoàn tất'), 'thiếu lý do nháp: ' + a.chu); ok(b.chu.includes('Cần chụp lại'), 'thiếu lý do chụp lại: ' + b.chu); ok(b.chu.includes('Ảnh chưa đủ nhãn'), 'thiếu lý do nhãn: ' + b.chu);
       ok(!/KTV|KTIMG|KT-0/.test(a.chu + a.nhan + b.chu + b.nhan), 'thẻ lộ mã nội bộ');
       const multi = await docThe(p, 'kt-nhieu');
       ok(multi.ten === 'Vùng cùng cụt' && await the(p, 'kt-nhieu').getByTestId('ho-so-chua-co-anh').count() === 1, 'dùng ảnh vết khác cho tiêu đề');
@@ -188,7 +186,7 @@ const CA = {
       }
       // Đổi sắp xếp không đổi hai mốc ngày.
       await id(p, 'nut-loc').click(); await wait(p, 400); await id(p, 'loc-sort').click(); await wait(p, 300); await vis(p.getByText('Mới khám nhất', { exact: true })).last().click(); await btn(p, 'Áp dụng').click(); await wait(p, 600);
-      const c = await docThe(p, 'kt-ngay'); ok(c.tao === a.tao && c.sua === a.sua && c.chu.includes('Bộ ảnh nháp'), `đổi sắp xếp làm đổi thẻ: ${c.chu}`);
+      const c = await docThe(p, 'kt-ngay'); ok(c.tao === a.tao && c.sua === a.sua && c.chu.includes('Lần khám chưa hoàn tất'), `đổi sắp xếp làm đổi thẻ: ${c.chu}`);
       await go('/doctor/patients'); await id(p, 'menu-ho-so-bn').click(); await wait(p, 300); await id(p, 'loi-vao-luu-tru').click(); await wait(p, 600);
       const kho = await docThe(p, 'kt-dai'); ok(kho.tao === 'Tạo 20/12/2026' && !!kho.sua, 'hồ sơ lưu trữ thiếu ngày: ' + kho.chu);
     } else bo('lý do trên thẻ và ngày khi đổi sắp xếp');
@@ -196,7 +194,7 @@ const CA = {
     await go('/guided-capture?woundId=kt-v18', 1800); ok(await hoi(p, async () => await soAnh(p) === 1), 'mở lại nháp không thấy ảnh');
     await chupBo(s, { tu: 2 }); await doBoAnh(p); await dienPhieu(p); await luuPhieu(p);
     ok(!(await nhap(p, 'kt-v18')), 'lưu xong vẫn còn nháp');
-    await loc2(); if (s.env.moi && await the(p, 'kt-ngay').count()) ok(!(await docThe(p, 'kt-ngay')).chu.includes('Bộ ảnh nháp'), 'lưu xong thẻ vẫn ghi bộ ảnh nháp');
+    await loc2(); if (s.env.moi && await the(p, 'kt-ngay').count()) ok(!(await docThe(p, 'kt-ngay')).chu.includes('Lần khám chưa hoàn tất'), 'lưu xong thẻ vẫn ghi chưa hoàn tất');
   }],
   HC05: ['Quy tắc tem thống nhất ở bài học, ôn, chuẩn bị, camera, trợ giúp, khi đổi chế độ', { hoc: false, cam: CAM_PHAN }, async (s, ok) => {
     const { p, go } = s, thay = [];

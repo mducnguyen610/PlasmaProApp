@@ -80,7 +80,7 @@ export default function PlanDetail() {
       {next ? <NextSession date={next.date} today={today} detail={[doseLine(cur), cur.treatmentMode && modeLabel(cur.treatmentMode)].filter(Boolean).join(' · ')} /> : null}
       {live ? <WeekCard days={weekDays(slots, today)} today={today}>{progress}</WeekCard> : <Card testID="the-tien-do">{progress}</Card>}
       {cur.notes ? <Section title="Ghi chú cho bệnh nhân"><Card><Text style={{ color: C.text }}>{cur.notes}</Text></Card></Section> : null}
-      <Card testID="chi-tiet-phac-do" style={{ paddingVertical: 6 }}>
+      <Card testID="chi-tiet-phac-do" style={{ paddingVertical: space.s }}>
         <Disclosure title="Lịch cả phác đồ" summary={`${fmtDate(view.startDate)} đến ${fmtDate(cur.endDate)}`}>
           <PhaseList plan={cur} current={live && phase >= 0 ? phase : undefined} />
           <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />
@@ -95,7 +95,7 @@ export default function PlanDetail() {
         </Disclosure>
         <Disclosure title="Lịch sử thay đổi" summary={`${history.length} lần`}>
         {history.map((h, i) => (
-          <View key={`${h.at}-${i}`} style={{ gap: 2, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
+          <View key={`${h.at}-${i}`} style={{ gap: space.xxs, paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
             <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{`${fmtDateTime(h.at)} · ${h.title}`}</Text>
             <Muted>{`${h.by === 'system' ? 'Tự động' : account(h.by)?.name ?? h.by}${h.reason ? ` · Lý do: ${h.reason}` : ''}`}</Muted>
           </View>
@@ -103,7 +103,7 @@ export default function PlanDetail() {
         {view.versions.length > 1 && (
           <Disclosure title="Nội dung các phiên bản" summary={`${view.versions.length} phiên bản`}>
             {view.versions.map((v) => (
-              <View key={v.id} style={{ gap: 2, paddingVertical: 6 }}>
+              <View key={v.id} style={{ gap: space.xxs, paddingVertical: space.s }}>
                 <Text style={{ color: C.text, fontWeight: '600' }}>{`Phiên bản ${v.version} · ${versionStatusLabel(v) ?? PLAN_STATUS[v.status].label}`}</Text>
                 {planSummaryLines(v).map((l) => <Muted key={l}>{l}</Muted>)}
               </View>
@@ -116,7 +116,7 @@ export default function PlanDetail() {
         <Card>
           <Disclosure icon="trash-outline" title="Xóa phác đồ">
             {(
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: space.s }}>
                 <Muted>Nhật ký ghi người xóa, thời điểm và lý do.</Muted>
                 <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
                 <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" disabled={!delReason.trim()} reason="Nhập lý do xóa."

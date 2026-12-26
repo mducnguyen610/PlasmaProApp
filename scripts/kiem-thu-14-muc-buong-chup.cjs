@@ -57,10 +57,10 @@ const CA = {
       await go('/capture?bn=kt-ngay');
       const t = await body(p);
       ok(t.includes('Bắt đầu 17/12/2026') && t.includes('Bắt đầu 18/12/2026'), 'danh sách thiếu ngày bắt đầu: ' + t);
-      ok(await vis(p.getByRole('radio', { checked: true })).count() === 0, 'chọn hộ vết khi có hai vết');
-      await tap(p, 'vet-' + ma);
+      // 26/12/2026: bảng "Chụp vết nào?" chỉ mở buồng chụp khi chạm đúng một vết, không chọn hộ.
+      ok(await mot(p, 'chon-vet-chup') && await p.evaluate(() => window.__moCamera) === 0, 'chọn hộ vết khi có hai vết');
       await s.anh('danh-sach-' + ma);
-      await btn(p, 'Chụp vết thương này').click(); await wait(p, 900);
+      await tap(p, 'vet-' + ma); await wait(p, 900);
       await moBuongChup(p); await wait(p, 600);
       const dau = await chuCua(p, 'ngu-canh-chup'), doc = await id(p, 'ngu-canh-chup').getAttribute('aria-label');
       ok(dau.includes('Bắt đầu ' + ngay) && !dau.includes(kia), 'camera: ' + dau);
@@ -139,10 +139,10 @@ const CA = {
     const { p, go } = s;
     await vao(s, 'kt-v18'); await chupBo(s, { den: 2 });
     await id(p, 'lui-buoc-chup').click(); await wait(p, 700);
-    await btn(p, 'Lưu nháp và thoát').click(); await wait(p, 900);
+    await btn(p, 'Thoát lần khám').click(); await wait(p, 900);
     await go('/doctor');
     const viec = await vis(p.getByTestId(/^dang-lam-/)).allInnerTexts();
-    ok(viec.some((t) => /Bắt đầu 18\/12\/2026/.test(t.replace(/\s+/g, ' '))), 'nháp ở Trang chủ thiếu ngày của vết: ' + viec.join('|'));
+    ok(viec.some((t) => /Bắt đầu 18\/12\/2026/.test(t.replace(/\s+/g, ' '))), 'việc ở Hôm nay thiếu ngày của vết: ' + viec.join('|'));
     await vao(s, 'kt-v17');
     ok(await soAnh(p) === 0, 'mang nháp sang vết thứ nhất');
     await go('/guided-capture?woundId=kt-v18', 1800);
@@ -165,10 +165,10 @@ const CA = {
       await wait(p, 3600);
       ok(await p.evaluate(() => window.__moCamera) === 0 && !await mot(p, 'khung-camera'), noi + ': camera đã khởi động');
       ok(await btn(p, 'Bổ sung vị trí').count() > 0, noi + ': thiếu nút Bổ sung vị trí');
-      ok(await vis(p.getByRole('button', { name: /^(Chụp vết thương này|Chụp ảnh|Chụp ảnh mới)$/ })).count() === 0, noi + ': còn nút chụp');
+      ok(await vis(p.getByRole('button', { name: /^(Chụp lần khám mới|Làm tiếp lần khám|Chụp ảnh|Chụp ảnh mới)$/ })).count() === 0, noi + ': còn nút chụp');
     };
     await go('/capture?bn=kt-thieu'); await chan('danh sách'); await s.anh('danh-sach');
-    ok(await btn(p, 'Xem lại hồ sơ').or(p.getByText('Xem lại hồ sơ')).count() > 0, 'mất đường xem hồ sơ');
+    ok(new URL(p.url()).pathname === '/patients/kt-thieu', 'mất đường xem hồ sơ');
     await go('/patients/kt-thieu'); await chan('hồ sơ');
     await go('/guided-capture?woundId=kt-vt'); await chan('liên kết trực tiếp'); await s.anh('chan');
     ok(!(await nhap(p, 'kt-vt')) && !(await store(p)).images.some((x) => x.woundId === 'kt-vt'), 'có ảnh hoặc nháp mới');
@@ -179,7 +179,7 @@ const CA = {
     await go('/doctor');
     const viec = vis(p.getByTestId(/^dang-lam-/)).first();
     await viec.click(); await wait(p, 900); await chan('nháp');
-    ok(/nháp 2\/5 ảnh vẫn được giữ/.test(await body(p)) && (await anhNhap(p, 'kt-vt')).length === 2, 'nháp cũ không được giữ');
+    ok(/Đã có 2\/5 ảnh, ảnh vẫn được giữ/.test(await body(p)) && (await anhNhap(p, 'kt-vt')).length === 2, 'nháp cũ không được giữ');
     await s.anh('chan-nhap');
   }],
   'BC02-B': ['Hủy hoặc lưu lỗi vẫn chặn và giữ nháp, lưu hợp lệ thì chụp tiếp đúng vết', {}, async (s, ok) => {
@@ -213,12 +213,13 @@ const CA = {
   'BC02-C': ['Chỉ vết thiếu vị trí bị chặn, vết hợp lệ, vết ghi tay cũ và vết mới vẫn chụp được', {}, async (s, ok) => {
     const { p, go } = s;
     await go('/capture?bn=kt-lan');
-    await tap(p, 'vet-KTVL1');
-    ok(await btn(p, 'Bổ sung vị trí').count() === 1 && await btn(p, 'Chụp vết thương này').count() === 0, 'vết thiếu vị trí không bị chặn');
-    await tap(p, 'vet-KTVL2');
-    ok(await btn(p, 'Chụp vết thương này').count() === 1 && await btn(p, 'Bổ sung vị trí').count() === 0, 'vết hợp lệ bị chặn nhầm');
-    await btn(p, 'Chụp vết thương này').click(); await wait(p, 900); await moBuongChup(p); await wait(p, 700); await chup(p, 1);
-    ok((await anhNhap(p, 'kt-l2')).length === 1, 'vết hợp lệ không chụp được');
+    ok(/Bổ sung vị trí trước khi chụp/.test(await chuCua(p, 'vet-KTVL1')) && !/Bổ sung vị trí/.test(await chuCua(p, 'vet-KTVL2')), 'nhãn chặn sai vết');
+    await tap(p, 'vet-KTVL1'); await wait(p, 900);
+    ok(p.url().includes('/wound-edit/') && await p.evaluate(() => window.__moCamera) === 0, 'vết thiếu vị trí không bị chặn');
+    await go('/capture?bn=kt-lan');
+    await tap(p, 'vet-KTVL2'); await wait(p, 900);
+    ok(p.url().includes('/guided-capture'), 'vết hợp lệ bị chặn nhầm'); await moBuongChup(p); await wait(p, 700); await chup(p, 1);
+    ok(await hoi(p, async () => (await anhNhap(p, 'kt-l2')).length === 1), 'vết hợp lệ không chụp được');
     await vao(s, 'kt-cu');
     ok(/ghi tay từ hồ sơ cũ/.test(await chuCua(p, 'ngu-canh-chup')), 'hồ sơ cũ có vị trí bằng chữ bị chặn');
     await go('/wound-new/kt-lan?chup=1');

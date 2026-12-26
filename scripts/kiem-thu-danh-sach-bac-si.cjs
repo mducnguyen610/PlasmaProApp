@@ -126,7 +126,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
   assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
-  for (const name of ['Hình ảnh', 'Đánh giá', 'Máy']) await tab(name).waitFor();
+  for (const name of ['Hôm nay', 'Máy']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();
@@ -162,7 +162,9 @@ async function checkServerList(p, shot) {
   await button('Xóa tất cả bộ lọc').click();
   await row.waitFor();
   for (const name of ['Hình ảnh', 'Đánh giá']) {
-    await tab(name).click();
+    await tab('Bệnh nhân').click();
+    await p.getByTestId('menu-ho-so-bn').last().click();
+    await p.getByTestId(name === 'Hình ảnh' ? 'loi-vao-hinh-anh' : 'loi-vao-danh-gia').last().click();
     await button(name === 'Hình ảnh' ? 'Lọc ảnh' : 'Lọc đánh giá').click();
     await sheet.waitFor();
     await sheet.getByRole('button', { name: 'Áp dụng' }).click();
@@ -174,7 +176,7 @@ async function checkServerList(p, shot) {
   await tab('Bệnh nhân').click();
   await add.waitFor();
   offline = true;
-  await tab('Trang chủ').click();
+  await tab('Hôm nay').click();
   await tab('Bệnh nhân').click();
   const refresh = button('Tải lại');
   await refresh.waitFor();
@@ -188,7 +190,7 @@ async function checkServerList(p, shot) {
     uploadedAt: new Date().toISOString(), mime: 'image/png', uploadedBy: user.id,
     marks: { status: 'labeled', label: { quality: 'pass' } } }];
   const settings = async () => {
-    await tab('Trang chủ').click();
+    await tab('Hôm nay').click();
     await p.getByTestId('menu-trang-chu').last().click();
     await p.getByTestId('menu-cai-dat').last().click();
     await button('Đăng xuất').click();

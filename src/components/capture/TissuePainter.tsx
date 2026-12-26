@@ -138,7 +138,7 @@ export function TissuePainter({ source, ratio, outline, regions, walls, tool, on
         <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-start' }}>
           {notice && !draft.length ? <Pressable testID={notice.action?.testID ?? 'cau-nhac-vung-mo'} disabled={!notice.action} pointerEvents={notice.action ? 'auto' : 'none'}
             accessibilityRole={notice.action ? 'button' : notice.warn ? 'alert' : undefined} accessibilityLiveRegion="polite" onPress={notice.action?.onPress}
-            style={{ minHeight: 48, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.m, backgroundColor: stage.bg + 'E0' }}>
+            style={{ minHeight: 48, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, backgroundColor: stage.bg + 'E0' }}>
             <Text style={{ color: notice.warn ? stage.amber : notice.action ? stage.accent : stage.text, fontWeight: '700', fontSize: T.small }}>{notice.text}</Text>
           </Pressable> : null}
         </View>
@@ -153,7 +153,7 @@ export function TissuePainter({ source, ratio, outline, regions, walls, tool, on
         return <Brush key={t.code} testID={`loai-mo-${t.code}`} label={t.label} text={SHORT[t.code] ?? t.label} on={on} color={TISSUE_COLOR[t.code]} onPress={() => onTool(t.code)}
           share={share > 0 ? share < 1 ? '<1%' : `${Math.round(share)}%` : ''} />;
       })}
-      <View style={{ width: 1, height: 44, marginTop: 4, backgroundColor: C.border }} />
+      <View style={{ width: 1, height: 44, marginTop: space.xs, backgroundColor: C.border }} />
       <Brush testID="tay" label="Tẩy" text="Tẩy" on={erasing} onPress={() => onTool('erase')} share="">
         <AppIcon name="capture-erase" size={22} color={C.text} />
       </Brush>

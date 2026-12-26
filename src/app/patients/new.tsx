@@ -56,7 +56,7 @@ export default function ScanPatient() {
     else if (patient && router.canGoBack()) router.back();
     else if (!lookup && !patient && !p.archivedAt && p.identity === 'code_only' && !p.demographics?.length)
       router.replace({ pathname: '/patient-info', params: { id: p.id, from: from === 'capture' ? 'capture' : 'scan' } });
-    else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/capture', params: { bn: p.id } });
+    else if (from === 'capture' && !p.archivedAt) router.replace({ pathname: '/patients/[id]', params: { id: p.id, chup: '1' } });
     else router.replace({ pathname: '/patients/[id]', params: { id: p.id } });
   };
   return focused && active ? <PatientScanner key={me.id + ':' + (id ?? '') + ':' + (from ?? '')}

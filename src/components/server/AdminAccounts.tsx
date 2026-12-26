@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { space } from '@/theme';
 
 import { ActivationCode } from '@/components/ActivationCode';
 import { AdminLog, BackupStatus } from '@/components/server/AdminLog';
@@ -46,7 +47,7 @@ export function AdminAccounts({ userId, username: myName, busy, run, plainText }
     <>
       <BackupStatus />
       <AdminLog />
-      <Card style={{ gap: 12 }}>
+      <Card style={{ gap: space.m }}>
         <Disclosure title="Thêm tài khoản bác sĩ" icon="person-add-outline">
           <Field label="Họ tên" value={name} onChangeText={setName} maxLength={100} />
           <Field label="Tên đăng nhập" hint="3 đến 50 ký tự: chữ không dấu, số, dấu chấm, gạch" value={username} onChangeText={setUsername} {...plainText} />
@@ -55,7 +56,7 @@ export function AdminAccounts({ userId, username: myName, busy, run, plainText }
         {issued && fresh ? <ActivationCode activation={issued} /> : null}
       </Card>
       {accounts.map((a) => (
-        <Card key={a.id} style={{ gap: 8 }} testID={`tai-khoan-may-chu-${a.username}`}>
+        <Card key={a.id} style={{ gap: space.s }} testID={`tai-khoan-may-chu-${a.username}`}>
           <InfoRow label={ROLE[a.role]} value={a.name} />
           <InfoRow label="Tên đăng nhập" value={a.username} />
           {a.locked ? <Chip label="Đã khóa" tone="red" /> : !a.activated ? <Chip label="Chưa kích hoạt" tone="amber" /> : null}

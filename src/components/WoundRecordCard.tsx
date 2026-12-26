@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui';
+import { TextLink } from '@/components/ui';
 import { withAreaStatus } from '@/lib/areaLabel';
 import { formatAreaDisplay } from '@/lib/naming';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -35,7 +35,7 @@ function Thumbnail({ image }: { image?: WoundImage }) {
   );
 }
 
-export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: Wound; today: string; canCapture?: boolean; primary?: boolean }) {
+export function WoundRecordCard({ wound, today, canCapture }: { wound: Wound; today: string; canCapture?: boolean }) {
   const { data, me, server } = useStore();
   const { imagesOf } = useLookups();
   const images = imagesOf(wound.id);
@@ -63,19 +63,16 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
           <Text style={{ color: C.text, fontWeight: doctor ? '700' : '500', fontSize: T.body }}>{name}</Text>
           {doctor && latest && <Text style={{color:C.textBody,fontSize:T.small}}>
             {latest.areaCm2 != null ? withAreaStatus(formatAreaDisplay(latest.areaCm2), latest.areaMethod) : 'Chưa có số đo'}
-            {draft ? ' · Bộ ảnh nháp' : latest.evaluationIds.length ? ' · Đã đánh giá' : ' · Chưa đánh giá'}
+            {latest.evaluationIds.length ? '' : ' · Thiếu phiếu'}
           </Text>}
           {(doctor || !latest) && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>}
+          {draft && <Text testID="chua-hoan-tat" style={{ color: C.amber, fontWeight: '600', fontSize: T.small }}>{`Chưa hoàn tất, đã có ${draft.shots.length}/5 ảnh`}</Text>}
           {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}
         </View>
         <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
       </Pressable>
-      {canCapture && <View style={{paddingHorizontal:space.m, paddingBottom:space.m}}>
-        {doctor && !hasWoundLocation(wound)
-          ? <Button icon="create-outline" variant={primary ? 'primary' : 'secondary'} label="Bổ sung vị trí"
-            onPress={() => router.push({ pathname: '/wound-edit/[id]', params: { id: wound.id } })} />
-          : <Button icon="camera-outline" variant={primary ? 'primary' : 'secondary'} label={draft ? 'Tiếp tục bộ ảnh' : 'Chụp vết thương này'}
-            onPress={() => router.push({ pathname: '/guided-capture', params: draft ? draft.params : { woundId: wound.id } })} />}
+      {canCapture && !hasWoundLocation(wound) && <View style={{ paddingHorizontal: space.m, paddingBottom: space.s, alignItems: 'flex-start' }}>
+        <TextLink label="Bổ sung vị trí" onPress={() => router.push({ pathname: '/wound-edit/[id]', params: { id: wound.id } })} />
       </View>}
     </View>
   );

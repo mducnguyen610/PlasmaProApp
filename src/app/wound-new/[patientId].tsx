@@ -3,6 +3,7 @@ import { Onset } from '@/components/Onset';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
+import { space } from '@/theme';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
@@ -104,7 +105,7 @@ export default function WoundLocationScreen() {
         <SiteChooser draft={draft} onChange={next=>{setDraft(next);setNote('');}} />
         {site && !isOtherSite(site.loc.site) && <Field label="Mô tả phân biệt" optional
           value={note} onChangeText={setNote} placeholder="Ví dụ cách mắt cá 3 cm" maxLength={DETAIL_MAX} />}
-      </> : <View style={{ gap: 14 }}>
+      </> : <View style={{ gap: space.m }}>
         <CausePicker value={cause} onChange={setCause} />
         <Onset onset={onset} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);}} />
       </View>}

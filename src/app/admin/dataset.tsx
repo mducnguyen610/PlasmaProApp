@@ -116,8 +116,8 @@ export default function TechnicalDataset() {
     </Card>
     {shown.length > 0 && <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Ảnh sẽ xuất</SectionTitle>}
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      {shown.map(im => <Card key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: 10, gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
+      {shown.map(im => <Card key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: space.s, gap: space.s }}>
         <PhotoPreview compact="grid" source={photoSource(researchPhoto(im))} title="Ảnh nghiên cứu"
           label={`Phóng to ảnh nghiên cứu ${titleOf(im)}`} testID="anh-nghien-cuu" />
         <Text style={{ fontSize: T.label, fontWeight: '700', color: C.text }}>{data.patients.find(p => p.id === im.patientId)!.researchCode!}</Text>

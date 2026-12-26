@@ -44,17 +44,17 @@ export function useVisitWork(w: Wound, visit?: Visit, explicitVisit = false) {
 export function visitFooter(work: ReturnType<typeof useVisitWork>, canEdit: boolean, withCapture = false) {
   const { evaluation, set, rep, draft, capture, marking, marked } = work;
   const action = !canEdit || set?.needsReconfirm || work.blocked ? null
-    : capture ? { label: 'Tiếp tục chụp', onPress: work.resume }
-    : draft ? { label: 'Tiếp tục đánh giá', onPress: work.assess }
+    : capture ? { label: 'Làm tiếp lần khám', onPress: work.resume }
+    : draft ? { label: 'Điền tiếp phiếu', onPress: work.assess }
     : marking ? { label: 'Tiếp tục gán nhãn', onPress: work.mark }
-    : evaluation ? { label: 'Chụp bộ ảnh mới', onPress: work.start }
-    : !rep ? { label: 'Chụp vết thương này', onPress: work.start }
+    : evaluation ? { label: 'Chụp lần khám mới', onPress: work.start }
+    : !rep ? { label: 'Chụp lần khám mới', onPress: work.start }
     : !marked ? { label: 'Gán nhãn', onPress: work.mark, open: true }
-    : { label: 'Đánh giá vết thương', onPress: work.assess, open: true };
+    : { label: 'Điền phiếu', onPress: work.assess, open: true };
   if (!action) return null;
-  const main = <Button label={action.label} onPress={action.onPress} />;
+  const main = <Button label={action.label} icon={action.onPress === work.start ? 'camera-outline' : undefined} onPress={action.onPress} />;
   return withCapture && action.open ? <BottomActionBar>
-    <Button variant="secondary" label="Chụp" accessibilityLabel="Chụp bộ ảnh mới" onPress={work.start} />
+    <Button variant="secondary" label="Chụp" accessibilityLabel="Chụp lần khám mới" onPress={work.start} />
     {main}
   </BottomActionBar> : main;
 }

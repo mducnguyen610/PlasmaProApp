@@ -6,7 +6,7 @@ import type { HelpGroup, Lesson } from './helpBook';
  */
 export const lessons = {
   start: {
-    title: 'Trang chủ',
+    title: 'Hôm nay',
     quick: [
       'Xem cảnh báo và buổi điều trị tiếp theo ở đầu trang.',
       'Làm các mục trong “Việc cần làm”.',
@@ -183,7 +183,7 @@ export const lessons = {
     ],
     purpose: 'Ghi lại triệu chứng của vết thương hoặc sự cố của máy.',
     steps: [
-      'Mở “Báo bất thường” từ Trang chủ hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Máy”.',
+      'Mở “Báo bất thường” từ “Hôm nay” hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Máy”.',
       'Chọn mức đau, hoặc nhập điều bạn nhận thấy.',
       'Chạm “Lưu báo cáo”, rồi gọi bác sĩ.',
     ],
@@ -216,7 +216,7 @@ export const lessons = {
     ],
     purpose: 'Biết dữ liệu được lưu ở đâu và cách kiểm soát việc dùng ảnh.',
     steps: [
-      'Mở “Cài đặt” từ biểu tượng ba chấm hoặc từ cuối Trang chủ.',
+      'Mở “Cài đặt” từ biểu tượng ba chấm trên “Hôm nay”.',
       'Bật hoặc tắt “Dùng ảnh cho nghiên cứu”.',
       'Đọc “Điều khoản sử dụng” để biết thêm.',
     ],
