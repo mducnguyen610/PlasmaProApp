@@ -18,7 +18,7 @@ import { hasHelp, type HelpTopic } from '@/lib/help';
 import { usePhotoSource } from '@/lib/photoFiles';
 import { todayIso, useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
-import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
+import { navigation, bar, C, GROUP_GAP, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -238,7 +238,7 @@ export function Screen({ children, header, padded = true, scrollRef, footer, top
         if (rememberScroll && activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, y);
         scrollTools?.onScroll(y);
       } : undefined}
-      contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+      contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? GROUP_GAP : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>;
   return (

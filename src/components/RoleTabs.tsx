@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { AppMark } from '@/components/AppMark';
 import { APP_NAME } from '@/lib/variant';
-import { C, FONT_SCALE, radius, radiusExtra, size, space, T } from '@/theme';
+import { C, FONT_SCALE, radius, size, space, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 /** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh, trừ khi có parent: thanh vẫn hiện và mục parent được đánh dấu. short: nhãn ngắn trên thanh đáy, tên đọc màn hình vẫn là title. */
@@ -60,8 +60,8 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           if (state.index !== x.index && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
         style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines || items.length <= 4 ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: space.s, paddingTop: space.s, paddingBottom: space.xxs }}>
+        {on && <View style={{ position: 'absolute', left: space.xxs, right: space.xxs, top: space.xxs, bottom: -space.xxs, borderRadius: radius.card, backgroundColor: C.primarySoft }} />}
         <View>
-          {on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>
             <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
           </View>

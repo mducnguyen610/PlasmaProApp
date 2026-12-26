@@ -16,11 +16,11 @@ export default function DoctorTabs() {
       <RoleTabs
         role="doctor"
         tabs={[
-          { name: 'index', title: 'Hôm nay', icon: 'today-outline', iconOn: 'today', badge: tasks.reports.length },
+          { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home', badge: tasks.reports.length },
           { name: 'patients', title: 'Bệnh nhân', icon: 'people-outline', iconOn: 'people' },
           { name: 'images', title: 'Hình ảnh', icon: 'images-outline', iconOn: 'images', hidden: true, parent: 'patients' },
           { name: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', iconOn: 'assessment-list', hidden: true, parent: 'patients' },
-          { name: 'devices', title: 'Máy', icon: 'plasma-device', iconOn: 'plasma-device', badge: tasks.faults.length, hidden: !features.devices },
+          { name: 'devices', title: 'Máy plasma', short: 'Máy plasma', icon: 'plasma-device', iconOn: 'plasma-device', badge: tasks.faults.length, hidden: !features.devices },
           { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings', hidden: true },
           { name: 'dataset', title: 'Dữ liệu', icon: 'server-outline', iconOn: 'server', hidden: !features.doctorExport },
         ]}

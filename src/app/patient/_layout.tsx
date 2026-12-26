@@ -15,9 +15,9 @@ export default function PatientTabs() {
       <RoleTabs
         role="patient"
         tabs={[
-          { name: 'index', title: 'Hôm nay', icon: 'today-outline', iconOn: 'today' },
-          { name: 'schedule', title: 'Lịch điều trị', short: 'Lịch', icon: 'calendar-outline', iconOn: 'calendar' },
-          { name: 'device', title: 'Máy', icon: 'plasma-device', iconOn: 'plasma-device' },
+          { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home' },
+          { name: 'schedule', title: 'Lịch', icon: 'calendar-outline', iconOn: 'calendar' },
+          { name: 'device', title: 'Máy plasma', short: 'Máy plasma', icon: 'plasma-device', iconOn: 'plasma-device' },
           { name: 'history', title: 'Hồ sơ và lịch sử', short: 'Hồ sơ', icon: 'document-text-outline', iconOn: 'document-text' },
           { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings', hidden: true },
         ]}

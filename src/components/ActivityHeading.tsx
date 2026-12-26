@@ -4,7 +4,7 @@ import { AppState, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { localDay } from '@/lib/course';
 import type { Period } from '@/lib/activityGroups';
-import { C, radius, shadow, space, T } from '@/theme';
+import { C, GROUP_GAP, radius, shadow, space, T } from '@/theme';
 
 // Đổi nhóm khi qua nửa đêm tại Việt Nam, kể cả khi máy vừa sáng lại.
 export function useActivityDay() {
@@ -27,7 +27,7 @@ export function useActivityDay() {
 
 export function ActivityHeading({ label, count, first }: { label: Period | 'Hôm nay' | 'Chờ từ trước'; count: number; first: boolean }) {
   return <Text accessibilityRole="header" testID="nhom-thoi-gian"
-    style={{ color: C.navy, fontSize: T.titleM, fontWeight: '700', marginTop: first ? 0 : space.xl, marginBottom: space.s }}>
+    style={{ color: C.navy, fontSize: T.titleM, fontWeight: '700', marginTop: first ? 0 : GROUP_GAP, marginBottom: space.s }}>
     {label}<Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '500' }}>{` (${count})`}</Text>
   </Text>;
 }
