@@ -18,7 +18,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 11);
+  assert.equal((await migrate(url)).length, 12);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();
@@ -205,6 +205,8 @@ rolledBack('sửa phiếu giữ mã, tăng revision và lưu nguyên bản cũ',
 test('sơ đồ trong README có đủ bảng và không nhắc bảng lạ', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
   const drawn = new Set([...readme.matchAll(/^ {2}(\w+) [|}o]{2}--[|{o]{2} (\w+) :/gm)].flatMap((m) => [m[1], m[2]]));
+  // Bảng không nối bảng nào đứng riêng một dòng.
+  for (const [, name] of readme.matchAll(/^ {2}([a-z_]+)$/gm)) drawn.add(name);
   const { rows } = await db.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migration'");
   assert.deepEqual([...drawn].sort(), rows.map((r) => r.tablename).sort());
 });

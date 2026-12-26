@@ -109,7 +109,7 @@ export default function HistoryRecord() {
       <Screen header={head}>
         <Card hero>
           <Pressable onPress={() => openPhoto(im.id)} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${imageCode(im.id)} ở chế độ xem riêng`}>
-            <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} />
+            <WoundPhoto full image={im} fit="contain" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} />
           </Pressable>
           {stateRow}
           <InfoRow label="Mã ảnh" value={imageCode(im.id)} mono />

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { PhotoError } from '@/components/PhotoViewer';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { sourceKey, usePhotoSource } from '@/lib/photoFiles';
 import { regionPath, TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { stage } from '@/theme';
@@ -19,14 +19,14 @@ const pts = (arr: readonly (readonly [number, number])[]) => arr.map(([x, y]) =>
 type OverlayProps = { im: WoundImage; width: number; maxHeight: number; overlay: boolean; testID?: string; rotate?: number };
 
 export function OverlayPhoto(props: OverlayProps) {
-  return <OverlayFrame key={props.im.uri ?? props.im.id} {...props} />;
+  const source = usePhotoSource(props.im);
+  return <OverlayFrame key={sourceKey(source)} source={source} {...props} />;
 }
 
-function OverlayFrame({ im, width, maxHeight, overlay, testID, rotate = 0 }: OverlayProps) {
+function OverlayFrame({ im, source, width, maxHeight, overlay, testID, rotate = 0 }: OverlayProps & { source: ReturnType<typeof usePhotoSource> }) {
   const [attempt, retry] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [ratio, setRatio] = useState(im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3);
-  const source = im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1];
   // 15/12/2026 (duyệt PR 98): xoay chỉ khi hiển thị (căn theo hướng đầu). Khung bao của ảnh đã xoay phải nằm trọn trong width × maxHeight:
   // với góc θ, ảnh rộng w, cao h = w / ratio chiếm khung bao (w|cos θ| + h|sin θ|) × (w|sin θ| + h|cos θ|). Ảnh và lớp nhãn xoay cùng một khối nên luôn khớp.
   const rad = (((rotate % 360) + 360) % 360) * Math.PI / 180;

@@ -53,6 +53,7 @@ test('dữ liệu nhập ở màn hình có đủ trong gói và khớp từ đi
   await server.db.query(
     `INSERT INTO treatment_session (device_id, device_session_id, patient_id, wound_id, plan_id, started_at, duration_sec, status, source) VALUES ($1, 'MA-MAY-1', $2, $3, $4, now(), 170, 'completed', 'simulated')`,
     [device.id, patientId, woundId, plan.body.id]);
+  await server.db.query("INSERT INTO symptom_report (patient_id, wound_id, kind, content, pain_level) VALUES ($1, $2, 'symptom', 'GHI CHÚ RIÊNG', 7)", [patientId, woundId]);
 
   const { body: set } = await server.call('POST', '/datasets', { token, body: { name: 'Bộ xuất' } });
   // Nhãn sửa sau khi đóng băng không được vào gói.
@@ -66,7 +67,7 @@ test('dữ liệu nhập ở màn hình có đủ trong gói và khớp từ đi
   const zip = await JSZip.loadAsync(bytes);
   const files = Object.fromEntries(await Promise.all(Object.values(zip.files).filter((f) => !f.dir).map(async (f) => [f.name, f.name.endsWith('.jpg') ? null : await f.async('string')])));
   assert.deepEqual(Object.keys(files).sort(), ['README.txt', 'SHA256SUMS.txt', 'assessment-codes.json', 'capture-quality.json', 'clinical-codes.json', 'datapackage.json', 'dataset-info.json',
-    'images/00001.jpg', 'labels.csv', 'labels.json', 'patients.csv', 'plans.csv', 'sessions.csv', 'tissue-codes.json', 'wounds.csv']);
+    'images/00001.jpg', 'labels.csv', 'labels.json', 'patients.csv', 'plans.csv', 'reports.csv', 'sessions.csv', 'tissue-codes.json', 'wounds.csv']);
 
   const [label] = JSON.parse(files['labels.json']);
   const { rows: [{ research_code }] } = await server.db.query('SELECT research_code FROM patient WHERE id = $1', [patientId]);
@@ -79,7 +80,7 @@ test('dữ liệu nhập ở màn hình có đủ trong gói và khớp từ đi
   assert.ok(label.assessment_codes.results.some((r) => r.code === 'DT' && r.value === '5.2'));
   assert.ok(Object.values(label.raters).every((r) => /^NG-[0-9a-f]{12}$/.test(r)));
 
-  const tables = Object.fromEntries(['labels', 'patients', 'wounds', 'plans', 'sessions'].map((t) => [t, parse(files[`${t}.csv`])]));
+  const tables = Object.fromEntries(['labels', 'patients', 'wounds', 'plans', 'sessions', 'reports'].map((t) => [t, parse(files[`${t}.csv`])]));
   assert.deepEqual([tables.labels[0].area_cm2, tables.labels[0].split, tables.labels[0].filename], ['5.2', label.split, '00001.jpg']);
   assert.deepEqual([tables.patients[0].subject_code, tables.patients[0].comorbidity, tables.patients[0].implant], ['S0001', 'diabetes|pad', 'unable']);
   assert.deepEqual([tables.wounds[0].recurrent, tables.wounds[0].events, tables.wounds[0].cause_group], ['yes', 'recurrence', 'trauma']);
@@ -87,6 +88,9 @@ test('dữ liệu nhập ở màn hình có đủ trong gói và khớp từ đi
   const current = tables.plans.find((p) => p.goal);
   assert.deepEqual([current.goal, current.limb_pulse, current.energy_level, current.area_cm2, current.area_image_id], ['both', 'unable', '2', '5.2', '00001']);
   assert.ok(tables.sessions.some((s) => s.duration_sec === '170' && s.energy_level === '2'));
+
+  const { report_kind, pain_level, handled, wound_code } = tables.reports.at(-1);
+  assert.deepEqual([report_kind, pain_level, handled, wound_code], ['symptom', '7', '0', tables.wounds[0].wound_code]);
 
   const { resources } = JSON.parse(files['datapackage.json']);
   assert.ok(resources.every((r) => files[r.path] !== undefined));

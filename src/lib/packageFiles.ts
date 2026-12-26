@@ -49,6 +49,7 @@ const readme = (mode: DatasetMode | undefined, created: string) => [
   'datapackage.json: tên, đơn vị, mã và giới hạn của từng cột, theo chuẩn Data Package (https://datapackage.org).',
   'labels.csv: mỗi dòng một ảnh. labels.json: cùng các ảnh đó, thêm viền, vùng mô, tem, dự đoán AI gốc.',
   'patients.csv, wounds.csv, plans.csv, sessions.csv: nối với labels.csv bằng subject_code và wound_code.',
+  'reports.csv: báo cáo triệu chứng, sự cố máy do người bệnh gửi, nối bằng subject_code. Không có dòng nghĩa là không có báo cáo được gửi, không chứng minh là không có biến cố.',
   'dataset-info.json: phiên bản cấu trúc gói, ảnh không vào gói và lý do. Người chưa đồng ý chỉ được đếm số ảnh.',
   'SHA256SUMS.txt: mã kiểm tra từng tệp. Giải nén rồi chạy sha256sum -c SHA256SUMS.txt.',
   '',

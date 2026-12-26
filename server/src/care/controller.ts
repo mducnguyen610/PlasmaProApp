@@ -2,6 +2,7 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, Param, ParseUUIDPi
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { assertCanRead, notFound, outOfScope, today, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
+import { logView } from '../views.js';
 import type { User } from '../auth/user.js';
 import { Db } from '../db.js';
 import { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, SessionNote } from './dto.js';
@@ -100,13 +101,14 @@ export class CareController {
 
   /** Bác sĩ nhận báo cáo của bệnh nhân mình phụ trách; quản trị chỉ nhận báo cáo thiết bị, kèm mã hồ sơ, không kèm dữ liệu lâm sàng. */
   @Get('reports')
-  reports(@CurrentUser() user: User) {
+  async reports(@CurrentUser() user: User) {
     if (user.role === 'admin') {
       return this.db.query(
         `SELECT p.id, p.kind, p.content, p.device_id AS "deviceId", pt.code AS "patientCode", p.created_at AS "createdAt", p.handled_at AS "handledAt"
          FROM symptom_report p JOIN patient pt ON pt.id = p.patient_id WHERE p.kind = 'device' ORDER BY p.created_at DESC`);
     }
     const where = user.role === 'patient' ? 'pt.id = $1' : 'pt.doctor_id = $1';
+    await logView(this.db, user, 'record_list');
     return this.db.query(`SELECT ${REPORT} FROM symptom_report p JOIN patient pt ON pt.id = p.patient_id WHERE ${where} ORDER BY p.created_at DESC`,
       [user.role === 'patient' ? user.patientId : user.id]);
   }

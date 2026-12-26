@@ -34,6 +34,8 @@ export async function openApp(server, username, { intercept, storage = memory() 
   const queue = patientQueue(storage, (...args) => client.request(...args));
   const workspace = createServerWorkspace(client, randomUUID, { flush: queue.flush });
   await workspace.open();
+  // Danh sách chỉ có bản gọn. Kiểm thử thao tác như bác sĩ đã mở từng hồ sơ.
+  if (workspace.state().user.role === 'doctor') for (const r of workspace.state().records) await workspace.openRecord(r.id);
   const data = () => toAppData(workspace.state(), empty);
   const actor = () => data().accounts.find((a) => a.id === workspace.state().user.id);
   const clinical = serverClinical({

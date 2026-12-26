@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { assertCanRead, lockOwnedPatient, notFound, outOfScope, today, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
 import { closeDraft } from '../drafts/close.js';
-import { audit, type Queryable } from '../db.js';
+import { audit, type Db, type Queryable } from '../db.js';
 import { questions } from '../shared.js';
 import type { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
 
@@ -40,6 +40,14 @@ export async function settlePlans(tx: Queryable, patientId: string) {
     await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [v.id, older.some((o) => o.status === 'paused') ? 'paused' : 'active']);
   }
   await tx.query(`UPDATE treatment_plan SET status = 'expired' WHERE patient_id = $1 AND status = 'active' AND end_date < $2`, [patientId, day]);
+}
+
+/** Chuyển trạng thái tới hạn trước khi đọc nhiều hồ sơ: chỉ khóa hồ sơ có phác đồ tới hạn, mỗi hồ sơ một giao dịch. scope là điều kiện SQL trên pt với tham số $1. */
+export async function settleDue(db: Db, scope: string, owner: string | null) {
+  const due = await db.query(
+    `SELECT DISTINCT t.patient_id AS id FROM treatment_plan t JOIN patient pt ON pt.id = t.patient_id
+     WHERE ${scope} AND ((t.status = 'scheduled' AND t.effective_from <= $2) OR (t.status = 'active' AND t.end_date < $2))`, [owner, today()]);
+  for (const { id } of due) await db.transaction((tx) => settlePlans(tx, id));
 }
 
 /** Câu trả lời phải thuộc bộ câu hỏi, đủ câu bắt buộc. Trả bản đã bỏ câu không còn hiện. */
