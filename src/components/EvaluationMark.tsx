@@ -22,10 +22,10 @@ export function EvaluationSymbol({ state }: { state: EvaluationTodo }) {
 /** Khung ảnh có viền và ký hiệu ở góc. Mọi ảnh giữ cùng lề để thẳng hàng, kể cả khi không còn việc. */
 export function EvaluationFrame({ state, children }: { state?: EvaluationTodo; children: ReactNode }) {
   const mark = state && EVALUATION_TODO[state];
-  return <View testID={state && 'khung-' + state} style={{ alignSelf: 'flex-start', padding: 2, borderWidth: 2, borderRadius: radius.m + 2,
+  return <View testID={state && 'khung-' + state} style={{ alignSelf: 'flex-start', padding: space.xxs, borderWidth: 2, borderRadius: radius.m + 2,
     borderColor: mark?.border ? mark.line : 'transparent', borderStyle: mark?.border ?? 'solid' }}>
     {children}
-    {state && <View pointerEvents="none" style={{ position: 'absolute', top: -5, right: -5, padding: 2,
+    {state && <View pointerEvents="none" style={{ position: 'absolute', top: -5, right: -5, padding: space.xxs,
       borderRadius: size.evaluationMark, backgroundColor: C.card }}><EvaluationSymbol state={state} /></View>}
   </View>;
 }

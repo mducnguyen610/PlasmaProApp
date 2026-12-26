@@ -7,7 +7,7 @@ import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { GuideSteps, reading } from './GuideSteps';
 import { Text } from './Text';
 import { lessons, type Topic } from '@/lib/doctorHelp';
-import { inkFor, radius, T } from '@/theme';
+import { inkFor, radius, T, space } from '@/theme';
 
 // Bản xem nhanh được kết xuất từ chính PDF. Metro cần đường dẫn tĩnh để đóng gói ngoại tuyến.
 const pages = [
@@ -78,12 +78,12 @@ export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean
   }
   const control = (label: string, action: () => void, disabled = false) =>
     <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={action}
-      style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10, borderRadius: radius.m,
+      style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.s, borderRadius: radius.m,
         backgroundColor: K.primarySoft, opacity: disabled ? 0.5 : 1, flexGrow: 1 }}>
       <Text style={{ fontSize: T.titleM, fontWeight: '600', color: K.primary }}>{label}</Text>
     </Pressable>;
-  const controls = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
-  return <View style={{ gap: 12 }} testID="tai-lieu-buong-chup">
+  const controls = { flexDirection: 'row', flexWrap: 'wrap', gap: space.s } as const;
+  return <View style={{ gap: space.m }} testID="tai-lieu-buong-chup">
     <Text accessibilityLiveRegion="polite" style={{ fontSize: T.titleM, color: K.text, fontWeight: '700' }}>Trang {page} / {pages.length}</Text>
     {page === 5 || page === 6 ? <Text style={{ ...reading, color: K.text }}>Kiểm tra ảnh và xác nhận tem hiện nằm trên cùng một màn hình. Khi khung vàng khớp tem, chọn “Dùng ảnh này”. Chọn “Chỉnh tem” nếu cần sửa.</Text> : null}
     <View style={controls}>

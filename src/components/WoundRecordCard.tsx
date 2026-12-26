@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui';
+import { TextLink } from '@/components/ui';
 import { withAreaStatus } from '@/lib/areaLabel';
 import { formatAreaDisplay } from '@/lib/naming';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -35,7 +35,7 @@ function Thumbnail({ image }: { image?: WoundImage }) {
   );
 }
 
-export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: Wound; today: string; canCapture?: boolean; primary?: boolean }) {
+export function WoundRecordCard({ wound, today, canCapture, flat }: { wound: Wound; today: string; canCapture?: boolean; /** Từ ba vết trở lên là danh sách: nằm trên nền, không bóng. */ flat?: boolean }) {
   const { data, me, server } = useStore();
   const { imagesOf } = useLookups();
   const images = imagesOf(wound.id);
@@ -52,10 +52,10 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
   const status = ownFile ? wound.status === 'active' ? null : WOUND_STATUS[wound.status].label : wound.status === 'closed' || wound.status === 'awaiting_closure'
     ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;
   return (
-    <View testID={`the-vet-${wound.code}`} style={{ backgroundColor: C.card, ...groupCard }}>
+    <View testID={`the-vet-${wound.code}`} style={flat ? { borderBottomWidth: 1, borderBottomColor: C.divider } : { backgroundColor: C.card, ...groupCard }}>
       <Pressable testID="dong-vet" accessibilityRole="button" accessibilityLabel={[name, date, status].filter(Boolean).join(', ')}
         onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: wound.id } })}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m, borderRadius: radius.card,
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: flat ? 0 : space.m, borderRadius: radius.card,
           backgroundColor: pressed ? C.primarySoft : C.card })}>
         <Thumbnail key={`${cover?.id}${cover?.uri}${cover?.thumbUri}`} image={cover} />
         <View style={{ flex: 1, gap: space.s }}>
@@ -63,19 +63,16 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
           <Text style={{ color: C.text, fontWeight: doctor ? '700' : '500', fontSize: T.body }}>{name}</Text>
           {doctor && latest && <Text style={{color:C.textBody,fontSize:T.small}}>
             {latest.areaCm2 != null ? withAreaStatus(formatAreaDisplay(latest.areaCm2), latest.areaMethod) : 'Chưa có số đo'}
-            {draft ? ' · Bộ ảnh nháp' : latest.evaluationIds.length ? ' · Đã đánh giá' : ' · Chưa đánh giá'}
+            {latest.evaluationIds.length ? '' : ' · Thiếu phiếu'}
           </Text>}
           {(doctor || !latest) && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>}
+          {draft && <Text testID="chua-hoan-tat" style={{ color: C.amber, fontWeight: '600', fontSize: T.small }}>{`Chưa hoàn tất, đã có ${draft.shots.length}/5 ảnh`}</Text>}
           {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}
         </View>
         <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
       </Pressable>
-      {canCapture && <View style={{paddingHorizontal:space.m, paddingBottom:space.m}}>
-        {doctor && !hasWoundLocation(wound)
-          ? <Button icon="create-outline" variant={primary ? 'primary' : 'secondary'} label="Bổ sung vị trí"
-            onPress={() => router.push({ pathname: '/wound-edit/[id]', params: { id: wound.id } })} />
-          : <Button icon="camera-outline" variant={primary ? 'primary' : 'secondary'} label={draft ? 'Tiếp tục bộ ảnh' : 'Chụp vết thương này'}
-            onPress={() => router.push({ pathname: '/guided-capture', params: draft ? draft.params : { woundId: wound.id } })} />}
+      {canCapture && !hasWoundLocation(wound) && <View style={{ paddingHorizontal: space.m, paddingBottom: space.s, alignItems: 'flex-start' }}>
+        <TextLink label="Bổ sung vị trí" onPress={() => router.push({ pathname: '/wound-edit/[id]', params: { id: wound.id } })} />
       </View>}
     </View>
   );

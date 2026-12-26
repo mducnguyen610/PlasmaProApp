@@ -103,8 +103,6 @@ async function doctor(browser, base) {
     localStorage.setItem(k, JSON.stringify(d));
   }, KEY);
   const current = id(p, 'the-bn-p-1');
-  await go('/doctor');
-  await cardDates(current, '21/11/2026', '01:09');
   await go('/doctor/patients');
   await cardDates(current, '21/11/2026', '01:09');
   await id(p, 'nut-loc').click();

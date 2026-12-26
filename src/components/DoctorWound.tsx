@@ -104,12 +104,12 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const { visits, loose, images: shots } = useWoundVisits(w);
   const { choices, first, latest } = firstAndLatest(visits, shots);
   const work = useVisitWork(w, latest?.visit ?? visits[visits.length - 1]);
-  const footer = visitFooter(work, canEdit && w.status !== 'closed', true);
+  const topAction = visitFooter(work, canEdit && w.status !== 'closed', true);
   const location = doctorWoundName(w, data);
 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
-      <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
+      <View testID="chi-tiet-vet" style={{ paddingBottom: space.s }}>
         <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
         <InfoRow label="Vị trí" value={location} />
         <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
@@ -137,13 +137,13 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const showChips = careChip || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
 
   return (
-    <Screen footer={footer} rememberScroll={w.id} header={<Header help="wound" back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
+    <Screen topAction={topAction} rememberScroll={w.id} header={<Header help="wound" back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={[history, ...menu]}>{details}</MoreMenu>} />}>
     <View testID="trang-vet-thuong" style={{ gap: space.l }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
       {undo && w.status === 'closed' ? <UndoNotice text={`Đã kết thúc theo dõi ${location}.`} busy={undoBusy} onUndo={() => void undoEnd()} onClose={() => setUndo(false)} /> : null}
       {ended ? <View testID="da-ket-thuc-theo-doi"><Notice tone="gray" icon="archive-outline">{`Kết thúc theo dõi ${fmtDateTime(ended.at)} bởi ${account(ended.by)?.name ?? ended.by}. Lý do: ${ended.reason}${ended.note ? `. Ghi chú: ${ended.note}` : ''}.`}</Notice></View> : null}
-      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
         {(features.plan || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
         {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
@@ -182,7 +182,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
       {features.plan && <WoundPlanCard patient={p} wound={w} />}
       <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit ? profileLeft : 0} onPress={() => openForm('wound')} />
 
-      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
+      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card flat testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
         {strayDrafts.map((d) => <TextLink key={d.id} label={`Phiếu nháp lưu ${recordDay(d.updatedAt, today).toLowerCase()}`} onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } })} />)}
         <VisitHistory patient={p} wound={w} visits={visits} loose={loose} />
       </Card> : null}

@@ -7,14 +7,14 @@ export const lessons = {
     quick: [
       'Xử lý các cảnh báo ở đầu trang trước.',
       'Xem “Việc đang chờ” để duyệt tài khoản hoặc phân công bác sĩ.',
-      'Chọn một chức năng ở thanh dưới hoặc trong “Quản lý”.',
+      'Chọn một chức năng ở thanh dưới hoặc trong danh sách bên dưới cảnh báo.',
     ],
     purpose: 'Biết việc cần xử lý và mở nhanh các chức năng quản lý.',
     steps: [
-      'Đọc cảnh báo về lỗi đồng bộ và máy báo lỗi. Chạm để mở danh sách tương ứng.',
+      'Đọc khối “Cần xử lý”: lỗi đồng bộ, máy báo lỗi và sự cố do bệnh nhân báo. Chạm để mở danh sách tương ứng.',
       'Chạm từng dòng trong “Việc đang chờ” để xử lý.',
-      'Xem các số chính trong “Tổng quan”.',
-      'Chọn chức năng trong “Quản lý” để mở danh sách đầy đủ.',
+      'Xem số tài khoản, hồ sơ bệnh nhân, máy đang giao và ảnh đủ điều kiện xuất.',
+      'Chạm “Tiêu chí đánh giá” hoặc “Khảo sát và góp ý” để quản lý phiếu của bác sĩ.',
     ],
     result: 'Cảnh báo và việc đã xử lý không còn hiện ở Trang chủ.',
     note: 'Quản trị viên chỉ thấy mã hồ sơ, không xem được dữ liệu lâm sàng.',
@@ -123,7 +123,7 @@ export const lessons = {
     quick: [
       'Kiểm tra số ảnh đủ điều kiện và quyền xuất của tài khoản.',
       'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
-      'Chọn mã nghiên cứu rồi tải tệp ZIP.',
+      'Chọn mã nghiên cứu nếu cần, rồi tải tệp ZIP khi đã đủ ảnh.',
     ],
     purpose: 'Xuất bộ ảnh kèm dữ liệu tem hoặc ảnh có nhãn đã xác nhận.',
     steps: [
@@ -155,13 +155,13 @@ export const lessons = {
     title: 'Khảo sát và góp ý',
     quick: [
       'Chọn đợt khảo sát cần xem.',
-      'Xem số phiếu đã gửi và kết quả từng tiêu chí.',
-      'Đóng đợt khảo sát khi đã đủ phiếu.',
+      'Chọn “Kết quả” để xem số phiếu đã gửi và kết quả từng tiêu chí.',
+      'Chạm “Đóng khảo sát” khi đã đủ phiếu.',
     ],
     purpose: 'Theo dõi ý kiến của bác sĩ về bộ tiêu chí và trải nghiệm sử dụng.',
     steps: [
-      'Xem trạng thái của đợt khảo sát ở đầu trang.',
-      'Mở từng mục kết quả để đọc chi tiết.',
+      'Trong “Đợt”, xem trạng thái của đợt khảo sát.',
+      'Chọn “Kết quả” để đọc từng tiêu chí, “Sử dụng” để xem góp ý về ứng dụng.',
       'Kiểm tra số phiếu trước khi đóng đợt.',
     ],
     result: 'Kết quả được tổng hợp từ các phiếu trên điện thoại này.',
@@ -221,7 +221,7 @@ export type AdminTopic = keyof typeof lessons;
 export const groups = [
   ['Bắt đầu sử dụng', 'compass-outline', ['start']],
   ['Tài khoản', 'people-outline', ['accounts', 'assign']],
-  ['Máy', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
+  ['Máy plasma', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
   ['Lỗi đồng bộ', 'warning-outline', ['logs']],
   ['Dữ liệu nghiên cứu', 'layers-outline', ['dataset']],
   ['Tiêu chí đánh giá', 'assessment-list', ['criteria']],

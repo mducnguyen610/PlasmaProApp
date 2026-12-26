@@ -47,7 +47,7 @@ export function AdminLog() {
   const [group, setGroup] = useState<LogGroup>('login');
   const { got, error, load } = useServerRows<LogRow>(open ? `/audit?group=${group}` : null);
   return (
-    <Card>
+    <Card flat>
       <Disclosure title="Nhật ký" icon="list-outline" testID="nhat-ky-may-chu" open={open} onToggle={setOpen}>
         <View style={{ gap: space.m }}>
           <Segmented value={group} options={LOG_GROUPS} onChange={setGroup} />

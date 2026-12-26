@@ -17,7 +17,7 @@ import { cutRegion, eraseRegions, placeRegion, restOf } from '@/lib/tissueGeomet
 import { centroid, inRegion, labelPoint, newRegionId, polygonProblem, REGION_CHOICES, regionArea, regionPath, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { cropPixels } from '@/lib/capture/analyzeImage';
 import { fillCrop, fillDetail, fillTissue, type Crop, type Pixels } from '@/lib/capture/tissueFill';
-import { C as LIGHT, stage, T, radius } from '@/theme';
+import { C as LIGHT, stage, T, radius, space } from '@/theme';
 
 
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -237,7 +237,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     const replace = (polygon: Point[]) => {
       push(); setWorking({ ...sel, polygon, holes: undefined, source: 'draw', edited: undefined }); setMode(undefined);
     };
-    return <View style={{ gap: 8 }}>
+    return <View style={{ gap: space.s }}>
       <OutlineEditor key={sel.id} image={{ photoSource: source, capture: { width, height } }} value={sel.polygon}
         mode={mode} onMode={(next) => { setMode(next); setNote(''); }}
         onEditStart={push} onChange={(polygon) => { setNote(''); setWorking({ ...sel, polygon, edited: true }); }} onReplace={replace}
@@ -252,11 +252,11 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
           badges,
         }} />
       {!mode && sel.tissue !== 'tissue_unknown' ? <Pressable testID="mo-lan" accessibilityRole="checkbox" accessibilityState={{ checked: !!sel.blend }}
-        onPress={() => { push(); setWorking({ ...sel, blend: sel.blend ? undefined : true }); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        onPress={() => { push(); setWorking({ ...sel, blend: sel.blend ? undefined : true }); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Ionicons name={sel.blend ? 'checkbox' : 'square-outline'} size={24} color={sel.blend ? C.primary : C.textSoft} />
         <Text style={{ flex: 1, color: C.text, fontSize: T.small }}>Mô lẫn nhau, không có bờ rõ</Text>
       </Pressable> : null}
-      {!mode ? <View testID="cong-cu-vung-mo"  style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
+      {!mode ? <View testID="cong-cu-vung-mo"  style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
         <IconAct testID="hoan-tac-vung" icon="capture-undo" label="Hoàn tác" disabled={!history.length} onPress={() => travel(true)} />
         <IconAct testID="lam-lai-vung" icon="capture-redo" label="Làm lại" disabled={!future.length} onPress={() => travel(false)} />
       </View> : null}
@@ -282,19 +282,19 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
     </View>
   </MarkingFrame>;
 
-  if (readOnly) return <View style={{ gap: 8 }}>
+  if (readOnly) return <View style={{ gap: space.s }}>
     {frame}
     <Legend regions={value} outline={!!outline && outline.length >= 3} />
   </View>;
 
-  if (changing && sel) return <View style={{ gap: 12 }}>
+  if (changing && sel) return <View style={{ gap: space.m }}>
     <Text testID="chon-mot-loai-mo" style={{ color: C.text, fontWeight: '700' }}>Đổi loại mô</Text>
-    <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Loại mô" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: space.m }}>
       {REGION_CHOICES.map((t) => {
         const on = sel.tissue === t.code;
         return <Pressable key={t.code} testID={`doi-mo-${t.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t.label}
           onPress={() => { if (!on) { push(); setWorking({ ...sel, tissue: t.code }); } setChanging(false); }}
-          style={{ width: '48.5%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: radius.card, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border }}>
+          style={{ width: '48.5%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.s, borderRadius: radius.card, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border }}>
           <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: TISSUE_COLOR[t.code], borderWidth: 1, borderColor: edge }} />
           <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '500', fontSize: T.small }}>{t.label}</Text>
           {on ? <Ionicons name="checkmark" size={20} color={C.primary} /> : null}
@@ -323,12 +323,12 @@ function Legend({ regions, outline }: { regions: TissueRegion[]; outline: boolea
   const onStage = useSurface() === 'stage';
   const kinds = REGION_CHOICES.filter((t) => regions.some((r) => r.tissue === t.code));
   if (!kinds.length && !outline) return null;
-  return <View testID="chu-giai-vung-mo" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, rowGap: 6 }}>
-    {kinds.map((t) => <View key={t.code} testID={`chu-giai-${t.code}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+  return <View testID="chu-giai-vung-mo" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.l, rowGap: space.s }}>
+    {kinds.map((t) => <View key={t.code} testID={`chu-giai-${t.code}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: TISSUE_COLOR[t.code], borderWidth: onStage ? 1 : 0, borderColor: stage.textSoft }} />
       <Text style={{ color: C.textBody, fontSize: T.small }}>{t.label}</Text>
     </View>)}
-    {outline ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    {outline ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ width: 20, height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: C.textSoft }} />
       <Text style={{ color: C.textSoft, fontSize: T.small }}>Viền toàn vết</Text>
     </View> : null}

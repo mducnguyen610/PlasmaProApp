@@ -19,7 +19,7 @@ export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactN
   </Header>;
 }
 
-/** Cảnh báo cần xem ngay ở đầu Trang chủ. Màu đi cùng biểu tượng và câu chữ. */
+/** Cảnh báo cần xem ngay ở đầu màn Hôm nay. Màu đi cùng biểu tượng và câu chữ. */
 export function HomeAlert({ text, tone = 'amber', icon = 'warning-outline', onPress, testID }: {
   text: string; tone?: 'amber' | 'red'; icon?: AppIconName; onPress?: () => void; testID?: string;
 }) {

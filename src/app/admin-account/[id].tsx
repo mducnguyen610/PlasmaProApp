@@ -97,7 +97,7 @@ export default function AdminAccountDetail() {
       </Section>
 
       <Section title="Quyền">
-        <Card>
+        <Card flat>
           {research
             ? <InfoRow label="Xuất dữ liệu nghiên cứu" value={<Chip label={a.researchAccess ? 'Được cấp' : 'Chưa cấp'} tone={a.researchAccess ? 'green' : 'gray'} />} />
             : <Muted>{a.role === 'patient' ? 'Bệnh nhân không có quyền xuất dữ liệu.' : 'Hãy duyệt tài khoản trước khi cấp quyền xuất dữ liệu.'}</Muted>}

@@ -86,10 +86,10 @@ async function run() {
       await button('Quay lại hướng dẫn').click();
       const search = page.getByPlaceholder('Tìm hướng dẫn');
       for (const [q, lesson] of [
-        ['luu nhap va thoat', 'Lưu nháp và tiếp tục bộ ảnh'], ['doi va do lai', 'Chi tiết ảnh và đổi ảnh đại diện'],
+        ['chua hoan tat', 'Lần khám chưa hoàn tất'], ['doi va do lai', 'Chi tiết ảnh và đổi ảnh đại diện'],
         ['khao sat lai', 'Khảo sát trải nghiệm ứng dụng'], ['bat dau luot moi', 'Khảo sát bộ tiêu chí đánh giá'],
         ['sao luu', 'Lưu trữ và bảo vệ dữ liệu'], ['xoa vung', 'Chỉnh sửa hoặc xóa vùng mô'],
-        ['hoan tac', 'Biểu tượng và thao tác trên ảnh'], ['chup bo anh moi', 'Bộ ảnh theo thời gian'],
+        ['hoan tac', 'Biểu tượng và thao tác trên ảnh'], ['chup lan kham moi', 'Bộ ảnh theo thời gian'],
       ]) {
         await search.fill(q);
         await text(lesson).click();
@@ -142,8 +142,8 @@ async function run() {
       await button('Đóng hướng dẫn').click();
       await page.goto(base+'/doctor/account');
       await page.getByTestId('cai-dat-thong-tin').waitFor();
-      await text('Thông báo').waitFor();
-      assert.equal(await page.getByText(/^Hướng dẫn/).count(), 0);
+      await text('Việc cần làm').waitFor();
+      await text('Hướng dẫn sử dụng').waitFor();
       await check('cai-dat-'+width);
       await page.goto(base+'/doctor');
       await open();

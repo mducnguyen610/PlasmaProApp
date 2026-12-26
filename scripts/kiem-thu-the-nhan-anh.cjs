@@ -54,7 +54,7 @@ async function run() {
     await go('/doctor');
     await tid('mo-huong-dan').last().click();
     const help = tid('noi-dung-huong-dan');
-    const device = help.getByText('Máy', { exact: true }).locator('..');
+    const device = help.getByText('Máy plasma', { exact: true }).locator('..');
     await device.scrollIntoViewIfNeeded();
     const plasma = await icon(device);
     assert.ok(plasma);

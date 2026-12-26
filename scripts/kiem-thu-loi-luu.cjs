@@ -32,7 +32,7 @@ async function baoCao({ p, go, rec }) {
 
 async function phacDo({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1'); await field(p, 'Lý do đổi thông số').fill('Thử lưu lỗi');
-  for (let i = 0; i < 3; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); if (i === 0) await truocKhiKe(p); }
+  for (let i = 0; i < 2; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); if (i === 0) await truocKhiKe(p); }
   const agree = vis(p.getByRole('checkbox', { name: /^Tôi xác nhận liều và lịch này/ })).last(); await agree.click();
   const ok = await hetCho(p), count = async () => (await store(p)).plans.filter((x) => x.woundId === 'w-1').length;
   await btn(p, 'Lưu phiên bản 3').click(); await wait(p, 900);
@@ -76,7 +76,7 @@ async function hong({ p, go, rec }) {
   const copies = await p.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(k + '.khong-doc-duoc.')).map((x) => localStorage.getItem(x)), KEY);
   rec('HO-01', 'Dữ liệu hỏng: giữ một bản sao nguyên văn và báo cho người dùng', copies.length === 1 && copies[0] === '{du-lieu-hong' && /Không đọc được/.test(await banner(p).innerText()), JSON.stringify(copies));
   await banner(p).getByRole('button', { name: 'Đã hiểu' }).click(); await wait(p);
-  rec('HO-02', 'Đã hiểu: tắt thông báo, ứng dụng dùng được với dữ liệu mẫu', !(await vis(p.getByTestId('persist-banner')).count()) && await id(p, 'canh-bao-bao-cao').isVisible() && /BS\. /.test(await body(p)), await body(p));
+  rec('HO-02', 'Đã hiểu: tắt thông báo, ứng dụng dùng được với dữ liệu mẫu', !(await vis(p.getByTestId('persist-banner')).count()) && await id(p, 'canh-bao-bao-cao').isVisible() && /Trang chủ/.test(await body(p)), await body(p));
 }
 
 async function khongDoc({ p, rec, base, ctx }) {

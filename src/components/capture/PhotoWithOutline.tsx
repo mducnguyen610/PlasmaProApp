@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { WoundOutline } from '@/components/WoundOverlay';
-import { bar, C, radius, T } from '@/theme';
+import { bar, C, radius, T, space } from '@/theme';
 
 /**
  * Ảnh vừa chụp kèm viền khoanh của mô-đun nhận diện (Bước 4 và 5 của quy trình chụp).
@@ -25,7 +25,7 @@ export function PhotoWithOutline({ uri, width, height, hull, testID }: {
       {hasOutline && show ? <WoundOutline hull={hull!} color={bar.green} /> : null}
       {hasOutline ? (
         <Pressable onPress={() => setShow(!show)} accessibilityRole="switch" accessibilityState={{ checked: show }} aria-checked={show} accessibilityLabel="Hiện viền khoanh"
-          style={{ position: 'absolute', right: 8, top: 8, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 22, backgroundColor: C.scrim }}>
+          style={{ position: 'absolute', right: 8, top: 8, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.m, borderRadius: 22, backgroundColor: C.scrim }}>
           <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={18} color={C.onPrimary} />
           <Text style={{ color: C.onPrimary, fontWeight: '600', fontSize: T.small }}>{show ? 'Ẩn viền' : 'Hiện viền'}</Text>
         </Pressable>

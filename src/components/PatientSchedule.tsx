@@ -124,8 +124,8 @@ export function PatientSchedule() {
       .map((x) => ({ id: `fu-${w.id}-${x.days}`, date: x.date, title: 'Tái khám sau khi liền', body: `${woundDisplayName(w, data.wounds)} · ${x.days} ngày sau khi liền` }))),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
-  return <Screen rememberScroll="schedule" header={<Header title="Lịch điều trị" rightInline right={
-    <TabActions topic="schedule" title="Lịch điều trị" label="Thao tác khác trong mục Lịch điều trị" testID="menu-lich" items={[
+  return <Screen rememberScroll="schedule" header={<Header title="Lịch" rightInline right={
+    <TabActions topic="schedule" title="Lịch" label="Thao tác khác trong mục Lịch" testID="menu-lich" items={[
       { label: 'Xem ngày tái khám và nhắc lịch', icon: 'notifications-outline', testID: 'menu-nhac-lich', onPress: () => router.push('/notifications') },
       { label: 'Chụp ảnh sau điều trị', icon: 'camera-outline', testID: 'menu-anh-sau-phien', onPress: () => router.push('/patient-photo') },
     ]} />} />}>

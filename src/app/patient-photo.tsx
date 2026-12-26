@@ -79,7 +79,7 @@ export default function PatientPhoto() {
   if (!sessionId) {
     const own = data.sessions.filter((s) => ownerOf(s) === p.id && !!s.woundId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
     return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p }} />}>
-      {own.length ? <Section title="Chọn lần điều trị" testID="chon-phien"><ListCard>
+      {own.length ? <Section title="Chọn lần điều trị" testID="chon-phien"><ListCard flat>
         {own.map((s) => { const x = wound(s.woundId); return <LinkRow key={s.sessionId} testID={`chon-phien-${s.sessionId}`} icon="camera-outline" tone="blue" title={recordMoment(s.start, today)}
           sub={x ? woundShortName(x) : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
       </ListCard></Section> : <Empty icon="camera-outline" text="Chưa có lần điều trị nào để lưu ảnh." />}
@@ -174,7 +174,7 @@ export default function PatientPhoto() {
             <Button label="Chụp ảnh" icon="camera" onPress={() => void pick('camera')} />
           </BottomActionBar>}
       </View>}>
-      <Card>
+      <Card flat>
         <InfoRow label="Lần điều trị" value={recordMoment(ses.start, today)} />
       </Card>
       {!woundId && <Notice icon="link-outline">Chưa lưu được ảnh vì chưa rõ lần điều trị này của vết thương nào. Hãy gọi bác sĩ.</Notice>}
@@ -193,7 +193,7 @@ export default function PatientPhoto() {
         : <Notice tone="blue" icon="camera-outline">{`Lau ống kính. Chụp thẳng, đủ sáng, cách vết thương ${CAPTURE_DISTANCE}.`}</Notice>}
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
-        <Card>
+        <Card flat>
           {!saved && <Text style={{ color: C.textBody }}>Ảnh mới lưu trên điện thoại này. Muốn bác sĩ xem, hãy mang theo khi tái khám hoặc gọi trực tiếp.</Text>}
           <Text style={{ color: C.textBody }}>{`Nếu vết thương đau hơn, sưng đỏ, chảy dịch hoặc có mùi lạ, hãy gọi ${contact}.`}</Text>
           <Muted>Chụp ảnh tại nhà không thay cho đi khám. Hãy tái khám đúng hẹn.</Muted>

@@ -48,24 +48,18 @@ async function checkRole(browser, role, viewport) {
     await text('Bỏ qua').click();
     await p.waitForURL('**/patient');
   }
-  await text('Plasma Pro').waitFor();
+  await text('Trang chủ').waitFor();
   await checkText(p);
   if (role === 'benhnhan') {
     await p.goto(base + '/patient/schedule');
-    const more = text('Xem các ngày tiếp theo');
+    const more = text('Cả tháng');
     await more.waitFor();
-    await checkFlatHeader(p);
     await checkText(p);
     await more.click();
-    await text('Thu gọn lịch').click();
+    await text('Thu gọn').waitFor();
+    await checkText(p);
+    await text('Thu gọn').click();
     await more.waitFor();
-    const days = p.locator('[role="button"][aria-label^="Ngày "][aria-label*=" tháng "]:visible');
-    assert.equal(await days.count(), 0);
-    await text('Xem lịch tháng').click();
-    await days.first().waitFor();
-    assert.ok(await days.count() >= 28);
-    await text('Ẩn lịch tháng').click();
-    await days.first().waitFor({ state: 'hidden' });
     await p.goto(base + '/terms');
     const section = p.getByRole('button', { name: /^2\. Tài khoản/ });
     await section.waitFor();
@@ -82,7 +76,7 @@ async function checkRole(browser, role, viewport) {
     assert.equal(await rows.count(), 0);
     await checkText(p);
     for (const group of await groups.all()) await group.getByRole('button').first().click();
-    assert.equal(await rows.count(), 25);
+    assert.equal(await rows.count(), 28);
     await checkFlatHeader(p);
     await text('Xem trước').click();
     const preview = p.getByTestId('xem-truoc-1');
