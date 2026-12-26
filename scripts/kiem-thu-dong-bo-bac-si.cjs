@@ -30,7 +30,7 @@ async function run() {
     const primary = async name => {
       await btn(name).waitFor();
       const labels = await page.getByRole('button').evaluateAll(nodes => nodes
-        .filter(n => [...n.querySelectorAll('div')].some(x => x.innerText.trim() && getComputedStyle(x).backgroundColor === 'rgb(31, 103, 163)'))
+        .filter(n => [...n.querySelectorAll('div')].some(x => x.innerText.trim() && getComputedStyle(x).backgroundColor === 'rgb(23, 50, 77)'))
         .map(n => n.getAttribute('aria-label').replace(/\s+/g, ' ')));
       assert.deepEqual(labels, [name]);
     };
@@ -115,7 +115,7 @@ async function run() {
       await btn('Gán nhãn vùng mô').waitFor();
       await primary('Tiếp tục');
       await go('/images/IMG9103');
-      await btn('Sửa số đo').waitFor();
+      await tid('so-do-anh').waitFor();
       await primary('Tiếp tục gán nhãn');
       await go('/images/IMG9104');
       await tid('so-do-doc-lap').waitFor();

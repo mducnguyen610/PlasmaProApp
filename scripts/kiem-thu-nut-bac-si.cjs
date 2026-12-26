@@ -12,7 +12,7 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     const go = path => page.goto(base + path);
     const button = name => page.getByRole('button', { name, exact: true }).last();
-    const check = async (name, weight = 'Bold', size = '18px', screen = page) => {
+    const check = async (name, weight = 'Bold', size = '21px', screen = page) => {
       const target = screen.getByRole('button', { name, exact: true }).last();
       await target.waitFor();
       const label = target.getByText(name, { exact: true }).last();
@@ -34,7 +34,7 @@ async function run() {
         return { family, size, fits };
       });
       console.log(name, actual.family, actual.size);
-      assert.ok(actual.family.includes('GoogleSansFlex-' + weight), name);
+      assert.ok(actual.family.includes('PlasmaProSans-' + weight), name);
       assert.equal(actual.size, size, name);
       assert.ok(actual.fits, name + ' bị tràn khi tăng cỡ chữ');
     };
@@ -51,11 +51,10 @@ async function run() {
     for (const [width, height] of [[320,568],[360,780],[390,844],[430,932]]) {
       await page.setViewportSize({ width, height });
       for (const [slug, path, name] of [
-        ['phu-trach', '/doctor', 'Xem bệnh nhân phụ trách'],
         ['chup', '/patients/p-3', 'Chụp vết thương này'],
       ]) {
         await go(path);
-        await check(name, slug === 'chup' ? 'Medium' : 'Bold');
+        await check(name, 'Medium');
         if (out && [320,390].includes(width)) {
           await page.waitForTimeout(250);
           await page.screenshot({ path: out + '/' + slug + '-' + width + '.png' });
@@ -69,7 +68,7 @@ async function run() {
     await page.getByTestId('khung-within').click();
     // Buồng chụp dùng cỡ gốc để chừa chỗ cho ảnh và công cụ.
     // Ảnh này không có tem nên hành động chính là chỉnh tem (22/12/2026, gộp tem vào Kiểm tra ảnh).
-    await check('Chỉnh tem', 'Bold', '16px');
+    await check('Chỉnh tem', 'Bold', '19px');
     await go('/experience-survey');
     await check('Bắt đầu khảo sát');
     await button('Bắt đầu khảo sát').click();
@@ -79,15 +78,15 @@ async function run() {
     await check('Đã hiểu');
     await go('/images/IMG9103');
     await check('Tiếp tục gán nhãn');
-    await check('Sửa số đo', 'Medium');
-    await button('Sửa số đo').click();
+    await page.getByTestId('menu-anh').last().click();
+    await page.getByText('Sửa số đo', { exact: true }).last().click();
     await check('Hủy', 'Medium');
     const patient = await browser.newPage();
     patient.setDefaultTimeout(8000);
     await patient.goto(base);
     await require('./chon-vai-tro.cjs')(patient, 'benhnhan');
     await patient.goto(base + '/onboarding');
-    await check('Tiếp tục', 'Bold', '18px', patient);
+    await check('Tiếp tục', 'Bold', '21px', patient);
     assert.deepEqual(errors, []);
     console.log('PASS nút hành động bác sĩ');
   } finally { await browser.close(); }

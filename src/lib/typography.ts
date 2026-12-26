@@ -27,8 +27,8 @@ export function displayText(text: string): string {
 
 // Không ép chiều cao cho đồng hồ, số liệu lớn và chữ có khung riêng.
 export function readingLine(size: number): number | undefined {
-  if (size < 13 || size > 24) return undefined;
-  return size <= 16 ? Math.floor(size * 1.5) : Math.min(30, size + 8);
+  if (size < 13 || size > 28) return undefined;
+  return Math.round(size * 1.35);
 }
 
 // Ước lượng để chọn bố cục ban đầu. Nhãn vẫn được phép xuống dòng.
@@ -36,7 +36,7 @@ export function choiceColumns(labels: string[], available: number, scale: number
   const n = labels.length;
   if (requested === 1 || n < 2 || n > 4) return 1;
   const longest = Math.max(...labels.map(label => label.length));
-  const fits = (cols: number) => (available - 8 * (cols - 1)) / cols >= 16 + longest * 9 * scale;
+  const fits = (cols: number) => (available - 8 * (cols - 1)) / cols >= 16 + longest * 10.3 * scale;
   if (requested === 4 && fits(4)) return 4;
   if (n === 3) return fits(3) ? 3 : 1;
   return fits(2) ? 2 : 1;
@@ -46,7 +46,7 @@ export function choiceColumns(labels: string[], available: number, scale: number
 export function gridRows(labels: string[], available: number, scale: number, requested?: number): { columns: number; rows: { index: number; span: number }[][] } {
   const n = labels.length;
   const longest = Math.max(0, ...labels.map(label => label.length));
-  const fits = (cols: number) => (available - 6 * (cols - 1)) / cols >= 4 + longest * 8.5 * scale;
+  const fits = (cols: number) => (available - 6 * (cols - 1)) / cols >= 4 + longest * 9.8 * scale;
   // Bốn mục xếp 4 hoặc 2 cột (không 3 + 1). Từ năm mục trở lên tối đa 3 cột.
   const order = n === 4 ? [4, 2] : n < 4 ? [n, 2] : [3, 2];
   const columns = Math.max(1, Math.min(n || 1, requested ?? order.find(cols => cols <= n && fits(cols)) ?? 1));

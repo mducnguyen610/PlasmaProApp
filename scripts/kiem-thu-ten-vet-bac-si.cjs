@@ -44,7 +44,7 @@ async function run() {
       await go(url);
       await scan(url, expected);
     }
-    await page.getByText('Thông tin lần chụp và kỹ thuật', { exact: true }).click();
+    await page.getByText('Thông tin chụp và lịch sử sửa', { exact: true }).click();
     await scan('Thông tin kỹ thuật', /IMG9103_area_/);
     await page.getByText('Sửa phần tên ảnh', { exact: true }).click();
     await scan('Sửa tên ảnh', /IMG9103_area_/);

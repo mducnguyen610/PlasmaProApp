@@ -1,30 +1,40 @@
 import { canScanPatient } from '@/lib/barcodeVault';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
 import { HomeBar } from '@/components/HomeShell';
+import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { Screen, Choices, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
+import { Button, Screen, Choices, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
 import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
 import { doctorTasks } from '@/lib/doctorTasks';
 import { doctorInProgress } from '@/lib/inProgress';
 import { localDay } from '@/lib/course';
 import { useStore } from '@/lib/store';
-import { C, primaryActionWeight, radius, shadow, space, T } from '@/theme';
+import { C, primaryActionWeight, radius, space, T } from '@/theme';
 
 import { DoctorPatientCard } from '@/components/items';
 import { activityLabel, activityStamp, patientActivity } from '@/lib/activityGroups';
 import { useActivityDay } from '@/components/ActivityHeading';
 
+const openFaults = () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } });
+
 export default function DoctorHome() {
   const { data, me, server } = useStore();
   const canScan = canScanPatient && !server;
-  const primaryLabel = canScan ? 'Quét mã bệnh nhân' : 'Xem bệnh nhân phụ trách';
   const tasks = doctorTasks(data, me?.id);
+  // Việc gấp nhất lên khối đầu màn, các việc còn lại thành dòng phẳng ngay dưới.
+  const [urgent, ...others] = [
+    ...(tasks.reports.length ? [{ testID: 'canh-bao-bao-cao', icon: 'warning-outline' as const, title: `${tasks.reports.length} báo cáo bất thường chưa xử lý`,
+      onPress: () => router.push({ pathname: '/notifications', params: { group: 'reports' } }) }] : []),
+    ...(tasks.faults.length ? [{ testID: 'may-bao-loi', icon: 'plasma-device' as const, title: `${tasks.faults.length} máy báo lỗi`,
+      onPress: openFaults }] : []),
+    ...(tasks.retakes.length ? [{ testID: 'canh-bao-chup-lai', icon: 'camera-reverse-outline' as const, title: `${tasks.retakes.length} ảnh cần chụp lại`,
+      onPress: () => router.push({ pathname: '/notifications', params: { group: 'retakes' } }) }] : []),
+  ];
   const tasksInProgress = doctorInProgress(data, me?.id, localDay());
   const [filter, setFilter] = useState('all');
   const groups = [
@@ -59,26 +69,10 @@ export default function DoctorHome() {
           ]} />
       } />
     }>
-      <View style={{ gap: space.s }}>
-        <Pressable testID={canScan ? 'quet-ma-bn' : 'mo-benh-nhan'} accessibilityRole="button" accessibilityLabel={primaryLabel}
-          onPress={() => canScan ? router.push({ pathname: '/patients/new', params: { from: 'capture' } }) : router.navigate('/doctor/patients')}
-          style={({ pressed }) => ({ ...shadow, minHeight: 56, borderRadius: radius.card, backgroundColor: pressed ? C.navy : C.primary,
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 })}>
-          <Ionicons name={canScan ? 'barcode-outline' : 'people-outline'} size={30} color={C.onPrimary} />
-          <Text style={{ flexShrink: 1, color: C.onPrimary, fontWeight: primaryActionWeight.doctor, fontSize: T.body, textAlign: 'center' }}>{primaryLabel}</Text>
-        </Pressable>
-      </View>
-      {(tasks.reports.length + tasks.faults.length + tasks.retakes.length) > 0 && <View style={{ gap: space.xs }}>
-        <SectionTitle>Cần xử lý</SectionTitle>
-        <ListCard>
-          {!!tasks.reports.length && <LinkRow tone="amber" icon="warning-outline" testID="canh-bao-bao-cao" title={tasks.reports.length+' báo cáo bất thường chưa xử lý'}
-            onPress={() => router.push({ pathname: '/notifications', params: { group: 'reports' } })} />}
-          {!!tasks.faults.length && <LinkRow tone="red" icon="plasma-device" testID="may-bao-loi" title={tasks.faults.length+' máy báo lỗi'}
-            onPress={() => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
-          {!!tasks.retakes.length && <LinkRow tone="amber" icon="camera-reverse-outline" testID="canh-bao-chup-lai" title={tasks.retakes.length+' ảnh cần chụp lại'}
-            onPress={() => router.push({ pathname: '/notifications', params: { group: 'retakes' } })} />}
-        </ListCard>
-      </View>}
+      {urgent && <LeadBlock tone="now" eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />}
+      {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
+      {canScan && <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" variant={urgent ? 'secondary' : 'primary'}
+        onPress={() => router.push({ pathname: '/patients/new', params: { from: 'capture' } })} />}
       {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
@@ -111,7 +105,7 @@ export default function DoctorHome() {
             <SectionTitle>Vừa cập nhật</SectionTitle>
             <TextLink label="Xem tất cả" onPress={() => router.navigate('/doctor/patients')} />
           </View>
-          <ListCard>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={stamp} />)}</ListCard>
+          <ListCard flat>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={stamp} />)}</ListCard>
         </>}
       </View>
       {survey && surveyReminder(survey) ? <LinkRow tone="blue" icon="assessment-list" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />

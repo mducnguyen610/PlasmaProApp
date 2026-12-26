@@ -182,7 +182,8 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 5 }:
     <View testID="lich-su-lan-kham">
       {rows.length === 0 ? <Muted>Chưa có lần khám nào.</Muted> : shown.map(({ v, previous }, i) => {
         const { rep, set, evaluation, draft } = visitRecords(data, me?.id, w, v);
-        const state = VISIT_STATE[visitState({ needsReconfirm: set?.needsReconfirm, draft: !!draft, evaluated: !!evaluation || (!rep && v.evaluationIds.length > 0) })];
+        const key = visitState({ needsReconfirm: set?.needsReconfirm, draft: !!draft, evaluated: !!evaluation || (!rep && v.evaluationIds.length > 0) });
+        const state = VISIT_STATE[key];
         const change = shortChange(v, previous);
         const area = v.areaCm2 == null ? 'Chưa đo' : formatAreaDisplay(v.areaCm2);
         const retake = historyImages.some(im => v.imageIds.includes(im.id) && im.retakeRequested);
@@ -208,7 +209,8 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 5 }:
               <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{visitMoment(v, today)}</Text>
               {notes ? <Text style={{ color: C.amber, fontSize: T.caption }}>{notes}</Text> : null}
             </View>
-            <Chip label={state.label} tone={state.tone} />
+            {/* Chỉ lần khám mới nhất nhắc bằng màu cam; các lần cũ hơn giữ chữ, màu xám. */}
+            <Chip label={state.label} tone={i > 0 && key === 'todo' ? 'gray' : state.tone} />
           </View>
         </Pressable>
         );

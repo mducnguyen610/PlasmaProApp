@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FontScaleContext, Text } from '@/components/Text';
+import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
 import { boxText } from '@/components/ui';
 import { guideSeen } from '@/lib/capture/reviewState';
 import { captureGuidance } from '@/lib/store';
@@ -84,7 +84,7 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
   const bottom = insets.bottom + 8;
   const maxHeight = Math.min(height-top-bottom, height*0.85);
   // Buồng chụp dùng hệ số chữ 1; hộp này dùng cùng cỡ chữ với mọi hộp thông báo khác.
-  return <FontScaleContext value={APP_SCALE}><Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+  return <FontScaleContext value={APP_SCALE}><CompactTextContext value={false}><Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
     <View testID="lop-huong-dan" accessibilityViewIsModal
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Math.max(top, bottom), paddingHorizontal: 20 }}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.78)' }]} />
@@ -115,7 +115,7 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
         </View>
       </View>
     </View>
-  </Modal></FontScaleContext>;
+  </Modal></CompactTextContext></FontScaleContext>;
 }
 
 export function Spotlight({ children, fallback, paused, menu, automatic }: {
