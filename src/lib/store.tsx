@@ -37,7 +37,7 @@ import { serverClinical } from './serverClinical';
 import { connectPhotos } from './photoFiles';
 import { draftFiles as serverDraftFiles } from './draftFiles';
 import { createDraftShelf } from './draftShelf';
-import { draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
+import { draftsOnDevice, draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
@@ -151,6 +151,8 @@ interface Store {
   getDraftSyncInfo: (kind: DraftKind, id: string) => DraftSyncInfo | undefined;
   /** Đếm theo công việc, không trùng. Dùng dữ liệu trên máy thì mọi số là 0. */
   getDraftSummary: () => DraftSummary;
+  /** Số công việc nháp chưa gửi xong đang giữ trên điện thoại này. */
+  getDraftsOnDevice: () => number;
   /** Gửi lại một nháp. Ném lỗi khi máy chủ vẫn chưa giữ được. Không tự ghi đè bản của máy khác. */
   retryDraftSync: (kind: DraftKind, id: string) => Promise<void>;
   /** Trạng thái 'conflict': giữ bản của máy này (ghi đè máy chủ) hoặc lấy bản trên máy chủ (bỏ bản của máy này). Giao diện hỏi bác sĩ trước. */
@@ -354,7 +356,7 @@ export class PersistError extends Error {
 /** Mã kích hoạt chỉ trả về một lần cho bác sĩ; trong dữ liệu chỉ lưu bản băm. */
 export interface Activation { username: string; code: string; expiresAt: string }
 
-type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'holdRecord' | 'openRecord' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'retryDraftSync' | 'resolveDraftConflict'>;
+type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'holdRecord' | 'openRecord' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'getDraftsOnDevice' | 'retryDraftSync' | 'resolveDraftConflict'>;
 type DeviceStore = Omit<Store, 'server' | keyof ServerActions>;
 
 const Ctx = createContext<Store | null>(null);
@@ -1854,7 +1856,8 @@ function ServerLayer({ children }: { children: ReactNode }) {
     },
     refreshServer, holdRecord: workspace.hold, openRecord, createServerPatient: workspace.createPatient,
     getDraftSyncInfo: (kind, id) => (server ? draftSyncInfo(server, kind, id) : undefined),
-    getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, onDeviceCount: 0, savingCount: 0, syncedCount: 0 }),
+    getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, savingCount: 0, syncedCount: 0 }),
+    getDraftsOnDevice: () => (server ? draftsOnDevice(server) : 0),
     retryDraftSync: async (kind, id) => { if (server) await workspace.retryDraft(kind, id); },
     resolveDraftConflict: async (kind, id, keep) => { if (server) await workspace.resolveDraft(kind, id, keep); },
   };

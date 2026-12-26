@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createDraftShelf, SHELF_KEY } from './draftShelf.ts';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
-import { createDraftSync, draftProblem, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
+import { createDraftSync, draftProblem, draftsOnDevice, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { ServerError } from './serverApi.ts';
 
@@ -73,7 +73,7 @@ async function open(p: ReturnType<typeof phone>, h: ReturnType<typeof host>, own
   app.sync.apply({ captureDrafts: [capture(['a', 'b', 'c'])] });
   await tick(40);
   assert.deepEqual([app.info()!.state, app.info()!.onDevice], ['failed', true]);
-  assert.deepEqual(draftSummary(app.state()), { atRiskCount: 0, onDeviceCount: 1, savingCount: 0, syncedCount: 0 });
+  assert.deepEqual([draftSummary(app.state()), draftsOnDevice(app.state())], [{ atRiskCount: 0, savingCount: 0, syncedCount: 0 }, 1]);
   assert.match(draftProblem(app.info()!)!, /đang lưu trên điện thoại này/);
   assert.equal(p.kv.get(SHELF_KEY)!.includes('tam:'), false, 'không ghi đường dẫn tạm');
   app.kill();
