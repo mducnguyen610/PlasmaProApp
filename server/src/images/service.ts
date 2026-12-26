@@ -28,6 +28,9 @@ async function removeOnError<T>(written: string[], work: () => Promise<T>) {
   }
 }
 
+/** Chép số đo, vùng mô, kết quả AI vừa đổi vào bảng lịch sử (migration 013). Gọi sau mỗi lần ghi marks hoặc capture. */
+const recordResults = (tx: Queryable, imageId: string, user: User) => tx.query('SELECT record_image_results($1, $2, now())', [imageId, user.id]);
+
 @Injectable()
 export class ImagesService {
   constructor(private readonly db: Db) {}
@@ -87,6 +90,7 @@ export class ImagesService {
             capturedAt: image.meta.capturedAt ?? meta.capturedAt,
           });
         }
+        for (const { id } of prepared) await recordResults(tx, id, user);
         for (const [i, { annotation, marks }] of meta.images.entries()) {
           if (!annotation) continue;
           assertLabelMatches(user, marks, annotation);
@@ -115,6 +119,7 @@ export class ImagesService {
         if (patient.archived_at || wound.status === 'closed') throw new ConflictException('Hồ sơ hoặc vết thương đã ngừng theo dõi.');
         refuse(rules.imageProblem(meta, image.facts, Date.now()));
         await this.insertImage(tx, written, image, { patientId: wound.patient_id, woundId, source: 'patient', userId: user.id, capturedAt: meta.capturedAt });
+        await recordResults(tx, image.id, user);
         await audit(tx, { actorId: user.id, action: 'patient_photo_create', patientId: wound.patient_id, targetType: 'wound_image', targetId: image.id });
         return read();
       }));
@@ -141,9 +146,25 @@ export class ImagesService {
       }
       const { rowCount } = await tx.query('UPDATE wound_image SET marks = $3 WHERE id = $1 AND version = $2', [id, version, JSON.stringify(marks)]);
       if (!rowCount) throw stale();
+      await recordResults(tx, id, user);
       await audit(tx, { actorId: user.id, action: 'image_marks', patientId: image.patient_id, targetType: 'wound_image', targetId: id });
       return (await tx.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.id = $1`, [id])).rows[0];
     });
+  }
+
+  /** Lịch sử số đo, vùng mô và kết quả AI của một ảnh, cũ trước. Bản đang dùng nằm ở marks của ảnh. */
+  async results(user: User, id: string) {
+    const [image] = await this.db.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
+    if (!image) throw notFound();
+    assertCanRead(user, image.patient_id);
+    const [measurements, tissues, ai] = await Promise.all([
+      this.db.query(`SELECT id, kind, verification, area_cm2::float8 AS "areaCm2", length_cm::float8 AS "lengthCm", width_cm::float8 AS "widthCm", method, calibration,
+        measured_by AS "measuredBy", measured_at AS "measuredAt" FROM measurement WHERE image_id = $1 ORDER BY seq`, [id]),
+      this.db.query('SELECT version, regions, confirmed, recorded_by AS "recordedBy", recorded_at AS "recordedAt" FROM tissue_label WHERE image_id = $1 ORDER BY version', [id]),
+      this.db.query(`SELECT id, kind, model, model_version AS "modelVersion", found, confidence::float8, area_cm2::float8 AS "areaCm2", output, computed_at AS "computedAt"
+        FROM ai_result WHERE image_id = $1 ORDER BY computed_at, id`, [id]),
+    ]);
+    return { measurements, tissues, ai };
   }
 
   async share(user: User, id: string, shared: boolean) {

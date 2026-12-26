@@ -41,6 +41,7 @@ export async function startServer() {
     return res.body;
   };
   return {
+    app,
     base,
     /** Tài khoản chủ, cho công cụ chạy ngoài API. */
     adminUrl: url,

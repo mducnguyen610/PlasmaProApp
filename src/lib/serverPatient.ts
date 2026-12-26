@@ -17,17 +17,21 @@ type Request = (path: string, method?: string, body?: unknown) => Promise<any>;
 /** Mỗi tài khoản trên mỗi máy chủ một hàng đợi, chung với màn Máy chủ (serverCare.queueFor). */
 export function patientQueue(storage: QueueStorage, request: Request) {
   const queues = new Map<string, ReturnType<typeof createSyncQueue>>();
-  const of = ({ url, user }: Login) => {
-    const key = `plasma.sync.${url}.${user.username}`;
+  // Sự kiện máy đi hàng riêng: máy chủ bản cũ từ chối cả lượt gửi có loại lạ, không được để kẹt phiên và báo cáo.
+  const of = ({ url, user }: Login, lane: '' | '.events' = '') => {
+    const key = `plasma.sync.${url}.${user.username}${lane}`;
     let queue = queues.get(key);
     if (!queue) queues.set(key, queue = createSyncQueue(storage, key, async (changes) => (await request('/sync/push', 'POST', { changes }) as { results: PushResult[] }).results));
     return queue;
   };
   return {
-    add: (login: Login, changeId: string, type: ChangeType, data: Record<string, unknown>) => of(login).add({ changeId, type, data }),
+    add: (login: Login, changeId: string, type: ChangeType, data: Record<string, unknown>) => of(login, type === 'event.create' ? '.events' : '').add({ changeId, type, data }),
     /** Gửi hết phần đang chờ. Mất mạng thì giữ lại, không ném lỗi. */
     flush: async (login: Login): Promise<string[]> => {
-      try { return (await of(login).flush()).rejected; } catch { return []; }
+      const rejected = await of(login).flush().then((r) => r.rejected, () => []);
+      // Bệnh nhân không làm gì được với sự kiện bị từ chối nên không báo.
+      await of(login, '.events').flush().catch(() => {});
+      return rejected;
     },
     pending: (login: Login) => of(login).pending(),
   };
@@ -58,7 +62,23 @@ export function serverPatient({ workspace, data, request, queue, newId, now }: P
     if (rejected.length) throw new Error(rejected.join(' '));
   };
 
+  /** Ghi sự kiện máy. Không bao giờ làm hỏng việc đang làm của bệnh nhân. */
+  const recordEvent = async (event: { deviceId: string; kind: 'connected' | 'disconnected' | 'signal_lost' | 'device_error'; simulated: boolean; at: string; deviceSessionId?: string; code?: string }) => {
+    try {
+      const { simulated, ...rest } = event;
+      const at = login();
+      const id = newId();
+      await queue.add(at, id, 'event.create', { id, ...rest, source: simulated ? 'simulated' : 'device' });
+      await queue.flush(at);
+    } catch { /* Sự kiện chỉ để theo dõi máy. */ }
+  };
+
   return {
+    async recordDeviceConnection(kind: 'connect' | 'disconnect', transport: string) {
+      const deviceId = data().patients.find((p) => p.id === actor()?.patientId)?.deviceId;
+      if (deviceId) await recordEvent({ deviceId, kind: kind === 'connect' ? 'connected' : 'disconnected', simulated: transport === 'simulated', at: now() });
+    },
+
     /** Xác nhận đọc cần mạng: bác sĩ phải thấy được ngay, và bản đang đọc phải là bản mới nhất. */
     async acknowledgePlan(planId: string) {
       await request('/plans/ack', 'POST', { planId });
@@ -82,6 +102,9 @@ export function serverPatient({ workspace, data, request, queue, newId, now }: P
       };
       change((r) => ({ sessions: [...(r.sessions ?? []).filter((s) => s.deviceSessionId !== body.deviceSessionId), { ...body, patientId: entry.patientId, energyWh: null, receivedAt: null }] }));
       await send('session.create', body);
+      const event = { deviceId: session.deviceId, deviceSessionId: session.sessionId, simulated: !!entry.simulated };
+      if (entry.outcome === 'error') await recordEvent({ ...event, kind: 'device_error', code: 'STA_ERROR', at: session.endedAt ?? now() });
+      if (entry.outcome === 'unknown') await recordEvent({ ...event, kind: 'signal_lost', at: now() });
       return true;
     },
 
